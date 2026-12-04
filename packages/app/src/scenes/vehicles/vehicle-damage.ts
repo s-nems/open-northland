@@ -1,8 +1,8 @@
 import { type CellTerrainMap, components, type Entity, type Simulation } from '@open-northland/sim';
-import { JOB_ARCHER } from '../../catalog/jobs.js';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { ENEMY_PLAYER } from '../../game/rules.js';
 import {
+  soldierWith,
   spawnSandboxSettler,
   spawnVehicleDirect,
   VEHICLE_CATAPULT,
@@ -88,7 +88,9 @@ function build(sim: Simulation): void {
     DOOMED_CATAPULT_HEALTH,
   );
   for (const [x, y] of ARCHERS_AT) {
-    spawnSandboxSettler(sim, JOB_ARCHER, x, y, ENEMY_PLAYER, { weaponTypeId: WEAPON_SHORT_BOW });
+    spawnSandboxSettler(sim, soldierWith('bow_short'), x, y, ENEMY_PLAYER, {
+      weaponTypeId: WEAPON_SHORT_BOW,
+    });
   }
 }
 

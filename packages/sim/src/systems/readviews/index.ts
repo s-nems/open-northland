@@ -83,6 +83,7 @@ export {
 export {
   baseSoldierJobType,
   hunterJobType,
+  isArmedClassJob,
   isCarrierJobRow,
   isDruidJob,
   isFighterJob,
@@ -105,10 +106,12 @@ export {
   MEAT_LANDSCAPE_SLUG,
 } from './landscape.js';
 export {
+  classWeaponGood,
   playedIdentity,
   playedJobOf,
   settlerIdentity,
   trySettlerIdentity,
+  wornWeaponGood,
 } from './people/identity.js';
 export {
   isFighter,

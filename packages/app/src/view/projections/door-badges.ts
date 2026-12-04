@@ -29,7 +29,6 @@ import {
   ownerPlayerOf,
   positionOf,
   type SnapshotEntity,
-  settlerJobType,
   staffOf,
 } from '../../game/snapshot/index.js';
 import { buildingsIn } from './building-buckets.js';
@@ -71,10 +70,15 @@ export type BuildingDoorInfoOf = (
 
 /** The building components a badge reads; a write to any other, such as its stock, keeps the badge. */
 const BADGE_READS = ['Building', 'Owner', 'Position', 'UnderConstruction', 'MakingLove'] as const;
+/** The staff member's components the job a row reads is played from. */
+const MEMBER_READS = ['Settler', 'Weapon', 'Equipment'] as const;
+
+/** A staff member's row role, read off the job he is played as; undefined for one without a job. */
+export type StaffRoleOf = (member: SnapshotEntity) => WorkerRole | undefined;
 
 /** What one building's badge was made from: the building's {@link BADGE_READS} components, its families
- *  grouping and each staff member's id and `Settler` (the job a row reads), so a building whose inputs
- *  held keeps its badge. */
+ *  grouping and each staff member's id and {@link MEMBER_READS}, so a building whose inputs held keeps
+ *  its badge. */
 interface HeldBadge {
   readonly reads: readonly unknown[];
   readonly families: readonly HomeFamily[] | undefined;
@@ -93,11 +97,14 @@ function sameReads(held: readonly unknown[], building: SnapshotEntity): boolean 
   return true;
 }
 
+const MEMBER_KEY_LENGTH = 1 + MEMBER_READS.length;
+
 function sameStaff(held: readonly unknown[], staff: readonly SnapshotEntity[]): boolean {
-  if (held.length !== staff.length * 2) return false;
-  for (let i = 0; i < staff.length; i++) {
-    const member = staff[i] as SnapshotEntity;
-    if (held[i * 2] !== member.id || held[i * 2 + 1] !== member.components.Settler) return false;
+  if (held.length !== staff.length * MEMBER_KEY_LENGTH) return false;
+  let i = 0;
+  for (const member of staff) {
+    if (held[i++] !== member.id) return false;
+    for (const name of MEMBER_READS) if (held[i++] !== member.components[name]) return false;
   }
   return true;
 }
@@ -108,7 +115,7 @@ function sameStaff(held: readonly unknown[], staff: readonly SnapshotEntity[]): 
 export function computeDoorBadges(
   snapshot: WorldSnapshot,
   buildingInfoOf: BuildingDoorInfoOf,
-  roleOf: (jobType: number) => WorkerRole,
+  roleOf: StaffRoleOf,
   box?: TileBox,
   cache?: DoorBadgeCache,
 ): DoorBadge[] {
@@ -133,7 +140,10 @@ export function computeDoorBadges(
     const badge = doorBadgeOf(snapshot, e, staff, families, buildingInfoOf, roleOf);
     if (kept !== undefined) {
       const staffKey: unknown[] = [];
-      for (const member of staff) staffKey.push(member.id, member.components.Settler);
+      for (const member of staff) {
+        staffKey.push(member.id);
+        for (const name of MEMBER_READS) staffKey.push(member.components[name]);
+      }
       const reads = BADGE_READS.map((name) => e.components[name]);
       kept.set(e.id, { reads, families, staff: staffKey, badge });
     }
@@ -149,7 +159,7 @@ function doorBadgeOf(
   staff: readonly SnapshotEntity[],
   families: readonly HomeFamily[] | undefined,
   buildingInfoOf: BuildingDoorInfoOf,
-  roleOf: (jobType: number) => WorkerRole,
+  roleOf: StaffRoleOf,
 ): DoorBadge | null {
   const counts = staffTallyOf(staff, roleOf);
   const hearts = isMakingLove(e);
@@ -192,16 +202,13 @@ interface StaffTally {
 
 /** A building's staff by role, each list ascending by id like the staff; undefined when no member holds
  *  a job, so the building shows no worker row. */
-function staffTallyOf(
-  staff: readonly SnapshotEntity[],
-  roleOf: (jobType: number) => WorkerRole,
-): StaffTally | undefined {
+function staffTallyOf(staff: readonly SnapshotEntity[], roleOf: StaffRoleOf): StaffTally | undefined {
   let tally: StaffTally | undefined;
   for (const e of staff) {
-    const jobType = settlerJobType(e);
-    if (jobType === undefined) continue;
+    const role = roleOf(e);
+    if (role === undefined) continue;
     tally ??= { craftsmen: [], carriers: [], gatherers: [], garrison: 0 };
-    switch (roleOf(jobType)) {
+    switch (role) {
       case 'carrier':
         tally.carriers.push(e.id);
         break;

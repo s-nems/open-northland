@@ -58,7 +58,7 @@ export function mayCoinDrillAtHouse(
   if (!isSettler(settler) || !isPlayerControllable(settler)) return false;
   if (house.owner !== ownerPlayerOf(settler)) return false;
   if (isBarredFromExperience(settler) || coinDrillHouseOf(settler) === house.id) return false;
-  const identity = settlerIdentityOf(settler.components);
+  const identity = settlerIdentityOf(content, settler.components);
   if (identity === undefined) return false;
   const weapon = num((settler.components.Weapon as { weaponTypeId?: unknown } | undefined)?.weaponTypeId);
   return systems.mayCoinDrill(content, identity, weapon, settlerExperienceOf(settler.components));

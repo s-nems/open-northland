@@ -5,7 +5,6 @@ import {
   hasMissionBehaviour,
   mapEscalationProgress,
   Owner,
-  Settler,
   writeEquipSlot,
   writeMapEscalation,
 } from '../../components/index.js';
@@ -16,8 +15,8 @@ import type { Entity, World } from '../../ecs/world.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import { towerPostFor } from '../conflict/tower-post.js';
 import type { SystemContext } from '../context.js';
-import { isSoldier, mayChangeEquipment } from '../readviews/index.js';
-import { takeUpWeaponGoodInPlace } from '../settlers/atomics/effects/goods/weapon-class.js';
+import { isSoldier, mayChangeEquipment, wornWeaponGood } from '../readviews/index.js';
+import { wieldWeaponGoodInPlace } from '../settlers/atomics/effects/goods/weapon-class.js';
 
 type GearStep = MapGearSchedule['steps'][number];
 type WeaponUpgrade = GearStep['weaponUpgrades'][number];
@@ -126,7 +125,9 @@ function giveGood(world: World, ctx: SystemContext, e: Entity, slug: string | un
   ensureEquipment(world, e);
   const slot = category === 'misc' ? world.get(e, Equipment).misc.indexOf(null) : 0;
   if (slot < 0) return;
-  writeEquipSlot(world, e, category, slot, { goodType, degreeOfUse: ZERO });
+  // A weapon is taken up as an upgrade takes it, so the soldier fights as the class it arms.
+  if (category === 'weapon') wieldWeaponGoodInPlace(world, ctx, e, goodType);
+  else writeEquipSlot(world, e, category, slot, { goodType, degreeOfUse: ZERO });
 }
 
 /**
@@ -140,15 +141,10 @@ function upgradeWeapon(world: World, ctx: SystemContext, e: Entity, upgrade: Wea
   const to = index.goodTypeBySlug.get(upgrade.to);
   if (from === undefined || to === undefined || carriedWeapon(world, ctx, e) !== from) return;
   ensureEquipment(world, e);
-  writeEquipSlot(world, e, 'weapon', 0, { goodType: to, degreeOfUse: ZERO });
-  takeUpWeaponGoodInPlace(world, ctx, e, to);
+  wieldWeaponGoodInPlace(world, ctx, e, to);
 }
 
-/** The weapon good the soldier carries: its weapon slot, else its class's own weapon. */
+/** The weapon good the soldier carries: its weapon slot, else the good of the weapon row he wields. */
 function carriedWeapon(world: World, ctx: SystemContext, e: Entity): number | undefined {
-  const worn = world.tryGet(e, Equipment)?.weapon?.goodType;
-  if (worn !== undefined) return worn;
-  const settler = world.get(e, Settler);
-  if (settler.jobType === null) return undefined;
-  return contentIndex(ctx.content).weaponsByTribeAndJob.get(settler.tribe)?.get(settler.jobType)?.goodType;
+  return world.tryGet(e, Equipment)?.weapon?.goodType ?? wornWeaponGood(world, ctx.content, e);
 }

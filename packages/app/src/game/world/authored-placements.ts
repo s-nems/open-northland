@@ -73,7 +73,7 @@ export type AuthoredPlacement =
       /** The map's `[misc_humangraphics]` palette recipes for this settler, in file order. */
       paletteRecipes?: readonly string[];
       /** What the settler holds from the start, good names resolved to good typeIds; a soldier's
-       *  weapon slot is left to his class. */
+       *  weapon plays him as its class. */
       equipment?: SettlerEquipment;
       /** The settler's own hit point pool and drawn size in percent. */
       hitpoints?: number;
@@ -340,6 +340,7 @@ function heldGoods(
     if (goodType === undefined) dropped++;
     return goodType === undefined ? undefined : { goodType };
   };
+  const weapon = slot(equipment.weapon);
   const armor = slot(equipment.armor);
   const boots = slot(equipment.boots);
   const tool = slot(equipment.tool);
@@ -348,6 +349,7 @@ function heldGoods(
     return held === undefined ? [] : [held];
   });
   const held: SettlerEquipment = {
+    ...(weapon === undefined ? {} : { weapon }),
     ...(armor === undefined ? {} : { armor }),
     ...(boots === undefined ? {} : { boots }),
     ...(tool === undefined ? {} : { tool }),

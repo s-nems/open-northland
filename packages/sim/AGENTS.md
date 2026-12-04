@@ -178,6 +178,15 @@ without a trade) is asked of the settler through that folder's accessors, and wh
 `armedWith` (`systems/conflict/weapons.ts`); `Settler.jobType` is read directly for the trade it works.
 `setWornWeapon` is the one writer of `Weapon`.
 
+A soldier stores the soldier's profession whatever he holds; the weapon decides the class he is played
+as: the `Weapon` row he wields, else the good in his weapon slot (the IR's `plays` lane). A weapon is
+taken up or laid down through `wieldWeaponGood` and `unwieldWeapon`
+(`systems/settlers/atomics/effects/goods/weapon-class.ts`); a change of class releases his post and runs
+`applyRearm`, the side effects a trade change has for a played job. A post names a profession and, for
+a soldier class, its weapon good (`WorkerPost`, `core/content-index/`), and a soldier takes it by the
+class he is played as. Permission and discovery know the profession alone; a script line names a class
+by the profession and its weapon good.
+
 `test/` mirrors `src/`: system tests live in `test/systems/<system>/` and its subfolders (a
 `missions/results/` executor's test sits in `test/systems/missions/results/`), a large suite splits into
 `<name>.test.ts` plus `<name>/*.cases.ts`, and shared helpers go to `test/fixtures/`.

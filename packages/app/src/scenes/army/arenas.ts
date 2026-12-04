@@ -1,12 +1,13 @@
 import { type Command, cellAnchorNode, type Simulation, systems } from '@open-northland/sim';
 import { PRIMARY_TRIBE } from '../../game/rules.js';
+import { spawnFieldsOf } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 
 // Squads for the trial scenes: small fights laid out on open ground, spawned as setup commands.
 
 export type ArmourSlug = 'armor_wool' | 'armor_leather' | 'armor_chain' | 'armor_plate';
 
-/** `count` men of one trade in one armour, `points` of fight experience each. */
+/** `count` men played as one job (a soldier class by the weapon he holds) in one armour, `points` of fight experience each. */
 export interface Squad {
   readonly job: number;
   readonly count: number;
@@ -68,14 +69,18 @@ export function spawnSquads(
 }
 
 function fighter(sim: Simulation, s: Squad, hx: number, hy: number, owner: number): Command {
+  const person = spawnFieldsOf(sim, s.job);
+  const armor = s.armour === null ? undefined : { goodType: goodBySlug(sim, s.armour) };
   return {
     kind: 'spawnSettler',
-    jobType: s.job,
+    jobType: person.jobType,
     x: hx,
     y: hy,
     tribe: PRIMARY_TRIBE,
     owner,
-    ...(s.armour === null ? {} : { equipment: { armor: { goodType: goodBySlug(sim, s.armour) } } }),
+    ...(person.equipment === undefined && armor === undefined
+      ? {}
+      : { equipment: { ...person.equipment, ...(armor === undefined ? {} : { armor }) } }),
     ...(s.points > 0
       ? {
           experience: [

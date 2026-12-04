@@ -34,9 +34,9 @@ export function refillMen(siege: MapSiege, tick: number): number {
   return Math.min(baseMen + stepMen * steps, maxMen);
 }
 
-/** `count` men split over the mix by weight: each trade its whole share, the rest one each to the
- *  largest remainders, the earlier trade on a tie. In mix order. */
-export function apportion(mix: readonly MapJobShare[], count: number): string[] {
+/** `count` men split over the mix by weight, as the share each is made by: each share its whole part, the
+ *  rest one each to the largest remainders, the earlier share on a tie. In mix order. */
+export function apportion(mix: readonly MapJobShare[], count: number): MapJobShare[] {
   const total = mix.reduce((sum, share) => sum + share.weight, 0);
   if (total === 0 || count <= 0) return [];
   const counts = mix.map((share) => Math.floor((share.weight * count) / total));
@@ -49,5 +49,5 @@ export function apportion(mix: readonly MapJobShare[], count: number): string[] 
     counts[i] = (counts[i] ?? 0) + 1;
     left--;
   }
-  return mix.flatMap((share, i) => Array.from({ length: counts[i] ?? 0 }, () => share.job));
+  return mix.flatMap((share, i) => Array.from({ length: counts[i] ?? 0 }, () => share));
 }

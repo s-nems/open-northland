@@ -32,12 +32,15 @@ import {
   recipeProductTables,
   stockSlotCapacityTables,
   storedGoodSets,
+  type WorkerPost,
   workerJobSets,
+  workerPostTables,
 } from './content-index/production.js';
 import { type EnablingJobTables, enablingJobTables } from './content-index/progression.js';
 import { maxWorkCellOffset } from './content-index/terrain.js';
 
 export { constructionBillForType, upgradeBillForType } from './content-index/construction.js';
+export type { WorkerPost } from './content-index/production.js';
 
 /** The job types whose atomics can harvest a standing resource ({@link harvestCapableJobs}). */
 export function harvestJobsOf(content: ContentSet): ReadonlySet<number> {
@@ -93,8 +96,10 @@ export interface ContentIndex {
   readonly livestockSlayAtomicByGood: ReadonlyMap<number, number>;
   /** Atomic animations by `name` (the `setatomic` join key), first-wins. */
   readonly atomicAnimationsByName: ReadonlyMap<string, AtomicAnimation>;
-  /** Per building type: the set of job types its `workers` slots name (empty for a type with no
-   *  worker slots). */
+  /** Per building type: its worker posts, a soldier class's as the soldier's with its weapon good. */
+  readonly workerPostsByBuilding: ReadonlyMap<number, readonly WorkerPost[]>;
+  /** Per building type: the set of job types its {@link workerPostsByBuilding} take (empty for a type
+   *  with no worker slots). */
   readonly workerJobsByBuilding: ReadonlyMap<number, ReadonlySet<number>>;
   /** Per building type: the worker-slot trades whose presence runs the craft ({@link operatorJobSets}). */
   readonly operatorJobsByBuilding: ReadonlyMap<number, ReadonlySet<number>>;
@@ -207,7 +212,8 @@ export function contentIndex(content: ContentSet): ContentIndex {
 }
 
 function buildIndex(content: ContentSet): ContentIndex {
-  const workerJobs = workerJobSets(content);
+  const workerPosts = workerPostTables(content);
+  const workerJobs = workerJobSets(workerPosts);
   const jobs = byKey(content.jobs, (j) => j.typeId);
   const roles = jobRoleSets(jobs);
   const tribes = byKey(content.tribes, (t) => t.typeId);
@@ -234,6 +240,7 @@ function buildIndex(content: ContentSet): ContentIndex {
     livestockWorkplaceTypes: livestock.workplaceTypes,
     livestockSlayAtomicByGood: livestock.slayAtomicByGood,
     atomicAnimationsByName: byKey(content.atomicAnimations, (a) => a.name),
+    workerPostsByBuilding: workerPosts,
     workerJobsByBuilding: workerJobs,
     operatorJobsByBuilding: operatorJobSets(workerJobs, content),
     storedGoodsByBuilding: storedGoodSets(content),

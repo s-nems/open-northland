@@ -96,7 +96,7 @@ function carriersEmployedByWarehouse(sim: Simulation): number {
   let bound = 0;
   for (const e of sim.world.query(Settler, JobAssignment)) {
     if (sim.world.get(e, JobAssignment).workplace !== store) continue;
-    if (sim.world.get(e, Settler).jobType === JOB_CARRIER) bound++;
+    if (systems.playedJobOf(sim.world, sim.content, e) === JOB_CARRIER) bound++;
   }
   return bound;
 }

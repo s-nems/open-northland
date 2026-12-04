@@ -29,6 +29,7 @@ import {
   progressionGatesSettler,
   routeCallersAt,
   type SnapshotEntity,
+  settlerJobType,
   settlersOwnedBy,
   shelterClaimCount,
   shelterersOf,
@@ -47,12 +48,22 @@ import { createSceneSim, getScene } from '../../../src/scenes/index.js';
 import { gearTalliesOf } from '../../../src/view/assistant/shortages.js';
 import { flagHoldingsOf } from '../../../src/view/foreign-flags.js';
 import { computeConstructionSigns } from '../../../src/view/projections/construction-signs.js';
-import { computeDoorBadges, type DoorBadgeCache } from '../../../src/view/projections/door-badges.js';
+import {
+  computeDoorBadges,
+  type DoorBadgeCache,
+  type StaffRoleOf,
+} from '../../../src/view/projections/door-badges.js';
 import { computeLifeHearts, type LifeHeartInputs } from '../../../src/view/projections/life-hearts.js';
 import { computeSettlerBubbles } from '../../../src/view/projections/settler-bubbles.js';
 import { ownRoadSiteAt } from '../../../src/view/runtime/own-road-sites.js';
 import { builderSitesOf } from '../../../src/view/unit-controls/highlights/own-building-picks.js';
 import { forEachMinimapDot } from '../../support/minimap-plot.js';
+
+/** Each staff member's role by the job he stores, which the fixtures' settlers are played as. */
+const storedRoleOf: StaffRoleOf = (member) => {
+  const job = settlerJobType(member);
+  return job === undefined ? undefined : workerRoleOf(job);
+};
 
 /**
  * The snapshot readers answer from indexes a mirror maintains per delta. After every delta each one must
@@ -225,15 +236,15 @@ function expectProjectionsMatchWalk(
   expect(computeLifeHearts(live, hearts, box)).toEqual(
     computeLifeHearts(walked, hearts).filter((heart) => reached.has(heart.id)),
   );
-  expect(computeDoorBadges(live, noDoorInfo, workerRoleOf, box, badges)).toEqual(
-    computeDoorBadges(walked, noDoorInfo, workerRoleOf).filter((badge) => reached.has(badge.id)),
+  expect(computeDoorBadges(live, noDoorInfo, storedRoleOf, box, badges)).toEqual(
+    computeDoorBadges(walked, noDoorInfo, storedRoleOf).filter((badge) => reached.has(badge.id)),
   );
   expect(minimapMarks(live)).toEqual(minimapMarks(walked));
   expect(computeSettlerBubbles(live, null, NOBODY)).toEqual(computeSettlerBubbles(walked, null, NOBODY));
   expect(computeLifeHearts(live, hearts)).toEqual(computeLifeHearts(walked, hearts));
   expect(computeConstructionSigns(live, noDoorInfo)).toEqual(computeConstructionSigns(walked, noDoorInfo));
-  expect(computeDoorBadges(live, noDoorInfo, workerRoleOf)).toEqual(
-    computeDoorBadges(walked, noDoorInfo, workerRoleOf),
+  expect(computeDoorBadges(live, noDoorInfo, storedRoleOf)).toEqual(
+    computeDoorBadges(walked, noDoorInfo, storedRoleOf),
   );
 }
 

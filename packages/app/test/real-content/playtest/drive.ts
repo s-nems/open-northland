@@ -14,10 +14,12 @@ import {
   type SimEvent,
   type Simulation,
   serializeSaveGame,
+  systems,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
 import { placing } from '../../../../sim/test/fixtures/buildings.js';
 import { mapIdParam } from '../../../src/game/match/session-url.js';
+import { personSpawnOf } from '../../support/person-spawn.js';
 import { realMapSessionWorld, restoreRealMapWorld } from '../real-map-world.js';
 
 /**
@@ -190,12 +192,12 @@ export function withMissionId(sim: Simulation, id: number): Entity[] {
   );
 }
 
-/** Living people of `player`, optionally of one job. */
+/** Living people of `player`, optionally of one job they are played as (a soldier as his weapon's class). */
 export function personsOf(sim: Simulation, player: number, jobSlug?: string): Entity[] {
   const job = jobSlug === undefined ? undefined : jobType(sim, jobSlug);
   return [...sim.world.query(components.Person, components.Settler)].filter((entity) => {
     if (components.ownerOf(sim.world, entity) !== player) return false;
-    return job === undefined || sim.world.get(entity, components.Settler).jobType === job;
+    return job === undefined || systems.playedJobOf(sim.world, sim.content, entity) === job;
   });
 }
 
@@ -339,7 +341,7 @@ export function spawn(sim: Simulation, log: PlaytestLog, request: SpawnRequest):
   );
   const spec = {
     kind: 'spawnSettler' as const,
-    jobType: jobType(sim, request.jobSlug),
+    ...personSpawnOf(sim.content, tribe, request.jobSlug),
     x: node.hx,
     y: node.hy,
     tribe,

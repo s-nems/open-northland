@@ -1,8 +1,7 @@
 import { cellAnchorNode, components, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -30,10 +29,10 @@ const STRANGER_AT = { x: 36, y: 10 } as const;
 const { Health, Owner, Settler } = components;
 
 function build(sim: Simulation): void {
-  spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, HUMAN_AT.x, HUMAN_AT.y, HUMAN_PLAYER);
-  spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, ALLY_AT.x, ALLY_AT.y, ALLY_PLAYER);
-  const rival = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, RIVAL_AT.x, RIVAL_AT.y, RIVAL_PLAYER);
-  spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, STRANGER_AT.x, STRANGER_AT.y, STRANGER_PLAYER);
+  spawnSettlerDirect(sim, soldierWith('sword_short'), HUMAN_AT.x, HUMAN_AT.y, HUMAN_PLAYER);
+  spawnSettlerDirect(sim, soldierWith('sword_short'), ALLY_AT.x, ALLY_AT.y, ALLY_PLAYER);
+  const rival = spawnSettlerDirect(sim, soldierWith('sword_short'), RIVAL_AT.x, RIVAL_AT.y, RIVAL_PLAYER);
+  spawnSettlerDirect(sim, soldierWith('sword_short'), STRANGER_AT.x, STRANGER_AT.y, STRANGER_PLAYER);
 
   sim.enqueueSetup({ kind: 'setDiplomacy', from: HUMAN_PLAYER, to: ALLY_PLAYER, state: 'friend' });
   sim.enqueueSetup({ kind: 'setDiplomacy', from: ALLY_PLAYER, to: HUMAN_PLAYER, state: 'friend' });

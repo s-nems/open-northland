@@ -25,11 +25,13 @@ export interface MissionHouseRef {
 type Resolved<T> = {
   readonly [K in keyof T]: T[K] extends MissionNameRef
     ? number
-    : K extends typeof MISSION_HOUSE_NAME_FIELD
-      ? MissionHouseRef
-      : K extends typeof MISSION_LANDSCAPE_NAME_FIELD
-        ? number
-        : T[K];
+    : NonNullable<T[K]> extends MissionNameRef
+      ? number | undefined
+      : K extends typeof MISSION_HOUSE_NAME_FIELD
+        ? MissionHouseRef
+        : K extends typeof MISSION_LANDSCAPE_NAME_FIELD
+          ? number
+          : T[K];
 };
 
 /** One decoded opcode with its name arguments replaced by content ids. Distributes over the opcode

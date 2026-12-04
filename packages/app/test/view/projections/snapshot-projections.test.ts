@@ -2,9 +2,10 @@ import { terrainWorldBounds, type Viewport } from '@open-northland/render';
 import { FOG_MODE, FOG_STATE, fx, positionOfNode } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { workerRoleOf } from '../../../src/game/sandbox/index.js';
-import { trainingOccupancyOf, trainingQueueOf } from '../../../src/game/snapshot/index.js';
+import { settlerJobType, trainingOccupancyOf, trainingQueueOf } from '../../../src/game/snapshot/index.js';
 import { fixedViewerSeat, switchableViewerSeat } from '../../../src/game/viewer-seat.js';
 import { DEFAULT_MINIMAP_FILTERS } from '../../../src/hud/minimap/filters.js';
+import type { StaffRoleOf } from '../../../src/view/projections/door-badges.js';
 import { createFogGates, createSnapshotProjections } from '../../../src/view/projections/index.js';
 import { forEachMinimapDot } from '../../support/minimap-plot.js';
 import {
@@ -15,6 +16,12 @@ import {
   snapshotOf,
   visitCountingSnapshot,
 } from '../../support/snapshot.js';
+
+/** Each staff member's role by the job he stores, which the fixtures' settlers are played as. */
+const storedRoleOf: StaffRoleOf = (member) => {
+  const job = settlerJobType(member);
+  return job === undefined ? undefined : workerRoleOf(job);
+};
 
 /** A map wide enough for every fixture building, in cells. */
 const MAP_SIZE = { width: 64, height: 64 } as const;
@@ -32,7 +39,7 @@ describe('createSnapshotProjections - memoized by snapshot identity', () => {
     createSnapshotProjections(
       fixedViewerSeat(PLAYER),
       () => undefined,
-      workerRoleOf,
+      storedRoleOf,
       createFogGates(),
       MAP_SIZE,
       {
@@ -77,7 +84,7 @@ describe('createSnapshotProjections - memoized by snapshot identity', () => {
     const { hudModelFor } = createSnapshotProjections(
       viewer,
       () => undefined,
-      workerRoleOf,
+      storedRoleOf,
       createFogGates(),
       MAP_SIZE,
       { isLivestockTribe: () => false },
@@ -110,7 +117,7 @@ describe('createSnapshotProjections - memoized by snapshot identity', () => {
     const { doorBadgesFor, lifeHeartsFor } = createSnapshotProjections(
       viewer,
       () => undefined,
-      workerRoleOf,
+      storedRoleOf,
       gates,
       MAP_SIZE,
       { isLivestockTribe: () => false, selection: { ids: () => selected, version: () => 0 } },
@@ -150,7 +157,7 @@ describe('createSnapshotProjections - memoized by snapshot identity', () => {
     const { openDoorsFor } = createSnapshotProjections(
       fixedViewerSeat(PLAYER),
       () => ({ footprint: { door: { dx: 0, dy: 2 } } }),
-      workerRoleOf,
+      storedRoleOf,
       createFogGates(),
       MAP_SIZE,
       { isLivestockTribe: () => false },
@@ -176,7 +183,7 @@ describe('createSnapshotProjections - memoized by snapshot identity', () => {
     const { roadEntrancesFor } = createSnapshotProjections(
       fixedViewerSeat(PLAYER),
       () => entered,
-      workerRoleOf,
+      storedRoleOf,
       gates,
       MAP_SIZE,
       { isLivestockTribe: () => false },
@@ -206,7 +213,7 @@ describe('createSnapshotProjections - memoized by snapshot identity', () => {
     const { settlerBubblesFor } = createSnapshotProjections(
       fixedViewerSeat(PLAYER),
       () => undefined,
-      workerRoleOf,
+      storedRoleOf,
       createFogGates(),
       MAP_SIZE,
       { isLivestockTribe: () => false },
@@ -226,7 +233,7 @@ describe('createSnapshotProjections - memoized by snapshot identity', () => {
     const { lifeHeartsFor } = createSnapshotProjections(
       fixedViewerSeat(PLAYER),
       () => undefined,
-      workerRoleOf,
+      storedRoleOf,
       createFogGates(),
       MAP_SIZE,
       {
@@ -281,7 +288,7 @@ describe('per-tick projections - one walk of the map between them', () => {
       const { doorBadgesFor, settlerBubblesFor, lifeHeartsFor } = createSnapshotProjections(
         fixedViewerSeat(PLAYER),
         () => undefined,
-        workerRoleOf,
+        storedRoleOf,
         createFogGates(),
         MAP_SIZE,
         { isLivestockTribe: () => false },
@@ -338,7 +345,7 @@ describe('per-tick projections - one walk of the map between them', () => {
     const first = createSnapshotProjections(
       fixedViewerSeat(PLAYER),
       () => undefined,
-      workerRoleOf,
+      storedRoleOf,
       createFogGates(),
       MAP_SIZE,
       heartInputs,
@@ -349,7 +356,7 @@ describe('per-tick projections - one walk of the map between them', () => {
     const second = createSnapshotProjections(
       fixedViewerSeat(PLAYER),
       () => undefined,
-      workerRoleOf,
+      storedRoleOf,
       createFogGates(),
       MAP_SIZE,
       heartInputs,

@@ -1,5 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
-import { AtomicClock, CurrentAtomic, Person, Settler } from '../../../components/index.js';
+import { AtomicClock, CurrentAtomic, Equipment, Person, Settler, Weapon } from '../../../components/index.js';
 import type { ChangeFeed } from '../../../ecs/change-feed.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { ContentContext } from '../../context.js';
@@ -208,10 +208,14 @@ const schedules = new WeakMap<World, AtomicSchedule>();
 export function atomicSchedule(world: World): AtomicSchedule {
   let schedule = schedules.get(world);
   if (schedule === undefined) {
-    // What the next event reads: the record, its clock, the identity that picks the clip, and whether
-    // the settler is a person.
-    const stores = [CurrentAtomic, AtomicClock, Settler, Person];
-    schedule = new AtomicSchedule(world, world.watchChanges(stores, [CurrentAtomic, AtomicClock, Settler]));
+    // What the next event reads: the record, its clock, the identity that picks the clip (a soldier's
+    // played from the weapon he holds), and whether the settler is a person.
+    const identity = [Settler, Weapon, Equipment];
+    const stores = [CurrentAtomic, AtomicClock, ...identity, Person];
+    schedule = new AtomicSchedule(
+      world,
+      world.watchChanges(stores, [CurrentAtomic, AtomicClock, ...identity]),
+    );
     schedules.set(world, schedule);
     world.registerCacheVerifier('atomicSchedule', () => schedules.get(world)?.verify() ?? []);
   }

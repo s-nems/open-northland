@@ -18,7 +18,7 @@ import {
   JOB_SOLDIER_SPEAR,
   JOB_SOLDIER_SWORD,
 } from '../../src/catalog/jobs.js';
-import { spawnSettlerDirect } from '../../src/game/sandbox/index.js';
+import { soldierWith, spawnSettlerDirect } from '../../src/game/sandbox/index.js';
 import { createSceneSim } from '../../src/scenes/runtime.js';
 import { goodBySlug } from '../../src/scenes/sandbox-queries.js';
 import type { SceneWorld } from '../../src/scenes/types.js';
@@ -89,10 +89,12 @@ function dress(sim: Simulation, e: Entity, armor: string | null, amulets: readon
     const slug = amulets[slot];
     return slug === undefined ? null : { goodType: goodBySlug(sim, slug), degreeOfUse: whole };
   });
+  // A soldier keeps the weapon he was made holding, which plays him as its class.
+  const weapon = sim.world.tryGet(e, Equipment)?.weapon;
   sim.world.add(e, Equipment, {
     boots: null,
     tool: null,
-    weapon: null,
+    weapon: weapon === null || weapon === undefined ? null : { ...weapon },
     armor: armor === null ? null : { goodType: goodBySlug(sim, armor), degreeOfUse: whole },
     misc,
   });
@@ -124,9 +126,9 @@ function build(sim: Simulation): void {
     holdGround(sim, striker);
     sim.enqueueSetup({ kind: 'attackUnit', entity: striker, target: victim });
   }
-  const champion = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, CHAMPION_X, DUEL_Y, BLUE);
+  const champion = spawnSettlerDirect(sim, soldierWith('sword_short'), CHAMPION_X, DUEL_Y, BLUE);
   dress(sim, champion, null, CHAMPION_AMULETS);
-  const rival = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, RIVAL_X, DUEL_Y, DUEL_RED);
+  const rival = spawnSettlerDirect(sim, soldierWith('sword_short'), RIVAL_X, DUEL_Y, DUEL_RED);
   dress(sim, rival, null, RIVAL_AMULETS);
 
   const convalescent = spawnSettlerDirect(sim, JOB_CIVILIST, CONVALESCENT.x, CONVALESCENT.y, BLUE);
@@ -293,7 +295,7 @@ describe('golden: a seeded fight over the extracted weapon and armor rows', () =
   it('matches the golden final state hash', () => {
     // Moves on any intentional combat change, including a new shape of the stored swing that leaves the
     // hit trace alone; name the change in the commit that moves it.
-    expect(combat().hash).toBe('137c03c0');
+    expect(combat().hash).toBe('c8916f9e');
   });
 
   it('matches the golden hit trace', () => {

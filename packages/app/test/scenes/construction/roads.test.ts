@@ -1,4 +1,4 @@
-import { components } from '@open-northland/sim';
+import { components, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { JOB_CARRIER } from '../../../src/catalog/jobs.js';
 import { ROADS_RUN_TICKS, roadsScene } from '../../../src/scenes/construction/roads.js';
@@ -12,7 +12,7 @@ sceneAcceptance(roadsScene, import.meta.url);
 it("never sends the store's carrier to lift a road site's delivered stone", () => {
   const sim = createSceneSim(roadsScene);
   const carriers = [...sim.world.query(Settler)].filter(
-    (e) => sim.world.get(e, Settler).jobType === JOB_CARRIER,
+    (e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_CARRIER,
   );
   expect(carriers).toHaveLength(1);
   const [carrier] = carriers;

@@ -13,6 +13,7 @@ import { buildMapWorld, type MapWorldOptions } from '../../../src/entries/map/wo
 import { mapSession } from '../../../src/game/match/session-url.js';
 import { sessionWorldOptions } from '../../../src/game/match/session-world.js';
 import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
+import { personSpawnOf } from '../../support/person-spawn.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realLoweredScript } from '../real-map-world.js';
 
@@ -241,14 +242,12 @@ describe.runIf(hasRealIr())('the fortress map’s authored AI seats', () => {
     if (first === undefined) throw new Error('no catapult');
     const at = sim.world.get(first, components.Position);
     const spot = nodeAtDistance(sim, nodeOfPosition(at.x, at.y), RAIDER_DISTANCE);
-    const swordsman = sim.content.jobs.find((job) => job.id === 'soldier_sword_short')?.typeId;
-    if (swordsman === undefined) throw new Error('no swordsman job');
     const before = new Set(sim.world.query(components.Settler));
     // Invulnerable, the raider outlives the garrison's first blows; passive, he stays where he stands.
     const { INVULNERABLE, PASSIVE } = MISSION_BEHAVIOUR;
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      jobType: swordsman,
+      ...personSpawnOf(sim.content, VIKING, 'soldier_sword_short'),
       x: spot.hx,
       y: spot.hy,
       tribe: VIKING,

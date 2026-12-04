@@ -36,10 +36,11 @@ import { rollInitialNeed } from '../lifecycle/needs/index.js';
 import { evictSettlerFromBlockedSpawn } from '../movement/evict.js';
 import { anchorAtFeet, stampDefaultStance } from '../orders/index.js';
 import {
+  declaresNoTrades,
   heroMayCarry,
   isAnimalTribe,
+  isArmedClassJob,
   isHeroJob,
-  isSoldierJob,
   mayChangeEquipment,
 } from '../readviews/index.js';
 import { attachAuthoredBuildings, attachAuthoredVehicle } from './attach.js';
@@ -78,8 +79,8 @@ export const HERO_BEHAVIOUR =
   MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE;
 
 /**
- * Assemble a settler entity from a {@link SettlerSpec}, or return null for an unknown job id or an animal
- * tribe. Shared by the `spawnSettler` command handler and the sanctioned pre-tick-0 scene helpers; it emits
+ * Assemble a settler entity from a {@link SettlerSpec}, or return null for an unknown job id, an animal
+ * tribe or a soldier class job for a people's person. Shared by the `spawnSettler` command handler and the sanctioned pre-tick-0 scene helpers; it emits
  * no event, because the birth event belongs to the runtime seam only.
  *
  * Stamp set and order are hash-significant. It draws four values from `rng` to seed the starting needs
@@ -97,6 +98,9 @@ export function createSettler(
   // This path mints a person, so an animal tribe is bad input: creatures come from `spawnAnimalHerd`,
   // and a `Person` on one is the exact state the personhood invariant rejects.
   if (isAnimalTribe(content, spec.tribe)) return null;
+  // A soldier class is no trade: a people's soldier is made as the soldier with the weapon in his hands.
+  // A monster still takes the class job its form is played as.
+  if (isArmedClassJob(content, spec.jobType) && !declaresNoTrades(content, spec.tribe)) return null;
 
   const e = world.create();
   world.add(e, Position, positionOfNode(spec.x, spec.y));
@@ -175,7 +179,7 @@ export function createSettler(
     );
   } else if (mayChangeEquipment(world, content, e)) {
     // A woman and a child wear nothing, so a payload's equipment for them is dropped.
-    const equipment = withSoldierClassWeapon(content, spec, fittingEquipment(content, spec.equipment));
+    const equipment = fittingEquipment(content, spec.equipment);
     if (equipment !== undefined) world.add(e, Equipment, equipmentFromCommand(equipment));
   }
   if (spec.moveSpeed !== undefined && spec.moveSpeed > 0) {
@@ -254,22 +258,6 @@ function toEquipmentSlot(input: SettlerEquipmentSlot | null | undefined): Equipm
   if (input === null || input === undefined) return null;
   const pct = Math.max(0, Math.min(100, Math.trunc(input.degreeOfUsePct ?? 0)));
   return { goodType: input.goodType, degreeOfUse: fx.div(fx.fromInt(pct), fx.fromInt(100)) };
-}
-
-/**
- * The spawn's equipment, with a soldier's class weapon good in the weapon slot when the spawn leaves that
- * slot unnamed; an explicit `null` slot stays empty. Original behavior: a created spear, sword or bow soldier
- * gets its class weapon, so a chest, mission or AI recruit stands up holding it. The
- * good is the `weapons.ini` `goodtype` of the (tribe, job) record combat already fights with.
- */
-function withSoldierClassWeapon(
-  content: ContentSet,
-  spec: SettlerSpec,
-  equipment: SettlerEquipment | undefined,
-): SettlerEquipment | undefined {
-  if (equipment?.weapon !== undefined || !isSoldierJob(content, spec.jobType)) return equipment;
-  const goodType = contentIndex(content).weaponsByTribeAndJob.get(spec.tribe)?.get(spec.jobType)?.goodType;
-  return goodType === undefined ? equipment : { ...equipment, weapon: { goodType } };
 }
 
 /** The slots that hold one good each. */

@@ -1,5 +1,6 @@
 import { entityById, ONE, systems, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
 import { JOB_CIVILIST } from '../../../catalog/jobs.js';
+import { isSoldierJob } from '../../../catalog/professions.js';
 import {
   assistantBarracksOf,
   isFemale,
@@ -203,9 +204,12 @@ export class NoteRetirement {
       case USER_MESSAGE_TYPE.grewUp:
         return isGrownUpSettled(e);
       case USER_MESSAGE_TYPE.canDoNewJob:
-        // A course's note has had its say once the trade it taught is gone: the player retrained him, or a
-        // new soldier took up arms.
-        return settlerJobType(e) !== m.jobType;
+        // A course's note has had its say once the trade it taught is gone, the player retrained him, or a
+        // new soldier took up a class's arms, which he wields as his combat weapon.
+        return (
+          settlerJobType(e) !== m.jobType ||
+          (m.jobType !== null && isSoldierJob(m.jobType) && e.components.Weapon !== undefined)
+        );
       case USER_MESSAGE_TYPE.vehicleNoCommander:
         return vehicleCommanderOf(e) !== undefined;
       case USER_MESSAGE_TYPE.vehicleNoAnimal:

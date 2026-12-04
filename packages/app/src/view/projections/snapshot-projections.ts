@@ -9,11 +9,15 @@ import {
 import { anchorTileBox, type Viewport } from '@open-northland/render/data';
 import type { SignpostReachView } from '@open-northland/sim';
 import { TILE_BUCKET_SIZE, type TileBox, type WorldSnapshot } from '@open-northland/sim';
-import type { WorkerRole } from '../../game/sandbox/index.js';
 import { pickableSeat, type ViewerSeat } from '../../game/viewer-seat.js';
 import { teamColourVersion } from '../accessibility/team-colour.js';
 import { computeConstructionSigns } from './construction-signs.js';
-import { type BuildingDoorInfoOf, computeDoorBadges, type DoorBadgeCache } from './door-badges.js';
+import {
+  type BuildingDoorInfoOf,
+  computeDoorBadges,
+  type DoorBadgeCache,
+  type StaffRoleOf,
+} from './door-badges.js';
 import { computeExperienceStars, type ExperienceStarInputs } from './experience-stars.js';
 import type { FogGates } from './fog-gates.js';
 import { computeLifeHearts, type LifeHeartInputs } from './life-hearts.js';
@@ -109,7 +113,7 @@ export interface HeartProjectionInputs extends Omit<LifeHeartInputs, 'selected'>
 export function createSnapshotProjections(
   viewer: ViewerSeat,
   buildingInfoOf: BuildingDoorInfoOf,
-  roleOf: (jobType: number) => WorkerRole,
+  roleOf: StaffRoleOf,
   fogGates: FogGates,
   mapSize: { readonly width: number; readonly height: number },
   hearts: HeartProjectionInputs,

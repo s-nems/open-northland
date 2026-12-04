@@ -21,18 +21,21 @@ function lowerSiege(
   names: Pick<LoweringNames, 'figure'>,
 ): NonNullable<MapModules['siege']> {
   const { stronghold, attacks, guard, landings, porters, towerGarrison, tribe, soldierMix, ...rest } = siege;
-  /** The job of the siege's people that fights with `weapon`, unarmed without one. */
-  const soldier = (weapon: string | undefined, where: string): string =>
-    names.figure({ tribe, profession: SOLDIER_PROFESSION, weapon }, undefined, `modules.siege.${where}`).job;
+  /** The soldier of the siege's people that fights with `weapon`, unarmed without one. */
+  const soldier = (weapon: string | undefined, where: string): { job: string; weapon?: string } => {
+    const played = names.figure(
+      { tribe, profession: SOLDIER_PROFESSION, weapon },
+      undefined,
+      `modules.siege.${where}`,
+    );
+    return { job: played.job, ...(played.weapon === undefined ? {} : { weapon: played.weapon }) };
+  };
   const { notice: attackNotice, launches, repeat, targets, ...schedule } = attacks;
   const { basePeople, stepPeople, maxPeople, ...pulse } = guard.refill;
   return {
     version: MAP_MODULE_REVISION,
     tribe,
-    jobMix: soldierMix.map(({ weapon, weight }, at) => ({
-      job: soldier(weapon, `soldierMix.${at}`),
-      weight,
-    })),
+    jobMix: soldierMix.map(({ weapon, weight }, at) => ({ ...soldier(weapon, `soldierMix.${at}`), weight })),
     ...rest,
     stronghold: {
       seat: stronghold.seat,
@@ -93,7 +96,7 @@ function lowerSiege(
       : {
           towerGarrison: {
             slots: towerGarrison.posts.map(({ weapon, count }, at) => ({
-              job: soldier(weapon, `towerGarrison.posts.${at}`),
+              ...soldier(weapon, `towerGarrison.posts.${at}`),
               count,
             })),
           },
@@ -104,7 +107,7 @@ function lowerSiege(
 /**
  * A document's modules as the game runs them: each with this build's revision and under the game's
  * field names, every notice line as the number of its text id, an absent list as an empty one, a
- * siege's soldiers as the jobs its people fights each weapon as. Undefined for a document without a
+ * siege's soldiers as the soldier's job of its people and the weapon each holds. Undefined for a document without a
  * module.
  */
 export function lowerModules(modules: Modules, names: Pick<LoweringNames, 'figure'>): MapModules | undefined {

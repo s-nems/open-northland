@@ -13,7 +13,6 @@ import {
   ProductionCounters,
   RoadSite,
   Settler,
-  SettlerProgress,
   SiteAssignment,
   SupplyRun,
   sameSide,
@@ -26,6 +25,7 @@ import type { SystemContext } from '../../context.js';
 import {
   applyTradeChange,
   bindEmployment,
+  openingsQueryOf,
   releaseEmployment,
   workerOpening,
 } from '../../economy/jobs/index.js';
@@ -34,7 +34,7 @@ import { releaseSiteClaim } from '../../economy/site-claim.js';
 import { interactionNode } from '../../footprint/index.js';
 import { clearNavState } from '../../movement/nav-state.js';
 import { canChooseJob, needSubjectOf } from '../../progression/index.js';
-import { isHeroJob } from '../../readviews/index.js';
+import { isArmedClassJob, isHeroJob } from '../../readviews/index.js';
 import { jobCanBuild, startDrop } from '../../settlers/atomics/start.js';
 import { markIfPostedOutOfReach } from '../../settlers/drives/cut-off.js';
 import { releaseTowerPost } from '../../settlers/drives/tower-post.js';
@@ -69,6 +69,7 @@ export function setJob(
   if (!mayChangeTrade(world, ctx.content, e)) return;
   if (!contentIndex(ctx.content).commandJobs.has(command.jobType)) return; // unknown job - skip
   if (isHeroJob(ctx.content, command.jobType)) return; // a hero is only ever spawned as one
+  if (isArmedClassJob(ctx.content, command.jobType)) return; // a soldier's class is the weapon he takes up
   if (!canChooseJob(world, ctx, needSubjectOf(world, e), command.jobType)) return; // unearned trade
   if (deferOrderDuringAtomic(world, ctx, e, command)) return;
   takeUpTrade(world, ctx, e, command.jobType);
@@ -115,21 +116,8 @@ export function assignWorker(
   const b = command.building;
   if (!world.isAlive(b) || !world.has(b, Building)) return;
   const settler = world.get(e, Settler);
-  const progress = world.get(e, SettlerProgress);
   const owner = ownerOf(world, e);
-  const opening = workerOpening(
-    {
-      world,
-      ctx,
-      tribe: settler.tribe,
-      owner,
-      experience: progress.experience,
-      learned: progress.learned,
-      jobType: settler.jobType,
-    },
-    b,
-    command.jobPriority,
-  );
+  const opening = workerOpening(openingsQueryOf(world, ctx, e), b, command.jobPriority);
   if ('refused' in opening) {
     ctx.events.emit({
       kind: 'workerRefused',

@@ -178,7 +178,7 @@ export const signpostsScene: SceneDefinition = {
       label: 'the scout still wears its trade (job 27 - the hatted skin the browser shows)',
       predicate: (sim) => {
         for (const e of sim.world.query(Settler)) {
-          if (sim.world.get(e, Settler).jobType === JOB_SCOUT) return true;
+          if (systems.playedJobOf(sim.world, sim.content, e) === JOB_SCOUT) return true;
         }
         return false;
       },

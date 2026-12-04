@@ -1,10 +1,18 @@
-import { cellAnchorNode, components, type Entity, type Simulation, setupCommand } from '@open-northland/sim';
+import {
+  cellAnchorNode,
+  components,
+  type Entity,
+  type Simulation,
+  setupCommand,
+  systems,
+} from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_BUILDER, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_HOME_00,
   placeBuiltSandboxBuilding,
+  soldierWith,
   spawnSandboxSettler,
   spawnSettlerDirect,
   WEAPON_SWORD,
@@ -88,10 +96,10 @@ function build(sim: Simulation): void {
     );
   });
   for (const [x, y] of DEFENDERS) {
-    spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, x, y, HUMAN_PLAYER, { weaponTypeId: WEAPON_SWORD });
+    spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, HUMAN_PLAYER, { weaponTypeId: WEAPON_SWORD });
   }
   for (const [x, y] of RAIDERS) {
-    spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, x, y, ENEMY_PLAYER, { weaponTypeId: WEAPON_SWORD });
+    spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, ENEMY_PLAYER, { weaponTypeId: WEAPON_SWORD });
   }
 }
 
@@ -112,7 +120,7 @@ function livingOf(sim: Simulation, player: number, jobType: number): number {
   let living = 0;
   for (const e of sim.world.query(Person, Settler, Owner, Health)) {
     if (sim.world.get(e, Owner).player !== player) continue;
-    if (sim.world.get(e, Settler).jobType !== jobType) continue;
+    if (systems.playedJobOf(sim.world, sim.content, e) !== jobType) continue;
     if (sim.world.get(e, Health).hitpoints > 0) living++;
   }
   return living;

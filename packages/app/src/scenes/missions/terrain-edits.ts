@@ -1,8 +1,8 @@
 import { GROUND_LAND } from '@open-northland/data';
 import { cellOfNode, type Simulation, SUCCESSFUL_IF, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
+import { armedSoldierFields } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const WIDTH = 24;
@@ -38,7 +38,7 @@ export const terrainEditsScene: SceneDefinition = {
   build: (sim) =>
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      jobType: JOB_SOLDIER_SWORD,
+      ...armedSoldierFields(sim.content.goods, 'sword_short'),
       tribe: PRIMARY_TRIBE,
       owner: HUMAN_PLAYER,
       x: WIDTH,

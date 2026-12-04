@@ -10,7 +10,7 @@ import { noteLostCatapults, rememberCatapults, respawnCatapult } from './catapul
 import { keepBuilders, keepPorters } from './crew.js';
 import { enlistAttackMan, focusTurn } from './focus.js';
 import { gearTurn } from './gear.js';
-import { fortressHolds, keepStands, occupiedTargets, siegeJobs, spawnAtKeep } from './keep.js';
+import { fortressHolds, keepStands, occupiedTargets, type SiegeMan, siegeMen, spawnAtKeep } from './keep.js';
 import { landingsTurn, launchLandings, revealShips } from './landings.js';
 import { attackBeaten, attackEndsTick, guardCap, launchTick, refillMen } from './schedule.js';
 import { keepTowerGarrison } from './towers.js';
@@ -64,17 +64,17 @@ function launch(world: World, ctx: SystemContext, siege: MapSiege, index: number
   });
   if (!keepStands(world, ctx.content, siege)) return;
   const size = siegeAttack(siege.attacks, index);
-  const jobs = siegeJobs(ctx, siege, size.landMen);
-  const seaJobs = siegeJobs(ctx, siege, size.ships > 0 ? (siege.landings?.menPerShip ?? 0) : 0);
+  const band = siegeMen(ctx, siege, size.landMen);
+  const crews = siegeMen(ctx, siege, size.ships > 0 ? (siege.landings?.menPerShip ?? 0) : 0);
   const seats: number[] = [];
   const landed: number[] = [];
   const men: Entity[] = [];
   for (const target of occupiedTargets(world, siege)) {
     seats.push(target.seat);
-    const band = spawnBand(world, ctx, siege, jobs, target.raider);
-    for (const e of band) enlistAttackMan(world, e);
-    men.push(...band);
-    const aboard = launchLandings(world, ctx, siege, target, size.ships, seaJobs);
+    const walkers = spawnBand(world, ctx, siege, band, target.raider);
+    for (const e of walkers) enlistAttackMan(world, e);
+    men.push(...walkers);
+    const aboard = launchLandings(world, ctx, siege, target, size.ships, crews);
     if (aboard.length > 0) landed.push(target.seat);
     men.push(...aboard);
   }
@@ -140,7 +140,7 @@ function refillGuard(world: World, ctx: SystemContext, siege: MapSiege, men: num
   const cap = guardCap(siege, ctx.tick, occupiedTargets(world, siege).length);
   const room = cap - fieldSoldiers(world, ctx, seat);
   if (room <= 0) return;
-  spawnBand(world, ctx, siege, siegeJobs(ctx, siege, Math.min(men, room)), seat);
+  spawnBand(world, ctx, siege, siegeMen(ctx, siege, Math.min(men, room)), seat);
 }
 
 /** The seat's soldiers off its towers: the guard the cap counts, the tower garrisons standing apart. */
@@ -156,12 +156,12 @@ function spawnBand(
   world: World,
   ctx: SystemContext,
   siege: MapSiege,
-  jobs: readonly number[],
+  band: readonly SiegeMan[],
   owner: number,
 ): Entity[] {
   const spawned: Entity[] = [];
-  for (const jobType of jobs) {
-    const e = spawnAtKeep(world, ctx, siege, jobType, owner);
+  for (const man of band) {
+    const e = spawnAtKeep(world, ctx, siege, man, owner);
     if (e !== null) spawned.push(e);
   }
   return spawned;

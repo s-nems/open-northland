@@ -68,6 +68,9 @@ export interface SandboxJob {
   readonly changesProduction?: boolean;
   /** `jobtypes.ini` `mustHaveWorkHouseFlag`, 1 on the farmer among the sandbox's harvesting trades. */
   readonly needsWorkHouse?: boolean;
+  /** Who the job draws: a soldier class is played by the soldier whose weapon arms it, as the IR's
+   *  person lane says. */
+  readonly plays?: { readonly profession: number; readonly armed: true };
 }
 
 /** Extracted `jobtypes.ini` 15 `allowatomic 33/81`; the rebase-exempt hunter slot shares it by identity. */
@@ -140,7 +143,8 @@ export function buildSandboxJobs(extras: SandboxContentExtras): Map<number, Sand
       name: professionLabel('builder'),
       allowedAtomics: [BUILD_HOUSE_ATOMIC, BUILD_ROAD_ATOMIC, BUILD_WALL_ATOMIC],
     },
-    // The armed classes' extracted `baseJob` is the bare soldier, whose coin-drill clip they play.
+    // The armed classes' extracted `baseJob` is the bare soldier, whose coin-drill clip they play, and a
+    // soldier wielding a class's weapon is played as it.
     ...[
       { typeId: JOB_SOLDIER_SPEAR_WOODEN, id: 'soldier_spear_wooden', name: messages().soldierClasses.spear },
       { typeId: JOB_SOLDIER_SPEAR, id: 'soldier_spear', name: messages().soldierClasses.spear },
@@ -152,7 +156,11 @@ export function buildSandboxJobs(extras: SandboxContentExtras): Map<number, Sand
       },
       { typeId: JOB_ARCHER, id: 'soldier_bow', name: messages().soldierClasses.bow },
       { typeId: JOB_ARCHER_LONG, id: 'soldier_bow_long', name: messages().soldierClasses.longbow },
-    ].map((job) => ({ ...job, baseJob: JOB_SOLDIER_UNARMED })),
+    ].map((job) => ({
+      ...job,
+      baseJob: JOB_SOLDIER_UNARMED,
+      plays: { profession: JOB_SOLDIER_UNARMED, armed: true as const },
+    })),
     // Extracted `jobtypes.ini` 54: the catapult's own trade, which its weapon row binds to. Nobody
     // takes it; it is the vehicle's key.
     { typeId: JOB_VEHICLE_CATAPULT, id: 'vehicle_catapult', allowedAtomics: [ATTACK_ATOMIC] },

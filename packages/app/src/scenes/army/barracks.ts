@@ -1,5 +1,5 @@
 import { hexDistanceBetween } from '@open-northland/data';
-import { components, type Entity, fx, nodeOfPosition, type Simulation } from '@open-northland/sim';
+import { components, type Entity, fx, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_CIVILIST, JOB_SOLDIER, JOB_SOLDIER_BROADSWORD } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
@@ -93,7 +93,7 @@ export const barracksScene: SceneDefinition = {
       label: 'the recruit walks out of the barracks a soldier',
       predicate: (sim) => {
         const { recruit } = cast(sim);
-        return recruit !== undefined && sim.world.get(recruit, Settler).jobType === JOB_SOLDIER;
+        return recruit !== undefined && systems.playedJobOf(sim.world, sim.content, recruit) === JOB_SOLDIER;
       },
     },
     {
@@ -102,7 +102,7 @@ export const barracksScene: SceneDefinition = {
         const { bystander } = cast(sim);
         return (
           bystander !== undefined &&
-          sim.world.get(bystander, Settler).jobType === JOB_CIVILIST &&
+          systems.playedJobOf(sim.world, sim.content, bystander) === JOB_CIVILIST &&
           !soldierOffered(sim, bystander)
         );
       },
@@ -113,7 +113,7 @@ export const barracksScene: SceneDefinition = {
         const { draftee } = cast(sim);
         if (draftee === undefined) return false;
         return (
-          sim.world.get(draftee, Settler).jobType === JOB_SOLDIER_BROADSWORD &&
+          systems.playedJobOf(sim.world, sim.content, draftee) === JOB_SOLDIER_BROADSWORD &&
           sim.world.tryGet(draftee, Equipment)?.weapon?.goodType === goodBySlug(sim, SWORD_LONG)
         );
       },

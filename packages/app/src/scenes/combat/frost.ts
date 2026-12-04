@@ -13,13 +13,12 @@ import {
   JOB_ARCHER,
   JOB_BUILDER,
   JOB_CIVILIST,
-  JOB_SOLDIER_SPEAR,
   JOB_SOLDIER_SWORD,
   JOB_SOLDIER_UNARMED,
   JOB_WOMAN,
 } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSettlerAtNode } from '../../game/sandbox/index.js';
 import type { SceneDefinition, StageOrder } from '../types.js';
 
 const { FROST_FULL, Health, Position, Stance, frostAt, isFrozen } = components;
@@ -58,7 +57,7 @@ function build(sim: Simulation): void {
   const frozen = row[FROZEN_IN_ROW];
   // A swing in flight for the ice to catch.
   const duelNode = cellAnchorNode(DUEL.x, DUEL.y);
-  const fighter = spawnSettlerAtNode(sim, JOB_SOLDIER_SWORD, duelNode, HUMAN_PLAYER);
+  const fighter = spawnSettlerAtNode(sim, soldierWith('sword_short'), duelNode, HUMAN_PLAYER);
   const dummy = spawnSettlerAtNode(
     sim,
     JOB_SOLDIER_UNARMED,
@@ -67,7 +66,7 @@ function build(sim: Simulation): void {
   );
   sim.world.mut(dummy, Health).hitpoints = ENDURANCE;
   const fatalNode = cellAnchorNode(FATAL.x, FATAL.y);
-  const killer = spawnSettlerAtNode(sim, JOB_SOLDIER_SPEAR, fatalNode, HUMAN_PLAYER);
+  const killer = spawnSettlerAtNode(sim, soldierWith('spear_iron'), fatalNode, HUMAN_PLAYER);
   const doomed = spawnSettlerAtNode(
     sim,
     JOB_SOLDIER_UNARMED,

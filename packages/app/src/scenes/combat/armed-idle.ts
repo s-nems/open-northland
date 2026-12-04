@@ -10,6 +10,7 @@ import {
   JOB_SOLDIER_SWORD,
 } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
+import { spawnFieldsOf } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const { Position, Settler } = components;
@@ -42,7 +43,7 @@ function build(sim: Simulation): void {
     sim.enqueueSetup({
       kind: 'spawnSettler',
       tribe: post.tribe,
-      jobType: post.job,
+      ...spawnFieldsOf(sim, post.job),
       owner: HUMAN_PLAYER,
       x: post.node.hx,
       y: post.node.hy,
@@ -50,16 +51,22 @@ function build(sim: Simulation): void {
   }
 }
 
-/** Every soldier still stands on the node it was placed on, so the view shows only its idle clips. */
+/** Every soldier still stands on the node it was placed on, holding his post's weapon, so the view shows
+ *  only its idle clips. The weapon, not the class, is checked: the headless sandbox arms only its primary
+ *  tribe's classes, while the browser scene's real content arms every civilization's. */
 function everySoldierStandsAtItsPost(sim: Simulation): boolean {
   const standing = new Set<string>();
   for (const e of sim.world.query(Settler, Position)) {
     const settler = sim.world.get(e, Settler);
+    const weapon = sim.world.tryGet(e, components.Equipment)?.weapon?.goodType;
     const p = sim.world.get(e, Position);
     const node = nodeOfPosition(p.x, p.y);
-    standing.add(`${settler.tribe}/${settler.jobType}/${node.hx},${node.hy}`);
+    standing.add(`${settler.tribe}/${weapon}/${node.hx},${node.hy}`);
   }
-  return POSTS.every((post) => standing.has(`${post.tribe}/${post.job}/${post.node.hx},${post.node.hy}`));
+  return POSTS.every((post) => {
+    const weapon = spawnFieldsOf(sim, post.job).equipment?.weapon.goodType;
+    return standing.has(`${post.tribe}/${weapon}/${post.node.hx},${post.node.hy}`);
+  });
 }
 
 export const armedIdleScene: SceneDefinition = {

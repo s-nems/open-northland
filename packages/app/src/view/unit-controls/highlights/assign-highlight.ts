@@ -1,3 +1,4 @@
+import type { PlayedJobRows } from '@open-northland/data';
 import type { TargetMark } from '@open-northland/render';
 import {
   type Entity,
@@ -11,10 +12,11 @@ import {
   buildingTypeOf,
   isBuilding,
   ownerKeyOf,
+  playedJobType,
   type SnapshotEntity,
-  settlerJobType,
   settlersIn,
   staffOf,
+  tradesOfJobs,
   workplaceOf,
 } from '../../../game/snapshot/index.js';
 import { markOf } from './target-mark.js';
@@ -34,11 +36,16 @@ export interface AssignBuildingInfo {
   readonly workers?: WorkerSlots | undefined;
 }
 
-/** The settlers bound to `building` counted by jobType, as the sim's `jobUnderstaffed` counts a slot. */
-export function staffingOf(snapshot: WorldSnapshot, building: number): Map<number, number> {
+/** The settlers bound to `building` counted by the job each is played as, the slot's job a soldier class
+ *  names, as the sim's `postUnderstaffed` counts a post. */
+export function staffingOf(
+  content: PlayedJobRows,
+  snapshot: WorldSnapshot,
+  building: number,
+): Map<number, number> {
   const byJob = new Map<number, number>();
   for (const e of staffOf(snapshot, building)) {
-    const jobType = settlerJobType(e);
+    const jobType = playedJobType(content, e);
     if (jobType !== undefined) byJob.set(jobType, (byJob.get(jobType) ?? 0) + 1);
   }
   return byJob;
@@ -70,7 +77,7 @@ interface Crew {
   readonly employedAt: ReadonlyMap<number, ReadonlyMap<string, number>>;
 }
 
-function crewOf(settlers: readonly SnapshotEntity[]): Crew {
+function crewOf(content: PlayedJobRows, settlers: readonly SnapshotEntity[]): Crew {
   const teams = new Set<string>();
   const all = new Map<string, number>();
   const unemployed = new Map<string, number>();
@@ -79,7 +86,7 @@ function crewOf(settlers: readonly SnapshotEntity[]): Crew {
     counts.set(key, (counts.get(key) ?? 0) + 1);
   };
   for (const e of settlers) {
-    const job = settlerJobType(e);
+    const job = playedJobType(content, e);
     if (job === undefined) continue;
     const team = ownerKeyOf(e);
     const key = seatKey(team, job);
@@ -112,6 +119,7 @@ function slotsOf(
  * staff from the moment the foundation is placed.
  */
 function workplaceVerdict(
+  content: PlayedJobRows,
   snapshot: WorldSnapshot,
   building: SnapshotEntity,
   crew: Crew,
@@ -123,7 +131,7 @@ function workplaceVerdict(
   const seats = slots.map((slot) => ({ slot, key: seatKey(team, slot.jobType) }));
   const unemployedHere = seats.some(({ key }) => (crew.unemployed.get(key) ?? 0) > 0);
   const employedHere = crew.employedAt.get(building.id);
-  const staffed = staffingOf(snapshot, building.id);
+  const staffed = staffingOf(content, snapshot, building.id);
   const ok = seats.some(({ slot, key }) => {
     if ((staffed.get(slot.jobType) ?? 0) >= slot.count) return false;
     if (unemployedHere) return (crew.unemployed.get(key) ?? 0) > 0;
@@ -138,16 +146,17 @@ function workplaceVerdict(
  * skipped, not marked.
  */
 export function computeAssignHighlight(
+  content: PlayedJobRows,
   snapshot: WorldSnapshot,
   settlerIds: readonly number[],
   buildingsByType: ReadonlyMap<number, AssignBuildingInfo>,
 ): TargetMark[] {
   const settlers = settlersIn(snapshot, settlerIds);
   if (settlers.length === 0) return [];
-  const crew = crewOf(settlers);
+  const crew = crewOf(content, settlers);
   const items: TargetMark[] = [];
   for (const e of entitiesWith(snapshot, 'Building')) {
-    const { candidate, ok } = workplaceVerdict(snapshot, e, crew, buildingsByType);
+    const { candidate, ok } = workplaceVerdict(content, snapshot, e, crew, buildingsByType);
     if (candidate) items.push(markOf(e.id, ok));
   }
   return items;
@@ -160,6 +169,7 @@ export function computeAssignHighlight(
  * takes the side's selection, so the sim's refusal tells the player why.
  */
 export function workerGroupAt(
+  content: PlayedJobRows,
   snapshot: WorldSnapshot,
   buildingId: number,
   settlerIds: readonly number[],
@@ -168,7 +178,8 @@ export function workerGroupAt(
   const building = entityById(snapshot, buildingId);
   if (building === undefined) return null;
   const settlers = settlersIn(snapshot, settlerIds);
-  const { candidate, ok } = workplaceVerdict(snapshot, building, crewOf(settlers), buildingsByType);
+  const crew = crewOf(content, settlers);
+  const { candidate, ok } = workplaceVerdict(content, snapshot, building, crew, buildingsByType);
   if (!candidate) return null;
   const slots = slotsOf(building, buildingsByType);
   const team = ownerKeyOf(building);
@@ -176,7 +187,7 @@ export function workerGroupAt(
     .filter((settler) => ownerKeyOf(settler) === team)
     .map((settler) => ({
       entity: settler.id as Entity,
-      jobPriority: tradeSlotsOf(settlerJobType(settler), slots),
+      jobPriority: tradesOfJobs(content, tradeSlotsOf(playedJobType(content, settler), slots)),
     }));
   const offered = side.filter((worker) => worker.jobPriority.length > 0);
   return offered.length > 0 || ok ? offered : side;

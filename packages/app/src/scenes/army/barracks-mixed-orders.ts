@@ -55,7 +55,9 @@ function build(sim: Simulation): void {
 /** The scene's armed soldiers. */
 function armed(sim: Simulation): Entity[] {
   return [...sim.world.query(Settler)].filter((e) =>
-    [JOB_SOLDIER_BROADSWORD, JOB_ARCHER].includes(sim.world.get(e, Settler).jobType ?? JOB_CIVILIST),
+    [JOB_SOLDIER_BROADSWORD, JOB_ARCHER].includes(
+      systems.playedJobOf(sim.world, sim.content, e) ?? JOB_CIVILIST,
+    ),
   );
 }
 
@@ -68,7 +70,9 @@ function nodeKey(sim: Simulation, e: Entity): string {
 
 /** How many of the scene's settlers hold `jobType`. */
 function countOf(sim: Simulation, jobType: number): number {
-  return [...sim.world.query(Settler)].filter((e) => sim.world.get(e, Settler).jobType === jobType).length;
+  return [...sim.world.query(Settler)].filter(
+    (e) => systems.playedJobOf(sim.world, sim.content, e) === jobType,
+  ).length;
 }
 
 export const barracksMixedOrdersScene: SceneDefinition = {

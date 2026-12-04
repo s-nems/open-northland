@@ -1,4 +1,4 @@
-import { components } from '@open-northland/sim';
+import { components, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_CIVILIST, JOB_COLLECTOR, JOB_JOINER } from '../../catalog/jobs.js';
 import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
@@ -36,7 +36,7 @@ export const schoolScene: SceneDefinition = {
         [...sim.world.query(components.Settler)].some((entity) => {
           const learned = sim.world.get(entity, components.SettlerProgress).learned;
           return (
-            sim.world.get(entity, components.Settler).jobType === JOB_JOINER &&
+            systems.playedJobOf(sim.world, sim.content, entity) === JOB_JOINER &&
             learned?.job.includes(JOB_JOINER) === true
           );
         }),
@@ -46,7 +46,9 @@ export const schoolScene: SceneDefinition = {
       predicate: (sim) =>
         [...sim.world.query(components.Settler)].some((entity) => {
           const learned = sim.world.get(entity, components.SettlerProgress).learned;
-          return sim.world.get(entity, components.Settler).jobType === JOB_COLLECTOR && learned === undefined;
+          return (
+            systems.playedJobOf(sim.world, sim.content, entity) === JOB_COLLECTOR && learned === undefined
+          );
         }),
     },
   ],

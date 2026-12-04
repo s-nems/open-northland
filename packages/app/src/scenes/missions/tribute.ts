@@ -1,6 +1,5 @@
 import { components, type MissionScript, type Simulation, SUCCESSFUL_IF, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_WAREHOUSE_00,
@@ -8,6 +7,7 @@ import {
   GOOD_STONE,
   GOOD_WOOD,
   placeBuiltSandboxBuilding,
+  soldierWith,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
@@ -105,8 +105,8 @@ const missions: MissionScript = {
 };
 
 function build(sim: Simulation): void {
-  spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, HUMAN_AT.x, HUMAN_AT.y, HUMAN_PLAYER);
-  spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, NEIGHBOUR_AT.x, NEIGHBOUR_AT.y, NEIGHBOUR_PLAYER);
+  spawnSettlerDirect(sim, soldierWith('sword_short'), HUMAN_AT.x, HUMAN_AT.y, HUMAN_PLAYER);
+  spawnSettlerDirect(sim, soldierWith('sword_short'), NEIGHBOUR_AT.x, NEIGHBOUR_AT.y, NEIGHBOUR_PLAYER);
   const store = placeBuiltSandboxBuilding(
     sim,
     BUILDING_WAREHOUSE_00,

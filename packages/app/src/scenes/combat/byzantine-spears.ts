@@ -3,6 +3,7 @@ import { grassTerrain } from '../../catalog/buildings.js';
 import { BYZANTINE } from '../../catalog/civilizations.js';
 import { MONSTER_TRIBE_DRAGON } from '../../catalog/creatures.js';
 import { JOB_SOLDIER_SPEAR, JOB_SOLDIER_SPEAR_WOODEN, JOB_SOLDIER_UNARMED } from '../../catalog/jobs.js';
+import { spawnFieldsOf } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const HUMAN_SEAT = 0;
@@ -30,7 +31,14 @@ function build(sim: Simulation): void {
         FIRST_COLUMN_CELL + column * COLUMN_STEP_CELLS,
         FIRST_ROW_CELL + row * ROW_STEP_CELLS,
       );
-      sim.enqueueSetup({ kind: 'spawnSettler', tribe: BYZANTINE, jobType, owner, x: node.hx, y: node.hy });
+      sim.enqueueSetup({
+        kind: 'spawnSettler',
+        tribe: BYZANTINE,
+        ...spawnFieldsOf(sim, jobType),
+        owner,
+        x: node.hx,
+        y: node.hy,
+      });
     }
   }
   const lair = cellAnchorNode(FIRST_COLUMN_CELL + DRAGON_COLUMN * COLUMN_STEP_CELLS, LAIR_ROW_CELL);

@@ -1,7 +1,6 @@
 import { components, type GroupDestination, playerCommand } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const SOLDIERS = 1000;
@@ -18,7 +17,7 @@ export const armyControlScene: SceneDefinition = {
     for (let i = 0; i < SOLDIERS; i++) {
       const column = i % COLUMNS;
       const row = Math.floor(i / COLUMNS);
-      const entity = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, 14 + column, 12 + row);
+      const entity = spawnSettlerDirect(sim, soldierWith('sword_short'), 14 + column, 12 + row);
       sim.world.add(entity, components.WalkFacing, {
         direction: components.WALK_DIRECTION.E,
         target: components.WALK_DIRECTION.E,

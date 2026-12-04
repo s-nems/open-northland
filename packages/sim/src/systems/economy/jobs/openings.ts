@@ -1,5 +1,5 @@
-import { Building, ownerOf, ownersCompatible, Settler } from '../../../components/index.js';
-import { contentIndex } from '../../../core/content-index.js';
+import { Building, ownerOf, ownersCompatible, Settler, SettlerProgress } from '../../../components/index.js';
+import { contentIndex, type WorkerPost } from '../../../core/content-index.js';
 import type { WorkerRefusalReason } from '../../../core/events.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { SystemContext } from '../../context.js';
@@ -10,16 +10,40 @@ import {
   settlerMeetsNeed,
   workplaceStaffable,
 } from '../../progression/index.js';
-import { isFighterJob, isSoldierJob } from '../../readviews/index.js';
+import { classWeaponGood, isFighterJob, isSoldierJob } from '../../readviews/index.js';
 import { assignedWorkers } from '../../stores/assigned-workers.js';
-import { buildingWorkerJobs } from '../../stores/index.js';
+import { buildingWorkerJobs, takesPost, workerPostsOf } from '../../stores/index.js';
 
 /** The settler-side context an openness probe reads: the subject the `needfor*` gate judges. */
 export interface OpeningsQuery extends NeedSubject {
   /** Initial map attachments retain their authored trade even before its building technology opens. */
   readonly authored?: boolean;
+  /** The weapon good of the armed class the settler is played as, which a class's post takes. */
+  readonly weaponGood: number | undefined;
   readonly world: World;
   readonly ctx: SystemContext;
+}
+
+/** The {@link OpeningsQuery} of settler `e` as it stands. */
+export function openingsQueryOf(
+  world: World,
+  ctx: SystemContext,
+  e: Entity,
+  authored = false,
+): OpeningsQuery {
+  const settler = world.get(e, Settler);
+  const progress = world.get(e, SettlerProgress);
+  return {
+    world,
+    ctx,
+    ...(authored ? { authored } : {}),
+    tribe: settler.tribe,
+    owner: ownerOf(world, e),
+    experience: progress.experience,
+    learned: progress.learned,
+    jobType: settler.jobType,
+    weaponGood: classWeaponGood(world, ctx.content, e),
+  };
 }
 
 /** A worker order's outcome at one building: the trade it seats the settler in, or why it seats nobody. */
@@ -79,13 +103,20 @@ export function workerOpening(
     refused = gate === 'garrison' ? 'notOffered' : gate;
     refusedJob = gate === 'garrison' ? null : jobType;
   };
+  const posts = workerPostsOf(ctx.content, b.buildingType);
   for (const jobType of jobPriority) {
     if (!offered.has(jobType)) continue;
-    if (!jobUnderstaffed(query, building, jobType)) {
+    // A class's post takes only a man of that class; any other trade's, a man without one.
+    const post = posts.find((each) => takesPost(each, jobType, query.weaponGood));
+    if (post === undefined) {
+      refuse('garrison', jobType);
+      continue;
+    }
+    if (!postUnderstaffed(query, building, post)) {
       refuse('full', jobType);
       continue;
     }
-    if (!garrisonPostOpenTo(query, jobType)) {
+    if (!garrisonPostOpenTo(query, post)) {
       refuse('garrison', jobType);
       continue;
     }
@@ -111,32 +142,29 @@ export function workerOpening(
 }
 
 /**
- * Whether a garrison slot admits the querying settler. A worker slot naming a fighting class - the towers'
- * `logicworker 40 3` / `41 3` short/long-bow posts - is manned, not trained into: it takes only a settler
- * who already fights in exactly that class, since taking up a weapon good is what sets a soldier's class.
- * A soldier likewise takes no slot but his own class's: any other trade would disarm him
- * (`applyTradeChange`). Authored: the readable data says only that the posts exist, not who may take one.
+ * Whether a garrison post admits the querying settler. A fighter's post - the towers' `logicworker 40 3` /
+ * `41 3` short/long-bow posts, a soldier's with his bow - is manned, not trained into: it takes only a
+ * settler who already fights with exactly that weapon ({@link takesPost}), since taking up a weapon good is
+ * what sets a soldier's class. A soldier likewise takes no post but his own trade's: any other trade would
+ * disarm him (`applyTradeChange`). Authored: the readable data says only that the posts exist, not who
+ * may take one.
  */
-function garrisonPostOpenTo(query: OpeningsQuery, jobType: number): boolean {
+function garrisonPostOpenTo(query: OpeningsQuery, post: WorkerPost): boolean {
   const { content } = query.ctx;
-  if (isSoldierJob(content, query.jobType)) return query.jobType === jobType;
-  return !isFighterJob(content, jobType) || query.jobType === jobType;
+  if (isSoldierJob(content, query.jobType)) return query.jobType === post.jobType;
+  return !isFighterJob(content, post.jobType) || query.jobType === post.jobType;
 }
 
 /**
- * Whether `jobType` has an unfilled `workers` slot at this specific `building`. The head-count is
- * per-building rather than tribe-wide, so two same-type workplaces each fill their own slots
- * independently.
+ * Whether `post` has an unfilled place at this specific `building`. The head-count is per-building rather
+ * than tribe-wide, so two same-type workplaces each fill their own posts independently.
  */
-function jobUnderstaffed(query: OpeningsQuery, building: Entity, jobType: number): boolean {
+function postUnderstaffed(query: OpeningsQuery, building: Entity, post: WorkerPost): boolean {
   const { world, ctx } = query;
-  const b = world.get(building, Building);
-  const type = contentIndex(ctx.content).buildings.get(b.buildingType);
-  const slot = type?.workers.find((w) => w.jobType === jobType);
-  if (slot === undefined) return false;
   let held = 0;
   for (const e of assignedWorkers(world, building)) {
-    if (world.tryGet(e, Settler)?.jobType === jobType) held++;
+    const jobType = world.tryGet(e, Settler)?.jobType ?? null;
+    if (takesPost(post, jobType, classWeaponGood(world, ctx.content, e))) held++;
   }
-  return held < slot.count;
+  return held < post.count;
 }

@@ -1,5 +1,5 @@
 import type { Entity, Simulation } from '@open-northland/sim';
-import { components } from '@open-northland/sim';
+import { components, systems } from '@open-northland/sim';
 import { resolveVikingBuilding } from '../../catalog/buildings.js';
 import { WOOD_YIELD_PER_NODE } from '../../catalog/felling.js';
 import { staffableCrewFor } from '../../game/sandbox/index.js';
@@ -11,7 +11,7 @@ function boundCrewCount(sim: Simulation, building: Entity, jobType: number): num
   let n = 0;
   for (const e of sim.world.query(Settler, JobAssignment)) {
     if (sim.world.get(e, JobAssignment).workplace !== building) continue;
-    if (sim.world.get(e, Settler).jobType === jobType) n++;
+    if (systems.playedJobOf(sim.world, sim.content, e) === jobType) n++;
   }
   return n;
 }

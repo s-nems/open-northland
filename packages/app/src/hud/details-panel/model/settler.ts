@@ -13,7 +13,6 @@ import {
   ridesPinnedShip,
   type SnapshotEntity,
   settlerExperienceOf,
-  settlerIdentityOf,
   settlerNeedsOf,
 } from '../../../game/snapshot/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
@@ -131,7 +130,7 @@ function fightRow(
   const sharePct = Math.trunc(
     (systems.personalFightPoints(experience) * PERCENT) / systems.FIGHT_EXPERIENCE_FULL,
   );
-  const settler = settlerIdentityOf(comps);
+  const settler = ctx.identityOf?.(comps);
   const effects =
     ctx.fightEffects === undefined || settler === undefined
       ? undefined

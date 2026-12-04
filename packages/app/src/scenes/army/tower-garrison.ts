@@ -1,10 +1,11 @@
-import { components, type Entity, type Simulation } from '@open-northland/sim';
+import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_ARCHER_LONG, JOB_CARRIER, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_ARCHER, JOB_ARCHER_LONG, JOB_CARRIER, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_WATCHTOWER,
   placeBuiltSandboxBuilding,
+  soldierWith,
   spawnSandboxSettler,
   spawnSettlerDirect,
   WEAPON_SWORD,
@@ -67,14 +68,14 @@ function build(sim: Simulation): void {
   for (const y of ASSAULT_ROWS) enemySwordsman(sim, ASSAULT_X, y);
 }
 
-/** The `jobPriority` offers him only his own class, never the tower's hauler slot. */
+/** The `jobPriority` offers him only the soldier's post his bow takes, never the tower's hauler slot. */
 function man(sim: Simulation, tower: Entity, jobType: number, start: Tile): void {
   const archer = spawnSettlerDirect(sim, jobType, start.x, start.y);
-  sim.enqueueSetup({ kind: 'assignWorker', entity: archer, building: tower, jobPriority: [jobType] });
+  sim.enqueueSetup({ kind: 'assignWorker', entity: archer, building: tower, jobPriority: [JOB_SOLDIER] });
 }
 
 function enemySwordsman(sim: Simulation, x: number, y: number): void {
-  spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, x, y, ENEMY_PLAYER, {
+  spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, ENEMY_PLAYER, {
     weaponTypeId: WEAPON_SWORD,
     hitpoints: ENEMY_HITPOINTS,
   });
@@ -83,7 +84,7 @@ function enemySwordsman(sim: Simulation, x: number, y: number): void {
 /** Filters by bow class, so the tower's own hauler is not counted as one of the men on the wall. */
 function archers(sim: Simulation): Entity[] {
   return [...sim.world.query(Settler, components.Owner)].filter((e) => {
-    const jobType = sim.world.get(e, Settler).jobType;
+    const jobType = systems.playedJobOf(sim.world, sim.content, e);
     return (
       sim.world.get(e, components.Owner).player === HUMAN_PLAYER &&
       jobType !== null &&
@@ -137,7 +138,7 @@ export const towerGarrisonScene: SceneDefinition = {
     {
       label: 'each kept his own bow class - a tower post never re-trades him into a hauler',
       predicate: (sim) => {
-        const jobs = archers(sim).map((e) => sim.world.get(e, Settler).jobType);
+        const jobs = archers(sim).map((e) => systems.playedJobOf(sim.world, sim.content, e));
         return jobs.includes(JOB_ARCHER) && jobs.includes(JOB_ARCHER_LONG);
       },
     },

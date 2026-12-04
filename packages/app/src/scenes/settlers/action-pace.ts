@@ -8,6 +8,7 @@ import {
   GOOD_WOOD,
   placeFlag,
   placeResourceNode,
+  soldierWith,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
@@ -37,7 +38,7 @@ const bandY = (band: number): number => FIRST_ROW + band * BAND_ROWS;
 const treeCell = (band: number) => ({ x: FLAG_X + TREE_DX, y: bandY(band) + WORK_ROW });
 
 function sturdy(sim: Simulation, x: number, y: number, owner: number): Entity {
-  const e = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, x, y, owner);
+  const e = spawnSettlerDirect(sim, soldierWith('sword_short'), x, y, owner);
   const health = sim.world.mut(e, Health);
   health.hitpoints = HITPOINTS;
   health.max = HITPOINTS;
@@ -93,7 +94,8 @@ function settlerOfBand(sim: Simulation, band: number, job: number, owner: number
   const top = cellAnchorNode(0, bandY(band)).hy;
   const below = cellAnchorNode(0, bandY(band + 1)).hy;
   for (const e of sim.world.query(Settler, Owner, Position)) {
-    if (sim.world.get(e, Settler).jobType !== job || sim.world.get(e, Owner).player !== owner) continue;
+    if (systems.playedJobOf(sim.world, sim.content, e) !== job || sim.world.get(e, Owner).player !== owner)
+      continue;
     if (sim.world.has(e, WorkFlag)) continue;
     const pos = sim.world.get(e, Position);
     const { hy } = nodeOfPosition(pos.x, pos.y);

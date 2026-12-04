@@ -1,4 +1,4 @@
-import type { ContentSet, Recipe } from '@open-northland/data';
+import { armedClassOf, type ContentSet, type Recipe } from '@open-northland/data';
 import { harvestCapableJobs } from './atomics.js';
 import { isCarrierJobId } from './jobs.js';
 
@@ -62,14 +62,40 @@ function operatorSlotRule(content: ContentSet): (jobType: number) => boolean {
   return (jobType) => !carrierJobs.has(jobType) && !harvestJobs.has(jobType);
 }
 
-/** The per-building-type worker-job sets - first-wins per typeId unconditionally, so a first record with
- *  zero workers claims the key with an empty set and a later duplicate cannot shadow it. */
-export function workerJobSets(content: ContentSet): ReadonlyMap<number, ReadonlySet<number>> {
-  const map = new Map<number, ReadonlySet<number>>();
+/** A building's worker post as the sim staffs it: a trade and its head count. A post the content names
+ *  by a soldier class is the soldier's, with the weapon good that class holds. */
+export interface WorkerPost {
+  readonly jobType: number;
+  readonly count: number;
+  readonly weaponGood?: number;
+}
+
+/** The per-building-type {@link WorkerPost}s in slot order - first-wins per typeId unconditionally, so a
+ *  first record with zero workers claims the key with an empty list and a later duplicate cannot shadow
+ *  it. */
+export function workerPostTables(content: ContentSet): ReadonlyMap<number, readonly WorkerPost[]> {
+  const map = new Map<number, readonly WorkerPost[]>();
   for (const b of content.buildings) {
     if (map.has(b.typeId)) continue;
-    map.set(b.typeId, new Set(b.workers.map((w) => w.jobType)));
+    map.set(
+      b.typeId,
+      b.workers.map(({ jobType, count }) => {
+        const armed = armedClassOf(content, undefined, jobType);
+        return armed === undefined
+          ? { jobType, count }
+          : { jobType: armed.profession, count, weaponGood: armed.weaponGood };
+      }),
+    );
   }
+  return map;
+}
+
+/** The per-building-type sets of the trades its {@link WorkerPost}s take. */
+export function workerJobSets(
+  posts: ReadonlyMap<number, readonly WorkerPost[]>,
+): ReadonlyMap<number, ReadonlySet<number>> {
+  const map = new Map<number, ReadonlySet<number>>();
+  for (const [typeId, slots] of posts) map.set(typeId, new Set(slots.map((w) => w.jobType)));
   return map;
 }
 

@@ -1,4 +1,4 @@
-import { components, type Entity, fx, type Simulation } from '@open-northland/sim';
+import { components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_BAKER, JOB_COLLECTOR, JOB_JOINER, JOB_SMITH, JOB_TAILOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
@@ -38,14 +38,14 @@ export const LEATHER_ARMOR_GOOD = 'armor_leather';
 
 export function graduateJoiners(sim: Simulation): Entity[] {
   return [...sim.world.query(components.Settler)].filter(
-    (e) => sim.world.get(e, components.Settler).jobType === JOB_JOINER,
+    (e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_JOINER,
   );
 }
 
 /** The scene's only settler of `jobType`: the smith, baker or tailor taught a method. */
 export function methodPupil(sim: Simulation, jobType: number): Entity | undefined {
   return [...sim.world.query(components.Settler)].find(
-    (e) => sim.world.get(e, components.Settler).jobType === jobType,
+    (e) => systems.playedJobOf(sim.world, sim.content, e) === jobType,
   );
 }
 

@@ -2,11 +2,13 @@ import type { PersonStage } from './catalog/person-identities.js';
 import type { JobPlays } from './schema/index.js';
 
 /** What a person is, as the job it is played as is resolved from: its tribe, its profession (null for a
- *  monster), the weapon row it wields, and what folds into the job besides. */
+ *  monster), the weapon it wields, and what folds into the job besides. The worn weapon is its row when
+ *  the person holds one, else the good in its weapon slot. */
 export interface PersonView {
   readonly tribe: number;
   readonly jobType: number | null;
   readonly weaponTypeId?: number | undefined;
+  readonly weaponGood?: number | undefined;
   readonly stage?: PersonStage | undefined;
   readonly female?: boolean | undefined;
   readonly hero?: number | undefined;
@@ -22,7 +24,14 @@ export interface PlayedJobRows {
     readonly tribeType?: number | undefined;
     readonly typeId: number;
     readonly jobType?: number | undefined;
+    readonly goodType?: number | undefined;
   }[];
+}
+
+/** An armed class with the profession it belongs to and the weapon good a person of it holds. */
+export interface ArmedClass {
+  readonly profession: number;
+  readonly weaponGood: number;
 }
 
 interface PlayedJobIndex {
@@ -33,8 +42,17 @@ interface PlayedJobIndex {
   /** The armed class each worn weapon row plays, by tribe then row; the last row in file order wins, as
    *  the combat weapon does. */
   readonly classByWeapon: ReadonlyMap<number, ReadonlyMap<number, number>>;
+  /** The armed class each weapon good plays, by tribe then good: the class of the good's first row in
+   *  file order, as taking the good up at a store reads it; absent when that row arms no class. */
+  readonly classByGood: ReadonlyMap<number, ReadonlyMap<number, number>>;
   /** The profession each armed class belongs to. */
   readonly classProfession: ReadonlyMap<number, number>;
+  /** The professions an armed class belongs to. */
+  readonly armedProfessions: ReadonlySet<number>;
+  /** Each armed class with its weapon good, by tribe then class: the good of its first row in file order. */
+  readonly armedByClass: ReadonlyMap<number, ReadonlyMap<number, ArmedClass>>;
+  /** Each armed class with its weapon good of whatever tribe: the good of its first row in file order. */
+  readonly anyArmedByClass: ReadonlyMap<number, ArmedClass>;
 }
 
 const STAGE_INDEX: Readonly<Record<PersonStage, number>> = { baby: 1, child: 2 };
@@ -48,10 +66,40 @@ function foldKey(profession: number, stage: PersonStage | undefined, female: boo
 }
 
 const indexes = new WeakMap<PlayedJobRows, PlayedJobIndex>();
+/** The rows asked last and their index, so the per-settler reads of one world skip the weak-map lookup.
+ *  The strong references keep that set alive until another is asked. */
+let lastRows: PlayedJobRows | undefined;
+let lastIndex: PlayedJobIndex | undefined;
+
+function inner<K, V>(outer: Map<number, Map<K, V>>, key: number): Map<K, V> {
+  let held = outer.get(key);
+  if (held === undefined) {
+    held = new Map();
+    outer.set(key, held);
+  }
+  return held;
+}
+
+/** `byTribe` without the keys whose value is undefined. */
+function definedOnly(
+  byTribe: ReadonlyMap<number, ReadonlyMap<number, number | undefined>>,
+): Map<number, Map<number, number>> {
+  const out = new Map<number, Map<number, number>>();
+  for (const [tribe, byKey] of byTribe) {
+    for (const [key, value] of byKey) if (value !== undefined) inner(out, tribe).set(key, value);
+  }
+  return out;
+}
 
 function indexOf(rows: PlayedJobRows): PlayedJobIndex {
-  const held = indexes.get(rows);
-  if (held !== undefined) return held;
+  if (rows === lastRows && lastIndex !== undefined) return lastIndex;
+  const held = indexes.get(rows) ?? buildIndex(rows);
+  lastRows = rows;
+  lastIndex = held;
+  return held;
+}
+
+function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
   const folded = new Map<number, number>();
   const classProfession = new Map<number, number>();
   for (const job of rows.jobs) {
@@ -61,22 +109,51 @@ function indexOf(rows: PlayedJobRows): PlayedJobIndex {
     else folded.set(foldKey(plays.profession, plays.stage, plays.female === true), job.typeId);
   }
   const classByWeapon = new Map<number, Map<number, number>>();
+  // The first row of each (tribe, good) and of each (tribe, class) decides, whatever it arms.
+  const firstOfGood = new Map<number, Map<number, number | undefined>>();
+  const firstOfClass = new Map<number, Map<number, number | undefined>>();
+  const firstOfClassAnywhere = new Map<number, number | undefined>();
   for (const row of rows.weapons) {
+    const armed = row.jobType !== undefined && classProfession.has(row.jobType) ? row.jobType : undefined;
+    if (armed !== undefined && !firstOfClassAnywhere.has(armed))
+      firstOfClassAnywhere.set(armed, row.goodType);
     if (row.tribeType === undefined) continue;
-    let byRow = classByWeapon.get(row.tribeType);
-    if (byRow === undefined) {
-      byRow = new Map();
-      classByWeapon.set(row.tribeType, byRow);
-    }
-    if (row.jobType !== undefined && classProfession.has(row.jobType)) byRow.set(row.typeId, row.jobType);
+    const byRow = inner(classByWeapon, row.tribeType);
+    if (armed !== undefined) byRow.set(row.typeId, armed);
     else byRow.delete(row.typeId);
+    const goods = inner(firstOfGood, row.tribeType);
+    if (row.goodType !== undefined && !goods.has(row.goodType)) goods.set(row.goodType, armed);
+    const classes = inner(firstOfClass, row.tribeType);
+    if (armed !== undefined && !classes.has(armed)) classes.set(armed, row.goodType);
+  }
+  const classByGood = definedOnly(firstOfGood);
+  // Built once, so a lookup hands out the shared row rather than a fresh one.
+  const armedClass = (job: number, weaponGood: number | undefined): ArmedClass | undefined => {
+    const profession = classProfession.get(job);
+    return profession === undefined || weaponGood === undefined ? undefined : { profession, weaponGood };
+  };
+  const armedByClass = new Map<number, Map<number, ArmedClass>>();
+  for (const [tribe, byClass] of firstOfClass) {
+    for (const [job, good] of byClass) {
+      const armed = armedClass(job, good);
+      if (armed !== undefined) inner(armedByClass, tribe).set(job, armed);
+    }
+  }
+  const anyArmedByClass = new Map<number, ArmedClass>();
+  for (const [job, good] of firstOfClassAnywhere) {
+    const armed = armedClass(job, good);
+    if (armed !== undefined) anyArmedByClass.set(job, armed);
   }
   const index: PlayedJobIndex = {
     heroJob: new Map(rows.heroes.map((hero) => [hero.typeId, hero.playedJob])),
     speciesJob: new Map(rows.species.map((species) => [species.typeId, species.playedJob])),
     folded,
     classByWeapon,
+    classByGood,
     classProfession,
+    armedProfessions: new Set(classProfession.values()),
+    armedByClass,
+    anyArmedByClass,
   };
   indexes.set(rows, index);
   return index;
@@ -84,7 +161,7 @@ function indexOf(rows: PlayedJobRows): PlayedJobIndex {
 
 /**
  * The job the content plays `who` as: a monster its species', a hero his own, a soldier the class his
- * worn weapon row names, a civilian the job of its stage and sex; otherwise its profession. Null for a
+ * worn weapon names, a civilian the job of its stage and sex; otherwise its profession. Null for a
  * person without a profession and for a species or hero the content does not know.
  */
 export function playedJob(rows: PlayedJobRows, who: PersonView): number | null {
@@ -93,9 +170,50 @@ export function playedJob(rows: PlayedJobRows, who: PersonView): number | null {
   if (who.hero !== undefined) return index.heroJob.get(who.hero) ?? null;
   const profession = who.jobType;
   if (profession === null) return null;
-  if (who.weaponTypeId !== undefined) {
-    const armedClass = index.classByWeapon.get(who.tribe)?.get(who.weaponTypeId);
-    if (armedClass !== undefined && index.classProfession.get(armedClass) === profession) return armedClass;
-  }
-  return index.folded.get(foldKey(profession, who.stage, who.female === true)) ?? profession;
+  return (
+    armedJob(rows, who.tribe, profession, who.weaponTypeId, who.weaponGood) ??
+    index.folded.get(foldKey(profession, who.stage, who.female === true)) ??
+    profession
+  );
+}
+
+/**
+ * The armed class a person of `tribe` and `profession` is played as by the weapon he wields: the class
+ * of the weapon row he holds, else of the good in his weapon slot. Undefined when neither arms a class of
+ * his profession. {@link playedJob}'s soldier step, taking numbers so a hot caller allocates nothing.
+ */
+export function armedJob(
+  rows: PlayedJobRows,
+  tribe: number,
+  profession: number,
+  weaponTypeId: number | undefined,
+  weaponGood: number | undefined,
+): number | undefined {
+  const index = indexOf(rows);
+  const armedClass =
+    weaponTypeId !== undefined
+      ? index.classByWeapon.get(tribe)?.get(weaponTypeId)
+      : weaponGood !== undefined
+        ? index.classByGood.get(tribe)?.get(weaponGood)
+        : undefined;
+  return armedClass !== undefined && index.classProfession.get(armedClass) === profession
+    ? armedClass
+    : undefined;
+}
+
+/** Whether a person of profession `jobType` is played as an armed class by the weapon he wields. */
+export function takesArms(rows: PlayedJobRows, jobType: number | null): boolean {
+  return jobType !== null && indexOf(rows).armedProfessions.has(jobType);
+}
+
+/** The profession and weapon good a person of `tribe` played as `job` holds when `job` is an armed
+ *  class; undefined for any other job, and for a class no weapon good of the tribe arms. Without a tribe,
+ *  the good of the class's first row in file order, as a building's post of the class takes it. */
+export function armedClassOf(
+  rows: PlayedJobRows,
+  tribe: number | undefined,
+  job: number,
+): ArmedClass | undefined {
+  const index = indexOf(rows);
+  return tribe === undefined ? index.anyArmedByClass.get(job) : index.armedByClass.get(tribe)?.get(job);
 }

@@ -1,5 +1,5 @@
 import type { Entity, Simulation } from '@open-northland/sim';
-import { components, ONE, PRODUCTION_UNLIMITED, productionCountOf } from '@open-northland/sim';
+import { components, ONE, PRODUCTION_UNLIMITED, productionCountOf, systems } from '@open-northland/sim';
 import { grassTerrain, resolveVikingBuilding } from '../../catalog/buildings.js';
 import { JOB_BUILDER, JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
@@ -70,7 +70,7 @@ function potteries(sim: Simulation): Entity[] {
 function potterOf(sim: Simulation, pottery: Entity | undefined): Entity | null {
   if (pottery === undefined) return null;
   for (const e of sim.world.query(Settler, JobAssignment)) {
-    const jobType = sim.world.get(e, Settler).jobType;
+    const jobType = systems.playedJobOf(sim.world, sim.content, e);
     if (sim.world.get(e, JobAssignment).workplace !== pottery || jobType === null) continue;
     if (workerRoleOf(jobType) === 'craftsman') return e;
   }

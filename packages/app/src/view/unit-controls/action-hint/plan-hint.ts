@@ -4,8 +4,8 @@ import {
   isAdult,
   isFemale,
   num,
+  playedJobType,
   residenceHomeOf,
-  settlerJobType,
   vehicleSeatsOf,
   workplaceOf,
 } from '../../../game/snapshot/index.js';
@@ -390,7 +390,7 @@ function workersHint(ctx: HintContext, building: number, workers: readonly Build
   });
   if (candidates.length === 0) return action('work', null, heldTradeOf(ctx, workers));
   if (tried.length === 0) return refusal('cannotWorkHere');
-  const staffed = staffingOf(ctx.snapshot, building);
+  const staffed = staffingOf(ctx.content, ctx.snapshot, building);
   const room = (jobType: number): number => {
     const slot = slots.find((s) => s.jobType === jobType);
     return slot === undefined ? 0 : slot.count - (staffed.get(jobType) ?? 0);
@@ -409,7 +409,7 @@ function mayTake(
 ): boolean {
   if (room(jobType) <= 0) return false;
   const self = entityById(ctx.snapshot, worker.unit.ref);
-  if (self !== undefined && settlerJobType(self) === jobType) return true;
+  if (self !== undefined && playedJobType(ctx.content, self) === jobType) return true;
   return ctx.answers.jobChoice(worker.unit.ref, jobType) !== false;
 }
 
@@ -423,7 +423,7 @@ function seatedTradeOf(
   let trade: number | null = null;
   for (const worker of tried) {
     const self = entityById(ctx.snapshot, worker.unit.ref);
-    const current = self === undefined ? undefined : settlerJobType(self);
+    const current = self === undefined ? undefined : playedJobType(ctx.content, self);
     const jobType = worker.jobPriority.find((job) => mayTake(ctx, worker, job, room));
     if (jobType === undefined) continue;
     if (jobType !== current) {
@@ -442,7 +442,7 @@ function heldTradeOf(ctx: HintContext, workers: readonly BuildingWorker[]): numb
   const held = new Set(
     workers.map((worker) => {
       const self = entityById(ctx.snapshot, worker.unit.ref);
-      return self === undefined ? undefined : settlerJobType(self);
+      return self === undefined ? undefined : playedJobType(ctx.content, self);
     }),
   );
   const [trade] = held;

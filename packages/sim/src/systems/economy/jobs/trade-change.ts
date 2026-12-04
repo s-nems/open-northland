@@ -17,6 +17,7 @@ import {
   hasMissionBehaviour,
   NeedOrder,
   NoRegeneration,
+  notePlayedJobChange,
   noteSettlerProgress,
   OpenChestOrder,
   Owner,
@@ -35,6 +36,7 @@ import {
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { nodeOfPosition, positionOfNode } from '../../../nav/halfcell.js';
+import type { NodeId } from '../../../nav/terrain/index.js';
 import type { SystemContext } from '../../context.js';
 // Deliberately the module, not `orders/index.js`: that barrel re-exports `orders/work/employment.js`, which
 // imports this package's barrel, so a barrel import would close an import cycle.
@@ -56,31 +58,65 @@ import { syncWorkFlagToJob } from '../work-flag.js';
  */
 export function applyTradeChange(world: World, ctx: SystemContext, e: Entity, jobType: number): void {
   // A script may fix a unit's trade (`MISSIONS.md`, behaviour bit 6). It holds against every player order
-  // and drill, but the soldier band is one trade: a fixed soldier's class still follows his weapon. Growing
-  // out of an age class still reclasses the settler.
-  const soldierClassChange = isSoldier(world, ctx.content, e) && isSoldierJob(ctx.content, jobType);
-  if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.JOB_LOCKED) && !soldierClassChange) return;
-  // Soldier specializations follow the equipped good. A profession order must not combine one
-  // weapon's damage with another class's health and attack events, or conjure a replacement weapon.
-  const goodType = world.tryGet(e, Equipment)?.weapon?.goodType;
-  const armedClass =
-    isSoldierJob(ctx.content, jobType) && goodType !== undefined
-      ? contentIndex(ctx.content).weaponByTribeAndGoodType.get(world.get(e, Settler).tribe)?.get(goodType)
-      : undefined;
-  if (armedClass?.jobType !== undefined && isSoldierJob(ctx.content, armedClass.jobType)) {
-    jobType = armedClass.jobType;
-    setWornWeapon(world, e, armedClass.typeId);
-  }
-  const fighterAnchor = isFighter(world, ctx.content, e)
-    ? (world.tryGet(e, Stance)?.anchorCell ?? null)
-    : null;
+  // and drill, but a soldier taking the soldier's trade again keeps it. Growing out of an age class still
+  // reclasses the settler.
+  const soldierAgain = isSoldier(world, ctx.content, e) && isSoldierJob(ctx.content, jobType);
+  if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.JOB_LOCKED) && !soldierAgain) return;
+  // A man who takes the soldier's trade with a weapon in hand fights with it.
+  if (isSoldierJob(ctx.content, jobType)) wieldHeldWeapon(world, ctx, e);
+  const anchor = fighterAnchorOf(world, ctx, e);
   const tradeChanged = world.get(e, Settler).jobType !== jobType;
-  if (tradeChanged) {
-    releaseHaulingCart(world, ctx, e); // the carrier's cart is not the new trade's
-    releaseTradeShip(world, e); // nor a trader's pinned ship
-  }
+  if (tradeChanged) releaseTradeVehicles(world, ctx, e);
   rememberCurrentJob(world, e, jobType);
   setSettlerJob(world, e, jobType);
+  retireTradeState(world, ctx, e, jobType, anchor, tradeChanged);
+}
+
+/**
+ * A soldier played as another class than before, his trade unchanged: what the class he leaves owned
+ * goes as on a trade change, and he takes the stance of his trade again where he stood. The weapon
+ * itself is the caller's to set.
+ */
+export function applyRearm(world: World, ctx: SystemContext, e: Entity): void {
+  const jobType = world.get(e, Settler).jobType;
+  if (jobType === null) return;
+  const anchor = fighterAnchorOf(world, ctx, e);
+  releaseTradeVehicles(world, ctx, e);
+  retireTradeState(world, ctx, e, jobType, anchor, true);
+  notePlayedJobChange(world, e);
+}
+
+/** The weapon row of the good in `e`'s weapon slot, as `e`'s worn {@link Weapon}, when it arms a soldier. */
+function wieldHeldWeapon(world: World, ctx: SystemContext, e: Entity): void {
+  const goodType = world.tryGet(e, Equipment)?.weapon?.goodType;
+  if (goodType === undefined) return;
+  const row = contentIndex(ctx.content)
+    .weaponByTribeAndGoodType.get(world.get(e, Settler).tribe)
+    ?.get(goodType);
+  if (row?.jobType !== undefined && isSoldierJob(ctx.content, row.jobType))
+    setWornWeapon(world, e, row.typeId);
+}
+
+/** The anchor a fighter holds, which a fighter of the new trade keeps. */
+function fighterAnchorOf(world: World, ctx: SystemContext, e: Entity): NodeId | null {
+  return isFighter(world, ctx.content, e) ? (world.tryGet(e, Stance)?.anchorCell ?? null) : null;
+}
+
+/** What only the old trade rode: the carrier's cart and a trader's pinned ship. */
+function releaseTradeVehicles(world: World, ctx: SystemContext, e: Entity): void {
+  releaseHaulingCart(world, ctx, e);
+  releaseTradeShip(world, e);
+}
+
+/** Retire the errands and combat state of the trade `e` was played as, and stamp `jobType`'s defaults. */
+function retireTradeState(
+  world: World,
+  ctx: SystemContext,
+  e: Entity,
+  jobType: number,
+  fighterAnchor: NodeId | null,
+  tradeChanged: boolean,
+): void {
   world.remove(e, TrainingOrder); // a trade change calls off a drill errand
   world.remove(e, GraduateWait); // and a school wait: the trade it was trained for is gone
   world.remove(e, NeedOrder); // and any need the player ordered the old trade to answer

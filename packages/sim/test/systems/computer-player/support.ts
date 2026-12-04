@@ -488,6 +488,9 @@ export function husbandryContent(): ContentSet {
 export const SWORDSMAN = 34;
 export const SPEARMAN = 32;
 export const BOWMAN = 40;
+/** The soldier's trade, which a weapon good plays as its class. */
+const SOLDIER_TRADE = 31;
+const ARMED_SOLDIER = { profession: SOLDIER_TRADE, armed: true } as const;
 export const SWORD = 41;
 export const SPEAR = 39;
 export const BOW = 37;
@@ -505,7 +508,9 @@ export function armedContent(): ContentSet {
       { typeId: SPEAR, id: 'spear_wooden', weight: 1 },
       { typeId: BOW, id: 'bow_short', weight: 1 },
     ],
-    jobs: [...base.jobs, { typeId: SWORDSMAN, id: 'soldier_sword_short' }],
+    // The sword class is played by the soldier who holds the sword; the spear and bow classes stay jobs a
+    // fixture soldier holds.
+    jobs: [...base.jobs, { typeId: SWORDSMAN, id: 'soldier_sword_short', plays: ARMED_SOLDIER }],
     weapons: [
       ...base.weapons.map((w) => {
         if (w.jobType === BOWMAN) return { ...w, mainType: WEAPON_MAIN_TYPE.BOW, goodType: BOW };

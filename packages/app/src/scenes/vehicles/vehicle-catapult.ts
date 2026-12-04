@@ -13,6 +13,7 @@ import {
   GATHERERS,
   placeBuiltSandboxBuilding,
   placeResourceNode,
+  soldierWith,
   spawnSandboxSettler,
   spawnSettlerDirect,
   spawnVehicleDirect,
@@ -74,7 +75,7 @@ const { Felling, Health, Owner, SettlerProgress, Vehicle } = components;
 
 function build(sim: Simulation): void {
   const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, CATAPULT_AT.x, CATAPULT_AT.y);
-  const commander = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, COMMANDER_AT.x, COMMANDER_AT.y);
+  const commander = spawnSettlerDirect(sim, soldierWith('sword_short'), COMMANDER_AT.x, COMMANDER_AT.y);
   sim.world
     .mut(commander, SettlerProgress)
     .experience.set(systems.FIGHT_EXPERIENCE_TYPE.CATAPULT, COMMANDER_CATAPULT_HITS);

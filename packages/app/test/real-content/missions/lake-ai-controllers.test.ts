@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorld, type MapWorldOptions, restoreMapWorld } from '../../../src/entries/map/world.js';
 import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
+import { personSpawnOf } from '../../support/person-spawn.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realLoweredScript } from '../real-map-world.js';
 
@@ -35,9 +36,8 @@ describe.runIf(hasRealIr())('Lake of the Mists controller coexistence', () => {
       berryBushes: true,
     };
     const { sim } = buildMapWorld(options);
-    const soldier = sim.content.jobs.find((job) => job.id === 'soldier_spear_wooden');
     const terrain = sim.terrain;
-    if (soldier === undefined || terrain === undefined) throw new Error('missing soldier or map terrain');
+    if (terrain === undefined) throw new Error('missing map terrain');
     for (const seat of SEATS) {
       const row = script.ai.find((entry) => entry.player === seat);
       const position = row?.defaultPosition;
@@ -58,7 +58,7 @@ describe.runIf(hasRealIr())('Lake of the Mists controller coexistence', () => {
             kind: 'spawnSettler',
             owner: seat,
             tribe: player.tribeId,
-            jobType: soldier.typeId,
+            ...personSpawnOf(sim.content, player.tribeId, 'soldier_spear_wooden'),
             x,
             y,
           });

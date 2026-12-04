@@ -6,10 +6,11 @@ import {
   playerCommand,
   type Simulation,
 } from '@open-northland/sim';
-import { JOB_ARCHER, JOB_ARCHER_LONG, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_ARCHER, JOB_ARCHER_LONG } from '../../catalog/jobs.js';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  soldierWith,
   spawnSandboxSettler,
   spawnSettlerDirect,
   spawnVehicleDirect,
@@ -97,7 +98,7 @@ function build(sim: Simulation): void {
     );
   }
   for (const [x, y] of ENEMY_AT) {
-    spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, x, y, ENEMY_PLAYER, { weaponTypeId: WEAPON_SWORD });
+    spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, ENEMY_PLAYER, { weaponTypeId: WEAPON_SWORD });
   }
 }
 

@@ -29,7 +29,8 @@ export type ChestReward =
       readonly worker: string;
       readonly goods: readonly string[];
     }
-  | { readonly kind: 'settlers'; readonly job: string; readonly count: number }
+  /** People of a trade, a soldier's with the weapon good he holds. */
+  | { readonly kind: 'settlers'; readonly job: string; readonly weapon?: string; readonly count: number }
   | { readonly kind: 'animals'; readonly tribe: string; readonly count: number }
   /** A vehicle of the named type, spawned at the chest for the opener. */
   | { readonly kind: 'vehicle'; readonly vehicle: string }
@@ -57,6 +58,11 @@ function workshop(house: string, worker: string, goods: readonly string[]): Ches
 }
 function settlers(job: string): ChestReward {
   return { kind: 'settlers', job, count: SPAWNED_SETTLERS };
+}
+/** The soldier's trade, by its catalog slug. */
+const SOLDIER_JOB = 'soldier_unarmed';
+function soldiers(weapon: string): ChestReward {
+  return { kind: 'settlers', job: SOLDIER_JOB, weapon, count: SPAWNED_SETTLERS };
 }
 
 /**
@@ -116,8 +122,8 @@ const REWARDS = {
   catapult: { kind: 'vehicle', vehicle: 'catapult' },
   civilians: settlers('civilian'),
   women: settlers('woman'),
-  swordsmen: settlers('soldier_sword_long'),
-  archers: settlers('soldier_bow_long'),
+  swordsmen: soldiers('sword_long'),
+  archers: soldiers('bow_long'),
   lions: { kind: 'animals', tribe: 'lions', count: 3 },
   nothing: EMPTY,
 } satisfies Readonly<Record<ChestTypeName, ChestReward>>;
@@ -142,7 +148,12 @@ export type ResolvedChestReward =
       readonly jobType: number;
       readonly goodTypes: readonly number[];
     }
-  | { readonly kind: 'settlers'; readonly jobType: number; readonly count: number }
+  | {
+      readonly kind: 'settlers';
+      readonly jobType: number;
+      readonly weaponGood?: number;
+      readonly count: number;
+    }
   | { readonly kind: 'animals'; readonly tribe: number; readonly count: number }
   | { readonly kind: 'vehicle'; readonly vehicleType: number }
   | { readonly kind: 'nothing' };
@@ -189,7 +200,12 @@ export function resolveChestReward(
     }
     case 'settlers': {
       const jobType = index.jobTypeBySlug.get(reward.job);
-      return jobType === undefined ? NOTHING : { kind: 'settlers', jobType, count: reward.count };
+      if (jobType === undefined) return NOTHING;
+      if (reward.weapon === undefined) return { kind: 'settlers', jobType, count: reward.count };
+      const weaponGood = index.goodTypeBySlug.get(reward.weapon);
+      return weaponGood === undefined
+        ? NOTHING
+        : { kind: 'settlers', jobType, weaponGood, count: reward.count };
     }
     case 'animals': {
       const tribe = index.tribeTypeBySlug.get(reward.tribe);

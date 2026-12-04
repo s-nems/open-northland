@@ -7,12 +7,13 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_ARCHER, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_TEMPLE,
   BUILDING_WATCHTOWER,
   placeBuiltSandboxBuilding,
+  soldierWith,
   spawnSandboxSettlerDirect,
   spawnSettlerDirect,
   WEAPON_SWORD,
@@ -63,12 +64,12 @@ function build(sim: Simulation): void {
   const tower = placeBuiltSandboxBuilding(sim, BUILDING_WATCHTOWER, TOWER.x, TOWER.y, ENEMY_PLAYER);
   endure(sim, tower);
   for (const [x, y] of TOWER_ARCHERS) {
-    const guard = spawnSettlerDirect(sim, JOB_ARCHER, x, y, ENEMY_PLAYER);
+    const guard = spawnSettlerDirect(sim, soldierWith('bow_short'), x, y, ENEMY_PLAYER);
     endure(sim, guard);
-    sim.enqueueSetup({ kind: 'assignWorker', entity: guard, building: tower, jobPriority: [JOB_ARCHER] });
+    sim.enqueueSetup({ kind: 'assignWorker', entity: guard, building: tower, jobPriority: [JOB_SOLDIER] });
   }
   for (const y of PICKET_ROWS) {
-    const swordsman = spawnSandboxSettlerDirect(sim, JOB_SOLDIER_SWORD, PICKET_X, y, ENEMY_PLAYER, {
+    const swordsman = spawnSandboxSettlerDirect(sim, soldierWith('sword_short'), PICKET_X, y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
     });
     endure(sim, swordsman);
@@ -76,7 +77,7 @@ function build(sim: Simulation): void {
     sim.world.mut(swordsman, Stance).mode = systems.MILITARY_MODE.IGNORE;
   }
   for (const y of ARCHER_ROWS) {
-    const archer = spawnSettlerDirect(sim, JOB_ARCHER, ARCHER_X, y, HUMAN_PLAYER);
+    const archer = spawnSettlerDirect(sim, soldierWith('bow_short'), ARCHER_X, y, HUMAN_PLAYER);
     endure(sim, archer);
     sim.enqueueSetup({ kind: 'attackUnit', entity: archer, target: temple });
   }
@@ -121,7 +122,8 @@ function retreat(snapshot: WorldSnapshot): StageOrder[] {
 function blueArchers(sim: Simulation): Entity[] {
   return [...sim.world.query(Settler, Owner)].filter(
     (e) =>
-      sim.world.get(e, Owner).player === HUMAN_PLAYER && sim.world.get(e, Settler).jobType === JOB_ARCHER,
+      sim.world.get(e, Owner).player === HUMAN_PLAYER &&
+      systems.playedJobOf(sim.world, sim.content, e) === JOB_ARCHER,
   );
 }
 

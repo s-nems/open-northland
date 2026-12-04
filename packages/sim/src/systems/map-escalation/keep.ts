@@ -20,15 +20,30 @@ export function siegeTribe(ctx: SystemContext, siege: MapSiege): number | undefi
   return contentIndex(ctx.content).tribeTypeBySlug.get(siege.tribe);
 }
 
-/** `count` men of the siege's mix as job types, split by {@link apportion}. A trade the content lacks
- *  sends nobody, and neither does one that is no fighter's: the guard cap counts fighters, so only they
- *  are held to it. */
-export function siegeJobs(ctx: SystemContext, siege: MapSiege, count: number): number[] {
-  const bySlug = contentIndex(ctx.content).jobTypeBySlug;
-  return apportion(siege.jobMix, count).flatMap((slug) => {
-    const jobType = bySlug.get(slug);
-    return jobType === undefined || !isFighterJob(ctx.content, jobType) ? [] : [jobType];
+/** A man the siege makes: his trade, and the weapon good a soldier holds. */
+export interface SiegeMan {
+  readonly jobType: number;
+  readonly weaponGood?: number;
+}
+
+/** `count` men of the siege's mix, split by {@link apportion}. A trade the content lacks sends nobody, and
+ *  neither does one that is no fighter's: the guard cap counts fighters, so only they are held to it. A
+ *  weapon the content lacks leaves its soldier unarmed. */
+export function siegeMen(ctx: SystemContext, siege: MapSiege, count: number): SiegeMan[] {
+  const index = contentIndex(ctx.content);
+  return apportion(siege.jobMix, count).flatMap((share) => {
+    const jobType = index.jobTypeBySlug.get(share.job);
+    if (jobType === undefined || !isFighterJob(ctx.content, jobType)) return [];
+    const weaponGood = share.weapon === undefined ? undefined : index.goodTypeBySlug.get(share.weapon);
+    return [weaponGood === undefined ? { jobType } : { jobType, weaponGood }];
   });
+}
+
+/** `man`'s `spawnSettler` fields: his trade, and a soldier's weapon in his hands. */
+function manSpawn(man: SiegeMan): { jobType: number; equipment?: { weapon: { goodType: number } } } {
+  return man.weaponGood === undefined
+    ? { jobType: man.jobType }
+    : { jobType: man.jobType, equipment: { weapon: { goodType: man.weaponGood } } };
 }
 
 /** Make a man of the siege's tribe at the stronghold point for `owner`. */
@@ -36,14 +51,14 @@ export function spawnAtKeep(
   world: World,
   ctx: SystemContext,
   siege: MapSiege,
-  jobType: number,
+  man: SiegeMan,
   owner: number,
 ): Entity | null {
   const tribe = siegeTribe(ctx, siege);
   if (tribe === undefined) return null;
   return spawnSettler(world, ctx, {
     kind: 'spawnSettler',
-    jobType,
+    ...manSpawn(man),
     tribe,
     x: siege.stronghold.x,
     y: siege.stronghold.y,
@@ -60,7 +75,7 @@ export function spawnPostedAtKeep(
   world: World,
   ctx: SystemContext,
   siege: MapSiege,
-  jobType: number,
+  man: SiegeMan,
   workplace: Entity,
   anchor: HalfCellNode,
 ): Entity | null {
@@ -68,7 +83,7 @@ export function spawnPostedAtKeep(
   if (tribe === undefined) return null;
   const e = spawnSettler(world, ctx, {
     kind: 'spawnSettler',
-    jobType,
+    ...manSpawn(man),
     tribe,
     x: siege.stronghold.x,
     y: siege.stronghold.y,

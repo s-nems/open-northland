@@ -1,10 +1,10 @@
 import { components, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX,
   PALISADE_WALL_GFX_INDEX,
+  soldierWith,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
@@ -46,7 +46,7 @@ function build(sim: Simulation): void {
     for (let column = 0; column < SQUAD_COLUMNS; column++) {
       const entity = spawnSettlerDirect(
         sim,
-        JOB_SOLDIER_SWORD,
+        soldierWith('sword_short'),
         SQUAD_FIRST_COLUMN + column,
         SQUAD_FIRST_ROW + row,
         HUMAN_PLAYER,

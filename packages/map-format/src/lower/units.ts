@@ -17,7 +17,7 @@ import {
   type Unit,
 } from '../script/document.js';
 import { ANIMAL_TRAITS, namesMask, PERSON_TRAITS } from '../script/masks.js';
-import type { LoweringNames } from './names.js';
+import type { LoweredFigure, LoweringNames } from './names.js';
 import { byId, named, ScriptNotLowered } from './refusal.js';
 
 type UnitKind = Unit['kind'];
@@ -44,7 +44,8 @@ function playerOf(seat: number | 'wild'): number {
 
 /**
  * A document's units and families as the authored placements the world build joins: each kind in
- * stored order, a person and a monster as the tribe and job the content plays each as, a vehicle
+ * stored order, a person as his tribe and profession's job with a soldier's weapon in his hands, a
+ * monster as the tribe and job the content plays it as, a vehicle
  * without a tribe as one of its seat's people, a building's stage written out, a unit's group as its
  * mission object id, and every unit another names as the node it stands on. Throws `ScriptNotLowered`
  * for an id that names nothing or a unit of the wrong kind, for a unit of no people on a seat the
@@ -126,9 +127,9 @@ export function lowerUnits(
       }
       case 'person': {
         const { crews } = unit;
-        // A soldier's weapon is his job's, so the row holds the goods of the other slots alone.
+        // A soldier holds his weapon beside his profession's job; anyone else's weapon is no part of him.
         const { weapon, ...held } = unit.equipment ?? {};
-        const played =
+        const played: LoweredFigure =
           unit.noPeople === true
             ? { tribe: NO_PEOPLE_NAME, job: NO_PEOPLE_NAME }
             : names.figure(
@@ -177,7 +178,9 @@ export function lowerUnits(
                   amount,
                 })),
               }),
-          ...(Object.keys(held).length === 0 ? {} : { equipment: held }),
+          ...(played.weapon === undefined && Object.keys(held).length === 0
+            ? {}
+            : { equipment: { ...(played.weapon === undefined ? {} : { weapon: played.weapon }), ...held } }),
           ...(unit.hitpoints === undefined ? {} : { hitpoints: unit.hitpoints }),
           ...(unit.scalePct === undefined ? {} : { scalePct: unit.scalePct }),
         });

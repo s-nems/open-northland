@@ -122,7 +122,7 @@ export const chestsScene: SceneDefinition = {
       label: 'every long bowman from the chest holds the long bow in its weapon slot',
       predicate: (sim) => {
         const bowmen = [...sim.world.query(Settler)].filter(
-          (e) => sim.world.get(e, Settler).jobType === JOB_ARCHER_LONG,
+          (e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_ARCHER_LONG,
         );
         return (
           bowmen.length === SETTLERS_PER_CHEST &&

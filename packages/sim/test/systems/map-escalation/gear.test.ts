@@ -11,7 +11,7 @@ import { TICKS_PER_SECOND } from '../../../src/core/loop.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import type { Simulation } from '../../../src/index.js';
 import { damageTakenBy } from '../../../src/systems/equipment/index.js';
-import { WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
+import { playedJobOf, WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
   AMULET_NOTICE,
@@ -37,29 +37,46 @@ import {
   WOOL,
 } from '../../fixtures/map-escalation/keep.js';
 
+const SOLDIER = 31;
 const IRON_SPEARMAN = 33;
 const WOODEN_SPEAR = 70;
 const IRON_SPEAR = 71;
 const IRON_SPEAR_WEAPON = 9;
 const STRENGTH_AMULET = 72;
 const HEAL_DRAUGHT = 73;
+const SHORT_BOW = 74;
+/** A soldier class: played by the soldier whose weapon arms it. */
+const ARMED_SOLDIER = { profession: SOLDIER, armed: true } as const;
 
-/** {@link gearContent} with the two spears as weapon goods that arm their classes, a second amulet and a
- *  healing draught. */
+/** {@link gearContent} with the two spears and the bow as weapon goods that arm their classes, a second
+ *  amulet and a healing draught. */
 function weaponContent(): ContentSet {
   const base = gearContent();
+  const armedJob = (job: { typeId: number; id: string }) =>
+    job.typeId === SPEARMAN || job.typeId === BOWMAN ? { ...job, plays: ARMED_SOLDIER } : job;
+  const goodOf = new Map([
+    [SPEARMAN, WOODEN_SPEAR],
+    [BOWMAN, SHORT_BOW],
+  ]);
   return parseContentSet({
     ...base,
     goods: [
       ...base.goods,
       { typeId: WOODEN_SPEAR, id: 'spear_wooden', weight: 0, equip: { category: 'weapon' } },
       { typeId: IRON_SPEAR, id: 'spear_iron', weight: 0, equip: { category: 'weapon' } },
+      { typeId: SHORT_BOW, id: 'bow_short', weight: 0, equip: { category: 'weapon' } },
       { typeId: STRENGTH_AMULET, id: 'amulet_strength', weight: 0, equip: { category: 'misc' } },
       { typeId: HEAL_DRAUGHT, id: 'potion_heal_big', weight: 0, equip: { category: 'misc' } },
     ],
-    jobs: [...base.jobs, { typeId: IRON_SPEARMAN, id: 'soldier_spear_iron' }],
+    jobs: [
+      ...base.jobs.map(armedJob),
+      { typeId: IRON_SPEARMAN, id: 'soldier_spear_iron', plays: ARMED_SOLDIER },
+    ],
     weapons: [
-      ...base.weapons.map((row) => (row.jobType === SPEARMAN ? { ...row, goodType: WOODEN_SPEAR } : row)),
+      ...base.weapons.map((row) => {
+        const goodType = row.jobType === undefined ? undefined : goodOf.get(row.jobType);
+        return goodType === undefined ? row : { ...row, goodType };
+      }),
       {
         typeId: IRON_SPEAR_WEAPON,
         id: 'viking_spear_iron',
@@ -138,7 +155,13 @@ describe('map escalation - gear', () => {
 
   it('swaps a soldier’s weapon for the better one of its class, trade and combat weapon with it, keeping his stance', () => {
     const config: MapModulesInput = {
-      siege: SIEGE,
+      siege: {
+        ...SIEGE,
+        jobMix: [
+          { job: 'soldier_unarmed', weapon: 'spear_wooden', weight: 2 },
+          { job: 'soldier_unarmed', weapon: 'bow_short', weight: 1 },
+        ],
+      },
       gearSchedule: {
         version: 1,
         seats: [FORTRESS],
@@ -147,14 +170,18 @@ describe('map escalation - gear', () => {
         ],
       },
     };
-    const { sim, garrison } = keepWorld(config, weaponContent());
+    const { sim, garrison } = keepWorld(config, weaponContent(), {
+      garrison: { jobType: SOLDIER, equipment: { weapon: { goodType: WOODEN_SPEAR } } },
+    });
+    const played = (e: Entity) => playedJobOf(sim.world, sim.content, e);
     const stances = garrison.map((e) => sim.world.get(e, Stance).mode);
     expect(garrison.map((e) => sim.world.get(e, Equipment).weapon?.goodType)).toEqual(
       garrison.map(() => WOODEN_SPEAR),
     );
     runToSecond(sim, LIGHT_ARMOR_SECONDS + 1);
     for (const [i, e] of garrison.entries()) {
-      expect(sim.world.get(e, Settler).jobType).toBe(IRON_SPEARMAN);
+      expect(sim.world.get(e, Settler).jobType).toBe(SOLDIER);
+      expect(played(e)).toBe(IRON_SPEARMAN);
       expect(sim.world.get(e, Equipment).weapon?.goodType).toBe(IRON_SPEAR);
       expect(sim.world.get(e, Weapon).weaponTypeId).toBe(IRON_SPEAR_WEAPON);
       expect(sim.world.get(e, Stance).mode).toBe(stances[i]);
@@ -164,8 +191,8 @@ describe('map escalation - gear', () => {
     runToSecond(sim, LIGHT_ARMOR_SECONDS + 2 * REFILL_EVERY_SECONDS + 1);
     const newcomers = ownedFighters(sim, FORTRESS).filter((e) => !garrison.includes(e));
     expect(newcomers.length).toBeGreaterThan(0);
-    for (const e of newcomers) expect([IRON_SPEARMAN, BOWMAN]).toContain(sim.world.get(e, Settler).jobType);
-    expect(newcomers.some((e) => sim.world.get(e, Settler).jobType === IRON_SPEARMAN)).toBe(true);
+    for (const e of newcomers) expect([IRON_SPEARMAN, BOWMAN]).toContain(played(e));
+    expect(newcomers.some((e) => played(e) === IRON_SPEARMAN)).toBe(true);
   });
 
   it('gives a second, different amulet on the extra chance beside a sure draught', () => {

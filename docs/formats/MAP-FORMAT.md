@@ -560,7 +560,7 @@ map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{
 | `crews` | person | none | `{ vehicle, inside?: true }`: his vehicle, aboard with `inside` |
 | `experience` | person | none | `{ track, amount 1..2147483647 }[]`; `track` a `jobExperience` slug, `fight` (his one fight counter) or `catapult` (a commander's aim) |
 | `gathers` | person | none: every good his trade may harvest | a good, the original's `setproducedgood`: a flag gatherer not posted to a workplace harvests only it. Approximation: ignored otherwise, also where the original names a workshop's product (`shoes`, `sword_short`) |
-| `equipment` | person | none | `{ weapon?, armor?, boots?, tool?, misc? }`, `misc` 1..4 carried goods. `weapon` is a soldier's alone and names his class: it lowers to his job, not to a held good. The job he is played as must allow each other slot (`mayStartWith`, `packages/sim/src/systems/spawn/start-equipment.ts`): a grown non-hero man what his trade may wear, a hero only carried goods that work without needs, women and children nothing |
+| `equipment` | person | none | `{ weapon?, armor?, boots?, tool?, misc? }`, `misc` 1..4 carried goods. `weapon` is a soldier's alone: he holds the good, which plays him as its class, and stores the soldier's job. The job he is played as must allow each other slot (`mayStartWith`, `packages/sim/src/systems/spawn/start-equipment.ts`): a grown non-hero man what his trade may wear, a hero only carried goods that work without needs, women and children nothing |
 | `hitpoints` | person, monster | standard: his people's | 1..1000000, his own pool; he starts full and heals to it |
 | `scalePct` | person, monster | none: full | 50..200, never 100; changes only look and picking box about his feet |
 | `seat` | animal | required | a seat, or `'wild'` |
@@ -597,15 +597,15 @@ the original's bits.
   | `indulgence` | | 1 |
   | `placeAny` | | 2 |
   | `placeHouse`, `placeStockedHouse`, `buildPermit` | `houseType` | 3, 4, 5 |
-  | `learnPermit` | an identity: `profession`, `hero`, `stage`, `sex`, `weapon` ("Content names") | 6 |
+  | `learnPermit` | an identity: `profession`, `hero`, `stage`, `sex`, `weapon` ("Content names"); a soldier's permits the soldier's one job | 6 |
   | `producePermit` | `good` | 7 |
 
 - `bans`: `{ seat, tribe?, kind }`, `kind` `profession`, `houseType` or `good`. A house type or a good
   is the slug in the field of that name; a profession is an identity without a weapon. While the seat
   plays `tribe`, its own people where the row names none, it may not learn, build or make it. A ban
-  may name a profession its tribe does not offer. A ban of the `soldier` bans the unarmed soldier and
-  every class of the tribe. No row allows; rules lift
-  bans (`allowProfession`, `allowHouseType`, `allowGood`), a soldier's one class at a time.
+  may name a profession its tribe does not offer. A ban of the `soldier` bans the soldier's one job,
+  whatever weapon he would hold. No row allows; rules lift bans (`allowProfession`, `allowHouseType`,
+  `allowGood`).
 - `weather`: `{ kind: 'rain' | 'snow' | 'sand', min, max, density }`, corner nodes as 32-bit integers,
   `density` 0..10000 = full (`MAP_WEATHER_DENSITY_FULL`).
 
@@ -758,8 +758,8 @@ Fields with a meaning their name does not give:
 | `showNotice` | `title`, `description` | the notice's first line; its second line, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
-| `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe: a soldier's one class, by its weapon |
-| `personCount`, `workerCount`, `peopleHaveProfession` | `identity` | one exact job: a soldier without a weapon is the unarmed soldier alone |
+| `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe: a soldier is the soldier's one job, whatever weapon the figure names |
+| `personCount`, `workerCount`, `peopleHaveProfession` | `identity` | one job: a soldier with a weapon the soldiers played as its class, without one every soldier |
 | `placeObject` | `size`, `force` | size, 0 clears the point; replace what stands there |
 | `placeChest` | `object`, `contents`, `force` | a closed chest's graphic; what it hands out; as `placeObject` |
 | `tintArea` | `landOnly` | tint the land cells alone |
@@ -1239,8 +1239,8 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    them to one look of the pack (`buildingLooks`, `packages/data/src/building-looks.ts`) and hands the
    simulation that look's row and the stage. A `spawnBuilding` line lowers to the same look and
    stage. A person lowers to the tribe and the job
-   his identity is played as (`peopleIndex().played`): the tribe he names or his seat's, a soldier's
-   job by his weapon, and his `equipment` without it. A person his people does not offer lowers by his
+   his identity is played as (`peopleIndex().played`): the tribe he names or his seat's, and a soldier
+   the soldier's job with his weapon in his `equipment`. A person his people does not offer lowers by his
    identity as a ban does; the loader refuses him on any map but a converted original. A monster
    lowers among the persons, in unit order, as the tribe and job of its species. A vehicle that names no tribe gets its seat's. A
    `figure` or `identity` field of a line, a task or a paper lowers the same way.

@@ -6,6 +6,7 @@ import {
   BUILDING_HEADQUARTERS,
   BUILDING_WATCHTOWER,
   placeBuiltSandboxBuilding,
+  soldierWith,
   spawnSandboxSettler,
   WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
@@ -57,10 +58,10 @@ function build(sim: Simulation): void {
   placeBuiltSandboxBuilding(sim, BUILDING_WATCHTOWER, TOWER.x, TOWER.y, ENEMY_PLAYER);
   placeBuiltSandboxBuilding(sim, BUILDING_HEADQUARTERS, HEADQUARTERS.x, HEADQUARTERS.y, ENEMY_PLAYER);
   for (const [x, y] of ARCHER_STARTS) {
-    spawnSandboxSettler(sim, JOB_ARCHER, x, y, ENEMY_PLAYER, { hitpoints: FIGHTER_HITPOINTS });
+    spawnSandboxSettler(sim, soldierWith('bow_short'), x, y, ENEMY_PLAYER, { hitpoints: FIGHTER_HITPOINTS });
   }
   for (const [x, y] of SWORD_STARTS) {
-    spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, x, y, ENEMY_PLAYER, {
+    spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
       hitpoints: FIGHTER_HITPOINTS,
     });
@@ -69,7 +70,7 @@ function build(sim: Simulation): void {
     spawnSandboxSettler(sim, COLONIST_JOBS[i % COLONIST_JOBS.length] ?? JOB_COLLECTOR, x, y, ENEMY_PLAYER);
   });
   for (const [x, y] of RAIDER_STARTS) {
-    spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, x, y, HUMAN_PLAYER, {
+    spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, HUMAN_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
       hitpoints: FIGHTER_HITPOINTS,
     });
@@ -94,7 +95,8 @@ function build(sim: Simulation): void {
 
 function townsfolk(sim: Simulation, of: (jobType: number | null) => boolean): Entity[] {
   return [...sim.world.query(Settler, Owner)].filter(
-    (e) => sim.world.get(e, Owner).player === ENEMY_PLAYER && of(sim.world.get(e, Settler).jobType),
+    (e) =>
+      sim.world.get(e, Owner).player === ENEMY_PLAYER && of(systems.playedJobOf(sim.world, sim.content, e)),
   );
 }
 

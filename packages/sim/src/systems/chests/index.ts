@@ -119,12 +119,12 @@ export function openChest(world: World, ctx: SystemContext, opener: Entity, ches
       const tribe = rewardTribe(world, opener, player);
       grantPaper(world, ctx, player, reward.paper, chest, at);
       unlockWorkshopProduction(world, player, tribe, reward.jobType, reward.goodTypes);
-      standUpSettlers(world, ctx, player, tribe, reward.jobType, 1, at);
+      standUpSettlers(world, ctx, player, tribe, { jobType: reward.jobType }, 1, at);
       return;
     }
     case 'settlers': {
       const tribe = rewardTribe(world, opener, player);
-      standUpSettlers(world, ctx, player, tribe, reward.jobType, reward.count, at);
+      standUpSettlers(world, ctx, player, tribe, reward, reward.count, at);
       return;
     }
     case 'animals':
@@ -183,18 +183,28 @@ function grantPaper(
   ctx.events.emit({ kind: 'paperFound', player, paper: { ...paper }, chest, at });
 }
 
-/** Spawn `count` settlers of `jobType` at the chest through the ordinary spawn seam, so each is pushed off
- *  blocked ground, flagged like any recruit and announced as born. */
+/** Spawn `count` settlers of `who`'s trade, a soldier with his weapon good, at the chest through the
+ *  ordinary spawn seam, so each is pushed off blocked ground, flagged like any recruit and announced as
+ *  born. */
 function standUpSettlers(
   world: World,
   ctx: SystemContext,
   player: number,
   tribe: number,
-  jobType: number,
+  who: { readonly jobType: number; readonly weaponGood?: number },
   count: number,
   at: HalfCellNode,
 ): void {
+  const weapon = who.weaponGood === undefined ? {} : { equipment: { weapon: { goodType: who.weaponGood } } };
   for (let i = 0; i < count; i++) {
-    spawnSettler(world, ctx, { kind: 'spawnSettler', jobType, x: at.hx, y: at.hy, tribe, owner: player });
+    spawnSettler(world, ctx, {
+      kind: 'spawnSettler',
+      jobType: who.jobType,
+      ...weapon,
+      x: at.hx,
+      y: at.hy,
+      tribe,
+      owner: player,
+    });
   }
 }

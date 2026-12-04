@@ -32,6 +32,7 @@ import {
   resolveChestReward,
 } from '../../../src/systems/chests/index.js';
 import { resourceBlockedCells } from '../../../src/systems/footprint/index.js';
+import { playedJobOf } from '../../../src/systems/readviews/index.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
@@ -68,7 +69,9 @@ const SMITHY_REWARD = 70;
 const SMITH = 13;
 const SMITHY_LEVEL_2 = 32;
 const LONG_SWORD = 42;
+const LONG_BOW = 38;
 const SWORDSMEN_CHEST = 94;
+const SOLDIER = 31;
 const SWORDSMAN_LONG = 35;
 const LONG_SWORD_WEAPON = 8;
 /** The fixture's catchable cow: an owned one is an orderable `Settler` that is no person. */
@@ -109,14 +112,17 @@ function workshopSim(): Simulation {
   return new Simulation({ seed: 7, content, map: grassCellMap(16, 16) });
 }
 
-/** The fixture plus the long-sword class: its trade, its weapon good, and the `weapons.ini` record joining
- *  them. */
+/** The fixture plus the long-sword class: the soldier it plays, its weapon good, and the `weapons.ini`
+ *  record joining them. */
 function swordsmenSim(): Simulation {
   const base = testContent();
   const content = parseContentSet({
     ...base,
     goods: [...base.goods, { typeId: LONG_SWORD, id: 'sword_long', equip: { category: 'weapon' } }],
-    jobs: [...base.jobs, { typeId: SWORDSMAN_LONG, id: 'soldier_sword_long' }],
+    jobs: [
+      ...base.jobs,
+      { typeId: SWORDSMAN_LONG, id: 'soldier_sword_long', plays: { profession: SOLDIER, armed: true } },
+    ],
     weapons: [
       ...base.weapons,
       {
@@ -302,12 +308,12 @@ describe('the openChest order', () => {
             { ...home, typeId: 2, id: 'frank' },
             { ...home, typeId: 3, id: 'byzantine' },
           ],
-          jobs: [
-            ...base.jobs,
-            { typeId: 9, id: 'woman' },
-            { typeId: 35, id: 'soldier_sword_long' },
-            { typeId: 39, id: 'soldier_bow_long' },
+          goods: [
+            ...base.goods,
+            { typeId: LONG_SWORD, id: 'sword_long', equip: { category: 'weapon' } },
+            { typeId: LONG_BOW, id: 'bow_long', equip: { category: 'weapon' } },
           ],
+          jobs: [...base.jobs, { typeId: 9, id: 'woman' }],
         }),
       );
       const sim = new Simulation({ seed: 7, content, map: grassCellMap(16, 16) });
@@ -338,7 +344,7 @@ describe('the openChest order', () => {
     }
   });
 
-  it('a soldiers chest stands up three swordsmen holding their long swords', () => {
+  it('a soldiers chest stands up three soldiers holding long swords, played as long swordsmen', () => {
     const sim = swordsmenSim();
     const chest = createChest(sim.world, sim.content, {
       kind: 'wooden',
@@ -352,7 +358,8 @@ describe('the openChest order', () => {
     const recruits = [...sim.world.query(Settler)].filter((e) => e !== opener);
     expect(recruits).toHaveLength(3);
     for (const e of recruits) {
-      expect(sim.world.get(e, Settler).jobType).toBe(SWORDSMAN_LONG);
+      expect(sim.world.get(e, Settler).jobType).toBe(SOLDIER);
+      expect(playedJobOf(sim.world, sim.content, e)).toBe(SWORDSMAN_LONG);
       expect(sim.world.get(e, Equipment).weapon).toEqual({
         goodType: LONG_SWORD,
         degreeOfUse: fx.fromInt(0),

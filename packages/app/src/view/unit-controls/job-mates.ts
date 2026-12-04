@@ -1,7 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import { type Camera, cameraViewport, type Viewport } from '@open-northland/render';
 import { entityById, systems, type WorldSnapshot } from '@open-northland/sim';
-import { isVehicle, num, settlerJobType } from '../../game/snapshot/index.js';
+import { isVehicle, num, playedJobType } from '../../game/snapshot/index.js';
 import { soldierWeaponFamily } from '../../game/unit-kind.js';
 import type { Pickable } from '../picking.js';
 
@@ -23,11 +23,11 @@ function tradeKeyOf(content: ContentSet, snapshot: WorldSnapshot, ref: number): 
     const type = num((entity.components.Vehicle as { vehicleType?: unknown }).vehicleType);
     return type === undefined ? undefined : `vehicle:${type}`;
   }
-  const job = entity === undefined ? undefined : settlerJobType(entity);
+  const job = entity === undefined ? undefined : playedJobType(content, entity);
   if (job === undefined) return undefined;
   if (systems.isHeroJob(content, job)) return 'hero';
   if (!systems.isSoldierJob(content, job)) return job;
-  const family = soldierWeaponFamily(content.weapons, entity);
+  const family = soldierWeaponFamily(content.weapons, entity, job);
   return family === undefined ? job : `soldier:${family}`;
 }
 

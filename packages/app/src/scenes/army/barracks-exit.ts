@@ -51,7 +51,9 @@ export const barracksExitScene: SceneDefinition = {
         const units = recruits(sim);
         return (
           units.length === RECRUITS &&
-          units.every((e) => systems.isFighterJob(sim.content, sim.world.get(e, Settler).jobType))
+          units.every((e) =>
+            systems.isFighterJob(sim.content, systems.playedJobOf(sim.world, sim.content, e)),
+          )
         );
       },
     },

@@ -6,8 +6,8 @@ import {
   MONSTER_TRIBE_WERESNAKE,
   MONSTER_TRIBE_WEREWOLF,
 } from '../../catalog/creatures.js';
-import { JOB_SOLDIER_SWORD, JOB_SOLDIER_UNARMED } from '../../catalog/jobs.js';
-import { spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import { JOB_SOLDIER_UNARMED } from '../../catalog/jobs.js';
+import { soldierWith, spawnSettlerAtNode } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const ENDURANCE = 1_000_000;
@@ -29,7 +29,7 @@ function build(sim: Simulation): void {
       sim.names,
     );
     if (target === null) throw new Error('Missing creature blood subject');
-    const attacker = spawnSettlerAtNode(sim, JOB_SOLDIER_SWORD, node, 0);
+    const attacker = spawnSettlerAtNode(sim, soldierWith('sword_short'), node, 0);
     for (const entity of [attacker, target]) {
       // Keep the comparison running without inflating the HP reference used by visible wounds.
       sim.world.mut(entity, components.Health).hitpoints = ENDURANCE;

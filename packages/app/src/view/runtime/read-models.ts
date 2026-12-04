@@ -5,7 +5,13 @@ import { systems } from '@open-northland/sim';
 import { type LookSignAnchors, lookSignAnchors, lookSources } from '../../content/building-gfx/index.js';
 import { loadIr } from '../../content/ir/load.js';
 import { workerRoleOf } from '../../game/sandbox/index.js';
-import { buildingTypeOf, type HouseLooks, houseFootprintIn, houseOf } from '../../game/snapshot/index.js';
+import {
+  buildingTypeOf,
+  type HouseLooks,
+  houseFootprintIn,
+  houseOf,
+  playedJobType,
+} from '../../game/snapshot/index.js';
 import type { ViewerSeat } from '../../game/viewer-seat.js';
 import { goodName } from '../../i18n/index.js';
 import type { SessionHost } from '../../session/index.js';
@@ -131,7 +137,10 @@ export async function createViewReadModels(deps: ViewReadModelDeps): Promise<Vie
     ...createSnapshotProjections(
       deps.viewer,
       buildings.infoOf,
-      workerRoleOf,
+      (member) => {
+        const job = playedJobType(host.content, member);
+        return job === undefined ? undefined : workerRoleOf(job);
+      },
       fogGates,
       mapSize,
       {

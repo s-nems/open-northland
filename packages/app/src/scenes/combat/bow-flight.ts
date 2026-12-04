@@ -1,9 +1,9 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, nodeOfPosition, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_ARCHER_LONG, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_ARCHER, JOB_ARCHER_LONG } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 28;
@@ -30,7 +30,13 @@ const { Health, Owner, Position, Projectile, Settler, SettlerProgress, Stance } 
 
 function build(sim: Simulation): void {
   for (const lane of LANES) {
-    const target = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, lane.target.x, lane.target.y, ENEMY_PLAYER);
+    const target = spawnSettlerDirect(
+      sim,
+      soldierWith('sword_short'),
+      lane.target.x,
+      lane.target.y,
+      ENEMY_PLAYER,
+    );
     const health = sim.world.mut(target, Health);
     health.hitpoints = TARGET_HITPOINTS;
     health.max = TARGET_HITPOINTS;

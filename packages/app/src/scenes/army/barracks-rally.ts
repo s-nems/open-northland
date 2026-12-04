@@ -73,7 +73,9 @@ export const barracksRallyScene: SceneDefinition = {
         const units = recruits(sim);
         return (
           units.length === DRILLED + ARMED &&
-          units.every((e) => systems.isFighterJob(sim.content, sim.world.get(e, Settler).jobType)) &&
+          units.every((e) =>
+            systems.isFighterJob(sim.content, systems.playedJobOf(sim.world, sim.content, e)),
+          ) &&
           units.filter((e) => (sim.world.tryGet(e, Equipment)?.weapon ?? null) !== null).length === ARMED
         );
       },

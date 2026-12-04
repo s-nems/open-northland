@@ -1,10 +1,11 @@
 import { components, SUCCESSFUL_IF, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_COLLECTOR, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   BUILDING_HOME_00,
   placeBuiltSandboxBuilding,
+  soldierWith,
   spawnSandboxSettler,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
@@ -38,7 +39,7 @@ export const technologyScene: SceneDefinition = {
       allowed: false,
     });
     placeBuiltSandboxBuilding(sim, BUILDING_HOME_00, HOME_AT.x, HOME_AT.y);
-    spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, GUARD_AT.x, GUARD_AT.y, HUMAN_PLAYER);
+    spawnSandboxSettler(sim, soldierWith('sword_short'), GUARD_AT.x, GUARD_AT.y, HUMAN_PLAYER);
     spawnSandboxSettler(sim, JOB_COLLECTOR, RIVAL_AT.x, RIVAL_AT.y, RIVAL);
   },
   missions: {

@@ -137,7 +137,8 @@ function scoutOf(sim: Simulation): Entity | undefined {
     .canonicalQuery(Settler, Owner)
     .find(
       (e) =>
-        sim.world.get(e, Owner).player === ENEMY_PLAYER && sim.world.get(e, Settler).jobType === JOB_SCOUT,
+        sim.world.get(e, Owner).player === ENEMY_PLAYER &&
+        systems.playedJobOf(sim.world, sim.content, e) === JOB_SCOUT,
     );
 }
 
@@ -199,7 +200,9 @@ function villagersOf(sim: Simulation): Entity[] {
   return sim.world
     .canonicalQuery(Settler, Owner)
     .filter(
-      (e) => sim.world.get(e, Owner).player === COMPUTER_PLAYER && sim.world.get(e, Settler).jobType !== null,
+      (e) =>
+        sim.world.get(e, Owner).player === COMPUTER_PLAYER &&
+        systems.playedJobOf(sim.world, sim.content, e) !== null,
     );
 }
 
@@ -262,7 +265,7 @@ export const scoutVillageScene: SceneDefinition = {
       predicate: (sim) =>
         scoutDealtWith(sim) &&
         chasers(sim).length === 0 &&
-        villagersOf(sim).every((e) => sim.world.get(e, Settler).jobType === JOB_COLLECTOR),
+        villagersOf(sim).every((e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_COLLECTOR),
     },
   ],
 };

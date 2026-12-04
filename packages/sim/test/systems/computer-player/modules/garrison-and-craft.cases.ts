@@ -13,6 +13,7 @@ import {
   ComputerStrategy,
   type EconomicSide,
   Equipment,
+  ensureEquipment,
   Garrison,
   Health,
   JobAssignment,
@@ -93,7 +94,7 @@ import {
 } from '../../../../src/systems/computer-player/workforce/staffing-plan.js';
 import { mayMarry } from '../../../../src/systems/family/eligibility.js';
 import { isFighterJob, type SystemContext } from '../../../../src/systems/index.js';
-import { WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
+import { playedJobOf, WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
 import { seatStockOf } from '../../../../src/systems/stores/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
@@ -906,7 +907,7 @@ describe('workforce module - the barracks and craft selections', () => {
     );
     expect(bare).toHaveLength(BARE_SOLDIERS);
     seat.sim.run(ARMING_TICKS);
-    const armed = bare.filter((e) => seat.sim.world.get(e, Settler).jobType === SWORDSMAN);
+    const armed = bare.filter((e) => playedJobOf(seat.sim.world, seat.sim.content, e) === SWORDSMAN);
     expect(armed).toHaveLength(swords);
     // The man no sword is left for stays in the field, unbooked, and ready for the campaign.
     const waiting = bare.filter((e) => !armed.includes(e));
@@ -979,7 +980,7 @@ describe('workforce module - the barracks and craft selections', () => {
     expect(counterWants(seat.sim, seat.ctx).trainBow ?? 0).toBe(0);
 
     seat.sim.run(ARMING_TICKS);
-    expect(seat.sim.world.get(man, Settler).jobType).toBe(SWORDSMAN);
+    expect(playedJobOf(seat.sim.world, seat.sim.content, man)).toBe(SWORDSMAN);
   });
 
   it('arms with the weaker weapon while the best one is not in store, and lifts a standing veto', () => {
@@ -1085,7 +1086,7 @@ describe('workforce module - the barracks and craft selections', () => {
     });
     seat.sim.enqueueSetup({
       kind: 'spawnSettler',
-      jobType: SWORDSMAN,
+      jobType: BARE_SOLDIER,
       x: FAR_BARRACKS.x,
       y: FAR_BARRACKS.y + 4,
       tribe: VIKING,
@@ -1094,6 +1095,7 @@ describe('workforce module - the barracks and craft selections', () => {
     seat.sim.step();
     const men = ownedSettlers(seat.sim.world, SEAT);
     for (const e of men) {
+      ensureEquipment(seat.sim.world, e);
       seat.sim.world.mut(e, Equipment).weapon = { goodType: SWORD, degreeOfUse: fx.fromInt(0) };
     }
     expect(armourFetchOrders(seat.sim.world, seat.ctx, SEAT, men)).toEqual([]);

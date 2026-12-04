@@ -6,6 +6,7 @@ import {
   JOB_HUNTER,
   JOB_SOLDIER_BROADSWORD,
   JOB_SOLDIER_SPEAR,
+  JOB_SOLDIER_SPEAR_WOODEN,
   JOB_SOLDIER_SWORD,
   JOB_SOLDIER_UNARMED,
 } from '../../catalog/jobs.js';
@@ -19,6 +20,7 @@ import {
   GOOD_BOW_LONG,
   GOOD_BOW_SHORT,
   GOOD_SPEAR_IRON,
+  GOOD_SPEAR_WOODEN,
   GOOD_SWORD_LONG,
   GOOD_SWORD_SHORT,
   JOB_VEHICLE_CATAPULT,
@@ -31,6 +33,7 @@ import {
   WEAPON_SHORT_BOW,
   WEAPON_SPEAR,
   WEAPON_SWORD,
+  WEAPON_WOODEN_SPEAR,
 } from './ids/index.js';
 
 const ARROW_MUNITION = 1;
@@ -88,6 +91,7 @@ export const CATAPULT_SHOT_FRAME = 1;
 // Bare-target damage per weapon, extracted from `weapons.ini` `damagevalue 0`, so sandbox combat
 // resolves on the same scale as real content.
 const FIST_DAMAGE = 400; // fist
+const WOODEN_SPEAR_DAMAGE = 2400; // wooden_spear
 const SWORD_DAMAGE = 1600; // short_sword
 const SPEAR_DAMAGE = 3800; // iron_spear
 const BROADSWORD_DAMAGE = 3800; // long_sword
@@ -125,6 +129,8 @@ const HOUSE_BOW_DAMAGE: Readonly<Record<string, number>> = {
 const FIST_VS_BUILDING = 120;
 const SWORD_VS_BUILDING = 1000;
 const SPEAR_VS_BUILDING = 1400;
+/** The wooden spear shares the iron spear's: the approximation does not tell the spears apart. */
+const WOODEN_SPEAR_VS_BUILDING = SPEAR_VS_BUILDING;
 const BROADSWORD_VS_BUILDING = 2000;
 const SHORT_BOW_VS_BUILDING = 140;
 const LONG_BOW_VS_BUILDING = 200;
@@ -133,6 +139,7 @@ const LONG_BOW_VS_BUILDING = 200;
 // chain, plate; 6 is the vehicle column). The iron spear vs long sword chain/plate flip is the source's own
 // data, not a typo. The bows' vehicle column is the data pack's: 80% of the extracted 40 and 125.
 const FIST_VS_MATERIALS = { '1': 80, '2': 300, '3': 40, '4': 40, '6': 15 };
+const WOODEN_SPEAR_VS_MATERIALS = { '1': 1200, '2': 1530, '3': 360, '4': 360, '6': 125 };
 const SPEAR_VS_MATERIALS = { '1': 1900, '2': 2850, '3': 950, '4': 2090, '6': 125 };
 const SWORD_VS_MATERIALS = { '1': 800, '2': 1200, '3': 400, '4': 400, '6': 40 };
 const BROADSWORD_VS_MATERIALS = { '1': 1900, '2': 2850, '3': 2090, '4': 950, '6': 125 };
@@ -203,8 +210,18 @@ export function sandboxWeapons() {
       maxRange: 1,
       damage: { '0': FIST_DAMAGE, ...FIST_VS_MATERIALS, '7': FIST_VS_BUILDING },
     },
-    // An armed class carries the extracted `goodtype`, so equipping the good takes the class up. The
-    // wooden spear good binds no class here because its job 32 is outside the sandbox job set.
+    // An armed class carries the extracted `goodtype`: a soldier holding the good is played as the class.
+    {
+      typeId: WEAPON_WOODEN_SPEAR,
+      id: 'wooden_spear',
+      tribeType: PRIMARY_TRIBE,
+      jobType: JOB_SOLDIER_SPEAR_WOODEN,
+      mainType: SPEAR_MAIN_TYPE,
+      goodType: GOOD_SPEAR_WOODEN,
+      minRange: 1,
+      maxRange: 2, // the original's long-melee band
+      damage: { '0': WOODEN_SPEAR_DAMAGE, ...WOODEN_SPEAR_VS_MATERIALS, '7': WOODEN_SPEAR_VS_BUILDING },
+    },
     {
       typeId: WEAPON_SPEAR,
       id: 'viking_spear',

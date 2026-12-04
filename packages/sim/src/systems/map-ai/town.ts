@@ -9,7 +9,6 @@ import {
   Position,
   Residence,
   Settler,
-  SettlerProgress,
   SiteAssignment,
   Stockpile,
   setStockAmount,
@@ -25,7 +24,7 @@ import { nearestRaiderWithin, type Raider } from '../ai-shared/military/defence/
 import { isBuilt, ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';
 import { builderJobOf, classifyWorkforce } from '../ai-shared/workforce/pool.js';
 import type { SystemContext } from '../context.js';
-import { openWorkerJobFromList } from '../economy/jobs/openings.js';
+import { openingsQueryOf, openWorkerJobFromList } from '../economy/jobs/openings.js';
 import { needsRepair, repairCrewLimit } from '../economy/repair.js';
 import { liveWorkFlag } from '../economy/work-flag.js';
 import { isAdultSettler } from '../family/eligibility.js';
@@ -316,18 +315,7 @@ function skilledTrades(ctx: SystemContext): Set<number> {
 /** Whether `assignWorker` would give `e` the `jobType` post at `building`, past the signpost bound
  *  {@link takeBest} already applied. */
 function takesPost(world: World, ctx: SystemContext, e: Entity, building: Entity, jobType: number): boolean {
-  const settler = world.get(e, Settler);
-  const progress = world.get(e, SettlerProgress);
-  const query = {
-    world,
-    ctx,
-    tribe: settler.tribe,
-    owner: ownerOf(world, e),
-    experience: progress.experience,
-    learned: progress.learned,
-    jobType: settler.jobType,
-  };
-  return openWorkerJobFromList(query, building, [jobType]) === jobType;
+  return openWorkerJobFromList(openingsQueryOf(world, ctx, e), building, [jobType]) === jobType;
 }
 
 /** Move the nearest homeless women, each with her family, into the standing homes with a free family

@@ -12,7 +12,7 @@ import { diag } from '../../../diag/index.js';
 import { isRenamable, namedSettlerOf } from '../../../game/character-names/index.js';
 import { petNames } from '../../../game/character-names/pet-names.js';
 import { nodeOfId } from '../../../game/node-id.js';
-import { postFlagTradeOf, type SnapshotEntity } from '../../../game/snapshot/index.js';
+import { postFlagTradeOf, type SnapshotEntity, settlerIdentityOf } from '../../../game/snapshot/index.js';
 import { discoveryProgressOf, technologyReason } from '../../../game/technology.js';
 import type { ActionOrderId } from '../../../hud/action-ring/index.js';
 import {
@@ -480,6 +480,7 @@ export async function createUnitChrome(
     livestockTribeOfGood: (goodType) => systems.livestockTribeOfGood(opts.content, goodType),
     edibleGoodForm: (goodType) => systems.edibleGoodFormOf(opts.content, goodType),
     isTraderJob: (jobType) => systems.isTraderJob(opts.content, jobType),
+    identityOf: (components) => settlerIdentityOf(opts.content, components),
     fightEffects: (settler, worn, experience) =>
       systems.fightExperienceEffects(opts.content, settler, worn, experience),
     ...(opts.mapText !== undefined ? { mapText: opts.mapText } : {}),

@@ -40,7 +40,7 @@ import { fx, ONE, Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { ASSISTANT_DECISION_PERIOD_TICKS } from '../../../src/systems/assistant/index.js';
-import { WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
+import { playedJobOf, WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
 import { SLEEP_ATOMIC_ID } from '../../../src/systems/settlers/atomics/start.js';
 import { BARRACKS_DRILL_TICKS } from '../../../src/systems/settlers/drives/training.js';
 import { ASSISTANT_SCAN_PERIOD_TICKS } from '../../../src/systems/settlers/planner/assistant-grants.js';
@@ -72,6 +72,8 @@ const BARRACKS_WORKER_SLOTS = 4;
 const SOLDIER = 31;
 const SWORDSMAN_SHORT = 34;
 const SWORDSMAN_LONG = 35;
+/** A soldier class: played by the soldier whose weapon arms it. */
+const ARMED_SOLDIER = { profession: SOLDIER, armed: true } as const;
 const BARRACKS_TYPE = 91;
 const EXERCISE_ATOMIC = 89;
 const EXERCISE_CLIP_TICKS = 4;
@@ -120,8 +122,8 @@ function trainContent(): ContentSet {
       ],
       jobs: [
         ...base.jobs,
-        { typeId: SWORDSMAN_SHORT, id: 'soldier_sword_short' },
-        { typeId: SWORDSMAN_LONG, id: 'soldier_sword_long' },
+        { typeId: SWORDSMAN_SHORT, id: 'soldier_sword_short', plays: ARMED_SOLDIER },
+        { typeId: SWORDSMAN_LONG, id: 'soldier_sword_long', plays: ARMED_SOLDIER },
       ],
       buildings: [
         ...base.buildings,
@@ -225,7 +227,7 @@ function bowContent(): ContentSet {
   return parseContentSet({
     ...base,
     goods: [...base.goods, { typeId: BOW_GOOD, id: 'bow_short', equip: { category: 'weapon' } }],
-    jobs: [...base.jobs, { typeId: ARCHER, id: 'soldier_bow_short' }],
+    jobs: [...base.jobs, { typeId: ARCHER, id: 'soldier_bow_short', plays: ARMED_SOLDIER }],
     weapons: [
       ...base.weapons,
       {
@@ -241,6 +243,11 @@ function bowContent(): ContentSet {
       },
     ],
   });
+}
+
+/** The job `e` is played as: a soldier's the class of the weapon he holds. */
+function played(sim: Simulation, e: Entity): number | null {
+  return playedJobOf(sim.world, sim.content, e);
 }
 
 function settlerAt(sim: Simulation, jobType: number | null, x: number, y: number): Entity {
@@ -501,7 +508,7 @@ describe('the training queue', () => {
     run(sim, BEAT_TICKS);
     expect([sim.world.has(first, TrainingOrder), sim.world.has(second, TrainingOrder)]).toContain(false);
 
-    runUntil(sim, () => sim.world.get(first, Settler).jobType === SOLDIER, 2000, 'enlistment');
+    runUntil(sim, () => played(sim, first) === SOLDIER, 2000, 'enlistment');
     expect(sim.assistantCounters(PLAYER).trainSoldiers.value).toBe(0);
     expect(sim.world.has(first, AssistantRecruit)).toBe(false);
 
@@ -584,7 +591,7 @@ describe('the training queue', () => {
 
     // Drill → enlist → the arming pass fetches the LONG sword (stronger row) → the class flips with
     // the combat Weapon, and the counter is paid at that moment.
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === SWORDSMAN_LONG, 3000, 'swordsman');
+    runUntil(sim, () => played(sim, recruit) === SWORDSMAN_LONG, 3000, 'swordsman');
     expect(sim.world.get(recruit, Weapon).weaponTypeId).toBe(SWORD_LONG_WEAPON);
     expect(sim.world.tryGet(recruit, Equipment)?.weapon?.goodType).toBe(SWORD_LONG_GOOD);
     expect(sim.assistantCounters(PLAYER).trainSword.value).toBe(0);
@@ -617,7 +624,7 @@ describe('the training queue', () => {
     run(sim, BEAT_TICKS);
     runUntil(sim, () => !sim.world.has(recruit, TrainingOrder), 3000, 'drill served');
 
-    expect(sim.world.get(recruit, Settler).jobType).toBe(SWORDSMAN_LONG);
+    expect(played(sim, recruit)).toBe(SWORDSMAN_LONG);
     expect(sim.world.tryGet(recruit, Equipment)?.armor?.goodType).toBe(ARMOR_CHAIN_GOOD);
     expect(sim.world.has(recruit, AssistantRecruit)).toBe(false);
     expect(sim.assistantCounters(PLAYER).trainSword.value).toBe(0);
@@ -634,9 +641,9 @@ describe('the training queue', () => {
     run(sim, BEAT_TICKS);
     runUntil(sim, () => !sim.world.has(recruit, TrainingOrder), 3000, 'drill served');
 
-    expect(sim.world.get(recruit, Settler).jobType).toBe(SOLDIER);
+    expect(played(sim, recruit)).toBe(SOLDIER);
     expect(sim.world.tryGet(recruit, Equipment)?.armor?.goodType).toBe(ARMOR_CHAIN_GOOD);
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === SWORDSMAN_LONG, 3000, 'swordsman');
+    runUntil(sim, () => played(sim, recruit) === SWORDSMAN_LONG, 3000, 'swordsman');
   });
 
   it('leaves a weaker sword in the barracks while a better one lies in reach elsewhere', () => {
@@ -650,7 +657,7 @@ describe('the training queue', () => {
     runUntil(sim, () => !sim.world.has(recruit, TrainingOrder), 3000, 'drill served');
 
     expect(sim.world.tryGet(recruit, Equipment)?.weapon ?? null).toBe(null);
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === SWORDSMAN_LONG, 3000, 'swordsman');
+    runUntil(sim, () => played(sim, recruit) === SWORDSMAN_LONG, 3000, 'swordsman');
     expect(sim.world.get(barracks, Stockpile).amounts.get(SWORD_SHORT_GOOD)).toBe(1);
   });
 
@@ -661,9 +668,9 @@ describe('the training queue', () => {
     const pile = nodeOf(sim, pileAt(sim, 9, 3, new Map([[SWORD_LONG_GOOD, 1]]))); // emptied, the pile goes
 
     setCounter(sim, 'trainSword', 1);
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === SOLDIER, 3000, 'enlisted');
+    runUntil(sim, () => played(sim, recruit) === SOLDIER, 3000, 'enlisted');
     sim.world.destroy(barracks);
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === SWORDSMAN_LONG, 3000, 'swordsman');
+    runUntil(sim, () => played(sim, recruit) === SWORDSMAN_LONG, 3000, 'swordsman');
     runUntil(sim, () => !sim.world.has(recruit, EquipOrder), 2000, 'arming errand released');
     expect(nodeOf(sim, recruit)).toBe(pile);
   });
@@ -684,7 +691,7 @@ describe('the training queue', () => {
 
     setWeaponOrder(sim, [SWORD_SHORT_GOOD, SWORD_LONG_GOOD]);
     setCounter(sim, 'trainSword', 1);
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === SWORDSMAN_SHORT, 3000, 'short swordsman');
+    runUntil(sim, () => played(sim, recruit) === SWORDSMAN_SHORT, 3000, 'short swordsman');
   });
 
   it("dresses a recruit in the first armor of his class's order that is not off", () => {
@@ -715,7 +722,7 @@ describe('the training queue', () => {
     pileAt(sim, 9, 3, new Map([[SWORD_SHORT_GOOD, 1]]));
 
     setCounter(sim, 'trainSword', 1);
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === SWORDSMAN_SHORT, 3000, 'swordsman');
+    runUntil(sim, () => played(sim, recruit) === SWORDSMAN_SHORT, 3000, 'swordsman');
     runUntil(sim, () => !sim.world.has(recruit, AssistantRecruit), 2000, 'released unarmored');
     expect(sim.world.tryGet(recruit, Equipment)?.armor ?? null).toBe(null);
     expect(sim.assistantCounters(PLAYER).trainSword.value).toBe(0);
@@ -733,12 +740,7 @@ describe('the training queue', () => {
     expect(sim.world.has(recruit, EquipOrder)).toBe(false);
 
     vetoWeapon(sim, SWORD_SHORT_GOOD, false);
-    runUntil(
-      sim,
-      () => sim.world.get(recruit, Settler).jobType === SWORDSMAN_SHORT,
-      3000,
-      'armed once allowed',
-    );
+    runUntil(sim, () => played(sim, recruit) === SWORDSMAN_SHORT, 3000, 'armed once allowed');
   });
 
   it("takes its own side's weaker sword over a stronger one only another player holds", () => {
@@ -750,7 +752,7 @@ describe('the training queue', () => {
     pileAt(sim, 10, 3, new Map([[SWORD_SHORT_GOOD, 1]]));
 
     setCounter(sim, 'trainSword', 1);
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === SWORDSMAN_SHORT, 3000, 'swordsman');
+    runUntil(sim, () => played(sim, recruit) === SWORDSMAN_SHORT, 3000, 'swordsman');
     expect(sim.world.get(foreign, Stockpile).amounts.get(SWORD_LONG_GOOD)).toBe(1);
   });
 
@@ -761,11 +763,11 @@ describe('the training queue', () => {
     pileAt(sim, 9, 3, new Map([[SWORD_LONG_GOOD, 1]]));
 
     setCounter(sim, 'trainSword', 1);
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === SWORDSMAN_LONG, 3000, 'swordsman');
+    runUntil(sim, () => played(sim, recruit) === SWORDSMAN_LONG, 3000, 'swordsman');
     runUntil(sim, () => !sim.world.has(recruit, AssistantRecruit), 2000, 'booking released');
 
     sim.enqueueSetup({ kind: 'unequipGood', entity: recruit, group: 'weapon', slot: 0 });
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === SOLDIER, 1000, 'demotion');
+    runUntil(sim, () => played(sim, recruit) === SOLDIER, 1000, 'demotion');
     expect(sim.world.has(recruit, Weapon)).toBe(false);
     expect(sim.world.tryGet(recruit, Equipment)?.weapon ?? null).toBe(null);
   });
@@ -782,14 +784,14 @@ describe('the training queue', () => {
     run(sim, 4 * BEAT_TICKS);
     // A soldier roams the whole map to FIGHT, but the sword lying 34 tiles out is not in a settlement
     // he knows the way around: the booking waits instead of walking him there.
-    expect(sim.world.get(recruit, Settler).jobType).toBe(SOLDIER);
+    expect(played(sim, recruit)).toBe(SOLDIER);
     expect(sim.world.has(recruit, EquipOrder)).toBe(false);
     expect(sim.world.has(recruit, AssistantRecruit)).toBe(true);
 
     // A chain of posts takes the network out to the pile, and the same booking sends him.
     stampPost(sim, 12, 3, PLAYER);
     stampPost(sim, 30, 3, PLAYER);
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === SWORDSMAN_LONG, 6000, 'armed');
+    runUntil(sim, () => played(sim, recruit) === SWORDSMAN_LONG, 6000, 'armed');
 
     // The armor chained from the sword pile obeys the same reach: the only mail on the map lies past
     // the end of the network, so he is released dressed in nothing but his blade.
@@ -816,7 +818,7 @@ describe('the training queue', () => {
     // past the end of the network - the half-map errand this whole rule exists to stop.
     sim.world.mut(inNetwork, Stockpile).amounts.set(SWORD_LONG_GOOD, 0);
     run(sim, 4000);
-    expect(sim.world.get(recruit, Settler).jobType).toBe(SOLDIER);
+    expect(played(sim, recruit)).toBe(SOLDIER);
     expect(sim.world.get(outside, Stockpile).amounts.get(SWORD_LONG_GOOD)).toBe(1);
   });
 
@@ -847,9 +849,7 @@ describe('the training queue', () => {
     });
     runUntil(
       sim,
-      () =>
-        sim.world.get(first, Settler).jobType === SWORDSMAN_LONG &&
-        sim.world.get(second, Settler).jobType === SWORDSMAN_SHORT,
+      () => played(sim, first) === SWORDSMAN_LONG && played(sim, second) === SWORDSMAN_SHORT,
       3000,
       'both armed',
     );
@@ -886,8 +886,8 @@ describe('the training queue', () => {
       ]),
     );
 
-    runUntil(sim, () => sim.world.get(first, Settler).jobType === SWORDSMAN_LONG, 1500, 'first armed');
-    runUntil(sim, () => sim.world.get(second, Settler).jobType === SWORDSMAN_SHORT, 1500, 'second armed');
+    runUntil(sim, () => played(sim, first) === SWORDSMAN_LONG, 1500, 'first armed');
+    runUntil(sim, () => played(sim, second) === SWORDSMAN_SHORT, 1500, 'second armed');
     runUntil(sim, () => !sim.world.has(second, EquipOrder), 200, 'second errand ended');
     expect(sim.world.has(second, PickupClaim)).toBe(false);
   });
@@ -917,7 +917,7 @@ describe('the training queue', () => {
       3000,
       'armed and armored',
     );
-    expect(sim.world.get(soldier, Settler).jobType).toBe(SWORDSMAN_LONG);
+    expect(played(sim, soldier)).toBe(SWORDSMAN_LONG);
     expect(sim.assistantCounters(PLAYER).trainSword.value).toBe(0);
     runUntil(sim, () => !sim.world.has(soldier, EquipOrder), 2000, 'walked back');
     expect(nodeOf(sim, soldier)).toBe(doorOf(sim, barracks));
@@ -938,7 +938,7 @@ describe('the training queue', () => {
       sim,
       () => {
         expect(sim.world.has(civilian, TrainingOrder)).toBe(false);
-        return sim.world.get(soldier, Settler).jobType === SWORDSMAN_LONG;
+        return played(sim, soldier) === SWORDSMAN_LONG;
       },
       3000,
       'armed after the walk',
@@ -958,14 +958,9 @@ describe('the training queue', () => {
     run(sim, BEAT_TICKS);
     // One sword: one booking, and the other bare soldier stays in the field unbooked.
     expect([first, second].filter((e) => sim.world.has(e, AssistantRecruit))).toHaveLength(1);
-    runUntil(
-      sim,
-      () => [first, second].some((e) => sim.world.get(e, Settler).jobType === SWORDSMAN_LONG),
-      3000,
-      'one armed',
-    );
+    runUntil(sim, () => [first, second].some((e) => played(sim, e) === SWORDSMAN_LONG), 3000, 'one armed');
     run(sim, 4 * BEAT_TICKS);
-    const bare = [first, second].filter((e) => sim.world.get(e, Settler).jobType === SOLDIER);
+    const bare = [first, second].filter((e) => played(sim, e) === SOLDIER);
     expect(bare).toHaveLength(1);
     for (const e of bare) expect(sim.world.has(e, AssistantRecruit)).toBe(false);
     expect(sim.world.has(civilian, TrainingOrder)).toBe(false);
@@ -1002,12 +997,7 @@ describe('the training queue', () => {
       expect(sim.world.has(held, AssistantRecruit)).toBe(armed);
       expect(sim.world.has(civilian, TrainingOrder)).toBe(!armed);
       if (armed) {
-        runUntil(
-          sim,
-          () => sim.world.get(held, Settler).jobType === SWORDSMAN_LONG,
-          3000,
-          'locked man armed',
-        );
+        runUntil(sim, () => played(sim, held) === SWORDSMAN_LONG, 3000, 'locked man armed');
       }
     }
   });
@@ -1029,7 +1019,7 @@ describe('the training queue', () => {
         sim,
         () => {
           expect(sim.world.tryGet(civilian, AssistantRecruit)?.intent).not.toBe('trainSword');
-          return sim.world.get(soldier, Settler).jobType === SWORDSMAN_LONG;
+          return played(sim, soldier) === SWORDSMAN_LONG;
         },
         3000,
         'armed with the sword',
@@ -1046,7 +1036,7 @@ describe('the training queue', () => {
 
     setCounter(sim, 'trainSword', 1);
     setCounter(sim, 'trainBow', 1);
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === ARCHER, 3000, 'armed with the bow');
+    runUntil(sim, () => played(sim, recruit) === ARCHER, 3000, 'armed with the bow');
     expect(sim.assistantCounters(PLAYER).trainBow.value).toBe(0);
     expect(sim.assistantCounters(PLAYER).trainSword.value).toBe(1);
   });
@@ -1066,7 +1056,7 @@ describe('the training queue', () => {
       sim,
       () => {
         expect(sim.world.tryGet(recruit, AssistantRecruit)?.intent ?? 'trainSword').toBe('trainSword');
-        return sim.world.get(recruit, Settler).jobType === SWORDSMAN_LONG;
+        return played(sim, recruit) === SWORDSMAN_LONG;
       },
       3000,
       'armed with the sword',
@@ -1088,7 +1078,7 @@ describe('the training queue', () => {
       sim,
       () => {
         expect(sim.world.get(stranded, AssistantRecruit).intent).toBe('trainSword');
-        return sim.world.get(archer, Settler).jobType === ARCHER;
+        return played(sim, archer) === ARCHER;
       },
       3000,
       'the owed bow armed its recruit',
@@ -1126,7 +1116,7 @@ describe('the training queue', () => {
       () =>
         men.every(
           (e) =>
-            sim.world.get(e, Settler).jobType === SWORDSMAN_LONG &&
+            played(sim, e) === SWORDSMAN_LONG &&
             !sim.world.has(e, AssistantRecruit) &&
             !sim.world.has(e, EquipOrder),
         ),
@@ -1147,7 +1137,7 @@ describe('the training queue', () => {
   it('lets a dressed recruit sleep out his nap before posting him at the barracks', () => {
     const sim = trainSim();
     const barracks = barracksAt(sim, 6, 3);
-    const recruit = settlerAt(sim, SWORDSMAN_LONG, 12, 3);
+    const recruit = settlerAt(sim, SOLDIER, 12, 3);
     sim.world.add(recruit, Equipment, {
       boots: null,
       tool: null,
@@ -1245,7 +1235,7 @@ describe('the training queue', () => {
     // A chain of posts takes his reach out to the pile, and the counter books him.
     stampPost(sim, 12, 3, PLAYER);
     stampPost(sim, 30, 3, PLAYER);
-    runUntil(sim, () => sim.world.get(soldier, Settler).jobType === SWORDSMAN_LONG, 6000, 'armed');
+    runUntil(sim, () => played(sim, soldier) === SWORDSMAN_LONG, 6000, 'armed');
   });
 
   it('calls off the arming of a recruit still waiting for a weapon once his counter is lowered', () => {
@@ -1262,7 +1252,7 @@ describe('the training queue', () => {
     // The sword that comes in afterwards is nobody's: the counter asks for no swordsman.
     pileAt(sim, 9, 3, new Map([[SWORD_LONG_GOOD, 1]]));
     run(sim, 4 * BEAT_TICKS);
-    expect(sim.world.get(recruit, Settler).jobType).toBe(SOLDIER);
+    expect(played(sim, recruit)).toBe(SOLDIER);
     expect(sim.world.has(recruit, EquipOrder)).toBe(false);
   });
 
@@ -1273,9 +1263,9 @@ describe('the training queue', () => {
     pileAt(sim, 9, 3, new Map([[SWORD_LONG_GOOD, 1]]));
 
     setCounter(sim, 'trainSoldiers', 1);
-    runUntil(sim, () => sim.world.get(recruit, Settler).jobType === SOLDIER, 2000, 'enlistment');
+    runUntil(sim, () => played(sim, recruit) === SOLDIER, 2000, 'enlistment');
     run(sim, 4 * BEAT_TICKS);
-    expect(sim.world.get(recruit, Settler).jobType).toBe(SOLDIER);
+    expect(played(sim, recruit)).toBe(SOLDIER);
     expect(sim.world.tryGet(recruit, Equipment)?.weapon ?? null).toBe(null);
   });
 });

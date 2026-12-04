@@ -1,5 +1,12 @@
 import { type ContentSet, footprintCellDx, hexDistanceBetween } from '@open-northland/data';
-import { Building, Garrison, JobAssignment, Position, UnderConstruction } from '../../components/index.js';
+import {
+  Building,
+  Garrison,
+  JobAssignment,
+  Position,
+  Settler,
+  UnderConstruction,
+} from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
@@ -7,15 +14,15 @@ import type { ContentContext, MapContext } from '../context.js';
 import { houseFootprintOf } from '../footprint/geometry.js';
 import type { HouseKey } from '../readviews/house.js';
 import {
+  classWeaponGood,
   houseBow,
-  isFighterJob,
+  isFighter,
   isRangedWeapon,
-  trySettlerIdentity,
   WEAPON_MAIN_TYPE,
 } from '../readviews/index.js';
 import { hexNodeDistance, nearestHexCell } from '../spatial/metric.js';
 import { entityNode } from '../spatial/nodes.js';
-import { buildingWorkerJobs } from '../stores/index.js';
+import { takesPost, workerPostsOf } from '../stores/index.js';
 import { buildingBodyNodes } from './target-node.js';
 import { armedWith, type WeaponReach } from './weapons.js';
 
@@ -32,15 +39,14 @@ import { armedWith, type WeaponReach } from './weapons.js';
 export const TOWER_RANGE_BONUS_NODES = 4;
 
 /**
- * The post `e` is entitled to man: the built building its {@link JobAssignment} binds it to,
- * when that building offers its exact fighting class as a worker slot (the towers' `logicworker 40/41`
- * bow-soldier posts; `jobtypes.ini` marks those classes `canHaveWorkHouseFlag 1`). Null for every settler
- * that is not a posted fighter. Re-derived rather than remembered, so a garrison whose tower fell or whose
- * trade changed stops qualifying the same tick.
+ * The post `e` is entitled to man: the built building its {@link JobAssignment} binds it to, when that
+ * building offers a fighter's post of his trade and the weapon he fights with (the towers' `logicworker
+ * 40/41` bow-soldier posts, each a soldier's with its bow; `jobtypes.ini` marks those classes
+ * `canHaveWorkHouseFlag 1`). Null for every settler that is not a posted fighter. Re-derived rather than
+ * remembered, so a garrison whose tower fell or whose weapon changed stops qualifying the same tick.
  */
 export function towerPostFor(world: World, ctx: ContentContext, e: Entity): Entity | null {
-  const jobType = trySettlerIdentity(world, ctx.content, e)?.jobType ?? null;
-  if (jobType === null || !isFighterJob(ctx.content, jobType)) return null;
+  if (!isFighter(world, ctx.content, e)) return null;
   const workplace = world.tryGet(e, JobAssignment)?.workplace;
   if (workplace === undefined || !world.isAlive(workplace)) return null;
   const b = world.tryGet(workplace, Building);
@@ -48,8 +54,12 @@ export function towerPostFor(world: World, ctx: ContentContext, e: Entity): Enti
   // `jobtypes.ini` gives every soldier class `mustHaveFinishedWorkHouseFlag 1`: the post has to be raised
   // before it can be manned.
   if (world.has(workplace, UnderConstruction)) return null;
-  if (!buildingWorkerJobs(world, ctx, workplace).has(jobType)) return null;
-  return workplace;
+  const jobType = world.get(e, Settler).jobType;
+  const weaponGood = classWeaponGood(world, ctx.content, e);
+  for (const post of workerPostsOf(ctx.content, b.buildingType)) {
+    if (takesPost(post, jobType, weaponGood)) return workplace;
+  }
+  return null;
 }
 
 /**

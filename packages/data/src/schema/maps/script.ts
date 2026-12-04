@@ -432,6 +432,8 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     condition: conditionRef,
     tribe: z.number().int(),
     job: z.number().int(),
+    /** The weapon good a soldier holds beside his profession's job; a lowered task alone names it. */
+    weaponGood: z.number().int().optional(),
     x: mapPoint,
     y: mapPoint,
     missionId: z.number().int(),

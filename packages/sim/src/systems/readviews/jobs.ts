@@ -43,6 +43,11 @@ function lowestJobOf(jobs: ReadonlySet<number>): number | null {
   return lowest;
 }
 
+/** A soldier class: a job a soldier is played as by the weapon he wields, never a trade he holds. */
+export function isArmedClassJob(content: ContentSet, jobType: number | null): boolean {
+  return jobType !== null && contentIndex(content).jobs.get(jobType)?.plays?.armed === true;
+}
+
 /** The named mission elites, the untrained half of {@link isFighterJob}. */
 export function isHeroJob(content: ContentSet, jobType: number | null): boolean {
   return jobType !== null && contentIndex(content).heroJobs.has(jobType);

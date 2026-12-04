@@ -9,9 +9,9 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_CIVILIST, JOB_HUNTER, JOB_SOLDIER_SWORD, JOB_WOMAN } from '../../catalog/jobs.js';
+import { JOB_CIVILIST, JOB_HUNTER, JOB_SOLDIER_SWORD, JOB_WOMAN } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { holdsSometimeDuring } from '../runtime.js';
 import { enemyLivingSettlers } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
@@ -54,15 +54,19 @@ function build(sim: Simulation): void {
   spawnSettlerDirect(sim, JOB_HUNTER, HUNTER_AT.x, HUNTER_AT.y, HUMAN_PLAYER); // IGNORE by trade
   const steady = spawnSettlerDirect(sim, JOB_CIVILIST, STEADY_AT.x, STEADY_AT.y, HUMAN_PLAYER);
   setStance(sim, steady, systems.MILITARY_MODE.DEFEND);
-  for (const y of SOLDIER_ROWS) spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, SOLDIER_X, y, HUMAN_PLAYER);
-  const archer = spawnSettlerDirect(sim, JOB_ARCHER, ARCHER_AT.x, ARCHER_AT.y, ENEMY_PLAYER);
+  for (const y of SOLDIER_ROWS)
+    spawnSettlerDirect(sim, soldierWith('sword_short'), SOLDIER_X, y, HUMAN_PLAYER);
+  const archer = spawnSettlerDirect(sim, soldierWith('bow_short'), ARCHER_AT.x, ARCHER_AT.y, ENEMY_PLAYER);
   sim.enqueueSetup({ kind: 'attackUnit', entity: archer, target: woman });
 }
 
 function blueOfJob(sim: Simulation, jobType: number): Entity[] {
   const out: Entity[] = [];
   for (const e of sim.world.query(Settler, Owner, Position)) {
-    if (sim.world.get(e, Owner).player === HUMAN_PLAYER && sim.world.get(e, Settler).jobType === jobType) {
+    if (
+      sim.world.get(e, Owner).player === HUMAN_PLAYER &&
+      systems.playedJobOf(sim.world, sim.content, e) === jobType
+    ) {
       out.push(e);
     }
   }

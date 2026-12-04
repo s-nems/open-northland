@@ -14,6 +14,7 @@ import {
   JOB_HERO_SWORD,
   JOB_HERO_UNARMED,
   JOB_HEROINE_BOW,
+  JOB_SOLDIER,
   JOB_SOLDIER_BROADSWORD,
   JOB_SOLDIER_SPEAR,
   JOB_SOLDIER_SPEAR_WOODEN,
@@ -105,7 +106,7 @@ describe('admin spawn command mapping', () => {
     });
     expect(cmd).toEqual({
       kind: 'spawnSettler',
-      jobType: JOB_SOLDIER_SWORD,
+      jobType: JOB_SOLDIER,
       x: 7,
       y: 9,
       tribe: PRIMARY_TRIBE,

@@ -7,12 +7,13 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER_LONG, JOB_CARRIER } from '../../catalog/jobs.js';
+import { JOB_CARRIER, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_HEADQUARTERS,
   BUILDING_WATCHTOWER,
   placeBuiltSandboxBuilding,
+  soldierWith,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
@@ -70,12 +71,18 @@ function build(sim: Simulation): void {
   );
   // By slug: the sandbox catalog carries the food goods at +100.
   sim.world.mut(manned, Stockpile).amounts.set(goodBySlug(sim, FOOD_GOOD), TOWER_RATIONS);
-  const bowman = spawnSettlerDirect(sim, JOB_ARCHER_LONG, BOWMAN_START.x, BOWMAN_START.y, ENEMY_PLAYER);
+  const bowman = spawnSettlerDirect(
+    sim,
+    soldierWith('bow_long'),
+    BOWMAN_START.x,
+    BOWMAN_START.y,
+    ENEMY_PLAYER,
+  );
   sim.enqueueSetup({
     kind: 'assignWorker',
     entity: bowman,
     building: manned,
-    jobPriority: [JOB_ARCHER_LONG],
+    jobPriority: [JOB_SOLDIER],
   });
   placeBuiltSandboxBuilding(sim, BUILDING_HEADQUARTERS, ENEMY_HQ.x, ENEMY_HQ.y, ENEMY_PLAYER);
   [...NEAR_PILES, ...FAR_PILES].forEach((cell, i) => {

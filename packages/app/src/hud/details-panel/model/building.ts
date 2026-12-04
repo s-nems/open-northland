@@ -24,7 +24,6 @@ import {
   num,
   ownerPlayerOf,
   type SnapshotEntity,
-  settlerJobType,
   shelterClaimCount,
   staffOf,
   storageCapacityFactorOf,
@@ -55,6 +54,7 @@ import {
   goodDef,
   goodLabel,
   jobDisplayName,
+  playedJobIn,
   type SettlerWorkStatus,
   type UnitPanelModelContext,
 } from './context.js';
@@ -544,7 +544,7 @@ function firstWorkerStatus(
 ): SettlerWorkStatus | undefined {
   const workers = staffOf(snapshot, building);
   const roleOf = (worker: SnapshotEntity) => {
-    const job = settlerJobType(worker);
+    const job = playedJobIn(ctx, worker);
     return job === undefined ? undefined : workerRoleOf(job);
   };
   const worker =
@@ -600,7 +600,7 @@ export function buildingPanelModel(
     alarm,
     crafting: site ? null : craftingNow(ctx, ent, snapshot.tick),
     seats,
-    garrison: site ? null : garrisonPosts(snapshot, def, ent.id),
+    garrison: site ? null : garrisonPosts(ctx, snapshot, def, ent.id),
     workDetail: work === undefined ? null : workStatusDetail(ctx, work),
     families: kind === 'home' && !site ? (homeFamiliesOf(snapshot, ent.id)?.length ?? 0) : null,
     blessing: foreign || site ? null : templeBlessing(ent),

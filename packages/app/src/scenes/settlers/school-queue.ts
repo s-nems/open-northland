@@ -1,4 +1,4 @@
-import { components } from '@open-northland/sim';
+import { components, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_COLLECTOR, JOB_JOINER } from '../../catalog/jobs.js';
 import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
@@ -38,7 +38,7 @@ export const schoolQueueScene: SceneDefinition = {
       label: 'every pupil, the queued two included, leaves a joiner',
       predicate: (sim) => {
         const joiners = [...sim.world.query(components.Settler)].filter(
-          (e) => sim.world.get(e, components.Settler).jobType === JOB_JOINER,
+          (e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_JOINER,
         );
         return joiners.length === PUPILS && !joiners.some((e) => sim.world.has(e, components.TrainingOrder));
       },

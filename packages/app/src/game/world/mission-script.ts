@@ -25,7 +25,7 @@ export const UNRESOLVED_NAME = -1;
 const NAMES_IN_WARNING = 8;
 
 /** The fields of one decoded opcode that carry a content name. */
-type NameFieldOf<T> = { [K in keyof T]-?: T[K] extends MissionNameRef ? K : never }[keyof T];
+type NameFieldOf<T> = { [K in keyof T]-?: NonNullable<T[K]> extends MissionNameRef ? K : never }[keyof T];
 
 /** The same over a union of opcodes, one member at a time. */
 type NameFieldsOf<U> = U extends object ? NameFieldOf<U> : never;
@@ -41,6 +41,7 @@ const NAME_JOINS: Record<MissionNameField, (joins: ContentJoins, name: string) =
   job: (joins, name) => joins.job(name),
   vehicleType: (joins, name) => joins.vehicleType(name),
   good: (joins, name) => joins.good(name),
+  weapon: (joins, name) => joins.good(name),
   houseType: (joins, name) => joins.buildingType(name),
 };
 

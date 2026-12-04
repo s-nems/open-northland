@@ -331,6 +331,21 @@ interface AddedResultParams {
   readonly RemoveHPsOfHousesInAreaX: InPercent;
 }
 
+/** The weapon good a lowered line names beside a soldier's job, which then is his profession's. */
+type NamedWeapon = { readonly weapon?: MissionNameRef };
+
+/**
+ * The parameter of ours a lowered line of the people it counts or makes carries: the original folds a
+ * soldier's weapon into his job, so an original's line never holds it.
+ */
+interface LoweredWeaponParams {
+  readonly BuildHumans: NamedWeapon;
+  readonly CheckHumanJob: NamedWeapon;
+  readonly HumanAttachedToWorkHouse: NamedWeapon;
+  readonly SetHuman: NamedWeapon;
+  readonly SetHumanX: NamedWeapon;
+}
+
 /** An unmatched opcode name resolves to index 0: goal `True`, result `None`. */
 export const UNKNOWN_OPCODE_INDEX = 0;
 
@@ -358,8 +373,11 @@ type WithOwnParams<Op, Params> = Op extends { readonly opcode: infer N }
   : never;
 
 /** A goal or result as the original's table reads a script line. */
-export type OriginalGoal = Decoded<typeof MISSION_GOALS>;
-export type OriginalResult = WithOwnParams<Decoded<typeof MISSION_RESULTS>, OwnResultParams>;
+export type OriginalGoal = WithOwnParams<Decoded<typeof MISSION_GOALS>, LoweredWeaponParams>;
+export type OriginalResult = WithOwnParams<
+  WithOwnParams<Decoded<typeof MISSION_RESULTS>, OwnResultParams>,
+  LoweredWeaponParams
+>;
 /** A goal or result the game runs: the original's, but {@link RESULTS_NOT_RUN}, or one of ours. */
 export type MissionGoal = (WithOwnParams<OriginalGoal, AddedGoalParams> | Own<OwnGoalArgs>) & GoalModifiers;
 export type MissionResult =

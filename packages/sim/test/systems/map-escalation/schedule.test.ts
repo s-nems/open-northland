@@ -51,9 +51,10 @@ const at = (seconds: number) => seconds * TICKS_PER_SECOND;
 
 describe('map escalation schedule', () => {
   it('splits a spawn by weight, the larger remainders and then the earlier trade taking the rest', () => {
-    expect(apportion(MIX, 10)).toEqual([SWORD, SWORD, SWORD, SWORD, SHORT, SHORT, BOW, BOW, BOW, BOW]);
-    expect(apportion(MIX, 3)).toEqual([SWORD, SHORT, BOW]);
-    expect(apportion(MIX, 4)).toEqual([SWORD, SWORD, SHORT, BOW]);
+    const jobs = (count: number) => apportion(MIX, count).map((share) => share.job);
+    expect(jobs(10)).toEqual([SWORD, SWORD, SWORD, SWORD, SHORT, SHORT, BOW, BOW, BOW, BOW]);
+    expect(jobs(3)).toEqual([SWORD, SHORT, BOW]);
+    expect(jobs(4)).toEqual([SWORD, SWORD, SHORT, BOW]);
   });
 
   it('launches each attack on the tick of its second in the schedule', () => {

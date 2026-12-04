@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import type { Command } from '@open-northland/sim';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { JOB_ARCHER_LONG, JOB_CIVILIST, JOB_SOLDIER_SWORD } from '../../../src/catalog/jobs.js';
+import { JOB_CIVILIST, JOB_SOLDIER } from '../../../src/catalog/jobs.js';
+import { WEAPON_LONG_BOW, WEAPON_SWORD } from '../../../src/game/sandbox/index.js';
 import { messages } from '../../../src/i18n/index.js';
 import { HOLD_REPEAT_DELAY_MS, HOLD_REPEAT_INTERVAL_MS } from '../../../src/view/admin-debug/hold-repeat.js';
 import { mountAdminDebug } from '../../../src/view/admin-debug/index.js';
@@ -130,14 +131,15 @@ describe('debug tools controller', () => {
     handle.toggle.click();
     tile(copy.soldier).click();
     press(canvas);
-    expect(sent[0]).toMatchObject({ jobType: JOB_SOLDIER_SWORD });
+    expect(sent[0]).toMatchObject({ jobType: JOB_SOLDIER, weaponTypeId: WEAPON_SWORD });
     expect(sent[0]).not.toHaveProperty('armorClass');
 
     option(copy.weapon, goods.bow_long).click();
     option(copy.armor, goods.armor_chain).click();
     press(canvas);
     expect(sent[1]).toMatchObject({
-      jobType: JOB_ARCHER_LONG,
+      jobType: JOB_SOLDIER,
+      weaponTypeId: WEAPON_LONG_BOW,
       armorClass: CHAIN.armorClass,
       equipment: { weapon: { goodType: LONG_BOW_GOOD }, armor: { goodType: CHAIN.good } },
     });
@@ -151,12 +153,12 @@ describe('debug tools controller', () => {
     );
     soldiers?.click();
     press(canvas);
-    expect(sent[0]).toMatchObject({ jobType: JOB_SOLDIER_SWORD });
+    expect(sent[0]).toMatchObject({ jobType: JOB_SOLDIER, weaponTypeId: WEAPON_SWORD });
 
     press(canvas, 2); // a right click puts it away
     option(copy.weapon, goods.bow_long).click();
     press(canvas);
-    expect(sent[1]).toMatchObject({ jobType: JOB_ARCHER_LONG });
+    expect(sent[1]).toMatchObject({ jobType: JOB_SOLDIER, weaponTypeId: WEAPON_LONG_BOW });
   });
 
   it('enqueues the bio-ground waiver from the world tab', () => {

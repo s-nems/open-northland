@@ -5,18 +5,13 @@ import { components, fx, nodeOfPosition, ONE, playerCommand, Simulation, systems
 import { describe, expect, it } from 'vitest';
 import { retribeHouse, standingHouse } from '../../../../../sim/test/fixtures/buildings.js';
 import { BUILD_HOUSE_ATOMIC } from '../../../../src/catalog/atomics.js';
-import {
-  JOB_ARCHER,
-  JOB_BUILDER,
-  JOB_JOINER,
-  JOB_SOLDIER_UNARMED,
-  JOB_TRADER,
-} from '../../../../src/catalog/jobs.js';
+import { JOB_BUILDER, JOB_JOINER, JOB_SOLDIER_UNARMED, JOB_TRADER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import {
   BUILDING_BARRACKS,
   BUILDING_HOME_00,
   BUILDING_WATCHTOWER,
+  GOOD_BOW_SHORT,
   GOOD_STONE,
   GOOD_WOOD,
   sandboxContent,
@@ -106,6 +101,19 @@ function settlerAt(sim: Simulation, jobType: number | null): Entity {
     enjoyment: ONE,
   });
   sim.world.add(e, Owner, { player: HUMAN_PLAYER });
+  return e;
+}
+
+/** A soldier holding a short bow, played as the archer a watchtower's slots take. */
+function archerAt(sim: Simulation): Entity {
+  const e = settlerAt(sim, JOB_SOLDIER_UNARMED);
+  sim.world.add(e, components.Equipment, {
+    boots: null,
+    tool: null,
+    weapon: { goodType: GOOD_BOW_SHORT, degreeOfUse: fx.fromInt(0) },
+    armor: null,
+    misc: Array.from({ length: components.MISC_EQUIP_SLOTS }, () => null),
+  });
   return e;
 }
 
@@ -470,7 +478,7 @@ describe('right-clicking a standing building', () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const first = buildingAt(sim, BUILDING_WATCHTOWER, ONE);
     const second = buildingAt(sim, BUILDING_WATCHTOWER, ONE);
-    const archers = Array.from({ length: 2 * TOWER_SHORT_BOW_POSTS + 1 }, () => settlerAt(sim, JOB_ARCHER));
+    const archers = Array.from({ length: 2 * TOWER_SHORT_BOW_POSTS + 1 }, () => archerAt(sim));
     const manAndStep = async (tower: Entity): Promise<void> => {
       for (const command of await rightClick(sim, archers, tower)) {
         sim.enqueue(playerCommand(HUMAN_PLAYER, command as PlayerCommand));

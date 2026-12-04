@@ -38,7 +38,7 @@ export function keepBuilders(world: World, ctx: SystemContext, siege: MapSiege, 
   const seat = siege.stronghold.seat;
   let have = 0;
   for (const e of ownedSettlers(world, seat)) if (world.get(e, Settler).jobType === jobType) have++;
-  for (; have < builders.count; have++) spawnAtKeep(world, ctx, siege, jobType, seat);
+  for (; have < builders.count; have++) spawnAtKeep(world, ctx, siege, { jobType }, seat);
 }
 
 /**
@@ -58,7 +58,7 @@ export function keepPorters(world: World, ctx: SystemContext, siege: MapSiege, p
   const crew = posted.slice(0, porters.count);
   const room = Math.min(porters.count, post.count) - crew.length;
   for (let i = 0; i < room; i++) {
-    const e = spawnPostedAtKeep(world, ctx, siege, post.jobType, store.entity, anchor);
+    const e = spawnPostedAtKeep(world, ctx, siege, { jobType: post.jobType }, store.entity, anchor);
     if (e === null) break;
     crew.push(e);
   }

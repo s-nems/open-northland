@@ -1,4 +1,5 @@
 import type { Entity, GroupMember, GroupWorker, UnitSelectionCommand } from '@open-northland/sim';
+import { tradesOfJobs } from '../../../game/snapshot/index.js';
 import type { Tile } from '../../picking.js';
 import type { BuildingIntent } from '../right-click/building-rungs.js';
 import type { UnitOrderDeps } from './controller.js';
@@ -6,7 +7,7 @@ import type { FormationUnit } from './formation.js';
 import { enqueueUnitSelection } from './group.js';
 
 /** What the right-click ladder's building rungs need from the order controller. */
-export interface BuildingOrderDeps extends Pick<UnitOrderDeps, 'enqueue' | 'flashTarget'> {
+export interface BuildingOrderDeps extends Pick<UnitOrderDeps, 'enqueue' | 'flashTarget' | 'content'> {
   readonly onOrderLimit: () => void;
   /** A walk to `tile`, behind each unit's current order when `queued`. */
   readonly walkTo: (tile: Tile, units: readonly FormationUnit[], queued: boolean) => boolean;
@@ -87,7 +88,10 @@ export function createBuildingOrders(deps: BuildingOrderDeps): IssueBuildingInte
         }
         if (intent.workers.length > 0) {
           const members = intent.workers.map(
-            ({ unit, jobPriority }): GroupWorker => ({ entity: unit.ref as Entity, jobPriority }),
+            ({ unit, jobPriority }): GroupWorker => ({
+              entity: unit.ref as Entity,
+              jobPriority: tradesOfJobs(deps.content, jobPriority),
+            }),
           );
           deps.enqueue({ kind: 'assignWorkerGroup', building: building as Entity, members });
           ordered = true;

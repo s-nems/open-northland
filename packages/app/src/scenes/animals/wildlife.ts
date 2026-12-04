@@ -109,7 +109,7 @@ export const wildlifeScene: SceneDefinition = {
       label: 'wildlife is jobless (an animal is a settler outside every trade)',
       predicate: (sim) =>
         HERDS.every((h) =>
-          settlersOfTribe(sim, h.tribe).every((e) => sim.world.get(e, Settler).jobType === null),
+          settlersOfTribe(sim, h.tribe).every((e) => systems.playedJobOf(sim.world, sim.content, e) === null),
         ),
     },
     {

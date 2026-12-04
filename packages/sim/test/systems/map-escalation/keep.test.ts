@@ -1,7 +1,7 @@
 import { MapSiege } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, Owner, Person } from '../../../src/components/index.js';
-import { siegeJobs, spawnPostedAtKeep } from '../../../src/systems/map-escalation/keep.js';
+import { siegeMen, spawnPostedAtKeep } from '../../../src/systems/map-escalation/keep.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
   BOWMAN,
@@ -25,7 +25,7 @@ describe('map escalation - posting a man made at the keep', () => {
     const before = people();
     const siege = MapSiege.parse(SIEGE);
     const anchor = { hx: TARGET.x, hy: TARGET.y };
-    expect(spawnPostedAtKeep(sim.world, ctxOf(sim), siege, BOWMAN, foreign, anchor)).toBeNull();
+    expect(spawnPostedAtKeep(sim.world, ctxOf(sim), siege, { jobType: BOWMAN }, foreign, anchor)).toBeNull();
     expect(people()).toBe(before);
   });
 
@@ -37,6 +37,6 @@ describe('map escalation - posting a man made at the keep', () => {
     ];
     const siege = MapSiege.parse({ ...SIEGE, jobMix: mix });
     const MEN = 4;
-    expect(siegeJobs(ctxOf(sim), siege, MEN)).toEqual([SPEARMAN, SPEARMAN]);
+    expect(siegeMen(ctxOf(sim), siege, MEN)).toEqual([{ jobType: SPEARMAN }, { jobType: SPEARMAN }]);
   });
 });

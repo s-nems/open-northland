@@ -7,10 +7,9 @@ import {
   JOB_SOLDIER_BROADSWORD,
   JOB_SOLDIER_SPEAR,
   JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_SOLDIER_SWORD,
 } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { spawnSandboxSettler } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSandboxSettler } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const FORM_JOBS = [
@@ -36,7 +35,7 @@ function build(sim: Simulation): void {
     });
   }
   // The three soldier forms have targets nearby; the two peaceful job forms remain unobstructed.
-  for (const x of [20, 25, 30]) spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, x, 17);
+  for (const x of [20, 25, 30]) spawnSandboxSettler(sim, soldierWith('sword_short'), x, 17);
 }
 
 export const creatureFormsScene: SceneDefinition = {

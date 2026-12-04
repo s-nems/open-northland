@@ -1,4 +1,11 @@
-import { cellAnchorNode, components, type Entity, playerCommand, type Simulation } from '@open-northland/sim';
+import {
+  cellAnchorNode,
+  components,
+  type Entity,
+  playerCommand,
+  type Simulation,
+  systems,
+} from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_SCOUT } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
@@ -42,7 +49,9 @@ function firstOf(sim: Simulation, tribe: number): Entity | undefined {
 }
 
 function scoutOf(sim: Simulation): Entity | undefined {
-  return sim.world.canonicalQuery(Settler).find((e) => sim.world.get(e, Settler).jobType === JOB_SCOUT);
+  return sim.world
+    .canonicalQuery(Settler)
+    .find((e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_SCOUT);
 }
 
 const ownedByHuman = (sim: Simulation, e: Entity): boolean =>

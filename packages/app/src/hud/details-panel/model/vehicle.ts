@@ -23,6 +23,7 @@ import {
   goodLabel,
   isCarrierJob,
   jobDisplayName,
+  playedJobIn,
   type UnitPanelModelContext,
   vehicleTitle,
 } from './context.js';
@@ -375,7 +376,7 @@ function riderModel(
   if (e === undefined) {
     return { entity: seat.entity, name: `#${seat.entity}`, job: '', inside: seat.inside, look: 'man' };
   }
-  const jobType = settlerJobType(e);
+  const jobType = playedJobIn(ctx, e);
   const job = ctx.jobs.find((row) => row.typeId === jobType);
   const look: RiderLook =
     job !== undefined && systems.isFighterJobRow(job) ? 'soldier' : isFemale(e) ? 'woman' : 'man';

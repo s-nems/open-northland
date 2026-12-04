@@ -6,7 +6,7 @@ import type { Simulation } from '../../../../src/index.js';
 import { WOMAN_JOB } from '../../../../src/systems/lifecycle/ageclass.js';
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import { equipScriptedHumans } from '../../../../src/systems/missions/results/equipment.js';
-import { MILITARY_MODE, WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
+import { MILITARY_MODE, playedJobOf, WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { SOLDIER, scriptedSim, spawn, VIKING, WOODCUTTER } from '../support.js';
@@ -34,7 +34,7 @@ function content() {
     jobs: [
       ...base.jobs,
       { typeId: WOMAN_JOB, id: 'woman', allowedAtomics: [], forbiddenAtomics: [] },
-      { typeId: BOWMAN, id: 'soldier_bow_short' },
+      { typeId: BOWMAN, id: 'soldier_bow_short', plays: { profession: SOLDIER, armed: true } },
     ],
     weapons: [
       ...base.weapons,
@@ -129,7 +129,8 @@ describe('EquipHumans', () => {
     const post = sim.world.get(soldier, Stance).anchorCell;
     sim.world.mut(soldier, Stance).mode = MILITARY_MODE.IGNORE;
     expect(equip(sim, [BOW])).toEqual([]);
-    expect(sim.world.get(soldier, Settler).jobType).toBe(BOWMAN);
+    expect(sim.world.get(soldier, Settler).jobType).toBe(SOLDIER);
+    expect(playedJobOf(sim.world, sim.content, soldier)).toBe(BOWMAN);
     expect(sim.world.get(soldier, Equipment).weapon?.goodType).toBe(BOW);
     expect(sim.world.get(soldier, Stance)).toEqual({ mode: MILITARY_MODE.IGNORE, anchorCell: post });
   });

@@ -11,7 +11,7 @@ import { ANIMAL_TRIBE_WOLVES } from '../../catalog/animal-tribes.js';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_CIVILIST, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { holdsSometimeDuring } from '../runtime.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -45,7 +45,7 @@ function build(sim: Simulation): void {
   const flight = cellAnchorNode(MAP_W - 1, ROW);
   sim.enqueueSetup({ kind: 'moveUnit', entity: scout, x: flight.hx, y: flight.hy });
   for (const y of SWORD_ROWS) {
-    const sword = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, SWORD_X, y, HUMAN_PLAYER);
+    const sword = spawnSettlerDirect(sim, soldierWith('sword_short'), SWORD_X, y, HUMAN_PLAYER);
     const goal = cellAnchorNode(PACK_AT.x, y);
     sim.enqueueSetup({ kind: 'attackMoveUnit', entity: sword, x: goal.hx, y: goal.hy });
   }
@@ -75,7 +75,9 @@ function offStay(sim: Simulation, wolf: Entity): number {
 
 function targetJob(sim: Simulation, wolf: Entity): number | null | undefined {
   const target = sim.world.tryGet(wolf, Engagement)?.target;
-  return target === undefined ? undefined : sim.world.tryGet(target, Settler)?.jobType;
+  return target === undefined || !sim.world.has(target, Settler)
+    ? undefined
+    : systems.playedJobOf(sim.world, sim.content, target);
 }
 
 /** Whether `wolf` holds a target of `jobType` while standing off the leader's search circle. */

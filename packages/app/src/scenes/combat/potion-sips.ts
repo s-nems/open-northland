@@ -3,7 +3,7 @@ import { components, fx, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_COLLECTOR, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { keptWeapon, soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -33,7 +33,7 @@ function carrying(sim: Simulation, e: Entity, slugs: readonly string[]): void {
     const slug = slugs[slot];
     return slug === undefined ? null : { goodType: goodBySlug(sim, slug), degreeOfUse: fx.fromInt(0) };
   });
-  sim.world.add(e, Equipment, { boots: null, tool: null, weapon: null, armor: null, misc });
+  sim.world.add(e, Equipment, { boots: null, tool: null, weapon: keptWeapon(sim, e), armor: null, misc });
 }
 
 /** The need level that reaches the drive level `ticks` drain passes from now; a pass drains one of the
@@ -58,11 +58,11 @@ function build(sim: Simulation): void {
   drinkerRow(sim, FOOD_ROW_Y, 'potion_food_big', 'hunger', 0);
   drinkerRow(sim, STAMINA_ROW_Y, 'potion_stamina_big', 'fatigue', STAMINA_ROW_DELAY_TICKS);
 
-  const defender = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, DEFENDER_X, DUEL_Y, HUMAN_PLAYER);
+  const defender = spawnSettlerDirect(sim, soldierWith('sword_short'), DEFENDER_X, DUEL_Y, HUMAN_PLAYER);
   carrying(sim, defender, new Array<string>(MISC_EQUIP_SLOTS).fill('potion_heal_big'));
   const health = sim.world.mut(defender, Health);
   health.hitpoints = Math.round((health.max * DEFENDER_HEALTH_PCT) / PERCENT);
-  for (const x of RIVAL_XS) spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, x, DUEL_Y, ENEMY_PLAYER);
+  for (const x of RIVAL_XS) spawnSettlerDirect(sim, soldierWith('sword_short'), x, DUEL_Y, ENEMY_PLAYER);
 }
 
 /** How many settlers of `jobType` that started with a full misc row of `bottles` fresh bottles have
@@ -70,7 +70,7 @@ function build(sim: Simulation): void {
 function sippers(sim: Simulation, jobType: number, bottles: number): number {
   let count = 0;
   for (const e of sim.world.query(Equipment, Settler)) {
-    if (sim.world.get(e, Settler).jobType !== jobType) continue;
+    if (systems.playedJobOf(sim.world, sim.content, e) !== jobType) continue;
     const fresh = sim.world
       .get(e, Equipment)
       .misc.filter((slot) => slot !== null && slot.degreeOfUse === 0).length;

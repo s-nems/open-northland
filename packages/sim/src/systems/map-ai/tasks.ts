@@ -150,6 +150,7 @@ function runOnce(
           y: def.y,
           owner: seat,
           ...(def.missionId !== 0 ? { missionId: def.missionId } : {}),
+          ...(def.weaponGood === undefined ? {} : { equipment: { weapon: { goodType: def.weaponGood } } }),
         });
       }
       return def.once;

@@ -5,15 +5,17 @@ import {
   type MissionScript,
   type Simulation,
   SUCCESSFUL_IF,
+  systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_SOLDIER_SWORD, JOB_SOLDIER_UNARMED } from '../../catalog/jobs.js';
+import { JOB_SOLDIER, JOB_SOLDIER_SWORD, JOB_SOLDIER_UNARMED } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_BARRACKS,
   BUILDING_HEADQUARTERS,
   BUILDING_WATCHTOWER,
   placeBuiltSandboxBuilding,
+  soldierWith,
   spawnSandboxSettler,
   spawnSettlerDirect,
   spawnVehicleDirect,
@@ -116,7 +118,8 @@ function buildWith({ headquartersHitpoints, band = [] }: SiegeSetup): (sim: Simu
     for (const x of SWORD_COLUMNS) {
       for (const y of SWORD_ROWS) swordsman(sim, x, y, ENEMY_PLAYER);
     }
-    for (const [x, y] of ARCHER_STARTS) spawnSandboxSettler(sim, JOB_ARCHER, x, y, ENEMY_PLAYER);
+    for (const [x, y] of ARCHER_STARTS)
+      spawnSandboxSettler(sim, soldierWith('bow_short'), x, y, ENEMY_PLAYER);
 
     const tower = placeBuiltSandboxBuilding(sim, BUILDING_WATCHTOWER, TOWER.x, TOWER.y, HUMAN_PLAYER);
     const hq = placeBuiltSandboxBuilding(
@@ -132,8 +135,8 @@ function buildWith({ headquartersHitpoints, band = [] }: SiegeSetup): (sim: Simu
       health.max = headquartersHitpoints;
     }
     for (const [x, y] of TOWER_ARCHER_STARTS) {
-      const archer = spawnSettlerDirect(sim, JOB_ARCHER, x, y, HUMAN_PLAYER);
-      sim.enqueueSetup({ kind: 'assignWorker', entity: archer, building: tower, jobPriority: [JOB_ARCHER] });
+      const archer = spawnSettlerDirect(sim, soldierWith('bow_short'), x, y, HUMAN_PLAYER);
+      sim.enqueueSetup({ kind: 'assignWorker', entity: archer, building: tower, jobPriority: [JOB_SOLDIER] });
     }
     for (const [x, y] of band) swordsman(sim, x, y, HUMAN_PLAYER);
 
@@ -156,7 +159,7 @@ function buildWith({ headquartersHitpoints, band = [] }: SiegeSetup): (sim: Simu
 }
 
 function swordsman(sim: Simulation, x: number, y: number, owner: number): void {
-  spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, x, y, owner, { weaponTypeId: WEAPON_SWORD });
+  spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, owner, { weaponTypeId: WEAPON_SWORD });
 }
 
 function blueBuilding(sim: Simulation, buildingType: number): Entity | undefined {
@@ -172,7 +175,7 @@ function blueSwords(sim: Simulation): Entity[] {
   return [...sim.world.query(Settler, Owner)].filter(
     (e) =>
       sim.world.get(e, Owner).player === HUMAN_PLAYER &&
-      sim.world.get(e, Settler).jobType === JOB_SOLDIER_SWORD,
+      systems.playedJobOf(sim.world, sim.content, e) === JOB_SOLDIER_SWORD,
   );
 }
 

@@ -1,11 +1,12 @@
 import { MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Armor, Equipment, MissionBehaviour } from '../../../src/components/index.js';
+import { Armor, Equipment, MissionBehaviour, Settler } from '../../../src/components/index.js';
 import type { SettlerEquipment } from '../../../src/core/commands/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
 import { Rng } from '../../../src/core/rng.js';
 import { World } from '../../../src/ecs/world.js';
 import { CHILD_FEMALE, CIVILIST_JOB, WOMAN_JOB } from '../../../src/systems/lifecycle/ageclass.js';
+import { playedJobOf } from '../../../src/systems/readviews/index.js';
 import { createSettler } from '../../../src/systems/spawn/index.js';
 import { mayStartWith } from '../../../src/systems/spawn/start-equipment.js';
 import { testContent } from '../../fixtures/content.js';
@@ -140,7 +141,7 @@ describe('createSettler hero equipment', () => {
   });
 });
 
-describe('createSettler soldier class weapon', () => {
+describe('createSettler soldier weapon', () => {
   const SWORDSMAN_LONG = 35;
   const LONG_SWORD_GOOD = 17; // fixture good `long_sword`
   const MAIL_GOOD = 18; // fixture good `mail`, an armour
@@ -148,7 +149,14 @@ describe('createSettler soldier class weapon', () => {
   const base = testContent();
   const content = parseContentSet({
     ...base,
-    jobs: [...base.jobs, { typeId: SWORDSMAN_LONG, id: 'soldier_sword_long' }],
+    jobs: [
+      ...base.jobs,
+      {
+        typeId: SWORDSMAN_LONG,
+        id: 'soldier_sword_long',
+        plays: { profession: SOLDIER_UNARMED, armed: true },
+      },
+    ],
     weapons: [
       ...base.weapons,
       {
@@ -179,38 +187,46 @@ describe('createSettler soldier class weapon', () => {
       },
       new PersonalNames(1, []),
     );
-    if (e === null) throw new Error('soldier spawn failed');
-    return world.tryGet(e, Equipment);
+    return e === null ? null : { world, e };
   };
 
-  it('fills an unnamed weapon slot with the class weapon good, beside the named slots', () => {
-    expect(spawn(SWORDSMAN_LONG)?.weapon).toEqual({ goodType: LONG_SWORD_GOOD, degreeOfUse: 0 });
-    expect(spawn(SWORDSMAN_LONG, { armor: { goodType: MAIL_GOOD } })).toMatchObject({
+  it("plays a soldier holding a weapon good as its class, his trade the soldier's", () => {
+    const made = spawn(SOLDIER_UNARMED, {
       weapon: { goodType: LONG_SWORD_GOOD },
       armor: { goodType: MAIL_GOOD },
     });
+    if (made === null) throw new Error('soldier spawn failed');
+    expect(made.world.get(made.e, Equipment)).toMatchObject({
+      weapon: { goodType: LONG_SWORD_GOOD },
+      armor: { goodType: MAIL_GOOD },
+    });
+    expect(made.world.get(made.e, Settler).jobType).toBe(SOLDIER_UNARMED);
+    expect(playedJobOf(made.world, content, made.e)).toBe(SWORDSMAN_LONG);
+  });
+
+  it('leaves a soldier without a weapon good unarmed, and refuses a class job for a people', () => {
+    const bare = spawn(SOLDIER_UNARMED);
+    if (bare === null) throw new Error('soldier spawn failed');
+    expect(bare.world.tryGet(bare.e, Equipment)).toBeUndefined();
+    expect(playedJobOf(bare.world, content, bare.e)).toBe(SOLDIER_UNARMED);
+    expect(spawn(SWORDSMAN_LONG)).toBeNull();
   });
 
   it('drops a good from a slot it does not fill, whatever the payload says', () => {
     const misfit = { goodType: WOOD_GOOD };
-    expect(
-      spawn(SWORDSMAN_LONG, {
-        weapon: { goodType: MAIL_GOOD },
-        boots: misfit,
-        armor: misfit,
-        misc: [misfit],
-      }),
-    ).toMatchObject({
-      weapon: { goodType: LONG_SWORD_GOOD },
+    const made = spawn(SOLDIER_UNARMED, {
+      weapon: { goodType: MAIL_GOOD },
+      boots: misfit,
+      armor: misfit,
+      misc: [misfit],
+    });
+    if (made === null) throw new Error('soldier spawn failed');
+    expect(made.world.get(made.e, Equipment)).toMatchObject({
+      weapon: null,
       boots: null,
       armor: null,
       misc: [null, null, null, null],
     });
-  });
-
-  it('keeps an explicitly empty weapon slot, and a class with no weapon good carries no equipment', () => {
-    expect(spawn(SWORDSMAN_LONG, { weapon: null })?.weapon).toBeNull();
-    expect(spawn(SOLDIER_UNARMED)).toBeUndefined();
   });
 });
 

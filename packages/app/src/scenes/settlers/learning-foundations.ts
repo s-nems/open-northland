@@ -84,7 +84,7 @@ export const learningFoundationsScene: SceneDefinition = {
       label: 'the recruit sent to the barracks foundation drills once it stands and comes out a soldier',
       predicate: (sim) => {
         const { recruit } = cast(sim);
-        return recruit !== undefined && sim.world.get(recruit, Settler).jobType === JOB_SOLDIER;
+        return recruit !== undefined && systems.playedJobOf(sim.world, sim.content, recruit) === JOB_SOLDIER;
       },
     },
     {

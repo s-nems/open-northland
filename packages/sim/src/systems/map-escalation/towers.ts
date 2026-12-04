@@ -2,10 +2,11 @@ import type { MapSiege } from '@open-northland/data';
 import { Settler } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { World } from '../../ecs/world.js';
-import { garrisonSlots } from '../ai-shared/military/defence/posts.js';
+import { garrisonSlots, postIndexOf, siegePostIndex } from '../ai-shared/military/defence/posts.js';
 import { anchorNodeOf } from '../ai-shared/node-geometry.js';
 import { isBuilt, ownedBuildings } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
+import { classWeaponGood } from '../readviews/index.js';
 import { assignedWorkers } from '../stores/assigned-workers.js';
 import { spawnPostedAtKeep } from './keep.js';
 
@@ -22,7 +23,7 @@ export function keepTowerGarrison(
   garrison: TowerGarrison,
 ): void {
   const seat = siege.stronghold.seat;
-  const jobTypeBySlug = contentIndex(ctx.content).jobTypeBySlug;
+  const index = contentIndex(ctx.content);
   for (const tower of ownedBuildings(world, seat)) {
     const posts = garrisonSlots(world, ctx, tower);
     if (posts.size === 0 || !isBuilt(world, tower)) continue;
@@ -30,16 +31,20 @@ export function keepTowerGarrison(
     if (anchor === null) continue;
     const held = new Map<number, number>();
     for (const e of assignedWorkers(world, tower)) {
-      const job = world.tryGet(e, Settler)?.jobType;
-      if (job != null) held.set(job, (held.get(job) ?? 0) + 1);
+      const jobType = world.tryGet(e, Settler)?.jobType ?? null;
+      const post = postIndexOf(world, ctx, tower, jobType, classWeaponGood(world, ctx.content, e));
+      if (post !== undefined) held.set(post, (held.get(post) ?? 0) + 1);
     }
     for (const slot of garrison.slots) {
-      const jobType = jobTypeBySlug.get(slot.job);
-      if (jobType === undefined) continue;
-      const missing = Math.min(slot.count, posts.get(jobType) ?? 0) - (held.get(jobType) ?? 0);
+      const post = siegePostIndex(world, ctx, tower, slot);
+      const jobType = index.jobTypeBySlug.get(slot.job);
+      if (post === undefined || jobType === undefined) continue;
+      const weaponGood = slot.weapon === undefined ? undefined : index.goodTypeBySlug.get(slot.weapon);
+      const man = weaponGood === undefined ? { jobType } : { jobType, weaponGood };
+      const missing = Math.min(slot.count, posts.get(post) ?? 0) - (held.get(post) ?? 0);
       for (let i = 0; i < missing; i++) {
         // A tower that would not take one takes no more this beat; the next beat tries again.
-        if (spawnPostedAtKeep(world, ctx, siege, jobType, tower, anchor) === null) break;
+        if (spawnPostedAtKeep(world, ctx, siege, man, tower, anchor) === null) break;
       }
     }
   }

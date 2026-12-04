@@ -10,10 +10,10 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   placeBuiltSandboxBuilding,
+  soldierWith,
   spawnSandboxSettlerDirect,
   spawnSettlerDirect,
   spawnVehicleDirect,
@@ -65,7 +65,7 @@ function build(sim: Simulation): void {
   const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, CATAPULT_AT.x, CATAPULT_AT.y);
   sim.world.mut(catapult, Health).hitpoints = TOUGH_HULL_HITPOINTS;
   sim.world.mut(catapult, Health).max = TOUGH_HULL_HITPOINTS;
-  const commander = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, COMMANDER_AT.x, COMMANDER_AT.y);
+  const commander = spawnSettlerDirect(sim, soldierWith('sword_short'), COMMANDER_AT.x, COMMANDER_AT.y);
   sim.world
     .mut(commander, SettlerProgress)
     .experience.set(systems.FIGHT_EXPERIENCE_TYPE.CATAPULT, MASTER_CATAPULT_SKILL);
@@ -76,7 +76,7 @@ function build(sim: Simulation): void {
   sim.world.mut(tower, Health).max = TOWER_HITPOINTS;
   const archer = spawnSandboxSettlerDirect(
     sim,
-    JOB_ARCHER,
+    soldierWith('bow_short'),
     ENEMY_ARCHER_AT.x,
     ENEMY_ARCHER_AT.y,
     ENEMY_PLAYER,
@@ -86,7 +86,7 @@ function build(sim: Simulation): void {
   );
   labelSceneSettler(sim, ARCHER_LABEL, archer);
   for (const [x, y] of ENEMY_SWORDSMEN) {
-    spawnSandboxSettlerDirect(sim, JOB_SOLDIER_SWORD, x, y, ENEMY_PLAYER, {
+    spawnSandboxSettlerDirect(sim, soldierWith('sword_short'), x, y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
       hitpoints: SWORDSMAN_HITPOINTS,
     });

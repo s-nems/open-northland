@@ -5,6 +5,7 @@ import {
   FOG_STATE,
   playerCommand,
   type Simulation,
+  systems,
 } from '@open-northland/sim';
 import { GRASS } from '../../catalog/buildings.js';
 import { JOB_SCOUT } from '../../catalog/jobs.js';
@@ -62,7 +63,9 @@ function build(sim: Simulation): void {
 }
 
 function scoutsOf(sim: Simulation): Entity[] {
-  return sim.world.canonicalQuery(Settler).filter((e) => sim.world.get(e, Settler).jobType === JOB_SCOUT);
+  return sim.world
+    .canonicalQuery(Settler)
+    .filter((e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_SCOUT);
 }
 
 /** How far the unseen cell of `island` deepest in the fog lies from seen ground, in cells. */

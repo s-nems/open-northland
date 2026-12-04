@@ -55,6 +55,8 @@ export {
   recipesByProductOf,
   refillingGoodsOf,
   refillsOwnStock,
+  takesPost,
+  workerPostsOf,
   workplaceStocksGood,
   workplaceStoredGoods,
 } from './workplace.js';

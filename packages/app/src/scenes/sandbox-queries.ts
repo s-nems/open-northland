@@ -1,3 +1,4 @@
+import type { ContentSet } from '@open-northland/data';
 import {
   components,
   type Entity,
@@ -7,8 +8,8 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '../game/rules.js';
-import { VEHICLE_SHIP_SMALL } from '../game/sandbox/index.js';
-import { ownerPlayerOf, positionOf, settlerJobType } from '../game/snapshot/base.js';
+import { sandboxContent, VEHICLE_SHIP_SMALL } from '../game/sandbox/index.js';
+import { ownerPlayerOf, playedJobType, positionOf } from '../game/snapshot/base.js';
 
 const { Building, GroundDrop, Health, Owner, Position, Settler, Stockpile } = components;
 
@@ -36,11 +37,16 @@ interface Member {
   readonly hy: number;
 }
 
-/** The living settlers `owner` fields with `job`, where they stand on the half-cell lattice. */
+/** The sandbox rows a scene's snapshot settler is played through, built on first use. */
+let sceneRows: ContentSet | undefined;
+
+/** The living settlers `owner` fields played as `job` (a soldier as the class of his weapon), where they
+ *  stand on the half-cell lattice. */
 export function membersOf(snapshot: WorldSnapshot, owner: number, job: number): Member[] {
+  sceneRows ??= sandboxContent();
   const out: Member[] = [];
   for (const e of snapshot.entities) {
-    if (settlerJobType(e) !== job || ownerPlayerOf(e) !== owner) continue;
+    if (playedJobType(sceneRows, e) !== job || ownerPlayerOf(e) !== owner) continue;
     const p = positionOf(e);
     if (p === undefined) continue;
     const node = nodeOfPosition(p.x, p.y);

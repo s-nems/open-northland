@@ -2,14 +2,18 @@ import {
   assistantPostsGraduatesEntity,
   ownerOf,
   Settler,
-  SettlerProgress,
   UnderConstruction,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { ownedBuildings } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
-import { bindEmployment, craftsAnyAt, openWorkerJobFromList } from '../economy/jobs/index.js';
+import {
+  bindEmployment,
+  craftsAnyAt,
+  openingsQueryOf,
+  openWorkerJobFromList,
+} from '../economy/jobs/index.js';
 import { jobUsesWorkFlag } from '../economy/work-flag.js';
 import { routeRegions } from '../footprint/index.js';
 import { schoolTeachesMethodChoice } from '../orders/education.js';
@@ -47,16 +51,7 @@ export function postGraduate(
   if (jobUsesWorkFlag(ctx, jobType) || isFighterJob(ctx.content, jobType)) return false;
   if (!isTradeAssignable(world, ctx.content, e)) return false;
   const settler = world.get(e, Settler);
-  const progress = world.get(e, SettlerProgress);
-  const query = {
-    world,
-    ctx,
-    tribe: settler.tribe,
-    owner,
-    experience: progress.experience,
-    learned: progress.learned,
-    jobType: settler.jobType,
-  };
+  const query = openingsQueryOf(world, ctx, e);
   // A trade with a single good keeps its first product: the player picked the trade, not a ware.
   const methods = schoolTeachesMethodChoice(ctx.content, settler.tribe, jobType) ? taught : [];
   const regions = routeRegions(world, ctx, terrain);

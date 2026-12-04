@@ -11,7 +11,7 @@ import {
   mayChangeEquipSlot,
   trySettlerIdentity,
 } from '../../readviews/index.js';
-import { takeUpWeaponGoodInPlace } from '../../settlers/atomics/effects/goods/weapon-class.js';
+import { wieldWeaponGoodInPlace } from '../../settlers/atomics/effects/goods/weapon-class.js';
 import type { MissionPass } from '../pass.js';
 import { missionHumans } from '../targets.js';
 
@@ -35,8 +35,8 @@ export function equipScriptedHumans(pass: MissionPass, index: number, humanId: n
     ensureEquipment(world, e);
     const place = category === 'misc' ? world.get(e, Equipment).misc.indexOf(null) : 0;
     if (place < 0) continue;
-    writeEquipSlot(world, e, category, place, { goodType: good, degreeOfUse: ZERO });
-    if (category === 'weapon') takeUpWeaponGoodInPlace(world, ctx, e, good);
+    if (category === 'weapon') wieldWeaponGoodInPlace(world, ctx, e, good);
+    else writeEquipSlot(world, e, category, place, { goodType: good, degreeOfUse: ZERO });
   }
 }
 

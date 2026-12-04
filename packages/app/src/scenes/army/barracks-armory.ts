@@ -1,4 +1,4 @@
-import { components, type Entity, type Simulation } from '@open-northland/sim';
+import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_CIVILIST, JOB_SOLDIER_BROADSWORD } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
@@ -71,7 +71,7 @@ export const barracksArmoryScene: SceneDefinition = {
       predicate: (sim) =>
         recruits(sim).every(
           (e) =>
-            sim.world.get(e, Settler).jobType === JOB_SOLDIER_BROADSWORD &&
+            systems.playedJobOf(sim.world, sim.content, e) === JOB_SOLDIER_BROADSWORD &&
             sim.world.tryGet(e, Equipment)?.armor?.goodType === goodBySlug(sim, ARMOR_CHAIN),
         ),
     },

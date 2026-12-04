@@ -1,4 +1,4 @@
-import { cellAnchorNode, components, type Entity, type Simulation } from '@open-northland/sim';
+import { cellAnchorNode, components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { ANIMAL_TRIBE_HARES, ANIMAL_TRIBE_SHEEP } from '../../catalog/animal-tribes.js';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { HUNTER_GENERAL_XP_TRACK } from '../../catalog/hunting.js';
@@ -44,7 +44,9 @@ function build(sim: Simulation): void {
 }
 
 function hunters(sim: Simulation): Entity[] {
-  return [...sim.world.query(Settler)].filter((e) => sim.world.get(e, Settler).jobType === JOB_HUNTER);
+  return [...sim.world.query(Settler)].filter(
+    (e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_HUNTER,
+  );
 }
 
 /** The ticks on which the last hare and the first sheep fell, re-simulating the scene; `null` when none

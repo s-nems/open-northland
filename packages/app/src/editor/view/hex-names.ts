@@ -14,8 +14,8 @@ import {
   isWildlife,
   num,
   ownerPlayerOf,
+  playedJobType,
   type SnapshotEntity,
-  settlerJobType,
   settlerTribeOf,
 } from '../../game/snapshot/index.js';
 import { buildingTitleAndTier } from '../../hud/details-panel/model/building.js';
@@ -110,7 +110,7 @@ export function createHexNames({
     if (chest !== undefined) return chestName(uiString, chest);
     const tribe = settlerTribeOf(thing);
     if (isWildlife(thing) && tribe !== undefined) return creatureName(content, tribe);
-    return isSettler(thing) ? jobDisplayName(content, settlerJobType(thing)) : null;
+    return isSettler(thing) ? jobDisplayName(content, playedJobType(content, thing)) : null;
   };
   const buildingLabels = buildingLabelsFromContent(content);
   // A chest's reward is named as the game hands it out with papers allowed, as Obiekty names it.

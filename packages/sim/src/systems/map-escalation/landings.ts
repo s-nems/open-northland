@@ -22,7 +22,7 @@ import { dockVehicle } from '../vehicles/dock.js';
 import { startVehicleDrive } from '../vehicles/movement.js';
 import { removeVehicle } from '../vehicles/remove.js';
 import { enlistAttackMan } from './focus.js';
-import { occupiedTargets, siegeTribe } from './keep.js';
+import { occupiedTargets, type SiegeMan, siegeTribe } from './keep.js';
 
 type LandingPoints = MapSiegeTarget['landings'][number];
 
@@ -31,7 +31,7 @@ type LandingPoints = MapSiegeTarget['landings'][number];
 // leaves the map. The men belong to the raider seat like the land band and go for the same aim.
 
 /**
- * Send `ships` ships against the target, one from each of its first landing points, each with `jobs`
+ * Send `ships` ships against the target, one from each of its first landing points, each with `crew`
  * aboard, owned by the target's raider. Returns the men aboard.
  */
 export function launchLandings(
@@ -40,16 +40,16 @@ export function launchLandings(
   siege: MapSiege,
   target: MapSiegeTarget,
   ships: number,
-  jobs: readonly number[],
+  crew: readonly SiegeMan[],
 ): Entity[] {
   const men: Entity[] = [];
   for (let point = 0; point < Math.min(ships, target.landings.length); point++)
-    men.push(...launchShip(world, ctx, siege, target, point, jobs));
+    men.push(...launchShip(world, ctx, siege, target, point, crew));
   return men;
 }
 
 /**
- * Put `jobs` aboard a fresh ship at the landing's sea spawn point and send it to dock at its shore. The
+ * Put `crew` aboard a fresh ship at the landing's sea spawn point and send it to dock at its shore. The
  * men past its seats, the commander's included, stay home. Returns the men aboard; none when the ship
  * cannot be made or finds no way to the shore.
  */
@@ -59,12 +59,12 @@ function launchShip(
   siege: MapSiege,
   target: MapSiegeTarget,
   point: number,
-  jobs: readonly number[],
+  crew: readonly SiegeMan[],
 ): Entity[] {
   const landings = siege.landings;
   const points = target.landings[point];
   const terrain = ctx.terrain;
-  if (landings === undefined || points === undefined || terrain === undefined || jobs.length === 0) return [];
+  if (landings === undefined || points === undefined || terrain === undefined || crew.length === 0) return [];
   const vehicleType = contentIndex(ctx.content).vehicleTypeBySlug.get(landings.vehicle);
   const tribe = siegeTribe(ctx, siege);
   if (vehicleType === undefined || tribe === undefined || !terrain.inBounds(points.spawnX, points.spawnY))
@@ -77,7 +77,7 @@ function launchShip(
     owner: target.raider,
   });
   if (ship === null) return [];
-  const men = boardMen(world, ctx, tribe, target, points, ship, jobs);
+  const men = boardMen(world, ctx, tribe, target, points, ship, crew);
   const sails =
     men.length > 0 &&
     dockVehicle(world, ctx, { kind: 'dockVehicle', vehicle: ship, x: points.x, y: points.y });
@@ -100,14 +100,15 @@ function boardMen(
   target: MapSiegeTarget,
   points: LandingPoints,
   ship: Entity,
-  jobs: readonly number[],
+  crew: readonly SiegeMan[],
 ): Entity[] {
   const men: Entity[] = [];
-  for (const jobType of jobs) {
+  for (const man of crew) {
     if (!world.get(ship, Vehicle).passengers.includes(null)) break;
     const e = spawnSettler(world, ctx, {
       kind: 'spawnSettler',
-      jobType,
+      jobType: man.jobType,
+      ...(man.weaponGood === undefined ? {} : { equipment: { weapon: { goodType: man.weaponGood } } }),
       tribe,
       x: points.x,
       y: points.y,

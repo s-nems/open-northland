@@ -106,10 +106,11 @@ export const TerrainEntities = z.strictObject({
             }),
           )
           .optional(),
-        /** What the settler holds from the start, goodtype names by slot. No `StaticObjects` verb
-         *  writes it: only a map made in the editor carries it. */
+        /** What the settler holds from the start, goodtype names by slot: a soldier's weapon, and what
+         *  no `StaticObjects` verb writes, which only a map made in the editor carries. */
         equipment: z
           .strictObject({
+            weapon: z.string().optional(),
             armor: z.string().optional(),
             boots: z.string().optional(),
             tool: z.string().optional(),

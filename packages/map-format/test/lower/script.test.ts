@@ -189,7 +189,8 @@ describe('lowerScript, rules', () => {
           opcode: 'SetHumanX',
           player: 3,
           tribe: name('frank'),
-          job: name('soldier_sword'),
+          job: name('soldier_unarmed'),
+          weapon: name('sword_short'),
           point: { hx: 64, hy: 40 },
           humanId: 0,
           behaviour: 0,
@@ -390,17 +391,16 @@ describe('lowerScript, roster', () => {
     expect(roster.specialItems).toEqual([
       { player: 0, kind: 3, param: 7 },
       { player: 0, kind: 1, param: 0 },
-      { player: 2, kind: 6, param: SWORDSMAN },
+      { player: 2, kind: 6, param: UNARMED },
       { player: 2, kind: 7, param: 4 },
     ]);
     // A ban is the one row the format holds, so every row forbids. One that names no tribe is of the
-    // people of its seat, one of the soldier bans the unarmed soldier and every class, and one may name
-    // what its people does not offer.
+    // people of its seat, one of the soldier bans the soldier's trade, whatever weapon he would hold, and
+    // one may name what its people does not offer.
     expect(roster.permissions).toEqual([
       { player: 2, tribe: 2, kind: 'house', typeId: 7, allowed: false },
       { player: 0, tribe: 1, kind: 'job', typeId: 3, allowed: false },
       { player: 0, tribe: 1, kind: 'job', typeId: UNARMED, allowed: false },
-      { player: 0, tribe: 1, kind: 'job', typeId: SWORDSMAN, allowed: false },
       { player: 0, tribe: 2, kind: 'job', typeId: 2, allowed: false },
       { player: 0, tribe: 1, kind: 'good', typeId: 4, allowed: false },
     ]);
@@ -781,14 +781,15 @@ describe('lowerScript, units', () => {
           hitpoints: 9999,
           scalePct: 180,
         },
-        // A soldier's weapon is his job, so a row that held it alone holds no equipment.
+        // A soldier holds his weapon beside his trade's job.
         {
           tribe: 'frank',
-          role: 'soldier_sword',
+          role: 'soldier_unarmed',
           player: 0,
           hx: 12,
           hy: 13,
           boardVehicleAt: { hx: 4, hy: 4, inside: false },
+          equipment: { weapon: 'sword_short' },
         },
         { tribe: NO_PEOPLE_NAME, role: NO_PEOPLE_NAME, player: 0, hx: 13, hy: 13 },
         // A monster stands among the people, in the order of the units.

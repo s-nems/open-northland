@@ -13,7 +13,6 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { placing } from '../../../../sim/test/fixtures/buildings.js';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
-import { JOB_SOLDIER_SWORD } from '../../../src/catalog/jobs.js';
 import { TERRAIN_IMPASSABLE } from '../../../src/catalog/terrain.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../../src/game/rules.js';
 import {
@@ -21,6 +20,7 @@ import {
   BUILDING_JOINERY_03,
   BUILDING_WAREHOUSE_00,
   resolveWorldContent,
+  soldierWith,
   spawnSandboxSettler,
   WEAPON_SWORD,
 } from '../../../src/game/sandbox/index.js';
@@ -121,7 +121,7 @@ describe('placement gates - the ground an enemy army contests', () => {
     expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(true);
     expect(gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED)).toBe(true);
 
-    spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
+    spawnSandboxSettler(sim, soldierWith('sword_short'), RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
     });
     sim.step();
@@ -140,7 +140,7 @@ describe('placement gates - the ground an enemy army contests', () => {
 
   it("answers a click on ground no cursor asked about with the sim's verdict as of now", async () => {
     const { sim, gates } = openField();
-    spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
+    spawnSandboxSettler(sim, soldierWith('sword_short'), RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
     });
     sim.step();
@@ -153,7 +153,7 @@ describe('placement gates - the ground an enemy army contests', () => {
 
   it('asks the ground of the owner an admin house is for, whose own soldier contests nothing', async () => {
     const { sim, gates } = openField();
-    spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
+    spawnSandboxSettler(sim, soldierWith('sword_short'), RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
     });
     sim.step();
@@ -388,7 +388,7 @@ describe('placement gates - the ground an enemy army contests', () => {
     const gates = createPlacementGates(host, fog, HUMAN_PLAYER);
     const overlay = makeOverlayFrameSource(gates.probes, host, { width: MAP_W, height: MAP_H }, HUMAN_PLAYER);
     const camera = { offsetX: 0, offsetY: 0, scale: 1 };
-    spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
+    spawnSandboxSettler(sim, soldierWith('sword_short'), RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
     });
     sim.step();

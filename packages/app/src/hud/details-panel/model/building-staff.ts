@@ -26,6 +26,7 @@ import {
   goodLabel,
   jobDisplayName,
   jobPluralName,
+  playedJobIn,
   type UnitPanelModelContext,
 } from './context.js';
 import { craftedGoodTypes, gatheredGoodFilter, operatesCraft } from './settler-work.js';
@@ -96,7 +97,7 @@ const HAMMERING = idsGroupedBy(
 );
 
 function personOf(ctx: UnitPanelModelContext, e: SnapshotEntity): StaffPerson {
-  const jobType = settlerJobType(e);
+  const jobType = playedJobIn(ctx, e);
   const job = ctx.jobs.find((row) => row.typeId === jobType);
   const look: PersonLook = !isAdult(e)
     ? 'child'
@@ -136,10 +137,13 @@ export function shelteringIn(snapshot: WorldSnapshot, building: number): Snapsho
 }
 
 /** The settlers by their job, each list in the given order; a settler without one is left out. */
-function byJobType(settlers: Iterable<SnapshotEntity>): Map<number, SnapshotEntity[]> {
+function byJobType(
+  ctx: Pick<UnitPanelModelContext, 'identityOf'>,
+  settlers: Iterable<SnapshotEntity>,
+): Map<number, SnapshotEntity[]> {
   const byJob = new Map<number, SnapshotEntity[]>();
   for (const e of settlers) {
-    const jobType = settlerJobType(e);
+    const jobType = playedJobIn(ctx, e);
     if (jobType === undefined) continue;
     const list = byJob.get(jobType);
     if (list === undefined) byJob.set(jobType, [e]);
@@ -156,7 +160,7 @@ function workerGroups(
   def: BuildingDef | undefined,
   building: number,
 ): StaffGroup[] {
-  const byJob = byJobType(staffOf(snapshot, building));
+  const byJob = byJobType(ctx, staffOf(snapshot, building));
   const person = (e: SnapshotEntity): StaffPerson => ({
     ...personOf(ctx, e),
     ...makesForPerson(ctx, snapshot, e),
@@ -250,7 +254,7 @@ function routeGroups(ctx: UnitPanelModelContext, snapshot: WorldSnapshot, ent: S
     const jobType = settlerJobType(e);
     return ownerPlayerOf(e) === owner && jobType !== undefined && ctx.isTraderJob?.(jobType) === true;
   });
-  return [...byJobType(traders)].map(([jobType, people]) => ({
+  return [...byJobType(ctx, traders)].map(([jobType, people]) => ({
     key: `route:${jobType}`,
     label: jobDisplayName(ctx, jobType),
     people: people.map((e) => personOf(ctx, e)),
@@ -393,13 +397,14 @@ const hasGarrisonSeat = (def: BuildingDef | undefined): boolean =>
 
 /** The tower posts manned at `building`, or null for a house with no garrison seat. */
 export function garrisonPosts(
+  ctx: Pick<UnitPanelModelContext, 'identityOf'>,
   snapshot: WorldSnapshot,
   def: BuildingDef | undefined,
   building: number,
 ): number | null {
   if (!hasGarrisonSeat(def)) return null;
   return staffOf(snapshot, building).filter((e) => {
-    const jobType = settlerJobType(e);
+    const jobType = playedJobIn(ctx, e);
     return jobType !== undefined && workerRoleOf(jobType) === 'garrison';
   }).length;
 }

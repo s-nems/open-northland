@@ -2,7 +2,7 @@ import { mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
 import { editorTerrainOf } from '@open-northland/editor/model';
 import { entitiesWith, NODE_FACT, nodeSetIndexOf, positionOfNode } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_SOLDIER_SWORD } from '../../../../src/catalog/jobs.js';
+import { JOB_SOLDIER_UNARMED } from '../../../../src/catalog/jobs.js';
 import type { ContentIr } from '../../../../src/content/ir/rows.js';
 import { lowerMapTerrain } from '../../../../src/content/map/ground.js';
 import { buildEditorWorld } from '../../../../src/editor/view/world/build.js';
@@ -169,7 +169,7 @@ it('stands two soldiers of seats at war still where they were placed, side by si
   const ROW = 6;
   const soldier = (player: number, hx: number) => ({
     tribe: 'viking',
-    role: 'soldier_sword',
+    role: 'soldier_unarmed',
     player,
     hx,
     hy: ROW,
@@ -186,7 +186,10 @@ it('stands two soldiers of seats at war still where they were placed, side by si
   });
   const humans = SIDE_BY_SIDE.map((hx, player) => soldier(player, hx));
   const entities = scriptEntities({ buildings: [], humans, animals: [] });
-  const rows = { ...IR, jobs: [{ typeId: JOB_SOLDIER_SWORD, id: 'soldier_sword', name: 'soldier_sword' }] };
+  const rows = {
+    ...IR,
+    jobs: [{ typeId: JOB_SOLDIER_UNARMED, id: 'soldier_unarmed', name: 'soldier_unarmed' }],
+  };
   const { snapshot } = buildEditorWorld({
     map: authoredMapFile(),
     script,

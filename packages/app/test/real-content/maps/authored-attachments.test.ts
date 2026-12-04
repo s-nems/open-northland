@@ -1,4 +1,4 @@
-import { components, type Entity } from '@open-northland/sim';
+import { components, type Entity, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { runAuthoredMap } from '../../../src/game/world/index.js';
@@ -12,7 +12,10 @@ const HOME = 'home_level_00';
 const SMITHY = 'work_smithy_00';
 const TOWER = 'tower_00';
 const SMITH = 'smith';
+/** The short-bow class a tower posts, and the soldier and bow a map places to play it. */
 const ARCHER = 'soldier_bow_short';
+const SOLDIER = 'soldier_unarmed';
+const SHORT_BOW = 'bow_short';
 const VIKING = 'viking';
 
 type Merged = Awaited<ReturnType<typeof loadContentUnderTest>>['merge'];
@@ -131,7 +134,8 @@ describe.runIf(hasRealIr())('authored decoded-map settlers - the attachtohouse t
       buildings: [house(TOWER, towerAt)],
       // One more archer than the tower has short-bow posts, so the cap is proven rather than assumed.
       humans: Array.from({ length: slots + 1 }, (_, i) => ({
-        role: ARCHER,
+        role: SOLDIER,
+        equipment: { weapon: SHORT_BOW },
         tribe: VIKING,
         player: HUMAN_PLAYER,
         hx: 10 + i,
@@ -153,6 +157,6 @@ describe.runIf(hasRealIr())('authored decoded-map settlers - the attachtohouse t
     const manned = settlers.filter((e) => sim.world.tryGet(e, JobAssignment)?.workplace === tower);
     expect(manned).toHaveLength(slots);
     // Manned in their own class, never downgraded into the tower's carrier posts.
-    for (const e of settlers) expect(sim.world.get(e, Settler).jobType).toBe(archerJob);
+    for (const e of settlers) expect(systems.playedJobOf(sim.world, sim.content, e)).toBe(archerJob);
   });
 });

@@ -25,6 +25,7 @@ import {
   placeFlag,
   placeResourceNode,
   placeSandboxSite,
+  soldierWith,
   spawnBoundGatherer,
   spawnSettlerDirect,
   staffBuildingFully,
@@ -192,7 +193,7 @@ function build(sim: Simulation): void {
   }
   placeBuiltSandboxBuilding(sim, BUILDING_HOME_00, OUTPOST.x, OUTPOST.y, HUMAN_PLAYER);
   for (let y = RAIDERS.y0; y <= RAIDERS.y1; y += RAIDERS.dy) {
-    spawnSettlerDirect(sim, JOB_SOLDIER_BROADSWORD, RAIDERS.x, y, ENEMY_PLAYER);
+    spawnSettlerDirect(sim, soldierWith('sword_long'), RAIDERS.x, y, ENEMY_PLAYER);
   }
 }
 

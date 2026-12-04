@@ -18,7 +18,7 @@ import { cappedByStorageMinimum } from '../../../targets/stores/storage-reserve.
 import { addCarry } from './carry.js';
 import { reapEmptyLoosePile } from './piles.js';
 import { pileupIntoStore } from './transfer.js';
-import { layDownWeaponGood, takeUpWeaponGood } from './weapon-class.js';
+import { unwieldWeapon, wieldWeaponGood } from './weapon-class.js';
 import { isUsed } from './wear.js';
 
 // Take-off rule: a part-used unit is destroyed when it is taken off or swapped out, a fresh one survives.
@@ -60,8 +60,8 @@ export function equipFromStore(
   reapEmptyLoosePile(world, from);
   ensureEquipment(world, settler);
   const previous = wornSlot(world, settler, group, slot);
-  writeEquipSlot(world, settler, group, slot, { goodType, degreeOfUse: fx.fromInt(0) });
-  if (group === 'weapon') takeUpWeaponGood(world, ctx, settler, goodType);
+  if (group === 'weapon') wieldWeaponGood(world, ctx, settler, goodType);
+  else writeEquipSlot(world, settler, group, slot, { goodType, degreeOfUse: fx.fromInt(0) });
   const stows = previous !== null && !isUsed(previous);
   if (stows) addCarry(world, settler, previous.goodType, 1);
   advanceOrder(world, settler, stows ? 'stow' : 'return');
@@ -82,8 +82,9 @@ export function unequipWornGood(
 ): void {
   const previous = wornSlot(world, settler, group, slot);
   if (previous === null) return;
-  writeEquipSlot(world, settler, group, slot, null);
-  if (group === 'weapon') layDownWeaponGood(world, ctx, settler); // an armed class never stays weaponless
+  // An armed class never stays weaponless.
+  if (group === 'weapon') unwieldWeapon(world, ctx, settler);
+  else writeEquipSlot(world, settler, group, slot, null);
   if (isUsed(previous)) {
     advanceOrder(world, settler, 'return');
     return;

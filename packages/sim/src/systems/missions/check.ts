@@ -189,9 +189,9 @@ function goalHolds(
     case 'HumansWithHome':
       return humansWithHomeHolds(pass.world, op.player, op.amount);
     case 'CheckHumanJob':
-      return humanJobHolds(pass.world, op.humanId, op.job);
+      return humanJobHolds(pass, op);
     case 'HumanAttachedToWorkHouse':
-      return attachedToWorkHouseHolds(pass.world, op);
+      return attachedToWorkHouseHolds(pass, op);
     case 'DetectGuide':
       return guideNearPoint(pass.world, op);
     case 'FindPosByHumans':

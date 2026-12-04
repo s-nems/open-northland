@@ -1,11 +1,12 @@
 import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain, VIKING } from '../../catalog/buildings.js';
 import { FRANK, SARACEN } from '../../catalog/civilizations.js';
-import { JOB_ARCHER } from '../../catalog/jobs.js';
+import { JOB_SOLDIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_WATCHTOWER,
   placeBuiltSandboxBuilding,
+  soldierWith,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
@@ -29,8 +30,8 @@ function build(sim: Simulation): void {
   for (const { tribe, x, manned } of TOWERS) {
     const tower = placeBuiltSandboxBuilding(sim, BUILDING_WATCHTOWER, x, TOWER_ROW, HUMAN_PLAYER, { tribe });
     if (!manned) continue;
-    const archer = spawnSettlerDirect(sim, JOB_ARCHER, x, ARCHER_ROW);
-    sim.enqueueSetup({ kind: 'assignWorker', entity: archer, building: tower, jobPriority: [JOB_ARCHER] });
+    const archer = spawnSettlerDirect(sim, soldierWith('bow_short'), x, ARCHER_ROW);
+    sim.enqueueSetup({ kind: 'assignWorker', entity: archer, building: tower, jobPriority: [JOB_SOLDIER] });
   }
 }
 

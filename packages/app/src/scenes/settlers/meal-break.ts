@@ -1,10 +1,11 @@
 import { cellAnchorNode, components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_SCOUT, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_SCOUT } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_HEADQUARTERS,
   placeBuiltSandboxBuilding,
+  soldierWith,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
@@ -62,7 +63,10 @@ function build(sim: Simulation): void {
     [true, SOLDIER_ROWS.allowed],
     [false, SOLDIER_ROWS.prohibited],
   ] as const) {
-    const soldier = hungry(sim, spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, SOLDIER_X, y, HUMAN_PLAYER));
+    const soldier = hungry(
+      sim,
+      spawnSettlerDirect(sim, soldierWith('sword_short'), SOLDIER_X, y, HUMAN_PLAYER),
+    );
     if (!regenerates) sim.enqueueSetup({ kind: 'setRegeneration', entity: soldier, enabled: false });
     sim.enqueueSetup({ kind: 'moveUnit', entity: soldier, x: goal(y).hx, y: goal(y).hy });
   }
@@ -70,7 +74,10 @@ function build(sim: Simulation): void {
   const potion = goodBySlug(sim, 'potion_food_small');
   const pile = cellAnchorNode(FOOD_POTION_PILE.x, FOOD_POTION_PILE.y);
   sim.enqueueSetup({ kind: 'dropGood', good: potion, x: pile.hx, y: pile.hy, amount: 1 });
-  const archer = hungry(sim, spawnSettlerDirect(sim, JOB_ARCHER, ARCHER.x, ARCHER.y, HUMAN_PLAYER));
+  const archer = hungry(
+    sim,
+    spawnSettlerDirect(sim, soldierWith('bow_short'), ARCHER.x, ARCHER.y, HUMAN_PLAYER),
+  );
   sim.enqueueSetup({ kind: 'equipGood', entity: archer, group: 'misc', slot: MISC_SLOT, goodType: potion });
 }
 

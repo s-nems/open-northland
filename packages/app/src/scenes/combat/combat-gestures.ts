@@ -13,7 +13,7 @@ import {
   JOB_WOMAN,
 } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerAtNode, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSettlerAtNode, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { holdsSometimeDuring } from '../runtime.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
@@ -68,7 +68,7 @@ function build(sim: Simulation): void {
     sim.world.mut(archer, Stance).mode = systems.MILITARY_MODE.IGNORE;
   }
   for (const [i, need] of (['hunger', 'fatigue'] as const).entries()) {
-    const archer = spawnSettlerDirect(sim, JOB_ARCHER, 23 + i * 3, 13, HUMAN_PLAYER);
+    const archer = spawnSettlerDirect(sim, soldierWith('bow_short'), 23 + i * 3, 13, HUMAN_PLAYER);
     sim.world.mut(archer, Stance).mode = systems.MILITARY_MODE.IGNORE;
     if (need === 'hunger')
       sim.world.add(archer, Carrying, { goodType: goodBySlug(sim, 'food_simple'), amount: 1 });

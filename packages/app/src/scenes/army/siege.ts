@@ -11,6 +11,7 @@ import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   placeBuiltSandboxBuilding,
   placeSandboxSite,
+  soldierWith,
   spawnSandboxSettler,
   spawnSandboxSettlerDirect,
   spawnSettlerDirect,
@@ -99,7 +100,7 @@ function build(sim: Simulation): void {
     });
   }
   // Keep the heart example independent of which front-line warrior survives the fight wounded.
-  const reserve = spawnSettlerDirect(sim, JOB_ARCHER, 1, 17, HUMAN_PLAYER);
+  const reserve = spawnSettlerDirect(sim, soldierWith('bow_short'), 1, 17, HUMAN_PLAYER);
   const health = sim.world.mut(reserve, Health);
   health.hitpoints = Math.trunc(health.max * RESERVE_LIFE_FRACTION);
   sim.world.mut(reserve, components.Stance).mode = systems.MILITARY_MODE.IGNORE;

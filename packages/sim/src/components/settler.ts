@@ -149,6 +149,12 @@ export function setSettlerJob(world: World, entity: Entity, jobType: number | nu
   const s = world.mut(entity, Settler);
   (s as SettlerTradeWrite).jobType = jobType;
   noteSettlerProgress(world, entity);
+  notePlayedJobChange(world, entity);
+}
+
+/** Report that `entity` is played as another job though its trade stayed, as a soldier who takes up a
+ *  weapon of another class is: the trade logs' readers re-read it as after a trade change. */
+export function notePlayedJobChange(world: World, entity: Entity): void {
   for (const log of tradeLogs.get(world)?.values() ?? []) log.add(entity);
 }
 
@@ -196,8 +202,9 @@ export type SettlerTradeReader =
   | 'livestockScouts'
   | 'standingPosts';
 
-/** Per world and reader, the settlers whose trade {@link setSettlerJob} wrote since that reader last
- *  drained its log: the progress log's narrower twin, for a reader that ignores experience. */
+/** Per world and reader, the settlers whose trade {@link setSettlerJob} wrote, or whose played job
+ *  {@link notePlayedJobChange} reported, since that reader last drained its log: the progress log's
+ *  narrower twin, for a reader that ignores experience. */
 const tradeLogs = new WeakMap<World, Map<SettlerTradeReader, Set<Entity>>>();
 
 /** `reader`'s trade log in `world`, opened on first use; it records only from then on. */

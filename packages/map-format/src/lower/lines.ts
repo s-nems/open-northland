@@ -18,6 +18,7 @@ import {
   KEEP_GROUP_NUMBER,
   logicSoundCode,
   NAMED_SEAT_PLAYER,
+  SOLDIER_PROFESSION,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import { FIRST_BUILDING_STAGE } from '../defaults.js';
@@ -80,6 +81,8 @@ type Params = Record<string, unknown>;
 /** The parameters of ours a whole-map reveal and a cleared marker are said by. */
 const WHOLE_MAP_PARAM = 'wholeMap';
 const CLEAR_PARAM = 'clear';
+/** The parameter of ours a soldier's weapon good is named by, beside the job of his profession. */
+const WEAPON_PARAM = 'weapon';
 /** The amount the game reads as no limit. */
 const NO_LIMIT = 0;
 const ORIGIN: MissionPoint = { hx: 0, hy: 0 };
@@ -130,11 +133,16 @@ function lowerField(
       const played = scope.figure(value as Figure, ownTribe(), where);
       params[first] = nameRef(played.tribe);
       params[second] = nameRef(played.job);
+      if (played.weapon !== undefined) params[WEAPON_PARAM] = nameRef(played.weapon);
       return;
     }
-    case 'identity':
-      params[first] = nameRef(scope.identity(value as PersonIdentity, where));
+    case 'identity': {
+      const identity = value as PersonIdentity;
+      params[first] = nameRef(scope.identity(identity, where));
+      if (identity.profession === SOLDIER_PROFESSION && identity.weapon !== undefined)
+        params[WEAPON_PARAM] = nameRef(identity.weapon);
       return;
+    }
     case 'animalAge':
       params[first] = nameRef(ANIMAL_AGE_JOBS[value as AnimalAge]);
       return;

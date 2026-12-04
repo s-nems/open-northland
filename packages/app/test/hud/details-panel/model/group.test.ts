@@ -2,7 +2,7 @@ import { cellAnchorNode, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { JOB_ARCHER, JOB_BABY_FEMALE, JOB_CARRIER, JOB_CHILD_FEMALE } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import { isSettler, isVehicle, settlerJobType } from '../../../../src/game/snapshot/index.js';
+import { isSettler, isVehicle, playedJobType } from '../../../../src/game/snapshot/index.js';
 import { jobDisplayName } from '../../../../src/hud/details-panel/model/context.js';
 import {
   ALL_SCOPE,
@@ -183,7 +183,9 @@ describe('group panel model', () => {
   it('titles a group of one kind by that kind', () => {
     const sim = createSceneSim(groupPanelScene);
     const snapshot = sim.snapshot();
-    const archers = snapshot.entities.filter((e) => settlerJobType(e) === JOB_ARCHER).map((e) => e.id);
+    const archers = snapshot.entities
+      .filter((e) => playedJobType(sim.content, e) === JOB_ARCHER)
+      .map((e) => e.id);
     const model = buildUnitPanelModel(snapshot, new Set(archers), ctxOf(sim));
     expect(model.kind === 'group' && model.title).toBe('Łucznicy · 12');
     expect(model.kind === 'group' && model.scopes).toHaveLength(1);

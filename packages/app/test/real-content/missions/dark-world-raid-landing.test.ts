@@ -30,9 +30,11 @@ const LANDING_TICKS = 1;
 interface Wave {
   readonly mission: number;
   readonly crewId: number;
-  /** The crew's tribe and job, ones the content holds: the trigger's human spawns with them. */
+  /** The crew's tribe, profession and weapon good, ones the content holds: the trigger's human spawns
+   *  with them. */
   readonly tribe: number;
   readonly job: number;
+  readonly weapon: number | undefined;
   readonly ship: number;
   readonly detachMission: number;
 }
@@ -64,6 +66,7 @@ function firstWave(sim: Simulation): Wave {
       crewId: crew.humanId,
       tribe: crew.tribe,
       job: crew.job,
+      weapon: crew.weapon,
       ship: ship.vehicleId,
       detachMission,
     };
@@ -95,6 +98,7 @@ describe.runIf(hasRealIr())(`${MAP_ID}: the first scripted raid`, () => {
     sim.enqueueSetup({
       kind: 'spawnSettler',
       jobType: wave.job,
+      ...(wave.weapon === undefined ? {} : { equipment: { weapon: { goodType: wave.weapon } } }),
       tribe: wave.tribe,
       x: trigger.point.hx,
       y: trigger.point.hy,

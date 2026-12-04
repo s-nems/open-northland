@@ -14,7 +14,7 @@ import { localizedBuildingName } from '../../../catalog/building-i18n.js';
 import { vikingBuildingByTypeId } from '../../../catalog/buildings.js';
 import { professionDefForJob } from '../../../catalog/professions.js';
 import { canonicalJobType } from '../../../game/sandbox/ids/index.js';
-import type { PostFlagTrade, SnapshotEntity } from '../../../game/snapshot/index.js';
+import { type PostFlagTrade, type SnapshotEntity, settlerJobType } from '../../../game/snapshot/index.js';
 import { vehicleLabel } from '../../../game/technology.js';
 import type { ViewerSeat } from '../../../game/viewer-seat.js';
 import {
@@ -110,6 +110,11 @@ export interface UnitPanelModelContext {
    *  leaves a staff well reading the line's pool alone. */
   readonly productionOf?:
     | ((snapshot: WorldSnapshot, ent: SnapshotEntity) => SettlerProductionModel | null)
+    | undefined;
+  /** The identity a settler's content lookups key by, off its components (`settlerIdentityOf`): a
+   *  soldier played as the class of the weapon he wields. Absent reads every settler as his trade. */
+  readonly identityOf?:
+    | ((components: Readonly<Record<string, unknown>>) => components.SettlerIdentity | undefined)
     | undefined;
   /** The sim's fight-experience read (`systems.fightExperienceEffects`): what a person's fight counter
    *  buys with the weapon he holds. Absent leaves the fight row without its bonuses. */
@@ -249,6 +254,16 @@ export function holdLoadLine(
  * catalog. Every hero role is shown as the generic role "Hero": maps reuse one hero body for different
  * named characters, so the job id is not a reliable personal name.
  */
+/** The job `ent` is played as through the context's identity seam, which names and draws him: a soldier's
+ *  the class of the weapon he wields, anyone else's his trade. */
+export function playedJobIn(
+  ctx: Pick<UnitPanelModelContext, 'identityOf'>,
+  ent: SnapshotEntity,
+): number | undefined {
+  const identity = ctx.identityOf?.(ent.components);
+  return identity === undefined ? settlerJobType(ent) : (identity.jobType ?? undefined);
+}
+
 export function jobDisplayName(
   ctx: Pick<UnitPanelModelContext, 'jobs'>,
   jobType: number | undefined,

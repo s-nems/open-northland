@@ -7,6 +7,7 @@ import {
   type MapSiege,
   MISSION_BEHAVIOUR,
   mapLobbySlots,
+  playedJob,
 } from '@open-northland/data';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { type LoweredScript, TextsDocument } from '@open-northland/map-format';
@@ -32,7 +33,10 @@ const VILLAGE_SEATS = [4, 5];
 /** Owner ruling: Lord Usurper stands a fifth taller than his men. */
 const LORD_SCALE_PCT = 120;
 const LORD_HITPOINTS = 30_000;
+/** Lord Usurper's class, the soldier's profession he stores and the weapon good that plays him as it. */
 const LORD_JOB = 'soldier_sword_long';
+const LORD_PROFESSION = 'soldier_unarmed';
+const LORD_WEAPON = 'sword_long';
 const LORD_TRIBE = 'frank';
 /** Beyond orders and every scripted list, with the hero glow and needs that never change. */
 const LORD_MARKS =
@@ -461,7 +465,7 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
       expect(armed(to)?.mainType, `${from} -> ${to}`).toBe(armed(from)?.mainType);
       expect(armed(to)?.jobType, `${from} -> ${to}`).not.toBe(armed(from)?.jobType);
     }
-    expect(siege.jobMix.some((share) => share.job.startsWith('soldier_spear'))).toBe(true);
+    expect(siege.jobMix.some((share) => share.weapon?.startsWith('spear') === true)).toBe(true);
     expect(goods.get('potion_heal_big')?.equip?.restorePct?.healthMax).toBeGreaterThan(0);
     expect(goods.get('amulet_defense')?.equip?.damageTakenPct).toBeDefined();
 
@@ -500,12 +504,12 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
       expect(eq.boots?.goodType).toBe(typeOf('shoes'));
       expect(eq.weapon).not.toBeNull();
       expect(worse.has(eq.weapon?.goodType ?? -1)).toBe(false);
-      // The trade is the one the worn weapon arms.
+      // He is played as the class the worn weapon arms.
       const worn = sim.content.weapons.find(
         (w) =>
           w.tribeType === sim.world.get(e, components.Settler).tribe && w.goodType === eq.weapon?.goodType,
       );
-      expect(sim.world.get(e, components.Settler).jobType).toBe(worn?.jobType);
+      expect(systems.playedJobOf(sim.world, sim.content, e)).toBe(worn?.jobType);
     }
     // Amulets and healing draughts are draws, so some soldiers carry one and some do not.
     for (const drawnGoods of [amulets, [healDraught]]) {
@@ -733,11 +737,19 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
       const posted = [...w.query(components.JobAssignment, components.Settler)].filter(
         (e) => w.get(e, components.JobAssignment).workplace === tower,
       );
+      const tribe = typeIn(sim.content.tribes, modules.siege.tribe);
       for (const slot of towerGarrison.slots) {
-        const jobType = typeIn(sim.content.jobs, slot.job);
+        // A slot names the soldier and his bow; the tower posts the class the bow plays him as.
+        const weaponGood = slot.weapon === undefined ? undefined : typeIn(sim.content.goods, slot.weapon);
+        const jobType = playedJob(sim.content, {
+          tribe,
+          jobType: typeIn(sim.content.jobs, slot.job),
+          weaponGood,
+        });
         const posts = type?.workers.find((row) => row.jobType === jobType)?.count ?? 0;
-        const men = posted.filter((e) => w.get(e, components.Settler).jobType === jobType);
-        expect(men, `tower ${tower} job ${slot.job}`).toHaveLength(Math.min(slot.count, posts));
+        const men = posted.filter((e) => systems.playedJobOf(w, sim.content, e) === jobType);
+        expect(posts, `tower ${tower} takes ${slot.weapon}`).toBeGreaterThan(0);
+        expect(men, `tower ${tower} weapon ${slot.weapon}`).toHaveLength(Math.min(slot.count, posts));
       }
     }
   }, 300_000);
@@ -751,7 +763,8 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     const nameId = script.script.humanNames.find((row) => row.humanId === lord.missionId)?.stringId;
     expect(realMapStrings().texts[`t${nameId}`]?.pol).toBe('Lord Uzurpator');
     expect(lord).toMatchObject({
-      role: LORD_JOB,
+      role: LORD_PROFESSION,
+      equipment: { weapon: LORD_WEAPON },
       tribe: LORD_TRIBE,
       player: FORTRESS,
       scalePct: LORD_SCALE_PCT,
@@ -765,7 +778,8 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     expect(named).toHaveLength(1);
     const hero = named[0] as Entity;
     expect(w.get(hero, components.Owner).player).toBe(FORTRESS);
-    expect(typeIn(sim.content.jobs, LORD_JOB)).toBe(w.get(hero, components.Settler).jobType);
+    expect(typeIn(sim.content.jobs, LORD_PROFESSION)).toBe(w.get(hero, components.Settler).jobType);
+    expect(typeIn(sim.content.jobs, LORD_JOB)).toBe(systems.playedJobOf(w, sim.content, hero));
     expect(typeIn(sim.content.tribes, LORD_TRIBE)).toBe(w.get(hero, components.Settler).tribe);
     expect(w.get(hero, components.MissionBehaviour).flags).toBe(LORD_MARKS);
     expect(w.get(hero, components.VisualScale).pct).toBe(LORD_SCALE_PCT);
@@ -781,7 +795,7 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     });
     const goods = new Map(sim.content.goods.map((good) => [good.typeId, good.id]));
     const eq = w.get(hero, components.Equipment);
-    expect(goods.get(eq.weapon?.goodType ?? -1)).toBe('sword_long');
+    expect(goods.get(eq.weapon?.goodType ?? -1)).toBe(LORD_WEAPON);
     expect(goods.get(eq.armor?.goodType ?? -1)).toBe('armor_plate');
     const amulets = eq.misc.flatMap((slot) => (slot === null ? [] : [goods.get(slot.goodType)]));
     expect(amulets).toEqual(['amulet_strength', 'amulet_defense', 'amulet_crithit']);

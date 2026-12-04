@@ -1,6 +1,7 @@
 import { type EntitySnapshot, ONE, type Simulation, systems, type WorldSnapshot } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../src/game/rules.js';
 import { sandboxContent } from '../../src/game/sandbox/content/index.js';
+import { settlerIdentityOf } from '../../src/game/snapshot/index.js';
 import { fixedViewerSeat } from '../../src/game/viewer-seat.js';
 import type { UnitPanelModelContext } from '../../src/hud/details-panel/index.js';
 import { createSceneSim, SCENES } from '../../src/scenes/index.js';
@@ -26,6 +27,7 @@ export function ctxOf(sim: Simulation): UnitPanelModelContext {
     livestockTribeOfGood: (goodType) => systems.livestockTribeOfGood(sim.content, goodType),
     edibleGoodForm: (goodType) => systems.edibleGoodFormOf(sim.content, goodType),
     isTraderJob: (jobType) => systems.isTraderJob(sim.content, jobType),
+    identityOf: (components) => settlerIdentityOf(sim.content, components),
     fightEffects: (settler, worn, experience) =>
       systems.fightExperienceEffects(sim.content, settler, worn, experience),
   };

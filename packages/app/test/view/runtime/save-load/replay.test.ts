@@ -117,9 +117,11 @@ describe('replay document', () => {
 
   it('refuses another kind and version', () => {
     expect(() => parseReplayDocument('{"kind":"open-northland-save"}')).toThrow(/not a replay/);
-    expect(() => parseReplayDocument(recordedText().replace('"version":4', '"version":5'))).toThrow(
-      /unsupported replay format version/,
+    const other = recordedText().replace(
+      `"version":${REPLAY_FORMAT_VERSION}`,
+      `"version":${REPLAY_FORMAT_VERSION + 1}`,
     );
+    expect(() => parseReplayDocument(other)).toThrow(/unsupported replay format version/);
   });
 
   it('refuses a log whose entries are not commands the sim knows, or run out of order', () => {

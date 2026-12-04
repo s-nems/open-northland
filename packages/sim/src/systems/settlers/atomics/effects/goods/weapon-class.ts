@@ -7,19 +7,21 @@ import {
   Settler,
   Stance,
   setWornWeapon,
+  writeEquipSlot,
 } from '../../../../../components/index.js';
 import { contentIndex } from '../../../../../core/content-index.js';
+import { ZERO } from '../../../../../core/fixed.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
 import type { SystemContext } from '../../../../context.js';
-import { applyTradeChange } from '../../../../economy/jobs/index.js';
-import { baseSoldierJobType, isSoldier, WEAPON_MAIN_TYPE } from '../../../../readviews/index.js';
+import { applyRearm } from '../../../../economy/jobs/index.js';
+import { isSoldier, playedJobOf, WEAPON_MAIN_TYPE } from '../../../../readviews/index.js';
 
 /**
- * The equip drive's good-to-class join, read from `weapons.ini` `goodtype` and `jobtype` rather than a
- * hardcoded table. The job flip and the combat `Weapon` travel together, so an armed class never exists
- * without its arms. Only the soldier band transforms: a hero keeps its class, and a civilian or scout
- * wearing a weapon good just carries it. Authored: within the band there is no schooling gate, since the
- * barracks unlocks the profession rather than the weapon.
+ * A soldier is played as the class of the weapon he wields, read from `weapons.ini` `goodtype` and
+ * `jobtype` rather than a hardcoded table; his trade stays the soldier's. The combat `Weapon` travels with
+ * the good, so an armed class never exists without its arms. Only a soldier takes a weapon up: a hero keeps
+ * his class, and a civilian or scout wearing a weapon good just carries it. Authored: there is no schooling
+ * gate between the classes, since the barracks unlocks the profession rather than the weapon.
  */
 
 /** Which weapon class (`maintype`) each arming intent asks for - the assistant's three class rows. */
@@ -31,13 +33,16 @@ export const INTENT_WEAPON_CLASS: Readonly<Record<Exclude<AssistantRecruitIntent
   };
 
 /**
- * Take up the just-equipped weapon good: flip the soldier to the weapon's class and stamp the combat
- * {@link Weapon}. Settles the assistant's booking either way - a matching class pays its counter, a
- * player-forced different class releases the booking unpaid so the counter books a fresh recruit.
+ * Put a fresh `goodType` in `e`'s weapon slot and take it up: a soldier wields its weapon row as his combat
+ * {@link Weapon}, and one now played as another class drops what his old class held ({@link applyRearm}).
+ * Settles the assistant's booking either way - a matching class pays its counter, a player-forced
+ * different class releases the booking unpaid so the counter books a fresh recruit.
  */
-export function takeUpWeaponGood(world: World, ctx: SystemContext, e: Entity, goodType: number): void {
-  const settler = world.get(e, Settler);
+export function wieldWeaponGood(world: World, ctx: SystemContext, e: Entity, goodType: number): void {
+  const before = playedJobOf(world, ctx.content, e);
+  writeEquipSlot(world, e, 'weapon', 0, { goodType, degreeOfUse: ZERO });
   if (!isSoldier(world, ctx.content, e)) return;
+  const settler = world.get(e, Settler);
   const weapon = contentIndex(ctx.content).weaponByTribeAndGoodType.get(settler.tribe)?.get(goodType);
   if (weapon === undefined || weapon.jobType === undefined) {
     // A display-only weapon (no class row) still settles the booking: the arming pass will never fill the
@@ -45,22 +50,19 @@ export function takeUpWeaponGood(world: World, ctx: SystemContext, e: Entity, go
     settleArmingBooking(world, e, undefined);
     return;
   }
-  if (weapon.jobType !== settler.jobType) {
-    world.remove(e, JobAssignment); // the old post is not this class's, as on any profession change
-    applyTradeChange(world, ctx, e, weapon.jobType);
-  }
   setWornWeapon(world, e, weapon.typeId);
+  if (weapon.jobType !== before) rearmed(world, ctx, e);
   settleArmingBooking(world, e, weapon.mainType);
 }
 
 /**
- * {@link takeUpWeaponGood} for a soldier re-armed where he stands rather than at a store: he keeps the
+ * {@link wieldWeaponGood} for a soldier re-armed where he stands rather than at a store: he keeps the
  * stance and anchor he had, so a guard stays posted in the mode he was given.
  */
-export function takeUpWeaponGoodInPlace(world: World, ctx: SystemContext, e: Entity, goodType: number): void {
+export function wieldWeaponGoodInPlace(world: World, ctx: SystemContext, e: Entity, goodType: number): void {
   const stance = world.tryGet(e, Stance);
   const kept = stance === undefined ? undefined : { mode: stance.mode, anchorCell: stance.anchorCell };
-  takeUpWeaponGood(world, ctx, e, goodType);
+  wieldWeaponGood(world, ctx, e, goodType);
   const now = world.tryGet(e, Stance);
   if (kept === undefined || now === undefined) return;
   if (now.mode === kept.mode && now.anchorCell === kept.anchorCell) return;
@@ -70,19 +72,22 @@ export function takeUpWeaponGoodInPlace(world: World, ctx: SystemContext, e: Ent
 }
 
 /**
- * The weapon slot emptied: an armed soldier class falls back to the unarmed base and loses the
- * combat {@link Weapon}. Non-soldiers (hero, civilian) keep their class; leaving the band entirely
- * is `applyTradeChange`'s own disarm.
+ * Empty `e`'s weapon slot: an armed soldier is played as the bare soldier again and loses the combat
+ * {@link Weapon}. Non-soldiers (hero, civilian) keep their class; leaving the band entirely is
+ * `applyTradeChange`'s own disarm.
  */
-export function layDownWeaponGood(world: World, ctx: SystemContext, e: Entity): void {
-  const settler = world.get(e, Settler);
+export function unwieldWeapon(world: World, ctx: SystemContext, e: Entity): void {
+  const before = playedJobOf(world, ctx.content, e);
+  writeEquipSlot(world, e, 'weapon', 0, null);
   if (!isSoldier(world, ctx.content, e)) return;
-  const base = baseSoldierJobType(ctx.content);
-  if (base !== null && settler.jobType !== base) {
-    world.remove(e, JobAssignment);
-    applyTradeChange(world, ctx, e, base);
-  }
   setWornWeapon(world, e, null);
+  if (before !== world.get(e, Settler).jobType) rearmed(world, ctx, e);
+}
+
+/** `e` is played as another class: the post he held was the old class's, as on any profession change. */
+function rearmed(world: World, ctx: SystemContext, e: Entity): void {
+  world.remove(e, JobAssignment);
+  applyRearm(world, ctx, e);
 }
 
 /** Pay (or release) the assistant's arming booking for the weapon class that actually landed -

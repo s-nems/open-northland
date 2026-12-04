@@ -5,10 +5,9 @@ import {
   isWildlife,
   learningGateOf,
   type SnapshotEntity,
-  settlerJobType,
 } from '../../game/snapshot/index.js';
 import { formatMessage, messages } from '../../i18n/index.js';
-import { jobDisplayName, type UnitPanelModelContext } from '../details-panel/model/context.js';
+import { jobDisplayName, playedJobIn, type UnitPanelModelContext } from '../details-panel/model/context.js';
 import { experienceRows } from '../details-panel/model/settler.js';
 import { settlerRole } from '../details-panel/model/settler-household.js';
 import { unlockProgress } from '../details-panel/model/settler-unlocks.js';
@@ -41,7 +40,7 @@ export function settlerHoverModel(
     kind: 'settler',
     entityId,
     title: settlerName(ctx, ent),
-    profession: jobDisplayName(ctx, settlerJobType(ent)),
+    profession: jobDisplayName(ctx, playedJobIn(ctx, ent)),
     products: owner === null ? selectedProducts(ctx, snapshot, ent) : null,
     owner,
     facts: owner === null ? trainingFacts(ctx, snapshot, ent) : [],

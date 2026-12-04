@@ -1,10 +1,15 @@
 import type { Entity, Simulation } from '@open-northland/sim';
-import { components } from '@open-northland/sim';
+import { components, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { shelterCapacityById } from '../../catalog/defence.js';
 import { JOB_COLLECTOR, JOB_FARMER, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { placeBuiltSandboxBuilding, spawnSandboxSettler, WEAPON_SWORD } from '../../game/sandbox/index.js';
+import {
+  placeBuiltSandboxBuilding,
+  soldierWith,
+  spawnSandboxSettler,
+  WEAPON_SWORD,
+} from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /** The headless twin runs the hand-authored sandbox weapon and footprint approximations; the browser
@@ -49,11 +54,13 @@ function build(sim: Simulation): void {
     }
   }
   for (const [x, y] of GUARDS) {
-    spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, x, y, HUMAN_PLAYER, { weaponTypeId: WEAPON_SWORD });
+    spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, HUMAN_PLAYER, { weaponTypeId: WEAPON_SWORD });
   }
   for (let y = RAIDER_ROW_FIRST; y <= RAIDER_ROW_LAST; y++) {
     for (const x of RAIDER_COLUMNS) {
-      spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, x, y, ENEMY_PLAYER, { weaponTypeId: WEAPON_SWORD });
+      spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, ENEMY_PLAYER, {
+        weaponTypeId: WEAPON_SWORD,
+      });
     }
   }
   // Raised at build, so the browser view plays the scatter to cover from tick 0.
@@ -114,7 +121,9 @@ export const towerDefenceScene: SceneDefinition = {
       label: 'no fighter took cover',
       predicate: (sim) =>
         playerSettlers(sim).every(
-          (e) => !sim.world.has(e, Sheltering) || sim.world.get(e, Settler).jobType !== JOB_SOLDIER_SWORD,
+          (e) =>
+            !sim.world.has(e, Sheltering) ||
+            systems.playedJobOf(sim.world, sim.content, e) !== JOB_SOLDIER_SWORD,
         ),
     },
     {

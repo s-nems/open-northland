@@ -2,8 +2,7 @@ import type { Entity, Simulation } from '@open-northland/sim';
 import { components, fx, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { CIVILIZATIONS } from '../../catalog/civilizations.js';
-import { JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -36,7 +35,7 @@ function paradeSoldier(
   tribe: number,
   armorSlug: string | null,
 ): Entity {
-  const e = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, x, y, player, tribe);
+  const e = spawnSettlerDirect(sim, soldierWith('sword_short'), x, y, player, tribe);
   sim.world.add(e, Equipment, {
     boots: null,
     tool: null,

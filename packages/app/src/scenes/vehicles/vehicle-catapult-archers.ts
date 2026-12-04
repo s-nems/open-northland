@@ -8,9 +8,10 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER_LONG, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_ARCHER_LONG } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  soldierWith,
   spawnSandboxSettlerDirect,
   spawnSettlerDirect,
   spawnVehicleDirect,
@@ -55,7 +56,7 @@ const { Health } = components;
 
 function build(sim: Simulation): void {
   const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, CATAPULT_AT.x, CATAPULT_AT.y);
-  const commander = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, COMMANDER_AT.x, COMMANDER_AT.y);
+  const commander = spawnSettlerDirect(sim, soldierWith('sword_short'), COMMANDER_AT.x, COMMANDER_AT.y);
   sim.world
     .mut(commander, components.SettlerProgress)
     .experience.set(systems.FIGHT_EXPERIENCE_TYPE.CATAPULT, MASTER_CATAPULT_SKILL);
@@ -66,7 +67,7 @@ function build(sim: Simulation): void {
   const target = cellAnchorNode(CATAPULT_AT.x, CATAPULT_AT.y);
   const bow = weaponEquipmentFor(JOB_ARCHER_LONG, sim.content.goods);
   for (const [x, y] of ENEMY_ARCHERS) {
-    const archer = spawnSandboxSettlerDirect(sim, JOB_ARCHER_LONG, x, y, ENEMY_PLAYER, {
+    const archer = spawnSandboxSettlerDirect(sim, soldierWith('bow_long'), x, y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_LONG_BOW,
       equipment: { ...bow, armor: { goodType: goodBySlug(sim, CHAIN_MAIL) } },
     });

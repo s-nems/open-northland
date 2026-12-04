@@ -1,15 +1,16 @@
 import type { MapSiege } from '@open-northland/data';
 import { Building, ownerOf, Settler } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
-import { contentIndex } from '../../../../core/content-index.js';
+import { contentIndex, type WorkerPost } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import type { SystemContext } from '../../../context.js';
-import { houseNationOf, isFighterJob } from '../../../readviews/index.js';
+import { classWeaponGood, houseNationOf, isFighterJob } from '../../../readviews/index.js';
 import { interactionCell } from '../../../settlers/targets/index.js';
 import { hexNodeDistance, manhattan } from '../../../spatial/metric.js';
 import { entityNode } from '../../../spatial/nodes.js';
 import { assignedWorkers } from '../../../stores/assigned-workers.js';
+import { takesPost, workerPostsOf } from '../../../stores/index.js';
 import { isBuilt } from '../../seat-roster.js';
 import { spokenFor } from '../errand.js';
 import {
@@ -26,8 +27,8 @@ import {
  */
 export const TOWER_GARRISON_ARCHERS = 3;
 
-/** Archers of each class the scripted handler keeps in a tower while no raider is near it. Original
- *  behavior; it fills every class slot to its count while the tower is in defence mode. */
+/** Archers on each post the scripted handler keeps in a tower while no raider is near it. Original
+ *  behavior; it fills every post to its count while the tower is in defence mode. */
 export const MAP_AI_PEACE_ARCHERS_PER_CLASS = 1;
 
 /** How near a tower an archer must stand to take one of the extra posts a raider opens there, in map
@@ -83,10 +84,10 @@ export function towerPostOrders(
   while (open.length > 0 && claimed.size < ready.length) {
     const next: Wall[] = [];
     for (const wall of open) {
-      const pick = nearestFreeArcher(world, terrain, ready, claimed, wall);
+      const pick = nearestFreeArcher(world, ctx, terrain, ready, claimed, wall);
       if (pick === null) continue;
       claimed.add(pick.archer);
-      wall.crew.set(pick.jobType, (wall.crew.get(pick.jobType) ?? 0) + 1);
+      wall.crew.set(pick.post, (wall.crew.get(pick.post) ?? 0) + 1);
       commands.push({
         kind: 'assignWorker',
         entity: pick.archer,
@@ -102,8 +103,9 @@ export function towerPostOrders(
 
 const garrisonSlotMemo = new WeakMap<SystemContext['content'], Map<number, ReadonlyMap<number, number>>>();
 
-/** The fighting classes a building employs and how many of each (the towers' `logicworker 40/41` bow-soldier
- *  posts), empty for every building staffed by civilians alone. The shared per-content table; never mutate it. */
+/** The fighters' posts a building offers and how many men each takes (the towers' `logicworker 40/41`
+ *  bow-soldier posts), keyed by the post's place among its type's worker posts ({@link postIndexOf}); empty
+ *  for every building staffed by civilians alone. The shared per-content table; never mutate it. */
 export function garrisonSlots(
   world: World,
   ctx: SystemContext,
@@ -117,13 +119,34 @@ export function garrisonSlots(
   }
   const held = byType.get(buildingType);
   if (held !== undefined) return held;
-  const type = contentIndex(ctx.content).buildings.get(buildingType);
   const slots = new Map<number, number>();
-  for (const slot of type?.workers ?? []) {
-    if (isFighterJob(ctx.content, slot.jobType)) slots.set(slot.jobType, slot.count);
+  const posts = workerPostsOf(ctx.content, buildingType);
+  for (let i = 0; i < posts.length; i++) {
+    const post = posts[i] as WorkerPost;
+    if (isFighterJob(ctx.content, post.jobType) && !slots.has(i)) slots.set(i, post.count);
   }
   byType.set(buildingType, slots);
   return slots;
+}
+
+/** The place among `building`'s worker posts of the post a man of trade `jobType` fighting with the class
+ *  of `weaponGood` takes there, or undefined when it offers him none. */
+export function postIndexOf(
+  world: World,
+  ctx: SystemContext,
+  building: Entity,
+  jobType: number | null,
+  weaponGood: number | undefined,
+): number | undefined {
+  const posts = workerPostsOf(ctx.content, world.get(building, Building).buildingType);
+  const at = posts.findIndex((post) => takesPost(post, jobType, weaponGood));
+  return at < 0 ? undefined : at;
+}
+
+/** {@link postIndexOf} of the post settler `e` takes at `building` as he stands. */
+function postOfMan(world: World, ctx: SystemContext, building: Entity, e: Entity): number | undefined {
+  const jobType = world.tryGet(e, Settler)?.jobType ?? null;
+  return postIndexOf(world, ctx, building, jobType, classWeaponGood(world, ctx.content, e));
 }
 
 /** The standing towers of `owned` with a garrison posted: the ones that shoot. In `owned`'s order. */
@@ -133,14 +156,14 @@ export function mannedTowers(world: World, ctx: SystemContext, owned: readonly E
   );
 }
 
-/** One standing tower this decision mans: the men it wants of each class and in all, the men of each
- *  class it keeps before sending one out, where its door is, and who holds it, counted as men are posted. */
+/** One standing tower this decision mans: the men it wants on each post and in all, the men of each post
+ *  it keeps before sending one out, where its door is, and who holds it, counted as men are posted. */
 interface Wall {
   readonly tower: Entity;
   readonly door: NodeId;
   readonly want: ReadonlyMap<number, number>;
   readonly keep: ReadonlyMap<number, number>;
-  /** Men of each class any reachable archer may fill; a post past this takes only a near one. */
+  /** Men of each post any reachable archer may fill; a place past this takes only a near one. */
   readonly open: ReadonlyMap<number, number>;
   readonly total: number;
   readonly crew: Map<number, number>;
@@ -163,7 +186,7 @@ function standingWalls(
     if (slots.size === 0) continue;
     const tribe = houseNationOf(ctx.content, world.get(tower, Building));
     const door = interactionCell(world, ctx, terrain, tower);
-    const posted = postedMen(world, tower);
+    const posted = postedMen(world, ctx, tower);
     const crew = new Map([...posted].map(([job, men]) => [job, men.length]));
     if (rule === 'computer-player') {
       walls.push({
@@ -190,7 +213,7 @@ function standingWalls(
       tower,
       door,
       want: threatened ? slots : peace,
-      keep: calm ? calmKeep(ctx, ownerOf(world, tower), slots, peace) : slots,
+      keep: calm ? calmKeep(world, ctx, tower, slots, peace) : slots,
       open: peace,
       total: Number.POSITIVE_INFINITY,
       crew,
@@ -220,19 +243,21 @@ const heldCrewMemo = new WeakMap<
 >();
 
 /**
- * The men of each class a calm tower of `slots` keeps under the scripted rule: its quiet crew, or for the
+ * The men of each post a calm tower of `slots` keeps under the scripted rule: its quiet crew, or for the
  * stronghold seat of a map's siege that mans its towers, that garrison where larger, so the program
  * never sends the siege's archers back out. Shared like the slots it derives from.
  */
 function calmKeep(
+  world: World,
   ctx: SystemContext,
-  owner: number | undefined,
+  tower: Entity,
   slots: ReadonlyMap<number, number>,
   peace: ReadonlyMap<number, number>,
 ): ReadonlyMap<number, number> {
   const siege = ctx.mapModules?.siege;
   const garrison = siege?.towerGarrison;
-  if (siege === undefined || garrison === undefined || owner !== siege.stronghold.seat) return peace;
+  if (siege === undefined || garrison === undefined || ownerOf(world, tower) !== siege.stronghold.seat)
+    return peace;
   let bySlots = heldCrewMemo.get(siege);
   if (bySlots === undefined) {
     bySlots = new WeakMap();
@@ -240,13 +265,12 @@ function calmKeep(
   }
   let keep = bySlots.get(slots);
   if (keep === undefined) {
-    const jobTypeBySlug = contentIndex(ctx.content).jobTypeBySlug;
     const held = new Map(peace);
     for (const slot of garrison.slots) {
-      const jobType = jobTypeBySlug.get(slot.job);
-      if (jobType === undefined) continue;
-      const posts = slots.get(jobType) ?? 0;
-      held.set(jobType, Math.max(held.get(jobType) ?? 0, Math.min(slot.count, posts)));
+      const at = siegePostIndex(world, ctx, tower, slot);
+      if (at === undefined) continue;
+      const posts = slots.get(at) ?? 0;
+      held.set(at, Math.max(held.get(at) ?? 0, Math.min(slot.count, posts)));
     }
     keep = held;
     bySlots.set(slots, keep);
@@ -254,16 +278,30 @@ function calmKeep(
   return keep;
 }
 
-/** The men employed at `tower`, by class. */
-function postedMen(world: World, tower: Entity): Map<number, Entity[]> {
+/** The place among `tower`'s worker posts of a siege's tower slot. */
+export function siegePostIndex(
+  world: World,
+  ctx: SystemContext,
+  tower: Entity,
+  slot: NonNullable<MapSiege['towerGarrison']>['slots'][number],
+): number | undefined {
+  const index = contentIndex(ctx.content);
+  const jobType = index.jobTypeBySlug.get(slot.job);
+  if (jobType === undefined) return undefined;
+  const weaponGood = slot.weapon === undefined ? undefined : index.goodTypeBySlug.get(slot.weapon);
+  return postIndexOf(world, ctx, tower, jobType, weaponGood);
+}
+
+/** The men employed at `tower`, by the post each holds. */
+function postedMen(world: World, ctx: SystemContext, tower: Entity): Map<number, Entity[]> {
   const posted = new Map<number, Entity[]>();
   const workers = assignedWorkers(world, tower);
   for (let i = 0; i < workers.length; i++) {
     const e = workers[i] as Entity;
-    const job = world.tryGet(e, Settler)?.jobType;
-    if (job === undefined || job === null) continue;
-    const men = posted.get(job);
-    if (men === undefined) posted.set(job, [e]);
+    const post = postOfMan(world, ctx, tower, e);
+    if (post === undefined) continue;
+    const men = posted.get(post);
+    if (men === undefined) posted.set(post, [e]);
     else men.push(e);
   }
   return posted;
@@ -272,25 +310,25 @@ function postedMen(world: World, tower: Entity): Map<number, Entity[]> {
 function wantsMore(wall: Wall): boolean {
   let held = 0;
   let room = false;
-  for (const [job, want] of wall.want) {
-    const count = wall.crew.get(job) ?? 0;
+  for (const [post, want] of wall.want) {
+    const count = wall.crew.get(post) ?? 0;
     held += count;
     if (count < want) room = true;
   }
   return room && held < wall.total;
 }
 
-/** One man of each class a tower holds beyond its `keep`, the highest id, taken off the wall so he joins
+/** One man of each post a tower holds beyond its `keep`, the highest id, taken off the wall so he joins
  *  the free soldiers again. */
 function releaseOrders(walls: readonly Wall[]): PlayerCommand[] {
   const commands: PlayerCommand[] = [];
   for (const wall of walls) {
-    for (const [job, keep] of wall.keep) {
-      const men = wall.posted.get(job) ?? [];
+    for (const [post, keep] of wall.keep) {
+      const men = wall.posted.get(post) ?? [];
       if (men.length <= keep) continue;
       const leaving = men.reduce((a, b) => (b > a ? b : a));
       commands.push({ kind: 'unassignWorker', entity: leaving });
-      wall.crew.set(job, men.length - 1);
+      wall.crew.set(post, men.length - 1);
     }
   }
   return commands;
@@ -303,33 +341,35 @@ function releaseOrders(walls: readonly Wall[]): PlayerCommand[] {
  */
 function nearestFreeArcher(
   world: World,
+  ctx: SystemContext,
   terrain: TerrainGraph,
   ready: readonly Entity[],
   claimed: ReadonlySet<Entity>,
   wall: Wall,
-): { archer: Entity; jobType: number } | null {
+): { archer: Entity; post: number; jobType: number } | null {
   const reachable = terrain.componentOf(wall.door);
-  let best: { archer: Entity; jobType: number } | null = null;
+  let best: { archer: Entity; post: number; jobType: number } | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const e of ready) {
     if (claimed.has(e)) continue;
-    const settler = world.get(e, Settler);
-    const jobType = settler.jobType;
+    const jobType = world.get(e, Settler).jobType;
     if (jobType === null) continue;
-    const want = wall.want.get(jobType);
-    const held = wall.crew.get(jobType) ?? 0;
+    const post = postOfMan(world, ctx, wall.tower, e);
+    if (post === undefined) continue;
+    const want = wall.want.get(post);
+    const held = wall.crew.get(post) ?? 0;
     if (want === undefined || held >= want) continue;
     if (spokenFor(world, e)) continue;
     const at = entityNode(world, terrain, e);
     if (terrain.componentOf(at) !== reachable) continue;
     if (
-      held >= (wall.open.get(jobType) ?? 0) &&
+      held >= (wall.open.get(post) ?? 0) &&
       hexNodeDistance(terrain, at, wall.door) > MAP_AI_DEFENCE_REACH_POINTS
     )
       continue;
     const distance = manhattan(terrain, at, wall.door);
     if (distance >= bestDistance) continue;
-    best = { archer: e, jobType };
+    best = { archer: e, post, jobType };
     bestDistance = distance;
   }
   return best;

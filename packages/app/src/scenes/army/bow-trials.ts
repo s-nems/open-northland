@@ -2,7 +2,7 @@ import { type Command, components, type Entity, type Simulation, systems } from 
 import { grassTerrain, resolveVikingBuilding } from '../../catalog/buildings.js';
 import { JOB_ARCHER, JOB_ARCHER_LONG, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { VEHICLE_CATAPULT } from '../../game/sandbox/index.js';
+import { armedSoldierFields, VEHICLE_CATAPULT } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 import {
   type ArmourSlug,
@@ -210,7 +210,7 @@ function arenaSpawns(sim: Simulation, arena: Arena, frame: Frame): Command[] {
         },
         {
           kind: 'spawnSettler',
-          jobType: JOB_SOLDIER_SWORD,
+          ...armedSoldierFields(sim.content.goods, 'sword_short'),
           x: at.hx + COMMANDER_OFFSET,
           y: at.hy,
           tribe: PRIMARY_TRIBE,

@@ -7,6 +7,7 @@ import {
   parseContentSet,
 } from '@open-northland/data';
 import { Owner, Person, Position, Settler } from '../../../src/components/index.js';
+import type { SettlerEquipment } from '../../../src/core/commands/index.js';
 import { TICKS_PER_SECOND } from '../../../src/core/loop.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
@@ -112,11 +113,16 @@ export const SCRIPT: MapAiSeat[] = [
 ];
 
 /** The keep world after its setup tick. `inMatch` makes the player and fortress match participants;
- *  `scriptedFortress` leaves the fortress seat to its map AI alone, as a map's scripted seat is. */
+ *  `scriptedFortress` leaves the fortress seat to its map AI alone, as a map's scripted seat is;
+ *  `garrison` is the trade and gear of the men posted at the start, the spearman's by default. */
 export function keepWorld(
   modules: MapModulesInput = MODULES,
   content: ContentSet = aiContent(),
-  options: { readonly inMatch?: boolean; readonly scriptedFortress?: boolean } = {},
+  options: {
+    readonly inMatch?: boolean;
+    readonly scriptedFortress?: boolean;
+    readonly garrison?: { readonly jobType: number; readonly equipment?: SettlerEquipment };
+  } = {},
 ): { sim: Simulation; garrison: Entity[] } {
   const sim = new Simulation({
     seed: 3,
@@ -158,7 +164,7 @@ export function keepWorld(
   for (let i = 0; i < GUARD_BASE; i++) {
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      jobType: SPEARMAN,
+      ...(options.garrison ?? { jobType: SPEARMAN }),
       x: POST.x + 2 * i,
       y: POST.y,
       tribe: VIKING,

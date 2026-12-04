@@ -12,7 +12,6 @@ import {
   ownerPlayerOf,
   regeneratesInWorld,
   type SnapshotEntity,
-  settlerJobType,
   settlerTribeOf,
   stanceModeOf,
   vehicleCommanderOf,
@@ -28,6 +27,7 @@ import {
   goodLabel,
   jobDisplayName,
   jobPluralName,
+  playedJobIn,
   type UnitPanelModelContext,
   vehicleTitle,
 } from './context.js';
@@ -247,7 +247,7 @@ function settlerFacts(
 ): MemberFacts {
   const copy = messages().hud.groupPanel;
   const role = settlerRole(ctx, ent);
-  const jobType = settlerJobType(ent);
+  const jobType = playedJobIn(ctx, ent);
   const fighter = role === 'soldier' || role === 'hero';
   const soldierClass = jobType === undefined ? undefined : SOLDIER_CLASS_OF_JOB.get(jobType)?.soldierClass;
   let kind: string;
@@ -255,7 +255,7 @@ function settlerFacts(
   let singular: string;
   switch (role) {
     case 'soldier': {
-      const family = soldierWeaponFamily(ctx.weapons ?? [], ent);
+      const family = soldierWeaponFamily(ctx.weapons ?? [], ent, jobType);
       const label = family === undefined ? undefined : SOLDIER_FAMILY_OF_MAIN_TYPE.get(family);
       kind = family === undefined ? `job:${jobType ?? ''}` : `soldier:${family}`;
       plural =

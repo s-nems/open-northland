@@ -13,7 +13,7 @@ const { Age, AssistantRecruit, Settler } = components;
 
 const anyWithJob = (sim: Simulation, jobType: number): boolean =>
   [...sim.world.query(Settler)].some(
-    (e) => sim.world.get(e, Settler).jobType === jobType && !sim.world.has(e, Age),
+    (e) => systems.playedJobOf(sim.world, sim.content, e) === jobType && !sim.world.has(e, Age),
   );
 
 const WIDTH = 24;

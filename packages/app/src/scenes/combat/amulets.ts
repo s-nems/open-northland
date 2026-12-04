@@ -9,7 +9,7 @@ import {
   JOB_SOLDIER_SWORD,
 } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { keptWeapon, soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -68,7 +68,7 @@ function carrying(sim: Simulation, e: Entity, slugs: readonly string[]): void {
     const slug = slugs[slot];
     return slug === undefined ? null : { goodType: goodBySlug(sim, slug), degreeOfUse: fx.fromInt(0) };
   });
-  sim.world.add(e, Equipment, { boots: null, tool: null, weapon: null, armor: null, misc });
+  sim.world.add(e, Equipment, { boots: null, tool: null, weapon: keptWeapon(sim, e), armor: null, misc });
 }
 
 function racer(sim: Simulation, y: number, slugs: readonly string[]): void {
@@ -82,9 +82,9 @@ function build(sim: Simulation): void {
   racer(sim, RACE_BARE_Y, []);
   racer(sim, RACE_AMULET_Y, ['amulet_speed']);
 
-  const champion = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, DUEL_AMULET_X, DUEL_Y, HUMAN_PLAYER);
+  const champion = spawnSettlerDirect(sim, soldierWith('sword_short'), DUEL_AMULET_X, DUEL_Y, HUMAN_PLAYER);
   carrying(sim, champion, ['amulet_strength', 'amulet_crithit', 'amulet_defense']);
-  spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, DUEL_RIVAL_X, DUEL_Y, ENEMY_PLAYER);
+  spawnSettlerDirect(sim, soldierWith('sword_short'), DUEL_RIVAL_X, DUEL_Y, ENEMY_PLAYER);
 
   for (let row = 0; row < TROOP.rows; row++) {
     for (let column = 0; column < TROOP.columns; column++) {
@@ -126,7 +126,7 @@ function carriers(sim: Simulation, slug: string): Entity[] {
 function bareRacer(sim: Simulation): Entity | undefined {
   return [...sim.world.query(Equipment)].find(
     (e) =>
-      sim.world.get(e, Settler).jobType === JOB_COLLECTOR &&
+      systems.playedJobOf(sim.world, sim.content, e) === JOB_COLLECTOR &&
       sim.world.get(e, Equipment).misc.every((slot) => slot === null),
   );
 }
@@ -157,7 +157,7 @@ export const amuletsScene: SceneDefinition = {
       predicate: (sim) => {
         const champion = carriers(sim, 'amulet_strength')[0];
         const rivals = [...sim.world.query(Settler)].filter(
-          (e) => sim.world.get(e, Settler).jobType === JOB_SOLDIER_SWORD && e !== champion,
+          (e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_SOLDIER_SWORD && e !== champion,
         );
         return champion !== undefined && sim.world.get(champion, Health).hitpoints > 0 && rivals.length === 0;
       },
@@ -166,7 +166,7 @@ export const amuletsScene: SceneDefinition = {
       label: 'the company stood whole east of the duel',
       predicate: (sim) => {
         const company = [...sim.world.query(Settler)].filter((e) => {
-          const job = sim.world.get(e, Settler).jobType;
+          const job = systems.playedJobOf(sim.world, sim.content, e);
           return job !== null && COMPANY_JOBS.includes(job);
         });
         return (

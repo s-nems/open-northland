@@ -55,7 +55,9 @@ export type SpawnCommand =
       /**
        * Spawn one {@link Settler} of `jobType` for `tribe` at (x,y). Every settler, civilians included,
        * is stamped a {@link Health} pool: a positive `hitpoints` sets its size, otherwise it is the
-       * person's `HUMAN_HITPOINTS`.
+       * person's `HUMAN_HITPOINTS`. A soldier is spawned in the soldier's trade with his weapon good in
+       * `equipment.weapon`, which plays him as its class; a soldier class's own job is refused for a
+       * people's person.
        */
       readonly kind: 'spawnSettler';
       readonly jobType: number;
@@ -73,10 +75,9 @@ export type SpawnCommand =
        *  vs the settler's own tribe). Omit (or a non-positive value) to fight with the class's default
        *  `(tribe, jobType)` weapon. */
       readonly weaponTypeId?: number;
-      /** The settler's worn equipment (stamps an `Equipment` component), an inventory/display axis
-       *  independent of the combat `weaponTypeId`/`armorClass` above. Omit and the settler carries none,
-       *  except that a soldier whose weapon slot is left unnamed holds its class weapon good. A hero keeps
-       *  his class's arms and takes only the bag goods a hero may carry. */
+      /** The settler's worn equipment (stamps an `Equipment` component), beside the combat
+       *  `weaponTypeId`/`armorClass` above. Omit and the settler carries none; a soldier without a weapon
+       *  good is unarmed. A hero keeps his class's arms and takes only the bag goods a hero may carry. */
       readonly equipment?: SettlerEquipment;
       /**
        * The settler's walk pace as ticks to cross one tile (an explicit distance override: a

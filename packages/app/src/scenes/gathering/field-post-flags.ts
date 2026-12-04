@@ -71,7 +71,7 @@ function headquarters(sim: Simulation): Entity | undefined {
 
 function worker(sim: Simulation, jobType: number): Entity | undefined {
   for (const e of sim.world.query(Settler, JobAssignment)) {
-    if (sim.world.get(e, Settler).jobType === jobType) return e;
+    if (systems.playedJobOf(sim.world, sim.content, e) === jobType) return e;
   }
   return undefined;
 }

@@ -49,7 +49,7 @@ function youngByStage(sim: Simulation): { children: Entity[]; babies: Entity[] }
   const children: Entity[] = [];
   const babies: Entity[] = [];
   for (const e of sim.world.query(Age, Settler)) {
-    if (systems.isChild(sim.world.get(e, Settler).jobType)) children.push(e);
+    if (systems.isChild(systems.playedJobOf(sim.world, sim.content, e))) children.push(e);
     else babies.push(e);
   }
   return { children, babies };

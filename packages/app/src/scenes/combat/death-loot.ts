@@ -1,8 +1,7 @@
 import type { Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSandboxSettler, WEAPON_SWORD } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSandboxSettler, WEAPON_SWORD } from '../../game/sandbox/index.js';
 import { blueLivingSettlers, enemyLivingSettlers, goodBySlug, yardGood } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -37,7 +36,7 @@ function build(sim: Simulation): void {
       [BLUE_X, HUMAN_PLAYER],
       [RED_X, ENEMY_PLAYER],
     ] as const) {
-      spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, x, y, owner, {
+      spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, owner, {
         weaponTypeId: WEAPON_SWORD,
         equipment: gear,
       });

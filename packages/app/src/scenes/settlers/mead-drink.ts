@@ -2,7 +2,7 @@ import { cellAnchorNode, components, type Entity, fx, type Simulation, systems }
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_COLLECTOR, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSandboxSettlerDirect, weaponEquipmentFor } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSandboxSettlerDirect, weaponEquipmentFor } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -49,7 +49,7 @@ function build(sim: Simulation): void {
   const guarded = walker(JOB_SOLDIER_SWORD, ROWS.guarded);
   sim.enqueueSetup({ kind: 'setRegeneration', entity: guarded, enabled: false });
   sim.enqueueSetup({ kind: 'setStance', entity: guarded, mode: systems.MILITARY_MODE.IGNORE });
-  spawnSandboxSettlerDirect(sim, JOB_SOLDIER_SWORD, ENEMY.x, ENEMY.y, ENEMY_SEAT, {
+  spawnSandboxSettlerDirect(sim, soldierWith('sword_short'), ENEMY.x, ENEMY.y, ENEMY_SEAT, {
     equipment: { ...weaponEquipmentFor(JOB_SOLDIER_SWORD, sim.content.goods) },
   });
   sim.enqueueSetup({ kind: 'setDiplomacy', from: ENEMY_SEAT, to: HUMAN_PLAYER, state: 'neutral' });

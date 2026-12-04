@@ -1,5 +1,5 @@
-import type { ContentSet } from '@open-northland/data';
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import type { ContentSet, PlayedJobRows } from '@open-northland/data';
+import { armedClassOf, armedJob, MISSION_BEHAVIOUR, takesArms } from '@open-northland/data';
 import {
   components,
   countedBy,
@@ -476,19 +476,57 @@ export function isFinishedBuilding(e: SnapshotEntity): boolean {
 }
 
 /** The identity a snapshot settler's content lookups key by (`systems.settlerIdentity`), off its
- *  `components`; undefined for a non-settler. */
+ *  `components`: a soldier played as the class of the weapon he wields. Undefined for a non-settler. */
 export function settlerIdentityOf(
+  content: PlayedJobRows,
   components: Readonly<Record<string, unknown>>,
 ): SettlerIdentity | undefined {
   const s = components.Settler as { tribe?: unknown; jobType?: unknown } | undefined;
   const tribe = num(s?.tribe);
-  return tribe === undefined ? undefined : systems.playedIdentity(tribe, num(s?.jobType) ?? null);
+  return tribe === undefined
+    ? undefined
+    : systems.playedIdentity(tribe, playedJobOfComponents(content, tribe, components));
 }
 
-/** Undefined for a jobless settler, whose `jobType` is `null`, as well as for a non-settler. */
+/** The trade a settler holds: undefined for a jobless settler, whose `jobType` is `null`, as well as for
+ *  a non-settler. A soldier's is the soldier's, whatever weapon he wields ({@link playedJobType}). */
 export function settlerJobType(e: SnapshotEntity): number | undefined {
   const s = e.components.Settler as { jobType?: unknown } | undefined;
   return num(s?.jobType);
+}
+
+/** The job a settler is played as, which names him and draws him: a soldier's the class of the weapon
+ *  he wields, anyone else's his trade ({@link settlerJobType}). */
+export function playedJobType(content: PlayedJobRows, e: SnapshotEntity): number | undefined {
+  const tribe = settlerTribeOf(e);
+  if (tribe === undefined) return settlerJobType(e);
+  return playedJobOfComponents(content, tribe, e.components) ?? undefined;
+}
+
+/** The trades an order names for the jobs `jobs` lists, in order and each once: a soldier class's job is
+ *  the soldier's trade, whose post the sim picks by the weapon he wields. */
+export function tradesOfJobs(content: PlayedJobRows, jobs: readonly number[]): number[] {
+  const trades: number[] = [];
+  for (const job of jobs) {
+    const trade = armedClassOf(content, undefined, job)?.profession ?? job;
+    if (!trades.includes(trade)) trades.push(trade);
+  }
+  return trades;
+}
+
+/** The job a settler of `tribe` is played as off its components: a soldier's the class of the weapon row
+ *  he holds, else of the good in his weapon slot. */
+function playedJobOfComponents(
+  content: PlayedJobRows,
+  tribe: number,
+  components: Readonly<Record<string, unknown>>,
+): number | null {
+  const jobType = num((components.Settler as { jobType?: unknown } | undefined)?.jobType) ?? null;
+  if (jobType === null || !takesArms(content, jobType)) return jobType;
+  const weaponTypeId = num((components.Weapon as { weaponTypeId?: unknown } | undefined)?.weaponTypeId);
+  const slot = (components.Equipment as { weapon?: { goodType?: unknown } | null } | undefined)?.weapon;
+  const weaponGood = weaponTypeId === undefined ? num(slot?.goodType) : undefined;
+  return armedJob(content, tribe, jobType, weaponTypeId, weaponGood) ?? jobType;
 }
 
 /** The building entity a settler is employed at. */

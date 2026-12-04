@@ -7,7 +7,6 @@ import {
   PLAYER_COLOR_NAMES,
   peopleOnSeat,
   type ScriptRows,
-  SOLDIER_PROFESSION,
 } from '@open-northland/data';
 import { CONTENT_NAME_ALIASES, currentScript } from '../content/aliases.js';
 import { idNumber } from '../ids.js';
@@ -129,7 +128,7 @@ function lowerRoster(
     const where = `start.bans.${index}`;
     const tribe = peopleOnSeat(ban.tribe, seatTribe(ban.seat));
     if (tribe === undefined) throw new ScriptNotLowered('danglingReference', `${where}.seat`);
-    for (const typeId of bannedTypes(names, ban, tribe, where)) {
+    for (const typeId of bannedTypes(names, ban, where)) {
       rows.permissions.push({
         player: ban.seat,
         tribe: names.seatTribe(tribe, `${where}.tribe`),
@@ -142,17 +141,13 @@ function lowerRoster(
   for (const { kind, min, max, density } of weather) rows.weather.push({ weather: kind, min, max, density });
 }
 
-/** The type ids a ban of people `tribe` names: its house type or good, or the job of its profession,
- *  offered by the people or not, for `soldier` every soldier job of the people. */
-function bannedTypes(names: LoweringNames, ban: Ban, tribe: string, where: string): number[] {
+/** The type ids a ban names: its house type or good, or the job of its profession, offered by the
+ *  people or not. */
+function bannedTypes(names: LoweringNames, ban: Ban, where: string): number[] {
   switch (ban.kind) {
     case 'profession': {
       const { profession, hero, stage, sex } = ban;
-      const jobs =
-        profession === SOLDIER_PROFESSION
-          ? names.soldierJobs(tribe)
-          : [names.identity({ profession, hero, stage, sex }, where)];
-      return jobs.map((job) => names.job(job, where));
+      return [names.job(names.identity({ profession, hero, stage, sex }, where), where)];
     }
     case 'houseType':
       return [names.houseType(ban.houseType, `${where}.houseType`)];

@@ -4,6 +4,7 @@ import type { WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { JOB_CARRIER, JOB_COLLECTOR } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
+import { sandboxContent } from '../../../../src/game/sandbox/content/index.js';
 import { canonicalJobType, rebaseSlotJob } from '../../../../src/game/sandbox/ids/index.js';
 import { isBuilding, isSettler, ownerPlayerOf, settlerJobType } from '../../../../src/game/snapshot/index.js';
 import { createSceneSim, getScene } from '../../../../src/scenes/index.js';
@@ -15,6 +16,9 @@ import {
 } from '../../../../src/view/unit-controls/highlights/index.js';
 import { buildingPickController } from '../../../support/pick-mode.js';
 import { countingSnapshot, type Ent, snapshotOf } from '../../../support/snapshot.js';
+
+/** The rows a snapshot settler's played job is read through. */
+const CONTENT = sandboxContent();
 
 /**
  * The "przydziel miejsce pracy" verdict - the button places each settler's CURRENT trade only, so a
@@ -77,12 +81,12 @@ describe('computeAssignHighlight / workerGroupAt over sandbox content', () => {
     );
     if (settler === undefined) throw new Error('no owned collector in the sandbox');
 
-    const items = computeAssignHighlight(snapshot, [settler.id], buildingsByType);
+    const items = computeAssignHighlight(CONTENT, snapshot, [settler.id], buildingsByType);
     expect(items.length).toBeGreaterThan(0); // some own building employs someone
 
     // Lockstep: every highlighted building takes the click, and a lit one offers the settler a trade.
     for (const item of items) {
-      const workers = workerGroupAt(snapshot, item.id, [settler.id], buildingsByType);
+      const workers = workerGroupAt(CONTENT, snapshot, item.id, [settler.id], buildingsByType);
       expect(workers).not.toBeNull();
       if (item.tone === 'candidate') expect(workers?.[0]?.jobPriority.length).toBeGreaterThan(0);
     }
@@ -90,7 +94,7 @@ describe('computeAssignHighlight / workerGroupAt over sandbox content', () => {
     // posts the settler there under a real job id.
     const lit = items.find((i) => i.tone === 'candidate');
     expect(lit).toBeDefined();
-    expect(workerGroupAt(snapshot, lit?.id ?? -1, [settler.id], buildingsByType)).toEqual([
+    expect(workerGroupAt(CONTENT, snapshot, lit?.id ?? -1, [settler.id], buildingsByType)).toEqual([
       { entity: settler.id, jobPriority: [expect.any(Number)] },
     ]);
 
@@ -128,8 +132,8 @@ describe('a building still under construction', () => {
 
   it('is a candidate, lit for the trade it will employ', () => {
     const snapshot = world();
-    expect(computeAssignHighlight(snapshot, [1], byType)).toEqual([{ id: 2, tone: 'candidate' }]);
-    expect(workerGroupAt(snapshot, 2, [1], byType)).toEqual([
+    expect(computeAssignHighlight(CONTENT, snapshot, [1], byType)).toEqual([{ id: 2, tone: 'candidate' }]);
+    expect(workerGroupAt(CONTENT, snapshot, 2, [1], byType)).toEqual([
       { entity: 1, jobPriority: [rebaseSlotJob(COIN_MAKER)] },
     ]);
   });
@@ -160,16 +164,16 @@ describe('a workplace pick armed for a group', () => {
 
   it('refuses a workplace whose matching slot is full, and still sends the order the sim refuses', () => {
     const snapshot = snapshotOf([coinMaker(1, 10), coinMaker(2, 10), coinMaker(3), mint(10)]);
-    expect(computeAssignHighlight(snapshot, [3], byType)).toEqual([{ id: 10, tone: 'refused' }]);
-    expect(workerGroupAt(snapshot, 10, [3], byType)).toEqual([
+    expect(computeAssignHighlight(CONTENT, snapshot, [3], byType)).toEqual([{ id: 10, tone: 'refused' }]);
+    expect(workerGroupAt(CONTENT, snapshot, 10, [3], byType)).toEqual([
       { entity: 3, jobPriority: [rebaseSlotJob(COIN_MAKER)] },
     ]);
   });
 
   it('refuses a full workplace a selected member already works at', () => {
     const snapshot = snapshotOf([coinMaker(1, 10), coinMaker(2, 10), coinMaker(3), mint(10)]);
-    expect(computeAssignHighlight(snapshot, [1, 3], byType)).toEqual([{ id: 10, tone: 'refused' }]);
-    expect(workerGroupAt(snapshot, 10, [1, 3], byType)?.map((w) => w.entity)).toEqual([1, 3]);
+    expect(computeAssignHighlight(CONTENT, snapshot, [1, 3], byType)).toEqual([{ id: 10, tone: 'refused' }]);
+    expect(workerGroupAt(CONTENT, snapshot, 10, [1, 3], byType)?.map((w) => w.entity)).toEqual([1, 3]);
   });
 
   it('sends only the members it offers a trade when a refused workplace offers one', () => {
@@ -185,9 +189,12 @@ describe('a workplace pick armed for a group', () => {
       mint(10),
       mint(11),
     ]);
-    expect(computeAssignHighlight(snapshot, [3, 4], byType)).toContainEqual({ id: 10, tone: 'refused' });
+    expect(computeAssignHighlight(CONTENT, snapshot, [3, 4], byType)).toContainEqual({
+      id: 10,
+      tone: 'refused',
+    });
     // The coin maker's full slot is the refusal to tell, not the unemployed miller's missing trade.
-    expect(workerGroupAt(snapshot, 10, [3, 4], byType)).toEqual([
+    expect(workerGroupAt(CONTENT, snapshot, 10, [3, 4], byType)).toEqual([
       { entity: 3, jobPriority: [rebaseSlotJob(COIN_MAKER)] },
     ]);
   });
@@ -198,17 +205,17 @@ describe('a workplace pick armed for a group', () => {
       components: { Settler: { tribe: PRIMARY_TRIBE, jobType: 19 }, Owner: { player: HUMAN_PLAYER } },
     };
     const snapshot = snapshotOf([miller, mint(10)]);
-    expect(computeAssignHighlight(snapshot, [4], byType)).toEqual([{ id: 10, tone: 'refused' }]);
-    expect(workerGroupAt(snapshot, 10, [4], byType)).toEqual([{ entity: 4, jobPriority: [] }]);
+    expect(computeAssignHighlight(CONTENT, snapshot, [4], byType)).toEqual([{ id: 10, tone: 'refused' }]);
+    expect(workerGroupAt(CONTENT, snapshot, 10, [4], byType)).toEqual([{ entity: 4, jobPriority: [] }]);
   });
 
   it('lights a workplace for the unemployed members and posts every member it offers a trade', () => {
     const snapshot = snapshotOf([coinMaker(1, 10), coinMaker(2), mint(10), mint(11, OTHER_MINT)]);
-    expect(computeAssignHighlight(snapshot, [1, 2], byType)).toEqual([
+    expect(computeAssignHighlight(CONTENT, snapshot, [1, 2], byType)).toEqual([
       { id: 10, tone: 'candidate' },
       { id: 11, tone: 'candidate' },
     ]);
-    expect(workerGroupAt(snapshot, 11, [1, 2], byType)?.map((w) => w.entity)).toEqual([1, 2]);
+    expect(workerGroupAt(CONTENT, snapshot, 11, [1, 2], byType)?.map((w) => w.entity)).toEqual([1, 2]);
   });
 });
 
@@ -241,7 +248,7 @@ describe('pick-mode highlight cost', () => {
     const wash = frame();
     const afterFirst = first.scans();
     expect(afterFirst).toBeGreaterThan(0);
-    expect(wash).toEqual(computeAssignHighlight(source, [settler.id], buildingsByType));
+    expect(wash).toEqual(computeAssignHighlight(CONTENT, source, [settler.id], buildingsByType));
     // The next frames reuse the memo: no rescan, and the very same array the renderer already holds.
     expect(frame()).toBe(wash);
     expect(frame()).toBe(wash);
@@ -249,7 +256,7 @@ describe('pick-mode highlight cost', () => {
 
     // A new arm re-colours for the newly armed settler, on the same snapshot.
     pick.arm({ kind: 'workplace', units: [other.id] });
-    expect(frame()).toEqual(computeAssignHighlight(source, [other.id], buildingsByType));
+    expect(frame()).toEqual(computeAssignHighlight(CONTENT, source, [other.id], buildingsByType));
     expect(first.scans()).toBeGreaterThan(afterFirst);
 
     // A fresh snapshot (a tick that may have changed the world) re-scans.

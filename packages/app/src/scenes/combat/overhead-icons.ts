@@ -2,9 +2,9 @@ import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_COLLECTOR, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { computeExperienceStars, experienceStarRules } from '../../view/projections/experience-stars.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -27,7 +27,7 @@ const MASTER_XP = 1_000_000;
 const { Health, SettlerProgress } = components;
 
 function placeSoldier(sim: Simulation, x: number, points: number): Entity {
-  const soldier = spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, x, ROW_Y, HUMAN_PLAYER);
+  const soldier = spawnSettlerDirect(sim, soldierWith('sword_short'), x, ROW_Y, HUMAN_PLAYER);
   sim.world
     .mut(soldier, SettlerProgress)
     .experience.set(systems.FIGHT_EXPERIENCE_TYPE.PERSONAL, systems.fightUnitsOfPoints(points));

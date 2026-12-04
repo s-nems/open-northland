@@ -1,7 +1,7 @@
 import { BUILDING_KIND, type ContentSet, type GoodQuantity, type Recipe } from '@open-northland/data';
 import { Building, UnderConstruction, Upgrading } from '../../components/index.js';
 import { isCarrierJobId } from '../../core/content-index/jobs.js';
-import { contentIndex } from '../../core/content-index.js';
+import { contentIndex, type WorkerPost } from '../../core/content-index.js';
 import { ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { ContentContext, SystemContext } from '../context.js';
@@ -153,12 +153,26 @@ export function refillingGoodsOf(world: World, ctx: ContentContext, building: En
   return buildingProduces(world, ctx, building);
 }
 
-/** The job types a building type's worker slots name (`logicworker <job> <count>`). */
+/** The job types a building type's worker posts take (`logicworker <job> <count>`, a soldier class's as
+ *  the soldier's). */
 export function buildingWorkerJobs(world: World, ctx: ContentContext, building: Entity): ReadonlySet<number> {
   const typeId = knownBuildingTypeId(world, ctx, building);
   if (typeId === undefined) return EMPTY_JOBS;
   return contentIndex(ctx.content).workerJobsByBuilding.get(typeId) ?? EMPTY_JOBS;
 }
+
+/** A building type's worker posts ({@link WorkerPost}), in slot order. */
+export function workerPostsOf(content: ContentSet, buildingType: number): readonly WorkerPost[] {
+  return contentIndex(content).workerPostsByBuilding.get(buildingType) ?? EMPTY_POSTS;
+}
+
+/** Whether a man of trade `jobType`, played as the armed class of `weaponGood` (undefined for none),
+ *  takes `post`: a class's post only a man of that class. */
+export function takesPost(post: WorkerPost, jobType: number | null, weaponGood: number | undefined): boolean {
+  return post.jobType === jobType && post.weaponGood === weaponGood;
+}
+
+const EMPTY_POSTS: readonly WorkerPost[] = [];
 
 function knownBuildingTypeId(world: World, ctx: ContentContext, building: Entity): number | undefined {
   const b = world.tryGet(building, Building);

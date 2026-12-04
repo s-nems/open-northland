@@ -113,7 +113,7 @@ export function stockOf(sim: Simulation, player: number, good: number): number {
 
 export function sceneTrader(sim: Simulation): Entity | undefined {
   for (const e of sim.world.query(Settler)) {
-    if (sim.world.get(e, Settler).jobType === JOB_TRADER) return e;
+    if (systems.playedJobOf(sim.world, sim.content, e) === JOB_TRADER) return e;
   }
   return undefined;
 }

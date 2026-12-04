@@ -8,6 +8,7 @@ import {
   builderCrewSize,
   buildingTypeOf,
   buildSiteOf,
+  playedJobType,
   type SnapshotEntity,
   settlerJobType,
 } from '../../../game/snapshot/index.js';
@@ -148,7 +149,7 @@ export function atBuilding(
   const workers: BuildingWorker[] = [];
   for (const target of rest) {
     const self = entityById(snapshot, target.ref);
-    const currentJob = self !== undefined ? settlerJobType(self) : undefined;
+    const currentJob = self !== undefined ? playedJobType(ctx.content, self) : undefined;
     // A home may be reserved before it stands; its household drives wait for completed construction.
     if (def?.kind === 'home') household.push(target);
     // A recruit sent to a foundation waits at its door until it stands.

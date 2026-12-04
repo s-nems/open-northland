@@ -1,5 +1,5 @@
 import type { Entity, Simulation } from '@open-northland/sim';
-import { components, fx, nodeOfPosition, positionOfNode } from '@open-northland/sim';
+import { components, fx, nodeOfPosition, positionOfNode, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import {
   JOB_CARRIER,
@@ -95,7 +95,7 @@ function nodesOf(sim: Simulation, player: number, job: number): string[] {
   const nodes: string[] = [];
   for (const e of sim.world.query(Settler, Owner, Position)) {
     if (sim.world.get(e, Owner).player !== player) continue;
-    if (sim.world.get(e, Settler).jobType !== job) continue;
+    if (systems.playedJobOf(sim.world, sim.content, e) !== job) continue;
     const p = sim.world.get(e, Position);
     const n = nodeOfPosition(p.x, p.y);
     nodes.push(`${n.hx},${n.hy}`);

@@ -1,5 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
-import { type BuildingType, type ContentSet, type GoodType, lastByTypeId } from '@open-northland/data';
+import { type BuildingType, type ContentSet, lastByTypeId } from '@open-northland/data';
 import type { TargetFlashTone, TargetMark } from '@open-northland/render';
 import {
   type Entity,
@@ -127,7 +127,7 @@ interface BuildingPick {
         settlers: readonly number[],
         building: number,
         byType: ReadonlyMap<number, BuildingType>,
-        goods: readonly GoodType[],
+        content: ContentSet,
       ) => PlayerCommand[])
     | null;
 }
@@ -139,10 +139,11 @@ interface BuildingPick {
  */
 const BUILDING_PICKS: Readonly<Record<BuildingPickKind, BuildingPick>> = {
   workplace: {
-    highlight: computeAssignHighlight,
+    highlight: (snapshot, settlers, byType, _canTrade, content) =>
+      computeAssignHighlight(content, snapshot, settlers, byType),
     // This mode places each settler's current trade only; it never re-trades.
-    orders: (snapshot, settlers, building, byType) => {
-      const workers = workerGroupAt(snapshot, building, settlers, byType);
+    orders: (snapshot, settlers, building, byType, content) => {
+      const workers = workerGroupAt(content, snapshot, building, settlers, byType);
       return workers === null || workers.length === 0
         ? []
         : [{ kind: 'assignWorkerGroup', building: building as Entity, members: workers }];
@@ -151,8 +152,8 @@ const BUILDING_PICKS: Readonly<Record<BuildingPickKind, BuildingPick>> = {
   home: {
     highlight: (snapshot, settlers, byType, _canTrade, content) =>
       computeHouseHighlight(snapshot, settlers, byType, content.goods),
-    orders: (snapshot, settlers, building, byType, goods) =>
-      houseAssignableAt(snapshot, building, settlers, byType, goods)
+    orders: (snapshot, settlers, building, byType, content) =>
+      houseAssignableAt(snapshot, building, settlers, byType, content.goods)
         ? [
             {
               kind: 'assignHouseGroup',
@@ -526,7 +527,7 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
         : settlers,
       building,
       buildingsByType,
-      deps.content.goods,
+      deps.content,
     );
     const selectedOrders: UnitSelectionCommand[] = [
       ...orders

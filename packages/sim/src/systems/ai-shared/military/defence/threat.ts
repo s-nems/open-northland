@@ -4,6 +4,7 @@ import {
   computerControllerRuns,
   DefenceMode,
   DiplomacyRules,
+  Equipment,
   fightsPlayer,
   Garrison,
   Health,
@@ -227,14 +228,16 @@ const SCAN_STORES = [
   Health,
   Settler,
   Weapon,
+  Equipment,
   Garrison,
   DiplomacyRules,
   PeaceRules,
 ] as const;
 
-/** The stores one man's {@link LooseFighter} record is derived from: a write to any re-derives his. */
-const RECORD_STORES = [Person, Owner, Position, Health, Settler, Weapon, Garrison] as const;
-const RECORD_VALUE_STORES = [Person, Owner, Health, Settler, Weapon, Garrison] as const;
+/** The stores one man's {@link LooseFighter} record is derived from: a write to any re-derives his. His
+ *  weapon slot is one, since a soldier is played as the class of the good in it. */
+const RECORD_STORES = [Person, Owner, Position, Health, Settler, Weapon, Equipment, Garrison] as const;
+const RECORD_VALUE_STORES = [Person, Owner, Health, Settler, Weapon, Equipment, Garrison] as const;
 
 /** Writes the live {@link SCAN_STORES} generations into `key`. */
 function fillKey(world: World, key: number[]): void {

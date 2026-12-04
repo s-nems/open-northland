@@ -8,7 +8,8 @@ import {
 import { fx, nodeOfPosition, positionOfNode } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { workerIconOffset } from '../../../src/catalog/building-tweaks.js';
-import type { DoorBadgeCache } from '../../../src/view/projections/door-badges.js';
+import { settlerJobType } from '../../../src/game/snapshot/index.js';
+import type { DoorBadgeCache, StaffRoleOf } from '../../../src/view/projections/door-badges.js';
 import { type BuildingDoorInfo, computeDoorBadges } from '../../../src/view/projections/index.js';
 import { building, buildingInfoOf, type Ent, resident, settler, snapshotOf } from '../../support/snapshot.js';
 
@@ -37,7 +38,7 @@ const GATHERER = 20; // a gatherer job id (the sandbox gatherer band)
 const ARCHER = 40; // a bow soldier - the garrison band
 
 /** The test's role classifier - the same four-way split the sandbox `workerRoleOf` makes. */
-const roleOf = (jobType: number): 'gatherer' | 'carrier' | 'craftsman' | 'garrison' =>
+const roleOfJob = (jobType: number): 'gatherer' | 'carrier' | 'craftsman' | 'garrison' =>
   jobType === CARRIER
     ? 'carrier'
     : jobType === GATHERER
@@ -45,6 +46,12 @@ const roleOf = (jobType: number): 'gatherer' | 'carrier' | 'craftsman' | 'garris
       : jobType === ARCHER
         ? 'garrison'
         : 'craftsman';
+
+/** Each staff member's role by the job he stores, which the fixtures' settlers are played as. */
+const roleOf: StaffRoleOf = (member) => {
+  const job = settlerJobType(member);
+  return job === undefined ? undefined : roleOfJob(job);
+};
 
 /** Whether any point the flag's hit box accepts also answers a sign row, with the mast standing
  *  `mastOverPost` world px from the chain both marks would otherwise share. */

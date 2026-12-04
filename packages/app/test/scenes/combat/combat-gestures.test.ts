@@ -1,4 +1,4 @@
-import { components } from '@open-northland/sim';
+import { components, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { combatGesturesScene } from '../../../src/scenes/combat/combat-gestures.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
@@ -17,7 +17,7 @@ it('reaches civilian combat, shortbow meals and sleep, and wedding celebration t
   for (let tick = 0; tick < GESTURE_TICKS; tick++) {
     sim.step();
     for (const e of sim.world.query(components.Settler, components.CurrentAtomic)) {
-      const job = sim.world.get(e, components.Settler).jobType;
+      const job = systems.playedJobOf(sim.world, sim.content, e);
       reached.add(`${job}:${sim.world.get(e, components.CurrentAtomic).atomicId}`);
     }
   }

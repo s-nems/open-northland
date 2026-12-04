@@ -1,9 +1,9 @@
 import { cellAnchorNode, components, type Entity, type Simulation } from '@open-northland/sim';
 import { ANIMAL_TRIBE_BEARS } from '../../catalog/animal-tribes.js';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CIVILIST, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -43,7 +43,7 @@ function build(sim: Simulation): void {
       count: 1,
     });
   }
-  for (const y of SWORD_ROWS) spawnSettlerDirect(sim, JOB_SOLDIER_SWORD, SWORD_X, y, HUMAN_PLAYER);
+  for (const y of SWORD_ROWS) spawnSettlerDirect(sim, soldierWith('sword_short'), SWORD_X, y, HUMAN_PLAYER);
   for (const y of CIVILIAN_ROWS) spawnSettlerDirect(sim, JOB_CIVILIST, CIVILIAN_X, y, HUMAN_PLAYER);
 }
 

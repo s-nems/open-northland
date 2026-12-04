@@ -19,6 +19,7 @@ import {
   JOB_HERO_SPEAR,
   JOB_HERO_SWORD,
   JOB_HEROINE_BOW,
+  JOB_SOLDIER,
   JOB_SOLDIER_BROADSWORD,
   JOB_SOLDIER_SPEAR,
   JOB_SOLDIER_SPEAR_WOODEN,
@@ -60,7 +61,8 @@ export const PERSON_PRESETS: readonly PersonPreset[] = [
   { id: 'girl', jobType: JOB_CHILD_FEMALE },
 ];
 
-/** A soldier's weapon: the class whose body and attack it draws, and the weapon it wields. */
+/** A soldier's weapon: the class it plays him as, whose body and attack he draws, and the weapon row he
+ *  wields. */
 export interface SoldierWeapon {
   readonly jobType: number;
   readonly weaponTypeId: number;
@@ -150,8 +152,9 @@ export interface SoldierSpawnOptions extends PersonSpawnOptions {
 }
 
 /**
- * A soldier spawn: the weapon's class and wielded weapon, the armor's class, and both goods in their
- * equipment slots, so the settler panel shows what it fights with.
+ * A soldier spawn: the soldier's trade with the weapon good in his hands, which plays him as its class,
+ * the wielded weapon, the armor's class, and both goods in their equipment slots, so the settler panel
+ * shows what it fights with.
  */
 export function soldierSpawnCommand(opts: SoldierSpawnOptions): Command {
   // Shared with the scene and map spawns; bare hands leave the slot empty.
@@ -163,7 +166,7 @@ export function soldierSpawnCommand(opts: SoldierSpawnOptions): Command {
   };
   return {
     kind: 'spawnSettler',
-    jobType: opts.weapon.jobType,
+    jobType: JOB_SOLDIER,
     x: opts.x,
     y: opts.y,
     tribe: opts.tribe,

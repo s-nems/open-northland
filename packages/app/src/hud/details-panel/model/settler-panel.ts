@@ -16,7 +16,6 @@ import {
   positionOf,
   regeneratesInWorld,
   type SnapshotEntity,
-  settlerJobType,
   stanceModeOf,
 } from '../../../game/snapshot/index.js';
 import { ownedByAnotherSeat, pickableSeat } from '../../../game/viewer-seat.js';
@@ -28,6 +27,7 @@ import {
   goodDef,
   goodLabel,
   jobDisplayName,
+  playedJobIn,
   type UnitPanelModelContext,
 } from './context.js';
 import {
@@ -233,7 +233,7 @@ export function settlerPanelModel(
   ent: SnapshotEntity,
 ): SettlerPanelModel {
   const comps = ent.components as Comp;
-  const jobType = settlerJobType(ent);
+  const jobType = playedJobIn(ctx, ent);
   const role = settlerRole(ctx, ent);
   const seat = ctx.viewer === undefined ? null : pickableSeat(ctx.viewer);
   const owner = ownerPlayerOf(ent);

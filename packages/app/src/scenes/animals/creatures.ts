@@ -8,9 +8,9 @@ import {
 } from '../../catalog/animal-tribes.js';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_WEREWOLF } from '../../catalog/creatures.js';
-import { JOB_SOLDIER_SWORD, JOB_SOLDIER_UNARMED } from '../../catalog/jobs.js';
+import { JOB_SOLDIER_UNARMED } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { spawnSandboxSettler } from '../../game/sandbox/index.js';
+import { soldierWith, spawnSandboxSettler } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const { Health, Owner, Settler } = components;
@@ -50,7 +50,7 @@ function build(sim: Simulation): void {
       count: 2,
     });
   }
-  for (const x of [8, 10, 22, 24]) spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, x, 14);
+  for (const x of [8, 10, 22, 24]) spawnSandboxSettler(sim, soldierWith('sword_short'), x, 14);
 }
 
 function playerTookDamage(sim: Simulation): boolean {

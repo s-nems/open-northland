@@ -1,4 +1,4 @@
-import { components, type Entity, type Fixed, fx, type Simulation } from '@open-northland/sim';
+import { components, type Entity, type Fixed, fx, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
@@ -44,7 +44,9 @@ function wearTool(sim: Simulation, e: Entity, slug: string, degreeOfUse: Fixed):
 }
 
 function collectors(sim: Simulation): Entity[] {
-  return [...sim.world.query(Settler)].filter((e) => sim.world.get(e, Settler).jobType === JOB_COLLECTOR);
+  return [...sim.world.query(Settler)].filter(
+    (e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_COLLECTOR,
+  );
 }
 
 function storeHeld(sim: Simulation, slug: string): number {

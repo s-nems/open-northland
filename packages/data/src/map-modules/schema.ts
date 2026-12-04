@@ -51,9 +51,11 @@ const stringId = z.number().int().min(0).max(MAX_ID_NUMBER);
 /** The contract revision of one module; a game reads exactly the revision it was built for. */
 const revision = <N extends number>(n: N) => z.literal(n);
 
-/** One trade of a spawn mix and its share; the mix splits a spawn by weight, larger remainders first. */
+/** One trade of a spawn mix and its share; the mix splits a spawn by weight, larger remainders first. A
+ *  soldier's weapon good is named beside his profession's job. */
 export const MapJobShare = z.strictObject({
   job: slug,
+  weapon: slug.optional(),
   weight: z.number().int().min(MIN_JOB_WEIGHT).max(MAX_JOB_WEIGHT),
 });
 export type MapJobShare = z.infer<typeof MapJobShare>;
@@ -97,8 +99,13 @@ const MapSiegeRefill = z.strictObject({
   maxMen: men,
 });
 
-/** One trade a tower is manned with and how many of it, at most the tower's own posts for it. */
-const MapSiegeTowerSlot = z.strictObject({ job: slug, count: crew.min(MIN_TOWER_POSTS) });
+/** One trade a tower is manned with, a soldier's with his weapon good, and how many of it, at most the
+ *  tower's own posts for it. */
+const MapSiegeTowerSlot = z.strictObject({
+  job: slug,
+  weapon: slug.optional(),
+  count: crew.min(MIN_TOWER_POSTS),
+});
 
 const ascending = (values: readonly number[]) => values.every((v, i) => i === 0 || (values[i - 1] ?? v) < v);
 

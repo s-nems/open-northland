@@ -1,12 +1,7 @@
 import { ONE, systems, type WorkStatus, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  JOB_CARRIER,
-  JOB_CIVILIST,
-  JOB_SOLDIER,
-  JOB_SOLDIER_SWORD,
-  JOB_WOMAN,
-} from '../../../../src/catalog/jobs.js';
+import { JOB_CARRIER, JOB_CIVILIST, JOB_SOLDIER, JOB_WOMAN } from '../../../../src/catalog/jobs.js';
+import { WEAPON_SWORD } from '../../../../src/game/sandbox/index.js';
 import {
   createMessageFeed,
   type MessageFeed,
@@ -149,11 +144,12 @@ describe('note retirement', () => {
     expect(isNoteOver(note(USER_MESSAGE_TYPE.canProduceNewGood), world(RELEASED, 'lost'))).toBe(false);
   });
 
-  it('ends a course note once the settler leaves the trade it taught', () => {
+  it('ends a course note once the settler leaves the trade it taught or the new soldier takes up arms', () => {
     const taught = { ...note(USER_MESSAGE_TYPE.canDoNewJob), jobType: JOB_SOLDIER };
-    const holding = (jobType: number) => subjectWorld({ Settler: { tribe: 1, jobType } });
+    const holding = (jobType: number, extra: Record<string, unknown> = {}) =>
+      subjectWorld({ Settler: { tribe: 1, jobType }, ...extra });
     expect(isNoteOver(taught, holding(JOB_SOLDIER))).toBe(false);
-    expect(isNoteOver(taught, holding(JOB_SOLDIER_SWORD))).toBe(true);
+    expect(isNoteOver(taught, holding(JOB_SOLDIER, { Weapon: { weaponTypeId: WEAPON_SWORD } }))).toBe(true);
     expect(isNoteOver(taught, holding(JOB_CIVILIST))).toBe(true);
   });
 

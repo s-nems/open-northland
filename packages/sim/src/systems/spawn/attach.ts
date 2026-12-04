@@ -1,9 +1,9 @@
-import { Building, ownerOf, Position, Settler, SettlerProgress } from '../../components/index.js';
+import { Building, Position, Settler } from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { SystemContext } from '../context.js';
-import { bindEmployment, openWorkerJobFromList } from '../economy/jobs/index.js';
+import { bindEmployment, openingsQueryOf, openWorkerJobFromList } from '../economy/jobs/index.js';
 import { moveFamilyInto } from '../family/index.js';
 import { vehicleAnchor } from '../footprint/index.js';
 import { isTradeAssignable, mayTakeHome } from '../orders/guards.js';
@@ -45,21 +45,7 @@ function postToWorkplace(world: World, ctx: SystemContext, e: Entity, building: 
   if (!isTradeAssignable(world, ctx.content, e)) return;
   const settler = world.get(e, Settler);
   if (settler.jobType === null) return; // an idle spawn holds no trade to be posted in
-  const progress = world.get(e, SettlerProgress);
-  const jobType = openWorkerJobFromList(
-    {
-      world,
-      ctx,
-      authored: true,
-      tribe: settler.tribe,
-      owner: ownerOf(world, e),
-      experience: progress.experience,
-      learned: progress.learned,
-      jobType: settler.jobType,
-    },
-    building,
-    [settler.jobType],
-  );
+  const jobType = openWorkerJobFromList(openingsQueryOf(world, ctx, e, true), building, [settler.jobType]);
   if (jobType === null) return;
   bindEmployment(world, ctx, e, building);
 }

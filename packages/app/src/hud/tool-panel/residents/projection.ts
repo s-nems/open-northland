@@ -18,9 +18,9 @@ import {
   isWildlife,
   marriageOf,
   num,
+  playedJobType,
   residenceHomeOf,
   type SnapshotEntity,
-  settlerJobType,
   settlersOwnedBy,
   workFlagOf,
   workplaceOf,
@@ -226,7 +226,7 @@ export function residentRows(snapshot: WorldSnapshot, ctx: ResidentsProjectionCo
   const rows: ResidentRow[] = [];
   for (const ent of settlersOwnedBy(snapshot, ctx.localPlayer)) {
     if (isWildlife(ent)) continue;
-    const jobType = settlerJobType(ent) ?? null;
+    const jobType = playedJobType(ctx.content, ent) ?? null;
     const kind = residentKindOf(ctx.content, ent, jobType);
     const workplace = workplaceOf(ent);
     const workplaceEnt = workplace === undefined ? undefined : entityById(snapshot, workplace);
