@@ -190,7 +190,7 @@ export function openEditorSession(
   const serveAgent = (): (() => void) | null => {
     if (desktopEditorAgent() === null) return null;
     let stopped = false;
-    let opened: OpenEditorAgentHost | null = null;
+    let agentHost: OpenEditorAgentHost | null = null;
     const pending = Promise.all([
       import('../agent/host.js'),
       import('../agent/busy.js'),
@@ -199,7 +199,7 @@ export function openEditorSession(
     ]).then(
       ([{ openEditorAgentHost, sessionAgentSource }, { editorBusy }, { workerScopeWorlds }, checked]) => {
         if (stopped || checked === null) return null;
-        opened = openEditorAgentHost(
+        agentHost = openEditorAgentHost(
           sessionAgentSource({
             model,
             history,
@@ -215,7 +215,7 @@ export function openEditorSession(
             scopes: workerScopeWorlds(model),
           }),
         );
-        return opened;
+        return agentHost;
       },
     );
     pending.catch((error: unknown) =>
@@ -226,7 +226,7 @@ export function openEditorSession(
       stopped = true;
       shownFirst(null);
       release();
-      opened?.close();
+      agentHost?.close();
     };
   };
   const stopAgent = serveAgent();
