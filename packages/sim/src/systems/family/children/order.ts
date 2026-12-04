@@ -1,8 +1,8 @@
 import {
   Carrying,
-  CHILD_FOOD_UNITS,
   ChildOrder,
   type ChildOrderBlocker,
+  childFoodUnits,
   Engagement,
   FamilyDuty,
   Fleeing,
@@ -157,7 +157,8 @@ export function driveOrder(
 
   // Nothing is held back: residents eat the larder freely, so the cost is re-checked every tick and only
   // taken at the session start below.
-  if (storedFoodUnits(world, ctx, home) < CHILD_FOOD_UNITS) {
+  const cost = childFoodUnits(world);
+  if (storedFoodUnits(world, ctx, home) < cost) {
     haulFood(world, ctx, terrain, woman, home, order.foodSearchMissed === true, pass);
     return;
   }
@@ -174,7 +175,7 @@ export function driveOrder(
   // Another couple's session holds the home: wait for our turn.
   if (love !== undefined) return;
   // Original behavior: the cost is taken once both spouses are home, as the hearts phase begins.
-  consumeFoodUnits(world, ctx, home, CHILD_FOOD_UNITS);
+  consumeFoodUnits(world, ctx, home, cost);
   world.add(home, MakingLove, {
     wife: woman,
     elapsed: 0,

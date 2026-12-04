@@ -284,6 +284,10 @@ function orderedCoupleAmong(others: number): ReturnType<typeof familySim> {
 /** The couple of {@link orderedCoupleAmong} and the people beside them, up to the lowest population limit. */
 const OTHERS_AT_LIMIT = MIN_POPULATION_LIMIT - 2;
 
+/** A child cost the lobby offers above the standard, and long enough for a stocked couple's hearts. */
+const DEAR_CHILD_FOOD = 4;
+const SHORT_LARDER_TICKS = 600;
+
 /** A matched pair a few ticks into its approach on an open strip: the lower-id woman walks, the man waits. */
 function approachingPair(): { sim: Simulation; woman: Entity; man: Entity } {
   const sim = new Simulation({ seed: 3, content: familyContent(), map: grassMap(60, 4) });
@@ -542,6 +546,31 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
       'hearts',
     );
     expect(foodBeforeSession).toBe(CHILD_FOOD_UNITS);
+    expect(larder()).toBe(0);
+  });
+
+  it('waits for the child food the match sets and takes exactly that as the hearts start', () => {
+    const { sim, woman, man, home } = familySim(3);
+    for (const e of sim.world.query(Stockpile)) {
+      if (e !== home()) sim.world.mut(e, Stockpile).amounts.clear();
+    }
+    setCustomRules(sim.world, { childFoodUnits: DEAR_CHILD_FOOD });
+    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
+    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
+    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
+    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    sim.step();
+    const larder = (): number => sim.world.get(home(), Stockpile).amounts.get(FOOD) ?? 0;
+
+    // More than the standard cost but short of the match's: no session starts.
+    sim.world.mut(home(), Stockpile).amounts.set(FOOD, DEAR_CHILD_FOOD - 1);
+    for (let i = 0; i < SHORT_LARDER_TICKS; i++) sim.step();
+    expect(sim.world.has(home(), MakingLove)).toBe(false);
+    expect(larder()).toBe(DEAR_CHILD_FOOD - 1);
+
+    sim.world.mut(home(), Stockpile).amounts.set(FOOD, DEAR_CHILD_FOOD);
+    runUntil(sim, () => sim.world.has(home(), MakingLove), SHORT_LARDER_TICKS, 'hearts');
     expect(larder()).toBe(0);
   });
 

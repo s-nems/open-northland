@@ -1,6 +1,6 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { HomeQuality, setStockAmount } from '../../../../../src/components/index.js';
+import { CHILD_FOOD_UNITS, HomeQuality, setStockAmount } from '../../../../../src/components/index.js';
 import type { Command } from '../../../../../src/core/commands/index.js';
 import type { Simulation } from '../../../../../src/index.js';
 import type { BuildOrderEntry } from '../../../../../src/systems/computer-player/build-order/order/entries.js';
@@ -8,7 +8,6 @@ import { sitePace } from '../../../../../src/systems/computer-player/build-order
 import {
   FOOD_RICH_UNITS_PER_SETTLER,
   HERDING_TOP_HOMES,
-  HOUSING_FOOD_UNITS_PER_WOMAN,
   HOUSING_PACE,
   HOUSING_WOMEN_PER_FOOD_SOURCE,
 } from '../../../../../src/systems/computer-player/build-order/steps/housing.js';
@@ -210,7 +209,7 @@ describe('the housing lane', () => {
 
   it('opens no home site while the store runs short of food and no staple source works', () => {
     const content = withFisher(huntingContent());
-    const sim = seatWithWomen(BASE_SLOTS, HOUSING_FOOD_UNITS_PER_WOMAN - 1, content);
+    const sim = seatWithWomen(BASE_SLOTS, CHILD_FOOD_UNITS - 1, content);
     // The opening hunter alone does not feed the women past a short store.
     spawnMen(sim, 1, HUNTER);
     sim.step();
@@ -221,7 +220,7 @@ describe('the housing lane', () => {
 
   it('lets each food source at work carry its women past a short store, and no more', () => {
     const content = withFisher(huntingContent());
-    const sim = seatWithWomen(HOUSING_WOMEN_PER_FOOD_SOURCE, HOUSING_FOOD_UNITS_PER_WOMAN - 1, content);
+    const sim = seatWithWomen(HOUSING_WOMEN_PER_FOOD_SOURCE, CHILD_FOOD_UNITS - 1, content);
     hireFisher(sim);
     // One fisher carries no woman beyond the start's.
     expect(decide(sim, housing, content)).toBeUndefined();
@@ -232,7 +231,7 @@ describe('the housing lane', () => {
 
   it('waits on a seat that is not food-rich until a workshop making food stands', () => {
     const content = bakingContent();
-    const sim = seatWithWomen(BASE_SLOTS, HOUSING_FOOD_UNITS_PER_WOMAN, content);
+    const sim = seatWithWomen(BASE_SLOTS, CHILD_FOOD_UNITS, content);
     expect(decide(sim, housing, content)).toBeUndefined();
     sim.enqueueSetup({
       kind: 'placeBuilding',
@@ -250,7 +249,7 @@ describe('the housing lane', () => {
     // A held mill keeps the step before the lane unmet.
     const order = buildOrderModule(oneLine([HELD_MILL, HOUSING]));
     const content = withFisher(aiContent());
-    const sim = seatWithWomen(BASE_SLOTS, HOUSING_FOOD_UNITS_PER_WOMAN, content);
+    const sim = seatWithWomen(BASE_SLOTS, CHILD_FOOD_UNITS, content);
     // The fishing side alone names water in the near band, which may lie beyond every fishing trip.
     seatEconomy(sim, 'standard', ['fishing']);
     expect(decide(sim, order, content)).toBeUndefined();
@@ -262,7 +261,7 @@ describe('the housing lane', () => {
     // A live iron node keeps the collector step before the lane unmet, as no man digs it.
     const order = buildOrderModule(oneLine([{ kind: 'collector', good: 'iron' }, HOUSING]));
     const content = bakingContent();
-    const sim = seatWithWomen(BASE_SLOTS, HOUSING_FOOD_UNITS_PER_WOMAN, content);
+    const sim = seatWithWomen(BASE_SLOTS, CHILD_FOOD_UNITS, content);
     placeResources(sim, [RESOURCE_SPOTS.iron]);
     sim.enqueueSetup({
       kind: 'placeBuilding',
@@ -282,7 +281,7 @@ describe('the housing lane', () => {
     /** A seat of `women` in the feeding stage, wood for every upgrade in store, with built homes of
      *  `homeTypes` west of its HQ. */
     function feedingSeat(women: number, homeTypes: readonly number[]): Simulation {
-      const sim = seatWithWomen(women, HOUSING_FOOD_UNITS_PER_WOMAN, content);
+      const sim = seatWithWomen(women, CHILD_FOOD_UNITS, content);
       const place = (buildingType: number, x: number, y: number) =>
         sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x, y, tribe: VIKING, owner: SEAT });
       place(BAKERY_TYPE, HQ_X + 6, HQ_Y);
@@ -383,7 +382,7 @@ describe('the housing lane', () => {
           b.typeId === HOME_TOP_TYPE ? { ...b, construction: [{ goodType: TOOL_WOODEN, amount: 1 }] } : b,
         ),
       });
-      const sim = seatWithWomen(BASE_SLOTS, HOUSING_FOOD_UNITS_PER_WOMAN, toolTop);
+      const sim = seatWithWomen(BASE_SLOTS, CHILD_FOOD_UNITS, toolTop);
       const place = (buildingType: number, x: number, y: number) =>
         sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x, y, tribe: VIKING, owner: SEAT });
       place(BAKERY_TYPE, HQ_X + 6, HQ_Y);
@@ -424,7 +423,7 @@ describe('the housing lane', () => {
     /** A seat of one woman with its animal farm, wood for every upgrade in store, and `homes` built base
      *  homes, which hold her with the opening's free slots to spare. */
     function herdingSeat(homes: number, seatContent: ContentSet = content): Simulation {
-      const sim = seatWithWomen(1, HOUSING_FOOD_UNITS_PER_WOMAN, seatContent);
+      const sim = seatWithWomen(1, CHILD_FOOD_UNITS, seatContent);
       const place = (buildingType: number, x: number, y: number) =>
         sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x, y, tribe: VIKING, owner: SEAT });
       place(ANIMAL_FARM_TYPE, HQ_X + 6, HQ_Y);
@@ -468,12 +467,7 @@ describe('the housing lane', () => {
       spawnMen(sim, women, WOMAN);
       sim.step();
       // Food enough for these women and the seat's first one to want homes, short of a well-fed seat's.
-      setStockAmount(
-        sim.world,
-        entityOfBuilding(sim, HQ_TYPE),
-        FOOD_SIMPLE,
-        (women + 1) * HOUSING_FOOD_UNITS_PER_WOMAN,
-      );
+      setStockAmount(sim.world, entityOfBuilding(sim, HQ_TYPE), FOOD_SIMPLE, (women + 1) * CHILD_FOOD_UNITS);
       const placed: number[] = [];
       for (let decision = 0; decision < HOMES_CAP; decision++) {
         const next = decide(sim, housing, roomyTop);

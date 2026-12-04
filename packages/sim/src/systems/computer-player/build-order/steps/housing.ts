@@ -1,7 +1,7 @@
 import { BUILDING_KIND, type BuildingType, type ContentSet } from '@open-northland/data';
 import {
   Building,
-  CHILD_FOOD_UNITS,
+  childFoodUnits,
   Female,
   type GoodsLine,
   UnderConstruction,
@@ -310,11 +310,6 @@ export function daughtersBlocked(
  *  mroczny_las, krwawa_rzeka and specjalna_forteca), so a seat starts rich by fishing or grows rich. */
 export const FOOD_RICH_UNITS_PER_SETTLER = 5;
 
-/** The seat's food runs short for the housing lane while its store holds under one child's food
- *  ({@link CHILD_FOOD_UNITS}) a woman: then its families cannot all stock a larder for the next child.
- *  Authored; a line a settler sat under it on magiczny_las from minute 20 to 50 while children were born. */
-export const HOUSING_FOOD_UNITS_PER_WOMAN = CHILD_FOOD_UNITS;
-
 /** The women and daughters one food source at work carries past a short store (owner ruling: more homes,
  *  more women, more people, held back only at the very start with no fisher and no bakery). Authored: the
  *  four women every start brings; on battle_for_the_four_hills_multiplayer a seat with its bakery and
@@ -340,7 +335,7 @@ function foodMadeCarriesWomen(
 
 /**
  * When the housing lane may open a home site (owner ruling: an upgraded home bears no children while
- * food is short): `closed` while the store's food runs short ({@link HOUSING_FOOD_UNITS_PER_WOMAN}) and
+ * food is short): `closed` while the store's food runs short and
  * the food made does not carry the women ({@link foodMadeCarriesWomen}), or on a seat that is not
  * food-rich until a workshop making food beyond the grain farm stands; `early` on
  * a food-rich seat (one that fishes, or holds {@link FOOD_RICH_UNITS_PER_SETTLER} in store), which may run
@@ -361,7 +356,10 @@ export function housingGate(
     const e = settlers[i] as Entity;
     if (world.has(e, Female) && isAdultSettler(world, e)) women++;
   }
-  if (food < women * HOUSING_FOOD_UNITS_PER_WOMAN && !foodMadeCarriesWomen(world, ctx, player, owned))
+  // Short while the store holds under one child's food a woman: then its families cannot all stock a
+  // larder for the next child. Authored; a line a settler sat under it on magiczny_las from minute 20 to
+  // 50 while children were born.
+  if (food < women * childFoodUnits(world) && !foodMadeCarriesWomen(world, ctx, player, owned))
     return 'closed';
   if (seatFishes(world, ctx, player) || food >= settlers.length * FOOD_RICH_UNITS_PER_SETTLER) return 'early';
   return foodWorkshopBuilt(world, ctx, owned) ? 'inLine' : 'closed';
