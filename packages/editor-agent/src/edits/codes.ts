@@ -66,6 +66,8 @@ export const EDIT_CODES = {
     'An ending the editor does not offer on this kind of map, such as a time limit in a skirmish.',
   endingEdited:
     'An ending replace over rules the author changed since the editor wrote them, without "edited": "keep" or "remove".',
+  notMarkable:
+    "A check this op cannot mark: a step rather than a warning, or a warning the game's checks find that does not fire yet.",
   continuationLine: 'An index inside a multi-line action row; a row is addressed by its first line.',
 } as const satisfies Readonly<Record<string, string>> & Readonly<Record<UnfoldRefusalCode, string>>;
 

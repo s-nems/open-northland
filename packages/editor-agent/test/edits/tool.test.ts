@@ -88,7 +88,7 @@ describe('apply_edits', () => {
       note: t2 missing pol.
       checks after the write: 1 new
       + texts.missingTranslations: check.problems.texts.missingTranslations {"count":1,"language":"pol","fallback":"eng"}
-      hint: where the player wants a new warning as it is, mark it intended: {"op":"patch","type":"check","id":"texts.missingTranslations","value":{"intended":true}}"
+      hint: where the player wants a new warning as it is, mark it intended: {"op":"patch","type":"check","id":"texts.missingTranslations","value":{"intended":true}}; the mark is about the whole map and hides every texts.missingTranslations warning, also later ones"
     `);
     expect(map.model.main.script.places.at(-1)).toEqual({
       id: 'a3',

@@ -1,5 +1,13 @@
+import type { SubMapId } from '@open-northland/data';
 import type { Finding } from '@open-northland/editor/check';
-import type { EditableMeta, EditorDocument, ModelPart, ScopeDocuments } from '@open-northland/editor/model';
+import {
+  type EditableMeta,
+  type EditorDocument,
+  type MapContent,
+  type ModelPart,
+  type ScopeDocuments,
+  scopeOf,
+} from '@open-northland/editor/model';
 import type { ListedLine } from '@open-northland/editor/rules';
 import type {
   BriefingDocument,
@@ -144,7 +152,10 @@ export interface EntityHandler {
   stored(documents: HandlerDocuments, findings: readonly Finding[]): ReadonlyMap<string, NamedThing>;
   /** Why `id`, which names no stored entity of the type, is refused, where the type says it better than
    *  the nearest ids: a seat the scope lacks, an entity the agent may not write. */
-  missing?(id: string, documents: HandlerDocuments): { readonly code: EditCode; readonly message: string };
+  missing?(
+    id: string,
+    documents: HandlerDocuments,
+  ): { readonly code: EditCode; readonly message: string } | undefined;
   /** The etag `if_match` is compared with, and the entity's JSON a stale refusal prints to retry with. */
   etag(documents: HandlerDocuments, id: string): string;
   current(documents: HandlerDocuments, id: string): string;
@@ -152,4 +163,17 @@ export interface EntityHandler {
    *  Rules and folders are written by the result itself. */
   summary?(id: string, touches: readonly Touch[], draft: Draft, reading: RuleReading): string;
   readonly ops: { readonly [Op in OpName]?: OpHandler<Op> };
+}
+
+/** `map` with the draft's documents in `scope`: the map as the batch leaves it, which a dry run's
+ *  sentences and the checks a mark reads run on. */
+export function draftContent(map: MapContent, scope: SubMapId | null, draft: Draft): MapContent {
+  const held = scopeOf(map, scope);
+  const next = { ...held, script: draft.script, texts: draft.texts, briefing: draft.briefing };
+  return {
+    meta: draft.meta,
+    editor: draft.editor,
+    main: scope === null ? next : map.main,
+    subMaps: new Map([...map.subMaps].map(([id, each]) => [id, id === scope ? next : each])),
+  };
 }

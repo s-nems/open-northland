@@ -2,6 +2,8 @@ import { jsonFingerprint, type SubMapId } from '@open-northland/data';
 import {
   buildProblemReport,
   type Finding,
+  intendedMark,
+  markKey,
   type ProblemSubject,
   subjectKey,
 } from '@open-northland/editor/check';
@@ -20,7 +22,7 @@ import type { AgentPorts } from '../ports/index.js';
 import { etagOf, foldedRepeat, lineSentenceText, type RuleReading, ruleSummary } from '../script/index.js';
 import { qualifiedId } from '../session/index.js';
 import { storedRules } from './batch.js';
-import { intendedOp } from './checks.js';
+import { hintSubjects, intendedOp } from './checks.js';
 import { HANDLERS } from './engine.js';
 import type { Draft, LineChange, Touch, TouchChange } from './handler.js';
 
@@ -325,8 +327,11 @@ const placeKey = (finding: Finding): string =>
 function deltaText(outcome: Outcome): string[] {
   const { checks, ports, map } = outcome;
   if (checks === null) return ['checks: not run on a dry run; they run on the applied batch'];
-  const came = without(checks.after, checks.before);
-  const left = without(checks.before, checks.after);
+  // A warning marked intended leaves the count, so the delta tells only the unmarked ones.
+  const marks = new Set(outcome.draft.editor.intended.map(markKey));
+  const open = (finding: Finding) => !marks.has(markKey(intendedMark(finding.check, finding.subject)));
+  const came = without(checks.after, checks.before).filter(open);
+  const left = without(checks.before, checks.after).filter(open);
   const changed: Finding[] = [];
   const added = came.filter((finding) => {
     const at = left.findIndex((each) => placeKey(each) === placeKey(finding));
@@ -349,20 +354,41 @@ function deltaText(outcome: Outcome): string[] {
     const rest = findings.length - shown.length;
     return rest > 0 ? [...shown, `${sign} and ${rest} more (get_problems)`] : shown;
   };
-  const [warning] = buildProblemReport(added, []).filter((row) => row.section === 'warning');
-  const hint =
-    warning === undefined
-      ? []
-      : [
-          `hint: where the player wants a new warning as it is, mark it intended: ${intendedOp(warning.check)}`,
-        ];
   return [
     `checks after the write: ${said.join(', ')}`,
     ...rows('+', added),
     ...rows('-', left),
     ...rows('~', changed),
-    ...hint,
+    ...fixHints(added),
+    ...markHint(added),
   ];
+}
+
+/** `fix: ...`: what would clear a new warning, for the warnings whose cure an op states; by subject. */
+const FIX_HINTS: Readonly<Partial<Record<string, (ids: readonly string[]) => string>>> = {
+  'rules.neverSwitchedOn': (ids) =>
+    `fix: ${listed(ids)} ${ids.length === 1 ? 'is' : 'are'} off and no rule switches ${ids.length === 1 ? 'it' : 'them'} on, so ${ids.length === 1 ? 'it never runs' : 'they never run'}: add {"kind": "switchOnRule", "rule": "${ids[0] ?? ''}"} to a rule that runs, or patch the rule {"active": true}.`,
+};
+
+function fixHints(added: readonly Finding[]): string[] {
+  return Object.entries(FIX_HINTS).flatMap(([check, hint]) => {
+    const ids = hintSubjects(added.filter((finding) => finding.check === check));
+    return ids.length === 0 || hint === undefined ? [] : [hint(ids)];
+  });
+}
+
+/** The op that marks the first new warning intended, about its subjects; a warning about the whole
+ *  map takes a map-wide mark, which the hint says hides the whole check. */
+function markHint(added: readonly Finding[]): string[] {
+  const [warning] = buildProblemReport(added, []).filter((row) => row.section === 'warning');
+  if (warning === undefined) return [];
+  const subjects = hintSubjects(warning.findings);
+  const op = intendedOp(warning.check, subjects);
+  const whole =
+    subjects.length === 0
+      ? `; the mark is about the whole map and hides every ${warning.check} warning, also later ones`
+      : '';
+  return [`hint: where the player wants a new warning as it is, mark it intended: ${op}${whole}`];
 }
 
 /** Each written entity's line, in the order the ops first touched it, the ones left unchanged apart. */
@@ -386,7 +412,8 @@ function entityLines(outcome: Outcome) {
     const id = reading.qualified(first.id);
     const { summary, etag: etagIn } = HANDLERS[first.type];
     const etag = etagIn(documents, first.id);
-    if (touches.every((touch) => touch.change === 'unchanged')) unchanged.push(id);
+    // A mark's row says why it marked nothing, so a check is never listed as merely unchanged.
+    if (first.type !== 'check' && touches.every((touch) => touch.change === 'unchanged')) unchanged.push(id);
     else if (first.type === 'folder')
       written.push({ id, etag, text: folderText(folders.get(first.id), first.id, touches, reading) });
     else if (summary !== undefined)

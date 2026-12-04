@@ -41,6 +41,12 @@ import type { EntityType, RefTarget } from './handler.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
 import type { UnitPlacing } from './units/ground.js';
 
+/** The checks the editor runs on the page, by id, and a run of them on a map. */
+export interface PageChecker {
+  readonly ids: ReadonlySet<string>;
+  run(map: MapContent): readonly Finding[];
+}
+
 /** A `$name` of the batch: the entity a create gives it. */
 export interface BatchName {
   readonly name: string;
@@ -77,6 +83,8 @@ export interface BatchInput {
   readonly units?: UnitPlacing;
   /** The map's findings, read where an op marks a check's warnings intended. */
   readonly findings?: readonly Finding[];
+  /** The editor's own checks, which a mark runs on the map as the batch leaves it. */
+  readonly checker?: PageChecker;
   /** The scope's continents, read where an op writes a plan. */
   readonly lattice?: ScopeLattice;
 }

@@ -1,5 +1,4 @@
-import type { SubMapId } from '@open-northland/data';
-import type { Finding } from '@open-northland/editor/check';
+import { createProblemChecker, type Finding, mapChecks } from '@open-northland/editor/check';
 import { commitDocumentEdit } from '@open-northland/editor/history';
 import { type MapContent, type MapModel, scopeOf } from '@open-northland/editor/model';
 import { ruleStep } from '@open-northland/editor/rules';
@@ -13,11 +12,11 @@ import type { AgentSession } from '../session/index.js';
 import { type PlaceCheck, placeCheck } from '../spots/index.js';
 import { type ScopeLattice, scopeLattice } from '../terrain/index.js';
 import type { AgentTool } from '../tools/index.js';
-import type { BatchInput } from './batch.js';
+import type { BatchInput, PageChecker } from './batch.js';
 import { APPLY_EDITS_DESCRIPTION } from './description.js';
 import { type Plan, planBatch } from './engine.js';
 import { isRecord, isRowOp, parseCall } from './envelope.js';
-import type { Draft } from './handler.js';
+import { type Draft, draftContent } from './handler.js';
 import { type Problem, problem, refusalText } from './problems.js';
 import { payloadOf, recall, remember } from './requests.js';
 import { type Outcome, resultText } from './result.js';
@@ -81,7 +80,7 @@ function inputOf(
   call: Call,
   placing: PlaceCheck | null,
   units: UnitPlacing | undefined,
-  findings: readonly Finding[] | undefined,
+  marks: { readonly findings: readonly Finding[]; readonly checker: PageChecker } | undefined,
   lattice: ScopeLattice | undefined,
 ): BatchInput {
   const { script, texts, briefing } = scopeOf(model, call.scope);
@@ -94,7 +93,7 @@ function inputOf(
     ports,
     placing,
     ...(units === undefined ? {} : { units }),
-    ...(findings === undefined ? {} : { findings }),
+    ...(marks === undefined ? {} : marks),
     ...(lattice === undefined ? {} : { lattice }),
   };
 }
@@ -133,15 +132,16 @@ const changes = (input: BatchInput, draft: Draft): boolean =>
   draft.meta !== input.meta ||
   recordChanges(input.documents.texts, draft.texts).size > 0;
 
-/** `map` with the draft's documents in `scope`, which a dry run's sentences read. */
-function draftMap(map: MapContent, scope: SubMapId | null, draft: Draft): MapContent {
-  const held = scopeOf(map, scope);
-  const next = { ...held, script: draft.script, texts: draft.texts, briefing: draft.briefing };
+/** The editor's own checks of `model`'s map, run on a map as a batch leaves it. */
+function pageChecker(ports: AgentPorts, model: MapModel): PageChecker {
+  const { checks } = ports.content;
   return {
-    meta: draft.meta,
-    editor: draft.editor,
-    main: scope === null ? next : map.main,
-    subMaps: new Map([...map.subMaps].map(([id, each]) => [id, id === scope ? next : each])),
+    ids: new Set(mapChecks(model, checks).flatMap((check) => check.ids)),
+    run(map: MapContent) {
+      // The checks read the map's documents only; the rest of the model stays the open one's.
+      const view: MapModel = { ...model, ...map };
+      return createProblemChecker(mapChecks(view, checks)).refresh(view);
+    },
   };
 }
 
@@ -170,12 +170,14 @@ export async function applyEdits(
   const writesUnits = ops.some((op) => isRecord(op) && op.type === UNIT_TYPE);
   const units = writesUnits ? await unitPlacing(call) : undefined;
   const marksChecks = ops.some((op) => isRecord(op) && op.type === 'check');
-  const findings = marksChecks ? await call.map.problems() : undefined;
+  const marks = marksChecks
+    ? { findings: await call.map.problems(), checker: pageChecker(ports, model) }
+    : undefined;
   const writesPlans = ops.some((op) => isRecord(op) && (op.type === PLAN_TYPE || isRowOpWord(op.op)));
   const lattice = writesPlans ? scopeLattice(call, scopeOf(model, call.scope).terrain) : undefined;
 
   const outcome = (input: BatchInput, plan: Plan, draft: Draft, checks: Outcome['checks']): string => {
-    const map = checks === null ? draftMap(model, call.scope, draft) : model;
+    const map = checks === null ? draftContent(model, call.scope, draft) : model;
     return resultText({
       ports,
       reading: ruleReading(ports, map, call.scope),
@@ -192,7 +194,7 @@ export async function applyEdits(
   };
 
   if (dryRun) {
-    const input = inputOf(ports, model, call, placing, units, findings, lattice);
+    const input = inputOf(ports, model, call, placing, units, marks, lattice);
     const planned = planBatch(input, ops);
     if (!planned.ok) return refuse(planned.problems, ops.length);
     try {
@@ -229,14 +231,14 @@ export async function applyEdits(
     }
   }
 
-  let input = inputOf(ports, model, call, placing, units, findings, lattice);
+  let input = inputOf(ports, model, call, placing, units, marks, lattice);
   let planned = planBatch(input, ops);
   if (!planned.ok) return refuse(planned.problems, ops.length);
   const before = await call.map.problems();
   if (ports.map() !== call.map) return refuse([problem(null, 'mapChanged', MAP_CHANGED)], ops.length);
   const busyNow = ports.host.busy();
   if (busyNow !== null) return refuse([busyProblem(busyNow)], ops.length);
-  const now = inputOf(ports, model, call, placing, units, findings, lattice);
+  const now = inputOf(ports, model, call, placing, units, marks, lattice);
   if (!sameInput(input, now)) {
     input = now;
     planned = planBatch(input, ops);

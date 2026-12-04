@@ -57,8 +57,8 @@ type DeleteUses = (typeof DELETE_USES)[number];
 
 /** When each op applies: creates first, so every id the batch allocates comes out as allocated and a
  *  new folder is in place for its rules; line ops after the patch of their rule, which they build on;
- *  deletions after the rules they clear lines from were written; the labels last
- *  ({@link labelStep}). Within a phase ops apply in their order, so line ops of one rule read each
+ *  deletions after the rules they clear lines from were written; the labels, then the check marks
+ *  last ({@link labelStep}). Within a phase ops apply in their order, so line ops of one rule read each
  *  other's work. */
 const PHASES: Readonly<Record<OpName, number>> = {
   create: 0,
@@ -406,6 +406,9 @@ export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanRe
   );
   const names = new Map([...allocated.names].map(([name, entry]) => [name, entry.id]));
   const labels = labelStep(batch);
-  const ordered = [...sorted.map(({ edit }) => edit), ...(labels === null ? [] : [labels])];
+  // A check's mark reads the map as every other op leaves it, so it marks the warnings they raise.
+  const marks = sorted.filter(({ type }) => type === 'check').map(({ edit }) => edit);
+  const writes = sorted.filter(({ type }) => type !== 'check').map(({ edit }) => edit);
+  const ordered = [...writes, ...(labels === null ? [] : [labels]), ...marks];
   return { ok: true, plan: { edits: ordered, names, created: allocated.created } };
 }
