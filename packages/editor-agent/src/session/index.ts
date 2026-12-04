@@ -11,6 +11,7 @@ export {
   scopeName,
   scopeNames,
   splitQualified,
+  unknownQualifier,
 } from './scope.js';
 export {
   type AgentSession,

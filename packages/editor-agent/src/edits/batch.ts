@@ -23,7 +23,7 @@ import {
   TextId,
 } from '@open-northland/map-format';
 import type { AgentPorts } from '../ports/index.js';
-import { bareId, MAIN_SCOPE, scopeName, scopeNames, splitQualified } from '../session/index.js';
+import { bareId, scopeName, splitQualified, unknownQualifier } from '../session/index.js';
 import type { PlaceCheck } from '../spots/index.js';
 import {
   mapLanguages,
@@ -159,23 +159,9 @@ export function scopeProblem(
   use: 'target' | 'reference',
 ): Problem {
   const { map, scope } = input;
-  const split = splitQualified(written);
-  const named = split?.scope ?? '';
-  const bare = split?.id ?? written;
-  if (map.subMaps.size === 0) {
-    return problem(
-      path,
-      'unknownScope',
-      `got "${written}". This map has no sub-maps: write ids bare, "${bare}".`,
-    );
-  }
-  if (named !== MAIN_SCOPE && ![...map.subMaps.keys()].some((id) => id === named)) {
-    return problem(
-      path,
-      'unknownScope',
-      `got "${written}"; the map has no scope "${named}". Scopes: ${scopeNames(map)}.`,
-    );
-  }
+  const unknown = unknownQualifier(map, written);
+  if (unknown !== null) return problem(path, unknown.code, unknown.message);
+  const named = splitQualified(written)?.scope ?? '';
   const here = scopeName(scope);
   if (use === 'target') {
     const message = `${written} belongs to scope "${named}", and this call writes "${here}". Send its ops in a call with scope "${named}".`;

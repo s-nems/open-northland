@@ -1,7 +1,7 @@
 import type { SubMapId } from '@open-northland/data';
 import type { MapContent, ScopeDocuments } from '@open-northland/editor/model';
 import { refusalLine } from '../call/index.js';
-import { bareId, type IdAnswer, MAIN_SCOPE, scopeNames, splitQualified } from '../session/index.js';
+import { bareId, type IdAnswer, unknownQualifier } from '../session/index.js';
 import { nearestIds } from '../words/index.js';
 
 /** What an id of a scope names, after the document shape that holds it. */
@@ -60,18 +60,8 @@ export function scopeIds({ script, texts, briefing }: ScopeDocuments): ReadonlyM
  * no scope for is refused as the write path refuses it; one of another scope asks for that scope.
  */
 export function scopedId(map: MapContent, scope: SubMapId | null, written: string): IdAnswer {
-  const split = splitQualified(written);
-  if (split !== null && map.subMaps.size === 0) {
-    const message = `got "${written}". This map has no sub-maps: write ids bare, "${split.id}".`;
-    return { ok: false, refusal: { code: 'unknownScope', message } };
-  }
-  const known =
-    split === null || split.scope === MAIN_SCOPE || [...map.subMaps.keys()].some((id) => id === split.scope);
-  if (split !== null && !known) {
-    const message = `got "${written}"; the map has no scope "${split.scope}". Scopes: ${scopeNames(map)}.`;
-    return { ok: false, refusal: { code: 'unknownScope', message } };
-  }
-  return bareId(scope, written);
+  const unknown = unknownQualifier(map, written);
+  return unknown === null ? bareId(scope, written) : { ok: false, refusal: unknown };
 }
 
 export type IdsAnswer =

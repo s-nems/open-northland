@@ -56,6 +56,23 @@ export function splitQualified(written: string): { readonly scope: string; reado
   return at < 0 ? null : { scope: written.slice(0, at), id: written.slice(at + QUALIFIER.length) };
 }
 
+/** Why the qualifier of `written` names no scope of `map`: a map without sub-maps takes bare ids only.
+ *  Null for a bare id or one qualified by a scope the map has. */
+export function unknownQualifier(
+  map: MapContent,
+  written: string,
+): (ScopeRefusal & { readonly code: 'unknownScope' }) | null {
+  const split = splitQualified(written);
+  if (split === null) return null;
+  if (map.subMaps.size === 0) {
+    const message = `got "${written}". This map has no sub-maps: write ids bare, "${split.id}".`;
+    return { code: 'unknownScope', message };
+  }
+  if (split.scope === MAIN_SCOPE || subMapOf(map, split.scope) !== undefined) return null;
+  const message = `got "${written}"; the map has no scope "${split.scope}". Scopes: ${scopeNames(map)}.`;
+  return { code: 'unknownScope', message };
+}
+
 /** The bare id of `written`, an id of `scope` given bare or qualified; one qualified by another scope
  *  is refused. */
 export function bareId(scope: SubMapId | null, written: string): IdAnswer {
