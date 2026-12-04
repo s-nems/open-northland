@@ -71,14 +71,15 @@ describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))(
       const chatting = (builder: Entity): boolean => sim.world.tryGet(builder, Chat)?.kind === 'pastime';
       for (let tick = 0; tick < MAX_IDLE_TICKS && !builders.some(chatting); tick++) sim.run(1);
       expect(builders.some(chatting)).toBe(true);
-      const plot = plotNear(sim, hq, house);
-      if (plot === null) throw new Error('no legal house plot beside the headquarters');
       const nation = nationOf(sim.content, sim.world.get(hq, Building));
       if (nation === undefined) throw new Error('the headquarters stands as no nation');
+      const home = placing(sim.content, house, nation);
+      const plot = plotNear(sim, hq, home.look);
+      if (plot === null) throw new Error('no legal house plot beside the headquarters');
       sim.enqueue(
         playerCommand(HUMAN_SEAT, {
           kind: 'placeBuilding',
-          ...placing(sim.content, house, nation),
+          ...home,
           x: plot.hx,
           y: plot.hy,
           underConstruction: true,
@@ -114,8 +115,8 @@ function typeIdOf(rows: readonly { id?: string; typeId?: number }[] | undefined,
 }
 
 /** The first legal half-cell node for `buildingType` in a square around the headquarters. */
-function plotNear(sim: Simulation, hq: Entity, buildingType: number): { hx: number; hy: number } | null {
-  const probe = sim.placementProbe(buildingType, { player: HUMAN_SEAT });
+function plotNear(sim: Simulation, hq: Entity, look: number): { hx: number; hy: number } | null {
+  const probe = sim.placementProbe(look, { player: HUMAN_SEAT });
   if (probe === null) return null;
   const p = sim.world.get(hq, Position);
   const centre = nodeOfPosition(p.x, p.y);

@@ -59,9 +59,9 @@ it('fresh and restored map worlds share editable landscape input and saved terra
     ...sim.landscapeEdits(),
     revision: restored.landscapeEdits().revision,
   });
-  const buildingType = sim.content.buildings[0]?.typeId;
-  if (buildingType === undefined) throw new Error('fixture has no building');
-  expect(restored.placementProbe(buildingType)?.canPlace(12, 12)).toBe(false);
+  const [look] = sim.content.buildingLooks.keys();
+  if (look === undefined) throw new Error('fixture has no building look');
+  expect(restored.placementProbe(look)?.canPlace(12, 12)).toBe(false);
   sim.run(systems.MISSION_EVALUATION_TICKS);
   restored.run(systems.MISSION_EVALUATION_TICKS);
   expect(restored.hashState()).toBe(sim.hashState());
