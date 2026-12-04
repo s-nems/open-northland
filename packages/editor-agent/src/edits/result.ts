@@ -469,6 +469,9 @@ function entityLines(outcome: Outcome) {
   return { written, unchanged, created };
 }
 
+/** What parts two ids with their etags on one line. */
+const PAIR_SEPARATOR = ', ';
+
 /** The written entities past the budget by id and etag, while `room` lasts; the rest by count. */
 function moreText(more: readonly { readonly id: string; readonly etag: string }[], room: number): string {
   const head = `${more.length} more written, each with its etag (read_script or find_things ids reads them):`;
@@ -476,13 +479,14 @@ function moreText(more: readonly { readonly id: string; readonly etag: string }[
   let left = room - head.length;
   for (const { id, etag } of more) {
     const pair = etag === '' ? id : `${id} ${etag}`;
-    if (pair.length + 2 > left) break;
+    const takes = pair.length + PAIR_SEPARATOR.length;
+    if (takes > left) break;
     pairs.push(pair);
-    left -= pair.length + 2;
+    left -= takes;
   }
   const rest = more.length - pairs.length;
   const tail = rest > 0 ? ` and ${rest} more, whose etags read_script with ids and detail "full" prints` : '';
-  return `${head} ${pairs.join(', ')}${tail}`;
+  return `${head} ${pairs.join(PAIR_SEPARATOR)}${tail}`;
 }
 
 /** An id as answers print it, bare or qualified: `r12`, `g3`, `s1:u40`. */

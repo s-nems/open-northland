@@ -299,6 +299,10 @@ function rowAt<Row extends PlanCondition | PlanTask>(
   list: List,
   op: OpOf<'set_condition' | 'set_task' | 'remove_condition' | 'remove_task'>,
 ): { readonly row: Row } | { readonly problem: Problem } {
+  if (typeof op.expect[KIND] !== 'string') {
+    const message = `got ${sent(op.expect[KIND])}. expect names the row's kind: {"kind": ..., and any fields to check}.`;
+    return { problem: problem(['ops', op.index, 'expect', KIND], 'missingField', message) };
+  }
   const row = rows[op.line];
   if (row === undefined) {
     const held =

@@ -168,6 +168,17 @@ describe('apply_edits plan', () => {
     expect(mapOf(ports).model.main.script).toBe(before);
   });
 
+  it('refuses a row op whose expect names no kind, which guards nothing', async () => {
+    const reply = await apply(portsOf(), [
+      { op: 'remove_task', id: 1, index: 0, expect: {} },
+      { op: 'set_condition', id: 1, index: 0, expect: { signal: 'sg1' }, set: { raisedAtStart: true } },
+    ]);
+    expect(reply.text.split('\n').slice(2, 4)).toEqual([
+      'ops[0].expect.kind  missingField  got nothing. expect names the row\'s kind: {"kind": ..., and any fields to check}.',
+      'ops[1].expect.kind  missingField  got nothing. expect names the row\'s kind: {"kind": ..., and any fields to check}.',
+    ]);
+  });
+
   it('refuses to remove a condition a task names, and a row that is not what expect says', async () => {
     const reply = await apply(portsOf(), [
       { op: 'remove_condition', id: 1, index: 0, expect: { kind: 'signalRaised' } },
