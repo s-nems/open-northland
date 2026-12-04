@@ -739,13 +739,19 @@ export function storedNeedsOf(e: SnapshotEntity): SettlerNeedsView | undefined {
   };
 }
 
-/** A growing settler's age in whole years at `tick`, the snapshot's own; undefined for a grown one. */
-export function childAgeYearsOf(e: SnapshotEntity, tick: number): number | undefined {
+/** A growing settler's age in whole years at the snapshot's tick; undefined for a grown one. Under the
+ *  match's growing-up rule its years pass as much slower or faster as its childhood does, so a child
+ *  comes of age at the same years as in the standard game. */
+export function childAgeYearsOf(snapshot: WorldSnapshot, e: SnapshotEntity): number | undefined {
   const age = e.components.Age as { ticks?: unknown; asOf?: unknown } | undefined;
   const ticks = num(age?.ticks);
   if (ticks === undefined) return undefined;
   const asOf = num(age?.asOf) ?? null;
-  return Math.floor(systems.ageTicksAt({ ticks, asOf }, tick) / systems.TICKS_PER_AGE_YEAR);
+  const growthPct = customRulesIn(snapshot).childGrowthPct;
+  return Math.floor(
+    (systems.ageTicksAt({ ticks, asOf }, snapshot.tick) * components.STANDARD_RULE_PCT) /
+      (systems.TICKS_PER_AGE_YEAR * growthPct),
+  );
 }
 
 /** The need the player ordered the settler to answer, standing until the atomic that answers it lands. */

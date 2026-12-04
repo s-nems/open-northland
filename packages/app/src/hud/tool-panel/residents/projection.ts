@@ -232,7 +232,7 @@ export function residentRows(snapshot: WorldSnapshot, ctx: ResidentsProjectionCo
     const workplaceEnt = workplace === undefined ? undefined : entityById(snapshot, workplace);
     const vehicleEnt = riddenVehicleOf(snapshot, ent);
     const worn = wornSlots(ent);
-    const ageYears = childAgeYearsOf(ent, snapshot.tick);
+    const ageYears = childAgeYearsOf(snapshot, ent);
     rows.push({
       id: ent.id,
       name: settlerName(nameCtx, ent),

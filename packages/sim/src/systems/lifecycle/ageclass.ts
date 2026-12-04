@@ -9,6 +9,8 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
+  CustomRules,
+  childGrowthPct,
   Evicted,
   Health,
   hasMissionBehaviour,
@@ -16,6 +18,7 @@ import {
   Person,
   Residence,
   Settler,
+  STANDARD_RULE_PCT,
   setSettlerJob,
 } from '../../components/index.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
@@ -65,6 +68,15 @@ export function isNonWorkingAge(jobType: number | null): boolean {
  */
 export const CHILD_AGE_TICKS = 1441;
 export const ADULT_AGE_TICKS = 2881;
+
+/**
+ * The age a stage line of the standard game (one of the two above) moves to under the host's growing-up
+ * match rule, which the original does not have: the line times `growthPct` percent, rounded to the
+ * nearest tick, so at 200 a childhood lasts twice as long.
+ */
+export function stageAgeTicks(line: number, growthPct: number): number {
+  return growthPct === STANDARD_RULE_PCT ? line : Math.round((line * growthPct) / STANDARD_RULE_PCT);
+}
 
 /** The age counter's ticks per year the original's selection panel shows a growing settler's age in. */
 export const TICKS_PER_AGE_YEAR = 270;
@@ -133,6 +145,7 @@ function holdAge(world: World, e: Entity, tick: number): void {
 export const growthSystem: System = (world, ctx) => {
   const schedule = growthScheduleOf(world);
   const visits = schedule.take(world, ctx.tick);
+  const growthPct = childGrowthPct(world);
   const graduated: Entity[] = [];
   for (const e of visits ?? world.query(Age, Person)) {
     // Original behavior: a human with the ageless bit adds nothing to its age.
@@ -142,7 +155,7 @@ export const growthSystem: System = (world, ctx) => {
     }
     const ticks = countGrowthPass(world, e, ctx.tick);
     const jobType = world.get(e, Settler).jobType;
-    const line = nextStageAge(jobType);
+    const line = nextStageAge(jobType, growthPct);
     if (line === null) continue;
     if (ticks < line) {
       schedule.wakeAt(e, ctx.tick + (line - ticks));
@@ -155,7 +168,7 @@ export const growthSystem: System = (world, ctx) => {
       continue;
     }
     setSettlerJob(world, e, male ? CHILD_MALE : CHILD_FEMALE);
-    schedule.wakeAt(e, ctx.tick + Math.max(1, ADULT_AGE_TICKS - ticks));
+    schedule.wakeAt(e, ctx.tick + Math.max(1, stageAgeTicks(ADULT_AGE_TICKS, growthPct) - ticks));
   }
   const parents = graduated.length > 1 ? parentsByChild(world, graduated) : undefined;
   for (const e of graduated) {
@@ -173,16 +186,23 @@ export const growthSystem: System = (world, ctx) => {
   schedule.settle(ctx.tick);
 };
 
-/** The `Age.ticks` at which a settler of `jobType` moves up a stage, or null for a job no age promotes. */
-function nextStageAge(jobType: number | null): number | null {
-  if (isBaby(jobType)) return CHILD_AGE_TICKS;
-  return isChild(jobType) ? ADULT_AGE_TICKS : null;
+/** The `Age.ticks` at which a settler of `jobType` moves up a stage at the growing-up percent
+ *  `growthPct`, or null for a job no age promotes. */
+function nextStageAge(jobType: number | null, growthPct: number): number | null {
+  if (isBaby(jobType)) return stageAgeTicks(CHILD_AGE_TICKS, growthPct);
+  return isChild(jobType) ? stageAgeTicks(ADULT_AGE_TICKS, growthPct) : null;
+}
+
+/** Moves whenever the match rules do, whose growing-up percent places every stage line. */
+function rulesGeneration(world: World): number {
+  return world.componentGeneration(CustomRules) + world.componentValueGeneration(CustomRules);
 }
 
 /**
  * The growing settlers a pass must read: those whose Age, Person, Settler or behaviour mask changed since
- * the last pass, and those reaching a stage line this tick. Between those a settler's age class holds and
- * its stored Age needs no write, so the pass would change nothing for it.
+ * the last pass, and those reaching a stage line this tick; everyone after a match rule change, which may
+ * move the lines. Between those a settler's age class holds and its stored Age needs no write, so the pass
+ * would change nothing for it.
  */
 class GrowthSchedule {
   private readonly feed: ChangeFeed;
@@ -190,6 +210,8 @@ class GrowthSchedule {
   private readonly dueOf = new Map<Entity, number>();
   /** The tick of the last pass this schedule covers, or null when the next pass reads everyone. */
   private passedTick: number | null = null;
+  /** The match rules' generation the schedule's due ticks were placed under. */
+  private rules = 0;
   private readonly visits: Entity[] = [];
   private readonly pending = new Set<Entity>();
   private readonly note = (e: Entity): void => {
@@ -207,7 +229,10 @@ class GrowthSchedule {
   take(world: World, tick: number): readonly Entity[] | null {
     this.pending.clear();
     this.visits.length = 0;
-    if (this.passedTick !== tick - 1 || (this.feed.pending && this.feed.drain(this.note))) {
+    const rules = rulesGeneration(world);
+    const rulesMoved = rules !== this.rules;
+    this.rules = rules;
+    if (this.passedTick !== tick - 1 || rulesMoved || (this.feed.pending && this.feed.drain(this.note))) {
       // The pass reads everyone and schedules each afresh.
       this.due.clear();
       this.dueOf.clear();
@@ -242,6 +267,8 @@ class GrowthSchedule {
     if (passed === null) return [];
     const written = new Set<Entity>();
     if (this.feed.peek((e) => written.add(e))) return [];
+    if (rulesGeneration(world) !== this.rules) return [];
+    const growthPct = childGrowthPct(world);
     let stale = 0;
     for (const e of world.query(Age, Person)) {
       if (written.has(e)) continue;
@@ -249,7 +276,7 @@ class GrowthSchedule {
         if (world.get(e, Age).asOf !== null) stale++;
         continue;
       }
-      const line = nextStageAge(world.get(e, Settler).jobType);
+      const line = nextStageAge(world.get(e, Settler).jobType, growthPct);
       if (line === null) continue;
       const ticks = ageTicksAt(world.get(e, Age), passed + 1);
       const due = this.dueOf.get(e);

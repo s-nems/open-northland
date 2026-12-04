@@ -102,8 +102,9 @@ function equipmentWorld(): { snapshot: WorldSnapshot; ctx: UnitPanelModelContext
   return { snapshot: sim.snapshot(), ctx: ctxOf(sim) };
 }
 
-/** A production cost the lobby offers. */
+/** A production cost and a growing-up percent the lobby offers. */
 const TRIPLE_PRODUCTION_COST = 3;
+const DOUBLE_CHILDHOOD_PCT = 200;
 
 /** The match rules' carrier, the standard game but for `changed`. */
 function rulesEntity(id: number, changed: Partial<components.CustomRuleValues>) {
@@ -915,6 +916,24 @@ describe('selection details panel model', () => {
     const adult = buildUnitPanelModel(snapshot, new Set([3]), sandboxCtx());
     if (adult.kind !== 'settler') throw new Error('expected a settler model');
     expect(adult.meta).toBeNull();
+  });
+
+  it("counts a minor's years at the pace the growing-up rule sets", () => {
+    const snapshot = snapshotOf([
+      // A doubled childhood: twice the standard ticks to the child stage read the standard 5 years.
+      {
+        id: 1,
+        components: {
+          Settler: { tribe: 1, jobType: JOB_CHILD_MALE },
+          SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
+          Age: { ticks: 2 * systems.CHILD_AGE_TICKS },
+        },
+      },
+      rulesEntity(2, { childGrowthPct: DOUBLE_CHILDHOOD_PCT }),
+    ]);
+    const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
+    if (model.kind !== 'settler') throw new Error('expected a settler model');
+    expect(model.meta).toContain('Wiek: 5');
   });
 
   it("names another seat's settler's civilization instead of printing its tribe code", () => {

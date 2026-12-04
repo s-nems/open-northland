@@ -7,6 +7,7 @@ import {
   Position,
   Residence,
   Settler,
+  setCustomRules,
   setMissionBehaviour,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -35,6 +36,8 @@ import { nextTickCtxOf } from '../../fixtures/context.js';
  */
 
 const VIKING = 1;
+/** A childhood twice as long as the standard one, which the lobby offers. */
+const DOUBLE_CHILDHOOD_PCT = 200;
 /** Ticks of play before a script rewrites a child's age. */
 const SCRIPT_AGE_CHANGE_AT = 50;
 function growthContent(): ContentSet {
@@ -119,6 +122,21 @@ describe('GrowthSystem - non-working settlers mature into workers', () => {
     expect(sim.world.has(he, Age)).toBe(false);
     expect(sim.world.has(she, Residence)).toBe(false); // moved out - its family slot frees
     expect(sim.world.has(he, Residence)).toBe(false);
+  });
+
+  it('moves both stage lines by the growing-up rule', () => {
+    const sim = new Simulation({ seed: 1, content: growthContent() });
+    setCustomRules(sim.world, { childGrowthPct: DOUBLE_CHILDHOOD_PCT });
+    const he = bornSettler(sim, BABY_MALE, 0);
+
+    run(sim, 2 * CHILD_AGE_TICKS - 1);
+    expect(sim.world.get(he, Settler).jobType).toBe(BABY_MALE);
+    run(sim, 1);
+    expect(sim.world.get(he, Settler).jobType).toBe(CHILD_MALE);
+    run(sim, 2 * (ADULT_AGE_TICKS - CHILD_AGE_TICKS) - 1);
+    expect(sim.world.get(he, Settler).jobType).toBe(CHILD_MALE);
+    run(sim, 1);
+    expect(sim.world.get(he, Settler).jobType).toBe(CIVILIST_JOB);
   });
 
   it('announces each graduation once, so the HUD can note a child reaching adulthood', () => {

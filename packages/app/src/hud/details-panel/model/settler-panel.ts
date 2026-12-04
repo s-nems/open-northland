@@ -134,8 +134,8 @@ export interface SettlerPanelModel {
 
 function metaLine(
   ctx: UnitPanelModelContext,
+  snapshot: WorldSnapshot,
   ent: SnapshotEntity,
-  tick: number,
   foreign: boolean,
   role: SettlerRole,
 ): string | null {
@@ -146,7 +146,7 @@ function metaLine(
   }
   if (role !== 'child') return null;
   // `Age` is the sim's marker for a settler still growing up, dropped at adulthood.
-  const years = childAgeYearsOf(ent, tick);
+  const years = childAgeYearsOf(snapshot, ent);
   return years === undefined ? null : formatMessage(copy.age, { years });
 }
 
@@ -276,7 +276,7 @@ export function settlerPanelModel(
     foreign,
     inside: indoorHouseOf(snapshot, comps),
     aboard: aboardOf(snapshot, ent),
-    meta: metaLine(ctx, ent, snapshot.tick, foreign, role),
+    meta: metaLine(ctx, snapshot, ent, foreign, role),
     status,
     bars,
   };
