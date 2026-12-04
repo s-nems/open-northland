@@ -1,0 +1,196 @@
+import { planOf } from '@open-northland/editor/players';
+import {
+  type ComputerSeat,
+  ComputerSeat as ComputerSeatSchema,
+  computerReferences,
+  conditionSlot,
+  signalSlots,
+} from '@open-northland/map-format';
+import {
+  conditionRow,
+  planEtag,
+  planNames,
+  planSettingsText,
+  settingEtag,
+  taskRow,
+} from '../../../players/index.js';
+import type { RuleReading } from '../../../script/index.js';
+import type { Batch } from '../../batch.js';
+import type { Draft, EntityHandler, OpHandler, Touch } from '../../handler.js';
+import { type JsonPath, type Problem, problem, sent } from '../../problems.js';
+import { valuePath } from '../../things.js';
+import { unknownSeatsRefusal } from '../seats.js';
+import { ROW_OPS } from './ops.js';
+import { notOfferedProblem, seatDraft, seatOf } from './state.js';
+import { type RefScope, resolveRow, rowProblems } from './values.js';
+import { planWrite } from './write.js';
+
+const ID_FORM = 'the number of a seat of the scope, as read_players prints it';
+
+/** The slots the conditions of `plan` hold, each once, and the slots two of them share. */
+function slotsOf(
+  plan: ComputerSeat,
+  batch: Batch,
+): { readonly held: Set<number>; readonly twice: Map<number, number> } {
+  const signals = signalSlots(batch.documents.script.signals);
+  const held = new Set<number>();
+  const twice = new Map<number, number>();
+  for (const [index, row] of plan.conditions.entries()) {
+    const slot = conditionSlot(row, signals);
+    if (slot === undefined) continue;
+    if (held.has(slot)) twice.set(index, slot);
+    held.add(slot);
+  }
+  return { held, twice };
+}
+
+/** A whole plan's problems once parsed: slots held twice, references to slots it does not hold, and
+ *  what each row names. */
+function planProblems(plan: ComputerSeat, path: JsonPath, batch: Batch): Problem[] {
+  const { held, twice } = slotsOf(plan, batch);
+  const problems: Problem[] = [...twice].map(([index, slot]) =>
+    problem(
+      [...path, 'conditions', index],
+      'slotTaken',
+      `slot ${slot} is held by an earlier condition; each condition holds its own slot.`,
+    ),
+  );
+  for (const reference of computerReferences(plan))
+    if (reference.names === 'condition' && typeof reference.value === 'number' && !held.has(reference.value))
+      problems.push(
+        problem(
+          [...path, ...reference.path],
+          'unknownSlot',
+          `got ${reference.value}. The plan holds the slots ${[...held].join(', ') || 'none'}.`,
+        ),
+      );
+  for (const [index, row] of plan.conditions.entries())
+    if (row.kind === 'delayedChange' && !held.has(row.of))
+      problems.push(
+        problem(
+          [...path, 'conditions', index, 'of'],
+          'unknownSlot',
+          `got ${row.of}. The plan holds the slots ${[...held].join(', ') || 'none'}.`,
+        ),
+      );
+  if (plan.idleArea !== undefined && plan.idleArea !== null) {
+    const found = batch.missing(plan.idleArea, 'place', [...path, 'idleArea'], 'area');
+    if (found !== null) problems.push(found);
+  }
+  for (const [index, row] of plan.conditions.entries())
+    problems.push(...rowProblems(row, [...path, 'conditions', index], batch));
+  for (const [index, row] of plan.tasks.entries())
+    problems.push(...rowProblems(row, [...path, 'tasks', index], batch));
+  return problems;
+}
+
+/** The plan a replace writes, its places and groups resolved and every row parsed, or its problems. */
+function replacedPlan(
+  value: Readonly<Record<string, unknown>>,
+  seat: number,
+  path: JsonPath,
+  batch: Batch,
+): { readonly plan: ComputerSeat } | { readonly problems: readonly Problem[] } {
+  if (value.seat !== undefined && value.seat !== seat)
+    return {
+      problems: [
+        problem(
+          [...path, 'seat'],
+          'invalidValue',
+          `got ${sent(value.seat)}. The op's id names seat ${seat}; leave seat out.`,
+        ),
+      ],
+    };
+  // A replace names conditions by the slots it writes, so its references resolve against those.
+  const slots = new Set(
+    (Array.isArray(value.conditions) ? value.conditions : []).flatMap((row: unknown) => {
+      const slot: unknown = typeof row === 'object' && row !== null ? Reflect.get(row, 'slot') : undefined;
+      return typeof slot === 'number' ? [slot] : [];
+    }),
+  );
+  for (const signal of batch.documents.script.signals) slots.add(signal.slot);
+  const scope: RefScope = { seat, slots, batch };
+  const problems: Problem[] = [];
+  const rows = (list: 'conditions' | 'tasks') =>
+    (Array.isArray(value[list]) ? (value[list] as unknown[]) : []).map((row, index) => {
+      if (typeof row !== 'object' || row === null || Array.isArray(row)) return row;
+      const resolved = resolveRow(row as Record<string, unknown>, [...path, list, index], scope);
+      problems.push(...resolved.problems);
+      return resolved.row;
+    });
+  const idle =
+    typeof value.idleArea === 'string' ? batch.resolve(value.idleArea, 'place', [...path, 'idleArea']) : null;
+  if (idle !== null && !idle.ok) problems.push(idle.problem);
+  const written = {
+    ...value,
+    seat,
+    ...(Array.isArray(value.conditions) ? { conditions: rows('conditions') } : {}),
+    ...(Array.isArray(value.tasks) ? { tasks: rows('tasks') } : {}),
+    ...(idle?.ok === true ? { idleArea: idle.id } : {}),
+  };
+  if (problems.length > 0) return { problems };
+  const parsed = ComputerSeatSchema.safeParse(written);
+  if (!parsed.success)
+    return {
+      problems: parsed.error.issues.map((issue) => {
+        const keys = issue.path.filter((key): key is string | number => typeof key !== 'symbol');
+        const [list, index] = keys;
+        const row =
+          typeof list === 'string' && typeof index === 'number'
+            ? Reflect.get(written, list)?.[index]
+            : undefined;
+        const shown = row === undefined ? '' : ` The row was ${sent(row)}.`;
+        return problem([...path, ...keys], 'invalidValue', `${issue.message.replace(/\.$/u, '')}.${shown}`);
+      }),
+    };
+  const found = planProblems(parsed.data, path, batch);
+  return found.length > 0 ? { problems: found } : { plan: parsed.data };
+}
+
+const replace: OpHandler<'replace'> = {
+  validate(op, id, batch) {
+    const seat = seatOf(id);
+    const path = valuePath(op.index);
+    const refused = notOfferedProblem(batch, seat, ['ops', op.index, 'id']);
+    if (refused !== null) return { ok: false, problems: [refused] };
+    const result = replacedPlan(op.value, seat, path, batch);
+    if ('problems' in result) return { ok: false, problems: result.problems };
+    return planWrite(batch, seatDraft(batch, seat), result.plan, 'planSwitch', 'replaced');
+  },
+};
+
+/** `plan of seat 2 | etag ... | standard`, then each row the batch wrote with its index and slot, and
+ *  what it took away; the rows it left are read_players's to print. */
+function planSummary(id: string, touches: readonly Touch[], draft: Draft, reading: RuleReading): string {
+  const plan = planOf(draft.script, seatOf(id));
+  if (plan === undefined) return `plan of seat ${id}: none`;
+  const lines = [`plan of seat ${id} | etag ${planEtag(plan)} | ${planSettingsText(plan, reading)}`];
+  const marks = touches.find((touch) => touch.planRows !== undefined)?.planRows;
+  if (marks === undefined) return lines[0] ?? '';
+  const signals = signalSlots(draft.script.signals);
+  const names = planNames(plan, draft.script);
+  for (const at of marks.conditions)
+    lines.push(`+ conditions${conditionRow(plan, at, signals, names, reading)}`);
+  for (const at of marks.tasks) lines.push(`+ tasks${taskRow(plan, at, names, reading)}`);
+  const { removed } = marks;
+  if (removed.conditions + removed.tasks > 0)
+    lines.push(`- ${removed.conditions} conditions and ${removed.tasks} tasks it held are gone or changed`);
+  const kept = plan.conditions.length + plan.tasks.length - marks.conditions.length - marks.tasks.length;
+  if (kept > 0) lines.push(`${kept} rows as they were; read_players with seat ${id} prints the whole plan`);
+  return lines.join('\n  ');
+}
+
+/** A seat's plan, written whole or row by row; the id is the seat's number. */
+export const PLAN_HANDLER: EntityHandler = {
+  newId: () => ({ prefix: '', taken: [] }),
+  stored: ({ script }) =>
+    new Map(script.seats.map((entry) => [String(entry.seat), { id: String(entry.seat) }])),
+  missing: (id, { script }) => unknownSeatsRefusal(script, id, ID_FORM),
+  etag: ({ script }, id) => {
+    const plan = planOf(script, seatOf(id));
+    return plan === undefined ? settingEtag(undefined) : planEtag(plan);
+  },
+  current: ({ script }, id) => JSON.stringify(planOf(script, seatOf(id)) ?? null),
+  summary: (id, touches, draft, reading) => planSummary(id, touches, draft, reading),
+  ops: { replace, ...ROW_OPS },
+};

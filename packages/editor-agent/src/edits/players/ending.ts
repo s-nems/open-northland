@@ -1,0 +1,200 @@
+import type { EditorDocument } from '@open-northland/editor/model';
+import {
+  type EditedEnding,
+  type Ending,
+  type EndingEdit,
+  type EndingSetting,
+  endsByLastStanding,
+  readEnding,
+  setEnding,
+} from '@open-northland/editor/rules';
+import type { FolderId, ScriptDocument } from '@open-northland/map-format';
+import { z } from 'zod';
+import { counted, endingEtag, endingView, verdictRules } from '../../players/index.js';
+import type { Batch } from '../batch.js';
+import type { Draft, EntityHandler, OpHandler } from '../handler.js';
+import { type Problem, problem, sent } from '../problems.js';
+import { valuePath } from '../things.js';
+import { contentIn } from '../units/value.js';
+
+export const ENDING_ID = 'ending';
+const EDITED = 'edited';
+
+const Count = z.number().int();
+/** The editor's ending choices with their numbers; the editor itself checks their ranges. */
+const Setting = z.discriminatedUnion('choice', [
+  z.strictObject({ choice: z.literal('eliminate') }),
+  z.strictObject({ choice: z.literal('ownRules') }),
+  z.strictObject({
+    choice: z.literal('goods'),
+    goods: z.array(z.strictObject({ good: z.string(), amount: Count })),
+  }),
+  z.strictObject({ choice: z.enum(['inhabitants', 'soldiers']), amount: Count }),
+  z.strictObject({ choice: z.literal('timeLimit'), seconds: Count, outcome: z.enum(['won', 'lost']) }),
+]);
+const Edited = z.enum(['keep', 'remove']);
+
+/** The choices each kind of map offers, as the editor's select does: a skirmish names nobody a time
+ *  limit could make the winner. */
+const OFFERED: Readonly<Record<EditorDocument['kind'], readonly Ending[]>> = {
+  skirmish: ['eliminate', 'goods', 'inhabitants', 'soldiers', 'ownRules'],
+  scenario: ['eliminate', 'goods', 'inhabitants', 'soldiers', 'timeLimit', 'ownRules'],
+};
+
+/** The catalogue key of the folder name the editor gives a choice's rule, on a map of `kind`. */
+function choiceKey(choice: Ending, kind: EditorDocument['kind']): string {
+  const name = choice === 'eliminate' && kind === 'scenario' ? 'eliminateScenario' : choice;
+  return `players.ending.choices.${name}`;
+}
+
+/** The lines of rules outside folder `id` that name a rule of it, which its removal empties. */
+function emptiedLines(script: ScriptDocument, id: FolderId, batch: Batch): number {
+  const inside = new Set(script.folders.find((folder) => folder.id === id)?.rules.map((rule) => rule.id));
+  let count = 0;
+  for (const rule of inside)
+    count += batch
+      .index()
+      .usesOf(rule)
+      .filter((use) => use.where === 'line' && !inside.has(use.rule)).length;
+  return count;
+}
+
+/** What the result says beside the ending's sentence: what went with the last choice, what stays
+ *  deciding beside the new one. */
+function endingNotes(
+  edit: EndingEdit,
+  edited: EditedEnding | undefined,
+  emptied: number,
+  draft: Draft,
+): string[] {
+  const notes: string[] = [];
+  if (edit.removed.folder !== null) {
+    const lines =
+      emptied === 0 ? '' : `; ${emptied} lines of other rules that named its rules are now unfilled`;
+    notes.push(`The folder ${edit.removed.folder} the editor wrote for the last ending went${lines}.`);
+  } else if (edited === 'keep')
+    notes.push('The ending rules the author changed stay, as an ordinary folder.');
+  if (edit.removed.rows > 0)
+    notes.push(`Victory table rows that counted goods or people went: ${edit.removed.rows}.`);
+  const { won, lost } = verdictRules(draft.script);
+  const own = draft.editor.ending.folder;
+  const ownRules = draft.script.folders.find((folder) => folder.id === own)?.rules.length ?? 0;
+  const others = won + lost - ownRules;
+  if (draft.editor.ending.choice !== 'ownRules' && others > 0)
+    notes.push(
+      `A win (winMatch) or a loss (loseMatch) is still declared in ${counted(others, 'other played rule')}; the ending leaves them as they are.`,
+    );
+  if (draft.editor.kind === 'skirmish' && draft.script.lobby !== undefined)
+    notes.push(
+      endsByLastStanding(draft.script)
+        ? "The game's last-one-standing rule decides the match: no played rule declares a win or a loss and no victory row counts goods or people."
+        : "The game's last-one-standing rule is off: a played rule declares a win or a loss, or a victory row counts goods or people.",
+    );
+  return notes;
+}
+
+/** The setting and the author's word on changed rules a replace writes, or why it is refused. */
+function settingOf(
+  value: Readonly<Record<string, unknown>>,
+  index: number,
+  batch: Batch,
+):
+  | { readonly setting: EndingSetting; readonly edited: EditedEnding | undefined }
+  | { readonly problems: Problem[] } {
+  const path = valuePath(index);
+  const { [EDITED]: writtenEdited, ...written } = value;
+  const parsed = Setting.safeParse(written);
+  const edited = Edited.optional().safeParse(writtenEdited);
+  const problems: Problem[] = [];
+  if (!edited.success)
+    problems.push(
+      problem(
+        [...path, EDITED],
+        'invalidValue',
+        `got ${sent(writtenEdited)}. edited takes "keep" or "remove".`,
+      ),
+    );
+  if (!parsed.success) {
+    const choices = OFFERED.scenario.join(', ');
+    const message = `got ${sent(written)}. An ending is {"choice": ...} with the numbers it takes: ${choices}; search_catalogue "ending" in "entities" gives each.`;
+    problems.push(problem(path, 'invalidValue', message));
+  }
+  if (!parsed.success || !edited.success) return { problems };
+  const setting: EndingSetting = parsed.data;
+  if (setting.choice === 'goods')
+    for (const [at, row] of setting.goods.entries()) {
+      const good = contentIn(
+        row.good,
+        batch.ports.content.names.goods,
+        'good',
+        [...path, 'goods', at, 'good'],
+        batch,
+      );
+      if (!good.ok) problems.push(...good.problems);
+    }
+  return problems.length > 0 ? { problems } : { setting, edited: edited.data };
+}
+
+const replace: OpHandler<'replace'> = {
+  validate(op, _id, batch) {
+    const parsed = settingOf(op.value, op.index, batch);
+    if ('problems' in parsed) return { ok: false, problems: parsed.problems };
+    const { setting, edited } = parsed;
+    const path = valuePath(op.index);
+    const { editor } = batch;
+    const { script } = batch.documents;
+    if (!OFFERED[editor.kind].includes(setting.choice)) {
+      const message = `got "${setting.choice}" on a ${editor.kind}. A ${editor.kind} offers ${OFFERED[editor.kind].join(', ')}.`;
+      return { ok: false, problems: [problem([...path, 'choice'], 'endingNotOffered', message)] };
+    }
+    const reading = readEnding(editor, script);
+    if (reading.written === 'edited' && edited === undefined) {
+      const message = `The author changed the rules or victory rows the editor wrote for "${reading.choice}". Say "edited": "keep" to keep them as an ordinary folder, or "remove".`;
+      return { ok: false, problems: [problem([...path, EDITED], 'endingEdited', message)] };
+    }
+    const label = batch.ports.words.text({ key: choiceKey(setting.choice, editor.kind), params: {} });
+    try {
+      const tried = setEnding(editor, script, setting, label, edited);
+      if (tried.refused !== null)
+        return {
+          ok: false,
+          problems: [problem(path, 'noFreeId', "No folder or rule id is left for the ending's rule.")],
+        };
+    } catch (error) {
+      const message = `got ${sent(op.value)}. ${error instanceof Error ? error.message.replace(/^rules: /u, '') : String(error)}.`;
+      return { ok: false, problems: [problem(path, 'invalidValue', message)] };
+    }
+    return {
+      ok: true,
+      apply(draft) {
+        const gone = draft.editor.ending.folder;
+        const emptied = gone === undefined ? 0 : emptiedLines(draft.script, gone, batch);
+        const edit = setEnding(draft.editor, draft.script, setting, label, edited);
+        if (edit.refused !== null) throw new Error('apply_edits: no id left for the ending rule');
+        const changed = edit.script !== draft.script || edit.editor !== draft.editor;
+        draft.script = edit.script;
+        draft.editor = edit.editor;
+        for (const part of edit.parts) draft.parts.add(part);
+        if (changed) draft.notes.push(...endingNotes(edit, edited, emptied, draft));
+        draft.touched.push({ type: 'ending', id: ENDING_ID, change: changed ? 'replaced' : 'unchanged' });
+      },
+    };
+  },
+};
+
+/** The main map's ending as the editor chooses it: one entity, `ending`, replaced whole. */
+export const ENDING_HANDLER: EntityHandler = {
+  newId: () => ({ prefix: '', taken: [] }),
+  stored: ({ main }) => new Map(main ? [[ENDING_ID, { id: ENDING_ID }]] : []),
+  missing: (id, { main }) =>
+    main
+      ? { code: 'unknownId', message: `got "${id}". The ending's id is "${ENDING_ID}", or leave id out.` }
+      : { code: 'mainScopeOnly', message: 'Only the main map has an ending; write it with scope "main".' },
+  etag: (documents) => endingEtag(documents),
+  current: (documents) => JSON.stringify(endingView(documents).value),
+  summary: (_id, _touches, draft) => {
+    const view = endingView(draft);
+    return `ending: ${view.sentence} | etag ${view.etag}`;
+  },
+  ops: { replace },
+};

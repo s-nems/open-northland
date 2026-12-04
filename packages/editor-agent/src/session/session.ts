@@ -1,12 +1,20 @@
 import type { SubMapId } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import { type MapModel, type ScopeDocuments, scopeOf } from '@open-northland/editor/model';
+import {
+  type EditableMeta,
+  type EditorDocument,
+  type MapModel,
+  type ScopeDocuments,
+  scopeOf,
+} from '@open-northland/editor/model';
 import type { FolderId, ScriptDocument } from '@open-northland/map-format';
 import { type StepStates, stepStands } from './steps.js';
 
 export type EditKind = 'changed' | 'added' | 'deleted';
 
-/** A rule, folder, thing, text or page of a scope that changed since the layer's last call on it. */
+/** A rule, folder, thing, text or page of a scope that changed since the layer's last call on it, or a
+ *  part of its players: `seat 1`, `seat 1 plan`, `stance 1->0`, `start papers`, `module deathDrops`,
+ *  and on the main map `ending` and `module mode`. */
 export interface PlayerEdit {
   readonly id: string;
   readonly kind: EditKind;
@@ -51,7 +59,7 @@ export interface AgentSession {
   begin(map: OpenMap, scope: SubMapId | null): CallStart;
   /** Takes the layer's own edit of `scope`, made from `before`, as seen, with the undo step it recorded
    *  (null for none); edits of others since `begin` stay to be reported. */
-  wrote(map: OpenMap, scope: SubMapId | null, before: ScopeDocuments, step: LayerStep | null): void;
+  wrote(map: OpenMap, scope: SubMapId | null, before: SeenDocuments, step: LayerStep | null): void;
   /**
    * The map's rev. It rises by one each time an answer finds any document of the map changed since
    * the answer before, by the layer or the player, and stays while the map is as it was then, as after
@@ -75,7 +83,38 @@ interface Seen {
 
 const NO_LABEL = '';
 
-function seenOf({ script, texts, briefing }: ScopeDocuments): Seen {
+/** A scope's documents with the map-wide ones its players' parts read: the ending and the mode. */
+export type SeenDocuments = ScopeDocuments & {
+  readonly editor: EditorDocument;
+  readonly meta: EditableMeta;
+};
+
+/** The documents of `scope` as `model` holds them now. */
+const seenDocuments = (model: MapModel, scope: SubMapId | null): SeenDocuments => ({
+  ...scopeOf(model, scope),
+  editor: model.editor,
+  meta: model.meta,
+});
+
+/** The players' parts of a scope by key: seats, plans, stances, the start's lists and modules, and on
+ *  the main map the ending (its choice and the victory table, as one text) and the mode. */
+function playerParts(
+  { script, editor, meta }: SeenDocuments,
+  main: boolean,
+  things: Map<string, unknown>,
+): void {
+  for (const entry of script.seats) things.set(`seat ${entry.seat}`, entry);
+  for (const plan of script.computer) things.set(`seat ${plan.seat} plan`, plan);
+  for (const row of script.relations) things.set(`stance ${row.from}->${row.to}`, row.stance);
+  for (const [list, rows] of Object.entries(script.start)) things.set(`start ${list}`, rows);
+  for (const [name, module] of Object.entries(script.modules)) things.set(`module ${name}`, module);
+  if (!main) return;
+  things.set('ending', JSON.stringify({ ending: editor.ending, victory: script.victory }));
+  if (meta.listing.mode !== undefined) things.set('module mode', meta.listing.mode);
+}
+
+function seenOf(documents: SeenDocuments, main: boolean): Seen {
+  const { script, texts, briefing } = documents;
   const things = new Map<string, unknown>();
   for (const folder of script.folders) {
     things.set(folder.id, folder.label ?? NO_LABEL);
@@ -92,6 +131,7 @@ function seenOf({ script, texts, briefing }: ScopeDocuments): Seen {
     for (const thing of list) things.set(thing.id, thing);
   }
   for (const [id, text] of Object.entries(texts.texts)) things.set(id, text);
+  playerParts(documents, main, things);
   return { things, folders: folderOrder(script) };
 }
 
@@ -195,7 +235,7 @@ export function createAgentSession(): AgentSession {
         steps.length = 0;
         open = { model, map: name };
       }
-      const now = seenOf(scopeOf(model, scope));
+      const now = seenOf(seenDocuments(model, scope), scope === null);
       const before = seen.get(scope);
       seen.set(scope, now);
       const start = { mapChanged, rev: revOf(map), undone: undoneSteps(map.history) };
@@ -215,8 +255,8 @@ export function createAgentSession(): AgentSession {
       }
       const held = seen.get(scope);
       if (held === undefined) return;
-      const was = seenOf(before);
-      const after = seenOf(scopeOf(model, scope));
+      const was = seenOf(before, scope === null);
+      const after = seenOf(seenDocuments(model, scope), scope === null);
       for (const { id, kind } of editsBetween(was.things, after.things)) {
         if (kind === 'deleted' || !after.things.has(id)) held.things.delete(id);
         else held.things.set(id, after.things.get(id));

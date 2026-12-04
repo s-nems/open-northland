@@ -11,6 +11,7 @@ import {
 } from '@open-northland/map-format';
 import { z } from 'zod';
 import { type Call, openCall, refusedOnMap, type ToolReply } from '../call/index.js';
+import { stancesText } from '../players/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { type AgentSession, MAIN_SCOPE, qualifiedId } from '../session/index.js';
 import { mapLanguages, readText } from '../words/index.js';
@@ -101,16 +102,7 @@ function seatLines(
 }
 
 function stanceLines({ script }: MapScopeModel): string {
-  const stances = new Map(script.relations.map((row) => [`${row.from}:${row.to}`, row.stance]));
-  const written: string[] = [];
-  for (const row of script.relations) {
-    const back = stances.get(`${row.to}:${row.from}`);
-    if (back === row.stance) {
-      if (row.from < row.to) written.push(`${row.from}<->${row.to} ${row.stance}`);
-    } else written.push(`${row.from}->${row.to} ${row.stance}`);
-  }
-  const listed = written.length === 0 ? 'none written' : written.join(', ');
-  return `Teams: the format has none; each ordered seat pair has a stance, neutral unless written. Stances: ${listed}.`;
+  return `Teams: the format has none; each ordered seat pair has a stance, neutral unless written. Stances: ${stancesText(script)}. read_players prints the stances, the ending, modules, start settings and each seat's plan.`;
 }
 
 function continentLines(call: Call, lattice: Lattice, onContinent: ReadonlyMap<number, readonly number[]>) {

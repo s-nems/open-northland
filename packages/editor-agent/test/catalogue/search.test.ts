@@ -33,10 +33,12 @@ describe('searchCatalogue', () => {
     ]);
   });
 
-  it('says plan and recipe hits are reference only, and notes where a sentence counts from one', () => {
+  it('says recipe hits are reference only, and notes where a sentence counts from one', () => {
     const plan = renderCatalogueHits(searchCatalogue(ports, { query: 'defend', in: 'plan' }));
-    expect(plan.split('\n')[1]).toBe(
-      'The plan hits are reference only, not writable yet: no tool here writes them.',
+    expect(plan).not.toContain('reference only');
+    const recipes = renderCatalogueHits(searchCatalogue(ports, { query: 'wave', in: 'recipes' }));
+    expect(recipes.split('\n')[1]).toBe(
+      'The recipes hits are reference only, not writable yet: no tool here writes them.',
     );
     const level = searchCatalogue(ports, { query: 'setBuildingLevel' }).hits[0];
     expect(level?.notes).toContain(

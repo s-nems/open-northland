@@ -1,0 +1,173 @@
+import { planOf, seatControl, setTaskField } from '@open-northland/editor/players';
+import type { ScriptDocument } from '@open-northland/map-format';
+import { describe, expect, it } from 'vitest';
+import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
+import { applyEdits } from '../../../../src/edits/index.js';
+import { readPlayers } from '../../../../src/players/index.js';
+import type { MapPort } from '../../../../src/ports/index.js';
+import { type AgentSession, createAgentSession } from '../../../../src/session/index.js';
+import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../../../support/agent-map.js';
+
+const portsOf = () => agentPorts(agentMapPort(agentModel(rulesScript(), { subMaps: false })));
+
+function mapOf(ports: TestPorts): MapPort {
+  if (ports.open === null) throw new Error('test: no map is open');
+  return ports.open;
+}
+
+const apply = (ports: TestPorts, ops: readonly object[], session: AgentSession = createAgentSession()) =>
+  applyEdits(ports, session, { note: 'Plan', ops });
+
+const controlOf = (script: ScriptDocument, seat: number) => {
+  const entry = script.seats.find((each) => each.seat === seat);
+  if (entry === undefined) throw new Error(`test: no seat ${seat}`);
+  return seatControl(script, entry);
+};
+
+/** Seat 2 defends a1, and after 20 minutes with at least 10 soldiers turns on seat 0 and attacks a2. */
+const FROM_NOTHING = [
+  { op: 'add_condition', id: 2, as: '$t20', value: { kind: 'timeSinceStart', seconds: 1200 } },
+  { op: 'add_condition', id: 2, as: '$army', value: { kind: 'soldierCount', seat: 2, count: 10 } },
+  {
+    op: 'add_condition',
+    id: 2,
+    as: '$go',
+    value: { kind: 'combined', require: 'all', conditions: ['$t20', '$army'] },
+  },
+  {
+    op: 'add_task',
+    id: 2,
+    value: { kind: 'defend', condition: 'always', area: 'a1', soldiers: { min: 2, max: 8 } },
+  },
+  { op: 'add_task', id: 2, value: { kind: 'setStance', condition: '$t20', to: 0, stance: 'enemy' } },
+  {
+    op: 'add_task',
+    id: 2,
+    value: { kind: 'attack', condition: '$go', area: 'a2', rally: 'p1', soldiers: { min: 10, max: 30 } },
+  },
+];
+
+describe('apply_edits plan', () => {
+  it('builds a plan from nothing in one batch, one undo step, and reads it back', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    expect(controlOf(map.model.main.script, 2)).toBe('computer');
+    const reply = await apply(ports, FROM_NOTHING);
+    expect(reply.isError).toBe(false);
+    expect(reply.text).toContain('+ conditions[2] slot 2 combined:');
+    expect(reply.text).toContain(
+      "Seat 2 had no plan, so the computer played it alone; with this plan it reads as Map AI, as after the editor's first plan edit.",
+    );
+    const plan = planOf(map.model.main.script, 2);
+    expect(plan?.conditions.map((row) => ('slot' in row ? row.slot : null))).toEqual([0, 1, 2]);
+    expect(plan?.conditions[2]).toEqual({ kind: 'combined', slot: 2, require: 'all', conditions: [0, 1] });
+    expect(plan?.tasks).toEqual([
+      { kind: 'defend', weight: 10, condition: 'always', area: 'a1', soldiers: { min: 2, max: 8 } },
+      { kind: 'setStance', weight: 100, condition: 0, to: 0, stance: 'enemy' },
+      {
+        kind: 'attack',
+        weight: 10,
+        condition: 2,
+        area: 'a2',
+        rally: 'p1',
+        orders: 'attack',
+        soldiers: { min: 10, max: 30 },
+      },
+    ]);
+    expect(controlOf(map.model.main.script, 2)).toBe('mapAi');
+
+    const read = await readPlayers(ports, createAgentSession(), { seat: 2 });
+    expect(read.text).toContain('[2] attack: while slot 2:');
+
+    expect(map.history.undo()?.name).toEqual({ key: 'rules.steps.agent', params: { note: 'Plan' } });
+    expect(planOf(map.model.main.script, 2)).toBeUndefined();
+    expect(map.history.undo()).toBeNull();
+  });
+
+  it('notes a defence that takes nobody and an attack on buildings of a seat the planner never fights', async () => {
+    const reply = await apply(portsOf(), [
+      { op: 'create', type: 'area', as: '$hq', value: { node: '4,3', range: 2 } },
+      {
+        op: 'add_task',
+        id: 2,
+        value: { kind: 'defend', condition: 'always', area: 'a1', soldiers: { min: 5, max: 0 } },
+      },
+      { op: 'add_task', id: 2, value: { kind: 'attack', condition: 'always', area: '$hq' } },
+    ]);
+    expect(reply.isError).toBe(false);
+    expect(reply.text).toContain(
+      'note: tasks[0] defends with min 5 and no max: a defence without a cap takes men only when its min is 0, so it takes nobody. Give it a max.',
+    );
+    expect(reply.text).toContain(
+      'note: tasks[1] attacks a3, where seats 1 have buildings, but seat 2 holds no seat as enemy and no stance, plan task or rule makes one',
+    );
+  });
+
+  it('refuses a plan for a seat the computer does not run, as the editor offers it none', async () => {
+    const ports = portsOf();
+    const before = mapOf(ports).model.main.script;
+    const reply = await apply(ports, [
+      { op: 'add_task', id: 0, value: { kind: 'disband', condition: 'always' } },
+    ]);
+    expect(reply.text.split('\n').slice(2)).toEqual([
+      "ops[0].id  planNotOffered  seat 0 is human: the computer does not run it, so the editor offers it no plan. The player sets its control to Computer or Map AI in the editor's Players stage first; apply_edits cannot change a seat's control.",
+    ]);
+    expect(mapOf(ports).model.main.script).toBe(before);
+  });
+
+  it('refuses to remove a condition a task names, and a row that is not what expect says', async () => {
+    const reply = await apply(portsOf(), [
+      { op: 'remove_condition', id: 1, index: 0, expect: { kind: 'signalRaised' } },
+      { op: 'set_task', id: 1, index: 0, expect: { kind: 'attack' }, set: { weight: 3 } },
+    ]);
+    expect(reply.text.split('\n').slice(2)).toEqual([
+      'ops[0].index  inUse  slot 3 is named by tasks [0] defend. Point them at another condition with set_task or set_condition, or remove them, earlier in the batch.',
+      'ops[1].expect.kind  lineMismatch  tasks[0] has kind "defend", not "attack". It is {"kind":"defend","weight":1,"condition":3,"area":"a2","soldiers":{"min":2,"max":10}}.',
+    ]);
+  });
+
+  it('refuses a $name no earlier add_condition gives and a slot the plan does not hold', async () => {
+    const reply = await apply(portsOf(), [
+      { op: 'add_task', id: 1, value: { kind: 'disband', condition: '$later' } },
+      { op: 'add_condition', id: 1, as: '$later', value: { kind: 'timeSinceStart', seconds: 60 } },
+      { op: 'set_task', id: 1, index: 0, expect: { kind: 'defend' }, set: { condition: 40 } },
+    ]);
+    expect(reply.text).toContain(
+      'ops[0].value.condition  unknownSlot  got "$later". No add_condition before this op gives it; an add_condition with "as" comes first in the batch.',
+    );
+    expect(reply.text).toContain('ops[2].set.condition  unknownSlot  got 40.');
+  });
+
+  it("replaces a seat's plan whole with its etag, and reports the player's later edit of it in the header", async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const session = createAgentSession();
+    const read = await readPlayers(ports, session, { seat: 1, detail: 'full' });
+    const etag = /plan of seat 1 \| etag (\w+)/.exec(read.text)?.[1];
+    const stored = planOf(map.model.main.script, 1);
+    if (etag === undefined || stored === undefined) throw new Error('test: seat 1 has a plan');
+    const { seat: _, ...value } = { ...stored, tasks: stored.tasks.slice(0, 1) };
+    const replaced = await apply(
+      ports,
+      [{ op: 'replace', type: 'plan', id: '1', if_match: etag, value }],
+      session,
+    );
+    expect(replaced.isError).toBe(false);
+    expect(planOf(map.model.main.script, 1)?.tasks).toHaveLength(1);
+
+    const quiet = await readPlayers(ports, session, {});
+    expect(quiet.text.split('\n')[0]).toBe('map "Dolina" | scope main | rev 1');
+    const plan = planOf(map.model.main.script, 1);
+    if (plan === undefined) throw new Error('test: seat 1 keeps its plan');
+    const script = map.model.main.script;
+    const edited = setTaskField(plan, 0, 'weight', 4);
+    map.model.setDocument(
+      null,
+      'script',
+      { ...script, computer: script.computer.map((row) => (row.seat === 1 ? edited : row)) },
+      ['seats'],
+    );
+    const told = await readPlayers(ports, session, {});
+    expect(told.text.split('\n')[0]).toContain('1 player edit since your last call: seat 1 plan');
+  });
+});

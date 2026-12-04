@@ -29,6 +29,7 @@ describe('the tool registry', () => {
       'find_things',
       'search_catalogue',
       'get_problems',
+      'read_players',
       'read_terrain',
       'find_spots',
       'apply_edits',
@@ -92,6 +93,12 @@ const OTHER_WORDS: ReadonlySet<string> = new Set([
   'remove_line',
   'remove_lines',
   'leave_empty',
+  'add_condition',
+  'add_task',
+  'set_condition',
+  'set_task',
+  'remove_condition',
+  'remove_task',
 ]);
 
 describe('the texts an agent reads', () => {

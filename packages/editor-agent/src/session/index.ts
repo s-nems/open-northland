@@ -23,5 +23,6 @@ export {
   type MapMemory,
   type OpenMap,
   type PlayerEdit,
+  type SeenDocuments,
 } from './session.js';
 export { type StepStates, stepStands } from './steps.js';

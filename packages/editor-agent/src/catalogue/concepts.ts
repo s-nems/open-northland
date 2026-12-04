@@ -166,6 +166,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
       facts: [
         "Soldiers sent by sendPeople march as on an attack order, and a plan's attack task marches its soldiers to a node; toward a neutral or friendly seat they fight nobody.",
         'Write setStance {"from": their seat, "to": the target seat, "stance": "enemy"} first; a plan has a setStance task too. Stances are one way: each seat fights by its own stance.',
+        'The stances at the start are apply_edits type stance, id "from->to", with mutual for both ways. The format has no teams: allies are friend both ways, enemies enemy.',
       ],
       terms: ['fight', 'attack', 'war', 'enemy', 'stance', 'neutral', 'hostile', 'sendPeople', 'setStance'],
     },
@@ -181,6 +182,8 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'switchedOff ["military"]: the computer player\'s own army play stops; soldiers stand at their post and serve only the tasks.',
         'planOnly: the computer player is off and only the tasks run. disabled: neither runs.',
         "A rule's setSignal raises a signal; a signalRaised condition of the plan holds while it is raised.",
+        'Attack tasks whose areas share a centre fold into one band: their weights and soldier bounds add up and it gathers at the average of their rallies. An attack band takes no hero.',
+        "An attack band attacks the building of a seat it holds as enemy that covers its area's centre; with none there it attack-moves to the area.",
       ],
       terms: ['ai', 'computer', 'playbook', 'soldiers', 'weight', 'defend', 'attack', 'military', 'task'],
     },

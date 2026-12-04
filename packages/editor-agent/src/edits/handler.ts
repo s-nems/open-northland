@@ -1,5 +1,5 @@
 import type { Finding } from '@open-northland/editor/check';
-import type { EditorDocument, ModelPart, ScopeDocuments } from '@open-northland/editor/model';
+import type { EditableMeta, EditorDocument, ModelPart, ScopeDocuments } from '@open-northland/editor/model';
 import type { ListedLine } from '@open-northland/editor/rules';
 import type {
   BriefingDocument,
@@ -12,6 +12,7 @@ import type {
 import type { RuleReading } from '../script/index.js';
 import type { NamedThing } from '../words/index.js';
 import type { Batch } from './batch.js';
+import type { EditCode } from './codes.js';
 import type { OpName, ParsedOp } from './envelope.js';
 import type { Problem } from './problems.js';
 
@@ -27,6 +28,11 @@ export type EntityType =
   | 'tribute'
   | 'text'
   | 'page'
+  | 'stance'
+  | 'ending'
+  | 'module'
+  | 'start'
+  | 'plan'
   | 'rule'
   | 'check';
 
@@ -72,12 +78,32 @@ export interface Touch {
   readonly rows?: readonly string[];
   /** For a create of several alike units: the ids it made after `id`. */
   readonly alike?: readonly string[];
+  /** For the last op of a batch on a seat's plan: the rows the batch wrote, by index in the plan as
+   *  written, and how many stored rows it took away. */
+  readonly planRows?: PlanRows;
 }
+
+export interface PlanRows {
+  readonly conditions: readonly number[];
+  readonly tasks: readonly number[];
+  readonly removed: { readonly conditions: number; readonly tasks: number };
+}
+
+/** A scope's documents with the map-wide ones an entity of the players reads: the editor's document,
+ *  which holds the ending's choice, and the meta document, which holds the mode. */
+export type HandlerDocuments = ScopeDocuments & {
+  readonly editor: EditorDocument;
+  readonly meta: EditableMeta;
+  /** Whether the scope is the main map, the only one with an ending and a mode. */
+  readonly main: boolean;
+};
 
 /** The scope's documents as the batch rewrites them, op by op, and what the ops report. */
 export interface Draft {
   script: ScriptDocument;
   editor: EditorDocument;
+  meta: EditableMeta;
+  readonly main: boolean;
   texts: TextsDocument;
   briefing: BriefingDocument;
   readonly parts: Set<ModelPart>;
@@ -115,10 +141,13 @@ export interface EntityHandler {
     documents: ScopeDocuments,
   ): { readonly prefix: string; readonly taken: Iterable<string>; readonly count?: number };
   /** The stored entities of the type, by id; a check's are the warnings in `findings`. */
-  stored(documents: ScopeDocuments, findings: readonly Finding[]): ReadonlyMap<string, NamedThing>;
+  stored(documents: HandlerDocuments, findings: readonly Finding[]): ReadonlyMap<string, NamedThing>;
+  /** Why `id`, which names no stored entity of the type, is refused, where the type says it better than
+   *  the nearest ids: a seat the scope lacks, an entity the agent may not write. */
+  missing?(id: string, documents: HandlerDocuments): { readonly code: EditCode; readonly message: string };
   /** The etag `if_match` is compared with, and the entity's JSON a stale refusal prints to retry with. */
-  etag(documents: ScopeDocuments, id: string): string;
-  current(documents: ScopeDocuments, id: string): string;
+  etag(documents: HandlerDocuments, id: string): string;
+  current(documents: HandlerDocuments, id: string): string;
   /** The result's line for entity `id` as the batch left it in `draft`, from what the ops did to it.
    *  Rules and folders are written by the result itself. */
   summary?(id: string, touches: readonly Touch[], draft: Draft, reading: RuleReading): string;

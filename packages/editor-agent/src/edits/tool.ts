@@ -11,11 +11,12 @@ import type { AgentPorts } from '../ports/index.js';
 import { ruleReading } from '../script/index.js';
 import type { AgentSession } from '../session/index.js';
 import { type PlaceCheck, placeCheck } from '../spots/index.js';
+import { type ScopeLattice, scopeLattice } from '../terrain/index.js';
 import type { AgentTool } from '../tools/index.js';
 import type { BatchInput } from './batch.js';
 import { APPLY_EDITS_DESCRIPTION } from './description.js';
 import { type Plan, planBatch } from './engine.js';
-import { isRecord, parseCall } from './envelope.js';
+import { isRecord, isRowOp, parseCall } from './envelope.js';
 import type { Draft } from './handler.js';
 import { type Problem, problem, refusalText } from './problems.js';
 import { payloadOf, recall, remember } from './requests.js';
@@ -28,18 +29,24 @@ export const APPLY_EDITS_NAME = 'apply_edits';
 
 /** The op types whose writes earn a note on the ground under them. */
 const PLACE_TYPES: ReadonlySet<unknown> = new Set(['point', 'area', 'square']);
+/** The op type whose writes earn a note on the continents its places lie on. */
+const PLAN_TYPE = 'plan';
 
 /** The arguments as a client lists them: loose about ops, which the handler checks one by one. */
 const InputSchema = z.strictObject({
   ops: z
     .array(
       z.looseObject({
-        op: z.string().describe('create, replace, patch, delete, move, add_lines, set_fields or remove_line'),
+        op: z
+          .string()
+          .describe(
+            'create, replace, patch, delete, move, add_lines, set_fields, remove_line, or a plan row op: add_condition, add_task, set_condition, set_task, remove_condition, remove_task',
+          ),
         type: z
           .string()
           .optional()
           .describe(
-            'rule, folder, point, area, square, group, unit, signal, tribute, text, page or check; line ops and move leave it out',
+            'rule, folder, point, area, square, group, unit, signal, tribute, text, page, check, stance, ending, module, start or plan; line ops, plan row ops and move leave it out',
           ),
       }),
     )
@@ -52,6 +59,8 @@ const InputSchema = z.strictObject({
     .optional()
     .describe('true: check the batch and answer what it would write, applying nothing.'),
 });
+
+const isRowOpWord = (op: unknown): boolean => typeof op === 'string' && isRowOp(op);
 
 const answer = (call: Call, body: string, isError = false): ToolReply =>
   cappedReply(replied(call, body, isError));
@@ -73,6 +82,7 @@ function inputOf(
   placing: PlaceCheck | null,
   units: UnitPlacing | undefined,
   findings: readonly Finding[] | undefined,
+  lattice: ScopeLattice | undefined,
 ): BatchInput {
   const { script, texts, briefing } = scopeOf(model, call.scope);
   return {
@@ -80,15 +90,18 @@ function inputOf(
     scope: call.scope,
     documents: { script, texts, briefing },
     editor: model.editor,
+    meta: model.meta,
     ports,
     placing,
     ...(units === undefined ? {} : { units }),
     ...(findings === undefined ? {} : { findings }),
+    ...(lattice === undefined ? {} : { lattice }),
   };
 }
 
 const sameInput = (a: BatchInput, b: BatchInput): boolean =>
   a.editor === b.editor &&
+  a.meta === b.meta &&
   a.documents.script === b.documents.script &&
   a.documents.texts === b.documents.texts &&
   a.documents.briefing === b.documents.briefing;
@@ -103,6 +116,8 @@ function draftOf(plan: Plan, input: BatchInput): Draft {
     texts: base.texts,
     briefing: base.briefing,
     editor: input.editor,
+    meta: input.meta,
+    main: input.scope === null,
     parts: new Set(),
     touched: [],
     notes: [],
@@ -115,6 +130,7 @@ const changes = (input: BatchInput, draft: Draft): boolean =>
   draft.script !== input.documents.script ||
   draft.briefing !== input.documents.briefing ||
   draft.editor !== input.editor ||
+  draft.meta !== input.meta ||
   recordChanges(input.documents.texts, draft.texts).size > 0;
 
 /** `map` with the draft's documents in `scope`, which a dry run's sentences read. */
@@ -122,7 +138,7 @@ function draftMap(map: MapContent, scope: SubMapId | null, draft: Draft): MapCon
   const held = scopeOf(map, scope);
   const next = { ...held, script: draft.script, texts: draft.texts, briefing: draft.briefing };
   return {
-    meta: map.meta,
+    meta: draft.meta,
     editor: draft.editor,
     main: scope === null ? next : map.main,
     subMaps: new Map([...map.subMaps].map(([id, each]) => [id, id === scope ? next : each])),
@@ -155,6 +171,8 @@ export async function applyEdits(
   const units = writesUnits ? await unitPlacing(call) : undefined;
   const marksChecks = ops.some((op) => isRecord(op) && op.type === 'check');
   const findings = marksChecks ? await call.map.problems() : undefined;
+  const writesPlans = ops.some((op) => isRecord(op) && (op.type === PLAN_TYPE || isRowOpWord(op.op)));
+  const lattice = writesPlans ? scopeLattice(call, scopeOf(model, call.scope).terrain) : undefined;
 
   const outcome = (input: BatchInput, plan: Plan, draft: Draft, checks: Outcome['checks']): string => {
     const map = checks === null ? draftMap(model, call.scope, draft) : model;
@@ -174,7 +192,7 @@ export async function applyEdits(
   };
 
   if (dryRun) {
-    const input = inputOf(ports, model, call, placing, units, findings);
+    const input = inputOf(ports, model, call, placing, units, findings, lattice);
     const planned = planBatch(input, ops);
     if (!planned.ok) return refuse(planned.problems, ops.length);
     try {
@@ -211,14 +229,14 @@ export async function applyEdits(
     }
   }
 
-  let input = inputOf(ports, model, call, placing, units, findings);
+  let input = inputOf(ports, model, call, placing, units, findings, lattice);
   let planned = planBatch(input, ops);
   if (!planned.ok) return refuse(planned.problems, ops.length);
   const before = await call.map.problems();
   if (ports.map() !== call.map) return refuse([problem(null, 'mapChanged', MAP_CHANGED)], ops.length);
   const busyNow = ports.host.busy();
   if (busyNow !== null) return refuse([busyProblem(busyNow)], ops.length);
-  const now = inputOf(ports, model, call, placing, units, findings);
+  const now = inputOf(ports, model, call, placing, units, findings, lattice);
   if (!sameInput(input, now)) {
     input = now;
     planned = planBatch(input, ops);
@@ -239,6 +257,7 @@ export async function applyEdits(
       swaps: [
         { document: 'script', subMap: call.scope, base: base.script, next: draft.script, parts },
         { document: 'editor', base: input.editor, next: draft.editor, parts },
+        { document: 'meta', base: input.meta, next: draft.meta, parts },
         recordsSwap(call.scope, base.texts, recordChanges(base.texts, draft.texts)),
         {
           document: 'briefing',
@@ -253,7 +272,8 @@ export async function applyEdits(
     return refuse([problem(null, 'internal', `${errorText(error)}.`)], ops.length);
   }
   const step = changes(input, draft) ? { before: stateBefore, after: history.state } : null;
-  session.wrote(call.map, call.scope, base, step === null ? null : { states: step, note });
+  const seen = { ...base, editor: input.editor, meta: input.meta };
+  session.wrote(call.map, call.scope, seen, step === null ? null : { states: step, note });
   const after = await call.map.problems();
   const body = outcome(input, plan, draft, { before, after });
   if (requestId !== undefined && payload !== null) remember(session, requestId, payload, body, step);

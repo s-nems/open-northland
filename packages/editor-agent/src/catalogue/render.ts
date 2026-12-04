@@ -30,8 +30,8 @@ const NAME_LISTS: ReadonlySet<CatalogueSection> = new Set([
 /** Sections a listing prints whole: few entries, each read for its shape. */
 const WHOLE_LISTINGS: ReadonlySet<CatalogueSection> = new Set(['entities']);
 
-/** Sections no tool of this server writes: a seat's plan and the recipes. */
-const REFERENCE_ONLY: ReadonlySet<CatalogueSection> = new Set(['plan', 'recipes']);
+/** Sections no tool of this server writes: the recipes. */
+const REFERENCE_ONLY: ReadonlySet<CatalogueSection> = new Set(['recipes']);
 
 const INDENT = '  ';
 

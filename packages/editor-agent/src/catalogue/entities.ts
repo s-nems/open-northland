@@ -113,6 +113,73 @@ const ENTITIES: readonly EntityText[] = [
     ],
   },
   {
+    name: 'stance',
+    value: '{stance: "friend" | "neutral" | "enemy", mutual?: true}, id "from->to"',
+    sentence: 'the stance one seat holds toward another at the start; a pair nothing writes is neutral',
+    example: { op: 'patch', type: 'stance', id: '2->0', value: { stance: 'enemy', mutual: true } },
+    notes: [
+      "patch is its only op; mutual writes to->from alike. The format has no teams: allies are friend both ways, enemies enemy. A plan's attack band attacks only buildings of a seat its own seat holds as enemy.",
+    ],
+    terms: ['relation', 'diplomacy', 'ally', 'team'],
+  },
+  {
+    name: 'ending',
+    value:
+      '{choice: "eliminate" | "ownRules"} | {choice: "goods", goods: [{good, amount}]} | {choice: "inhabitants" | "soldiers", amount} | {choice: "timeLimit", seconds, outcome: "won" | "lost"}, and edited?: "keep" | "remove"; id "ending", or leave id out',
+    sentence: "how the main map's match ends, as the editor's ending choice writes it",
+    example: { op: 'replace', type: 'ending', if_match: '<etag>', value: { choice: 'soldiers', amount: 50 } },
+    notes: [
+      "replace with the etag read_players prints is its only op; main map only. A skirmish offers no timeLimit. A scenario's choice writes one rule in a folder of its own, a skirmish's a victory table row; eliminate on a skirmish and ownRules write none.",
+      'Where the author changed what the editor wrote, edited says whether it stays as an ordinary folder or goes. Other rules that declare a win (winMatch) or a loss (loseMatch) stay as they are.',
+    ],
+    terms: ['victory', 'win', 'lose', 'goal'],
+  },
+  {
+    name: 'module',
+    value:
+      'id gearSchedule: {seats: [seat], steps: [{atSeconds, notice?: {title: text id, description?}, grants?: [{goods: [good], chancePct? = 100, extraChancePct? = 0}], weaponUpgrades?: [{from: good, to: good}]}]}, steps ascending; id deathDrops: {withheldSeats: [seat]}; id mode (main map): {of?: map id, title: {"<language>": "words"}, description?}',
+    sentence: "a mechanic the map adds, as the editor's Mechanics tab offers it",
+    example: {
+      op: 'replace',
+      type: 'module',
+      id: 'deathDrops',
+      if_match: '<etag>',
+      value: { withheldSeats: [1, 2] },
+    },
+    notes: [
+      "replace switches it on or rewrites it (if_match from read_players); patch rewrites top-level keys of one that is on; delete switches it off. siege is a converted original's, read only.",
+    ],
+    terms: ['gear', 'drops', 'mode', 'siege', 'mechanics'],
+  },
+  {
+    name: 'start',
+    value:
+      'id papers: {rows: [{seat, kind: "indulgence" | "placeAny" | "placeHouse" | "placeStockedHouse" | "buildPermit" (+ houseType) | "learnPermit" (+ job) | "producePermit" (+ good)}]}; id bans: {rows: [{seat, tribe, kind: "job" | "houseType" | "good", and that field}]}; id weather: {rows: [{kind: "rain" | "snow" | "sand", min: {hx, hy}, max: {hx, hy}, density: 0..10000}]}',
+    sentence: "a list of the start's settings, written whole",
+    example: {
+      op: 'replace',
+      type: 'start',
+      id: 'bans',
+      if_match: '<etag>',
+      value: { rows: [{ seat: 1, tribe: 'viking', kind: 'job', job: 'druid' }] },
+    },
+    notes: ['replace with the etag read_players prints is its only op.'],
+    terms: ['papers', 'bans', 'weather', 'permit'],
+  },
+  {
+    name: 'plan',
+    value:
+      'id: the seat\'s number. replace: the whole plan {disabled?, planOnly?, switchedOff?, civilians?, idleArea?, conditions, tasks} as read_players detail "full" prints it, with if_match. Row ops: add_condition {id, as?: "$name", value: a row without slot}, add_task {id, value}, set_condition and set_task {id, index, expect, set}, remove_condition and remove_task {id, index, expect}',
+    sentence: "a computer seat's plan: conditions by slot and the tasks they switch on",
+    example: { op: 'add_condition', id: 2, as: '$t20', value: { kind: 'timeSinceStart', seconds: 1200 } },
+    notes: [
+      'search_catalogue in "plan" gives each row kind. A task\'s condition and a combined condition\'s conditions take a slot, a $name of an earlier add_condition, "always" or "never". The server assigns a new condition\'s slot and prints it; a signalRaised takes its stored signal\'s slot.',
+      "A new row starts from the editor's defaults (soldiers min 1 max 10, weight 10); set fields override them. A soldiers max of 0 writes no cap, a flag of false takes it off. An index reads the plan as earlier ops of the batch leave it.",
+      'Only a computer or mapAi seat takes a plan; the first plan of a computer seat makes it mapAi. remove_condition is refused while a task or condition names it.',
+    ],
+    terms: ['computer', 'ai', 'attack', 'defend', 'condition', 'task'],
+  },
+  {
     name: 'check',
     value: '{"intended": true | false}, an id get_problems lists',
     sentence: "a check's warnings in the scope, marked intended as the check list does",

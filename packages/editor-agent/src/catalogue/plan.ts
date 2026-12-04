@@ -55,9 +55,12 @@ const ANY_KEY = 'plan:seatAny';
 export const PLAN_LEGEND: ReadonlyMap<string, string> = new Map([
   [
     SLOT_KEY,
-    `slot: a condition's number 0..${MAP_AI_CONDITION_SLOTS - 1}, unique in the seat's plan; tasks and other conditions name the condition by it`,
+    `slot: a condition's number 0..${MAP_AI_CONDITION_SLOTS - 1}, unique in the seat's plan; tasks and other conditions name the condition by it; add_condition assigns it`,
   ],
-  [REF_KEY, 'ref: a condition slot of the same plan, "always" or "never"'],
+  [
+    REF_KEY,
+    'ref: a condition slot of the same plan, a $name of an earlier add_condition, "always" or "never"',
+  ],
   [
     FLAG_KEY,
     'true: a flag written only while on; leave it out for off. sticky keeps a condition held once it held',

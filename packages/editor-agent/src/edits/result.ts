@@ -368,7 +368,14 @@ function deltaText(outcome: Outcome): string[] {
 /** Each written entity's line, in the order the ops first touched it, the ones left unchanged apart. */
 function entityLines(outcome: Outcome) {
   const { draft, reading } = outcome;
-  const documents = { script: draft.script, texts: draft.texts, briefing: draft.briefing };
+  const documents = {
+    script: draft.script,
+    texts: draft.texts,
+    briefing: draft.briefing,
+    editor: draft.editor,
+    meta: draft.meta,
+    main: draft.main,
+  };
   const written: { readonly id: string; readonly text: string; readonly etag: string }[] = [];
   const unchanged: string[] = [];
   const created: string[] = [];

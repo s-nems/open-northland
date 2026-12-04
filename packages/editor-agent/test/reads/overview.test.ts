@@ -29,7 +29,7 @@ describe('get_map_overview', () => {
       seat 0: human, viking, blue, start 2,2 (first unit) on main:c1, no plan
       seat 1: mapAi, viking, red, start 4,4 (headquarters), has plan
       seat 2: computer, frank, yellow, no start (owns no unit), no plan
-      Teams: the format has none; each ordered seat pair has a stance, neutral unless written. Stances: none written.
+      Teams: the format has none; each ordered seat pair has a stance, neutral unless written. Stances: none written. read_players prints the stances, the ending, modules, start settings and each seat's plan.
       Continents (1, at least 20 nodes each):
       main:c1: 24 nodes, box 0,0 to 5,3, centre 3,2, in the middle; seat 0 starts on it
       Water bodies: none of 20 nodes or more.

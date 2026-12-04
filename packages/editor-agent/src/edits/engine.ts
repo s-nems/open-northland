@@ -3,12 +3,25 @@ import { bareId } from '../session/index.js';
 import { nearestThings, nearestWords } from '../words/index.js';
 import { type Batch, type BatchInput, type BatchName, createBatch, scopeProblem } from './batch.js';
 import { CHECK_HANDLER } from './checks.js';
-import { type DELETE_USES, isLineOp, type OpName, type ParsedOp, parseOp } from './envelope.js';
+import {
+  BATCH_NAME,
+  type DELETE_USES,
+  isLineOp,
+  isRowOp,
+  type OpName,
+  type ParsedOp,
+  parseOp,
+} from './envelope.js';
 import { FOLDER_HANDLER } from './folders.js';
 import { GROUP_HANDLER } from './groups.js';
-import type { Draft, EntityHandler, EntityType, Validation } from './handler.js';
+import type { Draft, EntityHandler, EntityType, HandlerDocuments, Validation } from './handler.js';
 import { PAGE_HANDLER } from './pages/pages.js';
 import { AREA_HANDLER, POINT_HANDLER, SQUARE_HANDLER } from './places.js';
+import { ENDING_HANDLER } from './players/ending.js';
+import { MODULE_HANDLER } from './players/modules.js';
+import { PLAN_HANDLER } from './players/plan/plan.js';
+import { STANCE_HANDLER } from './players/stance.js';
+import { START_HANDLER } from './players/start.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
 import { RULE_HANDLER } from './rules.js';
 import { SIGNAL_HANDLER, TRIBUTE_HANDLER } from './slotted.js';
@@ -29,6 +42,11 @@ export const HANDLERS: { readonly [Type in EntityType]: EntityHandler } = {
   tribute: TRIBUTE_HANDLER,
   text: TEXT_HANDLER,
   page: PAGE_HANDLER,
+  stance: STANCE_HANDLER,
+  ending: ENDING_HANDLER,
+  module: MODULE_HANDLER,
+  start: START_HANDLER,
+  plan: PLAN_HANDLER,
   rule: RULE_HANDLER,
   check: CHECK_HANDLER,
 };
@@ -36,9 +54,6 @@ export const ENTITY_TYPES = Object.keys(HANDLERS) as EntityType[];
 
 const isEntityType = (type: string): type is EntityType => type in HANDLERS;
 type DeleteUses = (typeof DELETE_USES)[number];
-
-/** What a batch name is written as: `$` and a letter or `_`, then letters, digits or `_`. */
-const BATCH_NAME = /^\$[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** When each op applies: creates first, so every id the batch allocates comes out as allocated and a
  *  new folder is in place for its rules; line ops after the patch of their rule, which they build on;
@@ -53,6 +68,12 @@ const PHASES: Readonly<Record<OpName, number>> = {
   add_lines: 2,
   set_fields: 2,
   remove_line: 2,
+  add_condition: 2,
+  add_task: 2,
+  set_condition: 2,
+  set_task: 2,
+  remove_condition: 2,
+  remove_task: 2,
   delete: 3,
 };
 
@@ -94,6 +115,18 @@ function validateOp(handler: EntityHandler, op: ParsedOp, id: string, batch: Bat
       return handler.ops.set_fields?.validate(op, id, batch);
     case 'remove_line':
       return handler.ops.remove_line?.validate(op, id, batch);
+    case 'add_condition':
+      return handler.ops.add_condition?.validate(op, id, batch);
+    case 'add_task':
+      return handler.ops.add_task?.validate(op, id, batch);
+    case 'set_condition':
+      return handler.ops.set_condition?.validate(op, id, batch);
+    case 'set_task':
+      return handler.ops.set_task?.validate(op, id, batch);
+    case 'remove_condition':
+      return handler.ops.remove_condition?.validate(op, id, batch);
+    case 'remove_task':
+      return handler.ops.remove_task?.validate(op, id, batch);
   }
 }
 
@@ -167,6 +200,14 @@ function allocate(
   return { names, created, more, problems };
 }
 
+/** The documents a handler reads its stored entities from, as `input` holds them. */
+const handlerDocuments = (input: BatchInput): HandlerDocuments => ({
+  ...input.documents,
+  editor: input.editor,
+  meta: input.meta,
+  main: input.scope === null,
+});
+
 /** The stored entity a non-create op writes, or why it names none. */
 function targetOf(
   op: ParsedOp,
@@ -203,6 +244,8 @@ function targetOf(
   if (!bare.ok) return scopeProblem(input, op.id, at, 'target');
   const things = stored.get(type);
   if (things?.has(bare.id) === true) return { id: bare.id, fresh: false };
+  const own = handler.missing?.(bare.id, handlerDocuments(input));
+  if (own !== undefined) return problem(at, own.code, own.message);
   const nearest = things === undefined ? [] : nearestThings(bare.id, [...things.values()]);
   const hint = nearest.length === 0 ? `The scope has no ${type}.` : `Nearest: ${nearest.join(', ')}.`;
   return problem(at, 'unknownId', `got "${op.id}". ${hint}`);
@@ -211,13 +254,14 @@ function targetOf(
 /** `etag 1a2b json {...}`: the stored entity as a refusal prints it to build on. */
 function nowText(target: Targeted, input: BatchInput): string {
   const handler = HANDLERS[target.type];
-  return `etag ${handler.etag(input.documents, target.id)} json ${handler.current(input.documents, target.id)}`;
+  const documents = handlerDocuments(input);
+  return `etag ${handler.etag(documents, target.id)} json ${handler.current(documents, target.id)}`;
 }
 
 /** Why `if_match` is not the etag of the stored entity: the entity as it stands now, to retry with. */
 function staleProblem(op: ParsedOp, target: Targeted, input: BatchInput): Problem | null {
   if (op.op === 'create' || !('if_match' in op) || op.if_match === undefined) return null;
-  if (op.if_match === HANDLERS[target.type].etag(input.documents, target.id)) return null;
+  if (op.if_match === HANDLERS[target.type].etag(handlerDocuments(input), target.id)) return null;
   const message = `got "${op.if_match}"; ${target.id} changed since it was read. Now: ${nowText(target, input)}`;
   return problem(['ops', op.index, 'if_match'], 'stale', message);
 }
@@ -238,6 +282,12 @@ const OP_VERBS: Readonly<Record<OpName, string>> = {
   add_lines: 'adds lines to',
   set_fields: 'sets fields of',
   remove_line: 'removes a line of',
+  add_condition: 'adds a condition to',
+  add_task: 'adds a task to',
+  set_condition: 'sets a condition of',
+  set_task: 'sets a task of',
+  remove_condition: 'removes a condition of',
+  remove_task: 'removes a task of',
 };
 
 /** The ops of one entity so far: the one that writes or deletes it, the one that moves it, and the
@@ -248,11 +298,14 @@ interface Held {
   lines?: ParsedOp;
 }
 
+/** Whether `op` edits rows of an entity in place: a rule's lines or a plan's rows. */
+const editsRows = (op: ParsedOp): boolean => isLineOp(op.op) || isRowOp(op.op);
+
 /** The earlier op `op` clashes with: one intent is one op per entity, but a move may join a replace,
- *  a patch or line ops, a patch may join line ops, and line ops may follow each other. */
+ *  a patch or line ops, a patch may join line ops, and line or plan row ops may follow each other. */
 function clashOf(held: Held, op: ParsedOp): ParsedOp | undefined {
   if (op.op === 'move') return held.move ?? (held.write?.op === 'delete' ? held.write : undefined);
-  if (isLineOp(op.op)) return held.write?.op === 'patch' ? undefined : held.write;
+  if (editsRows(op)) return held.write?.op === 'patch' ? undefined : held.write;
   if (op.op === 'patch') return held.write;
   return held.write ?? held.lines ?? (op.op === 'delete' ? held.move : undefined);
 }
@@ -266,10 +319,10 @@ function sameTargetProblems(targets: readonly Targeted[]): Problem[] {
     seen.set(key, held);
     const clash = clashOf(held, op);
     if (clash !== undefined) {
-      const message = `ops[${clash.index}] already ${OP_VERBS[clash.op]} ${id}; write one op per ${type} (a move may join a replace, patch or line ops; a patch may join line ops; line ops may follow each other).`;
+      const message = `ops[${clash.index}] already ${OP_VERBS[clash.op]} ${id}; write one op per ${type} (a move may join a replace, patch or line ops; a patch may join line ops; line ops may follow each other, and so may plan row ops).`;
       problems.push(problem(['ops', op.index, 'id'], 'sameTarget', message));
     } else if (op.op === 'move') held.move = op;
-    else if (isLineOp(op.op)) held.lines ??= op;
+    else if (editsRows(op)) held.lines ??= op;
     else held.write = op;
   }
   return problems;
@@ -300,8 +353,9 @@ export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanRe
   problems.push(...allocated.problems);
 
   const findings = input.findings ?? [];
+  const documents = handlerDocuments(input);
   const stored = new Map(
-    ENTITY_TYPES.map((type) => [type, HANDLERS[type].stored(input.documents, findings)] as const),
+    ENTITY_TYPES.map((type) => [type, HANDLERS[type].stored(documents, findings)] as const),
   );
   const targets: Targeted[] = [];
   for (const op of valid) {

@@ -63,7 +63,7 @@ function emptyBatch(written: ScriptDocument = script()) {
   const { texts, briefing } = scopeOf(model, null);
   const documents = { script: model.main.script, texts, briefing };
   return createBatch(
-    { map: model, scope: null, documents, editor: model.editor, ports, placing: null },
+    { map: model, scope: null, documents, editor: model.editor, meta: model.meta, ports, placing: null },
     [],
     new Map(),
     new Set(),
@@ -140,7 +140,7 @@ describe('a line an agent writes', () => {
     const { texts, briefing } = scopeOf(model, null);
     const documents = { script: model.main.script, texts, briefing };
     const batch = createBatch(
-      { map: model, scope: null, documents, editor: model.editor, ports, placing: null },
+      { map: model, scope: null, documents, editor: model.editor, meta: model.meta, ports, placing: null },
       [],
       new Map(),
       new Set(),

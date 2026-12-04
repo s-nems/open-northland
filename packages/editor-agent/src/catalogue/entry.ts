@@ -42,7 +42,7 @@ export interface CatalogueEntry {
 export const SECTION_TEXTS: { readonly [S in CatalogueSection]: string } = {
   conditions: 'condition kinds of a rule, with fields and an example line',
   actions: 'action kinds of a rule, with fields and an example line',
-  plan: "a computer seat's plan: its seat fields, condition kinds and task kinds; reference only, not writable yet",
+  plan: "a computer seat's plan: its seat fields, condition kinds and task kinds; apply_edits writes them with type plan",
   recipes: 'ready-made groups of rules and what each asks; reference only, not writable yet',
   tribe: 'tribe names: civilizations, monsters and animal species',
   job: 'job names (professions)',

@@ -1,0 +1,140 @@
+import { jsonFingerprint } from '@open-northland/data';
+import type { EditorDocument } from '@open-northland/editor/model';
+import {
+  declaresVerdict,
+  type EndingReading,
+  type EndingSetting,
+  endingSeats,
+  endsByLastStanding,
+  readEnding,
+} from '@open-northland/editor/rules';
+import type { ScriptDocument } from '@open-northland/map-format';
+import { ETAG_LENGTH } from '../script/index.js';
+
+/** What the ending is read from: the editor's document, which holds the choice, and the main script. */
+export interface EndingDocuments {
+  readonly editor: EditorDocument;
+  readonly script: ScriptDocument;
+}
+
+const SECONDS_PER_MINUTE = 60;
+
+export const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
+
+/** `60:00`: seconds as minutes and seconds. */
+function clock(seconds: number): string {
+  const rest = seconds % SECONDS_PER_MINUTE;
+  return `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${String(rest).padStart(2, '0')}`;
+}
+
+/** The rules of `script` that are played and declare a seat won, and lost. */
+export function verdictRules(script: ScriptDocument): { readonly won: number; readonly lost: number } {
+  const played = script.folders.flatMap((folder) => folder.rules).filter((rule) => rule.skip !== true);
+  return {
+    won: played.filter((rule) => declaresVerdict(rule, 'won')).length,
+    lost: played.filter((rule) => declaresVerdict(rule, 'lost')).length,
+  };
+}
+
+/** Who wins by the setting's count on each kind of map: a scenario's lowest human seat, any seat of a
+ *  skirmish. */
+function winner(documents: EndingDocuments): string {
+  if (documents.editor.kind === 'skirmish') return 'A seat';
+  const seats = endingSeats(documents.script);
+  return seats === null ? 'The human seat' : `Player ${seats.human}`;
+}
+
+/** What `setting` does, in one English sentence. */
+function settingSentence(setting: EndingSetting, documents: EndingDocuments): string {
+  const { script, editor } = documents;
+  const who = winner(documents);
+  switch (setting.choice) {
+    case 'eliminate': {
+      if (editor.kind === 'skirmish')
+        return 'Last one standing: once a rival is out, the seats left win if every pair of them is friends both ways (the game decides it, no rule is written).';
+      const seats = endingSeats(script);
+      if (seats === null) return 'The human seat wins once every rival is defeated.';
+      const rivals = seats.rivals.length === 0 ? 'its rivals' : `players ${seats.rivals.join(', ')}`;
+      return `Player ${seats.human} wins once ${rivals} are defeated; seats friends with it both ways at the start need not fall.`;
+    }
+    case 'goods': {
+      const goods = setting.goods.map(({ good, amount }) => `${amount} ${good}`).join(', ');
+      return `${who} wins once it holds ${goods}.`;
+    }
+    case 'inhabitants':
+      return `${who} wins once it has ${counted(setting.amount, 'inhabitant')}.`;
+    case 'soldiers':
+      return `${who} wins once it has ${counted(setting.amount, 'soldier')}.`;
+    case 'timeLimit':
+      return setting.outcome === 'won'
+        ? `${who} wins after ${clock(setting.seconds)} (${setting.seconds} s).`
+        : `${who} loses after ${clock(setting.seconds)} (${setting.seconds} s) and every rule stops.`;
+    case 'ownRules': {
+      const { won, lost } = verdictRules(script);
+      return `The map ends by its own rules: a win (winMatch) in ${counted(won, 'played rule')}, a loss (loseMatch) in ${counted(lost, 'played rule')}.`;
+    }
+  }
+}
+
+/** What stands of the editor's write for the choice, where it is not simply written. */
+function stateText(reading: EndingReading): string | null {
+  if (reading.waiting)
+    return 'It waits for its players: no rule is written until the map has a human seat and another seat in use (for eliminate, a rival).';
+  switch (reading.written) {
+    case 'current':
+      return null;
+    case 'none':
+      return 'Nothing is written for it yet; a replace writes it.';
+    case 'outdated':
+      return 'What is written was written for other seats or the other kind of map; a replace writes it anew.';
+    case 'edited':
+      return 'The author changed the rules or victory rows the editor wrote for it: a replace must say "edited": "keep" (they stay, as an ordinary folder) or "remove".';
+  }
+}
+
+/** On a skirmish with a lobby, where the game's last-one-standing rule differs from the choice's name. */
+function lobbyText(reading: EndingReading, documents: EndingDocuments): string | null {
+  const { editor, script } = documents;
+  if (editor.kind !== 'skirmish' || script.lobby === undefined) return null;
+  const lastStanding = endsByLastStanding(script);
+  if (reading.choice === 'eliminate' && !lastStanding)
+    return "A played rule declares a win or a loss, so the game's last-one-standing rule is off: the match ends by those rules, the victory table and seats dying out.";
+  if (reading.choice === 'ownRules' && lastStanding)
+    return "No played rule declares a win or a loss, so the game's last-one-standing rule decides the match.";
+  return null;
+}
+
+/** The ending as an answer prints it: its sentence, the JSON a replace writes, and its etag. */
+export interface EndingView {
+  readonly reading: EndingReading;
+  readonly sentence: string;
+  /** The value a replace writes, `{"choice": ...}` with its numbers; the choice alone where nothing
+   *  written holds them. */
+  readonly value: EndingSetting | { readonly choice: EndingReading['choice'] };
+  readonly etag: string;
+}
+
+/** The ending's etag: its choice, the folder the editor wrote, that folder's rules and the victory
+ *  table, so a player's change of any of them makes a replace stale. */
+export function endingEtag({ editor, script }: EndingDocuments): string {
+  const folder = script.folders.find((each) => each.id === editor.ending.folder);
+  return jsonFingerprint({ ending: editor.ending, folder, victory: script.victory }).slice(0, ETAG_LENGTH);
+}
+
+export function endingView(documents: EndingDocuments): EndingView {
+  const reading = readEnding(documents.editor, documents.script);
+  const value = reading.setting ?? { choice: reading.choice };
+  const parts = [
+    reading.setting === null ? `Choice ${reading.choice}.` : settingSentence(reading.setting, documents),
+    stateText(reading),
+    lobbyText(reading, documents),
+  ];
+  const sentence = parts.filter((part): part is string => part !== null).join(' ');
+  return { reading, sentence, value, etag: endingEtag(documents) };
+}
+
+/** `Ending: <sentence> | etag 1a2b | {"choice": ...}`: the ending in one line. */
+export function endingLine(documents: EndingDocuments): string {
+  const view = endingView(documents);
+  return `Ending (${documents.editor.kind}): ${view.sentence} | etag ${view.etag} | value ${JSON.stringify(view.value)}`;
+}

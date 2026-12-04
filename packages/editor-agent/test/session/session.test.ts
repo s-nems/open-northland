@@ -1,10 +1,11 @@
 import type { SubMapId } from '@open-northland/data';
 import { createHistory, type History } from '@open-northland/editor/history';
-import { type MapModel, type ScopeDocuments, scopeOf } from '@open-northland/editor/model';
+import { type MapModel, scopeOf } from '@open-northland/editor/model';
+import { seatPlan, setStance, setTaskField } from '@open-northland/editor/players';
 import { addFolder, setFolderLabel } from '@open-northland/editor/rules';
 import type { Place, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { createAgentSession, type OpenMap } from '../../src/session/session.js';
+import { createAgentSession, type OpenMap, type SeenDocuments } from '../../src/session/session.js';
 import { agentModel } from '../support/agent-map.js';
 
 const histories = new WeakMap<MapModel, History>();
@@ -29,6 +30,11 @@ const relabelRule = (id: string, label: string) => (script: ScriptDocument) => (
   })),
 });
 
+const withPlanTask = (script: ScriptDocument, plan: ScriptDocument['computer'][number]): ScriptDocument => ({
+  ...script,
+  computer: script.computer.map((row) => (row.seat === plan.seat ? plan : row)),
+});
+
 const point = (n: number): Place => ({ id: `p${n}` as const, kind: 'point', hx: n, hy: n });
 const addPlaces =
   (...places: Place[]) =>
@@ -50,9 +56,9 @@ function recordRelabel(model: MapModel, history: History, id: string, label: str
 }
 
 /** The scope's documents as they are now, which an edit then replaces. */
-const documentsOf = (model: MapModel, scope: SubMapId | null): ScopeDocuments => {
+const documentsOf = (model: MapModel, scope: SubMapId | null): SeenDocuments => {
   const { script, texts, briefing } = scopeOf(model, scope);
-  return { script, texts, briefing };
+  return { script, texts, briefing, editor: model.editor, meta: model.meta };
 };
 
 describe('the agent session', () => {
@@ -70,6 +76,23 @@ describe('the agent session', () => {
       { id: 't1', kind: 'deleted' },
     ]);
     expect(session.begin(at(model), null).playerEdits).toEqual([]);
+  });
+
+  it("reports the player's edits of a seat's plan, a stance and the ending", () => {
+    const model = agentModel(undefined, { subMaps: false });
+    const session = createAgentSession();
+    session.begin(at(model), null);
+    editScript(model, null, (script) => {
+      const plan = seatPlan(script, 1);
+      return setStance(withPlanTask(script, setTaskField(plan, 0, 'weight', 5)), 0, 1, 'enemy', false);
+    });
+    model.setEditor({ ...model.editor, ending: { choice: 'eliminate' } }, ['rules']);
+
+    expect(session.begin(at(model), null).playerEdits).toEqual([
+      { id: 'seat 1 plan', kind: 'changed' },
+      { id: 'stance 0->1', kind: 'added' },
+      { id: 'ending', kind: 'changed' },
+    ]);
   });
 
   it("reports the player's moved and new units", () => {

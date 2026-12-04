@@ -1,6 +1,7 @@
 import type { Language, SubMapId } from '@open-northland/data';
 import type { Finding } from '@open-northland/editor/check';
 import {
+  type EditableMeta,
   type EditorDocument,
   freeId,
   type MapContent,
@@ -26,6 +27,7 @@ import {
 import type { AgentPorts } from '../ports/index.js';
 import { bareId, scopeName, splitQualified, unknownQualifier } from '../session/index.js';
 import type { PlaceCheck } from '../spots/index.js';
+import type { ScopeLattice } from '../terrain/index.js';
 import {
   mapLanguages,
   type NamedThing,
@@ -67,6 +69,7 @@ export interface BatchInput {
   readonly scope: SubMapId | null;
   readonly documents: ScopeDocuments;
   readonly editor: EditorDocument;
+  readonly meta: EditableMeta;
   readonly ports: Pick<AgentPorts, 'words' | 'content'>;
   /** What notes on written places read; null while the host gives no placement ground. */
   readonly placing: PlaceCheck | null;
@@ -74,6 +77,8 @@ export interface BatchInput {
   readonly units?: UnitPlacing;
   /** The map's findings, read where an op marks a check's warnings intended. */
   readonly findings?: readonly Finding[];
+  /** The scope's continents, read where an op writes a plan. */
+  readonly lattice?: ScopeLattice;
 }
 
 export type Resolved =

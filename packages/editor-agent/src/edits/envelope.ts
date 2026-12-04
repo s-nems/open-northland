@@ -14,6 +14,8 @@ const lines = z.array(z.unknown()).max(MAX_LIST_ENTRIES);
 /** The lists of a rule a line op addresses. */
 export const LINE_LISTS = ['conditions', 'actions'] as const;
 const lineAt = { id: z.string(), list: z.enum(LINE_LISTS), index: z.number().int().min(0), expect: record };
+/** A row of a seat's plan an op addresses: the seat, the row's index in its list, and what it holds. */
+const rowAt = { id: z.string(), index: z.number().int().min(0), expect: record };
 
 /** What a delete takes with it: the rule lines naming the entity, or (a unit) consent to leave its group
  *  without members or its seat without headquarters. */
@@ -45,6 +47,12 @@ const OP_SCHEMAS = {
   }),
   set_fields: z.object({ ...lineAt, set: record }),
   remove_line: z.object(lineAt),
+  add_condition: z.object({ id: z.string(), as: z.string().optional(), value: record }),
+  add_task: z.object({ id: z.string(), value: record }),
+  set_condition: z.object({ ...rowAt, set: record }),
+  set_task: z.object({ ...rowAt, set: record }),
+  remove_condition: z.object(rowAt),
+  remove_task: z.object(rowAt),
 } as const;
 
 export type OpName = keyof typeof OP_SCHEMAS;
@@ -54,6 +62,29 @@ const OP_NAMES = Object.keys(OP_SCHEMAS) as OpName[];
 export type LineOpName = 'add_lines' | 'set_fields' | 'remove_line';
 const LINE_OPS: ReadonlySet<string> = new Set<LineOpName>(['add_lines', 'set_fields', 'remove_line']);
 export const isLineOp = (op: string): op is LineOpName => LINE_OPS.has(op);
+/** What a batch name is written as: `$` and a letter or `_`, then letters, digits or `_`. */
+export const BATCH_NAME = /^\$[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** The ops that write rows of one seat's plan. */
+export type RowOpName =
+  | 'add_condition'
+  | 'add_task'
+  | 'set_condition'
+  | 'set_task'
+  | 'remove_condition'
+  | 'remove_task';
+const ROW_OPS: ReadonlySet<string> = new Set<RowOpName>([
+  'add_condition',
+  'add_task',
+  'set_condition',
+  'set_task',
+  'remove_condition',
+  'remove_task',
+]);
+export const isRowOp = (op: string): op is RowOpName => ROW_OPS.has(op);
+const PLAN_TYPE = 'plan';
+/** The types of which a map holds one entity, whose id may be left out, and that id. */
+const SINGLE_IDS: Readonly<Record<string, string>> = { ending: 'ending' };
 /** The ops only a rule takes, whose `type` may be left out, and the type they write then. */
 const RULE_ONLY_OPS: ReadonlySet<string> = new Set<OpName>([
   'add_lines',
@@ -98,8 +129,9 @@ const KEY_TEXTS: Readonly<Record<string, string>> = {
   actions: `a list of at most ${MAX_LIST_ENTRIES} lines {"kind": ..., fields}`,
   at: 'the index of the line the new lines go in front of; left out, they go where the editor appends',
   list: '"conditions" or "actions"',
-  index: 'the index of the line in the list as read_script detail "full" prints it, 0 or more',
-  expect: 'the line expected at index: {"kind": ..., and any fields to check}',
+  index:
+    'the index of the rule line as read_script detail "full" prints it, or of the plan row as read_players with seat prints it, 0 or more',
+  expect: 'the line or plan row expected at index: {"kind": ..., and any fields to check}',
   set: 'the fields to change and their new values',
 };
 
@@ -206,6 +238,14 @@ const isOpName = (word: string): word is OpName => (OP_NAMES as readonly string[
 /** Why `create` refuses an `id`: ids are the server's. */
 const ID_ON_CREATE = 'Ids are assigned by the server; name the new entity with "as": "$name". ';
 
+/** `raw` with a seat's number as id written as a string, and the id of a type the map holds one of
+ *  where it is left out. */
+function withId(raw: Readonly<Record<string, unknown>>, type: unknown): Readonly<Record<string, unknown>> {
+  if (Number.isInteger(raw.id)) return { ...raw, id: String(raw.id) };
+  const single = typeof type === 'string' ? SINGLE_IDS[type] : undefined;
+  return raw.id === undefined && single !== undefined ? { ...raw, id: single } : raw;
+}
+
 export type OpParse =
   | { readonly ok: true; readonly op: ParsedOp }
   | { readonly ok: false; readonly problems: Problem[] };
@@ -219,7 +259,13 @@ export function parseOp(raw: unknown, index: number): OpParse {
   }
   const { op } = raw;
   const type =
-    raw.type === undefined && typeof op === 'string' && RULE_ONLY_OPS.has(op) ? RULE_TYPE : raw.type;
+    raw.type !== undefined || typeof op !== 'string'
+      ? raw.type
+      : RULE_ONLY_OPS.has(op)
+        ? RULE_TYPE
+        : isRowOp(op)
+          ? PLAN_TYPE
+          : undefined;
   const problems: Problem[] = [];
   if (typeof type !== 'string') problems.push(keyProblem(raw, 'type', path, 'an entity type such as "rule"'));
   if (typeof op !== 'string') {
@@ -238,7 +284,7 @@ export function parseOp(raw: unknown, index: number): OpParse {
   problems.push(
     ...unknownKeys(raw, takes, path, (key) => (op === 'create' && key === 'id' ? ID_ON_CREATE : '')),
   );
-  const parsed = schema.safeParse(raw);
+  const parsed = schema.safeParse(withId(raw, type));
   if (!parsed.success) {
     const keys = new Set(parsed.error.issues.map((issue) => String(issue.path[0])));
     for (const key of keys) problems.push(keyProblem(raw, key, path, KEY_TEXTS[key] ?? key));

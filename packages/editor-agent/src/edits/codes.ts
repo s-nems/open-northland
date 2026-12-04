@@ -54,8 +54,18 @@ export const EDIT_CODES = {
   conditionsFull: 'No room left for the time that paces the rule.',
   oneInterval: 'A second timePassed in a rule that repeats on an interval.',
   paceOrder: 'An "at" that would change which time paces a repeating rule.',
-  noLine: "An index past the end of a rule's list or a page's blocks.",
-  lineMismatch: 'The line or block at index is not what expect describes.',
+  noLine: "An index past the end of a rule's list, a page's blocks or a plan's rows.",
+  lineMismatch: 'The line, block or plan row at index is not what expect describes.',
+  planNotOffered:
+    'A plan for a seat the computer does not run; the editor offers none until the player sets the seat to Computer or Map AI.',
+  slotTaken: "A condition slot another condition of the plan holds, or a signal's slot one holds already.",
+  unknownSlot: 'A condition slot, or $name of an earlier add_condition, the plan does not hold.',
+  outOfScope: 'A part of the map apply_edits reads but does not write, such as the siege module.',
+  mainScopeOnly: 'The ending or the mode, which only the main map has, written in a sub-map.',
+  endingNotOffered:
+    'An ending the editor does not offer on this kind of map, such as a time limit in a skirmish.',
+  endingEdited:
+    'An ending replace over rules the author changed since the editor wrote them, without "edited": "keep" or "remove".',
   continuationLine: 'An index inside a multi-line action row; a row is addressed by its first line.',
 } as const satisfies Readonly<Record<string, string>> & Readonly<Record<UnfoldRefusalCode, string>>;
 

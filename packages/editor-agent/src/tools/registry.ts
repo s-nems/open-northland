@@ -1,5 +1,6 @@
 import { refusalLine, refused, type ToolReply } from '../call/index.js';
 import { APPLY_EDITS } from '../edits/index.js';
+import { READ_PLAYERS } from '../players/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { trimmedSchema } from '../reads/args.js';
 import { READ_TOOLS } from '../reads/index.js';
@@ -12,10 +13,15 @@ import type { AgentTool } from './tool.js';
 /** A tool as a client lists it, its schema trimmed of what tells an agent nothing. */
 const listed = (tool: AgentTool): AgentTool => ({ ...tool, inputSchema: trimmedSchema(tool.inputSchema) });
 
-/** Every tool, in the order a server lists them: the reads, the terrain and its spots, then the write. */
-export const AGENT_TOOLS: readonly AgentTool[] = [...READ_TOOLS, READ_TERRAIN, FIND_SPOTS, APPLY_EDITS].map(
-  listed,
-);
+/** Every tool, in the order a server lists them: the reads, the players, the terrain and its spots,
+ *  then the write. */
+export const AGENT_TOOLS: readonly AgentTool[] = [
+  ...READ_TOOLS,
+  READ_PLAYERS,
+  READ_TERRAIN,
+  FIND_SPOTS,
+  APPLY_EDITS,
+].map(listed);
 
 /** How many tool names an unknown name is answered with. An agent design value. */
 const NEAREST_TOOLS = 3;

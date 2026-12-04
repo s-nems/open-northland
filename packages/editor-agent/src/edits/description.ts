@@ -24,7 +24,7 @@ const EXAMPLE = {
 export const EXAMPLE_BATCH: unknown = EXAMPLE;
 
 export const APPLY_EDITS_DESCRIPTION = [
-  "Writes one scope's rules, folders, places, groups, units, signals, tributes, texts, briefing pages and check marks as one undo step: every op is checked first, then all apply or none does.",
+  "Writes one scope's rules, folders, places, groups, units, signals, tributes, texts, briefing pages, check marks and players (stance, ending, module, start, plan; read_players prints them) as one undo step: every op is checked first, then all apply or none does.",
   `Arguments: ops, note (1..${MAX_NOTE_CHARS} characters, names the undo step), scope, request_id (a retry with the same id and arguments gets the first answer, not a second write: send one with every write), dry_run.`,
   'An op is {"op", "type", "id" | "as", "if_match"?, "value"?}. Each type\'s value, what its patch and delete take, and an example op: search_catalogue in "entities" (an empty query lists every type).',
   'Ops:',
@@ -38,6 +38,7 @@ export const APPLY_EDITS_DESCRIPTION = [
   '- {"op": "set_fields", "id", "list", "index", "expect": {"kind", fields}, "set": {fields}} changes fields of the line expect matches.',
   '- {"op": "remove_line", "id", "list", "index", "expect"} removes it, or the action row it starts.',
   'Indexes count as read_script prints the lists. A rule takes one replace or delete, or a patch then line ops, each on the rule the ones before left.',
+  'Plan row ops (type plan, id the seat) work alike: add_condition (with "as": "$name"), add_task, set_condition, set_task, remove_condition, remove_task.',
   'A line is {"kind", fields}; search_catalogue gives each kind\'s fields, and an optional field left out takes the neutral value its signature shows. A text field or objective takes a text id, a $name, or the words ({"eng": "..."}): a new text, or its old one rewritten where nothing else names it.',
   "Every node written comes from find_spots or another answer; a unit stands only where the editor's placement takes it, and a refusal names the nearest node that does.",
   'if_match is the etag a read or answer printed: replace needs it, patch, delete and move check it when given; a stale one is refused with the entity as it stands.',

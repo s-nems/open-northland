@@ -118,6 +118,12 @@ function opTexts(op: NonNullable<Batch['ops'][number]>): string[] {
     case 'delete':
     case 'move':
     case 'remove_line':
+    case 'add_condition':
+    case 'add_task':
+    case 'set_condition':
+    case 'set_task':
+    case 'remove_condition':
+    case 'remove_task':
       return [];
   }
 }
