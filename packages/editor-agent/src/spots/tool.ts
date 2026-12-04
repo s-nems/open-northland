@@ -339,5 +339,6 @@ export const FIND_SPOTS: AgentTool = {
   name: FIND_SPOTS_NAME,
   description: FIND_SPOTS_DESCRIPTION,
   inputSchema: listedSchema(FindSpotsArgs, ANCHOR_FORMS),
+  readOnly: true,
   handle: findSpots,
 };

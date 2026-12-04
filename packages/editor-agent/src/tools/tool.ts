@@ -13,5 +13,15 @@ export interface AgentTool {
   readonly name: string;
   readonly description: string;
   readonly inputSchema: Readonly<Record<string, unknown>>;
+  /** True for a tool that never commits an edit; a host tells the write tools apart by it. */
+  readonly readOnly: boolean;
   readonly handle: ToolHandler;
+}
+
+/** A tool as MCP `tools/list` answers it. */
+export interface ListedTool {
+  readonly name: string;
+  readonly description: string;
+  readonly inputSchema: Readonly<Record<string, unknown>>;
+  readonly annotations: { readonly readOnlyHint: boolean };
 }

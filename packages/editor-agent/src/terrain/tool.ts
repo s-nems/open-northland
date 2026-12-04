@@ -93,5 +93,6 @@ export const READ_TERRAIN: AgentTool = {
   name: READ_TERRAIN_NAME,
   description: READ_TERRAIN_DESCRIPTION,
   inputSchema: listedSchema(ReadTerrainArgs, ANCHOR_FORMS),
+  readOnly: true,
   handle: readTerrain,
 };

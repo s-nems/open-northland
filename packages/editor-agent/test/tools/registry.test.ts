@@ -6,9 +6,12 @@ import {
   AGENT_TOOLS,
   type AgentTool,
   callTool,
+  INSTRUCTIONS_LEAD,
+  LEAD_CHARS,
   MAX_INSTRUCTIONS_CHARS,
   SERVER_INSTRUCTIONS,
   SERVER_NAME,
+  toolListing,
 } from '../../src/tools/index.js';
 import { agentPorts } from '../support/agent-map.js';
 
@@ -58,6 +61,29 @@ describe('the tool registry', () => {
       `editor agent up front: ${total} characters (instructions ${SERVER_INSTRUCTIONS.length}, ${sizes})`,
     );
     expect(total).toBeLessThan(UP_FRONT_BUDGET_CHARS);
+  });
+
+  it('marks every tool but the write read-only, and lists them as MCP tools/list does', () => {
+    expect(AGENT_TOOLS.filter((tool) => !tool.readOnly).map((tool) => tool.name)).toEqual(['apply_edits']);
+    const listing = toolListing();
+    expect(listing.map((tool) => tool.name)).toEqual(AGENT_TOOLS.map((tool) => tool.name));
+    expect(listing.find((tool) => tool.name === 'apply_edits')?.annotations).toEqual({ readOnlyHint: false });
+    expect(listing.find((tool) => tool.name === 'read_script')).toEqual({
+      name: 'read_script',
+      description: expect.any(String),
+      inputSchema: expect.objectContaining({ type: 'object' }),
+      annotations: { readOnlyHint: true },
+    });
+  });
+
+  it('opens the instructions with a lead that stands alone within what some clients show', () => {
+    expect(SERVER_INSTRUCTIONS.startsWith(`${INSTRUCTIONS_LEAD}\n`)).toBe(true);
+    expect(INSTRUCTIONS_LEAD.length).toBeLessThanOrEqual(LEAD_CHARS);
+    expect(INSTRUCTIONS_LEAD.endsWith('.')).toBe(true);
+    const tools = new Set(AGENT_TOOLS.map((tool) => tool.name));
+    const named = INSTRUCTIONS_LEAD.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? [];
+    expect(named.length).toBeGreaterThan(0);
+    for (const name of named) expect(tools).toContain(name);
   });
 
   it('names the server and gives instructions within what a client takes, with every working rule', () => {

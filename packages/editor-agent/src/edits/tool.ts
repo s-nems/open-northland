@@ -296,5 +296,6 @@ export const APPLY_EDITS: AgentTool = {
   name: APPLY_EDITS_NAME,
   description: APPLY_EDITS_DESCRIPTION,
   inputSchema: z.toJSONSchema(InputSchema, { io: 'input' }),
+  readOnly: false,
   handle: applyEdits,
 };

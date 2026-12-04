@@ -8,7 +8,7 @@ import type { AgentSession } from '../session/index.js';
 import { FIND_SPOTS } from '../spots/index.js';
 import { READ_TERRAIN } from '../terrain/index.js';
 import { nearestWords } from '../words/index.js';
-import type { AgentTool } from './tool.js';
+import type { AgentTool, ListedTool } from './tool.js';
 
 /** A tool as a client lists it, its schema trimmed of what tells an agent nothing. */
 const listed = (tool: AgentTool): AgentTool => ({ ...tool, inputSchema: trimmedSchema(tool.inputSchema) });
@@ -22,6 +22,16 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   FIND_SPOTS,
   APPLY_EDITS,
 ].map(listed);
+
+/** The MCP `tools/list` payload of every tool, pure so a build can evaluate it once. */
+export function toolListing(): readonly ListedTool[] {
+  return AGENT_TOOLS.map(({ name, description, inputSchema, readOnly }) => ({
+    name,
+    description,
+    inputSchema,
+    annotations: { readOnlyHint: readOnly },
+  }));
+}
 
 /** How many tool names an unknown name is answered with. An agent design value. */
 const NEAREST_TOOLS = 3;

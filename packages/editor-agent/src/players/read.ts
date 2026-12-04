@@ -171,5 +171,6 @@ export const READ_PLAYERS: AgentTool = {
   name: READ_PLAYERS_NAME,
   description: READ_PLAYERS_DESCRIPTION,
   inputSchema: listedSchema(ReadPlayersArgs),
+  readOnly: true,
   handle: readPlayers,
 };

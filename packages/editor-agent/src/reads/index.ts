@@ -29,6 +29,7 @@ export const READ_TOOLS: readonly AgentTool[] = [
       'scope (default "main") picks whose seats, continents, folders and things it lists.',
     ].join('\n'),
     inputSchema: listedSchema(OverviewArgs),
+    readOnly: true,
     handle: getMapOverview,
   },
   {
@@ -39,6 +40,7 @@ export const READ_TOOLS: readonly AgentTool[] = [
       "Filters combine with AND. query reads each word as a line kind, an id (the rules naming it) or a word of labels, texts and sentences; a rule must hold all, else the nearest are given. similar_to finds a rule's copies, as a converted map repeats a mechanic per seat.",
     ].join('\n'),
     inputSchema: listedSchema(ReadScriptArgs),
+    readOnly: true,
     handle: readScript,
   },
   {
@@ -49,6 +51,7 @@ export const READ_TOOLS: readonly AgentTool[] = [
       'detail "full", best with ids: a text, a page\'s blocks by index, every rule of a tribute, a group\'s members. Filters combine with AND.',
     ].join('\n'),
     inputSchema: listedSchema(FindThingsArgs),
+    readOnly: true,
     handle: findThings,
   },
   {
@@ -59,6 +62,7 @@ export const READ_TOOLS: readonly AgentTool[] = [
       'A line kind prints its signature ("?" marks an optional field and its neutral value), its sentence, a JSON example and notes; one legend of value types follows. Exact names come first, each one the query holds, then entries by words matched; no match gives the nearest names by spelling. An empty query lists the section "in", or the sections.',
     ].join('\n'),
     inputSchema: listedSchema(SearchCatalogueArgs),
+    readOnly: true,
     handle: searchCatalogueTool,
   },
   {
@@ -68,6 +72,7 @@ export const READ_TOOLS: readonly AgentTool[] = [
       'scope: findings about that scope only; left out, the whole map.',
     ].join('\n'),
     inputSchema: listedSchema(GetProblemsArgs),
+    readOnly: true,
     handle: getProblems,
   },
 ];
