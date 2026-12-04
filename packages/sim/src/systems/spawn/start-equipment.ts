@@ -21,6 +21,6 @@ export function mayStartWith(jobId: string, equip: EquipClass): boolean {
  * his own from a map: a grown person may; a baby or a child keeps the pool and the size of his stage,
  * which his growing up would otherwise carry on into the grown man.
  */
-export function mayTakeOwnBody(jobId: string): boolean {
+export function mayTakeOwnBody(jobId: string | undefined): boolean {
   return ageClassOfJobId(jobId) === 'adult';
 }

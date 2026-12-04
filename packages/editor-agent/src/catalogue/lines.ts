@@ -124,6 +124,9 @@ const EXAMPLE_FILM = 0;
 const EXAMPLE_OVERLAY = 0;
 /** A tint of the palette; 0 takes a tint off. */
 const EXAMPLE_TINT = 1;
+/** A person's own pool and drawn size in percent: a tough one, half again as large. */
+const EXAMPLE_HITPOINTS = 800;
+const EXAMPLE_SCALE_PCT = 150;
 /** The contents of a chest that hands out nothing beside a rule's reward. */
 const EMPTY_CHEST_TYPE: ChestTypeName = 'empty';
 /** The group an example names of each kind, and the one a second field of that kind names. */
@@ -226,6 +229,8 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     tint: EXAMPLE_TINT,
     animalAge: ANIMAL_AGES[0],
     chestType: EMPTY_CHEST_TYPE,
+    personHitpoints: EXAMPLE_HITPOINTS,
+    personScale: EXAMPLE_SCALE_PCT,
   };
 }
 

@@ -597,8 +597,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
 - An unfilled field holds `null`: the editor saves it, the loader refuses it at "References"
   (`references.emptyField`). Deleting a seat, place, group, page, text, tribute or signal nulls the
   fields naming it.
-- Every kind except `never` and `equipPeople` stands for an original goal or result
-  (`groupPeopleInArea` for two). `CloseMap` has no kind (`RESULTS_NOT_RUN`).
+- Every kind except `never`, `equipPeople`, `setPeopleHitpoints` and `setPeopleScale` stands for an
+  original goal or result (`groupPeopleInArea` for two). `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A kind of several goals or results lowers to the first one its line's values pick (`GOAL_PICKS`,
   `RESULT_PICKS`): by a field no goal or result reads, by a named form or value of a field, or by the
   kind of group a field names. A line lowers to the first pick its values match, which may be a twin
@@ -659,6 +659,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `sound` | a name of `LOGIC_SOUND_NAMES` (`packages/data/src/missions/sounds.ts`): the tail of a `logicdefines.inc` sound define in camelCase, `'horn'` for `..._HORN` | its code, 1..119 |
 | `animalAge` | `'adult' \| 'young'` | the job `adult_animal` or `baby_animal` |
 | `chestType` | a name of the chest table (`CHEST_TYPES`), as a terrain chest's `contents` | its number |
+| `personHitpoints`; `personScale` | a person's own pool and drawn size, a placed person's `hitpoints` and `scalePct` bounds; `personScale` also takes 100, his look's own size | |
 
 Named forms (the untagged groups, `'none'`, `'keep'`, `'wholeMap'`, `'clear'`, `'anywhere'`) are never numbers or places
 with special coordinates: an `area` of range 0 or on the first row reveals that area, and a marker

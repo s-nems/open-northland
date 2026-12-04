@@ -828,6 +828,16 @@
               "kind": "equipPeople",
               "people": null,
               "good": null
+            },
+            {
+              "kind": "setPeopleHitpoints",
+              "people": null,
+              "hitpoints": null
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": null,
+              "scalePct": null
             }
           ]
         }

@@ -20,7 +20,7 @@ import type { Check, Finding } from '../checker.js';
 import { finding, MAP_SUBJECT, scopeSubject, scopesOf } from './finding.js';
 
 /** The actions that write to a group: remove, hand over, send, move, rebuild, regroup, equip or stock
- *  it, or set its behaviour or look. On the untagged of a kind they act on nearly every unit of it, of
+ *  it, or set its behaviour, body or look. On the untagged of a kind they act on nearly every unit of it, of
  *  every player. A line that only reads, spares or acts on its first unit is no trap. */
 const TAKING_ACTIONS: ReadonlySet<string> = new Set<ActionLine['kind']>([
   'removeGroup',
@@ -34,6 +34,8 @@ const TAKING_ACTIONS: ReadonlySet<string> = new Set<ActionLine['kind']>([
   'setBuildingLevel',
   'setPeopleBehavior',
   'equipPeople',
+  'setPeopleHitpoints',
+  'setPeopleScale',
   'addGoodsToGroup',
   'regroupVehicles',
   'setBuildingBehavior',

@@ -5453,6 +5453,68 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "setPeopleHitpoints"
+                          },
+                          "people": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "hitpoints": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.personHitpoints"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "people", "hitpoints"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "setPeopleScale"
+                          },
+                          "people": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "scalePct": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.personScale"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "people", "scalePct"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "placeChest"
                           },
                           "point": {
@@ -7010,9 +7072,7 @@
                     "x-checks": ["holds nothing"]
                   },
                   "hitpoints": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 1000000
+                    "$ref": "#/$defs/line.personHitpoints"
                   },
                   "scalePct": {
                     "type": "integer",
@@ -7152,9 +7212,7 @@
                     "x-checks": ["holds nothing"]
                   },
                   "hitpoints": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 1000000
+                    "$ref": "#/$defs/line.personHitpoints"
                   },
                   "scalePct": {
                     "type": "integer",
@@ -7671,6 +7729,16 @@
           "enum": ["untaggedPeople", "untaggedVehicles", "untaggedBuildings", "untaggedAnimals"]
         }
       ]
+    },
+    "line.personHitpoints": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "line.personScale": {
+      "type": "integer",
+      "minimum": 50,
+      "maximum": 200
     },
     "line.personTraits": {
       "minItems": 0,

@@ -99,6 +99,8 @@ const EXAMPLE_VALUES = {
   tint: 8,
   animalAge: 'adult',
   chestType: 'smallHealingPotion',
+  personHitpoints: 800,
+  personScale: 150,
 } as const satisfies Readonly<Record<LineValue, unknown>>;
 const EXAMPLE_SPECIES = 'wolves';
 /** Fields the example fills otherwise than by their kind: a level the game counts. */

@@ -4,6 +4,11 @@ import {
   HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   MISSION_GUI_MARKERS,
   MISSION_INFO_LINES,
+  PLACED_HITPOINTS_MAX,
+  PLACED_HITPOINTS_MIN,
+  PLACED_SCALE_FULL_PCT,
+  PLACED_SCALE_MAX_PCT,
+  PLACED_SCALE_MIN_PCT,
   SEAT_MAX,
   VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
@@ -107,6 +112,8 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   tint: `a row of the tint palette 0..${VERTEX_PALETTE_ENTRIES - 1}; 0 takes the tint off`,
   animalAge: choices(ANIMAL_AGES),
   chestType: 'a chest\'s contents name (search in "chestType")',
+  personHitpoints: `hit points ${PLACED_HITPOINTS_MIN}..${PLACED_HITPOINTS_MAX}, a person's own pool`,
+  personScale: `a drawn size in percent ${PLACED_SCALE_MIN_PCT}..${PLACED_SCALE_MAX_PCT}; ${PLACED_SCALE_FULL_PCT} is his look's own size`,
 };
 
 /** The legend key of a line value type. */

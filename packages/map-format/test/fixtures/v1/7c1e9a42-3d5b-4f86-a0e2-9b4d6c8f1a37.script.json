@@ -2780,6 +2780,45 @@
           ]
         },
         {
+          "id": "r168",
+          "label": "setPeopleHitpoints",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setPeopleHitpoints",
+              "people": "gp1",
+              "hitpoints": 800
+            }
+          ]
+        },
+        {
+          "id": "r169",
+          "label": "setPeopleScale",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setPeopleScale",
+              "people": "untaggedPeople",
+              "scalePct": 150
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": 100
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",

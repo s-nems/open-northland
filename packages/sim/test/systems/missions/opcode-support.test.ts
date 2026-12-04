@@ -248,6 +248,8 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   RemoveHumansNearPos: { opcode: 'RemoveHumansNearPos', point: POINT, range: 2 },
   HealHumansInArea: { opcode: 'HealHumansInArea', point: POINT, range: 2 },
   EquipHumans: { opcode: 'EquipHumans', humanId: 7, good: 1 },
+  SetHumansHitpoints: { opcode: 'SetHumansHitpoints', humanId: 7, hitpoints: 800 },
+  SetHumansScale: { opcode: 'SetHumansScale', humanId: 7, scalePct: 150 },
   RemoveHPsOfHousesInArea: {
     opcode: 'RemoveHPsOfHousesInArea',
     player: 0,

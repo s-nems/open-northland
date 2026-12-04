@@ -5313,6 +5313,51 @@
             },
             {
               "active": false,
+              "debugName": "setPeopleHitpoints",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "hitpoints": 800,
+                  "humanId": 1,
+                  "opcode": "SetHumansHitpoints"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "setPeopleScale",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "humanId": 0,
+                  "opcode": "SetHumansScale",
+                  "scalePct": 150
+                },
+                {
+                  "humanId": 1,
+                  "opcode": "SetHumansScale",
+                  "scalePct": 100
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [

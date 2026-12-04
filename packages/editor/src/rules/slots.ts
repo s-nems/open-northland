@@ -4,6 +4,10 @@ import {
   INT32_MAX,
   MISSION_GUI_MARKERS,
   MISSION_INFO_LINES,
+  PLACED_HITPOINTS_MAX,
+  PLACED_HITPOINTS_MIN,
+  PLACED_SCALE_MAX_PCT,
+  PLACED_SCALE_MIN_PCT,
   Stance,
   VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
@@ -277,6 +281,10 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: 'density', min: 0, max: WEATHER_DENSITY_MAX, step: WEATHER_DENSITY_STEP };
     case 'landscapeSize':
       return { kind: 'size', min: 0, max: LANDSCAPE_SIZE_MAX };
+    case 'personHitpoints':
+      return number(PLACED_HITPOINTS_MIN, PLACED_HITPOINTS_MAX);
+    case 'personScale':
+      return number(PLACED_SCALE_MIN_PCT, PLACED_SCALE_MAX_PCT);
     case 'casualtyTally':
     case 'removalObjects':
       return { kind: 'reading', field: name, values: LINE_CHOICES[field.value] };

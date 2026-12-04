@@ -21,6 +21,8 @@ import {
   type NameOf,
   type OpcodeRow,
   type ParamsOf,
+  PlacedHitpoints,
+  PlacedScalePct,
   RESULTS_NOT_RUN,
   type ResultNotRun,
   type RowOf,
@@ -230,6 +232,11 @@ export const LINE_VALUES = {
     .max(VERTEX_PALETTE_ENTRIES - 1),
   animalAge: z.enum(ANIMAL_AGES),
   chestType: ChestType,
+  /** A person's own hit point pool, the bounds a placed person's takes. */
+  personHitpoints: PlacedHitpoints,
+  /** A person's drawn size in percent of his look's, the bounds a placed person's takes; full size
+   *  gives him his look's own back. */
+  personScale: PlacedScalePct,
 } satisfies Record<string, z.ZodType>;
 export type LineValue = keyof typeof LINE_VALUES;
 
@@ -598,6 +605,14 @@ const OWN_RESULT_FIELDS = {
   EquipHumans: [
     { field: 'people', value: 'people', into: 'humanId' },
     { field: 'good', value: 'good', into: 'good' },
+  ],
+  SetHumansHitpoints: [
+    { field: 'people', value: 'people', into: 'humanId' },
+    { field: 'hitpoints', value: 'personHitpoints', into: 'hitpoints' },
+  ],
+  SetHumansScale: [
+    { field: 'people', value: 'people', into: 'humanId' },
+    { field: 'scalePct', value: 'personScale', into: 'scalePct' },
   ],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>

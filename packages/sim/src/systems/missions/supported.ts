@@ -123,6 +123,8 @@ export const SUPPORTED_RESULTS = [
   'RemoveHumansNearPos',
   'HealHumansInArea',
   'EquipHumans',
+  'SetHumansHitpoints',
+  'SetHumansScale',
   'RemoveHPsOfHousesInArea',
   'RemoveHPsOfHousesInAreaX',
   'SetHumanBehaviourFlag',

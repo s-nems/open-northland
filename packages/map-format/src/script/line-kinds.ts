@@ -137,6 +137,8 @@ export const ACTION_KINDS = {
   AddGoodsToMapArea: 'addGoodsInArea',
   RemoveGoodsFromMapArea: 'removeGoodsInArea',
   EquipHumans: 'equipPeople',
+  SetHumansHitpoints: 'setPeopleHitpoints',
+  SetHumansScale: 'setPeopleScale',
   CreateTribute: 'openTribute',
   AddTributeGoods: 'addTributeGoods',
   ClearTribute: 'withdrawTribute',

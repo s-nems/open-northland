@@ -403,6 +403,8 @@ export const RESULT_ROWS = {
     category: 'people',
     aliases: ['equip', 'gear', 'arm', 'weapon', 'armour', 'armor', 'potion', 'amulet', 'mead'],
   },
+  setPeopleHitpoints: { category: 'people', aliases: ['hitpoints', 'health', 'life', 'hp', 'body'] },
+  setPeopleScale: { category: 'people', aliases: ['size', 'scale', 'height', 'growth', 'body', 'giant'] },
   namePerson: { category: 'people', aliases: ['name', 'hero'] },
 
   sendGroup: {

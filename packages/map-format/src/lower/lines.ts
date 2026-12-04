@@ -232,6 +232,8 @@ function lowerField(
     case 'film':
     case 'overlay':
     case 'tint':
+    case 'personHitpoints':
+    case 'personScale':
       params[first] = value;
       return;
     case 'casualtyTally':

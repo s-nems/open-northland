@@ -7,6 +7,7 @@ import {
   setImportMarker,
   setPlayerBehaviour,
 } from './behaviour.js';
+import { setScriptedHumansHitpoints, setScriptedHumansScale } from './body.js';
 import { allowCampaignMap, playCampaignVideo } from './campaign.js';
 import { setRandomChest } from './chests.js';
 import { equipScriptedHumans } from './equipment.js';
@@ -244,6 +245,12 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'EquipHumans':
       equipScriptedHumans(pass, index, result.humanId, result.good);
+      return;
+    case 'SetHumansHitpoints':
+      setScriptedHumansHitpoints(pass, result.humanId, result.hitpoints);
+      return;
+    case 'SetHumansScale':
+      setScriptedHumansScale(pass, result.humanId, result.scalePct);
       return;
     case 'RemoveHPsOfHousesInArea':
     case 'RemoveHPsOfHousesInAreaX':

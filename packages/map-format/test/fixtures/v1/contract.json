@@ -398,6 +398,8 @@
       "setBuildingOverlay": ["buildings: buildings", "overlay: overlay", "shown: flag"],
       "setGateOpen": ["seat: seat", "point: point", "open: flag"],
       "setPeopleBehavior": ["people: people", "behavior: personTraits", "active: flag"],
+      "setPeopleHitpoints": ["people: people", "hitpoints: personHitpoints"],
+      "setPeopleScale": ["people: people", "scalePct: personScale"],
       "setRuleVisible": ["rule: rule", "visible: flag"],
       "setScreenMarker": ["marker: marker", "point: pointOrClear"],
       "setSeatPeopleBehavior": ["seat: seat", "behavior: personTraits", "active: flag"],
