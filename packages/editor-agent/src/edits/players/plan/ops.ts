@@ -4,6 +4,7 @@ import {
   addTask,
   CONDITION_KINDS,
   type ConditionKind,
+  isPlanFlag,
   type PlanChange,
   type PlanCondition,
   type PlanTask,
@@ -79,23 +80,16 @@ function defaultsOf(batch: Batch, seat: Seat, signal: SignalId | null): RowDefau
   return { seat, other, tribe: seatTribe(batch, seat), job: '', signal };
 }
 
-/** Flags the format writes only as true, which a write of false takes off, as the editor does. */
-const FLAGS: ReadonlySet<string> = new Set([
-  'enemiesOnly',
-  'soldiersOnly',
-  'finishedOnly',
-  'raised',
-  'once',
-  'sticky',
-  'inactive',
-  'onDeactivation',
-]);
 /** The soldier cap that stands for none, as the editor's plan tab writes it. */
 const NO_CAP = 0;
 
 /** `row` with the fields of `written` over it: a soldiers' object merged into the row's, a cap of 0
- *  and a flag of false taken off, an empty label taken off. */
-function merged(row: object, written: Readonly<Record<string, unknown>>): Record<string, unknown> {
+ *  and a flag of false taken off, as the format writes a flag only while it is on, an empty label taken
+ *  off. */
+function merged(
+  row: PlanCondition | PlanTask,
+  written: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
   const next: Record<string, unknown> = { ...row, ...written };
   const soldiers: unknown = Reflect.get(row, SOLDIERS);
   const writtenSoldiers = written[SOLDIERS];
@@ -110,7 +104,7 @@ function merged(row: object, written: Readonly<Record<string, unknown>>): Record
     next[SOLDIERS] = both;
   }
   for (const [key, value] of Object.entries(written))
-    if ((FLAGS.has(key) && value === false) || (key === LABEL && value === '')) delete next[key];
+    if ((isPlanFlag(row, key) && value === false) || (key === LABEL && value === '')) delete next[key];
   return next;
 }
 
@@ -185,7 +179,7 @@ function signalSlotProblem(
   const holder = plan.conditions.findIndex((row, at) => at !== index && conditionSlot(row) === slot);
   const row = plan.conditions[holder];
   if (row === undefined) return null;
-  const message = `signal ${signal} has slot ${slot}, which conditions[${holder}] (${conditionRef(row)}) holds; a signal condition takes its signal's slot.`;
+  const message = `signal ${signal} has slot ${slot}, which conditions[${holder}] (${conditionRef(row)}) holds; a signal condition takes its signal's slot. Add it waiting for a signal whose slot is free, then set_condition its signal: that moves the holder to a free id.`;
   return problem(path, 'slotTaken', message);
 }
 

@@ -221,6 +221,64 @@ describe('apply_edits plan', () => {
     expect(planOf(map.model.main.script, 1)?.tasks).toEqual([{ kind: 'disband', condition: 'c5' }]);
   });
 
+  it('switches a flag on and off again, the format holding it only while it is on', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const flag = (raisedAtStart: boolean) => ({
+      op: 'set_condition',
+      id: 1,
+      index: 0,
+      expect: { kind: 'signalRaised' },
+      set: { raisedAtStart },
+    });
+    const on = await apply(ports, [flag(true)]);
+    expect(on.isError, on.text).toBe(false);
+    expect(planOf(map.model.main.script, 1)?.conditions[0]).toEqual({
+      kind: 'signalRaised',
+      signal: 'sg1',
+      raisedAtStart: true,
+    });
+    const off = await apply(ports, [flag(false)]);
+    expect(off.isError, off.text).toBe(false);
+    expect(planOf(map.model.main.script, 1)?.conditions[0]).toEqual({ kind: 'signalRaised', signal: 'sg1' });
+  });
+
+  it('moves a condition holding a new signal slot, its $name following, and refuses a signal waited for', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const moved = await apply(ports, [
+      { op: 'create', type: 'signal', as: '$alarm', value: { label: 'Alarm' } },
+      { op: 'add_condition', id: 1, as: '$t', value: { kind: 'timeSinceStart', seconds: 60 } },
+      {
+        op: 'set_condition',
+        id: 1,
+        index: 0,
+        expect: { kind: 'signalRaised' },
+        set: { signal: '$alarm' },
+      },
+      { op: 'add_task', id: 1, value: { kind: 'disband', condition: '$t' } },
+    ]);
+    expect(moved.isError, moved.text).toBe(false);
+    const plan = planOf(map.model.main.script, 1);
+    expect(plan?.conditions.map(conditionRef)).toEqual(['sg0', 'c1']);
+    expect(plan?.tasks.at(-1)).toEqual({ kind: 'disband', condition: 'c1' });
+
+    const twice = await apply(ports, [
+      { op: 'create', type: 'signal', as: '$gate', value: { label: 'Gate' } },
+      { op: 'add_condition', id: 1, value: { kind: 'signalRaised', signal: '$gate' } },
+      {
+        op: 'set_condition',
+        id: 1,
+        index: 0,
+        expect: { kind: 'signalRaised' },
+        set: { signal: '$gate' },
+      },
+    ]);
+    expect(twice.text).toContain(
+      'ops[2].set.signal  slotTaken  conditions[2] waits for sg2 already; one condition of a plan waits for a signal.',
+    );
+  });
+
   it("gives a spawn task without a tribe the seat's, in a row op and in a replace, and says so", async () => {
     const ports = portsOf();
     const map = mapOf(ports);
