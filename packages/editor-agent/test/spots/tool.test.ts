@@ -21,10 +21,10 @@ describe('find_spots', () => {
       "map "Dolina" | scope main | rev 0
       Spots for a person near seat 0's headquarters u1 at 8,14, within 30 hexes.
       4 of 4 asked, nearest first:
-      1. 7,13  1 hex, c1
-      2. 8,13  1 hex, c1
-      3. 7,14  1 hex, c1
-      4. 7,15  1 hex, c1
+      1. 7,13  1 hex, c1 (land, 476 nodes)
+      2. 8,13  1 hex, c1 (land, 476 nodes)
+      3. 7,14  1 hex, c1 (land, 476 nodes)
+      4. 7,15  1 hex, c1 (land, 476 nodes)
       Looked at 6 nodes nearest first; rejected: blocked 2."
     `);
   });
@@ -58,9 +58,9 @@ describe('find_spots', () => {
       "map "Dolina" | scope main | rev 0
       Spots for a headquarters of seat 1 (house viking hq level 0) near seat 1's first unit u3 at 30,14 (it has no headquarters), within 30 hexes.
       3 of 3 asked, nearest first:
-      1. 30,13  1 hex, c3, door 30,15
-      2. 28,15  2 hexes, c3, door 28,17
-      3. 31,16  2 hexes, c3, door 31,18
+      1. 30,13  1 hex, c3 (land, 462 nodes), door 30,15
+      2. 28,15  2 hexes, c3 (land, 462 nodes), door 28,17
+      3. 31,16  2 hexes, c3 (land, 462 nodes), door 31,18
       Looked at 19 nodes nearest first; rejected: spacing 12, blocked 4."
     `);
   });
@@ -74,6 +74,7 @@ describe('find_spots', () => {
     ['other continent', { for: 'person', near: '31,14', same_continent_as: 'c1' }, 'other continent 1'],
     ['not reachable', { for: 'person', near: '11,8', reachable_from: { seat: 0 } }, 'not reachable 1'],
     ['avoided', { for: 'person', near: 'p1', avoid: [{ near: 'p1' }] }, 'avoided 1'],
+    ['smaller body', { for: 'person', near: 'p1', min_body_nodes: 1000 }, 'smaller body 1'],
   ])('rejects a node for %s', async (_reason, args, counted) => {
     const reply = await find({ ...args, max_distance: 0 });
     expect(reply.isError).toBe(false);
@@ -114,6 +115,32 @@ describe('find_spots', () => {
     expect(byAnchor.text).toContain("on c3, the continent of seat 1's first unit u3 at 30,14");
   });
 
+  it('starts halfway along the walk between two anchors, else on the straight line', async () => {
+    const walk = await find({ for: 'person', near: { between: ['p1', '10,16'] }, count: 1 });
+    expect(walk.text.split('\n')[1]).toMatchInlineSnapshot(
+      `"Spots for a person near node 7,14, halfway from p1 (point "Hill" at 6,10) to node 10,16 along the walk of 8 steps, within 30 hexes."`,
+    );
+    const line = await find({
+      for: 'person',
+      near: { between: ['p1', '10,16'], along: 'line', at: 0.25 },
+      count: 1,
+    });
+    expect(line.text.split('\n')[1]).toMatchInlineSnapshot(
+      `"Spots for a person near node 7,12, 25% of the way from p1 (point "Hill" at 6,10) to node 10,16 on the straight line (as asked), within 30 hexes."`,
+    );
+    const across = await find({ for: 'point', near: { between: ['p1', { seat: 1 }] }, count: 1 });
+    expect(across.text.split('\n')[1]).toMatchInlineSnapshot(
+      `"Spots for a point near node 18,12, halfway from p1 (point "Hill" at 6,10) to seat 1's first unit u3 at 30,14 (it has no headquarters) on the straight line (no walk joins them), within 30 hexes."`,
+    );
+  });
+
+  it('takes a continent or water body id as an anchor, at its centre', async () => {
+    const reply = await find({ for: 'point', on: 'water', near: 'c2', count: 1 });
+    expect(reply.text.split('\n')[1]).toMatchInlineSnapshot(
+      `"Spots for a point on water near c2 (water body of 182 nodes, box 16,0 to 23,27, centre 20,13), within 30 hexes."`,
+    );
+  });
+
   it('sails a ship on water, fits an area on one side, and a point anywhere', async () => {
     const ship = await find({ for: { vehicle: 'longship' }, near: 'p2', count: 1 });
     expect(nodes(ship.text)).toEqual(['20,14']);
@@ -137,7 +164,7 @@ describe('find_spots', () => {
     expect(cart.text).toContain('badArgument  on: a cart drives on land only.');
     const continent = await find({ for: 'person', near: 'p1', same_continent_as: 'c9' });
     expect(continent.text).toContain(
-      'unknownId  same_continent_as: no continent c9; this scope has c1 to c3',
+      'unknownId  same_continent_as: no continent or water body c9; this scope has c1 to c3',
     );
   });
 });

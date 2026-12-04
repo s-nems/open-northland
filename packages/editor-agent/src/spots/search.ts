@@ -1,5 +1,4 @@
 import { hexDistanceBetween, type MapNode } from '@open-northland/data';
-import { UNREACHED, type WalkFlood, type WalkingGround } from '@open-northland/editor/players';
 import {
   buildingFit,
   buildingSearch,
@@ -8,6 +7,7 @@ import {
   MISSES,
   type Miss,
   nodeMiss,
+  type Reach,
 } from '../terrain/index.js';
 
 /** A node of a search, with its hexes from where the search starts. */
@@ -37,33 +37,6 @@ export function candidatesNear(
   return rings.flat();
 }
 
-/** Walking reachability from one node over a walking ground, through the editor's walk flood. */
-export interface Reach {
-  /** Whether a walk from the start comes to `goal`. */
-  reaches(goal: MapNode): boolean;
-  /** The steps of the walk from the start to `goal`; null where no walk joins them. */
-  walk(goal: MapNode): number | null;
-}
-
-/**
- * Walks from `from` over all the ground it reaches once, on first asking, entering the nodes of
- * `through` too (the building a walk starts inside); every later answer reads those steps.
- */
-export function walksFrom(
-  walking: WalkingGround,
-  flood: WalkFlood,
-  from: MapNode,
-  through: ReadonlySet<number>,
-): Reach {
-  let steps: Int32Array | null = null;
-  const walk = (goal: MapNode): number | null => {
-    steps ??= flood.steps({ ...walking, enters: (node) => walking.enters(node) || through.has(node) }, from);
-    const step = steps[goal.hy * walking.width + goal.hx] ?? UNREACHED;
-    return step === UNREACHED ? null : step;
-  };
-  return { reaches: (goal) => walk(goal) !== null, walk };
-}
-
 /** Where a spot search looks and what it asks of each node besides fitting. */
 export interface SpotQuery {
   readonly fitting: Fitting;
@@ -75,6 +48,9 @@ export interface SpotQuery {
   readonly reach: Reach | null;
   /** The continent label a spot must lie on, null for any. */
   readonly continent: number | null;
+  /** The fewest nodes the continent or water body of a spot must hold, left out for any; a node of no
+   *  body holds fewer than any. */
+  readonly minBody?: { readonly nodes: number; bodyNodes(label: number): number };
   readonly avoid: readonly { readonly node: MapNode; readonly distance: number }[];
 }
 
@@ -134,6 +110,9 @@ export function searchSpots(context: FitContext, query: SpotQuery): SpotSearch {
       found.push('avoided');
     const continent = lattice.continent(hx, hy);
     if (!enough() && query.continent !== null && continent !== query.continent) found.push('otherContinent');
+    const { minBody } = query;
+    if (!enough() && minBody !== undefined && minBody.bodyNodes(continent) < minBody.nodes)
+      found.push('smallBody');
     if (!enough() && spots.some((spot) => hexDistanceBetween(spot.hx, spot.hy, hx, hy) < query.minSpacing))
       found.push('spacing');
     let door: MapNode | null = null;

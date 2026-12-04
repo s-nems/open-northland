@@ -27,6 +27,8 @@ export const OverviewArgs = z.strictObject({
  *  design values. */
 export const MAX_LISTED_CONTINENTS = 12;
 export const MAX_LISTED_FOLDERS = 30;
+/** How many smaller continents of each kind the overview names by id and node count alone. */
+const MAX_NAMED_SMALL = 30;
 /** How many rules entering or leaving one sub-map the overview names. An agent design value. */
 export const MAX_TRAVEL_RULES = 5;
 
@@ -128,10 +130,15 @@ function continentLines(call: Call, lattice: Lattice, onContinent: ReadonlyMap<n
       );
     }
     const rest = all.slice(MAX_LISTED_CONTINENTS);
-    if (rest.length > 0)
+    if (rest.length > 0) {
+      const named = rest
+        .slice(0, MAX_NAMED_SMALL)
+        .map((each) => `${qualifiedId(call.map.model, call.scope, `c${each.label}`)} ${each.nodes}`);
+      const unnamed = rest.length - named.length;
       lines.push(
-        `and ${rest.length} smaller (${rest.reduce((sum, each) => sum + each.nodes, 0)} nodes in all)`,
+        `and ${rest.length} smaller (${rest.reduce((sum, each) => sum + each.nodes, 0)} nodes in all): ${named.join(', ')}${unnamed > 0 ? ` and ${unnamed} more` : ''}; read_terrain around {"near": id} shows one.`,
       );
+    }
   }
   return lines;
 }

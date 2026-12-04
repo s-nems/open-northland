@@ -16,6 +16,7 @@ import {
 } from '@open-northland/editor/model';
 import { continentLabels, groundLatticeOf, NO_CONTINENT } from '@open-northland/map-format';
 import type { Call } from '../call/index.js';
+import { type Continent, continentsOf } from '../reads/continents.js';
 import type { MapMemory } from '../session/index.js';
 
 /** A node's ground kind as the reads name it: land, water, or ground no settler walks and no ship sails. */
@@ -56,6 +57,9 @@ export interface ScopeLattice {
   /** The road's kind on a road node, `stone` for the game's own road; null off the road. */
   road(hx: number, hy: number): string | null;
   object(hx: number, hy: number): NodeObject | null;
+  /** Every continent and water body by its label, the ids the overview prints; read once per terrain
+   *  edit, on first asking. */
+  bodies(): ReadonlyMap<number, Continent>;
 }
 
 /** The road kind a road node without one has: the game's own stone road. */
@@ -67,6 +71,8 @@ interface KeptKinds {
   readonly generation: number;
   readonly kinds: Uint8Array;
   readonly labels: Uint32Array;
+  /** The continents of `labels`, once asked. */
+  bodies: ReadonlyMap<number, Continent> | null;
 }
 
 const KEPT_KINDS: MapMemory<Map<SubMapId | null, KeptKinds>> = { make: () => new Map() };
@@ -86,16 +92,18 @@ export function scopeLattice(call: Call, terrain: EditorTerrain): ScopeLattice {
     before.terrain === terrain &&
     terrainSince(model, call.scope, before.generation)
   )
-    return latticeOf(terrain, before.kinds, before.labels);
+    return latticeOf(terrain, before);
   const { width, height, names, lanes } = terrain;
   const ground = { names: names.patterns, a: lanes.groundA, b: lanes.groundB };
   const { kinds } = groundLatticeOf(width, height, ground, call.ports.content.ground);
   const labels = continentLabels(kinds, width * HALF_CELLS_PER_CELL, height * HALF_CELLS_PER_CELL);
-  kept.set(call.scope, { terrain, generation: model.generation, kinds, labels });
-  return latticeOf(terrain, kinds, labels);
+  const read: KeptKinds = { terrain, generation: model.generation, kinds, labels, bodies: null };
+  kept.set(call.scope, read);
+  return latticeOf(terrain, read);
 }
 
-function latticeOf(terrain: EditorTerrain, kinds: Uint8Array, labels: Uint32Array): ScopeLattice {
+function latticeOf(terrain: EditorTerrain, read: KeptKinds): ScopeLattice {
+  const { kinds, labels } = read;
   const { width, height, names, lanes } = terrain;
   const nodeWidth = width * HALF_CELLS_PER_CELL;
   const nodeHeight = height * HALF_CELLS_PER_CELL;
@@ -127,6 +135,12 @@ function latticeOf(terrain: EditorTerrain, kinds: Uint8Array, labels: Uint32Arra
         level: lanes.objectLevel[node] ?? 0,
         owner: owner === NO_OWNER ? null : owner,
       };
+    },
+    bodies() {
+      read.bodies ??= new Map(
+        continentsOf(kinds, labels, nodeWidth, nodeHeight).map((body) => [body.label, body]),
+      );
+      return read.bodies;
     },
   };
 }

@@ -18,7 +18,7 @@ describe('read_terrain', () => {
       road: none
       object: none anchored here
       standing here: the door of u1 (building seat 0 viking hq level 0 at 8,14)
-      may stand here: person no (blocked); building walls yes (find_spots checks a whole building); cart yes; ship no (not water)
+      may stand here: person no (blocked by the door of u1, a building viking hq level 0 of seat 0); building walls yes (find_spots checks a whole building); cart yes; ship no (not water)
       places covering it: none"
     `);
   });
@@ -34,7 +34,14 @@ describe('read_terrain', () => {
     expect(steep.text).toContain('person no (too steep)');
     const building = await read({ at: '8,14' });
     expect(building.text).toContain('standing here: u1 building seat 0 viking hq level 0');
-    expect(building.text).toContain('person no (blocked)');
+    expect(building.text).toContain('person no (blocked by u1, a building viking hq level 0 of seat 0)');
+  });
+
+  it('names what blocks a node: a unit, a building or an object', async () => {
+    const carrier = await read({ at: '10,16' });
+    expect(carrier.text).toContain('person no (blocked by u2, a person viking carrier of seat 0)');
+    const tree = await read({ at: '13,8' });
+    expect(tree.text).toMatch(/person no \(blocked by the object "tree 01"\)/);
   });
 
   it('counts an area', async () => {
@@ -65,7 +72,7 @@ describe('read_terrain', () => {
       places with their node here: p1 point "Hill" at 6,10
       grid: nodes 2,8 to 14,20, 13 x 13 characters, 1 node each
       Legend: . land a person may stand on, = road a person may stand on, # blocked (an object, a building's ground or a unit stands there), ^ too steep (or ground nobody walks), ~ water, 0-9 A-F a unit of that seat, ! a wild unit, H a building's walls, + its door, a-z a place's node (key below), * more places, a space off the map.
-      One character per node. Each row starts with its hy; the column labels give hx every 10 characters. Rows are drawn unshifted, but on the map an odd row sits half a node east: on an odd row hx,hy touches hx and hx+1 on the rows above and below, on an even row hx-1 and hx.
+      One character per node, the first of: a seat's unit, a building, a place, a wild unit, a road, else the ground. Each row starts with its hy; the column labels give hx every 10 characters. Rows are drawn unshifted, but on the map an odd row sits half a node east: on an odd row hx,hy touches hx and hx+1 on the rows above and below, on an even row hx-1 and hx.
       Check a node read off the grid with at, or take it from find_spots, before writing it.
          2         12
          |         |

@@ -22,6 +22,7 @@ export type Fitting =
 export const MISSES = [
   'avoided',
   'otherContinent',
+  'smallBody',
   'spacing',
   'edge',
   'water',
@@ -35,6 +36,7 @@ export type Miss = (typeof MISSES)[number];
 export const MISS_WORDS: Readonly<Record<Miss, string>> = {
   avoided: 'avoided',
   otherContinent: 'other continent',
+  smallBody: 'smaller body',
   edge: 'off the map',
   water: 'water',
   notWater: 'not water',
@@ -84,7 +86,7 @@ export function fitContext(
 const placed = (context: PersonFit, probe: OwnedUnit): boolean =>
   ownedRefusal(probe, null, context.owned) === null;
 
-const person = ({ hx, hy }: MapNode): OwnedUnit => ({
+export const personProbe = ({ hx, hy }: MapNode): OwnedUnit => ({
   id: PROBE_ID,
   kind: 'person',
   hx,
@@ -106,8 +108,21 @@ function landMiss({ start, bare }: PlacementGround, at: MapNode): Miss | null {
 export function personMiss(context: PersonFit, at: MapNode): Miss | null {
   const miss = landMiss(context.ground, at);
   if (miss !== null) return miss;
-  return placed(context, person(at)) ? null : 'blocked';
+  return placed(context, personProbe(at)) ? null : 'blocked';
 }
+
+export const vehicleProbe = (
+  fitting: Extract<Fitting, { readonly kind: 'vehicle' }>,
+  { hx, hy }: MapNode,
+): OwnedUnit => ({
+  id: PROBE_ID,
+  kind: 'vehicle',
+  hx,
+  hy,
+  seat: fitting.seat,
+  tribe: '',
+  vehicleType: fitting.vehicle,
+});
 
 /** Why a vehicle may not stand on `at`, or null where the editor would place it there: a ship on water,
  *  a cart on land. */
@@ -116,15 +131,7 @@ function vehicleMiss(
   fitting: Extract<Fitting, { readonly kind: 'vehicle' }>,
   at: MapNode,
 ) {
-  const probe: OwnedUnit = {
-    id: PROBE_ID,
-    kind: 'vehicle',
-    hx: at.hx,
-    hy: at.hy,
-    seat: fitting.seat,
-    tribe: '',
-    vehicleType: fitting.vehicle,
-  };
+  const probe = vehicleProbe(fitting, at);
   const { start } = context.ground;
   const miss = context.owned.sails(fitting.vehicle)
     ? start.water(at.hx, at.hy)

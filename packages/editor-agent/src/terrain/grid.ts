@@ -23,6 +23,13 @@ const MAX_KEY_BUILDINGS = 20;
 const STATE_MARKS: Readonly<Record<NodeState, string>> = { open: '.', blocked: '#', steep: '^', water: '~' };
 /** The order the commonest state of a block is picked in when two tie. */
 const STATE_ORDER: readonly NodeState[] = ['open', 'water', 'blocked', 'steep'];
+/** A block shows water where at least this share of its nodes is water, and the shore mark where at least
+ *  {@link SHORE_SHARE} is: a lake or a river a few nodes wide stays drawn on a coarse grid. Agent design
+ *  values. */
+const WATER_SHARE = 0.5;
+const SHORE_SHARE = 0.2;
+const SHORE = ':';
+const PERCENT = 100;
 const ROAD = '=';
 const WALLS = 'H';
 const DOOR = '+';
@@ -35,10 +42,10 @@ const MORE_PLACES = '*';
 
 const legend = (step: number): string =>
   [
-    `Legend: . land a person may stand on, = road a person may stand on, # blocked (an object, a building's ground or a unit stands there), ^ too steep (or ground nobody walks), ~ water, 0-9 A-F a unit of that seat, ${WILD} a wild unit, ${WALLS} a building's walls, ${DOOR} its door, a-z a place's node (key below), ${MORE_PLACES} more places, a space off the map.`,
+    `Legend: . land a person may stand on, = road a person may stand on, # blocked (an object, a building's ground or a unit stands there), ^ too steep (or ground nobody walks), ~ water, ${step === 1 ? '' : `${SHORE} land and water, `}0-9 A-F a unit of that seat, ${WILD} a wild unit, ${WALLS} a building's walls, ${DOOR} its door, a-z a place's node (key below), ${MORE_PLACES} more places, a space off the map.`,
     step === 1
-      ? `One character per node. Each row starts with its hy; the column labels give hx every ${GRID_LABEL_EVERY} characters. Rows are drawn unshifted, but on the map an odd row sits half a node east: on an odd row hx,hy touches hx and hx+1 on the rows above and below, on an even row hx-1 and hx.`
-      : `Each character is the ${step} x ${step} nodes eastward and southward from the node its row label and column give; it shows a place, a unit, a building or a road among them first, else what most of them are. Read single nodes with at.`,
+      ? `One character per node, the first of: a seat's unit, a building, a place, a wild unit, a road, else the ground. Each row starts with its hy; the column labels give hx every ${GRID_LABEL_EVERY} characters. Rows are drawn unshifted, but on the map an odd row sits half a node east: on an odd row hx,hy touches hx and hx+1 on the rows above and below, on an even row hx-1 and hx.`
+      : `Each character is the ${step} x ${step} nodes eastward and southward from the node its row label and column give, the first of: a seat's unit, a building's walls or door, a place, ~ where at least ${WATER_SHARE * PERCENT}% of them is water, a wild unit, a road, ${SHORE} where at least ${SHORE_SHARE * PERCENT}% is water, else what most of them are. Read single nodes with at.`,
     'Check a node read off the grid with at, or take it from find_spots, before writing it.',
   ].join('\n');
 
@@ -75,19 +82,20 @@ export function gridText(view: TerrainView, region: Region): string {
   }
   const parts = buildingParts(view, box);
 
+  const drawnPlaces = new Set<string>();
   const blockMark = (fromHx: number, fromHy: number): string => {
     const tally: Record<NodeState, number> = { open: 0, blocked: 0, steep: 0, water: 0 };
     let unit: number | undefined;
+    let place: string | undefined;
     let walls = false;
     let door = false;
     let road = false;
-    let onMap = false;
+    let nodes = 0;
     for (let hy = fromHy; hy < fromHy + step && hy <= box.maxHy; hy++) {
       for (let hx = fromHx; hx < fromHx + step && hx <= box.maxHx; hx++) {
-        onMap = true;
+        nodes++;
         const at = key(hx, hy);
-        const place = placeMarks.get(at);
-        if (place !== undefined) return place;
+        place ??= placeMarks.get(at);
         const rank = unitRanks.get(at);
         if (rank !== undefined && (unit === undefined || rank < unit)) unit = rank;
         const part = parts.get(at)?.part;
@@ -98,11 +106,19 @@ export function gridText(view: TerrainView, region: Region): string {
         road ||= state === 'open' && view.lattice.road(hx, hy) !== null;
       }
     }
-    if (!onMap) return OFF_MAP;
-    if (unit !== undefined) return unit === SEAT_RADIX ? WILD : unit.toString(SEAT_RADIX).toUpperCase();
+    if (nodes === 0) return OFF_MAP;
+    if (unit !== undefined && unit !== SEAT_RADIX) return unit.toString(SEAT_RADIX).toUpperCase();
     if (walls) return WALLS;
     if (door) return DOOR;
+    if (place !== undefined) {
+      drawnPlaces.add(place);
+      return place;
+    }
+    const water = tally.water / nodes;
+    if (step > 1 && water >= WATER_SHARE) return STATE_MARKS.water;
+    if (unit === SEAT_RADIX) return WILD;
     if (road) return ROAD;
+    if (step > 1 && water >= SHORE_SHARE) return SHORE;
     const most = STATE_ORDER.reduce((best, state) => (tally[state] > tally[best] ? state : best));
     return STATE_MARKS[most];
   };
@@ -128,9 +144,9 @@ export function gridText(view: TerrainView, region: Region): string {
     for (let column = 0; column < columns; column++) text += blockMark(box.minHx + column * step, hy);
     lines.push(`${String(hy).padStart(labelWidth)} ${text}`);
   }
-  lines.push(
-    `places: ${keyed.length === 0 ? 'none' : keyed.map(({ mark, place }) => `${mark} ${placeText(view, place)}`).join('; ')}`,
-  );
+  const keyText = ({ mark, place }: (typeof keyed)[number]) =>
+    `${mark} ${placeText(view, place)}${mark !== MORE_PLACES && !drawnPlaces.has(mark) ? ' (under a unit or building)' : ''}`;
+  lines.push(`places: ${keyed.length === 0 ? 'none' : keyed.map(keyText).join('; ')}`);
   const buildings = [...new Set([...parts.values()].map(({ building }) => building))];
   if (buildings.length > 0) lines.push(`buildings: ${buildingsKey(view, buildings)}`);
   return lines.join('\n');

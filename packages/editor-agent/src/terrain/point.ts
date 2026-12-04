@@ -1,19 +1,46 @@
 import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY, type MapNode } from '@open-northland/data';
+import { type OwnedUnit, ownedRefusal } from '@open-northland/editor/objects';
 import { MIN_CONTINENT_NODES, NO_CONTINENT } from '@open-northland/map-format';
 import { unitWhat } from '../reads/thing-rows.js';
-import { MISS_WORDS, type Miss, nodeMiss, personMiss } from './fit.js';
+import { MISS_WORDS, type Miss, nodeMiss, personMiss, personProbe, vehicleProbe } from './fit.js';
 import { STONE_ROAD } from './lattice.js';
 import { buildingParts, nodeText, placeCovers, placeText, type TerrainView } from './view.js';
 
 /** A vehicle type no content names: the probe of a cart or a ship, whose sailing the read decides. */
 const ANY_VEHICLE = '';
 
-const answer = (miss: Miss | null): string => (miss === null ? 'yes' : `no (${MISS_WORDS[miss]})`);
+type Unit = TerrainView['scope']['script']['units'][number];
 
-/** Whether a cart or a ship could stand on `at`, read as a vehicle that sails or one that does not. */
-function vehicleMiss(view: TerrainView, at: MapNode, sails: boolean): Miss | null {
-  const context = { ...view.fit, owned: { ...view.fit.owned, sails: () => sails } };
-  return nodeMiss(context, { kind: 'vehicle', vehicle: ANY_VEHICLE, seat: 0 }, at);
+/** `u542, a vehicle viking ship_small of seat 0`. */
+const unitText = (view: TerrainView, unit: Unit): string =>
+  `${view.qualified(unit.id)}, a ${unit.kind} ${unitWhat(unit)} of ${unit.seat === 'wild' ? 'no seat (wild)' : `seat ${unit.seat}`}`;
+
+/** What blocks `probe` on `at`: the unit the editor's placement names, else a unit standing there, the
+ *  building whose ground it is, or the landscape object anchored there. */
+function blocker(view: TerrainView, at: MapNode, probe: OwnedUnit, owned = view.fit.owned): string {
+  const by = ownedRefusal(probe, null, owned)?.by;
+  if (by !== undefined) return `blocked by ${unitText(view, by)}`;
+  const standing = view.scope.script.units.find((unit) => unit.hx === at.hx && unit.hy === at.hy);
+  if (standing !== undefined) return `blocked by ${unitText(view, standing)}`;
+  const part = buildingParts(view, { minHx: at.hx, maxHx: at.hx, minHy: at.hy, maxHy: at.hy }).get(
+    at.hy * view.lattice.nodeWidth + at.hx,
+  );
+  if (part !== undefined)
+    return `blocked by the ${part.part === 'door' ? 'door' : 'walls'} of ${unitText(view, part.building)}`;
+  const object = view.lattice.object(at.hx, at.hy);
+  return object === null ? 'blocked' : `blocked by the object ${JSON.stringify(object.name)}`;
+}
+
+const answer = (miss: Miss | null, blocked: () => string): string =>
+  miss === null ? 'yes' : `no (${miss === 'blocked' ? blocked() : MISS_WORDS[miss]})`;
+
+/** Whether a cart or a ship could stand on `at`, read as a vehicle that sails or one that does not,
+ *  and what blocks it. */
+function vehicleAnswer(view: TerrainView, at: MapNode, sails: boolean): string {
+  const owned = { ...view.fit.owned, sails: () => sails };
+  const fitting = { kind: 'vehicle', vehicle: ANY_VEHICLE, seat: 0 } as const;
+  const miss = nodeMiss({ ...view.fit, owned }, fitting, at);
+  return answer(miss, () => blocker(view, at, vehicleProbe(fitting, at), owned));
 }
 
 /** Every fact of one node: its ground, continent, road and object, what stands on it, what may, and the
@@ -59,7 +86,7 @@ export function pointText(view: TerrainView, at: MapNode): string {
     `road: ${road === null ? 'none' : road === STONE_ROAD ? 'stone road' : `road ${JSON.stringify(road)}`}`,
     `object: ${object === null ? 'none anchored here' : `${JSON.stringify(object.name)} level ${object.level}${owner}, anchored here`}`,
     `standing here: ${standing.length === 0 ? 'nothing the script places' : standing.join('; ')}`,
-    `may stand here: person ${answer(personMiss(view.fit, at))}; building walls ${walls ? 'yes (find_spots checks a whole building)' : 'no'}; cart ${answer(vehicleMiss(view, at, false))}; ship ${answer(vehicleMiss(view, at, true))}`,
+    `may stand here: person ${answer(personMiss(view.fit, at), () => blocker(view, at, personProbe(at)))}; building walls ${walls ? 'yes (find_spots checks a whole building)' : 'no'}; cart ${vehicleAnswer(view, at, false)}; ship ${vehicleAnswer(view, at, true)}`,
     `places covering it: ${places.length === 0 ? 'none' : places.map((place) => placeText(view, place)).join('; ')}`,
   ].join('\n');
 }

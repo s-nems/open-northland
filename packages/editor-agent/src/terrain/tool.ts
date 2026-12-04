@@ -26,8 +26,8 @@ export const ReadTerrainArgs = z.strictObject({
 
 export const READ_TERRAIN_DESCRIPTION = [
   "Shows one scope's ground, read-only: a node or an area, who and what stands there, and where a person, a building or a ship may stand. Look at a place before writing near it, or see why a node is refused; take the nodes you write from find_spots or this output.",
-  `Pass one of at, box or around (distance in hexes up to ${MAX_AROUND}; a seat anchor is its headquarters, else its first unit).`,
-  "at: the node's row and its six neighbours, ground (land, water, void), material, height, continent, road, landscape object, units, building walls or door, whether a person, a building's walls, a cart and a ship may stand (why not: water, too steep, blocked), and the places covering it.",
+  `Pass one of at, box or around (distance in hexes up to ${MAX_AROUND}; near takes the anchors find_spots takes).`,
+  "at: the node's row and its six neighbours, ground (land, water, void), material, height, continent, road, landscape object, units, building walls or door, whether a person, a building's walls, a cart and a ship may stand (why not: water, too steep, or what blocks it), and the places covering it.",
   `box, around: node count, shares a person may stand on, blocked, too steep and water, height range, continents, objects by kind, units by seat and kind, buildings and places with ids. grid true adds a character map up to ${GRID_COLUMNS} x ${GRID_ROWS} with hy labels per row, hx labels every ${GRID_LABEL_EVERY} columns and a legend.`,
   'Example: {"around": {"near": {"seat": 0}, "distance": 12}, "grid": true}',
 ].join('\n');

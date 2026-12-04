@@ -1,5 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import type { MapNode } from '@open-northland/data';
+import { ownedRefusal, unitsNear } from '@open-northland/editor/objects';
 import type { PlacedShape } from '@open-northland/editor/players';
 import { HARD_CAP_CHARS } from '@open-northland/editor-agent/budget';
 import { MAIN_SCOPE } from '@open-northland/editor-agent/session';
@@ -21,6 +22,9 @@ const GRID_HEXES = 10;
 /** Wide enough that the grid draws blocks of nodes. */
 const WIDE_GRID_HEXES = 60;
 const NO_WATER_HEXES = 2;
+/** A node of a lake holding a reed on the colonization map, and a body size its big lakes pass. */
+const REED_WATER = '205,369';
+const SMALL_BODY_NODES = 500;
 
 const measured: string[] = [];
 
@@ -119,4 +123,48 @@ describe.runIf(hasRealIr())('the terrain tools on converted maps', () => {
       }
     });
   }
+
+  it('offers ship nodes the editor takes, and names the ship standing on one afterwards', async () => {
+    const id = 'wielka_kolonizacja';
+    const host = await openAgentHost(id);
+    try {
+      const vehicle = 'ship_small';
+      const spots = await timed(host, id, 'find_spots ship', 'find_spots', {
+        for: { vehicle, seat: SEAT },
+        near: REED_WATER,
+        count: SPOT_COUNT,
+        min_body_nodes: SMALL_BODY_NODES,
+      });
+      expect(spots.text).toMatch(/^1\. \d+,\d+ {2}\d+ hex(es)?, c\d+ \(water, \d+ nodes\)$/m);
+      const ships = spotsOf(spots.text);
+      expect(ships.length).toBeGreaterThan(0);
+      const { ground } = host.placed(null);
+      const owned = {
+        ground: ground.start,
+        start: null,
+        sails: host.ports.placement.sails,
+        near: unitsNear(host.model.main.script.units),
+      };
+      const shipAt = ({ hx, hy }: MapNode) =>
+        ({ id: 'u0', kind: 'vehicle', hx, hy, seat: SEAT, tribe: '', vehicleType: vehicle }) as const;
+      expect(ships.filter((spot) => ownedRefusal(shipAt(spot), null, owned) !== null)).toEqual([]);
+      const [first] = ships;
+      if (first === undefined) throw new Error('no ship spot');
+      const node = `${first.hx},${first.hy}`;
+      const created = await host.call('apply_edits', {
+        note: 'ship',
+        ops: [{ op: 'create', type: 'unit', value: { kind: 'vehicle', seat: SEAT, vehicle, at: node } }],
+      });
+      expect(created.isError, created.text).toBe(false);
+      const after = await timed(host, id, 'read_terrain at the new ship', 'read_terrain', { at: node });
+      expect(after.text).toMatch(/ship no \(blocked by u\d+, a vehicle \w+ ship_small of seat 0\)/);
+      const lakes = await timed(host, id, 'read_terrain coarse grid', 'read_terrain', {
+        around: { near: REED_WATER, distance: WIDE_GRID_HEXES },
+        grid: true,
+      });
+      expect(lakes.text).toContain('~');
+    } finally {
+      host.dispose();
+    }
+  });
 });

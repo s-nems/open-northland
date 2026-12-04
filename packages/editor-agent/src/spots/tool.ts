@@ -1,13 +1,11 @@
 import { type MapNode, SEAT_MAX, type Seat } from '@open-northland/data';
-import { createWalkFlood, type WalkFlood, type WalkingGround } from '@open-northland/editor/players';
-import { NO_CONTINENT } from '@open-northland/map-format';
+import { MIN_CONTINENT_NODES, NO_CONTINENT } from '@open-northland/map-format';
 import { z } from 'zod';
 import { openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { listedSchema, parseArgs } from '../reads/args.js';
-import { scopedId } from '../reads/ids.js';
 import { answered } from '../reads/reply.js';
-import type { AgentSession, MapMemory } from '../session/index.js';
+import type { AgentSession } from '../session/index.js';
 import {
   ANCHOR_FORMS,
   ANY_SEAT,
@@ -17,13 +15,14 @@ import {
   MISS_WORDS,
   MISSES,
   nodeText,
+  reachOf,
   resolveAnchor,
   type TerrainView,
   terrainView,
 } from '../terrain/index.js';
 import type { AgentTool } from '../tools/index.js';
 import { nearestWords } from '../words/index.js';
-import { type Reach, type SpotSearch, searchSpots, walksFrom } from './search.js';
+import { type SpotSearch, searchSpots } from './search.js';
 
 export const FIND_SPOTS_NAME = 'find_spots';
 
@@ -38,7 +37,6 @@ export const MAX_AREA_RANGE = 20;
 export const MAX_AVOIDED = 20;
 
 const Seated = z.number().int().min(0).max(SEAT_MAX);
-const CONTINENT_ID = /^(?:(.+):)?c(\d+)$/;
 
 export const FindSpotsArgs = z.strictObject({
   scope: z.string().optional(),
@@ -58,6 +56,7 @@ export const FindSpotsArgs = z.strictObject({
   min_spacing: z.number().int().min(0).max(MAX_DISTANCE).optional(),
   reachable_from: AnchorArg.optional(),
   same_continent_as: AnchorArg.optional(),
+  min_body_nodes: z.number().int().min(0).optional(),
   avoid: z
     .array(
       z.strictObject({ near: AnchorArg, distance: z.number().int().min(0).max(MAX_DISTANCE).optional() }),
@@ -71,26 +70,10 @@ type Args = z.infer<typeof FindSpotsArgs>;
 export const FIND_SPOTS_DESCRIPTION = [
   "The only source of nodes to write: call it for every node a place, a unit, a spawn or a target takes instead of guessing one. Legal nodes nearest first, by the editor's own placement on the ground as it stands; the same call gives the same nodes.",
   `for: "person"; "point" (any node; on: land or water); {"building": a houseType or house record, "level"?, "seat"? (whose people raise it, default near's)}; {"vehicle": a vehicleType} (a ship on water, a cart on land); {"area": range} (every node within range on one side, land unless on says water, its centre fit for a person).`,
-  'An anchor (near, reachable_from, same_continent_as, avoid[].near) is a seat\'s headquarters, else its first unit, for {"seat": n}; same_continent_as also takes a continent id (c3). reachable_from: reachable on foot. avoid: more than distance hexes off each (default an area\'s range, else 0). min_spacing: hexes between spots.',
-  `Defaults: max_distance ${DEFAULT_MAX_DISTANCE} (at most ${MAX_DISTANCE}), count ${DEFAULT_SPOT_COUNT} (at most ${MAX_SPOT_COUNT}). A spot gives its node, hexes from near, steps on foot with reachable_from, continent and a building's door; a building's spots never overlap. With none it counts the nodes each requirement rejected and names the nearest node failing only one.`,
+  'An anchor (near, reachable_from, same_continent_as, avoid[].near) is a node, a place id, a continent or water body id (c3: its centre), {"seat": n} (its headquarters, else its first unit) or {"between": [a, b], "at"?: 0..1, "along"?: "line"} (halfway along the walk joining two anchors, else the straight line). reachable_from: reachable on foot. avoid: more than distance hexes off each (default an area\'s range, else 0). min_spacing: hexes between spots. min_body_nodes: the spot\'s continent or water body holds that many nodes or more.',
+  `Defaults: max_distance ${DEFAULT_MAX_DISTANCE} (at most ${MAX_DISTANCE}), count ${DEFAULT_SPOT_COUNT} (at most ${MAX_SPOT_COUNT}). A spot gives its node, hexes from near, steps on foot from reachable_from, its continent or water body with its node count, and a building's door; a building's spots never overlap. With none it counts the nodes each requirement rejected and names the nearest node failing only one.`,
   'Example: {"for": {"building": "headquarters", "seat": 1}, "near": {"seat": 1}, "count": 3, "reachable_from": {"seat": 0}}',
 ].join('\n');
-
-/** The walk flood a session keeps for the open map, its scratch reused by every search. */
-const FLOOD: MapMemory<WalkFlood> = { make: createWalkFlood };
-
-/** A walk kept for the ground it covered and where it started. */
-interface KeptReach {
-  readonly walking: WalkingGround;
-  readonly from: MapNode;
-  readonly building: Anchor['building'];
-  readonly reach: Reach;
-}
-
-/** How many starts' walks a session keeps, newest first: an agent asks again from the same few seats.
- *  An agent design value; a walk over the largest map holds 4 MB. */
-const KEPT_REACHES = 4;
-const REACHES: MapMemory<KeptReach[]> = { make: () => [] };
 
 type Answer<Value> =
   | { readonly ok: true; readonly value: Value }
@@ -198,59 +181,19 @@ function wantedOf(view: TerrainView, args: Args, near: Anchor, nearSeat: Seat | 
   };
 }
 
-/** The continent label `written` names: an id, or the continent of an anchor's node. */
+/** The continent label `written` names: a continent id, or the continent of an anchor's node. */
 function continentOf(
   view: TerrainView,
   written: z.infer<typeof AnchorArg>,
 ): Answer<{ readonly label: number; readonly text: string }> {
-  const { lattice, call } = view;
-  const match = typeof written === 'string' ? CONTINENT_ID.exec(written) : null;
-  if (typeof written === 'string' && match !== null) {
-    const bare = scopedId(call.map.model, call.scope, written);
-    if (!bare.ok) return refusal(bare.refusal.code, `same_continent_as: ${bare.refusal.message}`);
-    const label = Number(match[2]);
-    const highest = lattice.labels.reduce((most, each) => Math.max(most, each), NO_CONTINENT);
-    if (label < 1 || label > highest)
-      return refusal(
-        'unknownId',
-        `same_continent_as: no continent c${label}; this scope has c1 to c${highest} (get_map_overview).`,
-      );
-    return { ok: true, value: { label, text: view.qualified(`c${label}`) } };
-  }
   const anchor = resolveAnchor(view, written, 'same_continent_as');
   if (!anchor.ok) return { ok: false, refusal: anchor.refusal };
-  const { node, text } = anchor.anchor;
-  const label = lattice.continent(node.hx, node.hy);
+  const { node, text, continent } = anchor.anchor;
+  if (continent !== undefined) return { ok: true, value: { label: continent, text } };
+  const label = view.lattice.continent(node.hx, node.hy);
   if (label === NO_CONTINENT)
     return refusal('noContinent', `same_continent_as: ${text} lies on no continent.`);
   return { ok: true, value: { label, text: `${view.qualified(`c${label}`)}, the continent of ${text}` } };
-}
-
-/** A walk from `anchor`, which leaves the building it stands in. */
-/** The walk from `anchor`, which leaves the building it stands in; kept while the ground it covered is
- *  the host's ground of the scope. */
-function reachOf(view: TerrainView, anchor: Anchor, session: AgentSession): Reach {
-  const { walking, start } = view.ground;
-  const { building, node } = anchor;
-  const kept = session.kept(REACHES);
-  const found = kept.find(
-    (each) =>
-      each.walking === walking &&
-      each.building === building &&
-      each.from.hx === node.hx &&
-      each.from.hy === node.hy,
-  );
-  if (found !== undefined) return found.reach;
-  const through = new Set<number>();
-  if (building !== null) {
-    const footprint = start.footprint(building.house, building.level, building);
-    for (const wall of [building, ...(footprint?.walls ?? [])])
-      through.add(wall.hy * walking.width + wall.hx);
-  }
-  const reach = walksFrom(walking, session.kept(FLOOD), node, through);
-  kept.unshift({ walking, from: node, building, reach });
-  kept.length = Math.min(kept.length, KEPT_REACHES);
-  return reach;
 }
 
 const hexesWord = (count: number): string => `${count} ${count === 1 ? 'hex' : 'hexes'}`;
@@ -262,11 +205,19 @@ export function missCounts(search: SpotSearch): string {
   return rows.length === 0 ? 'none' : rows.join(', ');
 }
 
+/** `c12 (water, 28 nodes)`: the continent or water body of a node, or why it has none. */
+function bodyText(view: TerrainView, label: number): string {
+  const body = view.lattice.bodies().get(label);
+  if (label === NO_CONTINENT || body === undefined)
+    return `no body (void, or a region under ${MIN_CONTINENT_NODES} nodes)`;
+  return `${view.qualified(`c${label}`)} (${body.kind}, ${body.nodes} nodes)`;
+}
+
 function spotRows(view: TerrainView, search: SpotSearch): string[] {
   return search.spots.map((spot, at) => {
     const parts = [hexesWord(spot.hexes)];
     if (spot.walk !== null) parts.push(`${spot.walk} ${spot.walk === 1 ? 'step' : 'steps'} on foot`);
-    parts.push(spot.continent === NO_CONTINENT ? 'no continent' : view.qualified(`c${spot.continent}`));
+    parts.push(bodyText(view, spot.continent));
     if (spot.door !== null) parts.push(`door ${nodeText(spot.door)}`);
     return `${at + 1}. ${nodeText(spot)}  ${parts.join(', ')}`;
   });
@@ -321,7 +272,9 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
   const maxDistance = given.max_distance ?? DEFAULT_MAX_DISTANCE;
   const count = given.count ?? DEFAULT_SPOT_COUNT;
   const minSpacing = given.min_spacing ?? 0;
-  const reach = from === null ? null : reachOf(view, from.anchor, session);
+  const reach = from === null ? null : reachOf(view.ground, session, from.anchor.node, from.anchor.building);
+  const minBodyNodes = given.min_body_nodes ?? 0;
+  const bodies = view.lattice.bodies();
   const search = searchSpots(view.fit, {
     fitting: wanted.value.fitting,
     near: near.anchor.node,
@@ -330,11 +283,15 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
     minSpacing,
     reach,
     continent: continent?.value.label ?? null,
+    ...(minBodyNodes > 0
+      ? { minBody: { nodes: minBodyNodes, bodyNodes: (label: number) => bodies.get(label)?.nodes ?? 0 } }
+      : {}),
     avoid,
   });
   const asks = [`within ${hexesWord(maxDistance)}`];
   if (from !== null) asks.push(`reachable on foot from ${from.anchor.text}`);
   if (continent !== null) asks.push(`on ${continent.value.text}`);
+  if (minBodyNodes > 0) asks.push(`on a continent or water body of at least ${minBodyNodes} nodes`);
   if (avoid.length > 0) asks.push(`avoiding ${avoid.map((each) => each.text).join(', ')}`);
   if (minSpacing > 0) asks.push(`at least ${hexesWord(minSpacing)} apart`);
   const lines = [`Spots for ${wanted.value.text} near ${near.anchor.text}, ${asks.join(', ')}.`];
