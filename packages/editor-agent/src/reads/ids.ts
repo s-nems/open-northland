@@ -80,16 +80,19 @@ export interface IdContext {
 /**
  * The bare ids `written` name in the context's scope, each of `kinds` where given; every id that is not
  * refused at once: an id of another kind with the call that reads it, an unknown one with the nearest
- * ids that are.
+ * ids that are. A refusal's message starts with argument `path` where given.
  */
 export function knownIds(
   written: readonly string[],
   context: IdContext,
   kinds?: ReadonlySet<ThingKind>,
+  path?: string,
 ): IdsAnswer {
   const { ids, qualified } = context;
   const found: string[] = [];
   const refusals: string[] = [];
+  const refusal = (code: string, message: string) =>
+    refusalLine(code, path === undefined ? message : `${path}: ${message}`);
   const candidates = [...ids].flatMap(([id, kind]) => (kinds === undefined || kinds.has(kind) ? [id] : []));
   const named = kinds !== undefined && kinds.size <= MAX_KINDS_NAMED ? [...kinds].join(' or ') : null;
   const what = named === null ? 'no id' : `no ${named} id`;
@@ -97,7 +100,7 @@ export function knownIds(
   for (const each of written) {
     const bare = scopedId(context.map, context.scope, each);
     if (!bare.ok) {
-      refusals.push(refusalLine(bare.refusal.code, bare.refusal.message));
+      refusals.push(refusal(bare.refusal.code, bare.refusal.message));
       continue;
     }
     const kind = ids.get(bare.id);
@@ -107,18 +110,18 @@ export function knownIds(
     }
     if (kind !== undefined) {
       const message = `"${each}" is a ${kind}, ${taken}; ${READ_BY[kind]} reads it.`;
-      refusals.push(refusalLine('otherKind', message));
+      refusals.push(refusal('otherKind', message));
       continue;
     }
     const untagged = untaggedKind(bare.id);
     if (untagged !== undefined) {
       const message = `"${each}" names no stored thing but the ${untagged} never given a group; read_script where {"<group field>": "${each}"} lists the lines naming it.`;
-      refusals.push(refusalLine('unknownId', message));
+      refusals.push(refusal('unknownId', message));
       continue;
     }
     const near = nearestIds(bare.id, candidates).map(qualified).join(', ');
     const message = `"${each}" is ${what} of this scope.${near === '' ? '' : ` Nearest: ${near}.`}`;
-    refusals.push(refusalLine('unknownId', message));
+    refusals.push(refusal('unknownId', message));
   }
   return refusals.length === 0 ? { ok: true, ids: found } : { ok: false, refusals };
 }

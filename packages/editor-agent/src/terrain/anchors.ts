@@ -211,12 +211,8 @@ function resolveSingle(context: AnchorContext, written: SingleWritten, path: str
   const continent = CONTINENT_ID.exec(written);
   if (continent !== null) return continentAnchor(context, written, Number(continent[1]), path);
   const ids = { map: call.map.model, scope: call.scope, ids: scopeIds(scope), qualified };
-  const found = knownIds([written], ids, PLACE_KINDS);
-  if (!found.ok) {
-    // Each row is `code  message`; the path goes in front of the message.
-    const rows = found.refusals.map((row) => row.replace(/^(\S+) {2}/, `$1  ${path}: `));
-    return { ok: false, refusal: rows.join('\n') };
-  }
+  const found = knownIds([written], ids, PLACE_KINDS, path);
+  if (!found.ok) return { ok: false, refusal: found.refusals.join('\n') };
   const place = scope.script.places.find((each) => each.id === found.ids[0]);
   if (place === undefined) throw new Error(`terrain: place ${written} was found but is not stored`);
   const node = { hx: place.hx, hy: place.hy };
