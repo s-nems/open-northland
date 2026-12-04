@@ -183,6 +183,30 @@ describe('undo history', () => {
     expect(history.stepsTo(opening)).toBe(1);
   });
 
+  it('counts only the undos back to a state: none on the redo side, past the limit or in a group', () => {
+    const map = fakeMap(3);
+    const history = createHistory({ ...UNLIMITED, maxSteps: 2 });
+    const opening = history.state;
+    history.record(map.write(0, 1));
+    const first = history.state;
+    history.record(map.write(1, 1));
+    expect([history.undosTo(first), history.undosTo(opening), history.undosTo(history.state)]).toEqual([
+      1, 2, 0,
+    ]);
+    // The undone step's state lies one redo away, which no undo reaches.
+    const newest = history.state;
+    history.undo();
+    expect([history.stepsTo(newest), history.undosTo(newest)]).toEqual([1, null]);
+    history.begin({ key: 'stroke', params: {} });
+    expect(history.undosTo(first)).toBeNull();
+    history.end();
+    // A new step drops the redo; two over a limit of two leave the opening state behind.
+    history.record(map.write(2, 1));
+    expect(history.undosTo(newest)).toBeNull();
+    history.record(map.write(2, 2));
+    expect([history.undosTo(opening), history.undosTo(first)]).toEqual([null, 2]);
+  });
+
   it('keeps a step whose undo or redo throws, its map as it was', () => {
     const map = fakeMap(2);
     const history = createHistory(UNLIMITED);

@@ -20,6 +20,8 @@ save. The interface lives in `packages/app/src/editor/`. The root
   restores the very documents and lanes, so the map encodes to its earlier bytes. Selection,
   filters, the open tab and the view are never steps.
 - An edit that changes nothing leaves no step; a cancelled stroke takes back what it wrote.
+- A state token (`history.state`) is how a caller marks a point to come back to: `stepsTo` counts
+  undos or redos to it, `undosTo` undos alone (the saver's unsaved mark, an AI agent's rollback).
 - A new id is the largest of its kind plus one (`model/ids.ts`). Past the format's largest id the
   edit is refused (`noFreeId`); ids are never reused or guessed.
 - Stages, in order (`model/stages.ts`): `terrain` Teren, `objects` Obiekty, `players` Gracze, `rules`

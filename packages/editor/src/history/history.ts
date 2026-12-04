@@ -55,6 +55,9 @@ export interface History {
    *  along the history reaches it, as while a group is open, after a step that dropped the redos
    *  leading there, or past the limit that dropped it. */
   stepsTo(state: object): number | null;
+  /** How many undos alone lead back to `state`; null when it lies on the redo side, past the limit,
+   *  on a dropped redo, or while a group is open. */
+  undosTo(state: object): number | null;
 }
 
 interface Step {
@@ -97,6 +100,15 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
     done.push({ info: { name, stage: first.stage, subMap: first.subMap }, changes, bytes });
     doneBytes += bytes;
     trim();
+  };
+
+  const undosTo = (state: object): number | null => {
+    if (open !== null) return null;
+    // Each undo reaches the step below the newest done, the last one the state before them all.
+    for (let at = done.length; at >= 0; at -= 1) {
+      if ((at === 0 ? before : done[at - 1]) === state) return done.length - at;
+    }
+    return null;
   };
 
   const assertClosed = (action: string): void => {
@@ -153,17 +165,15 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
       return open ?? done[done.length - 1] ?? before;
     },
     stepsTo(state) {
-      if (open !== null) return null;
-      // Each undo reaches the step below the newest done, the last one the state before them all.
-      for (let at = done.length; at >= 0; at -= 1) {
-        if ((at === 0 ? before : done[at - 1]) === state) return done.length - at;
-      }
+      const undos = undosTo(state);
+      if (undos !== null || open !== null) return undos;
       // Each redo reaches the newest undone step.
       for (let at = undone.length - 1; at >= 0; at -= 1) {
         if (undone[at] === state) return undone.length - at;
       }
       return null;
     },
+    undosTo,
   };
 }
 
