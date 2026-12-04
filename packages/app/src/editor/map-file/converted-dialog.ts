@@ -57,6 +57,7 @@ function changeText(change: ConversionChange, words: EditorMessages): string {
       return words.rules.addons.siege.leftOut;
     case 'neverHolds':
     case 'keptGroups':
+    case 'filmlessEnd':
     case 'roundedTimes':
       return formatMessage(own[change.kind], { count: change.count });
   }

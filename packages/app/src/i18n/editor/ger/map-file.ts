@@ -110,6 +110,8 @@ export const mapFile = {
       'Regeln, deren Bedingung das Spiel nie erfüllt, als Regeln gespeichert, die nie greifen: {count}.',
     keptGroups:
       'Zählungen von Fahrzeugen und Gebäuden, die den Gezählten die Gruppe 12345 gaben, zählen jetzt ohne Umgruppieren, die Gezählten bleiben also in ihren Gruppen: {count}.',
+    filmlessEnd:
+      'Enden mit einem Film, den die Kampagne nicht hat, als einfache Enden gespeichert. Spielst du allein nach einer Niederlage oder einem Sieg weiter, übergeht das Spiel sie jetzt, statt die Karte zu verlassen: {count}.',
     roundedTimes:
       'Zeiten aus Computerplänen, die zwischen zwei vollen Sekunden lagen, auf die nächste Sekunde gerundet: {count}.',
     ok: 'OK',

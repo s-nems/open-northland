@@ -108,6 +108,8 @@ export const mapFile = {
       'Regole la cui condizione il gioco non soddisfa mai, salvate come regole che non scattano mai: {count}.',
     keptGroups:
       'Conteggi di veicoli ed edifici che davano ai contati il gruppo 12345, ora contano senza cambiare gruppo, quindi i contati restano nei loro gruppi: {count}.',
+    filmlessEnd:
+      'Finali con un filmato che la campagna non ha, salvati come finali semplici. Se giochi da solo dopo una sconfitta o una vittoria, ora il gioco li salta invece di lasciare la mappa: {count}.',
     roundedTimes:
       'Tempi dei piani del computer che non cadevano su un secondo intero, arrotondati al secondo più vicino: {count}.',
     ok: 'OK',

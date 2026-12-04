@@ -98,6 +98,8 @@ export const mapFile = {
     neverHolds: 'Rules whose condition the game never meets, saved as rules that never fire: {count}.',
     keptGroups:
       'Vehicle and building counts that gave their matches group 12345, now counting without regrouping, so the matches stay in their groups: {count}.',
+    filmlessEnd:
+      'Ends with a film the campaign does not have, saved as plain ends. Playing alone on after a defeat or a victory, the game now passes over them instead of leaving the map: {count}.',
     roundedTimes: 'Computer plan times between two whole seconds, rounded to the nearest second: {count}.',
     ok: 'OK',
     whole: 'The map "{name}" was loaded as a copy in the new format. Everything carried over.',

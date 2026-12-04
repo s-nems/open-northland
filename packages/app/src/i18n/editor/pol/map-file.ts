@@ -100,6 +100,8 @@ export const mapFile = {
       'Reguły, których warunku gra nigdy nie spełnia, zapisane jako reguły, które nigdy nie zachodzą: {count}.',
     keptGroups:
       'Liczenia wehikułów i budynków, które dawały policzonym grupę 12345, teraz liczą bez zmiany grup, więc policzone zostają w swoich grupach: {count}.',
+    filmlessEnd:
+      'Zakończenia z filmem, którego kampania nie ma, zapisane jako zwykłe zakończenia. Gdy grasz sam dalej po porażce lub zwycięstwie, gra teraz je pomija zamiast opuszczać mapę: {count}.',
     roundedTimes:
       'Czasy z planów komputera, które nie wypadały w pełnej sekundzie, zaokrąglone do najbliższej sekundy: {count}.',
     ok: 'OK',

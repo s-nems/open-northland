@@ -71,6 +71,7 @@ describe('the notes of a converted map', () => {
       { kind: 'roads' },
       { kind: 'neverHolds', count: 2 },
       { kind: 'keptGroups', count: 1 },
+      { kind: 'filmlessEnd', count: 1 },
     ]);
     const rows = rowsOf(notes);
     expect(rows.map((row) => [row.section, row.check, row.message])).toEqual([

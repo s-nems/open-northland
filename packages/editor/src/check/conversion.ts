@@ -33,14 +33,14 @@ export type ConversionLoss =
 
 /** What the conversion changed: recordings now Ogg Opus, painted roads now roads of the match, rules
  *  whose condition never holds stored as rules that never do, counts whose matches now keep their
- *  groups, computer times between two seconds stored as the nearer second, and a siege the copy left
- *  out. */
+ *  groups, ends with a missing film stored as plain ends, computer times between two seconds stored
+ *  as the nearer second, and a siege the copy left out. */
 export type ConversionChange =
   | { readonly kind: 'recordings'; readonly count: number; readonly bytes: number }
   | { readonly kind: 'roads' | 'siegeLeftOut' }
   | { readonly kind: ToldChange; readonly count: number };
 /** The changes of the script's lift an author hears of, by count. */
-type ToldChange = 'neverHolds' | 'keptGroups' | 'roundedTimes';
+type ToldChange = 'neverHolds' | 'keptGroups' | 'filmlessEnd' | 'roundedTimes';
 
 /** One map's conversion, each kind once and only where it happened, in the order of the types. */
 export interface ConversionNotes {
@@ -97,7 +97,7 @@ const CHANGED: Readonly<Record<ChangeKind, ToldChange | null>> = {
   unsignedMask: null,
   namedForm: null,
   keptGroups: 'keptGroups',
-  filmlessEnd: null,
+  filmlessEnd: 'filmlessEnd',
   heldAtOnce: null,
   surplusConditionSlots: null,
   neverHolds: null,
@@ -106,7 +106,7 @@ const CHANGED: Readonly<Record<ChangeKind, ToldChange | null>> = {
   labelCut: null,
   grownAnimal: null,
 };
-const TOLD_ORDER: readonly ToldChange[] = ['neverHolds', 'keptGroups', 'roundedTimes'];
+const TOLD_ORDER: readonly ToldChange[] = ['neverHolds', 'keptGroups', 'filmlessEnd', 'roundedTimes'];
 
 /** The check each kind of loss is a „Warto sprawdzić” row of, in the order the notes list them. */
 const CONVERSION_CHECKS: Readonly<Record<ConversionLoss, EditorCheckId>> = {

@@ -104,8 +104,8 @@ export interface ResolvedLine {
   readonly became: 'dropped' | 'always' | 'never';
 }
 
-/** What a typed row holds differently from its source. Only `roundedTime` and `keptGroups` change
- *  play. */
+/** What a typed row holds differently from its source. Only `roundedTime`, `keptGroups` and
+ *  `filmlessEnd` change play. */
 export type ChangeKind =
   /** A line with fewer or more tokens than its opcode reads: missing ones read 0, surplus ones go. */
   | 'tokenCount'
@@ -133,7 +133,8 @@ export type ChangeKind =
    *  `keep`, so the matches stay in their groups instead of leaving them. */
   | 'keptGroups'
   /** An end with a film past the campaign's film slots, which play ends without a film: stored as
-   *  `endMap`. */
+   *  `endMap`, which a person playing alone on past a verdict passes over, where the film's end leaves
+   *  the map then too. */
   | 'filmlessEnd'
   /** A computer soldier count asking for none, which holds at once: stored as `always`. */
   | 'heldAtOnce'

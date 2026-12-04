@@ -58,7 +58,7 @@ the editor numbers it.
 
 **Typed rows.** A `goal` or
 `result` line becomes its opcode's kind ([MISSIONS.md](MISSIONS.md) "Kinds of the map format"). These
-change form as the game reads them; only `roundedTime` and `keptGroups` change play:
+change form as the game reads them; only `roundedTime`, `keptGroups` and `filmlessEnd` change play:
 
 | Source | Stored |
 | --- | --- |
@@ -70,7 +70,7 @@ change form as the game reads them; only `roundedTime` and `keptGroups` change p
 | `SetAnimal` of a job neither `adult_animal` nor `baby_animal` | `'adult'` (`grownAnimal`): the game spawns it grown |
 | group number 0 | `'none'` where the line gives a group to what it makes, counts or renumbers; where it reads a group, the untagged group of the field's kind (`'untaggedPeople'`, `'untaggedVehicles'`, `'untaggedBuildings'`, `'untaggedAnimals'`), every unit of that kind never given a group |
 | `BuildVehicles` or `BuildHouses` of group 12345 | `'keep'` (`keptGroups`). Approximation: the original gives the matches number 12345, which takes them out of their groups and which no group id holds; here they stay in their groups |
-| `Mission quit and play video` of a film past 15 | `endMap` (`filmlessEnd`): play finds no such film and ends the map without one |
+| `Mission quit and play video` of a film past 15 | `endMap` (`filmlessEnd`): play finds no such film and ends the map without one. Approximation: a person playing alone on past a verdict (after a defeat, or a victory on a map whose script does not end it) passes over an `endMap`, where the end with a film leaves the map then too |
 | `SetWeather` density (hundredths), flag | density times 100 on the start weather's scale; `'snow'` or `'rain'` |
 | a number past what the game tells apart | the last value it tells apart: weather density past full as full, a counting condition below the game's minimum as that minimum, a negative condition time or count as 0, a negative mask as its unsigned bits |
 | `successfullif` none of 0..3 | `require: 'all'` and a `never` condition after the rule's own (`ruleNeverHolds`) |
