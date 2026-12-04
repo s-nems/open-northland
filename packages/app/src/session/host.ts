@@ -180,19 +180,14 @@ export interface SessionHost {
 
   // Probes: the placement rules as data over a node area, or null for a mapless world.
 
-  /** The `placeBuilding` rule for the house and seat `ask` names. */
-  placementProbe(buildingType: number, area: NodeArea, ask?: PlacementAsk): Promise<NodeGridAnswer | null>;
+  /** The `placeBuilding` rule for a house standing as `look`, for the seat `ask` names. */
+  placementProbe(look: number, area: NodeArea, ask?: PlacementAsk): Promise<NodeGridAnswer | null>;
   /** Changes whenever a ship-water answer may, movers aside; see {@link shipWaterProbe}. */
   shipWaterVersion(): string;
-  /** Over `area`, whether a workshop of `buildingType` (of `tribe`, whose footprint the door reads)
-   *  anchored at each node would find ship water in its crew's yard search; null for a type whose chain
-   *  builds no ships. With a `player`, the seat's unfinished ship yards in reach count too. */
-  shipWaterProbe(
-    buildingType: number,
-    tribe: number,
-    area: NodeArea,
-    player?: number,
-  ): Promise<NodeGridAnswer | null>;
+  /** Over `area`, whether a workshop standing as `look` anchored at each node would find ship water in its
+   *  crew's yard search; null for a look whose type's chain builds no ships. With a `player`, the seat's
+   *  unfinished ship yards in reach count too. */
+  shipWaterProbe(look: number, area: NodeArea, player?: number): Promise<NodeGridAnswer | null>;
   /** Fresh formation groups on land, with vehicle commanders retaining the clicked target. */
   formationSlots(
     target: HalfCellNode,

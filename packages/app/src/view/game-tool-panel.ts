@@ -1,5 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
-import { type ContentSet, houseRecordsFor, lastByTypeId } from '@open-northland/data';
+import type { ContentSet } from '@open-northland/data';
 import type { SessionClock } from '@open-northland/lockstep';
 import type { Camera, ElevationField, MapViewTarget, SpriteSheet } from '@open-northland/render';
 import {
@@ -14,6 +14,7 @@ import type { Application } from 'pixi.js';
 import { localizedBuildingName } from '../catalog/building-i18n.js';
 import { vikingBuildingByTypeId } from '../catalog/buildings.js';
 import type { MissionBriefingAnswer, MissionReader } from '../game/map/mission-brief.js';
+import { lookArts } from '../game/snapshot/house.js';
 import type { SnapshotEntity } from '../game/snapshot/index.js';
 import type { ViewerSeat } from '../game/viewer-seat.js';
 import type { AssistantSource } from '../hud/dom/assistant-window/index.js';
@@ -47,6 +48,8 @@ import type { PapersSeam } from '../hud/tool-panel/paper-cards.js';
 import type {
   CanPlaceAt,
   GateSites,
+  HouseLook,
+  HouseLookSource,
   PalisadeGateProbeView,
   PlacementClickAsks,
 } from '../hud/tool-panel/placement.js';
@@ -121,8 +124,7 @@ export interface GameToolPanelDeps {
   readonly tribe: number;
   /** The nations the seat may build houses of, its own first. */
   readonly buildTribes: () => readonly number[];
-  readonly houseRecords: ToolPanelOptions['houseRecords'];
-  readonly houseToPlace: ToolPanelOptions['houseToPlace'];
+  readonly houseLooks: ToolPanelOptions['houseLooks'];
   readonly constructionAnswersVersion: () => number;
   readonly constructionView: ToolPanelOptions['constructionView'];
   readonly onConstructionViewChange: ToolPanelOptions['onConstructionViewChange'];
@@ -273,14 +275,34 @@ export function buildingLabelsFromContent(
   return new Map(content.buildings.map((b) => [b.typeId, buildingLabel(b, lang)]));
 }
 
-/** The house records each nation may stand a type as besides its default house, by type. */
-export function houseRecordsFromContent(
-  content: Pick<ContentSet, 'buildings'>,
-): (typeId: number, tribe: number) => readonly string[] {
-  const byType = lastByTypeId(content.buildings);
-  return (typeId, tribe) => {
-    const type = byType.get(typeId);
-    return type === undefined ? [] : houseRecordsFor(type, tribe);
+/** The looks a seat's placements stand over `content`, each type and nation read once. */
+export function houseLooksFromContent(content: ContentSet): HouseLookSource {
+  const arts = lookArts(content.buildingLooks);
+  const houseLook = (look: number): HouseLook | undefined => {
+    const row = content.buildingLooks[look];
+    const art = arts[look];
+    if (row === undefined || art === undefined) return undefined;
+    return { look, typeId: row.typeId, art, topStage: row.stageLevels.length - 1 };
+  };
+  const offeredByKey = new Map<string, readonly HouseLook[]>();
+  const offered = (typeId: number, nation: number): readonly HouseLook[] => {
+    const key = `${typeId}:${nation}`;
+    let looks = offeredByKey.get(key);
+    if (looks === undefined) {
+      looks = systems.startableHouses(content, nation, typeId).flatMap((look) => houseLook(look.id) ?? []);
+      offeredByKey.set(key, looks);
+    }
+    return looks;
+  };
+  return {
+    offered,
+    standing: (typeId, nation) => {
+      const own = offered(typeId, nation)[0];
+      if (own !== undefined) return own;
+      // A pair's default look is its first one not map-only, so the type's first such look is a default.
+      const first = content.buildingLooks.findIndex((row) => row.typeId === typeId && row.mapOnly !== true);
+      return first < 0 ? undefined : houseLook(first);
+    },
   };
 }
 
@@ -336,8 +358,7 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
     bindings: deps.bindings,
     tribe: deps.tribe,
     buildTribes: deps.buildTribes,
-    houseRecords: deps.houseRecords,
-    houseToPlace: deps.houseToPlace,
+    houseLooks: deps.houseLooks,
     constructionAnswersVersion: deps.constructionAnswersVersion,
     constructionView: deps.constructionView,
     onConstructionViewChange: deps.onConstructionViewChange,

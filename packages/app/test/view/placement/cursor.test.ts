@@ -1,6 +1,7 @@
 import type { PlacementOverlayFrame } from '@open-northland/render';
 import type { Paper } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import type { BuildingPick } from '../../../src/hud/tool-panel/placement.js';
 import { type PlacementCursorInput, placementCursor } from '../../../src/view/placement/cursor.js';
 
 /** Two distinct washes, so an assertion says which probe answered. The renderer only forwards them. */
@@ -39,11 +40,18 @@ const DOCK_WASH: PlacementOverlayFrame = {
 const SHIP = 31;
 
 const HOUSE = 7;
+const HOUSE_LOOK = 12;
 const LOCAL_PLAYER = 2;
 const SARACEN = 4;
 const TILE = { col: 4, row: 9 };
-/** A Saracen house held by the seat, whose nation the ghost and the probes take. */
-const HELD = { typeId: HOUSE, tribe: SARACEN, paper: null };
+/** A Saracen look held by the seat, which the probes take and whose art the ghost draws. */
+const HELD: BuildingPick = {
+  look: HOUSE_LOOK,
+  typeId: HOUSE,
+  art: { tribe: SARACEN, record: undefined },
+  topStage: 0,
+  paper: null,
+};
 
 /** A frame with nothing held: each case turns on what it is about. The probe counters let a case prove
  *  the frame walked no band and never asked where the cursor is - both are per-frame scans. */
@@ -101,25 +109,25 @@ describe('placement cursor', () => {
 
   it("rings the held building's ghost with its defence range at the hovered node", () => {
     const RANGE = 31;
-    const asks: Array<readonly [number, number, number, number]> = [];
+    const asks: Array<readonly [number, number, number]> = [];
     const f = frame({
       building: HELD,
-      defenceRangeAt: (type, tribe, col, row) => {
-        asks.push([type, tribe, col, row]);
+      defenceRangeAt: (look, col, row) => {
+        asks.push([look, col, row]);
         return RANGE;
       },
     });
 
     expect(f.cursor().ghost).toMatchObject({ kind: 'building', defenceRangeNodes: RANGE });
-    expect(asks).toEqual([[HOUSE, SARACEN, TILE.col, TILE.row]]);
+    expect(asks).toEqual([[HOUSE_LOOK, TILE.col, TILE.row]]);
   });
 
   it('rings the held building ghost with its ship-water warn where the verdict refuses the coast', () => {
-    const asks: Array<readonly [number, number, number, number]> = [];
+    const asks: Array<readonly [number, number, number]> = [];
     const f = frame({
       building: HELD,
-      shipWaterAt: (type, tribe, col, row) => {
-        asks.push([type, tribe, col, row]);
+      shipWaterAt: (look, col, row) => {
+        asks.push([look, col, row]);
         return false;
       },
     });
@@ -132,7 +140,7 @@ describe('placement cursor', () => {
       tribe: SARACEN,
       warn: true,
     });
-    expect(asks).toEqual([[HOUSE, SARACEN, TILE.col, TILE.row]]);
+    expect(asks).toEqual([[HOUSE_LOOK, TILE.col, TILE.row]]);
 
     // A coast that builds ships, a verdict still on its way and a type without a verdict stay untinted.
     for (const verdict of [true, undefined, null] as const) {
@@ -151,7 +159,10 @@ describe('placement cursor', () => {
     const f = frame({
       building: HELD,
       canPlaceAt: () => false,
-      shipWaterAt: () => (asks++, false),
+      shipWaterAt: () => {
+        asks++;
+        return false;
+      },
     });
 
     expect(f.cursor().ghost).toMatchObject({ kind: 'building', refused: true });
@@ -201,47 +212,56 @@ describe('placement cursor', () => {
     });
   });
 
-  it("passes the held nation and its waiver to the probes, so a paper's or the admin tool's bypass and the nation's footprint govern the ghost", () => {
+  it("passes the held look and its waiver to the probes, so a paper's or the admin tool's bypass and the look's footprint govern the ghost", () => {
     const paper: Paper = { kind: 'placeAny', param: 0 };
     const gateAsks: Array<readonly [number, boolean | undefined]> = [];
     const overlayAsks: Array<readonly [number, Paper | null]> = [];
     for (const building of [
       { ...HELD, paper },
-      { ...HELD, standing: { owner: 2, level: 0 } },
+      { ...HELD, standing: { owner: 2 } },
     ]) {
       const f = frame({
         building,
         buildingOverlay: (held) => {
-          overlayAsks.push([held.tribe, held.paper]);
+          overlayAsks.push([held.look, held.paper]);
           return BUILDING_WASH;
         },
-        canPlaceAt: (_type, tribe, _col, _row, techWaived) => {
-          gateAsks.push([tribe, techWaived]);
+        canPlaceAt: (look, _col, _row, techWaived) => {
+          gateAsks.push([look, techWaived]);
           return techWaived === true;
         },
       });
       expect(f.cursor().ghost).toMatchObject({ kind: 'building', tribe: SARACEN });
     }
     expect(gateAsks).toEqual([
-      [SARACEN, true],
-      [SARACEN, true],
+      [HOUSE_LOOK, true],
+      [HOUSE_LOOK, true],
     ]);
     expect(overlayAsks).toEqual([
-      [SARACEN, paper],
-      [SARACEN, null],
+      [HOUSE_LOOK, paper],
+      [HOUSE_LOOK, null],
     ]);
   });
 
-  it('stands the ghost as the held house record, whose footprint the probe and the plot read', () => {
+  it("draws the ghost as the held look's art and plots the look's own footprint", () => {
     const record = 'saracen palace hall';
-    const asked: (string | undefined)[] = [];
+    const footprint = { blocked: [], familyBody: [], reserved: [], workArea: [] };
+    const looked: number[] = [];
+    const plotted: unknown[] = [];
     const f = frame({
-      building: { ...HELD, record },
-      canPlaceAt: (...args) => (asked.push(args[6]), true),
-      plotAt: (...args) => (asked.push(args[4]), undefined),
+      building: { ...HELD, art: { tribe: SARACEN, record } },
+      footprintOf: (look) => {
+        looked.push(look);
+        return footprint;
+      },
+      plotAt: (held) => {
+        plotted.push(held);
+        return undefined;
+      },
     });
     expect(f.cursor().ghost).toMatchObject({ kind: 'building', tribe: SARACEN, record });
-    expect(asked).toEqual([record, record]);
+    expect(looked).toEqual([HOUSE_LOOK]);
+    expect(plotted).toEqual([footprint]);
   });
 
   it('hides the ghost while the pointer is off the canvas', () => {

@@ -51,6 +51,7 @@ function previewed(documents: { units: readonly Unit[] }) {
     cells: { width: SIZE, height: SIZE, liftAt: () => 0 },
     elevation: makeElevationField(new Array(SIZE * SIZE).fill(0), SIZE, SIZE),
     houseType: ({ houseType }) => ({ typeId: 1, tribe: 1, record: houseType }),
+    footprintOf: () => undefined,
     plotAt: () => undefined,
     ownerColour: () => 0xff0000,
   });

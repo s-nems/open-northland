@@ -131,7 +131,7 @@ import {
   applyGameSpeed,
   buildingLabelsFromContent,
   goodLabelsFromContent,
-  houseRecordsFromContent,
+  houseLooksFromContent,
   menuEntriesFromContent,
   mountGameToolPanel,
   palisadeToolsOf,
@@ -898,11 +898,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       bindings: keyBindings,
       tribe: seatTribeOf(localPlayer),
       buildTribes: () => answers.buildTribes(viewerPlayer()),
-      houseRecords: houseRecordsFromContent(host.content),
-      houseToPlace: (typeId, tribe, record) => {
-        const house = systems.placingHouse(host.content, typeId, tribe, record);
-        return { house, topStage: systems.houseTopStage(host.content, house) };
-      },
+      houseLooks: houseLooksFromContent(host.content),
       constructionAnswersVersion: answers.versions.construction,
       constructionView: storedSettings.constructionView,
       onConstructionViewChange: (constructionView) => patchStoredSettings({ constructionView }),
@@ -1816,12 +1812,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         if (at === null) shipWaterTip.hide();
         else shipWaterTip.show(at.clientX, at.clientY, messages().hud.construction.shipWater);
       },
-      ghostPlotAt: makeGhostPlotAt(
-        (typeId, tribe, record) =>
-          buildingGeometry(typeId, systems.placingHouse(host.content, typeId, tribe, record))?.footprint,
-      ),
-      defenceRangeAt: (typeId, tribe, col, row) =>
-        systems.shelterFireRadius(host.content, systems.placingHouse(host.content, typeId, tribe), col, row),
+      ghostPlotAt: makeGhostPlotAt(),
+      footprintOf: (look) => systems.houseFootprintOf(host.content, { look }),
+      defenceRangeAt: (look, col, row) => systems.shelterFireRadius(host.content, { look }, col, row),
       blessingRangeFor: (typeId) => templeAuraRadius(host.content, typeId),
       canPlaceSignpostAt,
       soundDriver,

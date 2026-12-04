@@ -230,24 +230,15 @@ function mountAdminPanel(
   });
 }
 
-/** Every building type with a body to stand but a workshop's hidden vehicle site, in the language's
- *  alphabetical order, with each tribe that has a record of it. */
+/** Every building type with a look to stand but a workshop's hidden vehicle site, in the language's
+ *  alphabetical order. */
 function standingBuildings(host: SessionHost): BuildingEntry[] {
-  const recordTribes = new Map<number, Set<number>>();
-  for (const row of host.content.buildingBobs) {
-    const tribes = recordTribes.get(row.typeId) ?? new Set<number>();
-    tribes.add(row.tribeId);
-    recordTribes.set(row.typeId, tribes);
-  }
+  const looked = new Set(host.content.buildingLooks.map((look) => look.typeId));
   const lang = currentLocale();
   const labels = buildingLabelsFromContent(host.content, lang);
   const compare = compareLabels(bcp47Tag(lang));
   return host.content.buildings
-    .filter((b) => b.kind !== BUILDING_KIND.vehicle && b.footprint !== undefined)
-    .map((b) => ({
-      typeId: b.typeId,
-      label: labels.get(b.typeId) ?? b.id,
-      records: [...(recordTribes.get(b.typeId) ?? [])].sort((x, y) => x - y).map((tribe) => ({ tribe })),
-    }))
+    .filter((b) => b.kind !== BUILDING_KIND.vehicle && b.footprint !== undefined && looked.has(b.typeId))
+    .map((b) => ({ typeId: b.typeId, label: labels.get(b.typeId) ?? b.id }))
     .sort((a, b) => compare(a.label, b.label) || a.typeId - b.typeId);
 }

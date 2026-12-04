@@ -472,12 +472,13 @@ function upgradeLevels(
   finished: boolean,
 ): UpgradeLevelModel[] {
   if (def === undefined) return [];
-  const tribe = nationOf(ctx, ent) ?? 0;
+  // A house of a set every nation shares names no nation whose technology an upgrade would wait on.
+  const tribe = nationOf(ctx, ent);
   const own = shownLevel(ent);
   const costFactor = customRulesIn(snapshot).buildingCostFactor;
   let refusal: SeatControl = finished ? true : messages().hud.buildingPanel.upgradeUnfinished;
   return tiersAbove(ctx, def).map((typeId, i) => {
-    if (refusal === true)
+    if (refusal === true && tribe !== undefined)
       refusal = ctx.technologyReason?.(snapshot, 'house', typeId, tribe, ownerPlayerOf(ent)) ?? true;
     return {
       typeId,
@@ -624,7 +625,7 @@ export function buildingPanelModel(
         );
   const meta = foreign
     ? foreignOwnerLine(ctx, owner, tribeId)
-    : ownsSeveralTribes(ctx, snapshot, owner)
+    : ownsSeveralTribes(ctx, snapshot, owner) && tribeId !== undefined
       ? tribeName(tribeId, contentTribeName(ctx, tribeId))
       : null;
   return {

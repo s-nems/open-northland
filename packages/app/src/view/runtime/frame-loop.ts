@@ -1,4 +1,5 @@
 import type { MusicStanding } from '@open-northland/audio';
+import type { BuildingFootprint } from '@open-northland/data';
 import type { SessionDriver } from '@open-northland/lockstep';
 import {
   type BerthMark,
@@ -137,18 +138,18 @@ export interface FrameLoopDeps {
     viewport: Viewport,
   ) => readonly PlacementOverlayCell[];
   readonly canPlaceAt: CanPlaceAt;
-  /** The held building's ground at a node, marked under its ghost. */
+  /** The held building's ground at a node, marked under its ghost, from its look's footprint. */
   readonly ghostPlotAt: GhostPlotAt;
-  /** The held building's defence range at a node, drawn around its ghost. */
-  readonly defenceRangeAt: (typeId: number, tribe: number, col: number, row: number) => number | undefined;
+  readonly footprintOf: (look: number) => BuildingFootprint | undefined;
+  /** The held look's defence range at a node, drawn around its ghost. */
+  readonly defenceRangeAt: (look: number, col: number, row: number) => number | undefined;
   readonly blessingRangeFor?: (typeId: number) => number | undefined;
   readonly canPlaceSignpostAt: (col: number, row: number) => boolean;
-  /** Whether a workshop of the type placed at the node would find ship water in its crew's yard search
-   *  (the placement gates' read); null when the type takes no verdict, undefined while the node's answer
-   *  is on its way. Absent where the verdict is not served. */
+  /** Whether a workshop standing as the look placed at the node would find ship water in its crew's yard
+   *  search (the placement gates' read); null when the look's type takes no verdict, undefined while the
+   *  node's answer is on its way. Absent where the verdict is not served. */
   readonly shipWaterAt?: (
-    typeId: number,
-    tribe: number,
+    look: number,
     col: number,
     row: number,
     owner?: number,
@@ -230,6 +231,7 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     roadEntrancesFor,
     canPlaceAt,
     ghostPlotAt,
+    footprintOf,
     defenceRangeAt,
     blessingRangeFor,
     canPlaceSignpostAt,
@@ -250,9 +252,9 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
   const shipWaterWarnAt =
     shipWaterAt === undefined
       ? undefined
-      : (typeId: number, tribe: number, col: number, row: number, owner?: number) => {
+      : (look: number, col: number, row: number, owner?: number) => {
           try {
-            return shipWaterAt(typeId, tribe, col, row, owner);
+            return shipWaterAt(look, col, row, owner);
           } catch {
             return undefined;
           }
@@ -284,14 +286,12 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
   // Bound once, so a frame never mints a fresh pair of closures.
   const buildingOverlay = (pick: BuildingPick) =>
     overlayFrame(
-      pick.typeId,
-      pick.tribe,
+      pick.look,
       cameraCtl.camera(),
       app.screen.width,
       app.screen.height,
       techWaived(pick),
       probeOwner(pick),
-      pick.record,
     );
   const signpostOverlay = () => signpostOverlayFrame(cameraCtl.camera(), app.screen.width, app.screen.height);
   // The sprite pool withholds both the felling presenter's refs and the flags other seats' settlers hold.
@@ -449,6 +449,7 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
       tileAt,
       canPlaceAt,
       plotAt: ghostPlotAt,
+      footprintOf,
       exploredNode: fogGates.exploredNode,
       ...shipWaterProbe,
       defenceRangeAt,

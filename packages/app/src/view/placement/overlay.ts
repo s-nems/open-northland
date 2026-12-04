@@ -29,19 +29,17 @@ export function makeOverlayFrameSource(
   // The seat whose fog and enemies gate the overlay.
   player: number = HUMAN_PLAYER,
 ): (
-  buildingType: number,
-  tribe: number,
+  look: number,
   camera: Camera,
   screenW: number,
   screenH: number,
   techWaived?: boolean,
   owner?: number,
-  record?: string,
 ) => PlacementOverlayFrame | null {
   const band = makeBandProber(host, mapSize, player);
-  return (buildingType, tribe, camera, screenW, screenH, techWaived = false, owner, record) => {
-    const probe = probes.building(buildingType, tribe, techWaived, owner, record);
-    const key = `b${buildingType}:${tribe}:${record ?? ''}:${techWaived ? 'waived' : 'tech'}:${owner ?? 'own'}`;
+  return (look, camera, screenW, screenH, techWaived = false, owner) => {
+    const probe = probes.building(look, techWaived, owner);
+    const key = `b${look}:${techWaived ? 'waived' : 'tech'}:${owner ?? 'own'}`;
     return band(gridBandProbe(probe, key), camera, screenW, screenH);
   };
 }

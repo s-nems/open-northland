@@ -28,7 +28,7 @@ import {
   shipWaterWithin,
   vehicleSiteWorkPoint,
 } from '../../src/systems/footprint/placement/vehicle-site.js';
-import { standingHouse } from '../fixtures/buildings.js';
+import { lookBuiltBy, standingHouse } from '../fixtures/buildings.js';
 import { withLooks } from '../fixtures/content/looks.js';
 import { testContent } from '../fixtures/content.js';
 import { SHIP_DOOR, SHIP_HULL, SHIP_WORK_AREA } from '../fixtures/ship-yard.js';
@@ -269,7 +269,7 @@ function shipWaterAt(
   at: { readonly x: number; readonly y: number },
   player = P0,
 ): boolean | null {
-  const grid = s.shipWaterGrid(buildingType, VIKING, WHOLE_MAP, player);
+  const grid = s.shipWaterGrid(lookBuiltBy(s.content, buildingType, VIKING).id, WHOLE_MAP, player);
   return grid === null ? null : nodeGridAccepts(grid, at.x, at.y);
 }
 
@@ -308,7 +308,7 @@ describe('shipWaterGrid', () => {
     const content = shipContent();
     const house = chainShipHouse(contentIndex(content), SHIP_WRIGHT);
     const yards = s.world.canonicalQuery(UnderConstruction);
-    const grid = s.shipWaterGrid(SHIP_WRIGHT, VIKING, area, P0);
+    const grid = s.shipWaterGrid(lookBuiltBy(s.content, SHIP_WRIGHT, VIKING).id, area, P0);
     expect(terrain === undefined || house === null || grid === null).toBe(false);
     if (terrain === undefined || house === null || grid === null) return;
     const shop = buildingFootprintFor(contentIndex(content).buildings.get(SHIP_WRIGHT) ?? never(), VIKING);
@@ -339,7 +339,7 @@ describe('shipWaterGrid', () => {
     expect(accepted).toBeGreaterThan(0);
     expect(accepted).toBeLessThan(sampled);
     // An area the app asks for, inside the map at an odd origin, answers as the whole map does.
-    const inner = s.shipWaterGrid(SHIP_WRIGHT, VIKING, INNER_AREA, P0);
+    const inner = s.shipWaterGrid(lookBuiltBy(s.content, SHIP_WRIGHT, VIKING).id, INNER_AREA, P0);
     for (let hy = INNER_AREA.minHy; hy <= INNER_AREA.maxHy; hy++) {
       for (let hx = INNER_AREA.minHx; hx <= INNER_AREA.maxHx; hx++) {
         expect(inner === null ? null : nodeGridAccepts(inner, hx, hy), `inner ${hx},${hy}`).toBe(
@@ -357,8 +357,8 @@ describe('shipWaterGrid', () => {
 
   it('answers null where the chain builds no ships and for a typeless building', () => {
     const s = sim(seaMap(SEA_ROWS));
-    expect(s.shipWaterGrid(CART_WRIGHT, VIKING, WHOLE_MAP, P0)).toBeNull();
-    expect(s.shipWaterGrid(HEADQUARTERS, VIKING, WHOLE_MAP, P0)).toBeNull();
+    expect(s.shipWaterGrid(lookBuiltBy(s.content, CART_WRIGHT, VIKING).id, WHOLE_MAP, P0)).toBeNull();
+    expect(s.shipWaterGrid(lookBuiltBy(s.content, HEADQUARTERS, VIKING).id, WHOLE_MAP, P0)).toBeNull();
   });
 
   it('names the chain tiers in the workshop set and leaves the land-vehicle wright out', () => {
@@ -392,7 +392,7 @@ const INNER_AREA: NodeArea = { minHx: 37, minHy: 33, maxHx: 68, maxHy: 64 };
 const SAMPLE_STEP = 5;
 
 function gridOf(s: Simulation, buildingType: number): NodeGridAnswer | null {
-  return s.shipWaterGrid(buildingType, VIKING, WHOLE_MAP, P0);
+  return s.shipWaterGrid(lookBuiltBy(s.content, buildingType, VIKING).id, WHOLE_MAP, P0);
 }
 
 function never(): never {

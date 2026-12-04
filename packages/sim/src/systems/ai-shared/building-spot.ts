@@ -5,6 +5,8 @@ import {
   footprintCellMaxAbsDx,
 } from '@open-northland/data';
 import { Building, Resource } from '../../components/index.js';
+import { lookById } from '../../core/content-index/looks.js';
+import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
@@ -12,6 +14,7 @@ import { seatPlacementProbe } from '../conflict/contested-ground.js';
 import type { SystemContext } from '../context.js';
 import { ANCHOR_ONLY, buildingFootprintOf, houseFootprintOf } from '../footprint/geometry.js';
 import { placementBlockerGrid } from '../footprint/placement/blocker-grid.js';
+import { lookPlacementProbe, placementProbe } from '../footprint/placement/building.js';
 import { roadSitesByNode } from '../roads/site-index.js';
 import { resourcesAtNode } from '../spatial/resources.js';
 import { goodTypeByContentId } from './content-lookup.js';
@@ -131,11 +134,18 @@ export function spotAcceptor(
     const node = anchorNodeOf(world, e);
     if (node !== null && terrain.inBounds(node.hx, node.hy)) occupied.add(terrain.nodeAt(node.hx, node.hy));
   }
-  const probe = seatPlacementProbe(world, ctx.content, terrain, ctx.fog, buildingTypeId, {
-    ...house,
-    player,
-    withinReach,
-  });
+  const look = 'look' in house ? lookById(contentIndex(ctx.content).looks, house.look) : undefined;
+  const ground =
+    look !== undefined
+      ? lookPlacementProbe(world, ctx.content, terrain, look)
+      : placementProbe(
+          world,
+          ctx.content,
+          terrain,
+          buildingTypeId,
+          'tribe' in house ? house.tribe : undefined,
+        );
+  const probe = seatPlacementProbe(world, ctx.content, ctx.fog, ground, { player, withinReach });
   const reserved = footprint?.reserved;
   const zone = reserved !== undefined && reserved.length > 0 ? reserved : ANCHOR_ONLY;
   const deposits = new Set<number>();

@@ -3,7 +3,7 @@
  * one in a single call and reads it without a closure over live state. Each is computed by the same
  * live probe the command gates on, so the two cannot disagree.
  */
-import type { ContentSet } from '@open-northland/data';
+import type { BuildingFootprint, ContentSet } from '@open-northland/data';
 import {
   Building,
   Owner,
@@ -15,6 +15,7 @@ import {
 } from '../components/index.js';
 import { landscapeEditState, landscapePlacementRevision } from '../components/landscape.js';
 import { bioGroundWaived } from '../components/rules.js';
+import { type LookEntry, lookById } from '../core/content-index/looks.js';
 import { contentIndex } from '../core/content-index.js';
 import type { Entity, World } from '../ecs/world.js';
 import { type HalfCellNode, type NodeArea, nodeOfPosition } from '../nav/halfcell.js';
@@ -22,11 +23,11 @@ import { HEX_DX_EVEN, HEX_DX_ODD, HEX_DY } from '../nav/range-search.js';
 import type { NodeId, TerrainGraph } from '../nav/terrain/index.js';
 import { ownedBuildings } from '../systems/ai-shared/seat-roster.js';
 import { contestedGroundFor } from '../systems/conflict/contested-ground.js';
-import { buildingFootprintOf, doorNodeOf } from '../systems/footprint/geometry.js';
+import { doorNodeOf } from '../systems/footprint/geometry.js';
 import {
+  lookPlacementProbe,
   type PlacementProbe,
   placementBlockerVersion,
-  placementProbe,
   siteReachFor,
   workFlagBlockerVersion,
 } from '../systems/footprint/index.js';
@@ -44,7 +45,7 @@ import {
 import { walkBlockMask } from '../systems/footprint/walk-block-mask.js';
 import { peaceGroundWithin } from '../systems/match/peace.js';
 import { ownPalisadeNodeList, palisadePlacementProbe } from '../systems/palisades/index.js';
-import { buildingEnabled } from '../systems/progression/index.js';
+import { houseBuildEnabled } from '../systems/progression/index.js';
 import { roadAreaKey } from '../systems/roads/index.js';
 import { roadSiteAreaKey } from '../systems/roads/site-index.js';
 import { roadSitePlacementProbe } from '../systems/roads/sites.js';
@@ -198,19 +199,16 @@ interface FootprintGrid {
 /** Grids kept per world before they are all dropped: a panned view keeps asking for new areas. */
 const MAX_FOOTPRINT_GRIDS = 256;
 
-/** Footprint grids by (type, tribe, record, area), each valid while the blocker counts near its area
+/** Footprint grids by (look, area), each valid while the blocker counts near its area
  *  hold, so a blocker changing across the map leaves them standing. The contested ground and the technology gate are
  *  laid over them per answer. A read-path cache, never hashed. */
 const footprintGrids = new WeakMap<World, Map<string, FootprintGrid>>();
 
+/** The answer key of a look the content has no row for, which no world change moves. */
+const NO_LOOK_KEY = 'no-look';
+
 /** How far past an anchor a footprint cell reaches, in nodes: its offsets, plus the row parity's shift. */
-function footprintReach(
-  content: ContentSet,
-  buildingType: number,
-  tribe: number | undefined,
-  record: string | undefined,
-): number {
-  const footprint = buildingFootprintOf(content, buildingType, tribe, record);
+function footprintReach(footprint: BuildingFootprint | undefined): number {
   if (footprint === undefined) return 0;
   let reach = 0;
   for (const cells of [footprint.reserved, footprint.familyBody, footprint.blocked]) {
@@ -223,9 +221,7 @@ function footprintGrid(
   world: World,
   content: ContentSet,
   terrain: TerrainGraph,
-  buildingType: number,
-  tribe: number | undefined,
-  record: string | undefined,
+  look: LookEntry,
   area: NodeArea,
 ): FootprintGrid {
   let grids = footprintGrids.get(world);
@@ -234,44 +230,38 @@ function footprintGrid(
     footprintGrids.set(world, grids);
   }
   const blockers = placementBlockerGrid(world, content, terrain);
-  const key = `${gridChangeKey(blockers, area, footprintReach(content, buildingType, tribe, record))}.${bioGroundWaived(world) ? 1 : 0}`;
-  const slot = `${buildingType}:${tribe ?? ''}:${record ?? ''}:${areaKey(area)}`;
+  const key = `${gridChangeKey(blockers, area, footprintReach(look.footprint))}.${bioGroundWaived(world) ? 1 : 0}`;
+  const slot = `${look.id}:${areaKey(area)}`;
   const held = grids.get(slot);
   if (held !== undefined && held.key === key) return held;
-  const probe = placementProbe(world, content, terrain, buildingType, tribe, record);
+  const probe = lookPlacementProbe(world, content, terrain, look);
   const fresh = { key, grid: gridOver(area, (hx, hy) => probe.canPlace(hx, hy)) };
   if (grids.size >= MAX_FOOTPRINT_GRIDS && held === undefined) grids.clear();
   grids.set(slot, fresh);
   return fresh;
 }
 
-/** The building placement probe's answer over `area`: the footprint, the seat's site reach, contested
- *  ground, the ground a peace keeps the seat off and, with a tribe while gated, the seat's technology
- *  gate. Null for a mapless sim. */
+/** The building placement probe's answer over `area` for a house standing as `look`: the footprint, the
+ *  seat's site reach, contested ground, the ground a peace keeps the seat off and, while gated, the
+ *  technology gate of the look's nation. Every node refuses a look the content has no row for. Null for
+ *  a mapless sim. */
 export function placementAnswerFor(
   world: World,
   content: ContentSet,
   terrain: TerrainGraph | undefined,
   fog: FogState | undefined,
-  buildingType: number,
+  look: number,
   area: NodeArea,
   ask: PlacementAsk = {},
 ): NodeGridAnswer | null {
   if (terrain === undefined) return null;
-  const { player, tribe, record } = ask;
-  const gated = ask.gated !== false;
+  const entry = lookById(contentIndex(content).looks, look);
+  if (entry === undefined) return { area, accepted: gridOver(area, () => false), key: NO_LOOK_KEY };
+  const { player } = ask;
   const withinReach = ask.withinReach !== false;
-  const { key: version, grid: footprint } = footprintGrid(
-    world,
-    content,
-    terrain,
-    buildingType,
-    tribe,
-    record,
-    area,
-  );
+  const { key: version, grid: footprint } = footprintGrid(world, content, terrain, entry, area);
   const enabled =
-    tribe === undefined || !gated || buildingEnabled(world, { content }, player, tribe, buildingType);
+    ask.gated === false || houseBuildEnabled(world, { content }, player, entry.nation, entry.typeId);
   if (player === undefined) {
     return {
       area,
@@ -490,10 +480,11 @@ export function shipWaterWorkshopsOf(content: ContentSet): ReadonlySet<number> {
 const workshopChains = new WeakMap<object, ReadonlySet<number>>();
 
 /**
- * Over `area`, 1 where a workshop of `buildingType` (of `tribe`, whose footprint the door reads) anchored at
- * the node would find ship water in its crew's yard search, else 0: within {@link SHIP_SITE_RINGS} of the
- * anchor a fresh yard of the chain's smallest ship house fits for a worker on the door's continent, or
- * `player`'s unfinished yard of that house stands with a work point there. The per-anchor rule
+ * Over `area`, 1 where a workshop standing as `look` (whose footprint the door reads, and whose nation's
+ * yards its crew lays) anchored at the node would find ship water in its crew's yard search, else 0:
+ * within {@link SHIP_SITE_RINGS} of the anchor a fresh yard of the chain's smallest ship house fits for a
+ * worker on the door's continent, or `player`'s unfinished yard of that house stands with a work point
+ * there. The per-anchor rule
  * {@link shipWaterWithin} states, answered for every anchor at once: each continent's yard spots spread
  * one ring per step over the area grown by the rings. Null when the type's chain builds no ships or the
  * sim is mapless.
@@ -502,14 +493,18 @@ export function shipWaterGridFor(
   world: World,
   content: ContentSet,
   terrain: TerrainGraph | undefined,
-  buildingType: number,
-  tribe: number | undefined,
+  look: number,
   area: NodeArea,
   player?: number,
 ): NodeGridAnswer | null {
   if (terrain === undefined) return null;
-  const house = chainShipHouse(contentIndex(content), buildingType);
-  const yards = house === null ? null : shipYardSites(world, { content }, terrain, house, tribe ?? 0);
+  const index = contentIndex(content);
+  const workshop = lookById(index.looks, look);
+  // The pipeline keeps workers out of a set every nation shares, so a ship workshop always has a nation.
+  const tribe = workshop?.nation;
+  const house = workshop === undefined ? null : chainShipHouse(index, workshop.typeId);
+  const yards =
+    house === null || tribe === undefined ? null : shipYardSites(world, { content }, terrain, house, tribe);
   if (house === null || yards === null) return null;
   const reach = SHIP_SITE_RINGS - 1;
   // Every node within `reach` of an anchor in the area lies in the box, and so does every node of a
@@ -527,7 +522,7 @@ export function shipWaterGridFor(
     spots.set(continent, list);
   };
   const version = shipWaterVersionOf(world, content, terrain);
-  const known = yardSpotsOf(world, `${house}:${tribe ?? 0}:${version}`);
+  const known = yardSpotsOf(world, `${house}:${tribe}:${version}`);
   for (let hy = Math.max(0, box.minHy); hy <= Math.min(terrain.height - 1, box.maxHy); hy++) {
     for (let hx = Math.max(0, box.minHx); hx <= Math.min(terrain.width - 1, box.maxHx); hx++) {
       const node = terrain.nodeAt(hx, hy);
@@ -552,7 +547,7 @@ export function shipWaterGridFor(
   }
   const reached = new Map<number, Uint8Array>();
   for (const [continent, starts] of spots) reached.set(continent, spreadWithin(box, starts, reach));
-  const footprint = tribe === undefined ? undefined : buildingFootprintOf(content, buildingType, tribe);
+  const footprint = workshop?.footprint;
   const accepted = gridOver(area, (hx, hy) => {
     if (!terrain.inBounds(hx, hy)) return false;
     const shore = terrain.componentOf(doorNodeOf(terrain, footprint, hx, hy) ?? terrain.nodeAt(hx, hy));

@@ -1,9 +1,6 @@
 // @vitest-environment jsdom
 import { BUILDING_KIND } from '@open-northland/data';
 import { afterEach, expect, it, vi } from 'vitest';
-import { FRANK } from '../../../src/catalog/civilizations.js';
-import { WONDER_TRIBE } from '../../../src/catalog/wonders.js';
-import { PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import type { StandingStructure } from '../../../src/hud/tool-panel/placement.js';
 import { type DebugMountsOptions, mountDebugOverlays } from '../../../src/view/runtime/debug-mounts.js';
 
@@ -11,7 +8,10 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function mounts(allowWorldEdits: boolean, content: { buildings?: unknown[]; buildingBobs?: unknown[] } = {}) {
+function mounts(
+  allowWorldEdits: boolean,
+  content: { buildings?: unknown[]; buildingLooks?: unknown[] } = {},
+) {
   const plane = document.createElement('div');
   const barLead = document.createElement('div');
   document.body.append(plane, barLead);
@@ -32,7 +32,7 @@ function mounts(allowWorldEdits: boolean, content: { buildings?: unknown[]; buil
         vehicles: [],
         armor: [],
         buildings: content.buildings ?? [],
-        buildingBobs: content.buildingBobs ?? [],
+        buildingLooks: content.buildingLooks ?? [],
         jobExperience: [],
       },
       needsEnabled: () => true,
@@ -96,36 +96,32 @@ it('mounts no tools where world edits are off', () => {
   debug.dispose();
 });
 
-it('offers each building with every tribe that has a record of it, by ascending tribe', () => {
+it('offers each building type with a look to stand, but a workshop vehicle site', () => {
   const WONDER = 900;
   const HALL = 901;
   const SHIP = 902;
   const FOOTPRINT = { cells: [] };
-  const bob = (typeId: number, tribeId: number, level: number) => ({ typeId, tribeId, level });
+  const UNLOOKED = 903;
+  const look = (typeId: number) => ({ typeId });
   const { debug, plane, enterStanding } = mounts(true, {
     buildings: [
       { typeId: WONDER, id: 'test_wonder', kind: BUILDING_KIND.wonder, footprint: FOOTPRINT },
       { typeId: HALL, id: 'test_hall', kind: BUILDING_KIND.workplace, footprint: FOOTPRINT },
       { typeId: SHIP, id: 'test_ship', kind: BUILDING_KIND.vehicle, footprint: FOOTPRINT },
+      { typeId: UNLOOKED, id: 'test_unlooked', kind: BUILDING_KIND.workplace, footprint: FOOTPRINT },
     ],
-    buildingBobs: [
-      bob(WONDER, WONDER_TRIBE, 1),
-      bob(WONDER, WONDER_TRIBE, 3),
-      bob(WONDER, WONDER_TRIBE, 0),
-      bob(HALL, FRANK, 1),
-      bob(HALL, PRIMARY_TRIBE, 0),
-      bob(SHIP, PRIMARY_TRIBE, 0),
-    ],
+    buildingLooks: [look(WONDER), look(HALL), look(SHIP)],
   });
   const tiles = [...plane.querySelectorAll<HTMLElement>('.on-admin__tile')];
   const tileOf = (label: string) => tiles.find((t) => t.textContent?.includes(label));
   // A vehicle's workshop site has no body to stand.
   expect(tileOf('test_ship')).toBeUndefined();
+  expect(tileOf('test_unlooked')).toBeUndefined();
   tileOf('test_wonder')?.click();
   tileOf('test_hall')?.click();
   expect(enterStanding.mock.calls.map(([structure]) => structure)).toEqual([
-    { kind: 'building', typeId: WONDER, records: [{ tribe: WONDER_TRIBE }] },
-    { kind: 'building', typeId: HALL, records: [{ tribe: PRIMARY_TRIBE }, { tribe: FRANK }] },
+    { kind: 'building', typeId: WONDER },
+    { kind: 'building', typeId: HALL },
   ]);
   debug.dispose();
 });

@@ -341,13 +341,13 @@ export { heroMayChangeSlot } from './readviews/equip-pick.js';
 export { EDIBLE_FORM_BY_DISH, edibleClassOf, edibleGoodFormOf, isFoodIn } from './readviews/food.js';
 // How the app names a building's house: the same accessors the sim's rules read it through.
 export {
-  type HouseFields,
   type HouseKey,
   houseIdentityKey,
   houseNationOf,
   houseTopStage,
   placingHouse,
   standingHouse,
+  startableHouses,
 } from './readviews/house.js';
 // The content-derived job roles, so the profession picker and the action ring offer exactly what the
 // matching commands accept.

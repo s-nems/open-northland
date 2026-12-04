@@ -12,13 +12,25 @@ import {
   type MenuBuildingEntry,
   OPEN_AVAILABILITY,
 } from '../../../src/hud/tool-panel/building-menu.js';
+import type { HouseLook } from '../../../src/hud/tool-panel/placement.js';
 import { messages } from '../../../src/i18n/index.js';
 
 const VIKING = 1;
 const FARM = 12;
 const HEADQUARTERS = 1;
 const HQ_HALL = 'viking headquarters house';
+/** The headquarters' two viking looks, its default ship and its hall, and the farm's one. */
+const HQ_SHIP_LOOK = 3;
+const HQ_HALL_LOOK = 4;
+const FARM_LOOK = 5;
 const FORBIDDEN: BuildingAvailability = { kind: 'forbidden' };
+
+function houseLook(look: number, typeId: number, record?: string): HouseLook {
+  return { look, typeId, art: { tribe: VIKING, record }, topStage: 0 };
+}
+
+/** One look of every type, its id the type's. */
+const ONE_LOOK_EACH = (typeId: number): readonly HouseLook[] => [houseLook(typeId, typeId)];
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -39,7 +51,7 @@ function windowDeps(plane: HTMLElement, entries: readonly MenuBuildingEntry[]): 
     buildingLabel: (typeId) => `#${typeId}`,
     homeTribe: VIKING,
     buildTribes: () => [VIKING],
-    houseRecords: () => [],
+    houseLooks: ONE_LOOK_EACH,
     answersVersion: () => 0,
     onPick: () => undefined,
     tools: [],
@@ -117,12 +129,15 @@ it("lists a paper's house in each of its looks and spends the plan on the one pi
   document.body.append(plane);
   const hqPaper: Paper = { kind: 'placeHouse', param: HEADQUARTERS };
   const farmPaper: Paper = { kind: 'placeHouse', param: FARM };
-  const picked: [Paper, number, string | undefined][] = [];
+  const picked: [Paper, number | undefined][] = [];
   const window = createConstructionWindow({
     ...windowDeps(plane, []),
     papers: () => [hqPaper, farmPaper],
-    houseRecords: (typeId) => (typeId === HEADQUARTERS ? [HQ_HALL] : []),
-    onPickPaper: (paper, tribe, record) => picked.push([paper, tribe, record]),
+    houseLooks: (typeId) =>
+      typeId === HEADQUARTERS
+        ? [houseLook(HQ_SHIP_LOOK, HEADQUARTERS), houseLook(HQ_HALL_LOOK, HEADQUARTERS, HQ_HALL)]
+        : [houseLook(FARM_LOOK, FARM)],
+    onPickPaper: (paper, house) => picked.push([paper, house?.look]),
   });
   const cards = () => [...plane.querySelectorAll<HTMLButtonElement>('.on-bcard--paper .on-bcard__pick')];
   try {
@@ -138,13 +153,13 @@ it("lists a paper's house in each of its looks and spends the plan on the one pi
     expect(cards()).toHaveLength(2);
     cards()[0]?.click();
     cards()[1]?.click();
-    expect(picked).toEqual([[hqPaper, VIKING, HQ_HALL]]);
+    expect(picked).toEqual([[hqPaper, HQ_HALL_LOOK]]);
 
     // A house of one look goes to placement at once.
     window.resume();
     plane.querySelector<HTMLButtonElement>('.on-tab--back')?.click();
     cards()[1]?.click();
-    expect(picked.at(-1)).toEqual([farmPaper, VIKING, undefined]);
+    expect(picked.at(-1)).toEqual([farmPaper, FARM_LOOK]);
   } finally {
     window.dispose();
   }
@@ -160,6 +175,35 @@ it('says on the empty papers page that the game bans papers', () => {
     const notes = [...plane.querySelectorAll('.on-catalog__empty span')].map((span) => span.textContent);
     expect(notes).toContain(messages().hud.construction.papersBannedText);
     expect(notes).not.toContain(messages().hud.construction.papersEmptyText);
+  } finally {
+    window.dispose();
+  }
+});
+
+it('lists no card of a type the shown nation builds no look of, and picks the default look of the rest', () => {
+  const plane = document.createElement('div');
+  document.body.append(plane);
+  const entry = (typeId: number): MenuBuildingEntry => ({
+    typeId,
+    label: `#${typeId}`,
+    kind: 'work',
+    cost: [],
+    trades: [],
+  });
+  const picked: number[] = [];
+  const window = createConstructionWindow({
+    ...windowDeps(plane, [entry(FARM), entry(HEADQUARTERS)]),
+    houseLooks: (typeId) => (typeId === FARM ? [houseLook(FARM_LOOK, FARM)] : []),
+    onPick: (house) => picked.push(house.look),
+  });
+  try {
+    window.toggle();
+    const cards = [
+      ...plane.querySelectorAll<HTMLButtonElement>('.on-bcard:not(.on-bcard--paper) .on-bcard__pick'),
+    ];
+    expect(cards).toHaveLength(1);
+    cards[0]?.click();
+    expect(picked).toEqual([FARM_LOOK]);
   } finally {
     window.dispose();
   }

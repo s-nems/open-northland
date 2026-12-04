@@ -31,17 +31,10 @@ import type { MooringRule } from '../unit-controls/orders/berths.js';
 
 /** The host's placement answers the overlays walk; the gates below read the same ones. */
 export interface PlacementProbeViews {
-  /** The held building's rule for the local seat in `tribe`, whose footprint (the house `record`'s own
-   *  where it has one) and technology gate it takes; `techWaived` (a paper, the admin tool) skips the
-   *  gate, and `owner` (the admin tool's) asks that seat's ground rule instead, past its site reach as
-   *  the admin channel places. */
-  readonly building: (
-    typeId: number,
-    tribe: number,
-    techWaived?: boolean,
-    owner?: number,
-    record?: string,
-  ) => NodeGridProbe;
+  /** The held look's rule for the local seat, its footprint and its nation's technology gate;
+   *  `techWaived` (a paper, the admin tool) skips the gate, and `owner` (the admin tool's) asks that
+   *  seat's ground rule instead, past its site reach as the admin channel places. */
+  readonly building: (look: number, techWaived?: boolean, owner?: number) => NodeGridProbe;
   readonly signpost: () => NodeGridProbe;
   /** The wall and road line tools' rules, which their lit washes wait on; a wall's for the seat it
    *  is laid for, whose peace ground it refuses. */
@@ -99,13 +92,12 @@ export interface PlacementGates extends PlacementClickGates {
   readonly canPlaceRoadAt: (col: number, row: number, overUpgradeGround?: boolean) => boolean;
   /** Changes whenever `canPlaceRoadAt` may answer differently. */
   readonly roadAnswersKey: () => string;
-  /** Whether a workshop of the type placed at the node would find ship water in its crew's yard search:
-   *  `false` warns of a shop that builds no ships there, `null` says the type takes no verdict, and
-   *  `undefined` while the node's area is still being answered. Asked per area like the placement grid,
-   *  so the cursor reads it at once wherever an area has landed. */
+  /** Whether a workshop standing as the look placed at the node would find ship water in its crew's yard
+   *  search: `false` warns of a shop that builds no ships there, `null` says the look's type takes no
+   *  verdict, and `undefined` while the node's area is still being answered. Asked per area like the
+   *  placement grid, so the cursor reads it at once wherever an area has landed. */
   readonly shipWaterAt: (
-    typeId: number,
-    tribe: number,
+    look: number,
     col: number,
     row: number,
     owner?: number,
@@ -161,24 +153,17 @@ export function createPlacementGates(
     }
     return probe;
   };
-  const building = (
-    typeId: number,
-    tribe: number,
-    techWaived = false,
-    standingFor?: number,
-    record?: string,
-  ): NodeGridProbe => {
-    // The tribe still picks the footprint of a house waived past the technology gate.
+  const building = (look: number, techWaived = false, standingFor?: number): NodeGridProbe => {
     const gated = !techWaived;
     const owner = standingFor ?? localPlayer;
     const withinReach = standingFor === undefined;
-    const family = `b${typeId}:${tribe}:${record ?? ''}:${gated}:${owner}:${withinReach}`;
+    const family = `b${look}:${gated}:${owner}:${withinReach}`;
     // Asked every tick besides: a hostile fighter's step and a technology unlock move no blocker version.
     return gridProbe(family, () =>
       nodeGridProbe(
         grids,
         family,
-        (area) => host.placementProbe(typeId, area, { player: owner, tribe, record, gated, withinReach }),
+        (area) => host.placementProbe(look, area, { player: owner, gated, withinReach }),
         blockerVersion,
         true,
       ),
@@ -208,13 +193,13 @@ export function createPlacementGates(
         () => host.roadSitePlacementVersion(),
       ),
     );
-  const shipWater = (typeId: number, tribe: number, owner: number): NodeGridProbe => {
-    const family = `w${typeId}:${tribe}:${owner}`;
+  const shipWater = (look: number, owner: number): NodeGridProbe => {
+    const family = `w${look}:${owner}`;
     return gridProbe(family, () =>
       nodeGridProbe(
         grids,
         family,
-        (area) => host.shipWaterProbe(typeId, tribe, area, owner),
+        (area) => host.shipWaterProbe(look, area, owner),
         () => host.shipWaterVersion(),
       ),
     );
@@ -286,9 +271,9 @@ export function createPlacementGates(
   };
   return {
     // A waiver bypasses only technology; fog, footprint and contested-ground rules still apply.
-    canPlaceAt: (typeId, tribe, col, row, techWaived, owner, record) => {
+    canPlaceAt: (look, col, row, techWaived, owner) => {
       if (!fogGates.seesNode(col, row)) return false;
-      const verdict = building(typeId, tribe, techWaived, owner, record).at(col, row);
+      const verdict = building(look, techWaived, owner).at(col, row);
       return verdict === null || verdict === true;
     },
     canPlaceSignpostAt: (col, row) => fogGates.seesNode(col, row) && signpost().at(col, row) === true,
@@ -316,11 +301,15 @@ export function createPlacementGates(
     canPlaceRoadAt: (col, row, overUpgradeGround) =>
       fogGates.seesNode(col, row) && road().at(col, row, overUpgradeGround) === true,
     roadAnswersKey: () => `${grids.version}:${fogKey()}`,
-    shipWaterAt: (typeId, tribe, col, row, owner) =>
-      shipWorkshops.has(typeId) ? shipWater(typeId, tribe, owner ?? localPlayer).at(col, row) : null,
-    askPlaceAt: (typeId, tribe, col, row, techWaived, owner, record) =>
+    shipWaterAt: (look, col, row, owner) => {
+      const type = host.content.buildingLooks[look]?.typeId;
+      return type !== undefined && shipWorkshops.has(type)
+        ? shipWater(look, owner ?? localPlayer).at(col, row)
+        : null;
+    },
+    askPlaceAt: (look, col, row, techWaived, owner) =>
       fogGates.seesNode(col, row)
-        ? building(typeId, tribe, techWaived, owner, record)
+        ? building(look, techWaived, owner)
             .freshAt(col, row)
             .then((verdict) => verdict !== false)
         : Promise.resolve(false),

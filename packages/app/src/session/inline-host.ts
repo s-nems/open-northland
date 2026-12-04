@@ -89,11 +89,9 @@ export function inlineSessionHost(sim: Simulation, options: InlineSessionHostOpt
     },
     hashState: () => Promise.resolve({ tick: sim.tick, hash: sim.hashState() }),
 
-    placementProbe: (buildingType, area, ask) =>
-      Promise.resolve(sim.placementAnswer(buildingType, area, ask)),
+    placementProbe: (look, area, ask) => Promise.resolve(sim.placementAnswer(look, area, ask)),
     shipWaterVersion: () => sim.shipWaterVersion(),
-    shipWaterProbe: (buildingType, tribe, area, player) =>
-      Promise.resolve(sim.shipWaterGrid(buildingType, tribe, area, player)),
+    shipWaterProbe: (look, area, player) => Promise.resolve(sim.shipWaterGrid(look, area, player)),
     formationSlots: (...args) => Promise.resolve(sim.formationSlots(...args)),
     signpostProbe: (player, area) => Promise.resolve(sim.signpostAnswer(player, area)),
     palisadeProbe: (gfxIndex, area, player) => Promise.resolve(sim.palisadeAnswer(gfxIndex, area, player)),

@@ -1,15 +1,15 @@
-import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import type { PanelContext } from '../../../src/hud/tool-panel/context.js';
 import { createHeldPaperController } from '../../../src/hud/tool-panel/held-paper.js';
 import { applyNavEntry, type NavEntryId } from '../../../src/hud/tool-panel/nav-effects.js';
-import { createPlacementController } from '../../../src/hud/tool-panel/placement.js';
+import { type BuildingPick, createPlacementController } from '../../../src/hud/tool-panel/placement.js';
 import {
   createToolWindows,
   type ToolWindowId,
   type ToolWindows,
 } from '../../../src/hud/tool-panel/windows.js';
+import { houseLooksFromContent } from '../../../src/view/game-tool-panel.js';
 import { stubAssistantWindow } from '../../support/tool-panel-stubs/assistant-window.js';
 import {
   type ConstructionWindowStub,
@@ -30,7 +30,14 @@ function stubContext(): PanelContext {
   return { uiString: (_table, _id, fallback) => fallback, cue: () => undefined };
 }
 
-const content = sandboxContent();
+const looks = houseLooksFromContent(sandboxContent());
+
+/** The viking joinery held for placement. */
+function joinery(): BuildingPick {
+  const house = looks.offered(BUILDING_JOINERY, VIKING)[0];
+  if (house === undefined) throw new Error('the sandbox builds no viking joinery');
+  return { ...house, paper: null };
+}
 
 /** The window registry plus the held placement the mount wires, over a stubbed context and DOM-less
  *  windows. */
@@ -43,7 +50,6 @@ function mountSurfaces() {
     strip,
     labelByType: new Map([[BUILDING_JOINERY, 'Joinery']]),
     enqueue: () => undefined,
-    houseToPlace: (typeId, tribe) => ({ house: systems.placingHouse(content, typeId, tribe), topStage: 0 }),
     screenToTile: () => ({ col: 1, row: 1 }),
     canPlaceAt: () => true,
     tribe: VIKING,
@@ -83,7 +89,10 @@ function mountSurfaces() {
     placement,
     nationPage,
     diplomacyMap,
-    pick: (typeId: number) => onPick(typeId, VIKING),
+    pick: (typeId: number) => {
+      const house = looks.offered(typeId, VIKING)[0];
+      if (house !== undefined) onPick(house);
+    },
   };
 }
 
@@ -109,7 +118,7 @@ describe('applying a navigation entry', () => {
   it('keeps a placement running under an informational window but drops it for a pick', () => {
     const { press, placement } = mountSurfaces();
 
-    placement.enter({ typeId: BUILDING_JOINERY, tribe: VIKING, paper: null });
+    placement.enter(joinery());
     press('statistics');
     expect(placement.isActive()).toBe(true);
     press('diplomacy');

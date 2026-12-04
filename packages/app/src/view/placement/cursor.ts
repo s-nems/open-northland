@@ -1,3 +1,4 @@
+import type { BuildingFootprint } from '@open-northland/data';
 import type { BerthMark, PlacementGhost, PlacementOverlayFrame } from '@open-northland/render';
 import {
   type BuildingPick,
@@ -16,9 +17,9 @@ export interface PlacementCursor {
 }
 
 export interface PlacementCursorInput {
-  /** The building the tool panel holds, or null outside build mode; its nation and house record pick the
-   *  ghost's body and footprint, its waiver ({@link techWaived}) the technology part of the live probe, and an admin
-   *  pick's owner ({@link probeOwner}) whose ground rule it reads. */
+  /** The look the tool panel holds, or null outside build mode; its art draws the ghost and the look
+   *  picks its footprint and probe, its waiver ({@link techWaived}) the technology part of the live probe,
+   *  and an admin pick's owner ({@link probeOwner}) whose ground rule it reads. */
   readonly building: BuildingPick | null;
   readonly palisadeGfxIndex?: number | null;
   /** The road tool is held. */
@@ -42,17 +43,18 @@ export interface PlacementCursorInput {
   readonly canPlaceAt: CanPlaceAt;
   /** Whether the seat ever explored a node's ground; absent, it knows every node. */
   readonly exploredNode?: (col: number, row: number) => boolean;
-  /** The ground the held building takes at a node, marked under its ghost. Absent, no plot shows. */
+  /** The ground the held building takes at a node, marked under its ghost, from the held look's footprint
+   *  (`footprintOf`). Absent, no plot shows. */
   readonly plotAt?: GhostPlotAt;
-  /** How far a held building would shoot in defence mode from a node, undefined for a type without one. */
-  readonly defenceRangeAt?: (typeId: number, tribe: number, col: number, row: number) => number | undefined;
+  readonly footprintOf?: (look: number) => BuildingFootprint | undefined;
+  /** How far a held look would shoot in defence mode from a node, undefined for a type without one. */
+  readonly defenceRangeAt?: (look: number, col: number, row: number) => number | undefined;
   readonly blessingRangeFor?: (typeId: number) => number | undefined;
   /** The held workshop's ship-water verdict at the hovered node, as the placement gates read it: `false`
    *  warns of a shop that builds no ships there and tints the ghost, `undefined` while the answer is on
    *  its way, `null` for a type that takes no verdict. Absent, the ghost asks for no verdict. */
   readonly shipWaterAt?: (
-    typeId: number,
-    tribe: number,
+    look: number,
     col: number,
     row: number,
     owner?: number,
@@ -131,19 +133,19 @@ export function placementCursor(input: PlacementCursorInput): PlacementCursor {
   }
   if (tile === null) return { overlay, ghost: null };
   if (building !== null) {
-    const { typeId, tribe, record } = building;
-    const plot = input.plotAt?.(typeId, tribe, tile.col, tile.row, record);
+    const { look, typeId, art } = building;
+    const plot = input.plotAt?.(input.footprintOf?.(look), tile.col, tile.row);
     const held = {
       kind: 'building',
       col: tile.col,
       row: tile.row,
       buildingType: typeId,
-      tribe,
-      ...(record === undefined ? {} : { record }),
+      tribe: art.tribe,
+      ...(art.record === undefined ? {} : { record: art.record }),
       ...(plot === undefined ? {} : { plot }),
     } as const;
     const waived = techWaived(building);
-    if (!input.canPlaceAt(typeId, tribe, tile.col, tile.row, waived, probeOwner(building), record)) {
+    if (!input.canPlaceAt(look, tile.col, tile.row, waived, probeOwner(building))) {
       // A refused ghost rides the terrain, so over ground the seat never explored it would trace the
       // hills.
       return {
@@ -151,10 +153,10 @@ export function placementCursor(input: PlacementCursorInput): PlacementCursor {
         ghost: input.exploredNode?.(tile.col, tile.row) === false ? null : { ...held, refused: true },
       };
     }
-    const defenceRangeNodes = input.defenceRangeAt?.(typeId, tribe, tile.col, tile.row);
+    const defenceRangeNodes = input.defenceRangeAt?.(look, tile.col, tile.row);
     const blessingRangeNodes = input.blessingRangeFor?.(typeId);
     // The verdict rides the ghost that shows it: `false` tints the body and raises the chip beside it.
-    const shipWater = input.shipWaterAt?.(typeId, tribe, tile.col, tile.row, probeOwner(building));
+    const shipWater = input.shipWaterAt?.(look, tile.col, tile.row, probeOwner(building));
     const ghost: PlacementGhost = {
       ...held,
       ...(defenceRangeNodes === undefined ? {} : { defenceRangeNodes }),

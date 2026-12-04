@@ -47,7 +47,7 @@ import {
   NO_LOOK,
 } from '../../../../src/systems/readviews/index.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
-import { houseRef, nationOf, placing } from '../../../fixtures/buildings.js';
+import { houseRef, lookBuiltBy, nationOf, placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { STAG, wildContent } from '../../../fixtures/wildlife.js';
@@ -283,7 +283,7 @@ describe('the house results', () => {
     // Exactly the nearest spot the first house left buildable, the lowest node id among ties.
     const alone = firingSim([blocking], houseContent());
     alone.run(LOAD_PASS);
-    const probe = alone.placementProbe(HUT, { player: 1, tribe: VIKING });
+    const probe = alone.placementProbe(lookBuiltBy(alone.content, HUT, VIKING).id, { player: 1 });
     if (probe === null) throw new Error('mapped fixture');
     let expected: { hx: number; hy: number } | undefined;
     let best = Number.POSITIVE_INFINITY;

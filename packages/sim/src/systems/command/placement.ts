@@ -37,6 +37,7 @@ import { destroySaplingsInReserved } from '../economy/tree-growth.js';
 import { clearUpgradeGround } from '../economy/upgrade-ground.js';
 import { evictWorkFlagsFromFootprint } from '../economy/work-flag.js';
 import { doorNodeOf } from '../footprint/geometry.js';
+import { lookPlacementProbe } from '../footprint/placement/building.js';
 import { ruledBuildingPool } from '../match/strength-rules.js';
 import { evictSettlersFromFootprint } from '../movement/evict.js';
 import { houseBuildEnabled } from '../progression/index.js';
@@ -107,11 +108,16 @@ export function placeBuilding(
     // The seat's placement rule; a mapless sim validates trivially.
     if (
       ctx.terrain !== undefined &&
-      !seatPlacementProbe(world, ctx.content, ctx.terrain, ctx.fog, look.typeId, {
-        look: look.id,
-        player: command.owner,
-        withinReach: seatIssued,
-      }).canPlace(command.x, command.y)
+      !seatPlacementProbe(
+        world,
+        ctx.content,
+        ctx.fog,
+        lookPlacementProbe(world, ctx.content, ctx.terrain, look),
+        {
+          player: command.owner,
+          withinReach: seatIssued,
+        },
+      ).canPlace(command.x, command.y)
     ) {
       return;
     }
@@ -156,7 +162,12 @@ export function placeBuilding(
 
 /** Whether a seat's order may stand `look`: one the build menu offers for a nation the seat builds
  *  ({@link buildTribes}, {@link nationStartsLook}). */
-function seatBuildsLook(world: World, ctx: SystemContext, owner: number | undefined, look: LookEntry): boolean {
+function seatBuildsLook(
+  world: World,
+  ctx: SystemContext,
+  owner: number | undefined,
+  look: LookEntry,
+): boolean {
   if (owner === undefined) return false;
   const tables = contentIndex(ctx.content).looks;
   for (const nation of buildTribes(world, owner)) {

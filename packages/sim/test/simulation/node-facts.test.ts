@@ -16,7 +16,7 @@ import {
 import { createSignpost } from '../../src/systems/index.js';
 import { layRoad } from '../../src/systems/roads/index.js';
 import { createVehicle } from '../../src/systems/vehicles/index.js';
-import { standingHouse } from '../fixtures/buildings.js';
+import { lookBuiltBy, standingHouse } from '../fixtures/buildings.js';
 import { withLooks } from '../fixtures/content/looks.js';
 import { ctxOf } from '../fixtures/context.js';
 import { settlerAt } from '../fixtures/settler.js';
@@ -224,7 +224,7 @@ describe("a map's node facts", () => {
     (_part, fact, hut) => {
       const { sim } = world();
       const answer = answerOf(sim);
-      const probe = sim.placementProbe(hut);
+      const probe = sim.placementProbe(lookBuiltBy(sim.content, hut, VIKING).id, { gated: false });
       if (probe === null) throw new Error('mapped sim expected');
       const parted: string[] = [];
       for (let y = 0; y < answer.height; y++) {

@@ -8,12 +8,9 @@ import {
   Settler,
   Vehicle,
 } from '../../components/index.js';
-import { lookById } from '../../core/content-index/looks.js';
-import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
-import type { TerrainGraph } from '../../nav/terrain/index.js';
-import { lookPlacementProbe, type PlacementProbe, placementProbe, siteReachFor } from '../footprint/index.js';
+import { type PlacementProbe, siteReachFor } from '../footprint/index.js';
 import { peaceGroundFor } from '../match/peace.js';
 import { isFighterJob } from '../readviews/index.js';
 import { type FogState, playerSeesEntity } from '../vision/index.js';
@@ -111,39 +108,26 @@ export function contestedGroundFor(
   return ground;
 }
 
-/** Whose placement a probe judges and which house it stands. */
+/** Whose placement a probe judges. */
 export interface SeatPlacement {
-  /** The look whose footprint stands, a look of the probed type; it wins over `tribe` and `record`. */
-  readonly look?: number | undefined;
-  /** Picks the footprint; without one the type's default footprint stands. */
-  readonly tribe?: number | undefined;
-  /** The house record whose own footprint stands where it has one for the type and tribe. */
-  readonly record?: string | undefined;
   /** The seat placing; without one only the footprint rule applies. */
   readonly player?: number | undefined;
   /** Off drops the seat's site reach, for a placement through the admin channel. On by default. */
   readonly withinReach?: boolean | undefined;
 }
 
-/** The footprint rule and, for an owned placement, the seat's site reach ({@link siteReachFor}), the
- *  contested-ground rule and the ground a lobby peace keeps the seat off ({@link peaceGroundFor}), as one
- *  probe: the placement command, the computer players' site search and the placement ghost read the same
- *  verdict. */
+/** A house's `footprint` rule and, for an owned placement, the seat's site reach ({@link siteReachFor}),
+ *  the contested-ground rule and the ground a lobby peace keeps the seat off ({@link peaceGroundFor}), as
+ *  one probe: the placement command, the computer players' site search and the placement ghost read the
+ *  same verdict. */
 export function seatPlacementProbe(
   world: World,
   content: ContentSet,
-  terrain: TerrainGraph,
   fog: FogState | undefined,
-  buildingType: number,
+  footprint: PlacementProbe,
   placement: SeatPlacement,
 ): PlacementProbe {
-  const { tribe, record, player } = placement;
-  const look =
-    placement.look === undefined ? undefined : lookById(contentIndex(content).looks, placement.look);
-  const footprint =
-    look !== undefined
-      ? lookPlacementProbe(world, content, terrain, look)
-      : placementProbe(world, content, terrain, buildingType, tribe, record);
+  const { player } = placement;
   if (player === undefined) return footprint;
   const ground = contestedGroundFor(world, content, fog, player);
   const reach = placement.withinReach !== false ? siteReachFor(world, player) : null;

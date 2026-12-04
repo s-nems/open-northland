@@ -213,10 +213,11 @@ function mountMapView(
     cells,
     elevation,
     houseType: choices.houseType,
-    plotAt: makeGhostPlotAt((typeId, tribe, record) => {
+    footprintOf: (typeId, tribe, record) => {
       const building = buildings.get(typeId);
       return building === undefined ? undefined : buildingFootprintFor(building, tribe, record);
-    }),
+    },
+    plotAt: makeGhostPlotAt(),
     ownerColour: scene.ownerColour,
   });
   // Before the shell, whose marks draw over the signposts'.

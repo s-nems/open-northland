@@ -17,7 +17,7 @@ import { WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
-import { placing } from '../../fixtures/buildings.js';
+import { lookBuiltBy, placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import { ctxOf, fighterAt, grassMap, P0, P1, VIKING, WOODCUTTER } from '../conflict/engagement/support.js';
@@ -294,8 +294,16 @@ describe("lobby peace - orders and placements at a partner's door", () => {
     });
     sim.step();
 
-    expect(sim.placementProbe(HOME_TYPE, { player: P0 })?.canPlace(DOOR.x, DOOR.y)).toBe(false);
-    expect(sim.placementProbe(HOME_TYPE, { player: P2 })?.canPlace(DOOR.x, DOOR.y)).toBe(true);
+    expect(
+      sim
+        .placementProbe(lookBuiltBy(sim.content, HOME_TYPE, VIKING).id, { player: P0 })
+        ?.canPlace(DOOR.x, DOOR.y),
+    ).toBe(false);
+    expect(
+      sim
+        .placementProbe(lookBuiltBy(sim.content, HOME_TYPE, VIKING).id, { player: P2 })
+        ?.canPlace(DOOR.x, DOOR.y),
+    ).toBe(true);
     expect(sim.signpostProbe(P0)?.canPlace(DOOR.x, DOOR.y)).toBe(false);
     expect(sim.signpostProbe(P2)?.canPlace(DOOR.x, DOOR.y)).toBe(true);
     placeHome(sim, DOOR, P0);

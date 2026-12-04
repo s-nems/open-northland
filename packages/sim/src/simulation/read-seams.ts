@@ -4,11 +4,13 @@
  */
 import type { ContentSet } from '@open-northland/data';
 import { FOG_MODE, type FogMode, fogMode } from '../components/index.js';
+import { lookById } from '../core/content-index/looks.js';
+import { contentIndex } from '../core/content-index.js';
 import type { World } from '../ecs/world.js';
 import type { TerrainGraph } from '../nav/terrain/index.js';
 import { type SeatPlacement, seatPlacementProbe } from '../systems/conflict/contested-ground.js';
-import type { PlacementProbe } from '../systems/footprint/index.js';
-import { buildingEnabled } from '../systems/progression/index.js';
+import { lookPlacementProbe, type PlacementProbe } from '../systems/footprint/index.js';
+import { houseBuildEnabled } from '../systems/progression/index.js';
 import { type SignpostProbe, signpostProbe } from '../systems/signposts/index.js';
 import { effectiveFogState, type FogState, maskFogState, viewedFogState } from '../systems/vision/index.js';
 
@@ -34,24 +36,34 @@ export interface FogView {
 
 /** A {@link SeatPlacement} with the seat's technology gate. */
 export interface PlacementAsk extends SeatPlacement {
-  /** Off waives the technology gate a tribe adds, as a placing paper does. On by default. */
+  /** Off waives the technology gate of the look's nation, as a placing paper does. On by default. */
   readonly gated?: boolean | undefined;
 }
 
-/** Null for a mapless sim. */
+const REFUSES_EVERY_NODE: PlacementProbe = { canPlace: () => false };
+
+/** The placement rule for a house standing as `look`, as the `placeBuilding` command gates it; it refuses
+ *  every node for a look the content has no row for. Null for a mapless sim. */
 export function placementProbeFor(
   world: World,
   content: ContentSet,
   terrain: TerrainGraph | undefined,
   fog: FogState | undefined,
-  buildingType: number,
+  look: number,
   ask: PlacementAsk = {},
 ): PlacementProbe | null {
   if (terrain === undefined) return null;
-  const { player, tribe } = ask;
-  const probe = seatPlacementProbe(world, content, terrain, fog, buildingType, ask);
-  if (tribe === undefined || ask.gated === false) return probe;
-  const enabled = buildingEnabled(world, { content }, player, tribe, buildingType);
+  const entry = lookById(contentIndex(content).looks, look);
+  if (entry === undefined) return REFUSES_EVERY_NODE;
+  const probe = seatPlacementProbe(
+    world,
+    content,
+    fog,
+    lookPlacementProbe(world, content, terrain, entry),
+    ask,
+  );
+  if (ask.gated === false) return probe;
+  const enabled = houseBuildEnabled(world, { content }, ask.player, entry.nation, entry.typeId);
   return { canPlace: (x, y) => enabled && probe.canPlace(x, y) };
 }
 

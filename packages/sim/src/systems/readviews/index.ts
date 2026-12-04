@@ -68,7 +68,6 @@ export {
 } from './equip-pick.js';
 export { edibleGoodFormOf, exportedGoodForm, isEdibleFoodIn, isFood, isFoodIn } from './food.js';
 export {
-  type HouseFields,
   type HouseKey,
   houseHitpointsOf,
   houseIdentityKey,
@@ -81,6 +80,7 @@ export {
   type StandingHouseFields,
   sameHouse,
   standingHouse,
+  startableHouses,
 } from './house.js';
 export {
   baseSoldierJobType,

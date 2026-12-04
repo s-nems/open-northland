@@ -8,6 +8,7 @@ import { buildingTypeByContentId, countedTiers, tiersAtOrAbove } from '../../../
 import { anchorNodeOf } from '../../../ai-shared/node-geometry.js';
 import { seatPlacementProbe } from '../../../conflict/contested-ground.js';
 import type { SystemContext } from '../../../context.js';
+import { lookPlacementProbe } from '../../../footprint/placement/building.js';
 import { grassReserved } from '../ground/grass-reserve.js';
 import { type PlaceCommand, placementSpot, siteCommand } from '../ground/placement.js';
 import type { LineStatuses } from '../order/entries.js';
@@ -93,10 +94,13 @@ export function paperedPlacement(
     const raised = lookAt(tier);
     return (
       raised !== undefined &&
-      seatPlacementProbe(world, ctx.content, terrain, ctx.fog, tier, { look: raised.id, player }).canPlace(
-        command.x,
-        command.y,
-      )
+      seatPlacementProbe(
+        world,
+        ctx.content,
+        ctx.fog,
+        lookPlacementProbe(world, ctx.content, terrain, raised),
+        { player },
+      ).canPlace(command.x, command.y)
     );
   };
   const spend = (tier: number, paper: Paper): PlaceCommand => ({

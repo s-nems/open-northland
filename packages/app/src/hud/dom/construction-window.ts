@@ -1,6 +1,7 @@
 import type { UiCue } from '@open-northland/audio';
 import type { HudModel } from '@open-northland/render';
 import type { Paper } from '@open-northland/sim';
+import type { HouseArt } from '../../game/snapshot/house.js';
 import { formatMessage, messages, tribeName } from '../../i18n/index.js';
 import type { PresentationPack } from '../../presentation/pack.js';
 import {
@@ -24,6 +25,7 @@ import {
   tabCounts,
 } from '../tool-panel/construction-catalog.js';
 import { type PaperCard, paperCards, paperCardsKey, plansCount } from '../tool-panel/paper-cards.js';
+import type { HouseLook } from '../tool-panel/placement.js';
 import type { ToolWindow } from '../tool-panel/window-shell.js';
 import type { BuildingThumbs } from './building-thumb.js';
 import { goodIconMarkup, goodIconPicture, goodIconStyle } from './good-art.js';
@@ -80,20 +82,22 @@ export interface ConstructionWindowDeps {
   readonly answersVersion: () => number;
   /** The building whose body stands for a nation on the switch; absent, the nation's initial does. */
   readonly emblemType?: number;
-  readonly onPick: (typeId: number, tribe: number) => void;
+  /** A catalogue card was pressed: the nation's default look of its type. */
+  readonly onPick: (house: HouseLook) => void;
   /** The quick-row tools this game offers; the others show disabled. */
   readonly tools: readonly ConstructionTool[];
   /** A quick-row tool's tooltip, where it has one. */
   readonly toolHints?: Partial<Readonly<Record<ConstructionTool, string>>>;
   /** A quick-row tool was pressed; the window has already hidden for its placement. */
   readonly onPickTool: (tool: ConstructionTool) => void;
-  /** The house records `tribe` may stand a type as besides its default house; a plan naming a type with
-   *  any first lists them all to choose from. */
-  readonly houseRecords: (typeId: number, tribe: number) => readonly string[];
+  /** The looks a seat building with `tribe` may start a type as, its default look first; the catalogue
+   *  lists a type only where there is one, and a plan naming a type with several first lists them all to
+   *  choose from. */
+  readonly houseLooks: (typeId: number, tribe: number) => readonly HouseLook[];
   /** A plan card was pressed: the owner starts the placement it pays for (a named house, as the chosen
-   *  `record` where it has several), or holds it for the catalogue pick (a place-any plan), which the
-   *  window has already turned to. */
-  readonly onPickPaper: (paper: Paper, tribe: number, record?: string) => void;
+   *  look), or holds it for the catalogue pick (a place-any plan, `house` null), which the window has
+   *  already turned to. */
+  readonly onPickPaper: (paper: Paper, house: HouseLook | null) => void;
   /** A card's "?": the building's Knowledge entry. */
   readonly onHelp: (typeId: number) => void;
   /** The grid or list view the window opens with; a toggle reports the new one to `onViewChange`. */
@@ -476,10 +480,12 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
       return [{ element: slot, goodType: line.goodType, short: null, have: 0 }];
     });
     pick.addEventListener('click', () => {
+      const house = deps.houseLooks(entry.typeId, tribe)[0];
+      if (house === undefined) return;
       deps.cue('confirm');
       setPicked(entry.typeId);
       suspend();
-      deps.onPick(entry.typeId, tribe);
+      deps.onPick(house);
     });
     help.addEventListener('click', () => {
       deps.cue('confirm');
@@ -503,8 +509,8 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     readonly effect: string;
     readonly tally: string;
     readonly house: number | null;
-    readonly tribe: number;
-    readonly record?: string | undefined;
+    /** The art of the look the card pictures; absent, the house glyph stands in. */
+    readonly art: HouseArt | undefined;
     readonly onPick: () => void;
   }): HTMLElement => {
     const { house } = card;
@@ -522,7 +528,9 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     const thumb = element.querySelector('img');
     if (
       thumb !== null &&
-      (house === null || !deps.thumbs.paint(thumb, house, THUMB_BOX_PX, card.tribe, card.record))
+      (house === null ||
+        card.art === undefined ||
+        !deps.thumbs.paint(thumb, house, THUMB_BOX_PX, card.art.tribe, card.art.record))
     ) {
       thumb.outerHTML = GLYPH.house;
     }
@@ -546,39 +554,45 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
   // pick spends it.
   const buildPaperCard = (card: PaperCard, tribe: number): HTMLElement => {
     const { house } = card;
+    const offered = house === null ? [] : deps.houseLooks(house, tribe);
     const element = buildPlanPageCard({
       title: deps.paperLabel(card.paper),
       effect: copy.paperEffect[card.paper.kind],
       tally: card.count > 1 ? formatMessage(copy.tally, { count: card.count }) : '',
       house,
-      tribe,
+      art: offered[0]?.art,
       onPick: () => {
-        if (house !== null && deps.houseRecords(house, tribe).length > 0) {
+        if (offered.length > 1) {
           chooseHouse(card);
+          return;
+        }
+        const look = offered[0];
+        if (house !== null && look === undefined) {
+          // The shown nation builds no look of the plan's house.
+          deps.cue('fail');
           return;
         }
         if (house === null) showPage('catalog');
         else suspend();
-        deps.onPickPaper(card.paper, tribe);
+        deps.onPickPaper(card.paper, look ?? null);
       },
     });
     if (house === null) element.classList.add('on-bcard--any');
     return element;
   };
 
-  // One house a plan may stand as: the house's name over its look. The original names every record of a
-  // type alike, so the pictures tell them apart.
-  const buildHouseChoiceCard = (card: PaperCard, house: number, tribe: number, record?: string) =>
+  // One look a plan may stand as: the house's name over its picture. The original names every record of
+  // a type alike, so the pictures tell them apart.
+  const buildHouseChoiceCard = (card: PaperCard, look: HouseLook) =>
     buildPlanPageCard({
-      title: deps.buildingLabel(house),
+      title: deps.buildingLabel(look.typeId),
       effect: '',
       tally: '',
-      house,
-      tribe,
-      record,
+      house: look.typeId,
+      art: look.art,
       onPick: () => {
         suspend();
-        deps.onPickPaper(card.paper, tribe, record);
+        deps.onPickPaper(card.paper, look);
       },
     });
 
@@ -587,13 +601,13 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
   // listed to choose from, the page shows them instead, until the plan is gone.
   let shownPlans: string | null = null;
   let choosing: PaperCard | null = null;
-  /** The held plan `plan` names and the houses it may stand as; undefined once it is spent or when its
-   *  house has one look in `tribe`. */
+  /** The held plan `plan` names and the looks it may stand as; undefined once it is spent or when its
+   *  house has at most one look for `tribe`. */
   const houseChoiceOf = (plan: PaperCard, listed: readonly PaperCard[], tribe: number) => {
     const card = listed.find((c) => c.paper.kind === plan.paper.kind && c.paper.param === plan.paper.param);
     if (card === undefined || card.house === null) return undefined;
-    const records = deps.houseRecords(card.house, tribe);
-    return records.length === 0 ? undefined : { card, house: card.house, records };
+    const looks = deps.houseLooks(card.house, tribe);
+    return looks.length > 1 ? { card, looks } : undefined;
   };
   const layoutPapers = (): void => {
     const emptyText = deps.papersBanned() ? copy.papersBannedText : copy.papersEmptyText;
@@ -604,14 +618,13 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     const tribe = shown();
     const choice = choosing === null ? undefined : houseChoiceOf(choosing, listed, tribe);
     if (choice === undefined) choosing = null;
-    const key = `${tribe}|${paperCardsKey(listed)}|${choice?.records.join(',') ?? ''}`;
+    const key = `${tribe}|${paperCardsKey(listed)}|${choice?.looks.map((house) => house.look).join(',') ?? ''}`;
     if (key === shownPlans) return;
     shownPlans = key;
     const count = plansCount(listed);
     if (choice !== undefined) {
-      const { card, house, records } = choice;
-      const looks = [undefined, ...records].map((record) => buildHouseChoiceCard(card, house, tribe, record));
-      plansGrid.replaceChildren(...looks);
+      const { card, looks } = choice;
+      plansGrid.replaceChildren(...looks.map((look) => buildHouseChoiceCard(card, look)));
       plansNote.label.textContent = copy.chooseHouse;
       plansNote.count.textContent = '';
     } else {
@@ -688,7 +701,11 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
   let shownAvailability = '';
   const layoutCards = (): boolean => {
     const tribe = shown();
-    const partition = partitionCatalogue(deps.entries, tribe);
+    // A type the shown nation builds no look of is no card of its catalogue.
+    const partition = partitionCatalogue(
+      deps.entries.filter((entry) => deps.houseLooks(entry.typeId, tribe).length > 0),
+      tribe,
+    );
     const key = `${tribe}|${availabilityKey(partition)}`;
     if (key === shownAvailability) return false;
     shownAvailability = key;

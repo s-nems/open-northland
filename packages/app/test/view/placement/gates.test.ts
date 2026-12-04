@@ -46,6 +46,14 @@ const POST = cellAnchorNode(1, 11);
 const WIDE_SCREEN = { width: 1920, height: 1080 };
 
 /** Let the inline host's answers land: each resolves one microtask after it was asked. */
+/** The sandbox content every field of these cases resolves, whose looks the gates name. */
+const SANDBOX_CONTENT = resolveWorldContent(grassTerrain(MAP_W, MAP_H), {});
+const lookOf = (typeId: number, tribe: number): number => placing(SANDBOX_CONTENT, typeId, tribe).look;
+const HOME_VIKING = lookOf(BUILDING_HOME_00, VIKING);
+const HOME_FRANK = lookOf(BUILDING_HOME_00, FRANK);
+const JOINERY_VIKING = lookOf(BUILDING_JOINERY_03, VIKING);
+const WAREHOUSE_VIKING = lookOf(BUILDING_WAREHOUSE_00, VIKING);
+
 const landed = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 function openField(seatPost = true): {
@@ -107,27 +115,27 @@ describe('placement gates - the ground an enemy army contests', () => {
   it('refuses the click and the ghost beside an enemy soldier, and admits them again once he is gone', async () => {
     const { sim, gates } = openField();
     // Unanswered ground is refused until the host's answer lands.
-    expect(gates.canPlaceAt(BUILDING_HOME_00, VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(false);
-    gates.canPlaceAt(BUILDING_HOME_00, VIKING, FAR.hx, FAR.hy, WAIVED);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(false);
+    gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED);
     await landed();
-    expect(gates.canPlaceAt(BUILDING_HOME_00, VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(true);
-    expect(gates.canPlaceAt(BUILDING_HOME_00, VIKING, FAR.hx, FAR.hy, WAIVED)).toBe(true);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(true);
+    expect(gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED)).toBe(true);
 
     spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
     });
     sim.step();
-    gates.canPlaceAt(BUILDING_HOME_00, VIKING, NEAR.hx, NEAR.hy, WAIVED);
-    gates.canPlaceAt(BUILDING_HOME_00, VIKING, FAR.hx, FAR.hy, WAIVED);
+    gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED);
+    gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED);
     await landed();
-    expect(gates.canPlaceAt(BUILDING_HOME_00, VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(false);
-    expect(gates.canPlaceAt(BUILDING_HOME_00, VIKING, FAR.hx, FAR.hy, WAIVED)).toBe(true);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(false);
+    expect(gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED)).toBe(true);
 
     for (const e of [...sim.world.query(components.Settler)]) sim.world.destroy(e);
     sim.step();
-    gates.canPlaceAt(BUILDING_HOME_00, VIKING, NEAR.hx, NEAR.hy, WAIVED);
+    gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED);
     await landed();
-    expect(gates.canPlaceAt(BUILDING_HOME_00, VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(true);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(true);
   });
 
   it("answers a click on ground no cursor asked about with the sim's verdict as of now", async () => {
@@ -136,11 +144,11 @@ describe('placement gates - the ground an enemy army contests', () => {
       weaponTypeId: WEAPON_SWORD,
     });
     sim.step();
-    await expect(gates.askPlaceAt(BUILDING_HOME_00, VIKING, NEAR.hx, NEAR.hy, WAIVED)).resolves.toBe(false);
-    await expect(gates.askPlaceAt(BUILDING_HOME_00, VIKING, FAR.hx, FAR.hy, WAIVED)).resolves.toBe(true);
+    await expect(gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).resolves.toBe(false);
+    await expect(gates.askPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED)).resolves.toBe(true);
     for (const e of [...sim.world.query(components.Settler)]) sim.world.destroy(e);
     sim.step();
-    await expect(gates.askPlaceAt(BUILDING_HOME_00, VIKING, NEAR.hx, NEAR.hy, WAIVED)).resolves.toBe(true);
+    await expect(gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).resolves.toBe(true);
   });
 
   it('asks the ground of the owner an admin house is for, whose own soldier contests nothing', async () => {
@@ -149,25 +157,22 @@ describe('placement gates - the ground an enemy army contests', () => {
       weaponTypeId: WEAPON_SWORD,
     });
     sim.step();
-    const ask = (owner?: number) =>
-      gates.askPlaceAt(BUILDING_HOME_00, VIKING, NEAR.hx, NEAR.hy, WAIVED, owner);
+    const ask = (owner?: number) => gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED, owner);
     await expect(ask()).resolves.toBe(false);
     await expect(ask(ENEMY_PLAYER)).resolves.toBe(true);
-    expect(gates.canPlaceAt(BUILDING_HOME_00, VIKING, NEAR.hx, NEAR.hy, WAIVED, ENEMY_PLAYER)).toBe(true);
-    expect(gates.canPlaceAt(BUILDING_HOME_00, VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(false);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED, ENEMY_PLAYER)).toBe(true);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(false);
   });
 
   it("refuses the seat's own house where none of its people reach", async () => {
     const { gates } = openField(false);
-    await expect(gates.askPlaceAt(BUILDING_HOME_00, VIKING, FAR.hx, FAR.hy, WAIVED)).resolves.toBe(false);
+    await expect(gates.askPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED)).resolves.toBe(false);
   });
 
   it('stands an admin house for a seat with nobody on the map, as the admin channel places past its reach', async () => {
     const { gates } = openField();
     const UNSEATED = 5;
-    await expect(gates.askPlaceAt(BUILDING_HOME_00, VIKING, FAR.hx, FAR.hy, WAIVED, UNSEATED)).resolves.toBe(
-      true,
-    );
+    await expect(gates.askPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED, UNSEATED)).resolves.toBe(true);
   });
 
   it("waives only the technology gate for a waived probe, and asks each nation's rule apart", () => {
@@ -175,14 +180,14 @@ describe('placement gates - the ground an enemy army contests', () => {
     const gates = createPlacementGates(inlineSessionHost(sim), fog, HUMAN_PLAYER);
     const probe = vi.spyOn(sim, 'placementAnswer');
 
-    gates.canPlaceAt(BUILDING_HOME_00, VIKING, FAR.hx, FAR.hy);
-    gates.canPlaceAt(BUILDING_HOME_00, VIKING, FAR.hx, FAR.hy, true);
-    gates.canPlaceAt(BUILDING_HOME_00, FRANK, FAR.hx, FAR.hy);
+    gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy);
+    gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, true);
+    gates.canPlaceAt(HOME_FRANK, FAR.hx, FAR.hy);
 
-    expect(probe.mock.calls.map(([type, , ask]) => [type, ask?.player, ask?.tribe, ask?.gated])).toEqual([
-      [BUILDING_HOME_00, HUMAN_PLAYER, VIKING, true],
-      [BUILDING_HOME_00, HUMAN_PLAYER, VIKING, false],
-      [BUILDING_HOME_00, HUMAN_PLAYER, FRANK, true],
+    expect(probe.mock.calls.map(([look, , ask]) => [look, ask?.player, ask?.gated])).toEqual([
+      [HOME_VIKING, HUMAN_PLAYER, true],
+      [HOME_VIKING, HUMAN_PLAYER, false],
+      [HOME_FRANK, HUMAN_PLAYER, true],
     ]);
   });
 
@@ -365,15 +370,15 @@ describe('placement gates - the ground an enemy army contests', () => {
     const probe = vi.spyOn(sim, 'placementAnswer');
     const camera = { offsetX: 0, offsetY: 0, scale: 1 };
 
-    overlay(BUILDING_HOME_00, VIKING, camera, 320, 200);
+    overlay(HOME_VIKING, camera, 320, 200);
     const techAreas = probe.mock.calls.length;
-    overlay(BUILDING_HOME_00, VIKING, camera, 320, 200, true);
+    overlay(HOME_VIKING, camera, 320, 200, true);
 
-    const tribes = probe.mock.calls.map(([, , ask]) => `${ask?.player}:${ask?.tribe}:${ask?.gated}`);
+    const asks = probe.mock.calls.map(([look, , ask]) => `${look}:${ask?.player}:${ask?.gated}`);
     expect(techAreas).toBeGreaterThan(0);
-    expect(tribes).toEqual([
-      ...Array<string>(techAreas).fill(`${HUMAN_PLAYER}:${VIKING}:true`),
-      ...Array<string>(techAreas).fill(`${HUMAN_PLAYER}:${VIKING}:false`),
+    expect(asks).toEqual([
+      ...Array<string>(techAreas).fill(`${HOME_VIKING}:${HUMAN_PLAYER}:true`),
+      ...Array<string>(techAreas).fill(`${HOME_VIKING}:${HUMAN_PLAYER}:false`),
     ]);
   });
 
@@ -388,18 +393,14 @@ describe('placement gates - the ground an enemy army contests', () => {
     });
     sim.step();
 
-    expect(
-      overlay(BUILDING_HOME_00, VIKING, camera, WIDE_SCREEN.width, WIDE_SCREEN.height, WAIVED),
-    ).toBeNull();
+    expect(overlay(HOME_VIKING, camera, WIDE_SCREEN.width, WIDE_SCREEN.height, WAIVED)).toBeNull();
     await landed();
-    const frame = overlay(BUILDING_HOME_00, VIKING, camera, WIDE_SCREEN.width, WIDE_SCREEN.height, WAIVED);
+    const frame = overlay(HOME_VIKING, camera, WIDE_SCREEN.width, WIDE_SCREEN.height, WAIVED);
     if (frame === null) throw new Error('no overlay once the answers landed');
     const blocked = new Set(frame.blocked.map(({ col, row }) => `${col},${row}`));
     for (let row = frame.minRow; row <= frame.maxRow; row++) {
       for (let col = frame.minCol; col <= frame.maxCol; col++) {
-        expect(blocked.has(`${col},${row}`)).toBe(
-          !gates.canPlaceAt(BUILDING_HOME_00, VIKING, col, row, WAIVED),
-        );
+        expect(blocked.has(`${col},${row}`)).toBe(!gates.canPlaceAt(HOME_VIKING, col, row, WAIVED));
       }
     }
     // The raider's ground is inside the band and dimmed; the far site is lit.
@@ -462,13 +463,13 @@ describe('placement gates - the ship water a held joinery would get', () => {
     const { sim, gates } = shoreGates();
     const probe = vi.spyOn(sim, 'shipWaterGrid');
     const beside = cellAnchorNode(9, 6);
-    expect(gates.shipWaterAt(BUILDING_JOINERY_03, VIKING, SHORE.hx, SHORE.hy)).toBeUndefined();
+    expect(gates.shipWaterAt(JOINERY_VIKING, SHORE.hx, SHORE.hy)).toBeUndefined();
     await landed();
-    expect(gates.shipWaterAt(BUILDING_JOINERY_03, VIKING, SHORE.hx, SHORE.hy)).toBe(true);
+    expect(gates.shipWaterAt(JOINERY_VIKING, SHORE.hx, SHORE.hy)).toBe(true);
     // A neighbouring anchor reads the landed area at once: a dragged cursor asks the sim nothing more.
-    expect(gates.shipWaterAt(BUILDING_JOINERY_03, VIKING, beside.hx, beside.hy)).toBe(true);
+    expect(gates.shipWaterAt(JOINERY_VIKING, beside.hx, beside.hy)).toBe(true);
     expect(probe).toHaveBeenCalledTimes(1);
-    expect(probe.mock.calls[0]?.slice(0, 2)).toEqual([BUILDING_JOINERY_03, VIKING]);
+    expect(probe.mock.calls[0]?.[0]).toBe(JOINERY_VIKING);
   });
 
   it('asks a type that builds no ships nothing, and holds one answer per area while the version stands', async () => {
@@ -478,13 +479,13 @@ describe('placement gates - the ship water a held joinery would get', () => {
     fog.setFrame(null);
     const gates = createPlacementGates(host, fog, HUMAN_PLAYER);
     const probe = vi.spyOn(host, 'shipWaterProbe');
-    expect(gates.shipWaterAt(BUILDING_WAREHOUSE_00, VIKING, SHORE.hx, SHORE.hy)).toBeNull();
+    expect(gates.shipWaterAt(WAREHOUSE_VIKING, SHORE.hx, SHORE.hy)).toBeNull();
     expect(probe).not.toHaveBeenCalled();
 
-    gates.shipWaterAt(BUILDING_JOINERY_03, VIKING, SHORE.hx, SHORE.hy);
-    gates.shipWaterAt(BUILDING_JOINERY_03, VIKING, SHORE.hx, SHORE.hy);
+    gates.shipWaterAt(JOINERY_VIKING, SHORE.hx, SHORE.hy);
+    gates.shipWaterAt(JOINERY_VIKING, SHORE.hx, SHORE.hy);
     await landed();
-    expect(gates.shipWaterAt(BUILDING_JOINERY_03, VIKING, SHORE.hx, SHORE.hy)).toBe(true);
+    expect(gates.shipWaterAt(JOINERY_VIKING, SHORE.hx, SHORE.hy)).toBe(true);
     expect(probe.mock.calls.length).toBe(1);
 
     // A placed building moves the version, so the held cursor reads the changed coast afresh.
@@ -497,7 +498,7 @@ describe('placement gates - the ship water a held joinery would get', () => {
       force: true,
     });
     sim.step();
-    expect(gates.shipWaterAt(BUILDING_JOINERY_03, VIKING, SHORE.hx, SHORE.hy)).toBe(true);
+    expect(gates.shipWaterAt(JOINERY_VIKING, SHORE.hx, SHORE.hy)).toBe(true);
     expect(probe.mock.calls.length).toBe(2);
   });
 });

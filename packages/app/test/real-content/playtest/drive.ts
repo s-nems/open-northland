@@ -247,7 +247,8 @@ export function placeSiteNear(
   at: HalfCellNode,
 ): void {
   const type = buildingType(sim, slug);
-  const probe = sim.placementProbe(type, { player, tribe });
+  const house = placing(sim.content, type, tribe);
+  const probe = sim.placementProbe(house.look, { player });
   if (probe === null) throw new Error('the world has no terrain');
   for (let ring = 0; ring < SITE_SEARCH_RINGS; ring += SITE_STRIDE)
     for (let dy = -ring; dy <= ring; dy += SITE_STRIDE)
@@ -256,7 +257,7 @@ export function placeSiteNear(
         if (!probe.canPlace(at.hx + dx, at.hy + dy)) continue;
         order(sim, player, {
           kind: 'placeBuilding',
-          ...placing(sim.content, type, tribe),
+          ...house,
           x: at.hx + dx,
           y: at.hy + dy,
         });
@@ -394,11 +395,12 @@ export function placeFinished(
 ): Entity {
   const type = buildingType(sim, buildingSlug);
   const tribe = tribeOf(sim, player);
-  const gated = sim.placementProbe(type, { player, tribe, gated: options.ignoreGate !== true });
+  const house = placing(sim.content, type, tribe);
+  const gated = sim.placementProbe(house.look, { player, gated: options.ignoreGate !== true });
   if (gated === null) throw new Error('the world has no terrain');
   const site = siteNear(sim, (x, y) => gated.canPlace(x, y), hx, hy);
   if (site === undefined) {
-    const open = sim.placementProbe(type, { player, tribe, gated: false });
+    const open = sim.placementProbe(house.look, { player, gated: false });
     const why =
       open !== null && siteNear(sim, (x, y) => open.canPlace(x, y), hx, hy) !== undefined
         ? `player ${player} may not build ${buildingSlug} yet (technology or script gate); pass ignoreGate to force it`

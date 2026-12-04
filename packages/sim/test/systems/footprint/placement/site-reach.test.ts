@@ -15,7 +15,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { adminCommand, aiCommand, playerCommand, positionOfNode, Simulation } from '../../../../src/index.js';
 import { SITE_REACH_RADIUS_NODES, siteReachFor } from '../../../../src/systems/footprint/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
-import { placing, standingHouse } from '../../../fixtures/buildings.js';
+import { lookBuiltBy, placing, standingHouse } from '../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 
 /** Site reach: a seat lays a building only near its own people, standing buildings and signposts. A
@@ -154,7 +154,8 @@ describe('site reach', () => {
     const man = spawn(sim, SEAT);
     const area = { minHx: HOME.x - 4, maxHx: HOME.x + 4, minHy: HOME.y - 4, maxHy: HOME.y + 4 };
     const keyOf = (): string | undefined =>
-      sim.placementAnswer(HQ_TYPE, area, { player: SEAT, tribe: VIKING, gated: false })?.key;
+      sim.placementAnswer(lookBuiltBy(sim.content, HQ_TYPE, VIKING).id, area, { player: SEAT, gated: false })
+        ?.key;
     const before = keyOf();
 
     Object.assign(sim.world.mut(man, Position), positionOfNode(HOME.x + 2, HOME.y));

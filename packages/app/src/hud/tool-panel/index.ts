@@ -94,13 +94,12 @@ import {
   createPlacementController,
   type GatePreview,
   type GateSites,
-  type HouseToPlace,
+  type HouseLookSource,
   type PalisadeGateProbeView,
   type PalisadePlacementMode,
   type PlacementClickAsks,
   type RoadPreview,
   type StandingStructure,
-  standingBuildingAt,
 } from './placement.js';
 import { canBecomeOptions } from './residents/can-become.js';
 import { NO_RESIDENT_FILTERS } from './residents/rows.js';
@@ -163,9 +162,8 @@ export interface ToolPanelOptions {
   readonly tribe: number;
   /** The nations the seat may build houses of, its own first; the construction window reads it a tick. */
   readonly buildTribes: () => readonly number[];
-  /** The house records a nation may stand a type as besides its default house. */
-  readonly houseRecords: (typeId: number, tribe: number) => readonly string[];
-  readonly houseToPlace: HouseToPlace;
+  /** The looks the construction window offers and the admin tool stands. */
+  readonly houseLooks: HouseLookSource;
   /** Bumped when an answer the construction window reads changes: availability, nations or papers. */
   readonly constructionAnswersVersion: () => number;
   /** The construction window's stored grid or list view; a pick persists through
@@ -520,7 +518,6 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       onHold: () => wallBrush.cancel(),
       labelByType,
       enqueue,
-      houseToPlace: opts.houseToPlace,
       screenToTile: opts.screenToTile,
       canPlaceAt: opts.canPlaceAt,
       ...(opts.canPlacePalisadeAt !== undefined ? { canPlacePalisadeAt: opts.canPlacePalisadeAt } : {}),
@@ -669,7 +666,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
           buildingLabel: (typeId) => labelByType.get(typeId) ?? `#${typeId}`,
           homeTribe: opts.tribe,
           buildTribes: opts.buildTribes,
-          houseRecords: opts.houseRecords,
+          houseLooks: (typeId, tribe) => opts.houseLooks.offered(typeId, tribe),
           answersVersion: opts.constructionAnswersVersion,
           ...(opts.nationEmblemType !== undefined ? { emblemType: opts.nationEmblemType } : {}),
           onPick: seam.onPick,
@@ -1069,12 +1066,9 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
             placement.enterRoad({ owner, tribe });
             return true;
           case 'building': {
-            placement.enter({
-              typeId: structure.typeId,
-              tribe: standingBuildingAt(structure.records, tribe),
-              paper: null,
-              standing: { owner },
-            });
+            const house = opts.houseLooks.standing(structure.typeId, tribe);
+            if (house === undefined) return false;
+            placement.enter({ ...house, paper: null, standing: { owner } });
             return true;
           }
         }

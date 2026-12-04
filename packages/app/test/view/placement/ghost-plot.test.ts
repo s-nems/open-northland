@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeGhostPlotAt } from '../../../src/view/placement/ghost-plot.js';
 
-const HOUSE = 7;
-const VIKING = 1;
 const FOOTPRINT = {
   blocked: [
     { dx: 0, dy: 0 },
@@ -16,16 +14,16 @@ const FOOTPRINT = {
 
 describe('makeGhostPlotAt', () => {
   it('translates the body and the door onto the anchor, an odd row shifting its odd offsets east', () => {
-    const plotAt = makeGhostPlotAt(() => FOOTPRINT);
+    const plotAt = makeGhostPlotAt();
 
-    expect(plotAt(HOUSE, VIKING, 10, 4)).toEqual({
+    expect(plotAt(FOOTPRINT, 10, 4)).toEqual({
       cells: [
         { col: 10, row: 4 },
         { col: 9, row: 5 },
       ],
       door: { col: 10, row: 5 },
     });
-    expect(plotAt(HOUSE, VIKING, 10, 5)).toEqual({
+    expect(plotAt(FOOTPRINT, 10, 5)).toEqual({
       cells: [
         { col: 10, row: 5 },
         { col: 10, row: 6 },
@@ -36,25 +34,25 @@ describe('makeGhostPlotAt', () => {
 
   it('adds the ground the later levels grow onto, only where they outgrow the body', () => {
     const grownBody = [...FOOTPRINT.blocked, { dx: 1, dy: 0 }];
-    const grows = makeGhostPlotAt(() => ({ ...FOOTPRINT, familyBody: grownBody }));
-    const same = makeGhostPlotAt(() => ({ ...FOOTPRINT, familyBody: FOOTPRINT.blocked }));
+    const plotAt = makeGhostPlotAt();
 
-    expect(grows(HOUSE, VIKING, 10, 4)?.grown).toEqual([
+    expect(plotAt({ ...FOOTPRINT, familyBody: grownBody }, 10, 4)?.grown).toEqual([
       { col: 10, row: 4 },
       { col: 9, row: 5 },
       { col: 11, row: 4 },
     ]);
-    expect(same(HOUSE, VIKING, 10, 4)?.grown).toBeUndefined();
+    expect(plotAt({ ...FOOTPRINT, familyBody: FOOTPRINT.blocked }, 10, 4)?.grown).toBeUndefined();
   });
 
   it('hands the same plot back while the cursor rests on a node', () => {
-    const plotAt = makeGhostPlotAt(() => FOOTPRINT);
+    const plotAt = makeGhostPlotAt();
 
-    expect(plotAt(HOUSE, VIKING, 10, 4)).toBe(plotAt(HOUSE, VIKING, 10, 4));
+    expect(plotAt(FOOTPRINT, 10, 4)).toBe(plotAt(FOOTPRINT, 10, 4));
   });
 
-  it('marks no plot for a type whose footprint blocks nothing', () => {
-    expect(makeGhostPlotAt(() => undefined)(HOUSE, VIKING, 10, 4)).toBeUndefined();
-    expect(makeGhostPlotAt(() => ({ ...FOOTPRINT, blocked: [] }))(HOUSE, VIKING, 10, 4)).toBeUndefined();
+  it('marks no plot for a footprint that blocks nothing', () => {
+    const plotAt = makeGhostPlotAt();
+    expect(plotAt(undefined, 10, 4)).toBeUndefined();
+    expect(plotAt({ ...FOOTPRINT, blocked: [] }, 10, 4)).toBeUndefined();
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Building, Health } from '../../../../src/components/index.js';
 import { Simulation } from '../../../../src/index.js';
 import { buildingBlockedCells, canPlaceBuilding } from '../../../../src/systems/index.js';
-import { placing } from '../../../fixtures/buildings.js';
+import { lookBuiltBy, placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { ctxOf, grassMap, HUT, placedBuilding, placementContent, terrainOf, VIKING } from './support.js';
 
@@ -67,7 +67,7 @@ describe("a building type's per-tribe footprint and life pool", () => {
     const nearEdge = terrain.width - 4;
     const area = { minHx: nearEdge, minHy: 6, maxHx: nearEdge, maxHy: 6 };
     const accepts = (tribe: number, gated: boolean): number | undefined =>
-      sim.placementAnswer(HUT, area, { tribe, gated })?.accepted[0];
+      sim.placementAnswer(lookBuiltBy(sim.content, HUT, tribe).id, area, { gated })?.accepted[0];
     expect(accepts(VIKING, true)).toBe(1);
     expect(accepts(SARACEN, true)).toBe(0);
     expect(accepts(SARACEN, false)).toBe(0);
@@ -128,14 +128,14 @@ describe("a house record's own footprint", () => {
     expect(blocked.has(terrain.nodeAt(6, 10))).toBe(false); // the hall's east end, absent from the default
   });
 
-  it("answers the placement grid with the named record's body", () => {
+  it("answers the placement grid with the look's body", () => {
     const sim = recordSim();
     const terrain = terrainOf(sim);
     // Four nodes from the east edge the default hut's reserve fits and the longer hall's runs off.
     const nearEdge = terrain.width - 4;
     const area = { minHx: nearEdge, minHy: 6, maxHx: nearEdge, maxHy: 6 };
     const accepts = (record?: string): number | undefined =>
-      sim.placementAnswer(HUT, area, { tribe: VIKING, record })?.accepted[0];
+      sim.placementAnswer(placing(sim.content, HUT, VIKING, record).look, area)?.accepted[0];
     expect(accepts()).toBe(1);
     expect(accepts(HALL)).toBe(0);
     expect(accepts('viking hut')).toBe(1);

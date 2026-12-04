@@ -22,7 +22,7 @@ import {
 import type { MissionDefinition, MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { buildingEnabled, goodEnabled, jobEnabled } from '../../../../src/systems/progression/index.js';
-import { placing } from '../../../fixtures/buildings.js';
+import { lookBuiltBy, placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -250,13 +250,19 @@ describe('EnableHouse and AllowHouse', () => {
         x: 20,
         y: 20,
       });
-    expect(sim.placementProbe(SAWMILL, { player: OWNER, tribe: VIKING })?.canPlace(20, 20)).toBe(false);
+    expect(
+      sim.placementProbe(lookBuiltBy(sim.content, SAWMILL, VIKING).id, { player: OWNER })?.canPlace(20, 20),
+    ).toBe(false);
     place();
     sim.step();
     expect(sim.unlockStatus('house', SAWMILL, VIKING, OWNER).enabled).toBe(false);
     grantScriptUnlock(sim.world, 'enabled', OWNER, VIKING, 'house', SAWMILL);
-    expect(sim.placementProbe(SAWMILL, { player: OWNER, tribe: VIKING })?.canPlace(20, 20)).toBe(true);
-    expect(sim.placementProbe(SAWMILL, { player: RIVAL, tribe: VIKING })?.canPlace(20, 20)).toBe(false);
+    expect(
+      sim.placementProbe(lookBuiltBy(sim.content, SAWMILL, VIKING).id, { player: OWNER })?.canPlace(20, 20),
+    ).toBe(true);
+    expect(
+      sim.placementProbe(lookBuiltBy(sim.content, SAWMILL, VIKING).id, { player: RIVAL })?.canPlace(20, 20),
+    ).toBe(false);
     expect([...sim.world.query(Building)]).toHaveLength(0);
     place();
     sim.step();

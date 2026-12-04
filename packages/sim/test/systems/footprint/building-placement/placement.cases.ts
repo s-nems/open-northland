@@ -28,7 +28,7 @@ import {
   placementProbe,
   stampResourceFootprintData,
 } from '../../../../src/systems/index.js';
-import { placing } from '../../../fixtures/buildings.js';
+import { lookBuiltBy, placing } from '../../../fixtures/buildings.js';
 import {
   BIO_HUT,
   buildingsPlaced,
@@ -218,7 +218,7 @@ describe('the dense mask rule agrees with an independent derivation', () => {
 
   it('returns null from Simulation.placementProbe on a mapless sim (no rule → no overlay)', () => {
     const sim = new Simulation({ seed: 1, content: placementContent() });
-    expect(sim.placementProbe(HUT)).toBeNull();
+    expect(sim.placementProbe(lookBuiltBy(sim.content, HUT, VIKING).id)).toBeNull();
   });
 });
 
@@ -379,7 +379,8 @@ describe('bio-pattern placement - wells and hives need grass', () => {
     const anchor = { minHx: 6, minHy: 6, maxHx: 6, maxHy: 6 };
     // The overlay's cached grid answer, which must rebuild on each flip.
     const overlayAccepts = (): number | undefined =>
-      sim.placementAnswer(BIO_HUT, anchor, { tribe: VIKING, gated: false })?.accepted[0];
+      sim.placementAnswer(lookBuiltBy(sim.content, BIO_HUT, VIKING).id, anchor, { gated: false })
+        ?.accepted[0];
     const versionBefore = sim.placementBlockerVersion();
     expect(overlayAccepts()).toBe(0);
 

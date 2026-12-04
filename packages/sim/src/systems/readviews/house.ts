@@ -1,5 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
-import { type LookEntry, lookById, lookOfHouse } from '../../core/content-index/looks.js';
+import { type LookEntry, lookById, lookOfHouse, startableLooks } from '../../core/content-index/looks.js';
 import { contentIndex } from '../../core/content-index.js';
 
 /** A house as the identity accessors read it: a {@link Building} component, or a look a placement names.
@@ -10,15 +10,9 @@ export interface HouseKey {
   readonly look: number;
 }
 
-/** The look a `placeBuilding` command names its house by. */
-export interface HouseFields {
-  readonly look: number;
-}
-
 /** The identity fields of a `Building` component: its type and the look it stands as. */
-export interface StandingHouseFields {
+export interface StandingHouseFields extends HouseKey {
   readonly buildingType: number;
-  readonly look: number;
 }
 
 /** The look of no row, which a placement drops. */
@@ -36,14 +30,14 @@ function placingLook(content: ContentSet, buildingType: number, tribe: number, r
   return lookOfHouse(contentIndex(content).looks, house)?.id ?? NO_LOOK;
 }
 
-/** The fields a `placeBuilding` command names its house by: `buildingType` as `tribe` builds it, or as
+/** The look a `placeBuilding` command names its house by: `buildingType` as `tribe` builds it, or as
  *  the map `record` names it. */
 export function placingHouse(
   content: ContentSet,
   buildingType: number,
   tribe: number,
   record?: string,
-): HouseFields {
+): HouseKey {
   return { look: placingLook(content, buildingType, tribe, record) };
 }
 
@@ -88,4 +82,10 @@ export function sameHouse(a: HouseKey, b: HouseKey): boolean {
 /** A string naming `house`'s identity, for a per-content memo keyed by house. */
 export function houseIdentityKey(house: HouseKey): string {
   return String(house.look);
+}
+
+/** The looks a seat building with `nation` may start `typeId` as, the build menu's offer for the
+ *  nation, its default look first; empty where the nation builds no such type. */
+export function startableHouses(content: ContentSet, nation: number, typeId: number): readonly LookEntry[] {
+  return startableLooks(contentIndex(content).looks, nation, typeId);
 }

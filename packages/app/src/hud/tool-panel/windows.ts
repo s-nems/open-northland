@@ -10,7 +10,7 @@ import type { ResidentsWindow } from '../dom/residents-window.js';
 import type { StatisticsWindow } from '../dom/statistics-window.js';
 import type { MenuBuildingEntry } from './building-menu.js';
 import type { HeldPaperController } from './held-paper.js';
-import type { BuildingPick } from './placement.js';
+import type { BuildingPick, HouseLook } from './placement.js';
 import type { ToolWindow } from './window-shell.js';
 
 /** The central windows in mount order. */
@@ -44,8 +44,8 @@ interface ToolWindowEntry {
  *  registry routes. */
 export interface ConstructionWindowSeam {
   readonly entries: readonly MenuBuildingEntry[];
-  readonly onPick: (typeId: number, tribe: number) => void;
-  readonly onPickPaper: (paper: Paper, tribe: number, record?: string) => void;
+  readonly onPick: (house: HouseLook) => void;
+  readonly onPickPaper: (paper: Paper, house: HouseLook | null) => void;
   readonly onHelp: (typeId: number) => void;
 }
 
@@ -116,20 +116,14 @@ export function createToolWindows(deps: ToolWindowsDeps): ToolWindows {
   };
   const menu = deps.constructionWindow({
     entries: deps.buildings,
-    onPick: (typeId, tribe) => deps.onPickBuilding({ typeId, tribe, paper: heldPaper.take() }),
+    onPick: (house) => deps.onPickBuilding({ ...house, paper: heldPaper.take() }),
     // A plan naming its house goes straight to placement; a place-any plan is held for the catalogue
     // pick, as the original's papers window does. The plan pays for the house, and nothing more: the
     // catalogue keeps its technology locks (the original's selection window keeps them too).
-    onPickPaper: (paper, tribe, record) => {
+    onPickPaper: (paper, house) => {
       heldPaper.cancel(); // a plan already in hand goes back: one plan at a time
       if (paper.kind === 'placeAny') heldPaper.hold(paper);
-      else
-        deps.onPickBuilding({
-          typeId: paper.param,
-          tribe,
-          paper,
-          ...(record !== undefined ? { record } : {}),
-        });
+      else if (house !== null) deps.onPickBuilding({ ...house, paper });
     },
     onHelp: (typeId) => {
       closeOthers(knowledge);

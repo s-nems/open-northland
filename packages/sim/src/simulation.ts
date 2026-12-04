@@ -481,14 +481,14 @@ export class Simulation {
   }
 
   /**
-   * A buildability test for one building type, reading the same rules the `placeBuilding` command gates on.
-   * Blockers come from the incrementally maintained placement count grid, so probing a viewport costs
-   * O(visible tiles); with a `player` the probe also refuses the ground a hostile army the seat can see
-   * contests and the ground a lobby peace keeps the seat off. A supplied tribe picks the footprint and,
-   * while gated, adds its player-scoped technology gate. Null for a mapless sim.
+   * A buildability test for a house standing as `look`, reading the same rules the `placeBuilding` command
+   * gates on. Blockers come from the incrementally maintained placement count grid, so probing a viewport
+   * costs O(visible tiles); with a `player` the probe also refuses the ground a hostile army the seat can
+   * see contests and the ground a lobby peace keeps the seat off. While gated it adds the technology gate
+   * of the look's nation. Null for a mapless sim.
    */
-  placementProbe(buildingType: number, ask?: PlacementAsk): PlacementProbe | null {
-    return placementProbeFor(this.world, this.content, this.terrain, this.fog, buildingType, ask);
+  placementProbe(look: number, ask?: PlacementAsk): PlacementProbe | null {
+    return placementProbeFor(this.world, this.content, this.terrain, this.fog, look, ask);
   }
 
   /** Fresh formation groups on land, with vehicle commanders retaining the clicked target. */
@@ -502,8 +502,8 @@ export class Simulation {
   }
 
   /** {@link placementProbe}'s verdict over every node of `area`, as plain data. */
-  placementAnswer(buildingType: number, area: NodeArea, ask?: PlacementAsk): NodeGridAnswer | null {
-    return placementAnswerFor(this.world, this.content, this.terrain, this.fog, buildingType, area, ask);
+  placementAnswer(look: number, area: NodeArea, ask?: PlacementAsk): NodeGridAnswer | null {
+    return placementAnswerFor(this.world, this.content, this.terrain, this.fog, look, area, ask);
   }
 
   /** Changes whenever {@link shipWaterGrid} may over the same area, movers aside. */
@@ -511,17 +511,11 @@ export class Simulation {
     return shipWaterVersionOf(this.world, this.content, this.terrain);
   }
 
-  /** Over `area`, whether a workshop of `buildingType` (of `tribe`, whose footprint the door reads)
-   *  anchored at each node would find ship water in its crew's yard search, as plain data; null for a
-   *  type whose chain builds no ships or a mapless sim. With a `player`, the seat's unfinished ship yards
-   *  in reach count as ship water too. */
-  shipWaterGrid(
-    buildingType: number,
-    tribe: number | undefined,
-    area: NodeArea,
-    player?: number,
-  ): NodeGridAnswer | null {
-    return shipWaterGridFor(this.world, this.content, this.terrain, buildingType, tribe, area, player);
+  /** Over `area`, whether a workshop standing as `look` anchored at each node would find ship water in its
+   *  crew's yard search, as plain data; null for a look whose type's chain builds no ships or a mapless
+   *  sim. With a `player`, the seat's unfinished ship yards in reach count as ship water too. */
+  shipWaterGrid(look: number, area: NodeArea, player?: number): NodeGridAnswer | null {
+    return shipWaterGridFor(this.world, this.content, this.terrain, look, area, player);
   }
 
   /** Collision probe for one data-described palisade or gate graphic and, with a `player`, the ground a

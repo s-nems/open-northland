@@ -1,8 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
-import { type Command, type Entity, type Paper, systems } from '@open-northland/sim';
+import type { Command, Entity, Paper } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { BYZANTINE } from '../../../src/catalog/civilizations.js';
-import { WONDER_TRIBE } from '../../../src/catalog/wonders.js';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import {
   type BuildingAvailability,
@@ -14,12 +12,12 @@ import { createHeldPaperController } from '../../../src/hud/tool-panel/held-pape
 import {
   type BuildingPick,
   createPlacementController,
-  type HouseToPlace,
+  type HouseLook,
   PALISADE_LINE_MAX_EDGES,
-  standingBuildingAt,
 } from '../../../src/hud/tool-panel/placement.js';
 import { createToolWindows } from '../../../src/hud/tool-panel/windows.js';
 import { formatMessage, messages } from '../../../src/i18n/index.js';
+import { houseLooksFromContent } from '../../../src/view/game-tool-panel.js';
 import { stubAssistantWindow } from '../../support/tool-panel-stubs/assistant-window.js';
 import {
   type ConstructionWindowStub,
@@ -41,11 +39,23 @@ import { stubStatisticsWindow } from '../../support/tool-panel-stubs/statistics-
 
 const VIKING = 1;
 const FRANK = 2;
+const STOCK = 7;
 const JOINERY = 23;
+const LOOKS = houseLooksFromContent(sandboxContent());
+
+/** The default look `tribe` builds `typeId` as in the sandbox content. */
+function houseOf(typeId: number, tribe: number): HouseLook {
+  const house = LOOKS.offered(typeId, tribe)[0];
+  if (house === undefined) throw new Error(`tribe ${tribe} builds no look of type ${typeId}`);
+  return house;
+}
+
+/** The fields a placement names the house by. */
+const placed = (typeId: number, tribe: number) => ({ look: houseOf(typeId, tribe).look });
+
 /** The joinery held for placement, the seat's own unless another nation is named. */
 const joinery = (paper: Paper | null = null, tribe = VIKING): BuildingPick => ({
-  typeId: JOINERY,
-  tribe,
+  ...houseOf(JOINERY, tribe),
   paper,
 });
 
@@ -62,8 +72,8 @@ function stubContext(): { ctx: PanelContext; cues: UiCue[] } {
 }
 
 const BUILDINGS: readonly MenuBuildingEntry[] = [
-  { typeId: 7, label: 'Stock', kind: 'storage', cost: [], trades: [] },
-  { typeId: 23, label: 'Joinery', kind: 'workplace', cost: [], trades: [] },
+  { typeId: STOCK, label: 'Stock', kind: 'storage', cost: [], trades: [] },
+  { typeId: JOINERY, label: 'Joinery', kind: 'workplace', cost: [], trades: [] },
 ];
 
 describe('tool windows registry', () => {
@@ -111,32 +121,32 @@ describe('tool windows registry', () => {
 
     // The house plan: placement at once in the window's nation with the plan riding it; nothing is held.
     menu.toggle();
-    menu.seam.onPickPaper(housePlan, FRANK);
+    menu.seam.onPickPaper(housePlan, houseOf(JOINERY, FRANK));
     expect(picks).toEqual([joinery(housePlan, FRANK)]);
     expect(heldPaper.isActive()).toBe(false);
 
     // The place-any plan: held (the strip up, a held mode) for the window's next pick, which carries
     // it once in the nation picked. The plan pays for the house and lifts no technology lock: the
     // catalogue reads as it is.
-    menu.seam.onPickPaper(anyPlan, VIKING);
+    menu.seam.onPickPaper(anyPlan, null);
     expect(heldPaper.isActive()).toBe(true);
     expect(menu.seam.entries[0]?.availability?.(VIKING)).toEqual({ kind: 'locked' });
-    menu.seam.onPick(BUILDINGS[1]?.typeId ?? 0, FRANK);
-    expect(picks[1]).toEqual({ typeId: BUILDINGS[1]?.typeId, tribe: FRANK, paper: anyPlan });
+    menu.seam.onPick(houseOf(JOINERY, FRANK));
+    expect(picks[1]).toEqual(joinery(anyPlan, FRANK));
     expect(heldPaper.isActive()).toBe(false);
 
     // Closing the window without a pick drops the held plan: the next pick is an ordinary site.
     firstBuildingLocked = false;
-    menu.seam.onPickPaper(anyPlan, VIKING);
+    menu.seam.onPickPaper(anyPlan, null);
     menu.toggle();
     windows.refresh();
     expect(heldPaper.isActive()).toBe(false);
     menu.toggle();
-    menu.seam.onPick(BUILDINGS[0]?.typeId ?? 0, VIKING);
-    expect(picks[2]).toEqual({ typeId: BUILDINGS[0]?.typeId, tribe: VIKING, paper: null });
+    menu.seam.onPick(houseOf(STOCK, VIKING));
+    expect(picks[2]).toEqual({ ...houseOf(STOCK, VIKING), paper: null });
 
     // A cancel (Esc, a right click) or a world click drops it too, and the window stays open.
-    menu.seam.onPickPaper(anyPlan, VIKING);
+    menu.seam.onPickPaper(anyPlan, null);
     expect(heldPaper.handleClick(0, 0)).toBe(true); // a world press: consumed, the plan dropped
     expect(heldPaper.isActive()).toBe(false);
     expect(menu.isOpen()).toBe(true);
@@ -170,20 +180,10 @@ describe('tool windows registry', () => {
 });
 
 describe('placement controller', () => {
-  const content = sandboxContent();
-  /** The house a pick names and its look's top stage, bound as the game view binds them. */
-  const houseToPlace: HouseToPlace = (typeId, tribe, record) => {
-    const house = systems.placingHouse(content, typeId, tribe, record);
-    return { house, topStage: systems.houseTopStage(content, house) };
-  };
-  /** The fields a placement names the pick's house by. */
-  const placed = (typeId: number, tribe: number) => houseToPlace(typeId, tribe).house;
-
   function mount(
     screenToTile: (x: number, y: number) => { col: number; row: number } | null,
     canPlaceAt: (
-      typeId: number,
-      tribe: number,
+      look: number,
       col: number,
       row: number,
       techWaived?: boolean,
@@ -202,7 +202,6 @@ describe('placement controller', () => {
       strip,
       labelByType: new Map([[23, 'Joinery']]),
       enqueue: (c) => commands.push(c),
-      houseToPlace,
       screenToTile,
       canPlaceAt,
       canPlacePalisadeAt,
@@ -225,8 +224,8 @@ describe('placement controller', () => {
       undefined,
       {
         clickAsks: {
-          askPlaceAt: (typeId) => {
-            asked.push(typeId);
+          askPlaceAt: (look) => {
+            asked.push(look);
             return new Promise((resolve) => {
               answer = resolve;
             });
@@ -240,7 +239,7 @@ describe('placement controller', () => {
     placement.enter(joinery());
     expect(placement.handleClick(10, 10)).toBe(true);
     expect(placement.handleClick(10, 10)).toBe(true);
-    expect(asked).toEqual([23]);
+    expect(asked).toEqual([houseOf(JOINERY, VIKING).look]);
     answer(true);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(commands.map((command) => command.kind)).toEqual(['placeBuilding']);
@@ -359,13 +358,13 @@ describe('placement controller', () => {
     expect(cancels).toEqual([null]);
   });
 
-  it("places another nation's house as that nation, asking its own rule, while roads stay the seat's", () => {
+  it("places another nation's house as that nation's look, asking its rule, while roads stay the seat's", () => {
     const asked: number[] = [];
     let tile = { col: 4, row: 2 };
     const { placement, commands } = mount(
       () => tile,
-      (_type, tribe) => {
-        asked.push(tribe);
+      (look) => {
+        asked.push(look);
         return true;
       },
       undefined,
@@ -373,9 +372,11 @@ describe('placement controller', () => {
       { canPlaceRoadAt: () => true },
     );
     placement.enter(joinery(null, FRANK));
-    expect(placement.activeBuilding()?.tribe).toBe(FRANK);
+    const frankJoinery = houseOf(JOINERY, FRANK).look;
+    expect(frankJoinery).not.toBe(houseOf(JOINERY, VIKING).look);
+    expect(placement.activeBuilding()?.look).toBe(frankJoinery);
     placement.handleClick(10, 10);
-    expect(asked).toEqual([FRANK]);
+    expect(asked).toEqual([frankJoinery]);
     expect(commands).toEqual([
       {
         kind: 'placeBuilding',
@@ -422,7 +423,7 @@ describe('placement controller', () => {
     const seen: Array<boolean | undefined> = [];
     const { placement, commands } = mount(
       () => ({ col: 4, row: 2 }),
-      (_type, _tribe, _col, _row, techWaived) => {
+      (_look, _col, _row, techWaived) => {
         seen.push(techWaived);
         return techWaived === true;
       },
@@ -779,22 +780,12 @@ describe('placement controller', () => {
     expect([...builtOwners]).toEqual([3]);
   });
 
-  it("stands an admin building under the seat's tribe, a wonder under its own", () => {
-    const church = [{ tribe: VIKING }, { tribe: FRANK }];
-    expect(standingBuildingAt(church, FRANK)).toBe(FRANK);
-    expect(standingBuildingAt(church, VIKING)).toBe(VIKING);
-    // A tribe without its own record draws the base tribe's.
-    expect(standingBuildingAt(church, BYZANTINE)).toBe(BYZANTINE);
-    expect(standingBuildingAt([{ tribe: WONDER_TRIBE }], VIKING)).toBe(WONDER_TRIBE);
-    expect(standingBuildingAt([], FRANK)).toBe(FRANK);
-  });
-
   it('stands an admin building finished for the chosen owner past the technology gate, cancelling quietly', () => {
     const trusted: Command[] = [];
     const asked: [boolean | undefined, number | undefined][] = [];
     const { placement, commands, strip, cancels } = mount(
       () => ({ col: 4, row: 2 }),
-      (_type, _tribe, _col, _row, techWaived, owner) => {
+      (_look, _col, _row, techWaived, owner) => {
         asked.push([techWaived, owner]);
         return true;
       },
@@ -802,7 +793,7 @@ describe('placement controller', () => {
       undefined,
       { enqueueTrusted: (command) => trusted.push(command) },
     );
-    placement.enter({ typeId: 23, tribe: 2, paper: null, standing: { owner: 3 } });
+    placement.enter({ ...houseOf(JOINERY, FRANK), paper: null, standing: { owner: 3 } });
     expect(strip.shown?.label).toBe(formatMessage(messages().admin.standingBuilding, { name: 'Joinery' }));
     placement.handleClick(0, 0);
     // The chosen owner's ground decides, as the sim's rule for that owner will.
@@ -819,11 +810,11 @@ describe('placement controller', () => {
         ignoreTechnology: true,
       },
     ]);
-    placement.enter({ typeId: 23, tribe: 2, paper: null, standing: { owner: 3 } });
+    placement.enter({ ...houseOf(JOINERY, FRANK), paper: null, standing: { owner: 3 } });
     expect(placement.activeStanding()).toBe(true);
     placement.cancel();
     expect(cancels).toEqual([]);
-    placement.enter({ typeId: 23, tribe: 1, paper: null });
+    placement.enter(joinery());
     expect(placement.activeStanding()).toBe(false);
     placement.enterRoad({ owner: 3, tribe: 2 });
     expect(placement.activeStanding()).toBe(true);

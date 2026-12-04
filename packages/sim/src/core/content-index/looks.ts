@@ -147,6 +147,16 @@ export function nationStartsLook(tables: LookTables, nation: number, look: LookE
   return !look.mapOnly && buildSetOf(tables, nation, look.typeId) === look.set;
 }
 
+/** The looks a seat building with `nation` may start `typeId` as ({@link nationStartsLook}), in pack order,
+ *  so the first is {@link buildLook}'s. */
+export function startableLooks(tables: LookTables, nation: number, typeId: number): readonly LookEntry[] {
+  const set = buildSetOf(tables, nation, typeId);
+  const pair = set === undefined ? undefined : tables.pairs.get(set)?.get(typeId);
+  return pair === undefined ? NO_LOOKS : pair.filter((look) => !look.mapOnly);
+}
+
+const NO_LOOKS: readonly LookEntry[] = [];
+
 /** The look a pre-placement key names: the look of its record where it names one, else the look its
  *  tribe builds its type as. */
 export function lookOfHouse(tables: LookTables, house: TribeHouse): LookEntry | undefined {

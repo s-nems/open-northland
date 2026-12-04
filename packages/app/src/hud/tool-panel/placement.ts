@@ -1,6 +1,6 @@
 import type { TargetMark } from '@open-northland/render';
-import type { Command, Entity, Paper, PlayerCommand, systems } from '@open-northland/sim';
-import { PRIMARY_TRIBE } from '../../game/rules.js';
+import type { Command, Entity, Paper, PlayerCommand } from '@open-northland/sim';
+import type { HouseArt } from '../../game/snapshot/house.js';
 import { formatMessage, messages } from '../../i18n/index.js';
 import {
   type ActiveLine,
@@ -50,57 +50,49 @@ export interface GatePreview {
 /** The owner and tribe a wall or road line lays for. */
 export type PlacementSide = { readonly owner: number; readonly tribe: number };
 
-/** A building held for placement: its type, the nation whose house it is (its look, footprint and
- *  gate), and the plan paying for it, if any. */
-export interface BuildingPick {
+/** A look a placement stands, as the construction window offers it. */
+export interface HouseLook {
+  /** The look's row in `content.buildingLooks`, which the placement command, probe and ghost all name. */
+  readonly look: number;
   readonly typeId: number;
-  readonly tribe: number;
-  /** The house record it stands as, for a type with several; absent, the type's default house. */
-  readonly record?: string;
+  /** The art the look's picture and ghost draw. */
+  readonly art: HouseArt;
+  /** The last stage the look draws, which a standing building is raised to. */
+  readonly topStage: number;
+}
+
+/** The looks a seat's placements stand, read off the content. */
+export interface HouseLookSource {
+  /** The looks a seat building with `nation` may start `typeId` as, its default look first; empty where
+   *  the nation builds no such type. */
+  offered(typeId: number, nation: number): readonly HouseLook[];
+  /** The look the admin tool stands `typeId` as for a seat of `nation`: the nation's default look, else
+   *  the first default look any set has of the type. */
+  standing(typeId: number, nation: number): HouseLook | undefined;
+}
+
+/** A look held for placement, and the plan paying for it, if any. */
+export interface BuildingPick extends HouseLook {
   readonly paper: Paper | null;
   /** The admin tool's pick: it stands finished for `owner` through the trusted channel, past the
    *  technology gate, on its look's top stage. */
   readonly standing?: { readonly owner: number };
 }
 
-/** One tribe's `[GfxHouse]` record of a building type. */
-export interface BuildingRecord {
-  readonly tribe: number;
-}
-
-/** What the admin tool stands finished: a line of wall or road, or a building with every tribe's record
- *  of its type, by ascending tribe. */
+/** What the admin tool stands finished: a line of wall or road, or a building as one look of its type. */
 export type StandingStructure =
   | { readonly kind: 'wall' }
   | { readonly kind: 'road' }
-  | { readonly kind: 'building'; readonly typeId: number; readonly records: readonly BuildingRecord[] };
+  | { readonly kind: 'building'; readonly typeId: number };
 
-/** The tribe a finished building stands under for a seat of `seatTribe`: the seat's while its own or the
- *  base tribe's record draws the type, else the first tribe whose record does (a wonder's), as a map
- *  stands it. */
-export function standingBuildingAt(records: readonly BuildingRecord[], seatTribe: number): number {
-  if (records.some((r) => r.tribe === seatTribe || r.tribe === PRIMARY_TRIBE)) return seatTribe;
-  return records[0]?.tribe ?? seatTribe;
-}
-
-/** The house a placement names a pick by, `systems.placingHouse` over the world's content, and the top
- *  stage of its look, which a standing building is raised to. */
-export type HouseToPlace = (
-  typeId: number,
-  tribe: number,
-  record?: string,
-) => { readonly house: systems.HouseFields; readonly topStage: number };
-
-/** The sim's placement rule for a house at a node: `techWaived` drops the technology gate (a paper, the
- *  admin tool), `owner` reads that seat's ground rule and `record` the house record's own footprint. */
+/** The sim's placement rule for a look at a node: `techWaived` drops the technology gate (a paper, the
+ *  admin tool) and `owner` reads that seat's ground rule. */
 export type CanPlaceAt = (
-  typeId: number,
-  tribe: number,
+  look: number,
   col: number,
   row: number,
   techWaived?: boolean,
   owner?: number,
-  record?: string,
 ) => boolean;
 
 /** {@link CanPlaceAt} awaiting the sim's answer as of now, as a click decides. */
@@ -172,10 +164,9 @@ export interface PlacementDeps {
   readonly labelByType: ReadonlyMap<number, string>;
   /** Submit the `placeBuilding` command (the one-way seam). */
   readonly enqueue: (command: PlayerCommand) => void;
-  readonly houseToPlace: HouseToPlace;
   /** Convert a client (CSS) point to a map tile, or `null` off the map - the placement target. */
   readonly screenToTile: (clientX: number, clientY: number) => { col: number; row: number } | null;
-  /** The sim's live placement rule for the held type and nation at a tile (`SessionHost.placementProbe`);
+  /** The sim's live placement rule for the held look at a tile (`SessionHost.placementProbe`);
    *  a click on a rejecting tile is inert, so build mode only ends on a placement that lands. */
   readonly canPlaceAt: CanPlaceAt;
   /** Where a wall segment may stand; with `overUpgradeGround`, on ground a building keeps for its
@@ -486,12 +477,11 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
 
   /** `repeat` keeps the building held for the next placement. */
   const placeBuilding = (
-    { typeId, tribe, record, paper, standing }: BuildingPick,
+    { look, topStage, paper, standing }: BuildingPick,
     tile: LineNode,
     repeat: boolean,
   ): void => {
-    const { house, topStage } = deps.houseToPlace(typeId, tribe, record);
-    const place = { kind: 'placeBuilding', ...house, x: tile.col, y: tile.row } as const;
+    const place = { kind: 'placeBuilding', look, x: tile.col, y: tile.row } as const;
     // Past the technology gate the click's probe waived; the sim still holds the ground rule.
     if (standing !== undefined) {
       deps.enqueueTrusted?.({
@@ -664,18 +654,9 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
       // A plan pays for one house, so its placement ends with it.
       const repeat = shiftHeld && pick.paper === null;
       if (asks === undefined) {
-        if (deps.canPlaceAt(pick.typeId, pick.tribe, tile.col, tile.row, waived, owner, pick.record))
-          placeBuilding(pick, tile, repeat);
+        if (deps.canPlaceAt(pick.look, tile.col, tile.row, waived, owner)) placeBuilding(pick, tile, repeat);
       } else {
-        const asked = asks.askPlaceAt(
-          pick.typeId,
-          pick.tribe,
-          tile.col,
-          tile.row,
-          waived,
-          owner,
-          pick.record,
-        );
+        const asked = asks.askPlaceAt(pick.look, tile.col, tile.row, waived, owner);
         decideLater(asked, (ok) => {
           if (ok) placeBuilding(pick, tile, repeat);
         });
