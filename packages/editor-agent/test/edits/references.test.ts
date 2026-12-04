@@ -1,8 +1,8 @@
 import { decodedTerrainOf, type MapModel } from '@open-northland/editor/model';
 import { planOf } from '@open-northland/editor/players';
-import { MAX_LIST_ENTRIES, mapStageRefusals } from '@open-northland/map-format';
+import { MAX_LIST_ENTRIES, mapStageRefusals, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { rulesScript } from '../../../editor/test/fixtures/rules.js';
+import { rulesScript, thingsScript } from '../../../editor/test/fixtures/rules.js';
 import type { Draft } from '../../src/edits/handler.js';
 import { applyEdits } from '../../src/edits/index.js';
 import { newRefusals } from '../../src/edits/references.js';
@@ -23,8 +23,8 @@ const draftOf = (model: MapModel, script = model.main.script): Draft => ({
 });
 
 /** The fixture's ports with a good the gear schedule hands out; the fixture's pack lists none. */
-function portsOf(subMaps = false): TestPorts {
-  const ports = agentPorts(agentMapPort(agentModel(rulesScript(), { subMaps })));
+function portsOf(subMaps = false, script: ScriptDocument = rulesScript()): TestPorts {
+  const ports = agentPorts(agentMapPort(agentModel(script, { subMaps })));
   return { ...ports, content: { ...ports.content, names: { ...ports.content.names, goods: ['sword'] } } };
 }
 
@@ -51,13 +51,42 @@ function refusalsOf(ports: TestPorts): string[] {
     .sort();
 }
 
+/** The characters of the data pack's hash a map records. */
+const PACK_HASH_CHARS = 64;
 const GEAR = { seats: [1], steps: [{ atSeconds: 600, grants: [{ goods: ['sword'] }] }] };
 /** A page text of one paragraph more than the book shows, which holds as many as a list. */
 const PARAGRAPHS = Array.from({ length: MAX_LIST_ENTRIES + 1 }, () => 'x').join('\n\n');
 
+/** {@link thingsScript} with a second rule giving the good its pack lacks, which r4 gives first: the game
+ *  refuses the name once, at the first rule holding it. */
+function missingGoodTwice(): ScriptDocument {
+  const base = thingsScript();
+  const again = {
+    id: 'r6',
+    require: 'all',
+    conditions: [{ kind: 'always' }],
+    actions: [{ kind: 'addTributeGoods', tribute: 'tr1', good: 'wood', amount: 5 }],
+  };
+  const folders = base.folders.map((folder) =>
+    folder.id === 'f2' ? { ...folder, rules: [...folder.rules, again] } : folder,
+  );
+  return ScriptDocument.parse({ ...base, folders });
+}
+
+/** {@link rulesScript} with a signal written twice after one a batch deletes, which moves the place the
+ *  game refuses it at. */
+function repeatedSignal(): ScriptDocument {
+  const base = rulesScript();
+  return ScriptDocument.parse({
+    ...base,
+    signals: [...base.signals, { id: 'sg2' }, { id: 'sg3' }, { id: 'sg3' }],
+  });
+}
+
 /** A batch the game's checks of the map as it leaves it must take, or refuse with `code`. */
 interface Case {
   readonly name: string;
+  readonly script?: () => ScriptDocument;
   readonly scope?: string;
   readonly ops: (ports: TestPorts) => readonly object[];
   readonly refused?: string;
@@ -151,6 +180,26 @@ const CASES: readonly Case[] = [
     ],
   },
   {
+    name: 'the first rule giving a good the pack lacks deleted, the next one holding the refusal',
+    script: missingGoodTwice,
+    ops: () => [{ op: 'delete', type: 'rule', id: 'r4', uses: 'remove_lines' }],
+  },
+  {
+    name: 'a later rule giving a good the pack lacks moved before the first',
+    script: missingGoodTwice,
+    ops: () => [{ op: 'move', id: 'r6', before: 'r4' }],
+  },
+  {
+    name: 'a later rule giving a good the pack lacks moved into the first folder',
+    script: missingGoodTwice,
+    ops: () => [{ op: 'move', id: 'r6', folder: 'f1' }],
+  },
+  {
+    name: 'a signal deleted before one written twice',
+    script: repeatedSignal,
+    ops: () => [{ op: 'delete', type: 'signal', id: 'sg2' }],
+  },
+  {
     name: 'a rule renamed and a text deleted with the lines naming it',
     ops: () => [
       { op: 'patch', type: 'rule', id: 'r2', value: { label: 'Go' } },
@@ -176,22 +225,38 @@ describe('the refusals a batch would earn the map', () => {
     );
   });
 
-  it.each(CASES)('leaves the game nothing new to refuse: $name', async ({ scope, ops, refused }) => {
-    const ports = portsOf(scope !== undefined);
-    const before = refusalsOf(ports);
-    const script = modelOf(ports).main.script;
+  it('words a refusal once, naming what it is about but the data pack the map was checked against', () => {
+    const model = agentModel(rulesScript(), { subMaps: false });
+    const ports = agentPorts(agentMapPort(model));
+    const pack = 'f'.repeat(PACK_HASH_CHARS);
+    const draft = { ...draftOf(model, thingsScript()), meta: { ...model.meta, checkedAgainst: { pack } } };
 
-    const reply = await applyEdits(ports, createAgentSession(), {
-      note: 'Sweep',
-      ...(scope === undefined ? {} : { scope }),
-      ops: ops(ports),
-    });
+    const problems = newRefusals(ports, model, null, draft);
 
-    if (refused === undefined) expect(reply.isError, reply.text).toBe(false);
-    else {
-      expect(reply.text).toContain(`\n${refused}  `);
-      expect(modelOf(ports).main.script).toBe(script);
-    }
-    expect(refusalsOf(ports)).toEqual(before);
+    expect(problems.find((each) => each.message.includes('wood'))?.message).toBe(
+      'rule r4 (folders.1.rules.0.actions.1.good): the game would refuse the map (kind "good", name "wood"). Use a name of the data pack; search_catalogue gives them.',
+    );
   });
+
+  it.each(CASES)(
+    'leaves the game nothing new to refuse: $name',
+    async ({ script: made, scope, ops, refused }) => {
+      const ports = portsOf(scope !== undefined, made?.());
+      const before = refusalsOf(ports);
+      const script = modelOf(ports).main.script;
+
+      const reply = await applyEdits(ports, createAgentSession(), {
+        note: 'Sweep',
+        ...(scope === undefined ? {} : { scope }),
+        ops: ops(ports),
+      });
+
+      if (refused === undefined) expect(reply.isError, reply.text).toBe(false);
+      else {
+        expect(reply.text).toContain(`\n${refused}  `);
+        expect(modelOf(ports).main.script).toBe(script);
+      }
+      expect(refusalsOf(ports)).toEqual(before);
+    },
+  );
 });

@@ -7,6 +7,7 @@ import {
   type MapRefusal,
   mapStageRefusals,
   type RefusalReason,
+  type ScriptDocument,
   type ValidationStage,
 } from '@open-northland/map-format';
 import type { AgentPorts } from '../ports/index.js';
@@ -102,35 +103,58 @@ const documentsOf = (map: MapContent): MapDocuments => {
   };
 };
 
-/** `rule r12`, `page pg2`, `seat 2 plan`: the entity a refusal's path lies in, and the rest of its
- *  path, list positions taken out, which a batch's inserts move. */
+/** The script lists whose entries an id or a seat names, and how a refusal names each entry. */
+const NAMED_ENTRIES: Readonly<Record<string, (script: ScriptDocument, at: number) => string | undefined>> = {
+  computer: (script, at) => seatText(script.computer[at]?.seat, ' plan'),
+  seats: (script, at) => seatText(script.seats[at]?.seat, ''),
+  units: (script, at) => idText('unit', script.units[at]?.id),
+  groups: (script, at) => idText('group', script.groups[at]?.id),
+  places: (script, at) => idText('place', script.places[at]?.id),
+  signals: (script, at) => idText('signal', script.signals[at]?.id),
+  tributes: (script, at) => idText('tribute', script.tributes[at]?.id),
+};
+
+const seatText = (seat: number | undefined, more: string): string | undefined =>
+  seat === undefined ? undefined : `seat ${seat}${more}`;
+const idText = (noun: string, id: string | undefined): string | undefined =>
+  id === undefined ? undefined : `${noun} ${id}`;
+
+/** The keys of `path` but its list positions, which a batch's inserts and deletions move. */
+const namesOf = (path: readonly (string | number)[]): string =>
+  path.filter((key) => typeof key === 'string').join('.');
+
+/**
+ * `rule r12`, `page pg2`, `seat 2 plan`: the entity a refusal's path lies in, by its id or seat, and the
+ * rest of its path, list positions taken out. An entry of a list without ids (a stance, a start list's
+ * row, a lobby offer) is named by its list alone, which the refusal's parameters tell apart.
+ */
 function entityAt(map: MapContent, refusal: MapRefusal): { readonly entity: string; readonly rest: string } {
   const scope =
     refusal.subMap === null ? map.main : [...map.subMaps].find(([id]) => id === refusal.subMap)?.[1];
   const [list, at, inner, innerAt] = refusal.path;
-  const named = (entity: string, depth: number) => ({
-    entity,
-    rest: refusal.path
-      .slice(depth)
-      .filter((key) => typeof key === 'string')
-      .join('.'),
-  });
+  const named = (entity: string | undefined, depth: number) =>
+    entity === undefined
+      ? { entity: String(list ?? ''), rest: namesOf(refusal.path.slice(1)) }
+      : { entity, rest: namesOf(refusal.path.slice(depth)) };
   if (list === 'modules' && typeof at === 'string') return named(`module ${at}`, 2);
-  if (scope === undefined || typeof at !== 'number')
-    return named(refusal.path.join('.'), refusal.path.length);
+  if (scope === undefined || typeof list !== 'string' || typeof at !== 'number') return named(undefined, 0);
   const { script, briefing } = scope;
-  if (refusal.document === 'briefing' && list === 'pages') return named(`page ${briefing.pages[at]?.id}`, 2);
-  if (refusal.document !== 'script') return named(`${String(list)} ${at}`, 2);
+  if (refusal.document === 'briefing' && list === 'pages')
+    return named(idText('page', briefing.pages[at]?.id), 2);
+  if (refusal.document !== 'script') return named(undefined, 0);
   if (list === 'folders' && inner === 'rules' && typeof innerAt === 'number')
-    return named(`rule ${script.folders[at]?.rules[innerAt]?.id}`, 4);
-  if (list === 'folders') return named(`folder ${script.folders[at]?.id}`, 2);
-  if (list === 'computer') return named(`seat ${script.computer[at]?.seat} plan`, 2);
-  if (list === 'seats') return named(`seat ${script.seats[at]?.seat}`, 2);
-  if (list === 'units') return named(`unit ${script.units[at]?.id}`, 2);
-  if (list === 'groups') return named(`group ${script.groups[at]?.id}`, 2);
-  if (list === 'places') return named(`place ${script.places[at]?.id}`, 2);
-  return named(`${String(list)} ${at}`, 2);
+    return named(idText('rule', script.folders[at]?.rules[innerAt]?.id), 4);
+  if (list === 'folders') return named(idText('folder', script.folders[at]?.id), 2);
+  return named(NAMED_ENTRIES[list]?.(script, at), 2);
 }
+
+/** The reasons the content stage gives once per name over the whole map, at the first place that holds
+ *  it: another place holding the name takes it over when that one goes, so they are told apart by the
+ *  name alone. */
+const ONCE_PER_MAP: ReadonlySet<CheckedReason> = new Set([
+  'contentNames.missing',
+  'contentNames.missingHouseLevel',
+]);
 
 interface Found {
   readonly stage: ValidationStage;
@@ -153,7 +177,9 @@ function refusalsOf(map: MapContent, names: MapContentNames) {
       if (!isChecked(reason)) continue;
       const { entity, rest } = entityAt(map, refusal);
       const params = JSON.stringify(refusal.params);
-      const key = `${reason} ${refusal.subMap ?? ''} ${refusal.document} ${entity} ${rest} ${params}`;
+      const key = ONCE_PER_MAP.has(reason)
+        ? `${reason} ${params}`
+        : `${reason} ${refusal.subMap ?? ''} ${refusal.document} ${entity} ${rest} ${params}`;
       found.push({ stage, reason, refusal, key, entity });
     }
   }
@@ -163,7 +189,17 @@ function refusalsOf(map: MapContent, names: MapContentNames) {
 /** `rule r12 (folders.0.rules.3.actions.1.map)`: where a refusal lies, by entity and path. */
 const placeText = ({ refusal, entity }: Found): string => `${entity} (${refusal.path.join('.')})`;
 
-function refusalProblem(ports: Pick<AgentPorts, 'words'>, each: Found): Problem {
+/** The parameter naming the data pack a map was checked against, which names nothing to change. */
+const PACK_PARAM = 'pack';
+
+/** `kind "good", name "wood"`: what a refusal names, the data pack left out. */
+const paramsText = (params: Readonly<Record<string, string | number>>): string =>
+  Object.entries(params)
+    .filter(([name]) => name !== PACK_PARAM)
+    .map(([name, value]) => `${name} ${JSON.stringify(value)}`)
+    .join(', ');
+
+function refusalProblem(each: Found): Problem {
   const { refusal, reason } = each;
   const where = placeText(each);
   const hint = HINTS[reason](refusal);
@@ -174,8 +210,9 @@ function refusalProblem(ports: Pick<AgentPorts, 'words'>, each: Found): Problem 
         : `names "${refusal.params.id}", a ${refusal.params.found} where a ${refusal.params.expected} is taken`;
     return problem(null, codeOf(reason), `${where} ${what}. ${hint}`);
   }
-  const words = ports.words.text({ key: reason, params: refusal.params }).replace(/\.$/u, '');
-  return problem(null, codeOf(reason), `${where}: the game would refuse the map: ${words}. ${hint}`);
+  const named = paramsText(refusal.params);
+  const what = named === '' ? '' : ` (${named})`;
+  return problem(null, codeOf(reason), `${where}: the game would refuse the map${what}. ${hint}`);
 }
 
 /**
@@ -184,7 +221,7 @@ function refusalProblem(ports: Pick<AgentPorts, 'words'>, each: Found): Problem 
  * wrote. A refusal the map held before never blocks, nor one of a stage that refused past what it lists.
  */
 export function newRefusals(
-  ports: Pick<AgentPorts, 'words' | 'content'>,
+  ports: Pick<AgentPorts, 'content'>,
   map: MapContent,
   scope: SubMapId | null,
   draft: Draft,
@@ -198,7 +235,7 @@ export function newRefusals(
   for (const each of after.found) {
     const count = held.get(each.key) ?? 0;
     if (count > 0) held.set(each.key, count - 1);
-    else if (!before.full.has(each.stage)) problems.push(refusalProblem(ports, each));
+    else if (!before.full.has(each.stage)) problems.push(refusalProblem(each));
   }
   return problems;
 }
