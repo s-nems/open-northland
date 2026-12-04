@@ -89,10 +89,16 @@ const pathText = (path: readonly PropertyKey[]): string =>
     .map((key, at) => (typeof key === 'number' ? `[${key}]` : `${at > 0 ? '.' : ''}${String(key)}`))
     .join('');
 
-/** `args` read by `schema`; every problem refused at once, an unknown key with the keys accepted. */
+/** The line a refusal of a tool's arguments ends with: the catalogue concepts that hold their fine print. */
+export const conceptPointer = (concepts: readonly string[]): string =>
+  `Read search_catalogue ${concepts.length === 1 ? 'concept' : 'concepts'} ${concepts.map((each) => JSON.stringify(each)).join(', ')} for what each argument takes.`;
+
+/** `args` read by `schema`; every problem refused at once, an unknown key with the keys accepted, and
+ *  the `concepts` that explain the arguments named once. */
 export function parseArgs<Schema extends z.ZodObject>(
   schema: Schema,
   args: unknown,
+  concepts: readonly string[] = [],
 ): ArgsAnswer<z.infer<Schema>> {
   const parsed = schema.safeParse(args ?? {});
   if (parsed.success) return { ok: true, args: parsed.data };
@@ -106,5 +112,6 @@ export function parseArgs<Schema extends z.ZodObject>(
     }
     return refusalLine('badArgument', `${at}${issue.message}.`);
   });
-  return { ok: false, reply: refused(['Nothing was read.', ...rows].join('\n')) };
+  const pointer = concepts.length === 0 ? [] : [conceptPointer(concepts)];
+  return { ok: false, reply: refused(['Nothing was read.', ...rows, ...pointer].join('\n')) };
 }

@@ -292,14 +292,12 @@ describe('read_script', () => {
     const reply = read({ scope: 'main', rules: ['r1'] });
     expect(reply).toEqual({
       isError: true,
-      text: 'map "Dolina" | rev 0\nNothing was read.\nunknownKey  unknown key "rules". Accepted keys: scope, ids, folder, kinds, where, state, similar_to, fields, uses_of, query, detail, cursor.',
+      text: 'map "Dolina" | rev 0\nNothing was read.\nunknownKey  unknown key "rules". Accepted keys: scope, ids, folder, kinds, where, state, similar_to, fields, uses_of, query, detail, cursor.\nRead search_catalogue concepts "filters", "details" for what each argument takes.',
     });
   });
 
   it('reads the main map where a map with sub-maps names no scope, and prints bare ids on one without', () => {
-    expect(read({}).text).toMatch(
-      /^map "Dolina" \| scope main \(by default; pass scope, one of "main", "s1", to read another\) \| rev 0\n/,
-    );
+    expect(read({}).text).toMatch(/^map "Dolina" \| scope main \| rev 0\n/);
     const ports = agentPorts(agentMapPort(agentModel(undefined, { subMaps: false })));
     expect(read({ ids: ['r4'] }, ports).text.split('\n')[3]).toMatch(
       /^r4 \[on, visible, objective t1 "Witaj"\]/,

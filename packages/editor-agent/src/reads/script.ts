@@ -3,15 +3,16 @@ import { ownGroups } from '@open-northland/editor/rules';
 import type { Folder } from '@open-northland/map-format';
 import { z } from 'zod';
 import { cursorKey, type ListRow, listPage, readCursor, rowsOf } from '../budget/index.js';
-import { openCall, refusedOnMap, type ToolReply } from '../call/index.js';
+import { openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { etagOf, foldRule, type RuleReading, ruleLabels, ruleReading, ruleSummary } from '../script/index.js';
 import type { AgentSession } from '../session/index.js';
 import { parseArgs } from './args.js';
 import { fieldRefusals, fieldsText } from './fields.js';
+import { ruleFlow } from './flow.js';
 import { knownIds, scopeIds, type ThingKind } from './ids.js';
 import { readQuery } from './query.js';
-import { answered, listRoom } from './reply.js';
+import { answered, firstTime, listRoom } from './reply.js';
 import {
   type Held,
   lineFilterRefusals,
@@ -24,7 +25,7 @@ import {
 } from './rule-filters.js';
 import { differenceText, sameShape } from './similar.js';
 
-export const DETAILS = ['labels', 'summary', 'full'] as const;
+export const DETAILS = ['labels', 'summary', 'full', 'flow'] as const;
 export type Detail = (typeof DETAILS)[number];
 
 /** More matching rules than this answer as labels unless `detail` or `ids` says otherwise. An agent
@@ -33,33 +34,24 @@ export const LABELS_ABOVE_RULES = 20;
 
 export const ReadScriptArgs = z.strictObject({
   scope: z.string().optional(),
-  ids: z.array(z.string()).optional().describe('["r12", "r13"]'),
+  ids: z.array(z.string()).optional(),
   folder: z.string().optional(),
-  kinds: z.array(z.string()).optional().describe('Rules holding a line of any of these.'),
-  where: WhereArg.optional().describe(
-    'Fields one line (of kinds) holds: {"seat": 1}, {"seat": {"not": 1}}, {"job": "soldier*"} (a prefix).',
-  ),
-  state: StateArg.optional().describe(
-    'The rule\'s own fields: {"objective": true, "active": false}; repeat true is any repeat.',
-  ),
-  similar_to: z
-    .string()
-    .optional()
-    .describe('A rule id: rules of the same line kinds, each with the values it sets otherwise.'),
-  fields: z
-    .array(z.string())
-    .optional()
-    .describe('["point", "seat"]: only these fields of the lines (of kinds and where).'),
-  uses_of: z.string().optional().describe('An id: the rules naming it.'),
-  query: z.string().optional().describe('Line kinds, ids or words, all required.'),
-  detail: z
-    .enum(DETAILS)
-    .optional()
-    .describe(
-      `Default: labels for uses_of, similar_to or over ${LABELS_ABOVE_RULES} rules without ids, else summary.`,
-    ),
+  kinds: z.array(z.string()).optional().describe('line kinds, any'),
+  where: WhereArg.optional(),
+  state: StateArg.optional(),
+  similar_to: z.string().optional().describe('a rule id'),
+  fields: z.array(z.string()).optional(),
+  uses_of: z.string().optional().describe('the rules naming an id'),
+  query: z.string().optional().describe('kinds, ids or words, all held'),
+  detail: z.enum(DETAILS).optional(),
   cursor: z.string().optional(),
 });
+
+/** How a client lists `where`, whose record of unions tells an agent less than one example. */
+export const SCRIPT_FORMS: ReadonlyMap<z.ZodType, Readonly<Record<string, unknown>>> = new Map<
+  z.ZodType,
+  Readonly<Record<string, unknown>>
+>([[WhereArg, { type: 'object', description: '{"seat": 1}, {"job": "soldier*"}' }]]);
 
 /** What `uses_of` may name: what a rule's lines name. */
 const USED_KINDS: ReadonlySet<ThingKind> = new Set([
@@ -76,6 +68,12 @@ const USED_KINDS: ReadonlySet<ThingKind> = new Set([
 const RULE_KINDS: ReadonlySet<ThingKind> = new Set(['rule']);
 const FOLDER_KINDS: ReadonlySet<ThingKind> = new Set(['folder']);
 const NARROW = 'narrow with folder, kinds, state, query, uses_of or ids';
+/** The once-a-session lines of read_script: how to read a flow, and how to read on from labels. */
+const FLOW_LEGEND_SAID = 'read_script flow legend';
+const LABELS_HINT_SAID = 'read_script labels hint';
+
+/** The filters a flow takes no part of: it prints rules whole, never compared or by field. */
+const NOT_IN_FLOW = ['similar_to', 'fields'] as const;
 
 function fullText(held: Held, reading: RuleReading, own: ReturnType<typeof ownGroups>): string {
   const { rule, rows } = foldRule(held.rule, held.folder.id, own);
@@ -95,7 +93,7 @@ function fullText(held: Held, reading: RuleReading, own: ReturnType<typeof ownGr
 
 /** `read_script`: rules as labels, sentences, or with their JSON and etag, filtered and paged. */
 export function readScript(ports: AgentPorts, session: AgentSession, args: unknown): ToolReply {
-  const parsed = parseArgs(ReadScriptArgs, args);
+  const parsed = parseArgs(ReadScriptArgs, args, ['filters', 'details']);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
   const { scope, ids, query, uses_of: usesOf, folder, kinds, where, state, cursor, fields } = parsed.args;
   const similarTo = parsed.args.similar_to;
@@ -118,7 +116,12 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
   const key = cursorKey('read_script', parsed.args);
   const page = readCursor(cursor, call.start.rev, key);
   const queried = query === undefined ? null : readQuery(query, call.scope, known, documents, reading);
+  const flow = parsed.args.detail === 'flow';
+  const notInFlow = flow ? NOT_IN_FLOW.filter((name) => parsed.args[name] !== undefined) : [];
   const refusals = [
+    ...notInFlow.map((name) =>
+      refusalLine('badArgument', `detail "flow" takes no ${name}: leave it out, or ask detail "labels".`),
+    ),
     ...Object.values(picked).flatMap((answer) => (answer === null || answer.ok ? [] : answer.refusals)),
     ...lineFilterRefusals(kinds, where),
     ...fieldRefusals(kinds, fields),
@@ -140,6 +143,27 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
     usesOf: picked.usesOf?.ok ? (picked.usesOf.ids[0] ?? null) : null,
     query: queried?.ok ? queried.reading : null,
   };
+  if (flow) {
+    const kept = selectRules(all, reading, { ...filters, ids: null });
+    const roots =
+      filters.ids === null ? null : filters.ids.flatMap((id) => all.filter(({ rule }) => rule.id === id));
+    const { before, rows } = ruleFlow(
+      { model, scope: call.scope, reading, all, kept: kept.held, roots },
+      page.offset === 0,
+      page.offset === 0 && firstTime(session, FLOW_LEGEND_SAID),
+    );
+    const lines = [...kept.notes, ...before];
+    if (rows.length === 0) return answered(call, [...lines, 'No rule matches.'].join('\n'));
+    const list = listPage(rowsOf(rows), {
+      offset: page.offset,
+      rev: call.start.rev,
+      key,
+      changedSince: page.changedSince,
+      room: listRoom(call, lines),
+      narrow: NARROW,
+    });
+    return answered(call, [...lines, list.text].join('\n'));
+  }
   const selected = selectRules(all, reading, filters);
   const likeId = picked.similarTo?.ok ? picked.similarTo.ids[0] : undefined;
   const like = likeId === undefined ? undefined : all.find(({ rule }) => rule.id === likeId);
@@ -180,6 +204,8 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
         return ruleSummary(entry.rule, reading);
       case 'full':
         return fullText(entry, reading, own);
+      case 'flow':
+        return ruleLabels(entry.rule, reading);
     }
   };
   /** A rule beside the one similar_to names: its id and label and the values it sets otherwise, or its
@@ -219,7 +245,12 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
     before.push(
       `Rules with the line kinds of ${reading.qualified(like.rule.id)} in order; each row names the values it sets otherwise than ${reading.qualified(like.rule.id)} (ids by their own prefix, other fields by name).`,
     );
-  else if (parsed.args.detail === undefined && labelsBy !== null) {
+  else if (
+    parsed.args.detail === undefined &&
+    labelsBy !== null &&
+    page.offset === 0 &&
+    firstTime(session, LABELS_HINT_SAID)
+  ) {
     const why = labelsBy === 'a filter' ? 'for uses_of' : `for more than ${LABELS_ABOVE_RULES} rules`;
     before.push(
       `Labels ${why}: call again with ids and detail "summary" for sentences, or "full" for JSON and etags.`,
