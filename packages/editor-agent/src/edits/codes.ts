@@ -84,8 +84,7 @@ export const EDIT_CODES = {
   notMarkable:
     "A check this op cannot mark: a step rather than a warning, or a warning the game's checks find that does not fire yet.",
   unknownRecipe: 'A recipe name search_catalogue does not list in "recipes".',
-  unwritableRecipe:
-    'A recipe the op does not run: it writes the terrain or two scopes; the refusal says what to write instead.',
+  unwritableRecipe: 'A recipe the op does not run; the refusal says why or what to write instead.',
   continuationLine: 'An index inside a multi-line action row; a row is addressed by its first line.',
 } as const satisfies Readonly<Record<string, string>> & Readonly<Record<UnfoldRefusalCode, string>>;
 

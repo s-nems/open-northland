@@ -751,8 +751,10 @@ export const RECIPE_NAMES = Object.keys(RECIPES) as RecipeName[];
 
 /** The recipes the op refuses by name, each with why. */
 export const REFUSED_RECIPES: Readonly<Record<string, string>> = {
-  openPath: 'it removes or lays landscape objects, which writes the terrain this op does not write',
-  animalLair: 'it lays a lair object on the terrain, which this op does not write',
+  openPath:
+    'write its rule as plain ops instead: removeObject at each point or removeObjectsInArea, then placeObject for a replacement',
+  animalLair:
+    'write its two rules as plain ops instead: one off with require "none" and animalCountInArea of the species, one on and repeating with ruleHolds of the first and a timePassed that spawns with spawnAnimal',
   subMapTrip:
     'it writes the shown map and a sub-map, and one call writes one scope: write the entrance rule in the main map and the exit rule in the sub-map, two apply_edits calls',
 };
