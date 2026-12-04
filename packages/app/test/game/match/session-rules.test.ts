@@ -102,10 +102,11 @@ describe('the resource richness rules', () => {
 describe('the custom rules', () => {
   it('read a launch param only at a value the session offers, else the standard game', () => {
     const read = (search: string) => sessionRuleOverrides(new URLSearchParams(search));
-    expect(read('needsrate=250&poplimit=9999&workslowdown=5')).toMatchObject({
+    expect(read('needsrate=250&poplimit=9999&workslowdown=5&childgrowth=75')).toMatchObject({
       needsRate: 250,
       populationLimit: 9999,
       workSlowdown: 5,
+      childGrowth: 75,
     });
     // The standard percent, a percent off its steps, a limit under its range, an unoffered factor and a
     // number spelled another way.

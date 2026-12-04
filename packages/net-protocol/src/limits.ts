@@ -71,7 +71,7 @@ export const CUSTOM_RULE_CHOICES: Readonly<
   learningSlowdown: [2, 3, 5, 10],
   productionCost: [2, 3],
   childFood: [1, 3, 4, 5],
-  childGrowth: [50, 200, 300, 500],
+  childGrowth: [50, 75, 200, 300],
 };
 /** The session descriptor's `POPULATION_LIMIT_RANGE`, which a test pins. */
 export const POPULATION_LIMIT_RANGE = { least: 10, most: 9999 } as const;

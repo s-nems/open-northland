@@ -65,7 +65,7 @@ export const CHILD_FOOD_CHOICES: readonly number[] = Array.from(
 ).filter((units) => units !== STANDARD_CHILD_FOOD_UNITS);
 
 /** How long a childhood may last, in percent of the standard. */
-export const CHILD_GROWTH_PERCENTS = [MIN_CHILD_GROWTH_PCT, 200, 300, MAX_CHILD_GROWTH_PCT] as const;
+export const CHILD_GROWTH_PERCENTS = [MIN_CHILD_GROWTH_PCT, 75, 200, MAX_CHILD_GROWTH_PCT] as const;
 export type ChildGrowthPercent = (typeof CHILD_GROWTH_PERCENTS)[number];
 
 /** The population limits a session may choose: any whole number in this range. */

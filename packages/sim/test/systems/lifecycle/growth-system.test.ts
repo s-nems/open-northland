@@ -25,6 +25,7 @@ import {
   isNonWorkingAge,
   WOMAN_JOB,
 } from '../../../src/systems/index.js';
+import { stageAgeTicks } from '../../../src/systems/lifecycle/ageclass.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { nextTickCtxOf } from '../../fixtures/context.js';
 
@@ -38,6 +39,8 @@ import { nextTickCtxOf } from '../../fixtures/context.js';
 const VIKING = 1;
 /** A childhood twice as long as the standard one, which the lobby offers. */
 const DOUBLE_CHILDHOOD_PCT = 200;
+/** A childhood three quarters as long, which the lobby offers. */
+const THREE_QUARTER_CHILDHOOD_PCT = 75;
 /** Ticks of play before a script rewrites a child's age. */
 const SCRIPT_AGE_CHANGE_AT = 50;
 function growthContent(): ContentSet {
@@ -124,19 +127,30 @@ describe('GrowthSystem - non-working settlers mature into workers', () => {
     expect(sim.world.has(he, Residence)).toBe(false);
   });
 
-  it('moves both stage lines by the growing-up rule', () => {
+  it.each([
+    [THREE_QUARTER_CHILDHOOD_PCT, stageAgeTicks(CHILD_AGE_TICKS, THREE_QUARTER_CHILDHOOD_PCT)],
+    [DOUBLE_CHILDHOOD_PCT, 2 * CHILD_AGE_TICKS],
+  ])('moves both stage lines by the growing-up rule at %i percent', (pct, childLine) => {
+    const adultLine = stageAgeTicks(ADULT_AGE_TICKS, pct);
     const sim = new Simulation({ seed: 1, content: growthContent() });
-    setCustomRules(sim.world, { childGrowthPct: DOUBLE_CHILDHOOD_PCT });
+    setCustomRules(sim.world, { childGrowthPct: pct });
     const he = bornSettler(sim, BABY_MALE, 0);
 
-    run(sim, 2 * CHILD_AGE_TICKS - 1);
+    run(sim, childLine - 1);
     expect(sim.world.get(he, Settler).jobType).toBe(BABY_MALE);
     run(sim, 1);
     expect(sim.world.get(he, Settler).jobType).toBe(CHILD_MALE);
-    run(sim, 2 * (ADULT_AGE_TICKS - CHILD_AGE_TICKS) - 1);
+    run(sim, adultLine - childLine - 1);
     expect(sim.world.get(he, Settler).jobType).toBe(CHILD_MALE);
     run(sim, 1);
     expect(sim.world.get(he, Settler).jobType).toBe(CIVILIST_JOB);
+  });
+
+  it('rounds a stage line the growing-up rule moves to the nearest whole tick', () => {
+    // 1441 and 2881 ticks at three quarters are 1080.75 and 2160.75.
+    expect(stageAgeTicks(CHILD_AGE_TICKS, THREE_QUARTER_CHILDHOOD_PCT)).toBe(1081);
+    expect(stageAgeTicks(ADULT_AGE_TICKS, THREE_QUARTER_CHILDHOOD_PCT)).toBe(2161);
+    expect(stageAgeTicks(ADULT_AGE_TICKS, DOUBLE_CHILDHOOD_PCT)).toBe(2 * ADULT_AGE_TICKS);
   });
 
   it('announces each graduation once, so the HUD can note a child reaching adulthood', () => {

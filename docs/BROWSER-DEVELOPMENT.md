@@ -47,7 +47,7 @@ Common options:
 | `poplimit=<n>` | The most settlers a player may hold, 10 to 9999; default none |
 | `prodcost=2\|3` | Multiply every input of a workshop recipe; default 1 |
 | `childfood=1\|3\|4\|5` | Food units a couple spends on a child; default 2 |
-| `childgrowth=50\|200\|300\|500` | How long a childhood lasts, in percent; default 100 |
+| `childgrowth=50\|75\|200\|300` | How long a childhood lasts, in percent; default 100 |
 | `weather=rain\|snow\|sand\|clear[:percent]` | View-only weather; default intensity 30; leaves simulation weather unchanged |
 | `weather=ambient[:percent]` | Hold the game's weather; 100 is light, 300 is a storm |
 | `tint=<palette index>` | Hold a view-only map tint |
