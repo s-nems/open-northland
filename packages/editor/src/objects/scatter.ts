@@ -238,6 +238,41 @@ function materialGrounds(terrain: EditorTerrain): (GroundName | null)[] {
   return terrain.names.materials.map((material) => groupOf.get(material) ?? null);
 }
 
+/** The ground kind of each node of `nodes` as the game's lattice reads it, read once for their box, as a
+ *  stamp reads the nodes it covers. */
+function groundKindsOf(
+  terrain: EditorTerrain,
+  grounds: GroundTable,
+  nodes: readonly number[],
+): (node: number) => number {
+  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
+  let box: NodeBox | null = null;
+  for (const node of nodes) {
+    const hx = node % nodeWidth;
+    const hy = Math.floor(node / nodeWidth);
+    box =
+      box === null
+        ? { minHx: hx, maxHx: hx, minHy: hy, maxHy: hy }
+        : {
+            minHx: Math.min(box.minHx, hx),
+            maxHx: Math.max(box.maxHx, hx),
+            minHy: Math.min(box.minHy, hy),
+            maxHy: Math.max(box.maxHy, hy),
+          };
+  }
+  if (box === null) return () => GROUND_WATER;
+  const { minHx, minHy, maxHx } = box;
+  const source = {
+    width: terrain.width,
+    height: terrain.height,
+    ground: { names: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
+  };
+  const kinds = nodeKindsInBox(source, grounds, box);
+  const columns = maxHx - minHx + 1;
+  return (node) =>
+    kinds[(Math.floor(node / nodeWidth) - minHy) * columns + ((node % nodeWidth) - minHx)] ?? GROUND_WATER;
+}
+
 /** What a node offers a sowing of landscape objects: the ground group most of its corners lie on and what
  *  keeps a sown thing off it, or why it takes nothing. */
 type LandscapeSpot =
@@ -258,34 +293,7 @@ function landscapeSpots(
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const partsOn = sowing.parts.filter((_, at) => options.parts.has(at));
   const grows = new Set(partsOn.flatMap((part) => Object.keys(part.kinds) as GroundName[]));
-  const source = {
-    width: terrain.width,
-    height: terrain.height,
-    ground: { names: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
-  };
-  /** The ground kinds of the nodes of `nodes`' box, read once for a stamp. */
-  const kindsOf = (nodes: readonly number[]): ((node: number) => number) => {
-    let box: NodeBox | null = null;
-    for (const node of nodes) {
-      const hx = node % nodeWidth;
-      const hy = Math.floor(node / nodeWidth);
-      box =
-        box === null
-          ? { minHx: hx, maxHx: hx, minHy: hy, maxHy: hy }
-          : {
-              minHx: Math.min(box.minHx, hx),
-              maxHx: Math.max(box.maxHx, hx),
-              minHy: Math.min(box.minHy, hy),
-              maxHy: Math.max(box.maxHy, hy),
-            };
-    }
-    if (box === null) return () => GROUND_WATER;
-    const { minHx, minHy, maxHx } = box;
-    const kinds = nodeKindsInBox(source, content.grounds, box);
-    const columns = maxHx - minHx + 1;
-    return (node) =>
-      kinds[(Math.floor(node / nodeWidth) - minHy) * columns + ((node % nodeWidth) - minHx)] ?? GROUND_WATER;
-  };
+  const kindsOf = (nodes: readonly number[]) => groundKindsOf(terrain, content.grounds, nodes);
   /** What `node` offers, its ground kind read by `kindOf`. */
   const spotAt = (node: number, kindOf: (node: number) => number): LandscapeSpot => {
     // The ground answers first: a tree over water stays off it whatever stands there.
@@ -373,8 +381,8 @@ function spacingPx(sowing: HerdSowing | ShoalSowing, options: ScatterOptions): n
  * landscape objects takes a free node with a chance of its share at the density, thinning out towards the
  * outline and gathered by a clump pattern the stroke's seed lays; with „Tylko tam, gdzie to rośnie” only
  * where every corner of the node's triangles lies on a ground its parts grow on and the slope is not too
- * steep, and always on land. A sowing of animals sows a herd round a stamp's centre where an animal can
- * stand, a sowing of shoals a shoal on water, each one apart from the others at the density's spacing.
+ * steep, and always on land. A sowing of animals sows herds on the brush's nodes where an animal can
+ * stand, a sowing of shoals shoals on its water, each one apart from the others at the density's spacing.
  * Every draw comes from `random`, so the same seed and the same stamps sow the same things. A stamp costs
  * the nodes it covers.
  */
@@ -548,6 +556,75 @@ function landscapeStamper(
   };
 }
 
+/** Screen points at least `spacing` px apart, each found by the square `spacing` px wide it lies in, so a
+ *  test costs the nine squares round it whatever the stroke holds. */
+function apartPoints(spacing: number) {
+  const squares = new Map<string, { readonly x: number; readonly y: number }[]>();
+  const keyOf = (x: number, y: number): string => `${Math.floor(x / spacing)},${Math.floor(y / spacing)}`;
+  return {
+    near(x: number, y: number): boolean {
+      for (let dy = -spacing; dy <= spacing; dy += spacing)
+        for (let dx = -spacing; dx <= spacing; dx += spacing)
+          if (squares.get(keyOf(x + dx, y + dy))?.some((p) => (p.x - x) ** 2 + (p.y - y) ** 2 < spacing ** 2))
+            return true;
+      return false;
+    },
+    add(x: number, y: number): void {
+      const key = keyOf(x, y);
+      const held = squares.get(key);
+      if (held === undefined) squares.set(key, [{ x, y }]);
+      else held.push({ x, y });
+    },
+  };
+}
+
+/**
+ * A stamper of things a stroke keeps `spacing` px apart on screen, herds or shoals: a stamp tries each node
+ * of the brush it covers for the first time in the stroke, the nearest its centre first, so a click sows
+ * under the pointer where it can and a wide brush sows as many as fit apart. `sowerFor` reads what a
+ * stamp's new nodes need once and sows on one of them, saying whether it did or why it did not.
+ */
+function apartStamper(
+  terrain: EditorTerrain,
+  options: ScatterOptions,
+  spacing: number,
+  refusals: StrokeTally['refusals'],
+  sowerFor: (fresh: readonly number[]) => (at: MapNode, node: number) => boolean | ScatterRefusal,
+): Stamper {
+  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
+  const seen = new Set<number>();
+  const kept = apartPoints(spacing);
+  return {
+    stamp(at) {
+      if (!onLattice(terrain, at.hx, at.hy)) {
+        refusals.add({ reason: 'outsideMap' });
+        return 0;
+      }
+      const fresh = brushNodes(terrain, at, options.size)
+        .filter((node) => !seen.has(node))
+        .map((node) => ({ node, hx: node % nodeWidth, hy: Math.floor(node / nodeWidth) }))
+        .map((each) => ({ ...each, reach: brushReach(at, each.hx, each.hy, options.size) }))
+        .sort((a, b) => a.reach - b.reach);
+      const sowAt = sowerFor(fresh.map(({ node }) => node));
+      let added = 0;
+      for (const { node, hx, hy } of fresh) {
+        seen.add(node);
+        const x = halfCellToScreenX(hx, hy);
+        const y = halfCellToScreenY(hy);
+        if (kept.near(x, y)) continue;
+        const sown = sowAt({ hx, hy }, node);
+        if (sown === true) {
+          kept.add(x, y);
+          added++;
+        } else if (sown !== false) refusals.add(sown);
+      }
+      return added;
+    },
+    finish: () => 0,
+    fallback: () => 0,
+  };
+}
+
 function herdStamper(
   scope: MapScopeModel,
   content: ScatterContent,
@@ -558,41 +635,21 @@ function herdStamper(
 ): Stamper {
   const { terrain } = scope;
   const taken = new Set(unitNodes(terrain, scope.script.units));
-  const centres: { readonly x: number; readonly y: number }[] = [];
-  const spacing = spacingPx(sowing, options);
   const parts = sowing.parts.filter((_, at) => options.parts.has(at));
-  return {
-    stamp(at) {
-      if (!onLattice(terrain, at.hx, at.hy)) {
-        refusals.add({ reason: 'outsideMap' });
-        return 0;
-      }
-      if (!content.stands(at.hx, at.hy)) {
-        refusals.add({ reason: 'noWay' });
-        return 0;
-      }
-      const x = halfCellToScreenX(at.hx, at.hy);
-      const y = halfCellToScreenY(at.hy);
-      if (centres.some((centre) => (centre.x - x) ** 2 + (centre.y - y) ** 2 < spacing ** 2)) return 0;
-      const part = weighted(parts, random);
-      if (part === undefined) return 0;
-      const { least, most } = part.herd;
-      const size = least + Math.floor(random() * (most - least + 1));
-      const nodes = herdNodes(terrain, taken, at, size, content.stands);
-      if (nodes.length === 0) {
-        refusals.add({ reason: 'taken' });
-        return 0;
-      }
-      centres.push({ x, y });
-      for (const node of nodes) {
-        taken.add(nodeIndex(terrain, node.hx, node.hy));
-        sown.push({ thing: 'animal', ...node, species: part.species, seat: sowing.seat });
-      }
-      return 1;
-    },
-    finish: () => 0,
-    fallback: () => 0,
-  };
+  return apartStamper(terrain, options, spacingPx(sowing, options), refusals, () => (at) => {
+    if (!content.stands(at.hx, at.hy)) return { reason: 'noWay' };
+    const part = weighted(parts, random);
+    if (part === undefined) return false;
+    const { least, most } = part.herd;
+    const size = least + Math.floor(random() * (most - least + 1));
+    const nodes = herdNodes(terrain, taken, at, size, content.stands);
+    if (nodes.length === 0) return { reason: 'taken' };
+    for (const node of nodes) {
+      taken.add(nodeIndex(terrain, node.hx, node.hy));
+      sown.push({ thing: 'animal', ...node, species: part.species, seat: sowing.seat });
+    }
+    return true;
+  });
 }
 
 function shoalStamper(
@@ -603,40 +660,18 @@ function shoalStamper(
   { sown, refusals }: StrokeTally,
 ): Stamper {
   const { terrain } = scope;
-  const spacing = spacingPx(sowing, options);
-  const held = new Set(terrain.fish.map(({ hx, hy }) => `${hx},${hy}`));
-  const source = {
-    width: terrain.width,
-    height: terrain.height,
-    ground: { names: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
-  };
-  return {
-    stamp(at) {
-      const { hx, hy } = at;
-      const refuse = (refusal: ScatterRefusal): number => {
-        refusals.add(refusal);
-        return 0;
-      };
-      if (!onLattice(terrain, hx, hy)) return refuse({ reason: 'outsideMap' });
-      if (terrain.fish.length + sown.length >= MAX_FISH_SWARMS) return refuse({ reason: 'shoalsFull' });
-      const [kind] = nodeKindsInBox(source, content.grounds, { minHx: hx, maxHx: hx, minHy: hy, maxHy: hy });
-      if (kind !== GROUND_WATER) return refuse({ reason: 'land' });
-      if (held.has(`${hx},${hy}`)) return refuse({ reason: 'taken' });
-      const x = halfCellToScreenX(hx, hy);
-      const y = halfCellToScreenY(hy);
-      const near = sown.some(
-        (other) =>
-          (halfCellToScreenX(other.hx, other.hy) - x) ** 2 + (halfCellToScreenY(other.hy) - y) ** 2 <
-          spacing ** 2,
-      );
-      if (near) return 0;
-      held.add(`${hx},${hy}`);
+  const held = new Set(terrain.fish.map(({ hx, hy }) => nodeIndex(terrain, hx, hy)));
+  return apartStamper(terrain, options, spacingPx(sowing, options), refusals, (fresh) => {
+    const kindOf = groundKindsOf(terrain, content.grounds, fresh);
+    return ({ hx, hy }, node) => {
+      if (terrain.fish.length + sown.length >= MAX_FISH_SWARMS) return { reason: 'shoalsFull' };
+      if (kindOf(node) !== GROUND_WATER) return { reason: 'land' };
+      if (held.has(node)) return { reason: 'taken' };
+      held.add(node);
       sown.push({ thing: 'shoal', hx, hy, count: SHOAL_FISH.initial });
-      return 1;
-    },
-    finish: () => 0,
-    fallback: () => 0,
-  };
+      return true;
+    };
+  });
 }
 
 /**
@@ -652,7 +687,7 @@ export function scatterEstimate(
   at: MapNode,
 ): { readonly count: number; readonly refusal: ScatterRefusal | null } {
   if (sowing.sows !== 'landscape') {
-    // A click sows one herd or one shoal round its centre; a stroke with a fixed draw says whether it can.
+    // A click sows the herds or shoals that fit apart under the brush; a fixed draw says how many.
     const stroke = beginScatter(scope, content, sowing, options, () => 0);
     stroke.stamp(at);
     return { count: stroke.count, refusal: stroke.count > 0 ? null : stroke.refusal() };

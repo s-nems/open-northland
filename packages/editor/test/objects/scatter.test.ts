@@ -320,6 +320,17 @@ describe('a stroke of „Rozsiej”', () => {
     expect(sown.every(({ hx, hy }) => kinds[hy * NODES_ACROSS + hx] === GROUND_WATER)).toBe(true);
   });
 
+  it('sows a shoal on the water a click of the brush covers, its centre on the shore', () => {
+    const model = opened();
+    const { kinds } = groundOf(model);
+    const stroke = beginScatter(model.main, contentOf(model), presetOf('fishing'), options(), seeded(6));
+    // The node of the cell west of the lake, on its middle row.
+    stroke.stamp({ hx: 2 * (LAKE.x0 - 1), hy: LAKE.y0 + LAKE.y1 });
+    const sown = stroke.end();
+    expect(sown.length).toBe(1);
+    expect(sown.every(({ hx, hy }) => kinds[hy * NODES_ACROSS + hx] === GROUND_WATER)).toBe(true);
+  });
+
   it('sows the middle of a long drag as densely as a click sows its own, at every size and density', () => {
     const { model } = openGround(uniformGround(LONG.width, LONG.height, 'meadow green', 'meadow 01'));
     const forest = presetOf('forest');
