@@ -132,6 +132,7 @@ export {
 } from './meta.js';
 export { type FormatStep, readsMapFormat } from './migrate/steps.js';
 export { liftedStoredMap } from './migrate/stored.js';
+export { Modules } from './modules/schema.js';
 export { moduleTexts } from './modules/texts.js';
 export { PNG_SIGNATURE, pictureSides, webpLargestSides, webpPicture } from './picture.js';
 export {
@@ -177,6 +178,7 @@ export {
   ScriptDocument,
   SEAT_LINE_KEYS,
   SEAT_PLAYER_TYPES,
+  Start,
   Unit,
   VICTORY_ROW_KINDS,
   type VictoryRow,

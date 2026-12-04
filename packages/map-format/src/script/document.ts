@@ -361,7 +361,7 @@ export const Paper = z.discriminatedUnion('kind', [
 ]);
 export type Paper = z.infer<typeof Paper>;
 
-const Start = z.strictObject({
+export const Start = z.strictObject({
   /** `[specialItems]`. */
   papers: z.array(Paper),
   /** `[allowedthings]`, its `forbid` rows. */
