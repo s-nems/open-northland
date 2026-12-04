@@ -161,7 +161,8 @@ The hygiene suite enforces the import and nondeterminism boundary. Normal change
 A rule that depends on which house a building stands as (its footprint, hit points, nation) reads it
 through the accessors of `systems/readviews/house.ts` and `systems/footprint/geometry.ts`, never through
 the `Building` fields; only placement, the destroyed event, a script's re-placement and the seat-tribe
-handover write or copy those fields.
+handover write or copy those fields. A literal outside the sim names a house through `placingHouse` (a
+command, a probe) or `standingHouse` (a component).
 
 `test/` mirrors `src/`: system tests live in `test/systems/<system>/` and its subfolders (a
 `missions/results/` executor's test sits in `test/systems/missions/results/`), a large suite splits into

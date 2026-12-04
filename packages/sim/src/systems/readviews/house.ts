@@ -10,6 +10,36 @@ export interface HouseKey {
   readonly record?: string | undefined;
 }
 
+/** A house as a command or a component literal names it; a {@link HouseKey} too. */
+export interface HouseFields {
+  readonly buildingType: number;
+  readonly tribe: number;
+  readonly record?: string;
+}
+
+/** The identity fields a `placeBuilding` command names its house by, and a {@link HouseKey} for a
+ *  house not yet standing: `buildingType` as `tribe` builds it, or as the map `record` names it.
+ *  `content` is the set the house resolves in. */
+export function placingHouse(
+  _content: ContentSet,
+  buildingType: number,
+  tribe: number,
+  record?: string,
+): HouseFields {
+  return { buildingType, tribe, ...(record === undefined ? {} : { record }) };
+}
+
+/** The identity fields of a `Building` component an authored setup stands directly, named as
+ *  {@link placingHouse} names them. */
+export function standingHouse(
+  _content: ContentSet,
+  buildingType: number,
+  tribe: number,
+  record?: string,
+): HouseFields {
+  return { buildingType, tribe, ...(record === undefined ? {} : { record }) };
+}
+
 /** The nation whose rules the house body follows: its bow and watch band, its in-house programs, its
  *  build and upgrade permission, the recipe gate while no worker is bound, the vehicle a yard site
  *  launches. */
