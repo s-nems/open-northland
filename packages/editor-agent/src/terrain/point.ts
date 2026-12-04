@@ -60,7 +60,7 @@ function vehicleAnswer(view: TerrainView, at: MapNode, sails: boolean): string {
 /** Every fact of one node: its ground, continent, road and object, what stands on it, what may, and the
  *  places covering it. */
 export function pointText(view: TerrainView, at: MapNode): string {
-  const { lattice, ground, scope } = view;
+  const { lattice, scope } = view;
   const { hx, hy } = at;
   const neighbours = Array.from({ length: HEX_EDGE_COUNT }, (_, edge) => ({
     hx: hexEdgeNeighbourX(hx, hy, edge),
