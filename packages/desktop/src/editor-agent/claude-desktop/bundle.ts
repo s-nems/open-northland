@@ -1,14 +1,21 @@
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { type ZipAttributes, type Zippable, zipSync } from 'fflate';
 import { EDITOR_AGENT_LISTING_FILE, parseAgentListing } from '../listing.js';
 import { BUNDLE_ICON_FILE, BUNDLE_SERVER_DIR, bundleManifest, PROXY_FILE } from './manifest.js';
-import { zipArchive } from './zip.js';
 
 /** The file name the save dialog offers. */
 export const CLAUDE_BUNDLE_NAME = 'northland-editor.mcpb';
 export const CLAUDE_BUNDLE_EXTENSION = 'mcpb';
 const MANIFEST_FILE = 'manifest.json';
 const JSON_INDENT = 2;
+/** The zip format's first instant, 1980-01-01 00:00 local time, on every entry, so the same files give
+ *  the same bytes. */
+const FIRST_ZIP_YEAR = 1980;
+/** Made on Unix (APPNOTE 4.4.2.2), so the attributes below are Unix permissions. */
+const UNIX_ORIGIN = 3;
+/** A regular file readable by everyone (`0o100644`), in the high half of the external attributes. */
+const UNIX_FILE_ATTRIBUTES = 0o100644 * 0x10000;
 
 export interface BundleSources {
   /** The folder of `main.cjs`, which holds the proxy and the listing. */
@@ -39,12 +46,18 @@ export async function claudeDesktopBundle({
   const proxy = await readFile(join(bundleDir, PROXY_FILE));
   const icon = await optionalFile(iconPath);
   const manifest = bundleManifest({ listing, version, withIcon: icon !== null });
-  return zipArchive([
-    { name: MANIFEST_FILE, bytes: Buffer.from(`${JSON.stringify(manifest, null, JSON_INDENT)}\n`) },
-    { name: `${BUNDLE_SERVER_DIR}/${PROXY_FILE}`, bytes: proxy },
-    { name: `${BUNDLE_SERVER_DIR}/${EDITOR_AGENT_LISTING_FILE}`, bytes: listingBytes },
-    ...(icon === null ? [] : [{ name: BUNDLE_ICON_FILE, bytes: icon }]),
-  ]);
+  const attributes: ZipAttributes = {
+    os: UNIX_ORIGIN,
+    attrs: UNIX_FILE_ATTRIBUTES,
+    mtime: new Date(FIRST_ZIP_YEAR, 0, 1),
+  };
+  const entries: Zippable = {
+    [MANIFEST_FILE]: [Buffer.from(`${JSON.stringify(manifest, null, JSON_INDENT)}\n`), attributes],
+    [`${BUNDLE_SERVER_DIR}/${PROXY_FILE}`]: [proxy, attributes],
+    [`${BUNDLE_SERVER_DIR}/${EDITOR_AGENT_LISTING_FILE}`]: [listingBytes, attributes],
+    ...(icon === null ? {} : { [BUNDLE_ICON_FILE]: [icon, attributes] }),
+  };
+  return zipSync(entries);
 }
 
 export interface ClaudeBundleSaverPorts {

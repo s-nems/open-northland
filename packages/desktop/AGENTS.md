@@ -217,7 +217,7 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
 - `src/editor-agent/`: the editor agent's MCP server: its switch, settings and lifetime, HTTP guard,
   protocol handler, build-time listing, the bridge to the page and IPC channels.
 - `src/editor-agent/claude-desktop/`: the stdio proxy for Claude Desktop and the `.mcpb` bundle that
-  installs it: relay, stdio loop, manifest, zip writer, assembly and save.
+  installs it: relay, stdio loop, manifest, assembly and save.
 
 Unit tests mirror `src/` under `test/`; `test-e2e/` drives the built shell.
 

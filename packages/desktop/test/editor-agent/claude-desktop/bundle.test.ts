@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { strFromU8, unzipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type ClaudeBundleSaverPorts,
@@ -9,7 +10,6 @@ import {
 } from '../../../src/editor-agent/claude-desktop/bundle.js';
 import { PROXY_FILE } from '../../../src/editor-agent/claude-desktop/manifest.js';
 import { EDITOR_AGENT_LISTING_FILE } from '../../../src/editor-agent/listing.js';
-import { unzip } from './support.js';
 
 const LISTING = JSON.stringify({
   name: 'northland-editor',
@@ -35,31 +35,36 @@ beforeEach(async () => {
 });
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
+const textOf = (bytes: Uint8Array | undefined): string => (bytes === undefined ? '' : strFromU8(bytes));
+const bundleOf = (iconPath: string): Promise<Uint8Array> =>
+  claudeDesktopBundle({ bundleDir: dir, iconPath, version: '1.2.3' });
+
 describe('claudeDesktopBundle', () => {
   it('packs the manifest, the proxy beside its listing and the icon, at the paths the manifest names', async () => {
-    const files = unzip(
-      await claudeDesktopBundle({ bundleDir: dir, iconPath: join(dir, 'icon.png'), version: '1.2.3' }),
-    );
-    expect([...files.keys()]).toEqual([
+    const files = unzipSync(await bundleOf(join(dir, 'icon.png')));
+    expect(Object.keys(files)).toEqual([
       'manifest.json',
       `server/${PROXY_FILE}`,
       `server/${EDITOR_AGENT_LISTING_FILE}`,
       'icon.png',
     ]);
-    const manifest = JSON.parse(files.get('manifest.json')?.toString('utf8') ?? '{}');
+    const manifest = JSON.parse(textOf(files['manifest.json']));
     expect(manifest).toMatchObject({ name: 'northland-editor', version: '1.2.3', icon: 'icon.png' });
-    expect(files.has(manifest.server.entry_point)).toBe(true);
-    expect(files.get(`server/${PROXY_FILE}`)?.toString('utf8')).toBe(PROXY);
-    expect(files.get(`server/${EDITOR_AGENT_LISTING_FILE}`)?.toString('utf8')).toBe(LISTING);
-    expect(files.get('icon.png')).toEqual(ICON);
+    expect(files[manifest.server.entry_point]).toBeDefined();
+    expect(textOf(files[`server/${PROXY_FILE}`])).toBe(PROXY);
+    expect(textOf(files[`server/${EDITOR_AGENT_LISTING_FILE}`])).toBe(LISTING);
+    expect(files['icon.png']).toEqual(new Uint8Array(ICON));
+  });
+
+  it('gives the same bytes for the same files', async () => {
+    const first = await bundleOf(join(dir, 'icon.png'));
+    expect(Buffer.from(await bundleOf(join(dir, 'icon.png'))).equals(first)).toBe(true);
   });
 
   it('leaves the icon out when the app has none', async () => {
-    const files = unzip(
-      await claudeDesktopBundle({ bundleDir: dir, iconPath: join(dir, 'missing.png'), version: '1.2.3' }),
-    );
-    expect(files.has('icon.png')).toBe(false);
-    expect(JSON.parse(files.get('manifest.json')?.toString('utf8') ?? '{}')).not.toHaveProperty('icon');
+    const files = unzipSync(await bundleOf(join(dir, 'missing.png')));
+    expect(files['icon.png']).toBeUndefined();
+    expect(JSON.parse(textOf(files['manifest.json']))).not.toHaveProperty('icon');
   });
 });
 

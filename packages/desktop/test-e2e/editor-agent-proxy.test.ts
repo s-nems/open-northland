@@ -4,13 +4,13 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { strFromU8, unzipSync } from 'fflate';
 import type { ElectronApplication } from 'playwright';
 import { expect, test } from 'vitest';
 import { CLAUDE_BUNDLE_NAME } from '../src/editor-agent/claude-desktop/bundle.js';
 import { EDITOR_AGENT_PROFILE_ENV } from '../src/editor-agent/claude-desktop/proxy.js';
 import { EDITOR_AGENT_SETTINGS_FILE, EDITOR_AGENT_SETTINGS_VERSION } from '../src/editor-agent/settings.js';
 import { ORIGINAL_GAME_CHECK_ENV } from '../src/original-game/detect.js';
-import { unzip } from '../test/editor-agent/claude-desktop/support.js';
 import { launchShell, MENU, openProfile, unexpectedConsoleError } from './launch.js';
 
 const MAP = 'magiczny_las';
@@ -108,9 +108,11 @@ test('the Claude Desktop extension the editor saves runs a proxy that reaches th
 
     // The system's unzip reads every entry back whole (Windows ships none).
     if (process.platform !== 'win32') execFileSync('unzip', ['-tq', saved]);
-    const files = unzip(await readFile(saved));
-    const manifest = JSON.parse(files.get('manifest.json')?.toString('utf8') ?? '{}');
-    for (const [name, bytes] of files) {
+    const files = unzipSync(await readFile(saved));
+    const manifestBytes = files['manifest.json'];
+    assert.ok(manifestBytes !== undefined, 'the bundle carries its manifest');
+    const manifest = JSON.parse(strFromU8(manifestBytes));
+    for (const [name, bytes] of Object.entries(files)) {
       await mkdir(dirname(join(unpacked, name)), { recursive: true });
       await writeFile(join(unpacked, name), bytes);
     }
