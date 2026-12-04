@@ -1,8 +1,15 @@
 import { KEEP_GROUP_NUMBER } from '@open-northland/data';
+import { type MapContent, scopeOf } from '@open-northland/editor/model';
 import { groupOf } from '@open-northland/editor/players';
 import { addGroup, type GroupKind } from '@open-northland/editor/rules';
 import { groupViewsGone } from '@open-northland/editor/texts';
-import { GROUP_ID_PREFIXES, type Group, type GroupId, type UnitId } from '@open-northland/map-format';
+import {
+  type BriefingDocument,
+  GROUP_ID_PREFIXES,
+  type Group,
+  type GroupId,
+  type UnitId,
+} from '@open-northland/map-format';
 import { scopeName, splitQualified } from '../session/index.js';
 import { type Batch, GROUP_KINDS, isGroupKind, scopeProblem } from './batch.js';
 import type { ParsedOp } from './envelope.js';
@@ -175,11 +182,33 @@ const patch: OpHandler<'patch'> = {
   },
 };
 
-/** The briefing pages that show a person of group `id`, which its deletion would change. */
+/** The scope's briefing pages as the batch leaves them: the stored ones it keeps, each as a create or
+ *  replace writes it, and the ones it creates. */
+function pagesAfter(batch: Batch): BriefingDocument {
+  const { briefing } = batch.documents;
+  const stored = new Set(briefing.pages.map((page) => page.id));
+  const kept = briefing.pages
+    .filter((page) => !batch.deleted.has(page.id))
+    .map((page) => batch.pages.get(page.id) ?? page);
+  const created = [...batch.pages.values()].filter((page) => !stored.has(page.id));
+  return { ...briefing, pages: [...kept, ...created] };
+}
+
+/** The briefing pages that show a person of group `id` once the batch is applied, which its deletion
+ *  would change. */
 export function pageUsers(id: string, batch: Batch): User[] {
   const group = batch.documents.script.groups.find((each) => each.id === id);
   if (group === undefined) return [];
-  const gone = groupViewsGone(batch.map, batch.scope, group);
+  const held = scopeOf(batch.map, batch.scope);
+  const next = { ...held, briefing: pagesAfter(batch) };
+  const map: MapContent = {
+    ...batch.map,
+    main: batch.scope === null ? next : batch.map.main,
+    subMaps: new Map(
+      [...batch.map.subMaps].map(([each, scope]) => [each, each === batch.scope ? next : scope]),
+    ),
+  };
+  const gone = groupViewsGone(map, batch.scope, group);
   const swap = gone?.edit.swaps.find((each) => each.document === 'briefing');
   if (swap === undefined || swap.document !== 'briefing') return [];
   const changed = swap.next.pages.filter((page, at) => page !== swap.base.pages[at]);

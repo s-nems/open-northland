@@ -68,4 +68,36 @@ describe('what names an entity a batch deletes', () => {
     expect(deleted.isError, deleted.text).toBe(false);
     expect(map.model.main.texts.texts.t2).toBeUndefined();
   });
+
+  it("reads a group's views as the batch leaves the pages: one it deletes or rewrites shows nobody", async () => {
+    const ports = portsOf();
+    const made = await apply(ports, [
+      { op: 'create', type: 'group', value: { kind: 'people', label: 'Straż', members: ['u3'] } },
+    ]);
+    const group = /(gp\d+) people group "Straż"/u.exec(made.text)?.[1];
+    if (group === undefined) throw new Error(`test: no new group in ${made.text}`);
+    const view = { label: 'Straż', layout: [{ kind: 'view', shows: { kind: 'person', group } }] };
+    const shown = await apply(ports, [{ op: 'create', type: 'page', value: view }]);
+    const page = /(pg\d+) page .* \| etag (\w+)/u.exec(shown.text);
+    if (page === null) throw new Error(`test: no new page in ${shown.text}`);
+    const [, pageId, etag] = page;
+    const plain = { label: 'Straż', layout: [{ kind: 'title', text: 't1' }] };
+
+    const named = await apply(ports, [{ op: 'delete', type: 'unit', id: 'u3' }]);
+    const rewritten = await apply(ports, [
+      { op: 'replace', type: 'page', id: pageId, if_match: etag, value: plain },
+      { op: 'delete', type: 'unit', id: 'u3' },
+    ]);
+    mapOf(ports).history.undo();
+    const deleted = await apply(ports, [
+      { op: 'delete', type: 'page', id: pageId },
+      { op: 'delete', type: 'group', id: group },
+    ]);
+
+    expect(named.text).toContain(
+      `ops[0].id  inUse  u3 is the last member of ${group}, which briefing page ${pageId} (a view of it) name`,
+    );
+    expect(rewritten.isError, rewritten.text).toBe(false);
+    expect(deleted.isError, deleted.text).toBe(false);
+  });
 });
