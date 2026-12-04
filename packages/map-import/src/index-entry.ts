@@ -2,9 +2,9 @@ import {
   type AssetId,
   isLanguage,
   type MapProvenance,
-  type MapText,
   type MapScriptRows,
   type MapsIndexEntry,
+  type MapText,
   mapLobbySlots,
   mapSeatRelations,
 } from '@open-northland/data';
