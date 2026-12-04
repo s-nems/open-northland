@@ -10,6 +10,7 @@ import { dynamicBlockOverlay } from '../../../src/systems/footprint/blocked.js';
 import { vehicleClearance } from '../../../src/systems/footprint/vehicle-clearance.js';
 import { removeLandscapes } from '../../../src/systems/landscape/edits.js';
 import { landscapeBlocks, RETAINED_VIEWS } from '../../../src/systems/landscape/view.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -52,8 +53,7 @@ describe('vehicleClearance', () => {
     const site = sim.world.create();
     sim.world.add(site, Position, positionOfNode(SITE_AT.hx, SITE_AT.hy));
     sim.world.add(site, Building, {
-      buildingType: BLOCK_TYPE,
-      tribe: VIKING,
+      ...standingHouse(sim.content, BLOCK_TYPE, VIKING),
       built: fx.fromInt(0),
       level: 0,
     });
@@ -75,8 +75,7 @@ describe('vehicleClearance', () => {
     const site = sim.world.create();
     sim.world.add(site, Position, positionOfNode(SITE_AT.hx, SITE_AT.hy));
     sim.world.add(site, Building, {
-      buildingType: BLOCK_TYPE,
-      tribe: VIKING,
+      ...standingHouse(sim.content, BLOCK_TYPE, VIKING),
       built: fx.fromInt(0),
       level: 0,
     });

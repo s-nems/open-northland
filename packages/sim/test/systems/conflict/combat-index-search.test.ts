@@ -28,6 +28,7 @@ import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { ringOffsetCount, ringOffsetDx, ringOffsetDy } from '../../../src/systems/spatial/metric.js';
 import { canonicalById, entityNode, NodeBuckets } from '../../../src/systems/spatial/nodes.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -198,7 +199,7 @@ function crowd(sim: Simulation, draw: () => number): Entity[] {
 function keepAtNode(sim: Simulation, hx: number, hy: number, owner: number, type = KEEP): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(hx, hy));
-  sim.world.add(e, Building, { buildingType: type, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, type, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Health, { hitpoints: KEEP_HP, max: KEEP_HP });
   sim.world.add(e, Owner, { player: owner });
   return e;

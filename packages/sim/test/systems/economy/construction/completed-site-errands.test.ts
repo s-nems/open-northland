@@ -34,6 +34,7 @@ import {
   walkBlockedBodyOf,
 } from '../../../../src/systems/index.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/supply-tally.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -72,7 +73,7 @@ function scenario() {
   const sim = new Simulation({ seed: 1, content, map: grassNodeMap(128, 40) });
   const site = sim.world.create();
   sim.world.add(site, Position, positionOfNode(90, 20));
-  sim.world.add(site, Building, { buildingType: 2, tribe: 1, built: ONE, level: 0 });
+  sim.world.add(site, Building, { ...standingHouse(sim.content, 2, 1), built: ONE, level: 0 });
   sim.world.add(site, Stockpile, { amounts: new Map([[1, 1]]) });
   const builder = settlerAt(sim, { jobType: 7, position: positionOfNode(10, 20) });
   sim.enqueueSetup({ kind: 'upgradeBuilding', building: site });
@@ -102,7 +103,7 @@ function observe(sim: Simulation, builder: Entity, oldGoal: number, ticks: numbe
 function anotherSite(sim: Simulation) {
   const site = sim.world.create();
   sim.world.add(site, Position, positionOfNode(30, 20));
-  sim.world.add(site, Building, { buildingType: 98, tribe: 1, built: ZERO, level: 0 });
+  sim.world.add(site, Building, { ...standingHouse(sim.content, 98, 1), built: ZERO, level: 0 });
   sim.world.add(site, Stockpile, { amounts: new Map([[1, 1]]) });
   sim.world.add(site, UnderConstruction, { labor: ZERO });
   return site;

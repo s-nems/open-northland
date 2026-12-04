@@ -8,6 +8,7 @@ import { positionOfNode } from '../../../src/nav/halfcell.js';
 import type { TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { collectStandOf } from '../../../src/systems/footprint/index.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -83,7 +84,7 @@ function wellOf(tribe: number): { sim: Simulation; terrain: TerrainGraph; well: 
   if (sim.terrain === undefined) throw new Error('setup: terrain missing');
   const well = sim.world.create();
   sim.world.add(well, Position, positionOfNode(ANCHOR.hx, ANCHOR.hy));
-  sim.world.add(well, Building, { buildingType: WELL, tribe, built: ONE, level: 0 });
+  sim.world.add(well, Building, { ...standingHouse(sim.content, WELL, tribe), built: ONE, level: 0 });
   return { sim, terrain: sim.terrain, well };
 }
 

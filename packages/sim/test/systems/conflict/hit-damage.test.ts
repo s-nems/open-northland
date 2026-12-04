@@ -32,6 +32,7 @@ import {
 import { landedDamage } from '../../../src/systems/settlers/atomics/effects/combat/hit/damage.js';
 import type { PendingHitReaction } from '../../../src/systems/settlers/atomics/effects/combat/hit/reaction.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import {
   ARMOR_BLOCKING,
@@ -203,7 +204,11 @@ describe('landedDamage - animals and buildings', () => {
     const { sim, striker } = setup();
     const house = sim.world.create();
     sim.world.add(house, Position, positionOfNode(VICTIM.hx, VICTIM.hy));
-    sim.world.add(house, Building, { buildingType: 1, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+    sim.world.add(house, Building, {
+      ...standingHouse(sim.content, 1, VIKING),
+      built: fx.fromInt(0),
+      level: 0,
+    });
     sim.world.add(house, Health, { hitpoints: BASE, max: BASE });
     expect(targetMaterial(sim.world, ctxOf(sim), house)).toBe(ARMOR_MATERIAL.HOUSE);
     expect(blowFrom(sim, striker, house, WEST)).toBe(BASE);
@@ -278,7 +283,11 @@ describe('resolveCombatHit - a blow that does no damage', () => {
     const { sim, striker } = setup();
     const house = sim.world.create();
     sim.world.add(house, Position, positionOfNode(1, 0));
-    sim.world.add(house, Building, { buildingType: 1, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+    sim.world.add(house, Building, {
+      ...standingHouse(sim.content, 1, VIKING),
+      built: fx.fromInt(0),
+      level: 0,
+    });
     sim.world.add(house, Health, { hitpoints: BASE, max: BASE });
     expect(resolveCombatHit(sim.world, ctxOf(sim), striker, house, swing(0), [], 'melee')).toBeNull();
     expect(sim.world.get(house, Health).hitpoints).toBe(BASE);

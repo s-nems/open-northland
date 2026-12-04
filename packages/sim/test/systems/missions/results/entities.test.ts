@@ -46,6 +46,7 @@ import {
   MILITARY_MODE,
 } from '../../../../src/systems/readviews/index.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { nationOf, placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { STAG, wildContent } from '../../../fixtures/wildlife.js';
@@ -221,7 +222,7 @@ describe('the house results', () => {
       houseContent(),
     );
     sim.run(LOAD_PASS);
-    expect(sim.world.get(only(missionObjects(sim.world, 5)), Building).tribe).toBe(FRANK);
+    expect(nationOf(sim.content, sim.world.get(only(missionObjects(sim.world, 5)), Building))).toBe(FRANK);
   });
 
   it('reports a failure when the map names a house its content never declares', () => {
@@ -395,8 +396,7 @@ describe('the ownership results', () => {
     const sim = scriptedSim([firingMission(results)], houseContent());
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HUT,
-      tribe: VIKING,
+      ...placing(sim.content, HUT, VIKING),
       x: POINT.hx,
       y: POINT.hy,
       owner: 2,
@@ -691,8 +691,7 @@ describe('the ownership results', () => {
     );
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HUT,
-      tribe: VIKING,
+      ...placing(sim.content, HUT, VIKING),
       x: POINT.hx,
       y: POINT.hy,
       owner: 2,

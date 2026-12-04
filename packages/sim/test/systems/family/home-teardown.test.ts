@@ -13,6 +13,7 @@ import { fx, ONE } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { assignHouse } from '../../../src/systems/orders/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -48,7 +49,7 @@ function content(): ContentSet {
 function homeAt(sim: Simulation, x: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(0) });
-  sim.world.add(e, Building, { buildingType: HOME, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HOME, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Owner, { player: PLAYER });
   return e;
 }

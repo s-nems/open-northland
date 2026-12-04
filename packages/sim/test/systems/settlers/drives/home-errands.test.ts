@@ -23,6 +23,7 @@ import { ATOMIC_EVENT_CHANNEL, needBar, plannerSystem } from '../../../../src/sy
 import { isServedAtHome } from '../../../../src/systems/settlers/drives/home-errands.js';
 import { noteUnreachableGoal } from '../../../../src/systems/settlers/unreachable-goals.js';
 import { hexNodeDistance } from '../../../../src/systems/spatial/metric.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf, grassMap, justAbove, NEED_DRIVE_THRESHOLD, needsSettlerAt } from '../../../fixtures/needs.js';
@@ -152,7 +153,7 @@ function farFromHome(needs: { hunger?: Fixed; fatigue?: Fixed }): { sim: Simulat
 function homeAt(sim: Simulation, x: number, y: number, tribe = VIKING): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HOME_TYPE, tribe, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HOME_TYPE, tribe), built: ONE, level: 0 });
   return e;
 }
 
@@ -160,7 +161,7 @@ function homeAt(sim: Simulation, x: number, y: number, tribe = VIKING): Entity {
 function storeAt(sim: Simulation, x: number, y: number, food: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map([[FOOD, food]]) });
   return e;
 }

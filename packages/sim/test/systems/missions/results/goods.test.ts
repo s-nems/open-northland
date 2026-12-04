@@ -7,6 +7,7 @@ import { type HalfCellNode, nodeOfPosition } from '../../../../src/nav/halfcell.
 import type { MissionGoalOp, MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { MAX_GROUND_STACK } from '../../../../src/systems/stores/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import {
@@ -84,8 +85,7 @@ function place(sim: Simulation, spec: HouseSpec): void {
   const at = spec.at ?? POINT;
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: spec.type,
-    tribe: VIKING,
+    ...placing(sim.content, spec.type, VIKING),
     x: at.hx,
     y: at.hy,
     force: true,

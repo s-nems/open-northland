@@ -19,6 +19,7 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { type Fixed, fx, ONE, Simulation } from '../../../src/index.js';
 import { plannerSystem } from '../../../src/systems/index.js';
 import { orderNeed } from '../../../src/systems/orders/needs.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { cellOf, ctxOf, grassMap, type NeedLevels, needsSettlerAt } from '../../fixtures/needs.js';
 
@@ -52,7 +53,7 @@ function ownedSettlerAt(sim: Simulation, x: number, y: number, needs: NeedLevels
 function templeAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: TEMPLE, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, TEMPLE, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Owner, { player: P0 });
   return e;
 }
@@ -60,7 +61,7 @@ function templeAt(sim: Simulation, x: number, y: number): Entity {
 function storeAt(sim: Simulation, x: number, y: number, food: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map([[FOOD, food]]) });
   return e;
 }

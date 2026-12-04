@@ -27,6 +27,7 @@ import {
   productionSystem,
   stockCapacity,
 } from '../../../../../src/systems/index.js';
+import { retribeHouse } from '../../../../fixtures/buildings.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
 import { pinProducts } from '../../../../fixtures/production-counters.js';
@@ -78,7 +79,7 @@ describe('producer self-service - fetching a missing recipe input', () => {
   it("works its own player's workshop of another tribe", () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
     const mill = buildingAt(sim, SAWMILL, 3, 0);
-    sim.world.mut(mill, Building).tribe = VIKING + 1;
+    retribeHouse(sim.content, sim.world.mut(mill, Building), VIKING + 1);
     buildingAt(sim, HEADQUARTERS, 5, 0, [[WOOD, 3]]);
     const smith = settlerAt(sim, 3, 0, CARPENTER, mill);
 

@@ -33,6 +33,7 @@ import { WALL_REPAIR_CREW_LIMIT } from '../../../src/systems/economy/repair.js';
 import { claimSite, releaseSiteClaim, siteClaimHolder } from '../../../src/systems/economy/site-claim.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { REPAIR_CALM_TICKS } from '../../../src/systems/settlers/drives/economy/repair.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -130,7 +131,11 @@ function builderContent() {
 function buildingAt(sim: Simulation, buildingType: number, hx: number, site: boolean): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(hx, ROW));
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: site ? fx.fromInt(0) : ONE, level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, buildingType, VIKING),
+    built: site ? fx.fromInt(0) : ONE,
+    level: 0,
+  });
   sim.world.add(e, Stockpile, {
     amounts: new Map(
       site

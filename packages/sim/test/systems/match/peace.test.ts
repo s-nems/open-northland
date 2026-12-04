@@ -17,6 +17,7 @@ import { WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import { ctxOf, fighterAt, grassMap, P0, P1, VIKING, WOODCUTTER } from '../conflict/engagement/support.js';
@@ -164,9 +165,8 @@ describe("lobby peace - orders and placements at a partner's door", () => {
   function placeHq(sim: Simulation, at: { x: number; y: number }, owner: number): void {
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, VIKING),
       ...at,
-      tribe: VIKING,
       owner,
       force: true,
     });
@@ -176,9 +176,8 @@ describe("lobby peace - orders and placements at a partner's door", () => {
   function placeHome(sim: Simulation, at: { x: number; y: number }, owner: number): void {
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       ...at,
-      tribe: VIKING,
       owner,
       underConstruction: true,
       ignoreTechnology: true,

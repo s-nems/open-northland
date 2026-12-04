@@ -25,6 +25,7 @@ import { learn } from '../../../src/systems/orders/education.js';
 import { planTraining } from '../../../src/systems/settlers/drives/training.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -107,7 +108,7 @@ function school(
 
 function building(sim: Simulation, buildingType: number, at: { x: number; y: number }): Entity {
   const b = sim.world.create();
-  sim.world.add(b, Building, { buildingType, tribe: TRIBE, built: ONE, level: 0 });
+  sim.world.add(b, Building, { ...standingHouse(sim.content, buildingType, TRIBE), built: ONE, level: 0 });
   sim.world.add(b, Position, { x: fx.fromInt(at.x), y: fx.fromInt(at.y) });
   sim.world.add(b, Owner, { player: SEAT });
   return b;

@@ -13,6 +13,7 @@ import { planChildWander } from '../../../src/systems/family/wander.js';
 import { routeRegions, stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import { ADULT_AGE_TICKS, ageTicksAt, CHILD_AGE_TICKS } from '../../../src/systems/lifecycle/ageclass.js';
 import { PlannerSpacing } from '../../../src/systems/settlers/planner/spacing.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -32,7 +33,7 @@ function setup(blocked = true, map: TerrainMap = grassNodeMap(24, 24)) {
     terrain = sim.terrain;
   if (terrain === undefined) throw new Error('terrain missing');
   const home = w.create();
-  w.add(home, c.Building, { buildingType: 88, tribe: 1, built: ONE, level: 0 });
+  w.add(home, c.Building, { ...standingHouse(content, 88, 1), built: ONE, level: 0 });
   w.add(home, c.Position, positionOfNode(8, 12));
   w.add(home, c.Owner, { player: 0 });
   const child = w.create();

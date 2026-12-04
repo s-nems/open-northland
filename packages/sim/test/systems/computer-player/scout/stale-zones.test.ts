@@ -36,6 +36,7 @@ import { ASSUMED_PEACE_TICKS } from '../../../../src/systems/computer-player/mil
 import type { SystemContext } from '../../../../src/systems/index.js';
 import type { FogState } from '../../../../src/systems/vision/state.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   BUILDER,
@@ -85,9 +86,8 @@ function staleSim(deposits = [DEPOSIT], soldier = false): Simulation {
   sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: OTHER, tribes: [VIKING] });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HQ_TYPE,
+    ...placing(sim.content, HQ_TYPE, VIKING),
     ...OTHER_START,
-    tribe: VIKING,
     owner: OTHER,
   });
   placeResources(sim, deposits);

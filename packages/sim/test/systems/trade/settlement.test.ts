@@ -34,6 +34,7 @@ import { isLoosePile, isWorkplaceOutput } from '../../../src/systems/stores/inde
 import { sameFoodClass } from '../../../src/systems/trade/goods.js';
 import { settlementHouses, standsForSettlement } from '../../../src/systems/trade/settlement.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -128,8 +129,7 @@ function houseAt(
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(1) });
   sim.world.add(e, Building, {
-    buildingType: options.type ?? HEADQUARTERS,
-    tribe: VIKING,
+    ...standingHouse(sim.content, options.type ?? HEADQUARTERS, VIKING),
     built: ONE,
     level: 0,
   });
@@ -290,7 +290,7 @@ describe('a settlement stop between own houses', () => {
     const other = houseAt(sim, OTHER_X);
     const hut = sim.world.create();
     sim.world.add(hut, Position, positionOfNode(BURIED_NODE.hx, BURIED_NODE.hy));
-    sim.world.add(hut, Building, { buildingType: WALLED_HUT, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(hut, Building, { ...standingHouse(sim.content, WALLED_HUT, VIKING), built: ONE, level: 0 });
     const buried = sim.world.create();
     sim.world.add(buried, Position, positionOfNode(BURIED_NODE.hx, BURIED_NODE.hy));
     sim.world.add(buried, Stockpile, { amounts: new Map([[WOOD, GROUND_WOOD]]) });
@@ -880,7 +880,7 @@ describe("a settlement's houses", () => {
         const e = sim.world.create();
         sim.world.add(e, Position, { x: fx.fromInt(roll(WIDE_MAP_W)), y: fx.fromInt(roll(WIDE_MAP_H)) });
         const built = roll(UNFINISHED_ONE_IN) === 0 ? fx.div(ONE, fx.fromInt(2)) : ONE;
-        sim.world.add(e, Building, { buildingType: type, tribe: VIKING, built, level: 0 });
+        sim.world.add(e, Building, { ...standingHouse(sim.content, type, VIKING), built, level: 0 });
         const stock = SPREAD_GOODS.filter(() => roll(2) === 0).map((good): [number, number] => [
           good,
           1 + roll(4),

@@ -30,6 +30,7 @@ import { attackMoveUnit } from '../../../src/systems/orders/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { BEAR, BOAR, COW, DEER, fighterAtNode, HUNTER } from './combat-system/support.js';
@@ -124,7 +125,7 @@ function postContent(maxRange = POST_BOW_RANGE): ContentSet {
 function mannedTower(sim: Simulation, x: number, y: number): Entity {
   const tower = sim.world.create();
   sim.world.add(tower, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(tower, Building, { buildingType: TOWER_TYPE, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(tower, Building, { ...standingHouse(sim.content, TOWER_TYPE, VIKING), built: ONE, level: 0 });
   sim.world.add(tower, Health, { hitpoints: TOWER_HITPOINTS, max: TOWER_HITPOINTS });
   sim.world.add(tower, Owner, { player: P0 });
   const n = cellAnchorNode(x - 2, y);
@@ -384,7 +385,11 @@ describe('combat pass - who may engage', () => {
     const guard = combatantAtNode(sim, n.hx, n.hy, P0, MILITARY_MODE.DEFEND);
     const tower = sim.world.create();
     sim.world.add(tower, Position, { x: fx.fromInt(10), y: fx.fromInt(10) });
-    sim.world.add(tower, Building, { buildingType: TOWER_TYPE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(tower, Building, {
+      ...standingHouse(sim.content, TOWER_TYPE, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(tower, Health, { hitpoints: TOWER_HITPOINTS, max: TOWER_HITPOINTS });
     sim.world.add(tower, Owner, { player: P0 });
     // In the coarse cells around the guard, past every search of its own.

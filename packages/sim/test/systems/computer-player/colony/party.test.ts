@@ -21,6 +21,7 @@ import {
   topUpParty,
 } from '../../../../src/systems/computer-player/colony/party.js';
 import { minutesToTicks } from '../../../../src/systems/computer-player/game-phase.js';
+import { placing } from '../../../fixtures/buildings.js';
 import {
   blankColony,
   colonyContent,
@@ -60,9 +61,8 @@ function postedHusbands(type: number): { readonly sim: Simulation; readonly land
   const sim = colonyWorld(SEED, feeding);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: FARM_TYPE,
+    ...placing(sim.content, FARM_TYPE, VIKING),
     ...FARM_AT,
-    tribe: VIKING,
     owner: SEAT,
     force: true,
     underConstruction: false,

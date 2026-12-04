@@ -5,6 +5,7 @@ import { aiControlEntity, Building, ComputerColony, Stockpile } from '../../../.
 import type { Entity } from '../../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../../src/index.js';
 import { liftColony, liftStore } from '../../../../../src/systems/computer-player/colony/settlement/lifts.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   blankColony,
   colonyContent,
@@ -61,9 +62,8 @@ function towerContent(): ContentSet {
 function placed(sim: Simulation, buildingType: number, at: { x: number; y: number }): Entity {
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType,
+    ...placing(sim.content, buildingType, VIKING),
     ...at,
-    tribe: VIKING,
     owner: SEAT,
     force: true,
     underConstruction: false,
@@ -128,9 +128,8 @@ function colonyWithStore(content: ContentSet, wood: number): { sim: Simulation; 
   const sim = colonyWorld(7, content);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: STOCK_TYPE,
+    ...placing(sim.content, STOCK_TYPE, VIKING),
     ...COLONY_STORE,
-    tribe: VIKING,
     owner: SEAT,
     force: true,
     underConstruction: false,
@@ -191,9 +190,8 @@ describe('a colony lift', () => {
     sim.world.mut(hq, Stockpile).amounts.delete(WOOD);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       ...HOME_SITE,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
       underConstruction: true,

@@ -22,6 +22,7 @@ import {
   setProductionCount,
   setProductionGoods,
 } from '../../../../../src/systems/orders/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
 import {
@@ -47,7 +48,7 @@ const UNMADE = 99;
 function forge(sim: Simulation, wood: number): { forge: Entity; smith: Entity } {
   spawnSettler(sim, WOODCUTTER, 9, 9); // the tech enabler - plank is gated on a woodcutter existing
   const building = sim.world.create();
-  sim.world.add(building, Building, { buildingType: FORGE, tribe: 1, built: ONE, level: 0 });
+  sim.world.add(building, Building, { ...standingHouse(sim.content, FORGE, 1), built: ONE, level: 0 });
   sim.world.add(building, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
   sim.world.add(building, Stockpile, { amounts: new Map([[WOOD, wood]]) });
   // Spawned with the fixture's `needforgood PLANK` row earned, like the sawmill's worker - the
@@ -267,7 +268,7 @@ describe('a move between workplaces - keeps the pick along one upgrade chain', (
 
   function moveTo(sim: Simulation, smith: Entity, buildingType: number): Entity {
     const target = sim.world.create();
-    sim.world.add(target, Building, { buildingType, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(target, Building, { ...standingHouse(sim.content, buildingType, 1), built: ONE, level: 0 });
     sim.world.add(target, Position, { x: fx.fromInt(2), y: fx.fromInt(0) });
     assignWorker(sim.world, ctxOf(sim), {
       kind: 'assignWorker',

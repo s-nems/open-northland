@@ -42,6 +42,7 @@ import { TRADE_CART_HOUSE_DISTANCE, unloadTraderHold } from '../../../src/system
 import { attachToVehicle, boardRider } from '../../../src/systems/vehicles/crew.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { tradeVehicleStock } from '../../../src/systems/vehicles/stock.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { economyContent } from '../../fixtures/content/economy.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
@@ -134,7 +135,7 @@ function houseAt(
 ): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(1) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map(stock) });
   sim.world.add(e, Owner, { player: owner });
   if (missionId !== undefined) sim.world.add(e, MissionObjectId, { id: missionId });

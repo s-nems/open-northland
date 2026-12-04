@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Command, dumpEntity, Simulation, traceEntity, type WorldSnapshot } from '../../src/index.js';
+import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap as grassMap } from '../fixtures/terrain.js';
 
@@ -152,7 +153,7 @@ describe('traceEntity', () => {
   it('composes over a real step()-driven run: dumping + tracing the spawned settler', () => {
     const sim = new Simulation({ seed: 7, content: testContent(), map: grassMap(6, 1) });
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(sim.content, HEADQUARTERS, VIKING), x: 5, y: 0 }]],
       [3, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
     ]);
     const snaps: WorldSnapshot[] = [];

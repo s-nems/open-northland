@@ -30,6 +30,7 @@ import {
 import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
 import { homeStockOf } from '../../../../../src/systems/computer-player/home-stock.js';
 import { stockAtBuildings } from '../../../../../src/systems/stores/index.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   ARMORY_TYPE,
   blankColony,
@@ -151,9 +152,8 @@ describe('overflow production', () => {
     const sim = colonyWorld(7, armoryChainContent(), ['noRoom']);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: ARMORY_TOP_TYPE,
+      ...placing(sim.content, ARMORY_TOP_TYPE, VIKING),
       ...COLONY_WORKSHOP_AT,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
       underConstruction: false,

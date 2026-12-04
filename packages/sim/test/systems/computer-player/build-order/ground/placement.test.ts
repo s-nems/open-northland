@@ -4,6 +4,7 @@ import { Simulation, type TerrainMap } from '../../../../../src/index.js';
 import { HOME_FARM_MARGIN_NODES } from '../../../../../src/systems/computer-player/build-order/ground/placement.js';
 import { buildOrderModule } from '../../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import { ctxOf, FARM_TYPE, oneLine, placeHq, SEAT, STOCK_TYPE, VIKING } from '../../support.js';
 
@@ -60,7 +61,13 @@ describe('build-order placement - homes and field farms', () => {
       [FARM_TYPE, FARM_AT],
       [STOCK_TYPE, STOCK_AT],
     ] as const)
-      sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x: at.x, y: at.y, tribe: VIKING, owner: SEAT });
+      sim.enqueueSetup({
+        kind: 'placeBuilding',
+        ...placing(sim.content, buildingType, VIKING),
+        x: at.x,
+        y: at.y,
+        owner: SEAT,
+      });
     sim.step();
     const order = oneLine([{ kind: 'place', building: 'home_level_00', count: 1 }]);
     const home = [...buildOrderModule(order).run(sim.world, { ...ctxOf(sim), content }, SEAT)][0];

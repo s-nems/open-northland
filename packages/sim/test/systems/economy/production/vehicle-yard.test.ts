@@ -40,6 +40,7 @@ import { setProductionGoods } from '../../../../src/systems/orders/index.js';
 import { BUILD_HOUSE_ATOMIC_ID } from '../../../../src/systems/settlers/atomics/start.js';
 import { UNREACHABLE_GOAL_MEMO_TICKS } from '../../../../src/systems/settlers/unreachable-goals.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { placing, standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -245,7 +246,7 @@ function cellMap(water: (row: number, col: number) => boolean): TerrainMap {
 function buildingAt(s: Simulation, buildingType: number, x: number, y: number, owner = P0): Entity {
   const e = s.world.create();
   s.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  s.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  s.world.add(e, Building, { ...standingHouse(s.content, buildingType, VIKING), built: ONE, level: 0 });
   s.world.add(e, Stockpile, { amounts: new Map() });
   s.world.add(e, Owner, { player: owner });
   return e;
@@ -334,7 +335,7 @@ function southShoreYard(blocker?: HalfCellNode) {
   if (blocker !== undefined) {
     const yard = s.world.create();
     s.world.add(yard, Position, positionOfNode(blocker.hx, blocker.hy));
-    s.world.add(yard, Building, { buildingType: HANDCART_YARD, tribe: VIKING, built: ONE, level: 0 });
+    s.world.add(yard, Building, { ...standingHouse(s.content, HANDCART_YARD, VIKING), built: ONE, level: 0 });
   }
   const shop = buildingAt(s, WAINWRIGHT, 12, MAP_CELLS / 2 - 3);
   const worker = carpenterAt(s, 12, MAP_CELLS / 2 - 2, shop);
@@ -759,8 +760,7 @@ describe('building the vehicle', () => {
     const s = sim();
     const place = {
       kind: 'placeBuilding',
-      buildingType: HANDCART_YARD,
-      tribe: VIKING,
+      ...placing(s.content, HANDCART_YARD, VIKING),
       owner: P0,
       force: true,
     } as const;
@@ -789,8 +789,7 @@ describe('building the vehicle', () => {
     s.step();
     const command = {
       kind: 'placeBuilding',
-      buildingType: HANDCART_YARD,
-      tribe: VIKING,
+      ...placing(s.content, HANDCART_YARD, VIKING),
       x: 14,
       y: 14,
     } as const;

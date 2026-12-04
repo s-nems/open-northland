@@ -37,6 +37,7 @@ import { minutesToTicks } from '../../../../../src/systems/computer-player/game-
 import { seatNeedsShips } from '../../../../../src/systems/computer-player/sea-route.js';
 import { freeShips } from '../../../../../src/systems/computer-player/sea-ships.js';
 import { isFighterJob } from '../../../../../src/systems/readviews/index.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   BIG_SHIP,
   colonyContent,
@@ -351,18 +352,16 @@ describe('a colony fitting out', () => {
     const before = new Set(homeBuildings(sim.world, ctxOf(sim), SEAT));
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: STOCK_TYPE,
+      ...placing(sim.content, STOCK_TYPE, VIKING),
       ...HOME_SITE_AT,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
       underConstruction: true,
     });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: JOINERY_TYPE,
+      ...placing(sim.content, JOINERY_TYPE, VIKING),
       ...JOINERY_AT,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
       underConstruction: false,

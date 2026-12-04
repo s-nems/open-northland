@@ -21,6 +21,7 @@ import {
   collectTargets,
 } from '../../../../src/systems/settlers/targets/index.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf, nextTickCtxOf } from '../../../fixtures/context.js';
@@ -108,8 +109,7 @@ function fixture() {
         sim.world.add(e, GroundDrop, { goodType });
       } else {
         sim.world.add(e, Building, {
-          buildingType: kind === 'home' ? HOME : kind === 'producer' ? 21 : 1,
-          tribe: 1,
+          ...standingHouse(sim.content, kind === 'home' ? HOME : kind === 'producer' ? 21 : 1, 1),
           built: ONE,
           level: 0,
         });

@@ -18,6 +18,7 @@ import {
   systems,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { standingHouse } from '../../../../sim/test/fixtures/buildings.js';
 import { TERRAIN_BARREN, TERRAIN_OPEN } from '../../../src/catalog/terrain.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { doorNode } from '../../../src/view/projections/building-points.js';
@@ -107,8 +108,7 @@ function buildScenario(
   const workplaceEntity = sim.world.create();
   sim.world.add(workplaceEntity, Position, positionOfNode(anchor.hx, anchor.hy));
   sim.world.add(workplaceEntity, Building, {
-    buildingType: workplace.typeId,
-    tribe: tribe.typeId,
+    ...standingHouse(sim.content, workplace.typeId, tribe.typeId),
     built: ONE,
     level: 0,
   });

@@ -40,6 +40,7 @@ const VIKING_TRIBE = 1;
 const SOLDIER = 31; // `soldier_unarmed`: a fighter, so routing stands it in beside an occupied node
 const TEST_AXE = 7; // the fixture's weapon, worn so the soldier fights at all
 
+import { standingHouse } from '../../../fixtures/buildings.js';
 import {
   cell,
   combatant,
@@ -175,7 +176,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
     setNeeds(sim, guard, { hunger: fx.add(NEED_DRIVE_THRESHOLD, fx.div(ONE, fx.fromInt(100))) });
     const store = sim.world.create();
     sim.world.add(store, Position, { x: fx.fromInt(16), y: fx.fromInt(0) });
-    sim.world.add(store, Building, { buildingType: HEADQUARTERS, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(store, Building, { ...standingHouse(sim.content, HEADQUARTERS, 1), built: ONE, level: 0 });
     sim.world.add(store, Stockpile, { amounts: new Map([[FOOD, 5]]) });
     // In sight from the store, past the defend radius measured from the anchor: nothing the guard may strike.
     const anchorToEnemyCells = DEFEND_RADIUS_NODES / 2 + 1;

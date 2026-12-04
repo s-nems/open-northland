@@ -33,6 +33,7 @@ import {
   jobEnabled,
   workplaceRecipeEnabled,
 } from '../../../src/systems/progression/index.js';
+import { nationOf, placing, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf, nextTickCtxOf } from '../../fixtures/context.js';
@@ -106,12 +107,20 @@ function houseEnabled(sim: Simulation, tribe: number, house: number): boolean {
 }
 
 function placeFor(sim: Simulation, tribe: number, buildingType: number, x: number): void {
-  sim.enqueue(playerCommand(SEAT, { kind: 'placeBuilding', buildingType, x, y: 4, tribe, owner: SEAT }));
+  sim.enqueue(
+    playerCommand(SEAT, {
+      kind: 'placeBuilding',
+      ...placing(sim.content, buildingType, tribe),
+      x,
+      y: 4,
+      owner: SEAT,
+    }),
+  );
   sim.step();
 }
 
 function placedTribes(sim: Simulation): number[] {
-  return [...sim.world.query(Building)].map((e) => sim.world.get(e, Building).tribe);
+  return [...sim.world.query(Building)].map((e) => nationOf(sim.content, sim.world.get(e, Building)));
 }
 
 describe('seat tribe unlocks', () => {
@@ -207,7 +216,7 @@ describe('production by the worker tribe', () => {
   /** A seat-owned frank sawmill a script handed over, its viking carpenter posted at the door. */
   function frankSawmill(sim: Simulation, crewTribe: number): { mill: Entity; operator: Entity } {
     const mill = sim.world.create();
-    sim.world.add(mill, Building, { buildingType: SAWMILL, tribe: FRANK, built: ONE, level: 0 });
+    sim.world.add(mill, Building, { ...standingHouse(sim.content, SAWMILL, FRANK), built: ONE, level: 0 });
     sim.world.add(mill, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
     sim.world.add(mill, Stockpile, { amounts: new Map([[WOOD, 5]]) });
     sim.world.add(mill, Owner, { player: SEAT });

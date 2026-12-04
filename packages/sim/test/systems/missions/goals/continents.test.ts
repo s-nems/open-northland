@@ -3,6 +3,7 @@ import { missionRecords, Position, Rider } from '../../../../src/components/inde
 import { exportSaveGame, restoreSimulation, Simulation, type TerrainMap } from '../../../../src/index.js';
 import type { MissionGoalOp } from '../../../../src/systems/missions/index.js';
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
@@ -97,8 +98,7 @@ describe('campaign continent goals', () => {
       const sim = missionSim([goalMission(HOUSE_GOAL)], houseContent(), authoredMap());
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HUT,
-        tribe: VIKING,
+        ...placing(sim.content, HUT, VIKING),
         x: at.hx,
         y: at.hy,
         owner,

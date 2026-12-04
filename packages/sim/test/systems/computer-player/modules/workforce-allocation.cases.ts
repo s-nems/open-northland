@@ -98,6 +98,7 @@ import { canPlaceWorkFlag, dynamicBlockOverlay, type SystemContext } from '../..
 import { setAssistantMoveFlags } from '../../../../src/systems/orders/assistant.js';
 import { networkLimitAt } from '../../../../src/systems/signposts/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { gatherPick } from '../../../fixtures/production-counters.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
@@ -274,7 +275,12 @@ function waterSim(): Simulation {
 }
 
 function placeWorkshop(sim: Simulation, buildingType: number, spot = FIRST_WORKSHOP_SPOT): void {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, ...spot, tribe: VIKING, owner: SEAT });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    ...spot,
+    owner: SEAT,
+  });
 }
 
 /** The good's gatherer target this decision, with every `entries` collector entry reached, over the
@@ -740,10 +746,9 @@ describe('workforce module (collectResources)', () => {
       placeHq(sim, HQ_AT.x, HQ_AT.y);
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         x: HQ_AT.x + distance,
         y: HQ_AT.y,
-        tribe: VIKING,
         owner: SEAT,
       });
       sim.step();
@@ -765,10 +770,9 @@ describe('workforce module (collectResources)', () => {
       if (distance !== null) {
         sim.enqueueSetup({
           kind: 'placeBuilding',
-          buildingType: HOME_TYPE,
+          ...placing(sim.content, HOME_TYPE, VIKING),
           x: HQ_AT.x + distance,
           y: HQ_AT.y,
-          tribe: VIKING,
           owner: SEAT,
         });
       }
@@ -830,9 +834,8 @@ describe('workforce module (collectResources)', () => {
     const site = (spot: { x: number; y: number }, buildingType = HOME_TYPE) =>
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType,
+        ...placing(sim.content, buildingType, VIKING),
         ...spot,
-        tribe: VIKING,
         owner: SEAT,
         underConstruction: true,
       });
@@ -995,9 +998,8 @@ describe('workforce module (collectResources)', () => {
     for (const spot of [FIRST_WORKSHOP_SPOT, SECOND_WORKSHOP_SPOT, THIRD_WORKSHOP_SPOT])
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         ...spot,
-        tribe: VIKING,
         owner: SEAT,
         underConstruction: true,
       });
@@ -1050,9 +1052,8 @@ describe('workforce module (collectResources)', () => {
     for (const spot of [FIRST_WORKSHOP_SPOT, SECOND_WORKSHOP_SPOT, THIRD_WORKSHOP_SPOT])
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         ...spot,
-        tribe: VIKING,
         owner: SEAT,
         underConstruction: true,
       });
@@ -1470,10 +1471,9 @@ describe('workforce module (collectResources)', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: FARM_TYPE,
+      ...placing(sim.content, FARM_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     // No resources on this map: no collectors are wanted, staffing draws straight from the builders.
@@ -1494,10 +1494,9 @@ describe('workforce module (collectResources)', () => {
       placeHq(sim);
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: FARM_TYPE,
+        ...placing(sim.content, FARM_TYPE, VIKING),
         x: 40,
         y: 16,
-        tribe: VIKING,
         owner: SEAT,
       });
       spawnMen(sim, men, BUILDER);
@@ -1520,10 +1519,9 @@ describe('workforce module (collectResources)', () => {
       placeHq(sim);
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: JOINERY_TYPE,
+        ...placing(sim.content, JOINERY_TYPE, VIKING),
         x: 40,
         y: 16,
-        tribe: VIKING,
         owner: SEAT,
       });
       spawnMen(sim, men, BUILDER);
@@ -1543,10 +1541,9 @@ describe('workforce module (collectResources)', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: STOCK_TYPE,
+      ...placing(sim.content, STOCK_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, LATE_GAME_CIVILIANS, BUILDER);
@@ -1568,10 +1565,9 @@ describe('workforce module (collectResources)', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TYPE,
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, 6, BUILDER);
@@ -1588,10 +1584,9 @@ describe('workforce module (collectResources)', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TYPE,
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, 6, BUILDER);
@@ -1612,10 +1607,9 @@ describe('workforce module (collectResources)', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: WELL_TYPE,
+      ...placing(sim.content, WELL_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, LATE_GAME_CIVILIANS, BUILDER);
@@ -1651,10 +1645,9 @@ describe('workforce module (collectResources)', () => {
     // and the hire lands on the one man whose XP clears the threshold.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: FARM_TYPE,
+      ...placing(sim.content, FARM_TYPE, VIKING),
       x: 36,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -1672,9 +1665,8 @@ describe('workforce module (collectResources)', () => {
       placeResources(sim, [RESOURCE_SPOTS.iron]);
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         ...FIRST_WORKSHOP_SPOT,
-        tribe: VIKING,
         owner: SEAT,
         underConstruction: true,
       });
@@ -1880,7 +1872,13 @@ describe('workforce module (collectResources)', () => {
     const covered = resourceWorkCell(sim.world, ctxAt(), terrain, deposit, flagCell);
     const x = terrain.xOf(covered);
     const y = terrain.yOf(covered);
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: SHED_TYPE, x, y, tribe: VIKING, owner: SEAT });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, SHED_TYPE, VIKING),
+      x,
+      y,
+      owner: SEAT,
+    });
     sim.step();
     const moved = resourceWorkCell(sim.world, ctxAt(), terrain, deposit, flagCell);
     expect(moved).not.toBe(covered);
@@ -2217,10 +2215,9 @@ describe('workforce module (collectResources)', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TOP_TYPE,
+      ...placing(sim.content, BAKERY_TOP_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     // Enough men that the target tier still has surplus behind the scout and the reserve.
@@ -2257,9 +2254,8 @@ describe('workforce module (collectResources)', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       ...FIRST_WORKSHOP_SPOT,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });
@@ -2276,17 +2272,15 @@ describe('workforce module (collectResources)', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       ...FIRST_WORKSHOP_SPOT,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TYPE,
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
       ...SECOND_WORKSHOP_SPOT,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, CORE_BUILDERS);
@@ -2305,9 +2299,8 @@ describe('workforce module (collectResources)', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       ...FIRST_WORKSHOP_SPOT,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });

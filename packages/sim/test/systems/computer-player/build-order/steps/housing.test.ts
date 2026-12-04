@@ -15,6 +15,7 @@ import { AI_PROFILES } from '../../../../../src/systems/computer-player/difficul
 import { SITES_GROW_FROM_TICKS } from '../../../../../src/systems/computer-player/game-phase.js';
 import { buildOrderModule } from '../../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   ANIMAL_FARM_TYPE,
@@ -200,10 +201,9 @@ describe('the housing lane', () => {
     const sim = seatWithWomen(women, FOOD_RICH_UNITS_PER_SETTLER, content);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: HQ_X - 6,
       y: HQ_Y - 6,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -242,10 +242,9 @@ describe('the housing lane', () => {
     expect(decide(sim, housing, content)).toBeUndefined();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TYPE,
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
       x: HQ_X + 6,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -272,10 +271,9 @@ describe('the housing lane', () => {
     placeResources(sim, [RESOURCE_SPOTS.iron]);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TYPE,
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
       x: HQ_X + 6,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -290,7 +288,13 @@ describe('the housing lane', () => {
     function feedingSeat(women: number, homeTypes: readonly number[]): Simulation {
       const sim = seatWithWomen(women, CHILD_FOOD_UNITS, content);
       const place = (buildingType: number, x: number, y: number) =>
-        sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x, y, tribe: VIKING, owner: SEAT });
+        sim.enqueueSetup({
+          kind: 'placeBuilding',
+          ...placing(sim.content, buildingType, VIKING),
+          x,
+          y,
+          owner: SEAT,
+        });
       place(BAKERY_TYPE, HQ_X + 6, HQ_Y);
       for (const [i, type] of homeTypes.entries()) place(type, HQ_X - 6, HQ_Y - 6 + 6 * i);
       sim.step();
@@ -322,10 +326,9 @@ describe('the housing lane', () => {
         for (let i = 0; i < count; i++)
           sim.enqueueSetup({
             kind: 'placeBuilding',
-            buildingType: FARM_TYPE,
+            ...placing(sim.content, FARM_TYPE, VIKING),
             x: HQ_X + 12 + 6 * i,
             y: HQ_Y + 6,
-            tribe: VIKING,
             owner: SEAT,
             underConstruction: true,
           });
@@ -348,10 +351,9 @@ describe('the housing lane', () => {
       for (let i = 0; i < towers; i++)
         sim.enqueueSetup({
           kind: 'placeBuilding',
-          buildingType: TOWER_TYPE,
+          ...placing(sim.content, TOWER_TYPE, VIKING),
           x: HQ_X + 12 + 6 * i,
           y: HQ_Y + 6,
-          tribe: VIKING,
           owner: SEAT,
           underConstruction: true,
         });
@@ -393,7 +395,13 @@ describe('the housing lane', () => {
       );
       const sim = seatWithWomen(BASE_SLOTS, CHILD_FOOD_UNITS, toolTop);
       const place = (buildingType: number, x: number, y: number) =>
-        sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x, y, tribe: VIKING, owner: SEAT });
+        sim.enqueueSetup({
+          kind: 'placeBuilding',
+          ...placing(sim.content, buildingType, VIKING),
+          x,
+          y,
+          owner: SEAT,
+        });
       place(BAKERY_TYPE, HQ_X + 6, HQ_Y);
       place(HOME_TYPE, HQ_X - 6, HQ_Y - 6);
       sim.step();
@@ -415,10 +423,9 @@ describe('the housing lane', () => {
       for (const [i, type] of [HOME_TOP_TYPE, HOME_TYPE].entries())
         opening.enqueueSetup({
           kind: 'placeBuilding',
-          buildingType: type,
+          ...placing(opening.content, type, VIKING),
           x: HQ_X - 6,
           y: HQ_Y - 6 + 6 * i,
-          tribe: VIKING,
           owner: SEAT,
         });
       opening.step();
@@ -434,7 +441,13 @@ describe('the housing lane', () => {
     function herdingSeat(homes: number, seatContent: ContentSet = content): Simulation {
       const sim = seatWithWomen(1, CHILD_FOOD_UNITS, seatContent);
       const place = (buildingType: number, x: number, y: number) =>
-        sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x, y, tribe: VIKING, owner: SEAT });
+        sim.enqueueSetup({
+          kind: 'placeBuilding',
+          ...placing(sim.content, buildingType, VIKING),
+          x,
+          y,
+          owner: SEAT,
+        });
       place(ANIMAL_FARM_TYPE, HQ_X + 6, HQ_Y);
       for (let i = 0; i < homes; i++) place(HOME_TYPE, HQ_X - 6, HQ_Y - 6 + 6 * i);
       sim.step();

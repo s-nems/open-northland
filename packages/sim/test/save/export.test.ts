@@ -17,6 +17,7 @@ import {
   serializeSaveGameParts,
 } from '../../src/index.js';
 import { FOG_STATE } from '../../src/systems/vision/index.js';
+import { standingHouse } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { grassCellMap } from '../fixtures/terrain.js';
 
@@ -55,7 +56,7 @@ function populatedSim(): Simulation {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(4), y: fx.fromInt(4) });
   sim.world.add(e, Owner, { player: P0 });
-  sim.world.add(e, Building, { buildingType: SAWMILL, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, SAWMILL, VIKING), built: ONE, level: 0 });
   sim.run(12);
   sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
   return sim;

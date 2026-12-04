@@ -6,6 +6,7 @@ import { homeBuildings } from '../../../../../src/systems/ai-shared/home-roster.
 import { FIT_PER_HOME } from '../../../../../src/systems/computer-player/build-order/ground/room.js';
 import { filledTowersWait } from '../../../../../src/systems/computer-player/build-order/towers/filled-towers.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   aiSim,
@@ -84,10 +85,9 @@ describe('filled towers', () => {
     const sim = seat(0, 0, 0);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: LOWER_TOWER_TYPE,
+      ...placing(sim.content, LOWER_TOWER_TYPE, VIKING),
       x: HQ_X + SITE_DX,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });

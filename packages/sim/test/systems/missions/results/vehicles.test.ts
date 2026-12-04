@@ -33,6 +33,7 @@ import {
   SUCCESSFUL_IF,
 } from '../../../../src/systems/missions/index.js';
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
@@ -237,7 +238,12 @@ describe('SetVehicle', () => {
       ],
       houseContent(),
     );
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, tribe: VIKING, x: POINT.hx, y: POINT.hy });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: POINT.hx,
+      y: POINT.hy,
+    });
     sim.run(PASS_TICKS);
     const [e] = vehicles(sim);
     if (e === undefined || sim.terrain === undefined) throw new Error('no vehicle spawned');
@@ -704,10 +710,9 @@ describe('the vehicle goals', () => {
           cart(sim, { at: near, missionId: CART_ID });
           sim.enqueueSetup({
             kind: 'placeBuilding',
-            buildingType: 1,
+            ...placing(sim.content, 1, VIKING),
             x: POINT.hx,
             y: POINT.hy,
-            tribe: VIKING,
             owner: OWNER,
             force: true,
             missionId: OTHER_ID,

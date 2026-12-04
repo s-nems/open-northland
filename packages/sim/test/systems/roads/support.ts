@@ -20,6 +20,7 @@ import {
 } from '../../../src/index.js';
 import type { ScriptLandscapePlacement, TerrainMap } from '../../../src/nav/terrain/index.js';
 import { roadNodes } from '../../../src/systems/roads/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -219,7 +220,7 @@ export function roadSim(
 export function storeAt(sim: Simulation, hx: number, stone = 10): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(hx, ROW));
-  sim.world.add(e, Building, { buildingType: STORE, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, STORE, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, {
     amounts: new Map([
       [STONE, stone],
@@ -233,7 +234,11 @@ export function storeAt(sim: Simulation, hx: number, stone = 10): Entity {
 export function houseSiteAt(sim: Simulation, hx: number, buildingType = HOUSE): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(hx, ROW));
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, buildingType, VIKING),
+    built: fx.fromInt(0),
+    level: 0,
+  });
   sim.world.add(e, Stockpile, { amounts: new Map() });
   sim.world.add(e, UnderConstruction, { labor: fx.fromInt(0) });
   sim.world.add(e, Owner, { player: HUMAN });

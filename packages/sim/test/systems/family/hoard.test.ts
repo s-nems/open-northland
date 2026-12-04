@@ -12,6 +12,7 @@ import {
 import type { Entity } from '../../../src/ecs/world.js';
 import { type SimEvent, Simulation } from '../../../src/index.js';
 import { positionOfNode } from '../../../src/nav/halfcell.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { stepToIdleReplan } from '../../fixtures/idle-replan.js';
@@ -76,8 +77,8 @@ function hoardContent(): ContentSet {
 function hoardSim(): { sim: Simulation; woman: Entity; home: Entity; buried: Entity } {
   const sim = new Simulation({ seed: 5, content: hoardContent(), map: grassNodeMap(40, 8) });
   sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HOME, x: HOME_X, y: ROW, tribe: VIKING });
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HALL, x: HALL_X, y: ROW, tribe: VIKING });
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: HOME_X, y: ROW });
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HALL, VIKING), x: HALL_X, y: ROW });
   sim.enqueueSetup({
     kind: 'spawnSettler',
     jobType: WOMAN,

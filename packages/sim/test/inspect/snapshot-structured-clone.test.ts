@@ -7,6 +7,7 @@ import {
   SnapshotMirror,
   type WorldSnapshot,
 } from '../../src/index.js';
+import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { expectSameWorld, keepSettlersWalking } from '../fixtures/snapshot-parity.js';
 import { grassNodeMap as grassMap } from '../fixtures/terrain.js';
@@ -35,7 +36,7 @@ const EAST_HX = 5;
 function realRunSnapshot(): WorldSnapshot {
   const sim = new Simulation({ seed: 7, content: testContent(), map: grassMap(6, 1) });
   const schedule = new Map<number, Command[]>([
-    [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING }]],
+    [1, [{ kind: 'placeBuilding', ...placing(sim.content, HEADQUARTERS, VIKING), x: 5, y: 0 }]],
     [3, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
   ]);
   for (let tick = 1; tick <= 8; tick++) {
@@ -51,7 +52,7 @@ describe('snapshot delta is structured-cloneable (Web-Worker boundary)', () => {
     const deltas = sim.snapshotDeltas();
     const mirror = new SnapshotMirror();
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(sim.content, HEADQUARTERS, VIKING), x: 5, y: 0 }]],
       [3, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
     ]);
     let touchedAcrossRun = 0;

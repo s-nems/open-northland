@@ -8,6 +8,7 @@ import {
   resourceBlockedCells,
   stampResourceFootprintData,
 } from '../../../src/systems/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -102,7 +103,7 @@ describe('footprint odd-row parity shift', () => {
     if (terrain === undefined) throw new Error('mapped sim expected');
     const gate = sim.world.create();
     sim.world.add(gate, Position, positionOfNode(ODD_ANCHOR.x, ODD_ANCHOR.y));
-    sim.world.add(gate, Building, { buildingType: GATE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(gate, Building, { ...standingHouse(sim.content, GATE, VIKING), built: ONE, level: 0 });
 
     // Door == body cell: the carve-out must erase the whole walk-block at BOTH anchor parities.
     expect(buildingBlockedCells(sim.world, ctxOf(sim), terrain).size).toBe(0);

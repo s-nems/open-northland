@@ -8,6 +8,7 @@ import {
   signpostLatticeOffset,
 } from '../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   aiSim,
@@ -102,9 +103,8 @@ describe('scout module (guideBuild) - the livestock round-up', () => {
     const outpost = { x: CENTER.x + SCOUT_CATCH_RADIUS_NODES, y: CENTER.y };
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: STOCK_TYPE,
+      ...placing(sim.content, STOCK_TYPE, VIKING),
       ...outpost,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
     });
@@ -167,9 +167,8 @@ describe('scout module (guideBuild) - the livestock round-up', () => {
     sim.enqueueSetup({ kind: 'setPeaceTime', untilTick: PEACE_UNTIL, players: [SEAT, partner] });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, VIKING),
       ...partnerHq,
-      tribe: VIKING,
       owner: partner,
       force: true,
     });
@@ -192,10 +191,9 @@ describe('scout module (guideBuild) - the livestock round-up', () => {
       placeHq(sim);
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: BARRACKS_TYPE,
+        ...placing(sim.content, BARRACKS_TYPE, VIKING),
         x: 40,
         y: 16,
-        tribe: VIKING,
         owner: SEAT,
       });
       spawnMen(sim, 20, BUILDER);

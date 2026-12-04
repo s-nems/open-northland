@@ -11,6 +11,7 @@ import {
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { ONE, positionOfNode, Simulation } from '../../../../../src/index.js';
 import { plannerSystem, stampResourceFootprint } from '../../../../../src/systems/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import { grassCellMap } from '../../../../fixtures/terrain.js';
 import {
   content,
@@ -58,7 +59,7 @@ describe('flag-bound gatherer - a drop on a blocked cell is left for later, not 
     // A completed hut whose walk-block covers the drop's cell (its door at (5,2) stays walkable).
     const hut = sim.world.create();
     sim.world.add(hut, Position, positionOfNode(5, 1));
-    sim.world.add(hut, Building, { buildingType: TEST_HUT, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(hut, Building, { ...standingHouse(sim.content, TEST_HUT, VIKING), built: ONE, level: 0 });
     placeFootprintedTree(sim, 3, 1); // work cells (2,1)/(4,1) - reachable digging instead
 
     plannerSystem(sim.world, ctxOf(sim));

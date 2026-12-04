@@ -39,6 +39,7 @@ import { buildingBodyNodes } from '../../../src/systems/conflict/target-node.js'
 import { combatSystem } from '../../../src/systems/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -243,7 +244,7 @@ function buildingAt(
   const node = { hx: 2 * x, hy: 2 * y }; // cell (x,y) → its half-cell anchor node
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(node.hx, node.hy));
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 }); // placed-built
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 }); // placed-built
   sim.world.add(e, Health, { hitpoints: hp, max: hp });
   sim.world.add(e, Owner, { player: owner });
   return e;

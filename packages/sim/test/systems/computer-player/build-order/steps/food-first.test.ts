@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Simulation } from '../../../../../src/index.js';
 import { ownedBuildings } from '../../../../../src/systems/ai-shared/seat-roster.js';
 import { focusChainSite } from '../../../../../src/systems/computer-player/build-order/steps/food-first.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   aiSim,
   BAKERY_TYPE,
@@ -25,10 +26,9 @@ function seatWithSites(types: readonly number[]): Simulation {
   for (const [i, buildingType] of [HOME_TYPE, ...types].entries()) {
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType,
+      ...placing(sim.content, buildingType, VIKING),
       x: HQ_X - 12 + 6 * i,
       y: HQ_Y + 8,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });

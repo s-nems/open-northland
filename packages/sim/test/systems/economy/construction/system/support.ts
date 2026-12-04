@@ -18,6 +18,7 @@ import {
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, ONE, type SimEvent, type Simulation } from '../../../../../src/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../../fixtures/content.js';
 
@@ -140,7 +141,7 @@ export function builtBuildingAt(
 ): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level });
   sim.world.add(e, Stockpile, { amounts: new Map(stock) });
   return e;
 }
@@ -203,7 +204,7 @@ export function placeBuiltHome(
 ): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level });
   sim.world.add(e, Stockpile, {
     amounts: new Map<number, number>(Object.entries(stock).map(([g, n]) => [Number(g), n])),
   });
@@ -218,7 +219,11 @@ export function upgradedEvents(sim: Simulation): readonly SimEvent[] {
 export function placeSite(sim: Simulation, buildingType: number, stock: Record<number, number> = {}): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, buildingType, VIKING),
+    built: fx.fromInt(0),
+    level: 0,
+  });
   sim.world.add(e, UnderConstruction, { labor: fx.fromInt(0) });
   sim.world.add(e, Stockpile, {
     amounts: new Map<number, number>(Object.entries(stock).map(([g, n]) => [Number(g), n])),
@@ -240,7 +245,11 @@ export function finishedEvents(sim: Simulation): readonly SimEvent[] {
 export function siteAt(sim: Simulation, buildingType: number, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, buildingType, VIKING),
+    built: fx.fromInt(0),
+    level: 0,
+  });
   sim.world.add(e, UnderConstruction, { labor: fx.fromInt(0) });
   sim.world.add(e, Stockpile, { amounts: new Map<number, number>() });
   return e;

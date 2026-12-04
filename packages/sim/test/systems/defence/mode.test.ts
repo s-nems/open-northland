@@ -41,6 +41,7 @@ import {
   IDLE_REPLAN_PERIOD_TICKS,
   idleReplanDue,
 } from '../../../src/systems/settlers/planner/idle-replan.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -213,7 +214,7 @@ function settlerAt(sim: Simulation, x: number, y: number, owner: number, jobType
 function buildingAt(sim: Simulation, x: number, y: number, buildingType: number, owner: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(2 * x, 2 * y));
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Health, { hitpoints: 100_000, max: 100_000 });
   sim.world.add(e, Owner, { player: owner });
   return e;

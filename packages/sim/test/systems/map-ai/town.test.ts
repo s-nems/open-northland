@@ -51,6 +51,7 @@ import {
 } from '../../../src/systems/map-ai/town.js';
 import { wallList, wallRebuildOrders } from '../../../src/systems/map-ai/walls.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -185,7 +186,13 @@ function terrainOf(sim: Simulation): TerrainGraph {
 
 function place(sim: Simulation, buildingType: number, at: { x: number; y: number }, owner = SEAT): Entity {
   const before = new Set(sim.world.query(Building));
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x: at.x, y: at.y, tribe: VIKING, owner });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    x: at.x,
+    y: at.y,
+    owner,
+  });
   sim.step();
   const placed = [...sim.world.query(Building)].find((e) => !before.has(e));
   if (placed === undefined) throw new Error(`setup: building ${buildingType} was refused`);
@@ -351,10 +358,9 @@ describe('ai program town - posts, homes and stores', () => {
     const sim = townSim();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: HOME.x,
       y: HOME.y,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });
@@ -376,10 +382,9 @@ describe('ai program town - posts, homes and stores', () => {
     const bakery = place(sim, BAKERY_TYPE, BAKERY);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: HOME.x,
       y: HOME.y,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });
@@ -562,10 +567,9 @@ describe('ai program town - rebuilding', () => {
     for (let i = 0; i < REBUILD_SITE_LIMIT; i++) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         x: HOME.x + 40 + 12 * i,
         y: HOME.y + 30,
-        tribe: VIKING,
         owner: SEAT,
         underConstruction: true,
       });

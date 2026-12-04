@@ -1,6 +1,7 @@
 import type { Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, positionOfNode } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { retribeHouse } from '../../../../sim/test/fixtures/buildings.js';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
 import { JOB_COLLECTOR } from '../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
@@ -46,7 +47,7 @@ function alarmScene(buildingId: string, tribe: number, rowShift: number): SceneD
     build: (sim) => {
       const { x, y } = BUILDING_CELL;
       const building = placeBuiltSandboxBuilding(sim, buildingId, x, y, HUMAN_PLAYER);
-      sim.world.mut(building, Building).tribe = tribe;
+      retribeHouse(sim.content, sim.world.mut(building, Building), tribe);
       const anchor = cellAnchorNode(x, y);
       sim.world.add(building, Position, positionOfNode(anchor.hx, anchor.hy + rowShift));
       for (let i = 0; i < CIVILIANS; i++) {

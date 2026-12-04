@@ -13,6 +13,7 @@ import {
 import type { Entity } from '../../../../src/ecs/world.js';
 import { type Fixed, fx, ONE, positionOfNode, Simulation } from '../../../../src/index.js';
 import { atomicSystem, CHILD_MALE, interactionNode, needBar } from '../../../../src/systems/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf, nextTickCtxOf } from '../../../fixtures/context.js';
@@ -93,7 +94,7 @@ function houseContent() {
 function houseAt(sim: Simulation): { house: Entity; door: { x: Fixed; y: Fixed } } {
   const house = sim.world.create();
   sim.world.add(house, Position, positionOfNode(HOUSE_ANCHOR.hx, HOUSE_ANCHOR.hy));
-  sim.world.add(house, Building, { buildingType: HOUSE_TYPE, tribe: 1, built: ONE, level: 0 });
+  sim.world.add(house, Building, { ...standingHouse(sim.content, HOUSE_TYPE, 1), built: ONE, level: 0 });
   const node = interactionNode(sim.world, ctxOf(sim), house);
   if (node === null) throw new Error('house has no door node');
   expect(node).toEqual({ x: HOUSE_ANCHOR.hx + HOUSE_DOOR.dx, y: HOUSE_ANCHOR.hy });

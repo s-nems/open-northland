@@ -44,6 +44,7 @@ import { pileupIntoStore } from '../../../src/systems/settlers/atomics/effects/g
 import { atomicSystem } from '../../../src/systems/settlers/atomics/system.js';
 import { planHomeTopUp } from '../../../src/systems/settlers/drives/at-home.js';
 import { collectSupplyTally } from '../../../src/systems/stores/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf, nextTickCtxOf } from '../../fixtures/context.js';
@@ -161,7 +162,7 @@ function setup(oilAllowed = true): { sim: Simulation; home: Entity; carrier: Ent
 
 function addHome(sim: Simulation, player: number, level: number): Entity {
   const home = sim.world.create();
-  sim.world.add(home, Building, { buildingType: HOME, tribe: TRIBE, built: ONE, level });
+  sim.world.add(home, Building, { ...standingHouse(sim.content, HOME, TRIBE), built: ONE, level });
   sim.world.add(home, Stockpile, { amounts: new Map([[FOOD, 0]]) });
   sim.world.add(home, Owner, { player });
   return home;
@@ -540,7 +541,7 @@ describe('household quality goods', () => {
     const { sim } = setup();
     const temple = sim.world.create();
     sim.world.add(temple, Position, { x: fx.fromInt(2), y: fx.fromInt(0) });
-    sim.world.add(temple, Building, { buildingType: TEMPLE, tribe: TRIBE, built: ONE, level: 0 });
+    sim.world.add(temple, Building, { ...standingHouse(sim.content, TEMPLE, TRIBE), built: ONE, level: 0 });
     sim.world.add(temple, Stockpile, { amounts: new Map([[OIL, TEMPLE_OIL_CAPACITY]]) });
     const index = new ExternalQualityIndex(sim.world, ctxOf(sim), undefined, collectSupplyTally(sim.world));
 

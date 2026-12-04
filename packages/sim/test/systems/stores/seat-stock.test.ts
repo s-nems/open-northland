@@ -14,6 +14,7 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../src/index.js';
 import { positionOfNode } from '../../../src/nav/halfcell.js';
 import { seatStockOf } from '../../../src/systems/stores/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
@@ -49,7 +50,11 @@ function houseAt(sim: Simulation, hx: number, hy: number, player: number, goods:
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(hx, hy));
   sim.world.add(e, Owner, { player });
-  sim.world.add(e, Building, { buildingType: HOUSE_TYPE, tribe: 0, built: fx.fromInt(1), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, HOUSE_TYPE, 0),
+    built: fx.fromInt(1),
+    level: 0,
+  });
   sim.world.add(e, Stockpile, { amounts: new Map(goods) });
   return e;
 }

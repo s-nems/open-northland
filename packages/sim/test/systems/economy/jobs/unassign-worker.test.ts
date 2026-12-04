@@ -18,6 +18,7 @@ import {
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../src/index.js';
 import { assignWorker, unassignWorker } from '../../../../src/systems/orders/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../../fixtures/terrain.js';
@@ -43,8 +44,7 @@ function buildingAt(
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(0) });
   sim.world.add(e, Building, {
-    buildingType,
-    tribe: VIKING,
+    ...standingHouse(sim.content, buildingType, VIKING),
     built: opts.site === true ? fx.fromInt(0) : ONE,
     level: 0,
   });

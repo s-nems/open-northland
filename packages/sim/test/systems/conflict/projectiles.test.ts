@@ -51,6 +51,7 @@ import {
   MILITARY_MODE,
   WILDLIFE_DAMAGE_COLUMN,
 } from '../../../src/systems/readviews/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { addSettlerOfTribe } from '../../fixtures/settler.js';
@@ -469,7 +470,7 @@ describe('projectiles - frozen flight chord + on-contact damage', () => {
       const house = sim.world.create();
       const { aimX, aimY } = sim.world.get(shot, Projectile);
       sim.world.add(house, Position, { x: aimX, y: aimY });
-      sim.world.add(house, Building, { buildingType: HUT, tribe: FRANK, built: ONE, level: 0 });
+      sim.world.add(house, Building, { ...standingHouse(sim.content, HUT, FRANK), built: ONE, level: 0 });
       sim.world.add(house, Health, { hitpoints: TARGET_HP, max: TARGET_HP });
       sim.world.add(house, Owner, { player: 1 });
       const bystander = bystanding ? fighterAt(sim, 0, 0, FRANK, IDLE) : null;
@@ -518,7 +519,7 @@ describe('projectiles - frozen flight chord + on-contact damage', () => {
       // The house stands off the landing point: only its doorstep, where the victim went in, is under the shot.
       const house = sim.world.create();
       sim.world.add(house, Position, { x: fx.fromInt(8), y: fx.fromInt(0) });
-      sim.world.add(house, Building, { buildingType: HUT, tribe: FRANK, built: ONE, level: 0 });
+      sim.world.add(house, Building, { ...standingHouse(sim.content, HUT, FRANK), built: ONE, level: 0 });
       sim.world.add(house, Health, { hitpoints: TARGET_HP, max: TARGET_HP });
       sim.world.add(house, Owner, { player: houseOwner });
       // The combat pass and the landing are driven directly, so no planner pass steps the victim back out.

@@ -15,6 +15,7 @@ import type { StockCraftPlan } from '../../../src/systems/computer-player/workfo
 import { buildingStaffing } from '../../../src/systems/computer-player/workforce/staffing-plan.js';
 import { SeatSupply } from '../../../src/systems/computer-player/workforce/supply.js';
 import { attachToFarm } from '../../../src/systems/livestock/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { settlerAt } from '../../fixtures/settler.js';
 import {
@@ -64,10 +65,9 @@ function farmSeat(): { sim: Simulation; content: ContentSet } {
   placeHq(sim);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: ANIMAL_FARM_TYPE,
+    ...placing(sim.content, ANIMAL_FARM_TYPE, VIKING),
     x: 44,
     y: 16,
-    tribe: VIKING,
     owner: SEAT,
   });
   spawnMen(sim, 6, BUILDER);

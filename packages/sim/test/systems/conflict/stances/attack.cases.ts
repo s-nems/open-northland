@@ -25,6 +25,7 @@ import { attackUnit, moveUnit, setStance } from '../../../../src/systems/orders/
 import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { spawnSettler } from '../../../../src/systems/spawn/index.js';
 import { landRider } from '../../../../src/systems/vehicles/crew.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { setNeeds } from '../../../fixtures/settler.js';
 import { waterColumnMap } from '../../../fixtures/terrain.js';
@@ -152,7 +153,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
     sim.world.mut(soldier, Stance).anchorCell = cell(sim, 2, 0);
     const house = sim.world.create();
     sim.world.add(house, Position, { x: fx.fromInt(12), y: fx.fromInt(0) });
-    sim.world.add(house, Building, { buildingType: HOUSE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(house, Building, { ...standingHouse(sim.content, HOUSE, VIKING), built: ONE, level: 0 });
     sim.world.add(house, Health, { hitpoints: 1000, max: 1000 });
     sim.world.add(house, Owner, { player: P1 });
     attackUnit(sim.world, ctxOf(sim), { kind: 'attackUnit', entity: soldier, target: house });

@@ -10,8 +10,12 @@ import {
   type TerrainMap,
   traceEntity,
 } from '../../src/index.js';
+import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap as grassMap } from '../fixtures/terrain.js';
+
+/** The content the tests' houses resolve in: the one each simulation here runs. */
+const content = testContent();
 
 /**
  * Tests for `scrubWindow()` - the single-run "free scrubbing" composition: reconstruct a contiguous
@@ -47,9 +51,9 @@ function recordRun(
 function sampleRun(): { run: RunReplay; map: TerrainMap } {
   const map = grassMap(6, 1);
   const schedule = new Map<number, Command[]>([
-    [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING }]],
+    [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 5, y: 0 }]],
     [2, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
-    [5, [{ kind: 'placeBuilding', buildingType: SAWMILL, x: 2, y: 0, tribe: VIKING }]],
+    [5, [{ kind: 'placeBuilding', ...placing(content, SAWMILL, VIKING), x: 2, y: 0 }]],
     [6, [{ kind: 'spawnSettler', jobType: CARPENTER, x: 3, y: 0, tribe: VIKING }]],
   ]);
   return { run: recordRun(7, 20, schedule, map), map };

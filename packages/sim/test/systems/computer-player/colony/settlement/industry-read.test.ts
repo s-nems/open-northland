@@ -12,6 +12,7 @@ import { TEMPLE_BILL_OIL_UNITS } from '../../../../../src/systems/computer-playe
 import { colonyIndustries } from '../../../../../src/systems/computer-player/colony/settlement/industry-read.js';
 import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
 import { seatArmsStock } from '../../../../../src/systems/computer-player/military/outfit.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   ARMORY_TYPE,
   colonyBuildingsOf,
@@ -113,9 +114,8 @@ function mushroomArmoryContent(): ContentSet {
 function placeAtHome(sim: Simulation, buildingType: number, at: { x: number; y: number }): void {
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType,
+    ...placing(sim.content, buildingType, VIKING),
     ...at,
-    tribe: VIKING,
     owner: SEAT,
     force: true,
     underConstruction: false,

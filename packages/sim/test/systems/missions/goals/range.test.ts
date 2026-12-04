@@ -11,6 +11,7 @@ import { positionOfNode } from '../../../../src/nav/halfcell.js';
 import type { MissionGoalOp } from '../../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import {
   goalMission,
@@ -62,8 +63,7 @@ function houseAt(
 ): void {
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType,
-    tribe: VIKING,
+    ...placing(sim.content, buildingType, VIKING),
     x: at.hx,
     y: at.hy,
     owner,
@@ -328,8 +328,7 @@ describe('FindHousesByHumans', () => {
     spawn(sim, { player: OWNER, missionId: HERE });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HUT_LARGE,
-      tribe: VIKING,
+      ...placing(sim.content, HUT_LARGE, VIKING),
       x: POINT.hx,
       y: POINT.hy,
       owner: OWNER,
@@ -343,8 +342,7 @@ describe('FindHousesByHumans', () => {
     spawn(sim, { player: OWNER, missionId: HERE });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HUT_LARGE,
-      tribe: VIKING,
+      ...placing(sim.content, HUT_LARGE, VIKING),
       x: FAR.hx,
       y: FAR.hy,
       owner: OWNER,
@@ -357,8 +355,7 @@ describe('FindHousesByHumans', () => {
     const house = (sim: Simulation): void =>
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HUT_LARGE,
-        tribe: VIKING,
+        ...placing(sim.content, HUT_LARGE, VIKING),
         x: NEAR_POINT.hx,
         y: NEAR_POINT.hy,
         owner: OWNER,

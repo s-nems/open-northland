@@ -9,6 +9,7 @@ import {
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, ONE, type Simulation } from '../../../../../src/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 
 export const WOOD = 1;
 export const PLANK = 2;
@@ -60,7 +61,7 @@ export function sawmill(
 ): { mill: Entity; worker: Entity | null } {
   if (enablerPresent) spawnSettler(sim, WOODCUTTER, 9, 9);
   const mill = sim.world.create();
-  sim.world.add(mill, Building, { buildingType: SAWMILL, tribe: 1, built: ONE, level: 0 });
+  sim.world.add(mill, Building, { ...standingHouse(sim.content, SAWMILL, 1), built: ONE, level: 0 });
   sim.world.add(mill, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
   sim.world.add(mill, Stockpile, { amounts: new Map(amounts) });
   const worker = staffed ? spawnSettler(sim, CARPENTER, 0, 0, PLANK_GATE_EARNED) : null;

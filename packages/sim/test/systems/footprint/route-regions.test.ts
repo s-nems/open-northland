@@ -20,6 +20,7 @@ import {
 } from '../../../src/systems/index.js';
 import { landscapeBlocks } from '../../../src/systems/landscape/view.js';
 import { createVehicle, removeVehicle } from '../../../src/systems/vehicles/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -478,7 +479,11 @@ function blockerContent() {
 function siteAt(sim: Simulation, x: number, y: number, buildingType: number): Entity {
   const site = sim.world.create();
   sim.world.add(site, Position, positionOfNode(x, y));
-  sim.world.add(site, Building, { buildingType, tribe: 1, built: fx.fromInt(0), level: 0 });
+  sim.world.add(site, Building, {
+    ...standingHouse(sim.content, buildingType, 1),
+    built: fx.fromInt(0),
+    level: 0,
+  });
   return site;
 }
 

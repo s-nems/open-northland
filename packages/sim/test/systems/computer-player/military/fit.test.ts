@@ -22,6 +22,7 @@ import {
   seatDressesArmy,
 } from '../../../../src/systems/computer-player/military/fit.js';
 import type { SystemContext } from '../../../../src/systems/context.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { grassCellMap, grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   armedContent,
@@ -155,7 +156,12 @@ function armouredSeat(): Simulation {
     [BARRACKS_TYPE, BARRACKS_AT],
     [STOCK_TYPE, STORE_AT],
   ] as const) {
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType, ...at, tribe: VIKING, owner: SEAT });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, buildingType, VIKING),
+      ...at,
+      owner: SEAT,
+    });
   }
   sim.step();
   seatEconomy(sim, 'rich', ['ironArms']);

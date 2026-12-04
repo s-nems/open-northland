@@ -11,6 +11,7 @@ import {
   WELL_REACH_NODES,
 } from '../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   aiSim,
@@ -103,7 +104,13 @@ function workshopsSeat(): { sim: Simulation; content: ContentSet; next: () => Co
     [POTTERY, 40],
     [MASON_HUT, 50],
   ] as const) {
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x, y: 16, tribe: VIKING, owner: SEAT });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, buildingType, VIKING),
+      x,
+      y: 16,
+      owner: SEAT,
+    });
   }
   sim.step();
   return { sim, content, next: () => [...UPGRADES.run(sim.world, { ...ctxOf(sim), content }, SEAT)][0] };
@@ -212,10 +219,9 @@ describe('build order - material gates', () => {
       const { sim, next } = starvedPottery();
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: POTTERY,
+        ...placing(sim.content, POTTERY, VIKING),
         x: 30,
         y: 16,
-        tribe: VIKING,
         owner: SEAT,
       });
       sim.step();
@@ -268,10 +274,9 @@ describe('build order - material gates', () => {
     for (const x of [40, 50]) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: POTTERY,
+        ...placing(sim.content, POTTERY, VIKING),
         x,
         y: 16,
-        tribe: VIKING,
         owner: SEAT,
       });
     }
@@ -309,10 +314,9 @@ describe('build order - material gates', () => {
       for (const [buildingType, x] of placed) {
         sim.enqueueSetup({
           kind: 'placeBuilding',
-          buildingType,
+          ...placing(sim.content, buildingType, VIKING),
           x,
           y: BREWERY.y,
-          tribe: VIKING,
           owner: SEAT,
         });
       }

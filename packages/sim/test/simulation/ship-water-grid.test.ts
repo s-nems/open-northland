@@ -28,6 +28,7 @@ import {
   shipWaterWithin,
   vehicleSiteWorkPoint,
 } from '../../src/systems/footprint/placement/vehicle-site.js';
+import { standingHouse } from '../fixtures/buildings.js';
 import { withLooks } from '../fixtures/content/looks.js';
 import { testContent } from '../fixtures/content.js';
 import { SHIP_DOOR, SHIP_HULL, SHIP_WORK_AREA } from '../fixtures/ship-yard.js';
@@ -248,7 +249,7 @@ function sim(map: TerrainMap): Simulation {
 function buildingAt(s: Simulation, buildingType: number, x: number, y: number, owner = P0): Entity {
   const e = s.world.create();
   s.world.add(e, Position, positionOfNode(x, y));
-  s.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  s.world.add(e, Building, { ...standingHouse(s.content, buildingType, VIKING), built: ONE, level: 0 });
   s.world.add(e, Owner, { player: owner });
   return e;
 }

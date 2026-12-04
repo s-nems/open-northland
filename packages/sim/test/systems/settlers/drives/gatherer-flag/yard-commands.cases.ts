@@ -23,6 +23,7 @@ import {
   setWorkFlag,
   stampResourceFootprintData,
 } from '../../../../../src/systems/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { gatherPick } from '../../../../fixtures/production-counters.js';
 import { ctxOf, grassMap, makeWoodcutter, riverMap, VIKING, WOOD, WOODCUTTER } from './support.js';
@@ -103,7 +104,7 @@ describe('setWorkFlag command - place / move a gatherer flag (Ctrl+Right-Click)'
     const gatherer = ownedGatherer(sim, 0, 0);
     const building = sim.world.create();
     sim.world.add(building, Position, { ...positionOfNode(24, 0) });
-    sim.world.add(building, Building, { buildingType: 1, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(building, Building, { ...standingHouse(sim.content, 1, VIKING), built: ONE, level: 0 });
 
     setWorkFlag(sim.world, ctxOf(sim), { kind: 'setWorkFlag', entity: gatherer, x: 24, y: 0 });
 

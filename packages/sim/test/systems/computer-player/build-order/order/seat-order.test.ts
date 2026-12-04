@@ -37,6 +37,7 @@ import {
   ASSUMED_PEACE_TICKS,
   TOWER_LEAD_TICKS,
 } from '../../../../../src/systems/computer-player/military/deadline.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   aiSim,
   BAKERY_TYPE,
@@ -186,10 +187,9 @@ describe('the seat strategy shapes the build order', () => {
     const rising = seatWith({ archetype: 'standard' });
     rising.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: TOWER_TYPE,
+      ...placing(rising.content, TOWER_TYPE, VIKING),
       x: HQ_X + 12,
       y: HQ_Y + 8,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });
@@ -412,10 +412,9 @@ describe('the seat strategy shapes the build order', () => {
     // A rising site does not count.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TYPE,
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
       x: HQ_X + 8,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });

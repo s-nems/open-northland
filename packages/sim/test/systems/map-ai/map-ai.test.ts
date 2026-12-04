@@ -52,6 +52,7 @@ import {
 import { setAiControl } from '../../../src/systems/orders/ai.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
@@ -115,7 +116,13 @@ function spawn(
 
 function place(sim: Simulation, buildingType: number, at: { x: number; y: number }, owner = SEAT): Entity {
   const before = new Set(sim.world.query(Building));
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x: at.x, y: at.y, tribe: VIKING, owner });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    x: at.x,
+    y: at.y,
+    owner,
+  });
   sim.step();
   const placed = [...sim.world.query(Building)].find((e) => !before.has(e));
   if (placed === undefined) throw new Error(`setup: building ${buildingType} was refused`);

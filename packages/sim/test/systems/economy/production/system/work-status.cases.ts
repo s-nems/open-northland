@@ -17,6 +17,7 @@ import { gatheringTradeOf } from '../../../../../src/systems/economy/gather-good
 import { bindFreshFlag, relocateWorkFlag } from '../../../../../src/systems/economy/work-flag.js';
 import { productionSystem } from '../../../../../src/systems/index.js';
 import { setProductionCount, setProductionGoods } from '../../../../../src/systems/orders/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
 import { grassCellMap } from '../../../../fixtures/terrain.js';
@@ -32,7 +33,7 @@ const SHELF_CAPACITY = 20;
 function forge(sim: Simulation, wood: number): { forge: Entity; smith: Entity; woodcutter: Entity } {
   const woodcutter = spawnSettler(sim, WOODCUTTER, 9, 9); // the tech enabler for plank
   const building = sim.world.create();
-  sim.world.add(building, Building, { buildingType: FORGE, tribe: 1, built: ONE, level: 0 });
+  sim.world.add(building, Building, { ...standingHouse(sim.content, FORGE, 1), built: ONE, level: 0 });
   sim.world.add(building, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
   sim.world.add(building, Stockpile, { amounts: new Map([[WOOD, wood]]) });
   const smith = spawnSettler(sim, CARPENTER, 0, 0, PLANK_GATE_EARNED);
@@ -205,7 +206,11 @@ describe('Simulation.workStatus - stores outside the signpost area', () => {
     sim.world.add(store, Position, { x: fx.fromInt(x), y: fx.fromInt(2) });
     sim.world.add(store, Stockpile, { amounts: new Map(amounts) });
     if (amounts.length === 0) {
-      sim.world.add(store, Building, { buildingType: HEADQUARTERS, tribe: 1, built: ONE, level: 0 });
+      sim.world.add(store, Building, {
+        ...standingHouse(sim.content, HEADQUARTERS, 1),
+        built: ONE,
+        level: 0,
+      });
     }
     return store;
   }
@@ -257,7 +262,7 @@ describe('Simulation.workStatus - stores outside the signpost area', () => {
 
   function producerAt(sim: Simulation, x: number, staffed: boolean, jobType = CARPENTER): Entity {
     const producer = sim.world.create();
-    sim.world.add(producer, Building, { buildingType: SAWMILL, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(producer, Building, { ...standingHouse(sim.content, SAWMILL, 1), built: ONE, level: 0 });
     sim.world.add(producer, Position, { x: fx.fromInt(x), y: fx.fromInt(2) });
     sim.world.add(producer, Stockpile, { amounts: new Map() });
     if (staffed) {
@@ -325,7 +330,11 @@ describe('Simulation.workStatus - stores outside the signpost area', () => {
     rivalWoodcutter(sim, woodcutter);
     const postedAt = (buildingType: number): Entity => {
       const building = sim.world.create();
-      sim.world.add(building, Building, { buildingType, tribe: 1, built: ONE, level: 0 });
+      sim.world.add(building, Building, {
+        ...standingHouse(sim.content, buildingType, 1),
+        built: ONE,
+        level: 0,
+      });
       sim.world.add(building, Position, { x: fx.fromInt(IN_AREA), y: fx.fromInt(2) });
       sim.world.add(building, Stockpile, { amounts: new Map() });
       const gatherer = spawnSettler(sim, WOODCUTTER, IN_AREA, 2);

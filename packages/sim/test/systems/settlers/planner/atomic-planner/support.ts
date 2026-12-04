@@ -8,6 +8,7 @@ import { addPerson, Building, Position, Resource, Stockpile } from '../../../../
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { cellAnchorNode, fx, ONE, type Simulation } from '../../../../../src/index.js';
 import { anchorOnlyFootprint, stampResourceFootprintData } from '../../../../../src/systems/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 
 export const WOOD = 1;
 const WOODCUTTER = 1;
@@ -46,8 +47,7 @@ export function storeAt(sim: Simulation, x: number, y: number): Entity {
   const entity = sim.world.create();
   sim.world.add(entity, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
   sim.world.add(entity, Building, {
-    buildingType: HEADQUARTERS,
-    tribe: VIKING,
+    ...standingHouse(sim.content, HEADQUARTERS, VIKING),
     built: ONE,
     level: 0,
   });

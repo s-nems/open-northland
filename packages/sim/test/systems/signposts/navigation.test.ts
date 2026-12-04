@@ -47,6 +47,7 @@ import { interactionCell } from '../../../src/systems/settlers/targets/index.js'
 import { rankFromSpot, walkLengthsFrom } from '../../../src/systems/signposts/index.js';
 import { manhattan } from '../../../src/systems/spatial/metric.js';
 import { rankWalk } from '../../../src/systems/spatial/walk-rank.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -486,7 +487,7 @@ describe('setSignpostNavigation + moveUnit - the confinement rule', () => {
       const anchor = cellAnchorNode(BUILDING_CELL.x, BUILDING_CELL.y);
       const e = sim.world.create();
       sim.world.add(e, Position, positionOfNode(anchor.hx, anchor.hy));
-      sim.world.add(e, Building, { buildingType: 1, tribe: VIKING, built: ONE, level: 0 });
+      sim.world.add(e, Building, { ...standingHouse(sim.content, 1, VIKING), built: ONE, level: 0 });
       sim.world.add(e, Owner, { player: P0 });
       const across = unitOnCell(sim, EAST_CELL, WOODCUTTER);
       for (let i = 0; i < CUT_OFF_CHECK_TICKS; i++) sim.step();
@@ -563,7 +564,7 @@ describe('the cut-off mark', () => {
   function building(sim: Simulation, x: number, y: number, player: number | null = P0): void {
     const e = sim.world.create();
     sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-    sim.world.add(e, Building, { buildingType: 1, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(e, Building, { ...standingHouse(sim.content, 1, VIKING), built: ONE, level: 0 });
     if (player !== null) sim.world.add(e, Owner, { player });
   }
 
@@ -705,7 +706,7 @@ describe('a computer seat leads its lost settlers back', () => {
   function building(sim: Simulation, x: number, y: number): void {
     const e = sim.world.create();
     sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-    sim.world.add(e, Building, { buildingType: 1, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(e, Building, { ...standingHouse(sim.content, 1, VIKING), built: ONE, level: 0 });
     sim.world.add(e, Owner, { player: P0 });
   }
 
@@ -817,7 +818,7 @@ describe('a computer seat leads its lost settlers back', () => {
     building(sim, 2, 2); // a seat door in reach, so only the far post strands the worker
     const mill = sim.world.create();
     sim.world.add(mill, Position, { x: fx.fromInt(FAR_MILL_TILE), y: fx.fromInt(2) });
-    sim.world.add(mill, Building, { buildingType: SAWMILL, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(mill, Building, { ...standingHouse(sim.content, SAWMILL, VIKING), built: ONE, level: 0 });
     sim.world.add(mill, Owner, { player: P0 });
     sim.world.add(mill, Stockpile, { amounts: new Map() });
     const worker = ownedUnit(sim, 4, 4, WOODCUTTER);

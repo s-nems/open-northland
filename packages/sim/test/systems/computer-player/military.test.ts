@@ -66,6 +66,7 @@ import { interactionCell } from '../../../src/systems/settlers/targets/index.js'
 import { manhattan } from '../../../src/systems/spatial/metric.js';
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -130,7 +131,13 @@ function terrainOf(sim: Simulation): TerrainGraph {
 }
 
 function place(sim: Simulation, buildingType: number, at: { x: number; y: number }, owner = SEAT): void {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x: at.x, y: at.y, tribe: VIKING, owner });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    x: at.x,
+    y: at.y,
+    owner,
+  });
   sim.step();
 }
 
@@ -1100,10 +1107,9 @@ describe('military module - the objective', () => {
     const before = new Set(sim.world.query(Building));
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, VIKING),
       x: FOE_HQ.x,
       y: FOE_HQ.y,
-      tribe: VIKING,
       owner: FOE,
       underConstruction: true,
     });

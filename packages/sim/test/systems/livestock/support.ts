@@ -13,6 +13,7 @@ import {
 import type { Entity } from '../../../src/ecs/world.js';
 import { ONE, positionOfNode, Simulation } from '../../../src/index.js';
 import { isCatchableAnimal } from '../../../src/systems/readviews/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { combatContent } from '../../fixtures/content/combat.js';
 import { economyContent } from '../../fixtures/content/economy.js';
 import { TEST_MANIFEST } from '../../fixtures/content/index.js';
@@ -207,7 +208,11 @@ export function farmAt(
   opts: { owner?: number; stock?: Iterable<[number, number]>; buildingType?: number } = {},
 ): Entity {
   const e = sim.world.create();
-  sim.world.add(e, Building, { buildingType: opts.buildingType ?? FARM, tribe: 1, built: ONE, level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, opts.buildingType ?? FARM, 1),
+    built: ONE,
+    level: 0,
+  });
   sim.world.add(e, Position, positionOfNode(hx, hy));
   sim.world.add(e, Stockpile, { amounts: new Map(opts.stock ?? []) });
   if (opts.owner !== undefined) sim.world.add(e, Owner, { player: opts.owner });

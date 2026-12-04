@@ -24,6 +24,7 @@ import {
   setupCommand,
 } from '../../../../src/index.js';
 import { authorizedCommand } from '../../../../src/systems/command/authority.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
@@ -60,7 +61,7 @@ function ownedEntity(sim: Simulation, player: number): Entity {
 
 function buildingFor(sim: Simulation, player: number | undefined, x: number): Entity {
   const own = player === undefined ? {} : { owner: player };
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HEADQUARTERS, x, y: 4, tribe: VIKING, ...own });
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HEADQUARTERS, VIKING), x, y: 4, ...own });
   sim.step();
   return nthEntity(sim, [...sim.world.query(Position)].length - 1);
 }
@@ -173,10 +174,9 @@ describe('CommandSystem - command authority', () => {
     sim.enqueue(
       playerCommand(MINE, {
         kind: 'placeBuilding',
-        buildingType: HEADQUARTERS,
+        ...placing(sim.content, HEADQUARTERS, VIKING),
         x: 2,
         y: 2,
-        tribe: VIKING,
         owner: THEIRS,
       }),
     );
@@ -184,7 +184,12 @@ describe('CommandSystem - command authority', () => {
     expect([...sim.world.query(Building)]).toEqual([]);
 
     sim.enqueue(
-      playerCommand(MINE, { kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 2, y: 2, tribe: VIKING }),
+      playerCommand(MINE, {
+        kind: 'placeBuilding',
+        ...placing(sim.content, HEADQUARTERS, VIKING),
+        x: 2,
+        y: 2,
+      }),
     );
     sim.step();
     const placed = [...sim.world.query(Building)][0];
@@ -203,10 +208,9 @@ describe('CommandSystem - command authority', () => {
       { kind: 'spawnSettler', jobType: WOODCUTTER, x: 1, y: 0, tribe: VIKING, owner: MINE },
       {
         kind: 'placeBuilding',
-        buildingType: HEADQUARTERS,
+        ...placing(sim.content, HEADQUARTERS, VIKING),
         x: 4,
         y: 4,
-        tribe: VIKING,
         owner: MINE,
         force: true,
       },
@@ -234,7 +238,7 @@ describe('CommandSystem - command authority', () => {
       },
     });
     setPlayerPlacementTribes(sim.world, sim.content, MINE, [VIKING]);
-    const placement = { kind: 'placeBuilding' as const, buildingType: SAWMILL, x: 4, y: 4, tribe: VIKING };
+    const placement = { kind: 'placeBuilding' as const, ...placing(content, SAWMILL, VIKING), x: 4, y: 4 };
     sim.enqueue(playerCommand(MINE, { ...placement, underConstruction: false }));
     sim.step();
     expect([...sim.world.query(Building)]).toEqual([]);
@@ -252,10 +256,9 @@ describe('CommandSystem - command authority', () => {
     const sim = fresh();
     const command = {
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: 2,
       y: 2,
-      tribe: VIKING,
       owner: MINE,
       missionId: 42,
     };
@@ -268,7 +271,12 @@ describe('CommandSystem - command authority', () => {
   it('keeps an authored level and condition to setup, off a seat placement, which may name its house record', () => {
     const sim = fresh();
     setPlayerPlacementTribes(sim.world, sim.content, MINE, [VIKING]);
-    const placement = { kind: 'placeBuilding' as const, buildingType: SAWMILL, x: 4, y: 4, tribe: VIKING };
+    const placement = {
+      kind: 'placeBuilding' as const,
+      ...placing(sim.content, SAWMILL, VIKING),
+      x: 4,
+      y: 4,
+    };
     const seat = (command: object) =>
       authorizedCommand(sim.world, parseCommandEnvelope({ v: 2, origin: 'player', player: MINE, command }));
     expect(seat(placement)).toBeDefined();
@@ -333,7 +341,12 @@ describe('CommandSystem - command authority', () => {
 
   it('keeps the queued and logged envelope owned, not aliased to the caller`s object', () => {
     const sim = fresh();
-    const source = { kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 2, y: 2, tribe: VIKING } as const;
+    const source = {
+      kind: 'placeBuilding',
+      ...placing(sim.content, HEADQUARTERS, VIKING),
+      x: 2,
+      y: 2,
+    } as const;
     const mutable: { kind: 'placeBuilding'; buildingType: number; x: number; y: number; tribe: number } = {
       ...source,
     };
@@ -441,7 +454,7 @@ describe('CommandSystem - command authority', () => {
     it("refuses a seat the admin tools' finished road and technology-free house off the wire", () => {
       const sim = walled();
       const road = { kind: 'placeRoadSite', x: 6, y: 6, tribe: VIKING } as const;
-      const house = { kind: 'placeBuilding', buildingType: 1, x: 6, y: 6, tribe: VIKING } as const;
+      const house = { kind: 'placeBuilding', ...placing(sim.content, 1, VIKING), x: 6, y: 6 } as const;
       const wire = (command: unknown) =>
         parseCommandEnvelope({ v: 2, origin: 'player', player: MINE, command });
       for (const command of [road, house]) {

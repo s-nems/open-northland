@@ -5,6 +5,7 @@ import { TICKS_PER_SECOND } from '../../../src/core/loop.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { removeVehicle } from '../../../src/systems/vehicles/remove.js';
+import { placing } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
   CATAPULT,
@@ -35,9 +36,8 @@ function setupWithCatapult(options: { readonly inMatch?: boolean } = {}): Simula
   sim.enqueueSetup({ kind: 'setAiControl', player: FORTRESS, enabled: true, modules: { military: false } });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HQ_TYPE,
+    ...placing(sim.content, HQ_TYPE, VIKING),
     ...KEEP,
-    tribe: VIKING,
     owner: FORTRESS,
     force: true,
     underConstruction: false,

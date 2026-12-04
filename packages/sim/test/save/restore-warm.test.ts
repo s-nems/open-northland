@@ -9,6 +9,7 @@ import {
 import type { Simulation } from '../../src/simulation.js';
 import { placementGridRebuilds } from '../../src/systems/footprint/placement/blocker-grid.js';
 import { workFlagBlockRebuilds } from '../../src/systems/footprint/placement/work-flag/incremental-blocks.js';
+import { placing } from '../fixtures/buildings.js';
 import {
   grassMap,
   HUT,
@@ -23,7 +24,7 @@ const FIRST = { x: 5, y: 8 };
 const SECOND = { x: 10, y: 4 };
 
 function placeHut(sim: Simulation, at: { readonly x: number; readonly y: number }): void {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, ...at, tribe: VIKING });
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), ...at });
   sim.step();
 }
 

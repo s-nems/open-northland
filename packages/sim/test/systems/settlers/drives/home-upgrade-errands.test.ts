@@ -29,6 +29,7 @@ import { constructionWorkCell, dynamicBlockOverlay, plannerSystem } from '../../
 import { prayAtHome } from '../../../../src/systems/settlers/drives/home-errands.js';
 import { PlannerSpacing } from '../../../../src/systems/settlers/planner/spacing.js';
 import { interactionCell } from '../../../../src/systems/settlers/targets/workplaces.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -94,7 +95,7 @@ function scenario(tribe = 1, unchangedDoor = false) {
   const sim = new Simulation({ seed: 1, content, map: grassNodeMap(128, 40) });
   const home = sim.world.create();
   sim.world.add(home, Position, positionOfNode(90, 20));
-  sim.world.add(home, Building, { buildingType: 2, tribe, built: ONE, level: 0 });
+  sim.world.add(home, Building, { ...standingHouse(sim.content, 2, tribe), built: ONE, level: 0 });
   sim.world.add(home, Stockpile, {
     amounts: new Map([
       [1, 1],

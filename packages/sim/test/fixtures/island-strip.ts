@@ -18,6 +18,7 @@ import {
   VIKING,
 } from '../systems/computer-player/support.js';
 import { aiContent } from './ai-content.js';
+import { placing } from './buildings.js';
 import { withLooks } from './content/looks.js';
 
 const GRASS = 0;
@@ -93,7 +94,7 @@ export function island(
 ): Simulation {
   const sim = new Simulation({ seed: 1, content, map: islandMap(stripEnd) });
   sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HQ_TYPE, ...HQ, tribe: VIKING, owner: SEAT });
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HQ_TYPE, VIKING), ...HQ, owner: SEAT });
   placeResources(
     sim,
     trees.map((tree) => ({ ...RESOURCE_SPOTS.wood, ...tree })),

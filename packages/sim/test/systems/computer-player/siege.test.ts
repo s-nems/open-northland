@@ -24,6 +24,7 @@ import type { SystemContext } from '../../../src/systems/index.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 // The seat's catapults: a driver drafted for each, kept out of the field army, and the idle ones parked
@@ -91,7 +92,13 @@ function siegeSim(): Simulation {
 }
 
 function place(sim: Simulation, buildingType: number, at: { x: number; y: number }, owner: number): void {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x: at.x, y: at.y, tribe: VIKING, owner });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    x: at.x,
+    y: at.y,
+    owner,
+  });
   sim.step();
 }
 
@@ -390,10 +397,9 @@ describe('military module - a parked catapult and the launching wave', () => {
     const sim = siegeSim();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, VIKING),
       x: HQ.x,
       y: HQ.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();

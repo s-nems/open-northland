@@ -12,6 +12,7 @@ import { fx, ONE, Simulation } from '../../../src/index.js';
 import { reapEmptyLoosePile } from '../../../src/systems/settlers/atomics/effects/goods/piles.js';
 import { collectTargets } from '../../../src/systems/settlers/targets/index.js';
 import { settlementGround } from '../../../src/systems/trade/settlement-ground.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
@@ -34,7 +35,7 @@ const PILE_WOOD = 3;
 function houseAt(sim: Simulation, x: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(1) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map() });
   sim.world.add(e, Owner, { player: HUMAN });
   return e;

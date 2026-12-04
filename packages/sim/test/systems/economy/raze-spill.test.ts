@@ -28,6 +28,7 @@ import {
 } from '../../../src/systems/economy/goods-spill.js';
 import { manhattan } from '../../../src/systems/spatial/metric.js';
 import { MAX_GROUND_STACK } from '../../../src/systems/stores/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import {
   grassMap,
   HUT,
@@ -84,7 +85,7 @@ function stockedHut(
   at: { x: number; y: number },
   stock: ReadonlyArray<[number, number]>,
 ): Entity {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: at.x, y: at.y, tribe: VIKING });
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: at.x, y: at.y });
   sim.step();
   const placed = [...sim.world.query(Building)].sort((a, b) => a - b).at(-1);
   if (placed === undefined) throw new Error('the hut was not placed');

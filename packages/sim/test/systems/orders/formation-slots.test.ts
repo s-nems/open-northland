@@ -16,6 +16,7 @@ import {
   stampResourceFootprintData,
   unstampResourceFootprint,
 } from '../../../src/systems/footprint/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
 import {
@@ -123,7 +124,7 @@ describe('fresh formation slots', () => {
 
   it('blocks the full body of a selected building while allowing the selected settlers to vacate', () => {
     const sim = mappedSim();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 10, y: 10, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 10, y: 10 });
     sim.step();
     const building = placedBuilding(sim);
     const movers = [person(sim, 9, 9), person(sim, 11, 9), person(sim, 12, 9)];

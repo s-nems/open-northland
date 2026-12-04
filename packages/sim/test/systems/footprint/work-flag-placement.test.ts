@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Simulation } from '../../../src/index.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { nearestWorkFlagPlacement, workFlagPlacementBlocks } from '../../../src/systems/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { GRASS, HUT, mappedSim, terrainOf, VIKING, WATER } from './building-placement/support.js';
 
@@ -40,7 +41,12 @@ describe('nearestWorkFlagPlacement', () => {
 
   it('picks the whole-map reference winner from every origin around a placed building', () => {
     const sim = mappedSim();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     const terrain = terrainOf(sim);
     for (let y = 0; y < terrain.height; y++) {

@@ -8,6 +8,7 @@ import { dynamicBlockOverlay } from '../../../../src/systems/footprint/blocked.j
 import { layRoad } from '../../../../src/systems/roads/index.js';
 import { ownedRoadSites, roadSitesByNode } from '../../../../src/systems/roads/site-index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { BUILDER, ctxOf, HOME_TYPE, HQ_TYPE, HQ_X, HQ_Y, SEAT, spawnMen, VIKING } from '../support.js';
 
@@ -48,19 +49,17 @@ export function roadSim(
   sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HQ_TYPE,
+    ...placing(sim.content, HQ_TYPE, VIKING),
     x: HQ_X,
     y: HQ_Y,
-    tribe: VIKING,
     owner: SEAT,
     fillStock: true,
   });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HOME_TYPE,
+    ...placing(sim.content, HOME_TYPE, VIKING),
     x: HOME_X,
     y: HOME_Y,
-    tribe: VIKING,
     owner: SEAT,
   });
   spawnMen(sim, men, BUILDER);

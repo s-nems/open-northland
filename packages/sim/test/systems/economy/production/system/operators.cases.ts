@@ -10,6 +10,7 @@ import {
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../../src/index.js';
 import { productionSystem } from '../../../../../src/systems/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { batchTicks, nextTickCtxOf } from '../../../../fixtures/context.js';
 import {
@@ -93,7 +94,7 @@ describe('productionSystem - parallel operators (the twin mill)', () => {
   function twinMill(sim: Simulation, amounts: Iterable<[number, number]>): Entity {
     spawnSettler(sim, WOODCUTTER, 9, 9);
     const mill = sim.world.create();
-    sim.world.add(mill, Building, { buildingType: TWIN_MILL, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(mill, Building, { ...standingHouse(sim.content, TWIN_MILL, 1), built: ONE, level: 0 });
     sim.world.add(mill, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
     sim.world.add(mill, Stockpile, { amounts: new Map(amounts) });
     return mill;

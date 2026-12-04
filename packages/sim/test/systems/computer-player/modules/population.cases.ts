@@ -22,6 +22,7 @@ import { populationModule } from '../../../../src/systems/computer-player/index.
 import { IDLE_MEN_HOLD_BIRTHS } from '../../../../src/systems/computer-player/population.js';
 import { builderCap } from '../../../../src/systems/computer-player/workforce/staffing.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   aiSim,
@@ -137,10 +138,9 @@ describe('population module (homeExpansion)', () => {
     const sim = populationSim();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: 36,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     for (const woman of womenOf(sim)) sim.enqueueSetup({ kind: 'marry', entity: woman });
@@ -165,10 +165,9 @@ describe('population module (homeExpansion)', () => {
     // A second home (2 more slots) opens a two-daughter deficit; the son counter stands untouched.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: 24,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -212,10 +211,9 @@ describe('population module (homeExpansion)', () => {
       makeAiSeat(sim, SEAT, undefined, difficulty);
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         x: 36,
         y: 16,
-        tribe: VIKING,
         owner: SEAT,
       });
       for (const woman of womenOf(sim)) sim.enqueueSetup({ kind: 'marry', entity: woman });
@@ -227,10 +225,9 @@ describe('population module (homeExpansion)', () => {
     const secondHome = (sim: Simulation): void => {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         x: 24,
         y: 16,
-        tribe: VIKING,
         owner: SEAT,
       });
       sim.step();
@@ -283,10 +280,9 @@ describe('population module (homeExpansion)', () => {
     const sim = populationSim();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: 36,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     for (const woman of womenOf(sim)) sim.enqueueSetup({ kind: 'marry', entity: woman });
@@ -299,10 +295,9 @@ describe('population module (homeExpansion)', () => {
     sim.enqueueSetup({ kind: 'demolish', building: razed });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: 24,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -327,10 +322,9 @@ describe('population module (homeExpansion)', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: 36,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: 47, x: 8, y: 8, tribe: VIKING, owner: SEAT });

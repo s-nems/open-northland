@@ -16,6 +16,7 @@ import {
   grantProductionExperience,
   MAX_EXPERIENCE_REPEATS,
 } from '../../../../src/systems/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
 import {
@@ -106,7 +107,7 @@ describe('AtomicSystem grants carry XP on a completed pileup', () => {
   /** A built fixture headquarters (stores wood, capacity 150) holding `wood` units. */
   function headquarters(sim: Simulation, wood: number) {
     const hq = sim.world.create();
-    sim.world.add(hq, Building, { buildingType: 1, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(hq, Building, { ...standingHouse(sim.content, 1, 1), built: ONE, level: 0 });
     sim.world.add(hq, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
     sim.world.add(hq, Stockpile, { amounts: new Map([[WOOD, wood]]) });
     return hq;

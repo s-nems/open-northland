@@ -61,6 +61,7 @@ import { interactionCell } from '../../../../../src/systems/settlers/targets/ind
 import { cellOfNode } from '../../../../../src/systems/vision/gates.js';
 import type { FogState } from '../../../../../src/systems/vision/state.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../../fixtures/terrain.js';
 
 const VIKING = 1;
@@ -118,7 +119,13 @@ function terrainOf(sim: Simulation): TerrainGraph {
 }
 
 function place(sim: Simulation, buildingType: number, at: { x: number; y: number }, owner: number): Entity {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x: at.x, y: at.y, tribe: VIKING, owner });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    x: at.x,
+    y: at.y,
+    owner,
+  });
   sim.step();
   for (const e of sim.world.query(Building, Owner)) {
     if (sim.world.get(e, Building).buildingType === buildingType && sim.world.get(e, Owner).player === owner)

@@ -11,6 +11,7 @@ import {
 } from '../../../src/components/index.js';
 import type { Command } from '../../../src/core/commands/index.js';
 import { type Entity, Simulation } from '../../../src/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { gatherPick } from '../../fixtures/production-counters.js';
@@ -90,10 +91,9 @@ function attachWorld(building: { type: number; x: number }, ...spawns: SpawnFiel
   sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: building.type,
+    ...placing(sim.content, building.type, VIKING),
     x: building.x,
     y: 2,
-    tribe: VIKING,
     owner: 0,
     force: true,
   });

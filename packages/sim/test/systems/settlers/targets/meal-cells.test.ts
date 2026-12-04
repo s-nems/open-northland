@@ -6,6 +6,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { ONE, positionOfNode, Simulation } from '../../../../src/index.js';
 import { ACCEPT_ALL } from '../../../../src/systems/settlers/targets/cell-index.js';
 import { mealCells } from '../../../../src/systems/settlers/targets/meal-cells.js';
+import { retribeHouse, standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
@@ -122,12 +123,12 @@ describe('meal index maintenance', () => {
   it('reranks a stocked building when its tribe or type moves the entrance', () => {
     const { sim, terrain, add, nearest } = fixture();
     const store = add('stock', 12);
-    sim.world.add(store, Building, { buildingType: STORE, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(store, Building, { ...standingHouse(sim.content, STORE, 1), built: ONE, level: 0 });
     const bush = add('ripe', 10);
     expect(nearest()).toMatchObject({ entity: store, cell: terrain.nodeAt(8, 6), distance: 6 });
-    sim.world.mut(store, Building).tribe = 7;
+    retribeHouse(sim.content, sim.world.mut(store, Building), 7);
     expect(nearest()?.entity).toBe(bush);
-    sim.world.mut(store, Building).tribe = 1;
+    retribeHouse(sim.content, sim.world.mut(store, Building), 1);
     expect(nearest()?.entity).toBe(store);
     sim.world.mut(store, Building).buildingType = OTHER_STORE;
     expect(nearest()?.entity).toBe(bush);

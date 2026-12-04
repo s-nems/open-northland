@@ -13,6 +13,7 @@ import {
   DEMOBILIZE_UNTIL_TICK,
   demobilizeEarlySoldiers,
 } from '../../../../src/systems/computer-player/workforce/demobilize.js';
+import { placing } from '../../../fixtures/buildings.js';
 import {
   aiSim,
   BARRACKS_TYPE,
@@ -48,9 +49,8 @@ function startSeat(options: { readonly barracks?: boolean } = {}): Simulation {
   if (options.barracks === true) {
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BARRACKS_TYPE,
+      ...placing(sim.content, BARRACKS_TYPE, VIKING),
       ...BARRACKS_AT,
-      tribe: VIKING,
       owner: SEAT,
     });
   }

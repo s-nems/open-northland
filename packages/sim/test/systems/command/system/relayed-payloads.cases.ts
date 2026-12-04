@@ -12,6 +12,7 @@ import {
   Simulation,
 } from '../../../../src/index.js';
 import { MILITARY_MODE } from '../../../../src/systems/readviews/stances.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { grassCellMap } from '../../../fixtures/terrain.js';
 import {
@@ -71,18 +72,16 @@ function seatWorld(): { sim: Simulation; targets: Targets } {
   sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HEADQUARTERS,
+    ...placing(sim.content, HEADQUARTERS, VIKING),
     x: 10,
     y: 10,
-    tribe: VIKING,
     owner: SEAT,
   });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: SAWMILL,
+    ...placing(sim.content, SAWMILL, VIKING),
     x: 20,
     y: 10,
-    tribe: VIKING,
     owner: SEAT,
   });
   for (const jobType of [WOODCUTTER, SCOUT, SOLDIER, CARRIER]) {

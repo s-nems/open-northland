@@ -5,6 +5,7 @@ import { GENERATION_JOURNAL_LIMIT } from '../../../src/ecs/generation-journal.js
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { calmZonesByPlayer } from '../../../src/systems/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
 
@@ -20,7 +21,7 @@ const ANY_BUILDING_TYPE = 1;
 
 function ownedBuildingAt(sim: Simulation, x: number, y: number): Entity {
   const b = sim.world.create();
-  sim.world.add(b, Building, { buildingType: ANY_BUILDING_TYPE, tribe: 1, built: ONE, level: 0 });
+  sim.world.add(b, Building, { ...standingHouse(sim.content, ANY_BUILDING_TYPE, 1), built: ONE, level: 0 });
   sim.world.add(b, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
   sim.world.add(b, Owner, { player: P0 });
   return b;

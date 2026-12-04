@@ -49,6 +49,7 @@ import {
   stockVehicleGoods,
 } from '../../../src/systems/vehicles/index.js';
 import { type VehicleWorkFilter, vehiclesAtWork } from '../../../src/systems/vehicles/registry.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -675,8 +676,7 @@ describe('leaving', () => {
     const s = sim();
     s.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
-      tribe: VIKING,
+      ...placing(s.content, HEADQUARTERS, VIKING),
       x: 4,
       y: 12,
       owner: P0,
@@ -706,8 +706,7 @@ describe('leaving', () => {
     const s = sim(shoreMap(), 5, homeContent());
     s.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME,
-      tribe: VIKING,
+      ...placing(s.content, HOME, VIKING),
       x: 4,
       y: 12,
       owner: P0,

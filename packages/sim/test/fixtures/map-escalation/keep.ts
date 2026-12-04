@@ -14,6 +14,7 @@ import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { CONDITION_ALWAYS } from '../../../src/systems/map-ai/index.js';
 import { isFighterJob } from '../../../src/systems/readviews/index.js';
 import { aiContent } from '../ai-content.js';
+import { placing } from '../buildings.js';
 import { grassNodeMap } from '../terrain.js';
 
 /**
@@ -138,9 +139,8 @@ export function keepWorld(
   const house = (owner: number, at: { x: number; y: number }) =>
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, VIKING),
       ...at,
-      tribe: VIKING,
       owner,
       force: true,
       underConstruction: false,

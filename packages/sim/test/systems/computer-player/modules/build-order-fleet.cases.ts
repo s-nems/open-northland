@@ -52,6 +52,7 @@ import { findVehicleSite } from '../../../../src/systems/footprint/index.js';
 import type { SystemContext } from '../../../../src/systems/index.js';
 import { createVehicle, removeVehicle } from '../../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { blankColony, editColony } from '../../../fixtures/colony-islands.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import {
@@ -329,8 +330,14 @@ function world(
     ...(enemyHq ? [{ buildingType: HQ_TYPE, ...ENEMY_HOME, owner: ENEMY }] : []),
     ...sites,
   ];
-  for (const { owner = SEAT, ...site } of all) {
-    sim.enqueueSetup({ kind: 'placeBuilding', ...site, tribe: VIKING, owner, force: true });
+  for (const { owner = SEAT, buildingType, ...at } of all) {
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, buildingType, VIKING),
+      ...at,
+      owner,
+      force: true,
+    });
   }
   sim.step();
   return sim;

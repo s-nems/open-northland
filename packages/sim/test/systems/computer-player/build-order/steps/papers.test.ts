@@ -3,6 +3,7 @@ import { addPaper, type Paper, setMapPermission } from '../../../../../src/compo
 import type { Command } from '../../../../../src/core/commands/index.js';
 import type { BuildOrderEntry } from '../../../../../src/systems/computer-player/index.js';
 import { buildOrderModule } from '../../../../../src/systems/computer-player/index.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   aiSim,
   BAKERY_TOP_TYPE,
@@ -111,8 +112,7 @@ describe('a computer seat spends the building papers it holds', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: FARM_TYPE,
-      tribe: VIKING,
+      ...placing(sim.content, FARM_TYPE, VIKING),
       x: HQ_X + FAR_WORKPLACE_NODES,
       y: HQ_Y,
       owner: SEAT,

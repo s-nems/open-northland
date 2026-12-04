@@ -6,6 +6,7 @@ import { positionOfNode, type Simulation } from '../../../src/index.js';
 import { placementGridRebuilds } from '../../../src/systems/footprint/placement/blocker-grid.js';
 import { canPlaceBuilding, stampResourceFootprintData } from '../../../src/systems/index.js';
 import { setBuildForbidden } from '../../../src/systems/landscape/edits.js';
+import { placing, standingHouse } from '../../fixtures/buildings.js';
 import {
   ctxOf,
   HQ,
@@ -86,7 +87,7 @@ describe('placement blocker grid incremental state', () => {
     expectFreshAnswers(sim, 'empty map');
     const rebuilds = placementGridRebuilds(sim.world);
 
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 5, y: 8, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 5, y: 8 });
     sim.step();
     expect(canPlaceHut(sim, 5, 8)).toBe(false); // its own reserved ring
     expectFreshAnswers(sim, 'a hut placed through the command seam');
@@ -95,7 +96,11 @@ describe('placement blocker grid incremental state', () => {
     // HQ is footprint-less (anchor-only), HUT carries a body and a margin ring, so the swap moves cells.
     const site = sim.world.create();
     sim.world.add(site, Position, positionOfNode(9, 4));
-    sim.world.add(site, Building, { buildingType: HQ, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, HQ, VIKING),
+      built: fx.fromInt(1),
+      level: 0,
+    });
     expectFreshAnswers(sim, 'a footprint-less building');
     sim.world.mut(site, Building).buildingType = HUT;
     expectFreshAnswers(sim, 'the same building swapped to a footprinted type');

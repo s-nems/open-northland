@@ -28,6 +28,7 @@ import { attackerWeapon } from '../../../src/systems/conflict/weapons.js';
 import { combatSystem } from '../../../src/systems/index.js';
 import { MILITARY_MODE, type MilitaryMode } from '../../../src/systems/readviews/index.js';
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
+import { retribeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -155,7 +156,11 @@ describe('engage ladder - the post rung sits above the busy rung', () => {
     const sim = new Simulation({ seed: 1, content: towerContent(), map: grassCellMap(12, 4) });
     const tower = sim.world.create();
     sim.world.add(tower, Position, { x: fx.fromInt(8), y: fx.fromInt(1) });
-    sim.world.add(tower, Building, { buildingType: TOWER_TYPE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(tower, Building, {
+      ...standingHouse(sim.content, TOWER_TYPE, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(tower, Health, { hitpoints: 5000, max: 5000 });
     sim.world.add(tower, Owner, { player: P0 });
     const soldier = personAt(sim, 2, 1, SOLDIER, { owner: P0, mode: MILITARY_MODE.ATTACK });
@@ -167,7 +172,7 @@ describe('engage ladder - the post rung sits above the busy rung', () => {
   it("entitles a posted soldier to its own player's tower of another tribe", () => {
     const { sim, soldier } = soldierClimbingToPost();
     const tower = sim.world.get(soldier, JobAssignment).workplace;
-    sim.world.mut(tower, Building).tribe = FRANK;
+    retribeHouse(sim.content, sim.world.mut(tower, Building), FRANK);
 
     expect(towerPostFor(sim.world, ctxOf(sim), soldier, SOLDIER)).toBe(tower);
   });

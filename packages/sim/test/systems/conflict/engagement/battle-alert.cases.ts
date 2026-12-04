@@ -32,6 +32,7 @@ import {
   type PendingHitReaction,
   resolveCombatHit,
 } from '../../../../src/systems/settlers/atomics/effects/combat/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { stepToIdleReplan } from '../../../fixtures/idle-replan.js';
 import { needsOf, setNeeds } from '../../../fixtures/settler.js';
@@ -109,7 +110,7 @@ function putToSleep(sim: Simulation, e: Entity): void {
 function larderAt(sim: Simulation, x: number): void {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(0) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map([[FOOD, 5]]) });
 }
 

@@ -19,6 +19,7 @@ import { heldGatherGood, holdToGatherGood } from '../../../src/systems/economy/g
 import { learn } from '../../../src/systems/orders/education.js';
 import { needSubjectOf, settlerMeetsNeed } from '../../../src/systems/progression/index.js';
 import { planTraining } from '../../../src/systems/settlers/drives/training.js';
+import { retribeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -84,7 +85,7 @@ it('refuses a school course until the profession is discovered', () => {
   const pupil = settlerAt(sim, { jobType: WOODCUTTER, tribe: TRIBE });
   sim.world.add(pupil, Owner, { player: 0 });
   const school = sim.world.create();
-  sim.world.add(school, Building, { buildingType: SCHOOL, tribe: TRIBE, built: ONE, level: 0 });
+  sim.world.add(school, Building, { ...standingHouse(sim.content, SCHOOL, TRIBE), built: ONE, level: 0 });
   sim.world.add(school, Position, { x: fx.fromInt(SCHOOL_AT.x), y: fx.fromInt(SCHOOL_AT.y) });
   sim.world.add(school, Owner, { player: 0 });
   const command = { kind: 'learn', entity: pupil, house: school, target: 'job', typeId: CARPENTER } as const;
@@ -138,7 +139,7 @@ it('a school lesson qualifies only its chosen target and survives a saved in-pro
   const pupil = settlerAt(sim, { jobType: WOODCUTTER, tribe: TRIBE });
   sim.world.add(pupil, Owner, { player: 0 });
   const school = sim.world.create();
-  sim.world.add(school, Building, { buildingType: SCHOOL, tribe: TRIBE, built: ONE, level: 0 });
+  sim.world.add(school, Building, { ...standingHouse(sim.content, SCHOOL, TRIBE), built: ONE, level: 0 });
   sim.world.add(school, Position, { x: fx.fromInt(SCHOOL_AT.x), y: fx.fromInt(SCHOOL_AT.y) });
   sim.world.add(school, Owner, { player: 0 });
   learn(sim.world, ctxOf(sim), {
@@ -255,7 +256,7 @@ it.each([false, true])(
     const pupil = settlerAt(sim, { jobType: WOODCUTTER, tribe: TRIBE });
     sim.world.add(pupil, Owner, { player: 0 });
     const school = sim.world.create();
-    sim.world.add(school, Building, { buildingType: SCHOOL, tribe: TRIBE, built: ONE, level: 0 });
+    sim.world.add(school, Building, { ...standingHouse(sim.content, SCHOOL, TRIBE), built: ONE, level: 0 });
     sim.world.add(school, Position, { x: fx.fromInt(SCHOOL_AT.x), y: fx.fromInt(SCHOOL_AT.y) });
     sim.world.add(school, Owner, { player: 0 });
     discoverTechnology(sim.world, 0, TRIBE, 'good', PLANK);
@@ -326,7 +327,7 @@ it.each([PLAIN_SHIP, TRADE_SHIP])('teaches both ships with a lesson in either (g
   const pupil = settlerAt(sim, { jobType: CARPENTER, tribe: TRIBE });
   sim.world.add(pupil, Owner, { player: 0 });
   const school = sim.world.create();
-  sim.world.add(school, Building, { buildingType: SCHOOL, tribe: TRIBE, built: ONE, level: 0 });
+  sim.world.add(school, Building, { ...standingHouse(sim.content, SCHOOL, TRIBE), built: ONE, level: 0 });
   sim.world.add(school, Position, { x: fx.fromInt(SCHOOL_AT.x), y: fx.fromInt(SCHOOL_AT.y) });
   sim.world.add(school, Owner, { player: 0 });
   discoverTechnology(sim.world, 0, TRIBE, 'good', lesson);
@@ -366,7 +367,7 @@ it('keeps a served lesson when the school is razed before the pupil plans again'
   const pupil = settlerAt(sim, { jobType: WOODCUTTER, tribe: TRIBE });
   sim.world.add(pupil, Owner, { player: 0 });
   const school = sim.world.create();
-  sim.world.add(school, Building, { buildingType: SCHOOL, tribe: TRIBE, built: ONE, level: 0 });
+  sim.world.add(school, Building, { ...standingHouse(sim.content, SCHOOL, TRIBE), built: ONE, level: 0 });
   sim.world.add(school, Position, { x: fx.fromInt(SCHOOL_AT.x), y: fx.fromInt(SCHOOL_AT.y) });
   sim.world.add(school, Owner, { player: 0 });
   discoverTechnology(sim.world, 0, TRIBE, 'job', CARPENTER);
@@ -412,7 +413,7 @@ function carpentrySchool(jobType: number): { sim: Simulation; pupil: Entity; sch
   const pupil = settlerAt(sim, { jobType, tribe: TRIBE });
   sim.world.add(pupil, Owner, { player: 0 });
   const school = sim.world.create();
-  sim.world.add(school, Building, { buildingType: SCHOOL, tribe: TRIBE, built: ONE, level: 0 });
+  sim.world.add(school, Building, { ...standingHouse(sim.content, SCHOOL, TRIBE), built: ONE, level: 0 });
   sim.world.add(school, Position, { x: fx.fromInt(SCHOOL_AT.x), y: fx.fromInt(SCHOOL_AT.y) });
   sim.world.add(school, Owner, { player: 0 });
   discoverTechnology(sim.world, 0, TRIBE, 'job', CARPENTER);
@@ -494,7 +495,7 @@ it('stretches a course by the learning slowdown', () => {
 
 it("starts a lesson at its own player's school of another tribe", () => {
   const { sim, pupil, school } = carpentrySchool(WOODCUTTER);
-  sim.world.mut(school, Building).tribe = TRIBE + 1;
+  retribeHouse(sim.content, sim.world.mut(school, Building), TRIBE + 1);
   learnCarpentry(sim, pupil, school);
   expect(sim.world.get(pupil, TrainingOrder).house).toBe(school);
 });
@@ -537,7 +538,7 @@ it('still teaches a new method of the trade the pupil already practises', () => 
   const carpenter = settlerAt(sim, { jobType: CARPENTER, tribe: TRIBE });
   sim.world.add(carpenter, Owner, { player: 0 });
   const school = sim.world.create();
-  sim.world.add(school, Building, { buildingType: SCHOOL, tribe: TRIBE, built: ONE, level: 0 });
+  sim.world.add(school, Building, { ...standingHouse(sim.content, SCHOOL, TRIBE), built: ONE, level: 0 });
   sim.world.add(school, Position, { x: fx.fromInt(SCHOOL_AT.x), y: fx.fromInt(SCHOOL_AT.y) });
   sim.world.add(school, Owner, { player: 0 });
   discoverTechnology(sim.world, 0, TRIBE, 'good', PLANK);
@@ -583,7 +584,7 @@ function collectorLesson(): { sim: Simulation; collector: Entity; finish: () => 
   const collector = settlerAt(sim, { jobType: COLLECTOR, tribe: TRIBE });
   sim.world.add(collector, Owner, { player: 0 });
   const school = sim.world.create();
-  sim.world.add(school, Building, { buildingType: SCHOOL, tribe: TRIBE, built: ONE, level: 0 });
+  sim.world.add(school, Building, { ...standingHouse(sim.content, SCHOOL, TRIBE), built: ONE, level: 0 });
   sim.world.add(school, Position, { x: fx.fromInt(SCHOOL_AT.x), y: fx.fromInt(SCHOOL_AT.y) });
   sim.world.add(school, Owner, { player: 0 });
   discoverTechnology(sim.world, 0, TRIBE, 'good', ORE);

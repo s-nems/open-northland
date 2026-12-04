@@ -6,6 +6,7 @@ import {
   focusShortPosts,
   focusYieldPosts,
 } from '../../../../src/systems/computer-player/workforce/focus-crew.js';
+import { placing } from '../../../fixtures/buildings.js';
 import {
   aiSim,
   CIVILIST,
@@ -26,10 +27,9 @@ function millSite() {
   placeHq(sim);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: MILL_TYPE,
+    ...placing(sim.content, MILL_TYPE, VIKING),
     x: 4,
     y: HQ_Y + 8,
-    tribe: VIKING,
     owner: SEAT,
     underConstruction: true,
   });

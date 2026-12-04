@@ -23,6 +23,7 @@ import {
 import { setJob } from '../../../../../src/systems/orders/index.js';
 import { setGatherGood, setWorkFlag } from '../../../../../src/systems/orders/work/selection.js';
 import { dropGroundPile } from '../../../../../src/systems/settlers/atomics/effects/goods/piles.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import { grassCellMap } from '../../../../fixtures/terrain.js';
 import {
   CLAY_DIGGER,
@@ -116,7 +117,11 @@ describe('flag-bound gatherer - returning to the node its stroke cadence left pa
         if (seal === 'block') {
           const hut = sim.world.create();
           sim.world.add(hut, Position, positionOfNode(8, 1));
-          sim.world.add(hut, Building, { buildingType: TEST_HUT, tribe: VIKING, built: ONE, level: 0 });
+          sim.world.add(hut, Building, {
+            ...standingHouse(sim.content, TEST_HUT, VIKING),
+            built: ONE,
+            level: 0,
+          });
         } else {
           sim.world.add(gatherer, UnreachableGoals, { entries: [{ cell: farStance, until: 10_000 }] });
         }

@@ -14,6 +14,7 @@ import {
 import type { MissionPass } from '../../../src/systems/missions/pass.js';
 import { setScriptedHouseLevel } from '../../../src/systems/missions/results/houses.js';
 import { layRoad } from '../../../src/systems/roads/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
@@ -125,7 +126,13 @@ function buildingAt(sim: Simulation, at: { hx: number; hy: number }): Entity {
 }
 
 function placed(sim: Simulation, buildingType: number, at: { hx: number; hy: number }): Entity {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x: at.hx, y: at.hy, tribe: VIKING, force: true });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    x: at.hx,
+    y: at.hy,
+    force: true,
+  });
   sim.step();
   return buildingAt(sim, at);
 }
@@ -309,10 +316,9 @@ describe('a line over upgrade ground', () => {
     const sim = wallMapSim();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: GROWING_HUT,
+      ...placing(sim.content, GROWING_HUT, VIKING),
       x: GROWING_AT.hx,
       y: GROWING_AT.hy,
-      tribe: VIKING,
       underConstruction: true,
       force: true,
     });
@@ -331,10 +337,9 @@ describe('a line over upgrade ground', () => {
     const sim = wallMapSim();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: GROWING_HUT,
+      ...placing(sim.content, GROWING_HUT, VIKING),
       x: GROWING_AT.hx,
       y: GROWING_AT.hy,
-      tribe: VIKING,
       force: true,
       missionId: SCRIPTED_HOUSE,
     });

@@ -40,8 +40,8 @@ import {
   collectSupplyTally,
   deliveredConstructionFraction,
 } from '../../../../../src/systems/stores/index.js';
+import { retribeHouse, standingHouse } from '../../../../fixtures/buildings.js';
 import { housingCapacity } from '../../../../fixtures/housing.js';
-
 import {
   BUILD_HOUSE_ATOMIC,
   BUILDER,
@@ -132,7 +132,11 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     // ground heap and removes it once the builder drains it (isYardHeap excludes Building stores).
     const warehouse = sim.world.create();
     sim.world.add(warehouse, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(warehouse, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(warehouse, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(warehouse, Stockpile, {
       amounts: new Map<number, number>([
         [STONE, 2],
@@ -169,7 +173,11 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     const site = siteAt(sim, HOUSE, 4, 0);
     const warehouse = sim.world.create();
     sim.world.add(warehouse, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(warehouse, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(warehouse, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(warehouse, Stockpile, { amounts: new Map<number, number>([[WOOD, 1]]) });
     builderAt(sim, 6, 0);
 
@@ -200,7 +208,11 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     sim.world.mut(site, Stockpile).amounts.set(WOOD, 1); // …with only 1 stone still missing
     const warehouse = sim.world.create();
     sim.world.add(warehouse, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(warehouse, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(warehouse, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(warehouse, Stockpile, { amounts: new Map<number, number>([[STONE, 3]]) });
     builderAt(sim, 3, 0);
     builderAt(sim, 5, 0);
@@ -344,7 +356,11 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     const site = siteAt(sim, HOUSE, 5, 0); // cost 2 stone + 1 wood, empty hold
     const warehouse = sim.world.create();
     sim.world.add(warehouse, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(warehouse, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(warehouse, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(warehouse, Stockpile, {
       amounts: new Map<number, number>([
         [STONE, 9],
@@ -384,7 +400,11 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     sim.world.mut(site, Stockpile).amounts.set(STONE, 2); // stone fully on hand → hammerable, wood missing
     const warehouse = sim.world.create();
     sim.world.add(warehouse, Position, { x: fx.fromInt(0), y: fx.fromInt(1) });
-    sim.world.add(warehouse, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(warehouse, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(warehouse, Stockpile, { amounts: new Map<number, number>([[WOOD, 3]]) });
     const stale = builderAt(sim, 5, 1); // lowest id, but no active hammer intent
     const active = builderAt(sim, 7, 1);
@@ -862,12 +882,16 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     // coords like every entity here, so the wall/pile geometry below is byte-precise.
     const site = sim.world.create();
     sim.world.add(site, Position, positionOfNode(2, 2));
-    sim.world.add(site, Building, { buildingType: HOUSE, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, HOUSE, VIKING),
+      built: fx.fromInt(0),
+      level: 0,
+    });
     sim.world.add(site, UnderConstruction, { labor: fx.fromInt(0) });
     sim.world.add(site, Stockpile, { amounts: new Map<number, number>() });
     const house = sim.world.create(); // a built HOUSE: walls on nodes (10,4) and (12,4)
     sim.world.add(house, Position, positionOfNode(10, 4));
-    sim.world.add(house, Building, { buildingType: HOUSE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(house, Building, { ...standingHouse(sim.content, HOUSE, VIKING), built: ONE, level: 0 });
     const buried = sim.world.create(); // on the wall node - nearer to the builder than the free pile
     sim.world.add(buried, Position, positionOfNode(10, 4));
     sim.world.add(buried, Stockpile, { amounts: new Map<number, number>([[STONE, 1]]) });
@@ -1103,7 +1127,7 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     const unprompted = siteAt(sim, HOUSE, 4, 1);
     const builder = builderAt(sim, 2, 2);
     for (const e of [pinned, unprompted, builder]) sim.world.add(e, Owner, { player: 0 });
-    for (const site of [pinned, unprompted]) sim.world.mut(site, Building).tribe = FRANK;
+    for (const site of [pinned, unprompted]) retribeHouse(sim.content, sim.world.mut(site, Building), FRANK);
     sim.world.mut(pinned, Stockpile).amounts.set(STONE, 2);
     sim.world.mut(pinned, Stockpile).amounts.set(WOOD, 1);
 
@@ -1154,7 +1178,11 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     const site = siteAt(sim, HOUSE, SITE_TILE_X, 1);
     const warehouse = sim.world.create();
     sim.world.add(warehouse, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(warehouse, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(warehouse, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(warehouse, Stockpile, { amounts: new Map<number, number>([[STONE, 2]]) });
     const builder = builderAt(sim, 2, 1);
     sim.world.add(builder, Owner, { player: 0 });

@@ -28,6 +28,7 @@ import {
   NEED_DRIVE_THRESHOLD,
   plannerSystem,
 } from '../../../../src/systems/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { needsOf, setNeeds } from '../../../fixtures/settler.js';
 import { ctxOf, FRANK, fighterAt, grassMap, P0, P1, VIKING, WOODCUTTER } from './support.js';
@@ -57,7 +58,7 @@ function hungryFighterAt(sim: Simulation, x: number, y: number): Entity {
 function larderAt(sim: Simulation, x: number, y: number): void {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map([[FOOD, 5]]) });
 }
 

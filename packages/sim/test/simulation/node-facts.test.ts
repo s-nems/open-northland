@@ -16,6 +16,7 @@ import {
 import { createSignpost } from '../../src/systems/index.js';
 import { layRoad } from '../../src/systems/roads/index.js';
 import { createVehicle } from '../../src/systems/vehicles/index.js';
+import { standingHouse } from '../fixtures/buildings.js';
 import { withLooks } from '../fixtures/content/looks.js';
 import { ctxOf } from '../fixtures/context.js';
 import { settlerAt } from '../fixtures/settler.js';
@@ -126,7 +127,7 @@ function world(): World {
   const tree = treeAt(sim, TREE_AT.x, TREE_AT.y, TREE_MAX_LEVEL);
   const hut = sim.world.create();
   sim.world.add(hut, Position, positionOfNode(HUT_AT.x, HUT_AT.y));
-  sim.world.add(hut, Building, { buildingType: RING_HUT, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(hut, Building, { ...standingHouse(sim.content, RING_HUT, VIKING), built: ONE, level: 0 });
   const man = settlerAt(sim, { jobType: null, position: positionOfNode(SETTLER_AT.x, SETTLER_AT.y) });
   const cart = createVehicle(sim.world, ctxOf(sim), {
     vehicleType: HANDCART,

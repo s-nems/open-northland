@@ -20,6 +20,7 @@ import { plannerSystem, routeRegions, stampResourceFootprintData } from '../../.
 import { collectTargets } from '../../../../src/systems/settlers/targets/candidates.js';
 import { chooseMeal } from '../../../../src/systems/settlers/targets/food.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { needsSettlerAt } from '../../../fixtures/needs.js';
@@ -67,7 +68,7 @@ describe('forage target reachability', () => {
   it('skips an enclosed food store and selects it after a passage opens', () => {
     const { sim, eater, berry: store, blocker } = setup(SEAL_RING);
     sim.world.remove(store, BerryBush);
-    sim.world.add(store, Building, { buildingType: 1, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(store, Building, { ...standingHouse(sim.content, 1, 1), built: ONE, level: 0 });
     sim.world.add(store, Stockpile, { amounts: new Map([[3, 5]]) });
     const bush = sim.world.create();
     sim.world.add(bush, Position, positionOfNode(2, 16));
@@ -151,13 +152,13 @@ it.each(['bush', 'store'] as const)(
     if (source === 'bush') {
       sim.world.add(berry, BerryBush, { stage: 'ripe' });
     } else {
-      sim.world.add(berry, Building, { buildingType: 1, tribe: 1, built: ONE, level: 0 });
+      sim.world.add(berry, Building, { ...standingHouse(sim.content, 1, 1), built: ONE, level: 0 });
       sim.world.add(berry, Stockpile, { amounts: new Map([[3, 5]]) });
       sim.world.add(berry, Owner, { player: 0 });
       // A door the eater can walk to: with every door of its seat walled in it would be cut off.
       const open = sim.world.create();
       sim.world.add(open, Position, positionOfNode(20, 14));
-      sim.world.add(open, Building, { buildingType: 1, tribe: 1, built: ONE, level: 0 });
+      sim.world.add(open, Building, { ...standingHouse(sim.content, 1, 1), built: ONE, level: 0 });
       sim.world.add(open, Owner, { player: 0 });
     }
     for (const { point } of hexagonRing({ hx: 10, hy: 6 }, 2)) {

@@ -27,6 +27,7 @@ import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { REPATH_CADENCE } from '../../../src/systems/conflict/chase.js';
 import { buildingBodyNodes } from '../../../src/systems/conflict/target-node.js';
 import { MILITARY_MODE, type MilitaryMode } from '../../../src/systems/readviews/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -157,7 +158,7 @@ function soldierOn(
 function fortAt(sim: Simulation, anchor: Node, buildingType = FORT): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(anchor.hx, anchor.hy));
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Health, { hitpoints: STURDY_HP, max: STURDY_HP });
   sim.world.add(e, Owner, { player: DEFENDER });
   return e;

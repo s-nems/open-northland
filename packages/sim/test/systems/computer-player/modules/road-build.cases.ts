@@ -42,6 +42,7 @@ import {
   idleReplanPeriodOf,
 } from '../../../../src/systems/settlers/planner/idle-replan.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { colonyWorld } from '../../../fixtures/colony-islands.js';
 import {
   BUILDER,
@@ -111,10 +112,9 @@ function busySim(seed: number): Simulation {
   for (const { x, y } of BUSY_SITES) {
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x,
       y,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });
@@ -241,10 +241,9 @@ describe('road build module (roadBuild)', () => {
     if (middle === undefined) throw new Error('setup: no road midway');
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, VIKING),
       x: terrain.xOf(middle),
       y: terrain.yOf(middle),
-      tribe: VIKING,
       owner: SEAT + 1,
     });
     sim.step();

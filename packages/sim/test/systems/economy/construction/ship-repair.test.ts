@@ -24,6 +24,7 @@ import {
 } from '../../../../src/index.js';
 import { markStructureDamaged, needsRepair } from '../../../../src/systems/economy/repair.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -181,7 +182,7 @@ describe('ship repair', () => {
     const ship = hurtShipAt(s, NEAR_SHORE, 40);
     const house = s.world.create();
     s.world.add(house, Position, positionOfNode(FAR_HOUSE_NODE.hx, FAR_HOUSE_NODE.hy));
-    s.world.add(house, Building, { buildingType: HOUSE, tribe: VIKING, built: ONE, level: 0 });
+    s.world.add(house, Building, { ...standingHouse(s.content, HOUSE, VIKING), built: ONE, level: 0 });
     s.world.add(house, Stockpile, { amounts: new Map() });
     s.world.add(house, Health, { hitpoints: HOUSE_HITPOINTS / 2, max: HOUSE_HITPOINTS });
     s.world.add(house, Damaged, { lastHitTick: null });

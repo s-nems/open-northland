@@ -34,6 +34,7 @@ import {
 } from '../../../src/systems/index.js';
 import { sendUnit } from '../../../src/systems/orders/index.js';
 import { MEAL_BREAK_RETRY_TICKS } from '../../../src/systems/orders/meal-break.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { settlerAt } from '../../fixtures/settler.js';
@@ -73,7 +74,7 @@ function ownedSettler(sim: Simulation, x: number, y: number, jobType: number, ne
 function larderAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Owner, { player: HUMAN_PLAYER });
   sim.world.add(e, Stockpile, { amounts: new Map([[FOOD, LARDER]]) });
   return e;

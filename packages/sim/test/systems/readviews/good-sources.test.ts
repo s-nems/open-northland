@@ -6,6 +6,7 @@ import { fx, ONE, Simulation } from '../../../src/index.js';
 import { razeBuilding } from '../../../src/systems/lifecycle/cleanup.js';
 import { removeSettlerSilently } from '../../../src/systems/lifecycle/death.js';
 import { GoodSources } from '../../../src/systems/readviews/good-sources.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf, spawnSettler, WOOD, WOODCUTTER } from '../economy/production/system/support.js';
 
@@ -38,7 +39,7 @@ function springContent(): ContentSet {
 
 function placed(sim: Simulation, buildingType: number, owner: number): Entity {
   const building = sim.world.create();
-  sim.world.add(building, Building, { buildingType, tribe: 1, built: ONE, level: 0 });
+  sim.world.add(building, Building, { ...standingHouse(sim.content, buildingType, 1), built: ONE, level: 0 });
   sim.world.add(building, Position, { x: fx.fromInt(4), y: fx.fromInt(4) });
   sim.world.add(building, Stockpile, { amounts: new Map() });
   sim.world.add(building, Owner, { player: owner });

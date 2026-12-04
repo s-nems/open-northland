@@ -4,6 +4,7 @@ import { Building, missionRecords, playerTally, stampMissionId } from '../../../
 import { missionObjects, SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { resolveCombatHit } from '../../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import {
   CARPENTER,
@@ -216,8 +217,7 @@ describe('the goals that count what is standing', () => {
     const sim = goalSim({ opcode: 'AnimalsDied', objectId: 5 });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
-      tribe: VIKING,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: POINT.hx,
       y: POINT.hy,
       owner: 2,
@@ -276,8 +276,7 @@ describe('the goals that count what is standing', () => {
     const sim = goalSim({ opcode: 'HumansWithHome', player: 2, amount: 1 }, houseContent());
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HUT,
-      tribe: VIKING,
+      ...placing(sim.content, HUT, VIKING),
       x: POINT.hx,
       y: POINT.hy,
       owner: 2,
@@ -300,8 +299,7 @@ describe('the goals that count what is standing', () => {
     const sim = goalSim({ opcode: 'HumanAttachedToWorkHouse', player: 2, job: WOODCUTTER, amount: 1 });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
-      tribe: VIKING,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: POINT.hx,
       y: POINT.hy,
       owner: 2,
@@ -403,8 +401,7 @@ describe('the counting goals that tag what they counted', () => {
     // Another player's house of the same type is not this player's.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
-      tribe: VIKING,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: POINT.hx,
       y: POINT.hy,
       owner: 3,
@@ -413,8 +410,7 @@ describe('the counting goals that tag what they counted', () => {
     expect(holds(sim)).toBe(false);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
-      tribe: VIKING,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: POINT.hx + 4,
       y: POINT.hy,
       owner: 2,

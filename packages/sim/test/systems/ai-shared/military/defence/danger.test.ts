@@ -11,6 +11,7 @@ import { planSettlementDefence } from '../../../../../src/systems/ai-shared/mili
 import { noteOffence } from '../../../../../src/systems/conflict/offenders.js';
 import { setAiControl } from '../../../../../src/systems/orders/ai.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import { grassNodeMap } from '../../../../fixtures/terrain.js';
 
@@ -54,7 +55,7 @@ describe('computer defence - danger', () => {
 
   it('sums the raiders, the offenders and the passers-by inside a zone, an offender ten times over', () => {
     const s = sim();
-    s.enqueueSetup({ kind: 'placeBuilding', buildingType: HQ_TYPE, ...HQ_AT, tribe: VIKING, owner: SEAT });
+    s.enqueueSetup({ kind: 'placeBuilding', ...placing(s.content, HQ_TYPE, VIKING), ...HQ_AT, owner: SEAT });
     s.step();
     const hq = [...s.world.query(Building)][0];
     setAiControl(s.world, ctxOf(s), { kind: 'setAiControl', player: SEAT, enabled: true });

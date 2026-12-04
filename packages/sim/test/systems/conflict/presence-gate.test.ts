@@ -17,6 +17,7 @@ import { CombatIndex } from '../../../src/systems/conflict/combat-index.js';
 import { combatSystem, SIGHT_RADIUS_NODES } from '../../../src/systems/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { provokeHostility } from '../../../src/systems/settlers/atomics/effects/combat/hit/reactions.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
 import { BEAR, BOAR, COW, fighterAtNode, HUNTER } from './combat-system/support.js';
@@ -151,7 +152,7 @@ describe('combat presence gate - diplomacy', () => {
   function hqAtNode(sim: Simulation, hx: number, hy: number, owner: number): Entity {
     const e = sim.world.create();
     sim.world.add(e, Position, positionOfNode(hx, hy));
-    sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
     sim.world.add(e, Health, { hitpoints: HQ_HP, max: HQ_HP });
     sim.world.add(e, Owner, { player: owner });
     return e;

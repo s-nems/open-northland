@@ -15,6 +15,7 @@ import {
   colonyLessons,
   schoolLacking,
 } from '../../../../../src/systems/computer-player/colony/settlement/school.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { blankColony, colonyWorld, looseColonyEnv } from '../../../../fixtures/colony-islands.js';
 import {
   CIVILIST,
@@ -49,9 +50,8 @@ function place(
   const before = new Set(sim.world.query(Building));
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType,
+    ...placing(sim.content, buildingType, VIKING),
     ...at,
-    tribe: VIKING,
     owner: SEAT,
     force: true,
     underConstruction: false,
@@ -75,9 +75,8 @@ describe('a colony school', () => {
     const place = (buildingType: number, at: { x: number; y: number }, underConstruction: boolean) => {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType,
+        ...placing(sim.content, buildingType, VIKING),
         ...at,
-        tribe: VIKING,
         owner: SEAT,
         force: true,
         underConstruction,

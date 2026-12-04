@@ -13,7 +13,7 @@ import {
   constructionSystem,
   neededConstructionGoods,
 } from '../../../../../src/systems/index.js';
-
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import {
   builderWith,
   constructionContent,
@@ -206,7 +206,7 @@ describe('constructionSystem', () => {
   it('never revisits an already-built building', () => {
     const sim = new Simulation({ seed: 1, content: constructionContent() });
     const e = sim.world.create();
-    sim.world.add(e, Building, { buildingType: HOUSE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(e, Building, { ...standingHouse(sim.content, HOUSE, VIKING), built: ONE, level: 0 });
     // A built house that happens to hold its materials must NOT re-consume them.
     sim.world.add(e, Stockpile, {
       amounts: new Map<number, number>([

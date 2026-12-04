@@ -40,6 +40,7 @@ import { syncWorkFlagToJob } from '../../../src/systems/economy/work-flag.js';
 import { wearStepOf } from '../../../src/systems/equipment/index.js';
 import { assignWorker, setProductionCount, unassignWorker } from '../../../src/systems/orders/index.js';
 import { CATCH_SIGHT_NODES, FogState } from '../../../src/systems/vision/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -172,7 +173,7 @@ describe('fishing', () => {
 
     const hq = sim.world.create();
     sim.world.add(hq, Position, positionOfNode(2, 3));
-    sim.world.add(hq, Building, { buildingType: 1, tribe: 1, built: fx.fromInt(1), level: 0 });
+    sim.world.add(hq, Building, { ...standingHouse(sim.content, 1, 1), built: fx.fromInt(1), level: 0 });
     sim.world.add(hq, Stockpile, { amounts: new Map() });
     sim.world.add(hq, Owner, { player: 0 });
 
@@ -227,7 +228,7 @@ describe('fishing', () => {
       if (shore === null) throw new Error('fish swarm has no shore');
       const hq = sim.world.create();
       sim.world.add(hq, Position, positionOfNode(88, 3));
-      sim.world.add(hq, Building, { buildingType: 1, tribe: 1, built: fx.fromInt(1), level: 0 });
+      sim.world.add(hq, Building, { ...standingHouse(sim.content, 1, 1), built: fx.fromInt(1), level: 0 });
       sim.world.add(hq, Stockpile, { amounts: new Map() });
       sim.world.add(hq, Owner, { player: OWNER });
       const fisher = fisherAt(sim, 90, 3);
@@ -264,7 +265,7 @@ describe('fishing', () => {
     addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 5 }]);
     const hq = sim.world.create();
     sim.world.add(hq, Position, positionOfNode(50, 3));
-    sim.world.add(hq, Building, { buildingType: 1, tribe: 1, built: fx.fromInt(1), level: 0 });
+    sim.world.add(hq, Building, { ...standingHouse(sim.content, 1, 1), built: fx.fromInt(1), level: 0 });
     sim.world.add(hq, Stockpile, { amounts: new Map() });
     sim.world.add(hq, Owner, { player: OWNER });
     const fisher = fisherAt(sim, 52, 3);
@@ -295,7 +296,7 @@ describe('fishing', () => {
 
     const hq = sim.world.create();
     sim.world.add(hq, Position, positionOfNode(2, 3));
-    sim.world.add(hq, Building, { buildingType: 1, tribe: 1, built: fx.fromInt(1), level: 0 });
+    sim.world.add(hq, Building, { ...standingHouse(sim.content, 1, 1), built: fx.fromInt(1), level: 0 });
     sim.world.add(hq, Stockpile, { amounts: new Map([[FOOD, 150]]) });
     sim.world.add(hq, Owner, { player: 0 });
     const fisher = fisherAt(sim, c.x, c.y);

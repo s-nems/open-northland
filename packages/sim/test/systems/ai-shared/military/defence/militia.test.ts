@@ -51,6 +51,7 @@ import { WEAPON_MAIN_TYPE } from '../../../../../src/systems/readviews/index.js'
 import { entityNode } from '../../../../../src/systems/spatial/nodes.js';
 import { boardRider, createVehicle } from '../../../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import { grassNodeMap } from '../../../../fixtures/terrain.js';
 import { distanceFromWalls } from '../../../../fixtures/walls.js';
@@ -129,7 +130,12 @@ function content(): ContentSet {
 
 function town(): { sim: Simulation; hq: Entity } {
   const sim = new Simulation({ seed: 1, content: content(), map: grassNodeMap(MAP.width, MAP.height) });
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HQ_TYPE, ...HQ_AT, tribe: VIKING, owner: SEAT });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, HQ_TYPE, VIKING),
+    ...HQ_AT,
+    owner: SEAT,
+  });
   sim.step();
   const hq = [...sim.world.query(Building)][0];
   if (hq === undefined) throw new Error('setup: the headquarters was refused');

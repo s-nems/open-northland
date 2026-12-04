@@ -11,6 +11,7 @@ import { TEMPLE_STATION_INSET_NODES } from '../../../../src/systems/computer-pla
 import type { SystemContext } from '../../../../src/systems/context.js';
 import { TEMPLE_AURA_RANGE } from '../../../../src/systems/lifecycle/temple/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { BARRACKS_TYPE, HOME_TYPE, HQ_TYPE, SEAT, VIKING } from '../support.js';
@@ -50,7 +51,13 @@ function setup(temple = false): { sim: Simulation; ctx: SystemContext; barracks:
   sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: RIVAL, tribes: [VIKING] });
   const place = (buildingType: number, at: { x: number; y: number }, owner: number): Entity => {
     const before = new Set(sim.world.query(Building));
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType, ...at, tribe: VIKING, owner, force: true });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, buildingType, VIKING),
+      ...at,
+      owner,
+      force: true,
+    });
     sim.step();
     const placed = [...sim.world.query(Building)].find((e) => !before.has(e));
     if (placed === undefined) throw new Error(`setup: building ${buildingType} was refused`);

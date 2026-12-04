@@ -33,6 +33,7 @@ import { interactionCell } from '../../../src/systems/settlers/targets/index.js'
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
 import { boardRider, createVehicle, removeVehicle } from '../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 // A launched wave gathers short of the enemy base, goes in as one group attack-move once most of it has
@@ -120,7 +121,13 @@ function marchSim(map: TerrainMap = grassNodeMap(MAP_W, MAP_H)): Simulation {
 }
 
 function place(sim: Simulation, buildingType: number, at: { x: number; y: number }, owner: number): void {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x: at.x, y: at.y, tribe: VIKING, owner });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    x: at.x,
+    y: at.y,
+    owner,
+  });
   sim.step();
 }
 

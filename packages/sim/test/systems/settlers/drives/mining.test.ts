@@ -28,6 +28,7 @@ import {
   EXPERIENCE_XP_PER_POINT,
   strokesPerUnit,
 } from '../../../../src/systems/progression/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
 import { settleStrokeCadence } from '../../../fixtures/strokes.js';
@@ -301,7 +302,11 @@ describe('mining - end-to-end through the real schedule', () => {
     placeDeposit(sim, 3, 0);
     const store = sim.world.create();
     sim.world.add(store, Position, { x: fx.fromInt(4), y: fx.fromInt(0) });
-    sim.world.add(store, Building, { buildingType: 7, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+    sim.world.add(store, Building, {
+      ...standingHouse(sim.content, 7, VIKING),
+      built: fx.fromInt(1),
+      level: 0,
+    });
     sim.world.add(store, Stockpile, { amounts: new Map<number, number>() });
 
     let maxStone = 0;

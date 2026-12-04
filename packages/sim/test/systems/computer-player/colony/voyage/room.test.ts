@@ -2,6 +2,7 @@ import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { Simulation } from '../../../../../src/index.js';
 import { homesFitNear } from '../../../../../src/systems/computer-player/colony/voyage/room.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { colonyContent, colonyWorld } from '../../../../fixtures/colony-islands.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import { ctxOf } from '../../../../fixtures/context.js';
@@ -55,10 +56,9 @@ describe('the homes that fit near a spot', () => {
     const open = homesAt(sim, EAST_SHORE);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: STOCK_TOP_TYPE,
+      ...placing(sim.content, STOCK_TOP_TYPE, VIKING),
       x: EAST_SHORE.hx + REACH_NODES / 2,
       y: EAST_SHORE.hy,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
       underConstruction: false,

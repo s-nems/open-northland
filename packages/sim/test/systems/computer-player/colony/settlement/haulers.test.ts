@@ -15,6 +15,7 @@ import {
   porterFlagOrders,
 } from '../../../../../src/systems/computer-player/colony/settlement/haulers.js';
 import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { blankColony, colonyWorld, looseColonyEnv } from '../../../../fixtures/colony-islands.js';
 import { CARRIER, COLLECTOR, SEAT, STOCK_TOP_TYPE, VIKING, WOOD } from '../../support.js';
 
@@ -50,9 +51,8 @@ function heapWorld(
   const sim = colonyWorld();
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: STOCK_TOP_TYPE,
+    ...placing(sim.content, STOCK_TOP_TYPE, VIKING),
     ...STORE_AT,
-    tribe: VIKING,
     owner: SEAT,
     force: true,
     underConstruction: false,

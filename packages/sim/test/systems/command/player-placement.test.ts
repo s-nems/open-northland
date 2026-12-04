@@ -11,9 +11,13 @@ import {
   restoreSimulation,
   Simulation,
 } from '../../../src/index.js';
+import { nationOf, placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 
-const placement = { kind: 'placeBuilding', buildingType: 1, x: 4, y: 4, tribe: 1 } as const;
+/** The content the tests' houses resolve in: the one each simulation here runs. */
+const content = testContent();
+
+const placement = { kind: 'placeBuilding', ...placing(content, 1, 1), x: 4, y: 4 } as const;
 
 function fresh(): Simulation {
   return new Simulation({ seed: 3, content: testContent() });
@@ -46,8 +50,8 @@ describe('roster-authorized placement tribes', () => {
       const sim = fresh();
       declare(sim, [1]);
       sim.enqueue(envelope(0, placement));
-      sim.enqueue(envelope(0, { ...placement, tribe: 13 }));
-      sim.enqueue(envelope(0, { ...placement, tribe: 999 }));
+      sim.enqueue(envelope(0, { ...placement, ...placing(content, 1, 13) }));
+      sim.enqueue(envelope(0, { ...placement, ...placing(content, 1, 999) }));
       sim.enqueue(envelope(1, placement));
       sim.step();
       expect(buildings(sim)).toHaveLength(1);
@@ -92,9 +96,11 @@ describe('roster-authorized placement tribes', () => {
     declare(sim, []);
     // A map's authored house is forced past the seat's unlocks, as the map loader places it.
     sim.enqueueSetup({ ...placement, owner: 0, force: true });
-    sim.enqueue(adminCommand({ ...placement, tribe: 13, owner: 0, force: true }));
+    sim.enqueue(adminCommand({ ...placement, ...placing(content, 1, 13), owner: 0, force: true }));
     sim.step();
-    expect(buildings(sim).map((entity) => sim.world.get(entity, Building).tribe)).toEqual([1, 13]);
+    expect(buildings(sim).map((entity) => nationOf(sim.content, sim.world.get(entity, Building)))).toEqual([
+      1, 13,
+    ]);
   });
 
   it('saves and restores permissions; a legacy world remains undeclared and cannot place', () => {
@@ -137,7 +143,7 @@ describe('roster-authorized placement tribes', () => {
       sim.setSyncDigest(true);
       declare(sim, [1]);
       sim.enqueue(playerCommand(0, placement));
-      sim.enqueue(aiCommand(0, { ...placement, tribe: 999 }));
+      sim.enqueue(aiCommand(0, { ...placement, ...placing(content, 1, 999) }));
       sim.step();
     }
     expect(a.hashState()).toBe(b.hashState());

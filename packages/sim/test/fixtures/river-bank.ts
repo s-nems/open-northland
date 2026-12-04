@@ -3,6 +3,7 @@ import { ONE, ZERO } from '../../src/core/fixed.js';
 import type { Entity } from '../../src/ecs/world.js';
 import { cellAnchorNode, type NodeId, positionOfNode, Simulation } from '../../src/index.js';
 import type { TerrainGraph } from '../../src/nav/terrain/index.js';
+import { standingHouse } from './buildings.js';
 import { testContent } from './content.js';
 import { waterColumnMap } from './terrain.js';
 
@@ -76,7 +77,7 @@ export function buildingOn(
   const e = sim.world.create();
   const anchor = cellAnchorNode(cell.x, cell.y);
   sim.world.add(e, Position, positionOfNode(anchor.hx, anchor.hy));
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map(goods) });
   sim.world.add(e, Owner, { player: RIVER_PLAYER });
   return e;

@@ -14,6 +14,7 @@ import {
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../src/index.js';
 import { setJob } from '../../../../src/systems/orders/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../../fixtures/terrain.js';
@@ -40,7 +41,7 @@ const SAWMILL = 2; // one carpenter slot, ungated in the fixture
 function buildingAt(sim: Simulation, buildingType: number, x: number, stock: Array<[number, number]> = []) {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(0) });
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map(stock) });
   sim.world.add(e, Owner, { player: HUMAN });
   return e;

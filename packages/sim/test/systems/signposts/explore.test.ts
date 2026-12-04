@@ -33,6 +33,7 @@ import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { stampResourceFootprintData } from '../../../src/systems/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { FOG_STATE } from '../../../src/systems/vision/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap as grassMap, waterColumnMap } from '../../fixtures/terrain.js';
@@ -427,7 +428,11 @@ describe('explore - the scout sweep', () => {
       sim.world.add(pile, Stockpile, { amounts: new Map([[SHOES, 1]]) });
       const barracks = sim.world.create();
       sim.world.add(barracks, Position, { x: fx.fromInt(5), y: fx.fromInt(4) });
-      sim.world.add(barracks, Building, { buildingType: BARRACKS, tribe: VIKING, built: ONE, level: 0 });
+      sim.world.add(barracks, Building, {
+        ...standingHouse(sim.content, BARRACKS, VIKING),
+        built: ONE,
+        level: 0,
+      });
       sim.world.add(barracks, Owner, { player: P0 });
       sim.step();
       sim.enqueueSetup({ kind: 'explore', entity: scout });

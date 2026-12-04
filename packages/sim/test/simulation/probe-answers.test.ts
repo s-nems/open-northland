@@ -14,6 +14,7 @@ import { createSignpost } from '../../src/systems/index.js';
 import { layRoad } from '../../src/systems/roads/index.js';
 import { roadSitePlacementProbe } from '../../src/systems/roads/sites.js';
 import { aiContent } from '../fixtures/ai-content.js';
+import { placing } from '../fixtures/buildings.js';
 import { grassNodeMap } from '../fixtures/terrain.js';
 import {
   buildingsPlaced,
@@ -49,10 +50,9 @@ function settledWorld(): Simulation {
   createSignpost(sim.world, terrain, terrain.nodeAt(RIVAL_POST.x, RIVAL_POST.y), P1);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HUT,
+    ...placing(sim.content, HUT, VIKING),
     x: HUT_AT.x,
     y: HUT_AT.y,
-    tribe: VIKING,
     owner: P1,
   });
   sim.enqueueSetup({
@@ -128,7 +128,13 @@ describe('probe answers', () => {
     const area: NodeArea = { minHx: 0, minHy: 0, maxHx: 7, maxHy: 7 };
     const before = sim.placementAnswer(HUT, area, { player: P0 })?.key;
     expect(sim.placementAnswer(HUT, area, { player: P0 })?.key).toBe(before);
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 24, y: 24, tribe: VIKING, owner: P0 });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: 24,
+      y: 24,
+      owner: P0,
+    });
     sim.step();
     expect(sim.placementAnswer(HUT, area, { player: P0 })?.key).not.toBe(before);
   });
@@ -219,10 +225,9 @@ describe('probe answers during a lobby peace', () => {
     const before = keys();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HUT,
+      ...placing(sim.content, HUT, VIKING),
       x: PARTNER_HUT_AT.x,
       y: PARTNER_HUT_AT.y,
-      tribe: VIKING,
       owner: P1,
     });
     sim.step();
@@ -288,16 +293,21 @@ describe('probe answer keys', () => {
     const far = { x: 80, y: 20 };
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HUT,
+      ...placing(sim.content, HUT, VIKING),
       x: far.x,
       y: far.y,
-      tribe: VIKING,
       owner: P1,
     });
     sim.step();
     expect(buildingsPlaced(sim)).toBe(1);
     expect(sim.placementAnswer(HUT, area, { player: P0 })?.key).toBe(before);
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 12, y: 12, tribe: VIKING, owner: P1 });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: 12,
+      y: 12,
+      owner: P1,
+    });
     sim.step();
     const near = sim.placementAnswer(HUT, area, { player: P0 });
     expect(near?.key).not.toBe(before);

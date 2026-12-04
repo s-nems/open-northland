@@ -32,6 +32,7 @@ import { addStock, stockOf } from '../../../../../src/systems/missions/stock.js'
 import { isTraderJob } from '../../../../../src/systems/readviews/index.js';
 import { stockAtBuildings } from '../../../../../src/systems/stores/index.js';
 import { removeVehicle } from '../../../../../src/systems/vehicles/index.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   colonyBuildingsOf,
   colonyContent,
@@ -118,9 +119,8 @@ describe('a colony trade route', () => {
     const raise = (at: { readonly x: number; readonly y: number }): void =>
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: STOCK_TOP_TYPE,
+        ...placing(sim.content, STOCK_TOP_TYPE, VIKING),
         ...at,
-        tribe: VIKING,
         owner: SEAT,
         force: true,
         underConstruction: false,

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Building, Health } from '../../../../src/components/index.js';
 import { Simulation } from '../../../../src/index.js';
 import { buildingBlockedCells, canPlaceBuilding } from '../../../../src/systems/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { ctxOf, grassMap, HUT, placedBuilding, placementContent, terrainOf, VIKING } from './support.js';
 
@@ -49,7 +50,7 @@ describe("a building type's per-tribe footprint and life pool", () => {
     expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, HUT, VIKING, nearEdge, 6)).toBe(true);
     expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, HUT, SARACEN, nearEdge, 6)).toBe(false);
 
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 2, y: 2, tribe: SARACEN });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, SARACEN), x: 2, y: 2 });
     sim.step();
     const blocked = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
     expect([2, 3, 4, 5, 6].every((hx) => blocked.has(terrain.nodeAt(hx, 2)))).toBe(true);
@@ -75,8 +76,8 @@ describe("a building type's per-tribe footprint and life pool", () => {
 
   it("gives each tribe's building its own hitpoints", () => {
     const sim = tribeVariantSim();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 2, y: 2, tribe: SARACEN });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 2, y: 10, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, SARACEN), x: 2, y: 2 });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 2, y: 10 });
     sim.step();
     expect(sim.world.get(placedBuilding(sim, 0), Health).max).toBe(SARACEN_HUT_HITPOINTS);
     expect(sim.world.get(placedBuilding(sim, 1), Health).max).toBe(HUT_HITPOINTS);
@@ -110,12 +111,10 @@ describe("a house record's own footprint", () => {
     const place = (y: number, record: string): void =>
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HUT,
+        ...placing(sim.content, HUT, VIKING, record),
         x: 2,
         y,
-        tribe: VIKING,
         force: true,
-        record,
       });
     place(2, HALL);
     place(10, 'viking hut');

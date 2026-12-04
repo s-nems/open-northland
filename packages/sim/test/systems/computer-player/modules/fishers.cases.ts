@@ -27,6 +27,7 @@ import { razeBuilding } from '../../../../src/systems/lifecycle/cleanup.js';
 import { edibleGoodFormOf } from '../../../../src/systems/readviews/food.js';
 import { networkLimitAt } from '../../../../src/systems/signposts/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
 import {
@@ -116,10 +117,9 @@ function fishingSeat(
     for (let i = 0; i < OPENING_WAVE_HOMES; i++)
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         x: 4 + 4 * i,
         y: HOMES_ROW,
-        tribe: VIKING,
         owner: SEAT,
       });
   }
@@ -376,9 +376,8 @@ describe('workforce module - the fishers', () => {
     // The store rises after his hire, so he fishes the headquarters' water.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: STOCK_TYPE,
+      ...placing(sim.content, STOCK_TYPE, VIKING),
       ...STORE_SPOT,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -420,9 +419,8 @@ describe('workforce module - the fishers', () => {
     spawnMen(sim, 2, FISHER);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: STOCK_TYPE,
+      ...placing(sim.content, STOCK_TYPE, VIKING),
       ...STORE_SPOT,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });

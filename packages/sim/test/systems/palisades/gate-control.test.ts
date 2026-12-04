@@ -28,6 +28,7 @@ import {
 import { nodeWorldX, positionXOfWorld } from '../../../src/nav/halfcell.js';
 import { settlersByNode } from '../../../src/systems/movement/settler-nodes.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /** Human and AI gates share one policy and the same spatial threat check. */
@@ -113,7 +114,7 @@ function gateSim(scripted = true, allDisabled = false): Simulation {
     modules: off,
     ...(allDisabled ? { mapAiEnabled: false } : {}),
   });
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HQ_TYPE, ...HQ, tribe: VIKING, owner: SEAT });
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HQ_TYPE, VIKING), ...HQ, owner: SEAT });
   sim.step();
   return sim;
 }

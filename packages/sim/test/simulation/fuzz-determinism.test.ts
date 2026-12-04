@@ -46,6 +46,7 @@ import {
   type TerrainMap,
 } from '../../src/index.js';
 import { type ChestSpec, createChest } from '../../src/systems/chests/index.js';
+import { placing } from '../fixtures/buildings.js';
 import { withLooks } from '../fixtures/content/looks.js';
 import { testContent } from '../fixtures/content.js';
 
@@ -542,7 +543,7 @@ function queuedOr(rng: Rng): { queued?: true } {
   return rng.int(2) === 0 ? { queued: true } : {};
 }
 
-function nextCommand(rng: Rng): Command {
+function nextCommand(rng: Rng, content: ContentSet): Command {
   const x = rng.int(NODE_W);
   const y = rng.int(NODE_H);
   // Every roll is an explicit case, so a modulus that drifts past the case list throws below instead
@@ -606,10 +607,9 @@ function nextCommand(rng: Rng): Command {
     case 0:
       return {
         kind: 'placeBuilding',
-        buildingType: pick(rng, BUILDING_TYPES),
+        ...placing(content, pick(rng, BUILDING_TYPES), VIKING),
         x,
         y,
-        tribe: VIKING,
         ...(rng.int(3) === 0 ? { underConstruction: true } : {}),
         ...(rng.int(2) === 0 ? { owner: pick(rng, OWNERS) } : {}),
         // Occasionally an authored-import-style forced placement (skips the tech/collision gates).
@@ -1385,7 +1385,13 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
   // AIMED family rolls (24–26) have eligible targets and the wedding → household → child machinery runs
   // under the fuzz harness. Part of the input by construction (identical for both live runs), and
   // recorded in the log like every command, so replay fidelity covers it too.
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HOME_TYPE, x: 10, y: 10, tribe: VIKING, owner: 0 });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, HOME_TYPE, VIKING),
+    x: 10,
+    y: 10,
+    owner: 0,
+  });
   for (let i = 0; i < 3; i++) {
     sim.enqueueSetup({
       kind: 'spawnSettler',
@@ -1402,9 +1408,8 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
   // command, so replay fidelity covers it.
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: PREAMBLE_WORKSHOP_TYPE,
+    ...placing(sim.content, PREAMBLE_WORKSHOP_TYPE, VIKING),
     ...PREAMBLE_WORK_NODE,
-    tribe: VIKING,
     owner: 0,
   });
   sim.enqueueSetup({
@@ -1427,10 +1432,9 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
   // The garrison building the scripted alarm below raises, placed last so the fixed ids above hold.
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: SHELTER_TYPE,
+    ...placing(sim.content, SHELTER_TYPE, VIKING),
     x: 16,
     y: 16,
-    tribe: VIKING,
     owner: 0,
   });
   // A standing owned run of five, the one span a stream gate conversion can take; placed last, so the
@@ -1464,18 +1468,16 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
   // rolls one only a few times a run, and its own placements then meet a reserved ring.
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: FOOTPRINTED_TYPE,
+    ...placing(sim.content, FOOTPRINTED_TYPE, VIKING),
     ...PREAMBLE_HUT_NODE,
-    tribe: VIKING,
   });
   // A trader with a handcart on a route between two houses, and a small ship moored off the east shore
   // that it pins on the second tick; placed last so the pinned ids above hold.
   for (const node of PREAMBLE_TRADE_HOUSE_NODES) {
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS_TYPE,
+      ...placing(sim.content, HEADQUARTERS_TYPE, VIKING),
       ...node,
-      tribe: VIKING,
       owner: 0,
     });
   }
@@ -1612,7 +1614,7 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
     if (t === UNPIN_TICK) sim.enqueueSetup({ kind: 'setTradeShip', entity: PREAMBLE_TRADER, ship: null });
     if (t === SAIL_TICK)
       sim.enqueueSetup({ kind: 'moveVehicle', vehicle: PREAMBLE_SHIP, ...PREAMBLE_SAIL_NODE });
-    if (gen.int(COMMAND_EVERY) === 0) submit(sim, gen, nextCommand(gen));
+    if (gen.int(COMMAND_EVERY) === 0) submit(sim, gen, nextCommand(gen, sim.content));
     sim.step();
     if (t === 0) {
       for (const id of PREAMBLE_WALL_IDS) {

@@ -32,6 +32,7 @@ import { constructionWorkCells, dynamicBlockOverlay } from '../../../../src/syst
 import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { PlannerSpacing } from '../../../../src/systems/settlers/planner/spacing.js';
 import { openWorkCells } from '../../../../src/systems/settlers/planner/work-cells.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -286,7 +287,7 @@ function builderSiteContent(blocked: readonly FootprintCell[] | null = HOME_BODY
 function stockedSiteAt(s: Simulation, x: number, y: number): Entity {
   const e = s.world.create();
   s.world.add(e, Position, positionOfNode(x, y));
-  s.world.add(e, Building, { buildingType: HOUSE, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+  s.world.add(e, Building, { ...standingHouse(s.content, HOUSE, VIKING), built: fx.fromInt(0), level: 0 });
   s.world.add(e, UnderConstruction, { labor: fx.fromInt(0) });
   s.world.add(e, Stockpile, {
     amounts: new Map<number, number>([

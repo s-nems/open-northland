@@ -16,6 +16,7 @@ import { FOG_MODE, fx, ONE, positionOfNode, Simulation, type TerrainMap } from '
 import { HUNT_PREY_SCORE_CEILING } from '../../../../src/systems/conflict/hunting/spec.js';
 import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { playerSeesEntity } from '../../../../src/systems/vision/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { grassCellMap, grassNodeMap } from '../../../fixtures/terrain.js';
 import { DEER, fighterAtNode, HUNTER } from '../../conflict/combat-system/support.js';
@@ -123,7 +124,11 @@ describe('selected carrier work diagnostics', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(12, 4) });
     const store = sim.world.create();
     sim.world.add(store, Position, { x: fx.fromInt(10), y: fx.fromInt(1) });
-    sim.world.add(store, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(store, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(store, Stockpile, { amounts: new Map() });
     const carrier = sim.world.create();
     sim.world.add(carrier, Position, { x: fx.fromInt(2), y: fx.fromInt(1) });

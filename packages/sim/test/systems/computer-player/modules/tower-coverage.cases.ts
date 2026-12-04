@@ -39,6 +39,7 @@ import {
 } from '../../../../src/systems/computer-player/military/deadline.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
@@ -111,10 +112,9 @@ describe('build-order tower and store coverage', () => {
     const FAR = { x: HQ_X + PAST_HQ_DEFENCE_DX, y: HQ_Y };
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: FAR.x,
       y: FAR.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -140,10 +140,9 @@ describe('build-order tower and store coverage', () => {
     expect([...coverage.run(sim.world, ctxOf(sim), SEAT)]).toEqual([]);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: order.x + towerCircle(order.x, order.y).radius + 1,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -168,10 +167,9 @@ describe('build-order tower and store coverage', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: FAR.x,
       y: FAR.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -221,16 +219,20 @@ describe('build-order tower and store coverage', () => {
     const BEYOND = { x: HQ_X + FRONT_LINE_DEPTH_NODES + 4, y: HQ_Y + 2 };
     const WEST = { x: HQ_X - 12, y: HQ_Y };
     for (const at of [WEST, EAST]) {
-      sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HOME_TYPE, ...at, tribe: VIKING, owner: SEAT });
+      sim.enqueueSetup({
+        kind: 'placeBuilding',
+        ...placing(sim.content, HOME_TYPE, VIKING),
+        ...at,
+        owner: SEAT,
+      });
     }
     makeAiSeat(sim, SEAT);
     sim.step();
     // Raised after the start, so the line stays where the start buildings put it.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       ...BEYOND,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -269,7 +271,12 @@ describe('build-order tower and store coverage', () => {
     sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
     placeHq(sim);
     const FAR = { x: HQ_X + PAST_HQ_DEFENCE_DX, y: HQ_Y };
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HOME_TYPE, ...FAR, tribe: VIKING, owner: SEAT });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HOME_TYPE, VIKING),
+      ...FAR,
+      owner: SEAT,
+    });
     sim.step();
     const ctx = ctxOf(sim);
     const tower = { by: 'tower', building: 'tower_01' } as const;
@@ -298,10 +305,9 @@ describe('build-order tower and store coverage', () => {
       expect(defenceGain(plan, spot.hx, spot.hy, towerCircle(spot.hx, spot.hy).radius, value)).toBe(value);
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: TOWER_TYPE,
+        ...placing(sim.content, TOWER_TYPE, VIKING),
         x: spot.hx,
         y: spot.hy,
-        tribe: VIKING,
         owner: SEAT,
       });
       sim.step();
@@ -326,13 +332,17 @@ describe('build-order tower and store coverage', () => {
     sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
     placeHq(sim);
     const FAR = { x: HQ_X + PAST_HQ_DEFENCE_DX, y: HQ_Y };
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HOME_TYPE, ...FAR, tribe: VIKING, owner: SEAT });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: LOWER_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
+      ...FAR,
+      owner: SEAT,
+    });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, LOWER_TYPE, VIKING),
       x: FAR.x + 2,
       y: FAR.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -421,10 +431,9 @@ describe('build-order tower and store coverage', () => {
     for (const dx of [PAST_HQ_DEFENCE_DX, 90, 150]) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         x: HQ_X + dx,
         y: HQ_Y,
-        tribe: VIKING,
         owner: SEAT,
       });
     }
@@ -452,18 +461,16 @@ describe('build-order tower and store coverage', () => {
     const FAR = { x: HQ_X + PAST_HQ_DEFENCE_DX, y: HQ_Y };
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: FAR.x,
       y: FAR.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: WALL_TYPE,
+      ...placing(sim.content, WALL_TYPE, VIKING),
       x: FAR.x - 2,
       y: FAR.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -478,7 +485,13 @@ describe('build-order tower and store coverage', () => {
     const radius = 19;
     const stores = buildOrderModule(oneLine([{ kind: 'storeCoverage', building: 'stock_02', radius }]));
     const place = (sim: Simulation, buildingType: number, x: number, y: number): void =>
-      sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x, y, tribe: VIKING, owner: SEAT });
+      sim.enqueueSetup({
+        kind: 'placeBuilding',
+        ...placing(sim.content, buildingType, VIKING),
+        x,
+        y,
+        owner: SEAT,
+      });
     const next = (sim: Simulation) => [...stores.run(sim.world, ctxOf(sim), SEAT)][0];
     const flagAt = (sim: Simulation, at: { x: number; y: number }): void => {
       const before = new Set(sim.world.query(Settler));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Simulation } from '../../src/index.js';
 import { SYSTEM_ORDER } from '../../src/systems/schedule.js';
+import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap as grassMap } from '../fixtures/terrain.js';
 
@@ -19,7 +20,7 @@ function runSim(instrumented: boolean): { sim: Simulation; calls: string[] } {
       run();
     });
   }
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING });
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HEADQUARTERS, VIKING), x: 5, y: 0 });
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOODCUTTER, x: 1, y: 0, tribe: VIKING });
   for (let i = 0; i < TICKS; i++) sim.step();
   return { sim, calls };

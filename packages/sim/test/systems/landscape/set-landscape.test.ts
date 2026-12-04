@@ -3,6 +3,7 @@ import { Simulation, type TerrainMap } from '../../../src/index.js';
 import { LandscapePlacements } from '../../../src/nav/terrain/landscapes.js';
 import { removeScriptedLandscapes, setScriptedLandscape } from '../../../src/systems/landscape/edits.js';
 import { landscapesWithin } from '../../../src/systems/landscape/view.js';
+import { placing } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { HUT, houseContent, VIKING } from '../missions/support.js';
 import { map, POINT, terrainOf } from './support.js';
@@ -157,7 +158,7 @@ describe('a script SetLandscape', () => {
 
   it('lays nothing on a building', () => {
     const s = sim();
-    s.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, tribe: VIKING, x: 4, y: 10, force: true });
+    s.enqueueSetup({ kind: 'placeBuilding', ...placing(s.content, HUT, VIKING), x: 4, y: 10, force: true });
     s.run(1);
     expect(lay(s, { hx: 4, hy: 10 }, DECOR, 1, true)).toBeNull();
     expect(lay(s, { hx: 6, hy: 10 }, DECOR, 1, true)).toEqual([]);

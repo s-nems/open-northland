@@ -10,6 +10,7 @@ import {
 } from '../../../../src/components/index.js';
 import { ONE, positionOfNode, type ScriptLandscapeType, Simulation } from '../../../../src/index.js';
 import { StoreSinks } from '../../../../src/systems/settlers/targets/stores/sinks.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
@@ -38,8 +39,7 @@ it('delivers carried wood directly to a store past finished walls without a lost
   const store = s.world.create();
   s.world.add(store, Position, positionOfNode(24, 8));
   s.world.add(store, Building, {
-    buildingType: 1,
-    tribe: 1,
+    ...standingHouse(s.content, 1, 1),
     built: ONE,
     level: 0,
   });

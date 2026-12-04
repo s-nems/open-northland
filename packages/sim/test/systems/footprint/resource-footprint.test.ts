@@ -26,6 +26,7 @@ import {
   stampResourceFootprint,
   unstampResourceFootprint,
 } from '../../../src/systems/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import {
   CHEST_GFX,
   CLAY,
@@ -227,10 +228,9 @@ describe('resource footprints', () => {
     placeResource(sim, CLAY, CLAY_ATOMIC, 6, 1); // farther, open ground
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: TEST_HUT,
+      ...placing(sim.content, TEST_HUT, VIKING),
       x: 2,
       y: 1,
-      tribe: VIKING,
       force: true,
     });
     sim.step();
@@ -253,10 +253,9 @@ describe('resource footprints', () => {
     const buried = placeResource(sim, CLAY, CLAY_ATOMIC, 2, 1);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: TEST_HUT,
+      ...placing(sim.content, TEST_HUT, VIKING),
       x: 2,
       y: 1,
-      tribe: VIKING,
       force: true,
     });
     sim.step();

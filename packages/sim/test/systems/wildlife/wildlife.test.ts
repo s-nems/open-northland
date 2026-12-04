@@ -29,6 +29,7 @@ import { tearDownLoser } from '../../../src/systems/match/teardown.js';
 import { herdRoster, LEADER_UPKEEP_PERIOD_TICKS } from '../../../src/systems/movement/herd-roster.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
 import { buildingSectors } from '../../../src/systems/wildlife/building-sectors.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap as grassMap, waterColumnMap } from '../../fixtures/terrain.js';
 import { LYNX, STAG, WILD_HITPOINTS, wildAt, wildContent } from '../../fixtures/wildlife.js';
@@ -272,7 +273,7 @@ describe('wildlifeSystem - range upkeep', () => {
     const leader = leading(s, 30, 30); // sector (1, 1)
     const house = s.world.create();
     s.world.add(house, Position, positionOfNode(25, 25));
-    s.world.add(house, Building, { buildingType: 1, tribe: 1, built: fx.fromInt(1), level: 0 });
+    s.world.add(house, Building, { ...standingHouse(s.content, 1, 1), built: fx.fromInt(1), level: 0 });
     s.world.add(house, Owner, { player: 0 });
 
     wildlifeSystem(s.world, at(s, upkeepTick(leader, 1)));
@@ -391,7 +392,7 @@ describe('wildlifeSystem - determinism', () => {
     live.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: STAG, x: 100, y: 30 });
     const house = live.world.create();
     live.world.add(house, Position, positionOfNode(45, 25));
-    live.world.add(house, Building, { buildingType: 1, tribe: 1, built: fx.fromInt(1), level: 0 });
+    live.world.add(house, Building, { ...standingHouse(live.content, 1, 1), built: fx.fromInt(1), level: 0 });
     live.world.add(house, Owner, { player: 0 });
     live.run(BREEDING_ROUND_TICKS - 300);
 

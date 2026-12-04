@@ -46,6 +46,7 @@ import { BARRACKS_DRILL_TICKS } from '../../../src/systems/settlers/drives/train
 import { ASSISTANT_SCAN_PERIOD_TICKS } from '../../../src/systems/settlers/planner/assistant-grants.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
+import { placing, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -260,7 +261,7 @@ function settlerAt(sim: Simulation, jobType: number | null, x: number, y: number
 function barracksAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: BARRACKS_TYPE, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, BARRACKS_TYPE, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Owner, { player: PLAYER });
   return e;
 }
@@ -1324,7 +1325,7 @@ function coupleSim(couples: number): { sim: Simulation; wives: Entity[] } {
   setNeedsEnabled(sim.world, false);
   const wives: Entity[] = [];
   for (let i = 0; i < couples; i++) {
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HOME, x: 6 + 8 * i, y: 0, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: 6 + 8 * i, y: 0 });
   }
   sim.step();
   const homes = [...sim.world.query(Building)].sort((a, b) => a - b);

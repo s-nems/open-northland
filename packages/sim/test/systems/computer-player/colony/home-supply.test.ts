@@ -3,6 +3,7 @@ import { Settler } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import type { SeatEnv } from '../../../../src/systems/computer-player/colony/env.js';
 import { workshopShelves } from '../../../../src/systems/computer-player/colony/home-supply.js';
+import { placing } from '../../../fixtures/buildings.js';
 import {
   aiSim,
   CIVILIST,
@@ -34,10 +35,9 @@ function joinerySeat(goods: readonly number[] | null): {
   placeHq(sim);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: JOINERY_TYPE,
+    ...placing(sim.content, JOINERY_TYPE, VIKING),
     x: HQ_X - 8,
     y: HQ_Y + 6,
-    tribe: VIKING,
     owner: SEAT,
     force: true,
     underConstruction: false,

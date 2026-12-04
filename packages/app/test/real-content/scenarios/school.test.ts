@@ -1,5 +1,6 @@
 import { components, halfCellMapFromCells, Simulation, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
+import { placing } from '../../../../sim/test/fixtures/buildings.js';
 import { VIKING } from '../../../src/catalog/buildings.js';
 import { JOB_CIVILIST } from '../../../src/catalog/jobs.js';
 import { TERRAIN_OPEN } from '../../../src/catalog/terrain.js';
@@ -53,10 +54,9 @@ it.skipIf(!hasRealIr())(
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: school.typeId,
+      ...placing(sim.content, school.typeId, VIKING),
       x: 20,
       y: 20,
-      tribe: VIKING,
       owner: HUMAN_PLAYER,
       force: true,
     });
@@ -121,10 +121,9 @@ it.skipIf(!hasRealIr())(
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: schoolType.typeId,
+      ...placing(sim.content, schoolType.typeId, tribe.typeId),
       x: 20,
       y: 20,
-      tribe: tribe.typeId,
       owner: HUMAN_PLAYER,
       force: true,
     });

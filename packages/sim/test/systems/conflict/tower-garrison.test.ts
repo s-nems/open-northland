@@ -31,6 +31,7 @@ import { plannerSystem } from '../../../src/systems/index.js';
 import { razeBuilding } from '../../../src/systems/lifecycle/cleanup.js';
 import { MILITARY_MODE, WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf, grassMap } from '../../fixtures/needs.js';
@@ -134,7 +135,7 @@ const TOWER_HITPOINTS = 1_000_000;
 function towerAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: TOWER_TYPE, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, TOWER_TYPE, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Health, { hitpoints: TOWER_HITPOINTS, max: TOWER_HITPOINTS });
   sim.world.add(e, Owner, { player: HUMAN });
   return e;
@@ -144,7 +145,11 @@ function towerAt(sim: Simulation, x: number, y: number): Entity {
 function larderAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS_TYPE, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, HEADQUARTERS_TYPE, VIKING),
+    built: ONE,
+    level: 0,
+  });
   sim.world.add(e, Owner, { player: HUMAN });
   sim.world.add(e, Stockpile, { amounts: new Map([[FOOD_GOOD, 5]]) });
   return e;

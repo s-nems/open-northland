@@ -25,6 +25,7 @@ import {
   workReachOf,
 } from '../../../src/systems/assistant/flag-follow.js';
 import { anchorOnlyFootprint, stampResourceFootprintData } from '../../../src/systems/index.js';
+import { placing, standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import {
   bindToFlag,
@@ -181,7 +182,11 @@ describe('assistant flag follow', () => {
     const { sim, gatherer, flag, tree } = setup(true, bothGoodsContent());
     const post = sim.world.create();
     sim.world.add(post, Position, { x: fx.fromInt(POST_TILE), y: fx.fromInt(0) });
-    sim.world.add(post, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(post, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(post, Stockpile, { amounts: new Map() });
     sim.world.add(post, Owner, { player: PLAYER });
     sim.world.add(gatherer, JobAssignment, { workplace: post });
@@ -214,10 +219,9 @@ describe('assistant flag follow', () => {
     // The owner's only building stands east of the far tree, the old flag west of it.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME,
+      ...placing(sim.content, HOME, VIKING),
       x: 84,
       y: 4,
-      tribe: VIKING,
       owner: PLAYER,
       force: true,
     });
@@ -270,10 +274,9 @@ describe('assistant flag follow', () => {
     ] as const) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME,
+        ...placing(sim.content, HOME, VIKING),
         x,
         y,
-        tribe: VIKING,
         owner: PLAYER,
         force: true,
       });
@@ -287,10 +290,9 @@ describe('assistant flag follow', () => {
     const tree = placeFellableTree(sim, FAR_TREE_TILE, 0);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME,
+      ...placing(sim.content, HOME, VIKING),
       x: 70,
       y: 4,
-      tribe: VIKING,
       owner: PLAYER,
       force: true,
     });

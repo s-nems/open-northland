@@ -12,6 +12,7 @@ import { cellAnchorNode, Simulation } from '../../../src/index.js';
 import { missionObjectIds, missionObjects } from '../../../src/systems/missions/index.js';
 import { entityPoint } from '../../../src/systems/missions/targets.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -39,8 +40,7 @@ function placed(): Simulation {
   };
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HEADQUARTERS,
-    tribe: VIKING,
+    ...placing(sim.content, HEADQUARTERS, VIKING),
     force: true,
     missionId: CAMP_ID,
     ...at(2, 2),

@@ -4,6 +4,7 @@ import {
   colonyBuilderWant,
   withBuilderPosts,
 } from '../../../../../src/systems/computer-player/colony/settlement/builders.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import { aiSim, HOME_TYPE, SEAT, VIKING } from '../../support.js';
 
@@ -32,9 +33,8 @@ describe("a colony's builder crew", () => {
     for (const site of SITES)
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         ...site,
-        tribe: VIKING,
         owner: SEAT,
         force: true,
         underConstruction: true,

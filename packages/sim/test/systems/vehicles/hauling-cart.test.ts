@@ -51,6 +51,7 @@ import {
   unloadHaulingCart,
 } from '../../../src/systems/vehicles/hauling-cart.js';
 import { createVehicle, removeVehicle } from '../../../src/systems/vehicles/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -163,8 +164,7 @@ function spawnCarrier(s: Simulation, at = PORTER_AT, jobType = CARRIER): Entity 
 function placeHouse(s: Simulation, at: { hx: number; hy: number }, buildingType = HEADQUARTERS): Entity {
   s.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType,
-    tribe: VIKING,
+    ...placing(s.content, buildingType, VIKING),
     x: at.hx,
     y: at.hy,
     owner: P0,

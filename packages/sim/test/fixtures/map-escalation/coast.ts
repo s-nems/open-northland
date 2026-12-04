@@ -14,6 +14,7 @@ import { halfCellMapFromCells, Simulation, type TerrainMap } from '../../../src/
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { CONDITION_ALWAYS } from '../../../src/systems/map-ai/index.js';
 import { aiContent } from '../ai-content.js';
+import { placing } from '../buildings.js';
 
 /**
  * A synthetic coast for a siege: open sea in the west, a fortress keep and one player seat with
@@ -166,9 +167,8 @@ export function coastWorld(
   const house = (owner: number, at: { x: number; y: number }) =>
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, VIKING),
       ...at,
-      tribe: VIKING,
       owner,
       force: true,
       underConstruction: false,

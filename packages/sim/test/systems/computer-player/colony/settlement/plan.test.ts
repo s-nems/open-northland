@@ -13,6 +13,7 @@ import {
   siteFree,
 } from '../../../../../src/systems/computer-player/colony/settlement/plan.js';
 import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   colonyBuildingsOf,
   colonyState,
@@ -101,10 +102,9 @@ describe('a colony trade', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: FARM_TYPE,
+      ...placing(sim.content, FARM_TYPE, VIKING),
       x: HQ_X + FARM_OFF,
       y: HQ_Y + FARM_OFF,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
     });
@@ -127,10 +127,9 @@ describe('a colony trade', () => {
     expect(homeTeaches(env(), MILLER)).toBe(false);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: SCHOOL_TYPE,
+      ...placing(sim.content, SCHOOL_TYPE, VIKING),
       x: HQ_X + SCHOOL_OFF,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
     });

@@ -4,6 +4,7 @@ import { Building, Owner, Position, UnderConstruction } from '../../../../src/co
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../../src/index.js';
 import { collectTargets } from '../../../../src/systems/settlers/targets/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -40,7 +41,11 @@ function yardContent() {
 function siteAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, HEADQUARTERS, VIKING),
+    built: fx.fromInt(0),
+    level: 0,
+  });
   sim.world.add(e, Owner, { player: PLAYER });
   sim.world.add(e, UnderConstruction, { labor: fx.fromInt(0) });
   return e;

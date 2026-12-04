@@ -63,6 +63,7 @@ import {
 import { EAT_ATOMIC_ID } from '../../../../src/systems/settlers/atomics/start.js';
 import { networkLimitAt } from '../../../../src/systems/signposts/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   ANIMAL_FARM_TYPE,
@@ -214,10 +215,9 @@ function seatOn(content: ContentSet, buildingTypes: readonly number[], men: numb
   for (const [i, buildingType] of buildingTypes.entries()) {
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType,
+      ...placing(sim.content, buildingType, VIKING),
       x: FIRST_BUILDING_X + i * BUILDING_SPACING,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
   }
@@ -657,9 +657,8 @@ describe('workforce module - the clay gatherer serves the pottery', () => {
     for (const c of hire) sim.enqueueSetup(c);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: POTTERY,
+      ...placing(sim.content, POTTERY, VIKING),
       ...POTTERY_AT,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -682,9 +681,8 @@ describe('workforce module - stone gatherers keep the anchor their flag serves',
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: MASON_HUT,
+      ...placing(sim.content, MASON_HUT, VIKING),
       ...HUT_AT,
-      tribe: VIKING,
       owner: SEAT,
     });
     placeResources(sim, [BASE_STONE, HUT_STONE]);

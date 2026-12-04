@@ -9,6 +9,7 @@ import { PlannerSpacing } from '../../../../src/systems/settlers/planner/spacing
 import { rankFromSpot, walkLengthsFrom } from '../../../../src/systems/signposts/index.js';
 import { nearestCell } from '../../../../src/systems/spatial/metric.js';
 import { NodeBuckets } from '../../../../src/systems/spatial/nodes.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { nodeOfCell, RIVER_CELLS, riverSim, settlerOn } from '../../../fixtures/river-bank.js';
 
@@ -26,7 +27,11 @@ describe("a builder's stand at a site behind a river", () => {
     const site = sim.world.create();
     const anchor = cellAnchorNode(SITE_CELL.x, SITE_CELL.y);
     sim.world.add(site, Position, positionOfNode(anchor.hx, anchor.hy));
-    sim.world.add(site, Building, { buildingType: SITE_TYPE, tribe: VIKING, built: ZERO, level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, SITE_TYPE, VIKING),
+      built: ZERO,
+      level: 0,
+    });
     sim.world.add(site, UnderConstruction, { labor: ZERO });
     const builder = settlerOn(sim, BUILDER_CELL, WOODCUTTER);
     const here = nodeOfCell(terrain, BUILDER_CELL);

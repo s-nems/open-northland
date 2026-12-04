@@ -22,6 +22,7 @@ import { forceFinishConstruction } from '../../../../../src/systems/economy/cons
 import { craftablePool } from '../../../../../src/systems/economy/production.js';
 import { constructionWorkCells, dynamicBlockOverlay } from '../../../../../src/systems/footprint/index.js';
 import { assignWorker } from '../../../../../src/systems/orders/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../../fixtures/content.js';
 import { ctxOf, grassMap } from './support.js';
@@ -137,8 +138,7 @@ function buildingAt(
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
   sim.world.add(e, Building, {
-    buildingType,
-    tribe: VIKING,
+    ...standingHouse(sim.content, buildingType, VIKING),
     built: opts.site === true ? fx.fromInt(0) : ONE,
     level: 0,
   });

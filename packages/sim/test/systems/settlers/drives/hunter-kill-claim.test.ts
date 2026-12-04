@@ -24,6 +24,7 @@ import { anchorOnlyFootprint, stampResourceFootprintData } from '../../../../src
 import { setJob } from '../../../../src/systems/orders/index.js';
 import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { noteUnreachableGoal } from '../../../../src/systems/settlers/unreachable-goals.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { settlerAt } from '../../../fixtures/settler.js';
@@ -99,8 +100,7 @@ describe('hunter - one hunter per kill, inside its own ground', () => {
     const hut = sim.world.create();
     sim.world.add(hut, Position, positionOfNode(HUT_NODE.hx, HUT_NODE.hy));
     sim.world.add(hut, Building, {
-      buildingType: MEAT_WORKPLACE,
-      tribe: VIKING,
+      ...standingHouse(sim.content, MEAT_WORKPLACE, VIKING),
       built: fx.fromInt(1),
       level: 0,
     });

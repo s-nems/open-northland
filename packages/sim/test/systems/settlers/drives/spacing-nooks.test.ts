@@ -9,6 +9,7 @@ import { constructionWorkCells } from '../../../../src/systems/footprint/index.j
 import { deStackIdle, loiterCell, nearestFreeCell } from '../../../../src/systems/settlers/drives/spacing.js';
 import { PlannerSpacing } from '../../../../src/systems/settlers/planner/spacing.js';
 import { NodeBuckets } from '../../../../src/systems/spatial/nodes.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { settlerAt } from '../../../fixtures/settler.js';
@@ -174,8 +175,7 @@ describe('stands keep an exit', () => {
     const site = f.sim.world.create();
     f.sim.world.add(site, Position, positionOfNode(SITE.x, SITE.y));
     f.sim.world.add(site, Building, {
-      buildingType: SITE_TYPE,
-      tribe: VIKING,
+      ...standingHouse(f.sim.content, SITE_TYPE, VIKING),
       built: fx.fromInt(0),
       level: 0,
     });

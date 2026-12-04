@@ -34,6 +34,7 @@ import { type Fixed, fx, nodeHxOfPosition, nodeHyOfPosition, Simulation } from '
 import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { CHILD_MALE, CIVILIST_JOB, WOMAN_JOB } from '../../../src/systems/lifecycle/ageclass.js';
 import { defaultStance } from '../../../src/systems/readviews/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
@@ -179,8 +180,7 @@ function headquartersAt(sim: Simulation, x: number, y: number): Entity {
   const hq = sim.world.create();
   sim.world.add(hq, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
   sim.world.add(hq, Building, {
-    buildingType: HEADQUARTERS,
-    tribe: VIKING,
+    ...standingHouse(sim.content, HEADQUARTERS, VIKING),
     built: fx.fromInt(1),
     level: 0,
   });
@@ -263,7 +263,7 @@ function mintContent(): ContentSet {
 function mintAt(sim: Simulation, x: number, y: number, shoes: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: MINT, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, MINT, VIKING), built: fx.fromInt(1), level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map([[SHOES, shoes]]) });
   return e;
 }

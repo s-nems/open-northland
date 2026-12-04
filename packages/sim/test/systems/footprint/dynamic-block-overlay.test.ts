@@ -4,6 +4,7 @@ import { ONE, positionOfNode } from '../../../src/index.js';
 import { buildingBlockedLayer } from '../../../src/systems/footprint/building-blocked-cache.js';
 import { resourceBlockedLayer } from '../../../src/systems/footprint/resource-blocked-cache.js';
 import { dynamicBlockOverlay, unstampResourceFootprint } from '../../../src/systems/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { TEST_HUT, VIKING, WOOD, WOOD_ATOMIC } from './resource-footprint/content.js';
 import { ctxOf, mappedSim, placeResource, terrainOf } from './resource-footprint/support.js';
 
@@ -27,7 +28,7 @@ describe('the dynamic walk-block overlay', () => {
     const tree = placeResource(sim, WOOD, WOOD_ATOMIC, TREE_AT.x, TREE_AT.y);
     const hut = sim.world.create();
     sim.world.add(hut, Position, positionOfNode(HUT_AT.x, HUT_AT.y));
-    sim.world.add(hut, Building, { buildingType: TEST_HUT, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(hut, Building, { ...standingHouse(sim.content, TEST_HUT, VIKING), built: ONE, level: 0 });
     expect([blocked().has(treeNode), blocked().has(hutNode), blocked().has(doorNode)]).toEqual([
       true,
       true,
@@ -54,7 +55,7 @@ describe('the dynamic walk-block overlay', () => {
     placeResource(sim, WOOD, WOOD_ATOMIC, TREE_AT.x, TREE_AT.y);
     const hut = sim.world.create();
     sim.world.add(hut, Position, positionOfNode(HUT_AT.x, HUT_AT.y));
-    sim.world.add(hut, Building, { buildingType: TEST_HUT, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(hut, Building, { ...standingHouse(sim.content, TEST_HUT, VIKING), built: ONE, level: 0 });
     const resources = resourceBlockedLayer(sim.world, terrain).counts;
     const buildings = buildingBlockedLayer(sim.world, ctx, terrain).counts;
     const stray = terrain.nodeAt(0, 0);

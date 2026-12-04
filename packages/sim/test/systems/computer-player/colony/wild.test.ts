@@ -14,6 +14,7 @@ import {
   WILD_RUN_LAPSE_TICKS,
 } from '../../../../src/systems/computer-player/colony/wild.js';
 import { minutesToTicks } from '../../../../src/systems/computer-player/game-phase.js';
+import { placing } from '../../../fixtures/buildings.js';
 import {
   blankColony,
   colonyContent,
@@ -47,9 +48,8 @@ function storeWorld(): { readonly sim: Simulation; readonly land: number } {
   const sim = colonyWorld(SEED, withWolves(colonyContent()));
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: STOCK_TYPE,
+    ...placing(sim.content, STOCK_TYPE, VIKING),
     ...STORE_AT,
-    tribe: VIKING,
     owner: SEAT,
     force: true,
     underConstruction: false,

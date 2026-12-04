@@ -32,6 +32,7 @@ import {
 import { navigationLimitFor } from '../../../../src/systems/signposts/index.js';
 import { GossipCandidates } from '../../../../src/systems/social/index.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { idleReplanTick } from '../../../fixtures/idle-replan.js';
@@ -70,7 +71,7 @@ function porterAt(sim: Simulation, x: number, y: number, boundTo: Entity): Entit
 function hqAt(sim: Simulation, x: number, y: number, planks = 0): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map(planks > 0 ? [[PLANK, planks]] : []) });
   return e;
 }

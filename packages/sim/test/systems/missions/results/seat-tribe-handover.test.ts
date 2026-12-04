@@ -5,6 +5,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
 import type { MissionResultOp, MissionSeatTribe } from '../../../../src/systems/missions/index.js';
 import { missionObjects } from '../../../../src/systems/missions/index.js';
+import { nationOf, placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
@@ -123,7 +124,9 @@ function handoverSim(
 function tribeOf(sim: Simulation, id: number): number | undefined {
   const e: Entity | undefined = missionObjects(sim.world, id)[0];
   if (e === undefined) return undefined;
-  return sim.world.has(e, Person) ? sim.world.get(e, Settler).tribe : sim.world.tryGet(e, Building)?.tribe;
+  if (sim.world.has(e, Person)) return sim.world.get(e, Settler).tribe;
+  const building = sim.world.tryGet(e, Building);
+  return building === undefined ? undefined : nationOf(sim.content, building);
 }
 
 const corrections = (sim: Simulation) =>
@@ -186,8 +189,7 @@ describe('the handover safety net', () => {
     });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HUT,
-      tribe: VIKING,
+      ...placing(sim.content, HUT, VIKING),
       x: POINT.hx,
       y: POINT.hy,
       owner: STAGING_SEAT,

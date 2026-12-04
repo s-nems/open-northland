@@ -59,6 +59,7 @@ import {
   visionRadiusForJob,
 } from '../../../src/systems/vision/index.js';
 import { allyVision } from '../../fixtures/allies.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
@@ -161,7 +162,7 @@ describe('vision radii - buildings and vehicles', () => {
     const e = sim.world.create();
     sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(2) });
     sim.world.add(e, Owner, { player: P0 });
-    sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 });
     return e;
   }
 
@@ -370,7 +371,7 @@ describe('stamp memo - a still eye stamps only what changed', () => {
     const e = sim.world.create();
     sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(2) });
     sim.world.add(e, Owner, { player: P0 });
-    sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 });
     return e;
   }
 

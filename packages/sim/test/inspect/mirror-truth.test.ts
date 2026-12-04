@@ -17,9 +17,13 @@ import {
   SnapshotMirror,
   TileBuckets,
 } from '../../src/index.js';
+import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { keepSettlersWalking } from '../fixtures/snapshot-parity.js';
 import { grassNodeMap } from '../fixtures/terrain.js';
+
+/** The content the tests' houses resolve in: the one each simulation here runs. */
+const content = testContent();
 
 /**
  * The `debug=diag` truth check: a stream opened with `digest` folds the world's clones of every entity a
@@ -38,7 +42,7 @@ const PLANT_TICK = 100;
 const FELL_TICK = 150;
 
 const SETUP = new Map<number, Command[]>([
-  [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING }]],
+  [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 5, y: 0 }]],
   [3, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
   [4, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 1, y: 1, tribe: VIKING }]],
 ]);

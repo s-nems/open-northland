@@ -12,6 +12,7 @@ import {
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { FOG_STATE, VISION_CADENCE_TICKS } from '../../../../src/systems/vision/index.js';
 import { allyVision } from '../../../fixtures/allies.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -103,8 +104,7 @@ function cellState(sim: Simulation, player: number, at: HalfCellNode): number {
 function houseAt(sim: Simulation, owner: number, at: HalfCellNode, missionId: number): void {
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HEADQUARTERS,
-    tribe: VIKING,
+    ...placing(sim.content, HEADQUARTERS, VIKING),
     x: at.hx,
     y: at.hy,
     owner,

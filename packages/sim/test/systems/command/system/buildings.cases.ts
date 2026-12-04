@@ -13,9 +13,9 @@ import {
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { cellAnchorNode, ONE, Simulation } from '../../../../src/index.js';
+import { nationOf, placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
-
 import {
   CARPENTER,
   FRANK,
@@ -71,10 +71,9 @@ describe('CommandSystem - buildings and demolition', () => {
     const anchor = cellAnchorNode(3, 4);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: anchor.hx,
       y: anchor.hy,
-      tribe: VIKING,
     });
     expect(sim.commands.pendingCount).toBe(1);
 
@@ -85,7 +84,7 @@ describe('CommandSystem - buildings and demolition', () => {
     const e = nthEntity(sim, 0);
     const b = sim.world.get(e, Building);
     expect(b.buildingType).toBe(HEADQUARTERS);
-    expect(b.tribe).toBe(VIKING);
+    expect(nationOf(sim.content, b)).toBe(VIKING);
     // A slot declares what the house may hold; nothing is in it until goods arrive.
     expect(sim.world.get(e, Stockpile).amounts.size).toBe(0);
     const pos = sim.world.get(e, Position);
@@ -99,10 +98,9 @@ describe('CommandSystem - buildings and demolition', () => {
     const sim = fresh();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: 3,
       y: 4,
-      tribe: VIKING,
       fillStock: true,
       initialGoods: [
         { good: WOOD, amount: 15 },
@@ -119,10 +117,9 @@ describe('CommandSystem - buildings and demolition', () => {
     const sim = fresh();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: 3,
       y: 4,
-      tribe: VIKING,
       underConstruction: true,
       initialGoods: [{ good: WOOD, amount: 15 }],
     });
@@ -182,10 +179,9 @@ describe('CommandSystem - buildings and demolition', () => {
     const sim = fresh();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: 3,
       y: 4,
-      tribe: VIKING,
       owner: 2,
     });
     sim.step();
@@ -194,7 +190,7 @@ describe('CommandSystem - buildings and demolition', () => {
 
   it('skips a command with an unknown type id (recoverable bad input - no throw, still logged)', () => {
     const sim = fresh();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: 999, x: 0, y: 0, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, 999, VIKING), x: 0, y: 0 });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: 999, x: 0, y: 0, tribe: VIKING });
     expect(() => sim.step()).not.toThrow();
 
@@ -204,7 +200,7 @@ describe('CommandSystem - buildings and demolition', () => {
 
   it('demolish destroys a placed building (ids are never recycled)', () => {
     const sim = fresh();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 0, y: 0, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HEADQUARTERS, VIKING), x: 0, y: 0 });
     sim.step();
     const e = nthEntity(sim, 0);
     expect(sim.world.isAlive(e)).toBe(true);
@@ -237,7 +233,7 @@ describe('CommandSystem - buildings and demolition', () => {
     const sim = fresh();
     // A sawmill (type 2, one carpenter slot) and its bound carpenter. Employment is directed, so the
     // binding is stamped here rather than grown by the schedule.
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: SAWMILL, x: 5, y: 5, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, SAWMILL, VIKING), x: 5, y: 5 });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: CARPENTER, x: 5, y: 5, tribe: VIKING });
     sim.step();
     const mill = nthEntity(sim, 0);
@@ -257,7 +253,7 @@ describe('CommandSystem - buildings and demolition', () => {
   it('gates a tech-locked building: skipped (still logged) until the enabling job exists', () => {
     const sim = fresh();
     // No carpenter yet - the SMITHY is locked behind `jobEnablesHouse 2 4`, so placement is skipped.
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: SMITHY, x: 0, y: 0, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, SMITHY, VIKING), x: 0, y: 0 });
     sim.step();
     expect(sim.world.entityCount).toBe(0); // gated out - nothing built
     expect(sim.commands.log).toHaveLength(1); // but still recorded for faithful replay
@@ -265,7 +261,7 @@ describe('CommandSystem - buildings and demolition', () => {
     // Spawn the enabling carpenter, then retry: now the smithy unlocks and is placed.
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: CARPENTER, x: 1, y: 0, tribe: VIKING });
     sim.step();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: SMITHY, x: 0, y: 0, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, SMITHY, VIKING), x: 0, y: 0 });
     sim.step();
 
     const buildings = [...sim.world.query(Building)];
@@ -278,7 +274,7 @@ describe('CommandSystem - buildings and demolition', () => {
     // A carpenter exists, but in a DIFFERENT tribe - the smithy stays gated for the viking tribe.
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: CARPENTER, x: 1, y: 0, tribe: FRANK });
     sim.step();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: SMITHY, x: 0, y: 0, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, SMITHY, VIKING), x: 0, y: 0 });
     sim.step();
     expect([...sim.world.query(Building)]).toHaveLength(0); // wrong tribe's carpenter doesn't unlock it
   });
@@ -286,7 +282,7 @@ describe('CommandSystem - buildings and demolition', () => {
   it('leaves ungated buildings (the headquarters) placeable with no enabling settler', () => {
     const sim = fresh();
     // The HQ carries no `jobEnablesHouse` edge, so it places without any settler present.
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 0, y: 0, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HEADQUARTERS, VIKING), x: 0, y: 0 });
     sim.step();
     expect([...sim.world.query(Building)]).toHaveLength(1);
   });
@@ -295,7 +291,7 @@ describe('CommandSystem - buildings and demolition', () => {
     const sim = fresh();
     // The FRANK tribe has no TribeType in the fixture, so its tech-graph gates nothing - even the
     // otherwise-locked smithy places (a map with no tribe data still gets its start buildings).
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: SMITHY, x: 0, y: 0, tribe: FRANK });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, SMITHY, FRANK), x: 0, y: 0 });
     sim.step();
     expect([...sim.world.query(Building)]).toHaveLength(1);
   });

@@ -19,6 +19,7 @@ import { Simulation } from '../../../src/index.js';
 import { NEED_DRIVE_THRESHOLD } from '../../../src/systems/lifecycle/needs/index.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
 import { stockVehicleGoods } from '../../../src/systems/vehicles/stock.js';
+import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { needsOf, setNeeds } from '../../fixtures/settler.js';
@@ -100,8 +101,7 @@ function setBars(
 function storeWithFood(s: Simulation): Entity {
   s.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HEADQUARTERS,
-    tribe: VIKING,
+    ...placing(s.content, HEADQUARTERS, VIKING),
     x: STORE_X,
     y: ROW,
     owner: P0,

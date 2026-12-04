@@ -10,6 +10,7 @@ import {
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../../src/index.js';
 import { productionSystem } from '../../../../../src/systems/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
@@ -96,7 +97,11 @@ function clipContent() {
 /** A built `buildingType` holding two wood, its `jobType` operator standing on the door. */
 function staffedShop(sim: Simulation, buildingType: number, jobType: number): Entity {
   const shop = sim.world.create();
-  sim.world.add(shop, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(shop, Building, {
+    ...standingHouse(sim.content, buildingType, VIKING),
+    built: ONE,
+    level: 0,
+  });
   sim.world.add(shop, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
   sim.world.add(shop, Stockpile, { amounts: new Map([[WOOD, 2]]) });
   const operator = spawnSettler(sim, jobType, 0, 0);

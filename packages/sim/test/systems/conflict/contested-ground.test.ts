@@ -19,6 +19,7 @@ import {
 } from '../../../src/systems/conflict/contested-ground.js';
 import { VISION_CADENCE_TICKS } from '../../../src/systems/vision/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { combatContent } from '../../fixtures/content/combat.js';
 import { economyContent } from '../../fixtures/content/economy.js';
 import { withLooks } from '../../fixtures/content/looks.js';
@@ -222,10 +223,9 @@ describe('placeBuilding - refusing a site under the enemy army', () => {
   function place(sim: Simulation, owner: number | undefined, force = false): void {
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, VIKING),
       x: SITE.x,
       y: SITE.y,
-      tribe: VIKING,
       ...(owner === undefined ? {} : { owner }),
       ...(force ? { force: true } : {}),
     });

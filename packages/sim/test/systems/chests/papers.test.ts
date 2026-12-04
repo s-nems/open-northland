@@ -15,6 +15,7 @@ import {
 import { ONE } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { adminCommand, playerCommand, Simulation } from '../../../src/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
@@ -155,10 +156,9 @@ describe('the papers list', () => {
     sim.enqueue(
       playerCommand(P0, {
         kind: 'placeBuilding',
-        buildingType: HQ,
+        ...placing(sim.content, HQ, VIKING),
         x: 8,
         y: 8,
-        tribe: VIKING,
         underConstruction: true,
         paper: hqPaper,
       }),
@@ -177,10 +177,9 @@ describe('placing with a paper', () => {
     sim.enqueue(
       playerCommand(P0, {
         kind: 'placeBuilding',
-        buildingType: SAWMILL,
+        ...placing(sim.content, SAWMILL, VIKING),
         x: 8,
         y: 8,
-        tribe: VIKING,
         underConstruction: true,
         paper: sawmillPaper,
       }),
@@ -201,7 +200,7 @@ describe('placing with a paper', () => {
     const smithyPaper: Paper = { kind: 'placeHouse', param: GATED_SMITHY };
     sim.enqueueSetup({ kind: 'grantPaper', player: P0, paper: anyHouse });
     sim.enqueueSetup({ kind: 'grantPaper', player: P0, paper: smithyPaper });
-    const command = { kind: 'placeBuilding', buildingType: GATED_SMITHY, tribe: VIKING } as const;
+    const command = { kind: 'placeBuilding', ...placing(sim.content, GATED_SMITHY, VIKING) } as const;
     sim.enqueue(playerCommand(P0, { ...command, x: 8, y: 8, paper: anyHouse }));
     sim.enqueue(playerCommand(P0, { ...command, x: 20, y: 20, paper: smithyPaper }));
     sim.step();
@@ -215,13 +214,13 @@ describe('placing with a paper', () => {
   it('a paper the seat does not hold, or that names another house, places nothing and spends nothing', () => {
     const sim = fresh();
     sim.enqueueSetup({ kind: 'grantPaper', player: P0, paper: sawmillPaper });
-    const command = { kind: 'placeBuilding', x: 8, y: 8, tribe: VIKING } as const;
-    sim.enqueue(playerCommand(P0, { ...command, buildingType: HQ, paper: sawmillPaper }));
-    sim.enqueue(playerCommand(P0, { ...command, buildingType: SAWMILL, paper: anyHouse }));
+    const at = { kind: 'placeBuilding', x: 8, y: 8 } as const;
+    sim.enqueue(playerCommand(P0, { ...at, ...placing(sim.content, HQ, VIKING), paper: sawmillPaper }));
+    sim.enqueue(playerCommand(P0, { ...at, ...placing(sim.content, SAWMILL, VIKING), paper: anyHouse }));
     sim.enqueue(
       playerCommand(P0, {
-        ...command,
-        buildingType: SAWMILL,
+        ...at,
+        ...placing(sim.content, SAWMILL, VIKING),
         paper: { kind: 'buildPermit', param: SAWMILL },
       }),
     );
@@ -237,10 +236,9 @@ describe('placing with a paper', () => {
     sim.enqueue(
       playerCommand(P0, {
         kind: 'placeBuilding',
-        buildingType: SAWMILL,
+        ...placing(sim.content, SAWMILL, VIKING),
         x: 8,
         y: 8,
-        tribe: VIKING,
         paper: stocked,
       }),
     );
@@ -260,12 +258,10 @@ describe('placing with a paper', () => {
       sim.enqueue(
         playerCommand(P0, {
           kind: 'placeBuilding',
-          buildingType: SAWMILL,
+          ...placing(sim.content, SAWMILL, VIKING, record),
           x,
           y: 8,
-          tribe: VIKING,
           paper: sawmillPaper,
-          record,
         }),
       );
     place(4, SAWMILL_HALL);
@@ -279,10 +275,13 @@ describe('placing with a paper', () => {
 });
 
 describe('a trusted placement past the tech gate', () => {
-  const smithy = { kind: 'placeBuilding', buildingType: GATED_SMITHY, tribe: VIKING, owner: P0 } as const;
-
   it('stands a house the tribe has not unlocked, finished', () => {
     const sim = fresh();
+    const smithy = {
+      kind: 'placeBuilding',
+      ...placing(sim.content, GATED_SMITHY, VIKING),
+      owner: P0,
+    } as const;
     sim.enqueue(adminCommand({ ...smithy, x: 8, y: 8 }));
     sim.enqueue(adminCommand({ ...smithy, x: 20, y: 20, underConstruction: false, ignoreTechnology: true }));
     sim.step();

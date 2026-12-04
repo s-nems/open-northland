@@ -29,6 +29,7 @@ import {
 import { spawnSettler } from '../../../../../src/systems/spawn/index.js';
 import { createVehicle } from '../../../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import { grassNodeMap } from '../../../../fixtures/terrain.js';
 
@@ -105,9 +106,8 @@ function scoutWorld(): { sim: Simulation; ship: Entity; army: Entity[] } {
   const place = (buildingType: number, at: { x: number; y: number }, owner: number) =>
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType,
+      ...placing(sim.content, buildingType, VIKING),
       ...at,
-      tribe: VIKING,
       owner,
       force: true,
       underConstruction: false,

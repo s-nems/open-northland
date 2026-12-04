@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Stockpile } from '../../../../src/components/index.js';
-
+import { placing } from '../../../fixtures/buildings.js';
 import { fresh, HEADQUARTERS, nthEntity, VIKING, WOOD, WOODCUTTER } from './support.js';
 
 describe('snapshot read-view', () => {
@@ -8,10 +8,9 @@ describe('snapshot read-view', () => {
     const sim = fresh();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: 1,
       y: 1,
-      tribe: VIKING,
       initialGoods: [{ good: WOOD, amount: 10 }],
     });
     sim.step();
@@ -39,7 +38,7 @@ describe('snapshot read-view', () => {
   it('snapshot entities are in canonical ascending-id order', () => {
     const sim = fresh();
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 1, y: 0, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HEADQUARTERS, VIKING), x: 1, y: 0 });
     sim.step();
 
     const snap = sim.snapshot();

@@ -31,6 +31,7 @@ import {
   stampResourceFootprintData,
   workFlagPlacementBlocks,
 } from '../../../src/systems/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { HQ, HUT, mappedSim, terrainOf, VIKING } from './building-placement/support.js';
 
@@ -114,7 +115,11 @@ describe('workFlagPlacementBlocks incremental state', () => {
 
     const hut = sim.world.create();
     sim.world.add(hut, Position, positionOfNode(4, 4));
-    sim.world.add(hut, Building, { buildingType: HUT, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+    sim.world.add(hut, Building, {
+      ...standingHouse(sim.content, HUT, VIKING),
+      built: fx.fromInt(1),
+      level: 0,
+    });
 
     // Read the channels the blocker layer actually emits, so this pins the channel RULE rather than
     // re-deriving footprint parity. Both paths the cache verifier compares apply that rule, so a flip
@@ -169,7 +174,11 @@ describe('workFlagPlacementBlocks incremental state', () => {
     const sim = mappedSim();
     const site = sim.world.create();
     sim.world.add(site, Position, positionOfNode(8, 8));
-    sim.world.add(site, Building, { buildingType: HQ, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, HQ, VIKING),
+      built: fx.fromInt(1),
+      level: 0,
+    });
 
     const before = blocksOf(sim);
     const sizeBefore = before.size;
@@ -186,7 +195,11 @@ describe('workFlagPlacementBlocks incremental state', () => {
     const sim = mappedSim();
     const site = sim.world.create();
     sim.world.add(site, Position, positionOfNode(8, 8));
-    sim.world.add(site, Building, { buildingType: HQ, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, HQ, VIKING),
+      built: fx.fromInt(0),
+      level: 0,
+    });
 
     const before = blocksOf(sim);
     const sizeBefore = before.size;
@@ -202,7 +215,11 @@ describe('workFlagPlacementBlocks incremental state', () => {
     const terrain = terrainOf(sim);
     const site = sim.world.create();
     sim.world.add(site, Position, positionOfNode(8, 8));
-    sim.world.add(site, Building, { buildingType: HQ, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, HQ, VIKING),
+      built: fx.fromInt(1),
+      level: 0,
+    });
 
     const before = blocksOf(sim);
     expect(before.has(terrain.nodeAt(8, 8))).toBe(true);
@@ -219,7 +236,11 @@ describe('workFlagPlacementBlocks incremental state', () => {
     const terrain = terrainOf(sim);
     const site = sim.world.create();
     sim.world.add(site, Position, positionOfNode(8, 8));
-    sim.world.add(site, Building, { buildingType: HQ, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, HQ, VIKING),
+      built: fx.fromInt(1),
+      level: 0,
+    });
 
     const before = blocksOf(sim);
     const sizeBefore = before.size;

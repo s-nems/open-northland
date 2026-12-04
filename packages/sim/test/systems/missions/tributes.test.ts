@@ -6,6 +6,7 @@ import { playerCommand, type Simulation } from '../../../src/index.js';
 import type { HalfCellNode } from '../../../src/nav/halfcell.js';
 import type { MissionDefinition, MissionResultOp } from '../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../src/systems/missions/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import {
@@ -65,8 +66,7 @@ function place(sim: Simulation, spec: HouseSpec): void {
     spec.type === HEADQUARTERS ? [{ good: WOOD, amount: HQ_WOOD }, ...(spec.goods ?? [])] : spec.goods;
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: spec.type,
-    tribe: VIKING,
+    ...placing(sim.content, spec.type, VIKING),
     x: at.hx,
     y: at.hy,
     force: true,

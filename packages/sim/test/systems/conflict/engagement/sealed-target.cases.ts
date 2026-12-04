@@ -50,6 +50,7 @@ import {
 import { attackMoveUnit } from '../../../../src/systems/orders/index.js';
 import { releaseWallBreaches } from '../../../../src/systems/palisades/breach.js';
 import { MILITARY_MODE, type MilitaryMode } from '../../../../src/systems/readviews/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { addSettlerOfTribe } from '../../../fixtures/settler.js';
@@ -119,7 +120,7 @@ function wallIn(sim: Simulation, hx: number, hy: number, owner?: number): Entity
   return ringAround(hx, hy).map((node) => {
     const e = sim.world.create();
     sim.world.add(e, Position, positionOfNode(node.hx, node.hy));
-    sim.world.add(e, Building, { buildingType: WALL, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(e, Building, { ...standingHouse(sim.content, WALL, VIKING), built: ONE, level: 0 });
     sim.world.add(e, Health, { hitpoints: 1000, max: 1000 });
     if (owner !== undefined) sim.world.add(e, Owner, { player: owner });
     return e;

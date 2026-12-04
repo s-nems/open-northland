@@ -18,6 +18,7 @@ import { foodSourcesOf } from '../../../src/systems/family/food-sources.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
 import { collectSupplyTally, setAccessibleStockAmount } from '../../../src/systems/stores/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -98,7 +99,11 @@ function storeAt(sim: Simulation, hx: number, good: number, amount: number, buil
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(hx, 2));
   if (buildingType !== undefined) {
-    sim.world.add(e, Building, { buildingType, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+    sim.world.add(e, Building, {
+      ...standingHouse(sim.content, buildingType, VIKING),
+      built: fx.fromInt(1),
+      level: 0,
+    });
   }
   sim.world.add(e, Stockpile, { amounts: new Map([[good, amount]]) });
   return e;

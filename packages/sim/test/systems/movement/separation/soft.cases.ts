@@ -16,6 +16,7 @@ import { positionOfNode } from '../../../../src/index.js';
 import { positionXOfWorld } from '../../../../src/nav/halfcell.js';
 import { HALF_ROW, worldDistance, worldX } from '../../../../src/nav/world-metric.js';
 import { separationSystem } from '../../../../src/systems/movement/collision/separation.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import {
   ANY_BUILDING_TYPE,
@@ -222,8 +223,7 @@ describe('unit body collision - soft and civilian traffic', () => {
     const b = s.world.create();
     s.world.add(b, Position, positionOfNode(12, 6));
     s.world.add(b, Building, {
-      buildingType: ANY_BUILDING_TYPE,
-      tribe: VIKING,
+      ...standingHouse(s.content, ANY_BUILDING_TYPE, VIKING),
       built: fx.fromInt(1),
       level: 0,
     });

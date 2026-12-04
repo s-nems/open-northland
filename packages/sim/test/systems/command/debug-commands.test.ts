@@ -23,6 +23,7 @@ import { createResourceNode } from '../../../src/systems/footprint/index.js';
 import { dropGroundPile } from '../../../src/systems/settlers/atomics/effects/goods/piles.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf, nextTickCtxOf } from '../../fixtures/context.js';
 import { needsOf } from '../../fixtures/settler.js';
@@ -139,7 +140,7 @@ describe('debugErase', () => {
     const pile = dropGroundPile(sim.world, fx.fromInt(3), fx.fromInt(3), RESOURCE_GOOD, 2);
     const store = sim.world.create();
     sim.world.add(store, Position, { x: fx.fromInt(5), y: fx.fromInt(5) });
-    sim.world.add(store, Building, { buildingType: GRANARY, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(store, Building, { ...standingHouse(sim.content, GRANARY, VIKING), built: ONE, level: 0 });
     sim.world.add(store, Stockpile, { amounts: new Map([[RESOURCE_GOOD, 2]]) });
 
     for (const target of [bush, pile, store]) sim.enqueueSetup({ kind: 'debugErase', target });
@@ -196,7 +197,7 @@ describe('debugKill', () => {
     const sim = fresh();
     const store = sim.world.create();
     sim.world.add(store, Position, { x: fx.fromInt(3), y: fx.fromInt(3) });
-    sim.world.add(store, Building, { buildingType: GRANARY, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(store, Building, { ...standingHouse(sim.content, GRANARY, VIKING), built: ONE, level: 0 });
     sim.world.add(store, Stockpile, { amounts: new Map() });
 
     sim.enqueueSetup({ kind: 'debugKill', target: store });
@@ -210,7 +211,11 @@ describe('debugKill', () => {
     const sim = fresh();
     const site = sim.world.create();
     sim.world.add(site, Position, { x: fx.fromInt(3), y: fx.fromInt(3) });
-    sim.world.add(site, Building, { buildingType: GRANARY, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, GRANARY, VIKING),
+      built: fx.fromInt(0),
+      level: 0,
+    });
     sim.world.add(site, UnderConstruction, { labor: fx.fromInt(0) });
     sim.world.add(site, Stockpile, { amounts: new Map() });
     sim.world.add(site, Health, { hitpoints: 1, max: GRANARY_MAX_HP });
@@ -249,7 +254,11 @@ describe('debugSetHealth', () => {
     const sim = fresh();
     const unit = unitWithHealth(sim, 5000);
     const building = sim.world.create();
-    sim.world.add(building, Building, { buildingType: GRANARY, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(building, Building, {
+      ...standingHouse(sim.content, GRANARY, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(building, Health, { hitpoints: 1000, max: 1000 });
 
     for (const [percent, unitHp, buildingHp] of [
@@ -273,8 +282,7 @@ describe('debugSetHealth', () => {
     const sites = [sim.world.create(), sim.world.create()];
     for (const [index, site] of sites.entries()) {
       sim.world.add(site, Building, {
-        buildingType: GRANARY,
-        tribe: VIKING,
+        ...standingHouse(sim.content, GRANARY, VIKING),
         built: fx.fromFloat(0.5),
         level: 0,
       });
@@ -346,7 +354,11 @@ describe('debugFillStockpile', () => {
   it('fills only a selected declared slot through the admin queue', () => {
     const sim = fresh();
     const store = sim.world.create();
-    sim.world.add(store, Building, { buildingType: WORKPLACE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(store, Building, {
+      ...standingHouse(sim.content, WORKPLACE, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(store, Stockpile, {
       amounts: new Map([
         [1, 3],
@@ -368,7 +380,11 @@ describe('debugFillStockpile', () => {
   it('leaves stock and mutation versions unchanged for invalid or undeclared selections', () => {
     const sim = fresh();
     const store = sim.world.create();
-    sim.world.add(store, Building, { buildingType: WORKPLACE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(store, Building, {
+      ...standingHouse(sim.content, WORKPLACE, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(store, Stockpile, {
       amounts: new Map([
         [1, 3],
@@ -392,7 +408,11 @@ describe('debugFillStockpile', () => {
   it("fills every stock slot the building type declares to that slot's capacity", () => {
     const sim = fresh();
     const store = sim.world.create();
-    sim.world.add(store, Building, { buildingType: WORKPLACE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(store, Building, {
+      ...standingHouse(sim.content, WORKPLACE, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(store, Stockpile, { amounts: new Map() });
 
     sim.enqueueSetup({ kind: 'debugFillStockpile', target: store });
@@ -416,7 +436,11 @@ describe('debugFillStockpile', () => {
       },
     });
     const site = sim.world.create();
-    sim.world.add(site, Building, { buildingType: WORKPLACE, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, WORKPLACE, VIKING),
+      built: fx.fromInt(0),
+      level: 0,
+    });
     sim.world.add(site, UnderConstruction, { labor: fx.fromInt(0) });
     sim.world.add(site, Stockpile, { amounts: new Map([[2, 1]]) });
 
@@ -438,7 +462,11 @@ describe('debugCompleteConstruction', () => {
     const sim = fresh();
     const site = sim.world.create();
     sim.world.add(site, Position, { x: fx.fromInt(3), y: fx.fromInt(3) });
-    sim.world.add(site, Building, { buildingType: GRANARY, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, GRANARY, VIKING),
+      built: fx.fromInt(0),
+      level: 0,
+    });
     sim.world.add(site, UnderConstruction, { labor: fx.fromInt(0) }); // no labor, no delivered material
     sim.world.add(site, Stockpile, { amounts: new Map() });
     sim.world.add(site, Health, { hitpoints: 1, max: GRANARY_MAX_HP });
@@ -457,7 +485,7 @@ describe('debugCompleteConstruction', () => {
   it('a target that is not a construction site (no UnderConstruction) is a no-op', () => {
     const sim = fresh();
     const built = sim.world.create();
-    sim.world.add(built, Building, { buildingType: GRANARY, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(built, Building, { ...standingHouse(sim.content, GRANARY, VIKING), built: ONE, level: 0 });
     sim.world.add(built, Stockpile, { amounts: new Map() });
 
     sim.enqueueSetup({ kind: 'debugCompleteConstruction', target: built });

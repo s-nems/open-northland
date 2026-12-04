@@ -14,6 +14,7 @@ import {
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { cellAnchorNode, fx, type NodeId, ONE, type Simulation } from '../../../../../src/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 
 /**
  * The PRODUCER SELF-SERVICE + PORTER drives (`systems/settlers/drives/economy`): a worker
@@ -86,7 +87,7 @@ export function buildingAt(
 ): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map(goods) });
   return e;
 }
@@ -102,7 +103,11 @@ export function siteAt(
 ): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, buildingType, VIKING),
+    built: fx.fromInt(0),
+    level: 0,
+  });
   sim.world.add(e, UnderConstruction, { labor: fx.fromInt(0) });
   sim.world.add(e, Stockpile, { amounts: new Map(goods) });
   return e;

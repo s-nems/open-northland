@@ -10,7 +10,7 @@ import {
 import type { Entity } from '../../../src/ecs/world.js';
 import { adminCommand, nodeOfPosition, ONE, positionOfNode } from '../../../src/index.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
-import { buildingFootprintOf, doorNodeOf } from '../../../src/systems/footprint/geometry.js';
+import { doorNodeOf, houseFootprintOf } from '../../../src/systems/footprint/geometry.js';
 import {
   canPlaceBuilding,
   canPlaceWorkFlag,
@@ -22,6 +22,7 @@ import {
 import { placementBlockerGrid } from '../../../src/systems/footprint/placement/blocker-grid.js';
 import { canPlacePalisadeAnchor } from '../../../src/systems/footprint/placement/building.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { HUT, mappedSim, terrainOf, VIKING } from '../footprint/building-placement/support.js';
 
@@ -46,9 +47,8 @@ function place(sim: ReturnType<typeof mappedSim>): void {
   sim.enqueue(
     adminCommand({
       kind: 'placeBuilding',
-      buildingType: HUT,
+      ...placing(sim.content, HUT, VIKING),
       ignoreTechnology: true,
-      tribe: VIKING,
       owner: OWNER,
       x: PLOT.hx,
       y: PLOT.hy,
@@ -66,9 +66,8 @@ function anchor(sim: ReturnType<typeof mappedSim>, e: Entity) {
 function buildingDoorNodes(sim: ReturnType<typeof mappedSim>, terrain: TerrainGraph): Set<NodeId> {
   const doors = new Set<NodeId>();
   for (const e of sim.world.query(Building, Position)) {
-    const { buildingType, tribe } = sim.world.get(e, Building);
     const { hx, hy } = anchor(sim, e);
-    const door = doorNodeOf(terrain, buildingFootprintOf(sim.content, buildingType, tribe), hx, hy);
+    const door = doorNodeOf(terrain, houseFootprintOf(sim.content, sim.world.get(e, Building)), hx, hy);
     if (door !== null) doors.add(door);
   }
   return doors;

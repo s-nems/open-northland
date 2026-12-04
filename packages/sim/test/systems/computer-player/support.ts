@@ -44,6 +44,7 @@ import type { SystemContext } from '../../../src/systems/index.js';
 import { createSignpost, stampResourceFootprintData } from '../../../src/systems/index.js';
 import { WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { settlerAt } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -180,7 +181,7 @@ export function ctxOf(sim: Simulation, tick = 0): SystemContext {
 
 export function placeHq(sim: Simulation, x = HQ_X, y = HQ_Y): void {
   sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HQ_TYPE, x, y, tribe: VIKING, owner: SEAT });
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HQ_TYPE, VIKING), x, y, owner: SEAT });
 }
 
 export function spawnMen(sim: Simulation, count: number, jobType = CIVILIST): void {

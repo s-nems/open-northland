@@ -37,6 +37,7 @@ import {
 } from '../../../../src/systems/computer-player/index.js';
 import { standsAtPost } from '../../../../src/systems/conflict/tower-post.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
@@ -109,19 +110,17 @@ describe('build-order module (houseBuild)', () => {
     const sim = aiSim();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, 13),
       x: HQ_X,
       y: HQ_Y,
-      tribe: 13,
       owner: SEAT,
       force: true,
     });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, 13),
       x: 20,
       y: 8,
-      tribe: 13,
       owner: SEAT,
       force: true,
     });
@@ -131,8 +130,7 @@ describe('build-order module (houseBuild)', () => {
     sim.step();
     expect(nextPlacement(sim)).toMatchObject({
       kind: 'placeBuilding',
-      buildingType: STOCK_TOP_TYPE,
-      tribe: VIKING,
+      ...placing(sim.content, STOCK_TOP_TYPE, VIKING),
     });
   });
 
@@ -238,10 +236,9 @@ describe('build-order module (houseBuild)', () => {
     // A joiner's cart cycle opened a yard site of its own; the list did not place it.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: VEHICLE_YARD_TYPE,
+      ...placing(sim.content, VEHICLE_YARD_TYPE, VIKING),
       x: HQ_X + 6,
       y: HQ_Y + 6,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });
@@ -361,10 +358,9 @@ describe('build-order module (houseBuild)', () => {
     // An outlying home re-arms the coverage entry below the mill; the tower goes up at once.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: HQ_X + PAST_HQ_DEFENCE_DX,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -390,10 +386,9 @@ describe('build-order module (houseBuild)', () => {
     // The lower bakery stands by hand: the order itself would raise the enabled upper tier outright.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TYPE,
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
       x: HQ_X + 8,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -450,10 +445,9 @@ describe('build-order module (houseBuild)', () => {
     // A home out at the edge arms the ring; three men staff one site, the farm's.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: HQ_X + PAST_HQ_DEFENCE_DX,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, MEN_PER_OPEN_SITE);
@@ -519,10 +513,9 @@ describe('build-order module (houseBuild)', () => {
     // A home out at the edge re-arms the lane: the tower goes up first, out of the lane's own site.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: HQ_X + PAST_HQ_DEFENCE_DX,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -545,10 +538,9 @@ describe('build-order module (houseBuild)', () => {
     for (const dx of [PAST_HQ_DEFENCE_DX, 90]) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         x: HQ_X + dx,
         y: HQ_Y,
-        tribe: VIKING,
         owner: SEAT,
       });
     }
@@ -646,10 +638,9 @@ describe('build-order module (houseBuild)', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TOP_TYPE,
+      ...placing(sim.content, BAKERY_TOP_TYPE, VIKING),
       x: HQ_X + 8,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -686,9 +677,8 @@ describe('build-order module (houseBuild)', () => {
     for (const at of [FIRST_BAKERY, SECOND_BAKERY]) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: BAKERY_TYPE,
+        ...placing(sim.content, BAKERY_TYPE, VIKING),
         ...at,
-        tribe: VIKING,
         owner: SEAT,
       });
     }
@@ -785,10 +775,9 @@ describe('build-order module (houseBuild)', () => {
     // The lower bakery stands by hand: the entry itself would place the enabled upper tier outright.
     applyAndFinish(sim, {
       kind: 'placeBuilding',
-      buildingType: BAKERY_TYPE,
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
       x: HQ_X + 8,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     const bakery = entityOfBuilding(sim, BAKERY_TYPE);
@@ -804,8 +793,7 @@ it('does not issue an upgrade blocked by map permissions and resumes once a scri
   placeHq(sim);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HOME_TYPE,
-    tribe: VIKING,
+    ...placing(sim.content, HOME_TYPE, VIKING),
     owner: SEAT,
     x: HQ_X + 8,
     y: HQ_Y,
@@ -865,8 +853,13 @@ describe('build order - the bakery wells', () => {
       { buildingType: WELL_TYPE, x: NEAR_BAKERY.x + 4, y: NEAR_BAKERY.y },
       ...wells.map((at) => ({ buildingType: WELL_TYPE, ...at })),
     ];
-    for (const site of sites)
-      sim.enqueueSetup({ kind: 'placeBuilding', ...site, tribe: VIKING, owner: SEAT });
+    for (const { buildingType, ...at } of sites)
+      sim.enqueueSetup({
+        kind: 'placeBuilding',
+        ...placing(sim.content, buildingType, VIKING),
+        ...at,
+        owner: SEAT,
+      });
     sim.step();
     return [...buildOrderModule(oneLine(order)).run(sim.world, ctxOf(sim), SEAT)][0];
   }
@@ -889,14 +882,25 @@ describe('build order - the bakery wells', () => {
       { buildingType: BAKERY_TOP_TYPE, ...FAR_BAKERY },
       { buildingType: WELL_TYPE, x: NEAR_BAKERY.x + 4, y: NEAR_BAKERY.y },
     ]) {
-      sim.enqueueSetup({ kind: 'placeBuilding', ...site, tribe: VIKING, owner: SEAT });
+      const { buildingType, ...at } = site;
+      sim.enqueueSetup({
+        kind: 'placeBuilding',
+        ...placing(sim.content, buildingType, VIKING),
+        ...at,
+        owner: SEAT,
+      });
     }
     const posts = [
       { x: FAR_BAKERY.x, y: FAR_BAKERY.y - 4 },
       { x: FAR_BAKERY.x, y: FAR_BAKERY.y + 4 },
     ];
     for (const at of posts) {
-      sim.enqueueSetup({ kind: 'placeBuilding', buildingType: TOWER_TYPE, ...at, tribe: VIKING, owner: FOE });
+      sim.enqueueSetup({
+        kind: 'placeBuilding',
+        ...placing(sim.content, TOWER_TYPE, VIKING),
+        ...at,
+        owner: FOE,
+      });
     }
     sim.step();
     const towers = [...sim.world.query(Building)].filter((e) => sim.world.get(e, Owner).player === FOE);
@@ -976,10 +980,9 @@ describe('build order - the bakery wells', () => {
     // A home out at the east edge, far from the fire in the west, re-arms the tower lane after the well.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: HQ_X + PAST_HQ_DEFENCE_DX,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -1026,7 +1029,13 @@ describe('build order - the animal farm well', () => {
       [WELL_TYPE, wellX],
       [ANIMAL_FARM_TYPE, FARM.x],
     ] as const) {
-      sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x, y: FARM.y, tribe: VIKING, owner: SEAT });
+      sim.enqueueSetup({
+        kind: 'placeBuilding',
+        ...placing(sim.content, buildingType, VIKING),
+        x,
+        y: FARM.y,
+        owner: SEAT,
+      });
     }
     sim.step();
     return [...buildOrderModule(oneLine(order)).run(sim.world, { ...ctxOf(sim), content }, SEAT)][0];
@@ -1069,9 +1078,8 @@ describe('build order - a coverage entry with no spot', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       ...ISLAND,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
     });
@@ -1220,10 +1228,9 @@ describe('build order - independent lines', () => {
     for (const x of [HQ_X - 10, HQ_X + 10]) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         x,
         y: HQ_Y,
-        tribe: VIKING,
         owner: SEAT,
         underConstruction: true,
       });
@@ -1249,10 +1256,9 @@ describe('build order - independent lines', () => {
     for (const x of [HQ_X - 10, HQ_X + 10, HQ_X + 20]) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         x,
         y: HQ_Y,
-        tribe: VIKING,
         owner: SEAT,
         underConstruction: true,
       });
@@ -1310,10 +1316,9 @@ describe('build order - independent lines', () => {
     for (const x of [HQ_X - 10, HQ_X + 10]) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         x,
         y: HQ_Y,
-        tribe: VIKING,
         owner: SEAT,
         underConstruction: true,
       });
@@ -1363,10 +1368,9 @@ describe('build order - independent lines', () => {
     for (const x of [HQ_X - 10, HQ_X + 10]) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         x,
         y: HQ_Y,
-        tribe: VIKING,
         owner: SEAT,
         underConstruction: true,
       });
@@ -1443,10 +1447,9 @@ describe('build order - independent lines', () => {
     expect(decide(sim, order, 0, content)).toMatchObject({ buildingType: HOME_TYPE });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: JOINERY_TYPE,
+      ...placing(sim.content, JOINERY_TYPE, VIKING),
       x: HQ_X + 8,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });

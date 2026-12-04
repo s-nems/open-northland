@@ -18,6 +18,7 @@ import {
   assignWorkerGroup,
   setJob,
 } from '../../../../src/systems/orders/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -54,7 +55,7 @@ function content(): ContentSet {
 function buildingAt(sim: Simulation, buildingType: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(5), y: fx.fromInt(0) });
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Owner, { player: PLAYER });
   return e;
 }

@@ -4,6 +4,7 @@ import { GENERATION_JOURNAL_LIMIT } from '../../../../src/ecs/generation-journal
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../src/index.js';
 import { collectTargets } from '../../../../src/systems/settlers/targets/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../../fixtures/terrain.js';
@@ -40,7 +41,11 @@ describe('stockpileCells - the planner stockpile index kept across ticks', () =>
     sim.world.add(second, Position, { x: fx.fromInt(14), y: fx.fromInt(5) }); // re-placed on a new node
     sim.world.remove(third, Stockpile);
     sim.world.destroy(fourth);
-    sim.world.add(first, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(first, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS, VIKING),
+      built: ONE,
+      level: 0,
+    });
     tick();
     expect(sim.world.verifyCaches()).toEqual([]);
   });

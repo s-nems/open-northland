@@ -20,6 +20,7 @@ import {
   vehicleStandable,
 } from '../../../src/systems/footprint/vehicle-clearance.js';
 import { boardRider, createVehicle, snapVehicleTarget } from '../../../src/systems/vehicles/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -90,7 +91,7 @@ function tree(s: Simulation, hx: number, hy: number): void {
 function house(s: Simulation, hx: number, hy: number): void {
   const e = s.world.create();
   s.world.add(e, Position, positionOfNode(hx, hy));
-  s.world.add(e, Building, { buildingType: BLOCK_TYPE, tribe: VIKING, built: ONE, level: 0 });
+  s.world.add(e, Building, { ...standingHouse(s.content, BLOCK_TYPE, VIKING), built: ONE, level: 0 });
 }
 
 function wall(s: Simulation, hx: number, hy: number): void {

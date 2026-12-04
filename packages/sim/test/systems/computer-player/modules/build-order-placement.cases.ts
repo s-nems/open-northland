@@ -38,6 +38,7 @@ import { seatTerritoryOf } from '../../../../src/systems/computer-player/knowled
 import { canPlaceBuilding, stampResourceFootprintData } from '../../../../src/systems/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
 import {
@@ -320,10 +321,9 @@ describe('build-order placement - affinity and ground rules', () => {
     placeHq(taken);
     taken.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(taken.content, HOME_TYPE, VIKING),
       x: GRASS_AT.x,
       y: GRASS_AT.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     taken.step();
@@ -381,9 +381,8 @@ describe('build-order placement - affinity and ground rules', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: WELL_TYPE,
+      ...placing(sim.content, WELL_TYPE, VIKING),
       ...GRASS_AT,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -437,10 +436,9 @@ describe('build-order placement - affinity and ground rules', () => {
     const FAR_STORE = { x: HQ_X + 28, y: HQ_Y };
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: STOCK_TYPE,
+      ...placing(sim.content, STOCK_TYPE, VIKING),
       x: FAR_STORE.x,
       y: FAR_STORE.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -468,10 +466,9 @@ describe('build-order placement - affinity and ground rules', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: WELL_TYPE,
+      ...placing(sim.content, WELL_TYPE, VIKING),
       x: WELL_AT.x,
       y: WELL_AT.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -506,10 +503,9 @@ describe('build-order placement - affinity and ground rules', () => {
       placeHq(sim);
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: FARM_TYPE,
+        ...placing(sim.content, FARM_TYPE, VIKING),
         x: farmX,
         y: HQ_Y,
-        tribe: VIKING,
         owner: SEAT,
       });
       sim.step();
@@ -554,10 +550,9 @@ describe('build-order placement - affinity and ground rules', () => {
       if (withFarm)
         sim.enqueueSetup({
           kind: 'placeBuilding',
-          buildingType: FARM_TYPE,
+          ...placing(sim.content, FARM_TYPE, VIKING),
           x: FARM_AT.x,
           y: FARM_AT.y,
-          tribe: VIKING,
           owner: SEAT,
         });
       sim.step();
@@ -657,10 +652,9 @@ describe('build-order placement - affinity and ground rules', () => {
     const HOME_X = HQ_X + FRONT_LINE_DEPTH_NODES / 2;
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: HOME_X,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     makeAiSeat(sim, SEAT);
@@ -703,10 +697,9 @@ describe('build-order placement - affinity and ground rules', () => {
     // the start buildings alone.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: STOCK_TYPE,
+      ...placing(sim.content, STOCK_TYPE, VIKING),
       x: HQ_X + 3 * FRONT_LINE_DEPTH_NODES,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -735,10 +728,9 @@ describe('build-order placement - affinity and ground rules', () => {
     placeHq(sim, HQ.x, HQ.y);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: FAR_HOME.x,
       y: FAR_HOME.y,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
     });
@@ -765,9 +757,8 @@ describe('build-order placement - affinity and ground rules', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: WELL_TYPE,
+      ...placing(sim.content, WELL_TYPE, VIKING),
       ...WELL_AT,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -916,10 +907,9 @@ describe('build-order placement - affinity and ground rules', () => {
     placeHq(sim, HQ_AT.hx, HQ_AT.hy);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: WELL_TYPE,
+      ...placing(sim.content, WELL_TYPE, VIKING),
       x: WELL_AT.x,
       y: WELL_AT.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -936,10 +926,9 @@ describe('build-order placement - affinity and ground rules', () => {
     placeHq(sim, HQ_FAR.x, HQ_FAR.y);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: WELL_TYPE,
+      ...placing(sim.content, WELL_TYPE, VIKING),
       x: OUTPOST.x,
       y: OUTPOST.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     placeResources(sim, [{ good: STONE, harvest: STONE_HARVEST, x: STONE_FAR.x, y: STONE_FAR.y }]);

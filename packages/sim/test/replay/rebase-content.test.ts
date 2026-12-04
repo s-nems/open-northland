@@ -7,9 +7,13 @@ import {
   Simulation,
   type TerrainMap,
 } from '../../src/index.js';
+import { placing } from '../fixtures/buildings.js';
 import { withLooks } from '../fixtures/content/looks.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap as grassMap } from '../fixtures/terrain.js';
+
+/** The content the tests' houses resolve in: the one each simulation here runs. */
+const content = testContent();
 
 /**
  * Tests for `rebaseContent()` - the headless, self-verifiable half of the "Content hot-reload" DX win
@@ -60,12 +64,12 @@ function recordRun(
 describe('rebaseContent', () => {
   it('rebasing onto IDENTICAL content reproduces the run byte-for-byte', () => {
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 5, y: 0 }]],
       [2, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 1, y: 0, tribe: VIKING }]],
       [
         5,
         [
-          { kind: 'placeBuilding', buildingType: SAWMILL, x: 4, y: 0, tribe: VIKING },
+          { kind: 'placeBuilding', ...placing(content, SAWMILL, VIKING), x: 4, y: 0 },
           { kind: 'spawnSettler', jobType: CARPENTER, x: 4, y: 0, tribe: VIKING },
         ],
       ],
@@ -92,7 +96,7 @@ describe('rebaseContent', () => {
     // is a balance edit whose effect is directly observable: the rebased run's placed HQ carries the NEW
     // pool, so its state at the same tick must DIFFER from the original.
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 5, y: 0 }]],
       [2, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 1, y: 0, tribe: VIKING }]],
     ]);
     const { log, hashes } = recordRun(7, 60, schedule, grassMap(6, 1));
@@ -119,7 +123,7 @@ describe('rebaseContent', () => {
     // Round-trip: the changed rebase must actually produce a distinct state and carry the command log;
     // replaying that history under the original content then restores the original state.
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 5, y: 0 }]],
       [2, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 1, y: 0, tribe: VIKING }]],
       [3, [{ kind: 'spawnSettler', jobType: CARPENTER, x: 3, y: 0, tribe: VIKING }]],
     ]);
@@ -156,7 +160,7 @@ describe('rebaseContent', () => {
     // didn't, the next reload would replay an empty/partial log and silently drop the player's history
     // - a diff-empty correctness trap the workflow lives or dies on. This pins that chain.
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 5, y: 0 }]],
       [2, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 1, y: 0, tribe: VIKING }]],
       [5, [{ kind: 'spawnSettler', jobType: CARPENTER, x: 4, y: 0, tribe: VIKING }]],
     ]);
@@ -224,7 +228,7 @@ describe('rebaseContent', () => {
     // A live run exists; a bad reload arrives. The original sim must keep working: rebaseContent
     // returns `error` and builds no sim at all, so the live sim's state is unchanged.
     const sim = new Simulation({ seed: 5, content: testContent(), map: grassMap(4, 1) });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 2, y: 0, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HEADQUARTERS, VIKING), x: 2, y: 0 });
     sim.run(10);
     const before = sim.hashState();
 
@@ -243,7 +247,7 @@ describe('rebaseContent', () => {
 
   it('defaults untilTick to the last logged tick, like replay', () => {
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 2, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 2, y: 0 }]],
       [4, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
     ]);
     const { log } = recordRun(3, 20, schedule, grassMap(4, 1));

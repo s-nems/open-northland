@@ -6,6 +6,7 @@ import {
   Simulation,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { placing } from '../../../../sim/test/fixtures/buildings.js';
 import { VIKING } from '../../../src/catalog/buildings.js';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../../src/catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
@@ -81,10 +82,9 @@ describe.runIf(hasRealIr())('shipbuilding over real content', () => {
     const depot = cellAnchorNode(DEPOT.x, DEPOT.y);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: warehouse.typeId,
+      ...placing(sim.content, warehouse.typeId, VIKING),
       x: depot.hx,
       y: depot.hy,
-      tribe: VIKING,
       owner: HUMAN_PLAYER,
       force: true,
       initialGoods: [
@@ -95,10 +95,9 @@ describe.runIf(hasRealIr())('shipbuilding over real content', () => {
     const shop = cellAnchorNode(JOINERY.x, JOINERY.y);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: joinery.typeId,
+      ...placing(sim.content, joinery.typeId, VIKING),
       x: shop.hx,
       y: shop.hy,
-      tribe: VIKING,
       owner: HUMAN_PLAYER,
       force: true,
     });

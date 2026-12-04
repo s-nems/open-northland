@@ -20,6 +20,7 @@ import {
 import { buildingBlockedLayer } from '../../../src/systems/footprint/building-blocked-cache.js';
 import { walkBlockMask } from '../../../src/systems/footprint/walk-block-mask.js';
 import { buildingBlockedCells, constructionSystem } from '../../../src/systems/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -40,7 +41,7 @@ describe('buildingBlockedCells memo', () => {
 
     const hut = sim.world.create();
     sim.world.add(hut, Position, positionOfNode(ANCHOR.x, ANCHOR.y));
-    sim.world.add(hut, Building, { buildingType: HUT, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(hut, Building, { ...standingHouse(sim.content, HUT, VIKING), built: ONE, level: 0 });
     const placed = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
     expect(placed.has(terrain.nodeAt(ANCHOR.x, ANCHOR.y))).toBe(true);
 
@@ -67,7 +68,11 @@ describe('buildingBlockedCells memo', () => {
     const { sim, home } = twoTierHome();
     const other = sim.world.create();
     sim.world.add(other, Position, positionOfNode(10, 10));
-    sim.world.add(other, Building, { buildingType: HOME_S, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+    sim.world.add(other, Building, {
+      ...standingHouse(sim.content, HOME_S, VIKING),
+      built: fx.fromInt(0),
+      level: 0,
+    });
     buildingBlockedCells(sim.world, ctxOf(sim), terrainOf(sim));
     // Defeating the readonly view is the bug the verifier exists to catch: no value-generation bump.
     (sim.world.get(home, Building) as { buildingType: number }).buildingType = HOME_L;
@@ -92,7 +97,7 @@ describe('building blocked layer', () => {
     const body = terrain.nodeAt(ANCHOR.x, ANCHOR.y);
     const hut = sim.world.create();
     sim.world.add(hut, Position, positionOfNode(ANCHOR.x, ANCHOR.y));
-    sim.world.add(hut, Building, { buildingType: HUT, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(hut, Building, { ...standingHouse(sim.content, HUT, VIKING), built: ONE, level: 0 });
     expect(mask.has(body)).toBe(true);
     expect(buildingBlockedLayer(sim.world, ctxOf(sim), terrain).cells).toBe(layer.cells);
     sim.world.destroy(hut);
@@ -134,7 +139,7 @@ describe('building blocked layer - walls and doors', () => {
     // Adding a door must not occupy the other corner either.
     const hut = sim.world.create();
     sim.world.add(hut, Position, positionOfNode(ODD_CORNER.x + 1, ODD_CORNER.y));
-    sim.world.add(hut, Building, { buildingType: HUT, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(hut, Building, { ...standingHouse(sim.content, HUT, VIKING), built: ONE, level: 0 });
     settled();
     expect(mask.has(node(ODD_CORNER.x, ODD_CORNER.y))).toBe(false);
     expect(mask.has(node(EVEN_CORNER.x, EVEN_CORNER.y))).toBe(false);
@@ -170,7 +175,7 @@ describe('building cells index', () => {
     const terrain = terrainOf(sim);
     const other = sim.world.create();
     sim.world.add(other, Position, positionOfNode(10, 10));
-    sim.world.add(other, Building, { buildingType: HOME_S, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(other, Building, { ...standingHouse(sim.content, HOME_S, VIKING), built: ONE, level: 0 });
     expect(buildingBlockedCells(sim.world, ctxOf(sim), terrain).has(terrain.nodeAt(10, 10))).toBe(true);
     sim.world.destroy(other);
     expect(buildingBlockedCells(sim.world, ctxOf(sim), terrain).has(terrain.nodeAt(10, 10))).toBe(false);
@@ -237,7 +242,11 @@ function twoTierHome() {
   const sim = new Simulation({ seed: 1, content, map: grassNodeMap(16, 16) });
   const home = sim.world.create();
   sim.world.add(home, Position, positionOfNode(5, 5));
-  sim.world.add(home, Building, { buildingType: HOME_S, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+  sim.world.add(home, Building, {
+    ...standingHouse(sim.content, HOME_S, VIKING),
+    built: fx.fromInt(0),
+    level: 0,
+  });
   // The live stockpile is the site's build hold, holding the target tier's delivered bill.
   sim.world.add(home, Stockpile, { amounts: new Map<number, number>([[STONE, 1]]) });
   sim.world.add(home, UnderConstruction, { labor: ONE }); // hammering complete - only materials gate

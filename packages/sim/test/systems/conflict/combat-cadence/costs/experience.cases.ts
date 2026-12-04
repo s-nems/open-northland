@@ -22,6 +22,7 @@ import {
   slowedFightUnits,
   WEAPON_MAIN_TYPE,
 } from '../../../../../src/systems/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
 import {
   ARMOR_BLOCKING,
@@ -228,7 +229,11 @@ describe('atomicSystem - a damaging swing accrues fight XP into the personal cou
     const attacker = fighterAt(sim, 0, 0, VIKING, SOLDIER_SPEAR);
     const house = sim.world.create();
     sim.world.add(house, Position, { x: fx.fromInt(1), y: fx.fromInt(0) });
-    sim.world.add(house, Building, { buildingType: HEADQUARTERS_TYPE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(house, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS_TYPE, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(house, Owner, { player: OTHER_PLAYER });
     sim.world.add(house, Health, { hitpoints: 10_000, max: 10_000 });
     startSwing(

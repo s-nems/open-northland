@@ -14,6 +14,7 @@ import {
 import { seatTerritoryOf } from '../../../../../src/systems/computer-player/knowledge/map-intent/index.js';
 import { SUCCESSFUL_IF } from '../../../../../src/systems/missions/index.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../../fixtures/terrain.js';
 import { ctxOf, HOME_TYPE, HQ_TYPE, makeAiSeat, SEAT, SPEARMAN, VIKING } from '../../support.js';
 
@@ -36,7 +37,12 @@ function seats(home: Point, enemies: readonly Point[], team = false): Simulation
     ...enemies.map((at, i) => [SEAT + 1 + i, at] as const),
   ] as const) {
     sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player, tribes: [VIKING] });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HQ_TYPE, ...at, tribe: VIKING, owner: player });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HQ_TYPE, VIKING),
+      ...at,
+      owner: player,
+    });
   }
   if (team) {
     for (const from of players)
@@ -79,10 +85,9 @@ describe('seat front', () => {
     const sim = seats(HQ, [{ x: 150, y: 80 }]);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: HQ.x + AHEAD,
       y: HQ.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -101,10 +106,9 @@ describe('seat front', () => {
     const sim = seats(HQ, [RIVAL]);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: HQ.x + 24,
       y: HQ.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();

@@ -25,6 +25,7 @@ import { nodeOfPosition, positionOfNode } from '../../../src/nav/halfcell.js';
 import { MATCH_GOAL_CHECK_TICKS, matchSystem } from '../../../src/systems/match/index.js';
 import { createSignpost } from '../../../src/systems/signposts/placement.js';
 import { createVehicle } from '../../../src/systems/vehicles/create.js';
+import { placing } from '../../fixtures/buildings.js';
 import { combatContent } from '../../fixtures/content/combat.js';
 import { economyContent } from '../../fixtures/content/economy.js';
 import { TEST_MANIFEST } from '../../fixtures/content/index.js';
@@ -123,8 +124,7 @@ describe('multiplayer goal aftermath', () => {
     if (terrain === undefined) throw new Error('mapped sim expected');
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
-      tribe: VIKING,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: POINT.hx,
       y: POINT.hy,
       force: true,

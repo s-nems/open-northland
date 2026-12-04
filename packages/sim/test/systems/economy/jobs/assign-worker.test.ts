@@ -13,6 +13,7 @@ import type { Command } from '../../../../src/core/commands/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../../src/index.js';
 import { assignWorker } from '../../../../src/systems/orders/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 
@@ -45,7 +46,11 @@ function placeBuilding(
 ): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType, tribe, built: fx.fromInt(1), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, buildingType, tribe),
+    built: fx.fromInt(1),
+    level: 0,
+  });
   return e;
 }
 

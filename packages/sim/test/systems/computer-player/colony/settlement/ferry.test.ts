@@ -20,6 +20,7 @@ import { minutesToTicks } from '../../../../../src/systems/computer-player/game-
 import { SHIP_SAIL_TIMEOUT_TICKS } from '../../../../../src/systems/computer-player/sea-ships.js';
 import { attachToVehicle, boardRider } from '../../../../../src/systems/vehicles/crew.js';
 import { mooringSpotsOf } from '../../../../../src/systems/vehicles/dock.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   ARMORY_TYPE,
   blankColony,
@@ -111,9 +112,8 @@ describe('a colony ferry under wild attack', () => {
     ] as const)
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType,
+        ...placing(sim.content, buildingType, VIKING),
         ...at,
-        tribe: VIKING,
         owner: SEAT,
         force: true,
         underConstruction: false,

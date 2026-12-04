@@ -33,6 +33,7 @@ import { stepOut, takePost } from '../../../src/systems/settlers/indoors.js';
 import { reachableStock } from '../../../src/systems/settlers/planner/recruit-arming.js';
 import { collectTargets } from '../../../src/systems/settlers/targets/index.js';
 import { settlementGround } from '../../../src/systems/trade/settlement-ground.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -197,7 +198,7 @@ function placed(sim: Simulation, x: number, y: number, owner?: number): Entity {
 /** An empty tower: nobody stands on its post. */
 function towerAt(sim: Simulation, x: number, y: number, owner = ENEMY, buildingType = TOWER_TYPE): Entity {
   const e = placed(sim, x, y, owner);
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 });
   return e;
 }
 
@@ -257,7 +258,11 @@ function settlerAt(sim: Simulation, x: number, y: number, jobType: number): Enti
 /** The human's headquarters and a porter posted to it, beside it on the row. */
 function porterAt(sim: Simulation, x: number, y: number): Entity {
   const hq = placed(sim, x + 1, y, HUMAN);
-  sim.world.add(hq, Building, { buildingType: HEADQUARTERS_TYPE, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(hq, Building, {
+    ...standingHouse(sim.content, HEADQUARTERS_TYPE, VIKING),
+    built: ONE,
+    level: 0,
+  });
   sim.world.add(hq, Stockpile, { amounts: new Map([[WOOD, 0]]) });
   const porter = settlerAt(sim, x, y, CARRIER_JOB);
   sim.world.add(porter, JobAssignment, { workplace: hq });
@@ -267,7 +272,11 @@ function porterAt(sim: Simulation, x: number, y: number): Entity {
 /** The human's empty twin mill and a carrier working it, one cell west of its door. */
 function twinMillAt(sim: Simulation, x: number): { mill: Entity; carrier: Entity } {
   const mill = placed(sim, x, 0, HUMAN);
-  sim.world.add(mill, Building, { buildingType: TWIN_MILL_TYPE, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(mill, Building, {
+    ...standingHouse(sim.content, TWIN_MILL_TYPE, VIKING),
+    built: ONE,
+    level: 0,
+  });
   sim.world.add(mill, Stockpile, { amounts: new Map([[WOOD, 0]]) });
   const carrier = settlerAt(sim, x - 1, 0, CARRIER_JOB);
   sim.world.add(carrier, JobAssignment, { workplace: mill });
@@ -446,7 +455,11 @@ describe('the ground under an enemy tower', () => {
   it("is left out of a trader's settlement ground until the bowman walks off", () => {
     const sim = freshSim();
     const anchor = placed(sim, 1, 1, HUMAN);
-    sim.world.add(anchor, Building, { buildingType: HEADQUARTERS_TYPE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(anchor, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS_TYPE, VIKING),
+      built: ONE,
+      level: 0,
+    });
     sim.world.add(anchor, Stockpile, { amounts: new Map() });
     const trader = settlerAt(sim, 1, 1, TRADER_JOB);
     const pile = pileAt(sim, 4, 0, WOOD);

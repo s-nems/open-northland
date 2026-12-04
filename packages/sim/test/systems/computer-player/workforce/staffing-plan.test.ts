@@ -9,6 +9,7 @@ import { DEFAULT_BUILD_ORDER, supplyLines } from '../../../../src/systems/comput
 import { buildingStaffing } from '../../../../src/systems/computer-player/workforce/staffing-plan.js';
 import { SeatSupply } from '../../../../src/systems/computer-player/workforce/supply.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   aiSim,
@@ -79,10 +80,9 @@ function potteryOperators(tileUnearned: boolean): number | undefined {
   placeHq(sim);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: JOINERY_TYPE,
+    ...placing(sim.content, JOINERY_TYPE, VIKING),
     x: 40,
     y: HQ_Y,
-    tribe: VIKING,
     owner: SEAT,
   });
   sim.step();
@@ -128,10 +128,9 @@ function joineryPlan(archetype: EconomicArchetype, shipUnearned: boolean, id = '
   placeHq(sim);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: JOINERY_TYPE,
+    ...placing(sim.content, JOINERY_TYPE, VIKING),
     x: 40,
     y: HQ_Y,
-    tribe: VIKING,
     owner: SEAT,
   });
   seatEconomy(sim, archetype);

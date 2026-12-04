@@ -30,6 +30,7 @@ import { assignHouse, assignHouseGroup } from '../../../src/systems/orders/index
 import { stepOffHomeDoor } from '../../../src/systems/settlers/drives/spacing.js';
 import { PlannerSpacing } from '../../../src/systems/settlers/planner/spacing.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
+import { placing, retribeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -74,7 +75,7 @@ function content(): ContentSet {
 function homeAt(sim: Simulation, x: number, buildingType = HOME): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(0) });
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 });
   return e;
 }
 
@@ -106,7 +107,7 @@ describe('assignHouse - a home of another tribe', () => {
   it("reserves its own player's home of another tribe for the settler", () => {
     const sim = new Simulation({ seed: 1, content: content() });
     const frankHome = homeAt(sim, 10);
-    sim.world.mut(frankHome, Building).tribe = FRANK;
+    retribeHouse(sim.content, sim.world.mut(frankHome, Building), FRANK);
     const settler = adultAt(sim, 11);
 
     assignHouse(sim.world, ctxOf(sim), { kind: 'assignHouse', entity: settler, house: frankHome });
@@ -253,7 +254,7 @@ describe('assignHouseGroup - send a group to one home', () => {
     const map = grassMap(48, 4);
     const sim = new Simulation({ seed: 7, content: content(), map });
     for (const x of [8, 30])
-      sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HOME, x, y: 0, tribe: VIKING });
+      sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x, y: 0 });
     for (const x of [10, 12, 14, 16]) {
       sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x, y: 0, tribe: VIKING, owner: PLAYER });
     }

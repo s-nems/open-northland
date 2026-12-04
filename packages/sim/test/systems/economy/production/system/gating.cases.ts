@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Building, Production, Stockpile } from '../../../../../src/components/index.js';
 import { fx, ONE, Simulation } from '../../../../../src/index.js';
 import { productionSystem } from '../../../../../src/systems/index.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
 import { CYCLE_TICKS, HEADQUARTERS, PLANK, sawmill, spawnSettler, WOOD, WOODCUTTER } from './support.js';
@@ -96,7 +97,7 @@ describe('productionSystem - gating', () => {
   it('ignores a building whose type carries no recipe (not a workplace)', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const hq = sim.world.create();
-    sim.world.add(hq, Building, { buildingType: HEADQUARTERS, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(hq, Building, { ...standingHouse(sim.content, HEADQUARTERS, 1), built: ONE, level: 0 });
     sim.world.add(hq, Stockpile, { amounts: new Map([[WOOD, 10]]) });
     for (let t = 0; t < CYCLE_TICKS + 2; t++) productionSystem(sim.world, nextTickCtxOf(sim));
     expect(sim.world.has(hq, Production)).toBe(false);

@@ -17,6 +17,7 @@ import {
   type TerrainMap,
 } from '../../../../src/index.js';
 import { anchorOnlyFootprint, stampResourceFootprintData } from '../../../../src/systems/index.js';
+import { placing, standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 
@@ -106,7 +107,7 @@ export function farmerAt(sim: Simulation, x: number, y: number, boundTo?: Entity
 export function farmAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: FARM, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, FARM, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map() });
   return e;
 }
@@ -244,10 +245,9 @@ export function blockhouseAt(sim: Simulation, x: number, y: number): void {
   const node = cellAnchorNode(x, y);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: BLOCKHOUSE,
+    ...placing(sim.content, BLOCKHOUSE, VIKING),
     x: node.hx,
     y: node.hy,
-    tribe: VIKING,
     force: true,
   });
   sim.run(1);
@@ -256,7 +256,7 @@ export function blockhouseAt(sim: Simulation, x: number, y: number): void {
 export function granaryAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: GRANARY, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, GRANARY, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map() });
   return e;
 }

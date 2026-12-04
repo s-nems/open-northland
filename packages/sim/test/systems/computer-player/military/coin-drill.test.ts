@@ -30,6 +30,7 @@ import { buildingStaffing } from '../../../../src/systems/computer-player/workfo
 import type { SeatSupply } from '../../../../src/systems/computer-player/workforce/supply.js';
 import { COIN_DRILL_LIMIT } from '../../../../src/systems/progression/coin-drill.js';
 import { FIGHT_EXPERIENCE_TYPE, fightUnitsOfPoints } from '../../../../src/systems/progression/experience.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -143,7 +144,7 @@ function seatSim(
 function barracksAt(sim: Simulation, coins: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(BARRACKS_AT.x), y: fx.fromInt(BARRACKS_AT.y) });
-  sim.world.add(e, Building, { buildingType: BARRACKS_TYPE, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, BARRACKS_TYPE, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Owner, { player: SEAT });
   sim.world.add(e, Stockpile, { amounts: new Map([[COIN_GOOD, coins]]) });
   return e;

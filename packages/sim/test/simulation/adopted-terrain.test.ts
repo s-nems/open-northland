@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { type Command, Simulation, type TerrainGraph, type TerrainMap } from '../../src/index.js';
 import type { NodeId } from '../../src/nav/terrain/index.js';
 import { roadNodes, seedMapRoads } from '../../src/systems/roads/index.js';
+import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap } from '../fixtures/terrain.js';
+
+/** The content the tests' houses resolve in: the one each simulation here runs. */
+const content = testContent();
 
 const HEADQUARTERS = 1;
 const WOODCUTTER = 1;
@@ -18,7 +22,7 @@ const STREET = Array.from({ length: 10 }, (_, i) => STREET_ROW * MAP_WIDTH + 4 +
 const OTHER_STREET = Array.from({ length: 14 }, (_, i) => 2 * MAP_WIDTH + 2 + i);
 
 const SETUP = new Map<number, Command[]>([
-  [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING }]],
+  [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 5, y: 0 }]],
   [2, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
   [3, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 9, y: 4, tribe: VIKING }]],
 ]);

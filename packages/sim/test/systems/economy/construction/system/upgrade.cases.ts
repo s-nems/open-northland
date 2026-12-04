@@ -19,6 +19,7 @@ import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../../src/index.js';
 import { assembleBuilding } from '../../../../../src/systems/command/placement.js';
 import { constructionSystem, stockCapacity } from '../../../../../src/systems/index.js';
+import { retribeHouse, standingHouse } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import { housingCapacity } from '../../../../fixtures/housing.js';
 import {
@@ -202,7 +203,11 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     sim.enqueueSetup({ kind: 'upgradeBuilding', building: top });
     // An unbuilt from-scratch site: not a built building yet.
     const site = sim.world.create();
-    sim.world.add(site, Building, { buildingType: HOME_L0, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, HOME_L0, VIKING),
+      built: fx.fromInt(0),
+      level: 0,
+    });
     sim.world.add(site, Stockpile, { amounts: new Map<number, number>() });
     sim.world.add(site, UnderConstruction, { labor: fx.fromInt(0) });
     sim.enqueueSetup({ kind: 'upgradeBuilding', building: site });
@@ -312,7 +317,11 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     const sim = new Simulation({ seed: 1, content: levelChainContent() });
     // A from-scratch construction site: no previous level to fall back to.
     const site = sim.world.create();
-    sim.world.add(site, Building, { buildingType: HOME_L0, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, HOME_L0, VIKING),
+      built: fx.fromInt(0),
+      level: 0,
+    });
     sim.world.add(site, Stockpile, { amounts: new Map<number, number>() });
     sim.world.add(site, UnderConstruction, { labor: fx.fromInt(0) });
     // A plain built home: nothing to abort.
@@ -350,7 +359,7 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     );
     const sim = new Simulation({ seed: 1, content });
     const e = placeBuiltHome(sim, HOME_L0, 0, { [STONE]: 2 });
-    sim.world.mut(e, Building).tribe = SARACEN;
+    retribeHouse(sim.content, sim.world.mut(e, Building), SARACEN);
     sim.world.add(e, Health, { hitpoints: 100, max: 100 });
     sim.enqueueSetup({ kind: 'upgradeBuilding', building: e });
     sim.step();

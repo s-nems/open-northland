@@ -12,6 +12,7 @@ import { fx, ONE, Simulation } from '../../../../src/index.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../../src/nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../../src/nav/terrain/index.js';
 import { yardOccupancy } from '../../../../src/systems/settlers/targets/yard-occupancy.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { grassCellMap as grassMap } from '../../../fixtures/terrain.js';
 
@@ -59,7 +60,11 @@ describe('yardOccupancy - the yard heaps by node, kept across ticks', () => {
     const flag = heapAt(sim, 10, new Map([[WOOD, 4]]));
     sim.world.add(flag, DeliveryFlag, {});
     const store = heapAt(sim, 12, new Map([[WOOD, 4]]));
-    sim.world.add(store, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(store, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS, VIKING),
+      built: ONE,
+      level: 0,
+    });
 
     const occupied = yardOccupancy(sim.world, terrain);
 

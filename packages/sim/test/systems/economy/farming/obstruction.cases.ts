@@ -3,8 +3,8 @@ import { cellAnchorNode, fx, Simulation } from '../../../../src/index.js';
 import { type HalfCellNode, nodeOfPosition } from '../../../../src/nav/halfcell.js';
 import { applySow, nodeKey } from '../../../../src/systems/index.js';
 import { layRoad } from '../../../../src/systems/roads/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
-
 import {
   BLOCKHOUSE,
   Building,
@@ -46,10 +46,9 @@ describe('a building raised over a field', () => {
 
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BLOCKHOUSE,
+      ...placing(sim.content, BLOCKHOUSE, VIKING),
       x: node.hx,
       y: node.hy,
-      tribe: VIKING,
     });
     sim.run(1);
 

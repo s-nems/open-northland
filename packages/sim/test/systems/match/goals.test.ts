@@ -23,6 +23,7 @@ import {
   MATCH_GOAL_CHECK_TICKS,
   matchSystem,
 } from '../../../src/systems/match/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { settlerAt } from '../../fixtures/settler.js';
@@ -151,8 +152,7 @@ describe('multiplayer goal table', () => {
     ] as const) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HEADQUARTERS,
-        tribe: VIKING,
+        ...placing(sim.content, HEADQUARTERS, VIKING),
         x: at.hx,
         y: at.hy,
         force: true,

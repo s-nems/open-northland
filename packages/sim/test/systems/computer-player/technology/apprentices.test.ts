@@ -5,6 +5,7 @@ import type { Simulation } from '../../../../src/index.js';
 import { ownedBuildings } from '../../../../src/systems/ai-shared/seat-roster.js';
 import { DEFAULT_BUILD_ORDER, lineStatuses } from '../../../../src/systems/computer-player/index.js';
 import { seatApprentices } from '../../../../src/systems/computer-player/technology/apprentices.js';
+import { placing } from '../../../fixtures/buildings.js';
 import {
   aiSim,
   CIVILIST,
@@ -33,10 +34,9 @@ function seat(): { sim: Simulation; practised: Entity; green: Entity } {
   placeHq(sim);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: FARM_TYPE,
+    ...placing(sim.content, FARM_TYPE, VIKING),
     x: HQ_X + 8,
     y: HQ_Y + 6,
-    tribe: VIKING,
     owner: SEAT,
     force: true,
   });

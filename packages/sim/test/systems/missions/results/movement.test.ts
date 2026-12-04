@@ -20,6 +20,7 @@ import { playerCommand, type Simulation } from '../../../../src/index.js';
 import { type HalfCellNode, hexDistance, nodeOfPosition } from '../../../../src/nav/halfcell.js';
 import { REGENERATION_HITPOINTS_PER_TICK } from '../../../../src/systems/index.js';
 import { type MissionResultOp, SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import {
   firingMission,
   firingSim,
@@ -484,8 +485,7 @@ describe('the house damage results', () => {
     const sim = scriptedSim([firingMission([result])], houseContent());
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HUT_LARGE,
-      tribe: VIKING,
+      ...placing(sim.content, HUT_LARGE, VIKING),
       x: POINT.hx,
       y: POINT.hy,
       owner,

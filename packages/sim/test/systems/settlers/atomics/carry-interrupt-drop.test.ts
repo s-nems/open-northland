@@ -27,6 +27,7 @@ import {
 } from '../../../../src/systems/settlers/atomics/effects/goods/index.js';
 import { DROP_ATOMIC_ID } from '../../../../src/systems/settlers/atomics/start.js';
 import { MAX_GROUND_STACK } from '../../../../src/systems/stores/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../../fixtures/terrain.js';
@@ -142,10 +143,9 @@ describe('a drop never heaps goods on a building body', () => {
     const sim = mappedSim();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HUT,
+      ...placing(sim.content, HUT, VIKING),
       x: HUT_ANCHOR.hx,
       y: HUT_ANCHOR.hy,
-      tribe: VIKING,
     });
     sim.step();
     placedBuilding(sim); // throws unless the hut stands

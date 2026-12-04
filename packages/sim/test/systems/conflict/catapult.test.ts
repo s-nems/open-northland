@@ -63,6 +63,7 @@ import { ARMOR_MATERIAL, MILITARY_MODE } from '../../../src/systems/readviews/in
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
 import { FogState, SIEGE_SHOT_SIGHT_NODES } from '../../../src/systems/vision/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -307,7 +308,7 @@ function houseAt(
 ): Entity {
   const e = s.world.create();
   s.world.add(e, Position, positionOfNode(hx, hy));
-  s.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  s.world.add(e, Building, { ...standingHouse(s.content, buildingType, VIKING), built: ONE, level: 0 });
   s.world.add(e, Health, { hitpoints, max: hitpoints });
   s.world.add(e, Owner, { player: owner });
   return e;

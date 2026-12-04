@@ -19,6 +19,7 @@ import { spawnLanding } from '../../../src/systems/movement/evict.js';
 import { nearestFreeCell, stepOffHomeDoor } from '../../../src/systems/settlers/drives/spacing.js';
 import { PlannerSpacing } from '../../../src/systems/settlers/planner/spacing.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
+import { placing, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -123,7 +124,11 @@ function fixture(buildingType: number): Fixture {
   const terrain = terrainOf(sim);
   const house = sim.world.create();
   sim.world.add(house, Position, positionOfNode(ANCHOR.hx, ANCHOR.hy));
-  sim.world.add(house, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(house, Building, {
+    ...standingHouse(sim.content, buildingType, VIKING),
+    built: ONE,
+    level: 0,
+  });
   const ctx = ctxOf(sim);
   const door = interactionCell(sim.world, ctx, terrain, house, terrain.nodeAt(ANCHOR.hx, ANCHOR.hy));
   const woman = womanAt(sim, door);
@@ -199,10 +204,9 @@ describe('doorway stands', () => {
     const stray = womanAt(sim, passage);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: type,
+      ...placing(sim.content, type, VIKING),
       x: ANCHOR.hx,
       y: ANCHOR.hy,
-      tribe: VIKING,
     });
     sim.step();
     expect([...sim.world.query(Building)]).toHaveLength(1);

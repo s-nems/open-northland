@@ -19,6 +19,7 @@ import {
 import { layRoad } from '../../src/systems/roads/index.js';
 import { boardRider } from '../../src/systems/vehicles/index.js';
 import { allyVision } from '../fixtures/allies.js';
+import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { grassCellMap } from '../fixtures/terrain.js';
 
@@ -67,10 +68,9 @@ function fixtureSim(): Simulation {
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: JOB_IDLE, x: 8, y: 8, tribe: VIKING, owner: P0 });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HQ_BUILDING,
+    ...placing(sim.content, HQ_BUILDING, VIKING),
     x: 10,
     y: 10,
-    tribe: VIKING,
     owner: P0,
   });
   sim.enqueueSetup({ kind: 'placeRoadSite', x: ROAD_SITE.hx, y: ROAD_SITE.hy, tribe: VIKING, owner: P0 });

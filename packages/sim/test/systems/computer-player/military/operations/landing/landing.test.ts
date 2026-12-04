@@ -74,6 +74,7 @@ import { spawnSettler } from '../../../../../../src/systems/spawn/index.js';
 import { createVehicle } from '../../../../../../src/systems/vehicles/index.js';
 import { crewInside } from '../../../../../../src/systems/vehicles/movement.js';
 import { aiContent } from '../../../../../fixtures/ai-content.js';
+import { placing } from '../../../../../fixtures/buildings.js';
 import { blankColony } from '../../../../../fixtures/colony-islands.js';
 import { withLooks } from '../../../../../fixtures/content/looks.js';
 import { ctxOf } from '../../../../../fixtures/context.js';
@@ -299,9 +300,8 @@ function landingWorld({
   const place = (buildingType: number, at: { x: number; y: number }, owner: number) =>
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType,
+      ...placing(sim.content, buildingType, VIKING),
       ...at,
-      tribe: VIKING,
       owner,
       force: true,
       underConstruction: false,
@@ -328,9 +328,8 @@ function settleColony(
   if (carrier === null) throw new Error('setup: no AI seat');
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: FARM_TYPE,
+    ...placing(sim.content, FARM_TYPE, VIKING),
     ...COLONY_STORE,
-    tribe: VIKING,
     owner: SEAT,
     force: true,
     underConstruction: false,
@@ -1378,9 +1377,8 @@ describe('landing operations', () => {
     for (const at of [COLONY_STORE, FOE_HOME_FARM])
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: FARM_TYPE,
+        ...placing(sim.content, FARM_TYPE, VIKING),
         ...at,
-        tribe: VIKING,
         owner: SEAT,
         force: true,
         underConstruction: false,
@@ -1678,9 +1676,8 @@ describe('landing operations', () => {
         const at = { x: moored.shore.hx + TOWER_INLAND, y: moored.shore.hy };
         sim.enqueueSetup({
           kind: 'placeBuilding',
-          buildingType: TOWER_TYPE,
+          ...placing(sim.content, TOWER_TYPE, VIKING),
           ...at,
-          tribe: VIKING,
           owner: FOE,
           force: true,
           underConstruction: false,

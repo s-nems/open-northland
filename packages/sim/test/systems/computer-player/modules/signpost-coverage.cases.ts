@@ -14,6 +14,7 @@ import { interactionNode } from '../../../../src/systems/footprint/interaction.j
 import { routeRegions, signpostNetwork } from '../../../../src/systems/index.js';
 import { EAT_ATOMIC_ID } from '../../../../src/systems/settlers/atomics/start.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
 import {
   aiSim,
@@ -192,10 +193,9 @@ describe('signpost-coverage module (guideBuild)', () => {
     const reach = signpostLatticeOffset(2, 0);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: CENTER.x + reach.dx - 2,
       y: CENTER.y + reach.dy,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -232,10 +232,9 @@ describe('signpost-coverage module (guideBuild)', () => {
     const reach = signpostLatticeOffset(2, 0);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: CENTER.x + reach.dx - 2,
       y: CENTER.y + reach.dy,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();

@@ -10,6 +10,7 @@ import {
   entryStatuses,
   lineStatuses,
 } from '../../../../../src/systems/computer-player/build-order/steps/status.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   aiSim,
   BAKERY_TOP_TYPE,
@@ -32,10 +33,9 @@ function seat(ironStock = 0, ironOnMap = true): Simulation {
   sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HQ_TYPE,
+    ...placing(sim.content, HQ_TYPE, VIKING),
     x: HQ_X,
     y: HQ_Y,
-    tribe: VIKING,
     owner: SEAT,
     initialGoods: [{ good: IRON, amount: ironStock }],
   });
@@ -51,10 +51,9 @@ describe('build order progress', () => {
     const sim = seat();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TYPE,
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
       x: HQ_X + 8,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -107,10 +106,9 @@ describe('build order progress', () => {
     expect(wanted(sim, gatherer)).toBe(false);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TYPE,
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
       x: HQ_X + 8,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();

@@ -37,6 +37,7 @@ import { DRINK_IN_PLACE_LEVEL } from '../../../../src/systems/lifecycle/needs/in
 import { resolveAttackHit } from '../../../../src/systems/settlers/atomics/effects/combat/index.js';
 import { EAT_ATOMIC_ID } from '../../../../src/systems/settlers/atomics/start.js';
 import { answerNeedInPlace } from '../../../../src/systems/settlers/drives/needs.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
 import { ctxOf, grassMap, justAbove, NEED_DRIVE_THRESHOLD, needsSettlerAt } from '../../../fixtures/needs.js';
@@ -103,7 +104,7 @@ function withBigFoodPotion() {
 function foodStoreAt(sim: Simulation, x: number, y: number, food: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map([[FOOD, food]]) });
   return e;
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Building, HomeQuality, Lodgings, Owner } from '../../src/components/index.js';
 import { fx, homeFamilyCapacityView, ONE, Simulation } from '../../src/index.js';
 import { homeFamilyCapacity, setHouseholdGoodUse } from '../../src/systems/family/home-quality.js';
+import { standingHouse } from '../fixtures/buildings.js';
 import { withLooks } from '../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../fixtures/content.js';
 import { ctxOf } from '../fixtures/context.js';
@@ -53,7 +54,11 @@ describe('homeFamilyCapacityView', () => {
     const type = sim.content.buildings.find((b) => b.typeId === HOME);
     if (type === undefined) throw new Error('fixture home type missing');
     const home = sim.world.create();
-    sim.world.add(home, Building, { buildingType: HOME, tribe: TRIBE, built: ONE, level: FURNITURE_LEVEL });
+    sim.world.add(home, Building, {
+      ...standingHouse(sim.content, HOME, TRIBE),
+      built: ONE,
+      level: FURNITURE_LEVEL,
+    });
     sim.world.add(home, Owner, { player: PLAYER });
     sim.world.add(home, HomeQuality, { cooking: 0, lodging: 0, piety: 0 });
     const both = (): readonly number[] => [

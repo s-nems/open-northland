@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Building } from '../../../src/components/index.js';
 import { halfCellMapFromCells, Simulation } from '../../../src/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { HQ_TYPE, VIKING } from '../computer-player/support.js';
 
@@ -37,10 +38,9 @@ function forcedHouseCount(hy: number, ignoreContinents = false): number {
   const sim = new Simulation({ seed: 1, content: content(ignoreContinents), map: coastMap() });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HQ_TYPE,
+    ...placing(sim.content, HQ_TYPE, VIKING),
     x: 20,
     y: hy,
-    tribe: VIKING,
     force: true,
   });
   sim.step();

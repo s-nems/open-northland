@@ -57,6 +57,7 @@ import {
   vehicleRouteTo,
   vehicleWalkBlocks,
 } from '../../../src/systems/vehicles/movement.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -906,10 +907,9 @@ describe('settling', () => {
     // The house's body ends one row north of the goal, so a catapult's disc no longer fits there.
     s.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: NOTCHED_HOUSE,
+      ...placing(s.content, NOTCHED_HOUSE, VIKING),
       x: goal.hx,
       y: goal.hy - 2,
-      tribe: VIKING,
       owner: P0,
       force: true,
     });

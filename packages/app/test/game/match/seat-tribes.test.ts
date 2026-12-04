@@ -8,6 +8,7 @@ import {
   type MissionScript,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { nationOf } from '../../../../sim/test/fixtures/buildings.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { seatFlows } from '../../../src/game/match/seat-flows.js';
@@ -361,9 +362,9 @@ describe('a session with a changed seat', () => {
     const { sim } = buildMapWorldFromInputs({ ...inputs, save: null });
     const seatZero = (entities: Iterable<Entity>) =>
       [...entities].filter((e) => sim.world.has(e, Owner) && sim.world.get(e, Owner).player === 0);
-    expect(seatZero(sim.world.query(Building)).map((e) => sim.world.get(e, Building).tribe)).toEqual([
-      SARACEN,
-    ]);
+    expect(
+      seatZero(sim.world.query(Building)).map((e) => nationOf(sim.content, sim.world.get(e, Building))),
+    ).toEqual([SARACEN]);
     expect(seatZero(sim.world.query(Settler)).map((e) => sim.world.get(e, Settler).tribe)).toEqual([SARACEN]);
 
     sim.run(RESTORE_TICKS);

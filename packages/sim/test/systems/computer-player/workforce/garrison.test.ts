@@ -10,6 +10,7 @@ import {
   garrisonArms,
 } from '../../../../src/systems/computer-player/workforce/garrison.js';
 import type { SystemContext } from '../../../../src/systems/context.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   aiSim,
@@ -42,18 +43,16 @@ describe('the army floor before its lead', () => {
     const sim = aiSim(1, content);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, VIKING),
       x: HQ_X,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
       initialGoods: [{ good: SWORD, amount: 1 }],
     });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BARRACKS_TYPE,
+      ...placing(sim.content, BARRACKS_TYPE, VIKING),
       ...BARRACKS_AT,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.enqueueSetup({ kind: 'setPeaceTime', untilTick: 2 * ARMY_FLOOR_LEAD_TICKS, players: [SEAT] });
@@ -105,10 +104,9 @@ describe('the draft and the empty towers', () => {
     const sim = new Simulation({ seed: 1, content, map: grassNodeMap(128, 32) });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, VIKING),
       x: HQ_X,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
       initialGoods: [
         { good: SWORD, amount: arms.swords },
@@ -117,18 +115,16 @@ describe('the draft and the empty towers', () => {
     });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BARRACKS_TYPE,
+      ...placing(sim.content, BARRACKS_TYPE, VIKING),
       ...BARRACKS_AT,
-      tribe: VIKING,
       owner: SEAT,
     });
     for (let i = 0; i < towers; i++) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: TOWER_TYPE,
+        ...placing(sim.content, TOWER_TYPE, VIKING),
         x: 60 + 8 * i,
         y: 8,
-        tribe: VIKING,
         owner: SEAT,
       });
     }

@@ -7,6 +7,7 @@ import { placeBuilding } from '../../../src/systems/command/placement.js';
 import { removeBuildingSilently } from '../../../src/systems/lifecycle/cleanup.js';
 import { reap } from '../../../src/systems/lifecycle/death.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
   BOWMAN,
@@ -45,9 +46,8 @@ function towerWorld(): Simulation {
   const house = (buildingType: number, at: { x: number; y: number }) =>
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType,
+      ...placing(sim.content, buildingType, VIKING),
       ...at,
-      tribe: VIKING,
       owner: FORTRESS,
       force: true,
       underConstruction: false,
@@ -100,9 +100,8 @@ describe('map escalation - tower garrison', () => {
       ctxOf(sim),
       {
         kind: 'placeBuilding',
-        buildingType: TOWER_TYPE,
+        ...placing(sim.content, TOWER_TYPE, VIKING),
         ...TOWER,
-        tribe: VIKING,
         owner: FORTRESS,
         force: true,
         underConstruction: false,

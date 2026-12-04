@@ -19,9 +19,13 @@ import {
 } from '../../src/index.js';
 import { deltaLayouts, touchedIds } from '../../src/inspect/snapshot-delta.js';
 import { MILITARY_MODE } from '../../src/systems/readviews/stances.js';
+import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { expectSameWorld, keepSettlersWalking } from '../fixtures/snapshot-parity.js';
 import { grassNodeMap } from '../fixtures/terrain.js';
+
+/** The content the tests' houses resolve in: the one each simulation here runs. */
+const content = testContent();
 
 /**
  * A `SnapshotMirror` fed by `Simulation.snapshotDeltas()` must read exactly what `Simulation.snapshot()`
@@ -43,7 +47,7 @@ function settlementSim(): Simulation {
 /** The setup that makes a run touch, create and destroy entities: a building, spawned settlers,
  *  scenery that gets harvested and grows back. */
 const SETUP = new Map<number, Command[]>([
-  [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING }]],
+  [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 5, y: 0 }]],
   [3, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
   [4, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 1, y: 1, tribe: VIKING }]],
 ]);

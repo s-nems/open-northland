@@ -16,6 +16,7 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { positionOfNode, Simulation } from '../../../src/index.js';
 import { placePalisade } from '../../../src/systems/palisades/index.js';
 import { UNREACHABLE_GOAL_MEMO_TICKS } from '../../../src/systems/settlers/unreachable-goals.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { justAbove, NEED_DRIVE_THRESHOLD, needsSettlerAt } from '../../fixtures/needs.js';
@@ -161,7 +162,7 @@ describe('a settler walled in from its work, with food inside the walls', () => 
     const { sim, woodcutter } = walledIn(true);
     const store = sim.world.create();
     sim.world.add(store, Position, positionOfNode(STORE_X, STORE_ROW));
-    sim.world.add(store, Building, { buildingType: HEADQUARTERS, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(store, Building, { ...standingHouse(sim.content, HEADQUARTERS, 1), built: ONE, level: 0 });
     sim.world.add(store, Stockpile, { amounts: new Map([[FOOD, 5]]) });
     let notes = 0;
     const lostNotes = (): void => {

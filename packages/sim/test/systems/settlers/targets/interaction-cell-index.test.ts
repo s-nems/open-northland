@@ -17,6 +17,7 @@ import {
 import { interactionCell } from '../../../../src/systems/settlers/targets/index.js';
 import { manhattan } from '../../../../src/systems/spatial/metric.js';
 import type { RankFrom } from '../../../../src/systems/spatial/walk-rank.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { STONE, STONE_ATOMIC, TEST_HUT, VIKING } from '../../footprint/resource-footprint/content.js';
 import {
   ctxOf,
@@ -77,7 +78,7 @@ function rng(seed: number): (n: number) => number {
 function hutAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(x, y));
-  sim.world.add(e, Building, { buildingType: TEST_HUT, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, TEST_HUT, VIKING), built: ONE, level: 0 });
   return e;
 }
 

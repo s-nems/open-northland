@@ -38,6 +38,7 @@ import { equipGood, unequipGood } from '../../../src/systems/orders/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { EQUIP_FETCH_SEARCHES_PER_PASS } from '../../../src/systems/settlers/planner/pass.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -185,7 +186,11 @@ function signpostAt(sim: Simulation, hx: number, hy: number): Entity {
 function ownedForgeAtNode(sim: Simulation, hx: number, hy: number, swords: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(hx, hy));
-  sim.world.add(e, Building, { buildingType: FORGE, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, FORGE, VIKING),
+    built: fx.fromInt(1),
+    level: 0,
+  });
   sim.world.add(e, Stockpile, { amounts: new Map([[SWORD, swords]]) });
   sim.world.add(e, Owner, { player: HUMAN_PLAYER });
   return e;
@@ -195,7 +200,11 @@ function ownedForgeAtNode(sim: Simulation, hx: number, hy: number, swords: numbe
 function ownedWarehouseAt(sim: Simulation, x: number, y: number, goodType: number, amount: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: WAREHOUSE, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, WAREHOUSE, VIKING),
+    built: fx.fromInt(1),
+    level: 0,
+  });
   sim.world.add(e, Stockpile, { amounts: new Map([[goodType, amount]]) });
   sim.world.add(e, Owner, { player: HUMAN_PLAYER });
   return e;
@@ -211,7 +220,11 @@ function ownedSettlerAtNode(sim: Simulation, hx: number, hy: number): Entity {
 function forgeAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: FORGE, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, FORGE, VIKING),
+    built: fx.fromInt(1),
+    level: 0,
+  });
   sim.world.add(e, Stockpile, { amounts: new Map() });
   return e;
 }
@@ -243,7 +256,11 @@ function pileAt(sim: Simulation, x: number, y: number, goodType: number, amount:
 function armouryAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: ARMOURY, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, ARMOURY, VIKING),
+    built: fx.fromInt(1),
+    level: 0,
+  });
   sim.world.add(e, Stockpile, { amounts: new Map() });
   return e;
 }
@@ -290,7 +307,11 @@ function brewhouseContent(): ContentSet {
 function brewhouseAt(sim: Simulation, x: number, y: number, stock: Array<[number, number]>): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: BREWHOUSE, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, BREWHOUSE, VIKING),
+    built: fx.fromInt(1),
+    level: 0,
+  });
   sim.world.add(e, Stockpile, { amounts: new Map(stock) });
   sim.world.add(e, Owner, { player: HUMAN_PLAYER });
   return e;

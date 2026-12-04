@@ -34,6 +34,7 @@ import {
   stockVehicleGoods,
   tradeVehicleStock,
 } from '../../../src/systems/vehicles/stock.js';
+import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
@@ -146,8 +147,7 @@ function placeHq(
   const held = goods ?? (buildingType === HEADQUARTERS ? [{ good: WOOD, amount: HQ_START_WOOD }] : []);
   s.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType,
-    tribe: VIKING,
+    ...placing(s.content, buildingType, VIKING),
     x: at.hx,
     y: at.hy,
     owner: P0,

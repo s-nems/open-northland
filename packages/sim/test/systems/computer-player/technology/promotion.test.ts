@@ -3,6 +3,7 @@ import { noteSettlerProgress, Settler, SettlerProgress } from '../../../../src/c
 import type { PlayerCommand } from '../../../../src/core/commands/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import {
   aiSim,
   CIVILIST,
@@ -36,10 +37,9 @@ function seat(farmerXp: number): { sim: Simulation; farmer: Entity; run: () => P
   ] as const)
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType,
+      ...placing(sim.content, buildingType, VIKING),
       x: HQ_X + dx,
       y: HQ_Y + 6,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
     });

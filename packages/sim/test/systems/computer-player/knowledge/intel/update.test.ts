@@ -44,6 +44,7 @@ import { ownedFightersOf } from '../../../../../src/systems/movement/collision/o
 import { cellOfNode } from '../../../../../src/systems/vision/gates.js';
 import type { FogState } from '../../../../../src/systems/vision/state.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../../fixtures/terrain.js';
 import {
   BUILDER,
@@ -81,7 +82,12 @@ function intelSim(computerEnabled = true): Simulation {
 }
 
 function placeOther(sim: Simulation, at: { x: number; y: number }): void {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: STOCK_TYPE, ...at, tribe: VIKING, owner: OTHER });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, STOCK_TYPE, VIKING),
+    ...at,
+    owner: OTHER,
+  });
 }
 
 /** `count` unarmed fighters of `owner`'s in a row from `at`. */

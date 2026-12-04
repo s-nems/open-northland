@@ -27,6 +27,7 @@ import { familySystem } from '../../../src/systems/family/index.js';
 import { wearLodging } from '../../../src/systems/family/lodging.js';
 import { planHomeTopUp } from '../../../src/systems/settlers/drives/at-home.js';
 import { collectSupplyTally } from '../../../src/systems/stores/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -123,7 +124,7 @@ function content(): ContentSet {
 function setup(): { sim: Simulation; home: Entity } {
   const sim = new Simulation({ seed: 1, content: content() });
   const home = sim.world.create();
-  sim.world.add(home, Building, { buildingType: HOME, tribe: TRIBE, built: ONE, level: 0 });
+  sim.world.add(home, Building, { ...standingHouse(sim.content, HOME, TRIBE), built: ONE, level: 0 });
   sim.world.add(home, Stockpile, { amounts: new Map([[FOOD, 0]]) });
   sim.world.add(home, Owner, { player: PLAYER });
   sim.world.add(home, HomeQuality, { cooking: 0, lodging: PIECE, piety: 0 });

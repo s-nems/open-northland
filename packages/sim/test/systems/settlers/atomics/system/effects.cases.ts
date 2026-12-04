@@ -15,6 +15,7 @@ import {
   stampResourceFootprintData,
 } from '../../../../../src/systems/index.js';
 import { shrinkCarry } from '../../../../../src/systems/settlers/atomics/effects/goods/carry.js';
+import { standingHouse } from '../../../../fixtures/buildings.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
 import { needsOf } from '../../../../fixtures/settler.js';
@@ -95,7 +96,7 @@ describe('atomicSystem - effects', () => {
     const settler = sim.world.create();
     const store = sim.world.create();
     sim.world.add(settler, Carrying, { goodType: WOOD, amount: 5 });
-    sim.world.add(store, Building, { buildingType: SAWMILL, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(store, Building, { ...standingHouse(sim.content, SAWMILL, 1), built: ONE, level: 0 });
     sim.world.add(store, Stockpile, { amounts: new Map([[WOOD, 0]]) });
     startAtomic(sim, settler, { kind: 'pileup', store }, 1);
     atomicSystem(sim.world, nextTickCtxOf(sim));
@@ -109,7 +110,7 @@ describe('atomicSystem - effects', () => {
     const store = sim.world.create();
     // Sawmill caps wood at 20; pre-fill to 18 so only 2 fit.
     sim.world.add(settler, Carrying, { goodType: WOOD, amount: 5 });
-    sim.world.add(store, Building, { buildingType: SAWMILL, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(store, Building, { ...standingHouse(sim.content, SAWMILL, 1), built: ONE, level: 0 });
     sim.world.add(store, Stockpile, { amounts: new Map([[WOOD, 18]]) });
     startAtomic(sim, settler, { kind: 'pileup', store }, 1);
     atomicSystem(sim.world, nextTickCtxOf(sim));
@@ -124,7 +125,7 @@ describe('atomicSystem - effects', () => {
     // Headquarters (buildingType 1) declares no plank slot in... actually it does; use a good with
     // no slot: the sawmill has no slot for goodType 0 (none). Carry goodType 0 → capacity 0.
     sim.world.add(settler, Carrying, { goodType: 0, amount: 5 });
-    sim.world.add(store, Building, { buildingType: SAWMILL, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(store, Building, { ...standingHouse(sim.content, SAWMILL, 1), built: ONE, level: 0 });
     sim.world.add(store, Stockpile, { amounts: new Map() });
     startAtomic(sim, settler, { kind: 'pileup', store }, 1);
     atomicSystem(sim.world, nextTickCtxOf(sim));

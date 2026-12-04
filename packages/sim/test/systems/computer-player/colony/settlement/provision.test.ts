@@ -4,6 +4,7 @@ import { NO_COMPONENT } from '../../../../../src/nav/terrain/index.js';
 import { everyBuildingOf } from '../../../../../src/systems/ai-shared/home-roster.js';
 import { landHolds } from '../../../../../src/systems/computer-player/colony/land.js';
 import { colonyMakes } from '../../../../../src/systems/computer-player/colony/settlement/provision.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   blankColony,
   colonyContent,
@@ -53,9 +54,8 @@ describe('what a colony makes', () => {
     const place = (underConstruction: boolean) =>
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: FARM_TYPE,
+        ...placing(sim.content, FARM_TYPE, VIKING),
         ...FARM_AT,
-        tribe: VIKING,
         owner: SEAT,
         force: true,
         underConstruction,

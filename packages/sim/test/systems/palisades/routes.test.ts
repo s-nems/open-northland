@@ -37,6 +37,7 @@ import { palisadeBarring } from '../../../src/systems/palisades/breach.js';
 import { createPalisade } from '../../../src/systems/palisades/index.js';
 import { fightExperienceTypeFor } from '../../../src/systems/progression/experience.js';
 import { ARMOR_MATERIAL, MILITARY_MODE, WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { combatContent } from '../../fixtures/content/combat.js';
 import { economyContent } from '../../fixtures/content/economy.js';
 import { TEST_MANIFEST } from '../../fixtures/content/index.js';
@@ -560,7 +561,11 @@ function buildingAt(
 ): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(at.hx, at.hy));
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, buildingType, VIKING),
+    built: fx.fromInt(1),
+    level: 0,
+  });
   sim.world.add(e, Health, { hitpoints: 1000, max: 1000 });
   sim.world.add(e, Owner, { player: owner });
   return e;
@@ -891,7 +896,11 @@ describe('attack-move planning around open enemy gates', () => {
     const version = walkBlockMask(sim.world, ctxOf(sim), terrain).version;
     const hut = sim.world.create();
     sim.world.add(hut, Position, positionOfNode(10, 11));
-    sim.world.add(hut, Building, { buildingType: DOOR_HUT, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+    sim.world.add(hut, Building, {
+      ...standingHouse(sim.content, DOOR_HUT, VIKING),
+      built: fx.fromInt(1),
+      level: 0,
+    });
     expect(walkBlockMask(sim.world, ctxOf(sim), terrain).version).toBe(version);
     expect(plan().blocked.has(oddCorner)).toBe(false);
     expect(plan().blocked.has(evenCorner)).toBe(false);

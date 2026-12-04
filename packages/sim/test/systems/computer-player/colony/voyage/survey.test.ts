@@ -12,6 +12,7 @@ import {
   surveyColonySite,
 } from '../../../../../src/systems/computer-player/colony/voyage/survey.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import {
   makeAiSeat,
@@ -247,9 +248,8 @@ function islandWorld(): Simulation {
 function foeStoreAtEastMiddle(sim: Simulation): void {
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: STOCK_TYPE,
+    ...placing(sim.content, STOCK_TYPE, VIKING),
     ...EAST_MIDDLE,
-    tribe: VIKING,
     owner: FOE,
     force: true,
   });

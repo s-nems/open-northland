@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Building, Health, Stockpile, UnderConstruction } from '../../../../../src/components/index.js';
 import { fx, ONE, Simulation } from '../../../../../src/index.js';
-
+import { placing } from '../../../../fixtures/buildings.js';
 import { constructionContent, fullyHammer, HOUSE, HOUSE_MAX_HP, STONE, VIKING, WOOD } from './support.js';
 
 describe('placeBuilding underConstruction (CommandSystem)', () => {
@@ -9,10 +9,9 @@ describe('placeBuilding underConstruction (CommandSystem)', () => {
     const sim = new Simulation({ seed: 1, content: constructionContent() });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOUSE,
+      ...placing(sim.content, HOUSE, VIKING),
       x: 0,
       y: 0,
-      tribe: VIKING,
       underConstruction: true,
     });
     sim.step(); // commandSystem places the under-construction site
@@ -40,7 +39,7 @@ describe('placeBuilding underConstruction (CommandSystem)', () => {
 
   it('places an already-built building (default) seeded from its stock initials, with no site marker', () => {
     const sim = new Simulation({ seed: 1, content: constructionContent() });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HOUSE, x: 0, y: 0, tribe: VIKING }); // no flag
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOUSE, VIKING), x: 0, y: 0 }); // no flag
     sim.step();
     const e = [...sim.world.query(Building)][0];
     if (e === undefined) throw new Error('building was not placed');

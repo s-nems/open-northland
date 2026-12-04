@@ -4,6 +4,7 @@ import { type ScriptLandscapeType, Simulation, type TerrainMap } from '../../../
 import { walkBodyOf } from '../../../src/systems/footprint/building-blocked-cache.js';
 import { buildingFootprintOf } from '../../../src/systems/footprint/geometry.js';
 import { vehicleClearance } from '../../../src/systems/footprint/vehicle-clearance.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -118,10 +119,9 @@ describe('vehicleClearance - a door passage beside a wall joint', () => {
     vehicleClearance(sim.world, ctxOf(sim), terrain);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: DEEP_HALL,
+      ...placing(sim.content, DEEP_HALL, VIKING),
       x: DEEP_HALL_ANCHOR.x,
       y: DEEP_HALL_ANCHOR.y,
-      tribe: VIKING,
       force: true,
     });
     sim.step();

@@ -6,6 +6,7 @@ import { cellAnchorNode, Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { dynamicBlockOverlay } from '../../../src/systems/footprint/index.js';
 import { MAX_GROUND_STACK } from '../../../src/systems/stores/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -144,7 +145,12 @@ describe('dropGood', () => {
       }),
     );
     const sim = new Simulation({ seed: 1, content, map: grassNodeMap(24, 8) });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HALL, x: HALL_NODE.x, y: HALL_NODE.y, tribe: 1 });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HALL, 1),
+      x: HALL_NODE.x,
+      y: HALL_NODE.y,
+    });
     sim.enqueueSetup({ kind: 'dropGood', good: WOOD, x: HALL_NODE.x, y: HALL_NODE.y, amount: 1 });
     sim.step();
 

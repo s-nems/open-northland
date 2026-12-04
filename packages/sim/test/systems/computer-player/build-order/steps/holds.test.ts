@@ -18,6 +18,7 @@ import {
 } from '../../../../../src/systems/computer-player/military/deadline.js';
 import * as seaRoute from '../../../../../src/systems/computer-player/sea-route.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   aiSim,
@@ -41,10 +42,9 @@ function seat(ironStock = 0, ironOnMap = true): Simulation {
   sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HQ_TYPE,
+    ...placing(sim.content, HQ_TYPE, VIKING),
     x: HQ_X,
     y: HQ_Y,
-    tribe: VIKING,
     owner: SEAT,
     initialGoods: [{ good: IRON, amount: ironStock }],
   });
@@ -132,10 +132,9 @@ describe('build order progress', () => {
     // A barracks site is enough: the towers follow while it rises.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BARRACKS_TYPE,
+      ...placing(sim.content, BARRACKS_TYPE, VIKING),
       x: HQ_X + 12,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
       force: true,
@@ -190,10 +189,9 @@ describe('build order progress', () => {
     const sim = seat();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TYPE,
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
       x: HQ_X + 8,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });
@@ -232,10 +230,9 @@ describe('build order progress', () => {
       const sim = aiSim(1, content);
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HQ_TYPE,
+        ...placing(sim.content, HQ_TYPE, VIKING),
         x: HQ_X,
         y: HQ_Y,
-        tribe: VIKING,
         owner: SEAT,
       });
       makeAiSeat(sim, SEAT, { houseBuild: false });

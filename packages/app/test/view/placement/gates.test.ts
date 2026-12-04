@@ -11,6 +11,7 @@ import {
   Simulation,
 } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
+import { placing } from '../../../../sim/test/fixtures/buildings.js';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
 import { JOB_SOLDIER_SWORD } from '../../../src/catalog/jobs.js';
 import { TERRAIN_IMPASSABLE } from '../../../src/catalog/terrain.js';
@@ -489,10 +490,9 @@ describe('placement gates - the ship water a held joinery would get', () => {
     // A placed building moves the version, so the held cursor reads the changed coast afresh.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BUILDING_HOME_00,
+      ...placing(sim.content, BUILDING_HOME_00, VIKING),
       x: SHORE.hx,
       y: SHORE.hy,
-      tribe: VIKING,
       owner: HUMAN_PLAYER,
       force: true,
     });

@@ -41,6 +41,7 @@ import { openRoadSites } from '../../../src/systems/roads/site-index.js';
 import { roadSitePlan } from '../../../src/systems/roads/site-plan.js';
 import { roadSitePlacementProbe } from '../../../src/systems/roads/sites.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
   BUILD_ROAD_ATOMIC,
@@ -390,7 +391,12 @@ describe('road sites under a new structure', () => {
     setStockAmount(sim.world, site, STONE, 1);
 
     sim.enqueue(
-      playerCommand(HUMAN, { kind: 'placeBuilding', buildingType: HUT, x: CENTRE.hx, y: ROW, tribe: VIKING }),
+      playerCommand(HUMAN, {
+        kind: 'placeBuilding',
+        ...placing(sim.content, HUT, VIKING),
+        x: CENTRE.hx,
+        y: ROW,
+      }),
     );
     sim.step();
     expect([...sim.world.query(Building)]).toHaveLength(1);

@@ -21,6 +21,7 @@ import type { StaffingTally } from '../../../../src/systems/computer-player/work
 import { HUNT_PREY_SCORE_CEILING } from '../../../../src/systems/conflict/hunting/index.js';
 import { addFishSwarms } from '../../../../src/systems/economy/fish.js';
 import { entityNode } from '../../../../src/systems/spatial/nodes.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
@@ -211,10 +212,9 @@ describe('workforce module - the opening hunter', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: ANIMAL_FARM_TYPE,
+      ...placing(sim.content, ANIMAL_FARM_TYPE, VIKING),
       x: HQ_X - 10,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, SURPLUS_CREW);
@@ -255,10 +255,9 @@ describe('workforce module - the opening hunter', () => {
     // A built workshop tier ends nothing: the hunt runs on the clock and the game alone.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TOP_TYPE,
+      ...placing(sim.content, BAKERY_TOP_TYPE, VIKING),
       x: 36,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
@@ -403,10 +402,9 @@ describe('workforce module - the opening hunter', () => {
     // A full store feeds the seat: one hunter goes back, the other keeps the opening post.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: STOCK_TYPE,
+      ...placing(sim.content, STOCK_TYPE, VIKING),
       x: HQ_X - 10,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
       initialGoods: [{ good: FOOD, amount: FULL_LARDER }],
     });

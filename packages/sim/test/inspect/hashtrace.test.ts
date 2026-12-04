@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type Command, HashTrace, Simulation, type TerrainMap } from '../../src/index.js';
+import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap as grassMap } from '../fixtures/terrain.js';
+
+/** The content the tests' houses resolve in: the one each simulation here runs. */
+const content = testContent();
 
 /**
  * Tests for `HashTrace` - the per-tick hash (+ bounded snapshot) ring buffer that feeds the
@@ -212,7 +216,7 @@ describe('HashTrace', () => {
 
     it('localizes a REAL divergence: a different seed splits from a reference run at the first tick its state differs', () => {
       const schedule = new Map<number, Command[]>([
-        [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 3, y: 0, tribe: VIKING }]],
+        [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 3, y: 0 }]],
         [3, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
       ]);
       const reference = traceRun(1, 40, schedule, { map: grassMap(5, 1) });
@@ -229,7 +233,7 @@ describe('HashTrace', () => {
 
   it('records a real run with a recent-snapshot window the overlay can dump from', () => {
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 0, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 0, y: 0 }]],
       [2, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
     ]);
     const trace = traceRun(1, 12, schedule, { snapshots: true, snapshotCapacity: 3, hashCapacity: 100 });

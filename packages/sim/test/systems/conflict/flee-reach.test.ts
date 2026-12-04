@@ -27,6 +27,7 @@ import { firingBuildings, isFleeThreat } from '../../../src/systems/conflict/tar
 import { dynamicBlockOverlay, stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { hexNodeDistance, manhattan } from '../../../src/systems/spatial/metric.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -111,7 +112,7 @@ function terrainOf(s: Simulation): TerrainGraph {
 function buildingAtNode(s: Simulation, type: number, hx: number, hy: number, owner: number): Entity {
   const e = s.world.create();
   s.world.add(e, Position, positionOfNode(hx, hy));
-  s.world.add(e, Building, { buildingType: type, tribe: VIKING, built: ONE, level: 0 });
+  s.world.add(e, Building, { ...standingHouse(s.content, type, VIKING), built: ONE, level: 0 });
   s.world.add(e, Health, { hitpoints: BUILDING_HP, max: BUILDING_HP });
   s.world.add(e, Owner, { player: owner });
   return e;

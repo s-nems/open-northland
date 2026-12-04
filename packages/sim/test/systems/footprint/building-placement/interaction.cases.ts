@@ -14,6 +14,7 @@ import {
   operatorCountOf,
   presentOperators,
 } from '../../../../src/systems/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   ctxOf,
@@ -31,8 +32,8 @@ import {
 describe('door cell - settlers interact with a house at its entry point', () => {
   it('resolves the interaction tile to the door (footprinted) or the anchor (footprint-less)', () => {
     const sim = mappedSim();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 5, y: 5, tribe: VIKING });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HQ, x: 9, y: 9, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 5, y: 5 });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HQ, VIKING), x: 9, y: 9 });
     sim.step();
     const hut = placedBuilding(sim, 0);
     const hq = placedBuilding(sim, 1);
@@ -42,7 +43,7 @@ describe('door cell - settlers interact with a house at its entry point', () => 
 
   it('counts a worker standing at the DOOR as present (and one on the anchor as absent)', () => {
     const sim = mappedSim();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 5, y: 5, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 5, y: 5 });
     sim.step();
     const hut = placedBuilding(sim);
     const worker = sim.world.create();
@@ -98,7 +99,7 @@ describe('wall gate - a door listed inside the walls stays walkable', () => {
 
   it('leaves the door cell out of the walk-block overlay and routes THROUGH the gate', () => {
     const sim = new Simulation({ seed: 1, content: gateContent(), map: grassMap(9, 7) });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: GATE, x: 4, y: 3, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, GATE, VIKING), x: 4, y: 3 });
     sim.step();
     const terrain = terrainOf(sim);
     const blocked = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
@@ -122,7 +123,7 @@ describe('wall gate - a door listed inside the walls stays walkable', () => {
 describe('findPath - the blocked-start/goal exemptions', () => {
   it('trivially succeeds when start === goal even on a building cell (already there)', () => {
     const sim = mappedSim(grassMap(8, 5));
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 3, y: 1, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 3, y: 1 });
     sim.step();
     const terrain = terrainOf(sim);
     const blocked = buildingBlockedCells(sim.world, ctxOf(sim), terrain);

@@ -14,6 +14,7 @@ import {
   systems,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { standingHouse } from '../../../../sim/test/fixtures/buildings.js';
 import { TERRAIN_OPEN } from '../../../src/catalog/terrain.js';
 import { doorNode } from '../../../src/view/projections/building-points.js';
 import { hasRealIr, loadContentUnderTest, uniformMap } from '../helpers.js';
@@ -86,8 +87,7 @@ function buildScenario(
   const farm = sim.world.create();
   sim.world.add(farm, Position, positionOfNode(anchor.hx, anchor.hy));
   sim.world.add(farm, Building, {
-    buildingType: actors.farm.typeId,
-    tribe: actors.tribe.typeId,
+    ...standingHouse(sim.content, actors.farm.typeId, actors.tribe.typeId),
     built: ONE,
     level: 0,
   });

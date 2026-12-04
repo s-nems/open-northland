@@ -26,6 +26,7 @@ import {
 } from '../../../src/systems/map-ai/conditions.js';
 import { ANY_PLAYER, CONDITION_ALWAYS, CONDITION_NEVER } from '../../../src/systems/map-ai/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /** Every condition kind of a seat's program, judged the way the original judges it. */
@@ -78,10 +79,9 @@ function place(
   const before = new Set(sim.world.query(Building));
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType,
+    ...placing(sim.content, buildingType, VIKING),
     x: at.x,
     y: at.y,
-    tribe: VIKING,
     owner,
     underConstruction,
   });

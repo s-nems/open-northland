@@ -96,6 +96,7 @@ import { isFighterJob, type SystemContext } from '../../../../src/systems/index.
 import { WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
 import { seatStockOf } from '../../../../src/systems/stores/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { stampPost } from '../../signposts/support.js';
@@ -194,19 +195,17 @@ function armedSeat(arms: readonly { good: number; amount: number }[], options: S
   if (options.confined === true) sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HQ_TYPE,
+    ...placing(sim.content, HQ_TYPE, VIKING),
     x: HQ_X,
     y: HQ_Y,
-    tribe: VIKING,
     owner: SEAT,
     initialGoods: arms,
   });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: BARRACKS_TYPE,
+    ...placing(sim.content, BARRACKS_TYPE, VIKING),
     x: barracks.x,
     y: barracks.y,
-    tribe: VIKING,
     owner: SEAT,
   });
   spawnMen(sim, men);
@@ -423,10 +422,9 @@ function unarmedSmithySeat(peaceUntil: number): ArmedSeat {
   setStockAmount(seat.sim.world, entityOfBuilding(seat.sim, HQ_TYPE), SWORD, 0);
   seat.sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: SMITHY_TYPE,
+    ...placing(seat.sim.content, SMITHY_TYPE, VIKING),
     x: SMITHY_AT.x,
     y: SMITHY_AT.y,
-    tribe: VIKING,
     owner: SEAT,
   });
   seat.sim.step();
@@ -582,10 +580,9 @@ function crewedWorkshop(content: ContentSet, crew: number) {
   placeHq(sim);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: JOINERY_TYPE,
+    ...placing(sim.content, JOINERY_TYPE, VIKING),
     x: 40,
     y: 16,
-    tribe: VIKING,
     owner: SEAT,
   });
   spawnMen(sim, crew, BUILDER);
@@ -619,10 +616,9 @@ describe('workforce module - the barracks and craft selections', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BARRACKS_TYPE,
+      ...placing(sim.content, BARRACKS_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     // Men to spare past the builder reserve, so every carrier tier is reached.
@@ -649,10 +645,9 @@ describe('workforce module - the barracks and craft selections', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BARRACKS_TYPE,
+      ...placing(sim.content, BARRACKS_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, 40); // civilians, well past every post, reserve and collector tier
@@ -686,10 +681,9 @@ describe('workforce module - the barracks and craft selections', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BARRACKS_TYPE,
+      ...placing(sim.content, BARRACKS_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, 40);
@@ -709,10 +703,9 @@ describe('workforce module - the barracks and craft selections', () => {
     placeHq(off);
     off.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BARRACKS_TYPE,
+      ...placing(off.content, BARRACKS_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(off, 40);
@@ -729,10 +722,9 @@ describe('workforce module - the barracks and craft selections', () => {
       placeHq(sim);
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: BARRACKS_TYPE,
+        ...placing(sim.content, BARRACKS_TYPE, VIKING),
         x: 40,
         y: 16,
-        tribe: VIKING,
         owner: SEAT,
       });
       spawnMen(sim, men);
@@ -765,10 +757,9 @@ describe('workforce module - the barracks and craft selections', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BARRACKS_TYPE,
+      ...placing(sim.content, BARRACKS_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, 40);
@@ -842,10 +833,9 @@ describe('workforce module - the barracks and craft selections', () => {
     // Walled into a tower, the same archers leave the field, so the draft splits evenly again.
     seat.sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: TOWER_TYPE,
+      ...placing(seat.sim.content, TOWER_TYPE, VIKING),
       x: 56,
       y: 8,
-      tribe: VIKING,
       owner: SEAT,
     });
     seat.sim.step();
@@ -1197,10 +1187,9 @@ describe('workforce module - the barracks and craft selections', () => {
       setup: (sim: Simulation) =>
         sim.enqueueSetup({
           kind: 'placeBuilding',
-          buildingType: MILL_TYPE,
+          ...placing(sim.content, MILL_TYPE, VIKING),
           x: SMITHY_AT.x,
           y: SMITHY_AT.y,
-          tribe: VIKING,
           owner: SEAT,
         }),
     };
@@ -1222,10 +1211,9 @@ describe('workforce module - the barracks and craft selections', () => {
       setup: (sim) => {
         sim.enqueueSetup({
           kind: 'placeBuilding',
-          buildingType: TOWER_TYPE,
+          ...placing(sim.content, TOWER_TYPE, VIKING),
           x: RIVAL_TOWER.x,
           y: RIVAL_TOWER.y,
-          tribe: VIKING,
           owner: RIVAL,
         });
         sim.enqueueSetup({
@@ -1281,10 +1269,9 @@ describe('workforce module - the barracks and craft selections', () => {
       setup: (sim) =>
         sim.enqueueSetup({
           kind: 'placeBuilding',
-          buildingType: JOINERY_TYPE,
+          ...placing(sim.content, JOINERY_TYPE, VIKING),
           x: SMITHY_AT.x,
           y: SMITHY_AT.y,
-          tribe: VIKING,
           owner: SEAT,
         }),
     });
@@ -1333,10 +1320,9 @@ describe('workforce module - the barracks and craft selections', () => {
     for (let i = 0; i < SITES; i++) {
       building.sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: JOINERY_TYPE,
+        ...placing(building.sim.content, JOINERY_TYPE, VIKING),
         x: SMITHY_AT.x + 6 * i,
         y: SMITHY_AT.y,
-        tribe: VIKING,
         owner: SEAT,
         underConstruction: true,
       });
@@ -1537,10 +1523,9 @@ describe('workforce module - the barracks and craft selections', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: JOINERY_TYPE,
+      ...placing(sim.content, JOINERY_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, 2, BUILDER);
@@ -1602,7 +1587,13 @@ describe('workforce module - the barracks and craft selections', () => {
       [LOWER, 40],
       [UPPER, 60],
     ] as const)
-      sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x, y: 16, tribe: VIKING, owner: SEAT });
+      sim.enqueueSetup({
+        kind: 'placeBuilding',
+        ...placing(sim.content, buildingType, VIKING),
+        x,
+        y: 16,
+        owner: SEAT,
+      });
     spawnMen(sim, 2, BUILDER);
     sim.step();
     const ctx = { ...ctxOf(sim), content };
@@ -1672,10 +1663,9 @@ describe('workforce module - the barracks and craft selections', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: SMITHY,
+      ...placing(sim.content, SMITHY, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, 2, BUILDER);
@@ -1716,10 +1706,9 @@ describe('workforce module - the barracks and craft selections', () => {
     for (let i = 0; i < homes; i++)
       seat.sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(seat.sim.content, HOME_TYPE, VIKING),
         x: HQ_X - 6,
         y: HQ_Y - 6 + 6 * i,
-        tribe: VIKING,
         owner: SEAT,
       });
     seat.sim.step();
@@ -1841,7 +1830,13 @@ describe('workforce module - the barracks and craft selections', () => {
     );
     const sim = aiSim(1, content);
     const ctx = { ...ctxOf(sim), content };
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 40, y: 16, tribe: VIKING, owner: SEAT });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: 40,
+      y: 16,
+      owner: SEAT,
+    });
     spawnMen(sim, 1, MASON);
     sim.step();
     completeSites(sim);
@@ -1882,10 +1877,9 @@ describe('workforce module - the barracks and craft selections', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: ANIMAL_FARM_TYPE,
+      ...placing(sim.content, ANIMAL_FARM_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     spawnMen(sim, 3, BUILDER);
@@ -1925,10 +1919,9 @@ describe('workforce module - the barracks and craft selections', () => {
     for (let i = 0; i < workshops; i++) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: JOINERY_TYPE,
+        ...placing(sim.content, JOINERY_TYPE, VIKING),
         x: 40 + 20 * i,
         y: 16,
-        tribe: VIKING,
         owner: SEAT,
       });
     }
@@ -2036,10 +2029,9 @@ describe('workforce module - the barracks and craft selections', () => {
     for (const x of [40, 60]) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: JOINERY_TYPE,
+        ...placing(sim.content, JOINERY_TYPE, VIKING),
         x,
         y: 16,
-        tribe: VIKING,
         owner: SEAT,
       });
     }
@@ -2359,10 +2351,9 @@ describe('workforce module - the barracks and craft selections', () => {
     const placeTemple = (underConstruction: boolean) => {
       druids.sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: TEMPLE_TYPE,
+        ...placing(druids.sim.content, TEMPLE_TYPE, VIKING),
         x: 100,
         y: 16,
-        tribe: VIKING,
         owner: SEAT,
         underConstruction,
       });
@@ -2433,10 +2424,9 @@ describe('workforce module - the barracks and craft selections', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: MILL_TYPE,
+      ...placing(sim.content, MILL_TYPE, VIKING),
       x: 40,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();

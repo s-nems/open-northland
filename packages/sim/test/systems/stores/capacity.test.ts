@@ -10,6 +10,7 @@ import {
 import { Simulation } from '../../../src/index.js';
 import { StoreSinks } from '../../../src/systems/settlers/targets/stores/sinks.js';
 import { stockCapacity } from '../../../src/systems/stores/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import {
   buildingAt,
@@ -83,10 +84,9 @@ describe('the storage capacity rule', () => {
     sim.enqueueSetup({ kind: 'setStorageCapacity', factor: FACTOR });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: 4,
       y: 0,
-      tribe: VIKING,
       force: true,
       fillStock: true,
     });

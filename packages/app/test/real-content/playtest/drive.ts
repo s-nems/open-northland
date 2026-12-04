@@ -16,6 +16,7 @@ import {
   serializeSaveGame,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
+import { placing } from '../../../../sim/test/fixtures/buildings.js';
 import { mapIdParam } from '../../../src/game/match/session-url.js';
 import { realMapSessionWorld, restoreRealMapWorld } from '../real-map-world.js';
 
@@ -255,10 +256,9 @@ export function placeSiteNear(
         if (!probe.canPlace(at.hx + dx, at.hy + dy)) continue;
         order(sim, player, {
           kind: 'placeBuilding',
-          buildingType: type,
+          ...placing(sim.content, type, tribe),
           x: at.hx + dx,
           y: at.hy + dy,
-          tribe,
         });
         run(sim, log, 1);
         return;
@@ -417,16 +417,20 @@ export function placeFinished(
   if (options.ignoreGate === true) {
     admin(sim, {
       kind: 'placeBuilding',
-      buildingType: type,
+      ...placing(sim.content, type, tribe),
       x: site.hx,
       y: site.hy,
-      tribe,
       owner: player,
       ignoreTechnology: true,
       underConstruction: false,
     });
   } else {
-    order(sim, player, { kind: 'placeBuilding', buildingType: type, x: site.hx, y: site.hy, tribe });
+    order(sim, player, {
+      kind: 'placeBuilding',
+      ...placing(sim.content, type, tribe),
+      x: site.hx,
+      y: site.hy,
+    });
   }
   run(sim, log, 1);
   const added = [...owned()].find((entity) => !before.has(entity));

@@ -25,6 +25,7 @@ import {
 } from '../../../../src/systems/index.js';
 import { clearNavState } from '../../../../src/systems/movement/nav-state.js';
 import { BUSH_AT_HAND_NODES } from '../../../../src/systems/settlers/targets/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
 import {
@@ -85,7 +86,7 @@ function bushAt(
 function storeAt(sim: Simulation, x: number, y: number, food: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map([[FOOD, food]]) });
   return e;
 }

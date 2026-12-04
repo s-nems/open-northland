@@ -29,6 +29,7 @@ import { prayerStand } from '../../../../src/systems/settlers/drives/prayer-stan
 import { PlannerSpacing } from '../../../../src/systems/settlers/planner/spacing.js';
 import { TEMPLE_PREFERRED_RANGE } from '../../../../src/systems/settlers/targets/stores/buildings.js';
 import { NodeBuckets } from '../../../../src/systems/spatial/nodes.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
@@ -86,7 +87,7 @@ function settlerAt(
 function templeAt(sim: Simulation, x: number, y: number, buildingType = TEMPLE_TYPE): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 });
   return e;
 }
 

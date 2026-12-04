@@ -12,6 +12,7 @@ import {
 import { claimSite, releaseSiteClaim } from '../../../src/systems/economy/site-claim.js';
 import { buildingBlockedCells, placementBlockerVersion } from '../../../src/systems/footprint/index.js';
 import { standingWallCells } from '../../../src/systems/footprint/standing-walls.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -134,10 +135,9 @@ describe('wall caches', () => {
     const anchor = { hx: 10, hy: 8 };
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: DOORED_HUT,
+      ...placing(sim.content, DOORED_HUT, TRIBE),
       x: anchor.hx,
       y: anchor.hy,
-      tribe: TRIBE,
     });
     // An odd-row post and its partner a half-row down and a column on: the joint's odd corner is the door.
     const door = { hx: anchor.hx + footprintCellDx(anchor.hy, HUT_DOOR), hy: anchor.hy + HUT_DOOR.dy };

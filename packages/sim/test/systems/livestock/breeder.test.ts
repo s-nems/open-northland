@@ -29,6 +29,7 @@ import {
   recountHerdRows,
 } from '../../../src/systems/index.js';
 import { isInside } from '../../../src/systems/settlers/indoors.js';
+import { retribeHouse } from '../../fixtures/buildings.js';
 import { nextTickCtxOf } from '../../fixtures/context.js';
 import { grassCellMap, waterColumnMap } from '../../fixtures/terrain.js';
 import {
@@ -109,7 +110,7 @@ describe('the breeder cycle - adopt, take, flush, slaughter, breed', () => {
   it("adopts for its own player's animal farm of another tribe", () => {
     const sim = livestockSim();
     const { farm } = farmWithBreeder(sim);
-    sim.world.mut(farm, Building).tribe = FRANK_TRIBE;
+    retribeHouse(sim.content, sim.world.mut(farm, Building), FRANK_TRIBE);
     const cow = cowAt(sim, 24, 20, { owner: P0 });
 
     plan(sim);

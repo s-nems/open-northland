@@ -24,6 +24,7 @@ import {
 } from '../../../src/index.js';
 import { WORKPLACE_COLLECT_RADIUS } from '../../../src/systems/economy/haul-flag.js';
 import { createPalisade, plannerSystem } from '../../../src/systems/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
@@ -77,7 +78,7 @@ function carrierAt(sim: Simulation, x: number, y: number, boundTo?: Entity): Ent
 function sawmillAt(sim: Simulation, x: number, y: number, planks: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: SAWMILL, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, SAWMILL, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map([[PLANK, planks]]) });
   return e;
 }
@@ -85,7 +86,7 @@ function sawmillAt(sim: Simulation, x: number, y: number, planks: number): Entit
 function hqAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map() });
   return e;
 }
@@ -93,7 +94,7 @@ function hqAt(sim: Simulation, x: number, y: number): Entity {
 function granaryAt(sim: Simulation, x: number, y: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: GRANARY, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, GRANARY, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map() });
   return e;
 }
@@ -195,7 +196,7 @@ describe('carrier - choosing what to haul', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
     const wh = sim.world.create();
     sim.world.add(wh, Position, { x: fx.fromInt(7), y: fx.fromInt(0) });
-    sim.world.add(wh, Building, { buildingType: 7, tribe: VIKING, built: ONE, level: 0 }); // warehouse, stocks 1..6
+    sim.world.add(wh, Building, { ...standingHouse(sim.content, 7, VIKING), built: ONE, level: 0 }); // warehouse, stocks 1..6
     sim.world.add(wh, Stockpile, { amounts: new Map([[WOOD, 150]]) }); // full for wood (cap 150)
     const porter = carrierAt(sim, 0, 0);
     sim.world.add(porter, JobAssignment, { workplace: wh }); // bound → a porter

@@ -32,6 +32,7 @@ import {
   evictSettlerFromBlockedSpawn,
   evictWorkFlagsFromFootprint,
 } from '../../../src/systems/index.js';
+import { placing, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -137,7 +138,12 @@ describe('footprint displacement - settlers never end up standing inside walls',
     const sim = mappedSim();
     const onAnchor = settlerAtNode(sim, 5, 5, PLAYER);
     const onWall = settlerAtNode(sim, 6, 5, PLAYER);
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     expect(onBody(sim, onAnchor)).toBe(false);
     expect(onBody(sim, onWall)).toBe(false);
@@ -149,7 +155,12 @@ describe('footprint displacement - settlers never end up standing inside walls',
     const sim = mappedSim();
     const door = HUT_FOOTPRINT.door;
     const atDoor = settlerAtNode(sim, ANCHOR.x + door.dx, ANCHOR.y + door.dy, PLAYER);
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     expect(nodeOf(sim, atDoor)).toEqual({ x: ANCHOR.x + door.dx, y: ANCHOR.y + door.dy });
   });
@@ -158,7 +169,12 @@ describe('footprint displacement - settlers never end up standing inside walls',
     const sim = mappedSim();
     const unowned = settlerAtNode(sim, 5, 5); // no Owner - a scenario fixture
     const cow = animalAtNode(sim, 6, 5); // an animal is a Settler without an Owner
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     for (const e of [unowned, cow]) {
       expect(onBody(sim, e)).toBe(false); // off every wall cell…
@@ -174,7 +190,12 @@ describe('footprint displacement - settlers never end up standing inside walls',
     sim.world.add(walker, MoveGoal, { cell: terrainOf(sim).nodeAt(goal.x, goal.y) }); // passing through
     sim.step(); // routed and walking
     expect(sim.world.has(walker, PathFollow)).toBe(true);
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     expect(onBody(sim, walker)).toBe(false);
     for (let i = 0; i < 400 && sim.world.has(walker, MoveGoal); i++) sim.step();
@@ -186,14 +207,24 @@ describe('footprint displacement - settlers never end up standing inside walls',
     // with a neutral unit already standing there - the class the spacing drive would never de-stack.
     const lone = mappedSim();
     const solo = settlerAtNode(lone, 5, 5, PLAYER);
-    lone.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    lone.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(lone.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     lone.step();
     const contested = nodeOf(lone, solo);
 
     const sim = mappedSim();
     const evictee = settlerAtNode(sim, 5, 5, PLAYER);
     const bystander = animalAtNode(sim, contested.x, contested.y);
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     expect(nodeOf(sim, bystander)).toEqual(contested); // the sitting unit never moves…
     expect(nodeOf(sim, evictee)).not.toEqual(contested); // …and the evictee goes around it
@@ -203,7 +234,12 @@ describe('footprint displacement - settlers never end up standing inside walls',
   it('never lands an evictee under a walker passing over the landing cell', () => {
     const lone = mappedSim();
     const solo = settlerAtNode(lone, 5, 5, PLAYER);
-    lone.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    lone.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(lone.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     lone.step();
     const contested = nodeOf(lone, solo);
 
@@ -211,7 +247,12 @@ describe('footprint displacement - settlers never end up standing inside walls',
     const evictee = settlerAtNode(sim, 5, 5, PLAYER);
     const walker = settlerAtNode(sim, contested.x, contested.y, PLAYER);
     sim.world.add(walker, MoveGoal, { cell: terrainOf(sim).nodeAt(12, 12) }); // mid-transit on the cell
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     expect(nodeOf(sim, evictee)).not.toEqual(contested); // occupancy counts travellers too
     expect(onBody(sim, evictee)).toBe(false);
@@ -222,7 +263,11 @@ describe('footprint displacement - settlers never end up standing inside walls',
     // A HUT site raised by hand (empty construction cost → finishes on the first construction tick).
     const site = sim.world.create();
     sim.world.add(site, Position, positionOfNode(ANCHOR.x, ANCHOR.y));
-    sim.world.add(site, Building, { buildingType: HUT, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, HUT, VIKING),
+      built: fx.fromInt(0),
+      level: 0,
+    });
     sim.world.add(site, UnderConstruction, { labor: fx.fromInt(0) });
     sim.world.add(site, Stockpile, { amounts: new Map<number, number>() });
     const stray = settlerAtNode(sim, 6, 5, PLAYER);
@@ -236,7 +281,12 @@ describe('footprint displacement - settlers never end up standing inside walls',
     // The authored map-load order: every `placeBuilding` enqueues BEFORE any `spawnSettler`, so the
     // building's own eviction pass runs while the settler does not yet exist - the spawn push is what
     // covers this. Both land in one tick, exactly as `enqueuePlacements` sends them.
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOODCUTTER, tribe: VIKING, x: 6, y: 5, owner: PLAYER });
     sim.step();
     const walled = spawnedSettler(sim);
@@ -247,7 +297,12 @@ describe('footprint displacement - settlers never end up standing inside walls',
 
   it('an animal herd spawned onto a standing body is pushed off it, member by member', () => {
     const sim = mappedSim();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     // Birth point ON the walls: the leader lands on (5,5) and the first scatter offset on (6,5) - both
     // body cells - while the second lands on the door (4,5), a doorway that is ground to cross, not a stand.
@@ -302,7 +357,7 @@ describe('footprint displacement - settlers never end up standing inside walls',
     const sim = new Simulation({ seed: 1, content, map: grassNodeMap(16, 16) });
     const keep = sim.world.create();
     sim.world.add(keep, Position, positionOfNode(8, 8));
-    sim.world.add(keep, Building, { buildingType: KEEP, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(keep, Building, { ...standingHouse(sim.content, KEEP, VIKING), built: ONE, level: 0 });
 
     const terrain = terrainOf(sim);
     const walled = terrain.nodeAt(8, 8);
@@ -322,7 +377,12 @@ describe('footprint displacement - settlers never end up standing inside walls',
 
   it('a settler spawned on free ground keeps its authored cell', () => {
     const sim = mappedSim();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.enqueueSetup({
       kind: 'spawnSettler',
       jobType: WOODCUTTER,
@@ -339,7 +399,12 @@ describe('footprint displacement - settlers never end up standing inside walls',
     const sim = mappedSim();
     const door = HUT_FOOTPRINT.door;
     const at = { x: ANCHOR.x + door.dx, y: ANCHOR.y + door.dy };
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.enqueueSetup({
       kind: 'spawnSettler',
       jobType: WOODCUTTER,
@@ -396,7 +461,7 @@ describe('footprint displacement - settlers never end up standing inside walls',
     const sim = new Simulation({ seed: 1, content, map: grassNodeMap(16, 16) });
     const home = sim.world.create();
     sim.world.add(home, Position, positionOfNode(5, 5));
-    sim.world.add(home, Building, { buildingType: HOME_S, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(home, Building, { ...standingHouse(sim.content, HOME_S, VIKING), built: ONE, level: 0 });
     sim.world.add(home, Stockpile, { amounts: new Map<number, number>() });
     const beside = settlerAtNode(sim, 6, 5, PLAYER); // legal today, enclosed by HOME_L's body
     sim.enqueueSetup({ kind: 'upgradeBuilding', building: home });
@@ -486,12 +551,16 @@ describe('footprint displacement - a finish that seals a nook beside the body di
     const sim = new Simulation({ seed: 1, content: nookContent(), map: grassNodeMap(16, 16) });
     const home = sim.world.create();
     sim.world.add(home, Position, positionOfNode(5, 5));
-    sim.world.add(home, Building, { buildingType: HOME_S, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(home, Building, { ...standingHouse(sim.content, HOME_S, VIKING), built: ONE, level: 0 });
     sim.world.add(home, Stockpile, { amounts: new Map<number, number>() });
     if (wallsType !== null) {
       const walls = sim.world.create();
       sim.world.add(walls, Position, positionOfNode(NOOK.x, NOOK.y));
-      sim.world.add(walls, Building, { buildingType: wallsType, tribe: VIKING, built: ONE, level: 0 });
+      sim.world.add(walls, Building, {
+        ...standingHouse(sim.content, wallsType, VIKING),
+        built: ONE,
+        level: 0,
+      });
     }
     sim.enqueueSetup({ kind: 'upgradeBuilding', building: home });
     sim.step();
@@ -578,7 +647,7 @@ describe('footprint displacement - an upgrade finish never walls in a settler on
     const sim = new Simulation({ seed: 1, content, map: grassNodeMap(24, 24) });
     const home = sim.world.create();
     sim.world.add(home, Position, positionOfNode(HOME.x, HOME.y));
-    sim.world.add(home, Building, { buildingType: HOME_S, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(home, Building, { ...standingHouse(sim.content, HOME_S, VIKING), built: ONE, level: 0 });
     sim.world.add(home, Stockpile, { amounts: new Map<number, number>() });
     sim.enqueueSetup({ kind: 'upgradeBuilding', building: home });
     sim.step();
@@ -665,7 +734,12 @@ describe('footprint displacement - a work flag is never sealed inside a placed h
   it('a house placed onto a flag pushes it to a legal field it could be re-planted on', () => {
     const sim = mappedSim();
     const flag = flagAtNode(sim, ANCHOR.x, ANCHOR.y); // on the anchor, under the walls-to-be
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     const at = nodeOf(sim, flag);
     expect(FAMILY_BODY).not.toContainEqual(at); // off the body…
@@ -684,7 +758,12 @@ describe('footprint displacement - a work flag is never sealed inside a placed h
     expect(BODY).not.toContainEqual(growth); // the fixture proves itself: not walk-blocked…
     expect(FAMILY_BODY).toContainEqual(growth); // …but inside the family body
     const flag = flagAtNode(sim, growth.x, growth.y);
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     expect(nodeOf(sim, flag)).not.toEqual(growth);
   });
@@ -692,7 +771,12 @@ describe('footprint displacement - a work flag is never sealed inside a placed h
   it('leaves a flag on open ground beside the plot alone', () => {
     const sim = mappedSim();
     const flag = flagAtNode(sim, 10, 10);
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     expect(nodeOf(sim, flag)).toEqual({ x: 10, y: 10 });
   });
@@ -703,14 +787,24 @@ describe('footprint displacement - a work flag is never sealed inside a placed h
     // blocker set (each has its own nearest cell), so the contested cell has to be the SAME one.
     const lone = mappedSim();
     const solo = flagAtNode(lone, ANCHOR.x, ANCHOR.y);
-    lone.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    lone.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(lone.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     lone.step();
     const contested = nodeOf(lone, solo);
 
     const sim = mappedSim();
     const evicted = flagAtNode(sim, ANCHOR.x, ANCHOR.y);
     const bystander = flagAtNode(sim, contested.x, contested.y); // legal ground, outside the body
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     expect(nodeOf(sim, bystander)).toEqual(contested); // the sitting flag never moves…
     expect(nodeOf(sim, evicted)).not.toEqual(contested); // …and the evicted one goes around it
@@ -721,7 +815,12 @@ describe('footprint displacement - a work flag is never sealed inside a placed h
     const sim = mappedSim();
     const onAnchor = flagAtNode(sim, ANCHOR.x, ANCHOR.y);
     const onWall = flagAtNode(sim, ANCHOR.x + 1, ANCHOR.y);
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     expect(nodeOf(sim, onAnchor)).not.toEqual(nodeOf(sim, onWall));
     for (const f of [onAnchor, onWall]) expect(FAMILY_BODY).not.toContainEqual(nodeOf(sim, f));
@@ -731,7 +830,12 @@ describe('footprint displacement - a work flag is never sealed inside a placed h
     const sim = mappedSim();
     const flag = flagAtNode(sim, ANCHOR.x, ANCHOR.y);
     const beside = flagAtNode(sim, ANCHOR.x + 1, ANCHOR.y); // off HQ's anchor - no body to be inside
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HQ, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HQ, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     expect(nodeOf(sim, flag)).not.toEqual({ x: ANCHOR.x, y: ANCHOR.y });
     expect(nodeOf(sim, beside)).toEqual({ x: ANCHOR.x + 1, y: ANCHOR.y });
@@ -761,7 +865,7 @@ describe('footprint displacement - a work flag is never sealed inside a placed h
 
     const house = sim.world.create();
     sim.world.add(house, Position, positionOfNode(ANCHOR.x, ANCHOR.y));
-    sim.world.add(house, Building, { buildingType: HUT, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(house, Building, { ...standingHouse(sim.content, HUT, VIKING), built: ONE, level: 0 });
     evictWorkFlagsFromFootprint(sim.world, ctxOf(sim), house);
 
     expect(FAMILY_BODY).not.toContainEqual(nodeOf(sim, flag)); // the marker moved…
@@ -806,7 +910,11 @@ describe('footprint displacement - loose goods never end up buried under walls',
   function handRaisedSite(sim: Simulation): Entity {
     const site = sim.world.create();
     sim.world.add(site, Position, positionOfNode(ANCHOR.x, ANCHOR.y));
-    sim.world.add(site, Building, { buildingType: HUT, tribe: VIKING, built: fx.fromInt(0), level: 0 });
+    sim.world.add(site, Building, {
+      ...standingHouse(sim.content, HUT, VIKING),
+      built: fx.fromInt(0),
+      level: 0,
+    });
     sim.world.add(site, UnderConstruction, { labor: fx.fromInt(0) });
     sim.world.add(site, Stockpile, { amounts: new Map<number, number>() });
     return site;
@@ -816,7 +924,12 @@ describe('footprint displacement - loose goods never end up buried under walls',
     const sim = mappedSim();
     pileAtNode(sim, 5, 5, WOOD_GOOD, 3, true); // a felled trunk on the anchor
     pileAtNode(sim, 6, 5, STONE_GOOD, 2); // a bare heap on the wall cell
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     const piles = loosePiles(sim);
     expect(piles).toHaveLength(2);
@@ -844,7 +957,12 @@ describe('footprint displacement - loose goods never end up buried under walls',
     }
     const carpet = loosePiles(sim).length;
 
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
 
     const piles = loosePiles(sim);
@@ -856,7 +974,12 @@ describe('footprint displacement - loose goods never end up buried under walls',
     const sim = mappedSim();
     const door = HUT_FOOTPRINT.door;
     const heap = pileAtNode(sim, ANCHOR.x + door.dx, ANCHOR.y + door.dy, WOOD_GOOD, 2);
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: ANCHOR.x, y: ANCHOR.y, tribe: VIKING });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
     sim.step();
     expect(nodeOf(sim, heap)).toEqual({ x: ANCHOR.x + door.dx, y: ANCHOR.y + door.dy });
   });

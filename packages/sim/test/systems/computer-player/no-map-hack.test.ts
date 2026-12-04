@@ -22,6 +22,7 @@ import { COMPUTER_DECISION_INTERVAL_TICKS } from '../../../src/systems/computer-
 import { knownResourceTest } from '../../../src/systems/computer-player/live-resources.js';
 import { playerSeesEntity } from '../../../src/systems/vision/gates.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import {
   BARRACKS_TYPE,
@@ -91,9 +92,8 @@ function startWorld(fogMode: number): Simulation {
   sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: OTHER, tribes: [VIKING] });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HQ_TYPE,
+    ...placing(sim.content, HQ_TYPE, VIKING),
     ...OTHER_HQ,
-    tribe: VIKING,
     owner: OTHER,
   });
   sim.step();

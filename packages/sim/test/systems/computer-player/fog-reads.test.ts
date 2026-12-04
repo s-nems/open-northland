@@ -18,6 +18,7 @@ import { ownedFightersOf } from '../../../src/systems/movement/collision/owned-f
 import { cellOfNode } from '../../../src/systems/vision/gates.js';
 import type { FogState } from '../../../src/systems/vision/state.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import {
   ctxOf,
@@ -60,7 +61,12 @@ function fogSim(startType: number, computerEnabled = true): Simulation {
 }
 
 function place(sim: Simulation, buildingType: number, at: { x: number; y: number }): Entity {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, ...at, tribe: VIKING, owner: OTHER });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    ...at,
+    owner: OTHER,
+  });
   sim.step();
   const owned = ownedBuildings(sim.world, OTHER);
   const newest = owned[owned.length - 1];

@@ -33,6 +33,7 @@ import { dropPath } from '../../../../src/systems/movement/nav-state.js';
 import { orderNeed } from '../../../../src/systems/orders/needs.js';
 import { noteUnreachableGoal } from '../../../../src/systems/settlers/unreachable-goals.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
 import {
@@ -82,7 +83,7 @@ function settlerAt(sim: Simulation, x: number, y: number, hunger: Fixed): Entity
 function kitchenAt(sim: Simulation, x: number, y: number, bread: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: KITCHEN, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, KITCHEN, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map([[BREAD, bread]]) });
   return e;
 }
@@ -91,7 +92,7 @@ function kitchenAt(sim: Simulation, x: number, y: number, bread: number): Entity
 function storeAt(sim: Simulation, x: number, y: number, food = 0): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   const amounts = new Map<number, number>();
   if (food > 0) amounts.set(FOOD, food);
   sim.world.add(e, Stockpile, { amounts });

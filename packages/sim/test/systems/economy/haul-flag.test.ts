@@ -21,6 +21,7 @@ import { worksFieldFromPost } from '../../../src/systems/economy/haul-flag.js';
 import { anchorOnlyFootprint, stampResourceFootprintData } from '../../../src/systems/index.js';
 import { workStatus } from '../../../src/systems/readviews/work-status.js';
 import { CUT_OFF_CHECK_TICKS } from '../../../src/systems/settlers/drives/cut-off.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
@@ -60,7 +61,7 @@ function world(): Simulation {
 function buildingAt(s: Simulation, buildingType: number, x: number, stock: [number, number][] = []): Entity {
   const e = s.world.create();
   s.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(0) });
-  s.world.add(e, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  s.world.add(e, Building, { ...standingHouse(s.content, buildingType, VIKING), built: ONE, level: 0 });
   s.world.add(e, Stockpile, { amounts: new Map(stock) });
   s.world.add(e, Owner, { player: PLAYER });
   return e;

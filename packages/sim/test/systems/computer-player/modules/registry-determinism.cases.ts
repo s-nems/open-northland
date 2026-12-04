@@ -10,6 +10,7 @@ import {
 import { replay, type Simulation } from '../../../../src/index.js';
 import { BUILDER_CAP } from '../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   aiSim,
@@ -73,10 +74,9 @@ describe('the full strategic registry - replay', () => {
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, VIKING),
       x: HQ_X,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
       fillStock: true,
     });

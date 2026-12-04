@@ -21,6 +21,7 @@ import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { interactionCell } from '../../../../src/systems/settlers/targets/index.js';
 import { manhattan } from '../../../../src/systems/spatial/metric.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 
@@ -134,7 +135,13 @@ describe('military module - the army waits inside its temple aura', () => {
       [BARRACKS_TYPE, BARRACKS],
       [TEMPLE_TYPE, FAR_TEMPLE],
     ] as const) {
-      sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x: at.x, y: at.y, tribe: VIKING, owner: SEAT });
+      sim.enqueueSetup({
+        kind: 'placeBuilding',
+        ...placing(sim.content, buildingType, VIKING),
+        x: at.x,
+        y: at.y,
+        owner: SEAT,
+      });
       sim.step();
     }
     const terrain = terrainOf(sim);
@@ -195,7 +202,12 @@ describe('military module - the army waits inside its temple aura', () => {
 
   it('keeps the band too small to march waiting inside the aura while an enemy stands to march on', () => {
     const { sim, content, door } = templeSim();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HQ_TYPE, ...FOE_HQ, tribe: VIKING, owner: FOE });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HQ_TYPE, VIKING),
+      ...FOE_HQ,
+      owner: FOE,
+    });
     sim.step();
     const men = spawn(sim, 2, door);
     const temple = seatTempleAnchors(sim.world, ctxOf(sim, content), SEAT)[0];

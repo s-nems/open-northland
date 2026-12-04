@@ -14,6 +14,7 @@ import { classifyWorkforce, SpareForce } from '../../../../src/systems/ai-shared
 import type { WantedGood } from '../../../../src/systems/computer-player/workforce/collectors/index.js';
 import { reserveBuilders } from '../../../../src/systems/computer-player/workforce/staffing.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   aiSim,
@@ -111,9 +112,8 @@ function seatWith(men: number, withHut: boolean, job = BUILDER): Seat {
   if (withHut) {
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: MASON_HUT_TYPE,
+      ...placing(sim.content, MASON_HUT_TYPE, VIKING),
       ...MASON_HUT_SPOT,
-      tribe: VIKING,
       owner: SEAT,
     });
   }

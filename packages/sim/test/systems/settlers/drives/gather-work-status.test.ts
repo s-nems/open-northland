@@ -15,6 +15,7 @@ import {
 } from '../../../../src/components/index.js';
 import { type Fixed, ONE, positionOfNode, Simulation } from '../../../../src/index.js';
 import { anchorOnlyFootprint, stampResourceFootprintData } from '../../../../src/systems/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { settlerAt } from '../../../fixtures/settler.js';
@@ -65,7 +66,7 @@ describe('selected gatherer work diagnostics', () => {
     const entity = worker(sim);
     const post = sim.world.create();
     sim.world.add(post, Position, positionOfNode(4, 4));
-    sim.world.add(post, Building, { buildingType: 1, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(post, Building, { ...standingHouse(sim.content, 1, 1), built: ONE, level: 0 });
     sim.world.add(post, Stockpile, { amounts: new Map() });
     sim.world.add(entity, JobAssignment, { workplace: post });
     tree(sim, 8, 4);
@@ -103,7 +104,7 @@ describe('selected gatherer work diagnostics', () => {
     tree(sim, 5, 4);
     const building = sim.world.create();
     sim.world.add(building, Position, positionOfNode(5, 4));
-    sim.world.add(building, Building, { buildingType: 9, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(building, Building, { ...standingHouse(sim.content, 9, 1), built: ONE, level: 0 });
     expect(sim.workStatus(entity)).toEqual({ kind: 'resourceRouteBlocked', goodTypes: [1] });
   });
 
@@ -145,7 +146,7 @@ describe('selected gatherer work diagnostics', () => {
     sim.world.remove(entity, WorkFlag);
     const post = sim.world.create();
     sim.world.add(post, Position, positionOfNode(4, 4));
-    sim.world.add(post, Building, { buildingType: 1, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(post, Building, { ...standingHouse(sim.content, 1, 1), built: ONE, level: 0 });
     sim.world.add(post, Stockpile, { amounts: new Map() });
     sim.world.add(entity, JobAssignment, { workplace: post });
     expect(sim.workStatus(entity)).toEqual({ kind: 'unknown', reason: 'gatherSearch' });

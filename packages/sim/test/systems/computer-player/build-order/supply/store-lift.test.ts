@@ -6,6 +6,7 @@ import { seatBaseOf } from '../../../../../src/systems/computer-player/base.js';
 import { homeStoreLift } from '../../../../../src/systems/computer-player/build-order/supply/store-lift.js';
 import { LATE_GAME_FROM_TICKS } from '../../../../../src/systems/computer-player/game-phase.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import {
   aiSim,
@@ -36,9 +37,8 @@ function seatWithLowStore(): Simulation {
   placeHq(sim);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: STOCK_TYPE,
+    ...placing(sim.content, STOCK_TYPE, VIKING),
     ...STORE_AT,
-    tribe: VIKING,
     owner: SEAT,
     force: true,
     underConstruction: false,

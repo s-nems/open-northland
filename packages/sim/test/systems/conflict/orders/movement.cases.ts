@@ -22,6 +22,7 @@ import { fx, ONE } from '../../../../src/index.js';
 import { worldDistance } from '../../../../src/nav/world-metric.js';
 import { MAX_STEP_PER_TICK } from '../../../../src/systems/index.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import {
   HEADQUARTERS,
   HUMAN_PLAYER,
@@ -184,7 +185,11 @@ describe('moveUnit order', () => {
     const s = sim();
     const building = s.world.create();
     s.world.add(building, Position, { x: fx.fromInt(1), y: fx.fromInt(1) });
-    s.world.add(building, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+    s.world.add(building, Building, {
+      ...standingHouse(s.content, HEADQUARTERS, VIKING),
+      built: ONE,
+      level: 0,
+    });
     s.world.add(building, Owner, { player: HUMAN_PLAYER });
 
     orderMove(s, building, 5, 0); // a building can't walk

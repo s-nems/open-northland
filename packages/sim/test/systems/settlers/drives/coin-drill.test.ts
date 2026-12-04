@@ -28,6 +28,7 @@ import { isInside } from '../../../../src/systems/settlers/indoors.js';
 import { IDLE_REPLAN_PERIOD_TICKS } from '../../../../src/systems/settlers/planner/idle-replan.js';
 import { interactionCell } from '../../../../src/systems/settlers/targets/index.js';
 import { entityNode } from '../../../../src/systems/spatial/nodes.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { grassMap } from '../../../fixtures/needs.js';
@@ -149,7 +150,7 @@ function freshSim(seats?: number): Simulation {
 function barracksAt(sim: Simulation, x: number, y: number, coins: number, owner = PLAYER): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: BARRACKS_TYPE, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, BARRACKS_TYPE, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Owner, { player: owner });
   sim.world.add(e, Stockpile, { amounts: new Map([[COIN_GOOD, coins]]) });
   return e;
@@ -342,7 +343,7 @@ describe('orderCoinDrill - the coin-paid soldier drill', () => {
     while (!termRuns(sim, soldier)) sim.step();
     const hut = sim.world.create();
     sim.world.add(hut, Position, startAt);
-    sim.world.add(hut, Building, { buildingType: HUT_TYPE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(hut, Building, { ...standingHouse(sim.content, HUT_TYPE, VIKING), built: ONE, level: 0 });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('mapped sim expected');
     const blocked = walkBlockMask(sim.world, { content: sim.content }, terrain);

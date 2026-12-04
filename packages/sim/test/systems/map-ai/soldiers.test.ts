@@ -18,6 +18,7 @@ import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.j
 import { CONDITION_ALWAYS } from '../../../src/systems/map-ai/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -76,7 +77,13 @@ function spawn(sim: Simulation, count: number, at: { x: number; y: number }, own
 
 function place(sim: Simulation, at: { x: number; y: number }, owner: number): Entity {
   const before = new Set(sim.world.query(Building));
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HQ_TYPE, x: at.x, y: at.y, tribe: VIKING, owner });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, HQ_TYPE, VIKING),
+    x: at.x,
+    y: at.y,
+    owner,
+  });
   sim.step();
   const placed = [...sim.world.query(Building)].find((e) => !before.has(e));
   if (placed === undefined) throw new Error('setup: the placement was refused');

@@ -21,6 +21,7 @@ import {
   barracksPriorityOrders,
 } from '../../../../src/systems/computer-player/military/outfit.js';
 import { armorGoodsByProtection, WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -255,10 +256,9 @@ function barracksContent(): ContentSet {
 function placeBarracks(sim: Simulation, at: { x: number; y: number }, underConstruction = false): void {
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: BARRACKS_TYPE,
+    ...placing(sim.content, BARRACKS_TYPE, VIKING),
     x: at.x,
     y: at.y,
-    tribe: VIKING,
     owner: AI_SEAT,
     underConstruction,
   });

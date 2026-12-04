@@ -15,6 +15,7 @@ import { fx } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { halfCellMapFromCells, positionOfNode, Simulation, worldDistance } from '../../../../src/index.js';
 import { pathfindingSystem, stampResourceFootprintData } from '../../../../src/systems/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import {
@@ -201,8 +202,7 @@ describe('unit body collision - firm routing and resolution', () => {
     const b = s.world.create();
     s.world.add(b, Position, positionOfNode(10, 6));
     s.world.add(b, Building, {
-      buildingType: ANY_BUILDING_TYPE,
-      tribe: VIKING,
+      ...standingHouse(s.content, ANY_BUILDING_TYPE, VIKING),
       built: fx.fromInt(1),
       level: 0,
     });

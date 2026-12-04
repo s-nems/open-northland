@@ -15,8 +15,8 @@ import { MILITARY_MODE } from '../../../../../src/systems/readviews/index.js';
 import { boundProducerOutputToHaul } from '../../../../../src/systems/settlers/drives/economy/haul-targets.js';
 import { SinkAvailability } from '../../../../../src/systems/settlers/targets/stores/sinks.js';
 import { collectSupplyTally } from '../../../../../src/systems/stores/index.js';
+import { retribeHouse } from '../../../../fixtures/buildings.js';
 import { testContent } from '../../../../fixtures/content.js';
-
 import {
   buildingAt,
   CARRIER,
@@ -159,7 +159,7 @@ describe('carrier at a PRODUCING building - hauls the finished output OUT to a w
   it("the carrier hauls out the wheat of its own player's farm of another tribe", () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
     const farm = buildingAt(sim, FARM, 2, 0, [[WHEAT, 20]]);
-    sim.world.mut(farm, Building).tribe = VIKING + 1;
+    retribeHouse(sim.content, sim.world.mut(farm, Building), VIKING + 1);
     buildingAt(sim, GRANARY, 6, 0);
     const carrier = settlerAt(sim, 2, 0, CARRIER, farm);
     const ctx = ctxOf(sim);

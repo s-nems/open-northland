@@ -22,6 +22,7 @@ import {
 import type { MissionDefinition, MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { buildingEnabled, goodEnabled, jobEnabled } from '../../../../src/systems/progression/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -244,8 +245,7 @@ describe('EnableHouse and AllowHouse', () => {
     const place = () =>
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: SAWMILL,
-        tribe: VIKING,
+        ...placing(sim.content, SAWMILL, VIKING),
         owner: OWNER,
         x: 20,
         y: 20,

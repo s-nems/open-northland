@@ -15,6 +15,7 @@ import {
 import { assignHaulingCarts } from '../../../../src/systems/computer-player/workforce/hauling-carts.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
@@ -97,9 +98,8 @@ function joinery(crew: number, joiners: number) {
   placeHq(sim);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: JOINERY_TYPE,
+    ...placing(sim.content, JOINERY_TYPE, VIKING),
     ...JOINERY_AT,
-    tribe: VIKING,
     owner: SEAT,
   });
   spawnMen(sim, crew, BUILDER);

@@ -28,6 +28,7 @@ import {
   TEMPLE_FUEL_BURN_SECONDS,
   templeAuraSystem,
 } from '../../../../src/systems/lifecycle/temple/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { needsOf, settlerAt } from '../../../fixtures/settler.js';
@@ -81,7 +82,11 @@ function fuelledTempleAt(sim: Simulation, hx: number, units: number): Entity {
 function templeAt(sim: Simulation, hx: number, opts: { owner?: number; type?: number } = {}): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(hx, ROW));
-  sim.world.add(e, Building, { buildingType: opts.type ?? TEMPLE_TYPE, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, opts.type ?? TEMPLE_TYPE, VIKING),
+    built: ONE,
+    level: 0,
+  });
   sim.world.add(e, Owner, { player: opts.owner ?? OWNER });
   sim.world.add(e, Health, { hitpoints: TEMPLE_HITPOINTS, max: TEMPLE_HITPOINTS });
   return e;

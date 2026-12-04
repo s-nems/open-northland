@@ -3,6 +3,7 @@ import { Building, Felling, Position, Resource, Settler } from '../../src/compon
 import type { Entity } from '../../src/ecs/world.js';
 import { CORE_INVARIANTS, checkInvariants, fx, Simulation } from '../../src/index.js';
 import { anchorOnlyFootprint, stampResourceFootprintData } from '../../src/systems/index.js';
+import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { grassCellMap as grassMap } from '../fixtures/terrain.js';
 
@@ -79,13 +80,12 @@ function runSlice(seed: number, ticks: number): GoldenRun {
   // Command coords are half-cell nodes: cell x on row 0 sits at node (2x, 0).
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HEADQUARTERS,
+    ...placing(sim.content, HEADQUARTERS, VIKING),
     x: 10,
     y: 0,
-    tribe: VIKING,
     initialGoods: [{ good: WOOD, amount: HQ_START_WOOD }],
   });
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: SAWMILL, x: 8, y: 0, tribe: VIKING });
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, SAWMILL, VIKING), x: 8, y: 0 });
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING });
   // The two settlers the slice POSTS carry an owner: `assignWorker` is an owned-unit order. The
   // woodcutter and the buildings stay neutral (a neutral owner is compatible with any), so only the

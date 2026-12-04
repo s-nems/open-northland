@@ -5,6 +5,7 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { halfCellMapFromCells, Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { canPlaceBuilding, createSignpost, signpostNetwork } from '../../../src/systems/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import {
   buildingsPlaced,
@@ -70,7 +71,7 @@ function expectCachesExact(sim: Simulation): void {
 }
 
 function placeHut(sim: Simulation, owner: number, at = ANCHOR): void {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: at.x, y: at.y, tribe: VIKING, owner });
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: at.x, y: at.y, owner });
   sim.step();
 }
 
@@ -201,7 +202,7 @@ describe('building over signposts', () => {
     const displace = () => {
       const sim = new Simulation({ seed: 1, content, map: grassMap(16, 16) });
       const covered = post(sim, ANCHOR.x, ANCHOR.y, P0);
-      sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, tribe, owner: P0, ...ANCHOR });
+      sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, tribe), owner: P0, ...ANCHOR });
       sim.step();
       expect(buildingsPlaced(sim)).toBe(1);
       const moved = nodeOf(sim, covered);

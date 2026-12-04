@@ -22,6 +22,7 @@ import {
 import { HOUSING_HOMES_CAP } from '../../../../../src/systems/computer-player/build-order/order/default-order.js';
 import type { BuildOrderEntry } from '../../../../../src/systems/computer-player/build-order/order/entries.js';
 import { buildOrderModule, roomReviewModule } from '../../../../../src/systems/computer-player/index.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { BARRACKS_AND_HOME_END, contextOf, HQ, island, LONG_END } from '../../../../fixtures/island-strip.js';
 import { BARRACKS_TYPE, oneLine, SEAT, VIKING } from '../../support.js';
 
@@ -62,10 +63,9 @@ describe('seat room', () => {
     // A building on the strip takes room, seen at the next review and not before.
     long.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BARRACKS_TYPE,
+      ...placing(long.content, BARRACKS_TYPE, VIKING),
       x: STRIP_MIDDLE_X,
       y: HQ.y,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
     });

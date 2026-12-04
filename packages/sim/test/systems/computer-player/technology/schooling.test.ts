@@ -11,6 +11,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
 import { ownedBuildings } from '../../../../src/systems/ai-shared/seat-roster.js';
 import { Schooling } from '../../../../src/systems/computer-player/technology/schooling.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   aiSim,
@@ -79,10 +80,9 @@ function seat(content: ContentSet = SMALL_SCHOOL): {
   ] as const)
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType,
+      ...placing(sim.content, buildingType, VIKING),
       x: HQ_X + dx,
       y: HQ_Y + dy,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
     });
@@ -218,10 +218,9 @@ function joinerySeat(
   ] as const)
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType,
+      ...placing(sim.content, buildingType, VIKING),
       x: HQ_X + dx,
       y: HQ_Y + dy,
-      tribe: VIKING,
       owner: SEAT,
       force: true,
     });

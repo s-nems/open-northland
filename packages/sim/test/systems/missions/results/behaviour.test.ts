@@ -32,6 +32,7 @@ import {
 } from '../../../../src/systems/index.js';
 import { grantWorkExperience } from '../../../../src/systems/progression/index.js';
 import { resolveCombatHit } from '../../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { needsOf } from '../../../fixtures/settler.js';
 import {
@@ -155,8 +156,7 @@ describe('the results that write the mask', () => {
     );
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HUT_LARGE,
-      tribe: VIKING,
+      ...placing(sim.content, HUT_LARGE, VIKING),
       x: POINT.hx,
       y: POINT.hy,
       owner: OWNER,

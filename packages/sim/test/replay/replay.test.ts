@@ -8,8 +8,12 @@ import {
   Simulation,
   type TerrainMap,
 } from '../../src/index.js';
+import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap as grassMap } from '../fixtures/terrain.js';
+
+/** The content the tests' houses resolve in: the one each simulation here runs. */
+const content = testContent();
 
 /**
  * `replay()` rebuilds a run from content, seed, map, and logged commands. A replay to tick N must
@@ -43,14 +47,14 @@ function recordRun(
 describe('replay', () => {
   it('reconstructs the exact final state of a recorded run (hash-identical)', () => {
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 5, y: 0 }]],
       [2, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 1, y: 0, tribe: VIKING }]],
       // Two commands on the SAME tick - a single Map value (a duplicate Map key drops one) - so the
       // FIFO same-tick apply order is also exercised end to end.
       [
         5,
         [
-          { kind: 'placeBuilding', buildingType: SAWMILL, x: 4, y: 0, tribe: VIKING },
+          { kind: 'placeBuilding', ...placing(content, SAWMILL, VIKING), x: 4, y: 0 },
           { kind: 'spawnSettler', jobType: CARPENTER, x: 4, y: 0, tribe: VIKING },
         ],
       ],
@@ -73,7 +77,7 @@ describe('replay', () => {
 
   it('jumps to an intermediate tick: the state matches the live run AT that tick', () => {
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 3, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 3, y: 0 }]],
       [3, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
     ]);
     const { log, hashes } = recordRun(2, 40, schedule, grassMap(5, 1));
@@ -89,7 +93,7 @@ describe('replay', () => {
   it('replays a mapless run too (the determinism-golden path: no terrain graph)', () => {
     const schedule = new Map<number, Command[]>([
       [1, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
-      [2, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 1, y: 1, tribe: VIKING }]],
+      [2, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 1, y: 1 }]],
     ]);
     const { log, hashes } = recordRun(1, 30, schedule);
 
@@ -106,7 +110,7 @@ describe('replay', () => {
 
   it('untilTick can run PAST the last command (the run continues deterministically)', () => {
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 2, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 2, y: 0 }]],
       [2, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
     ]);
     const { log, hashes } = recordRun(3, 50, schedule, grassMap(4, 1));
@@ -125,7 +129,7 @@ describe('replay', () => {
 
   it('scrubs BACKWARD past later commands: tick N matches the live state before they applied', () => {
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 0, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 0, y: 0 }]],
       [10, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
     ]);
     const { log, hashes } = recordRun(1, 15, schedule);
@@ -166,7 +170,7 @@ describe('replay', () => {
 
   it('replays an authorized log twice to the same hashes and the same (applyTick, sequence) order', () => {
     const schedule = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 2, y: 0, tribe: VIKING, owner: 0 }]],
+      [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 2, y: 0, owner: 0 }]],
       [3, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING, owner: 0 }]],
     ]);
     const { log, hashes } = recordRun(9, 20, schedule, grassMap(4, 1));
@@ -188,7 +192,7 @@ describe('replay', () => {
     const schedule = new Map<number, Command[]>([
       // A tech-gated building with no enabling job is skipped but STILL logged - replay must re-issue
       // it on the same tick so the recoverable-failure path is reproduced bit-for-bit.
-      [1, [{ kind: 'placeBuilding', buildingType: 999, x: 0, y: 0, tribe: VIKING }]],
+      [1, [{ kind: 'placeBuilding', ...placing(content, 999, VIKING), x: 0, y: 0 }]],
       [2, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
     ]);
     const { log, hashes } = recordRun(4, 20, schedule);

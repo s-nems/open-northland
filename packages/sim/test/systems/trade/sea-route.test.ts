@@ -48,6 +48,7 @@ import {
   stockVehicleGoods,
   vehicleLineCap,
 } from '../../../src/systems/vehicles/stock.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 
@@ -152,7 +153,7 @@ function houseAt(
 ): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(cell), y: fx.fromInt(row) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map(stock) });
   sim.world.add(e, Owner, { player: owner });
   if (missionId !== undefined) sim.world.add(e, MissionObjectId, { id: missionId });

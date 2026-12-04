@@ -24,6 +24,7 @@ import {
   storeYieldsGood,
 } from '../../../../src/systems/settlers/targets/index.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../../fixtures/terrain.js';
@@ -41,7 +42,7 @@ const VIKING = 1;
 function hqAt(sim: Simulation, x: number, y: number, wood: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { buildingType: HEADQUARTERS, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map([[WOOD, wood]]) });
   return e;
 }
@@ -146,7 +147,7 @@ describe('TargetBands.holding - the band a producer fetches a missing input from
     const sim = new Simulation({ seed: 1, content: constructionContent(), map: grassMap(16, 4) });
     const house = sim.world.create(); // a built HOUSE: walls on nodes (10,4) and (12,4)
     sim.world.add(house, Position, positionOfNode(10, 4));
-    sim.world.add(house, Building, { buildingType: HOUSE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(house, Building, { ...standingHouse(sim.content, HOUSE, VIKING), built: ONE, level: 0 });
     const buried = pileOnNode(sim, 10, 4);
     const free = pileOnNode(sim, 20, 4);
 
@@ -189,7 +190,7 @@ describe('TargetBands.holding kept off the holder ledger', () => {
   function houseOn(sim: Simulation, hx: number, hy: number): Entity {
     const house = sim.world.create(); // a built HOUSE: walls on its own node and two half-cells east
     sim.world.add(house, Position, positionOfNode(hx, hy));
-    sim.world.add(house, Building, { buildingType: HOUSE, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(house, Building, { ...standingHouse(sim.content, HOUSE, VIKING), built: ONE, level: 0 });
     return house;
   }
 

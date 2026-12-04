@@ -10,6 +10,7 @@ import {
   runComputerModules,
 } from '../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import { aiSim, ctxOf, HOME_TYPE, placeHq, placeResources, SEAT, spawnMen, VIKING } from './support.js';
 
@@ -51,10 +52,9 @@ describe('AI decision phases', () => {
       run: (): PlayerCommand[] => [
         {
           kind: 'placeBuilding',
-          buildingType: HOME_TYPE,
+          ...placing(ctx.content, HOME_TYPE, VIKING),
           x: SITE.x,
           y: SITE.y,
-          tribe: VIKING,
           owner: SEAT,
           underConstruction: true,
         },

@@ -38,6 +38,7 @@ import {
   serializeSaveGame,
 } from '../../../src/index.js';
 import { queueBehindCurrentOrder, sendUnit } from '../../../src/systems/orders/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
@@ -170,7 +171,11 @@ describe('order queue', () => {
     const e = ownedSettler(sim, 2, 2, null);
     const mill = sim.world.create();
     sim.world.add(mill, Position, { x: fx.fromInt(6), y: fx.fromInt(4) });
-    sim.world.add(mill, Building, { buildingType: SAWMILL, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+    sim.world.add(mill, Building, {
+      ...standingHouse(sim.content, SAWMILL, VIKING),
+      built: fx.fromInt(1),
+      level: 0,
+    });
     sim.world.add(mill, Owner, { player: HUMAN_PLAYER });
     sim.world.add(mill, Stockpile, { amounts: new Map() });
     sim.enqueueSetup(walk(e, 20, 2));

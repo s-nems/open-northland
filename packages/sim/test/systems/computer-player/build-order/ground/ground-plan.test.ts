@@ -28,6 +28,7 @@ import { type BuildOrderEntry, buildOrderModule } from '../../../../../src/syste
 import { clearingAim } from '../../../../../src/systems/computer-player/workforce/collectors/index.js';
 import { razeBuilding } from '../../../../../src/systems/lifecycle/cleanup.js';
 import { resourcesAtNode } from '../../../../../src/systems/spatial/resources.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   BARRACKS_AND_HOME_END,
   BARRACKS_ZONE,
@@ -140,9 +141,8 @@ describe('ground plan', () => {
     const STRIP_MIDDLE = { x: 26, y: HQ.y };
     crowded.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: STOCK_TYPE,
+      ...placing(crowded.content, STOCK_TYPE, VIKING),
       ...STRIP_MIDDLE,
-      tribe: VIKING,
       owner: SEAT + 1,
       force: true,
     });

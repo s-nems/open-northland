@@ -41,6 +41,7 @@ import {
   WOOD_HARVEST,
 } from '../systems/computer-player/support.js';
 import { aiContent } from './ai-content.js';
+import { placing } from './buildings.js';
 import { withLooks } from './content/looks.js';
 import { ctxOf } from './context.js';
 
@@ -345,9 +346,8 @@ export function colonyWorld(
   sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HQ_TYPE,
+    ...placing(sim.content, HQ_TYPE, VIKING),
     ...HQ_AT,
-    tribe: VIKING,
     owner: SEAT,
     force: true,
     underConstruction: false,

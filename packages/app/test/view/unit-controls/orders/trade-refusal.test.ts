@@ -1,5 +1,6 @@
 import { components, type Entity, ONE, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { standingHouse } from '../../../../../sim/test/fixtures/buildings.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import { BUILDING_HOME_00, sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { type TradeStances, tradeRefusal } from '../../../../src/view/unit-controls/orders/trade-refusal.js';
@@ -12,8 +13,7 @@ function houseOf(sim: Simulation, player: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, components.Position, { x: ONE, y: ONE });
   sim.world.add(e, components.Building, {
-    buildingType: BUILDING_HOME_00,
-    tribe: PRIMARY_TRIBE,
+    ...standingHouse(sim.content, BUILDING_HOME_00, PRIMARY_TRIBE),
     built: ONE,
     level: 0,
   });

@@ -8,9 +8,9 @@ import {
   plannerSystem,
 } from '../../../../src/systems/index.js';
 import { dropPath } from '../../../../src/systems/movement/nav-state.js';
+import { retribeHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { waterColumnMap } from '../../../fixtures/terrain.js';
-
 import {
   Carrying,
   Crop,
@@ -374,7 +374,7 @@ describe('planFarmer - the drive ladder', () => {
   it("works its own player's farm of another tribe", () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 8) });
     const farm = farmAt(sim, 4, 4);
-    sim.world.mut(farm, components.Building).tribe = FRANK;
+    retribeHouse(sim.content, sim.world.mut(farm, components.Building), FRANK);
     const farmer = farmerAt(sim, 4, 4, farm);
 
     plannerSystem(sim.world, ctxOf(sim));

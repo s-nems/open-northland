@@ -25,6 +25,7 @@ import { dynamicBlockOverlay } from '../../../../src/systems/footprint/index.js'
 import { TEMPLE_AURA_RANGE } from '../../../../src/systems/lifecycle/temple/index.js';
 import { entityNode } from '../../../../src/systems/spatial/nodes.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 
 /** Where a seat awaiting a scripted attack stands its army: behind its manned towers facing the attacks. */
@@ -70,7 +71,13 @@ function ctxOf(sim: Simulation): SystemContext {
 
 function place(sim: Simulation, buildingType: number, at: { x: number; y: number }): Entity {
   const before = new Set(sim.world.query(Building));
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x: at.x, y: at.y, tribe: VIKING, owner: SEAT });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    x: at.x,
+    y: at.y,
+    owner: SEAT,
+  });
   sim.step();
   const placed = [...sim.world.query(Building)].find((e) => !before.has(e));
   if (placed === undefined) throw new Error(`setup: building ${buildingType} was refused`);

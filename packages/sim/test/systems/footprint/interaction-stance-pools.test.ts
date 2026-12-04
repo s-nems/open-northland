@@ -24,6 +24,7 @@ import {
 } from '../../../src/systems/footprint/resources.js';
 import { RouteRegions } from '../../../src/systems/footprint/route-regions.js';
 import { nearestCell } from '../../../src/systems/spatial/metric.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { CLAY, STONE, STONE_ATOMIC, TEST_HUT, VIKING } from './resource-footprint/content.js';
 import { ctxOf, mappedSim, placeGroundDrop, placeResource, terrainOf } from './resource-footprint/support.js';
 
@@ -62,7 +63,11 @@ describe('interaction stance pools', () => {
     expect(positionedStanceCells(sim.world, ctxOf(sim), terrain, target)).toEqual([terrain.nodeAt(8, 4)]);
     const building = sim.world.create();
     sim.world.add(building, Position, positionOfNode(8, 4));
-    sim.world.add(building, Building, { buildingType: TEST_HUT, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(building, Building, {
+      ...standingHouse(sim.content, TEST_HUT, VIKING),
+      built: ONE,
+      level: 0,
+    });
     expect(positionedStanceCells(sim.world, ctxOf(sim), terrain, target)).toEqual([]);
     sim.world.destroy(building);
     expect(positionedStanceCells(sim.world, ctxOf(sim), terrain, target)).toEqual([terrain.nodeAt(8, 4)]);
@@ -77,7 +82,11 @@ describe('interaction stance pools', () => {
     expect(held).toEqual([terrain.nodeAt(6, 4)]);
     const building = sim.world.create();
     sim.world.add(building, Position, positionOfNode(6, 4));
-    sim.world.add(building, Building, { buildingType: TEST_HUT, tribe: VIKING, built: ONE, level: 0 });
+    sim.world.add(building, Building, {
+      ...standingHouse(sim.content, TEST_HUT, VIKING),
+      built: ONE,
+      level: 0,
+    });
     expect(sim.world.verifyCaches()).toEqual([]);
     expect(positionedStanceCells(sim.world, ctxOf(sim), terrain, target)).toEqual([]);
     expect(held).toEqual([terrain.nodeAt(6, 4)]);
@@ -173,8 +182,7 @@ describe('stance validation work', () => {
     const building = sim.world.create();
     sim.world.add(building, Position, positionOfNode(14, 4));
     sim.world.add(building, Building, {
-      buildingType: TEST_HUT,
-      tribe: VIKING,
+      ...standingHouse(sim.content, TEST_HUT, VIKING),
       built: fx.fromInt(0),
       level: 0,
     });

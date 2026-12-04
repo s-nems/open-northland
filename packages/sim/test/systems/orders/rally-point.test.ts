@@ -18,6 +18,7 @@ import { takeRallyPost } from '../../../src/systems/orders/rally-point.js';
 import { WORK_FLAG_SNAP_MAX_RADIUS } from '../../../src/systems/orders/work/selection.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/needs.js';
@@ -75,7 +76,11 @@ function setup(buildingType = BARRACKS_TYPE): { sim: Simulation; house: Entity }
   const sim = new Simulation({ seed: 1, content: content(), map: twoBanks() });
   const house = sim.world.create();
   sim.world.add(house, Position, { x: fx.fromInt(BARRACKS.x), y: fx.fromInt(BARRACKS.y) });
-  sim.world.add(house, Building, { buildingType, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(house, Building, {
+    ...standingHouse(sim.content, buildingType, VIKING),
+    built: ONE,
+    level: 0,
+  });
   sim.world.add(house, Owner, { player: PLAYER });
   return { sim, house };
 }

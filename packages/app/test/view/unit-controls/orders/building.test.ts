@@ -3,6 +3,7 @@ import type { TargetFlashTone } from '@open-northland/render';
 import type { Command, Entity, Fixed, GroupWorker, PlayerCommand, WorldSnapshot } from '@open-northland/sim';
 import { components, fx, nodeOfPosition, ONE, playerCommand, Simulation, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { retribeHouse, standingHouse } from '../../../../../sim/test/fixtures/buildings.js';
 import { BUILD_HOUSE_ATOMIC } from '../../../../src/catalog/atomics.js';
 import {
   JOB_ARCHER,
@@ -72,7 +73,7 @@ const JOINERY = 'work_joinery_00';
 function buildingAt(sim: Simulation, buildingType: number, built: Fixed): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(4), y: fx.fromInt(4) });
-  sim.world.add(e, Building, { buildingType, tribe: PRIMARY_TRIBE, built, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, PRIMARY_TRIBE), built, level: 0 });
   sim.world.add(e, Stockpile, { amounts: new Map<number, number>() });
   sim.world.add(e, Owner, { player: HUMAN_PLAYER });
   return e;
@@ -633,7 +634,7 @@ describe("the action ring's site pick", () => {
   it("offers its seat's foundation of another tribe to a builder", () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const foundation = siteAt(sim, BUILDING_HOME_00);
-    sim.world.mut(foundation, Building).tribe = OTHER_TRIBE;
+    retribeHouse(sim.content, sim.world.mut(foundation, Building), OTHER_TRIBE);
     const builder = settlerAt(sim, JOB_BUILDER);
     const byType = lastByTypeId(sim.content.buildings);
     expect(sitePick.assignableAt(sim.snapshot(), foundation, builder, byType)).toBe(true);
@@ -655,7 +656,7 @@ describe("the action ring's site pick", () => {
     const barracks = siteAt(sim, BUILDING_BARRACKS);
     const settler = settlerAt(sim, null);
     const byType = lastByTypeId(sim.content.buildings);
-    sim.world.mut(barracks, Building).tribe = OTHER_TRIBE;
+    retribeHouse(sim.content, sim.world.mut(barracks, Building), OTHER_TRIBE);
     expect(drillPick.assignableAt(sim.snapshot(), barracks, settler, byType)).toBe(true);
   });
 });

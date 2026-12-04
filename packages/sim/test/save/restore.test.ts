@@ -25,6 +25,7 @@ import {
 import { positionOfNode } from '../../src/nav/halfcell.js';
 import { NEED_OVERFILL_FLOOR } from '../../src/systems/index.js';
 import { yardOccupancy } from '../../src/systems/settlers/targets/yard-occupancy.js';
+import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
 import { grassCellMap } from '../fixtures/terrain.js';
 
@@ -88,7 +89,7 @@ function scenario(): Simulation {
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: 27, x: 4, y: 4, tribe: VIKING, owner: P0 });
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: 0, x: 8, y: 8, tribe: VIKING, owner: P0 });
   sim.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: COW_TRIBE, x: 16, y: 16, count: 3 });
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: 1, x: 12, y: 12, tribe: VIKING, owner: P0 });
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, 1, VIKING), x: 12, y: 12, owner: P0 });
   sim.enqueueSetup({ kind: 'dropGood', good: WOOD_GOOD, x: 10, y: 10, amount: 5 });
   drive(sim, new Rng(0x5eed), TICKS_BEFORE_SAVE);
   // Placed after the random kills, so the restore's warm-up builds non-empty post reaches and yard

@@ -18,6 +18,7 @@ import {
 } from '../../../../src/systems/computer-player/index.js';
 import { ensureMapBrief } from '../../../../src/systems/computer-player/knowledge/map-brief/index.js';
 import { razeBuilding } from '../../../../src/systems/lifecycle/cleanup.js';
+import { placing } from '../../../fixtures/buildings.js';
 import {
   aiSim,
   BAKER,
@@ -60,7 +61,13 @@ const ORDER: readonly BuildOrderEntry[] = [
 ];
 
 function place(sim: Simulation, buildingType: number, x: number, y: number): void {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x, y, tribe: VIKING, owner: SEAT });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    x,
+    y,
+    owner: SEAT,
+  });
 }
 
 function placementOf(commands: readonly Command[]): Extract<Command, { kind: 'placeBuilding' }> | null {
@@ -113,9 +120,8 @@ describe('build-order module - rebuilding what combat took', () => {
     raze(sim, entityOfBuilding(sim, HQ_TYPE));
 
     const replacement = placementOf(module.run(sim.world, ctxOf(sim), SEAT));
-    expect(replacement?.buildingType).toBe(STOCK_TOP_TYPE);
+    expect(replacement).toMatchObject(placing(sim.content, STOCK_TOP_TYPE, VIKING));
     expect(replacement?.owner).toBe(SEAT);
-    expect(replacement?.tribe).toBe(VIKING);
     expect(replacement?.underConstruction).toBe(true);
     // The survivors' centroid, not the razed headquarters' node at x=30.
     expect({ x: replacement?.x, y: replacement?.y }).toEqual({ x: 36, y: 16 });
@@ -215,10 +221,9 @@ describe('build-order module - rebuilding what combat took', () => {
     // A mill site is already open when the base falls - the normal state, since the seat keeps one.
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: MILL_TYPE,
+      ...placing(sim.content, MILL_TYPE, VIKING),
       x: 38,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });
@@ -252,10 +257,9 @@ describe('build-order module - rebuilding what combat took', () => {
     spawnMen(sim, 2, jobType);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: MILL_TYPE,
+      ...placing(sim.content, MILL_TYPE, VIKING),
       x: 38,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });
@@ -284,10 +288,9 @@ describe('build-order module - rebuilding what combat took', () => {
 
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: MILL_TYPE,
+      ...placing(sim.content, MILL_TYPE, VIKING),
       x: 38,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });
@@ -311,10 +314,9 @@ describe('build-order module - rebuilding what combat took', () => {
     spawnMen(sim, BUILDER_CAP + 4, CIVILIST); // more than the builder reserve claims
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: MILL_TYPE,
+      ...placing(sim.content, MILL_TYPE, VIKING),
       x: 38,
       y: 16,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });

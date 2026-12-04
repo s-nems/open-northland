@@ -5,6 +5,7 @@ import type { Entity, World } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
 import { ownedBuildings } from '../../../../src/systems/ai-shared/seat-roster.js';
 import { buildStaffingTally } from '../../../../src/systems/computer-player/workforce/tally.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { JOINER, JOINERY_TYPE, MILL_TYPE, MILLER, SEAT, VIKING } from '../support.js';
@@ -13,10 +14,12 @@ import { JOINER, JOINERY_TYPE, MILL_TYPE, MILLER, SEAT, VIKING } from '../suppor
  *  are bound, and each of those counts every bound settler, as a whole-world tally would. */
 
 const RIVAL = 3;
+/** The content the tally's houses resolve in. */
+const content = testContent();
 
 function addBuilding(world: World, buildingType: number, owner: number): Entity {
   const e = world.create();
-  world.add(e, Building, { buildingType, tribe: VIKING, built: ZERO, level: 0 });
+  world.add(e, Building, { ...standingHouse(content, buildingType, VIKING), built: ZERO, level: 0 });
   world.add(e, Owner, { player: owner });
   return e;
 }

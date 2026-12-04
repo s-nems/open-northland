@@ -65,6 +65,7 @@ import { setAiControl } from '../../../src/systems/orders/ai.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { placing, retribeHouse } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import { distanceFromWalls } from '../../fixtures/walls.js';
 
@@ -145,7 +146,13 @@ function terrainOf(sim: Simulation): TerrainGraph {
 
 function place(sim: Simulation, buildingType: number, at: { x: number; y: number }, owner = SEAT): Entity {
   const before = new Set(sim.world.query(Building));
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x: at.x, y: at.y, tribe: VIKING, owner });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    x: at.x,
+    y: at.y,
+    owner,
+  });
   sim.step();
   const placed = [...sim.world.query(Building)].find((e) => !before.has(e));
   if (placed === undefined) throw new Error(`setup: building ${buildingType} was refused`);
@@ -185,10 +192,9 @@ function placeSite(
   const before = new Set(sim.world.query(Building));
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType,
+    ...placing(sim.content, buildingType, VIKING),
     x: at.x,
     y: at.y,
-    tribe: VIKING,
     owner,
     underConstruction: true,
   });
@@ -509,7 +515,7 @@ describe('ai defence - the tower garrison', () => {
   it('walls its archers into its own tower of another tribe', () => {
     const sim = aiSim();
     const tower = place(sim, TOWER_TYPE, SEAT_TOWER);
-    sim.world.mut(tower, Building).tribe = FRANK;
+    retribeHouse(sim.content, sim.world.mut(tower, Building), FRANK);
     spawn(sim, TOWER_GARRISON_ARCHERS, { x: SEAT_TOWER.x + 6, y: SEAT_TOWER.y }, BOWMAN);
 
     const posted = postings(run(sim));

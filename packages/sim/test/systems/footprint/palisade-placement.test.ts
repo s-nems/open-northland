@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Position, Resource, type ResourceFootprintData } from '../../../src/components/index.js';
 import { positionOfNode, type ScriptLandscapeType, type Simulation } from '../../../src/index.js';
 import { canPlaceBuilding, stampResourceFootprintData } from '../../../src/systems/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import {
   ctxOf,
   grassMap,
@@ -73,7 +74,7 @@ describe('palisade placement', () => {
 
   it('runs up to a building wall, and a building may rise against a wall, neither on the other', () => {
     const sim = wallSim();
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 8, y: 8, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 8, y: 8 });
     sim.step();
     const body = cellsAt(HUT_FOOTPRINT.familyBody, 8, 8);
     const key = ({ hx, hy }: { hx: number; hy: number }): string => `${hx},${hy}`;

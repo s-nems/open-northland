@@ -9,6 +9,7 @@ import {
   systems,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { nationOf, placing } from '../../../../sim/test/fixtures/buildings.js';
 import { hasRealIr } from '../helpers.js';
 import { realMapPath, realMapWorld } from '../real-map-world.js';
 
@@ -75,10 +76,9 @@ describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))(
       sim.enqueue(
         playerCommand(HUMAN_SEAT, {
           kind: 'placeBuilding',
-          buildingType: house,
+          ...placing(sim.content, house, nationOf(sim.content, sim.world.get(hq, Building))),
           x: plot.hx,
           y: plot.hy,
-          tribe: sim.world.get(hq, Building).tribe,
           underConstruction: true,
         }),
       );

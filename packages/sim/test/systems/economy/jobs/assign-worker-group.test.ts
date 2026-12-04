@@ -12,6 +12,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, MAX_UNIT_ORDER_MEMBERS, Simulation, setupCommand } from '../../../../src/index.js';
 import { commandSystem } from '../../../../src/systems/command/index.js';
 import { assignWorker, assignWorkerGroup } from '../../../../src/systems/orders/index.js';
+import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 
@@ -31,7 +32,11 @@ const SOME_ATOMIC = 1;
 function placeBuilding(sim: Simulation, buildingType: number, x: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(0) });
-  sim.world.add(e, Building, { buildingType, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+  sim.world.add(e, Building, {
+    ...standingHouse(sim.content, buildingType, VIKING),
+    built: fx.fromInt(1),
+    level: 0,
+  });
   return e;
 }
 

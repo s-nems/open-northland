@@ -19,6 +19,7 @@ import {
 import type { Entity } from '../../../../../packages/sim/src/ecs/world.js';
 import { fx, ONE, positionOfNode, Simulation } from '../../../../../packages/sim/src/index.js';
 import { spawnNewborn } from '../../../../../packages/sim/src/systems/spawn/newborn.js';
+import { standingHouse } from '../../../../../packages/sim/test/fixtures/buildings.js';
 import { testContent } from '../../../../../packages/sim/test/fixtures/content.js';
 import { loadSourceCorrections } from '../../../src/corrections.js';
 import { makeTempDir } from '../../support/game-tree.js';
@@ -120,7 +121,7 @@ describe('tutorial child goal correction', () => {
       const scripts = await correctedScript();
       const sim = new Simulation({ seed: 7, content: testContent(), missions: scripts.corrected });
       const home = sim.world.create();
-      sim.world.add(home, Building, { buildingType: 1, tribe: 1, built: ONE, level: 0 });
+      sim.world.add(home, Building, { ...standingHouse(sim.content, 1, 1), built: ONE, level: 0 });
       const adults = Array.from({ length: 6 }, (_, n) => person(sim, 6, 0, 10 + n, home));
       const mother = adults[0];
       if (mother === undefined) throw new Error('missing mother');
@@ -132,7 +133,11 @@ describe('tutorial child goal correction', () => {
       // Recreate the same housed six adults under the original script: its aggregate gate falsely passes.
       const original = new Simulation({ seed: 7, content: testContent(), missions: scripts.original });
       const originalHome = original.world.create();
-      original.world.add(originalHome, Building, { buildingType: 1, tribe: 1, built: ONE, level: 0 });
+      original.world.add(originalHome, Building, {
+        ...standingHouse(original.content, 1, 1),
+        built: ONE,
+        level: 0,
+      });
       for (let n = 0; n < 6; n++) person(original, 6, 0, 10 + n, originalHome);
       person(original, 1, 0, 3, originalHome);
       original.enqueueSetup({ kind: 'setMissionsEnabled', enabled: true });

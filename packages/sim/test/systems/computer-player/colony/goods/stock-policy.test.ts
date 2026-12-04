@@ -13,6 +13,7 @@ import {
 } from '../../../../../src/systems/computer-player/colony/goods/stock-policy.js';
 import { colonists } from '../../../../../src/systems/computer-player/colony/roster.js';
 import { addStock } from '../../../../../src/systems/missions/stock.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import {
   blankColony,
   colonyContent,
@@ -300,10 +301,9 @@ describe("a colony's own chain", () => {
     buildings.forEach(({ type, site }, i) => {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: type,
+        ...placing(sim.content, type, VIKING),
         x: CHAIN_AT.x + i * CHAIN_STEP,
         y: CHAIN_AT.y,
-        tribe: VIKING,
         owner: SEAT,
         force: true,
         underConstruction: site,
@@ -337,10 +337,9 @@ describe("a colony's own chain", () => {
     for (const [i, type] of [FARM_TYPE, STOCK_TOP_TYPE].entries())
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: type,
+        ...placing(sim.content, type, VIKING),
         x: EAST_ISLAND_AT.x + i * CHAIN_STEP,
         y: EAST_ISLAND_AT.y,
-        tribe: VIKING,
         owner: SEAT,
         force: true,
         underConstruction: false,

@@ -37,6 +37,7 @@ import { buildingFootprintOf } from '../../../../src/systems/footprint/geometry.
 import { razeBuilding } from '../../../../src/systems/lifecycle/cleanup.js';
 import { entityNode } from '../../../../src/systems/spatial/nodes.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
 import { distanceFromWalls } from '../../../fixtures/walls.js';
 import {
@@ -133,7 +134,13 @@ interface Spot {
 }
 
 function place(sim: Simulation, buildingType: number, at: Spot, owner = SEAT): void {
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x: at.x, y: at.y, tribe: VIKING, owner });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, buildingType, VIKING),
+    x: at.x,
+    y: at.y,
+    owner,
+  });
 }
 
 function placementOf(commands: readonly Command[]): (Spot & { buildingType: number }) | null {

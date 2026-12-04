@@ -5,6 +5,7 @@ import type { Command } from '../../../src/core/commands/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -61,9 +62,8 @@ const node = (x: number) => ({ x, y: ROW });
 
 const building = (buildingType: number, x: number): Setup => ({
   kind: 'placeBuilding',
-  buildingType,
+  ...placing(familyContent(), buildingType, VIKING),
   ...node(x),
-  tribe: VIKING,
   owner: 0,
   force: true,
 });

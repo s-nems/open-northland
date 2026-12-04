@@ -2,6 +2,7 @@ import type { GfxInHouseProgram } from '@open-northland/data';
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { components, fx, Simulation, systems, type TerrainMap } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { placing } from '../../../../sim/test/fixtures/buildings.js';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import { collectSpriteScene } from '../../../src/data/scene/index.js';
 import { buildScene, type SceneTerrain } from '../../../src/index.js';
@@ -34,8 +35,8 @@ function grassMap(width: number, height: number): TerrainMap {
 describe('buildScene over a real Simulation snapshot', () => {
   it('renders the vertical-slice world: terrain behind, every entity drawn and depth-sorted', () => {
     const sim = new Simulation({ seed: 7, content: testContent(), map: grassMap(6, 1) });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HEADQUARTERS, x: 5, y: 0, tribe: VIKING });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: SAWMILL, x: 4, y: 0, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HEADQUARTERS, VIKING), x: 5, y: 0 });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, SAWMILL, VIKING), x: 4, y: 0 });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: CARRIER, x: 1, y: 0, tribe: VIKING });
     for (const x of [2, 3]) {
@@ -120,7 +121,7 @@ describe('a mission behaviour mask over a real Simulation snapshot', () => {
 describe('a workplace craft over a real Simulation snapshot', () => {
   it('draws the worker its program choreographs, clocked by the atomic the sim runs', () => {
     const sim = new Simulation({ seed: 7, content: testContent(), map: grassMap(6, 1) });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: SAWMILL, x: 4, y: 0, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, SAWMILL, VIKING), x: 4, y: 0 });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING });
     sim.run(1);
     const [sawmill] = sim.world.query(Building);
@@ -155,7 +156,7 @@ describe('a shelf lift over a real Simulation snapshot', () => {
 
   function liftingWorker(): { sim: Simulation; store: number } {
     const sim = new Simulation({ seed: 7, content: testContent(), map: grassMap(6, 1) });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: SAWMILL, x: 4, y: 0, tribe: VIKING });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, SAWMILL, VIKING), x: 4, y: 0 });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING });
     sim.run(1);
     const [store] = sim.world.query(Building);

@@ -15,6 +15,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { adminCommand, aiCommand, playerCommand, positionOfNode, Simulation } from '../../../../src/index.js';
 import { SITE_REACH_RADIUS_NODES, siteReachFor } from '../../../../src/systems/footprint/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { placing, standingHouse } from '../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 
 /** Site reach: a seat lays a building only near its own people, standing buildings and signposts. A
@@ -101,7 +102,11 @@ describe('site reach', () => {
   it('a standing building and a signpost carry reach, a foundation does not, an upgrade site still does', () => {
     const sim = fresh();
     const house = anchor(sim, (e) =>
-      sim.world.add(e, Building, { buildingType: HQ_TYPE, tribe: VIKING, built: fx.fromInt(0), level: 0 }),
+      sim.world.add(e, Building, {
+        ...standingHouse(sim.content, HQ_TYPE, VIKING),
+        built: fx.fromInt(0),
+        level: 0,
+      }),
     );
     sim.world.add(house, UnderConstruction, { labor: fx.fromInt(0) });
     expect(reaches(sim, HOME)).toBe(false);
@@ -120,10 +125,9 @@ describe('site reach', () => {
     spawn(sim, SEAT);
     const site = (x: number): Extract<PlayerCommand, { kind: 'placeBuilding' }> => ({
       kind: 'placeBuilding',
-      buildingType: HQ_TYPE,
+      ...placing(sim.content, HQ_TYPE, VIKING),
       x,
       y: HOME.y,
-      tribe: VIKING,
       owner: SEAT,
     });
     const buildings = (): number => [...sim.world.query(Building)].length;

@@ -4,6 +4,7 @@ import { setStockAmount } from '../../../../../src/components/index.js';
 import { ownedBuildings } from '../../../../../src/systems/ai-shared/seat-roster.js';
 import { suppliedUpgrade } from '../../../../../src/systems/computer-player/build-order/supply/upgrade-supply.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   aiSim,
@@ -50,20 +51,18 @@ describe('suppliedUpgrade', () => {
     placeHq(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BAKERY_TYPE,
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
       x: HQ_X + 10,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
     });
     sim.step();
     completeSites(sim);
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HOME_TYPE,
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: HQ_X - 10,
       y: HQ_Y,
-      tribe: VIKING,
       owner: SEAT,
       underConstruction: true,
     });

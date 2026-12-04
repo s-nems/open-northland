@@ -20,6 +20,7 @@ import { CREW_REACH_POINTS, GUARD_SLACK_POINTS } from '../../../src/systems/map-
 import { CONDITION_ALWAYS } from '../../../src/systems/map-ai/index.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -176,7 +177,7 @@ function spearmanAt(sim: Simulation, at: { x: number; y: number }): Entity {
 function enemyHomeAt(sim: Simulation, at: { x: number; y: number }): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(at.x, at.y));
-  sim.world.add(e, Building, { buildingType: ENEMY_HOME, tribe: VIKING, built: ONE, level: 0 });
+  sim.world.add(e, Building, { ...standingHouse(sim.content, ENEMY_HOME, VIKING), built: ONE, level: 0 });
   sim.world.add(e, Health, { hitpoints: 1_000_000, max: 1_000_000 });
   sim.world.add(e, Owner, { player: ENEMY });
   return e;

@@ -4,6 +4,7 @@ import { Position } from '../../../sim/src/components/index.js';
 import type { Entity } from '../../../sim/src/ecs/world.js';
 import { nodeOfPosition, type Simulation, SnapshotMirror } from '../../../sim/src/index.js';
 import { createSignpost } from '../../../sim/src/systems/index.js';
+import { placing } from '../../../sim/test/fixtures/buildings.js';
 import {
   HUT,
   mappedSim,
@@ -48,10 +49,9 @@ describe('signpost relocation through the delta stream', () => {
 
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HUT,
+      ...placing(sim.content, HUT, VIKING),
       x: ANCHOR.x,
       y: ANCHOR.y,
-      tribe: VIKING,
       owner: P0,
     });
     sim.step();
