@@ -463,6 +463,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       setMouse: (next) => mouse.tool(next),
       tool: (name) => status.setArmed(name),
       arm: (pick) => armed.arm(pick),
+      cancel: () => armed.cancel(),
       materialAt: worldReads.materialAt,
       reveal: (box) => fit.reveal(box),
       showPlace,

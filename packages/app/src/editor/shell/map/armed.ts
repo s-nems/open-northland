@@ -318,8 +318,9 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
 }
 
 /** After a pick ended, give `control` the keyboard back unless the author took it elsewhere meanwhile, as
- *  a click on another row does: only from the banner or from nowhere. */
+ *  a click on another row does: only from the banner or from nowhere, and never to a hidden control. */
 export function focusBack(control: HTMLElement): void {
+  if (!control.isConnected || control.closest('[hidden]') !== null) return;
   const active = document.activeElement;
   if (active === null || active === document.body || active.closest('.editor-armed') !== null)
     control.focus();

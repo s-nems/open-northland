@@ -142,6 +142,11 @@ async function stage(tool: ToolId = 'ground') {
       arm: (pick) => {
         seen.pick = pick;
       },
+      cancel: () => {
+        const armed = seen.pick;
+        seen.pick = null;
+        armed?.cancelled();
+      },
       // The hex line names the vertex's own material on this map.
       materialAt: () => null,
       reveal: (box) => seen.revealed.push(box),
@@ -915,6 +920,16 @@ describe('the Terrain stage', () => {
     pick?.picked({ col: 19, row: 18 }, 0, { alt: false, clientX: 0, clientY: 0 });
     expect(shown()).toBe('Płytka woda');
     expect(history.nextUndo).toBe(lastStep);
+  });
+
+  it('cancels „Próbnik” armed under one tool when another is taken up', async () => {
+    const { view, seen } = await stage();
+    const sampler = view.element.querySelector<HTMLElement>('.editor-terrain__sampler');
+    sampler?.click();
+    expect(seen.pick).not.toBeNull();
+    view.element.querySelector<HTMLButtonElement>('[data-tool="height"]')?.click();
+    expect([seen.pick, sampler?.hidden]).toEqual([null, true]);
+    expect(document.activeElement).not.toBe(sampler);
   });
 
   it('says when a stroke under „Tylko ląd” tinted nothing', async () => {

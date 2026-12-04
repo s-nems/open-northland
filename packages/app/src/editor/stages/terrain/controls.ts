@@ -16,7 +16,7 @@ import { noteLine } from '../../controls/note.js';
 import { createNumberField } from '../../controls/number-field.js';
 import { createSlider } from '../../controls/slider.js';
 import { walkStripWithArrows } from '../../controls/walk.js';
-import { focusBack, type MapPick } from '../../shell/map/armed.js';
+import { type BannerPick, focusBack } from '../../shell/map/armed.js';
 import { roadKindName, type TerrainOptions } from './options.js';
 import { roadBlockersText } from './road-blockers.js';
 
@@ -24,7 +24,7 @@ const ENTER_KEY = 'Enter';
 
 export interface TerrainControlsDeps {
   readonly words: EditorMessages['terrain'];
-  readonly arm: (pick: MapPick) => void;
+  readonly arm: (pick: BannerPick) => void;
   /** The height of the map at the vertex nearest a node. */
   readonly heightAt: (node: Tile) => number | undefined;
   readonly options: () => TerrainOptions;

@@ -19,7 +19,7 @@ import { type Vertex, vertexOfNode } from '../../brush/path.js';
 import { noteLine } from '../../controls/note.js';
 import { joinedRange, type NodeRange } from '../../layers/range.js';
 import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
-import { focusBack, type MapPick } from '../../shell/map/armed.js';
+import { type BannerPick, focusBack, type MapPick } from '../../shell/map/armed.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
 import type { ToolMouse } from '../../shell/status/mouse-line.js';
 import type { GroundArt } from '../../view/ground-art.js';
@@ -85,6 +85,8 @@ export interface TerrainMap {
    *  the pointer. */
   tool(name: string | null): void;
   arm(pick: MapPick): void;
+  /** End the armed pick as cancelled. */
+  cancel(): void;
   /** The material the hex line names at a node, or null on a map it names no ground of. */
   materialAt(node: Tile): string | null;
   /** Bring the nodes of `box` into view when none of them shows. */
@@ -191,6 +193,33 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     }
   });
 
+  /** Whether the map waits for a pick of this stage's own, which belongs to the tool it was armed under. */
+  let armedHere = false;
+  /** Arm the map for a pick of the stage's own, which a change of tool cancels. */
+  const armHere = (pick: BannerPick): void => {
+    const { enter } = pick;
+    map.arm({
+      ...pick,
+      picked: (at, size, press) => {
+        armedHere = false;
+        pick.picked(at, size, press);
+      },
+      ...(enter === undefined
+        ? {}
+        : {
+            enter: (at: Tile) => {
+              armedHere = false;
+              enter(at);
+            },
+          }),
+      cancelled: () => {
+        armedHere = false;
+        pick.cancelled();
+      },
+    });
+    armedHere = true;
+  };
+
   // ---------- the panel ----------
   const root = element('div', 'editor-stage__body editor-terrain');
   const tools = createToolGrid(words, (tool) => choose({ tool }));
@@ -204,7 +233,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   };
   sampler.addEventListener('click', () => {
     const tint = options.tool === 'tint';
-    map.arm({
+    armHere({
       purpose: tint ? words.sampler.pickingTint : words.sampler.pickingGround,
       mouse: tint ? words.mouse.pickTint : words.mouse.pickGround,
       drag: null,
@@ -276,7 +305,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const vertexOf = (node: Tile): Vertex => vertexOfNode(node.col, node.row, terrain.width, terrain.height);
   const controls = createTerrainControls({
     words,
-    arm: (pick) => map.arm(pick),
+    arm: armHere,
     heightAt: (node) => {
       const at = vertexOf(node);
       return terrain.lanes.elevation[at.row * terrain.width + at.column];
@@ -453,6 +482,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     if (strokes.stroking()) return;
     const before = options;
     options = { ...options, ...next };
+    // A pick armed for one tool would act for the next one, under a banner about the first.
+    if (options.tool !== before.tool && armedHere) map.cancel();
     // The grounds painted since „Barwa” was last held join the ones it offers.
     if (options.tool === 'tint' && before.tool !== 'tint') {
       commonGrounds = paintedByCount();
