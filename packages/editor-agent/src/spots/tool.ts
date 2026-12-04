@@ -68,10 +68,10 @@ export const FindSpotsArgs = z.strictObject({
 type Args = z.infer<typeof FindSpotsArgs>;
 
 export const FIND_SPOTS_DESCRIPTION = [
-  "The only source of nodes to write: call it for every node a place, a unit, a spawn or a target takes instead of guessing one. Legal nodes nearest first, by the editor's own placement on the ground as it stands; the same call gives the same nodes.",
-  `for: "person"; "point" (any node; on: land or water); {"building": a houseType or house record, "level"?, "seat"? (whose people raise it, default near's)}; {"vehicle": a vehicleType} (a ship on water, a cart on land); {"area": range} (every node within range on one side, land unless on says water, its centre fit for a person).`,
-  'An anchor (near, reachable_from, same_continent_as, avoid[].near) is a node, a place id, a continent or water body id (c3: its centre), {"seat": n} (its headquarters, else its first unit) or {"between": [a, b], "at"?: 0..1, "along"?: "line"} (halfway along the walk joining two anchors, else the straight line). reachable_from: reachable on foot. avoid: more than distance hexes off each (default an area\'s range, else 0). min_spacing: hexes between spots. min_body_nodes: the spot\'s continent or water body holds that many nodes or more.',
-  `Defaults: max_distance ${DEFAULT_MAX_DISTANCE} (at most ${MAX_DISTANCE}), count ${DEFAULT_SPOT_COUNT} (at most ${MAX_SPOT_COUNT}). A spot gives its node, hexes from near, steps on foot from reachable_from, its continent or water body with its node count, and a building's door; a building's spots never overlap. With none it counts the nodes each requirement rejected and names the nearest node failing only one.`,
+  "The only source of nodes to write: call it for every node a place, unit, spawn or target takes instead of guessing. Legal nodes nearest first, by the editor's own placement; the same call gives the same nodes.",
+  `for: "person"; "point" (any node; on: land or water); {"building": a houseType or house record, "level"?, "seat"? (who builds, default near's)}; {"vehicle": a vehicleType} (a ship on water, a cart on land); {"area": range} (all nodes within range on land, or water with on; its centre fits a person).`,
+  'An anchor (near, reachable_from, same_continent_as, avoid[].near): a node, place id, body id (c3: its centre), {"seat": n} (headquarters, else first unit) or {"between": [a, b], "at"?: 0..1, "along"?: "line"} (on the walk joining them, else the straight line). reachable_from: on foot. avoid: more than distance hexes off (default an area\'s range, else 0). min_spacing: hexes between spots. min_body_nodes: least nodes of the spot\'s continent or water body.',
+  `Defaults: max_distance ${DEFAULT_MAX_DISTANCE} (at most ${MAX_DISTANCE}), count ${DEFAULT_SPOT_COUNT} (at most ${MAX_SPOT_COUNT}). A spot gives its node, hexes from near, steps from reachable_from, its body and size, and a building's door; building spots never overlap. With none it counts rejections per requirement and names the nearest node failing only one.`,
   'Example: {"for": {"building": "headquarters", "seat": 1}, "near": {"seat": 1}, "count": 3, "reachable_from": {"seat": 0}}',
 ].join('\n');
 
@@ -172,6 +172,12 @@ function wantedOf(view: TerrainView, args: Args, near: Anchor, nearSeat: Seat | 
   if (house === undefined)
     return refusal('noHouse', `for.building: people ${tribe} (seat ${seat}) raise no ${what.building}.`);
   const level = what.level ?? house.level;
+  const levels = names.houses.find((each) => each.name === house.house)?.levels ?? [house.level];
+  if (!levels.includes(level))
+    return refusal(
+      'badArgument',
+      `for.level: a ${what.building} of seat ${seat} is house ${house.house}, of levels ${levels.join(', ')}.`,
+    );
   return {
     ok: true,
     value: {
@@ -295,17 +301,26 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
   if (avoid.length > 0) asks.push(`avoiding ${avoid.map((each) => each.text).join(', ')}`);
   if (minSpacing > 0) asks.push(`at least ${hexesWord(minSpacing)} apart`);
   const lines = [`Spots for ${wanted.value.text} near ${near.anchor.text}, ${asks.join(', ')}.`];
+  const stopped = search.stopped
+    ? [`The search stopped after ${search.checked} nodes; narrow max_distance or move near.`]
+    : [];
   if (search.spots.length > 0) {
     lines.push(`${search.spots.length} of ${count} asked, nearest first:`, ...spotRows(view, search));
-    lines.push(`Looked at ${search.checked} nodes nearest first; rejected: ${missCounts(search)}.`);
-    if (search.spots.length < count)
+    lines.push(
+      `Looked at ${search.checked} nodes nearest first; rejected: ${missCounts(search)}.`,
+      ...stopped,
+    );
+    if (search.spots.length < count && !search.stopped)
       lines.push(
         `Fewer than asked fit: widen max_distance (at most ${MAX_DISTANCE}), move near, or relax a requirement.`,
       );
     return answered(call, lines.join('\n'));
   }
   lines.push(
-    `No spot: none of the ${search.checked} nodes within ${hexesWord(maxDistance)} fits. Rejected: ${missCounts(search)}.`,
+    search.stopped
+      ? `No spot among the ${search.checked} nearest nodes. Rejected: ${missCounts(search)}.`
+      : `No spot: none of the ${search.checked} nodes within ${hexesWord(maxDistance)} fits. Rejected: ${missCounts(search)}.`,
+    ...stopped,
   );
   const miss = search.nearestMiss;
   lines.push(

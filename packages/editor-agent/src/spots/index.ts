@@ -1,5 +1,12 @@
 export { NOTE_SEARCH_HEXES, nearestStanding, type PlaceCheck, placeCheck, placeNote } from './nearest.js';
-export { type Candidate, candidatesNear, type Spot, type SpotSearch, searchSpots } from './search.js';
+export {
+  type Candidate,
+  candidatesNear,
+  SPOT_SEARCH_BUDGET,
+  type Spot,
+  type SpotSearch,
+  searchSpots,
+} from './search.js';
 export {
   DEFAULT_MAX_DISTANCE,
   DEFAULT_SPOT_COUNT,

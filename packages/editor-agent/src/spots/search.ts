@@ -75,7 +75,13 @@ export interface SpotSearch {
   readonly misses: Readonly<Record<Miss, number>>;
   /** Null when spots were found, or no node fails only one requirement. */
   readonly nearestMiss: NearMiss | null;
+  /** Whether the search ran out of {@link SPOT_SEARCH_BUDGET} before it looked at every candidate. */
+  readonly stopped: boolean;
 }
+
+/** The most candidates one search looks at, so a wide search on a large map answers within its call;
+ *  an agent design value, deterministic where a clock is not. */
+export const SPOT_SEARCH_BUDGET = 20_000;
 
 /** Two misses are enough to know a node is no near miss. */
 const ENOUGH_MISSES = 2;
@@ -83,7 +89,8 @@ const ENOUGH_MISSES = 2;
 /**
  * The nearest nodes within `query.maxDistance` of `query.near` where `query.fitting` fits and every
  * other requirement holds, at most `query.count`, in candidate order. Spots of a building never overlap,
- * and spots keep `minSpacing` hexes apart. Its cost is the candidates looked at, the editor's placement
+ * and spots keep `minSpacing` hexes apart. Its cost is the candidates looked at, at most
+ * {@link SPOT_SEARCH_BUDGET}, the editor's placement
  * asked only of nodes whose ground takes the unit, and one walk over the ground `query.reach` covers.
  */
 export function searchSpots(context: FitContext, query: SpotQuery): SpotSearch {
@@ -99,8 +106,13 @@ export function searchSpots(context: FitContext, query: SpotQuery): SpotSearch {
     fitting.kind === 'building' ? buildingSearch(context, fitting, query.near, overlaps) : null;
   let nearestMiss: NearMiss | null = null;
   let checked = 0;
+  let stopped = false;
   for (const candidate of candidates) {
     if (spots.length >= query.count) break;
+    if (checked >= SPOT_SEARCH_BUDGET) {
+      stopped = true;
+      break;
+    }
     checked++;
     const found: Miss[] = [];
     // Past the first miss a node is looked at further only while no spot and no near miss is known.
@@ -143,5 +155,5 @@ export function searchSpots(context: FitContext, query: SpotQuery): SpotSearch {
     if (found.length === 1 && nearestMiss === null && spots.length === 0)
       nearestMiss = { ...candidate, miss: first };
   }
-  return { spots, checked, misses, nearestMiss: spots.length > 0 ? null : nearestMiss };
+  return { spots, checked, misses, nearestMiss: spots.length > 0 ? null : nearestMiss, stopped };
 }

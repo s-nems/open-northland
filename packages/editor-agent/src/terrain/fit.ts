@@ -212,19 +212,30 @@ export function buildingFit(
   return placed(context, probe) ? { fits: true, footprint } : { fits: false, miss: 'blocked' };
 }
 
-/** The nodes of the lattice within `range` hexes of `centre` that lie on the map, and whether any does
- *  not. */
-function areaNodes(lattice: ScopeLattice, centre: MapNode, range: number) {
-  const nodes: MapNode[] = [];
-  let off = false;
+/** Whether `test` holds for every node within `range` hexes of `centre`, stopping at the first that
+ *  fails; a node off the lattice is passed to `test` too. */
+function everyInRange(centre: MapNode, range: number, test: (hx: number, hy: number) => boolean): boolean {
   for (let hy = centre.hy - range; hy <= centre.hy + range; hy++) {
     for (let hx = centre.hx - range; hx <= centre.hx + range; hx++) {
-      if (hexDistanceBetween(centre.hx, centre.hy, hx, hy) > range) continue;
-      if (lattice.onMap(hx, hy)) nodes.push({ hx, hy });
-      else off = true;
+      if (hexDistanceBetween(centre.hx, centre.hy, hx, hy) <= range && !test(hx, hy)) return false;
     }
   }
-  return { nodes, off };
+  return true;
+}
+
+/** Why an area of `fitting.range` round `at` may not lie there: an edge, the wrong side, or a centre a
+ *  person may not stand on. The centre is read first, then the rest stops at the first wrong node. */
+function areaMiss(context: FitContext, fitting: Extract<Fitting, { readonly kind: 'area' }>, at: MapNode) {
+  const { lattice } = context;
+  const { start } = context.ground;
+  const { range } = fitting;
+  const inBox = lattice.onMap(at.hx - range, at.hy - range) && lattice.onMap(at.hx + range, at.hy + range);
+  if (!inBox && !everyInRange(at, range, (hx, hy) => lattice.onMap(hx, hy))) return 'edge';
+  const wet = fitting.on === 'water';
+  const wrong = wet ? 'notWater' : 'water';
+  if (start.water(at.hx, at.hy) !== wet) return wrong;
+  if (!everyInRange(at, range, (hx, hy) => start.water(hx, hy) === wet)) return wrong;
+  return wet ? null : personMiss(context, at);
 }
 
 /** Why `fitting` may not stand on `at`, or null where it may; a building's fit is {@link buildingFit}. */
@@ -243,12 +254,7 @@ export function nodeMiss(
       if (fitting.on === 'land' && start.water(at.hx, at.hy)) return 'water';
       if (fitting.on === 'water' && !start.water(at.hx, at.hy)) return 'notWater';
       return null;
-    case 'area': {
-      const { nodes, off } = areaNodes(context.lattice, at, fitting.range);
-      if (off) return 'edge';
-      const wet = fitting.on === 'water';
-      if (nodes.some(({ hx, hy }) => start.water(hx, hy) !== wet)) return wet ? 'notWater' : 'water';
-      return wet ? null : personMiss(context, at);
-    }
+    case 'area':
+      return areaMiss(context, fitting, at);
   }
 }

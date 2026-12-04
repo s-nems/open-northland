@@ -156,6 +156,10 @@ describe('find_spots', () => {
     expect(unknown.text).toContain(
       'unknownName  for.building: no houseType or house "hedquarters". Nearest: headquarters',
     );
+    const level = await find({ for: { building: 'headquarters', level: 3 }, near: { seat: 1 } });
+    expect(level.text).toContain(
+      'badArgument  for.level: a headquarters of seat 1 is house viking hq, of levels 0.',
+    );
     const noSeat = await find({ for: { building: 'headquarters' }, near: 'p1' });
     expect(noSeat.text).toContain('seatNeeded  for.seat:');
     const wet = await find({ for: 'person', on: 'water', near: 'p1' });

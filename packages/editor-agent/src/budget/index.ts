@@ -1,5 +1,6 @@
 export {
   CHARS_PER_TOKEN,
+  type CutKeep,
   cappedReply,
   DEFAULT_RESPONSE_CHARS,
   DEFAULT_RESPONSE_TOKENS,

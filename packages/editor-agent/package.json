@@ -20,6 +20,10 @@
       "source": "./src/edits/index.ts",
       "default": "./dist/edits/index.js"
     },
+    "./players": {
+      "source": "./src/players/index.ts",
+      "default": "./dist/players/index.js"
+    },
     "./ports": {
       "source": "./src/ports/index.ts",
       "default": "./dist/ports/index.js"
@@ -35,6 +39,14 @@
     "./session": {
       "source": "./src/session/index.ts",
       "default": "./dist/session/index.js"
+    },
+    "./spots": {
+      "source": "./src/spots/index.ts",
+      "default": "./dist/spots/index.js"
+    },
+    "./terrain": {
+      "source": "./src/terrain/index.ts",
+      "default": "./dist/terrain/index.js"
     },
     "./tools": {
       "source": "./src/tools/index.ts",

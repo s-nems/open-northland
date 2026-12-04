@@ -4,6 +4,7 @@ import { ownedRefusal, unitsNear } from '@open-northland/editor/objects';
 import type { PlacedShape } from '@open-northland/editor/players';
 import { HARD_CAP_CHARS } from '@open-northland/editor-agent/budget';
 import { MAIN_SCOPE } from '@open-northland/editor-agent/session';
+import { MAX_DISTANCE, SPOT_SEARCH_BUDGET } from '@open-northland/editor-agent/spots';
 import { afterAll, describe, expect, it } from 'vitest';
 import { startRefusal } from '../../../src/editor/units/start-ground.js';
 import { hasRealIr } from '../helpers.js';
@@ -25,6 +26,8 @@ const NO_WATER_HEXES = 2;
 /** A node of a lake holding a reed on the colonization map, and a body size its big lakes pass. */
 const REED_WATER = '205,369';
 const SMALL_BODY_NODES = 500;
+/** More nodes than any body of a map holds, so a search rejects every node. */
+const NO_BODY_THAT_BIG = 10_000_000;
 
 const measured: string[] = [];
 
@@ -163,6 +166,15 @@ describe.runIf(hasRealIr())('the terrain tools on converted maps', () => {
         grid: true,
       });
       expect(lakes.text).toContain('~');
+      const stopped = await timed(host, id, 'find_spots over the budget', 'find_spots', {
+        for: 'point',
+        near: REED_WATER,
+        max_distance: MAX_DISTANCE,
+        min_body_nodes: NO_BODY_THAT_BIG,
+      });
+      expect(stopped.text).toContain(
+        `The search stopped after ${SPOT_SEARCH_BUDGET} nodes; narrow max_distance or move near.`,
+      );
     } finally {
       host.dispose();
     }
