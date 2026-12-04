@@ -1,11 +1,11 @@
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import type { EditorAgentStatus } from '../../view/platform/editor-agent.js';
-import { agentAddress, type ConnectionSnippet, connectionSnippets } from './snippets.js';
+import { agentAddress } from './clients.js';
 
-/** A browser without the shell, the switch off, on at the address clients know, on at another port,
- *  or switched on without a server. */
-export type AgentPanelState = 'web' | 'off' | 'on' | 'moved' | 'failed';
+/** A browser without the shell, the switch off, on with the server not started yet, on at the address
+ *  clients know, on at another port, or switched on with a server that failed to start. */
+export type AgentPanelState = 'web' | 'off' | 'starting' | 'on' | 'moved' | 'failed';
 
 export interface AgentPanelView {
   readonly state: AgentPanelState;
@@ -13,10 +13,12 @@ export interface AgentPanelView {
   readonly switchedOn: boolean | null;
   /** The top bar button's accessible name and tip, which says the state. */
   readonly name: string;
-  /** The line under the switch: how to begin, a changed address, a failure or the browser's notice. */
-  readonly notice: string | null;
+  /** The header's line under the title: what the state allows, why it did not start, or the
+   *  browser's notice. */
+  readonly summary: string;
+  /** A changed address, said beside an otherwise running connection; null otherwise. */
+  readonly warning: string | null;
   readonly address: string | null;
-  readonly snippets: readonly ConnectionSnippet[];
 }
 
 /** What the panel and its button show for the shell's `status`, null in a browser. */
@@ -29,28 +31,50 @@ export function agentPanelView(
       state: 'web',
       switchedOn: null,
       name: words.title,
-      notice: words.web,
+      summary: words.web,
+      warning: null,
       address: null,
-      snippets: [],
     };
-  const quiet = { address: null, snippets: [] };
   if (!status.enabled)
-    return { state: 'off', switchedOn: false, name: words.off, notice: words.offHint, ...quiet };
+    return {
+      state: 'off',
+      switchedOn: false,
+      name: words.off,
+      summary: words.offSummary,
+      warning: null,
+      address: null,
+    };
+  if (status.port === null && status.failed === undefined)
+    return {
+      state: 'starting',
+      switchedOn: true,
+      name: words.starting,
+      summary: words.startingSummary,
+      warning: null,
+      address: null,
+    };
   if (status.port === null) {
-    const notice =
+    const summary =
       status.failed === 'portsTaken'
         ? formatMessage(words.portsTaken, { port: status.defaultPort })
         : words.notStarted;
-    return { state: 'failed', switchedOn: true, name: words.failed, notice, ...quiet };
+    return { state: 'failed', switchedOn: true, name: words.failed, summary, warning: null, address: null };
   }
-  const address = agentAddress(status.port);
   const moved = status.port !== status.defaultPort;
   return {
     state: moved ? 'moved' : 'on',
     switchedOn: true,
     name: words.on,
-    notice: moved ? formatMessage(words.moved, { port: status.defaultPort }) : null,
-    address,
-    snippets: connectionSnippets(address),
+    summary: words.onSummary,
+    warning: moved ? formatMessage(words.moved, { port: status.defaultPort }) : null,
+    address: agentAddress(status.port),
   };
 }
+
+/** The popover's two pages while the connection runs: how to connect a client, and what the agent did. */
+export type AgentPanelPage = 'connect' | 'activity';
+export const AGENT_PANEL_PAGES: readonly AgentPanelPage[] = ['connect', 'activity'];
+
+/** The page the popover opens on: what the agent did once it called, else how to connect one. */
+export const openingPage = (loggedCalls: number): AgentPanelPage =>
+  loggedCalls > 0 ? 'activity' : 'connect';

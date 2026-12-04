@@ -5,16 +5,27 @@ import type { AnchorSteps } from '../agent/anchor.js';
 
 type ActivityWords = EditorMessages['agent']['activity'];
 
-/** One row of the call log as the popover shows it. */
-export interface AgentLogLine {
+/** What a log entry was: reads, or a write by how it ended. */
+export type AgentCallKind = 'read' | 'change' | 'unchanged' | 'refused' | 'failed';
+
+const WRITE_KINDS: Readonly<Record<AgentCallOutcome, AgentCallKind>> = {
+  applied: 'change',
+  unchanged: 'unchanged',
+  refused: 'refused',
+  failed: 'failed',
+};
+
+/** One entry of the call log as the popover shows it: a write, or a run of reads one after another. */
+export interface AgentLogEntry {
+  readonly kind: AgentCallKind;
+  /** The time of the entry's newest call. */
   readonly time: string;
+  /** The entry's tag: its kind, or how many reads the run holds. */
+  readonly tag: string;
+  /** The tool's name; a run of reads names each tool once, newest first. */
   readonly tool: string;
-  /** A write's note as the agent wrote it, and how the write ended; null for a read. */
-  readonly write: {
-    readonly note: string;
-    readonly outcome: AgentCallOutcome;
-    readonly said: string;
-  } | null;
+  /** A write's note as the agent wrote it; empty for reads and a write without one. */
+  readonly note: string;
 }
 
 export interface AgentActivityView {
@@ -52,25 +63,53 @@ export function agentActivityView(
   };
 }
 
-/** The call log as the popover shows it, newest first. */
-export function agentLogLines(
+/** The call log as the popover shows it, newest first, reads in a row folded into one entry so the
+ *  writes stand out. */
+export function agentLogEntries(
   calls: readonly AgentCallRow[],
   words: ActivityWords,
   time: CallTime,
-): readonly AgentLogLine[] {
-  return calls
-    .map(
-      ({ at, tool, write }): AgentLogLine => ({
-        time: time(at),
-        tool,
-        write: write === null ? null : { ...write, said: words.outcomes[write.outcome] },
-      }),
-    )
-    .reverse();
+  tag: string,
+): readonly AgentLogEntry[] {
+  const entries: AgentLogEntry[] = [];
+  /** The run of reads being folded, newest first. */
+  let reads: AgentCallRow[] = [];
+  const foldReads = (): void => {
+    const [newest] = reads;
+    if (newest === undefined) return;
+    const tools = [...new Set(reads.map(({ tool }) => tool))];
+    entries.push({
+      kind: 'read',
+      time: time(newest.at),
+      tag: reads.length === 1 ? words.kinds.read : countText(words.reads, reads.length, tag),
+      tool: tools.join(', '),
+      note: '',
+    });
+    reads = [];
+  };
+  for (let index = calls.length - 1; index >= 0; index--) {
+    const call = calls[index];
+    if (call === undefined) continue;
+    if (call.write === null) {
+      reads.push(call);
+      continue;
+    }
+    foldReads();
+    const kind = WRITE_KINDS[call.write.outcome];
+    entries.push({
+      kind,
+      time: time(call.at),
+      tag: words.kinds[kind],
+      tool: call.tool,
+      note: call.write.note,
+    });
+  }
+  foldReads();
+  return entries;
 }
 
 /** The rollback's question: how many steps it undoes and, where the player's steps lie between, how
- *  many are theirs; then what a chat is and how to bring the steps back. */
+ *  many are theirs; then which changes count and how to bring the steps back. */
 export function rollbackQuestion(
   steps: AnchorSteps,
   words: ActivityWords['rollback'],
@@ -82,6 +121,6 @@ export function rollbackQuestion(
       countText(words.undoes, steps.agent + steps.player, tag),
       ...(steps.player > 0 ? [countText(words.yours, steps.player, tag)] : []),
     ],
-    notes: [words.chat, words.restoreHint],
+    notes: [words.since, words.restoreHint],
   };
 }

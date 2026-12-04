@@ -6,9 +6,9 @@ import { noteLine } from '../controls/note.js';
 import type { Popover } from '../controls/popover.js';
 import type { ToastActions } from '../controls/toast.js';
 import {
-  type AgentLogLine,
+  type AgentLogEntry,
   agentActivityView,
-  agentLogLines,
+  agentLogEntries,
   type CallTime,
   callTime,
 } from './activity-view.js';
@@ -24,6 +24,8 @@ export interface AgentActivityPartDeps {
   readonly toast: (text: string, actions?: ToastActions) => void;
   /** The interface scale of the editor's plane, which the dialog takes. */
   readonly scale: () => number;
+  /** Called after the activity was drawn anew, as the popover opens and while it shows. */
+  readonly drawn?: () => void;
   readonly localeTag?: string;
   /** Formats a call's time; the shared formatter of the locale by default. */
   readonly time?: CallTime;
@@ -32,34 +34,35 @@ export interface AgentActivityPartDeps {
 export interface AgentActivityPart {
   /** The header's line while a call is answered. */
   readonly status: HTMLElement;
-  /** The rollback and the call log. */
+  /** „Aktywność”: the call log and, under it, the undo of the agent's changes. */
   readonly element: HTMLElement;
+  /** How many calls the log holds now. */
+  loggedCalls(): number;
   dispose(): void;
 }
 
-function logRow({ time, tool, write: written }: AgentLogLine): HTMLElement {
+function logRow({ kind, time, tag, tool, note }: AgentLogEntry): HTMLElement {
   const row = element('li', 'editor-agent__call');
+  row.dataset.kind = kind;
   const when = element('span', 'editor-agent__call-time');
   write(when, time);
+  const said = element('span', 'editor-agent__call-tag');
+  write(said, tag);
   const name = element('span', 'editor-agent__call-tool');
   write(name, tool);
-  row.append(when, name);
-  if (written === null) return row;
-  const said = element('span', `editor-agent__call-outcome editor-agent__call-outcome--${written.outcome}`);
-  write(said, written.said);
-  row.append(said);
-  if (written.note === '') return row;
-  const note = element('span', 'editor-agent__call-note');
-  write(note, written.note);
-  row.append(note);
+  row.append(when, said, name);
+  if (note === '') return row;
+  const written = element('span', 'editor-agent__call-note');
+  write(written, note);
+  row.append(written);
   return row;
 }
 
 /**
  * The popover's part of the agent's activity: „Agent pracuje…” in the header while a call is answered,
- * the count of the agent's steps since the anchor with the rollback, and the newest calls. It draws as
- * the popover opens and follows the activity only while the popover shows, so a closed one costs a
- * player's stroke nothing.
+ * the newest calls as a timeline, and the count of the agent's steps since the anchor with their undo.
+ * It draws as the popover opens and follows the activity only while the popover shows, so a closed
+ * one costs a player's stroke nothing.
  */
 export function mountAgentActivity(deps: AgentActivityPartDeps): AgentActivityPart {
   const { words, activity, popover } = deps;
@@ -68,15 +71,18 @@ export function mountAgentActivity(deps: AgentActivityPartDeps): AgentActivityPa
   const status = element('span', 'editor-agent__working');
   status.setAttribute('role', 'status');
   const part = element('div', 'editor-agent__activity');
+  const log = element('ol', 'editor-agent__log');
+  log.setAttribute('aria-label', words.log);
+  // The log scrolls on its own, so the keyboard can reach it.
+  log.tabIndex = 0;
+  const empty = noteLine(words.empty, 'editor-note editor-agent__empty');
   const rollback = element('div', 'editor-agent__rollback');
   const changed = noteLine('', 'editor-agent__changed');
   const back = button('on-button editor-agent__back');
   write(back, words.rollBack);
   rollback.append(changed, back);
-  const heading = noteLine(words.log, 'editor-agent__heading');
-  const log = element('ol', 'editor-agent__log');
-  for (const quiet of [status, rollback, heading, log]) quiet.hidden = true;
-  part.append(rollback, heading, log);
+  for (const quiet of [status, rollback, log]) quiet.hidden = true;
+  part.append(empty, log, rollback);
   let drawnCalls: AgentActivity['calls'] | null = null;
 
   const draw = (): void => {
@@ -86,12 +92,14 @@ export function mountAgentActivity(deps: AgentActivityPartDeps): AgentActivityPa
     setHidden(rollback, view.changed === null);
     write(changed, view.changed ?? '');
     // The log is built anew only when a call was added or the log forgotten.
-    if (drawnCalls === activity.calls) return;
-    drawnCalls = activity.calls;
-    const lines = agentLogLines(activity.calls, words, time);
-    setHidden(heading, lines.length === 0);
-    setHidden(log, lines.length === 0);
-    log.replaceChildren(...lines.map(logRow));
+    if (drawnCalls !== activity.calls) {
+      drawnCalls = activity.calls;
+      const entries = agentLogEntries(activity.calls, words, time, tag);
+      setHidden(empty, entries.length > 0);
+      setHidden(log, entries.length === 0);
+      log.replaceChildren(...entries.map(logRow));
+    }
+    deps.drawn?.();
   };
   /** Follows the activity from the popover's opening to the first change after it closed. */
   let following: (() => void) | null = null;
@@ -138,6 +146,7 @@ export function mountAgentActivity(deps: AgentActivityPartDeps): AgentActivityPa
   return {
     status,
     element: part,
+    loggedCalls: () => activity.calls.length,
     dispose() {
       following?.();
       following = null;

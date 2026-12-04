@@ -104,9 +104,9 @@ describe('the AI popover’s activity', () => {
       [...row.children].slice(1).map((cell) => cell.textContent),
     );
     expect(rows).toEqual([
-      ['apply_edits', 'wprowadzono', 'Add the reward'],
-      ['apply_edits', 'wprowadzono', 'Add the quest'],
-      ['read_script'],
+      ['zmiana', 'apply_edits', 'Add the reward'],
+      ['zmiana', 'apply_edits', 'Add the quest'],
+      ['odczyt', 'read_script'],
     ]);
   });
 
@@ -145,12 +145,12 @@ describe('the AI popover’s activity', () => {
     expect(dialog.textContent).toContain('W tym 1 Twój');
     expect(document.activeElement?.textContent).toBe('Anuluj');
     const confirm = [...dialog.querySelectorAll('button')].find(
-      (each) => each.textContent === 'Cofnij kroki',
+      (each) => each.textContent === 'Cofnij zmiany',
     );
     confirm?.click();
     expect(applied).toEqual([]);
     const [toast] = toasts;
-    expect(toast?.text).toBe('Cofnięto 2 kroki: mapa jest taka jak przed czatem.');
+    expect(toast?.text).toBe('Cofnięto 2 kroki: mapa jest taka jak przed zmianami agenta.');
     const restore = toast?.actions;
     if (restore === undefined || !('run' in restore)) throw new Error('no single action');
     expect(restore.label).toBe('Przywróć');

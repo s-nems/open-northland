@@ -41,94 +41,225 @@
   background: var(--wax-danger);
 }
 
+/* The popover: a head, then while the connection runs the address, the page tabs and a page of a fixed
+   height, so neither a client's steps nor a growing log moves it. A short window shrinks the page,
+   which then scrolls inside. Agent panel design values. */
 .on-hud .editor-popover.editor-agent__panel {
+  --agent-panel-width: 600px;
+  --agent-web-width: 400px;
+  --agent-page-height: 460px;
+  --agent-page-min: 140px;
+  --agent-gap: 12px;
+  --agent-step-mark: 22px;
+  --switch-w: 34px;
+  --switch-h: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--agent-gap);
+  width: var(--agent-panel-width);
+  max-width: calc(100% - 16px);
+}
+.on-hud .editor-popover.editor-agent__panel[data-state="web"] {
+  width: var(--agent-web-width);
+}
+.on-hud .editor-agent__head {
   display: grid;
-  gap: 10px;
-  width: 460px;
+  gap: 4px;
+}
+.on-hud .editor-agent__headrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--agent-gap);
+  min-height: var(--editor-min-target);
 }
 .on-hud .editor-agent__switch {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: var(--editor-min-target);
-  color: var(--text-hi);
-  font-weight: 700;
-  cursor: pointer;
+  min-width: 0;
+  cursor: var(--cursor-pointer, pointer);
 }
-/* A pill whose knob sits right and turns green when on. */
-.on-hud .editor-agent__switch input {
-  position: relative;
-  flex-shrink: 0;
-  width: 40px;
-  height: 22px;
+.on-hud .editor-agent__toggle {
   margin: 0;
-  border: 1px solid var(--bronze-lo);
-  border-radius: 11px;
-  background: #0006;
   appearance: none;
-  cursor: pointer;
+  cursor: inherit;
 }
-.on-hud .editor-agent__switch input::after {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #c1baa8;
-  content: "";
+.on-hud .editor-agent__title {
+  color: var(--bronze-hi);
+  font: 700 16px var(--font-caps);
+  letter-spacing: 0.04em;
 }
-.on-hud .editor-agent__switch input:checked {
-  border-color: var(--wax-ok);
-  background: var(--wax-ok);
+.on-hud .editor-agent__summary,
+.on-hud .editor-agent__warning {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
 }
-.on-hud .editor-agent__switch input:checked::after {
-  left: 20px;
-  background: #f4fbe9;
+/* Under the switch, the lines start where the title does. */
+.on-hud .editor-agent__head:has(.editor-agent__switch) > :is(.editor-agent__summary, .editor-agent__warning) {
+  padding-left: calc(var(--switch-w) + 10px);
 }
-.on-hud .editor-agent__switch input:focus-visible {
-  outline: 3px solid #ffe9a8;
-  outline-offset: 2px;
-}
-.on-hud .editor-agent__notice--warning {
+.on-hud .editor-agent__panel[data-state="failed"] .editor-agent__summary,
+.on-hud .editor-agent__warning {
   color: var(--warning);
 }
 .on-hud .editor-agent__live {
-  display: grid;
-  gap: 10px;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }
-.on-hud .editor-agent__live:empty {
+.on-hud :is(.editor-agent__live, .editor-agent__warning, .editor-agent__working)[hidden] {
   display: none;
 }
-.on-hud .editor-agent__heading,
-.on-hud .editor-agent__caption {
-  margin: 0;
-  color: var(--text-hi);
-  font-size: 13px;
-}
-.on-hud .editor-agent__heading {
-  padding-top: 8px;
-  border-top: 1px solid var(--bronze-lo);
-}
-.on-hud .editor-agent__client {
+
+/* The address: always in view while the connection runs. */
+.on-hud .editor-agent__address {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--agent-gap);
+  padding: 8px 10px;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: #0003;
+}
+.on-hud .editor-agent__address-label {
+  color: var(--bronze);
+  font: 700 12px var(--font-caps);
+  letter-spacing: 0.08em;
+}
+.on-hud .editor-agent__pages-tabs.editor-tabs {
+  padding: 0;
+}
+.on-hud .editor-agent__pages {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  height: var(--agent-page-height);
+  min-height: var(--agent-page-min);
+  padding-top: var(--agent-gap);
+}
+.on-hud .editor-agent__pages > [role="tabpanel"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.on-hud .editor-agent__pages > [hidden] {
+  display: none;
+}
+
+/* „Połącz”: the clients by where they run, then the chosen one's numbered steps. */
+.on-hud .editor-agent__clients {
+  display: grid;
+  flex: none;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 6px var(--agent-gap);
+  padding-bottom: var(--agent-gap);
+  border-bottom: 1px solid #c9a26233;
+}
+.on-hud .editor-agent__group {
+  display: contents;
+}
+.on-hud .editor-agent__group-name {
+  color: var(--muted);
+  font: 700 11px var(--font-caps);
+  letter-spacing: 0.08em;
+}
+.on-hud .editor-agent__chips {
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
+.on-hud.editor .editor-agent__client {
+  padding: 3px 10px;
+  font-size: 13px;
+}
+.on-hud.editor .editor-agent__client[aria-selected="true"] {
+  background: linear-gradient(#e8c479, #b58a3f);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 1px 3px #0006;
+}
+.on-hud .editor-agent__steps {
+  flex: 1;
+  min-height: 0;
+  padding: var(--agent-gap) 4px 2px 0;
+  overflow-y: auto;
+}
+.on-hud .editor-agent__step-list {
+  display: grid;
+  gap: var(--agent-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: agent-step;
+}
+.on-hud .editor-agent__step {
+  display: grid;
+  grid-template-columns: var(--agent-step-mark) minmax(0, 1fr);
+  gap: 6px 10px;
+  counter-increment: agent-step;
+}
+.on-hud .editor-agent__step::before {
+  grid-row: 1 / span 2;
+  width: var(--agent-step-mark);
+  height: var(--agent-step-mark);
+  border: 1px solid var(--bronze);
+  border-radius: 50%;
+  color: var(--bronze-hi);
+  font: 700 12px / calc(var(--agent-step-mark) - 2px) var(--font-body);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  content: counter(agent-step);
+}
+.on-hud .editor-agent__step > * {
+  grid-column: 2;
+}
+.on-hud .editor-agent__step-text {
+  margin: 0;
+  padding-top: 2px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.on-hud .editor-agent__tip {
+  margin: var(--agent-gap) 0 0 calc(var(--agent-step-mark) + 10px);
+  padding: 6px 10px;
+  border-left: 2px solid var(--bronze-lo);
+}
+/* Under a step, what not to do instead: in the warning colour, its edge too. */
+.on-hud .editor-agent__warn {
+  padding: 2px 10px;
+  border-left: 2px solid var(--wax-warn);
+  color: var(--warning);
+}
+
+/* A block of code with its copy button. */
 .on-hud .editor-agent__code {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 6px;
 }
+.on-hud .editor-agent__address-code {
+  align-items: center;
+}
 .on-hud .editor-agent__text {
   margin: 0;
   padding: 6px 8px;
-  border: 1px solid var(--bronze-lo);
+  border: 1px solid var(--wood-lo);
   border-radius: 3px;
-  background: #0008;
+  background: linear-gradient(#1b2823, #22322c);
+  box-shadow: inset 0 2px 4px #0008;
   color: var(--text-hi);
   font:
-    12.5px ui-monospace,
+    12.5px / 1.45 ui-monospace,
     Menlo,
     monospace;
   /* Wrapped where it must, so the whole line shows; a copy takes the text as written. */
@@ -139,8 +270,6 @@
 /* Both labels share the cell, so the button keeps its width whichever shows. */
 .on-hud .editor-agent__copy {
   display: grid;
-  min-height: var(--editor-min-target);
-  padding: 4px 10px;
 }
 .on-hud .editor-agent__copy > span {
   grid-area: 1 / 1;
@@ -156,20 +285,18 @@
   grid-column: 1 / -1;
   color: var(--warning);
 }
-.on-hud .editor-agent__save {
-  justify-self: start;
-  min-height: var(--editor-min-target);
-  padding: 4px 10px;
+.on-hud .editor-agent__saving {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
 }
 .on-hud .editor-agent__saved--failed {
   color: var(--warning);
 }
-.on-hud .editor-agent__copy-failed[hidden],
-.on-hud .editor-agent__notice[hidden],
-.on-hud .editor-agent__saved[hidden] {
+.on-hud :is(.editor-agent__copy-failed, .editor-agent__saved)[hidden] {
   display: none;
 }
 .on-hud .editor-agent__download {
-  justify-self: start;
+  align-self: flex-start;
   text-decoration: none;
 }

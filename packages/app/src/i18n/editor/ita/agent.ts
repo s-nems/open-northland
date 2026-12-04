@@ -5,21 +5,99 @@ export const agent = {
   on: "Connessione all'agente IA: attiva",
   off: "Connessione all'agente IA: disattivata",
   failed: "Connessione all'agente IA: non avviata",
+  starting: "Connessione all'agente IA: in avvio",
+  startingSummary: 'In avvio. Tra un attimo un agente potrà collegarsi.',
   title: "Connessione all'agente IA",
-  allows:
-    "Un agente IA su questo computer può leggere e modificare la mappa aperta nell'editor. Ogni sua modifica è un normale passo che puoi annullare.",
-  offHint: 'Attivala per collegare un agente come Claude Code, Codex CLI o Cursor.',
-  address: "Indirizzo per l'agente",
+  offSummary:
+    'Disattivata. Una volta attivata, un agente IA su questo computer può leggere e modificare la mappa aperta finché questo editor resta aperto. Ogni sua modifica si annulla come una tua.',
+  onSummary: 'Attiva: un agente può collegarsi finché questo editor resta aperto.',
   moved:
     "La porta {port} era occupata, quindi l'indirizzo è cambiato. I client configurati prima hanno bisogno del nuovo indirizzo.",
   portsTaken:
     'La connessione non si è avviata: la porta {port} e le successive sono occupate da altri programmi. Chiudine uno e riattiva la connessione.',
   notStarted: 'La connessione non si è avviata. Riattivala o riavvia il gioco.',
-  claudeCode: 'Claude Code: esegui questo comando nel terminale.',
-  codex: 'Codex CLI: aggiungi questo a ~/.codex/config.toml.',
-  cursor: 'Cursor: aggiungi questa voce a ~/.cursor/mcp.json.',
-  claudeDesktop:
-    "Claude Desktop: salva l'estensione, poi fai doppio clic sul file o trascinalo nella finestra di Claude Desktop e conferma l'installazione.",
+  address: 'Indirizzo del server',
+  pages: { connect: 'Collega', activity: 'Attività' },
+  clientsLabel: 'Client',
+  kinds: { app: 'App', editor: 'Editor di codice', terminal: 'Terminale', other: 'Altro' },
+  otherClient: 'Altro client',
+  clients: {
+    claudeDesktop: {
+      save: "Salva l'estensione. Trova l'editor da sola, quindi un indirizzo cambiato non ne richiede una nuova.",
+      settings: 'In Claude Desktop apri le impostazioni «Settings» (Cmd+, su Mac, Ctrl+, su Windows).',
+      desktopApp: "Scegli «Desktop app» in fondo all'elenco a sinistra.",
+      manage: 'Accanto a «Extensions» fai clic su «Manage».',
+      drop: 'Rilascia il file salvato su quella pagina, oppure scegli «Advanced settings» > «Install Extension…» e seleziona il file.',
+      confirm:
+        "Conferma con «Install». In una nuova chat Claude vede gli strumenti dell'editor finché l'editor è aperto con la connessione attiva.",
+      warning:
+        'Non «Plugins» e non la finestra della chat: lì il file viene solo allegato o rifiutato, e non si installa nulla.',
+      alternative: 'Puoi anche fare doppio clic sul file salvato nel Finder o in Esplora file.',
+    },
+    chatgpt: {
+      open: "Nell'app desktop di ChatGPT apri Settings > MCP servers e scegli Add server.",
+      add: "Inserisci il nome northland-editor, scegli Streamable HTTP e incolla l'indirizzo:",
+      save: 'Scegli Save, poi Restart.',
+      note: "ChatGPT nel browser non raggiunge un server su questo computer. L'app ChatGPT, Codex CLI e l'estensione Codex condividono questa impostazione.",
+    },
+    cursor: {
+      open: 'Apri ~/.cursor/mcp.json nella tua cartella home, oppure .cursor/mcp.json in un progetto per usare il server solo lì.',
+      paste: 'Aggiungi il server:',
+      enable: 'Controlla nelle impostazioni MCP di Cursor che il server sia attivo.',
+    },
+    vscode: {
+      open: 'GitHub Copilot legge i server da ~/.copilot/mcp-config.json. Apri quel file, oppure esegui MCP: Add Server dalla tavolozza dei comandi e scegli Copilot Global.',
+      paste: 'Aggiungi il server:',
+      agent: "Copilot usa gli strumenti dell'editor nella modalità Agent della sua chat.",
+    },
+    windsurf: {
+      open: 'In Windsurf apri il menu MCP nel pannello Cascade e scegli Open MCP config file.',
+      paste: 'Aggiungi il server:',
+      refresh: 'Salva il file e premi il pulsante di aggiornamento nelle impostazioni MCP.',
+    },
+    jetbrains: {
+      open: 'Apri Settings | Tools | AI Assistant | Model Context Protocol (MCP) e fai clic su Add.',
+      paste: 'Scegli JSON e incolla:',
+      apply: 'Fai clic su OK, poi su Apply.',
+      note: 'Vale per AI Assistant in IntelliJ IDEA, PyCharm, WebStorm e gli altri IDE JetBrains.',
+    },
+    cline: {
+      open: 'Nel pannello di Cline fai clic su MCP Servers, apri la scheda Configure e scegli Configure MCP Servers.',
+      paste: 'Aggiungi il server al file:',
+      note: 'Lascia "type": "streamableHttp". Senza, Cline usa il vecchio trasporto SSE e non riesce a collegarsi.',
+    },
+    trae: {
+      open: 'In Trae apri Settings > MCP e scegli Add > Create Manually.',
+      paste: 'Incolla la voce:',
+      confirm: 'Fai clic su Confirm.',
+    },
+    claudeCode: {
+      run: 'Esegui nel terminale:',
+      check: 'In Claude Code digita /mcp per controllare la connessione.',
+    },
+    codex: {
+      paste: 'Aggiungi questo a ~/.codex/config.toml:',
+      check: 'In Codex digita /mcp per vedere i server collegati.',
+      note: "L'app desktop di ChatGPT e l'estensione Codex leggono lo stesso file.",
+    },
+    gemini: {
+      run: 'Esegui nel terminale:',
+      check: 'In Gemini CLI digita /mcp per controllare la connessione.',
+    },
+    qwen: {
+      run: 'Esegui nel terminale, nella cartella in cui lavori con Qwen Code:',
+      check: "Inizia una nuova sessione e troverai gli strumenti dell'editor.",
+    },
+    opencode: {
+      run: 'Esegui nel terminale:',
+      check: "Inizia una nuova sessione e troverai gli strumenti dell'editor.",
+    },
+    other: {
+      address: 'Qualsiasi client MCP con Streamable HTTP si collega a questo indirizzo, senza accesso:',
+      json: 'Molti client accettano questa voce nelle impostazioni JSON:',
+      note: "La chiave dell'indirizzo può chiamarsi url, serverUrl o httpUrl: lo dice la documentazione del client. Un client che avvia i server solo tramite stdio e qualsiasi pagina nel browser non possono collegarsi.",
+    },
+  },
   saveExtension: "Salva l'estensione per Claude Desktop",
   extensionSaved: '{name} salvato.',
   extensionFailed: "Impossibile salvare l'estensione.",
@@ -31,38 +109,43 @@ export const agent = {
   activity: {
     working: "L'agente sta lavorando…",
     log: "Chiamate dell'agente",
-    outcomes: {
-      applied: 'applicata',
+    empty:
+      "Qui compariranno le chiamate dell'agente: cosa ha letto e ogni modifica con la sua nota. Ogni modifica è un normale passo che annulli come uno tuo.",
+    kinds: {
+      read: 'lettura',
+      change: 'modifica',
       unchanged: 'nessuna modifica',
       refused: 'rifiutata',
-      failed: 'non riuscita',
+      failed: 'errore',
     },
+    reads: { one: '{count} lettura', few: '{count} letture', many: '{count} letture' },
     changed: {
       one: "L'agente ha modificato la mappa in {count} passo.",
       few: "L'agente ha modificato la mappa in {count} passi.",
       many: "L'agente ha modificato la mappa in {count} passi.",
     },
-    rollBack: 'Torna a prima della chat',
+    rollBack: "Annulla le modifiche dell'agente",
     rollback: {
-      title: 'Tornare a prima della chat?',
+      title: "Annullare le modifiche dell'agente?",
       undoes: {
-        one: "Verrà annullato {count} passo fatto da quando l'agente ha iniziato a lavorare.",
-        few: "Verranno annullati {count} passi fatti da quando l'agente ha iniziato a lavorare.",
-        many: "Verranno annullati {count} passi fatti da quando l'agente ha iniziato a lavorare.",
+        one: "Verrà annullato {count} passo fatto dalla prima modifica dell'agente.",
+        few: "Verranno annullati {count} passi fatti dalla prima modifica dell'agente.",
+        many: "Verranno annullati {count} passi fatti dalla prima modifica dell'agente.",
       },
       yours: {
         one: 'Di questi, {count} è tuo: la cronologia è una sola linea, quindi i tuoi passi intermedi non si possono conservare.',
         few: 'Di questi, {count} sono tuoi: la cronologia è una sola linea, quindi i tuoi passi intermedi non si possono conservare.',
         many: 'Di questi, {count} sono tuoi: la cronologia è una sola linea, quindi i tuoi passi intermedi non si possono conservare.',
       },
-      chat: "La chat parte dalla prima modifica dell'agente dopo l'attivazione della connessione, l'apertura della mappa o l'ultimo ritorno.",
+      since:
+        "Le modifiche dell'agente contano dalla sua prima modifica dopo l'attivazione della connessione, l'apertura della mappa o l'ultimo annullamento delle sue modifiche.",
       restoreHint: 'Finché non fai una nuova modifica, «Ripristina» nel messaggio riporta indietro i passi.',
       cancel: 'Annulla',
-      confirm: 'Torna indietro',
+      confirm: 'Annulla le modifiche',
       done: {
-        one: "Annullato {count} passo: la mappa è com'era prima della chat.",
-        few: "Annullati {count} passi: la mappa è com'era prima della chat.",
-        many: "Annullati {count} passi: la mappa è com'era prima della chat.",
+        one: "Annullato {count} passo: la mappa è com'era prima delle modifiche dell'agente.",
+        few: "Annullati {count} passi: la mappa è com'era prima delle modifiche dell'agente.",
+        many: "Annullati {count} passi: la mappa è com'era prima delle modifiche dell'agente.",
       },
       restore: 'Ripristina',
       restored: {

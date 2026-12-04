@@ -1,14 +1,111 @@
-/* The AI popover's activity: the working line under the switch, the rollback and the call log. */
+/* The AI popover's activity: the working line in the head, the call log as a timeline and the undo of
+   the agent's changes under it. */
 .on-hud .editor-agent__working {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--active);
+  font-size: 13px;
+  font-weight: 700;
+}
+.on-hud .editor-agent__working::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--active);
+  box-shadow: 0 0 6px #e3b86888;
+  content: "";
+}
+.on-hud .editor-agent__empty {
+  margin: auto 0;
+  padding: 0 32px;
+  text-align: center;
+}
+/* Every row shares the columns: time, tag, then the tool with the agent's note under it. */
+.on-hud .editor-agent__log {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-content: start;
+  column-gap: 10px;
+  min-height: 0;
   margin: 0;
-  color: var(--text-hi);
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.on-hud .editor-agent__call {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  row-gap: 2px;
+  padding: 6px 4px;
+  border-bottom: 1px solid #ffffff12;
   font-size: 13px;
 }
+.on-hud .editor-agent__call-time {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+/* The tag says the kind in words; its colour only repeats it. */
+.on-hud .editor-agent__call-tag {
+  justify-self: start;
+  padding: 1px 7px;
+  border: 1px solid #fff3;
+  border-radius: 3px;
+  color: var(--muted);
+  font: 700 11px / 1.5 var(--font-caps);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.on-hud .editor-agent__call[data-kind="change"] .editor-agent__call-tag {
+  border-color: #3e5530;
+  background: var(--wax-ok);
+  color: #f4fbe9;
+}
+.on-hud .editor-agent__call[data-kind="unchanged"] .editor-agent__call-tag {
+  border-style: dashed;
+}
+.on-hud .editor-agent__call[data-kind="refused"] .editor-agent__call-tag {
+  border-color: #6b4413;
+  background: var(--wax-warn);
+  color: var(--ink);
+}
+.on-hud .editor-agent__call[data-kind="failed"] .editor-agent__call-tag {
+  border-color: #5c1f14;
+  background: var(--wax-danger);
+  color: #fff6de;
+}
+.on-hud .editor-agent__call-tool {
+  color: var(--text-hi);
+  font:
+    12.5px ui-monospace,
+    Menlo,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-agent__call[data-kind="read"] .editor-agent__call-tool {
+  color: var(--muted);
+}
+.on-hud .editor-agent__call-note {
+  grid-column: 3;
+  color: var(--text);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+/* Under the log: how many steps the agent made, and their undo. A long label wraps under the line. */
 .on-hud .editor-agent__rollback {
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-  padding-top: 8px;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px var(--agent-gap);
+  margin-top: 8px;
+  padding-top: 10px;
   border-top: 1px solid var(--bronze-lo);
 }
 .on-hud .editor-agent__changed {
@@ -16,54 +113,9 @@
   color: var(--text-hi);
   font-size: 13px;
 }
-.on-hud .editor-agent__back {
-  min-height: var(--editor-min-target);
-  padding: 4px 10px;
-}
-/* A long log scrolls inside the popover, which keeps its place under the button. */
-.on-hud .editor-agent__log {
-  display: grid;
-  gap: 2px;
-  max-height: 168px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-.on-hud .editor-agent__call {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  align-items: baseline;
-  column-gap: 8px;
-  font-size: 12.5px;
-}
-.on-hud .editor-agent__call-time {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.on-hud .editor-agent__call-tool {
-  color: var(--text-hi);
-  font-family: ui-monospace, Menlo, monospace;
-}
-.on-hud .editor-agent__call-outcome {
-  color: var(--muted);
-}
-.on-hud .editor-agent__call-outcome--applied {
-  color: #9fd37a;
-}
-.on-hud .editor-agent__call-outcome--refused,
-.on-hud .editor-agent__call-outcome--failed {
-  color: var(--warning);
-}
-.on-hud .editor-agent__call-note {
-  grid-column: 2 / -1;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
 .on-hud .editor-agent__count {
   color: var(--text);
 }
-.on-hud
-  :is(.editor-agent__working, .editor-agent__rollback, .editor-agent__heading, .editor-agent__log)[hidden] {
+.on-hud :is(.editor-agent__rollback, .editor-agent__log, .editor-agent__empty)[hidden] {
   display: none;
 }
