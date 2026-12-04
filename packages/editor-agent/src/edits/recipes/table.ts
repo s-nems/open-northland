@@ -290,7 +290,7 @@ const RECIPES = {
       'Prefer it for a hero whose death loses the mission, and for "this player loses when its headquarters falls".',
     limits: [
       'Give one of hero, buildings and headquarters; the player loses once all of that group is gone.',
-      "headquarters n puts seat n's headquarters into a new group of buildings, or takes the group it stands in when that group holds nothing else.",
+      'headquarters n puts every headquarters of seat n into a new group of buildings, or takes the group they stand in when it holds them all and nothing else.',
     ],
     params: {
       'hero?': 'group of people, the character',

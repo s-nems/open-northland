@@ -119,8 +119,9 @@ export function group(kind: MadeGroupKind, named: string): Reader<GroupChoice> {
   });
 }
 
-/** A seat's headquarters as a group of buildings: the group it stands in where that group holds only
- *  the seat's headquarters, else a new group under `named` of every headquarters of the seat. */
+/** A seat's headquarters as a group of buildings: the group they stand in where it holds every
+ *  headquarters of the seat and nothing else, else a new group under `named` of them all where none
+ *  stands in a group, as a new group would take a unit out of the group it stands in. */
 export function headquarters(named: string): Reader<GroupChoice> {
   return reader('a seat number whose headquarters stands on the map', (raw, path, context) => {
     const owner = seat.read(raw, path, context);
@@ -135,10 +136,22 @@ export function headquarters(named: string): Reader<GroupChoice> {
       context.problems.push(problem(path, 'invalidValue', message));
       return undefined;
     }
-    const held = own.map(groupOf).find((group) => group !== undefined);
-    if (held === undefined) return { label: named, members: own.map((unit) => unit.id) };
-    if (units.every((unit) => groupOf(unit) !== held || isOwn(unit))) return { held };
-    const message = `got ${owner}; seat ${owner}'s headquarters stands in ${held} beside other units, and a new group would take it out of ${held}. Name "buildings": "${held}" to lose once all of ${held} is gone, or move the headquarters out of it first.`;
+    const groups = own.map(groupOf);
+    const [only] = groups;
+    if (only !== undefined && groups.every((group) => group === only)) {
+      if (units.every((unit) => groupOf(unit) !== only || isOwn(unit))) return { held: only };
+      const message = `got ${owner}; seat ${owner}'s headquarters stands in ${only} beside other units, and a new group would take it out of ${only}. Name "buildings": "${only}" to lose once all of ${only} is gone, or move the headquarters out of it first.`;
+      context.problems.push(problem(path, 'invalidValue', message));
+      return undefined;
+    }
+    if (groups.every((group) => group === undefined))
+      return { label: named, members: own.map((unit) => unit.id) };
+    const grouped = own.flatMap((unit) => {
+      const group = groupOf(unit);
+      return group === undefined ? [] : [`${unit.id} out of ${group}`];
+    });
+    const where = own.map((unit) => `${unit.id} in ${groupOf(unit) ?? 'no group'}`).join(', ');
+    const message = `got ${owner}; seat ${owner}'s headquarters stand apart: ${where}, and a new group of them all would take ${grouped.join(', ')}. Put them all into one group that holds nothing else, or name "buildings" instead.`;
     context.problems.push(problem(path, 'invalidValue', message));
     return undefined;
   });

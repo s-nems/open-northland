@@ -171,6 +171,46 @@ describe('a recipe op', () => {
     ]);
   });
 
+  describe('of a seat with two headquarters', () => {
+    /** The fixture with a second headquarters of seat 1, ungrouped, and seat 1's u2 in `u2Group`. */
+    function twoHeadquarters(u2Group: string | undefined) {
+      const ports = recipePorts();
+      const { model } = mapOf(ports);
+      const { script } = model.main;
+      const second = { id: 'u9', kind: 'building', hx: 8, hy: 8, seat: 1, house: 'viking hq', level: 0 };
+      const units = [
+        ...script.units.map((unit) => (unit.id === 'u2' ? { ...unit, group: u2Group } : unit)),
+        second,
+      ];
+      model.setDocument(null, 'script', ScriptDocument.parse({ ...script, units }), ['units']);
+      return ports;
+    }
+    const defeat = { op: 'recipe', recipe: 'defeatOnDeath', params: { headquarters: 1, loser: 1 } };
+
+    it('refuses where one stands alone in a group and the other in none, naming the group', async () => {
+      const ports = twoHeadquarters('g2');
+      const reply = await applyOps(ports, [defeat]);
+      expect(refusal(reply.text)).toEqual([
+        'ops[0].params.headquarters  invalidValue  got 1; seat 1\'s headquarters stand apart: u2 in g2, u9 in no group, and a new group of them all would take u2 out of g2. Put them all into one group that holds nothing else, or name "buildings" instead.',
+      ]);
+    });
+
+    it('puts both into a new group where neither is grouped', async () => {
+      const ports = twoHeadquarters(undefined);
+      const reply = await applyOps(ports, [defeat]);
+      expect(reply.isError, reply.text).toBe(false);
+      const { units } = mapOf(ports).model.main.script;
+      const groups = units
+        .filter((unit) => unit.id === 'u2' || unit.id === 'u9')
+        .map((unit) => ('group' in unit ? unit.group : undefined));
+      expect(groups[0]).toBeDefined();
+      expect(groups[1]).toBe(groups[0]);
+      expect(mapOf(ports).model.main.script.folders.at(-1)?.rules[0]?.conditions).toEqual([
+        { kind: 'buildingsGone', buildings: groups[0] },
+      ]);
+    });
+  });
+
   it('names the parts of a recipe op before it', async () => {
     const ports = recipePorts();
     const reply = await applyOps(ports, [
