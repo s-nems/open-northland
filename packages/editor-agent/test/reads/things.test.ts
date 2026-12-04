@@ -1,4 +1,4 @@
-import { ScriptDocument, TextsDocument } from '@open-northland/map-format';
+import { BriefingDocument, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { largeScript, thingsScript } from '../../../editor/test/fixtures/rules.js';
 import { findThings, MAX_UNIT_ROWS } from '../../src/reads/things.js';
@@ -52,7 +52,7 @@ describe('find_things', () => {
     ]);
     expect(rowsOf({ scope: 'main', ids: ['pg1'], detail: 'full', language: 'eng' }, ports)).toEqual([
       'main:pg1 page "Strona 1" (editor page); also in pol (pass language). used by main:r1',
-      '  title main:t1 "Welcome"',
+      '  [0] title main:t1 "Welcome"',
     ]);
     const page = rowsOf({ scope: 'main', ids: ['pg1'], detail: 'full' }, ports);
     expect(page[0]).toBe(
@@ -63,6 +63,28 @@ describe('find_things', () => {
     const refused = find({ scope: 'main', ids: ['t9'], language: 'ger' });
     expect(refused.text).toContain('unknownId  "t9" is no ');
     expect(refused.text).toContain('unknownLanguage  language "ger" is none of this map\'s: pol, or "all".');
+  });
+
+  it("reads a converted page's blocks by index, saying a replace rewrites them but for a paragraph's words", () => {
+    const model = agentModel();
+    const converted = {
+      id: 'pg2',
+      label: 'Kronika',
+      converted: {
+        pol: [
+          { kind: 'paragraph', style: 'title', words: 'Kronika' },
+          { kind: 'paragraph', style: 'body', words: 'Dawno temu.' },
+        ],
+      },
+    };
+    const { briefing } = model.main;
+    const pages = BriefingDocument.parse({ ...briefing, pages: [...briefing.pages, converted] });
+    model.setDocument(null, 'briefing', pages, ['texts']);
+    expect(rowsOf({ scope: 'main', ids: ['pg2'], detail: 'full' }, agentPorts(agentMapPort(model)))).toEqual([
+      'main:pg2 page "Kronika" (converted page: replace-only, but a patch writes one paragraph\'s words by its [index]) in pol. used by nothing',
+      '  [0] title "Kronika"',
+      '  [1] body "Dawno temu."',
+    ]);
   });
 
   it('finds a phrase in texts and page bodies in any language, with an excerpt around it', () => {

@@ -399,10 +399,13 @@ function printedLanguages(page: Page, context: ThingContext): readonly Language[
  *  language asked; a converted page's blocks in the one language printed, a row each, which the head
  *  names, or with every language a row per language. */
 function pageContent(page: Page, context: ThingContext): readonly string[] {
-  if ('layout' in page) return page.layout.map((block) => `${INDENT}${blockText(block, context)}`);
+  if ('layout' in page)
+    return page.layout.map((block, index) => `${INDENT}[${index}] ${blockText(block, context)}`);
   const printed = printedLanguages(page, context);
   const blocksOf = (language: Language) =>
-    (page.converted[language] ?? []).map((block) => convertedText(block, context.reading));
+    (page.converted[language] ?? []).map(
+      (block, index) => `[${index}] ${convertedText(block, context.reading)}`,
+    );
   const [only] = printed;
   if (printed.length === 1 && only !== undefined) return blocksOf(only).map((block) => `${INDENT}${block}`);
   return printed.map((language) =>
@@ -439,13 +442,18 @@ function pageTitles(page: Page, scope: MapScopeModel): string {
     .join(' ');
 }
 
+/** What a converted page's full row says of its form: its blocks change whole, by a replace with
+ *  `converted`, but for the words of one paragraph, which a patch writes by its index. */
+const CONVERTED_FULL =
+  "converted page: replace-only, but a patch writes one paragraph's words by its [index]";
+
 export function pages(context: ThingContext): Found[] {
   const { reading, scope } = context;
   return scope.briefing.pages.map((page) => {
     const users = scriptUsers(reading.index, page.id);
     const form = 'layout' in page ? 'editor page' : 'converted page';
-    const headed = (also: string) =>
-      `${reading.qualified(page.id)} page ${JSON.stringify(page.label)} (${form})${also}. ${usedByText(users, reading.qualified)}`;
+    const headed = (also: string, shown = form) =>
+      `${reading.qualified(page.id)} page ${JSON.stringify(page.label)} (${shown})${also}. ${usedByText(users, reading.qualified)}`;
     const row = () => headed('');
     return {
       id: page.id,
@@ -463,7 +471,10 @@ export function pages(context: ThingContext): Found[] {
         const shownIn =
           !('layout' in page) && printed.length === 1 && only !== undefined ? ` in ${only}` : '';
         return {
-          head: headed(`${shownIn}${alsoIn(languages, pageLanguages(page, scope))}`),
+          head: headed(
+            `${shownIn}${alsoIn(languages, pageLanguages(page, scope))}`,
+            'layout' in page ? form : CONVERTED_FULL,
+          ),
           rows: pageContent(page, context),
         };
       },
