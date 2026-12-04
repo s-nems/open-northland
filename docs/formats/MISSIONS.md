@@ -124,8 +124,10 @@ and match the format the original itself writes when it exports a `[StaticObject
 An id is compared for equality with the unit's own, and 0 is the id of every unit never given one: a
 human born in play, a unit the map places without an id, a house or vehicle built in play, livestock a
 worker breeds and an animal from a chest; a wild newborn takes its leader's id and flags. No goal or
-result tests for 0 and none filters by player, so every line that names a group of humans, vehicles,
-houses or animals reads id 0 as every unit of that kind never given an id, of every player (reading).
+result filters by player, and none but `SelectHuman` tests for 0, so every line that names a group of
+humans, vehicles, houses or animals reads id 0 as every unit of that kind never given an id, of every
+player (reading). `SelectHuman` finds its human the same way and uses 0 only to choose between
+selecting and following (row 63).
 The four kinds number apart: a house and an animal of one id are unrelated. `RemoveHPsOfHousesInAreaX`
 spares the houses whose id equals its own, so 0 spares every house without an id; `IsHumanInVehicle`
 holds while every human of its group is aboard a vehicle of its vehicle group, an empty group included;
@@ -404,7 +406,7 @@ of each.
 | 60 | `SetHumanName` | `namePerson` | 10, 27 | name the first human with the id after the string in the map's own table (reading). Here: the `ScriptedName` component, resolved by the app in the player's language | both | 138 |
 | 61 | `SetWeather` | `setWeather` | 16, 17, 9, 32, 7 | set the rain (flag 0) or snow (flag 1) density of every 10-point weather sector under the square of half-side `range` to `amount` times 100, clamped to 10000, where 0 clears it; the map's `[misc_weather]` `setrainrectangle`, `setsnowrectangle` and `setsandrectangle` write the same fields (reading). Here: the `missionWeather` event updates a 10-node sector field sampled at each visible particle, bilinearly between sector centres. Particle appearance remains project-tuned, not a reproduction of the original's pixels | both | 207 |
 | 62 | `StartEarthQuake` | `startEarthquake` | 35 | shake the display until `seconds` have passed, with `earthquak.wav` (reading). Here: the `missionEarthquake` event and a camera jitter; the sound is not in the decoded bank | app | 122 |
-| 63 | `SelectHuman` | `selectPerson` | 10, 32 | with the flag clear, select the first human with the id and, when that succeeded, follow it with the camera; with the flag set, follow without selecting (reading; a later edition of the original ignores the flag and follows without selecting for any nonzero id, which may be build drift). Here: the `missionSelectHuman` event honouring the flag; the view follows the positioned human until it disappears, a script moves the camera, or the player moves or zooms the view. Exact interruption and hidden-human behavior remain unconfirmed against the running original | app | 7 |
+| 63 | `SelectHuman` | `selectPerson` | 10, 32 | with id 0, select the first human without an id and, when that succeeded, follow it with the camera; with any other id, follow the first human with the id without selecting it; the flag is not read (reading). Here: the `missionSelectHuman` event selects unless the flag is set, whatever the id (deviation); the view follows the positioned human until it disappears, a script moves the camera, or the player moves or zooms the view. Exact interruption and hidden-human behavior remain unconfirmed against the running original | app | 7 |
 | 64 | `AddGoodsToMapArea` | `addGoodsInArea` | 6, 7, 16, 17, 9, 32, 1 | drop goods on the ground, spiralling outward from the point until the amount is placed; with the flag, the player's finished house standing on a point takes its fill first | sim | 206 |
 | 65 | `RemoveGoodsFromMapArea` | `removeGoodsInArea` | 6, 7, 16, 17, 9, 32, 1 | pick goods up the same way; with the flag, out of the player's houses' own stock first | sim | 31 |
 | 66 | `ChangeMissionIdOfHumanInRange` | `groupPeopleInArea` | 1, 10, 16, 17, 9 | give the player's humans within `range` the id | sim | 39 |
