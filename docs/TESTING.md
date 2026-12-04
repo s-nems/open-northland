@@ -417,17 +417,19 @@ local port. It checks:
   hung page's call stack;
 - that a canvas gets its WebGL context back after the GPU process dies twice, which Chromium would
   otherwise answer by blocking WebGL for the page;
-- that an agent reaches the editor's tools over the shell's MCP server (`editor-agent.test.ts`): a
-  call from the menu answers that no map is open, a request with an `Origin` is refused, and on an
-  open map a read and an `apply_edits` land as one undo step the rules list redraws for, then a person
-  placed at the first node `find_spots` gives near a seat stands in the map and is named by
-  `read_terrain` on that node;
+- that an agent reaches the editor's tools over the shell's MCP server (`editor-agent.test.ts`): with
+  the switch held on, nothing serves in the menu until the editor opens a map, a request with an
+  `Origin` is refused, and on an open map a read and an `apply_edits` land as one undo step the rules
+  list redraws for, then a person placed at the first node `find_spots` gives near a seat stands in
+  the map and is named by `read_terrain` on that node, and the quit lets the port go;
 - that the editor's AI switch starts and stops that server (`editor-agent-switch.test.ts`): off on a
-  fresh profile with the port closed, on and answering `tools/list` after a click, still on after a
-  relaunch on the same profile, and the port closed again once switched off;
+  fresh profile with the port closed, on and answering `tools/list` after a click, the port closed on
+  leaving the editor and serving again on the next map, still on after a relaunch on the same profile
+  but serving only once a map opens, and the port closed again once switched off, the choice written
+  and the environment's port not;
 - that the Claude Desktop extension the editor saves runs a proxy that reaches the open map
-  (`editor-agent-proxy.test.ts`), and once the game quits answers a tool call that the game is not
-  running;
+  (`editor-agent-proxy.test.ts`), and once the page leaves the editor for the menu answers a tool call
+  that the game is not running;
 - that the AI popover lists the agent's calls and rolls its chat back with the player's step between,
   and „Przywróć” redoes it all (`editor-agent-rollback.test.ts`).
 

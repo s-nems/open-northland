@@ -47,9 +47,10 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
     first free of the ten after it, and remembers the port it bound; a start on another port reports
     the port it tried first, so the page says the address changed. A start that fails reports why to
     the page (`failed`) and keeps the switch on.
-  - `ON_EDITOR_AGENT=1` holds the switch on (it still serves only while a map is open in the editor) and
-    `ON_EDITOR_AGENT_PORT` names the first port, `0` the system's pick (tests); neither is ever written
-    to `editor-agent.json`.
+  - `ON_EDITOR_AGENT=1` turns the switch on at launch (it still serves only while a map is open in the
+    editor, and the player can switch it off) and `ON_EDITOR_AGENT_PORT` names the first port, `0` the
+    system's pick (tests). Neither is written to `editor-agent.json`: only the player's own switching
+    is, so on a profile where the player never switched it on the stdio proxy reads the switch as off.
   - It answers POST on `/mcp` with plain JSON, no stream and no session, in the protocol revisions
     `rpc.ts` names. A browser page never reaches it: any `Origin`, a `Sec-Fetch-Site` other than `none`
     (which Fetch Metadata gives no page's request) and any `Host` but `127.0.0.1:<port>` or
