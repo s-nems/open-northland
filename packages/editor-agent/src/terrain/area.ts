@@ -1,6 +1,9 @@
 import { hexDistanceBetween, type MapNode, type NodeBox } from '@open-northland/data';
 import { NO_CONTINENT } from '@open-northland/map-format';
+import type { ObjectKind } from '../ports/index.js';
 import { unitWhat } from '../reads/thing-rows.js';
+import { type Block, blockAt, blockCounts } from './blocks.js';
+import { DEFAULT_DENSITY_HEXES, densest, densityField } from './density.js';
 import { type NodeState, nodeState, nodeText, placeText, type TerrainView } from './view.js';
 
 /** The nodes a read covers: a box, or the hexes within a distance of a centre, cut to the map. */
@@ -87,8 +90,35 @@ const STATE_WORDS: Readonly<Record<NodeState, string>> = {
   water: 'water',
 };
 
-/** What an area holds: its size, how much a person may stand on, its heights, continents, objects,
- *  units by seat, buildings and places. One pass over its nodes and one over the units and places. */
+/** What a building's walls or margin find on the nodes of an area: the nodes each takes, water, ground
+ *  that takes no building, and what takes the rest. */
+interface BuildingGround {
+  walls: number;
+  margin: number;
+  water: number;
+  noBuild: number;
+  readonly blocks: Map<Block, number>;
+}
+
+const add = <Key>(counts: Map<Key, number>, key: Key): void => {
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+};
+
+/** `building ground: walls may stand on 300 (40%), a margin only on 20 (3%); none on: ...`: the nodes
+ *  as find_spots reads each node of a footprint. */
+function buildingGroundText(ground: BuildingGround, nodes: number): string {
+  const none = [
+    ...(ground.water === 0 ? [] : [`water ${ground.water}`]),
+    ...(ground.noBuild === 0 ? [] : [`ground that takes no building ${ground.noBuild}`]),
+    ...(ground.blocks.size === 0 ? [] : [blockCounts(ground.blocks)]),
+  ];
+  const margin = ground.margin === 0 ? '' : `, a margin only on ${share(ground.margin, nodes)}`;
+  return `building ground: walls may stand on ${share(ground.walls, nodes)}${margin}${none.length === 0 ? '' : `; none on: ${none.join(', ')}`} (a building fits where every node of its footprint takes it: find_spots)`;
+}
+
+/** What an area holds: its size, how much a person and a building may stand on and what blocks them,
+ *  its heights, continents, objects and densest grove, units by seat, buildings and places. One pass
+ *  over its nodes and one over the units and places. */
 export function areaText(view: TerrainView, region: Region): string {
   const { lattice, scope } = view;
   const { box } = region;
@@ -100,11 +130,21 @@ export function areaText(view: TerrainView, region: Region): string {
   let low = Number.POSITIVE_INFINITY;
   let high = Number.NEGATIVE_INFINITY;
   let roads = 0;
+  const personBlocks = new Map<Block, number>();
+  const building: BuildingGround = { walls: 0, margin: 0, water: 0, noBuild: 0, blocks: new Map() };
+  const { start, bare } = view.ground;
   for (let hy = box.minHy; hy <= box.maxHy; hy++) {
     for (let hx = box.minHx; hx <= box.maxHx; hx++) {
       if (!region.contains(hx, hy)) continue;
       nodes++;
-      states[nodeState(view, hx, hy)]++;
+      const state = nodeState(view, hx, hy);
+      states[state]++;
+      if (state === 'blocked') add(personBlocks, blockAt(view.fit, { hx, hy }).block);
+      if (start.water(hx, hy)) building.water++;
+      else if (!bare.builds(hx, hy)) building.noBuild++;
+      else if (start.walls(hx, hy)) building.walls++;
+      else if (start.keeps(hx, hy)) building.margin++;
+      else add(building.blocks, blockAt(view.fit, { hx, hy }).block);
       const height = lattice.height(hx, hy);
       low = Math.min(low, height);
       high = Math.max(high, height);
@@ -138,14 +178,25 @@ export function areaText(view: TerrainView, region: Region): string {
   const places = scope.script.places.filter((place) => region.contains(place.hx, place.hy));
   const stateText = (Object.keys(states) as NodeState[])
     .filter((state) => states[state] > 0)
-    .map((state) => `${STATE_WORDS[state]} ${share(states[state], nodes)}`)
+    .map((state) => {
+      const shown = share(states[state], nodes);
+      const named =
+        state === 'blocked' && personBlocks.size > 0
+          ? shown.replace(/\)$/, `; ${blockCounts(personBlocks)})`)
+          : shown;
+      return `${STATE_WORDS[state]} ${named}`;
+    })
     .join(', ');
+  const objectKind = view.call.ports.content.objectKind;
+  const grove = objectKind === undefined ? null : densestGrove(view, region, objectKind);
   const lines = [
     `area ${region.text}: ${nodes} nodes${region.boxed ? '' : `, in the box ${box.minHx},${box.minHy} to ${box.maxHx},${box.maxHy}`}`,
-    `ground: ${stateText}; road on ${roads}`,
+    `ground for a person: ${stateText}; road on ${roads}`,
+    buildingGroundText(building, nodes),
     `height ${low} to ${high}`,
     `continents here: ${continentRows.length === 0 ? 'none' : continentRows.join(', ')}${continents.size > MAX_AREA_CONTINENTS ? ` and ${continents.size - MAX_AREA_CONTINENTS} more` : ''}`,
     `objects anchored here: ${objects.size === 0 ? 'none' : counts(objects, MAX_AREA_OBJECT_KINDS, 'kinds')}`,
+    ...(grove === null ? [] : [grove]),
   ];
   if (unitsBySeat.size === 0) lines.push('units: none');
   for (const [seat, tally] of [...unitsBySeat].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
@@ -162,4 +213,17 @@ export function areaText(view: TerrainView, region: Region): string {
     `places with their node here: ${shownPlaces.length === 0 ? 'none' : shownPlaces.join('; ')}${places.length > shownPlaces.length ? `; and ${places.length - shownPlaces.length} more (find_things within)` : ''}`,
   );
   return lines.join('\n');
+}
+
+/** `densest trees: 23 of the 91 nodes within 5 hexes of 240,330 anchor one (25%)`, or that none stands
+ *  here: where find_spots among {"objects": "tree"} looks first. */
+function densestGrove(
+  view: TerrainView,
+  region: Region,
+  kindOf: (name: string) => ObjectKind | undefined,
+): string {
+  const field = densityField(view.lattice, kindOf, 'tree', region.box, DEFAULT_DENSITY_HEXES);
+  const best = densest(field, region.box, region.contains);
+  if (best === null) return 'densest trees: no tree stands here';
+  return `densest trees: ${best.count} of the ${field.disc} nodes within ${DEFAULT_DENSITY_HEXES} hexes of ${nodeText(best.node)} anchor one (${Math.round((best.count * PERCENT) / field.disc)}%)`;
 }

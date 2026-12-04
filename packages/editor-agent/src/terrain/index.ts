@@ -7,6 +7,14 @@ export {
   type SeatStart,
   seatStart,
 } from './anchors.js';
+export { BLOCK_WORDS, type Block, blockAt, blockCounts, type NamedBlock } from './blocks.js';
+export {
+  DEFAULT_DENSITY_HEXES,
+  type DensityField,
+  densest,
+  densityField,
+  MAX_DENSITY_HEXES,
+} from './density.js';
 export {
   ANY_SEAT,
   type BuildingSearch,
@@ -18,6 +26,7 @@ export {
   MISS_WORDS,
   MISSES,
   type Miss,
+  nodeBlock,
   nodeMiss,
   type PersonFit,
   personFit,

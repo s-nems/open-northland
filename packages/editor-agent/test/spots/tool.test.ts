@@ -25,7 +25,7 @@ describe('find_spots', () => {
       2. 8,13  1 hex, c1 (land, 476 nodes)
       3. 7,14  1 hex, c1 (land, 476 nodes)
       4. 7,15  1 hex, c1 (land, 476 nodes)
-      Looked at 6 nodes nearest first; rejected: blocked 2."
+      Looked at 6 nodes nearest first; rejected: blocked 2 (another building's walls or margin 2)."
     `);
   });
 
@@ -71,7 +71,8 @@ describe('find_spots', () => {
       1. 30,13  1 hex, c3 (land, 462 nodes), door 30,15
       2. 28,15  2 hexes, c3 (land, 462 nodes), door 28,17
       3. 31,16  2 hexes, c3 (land, 462 nodes), door 31,18
-      Looked at 19 nodes nearest first; rejected: spacing 12, blocked 4."
+      Looked at 19 nodes nearest first; rejected: spacing 12, blocked 4 (a unit standing there 4).
+      It takes 6 nodes, 2 under its walls: a node is rejected when any of them is taken or its ground takes no building, counted under the first such node."
     `);
   });
 
@@ -79,7 +80,7 @@ describe('find_spots', () => {
     ['water', { for: 'person', near: 'p2' }, 'water 1'],
     ['not water', { for: 'point', on: 'water', near: 'p1' }, 'not water 1'],
     ['too steep', { for: 'person', near: '7,19' }, 'too steep 1'],
-    ['blocked', { for: 'person', near: '10,6' }, 'blocked 1'],
+    ['blocked', { for: 'person', near: '10,6' }, 'blocked 1 (trees 1)'],
     ['off the map', { for: { area: 2 }, near: '0,0' }, 'off the map 1'],
     ['other continent', { for: 'person', near: '31,14', same_continent_as: 'c1' }, 'other continent 1'],
     ['not reachable', { for: 'person', near: '11,8', reachable_from: { seat: 0 } }, 'not reachable 1'],
@@ -100,12 +101,20 @@ describe('find_spots', () => {
     expect(rejected(reply.text)).toContain('spacing');
   });
 
+  it('keeps spots among a kind of object, by its share of the nodes round them', async () => {
+    const among = { objects: 'tree', within: 2, min_density: 0.6 };
+    const grove = await find({ for: 'point', near: '13,8', count: 1, among });
+    expect(nodes(grove.text)).toEqual(['11,8']);
+    expect(grove.text).toContain('trees 12 of 19 nodes round it');
+    expect(rejected(grove.text)).toMatch(/^too few of the objects round it \d+$/);
+  });
+
   it('finds no spot across the water on foot, and names the nearest node failing only that', async () => {
     const reply = await find({ for: 'person', near: '30,10', reachable_from: { seat: 0 }, max_distance: 3 });
     expect(reply.text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
       Spots for a person near node 30,10, within 3 hexes, reachable on foot from seat 0's headquarters u1 at 8,14.
-      No spot: none of the 37 nodes within 3 hexes fits. Rejected: blocked 1, not reachable 36.
+      No spot: none of the 37 nodes within 3 hexes fits. Rejected: blocked 1 (a unit standing there 1), not reachable 36.
       Nearest miss: 30,10, 0 hexes from near, fails only "not reachable".
       Try a wider max_distance (at most 120), another near, or fewer requirements; read_terrain shows why nodes fail."
     `);

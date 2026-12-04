@@ -41,7 +41,7 @@ export async function terrainView(call: Call): Promise<ViewAnswer> {
       scope,
       lattice,
       ground,
-      fit: fitContext(ground, lattice, scope.script.units, ports.placement),
+      fit: fitContext(ground, lattice, scope.script.units, ports.placement, ports.content.objectKind),
       qualified: (id) => qualifiedId(call.map.model, call.scope, id),
     },
   };

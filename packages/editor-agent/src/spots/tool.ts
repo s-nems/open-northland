@@ -2,7 +2,7 @@ import { type MapNode, SEAT_MAX, type Seat } from '@open-northland/data';
 import { MIN_CONTINENT_NODES, NO_CONTINENT } from '@open-northland/map-format';
 import { z } from 'zod';
 import { openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/index.js';
-import type { AgentPorts } from '../ports/index.js';
+import { type AgentPorts, OBJECT_KINDS, type ObjectKind } from '../ports/index.js';
 import { listedSchema, parseArgs } from '../reads/args.js';
 import { answered } from '../reads/reply.js';
 import type { AgentSession } from '../session/index.js';
@@ -11,7 +11,13 @@ import {
   ANY_SEAT,
   type Anchor,
   AnchorArg,
+  BLOCK_WORDS,
+  blockCounts,
+  DEFAULT_DENSITY_HEXES,
+  type DensityField,
+  densityField,
   type Fitting,
+  MAX_DENSITY_HEXES,
   MISS_WORDS,
   MISSES,
   nodeText,
@@ -35,6 +41,10 @@ export const DEFAULT_SPOT_COUNT = 5;
 export const MAX_SPOT_COUNT = 30;
 export const MAX_AREA_RANGE = 20;
 export const MAX_AVOIDED = 20;
+/** The share of the nodes round a spot that anchor the objects `among` asks for, by default. An agent
+ *  design value: a tree anchors one node and keeps its neighbours, so a dense wood reaches about 25%. */
+export const DEFAULT_MIN_DENSITY = 0.2;
+const PERCENT = 100;
 
 const Seated = z.number().int().min(0).max(SEAT_MAX);
 
@@ -73,6 +83,13 @@ export const FindSpotsArgs = z.strictObject({
     .max(MAX_AVOIDED)
     .optional(),
   on: z.enum(['land', 'water']).optional(),
+  among: z
+    .strictObject({
+      objects: z.enum(OBJECT_KINDS),
+      min_density: z.number().min(0).max(1).optional(),
+      within: z.number().int().min(1).max(MAX_DENSITY_HEXES).optional(),
+    })
+    .optional(),
 });
 type Args = z.infer<typeof FindSpotsArgs>;
 
@@ -212,11 +229,58 @@ function continentOf(
 
 const hexesWord = (count: number): string => `${count} ${count === 1 ? 'hex' : 'hexes'}`;
 
+/** `water 12, blocked 40 (trees 30, a unit standing there 10)`: the rejections by requirement, what
+ *  blocks named where the host names it. */
 export function missCounts(search: SpotSearch): string {
-  const rows = MISSES.filter((miss) => search.misses[miss] > 0).map(
-    (miss) => `${MISS_WORDS[miss]} ${search.misses[miss]}`,
-  );
+  const rows = MISSES.filter((miss) => search.misses[miss] > 0).map((miss) => {
+    const named = miss === 'blocked' && search.blocks.size > 0 ? ` (${blockCounts(search.blocks)})` : '';
+    return `${MISS_WORDS[miss]} ${search.misses[miss]}${named}`;
+  });
   return rows.length === 0 ? 'none' : rows.join(', ');
+}
+
+/** `A headquarters takes 128 nodes, 83 under its walls: ...`: why one taken node fails a whole building,
+ *  null for anything but a building with a footprint. */
+function footprintText(view: TerrainView, wanted: Wanted, near: MapNode): string | null {
+  const { fitting } = wanted;
+  if (fitting.kind !== 'building') return null;
+  const footprint = view.ground.start.footprint(fitting.house, fitting.level, near);
+  if (footprint === null) return null;
+  return `It takes ${footprint.kept.length} nodes, ${footprint.walls.length} under its walls: a node is rejected when any of them is taken or its ground takes no building, counted under the first such node.`;
+}
+
+/** What `among` asks of each spot: its density field, the fewest objects, and its words. */
+interface Among {
+  readonly field: DensityField;
+  readonly min: number;
+  readonly words: string;
+  readonly text: string;
+}
+
+function amongOf(
+  view: TerrainView,
+  kindOf: (name: string) => ObjectKind | undefined,
+  among: NonNullable<Args['among']>,
+  near: MapNode,
+  maxDistance: number,
+): Among {
+  const within = among.within ?? DEFAULT_DENSITY_HEXES;
+  const share = among.min_density ?? DEFAULT_MIN_DENSITY;
+  const box = {
+    minHx: Math.max(0, near.hx - maxDistance),
+    maxHx: Math.min(view.lattice.nodeWidth - 1, near.hx + maxDistance),
+    minHy: Math.max(0, near.hy - maxDistance),
+    maxHy: Math.min(view.lattice.nodeHeight - 1, near.hy + maxDistance),
+  };
+  const field = densityField(view.lattice, kindOf, among.objects, box, within);
+  const min = Math.ceil(share * field.disc);
+  const words = BLOCK_WORDS[among.objects];
+  return {
+    field,
+    min,
+    words,
+    text: `among ${words}: at least ${min} of the ${field.disc} nodes within ${hexesWord(within)} anchor one (${Math.round(share * PERCENT)}%)`,
+  };
 }
 
 /** `c12 (water, 28 nodes)`: the continent or water body of a node, or why it has none. */
@@ -227,9 +291,11 @@ function bodyText(view: TerrainView, label: number): string {
   return `${view.qualified(`c${label}`)} (${body.kind}, ${body.nodes} nodes)`;
 }
 
-function spotRows(view: TerrainView, search: SpotSearch): string[] {
+function spotRows(view: TerrainView, search: SpotSearch, among: Among | null): string[] {
   return search.spots.map((spot, at) => {
     const parts = [hexesWord(spot.hexes)];
+    if (among !== null && spot.among !== null)
+      parts.push(`${among.words} ${spot.among} of ${among.field.disc} nodes round it`);
     if (spot.walk !== null) parts.push(`${spot.walk} ${spot.walk === 1 ? 'step' : 'steps'} on foot`);
     parts.push(bodyText(view, spot.continent));
     if (spot.door !== null) parts.push(`door ${nodeText(spot.door)}`);
@@ -283,12 +349,19 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
   )
     return refuse(refusals);
 
+  const kindOf = ports.content.objectKind;
+  if (given.among !== undefined && kindOf === undefined)
+    return refuse([refusalLine('unavailable', 'among: this host does not tell what kind each object is.')]);
   const maxDistance = given.max_distance ?? DEFAULT_MAX_DISTANCE;
   const count = given.count ?? DEFAULT_SPOT_COUNT;
   const minSpacing = given.min_spacing ?? 0;
   const reach = from === null ? null : reachOf(view.ground, session, from.anchor.node, from.anchor.building);
   const minBodyNodes = given.min_body_nodes ?? 0;
   const bodies = view.lattice.bodies();
+  const among =
+    given.among === undefined || kindOf === undefined
+      ? null
+      : amongOf(view, kindOf, given.among, near.anchor.node, maxDistance);
   const search = searchSpots(view.fit, {
     fitting: wanted.value.fitting,
     near: near.anchor.node,
@@ -301,6 +374,7 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
       ? { minBody: { nodes: minBodyNodes, bodyNodes: (label: number) => bodies.get(label)?.nodes ?? 0 } }
       : {}),
     avoid,
+    ...(among === null ? {} : { among: { field: among.field, min: among.min } }),
   });
   const asks = [`within ${hexesWord(maxDistance)}`];
   if (from !== null) asks.push(`reachable on foot from ${from.anchor.text}`);
@@ -308,14 +382,19 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
   if (minBodyNodes > 0) asks.push(`on a continent or water body of at least ${minBodyNodes} nodes`);
   if (avoid.length > 0) asks.push(`avoiding ${avoid.map((each) => each.text).join(', ')}`);
   if (minSpacing > 0) asks.push(`at least ${hexesWord(minSpacing)} apart`);
+  if (among !== null) asks.push(among.text);
   const lines = [`Spots for ${wanted.value.text} near ${near.anchor.text}, ${asks.join(', ')}.`];
+  const shut = search.misses.blocked + search.misses.noBuild > 0;
+  const footprint = shut ? footprintText(view, wanted.value, near.anchor.node) : null;
+  const why = footprint === null ? [] : [footprint];
   const stopped = search.stopped
     ? [`The search stopped after ${search.checked} nodes; narrow max_distance or move near.`]
     : [];
   if (search.spots.length > 0) {
-    lines.push(`${search.spots.length} of ${count} asked, nearest first:`, ...spotRows(view, search));
+    lines.push(`${search.spots.length} of ${count} asked, nearest first:`, ...spotRows(view, search, among));
     lines.push(
       `Looked at ${search.checked} nodes nearest first; rejected: ${missCounts(search)}.`,
+      ...why,
       ...stopped,
     );
     if (search.spots.length < count && !search.stopped)
@@ -328,6 +407,7 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
     search.stopped
       ? `No spot among the ${search.checked} nearest nodes. Rejected: ${missCounts(search)}.`
       : `No spot: none of the ${search.checked} nodes within ${hexesWord(maxDistance)} fits. Rejected: ${missCounts(search)}.`,
+    ...why,
     ...stopped,
   );
   const miss = search.nearestMiss;

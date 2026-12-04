@@ -27,7 +27,7 @@ describe('read_terrain', () => {
     const water = await read({ at: '20,14' });
     expect(water.text).toContain('ground water, material "water shallow"');
     expect(water.text).toContain(
-      'may stand here: person no (water); building walls no; cart no (water); ship yes',
+      'may stand here: person no (water); building walls no (water); cart no (water); ship yes',
     );
     expect(water.text).toContain('places covering it: p2 point "Bay" at 20,14');
     const steep = await read({ at: '7,19' });
@@ -42,6 +42,8 @@ describe('read_terrain', () => {
     expect(carrier.text).toContain('person no (blocked by u2, a person viking carrier of seat 0)');
     const tree = await read({ at: '13,8' });
     expect(tree.text).toMatch(/person no \(blocked by the object "tree 01"\)/);
+    expect(tree.text).toContain('building walls no (trees: "tree 01")');
+    expect((await read({ at: '7,19' })).text).toContain('building walls no (ground that takes no building)');
   });
 
   it('counts an area', async () => {
@@ -49,10 +51,12 @@ describe('read_terrain', () => {
     expect(reply.text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
       area box 16,10 to 33,19: 180 nodes
-      ground: a person may stand 115 (64%), blocked 1 (1%), water 64 (36%); road on 0
+      ground for a person: a person may stand 115 (64%), blocked 1 (1%; a unit standing there 1), water 64 (36%); road on 0
+      building ground: walls may stand on 115 (64%); none on: water 64, a unit standing there 1 (a building fits where every node of its footprint takes it: find_spots)
       height 7 to 16
       continents here: c3 land 105, c2 water 64, c1 land 11
       objects anchored here: none
+      densest trees: 5 of the 91 nodes within 5 hexes of 16,10 anchor one (5%)
       units of seat 1 (1): person viking carrier ×1
       places with their node here: p2 point "Bay" at 20,14; a1 area "Camp" at 31,18 range 2"
     `);
@@ -63,10 +67,12 @@ describe('read_terrain', () => {
     expect(reply.text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
       area within 6 hexes of seat 0's headquarters u1 at 8,14: 127 nodes, in the box 2,8 to 14,20
-      ground: a person may stand 99 (78%), blocked 8 (6%), too steep 20 (16%); road on 7
+      ground for a person: a person may stand 99 (78%), blocked 8 (6%; trees 5, another building's walls or margin 2, a unit standing there 1), too steep 20 (16%); road on 7
+      building ground: walls may stand on 95 (75%); none on: ground that takes no building 20, another building's walls or margin 6, trees 5, a unit standing there 1 (a building fits where every node of its footprint takes it: find_spots)
       height 0 to 6
       continents here: c1 land 127
       objects anchored here: tree 01 ×5
+      densest trees: 12 of the 91 nodes within 5 hexes of 8,8 anchor one (13%)
       units of seat 0 (2): building viking hq level 0 ×1, person viking carrier ×1
       buildings: u1 seat 0 viking hq level 0 at 8,14
       places with their node here: p1 point "Hill" at 6,10

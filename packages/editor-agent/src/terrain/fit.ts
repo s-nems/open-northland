@@ -2,7 +2,8 @@ import { hexDistanceBetween, type MapNode, type Seat } from '@open-northland/dat
 import { type OwnedScope, type OwnedUnit, ownedRefusal, unitsNear } from '@open-northland/editor/objects';
 import type { BuildingGround } from '@open-northland/editor/players';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
-import type { PlacementGround, PlacementPort } from '../ports/index.js';
+import type { ContentPort, PlacementGround, PlacementPort } from '../ports/index.js';
+import { blockAt, type NamedBlock } from './blocks.js';
 import type { ScopeLattice } from './lattice.js';
 
 /** Which side of the shore a point or an area lies on. */
@@ -24,10 +25,12 @@ export const MISSES = [
   'otherContinent',
   'smallBody',
   'spacing',
+  'sparse',
   'edge',
   'water',
   'notWater',
   'tooSteep',
+  'noBuild',
   'blocked',
   'notReachable',
 ] as const;
@@ -41,16 +44,20 @@ export const MISS_WORDS: Readonly<Record<Miss, string>> = {
   water: 'water',
   notWater: 'not water',
   tooSteep: 'too steep',
+  noBuild: 'ground that takes no building',
   blocked: 'blocked',
   notReachable: 'not reachable',
   spacing: 'spacing',
+  sparse: 'too few of the objects round it',
 };
 
-/** What a fit reads: the scope's placement ground and terrain, and the editor's own placement scope. */
+/** What a fit reads: the scope's placement ground and terrain, the editor's own placement scope, and
+ *  what each landscape object is, which names what blocks a node. */
 export interface FitContext {
   readonly ground: PlacementGround;
   readonly lattice: ScopeLattice;
   readonly owned: OwnedScope;
+  readonly objectKind?: ContentPort['objectKind'];
 }
 
 /** A probe never stands in for a stored unit, so its id leaves none out. */
@@ -78,8 +85,13 @@ export function fitContext(
   lattice: ScopeLattice,
   units: ScriptDocument['units'],
   placement: Pick<PlacementPort, 'sails'>,
+  objectKind?: ContentPort['objectKind'],
 ): FitContext {
-  return { ...personFit(ground, units, placement), lattice };
+  return {
+    ...personFit(ground, units, placement),
+    lattice,
+    ...(objectKind === undefined ? {} : { objectKind }),
+  };
 }
 
 /** Whether the editor would stand `probe` exactly on its node. */
@@ -145,7 +157,7 @@ function vehicleMiss(
 /** A building at `at` and what it takes, or why it may not stand there. */
 export type BuildingFit =
   | { readonly fits: true; readonly footprint: BuildingGround | null }
-  | { readonly fits: false; readonly miss: Miss };
+  | { readonly fits: false; readonly miss: Miss; readonly block?: NamedBlock };
 
 /** How a search asks buildings to fit: whether their walls take their anchor, as every node's do where
  *  any does, and whether a node is taken by a spot found before. */
@@ -182,10 +194,15 @@ export function buildingFit(
 ): BuildingFit {
   const { start, bare } = context.ground;
   const { lattice } = context;
+  const blocked = (node: MapNode, by?: OwnedUnit | ScriptDocument['units'][number]): BuildingFit => ({
+    fits: false,
+    miss: 'blocked',
+    block: blockAt(context, node, by),
+  });
   if (search.anchorTaken) {
     if (start.water(at.hx, at.hy)) return { fits: false, miss: 'water' };
-    if (!bare.builds(at.hx, at.hy)) return { fits: false, miss: 'tooSteep' };
-    if (!start.walls(at.hx, at.hy)) return { fits: false, miss: 'blocked' };
+    if (!bare.builds(at.hx, at.hy)) return { fits: false, miss: 'noBuild' };
+    if (!start.walls(at.hx, at.hy)) return blocked(at);
   }
   const footprint = start.footprint(fitting.house, fitting.level, at);
   const nodes = footprint === null ? [at] : [...footprint.kept, ...footprint.walls];
@@ -193,13 +210,13 @@ export function buildingFit(
   if (nodes.some(({ hx, hy }) => !lattice.onMap(hx, hy))) return { fits: false, miss: 'edge' };
   if (nodes.some(({ hx, hy }) => start.water(hx, hy))) return { fits: false, miss: 'water' };
   if (footprint !== null && nodes.some(({ hx, hy }) => !bare.builds(hx, hy)))
-    return { fits: false, miss: 'tooSteep' };
-  if (
-    footprint !== null &&
-    (footprint.kept.some(({ hx, hy }) => !start.keeps(hx, hy)) ||
-      footprint.walls.some(({ hx, hy }) => !start.walls(hx, hy)))
-  )
-    return { fits: false, miss: 'blocked' };
+    return { fits: false, miss: 'noBuild' };
+  const shut =
+    footprint === null
+      ? undefined
+      : (footprint.kept.find(({ hx, hy }) => !start.keeps(hx, hy)) ??
+        footprint.walls.find(({ hx, hy }) => !start.walls(hx, hy)));
+  if (shut !== undefined) return blocked(shut);
   const probe: OwnedUnit = {
     id: PROBE_ID,
     kind: 'building',
@@ -209,7 +226,11 @@ export function buildingFit(
     house: fitting.house,
     level: fitting.level,
   };
-  return placed(context, probe) ? { fits: true, footprint } : { fits: false, miss: 'blocked' };
+  const refusal = ownedRefusal(probe, null, context.owned);
+  if (refusal === null) return { fits: true, footprint };
+  return refusal.by === undefined
+    ? { fits: false, miss: 'blocked', block: { block: 'rule', name: null, unit: null } }
+    : blocked(at, refusal.by);
 }
 
 /** Whether `test` holds for every node within `range` hexes of `centre`, stopping at the first that
@@ -236,6 +257,21 @@ function areaMiss(context: FitContext, fitting: Extract<Fitting, { readonly kind
   if (start.water(at.hx, at.hy) !== wet) return wrong;
   if (!everyInRange(at, range, (hx, hy) => start.water(hx, hy) === wet)) return wrong;
   return wet ? null : personMiss(context, at);
+}
+
+/** What blocks a person or a vehicle of `fitting` on `at`, where {@link nodeMiss} says it is blocked:
+ *  what takes the node, else the unit the editor's placement names, else its rule. */
+export function nodeBlock(
+  context: FitContext,
+  fitting: Extract<Fitting, { readonly kind: 'person' | 'vehicle' | 'area' }>,
+  at: MapNode,
+): NamedBlock {
+  const { start } = context.ground;
+  const sails = fitting.kind === 'vehicle' && context.owned.sails(fitting.vehicle);
+  if (!sails && !start.stands(at.hx, at.hy)) return blockAt(context, at);
+  const probe = fitting.kind === 'vehicle' ? vehicleProbe(fitting, at) : personProbe(at);
+  const by = ownedRefusal(probe, null, context.owned)?.by;
+  return by === undefined ? { block: 'rule', name: null, unit: null } : blockAt(context, at, by);
 }
 
 /** Why `fitting` may not stand on `at`, or null where it may; a building's fit is {@link buildingFit}. */

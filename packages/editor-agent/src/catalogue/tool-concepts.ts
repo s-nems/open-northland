@@ -1,9 +1,17 @@
 import { DEFAULT_RESPONSE_CHARS } from '../budget/index.js';
 import { MAX_NOTE_CHARS } from '../edits/envelope.js';
+import { OBJECT_KINDS } from '../ports/index.js';
 import { NODE_FORMS } from '../reads/args.js';
 import { LABELS_ABOVE_RULES } from '../reads/script.js';
 import { MAX_UNIT_ROWS } from '../reads/things.js';
-import { DEFAULT_MAX_DISTANCE, DEFAULT_SPOT_COUNT, MAX_DISTANCE, MAX_SPOT_COUNT } from '../spots/tool.js';
+import {
+  DEFAULT_MAX_DISTANCE,
+  DEFAULT_MIN_DENSITY,
+  DEFAULT_SPOT_COUNT,
+  MAX_DISTANCE,
+  MAX_SPOT_COUNT,
+} from '../spots/tool.js';
+import { DEFAULT_DENSITY_HEXES, MAX_DENSITY_HEXES } from '../terrain/density.js';
 import { GRID_COLUMNS, GRID_LABEL_EVERY, GRID_ROWS } from '../terrain/grid.js';
 import { MAX_AROUND } from '../terrain/tool.js';
 import type { Concept } from './concepts.js';
@@ -194,6 +202,8 @@ export function toolConcepts(): readonly Concept[] {
         'for: "person"; "point" (any node; on: land or water); {"building": a houseType or house record, "level"?, "seat"? (who builds, default near\'s)}; {"vehicle": a vehicleType} (a ship on water, a cart on land); {"area": range} (all nodes within range on land, or water with on; its centre fits a person).',
         `Defaults: max_distance ${DEFAULT_MAX_DISTANCE} (at most ${MAX_DISTANCE}), count ${DEFAULT_SPOT_COUNT} (at most ${MAX_SPOT_COUNT}). min_spacing: hexes between spots. min_body_nodes: the least nodes of the spot's continent or water body.`,
         "A spot gives its node, hexes from near, steps from reachable_from, its body and size, and a building's door; building spots never overlap. With none it counts rejections per requirement and names the nearest node failing only one.",
+        `among: {"objects": ${OBJECT_KINDS.map((kind) => `"${kind}"`).join(' | ')}, "min_density"? (share of nodes, default ${DEFAULT_MIN_DENSITY}), "within"? (hexes, default ${DEFAULT_DENSITY_HEXES}, at most ${MAX_DENSITY_HEXES})} keeps spots where that share of the nodes round it anchor such an object, as for a forest: {"objects": "tree"}. A tree anchors one node and keeps its neighbours, so a dense wood reads about 25%.`,
+        'blocked splits by what takes the node: trees, rocks, deposits and other object kinds, another building\'s walls or margin, a unit standing there, or the editor\'s placement rule. A building needs every node of its footprint (a headquarters about 128) free, so one tree under its margin rejects the anchor; "ground that takes no building" is ground a person may walk but nobody may build on.',
       ],
       terms: [
         'spot',
@@ -206,6 +216,11 @@ export function toolConcepts(): readonly Concept[] {
         'count',
         'max_distance',
         'min_spacing',
+        'among',
+        'forest',
+        'wood',
+        'tree',
+        'density',
       ],
     },
     {
@@ -213,7 +228,7 @@ export function toolConcepts(): readonly Concept[] {
       sentence: `read_terrain looks at one node (at), or a box or around an anchor up to ${MAX_AROUND} hexes, read-only.`,
       facts: [
         "at: the node's neighbours, ground, material, height, continent, road, landscape object, units, building walls or door, whether a person, a building's walls, a cart and a ship may stand (else why, naming what blocks it), and the places covering it.",
-        `box, around: node count, shares a person may stand on, blocked, steep and water, height range, continents, objects by kind, units by seat and kind, buildings and places with ids. grid true adds a character map up to ${GRID_COLUMNS} x ${GRID_ROWS} with hy labels per row, hx labels every ${GRID_LABEL_EVERY} columns and a legend.`,
+        `box, around: node count, shares a person may stand on, blocked (by what), steep and water, the nodes a building's walls or only its margin may take and what takes the rest, the densest trees (the node whose ${DEFAULT_DENSITY_HEXES}-hex disc anchors most), height range, continents, objects by kind, units by seat and kind, buildings and places with ids. grid true adds a character map up to ${GRID_COLUMNS} x ${GRID_ROWS} with hy labels per row, hx labels every ${GRID_LABEL_EVERY} columns and a legend.`,
       ],
       terms: ['ground', 'grid', 'height', 'steep', 'water', 'road', 'box', 'around', 'object', 'stand'],
     },

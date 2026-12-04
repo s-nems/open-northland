@@ -28,6 +28,10 @@ const REED_WATER = '205,369';
 const SMALL_BODY_NODES = 500;
 /** More nodes than any body of a map holds, so a search rejects every node. */
 const NO_BODY_THAT_BIG = 10_000_000;
+/** A large original map whose starts lie among trees, rocks and deposits, and how far round a wooded
+ *  spot the test looks for a tree's node. */
+const WOODED_MAP = 'kraina_tysisca_jezior_1_1';
+const TREE_SEARCH_HEXES = 6;
 
 const measured: string[] = [];
 
@@ -126,6 +130,64 @@ describe.runIf(hasRealIr())('the terrain tools on converted maps', () => {
       }
     });
   }
+
+  it('names the same block in find_spots and read_terrain for a building', async () => {
+    const host = await openAgentHost(WOODED_MAP);
+    try {
+      const near = { seat: SEAT };
+      const headquarters = { building: HEADQUARTERS_TYPE };
+      const search = await timed(host, WOODED_MAP, 'find_spots headquarters', 'find_spots', {
+        for: headquarters,
+        near,
+      });
+      const split = /blocked (\d+) \(([^)]*)\)/.exec(search.text);
+      if (split === null) throw new Error(search.text);
+      const parts = [...(split[2] ?? '').matchAll(/ (\d+)(?:,|$)/g)].map((part) => Number(part[1]));
+      expect(parts.reduce((total, count) => total + count, 0)).toBe(Number(split[1]));
+      expect(split[2]).toContain('trees');
+      for (const spot of spotsOf(search.text)) {
+        const point = await host.call('read_terrain', { at: `${spot.hx},${spot.hy}` });
+        expect(point.text).toContain('building walls yes');
+      }
+
+      const wood = await timed(host, WOODED_MAP, 'find_spots among trees', 'find_spots', {
+        for: 'point',
+        near,
+        count: 1,
+        max_distance: MAX_DISTANCE,
+        among: { objects: 'tree' },
+      });
+      const [grove] = spotsOf(wood.text);
+      if (grove === undefined) throw new Error(wood.text);
+      const { ground } = host.placed(null);
+      const kindOf = host.ports.content.objectKind;
+      let tree: { readonly node: MapNode; readonly name: string } | null = null;
+      for (let hy = grove.hy - TREE_SEARCH_HEXES; tree === null && hy <= grove.hy + TREE_SEARCH_HEXES; hy++)
+        for (
+          let hx = grove.hx - TREE_SEARCH_HEXES;
+          tree === null && hx <= grove.hx + TREE_SEARCH_HEXES;
+          hx++
+        ) {
+          const taker = ground.taker?.(hx, hy) ?? null;
+          if (taker?.kind === 'object' && kindOf?.(taker.name) === 'tree' && ground.bare.builds(hx, hy))
+            tree = { node: { hx, hy }, name: taker.name };
+        }
+      if (tree === null) throw new Error(`no tree round ${grove.hx},${grove.hy}`);
+      const at = `${tree.node.hx},${tree.node.hy}`;
+      const point = await host.call('read_terrain', { at });
+      expect(point.text).toMatch(
+        new RegExp(`building walls no(, only its margin)? \\(trees: ${JSON.stringify(tree.name)}\\)`),
+      );
+      const there = await host.call('find_spots', {
+        for: { ...headquarters, seat: SEAT },
+        near: at,
+        max_distance: 0,
+      });
+      expect(there.text).toContain('blocked 1 (trees 1)');
+    } finally {
+      host.dispose();
+    }
+  });
 
   it('offers ship nodes the editor takes, and names the ship standing on one afterwards', async () => {
     const id = 'wielka_kolonizacja';

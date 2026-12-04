@@ -1,11 +1,15 @@
 import { hexDistanceBetween, type MapNode } from '@open-northland/data';
 import {
+  type Block,
   buildingFit,
   buildingSearch,
+  type DensityField,
   type FitContext,
   type Fitting,
   MISSES,
   type Miss,
+  type NamedBlock,
+  nodeBlock,
   nodeMiss,
   type Reach,
 } from '../terrain/index.js';
@@ -52,6 +56,8 @@ export interface SpotQuery {
    *  body holds fewer than any. */
   readonly minBody?: { readonly nodes: number; bodyNodes(label: number): number };
   readonly avoid: readonly { readonly node: MapNode; readonly distance: number }[];
+  /** The fewest objects of a kind round a spot, counted by `field`; left out for any. */
+  readonly among?: { readonly field: DensityField; readonly min: number };
 }
 
 export interface Spot extends Candidate {
@@ -60,6 +66,8 @@ export interface Spot extends Candidate {
   readonly continent: number;
   /** A building's door, null for one without, and for anything but a building. */
   readonly door: MapNode | null;
+  /** The objects of `among`'s kind round it, null without `among`. */
+  readonly among: number | null;
 }
 
 /** A node failing exactly one requirement, nearest first. */
@@ -73,6 +81,8 @@ export interface SpotSearch {
   readonly checked: number;
   /** Each node rejected counted once, under the first requirement it fails in {@link MISSES} order. */
   readonly misses: Readonly<Record<Miss, number>>;
+  /** The nodes counted under `blocked`, by what blocks them. */
+  readonly blocks: ReadonlyMap<Block, number>;
   /** Null when spots were found, or no node fails only one requirement. */
   readonly nearestMiss: NearMiss | null;
   /** Whether the search ran out of {@link SPOT_SEARCH_BUDGET} before it looked at every candidate. */
@@ -104,6 +114,7 @@ export function searchSpots(context: FitContext, query: SpotQuery): SpotSearch {
   const { fitting } = query;
   const buildings =
     fitting.kind === 'building' ? buildingSearch(context, fitting, query.near, overlaps) : null;
+  const blocks = new Map<Block, number>();
   let nearestMiss: NearMiss | null = null;
   let checked = 0;
   let stopped = false;
@@ -127,19 +138,26 @@ export function searchSpots(context: FitContext, query: SpotQuery): SpotSearch {
       found.push('smallBody');
     if (!enough() && spots.some((spot) => hexDistanceBetween(spot.hx, spot.hy, hx, hy) < query.minSpacing))
       found.push('spacing');
+    const among = query.among === undefined ? null : query.among.field.count(hx, hy);
+    if (!enough() && query.among !== undefined && (among ?? 0) < query.among.min) found.push('sparse');
     let door: MapNode | null = null;
     let footprint: readonly MapNode[] = [];
+    let block: NamedBlock | null = null;
     if (!enough()) {
       if (fitting.kind === 'building') {
         const fit = buildingFit(context, fitting, candidate, buildings ?? undefined);
-        if (!fit.fits) found.push(fit.miss);
-        else {
+        if (!fit.fits) {
+          found.push(fit.miss);
+          block = fit.block ?? null;
+        } else {
           door = fit.footprint?.door ?? null;
           footprint = fit.footprint === null ? [candidate] : [...fit.footprint.kept, ...fit.footprint.walls];
         }
       } else {
         const miss = nodeMiss(context, fitting, candidate);
         if (miss !== null) found.push(miss);
+        if (miss === 'blocked' && fitting.kind !== 'point' && found.length === 1)
+          block = nodeBlock(context, fitting, candidate);
       }
     }
     if (!enough() && query.reach !== null && !query.reach.reaches(door ?? candidate))
@@ -147,13 +165,14 @@ export function searchSpots(context: FitContext, query: SpotQuery): SpotSearch {
     const [first] = found;
     if (first === undefined) {
       const walk = query.reach?.walk(door ?? candidate) ?? null;
-      spots.push({ ...candidate, walk, continent, door });
+      spots.push({ ...candidate, walk, continent, door, among });
       for (const node of footprint) takenByBuildings.add(index(node));
       continue;
     }
     misses[first]++;
+    if (first === 'blocked' && block !== null) blocks.set(block.block, (blocks.get(block.block) ?? 0) + 1);
     if (found.length === 1 && nearestMiss === null && spots.length === 0)
       nearestMiss = { ...candidate, miss: first };
   }
-  return { spots, checked, misses, nearestMiss: spots.length > 0 ? null : nearestMiss, stopped };
+  return { spots, checked, misses, blocks, nearestMiss: spots.length > 0 ? null : nearestMiss, stopped };
 }

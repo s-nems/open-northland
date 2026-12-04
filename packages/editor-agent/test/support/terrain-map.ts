@@ -16,7 +16,7 @@ import {
 } from '@open-northland/map-format';
 import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { blockNames, GROUND_VIEW } from '../../../editor/test/support/ground.js';
-import type { PlacementGround, PlacementPort } from '../../src/ports/index.js';
+import type { NodeTaker, PlacementGround, PlacementPort } from '../../src/ports/index.js';
 import { agentMapPort, agentPorts, type TestPorts } from './agent-map.js';
 
 /**
@@ -52,6 +52,7 @@ const HQ_WALLS = [
 const HQ_KEPT = [...HQ_WALLS, { dx: -1, dy: 0 }, { dx: 2, dy: 0 }, { dx: 0, dy: -1 }, { dx: 0, dy: 1 }];
 const HQ_DOOR = { dx: 0, dy: 2 };
 const OBJECTS = ['tree 01'];
+const TREE_TAKER: NodeTaker = { kind: 'object', name: 'tree 01' };
 
 const node = (hx: number, hy: number) => hy * NODE_WIDTH + hx;
 
@@ -163,8 +164,8 @@ const footprint = (house: string, _level: number, at: MapNode): BuildingGround |
 /**
  * The ground a host's world would give `model`'s main map, made by hand: the lattice's kinds and edges,
  * the trees' ring blocked, the steep nodes and those no edge opens taking nothing, the buildings' walls
- * blocked and their kept ring kept, and every other unit holding its node; `without` waives what the
- * units given take.
+ * blocked and their kept ring kept, and every other unit holding its node, each node naming its taker;
+ * `without` waives what the units given take.
  */
 export function handGround(model: MapModel): PlacementGround {
   const { terrain, script } = model.main;
@@ -183,15 +184,20 @@ export function handGround(model: MapModel): PlacementGround {
     const blocked = new Set(trees);
     const kept = new Set<number>();
     const held = new Set<number>();
+    const takers = new Map<number, NodeTaker>([...trees].map((at) => [at, TREE_TAKER]));
     for (const unit of script.units) {
       if (leaving.has(unit.id)) continue;
+      const taker: NodeTaker = { kind: 'unit', at: { hx: unit.hx, hy: unit.hy } };
       if (unit.kind !== 'building') {
         held.add(node(unit.hx, unit.hy));
+        takers.set(node(unit.hx, unit.hy), taker);
         continue;
       }
       const taken = footprint(unit.house, unit.level, unit);
       for (const wall of taken?.walls ?? [unit]) blocked.add(node(wall.hx, wall.hy));
       for (const each of taken?.kept ?? []) kept.add(node(each.hx, each.hy));
+      for (const each of [...(taken?.kept ?? []), ...(taken?.walls ?? [unit])])
+        takers.set(node(each.hx, each.hy), taker);
     }
     const walks = (hx: number, hy: number) => bareWalks(hx, hy) && !blocked.has(node(hx, hy));
     const keeps = (hx: number, hy: number) =>
@@ -207,9 +213,9 @@ export function handGround(model: MapModel): PlacementGround {
       water: (hx, hy) => kindAt(hx, hy) === GROUND_WATER,
       plants: bareWalks,
     };
-    return start;
+    return { start, taker: (hx: number, hy: number) => takers.get(node(hx, hy)) ?? null };
   };
-  const start = startOf(new Set());
+  const { start, taker } = startOf(new Set());
   return {
     start,
     walking: {
@@ -219,7 +225,8 @@ export function handGround(model: MapModel): PlacementGround {
       enters: (at) => start.walks(at % NODE_WIDTH, Math.floor(at / NODE_WIDTH)),
     },
     bare: { walks: bareWalks, builds: bareWalks },
-    without: (units) => startOf(new Set(units.map((unit) => unit.id))),
+    without: (units) => startOf(new Set(units.map((unit) => unit.id))).start,
+    taker,
   };
 }
 
@@ -241,6 +248,7 @@ export function terrainPorts(model: MapModel = terrainModel()): TestPorts {
     ...ports,
     content: {
       ...ports.content,
+      objectKind: (name) => (name === OBJECTS[0] ? 'tree' : undefined),
       names: {
         ...ports.content.names,
         buildings: ['headquarters'],
