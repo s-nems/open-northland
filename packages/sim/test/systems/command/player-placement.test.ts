@@ -11,6 +11,7 @@ import {
   replay,
   restoreSimulation,
   Simulation,
+  systems,
 } from '../../../src/index.js';
 import { nationOf, placing } from '../../fixtures/buildings.js';
 import { combatContent } from '../../fixtures/content/combat.js';
@@ -47,6 +48,39 @@ function declare(sim: Simulation, tribes: readonly number[]): void {
 function buildings(sim: Simulation): Entity[] {
   return [...sim.world.query(Building)];
 }
+
+describe('a building only one nation has', () => {
+  const HEADQUARTERS = 1;
+  /** The test content with the headquarters in the viking set alone. */
+  const vikingHeadquarters = parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      ...economyContent,
+      ...combatContent,
+      ...societyContent,
+      buildings: economyContent.buildings.map((b) =>
+        b.typeId === HEADQUARTERS ? { ...b, nations: [VIKING] } : b,
+      ),
+    }),
+  );
+  const vikingLook = placing(vikingHeadquarters, HEADQUARTERS, VIKING);
+
+  it("is offered to that nation's seat alone and refused to another nation's", () => {
+    expect(systems.startableHouses(vikingHeadquarters, VIKING, HEADQUARTERS).map((look) => look.id)).toEqual([
+      vikingLook.look,
+    ]);
+    expect(systems.startableHouses(vikingHeadquarters, FRANK, HEADQUARTERS)).toEqual([]);
+    const placedFor = (tribe: number): number => {
+      const sim = new Simulation({ seed: 3, content: vikingHeadquarters });
+      declare(sim, [tribe]);
+      sim.enqueue(playerCommand(0, { kind: 'placeBuilding', ...vikingLook, x: 4, y: 4 }));
+      sim.step();
+      return buildings(sim).length;
+    };
+    expect(placedFor(VIKING)).toBe(1);
+    expect(placedFor(FRANK)).toBe(0);
+  });
+});
 
 describe('roster-authorized placement tribes', () => {
   it.each([playerCommand, aiCommand])(

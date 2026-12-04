@@ -56,7 +56,7 @@ const seat = (player: number, tribe?: number): SessionSeat => ({
   ...(tribe === undefined ? {} : { tribe }),
 });
 
-/** The authored viking barracks pair, a viking ship the saracens draw no art for, and the saracen
+/** The authored viking barracks pair, a viking ship, which only the viking set has, and the saracen
  *  barracks. */
 const LOOKS = [
   ...(AUTHORED_ROWS.buildingLooks ?? []),
@@ -154,9 +154,10 @@ describe('seatTribeRemap', () => {
     ]);
   });
 
-  it('keeps a building type the chosen civilization has no graphics for', () => {
+  it("keeps the look of a house only its own nation's set has, the seat's own or handed to it", () => {
     expect(remap.building(own, VIKING_BARRACKS)).toBe(SARACEN_BARRACKS);
     expect(remap.building(own, VIKING_SHIP)).toBe(VIKING_SHIP);
+    expect(remap.building(staging, VIKING_SHIP)).toBe(VIKING_SHIP);
   });
 
   it('keeps a handed building type the chosen civilization stands on other footprint cells', () => {
