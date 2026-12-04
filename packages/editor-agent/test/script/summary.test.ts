@@ -190,7 +190,51 @@ describe('the rule summary', () => {
     expect(ruleSummary(divider, reading)).toBe('r8 [off] "--- Koniec ---": A divider.');
     expect(ruleLabels(divider, reading)).toBe('r8 [off] "--- Koniec ---": divider');
     expect(ruleSummary(blocked, reading)).toBe('r9 [off]: Never: winMatch seat=0.');
-    expect(ruleLabels(blocked, reading)).toBe('r9 [off]: never, though judging seatDefeated -> winMatch');
+    expect(ruleLabels(blocked, reading)).toBe(
+      'r9 [off]: never fires, though judging seatDefeated -> winMatch',
+    );
+  });
+
+  it('opens a labels line on the trigger the sentence reads, whatever conditions always or never hold', () => {
+    const win = [{ kind: 'winMatch', seat: 0 }] as const;
+    const time = { kind: 'timePassed', seconds: 60 } as const;
+    const defeated = { kind: 'seatDefeated', seat: 2 } as const;
+    const rules: readonly Rule[] = [
+      { id: 'r8', active: true, require: 'any', conditions: [], actions: [...win] },
+      { id: 'r9', active: true, require: 'any', conditions: [time, { kind: 'always' }], actions: [...win] },
+      { id: 'r10', active: true, require: 'none', conditions: [], actions: [...win] },
+      { id: 'r11', active: true, require: 'none', conditions: [{ kind: 'always' }], actions: [...win] },
+      { id: 'r12', active: true, require: 'none', conditions: [{ kind: 'never' }], actions: [...win] },
+      {
+        id: 'r13',
+        active: true,
+        require: 'half',
+        conditions: [{ kind: 'always' }, defeated],
+        actions: [...win],
+      },
+      { id: 'r14', active: true, require: 'half', conditions: [{ kind: 'never' }], actions: [...win] },
+    ];
+    const script = rulesScript();
+    const model = agentModel(
+      ScriptDocument.parse({ ...script, folders: [...script.folders, { id: 'f3', rules }] }),
+      {
+        subMaps: false,
+      },
+    );
+    const reading = ruleReading(agentPorts(), model, null);
+    const labels = rules.map((rule) => [ruleLabels(rule, reading), ruleSummary(rule, reading)]);
+    expect(labels).toEqual([
+      ['r8 [on]: never fires -> winMatch', 'r8 [on]: Never: winMatch seat=0.'],
+      ['r9 [on]: at start -> winMatch', 'r9 [on]: At start: winMatch seat=0. Once.'],
+      ['r10 [on]: winMatch', 'r10 [on]: At start: winMatch seat=0. Once.'],
+      ['r11 [on]: never fires -> winMatch', 'r11 [on]: Never: winMatch seat=0.'],
+      ['r12 [on]: at start -> winMatch', 'r12 [on]: At start: winMatch seat=0. Once.'],
+      [
+        'r13 [on]: when half of always, seatDefeated -> winMatch',
+        'r13 [on]: When half of: always; seatDefeated seat=2; then winMatch seat=0. Once.',
+      ],
+      ['r14 [on]: never fires -> winMatch', 'r14 [on]: Never: winMatch seat=0.'],
+    ]);
   });
 
   it('reads a rule as labels: its state, label and the kinds of its lines with their counts', () => {
@@ -204,7 +248,7 @@ describe('the rule summary', () => {
       'r2 [off]: when groupInArea -> openTribute, setSignal, switchOnRule',
       'r3 [off, repeat, pause 60s]: when seatDefeated -> sendGroup, switchOffRule',
       'r4 [on, visible, objective t1]: when ruleLastHeld -> winMatch',
-      'r5 [on]: when any of timePassed, always -> setWeather, switchOnRule, sendGroup',
+      'r5 [on]: on switch -> setWeather, switchOnRule, sendGroup',
       'r6 [on, repeat 300s] "Fala": when seatDefeated -> spawnPeople, equipPeople, spawnBuilding, travelToMap',
       'r7 [off, skip]: when groupInArea -> setStance ×2',
     ]);

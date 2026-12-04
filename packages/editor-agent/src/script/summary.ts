@@ -2,7 +2,6 @@ import type { SubMapId } from '@open-northland/data';
 import { type MapContent, scopeOf } from '@open-northland/editor/model';
 import {
   dividerTitle,
-  firesAtStart,
   GAP,
   referentIn,
   ruleSentence,
@@ -30,6 +29,7 @@ import type { AgentPorts } from '../ports/index.js';
 import { qualifiedId } from '../session/index.js';
 import { type AgentRepeat, foldedRepeat } from './agent-rule.js';
 import { agentNames, englishPlural } from './names.js';
+import { ruleTrigger, triggerText } from './trigger.js';
 import { agentVocabulary, unnamedBitsText } from './vocabulary.js';
 import { coversWholeMap, WHOLE_MAP } from './whole-map.js';
 
@@ -321,16 +321,6 @@ export function ruleSummary(rule: Rule, reading: RuleReading): string {
   return `${reading.qualified(rule.id)} ${stateText(rule, reading, true)}${labelText(rule)}: ${sentence}`;
 }
 
-/** How each `require` leads the kinds of a rule's conditions. */
-const REQUIRE_WORDS: { readonly [R in Rule['require']]: string } = {
-  all: 'when ',
-  any: 'when any of ',
-  half: 'when half of ',
-  none: 'when none of ',
-};
-/** The condition that never holds, which keeps a rule that needs all of its conditions from firing. */
-const NEVER = 'never';
-
 /** `spawnPeople ×16, showInfoText`: the kinds of `lines`, each once with its count, in first order. */
 function kindsText(lines: readonly (ConditionLine | ActionLine)[]): string {
   const counts = new Map<string, number>();
@@ -345,21 +335,14 @@ const openingOf = (template: string): string => {
   return `${opening.charAt(0).toLowerCase()}${opening.slice(1)}`;
 };
 
-/** How a rule's conditions open its labels line: the kinds of its conditions, or, where it has only
- *  conditions that always hold, the words its sentence opens with. */
+/** How a rule's conditions open its labels line: its trigger, or nothing where it fires at once and
+ *  holds no condition the agent reads. */
 function whenText(rule: Rule, reading: RuleReading): string {
-  const { conditions } = foldedRepeat(rule);
-  if (conditions.length === 0) return '';
-  const opensAtOnce = rule.require === 'all' || rule.require === 'any';
-  if (opensAtOnce && rule.conditions.every((line) => line.kind === 'always')) {
-    const { atStart, onSwitch } = reading.context.vocabulary.rule;
-    const atOnce = firesAtStart(rule, reading.index.situation(rule.id)) ? atStart : onSwitch;
-    return `${openingOf(atOnce)} -> `;
-  }
-  const judged = conditions.filter((line) => line.kind !== NEVER);
-  if (rule.require !== 'all' || judged.length === conditions.length)
-    return `${REQUIRE_WORDS[rule.require]}${kindsText(conditions)} -> `;
-  return judged.length === 0 ? 'never -> ' : `never, though judging ${kindsText(judged)} -> `;
+  const trigger = ruleTrigger(rule, reading.index.situation(rule.id));
+  if (trigger.kind === 'atOnce' && foldedRepeat(rule).conditions.length === 0) return '';
+  const { atStart, onSwitch } = reading.context.vocabulary.rule;
+  const openings = { atStart: openingOf(atStart), onSwitch: openingOf(onSwitch) };
+  return `${triggerText(trigger, openings, kindsText)} -> `;
 }
 
 /** `rule` as its labels line: `r3 [off] "label": when tributePaid -> spawnPeople ×16, showInfoText`,

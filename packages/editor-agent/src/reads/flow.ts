@@ -1,9 +1,17 @@
 import type { SubMapId } from '@open-northland/data';
-import { type MapContent, scopeOf } from '@open-northland/editor/model';
+import type { MapContent } from '@open-northland/editor/model';
 import { dividerTitle } from '@open-northland/editor/rules';
 import type { ActionLine, ConditionLine, Rule } from '@open-northland/map-format';
 import type { ListRow } from '../budget/index.js';
-import { foldedRepeat, type RuleReading } from '../script/index.js';
+import {
+  everyRule,
+  foldedRepeat,
+  type RuleReading,
+  type RuleTrigger,
+  rulesOf,
+  ruleTrigger,
+  triggerText,
+} from '../script/index.js';
 import { MAIN_SCOPE, qualifiedId } from '../session/index.js';
 import type { Held } from './rule-filters.js';
 
@@ -11,9 +19,27 @@ import type { Held } from './rule-filters.js';
 const MAX_INDENT_LEVELS = 8;
 /** How many rules a sub-map runs on entry an edge into it names; the rest are counted. */
 const MAX_ENTRY_RULES = 5;
+/** The most characters one row of a list of rules takes; the list goes on in the next row, so a page
+ *  ends between two rules. An agent design value. */
+const MAX_LIST_ROW_CHARS = 2000;
 const INDENT = '  ';
+const LIST_JOINER = ', ';
 /** What a flow prints for a field the author left empty. */
 const EMPTY = '(empty)';
+/** How a flow words a rule that fires at once. */
+const OPENINGS = { atStart: 'at start', onSwitch: 'once switched on' } as const;
+/** The trigger of a rule the game plays as nothing. */
+const SKIPPED = 'never fires (skip)';
+/** The condition that judges another rule's conditions whether that rule is on or not. */
+const ASKS = 'ruleHolds';
+
+const ASKED = 'From the rules asked:';
+const ENTRY = 'On at the start (entry points):';
+const ELSEWHERE = 'Switched on only by rules not on the chains above:';
+const DEAD_ENDS = 'Dead ends: off at the start and no rule switches them on, so they never fire:';
+const NEVER_REACHED = 'Switched on only by themselves or by rules that never fire, so they never fire:';
+const QUESTIONS = 'Never fire, without actions; other rules ask whether their conditions hold:';
+const UNSEEN = 'Objectives never shown: hidden at the start and no setRuleVisible shows them:';
 
 /** The rule or tribute a condition waits for, which its trigger names. */
 function waitsOn(line: ConditionLine): string | null {
@@ -27,28 +53,6 @@ function waitsOn(line: ConditionLine): string | null {
     default:
       return null;
   }
-}
-
-const REQUIRE_WORDS: { readonly [R in Rule['require']]: string } = {
-  all: 'when ',
-  any: 'when any of ',
-  half: 'when half of ',
-  none: 'when none of ',
-};
-/** The condition that never holds, which keeps a rule that needs all of its conditions from firing. */
-const NEVER = 'never';
-
-interface ScopedRule {
-  readonly scope: SubMapId | null;
-  readonly rule: Rule;
-}
-
-const rulesOf = (model: MapContent, scope: SubMapId | null): readonly Rule[] =>
-  scopeOf(model, scope).script.folders.flatMap((folder) => folder.rules);
-
-function everyRule(model: MapContent): readonly ScopedRule[] {
-  const scopes: (SubMapId | null)[] = [null, ...model.meta.subMaps.map(({ id }) => id)];
-  return scopes.flatMap((scope) => rulesOf(model, scope).map((rule) => ({ scope, rule })));
 }
 
 const campaignText = ({
@@ -121,14 +125,63 @@ export interface Flow {
 const FLOW_LEGEND =
   'Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on.';
 
+/** `rows` of `heading` holding `items` joined, each row at most {@link MAX_LIST_ROW_CHARS} but for an
+ *  item longer alone. */
+function listRows(heading: string, items: readonly string[]): ListRow[] {
+  const rows: ListRow[] = [];
+  let row = '';
+  for (const item of items) {
+    if (row !== '' && row.length + LIST_JOINER.length + item.length > MAX_LIST_ROW_CHARS) {
+      rows.push({ heading, text: row });
+      row = '';
+    }
+    row = row === '' ? item : `${row}${LIST_JOINER}${item}`;
+  }
+  if (row !== '') rows.push({ heading, text: row });
+  return rows;
+}
+
 class FlowWriter {
   private readonly printed = new Set<string>();
   private readonly links: Links;
   private readonly kept: ReadonlySet<string>;
+  private readonly triggers = new Map<string, RuleTrigger>();
+  /** The rules on at the start and those a rule that fires switches on; no other rule ever fires. */
+  private readonly reached: ReadonlySet<string>;
 
   constructor(private readonly source: FlowSource) {
     this.links = linksOf(source.all.map(({ rule }) => rule));
     this.kept = new Set(source.kept.map(({ rule }) => rule.id));
+    this.reached = this.reachedRules();
+  }
+
+  private trigger(rule: Rule): RuleTrigger {
+    const known = this.triggers.get(rule.id);
+    if (known !== undefined) return known;
+    const trigger = ruleTrigger(rule, this.source.reading.index.situation(rule.id));
+    this.triggers.set(rule.id, trigger);
+    return trigger;
+  }
+
+  /** Whether `rule` can fire: the game plays it and its conditions can be met. */
+  private fires(rule: Rule): boolean {
+    return rule.skip !== true && this.trigger(rule).kind !== 'never';
+  }
+
+  private reachedRules(): ReadonlySet<string> {
+    const reached = new Set<string>();
+    const waiting = this.source.all.flatMap(({ rule }) => (rule.active === true ? [rule] : []));
+    for (let rule = waiting.pop(); rule !== undefined; rule = waiting.pop()) {
+      if (reached.has(rule.id)) continue;
+      reached.add(rule.id);
+      if (!this.fires(rule)) continue;
+      for (const line of rule.actions) {
+        const next =
+          line.kind === 'switchOnRule' && line.rule !== null ? this.links.byId.get(line.rule) : undefined;
+        if (next !== undefined && !reached.has(next.id)) waiting.push(next);
+      }
+    }
+    return reached;
   }
 
   private readonly id = (id: string | null): string =>
@@ -157,20 +210,19 @@ class FlowWriter {
   }
 
   private triggerText(rule: Rule): string {
-    const conditions = foldedRepeat(rule).conditions.filter((line) => line.kind !== 'always');
-    if (conditions.length === 0 && rule.require !== 'none')
-      return rule.active === true ? 'at start' : 'once switched on';
-    const blocked = rule.require === 'all' && conditions.some((line) => line.kind === NEVER);
-    const judged = blocked ? conditions.filter((line) => line.kind !== NEVER) : conditions;
-    if (blocked && judged.length === 0) return 'never fires';
+    if (rule.skip === true) return SKIPPED;
+    return triggerText(this.trigger(rule), OPENINGS, (lines) => this.conditionKinds(lines));
+  }
+
+  /** `groupGone ×2, ruleHolds main:r3`: the kinds of `lines`, a rule or tribute waited for by its id. */
+  private conditionKinds(lines: readonly ConditionLine[]): string {
     const counts = new Map<string, number>();
-    for (const line of judged) {
+    for (const line of lines) {
       const waits = waitsOn(line);
       const key = waits === null ? line.kind : `${line.kind} ${this.id(waits)}`;
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
-    const kinds = [...counts].map(([key, count]) => (count === 1 ? key : `${key} ×${count}`));
-    return `${blocked ? 'never fires, though judging ' : REQUIRE_WORDS[rule.require]}${kinds.join(', ')}`;
+    return [...counts].map(([key, count]) => (count === 1 ? key : `${key} ×${count}`)).join(', ');
   }
 
   /** Whether `rule` is a divider between rules, off by design, as the editor draws it. */
@@ -243,11 +295,13 @@ class FlowWriter {
     return this.id(id);
   }
 
+  /** `rule`'s line; one that never fires chains nothing, its actions read as plain kinds. */
   private nodeLine(rule: Rule, path: ReadonlySet<string>, note: string): string {
     const plain = new Map<string, number>();
     const edges: string[] = [];
+    const chains = this.fires(rule);
     for (const line of rule.actions) {
-      const edge = this.edgeText(line, path);
+      const edge = chains ? this.edgeText(line, path) : null;
       if (edge !== null) edges.push(edge);
       else plain.set(line.kind, (plain.get(line.kind) ?? 0) + 1);
     }
@@ -259,14 +313,16 @@ class FlowWriter {
     return `${head}${acts}${edges.length === 0 ? '' : ` -> ${edges.join(', ')}`}${note}`;
   }
 
-  /** `rule`'s line and, under it, the chains of the rules it switches on that print here first. */
+  /** `rule`'s line and, under it, the chains of the rules it switches on that print here first; a
+   *  switch of itself reads as a loop. */
   private chain(rule: Rule, depth: number, path: Set<string>, note = ''): string[] {
     const indent = INDENT.repeat(Math.min(depth, MAX_INDENT_LEVELS));
+    path.add(rule.id);
     const line = `${indent}${this.nodeLine(rule, path, note)}`;
     this.printed.add(rule.id);
-    path.add(rule.id);
     const lines = [line];
-    for (const action of rule.actions) {
+    const actions = this.fires(rule) ? rule.actions : [];
+    for (const action of actions) {
       if (action.kind !== 'switchOnRule') continue;
       const next = action.rule === null ? undefined : this.links.byId.get(action.rule);
       if (next === undefined || path.has(next.id) || this.printed.has(next.id) || !this.kept.has(next.id))
@@ -277,49 +333,85 @@ class FlowWriter {
     return lines;
   }
 
-  private row(rule: Rule, heading: string, note = ''): ListRow {
-    return { heading, text: this.chain(rule, 0, new Set(), note).join('\n') };
+  /** The lines of `rule`'s chain, a row each, so a page ends between two rules. */
+  private chainRows(rule: Rule, heading: string, note = ''): ListRow[] {
+    return this.chain(rule, 0, new Set(), note).map((text) => ({ heading, text }));
+  }
+
+  /** The rules the game plays, `rule` aside, that ask whether `rule`'s conditions hold. */
+  private askedBy(rule: Rule): readonly string[] {
+    const asking = this.source.reading.index
+      .usesOf(rule.id)
+      .flatMap((use) =>
+        use.where === 'line' && use.kind === ASKS && use.rule !== rule.id && !use.skipped ? [use.rule] : [],
+      );
+    return [...new Set(asking)];
+  }
+
+  /** A rule that never fires, as the list of them names it: skipped, and switched on by whom. */
+  private neverText(rule: Rule): string {
+    const by = (this.links.switchedOnBy.get(rule.id) ?? []).map((id) =>
+      id === rule.id ? 'itself' : this.id(id),
+    );
+    const skip = rule.skip === true ? ' (skip)' : '';
+    return `${this.ruleRef(rule.id)}${skip}${by.length === 0 ? '' : ` (switched on by ${by.join(', ')})`}`;
   }
 
   rows(): readonly ListRow[] {
     const { kept, roots } = this.source;
     const rows: ListRow[] = [];
     if (roots !== null) {
-      for (const { rule } of roots)
-        if (!this.printed.has(rule.id)) rows.push(this.row(rule, 'From the rules asked:'));
+      for (const { rule } of roots) if (!this.printed.has(rule.id)) rows.push(...this.chainRows(rule, ASKED));
       return rows;
     }
     const starting = kept.filter(({ rule }) => rule.active === true);
-    const immediate = starting.filter(({ rule }) => this.triggerText(rule) === 'at start');
+    const immediate = starting.filter(({ rule }) => this.fires(rule) && this.trigger(rule).kind === 'atOnce');
     for (const { rule } of [...immediate, ...starting.filter((each) => !immediate.includes(each))])
-      if (!this.printed.has(rule.id)) rows.push(this.row(rule, 'On at the start (entry points):'));
+      if (!this.printed.has(rule.id)) rows.push(...this.chainRows(rule, ENTRY));
     for (const { rule } of kept) {
+      if (this.printed.has(rule.id) || !this.reached.has(rule.id)) continue;
       const by = this.links.switchedOnBy.get(rule.id) ?? [];
-      if (this.printed.has(rule.id) || by.length === 0) continue;
-      const note = ` (switched on by ${by.map(this.id).join(', ')})`;
-      rows.push(this.row(rule, 'Switched on only by rules not on the chains above:', note));
+      rows.push(...this.chainRows(rule, ELSEWHERE, ` (switched on by ${by.map(this.id).join(', ')})`));
     }
-    const never = kept.filter(({ rule }) => !this.printed.has(rule.id));
-    const dead = never.filter(({ rule }) => !this.isDivider(rule));
-    const dividers = never.length - dead.length;
-    if (never.length > 0)
-      rows.push({
-        heading: 'Dead ends: off at the start and no rule switches them on, so they never fire:',
-        text: [
-          ...dead.map(({ rule }) => this.ruleRef(rule.id)),
-          ...(dividers === 0
-            ? []
-            : [`${dead.length === 0 ? '' : 'and '}${dividers} ${dividers === 1 ? 'divider' : 'dividers'}`]),
-        ].join(', '),
-      });
+    // What is left no rule that fires reaches: it never fires.
+    const left = kept.map(({ rule }) => rule).filter((rule) => !this.printed.has(rule.id));
+    const dividers = left.filter((rule) => this.isDivider(rule)).length;
+    const questions = left.filter(
+      (rule) => !this.isDivider(rule) && rule.actions.length === 0 && this.askedBy(rule).length > 0,
+    );
+    const never = left.filter((rule) => !this.isDivider(rule) && !questions.includes(rule));
+    const switched = (rule: Rule) => (this.links.switchedOnBy.get(rule.id) ?? []).length > 0;
+    const dead = never.filter((rule) => !switched(rule));
+    const dividerText = `${dividers} ${dividers === 1 ? 'divider' : 'dividers'}`;
+    rows.push(
+      ...listRows(DEAD_ENDS, [
+        ...dead.map((rule) => this.neverText(rule)),
+        ...(dividers === 0 ? [] : [dead.length === 0 ? dividerText : `and ${dividerText}`]),
+      ]),
+    );
+    rows.push(
+      ...listRows(
+        NEVER_REACHED,
+        never.filter(switched).map((rule) => this.neverText(rule)),
+      ),
+    );
+    rows.push(
+      ...listRows(
+        QUESTIONS,
+        questions.map(
+          (rule) => `${this.ruleRef(rule.id)} (asked by ${this.askedBy(rule).map(this.id).join(', ')})`,
+        ),
+      ),
+    );
     const unseen = kept.filter(
       ({ rule }) => rule.objective !== undefined && rule.visible !== true && !this.links.shown.has(rule.id),
     );
-    if (unseen.length > 0)
-      rows.push({
-        heading: 'Objectives never shown: hidden at the start and no setRuleVisible shows them:',
-        text: unseen.map(({ rule }) => this.ruleRef(rule.id)).join(', '),
-      });
+    rows.push(
+      ...listRows(
+        UNSEEN,
+        unseen.map(({ rule }) => this.ruleRef(rule.id)),
+      ),
+    );
     return rows;
   }
 }
@@ -341,7 +433,9 @@ function entryLine(source: FlowSource): string | null {
 /**
  * `read_script` detail "flow": a scope's rules as chains, from the rules on at the start (or the rules
  * `ids` names) along the rules each switches on, every rule printed once; then the rules switched on
- * only from elsewhere, the rules nothing switches on and the objectives nothing shows.
+ * only from elsewhere, the rules that never fire and the objectives nothing shows. Which rules fire
+ * agrees with each rule's sentence: a skipped rule and one whose conditions can never be met chain
+ * nothing.
  */
 export function ruleFlow(source: FlowSource, firstPage: boolean, legend: boolean): Flow {
   const entry = entryLine(source);

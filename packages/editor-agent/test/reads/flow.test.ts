@@ -3,9 +3,11 @@ import { type Rule, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { openedFixture, SUB_MAP } from '../../../editor/test/fixtures/map.js';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
+import { DEFAULT_RESPONSE_CHARS } from '../../src/budget/index.js';
+import { getProblems } from '../../src/reads/problems.js';
 import { readScript } from '../../src/reads/script.js';
 import { createAgentSession } from '../../src/session/index.js';
-import { agentMapPort, agentPorts } from '../support/agent-map.js';
+import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
 
 const always = [{ kind: 'always' }] as const;
 
@@ -148,11 +150,11 @@ describe('read_script detail "flow"', () => {
           main:r3 "Paid" [off] when tributePaid main:tr1 -> enters s1 (runs s1:r1), on main:r2 "Arrive" (loop back), watched by main:r4
           main:r6 [off] when timePassed: spawnPeople -> off main:r2 "Arrive", ends the map
       main:r4 [on, hidden, objective main:t1 "Witaj"] when ruleLastHeld main:r3 -> wins seat 0
-      main:r9 "Blocked" [on] never fires, though judging seatDefeated -> wins seat 0
-      Switched on only by rules not on the chains above:
-      main:r7 "Hidden goal" [off, hidden, objective main:t1 "Witaj"] when seatDefeated: nothing (switched on by main:r5)
+      main:r9 "Blocked" [on] never fires, though judging seatDefeated: winMatch
       Dead ends: off at the start and no rule switches them on, so they never fire:
       main:r5 "Forgotten", and 1 divider
+      Switched on only by themselves or by rules that never fire, so they never fire:
+      main:r7 "Hidden goal" (switched on by main:r5)
       Objectives never shown: hidden at the start and no setRuleVisible shows them:
       main:r7 "Hidden goal""
     `);
@@ -177,9 +179,10 @@ describe('read_script detail "flow"', () => {
       main:r2 "Arrive" [off] when groupInArea -> opens tribute main:tr1 (paid: main:r3), signal main:sg1 to seat 1's plan, on main:r3, on main:r6 (switched on by main:r1, main:r3)
         main:r3 "Paid" [off] when tributePaid main:tr1 -> enters s1 (runs s1:r1), on main:r2 "Arrive" (loop back), watched by main:r4
         main:r6 [off] when timePassed: spawnPeople -> off main:r2 "Arrive", ends the map
-      main:r7 "Hidden goal" [off, hidden, objective main:t1 "Witaj"] when seatDefeated: nothing (switched on by main:r5)
       Dead ends: off at the start and no rule switches them on, so they never fire:
       main:r5 "Forgotten", and 1 divider
+      Switched on only by themselves or by rules that never fire, so they never fire:
+      main:r7 "Hidden goal" (switched on by main:r5)
       Objectives never shown: hidden at the start and no setRuleVisible shows them:
       main:r7 "Hidden goal""
     `);
@@ -201,6 +204,127 @@ describe('read_script detail "flow"', () => {
     const legend = /^Each line: rule \[state\] trigger/m;
     expect(readScript(ports, session, { detail: 'flow' }).text).toMatch(legend);
     expect(readScript(ports, session, { detail: 'flow', ids: ['r2'] }).text).not.toMatch(legend);
+  });
+
+  it('chains only rules that fire, as their sentences and get_problems read them', async () => {
+    const win = [{ kind: 'winMatch', seat: 0 }] as const;
+    const on = (rule: string) => [{ kind: 'switchOnRule', rule }] as const;
+    const rules: readonly Rule[] = [
+      {
+        id: 'r1',
+        label: 'Skipped',
+        active: true,
+        skip: true,
+        require: 'all',
+        conditions: [],
+        actions: on('r2'),
+      },
+      { id: 'r2', label: 'BySkipped', require: 'all', conditions: [], actions: [...win] },
+      { id: 'r3', label: 'Itself', require: 'all', conditions: [], actions: on('r3') },
+      { id: 'r4', label: 'AnyOfNone', active: true, require: 'any', conditions: [], actions: on('r12') },
+      { id: 'r5', label: 'NoneOfNone', active: true, require: 'none', conditions: [], actions: [...win] },
+      {
+        id: 'r6',
+        label: 'NoneAlways',
+        active: true,
+        require: 'none',
+        conditions: [...always],
+        actions: [...win],
+      },
+      {
+        id: 'r7',
+        label: 'AnyAlways',
+        active: true,
+        require: 'any',
+        conditions: [{ kind: 'timePassed', seconds: 30 }, ...always],
+        actions: [...win],
+      },
+      { id: 'r8', label: 'Dead', require: 'all', conditions: [], actions: on('r9') },
+      { id: 'r9', label: 'ByDead', require: 'all', conditions: [], actions: on('r10') },
+      { id: 'r10', label: 'ByDead2', require: 'all', conditions: [], actions: [...win] },
+      {
+        id: 'r11',
+        label: 'Asked',
+        require: 'all',
+        conditions: [{ kind: 'seatDefeated', seat: 2 }],
+        actions: [],
+      },
+      {
+        id: 'r12',
+        label: 'Asker',
+        active: true,
+        require: 'all',
+        conditions: [{ kind: 'ruleHolds', rule: 'r11' }],
+        actions: [...on('r12'), ...win],
+      },
+    ];
+    const script = ScriptDocument.parse({ ...rulesScript(), folders: [{ id: 'f1', rules }] });
+    const ports = agentPorts(agentMapPort(agentModel(script)));
+    const flow = readScript(ports, createAgentSession(), { scope: 'main', detail: 'flow' }).text;
+    expect(flow).toMatchInlineSnapshot(`
+      "map "Dolina" | scope main | rev 0
+      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on.
+      On at the start (entry points):
+      main:r5 "NoneOfNone" [on] at start -> wins seat 0
+      main:r7 "AnyAlways" [on] at start -> wins seat 0
+      main:r1 "Skipped" [on, skip] never fires (skip): switchOnRule
+      main:r4 "AnyOfNone" [on] never fires: switchOnRule
+      main:r6 "NoneAlways" [on] never fires: winMatch
+      main:r12 "Asker" [on] when ruleHolds main:r11 -> on main:r12 "Asker" (loop back), wins seat 0
+      Dead ends: off at the start and no rule switches them on, so they never fire:
+      main:r8 "Dead"
+      Switched on only by themselves or by rules that never fire, so they never fire:
+      main:r2 "BySkipped" (switched on by main:r1), main:r3 "Itself" (switched on by itself), main:r9 "ByDead" (switched on by main:r8), main:r10 "ByDead2" (switched on by main:r9)
+      Never fire, without actions; other rules ask whether their conditions hold:
+      main:r11 "Asked" (asked by main:r12)"
+    `);
+    const problems = (await getProblems(ports, createAgentSession(), { scope: 'main' })).text.split('\n');
+    const row = problems.findIndex((line) => line.includes('rules.neverSwitchedOn'));
+    const findings = problems.slice(row + 1);
+    const neverSwitched = findings
+      .slice(
+        0,
+        findings.findIndex((line) => !line.startsWith('  - ')),
+      )
+      .flatMap((line) => /^ {2}- (main:r\d+);/.exec(line)?.[1] ?? []);
+    expect(neverSwitched).toEqual(['main:r2', 'main:r3', 'main:r8']);
+    const never = flow.slice(flow.indexOf('Dead ends:'));
+    for (const id of neverSwitched) expect(never).toContain(`${id} "`);
+  });
+
+  it('pages a chain longer than a page a rule at a time, every rule reachable', () => {
+    const count = 400;
+    const label = 'x'.repeat(100);
+    const chain: Rule[] = Array.from({ length: count }, (_, at) => ({
+      id: `r${at + 1}`,
+      label,
+      ...(at === 0 ? { active: true } : {}),
+      require: 'all',
+      conditions: [],
+      actions: at + 1 < count ? [{ kind: 'switchOnRule', rule: `r${at + 2}` }] : [],
+    }));
+    const script = ScriptDocument.parse({ ...rulesScript(), folders: [{ id: 'f1', rules: chain }] });
+    const ports = agentPorts(agentMapPort(agentModel(script)));
+    const session = createAgentSession();
+    const seen = new Set<string>();
+    let cursor: string | undefined;
+    let pages = 0;
+    do {
+      const { text } = readScript(ports, session, {
+        scope: 'main',
+        detail: 'flow',
+        ...(cursor === undefined ? {} : { cursor }),
+      });
+      expect(text.length).toBeLessThanOrEqual(DEFAULT_RESPONSE_CHARS);
+      for (const line of text.split('\n')) {
+        const id = /^ *(main:r\d+) "/.exec(line)?.[1];
+        if (id !== undefined) seen.add(id);
+      }
+      cursor = /Call again with cursor "([^"]+)"/.exec(text)?.[1];
+      pages++;
+    } while (cursor !== undefined);
+    expect(pages).toBeGreaterThan(1);
+    expect(seen.size).toBe(count);
   });
 
   it('refuses the filters a flow cannot print', () => {
