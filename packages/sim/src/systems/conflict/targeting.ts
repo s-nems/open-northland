@@ -233,8 +233,8 @@ export function strikeRank(
 
 /** Whether `t` is a live target this attacker may swing at - a positioned, `Health`-bearing enemy settler,
  *  enemy building or enemy vehicle for which the {@link mayTarget} hostility relation holds. A building or
- *  vehicle is a target only for an owned attacker, keyed on its `tribe` so the same hostility as a unit
- *  target decides. */
+ *  vehicle is a target only for an owned attacker against an owned target, so only the players' stance
+ *  decides it. */
 export function isValidTarget(
   world: World,
   ctx: SystemContext,
@@ -248,14 +248,15 @@ export function isValidTarget(
   // A wall is never picked on sight: only a player's order, or a walk the walls bar, takes one on
   // (`palisades/breach.ts`), so a fighter left to itself walks through a gap rather than chopping every post.
   if (world.has(t, Palisade) || isWallBuilding(world, ctx, t)) return false;
-  const building = world.tryGet(t, Building);
-  if (building !== undefined) {
+  if (world.has(t, Building)) {
     // Only a player's own units besiege buildings - an animal never turns on a structure.
-    if (!world.has(self, Owner)) return false;
+    const selfOwner = world.tryGet(self, Owner);
+    if (selfOwner === undefined) return false;
     // And only a player-owned building is a siege target: admitting an ownerless one would contradict the
     // dormancy gate's owned-buildings-only tail.
-    if (!world.has(t, Owner)) return false;
-    return mayTarget(world, ctx, self, attacker.tribe, attacker.jobType, t, building.tribe);
+    const targetOwner = world.tryGet(t, Owner);
+    if (targetOwner === undefined) return false;
+    return playersFight(world, selfOwner.player, targetOwner.player);
   }
   const vehicle = world.tryGet(t, Vehicle);
   if (vehicle !== undefined) {
@@ -290,16 +291,13 @@ export function isValidOrderedTarget(
   t: Entity,
 ): boolean {
   if (isValidTarget(world, ctx, self, attacker, t)) return true;
-  const wallTribe = isWallBuilding(world, ctx, t)
-    ? world.get(t, Building).tribe
-    : world.tryGet(t, Palisade)?.tribe;
-  if (wallTribe !== undefined) {
-    if (!world.has(self, Owner) || !world.has(t, Health) || !world.has(t, Position)) return false;
+  if (isWallBuilding(world, ctx, t) || world.has(t, Palisade)) {
+    const selfOwner = world.tryGet(self, Owner);
+    if (selfOwner === undefined || !world.has(t, Health) || !world.has(t, Position)) return false;
     if (world.get(t, Health).hitpoints <= 0) return false;
     // A map's ownerless wall is anyone's to break; an owned one only an enemy's.
-    return (
-      !world.has(t, Owner) || mayTarget(world, ctx, self, attacker.tribe, attacker.jobType, t, wallTribe)
-    );
+    const targetOwner = world.tryGet(t, Owner);
+    return targetOwner === undefined || playersFight(world, selfOwner.player, targetOwner.player);
   }
   if (!world.has(self, Owner) || !isWildlife(world, t) || world.has(t, Owner)) return false;
   if (!world.has(t, Health) || !world.has(t, Position)) return false;
@@ -439,6 +437,11 @@ export function isHuntTarget(world: World, ctx: SystemContext, t: Entity, hunter
   return anger === undefined || ctx.tick >= anger.until;
 }
 
+/** Whether owned sides of players `attacker` and `target` fight: two different players at war. */
+function playersFight(world: World, attacker: number, target: number): boolean {
+  return attacker !== target && fightsPlayer(world, attacker, target);
+}
+
 /**
  * Whether the attacker entity `self` (of `attackerTribe`/`attackerJob`) may swing at target `t` (of
  * `targetTribe`) - the composed hostility relation both the target-search filter and the attack-order check
@@ -470,8 +473,7 @@ export function mayTarget(
   const selfOwner = world.tryGet(self, Owner);
   const targetOwner = world.tryGet(t, Owner);
   if (selfOwner !== undefined && targetOwner !== undefined) {
-    if (selfOwner.player === targetOwner.player) return false;
-    return fightsPlayer(world, selfOwner.player, targetOwner.player);
+    return playersFight(world, selfOwner.player, targetOwner.player);
   }
   // An angry wild animal may turn on a player's animal; original behavior, where wild animals never fight
   // each other. Wildlife carries no Owner in this sim, so its directed diplomacy stance cannot yet be
