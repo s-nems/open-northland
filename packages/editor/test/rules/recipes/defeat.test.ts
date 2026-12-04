@@ -57,8 +57,6 @@ describe('„Porażka po śmierci postaci”', () => {
     const group = script.groups.at(-1);
     expect(group).toMatchObject({ kind: 'buildings', label: 'Siedziba' });
     expect(script.units.find((unit) => unit.id === 'u2')).toMatchObject({ group: group?.id });
-    expect(script.folders.at(-1)?.rules[0]?.conditions).toEqual([
-      { kind: 'groupGone', group: group?.id },
-    ]);
+    expect(script.folders.at(-1)?.rules[0]?.conditions).toEqual([{ kind: 'groupGone', group: group?.id }]);
   });
 });
