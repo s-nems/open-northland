@@ -95,7 +95,7 @@ function overviewLines(call: Call, scope: MapScopeModel): string[] {
     'Modules (type "module", id its name):',
     ...moduleLines({ script, meta: model.meta }, main).map((line) => `  ${line}`),
     'Start (type "start", id the list):',
-    ...startLines(script).map((line) => `  ${line}`),
+    ...startLines(scope).map((line) => `  ${line}`),
     'read_players with seat prints that seat in full with its plan.',
   ];
 }
@@ -173,9 +173,9 @@ export async function readPlayers(
 }
 
 export const READ_PLAYERS_DESCRIPTION = [
-  "Reads one scope's players: each seat (control, tribe, colour, start, plan), the stances between seats, the ending as the editor chooses it (sentence, etag, value), the modules and the start's papers, bans and weather with their etags.",
-  'seat: that seat in full: its stance toward every other seat, its papers and bans, and its plan with its etag, each condition with its index and slot and each task with its index, as sentences with ids. detail "full" adds the plan\'s JSON as a replace writes it.',
-  'Write what it prints with apply_edits: types stance, ending, module, start and plan; search_catalogue in "entities" gives each value, in "plan" each row kind.',
+  "Reads one scope's players: seats (control, tribe, colour, start, plan), stances, the ending, modules and start settings, with the etags apply_edits needs. seat prints one seat in full, its plan's rows by index and slot; detail \"full\" adds the plan's JSON.",
+  'Example: {"seat": 2, "detail": "full"}',
+  'Write them with apply_edits types stance, ending, module, start and plan: search_catalogue in "entities", plan rows in "plan", concept "planOps".',
 ].join('\n');
 
 export const READ_PLAYERS: AgentTool = {

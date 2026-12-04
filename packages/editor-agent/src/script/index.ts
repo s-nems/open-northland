@@ -17,6 +17,7 @@ export {
   ruleReading,
   ruleSentenceText,
   ruleSummary,
+  wholeMapPlace,
 } from './summary.js';
 export {
   type ReadBack,
@@ -27,3 +28,4 @@ export {
   unfoldRule,
   type WrittenRule,
 } from './unfold.js';
+export { boxCoversWholeMap, coversWholeMap, WHOLE_MAP } from './whole-map.js';

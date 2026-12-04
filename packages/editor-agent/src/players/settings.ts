@@ -1,7 +1,7 @@
 import { jsonFingerprint } from '@open-northland/data';
-import type { EditableMeta } from '@open-northland/editor/model';
+import type { EditableMeta, MapScopeModel } from '@open-northland/editor/model';
 import type { ScriptDocument } from '@open-northland/map-format';
-import { ETAG_LENGTH, etagOf } from '../script/index.js';
+import { boxCoversWholeMap, ETAG_LENGTH, etagOf, WHOLE_MAP } from '../script/index.js';
 
 /** The modules the agent writes, as the editor's Mechaniki tab offers them: two of the script, and
  *  the mode, which the meta document holds for the main map. */
@@ -58,9 +58,20 @@ export function moduleLines(documents: ModuleDocuments, main: boolean): string[]
 }
 
 /** One line per list of the start: its etag and its rows as a replace writes them. */
-export function startLines(script: ScriptDocument): string[] {
+export function startLines(scope: MapScopeModel): string[] {
   return START_LISTS.map((list) => {
-    const rows = script.start[list];
-    return `${list}: ${rows.length} | etag ${settingEtag(rows)} | ${JSON.stringify(rows)}`;
+    const rows = scope.script.start[list];
+    return `${list}: ${rows.length} | etag ${settingEtag(rows)} | ${JSON.stringify(rows)}${wholeMapRows(list, scope)}`;
   });
+}
+
+/** ` | rows 0, 2 cover the whole map`: the weather rows whose box reaches past every edge, as converted
+ *  maps store "everywhere". */
+function wholeMapRows(list: (typeof START_LISTS)[number], scope: MapScopeModel): string {
+  if (list !== 'weather') return '';
+  const whole = scope.script.start.weather.flatMap((row, at) =>
+    boxCoversWholeMap(row.min, row.max, scope) ? [at] : [],
+  );
+  if (whole.length === 0) return '';
+  return ` | ${whole.length === 1 ? 'row' : 'rows'} ${whole.join(', ')} ${whole.length === 1 ? 'covers' : 'cover'} the ${WHOLE_MAP}`;
 }

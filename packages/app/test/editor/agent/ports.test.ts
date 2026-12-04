@@ -58,7 +58,7 @@ describe('the agent ports in the editor English', () => {
       r3 [off, repeat, pause 60s]: When player 2 is out, not more often than every 1 min: send group "Bjarni" (g1) to point "Plaża" (p1); then switch off rule r2. Repeat.
       f2 "Koniec" (2 rules)
       r4 [on, visible, objective t1 "Witaj"]: When rule r3 has already fired: player 0 wins. Once.
-      r5 [on]: As soon as it is switched on: set the weather in square 40, 42 (half side 6 hexes) (sq1): snow, density 50% ("density": 5000); then switch on rule r5; then send group 0 (everyone in no group, of every player) ("people": "untagged") to point …. Once."
+      r5 [on]: As soon as it is switched on: set the weather in square 40, 42 (whole map) (sq1): snow, density 50% ("density": 5000); then switch on rule r5; then send group 0 (everyone in no group, of every player) ("people": "untagged") to point …. Once."
     `);
     expect((await call('read_script', { ids: ['r2'], detail: 'full' })).text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0

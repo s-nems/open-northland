@@ -78,7 +78,7 @@ describe('the rule summary', () => {
       'main:r2 [off]: When peopleInArea people="Bjarni" (main:g1) area="Wioska" (main:a1): openTribute tribute=no. 0 (main:tr1) from=0 to=1 text="Witaj" (main:t1), then setSignal seat=1 signal="Atak" (main:sg1) (on), then switchOnRule rule=main:r3. Once.',
       'main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendPeople people="Bjarni" (main:g1) point="Plaża" (main:p1), then switchOffRule rule=main:r2. Repeat.',
       'main:r4 [on, visible, objective main:t1 "Witaj"]: When ruleLastHeld rule=main:r3: winMatch seat=0. Once.',
-      'main:r5 [on]: On switch: setWeather square=40, 42 (range 6 hexes) (main:sq1) density=50% ("density": 5000) (snow), then switchOnRule rule=main:r5, then sendPeople people=0 (untagged) ("people": "untagged") point=…. Once.',
+      'main:r5 [on]: On switch: setWeather square=40, 42 (whole map) (main:sq1) density=50% ("density": 5000) (snow), then switchOnRule rule=main:r5, then sendPeople people=0 (untagged) ("people": "untagged") point=…. Once.',
       'main:r6 [on, repeat 300s] "Fala": Every 5 min, when seatDefeated seat=2: spawnPeople seat=1 job=carrier point="Plaża" (main:p1) people=no. 201 (main:g3) count=5 equipment=mail, then spawnBuilding seat=1 house=viking hq at level 2 point="Plaża" (main:p1) buildings=no. 300 (main:g2) (on), then travelToMap map="Jaskinia" (s1) (subMap). Repeat.',
       'main:r7 [off, skip]: When peopleInArea people="Bjarni" (main:g1) area=main:a9: bothWays from=0 to=2 stance=enemy. Once.',
     ]);

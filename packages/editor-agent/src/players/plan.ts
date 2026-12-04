@@ -21,7 +21,7 @@ import {
   type SignalSlots,
   signalSlots,
 } from '@open-northland/map-format';
-import { etagOf, type RuleReading } from '../script/index.js';
+import { etagOf, type RuleReading, wholeMapPlace } from '../script/index.js';
 import { areaHoldsText, attackStanceText } from './areas.js';
 
 /** `slot 3`, or `"Gate" (slot 3)` for a named condition: a condition as the agent writes its slot. */
@@ -58,7 +58,8 @@ function withIds(parts: Sentence, row: PlanCondition | PlanTask, reading: RuleRe
     const id: unknown = Reflect.get(row, part.field);
     if (typeof id !== 'string') return part;
     const shown = reading.qualified(id);
-    return part.text === id || part.text === shown ? part : { ...part, text: `${part.text} (${shown})` };
+    if (part.text === id || part.text === shown) return part;
+    return { ...part, text: `${wholeMapPlace(part.text, id, reading)} (${shown})` };
   });
 }
 

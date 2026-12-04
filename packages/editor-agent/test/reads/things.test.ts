@@ -51,6 +51,7 @@ describe('find_things', () => {
       '  eng: "Welcome"',
     ]);
     expect(rowsOf({ scope: 'main', ids: ['pg1'], detail: 'full', language: 'eng' }, ports)).toEqual([
+      'Texts read in eng; a row in another language names it.',
       'main:pg1 page "Strona 1" (editor page); also in pol (pass language). used by main:r1',
       '  [0] title main:t1 "Welcome"',
     ]);
@@ -126,7 +127,7 @@ describe('find_things', () => {
       ['texts'],
     );
     expect(rowsOf({ scope: 'main', ids: ['t9'] }, agentPorts(agentMapPort(model)))).toEqual([
-      'main:t9 text pol "Dolina". used by nothing (its words repeat the map\'s title, which the map holds in its own field and never reads from here)',
+      'main:t9 text "Dolina". used by nothing (its words repeat the map\'s title, which the map holds in its own field and never reads from here)',
     ]);
   });
 
@@ -156,8 +157,8 @@ describe('find_things', () => {
     });
     model.setDocument(null, 'texts', written, ['texts']);
     expect(rowsOf({ scope: 'main', kinds: ['text'] }, agentPorts(agentMapPort(model)))).toEqual([
-      'main:t1 text pol "Witaj", missing eng. used by main:r2, main:r4, page main:pg1',
-      'main:t2 text pol "Bywaj". used by nothing',
+      'main:t1 text "Witaj", missing eng. used by main:r2, main:r4, page main:pg1',
+      'main:t2 text "Bywaj". used by nothing',
     ]);
   });
 

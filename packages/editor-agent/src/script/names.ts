@@ -20,7 +20,8 @@ const byId = <Row extends { readonly id: string }>(rows: readonly Row[]): Readon
 /**
  * What the sentences of `scope`'s rules name, as the agent writes it: a content name, a stance and a
  * sound as stored, a seat by its number alone, the map's things by their labels and its texts in the
- * map's main language. A rule without a label reads as its id: its run number is in no JSON.
+ * map's main language, a text without it marked by the language it is read in. A rule without a label
+ * reads as its id: its run number is in no JSON.
  */
 export function agentNames(map: MapContent, scope: SubMapId | null, index: ScriptIndex): SentenceNames {
   const { script, texts, briefing } = scopeOf(map, scope);
@@ -53,7 +54,9 @@ export function agentNames(map: MapContent, scope: SubMapId | null, index: Scrip
     subMap: (id) => readText(titles.get(id)?.title, language)?.words,
     text(id) {
       const text = readText(texts.texts[id as TextId], language);
-      return text === undefined ? undefined : oneLine(text.words, SENTENCE_TEXT_CHARS);
+      if (text === undefined) return undefined;
+      const words = oneLine(text.words, SENTENCE_TEXT_CHARS);
+      return text.language === language ? words : `[${text.language}] ${words}`;
     },
   };
 }

@@ -12,8 +12,8 @@ import type {
   TextId,
   Unit,
 } from '@open-northland/map-format';
-import { etagOf, type RuleReading } from '../script/index.js';
-import { oneLine, readText, writtenIn } from '../words/index.js';
+import { coversWholeMap, etagOf, type RuleReading, WHOLE_MAP } from '../script/index.js';
+import { oneLine, type ReadText, readText, writtenIn } from '../words/index.js';
 import type { Node } from './args.js';
 import { tributeRules, tributeText, tributeWords } from './tributes.js';
 import { scriptUsers, textUsers, type User, usedByText } from './uses.js';
@@ -110,10 +110,17 @@ const labelText = (label: string | undefined): string =>
 const textWords = (scope: MapScopeModel, id: TextId | null | undefined): string =>
   id === null || id === undefined ? '' : Object.values(scope.texts.texts[id] ?? {}).join(' ');
 
+/** `eng ` before words read in another language than the row's, which the answer names once. */
+const otherLanguage = (read: ReadText, context: ThingContext): string =>
+  read.language === rowLanguage(context) ? '' : `${read.language} `;
+
 /** `named "Saladyn" (t104)`: a text in the main language, clipped, with its id. */
 function namedText(context: ThingContext, id: TextId): string {
   const read = readText(context.scope.texts.texts[id], rowLanguage(context));
-  const words = read === undefined ? '(no text)' : JSON.stringify(oneLine(read.words, TEXT_ROW_CHARS));
+  const words =
+    read === undefined
+      ? '(no text)'
+      : `${otherLanguage(read, context)}${JSON.stringify(oneLine(read.words, TEXT_ROW_CHARS))}`;
   return `named ${words} (${context.reading.qualified(id)})`;
 }
 
@@ -136,7 +143,8 @@ export function places(context: ThingContext, list: readonly Place[]): Found[] {
   const { reading } = context;
   return list.map((place) => {
     const users = scriptUsers(reading.index, place.id);
-    const range = place.kind === 'point' ? '' : ` range ${place.range}`;
+    const whole = coversWholeMap(place, context.scope) ? ` (${WHOLE_MAP})` : '';
+    const range = place.kind === 'point' ? '' : ` range ${place.range}${whole}`;
     const row = () =>
       `${reading.qualified(place.id)} ${place.kind}${labelText(place.label)} at ${nodeText(place)}${range}. ${usedByText(users, reading.qualified)}`;
     return {
@@ -297,10 +305,9 @@ export function texts(context: ThingContext): Found[] {
       users,
       members: 0,
       row: () => {
+        const words = read === undefined ? '' : JSON.stringify(oneLine(read.words, TEXT_ROW_CHARS));
         const quoted =
-          read === undefined
-            ? 'empty'
-            : `${read.language} ${JSON.stringify(oneLine(read.words, TEXT_ROW_CHARS))}`;
+          read === undefined ? 'empty' : read.language === language ? words : `${read.language} ${words}`;
         return `${reading.qualified(id)} text ${quoted}${lacks}. ${used}`;
       },
       full: () => {
@@ -356,7 +363,9 @@ function blockText(block: PageBlock, context: ThingContext): string {
       return `${reading.qualified(id)} ${each.length === 0 ? '(no text)' : each.join(' | ')}`;
     }
     const read = readText(text, rowLanguage(context));
-    return `${reading.qualified(id)} ${read === undefined ? '(no text)' : JSON.stringify(read.words)}`;
+    const shown =
+      read === undefined ? '(no text)' : `${otherLanguage(read, context)}${JSON.stringify(read.words)}`;
+    return `${reading.qualified(id)} ${shown}`;
   };
   switch (block.kind) {
     case 'title':

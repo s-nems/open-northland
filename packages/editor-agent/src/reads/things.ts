@@ -28,39 +28,39 @@ import {
 
 export { FOUND_KINDS, type FoundKind, TEXT_ROW_CHARS } from './thing-rows.js';
 
+const SeatFilter = z.union([z.number().int().min(0), z.literal('wild')]);
+const BlocksFilter = z.union([
+  z.array(z.number().int().min(0)),
+  z.strictObject({ from: z.number().int().min(0), to: z.number().int().min(0) }),
+]);
+
 export const FindThingsArgs = z.strictObject({
   scope: z.string().optional(),
   ids: z.array(z.string()).optional(),
   kinds: z.array(z.enum(FOUND_KINDS)).optional(),
-  seat: z
-    .union([z.number().int().min(0), z.literal('wild')])
-    .optional()
-    .describe('Units of this seat and groups with a member of it.'),
+  seat: SeatFilter.optional(),
   within: z
     .strictObject({ node: NodeArg, distance: z.number().int().min(0) })
     .optional()
-    .describe('Places, units and groups (by a member) at most distance hexes from node.'),
-  label_like: z
-    .string()
-    .optional()
-    .describe("Part of a label, name, page title, tribute's text or unit's content name."),
-  text_like: z.string().optional().describe('Part of the words of a text or a page block, any language.'),
-  unused: z.boolean().optional().describe('true: things nothing names; a group also without members.'),
-  uses_of: z.string().optional().describe('A rule id: the things it names.'),
-  detail: z
-    .enum(['row', 'full', 'json'])
-    .optional()
-    .describe('"json": a page as a replace takes it, with its etag.'),
-  blocks: z
-    .union([
-      z.array(z.number().int().min(0)),
-      z.strictObject({ from: z.number().int().min(0), to: z.number().int().min(0) }),
-    ])
-    .optional()
-    .describe('A page\'s blocks to print: [145] or {"from": 140, "to": 150}.'),
-  language: z.string().optional().describe('Texts and pages in this language, default the main one; "all".'),
+    .describe('within distance hexes of node'),
+  label_like: z.string().optional().describe('part of a label or name'),
+  text_like: z.string().optional().describe('part of a text, any language'),
+  unused: z.boolean().optional().describe('things nothing names'),
+  uses_of: z.string().optional().describe('things a rule names'),
+  detail: z.enum(['row', 'full', 'json']).optional(),
+  blocks: BlocksFilter.optional(),
+  language: z.string().optional().describe('default the main one; "all"'),
   cursor: z.string().optional(),
 });
+
+/** How a client lists the filters whose union tells an agent less than its form does. */
+export const THINGS_FORMS: ReadonlyMap<z.ZodType, Readonly<Record<string, unknown>>> = new Map<
+  z.ZodType,
+  Readonly<Record<string, unknown>>
+>([
+  [SeatFilter, { description: 'a seat or "wild"' }],
+  [BlocksFilter, { description: 'a page\'s blocks: [145] or {"from": 140, "to": 150}' }],
+]);
 
 /** More matching units than this are counted by seat and kind instead of listed. An agent design value. */
 export const MAX_UNIT_ROWS = 50;
@@ -188,7 +188,7 @@ function blockMatches(page: Found, part: string, reading: RuleReading): string |
 
 /** `find_things`: places, groups, units, signals, tributes, texts and pages, filtered and paged. */
 export function findThings(ports: AgentPorts, session: AgentSession, args: unknown): ToolReply {
-  const parsed = parseArgs(FindThingsArgs, args);
+  const parsed = parseArgs(FindThingsArgs, args, ['filters']);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
   const {
     scope,
@@ -304,7 +304,10 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
   const unitCount = found.filter((thing) => thing.kind === 'unit').length;
   const counting = unitCount > MAX_UNIT_ROWS;
   const before = [`${found.length} ${found.length === 1 ? 'thing matches' : 'things match'}.`, ...notes];
-  if (counting)
+  if (context.language !== ALL_LANGUAGES && context.language !== context.main)
+    before.push(`Texts read in ${context.language}; a row in another language names it.`);
+  // A later page's call holds a cursor, so its first page already said how the units are shown.
+  if (counting && page.offset === 0)
     before.push(
       `${unitCount} units match, more than ${MAX_UNIT_ROWS}: they are counted by seat and kind below. Narrow with seat, within or label_like to list them one per row.`,
     );

@@ -29,6 +29,7 @@ import type { AgentPorts } from '../ports/index.js';
 import { qualifiedId } from '../session/index.js';
 import { type AgentRepeat, foldedRepeat } from './agent-rule.js';
 import { agentNames, englishPlural } from './names.js';
+import { coversWholeMap, WHOLE_MAP } from './whole-map.js';
 
 /** What the sentences of one scope's rules are written with, made once per call. */
 export interface RuleReading {
@@ -36,6 +37,8 @@ export interface RuleReading {
   readonly index: ScriptIndex;
   /** An id of the scope as a response prints it. */
   qualified(id: string): string;
+  /** Whether the place `id` covers the whole scope, as converted maps store it. */
+  coversWholeMap(id: string): boolean;
 }
 
 export function ruleReading(
@@ -43,14 +46,30 @@ export function ruleReading(
   map: MapContent,
   scope: SubMapId | null,
 ): RuleReading {
-  const index = scriptIndex(scopeOf(map, scope));
+  const documents = scopeOf(map, scope);
+  const index = scriptIndex(documents);
   const context: SentenceContext = {
     vocabulary: ports.words.vocabulary,
     names: agentNames(map, scope, index),
     plural: englishPlural,
     checkSeconds: ports.content.checkSeconds,
   };
-  return { context, index, qualified: (id) => qualifiedId(map, scope, id) };
+  return {
+    context,
+    index,
+    qualified: (id) => qualifiedId(map, scope, id),
+    coversWholeMap(id) {
+      const place = context.names.place(id);
+      return place !== undefined && coversWholeMap(place, documents);
+    },
+  };
+}
+
+/** A place's text where it covers the whole scope: its label, or its node, and that it covers all. */
+export function wholeMapPlace(text: string, id: string, reading: RuleReading): string {
+  const place = reading.context.names.place(id);
+  if (place === undefined || !reading.coversWholeMap(id)) return text;
+  return place.label === undefined ? `${place.hx}, ${place.hy} (${WHOLE_MAP})` : `${text} (${WHOLE_MAP})`;
 }
 
 type HeldLine = SlotLine & { readonly fields: readonly LineField[] };
@@ -83,8 +102,10 @@ function withId(text: string, name: string, held: HeldLine, reading: RuleReading
   if (named) return numbers.length === 0 ? text : raw;
   const referent = referentIn(field, stored);
   if (typeof referent !== 'string') return text;
-  const id = LINE_TARGETS[field.value] === 'subMap' ? referent : reading.qualified(referent);
-  return text === referent ? id : `${text} (${id})`;
+  const target = LINE_TARGETS[field.value];
+  const id = target === 'subMap' ? referent : reading.qualified(referent);
+  const shown = target === 'place' ? wholeMapPlace(text, referent, reading) : text;
+  return text === referent ? id : `${shown} (${id})`;
 }
 
 /** `part` of `rule`'s sentence with ids, `held` the line it stands in. */
