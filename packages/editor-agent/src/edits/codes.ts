@@ -27,6 +27,9 @@ export const EDIT_CODES = {
   unknownKind: 'A line kind the list does not have.',
   'contentNames.missing': 'A content name the data pack does not have.',
   'contentNames.missingHouseLevel': "A house level the house's chain does not have.",
+  'contentNames.notChest': 'An object a placeChest line lays that is no closed chest.',
+  'contentNames.chestWithoutContents':
+    'A closed chest a placeObject line lays, which holds no contents; placeChest lays one.',
   stale: 'if_match is not the etag of the stored entity: it changed since it was read.',
   inUse: 'A deleted entity is named by rules, plans, pages or seats that stay.',
   useMove: 'A replace or patch that names another folder than the rule stands in.',

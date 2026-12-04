@@ -69,8 +69,7 @@ const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {
     'Soldiers of a people group march as on an attack order and fight the enemies they meet; see concepts "fighting".',
   groupGone: 'Holds while nothing of the group is left, also before anything joined it.',
   seatDefeated: SEAT_OUT,
-  never:
-    'Never holds: a rule that requires all of its conditions never fires, while its conditions are still judged.',
+  never: 'Holds on no check: a rule that requires all of its conditions, this one among them, never fires.',
   placeChest: "Lays a closed chest at the point, which hands out its contents as a map's chest does.",
 };
 
@@ -131,6 +130,8 @@ const EXAMPLE_GROUPS: Readonly<Record<Group['kind'], string>> = {
 };
 /** The second group a line of two groups names. */
 const OTHER_GROUP = 'otherGroup';
+/** The line that lays a closed chest. */
+const CHEST_LINE = 'placeChest';
 
 /** Example content names, each used where the data pack has it. */
 const PREFERRED = {
@@ -161,7 +162,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
       names.houses.map((house) => house.name),
       PREFERRED.house,
     ),
-    landscape: names.landscape[0] ?? ANY_OBJECT,
+    landscape: names.landscape.find((name) => !names.chests.includes(name)) ?? ANY_OBJECT,
     point: 'p1',
     pointOrClear: 'p1',
     pointOrAnywhere: 'p1',
@@ -217,10 +218,17 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
   };
 }
 
-/** The example's value of field `field`, a field the blank line leaves unfilled: a field of several
- *  kinds of group names a group of its first kind, a second one of its last. */
-function exampleOf(field: LineField, values: { readonly [V in LineValue]: unknown }, names: MapContentNames) {
+/** The example's value of field `field` of kind `kind`, a field the blank line leaves unfilled: a field
+ *  of several kinds of group names a group of its first kind, a second one of its last, and the chest
+ *  line a closed chest. */
+function exampleOf(
+  line: string,
+  field: LineField,
+  values: { readonly [V in LineValue]: unknown },
+  names: MapContentNames,
+) {
   if (field.name === 'species') return pick(names.species, PREFERRED.species);
+  if (line === CHEST_LINE && field.value === 'landscape') return names.chests[0] ?? ANY_OBJECT;
   if (field.name === 'level') return EXAMPLE_LEVEL;
   if (SECOND_SEATS.has(field.name)) return OTHER_SEAT;
   const kind = field.name === OTHER_GROUP ? field.groups?.at(-1) : field.groups?.[0];
@@ -285,7 +293,7 @@ function kindEntry(parts: KindParts, vocabulary: RuleVocabulary, names: MapConte
   for (const field of fields) {
     const stored = storedIn(blank, field);
     const isSeatTribe = optional.has(field.name) && stored === null;
-    example[field.name] = isSeatTribe ? values.tribe : (stored ?? exampleOf(field, values, names));
+    example[field.name] = isSeatTribe ? values.tribe : (stored ?? exampleOf(kind, field, values, names));
   }
   const words: Readonly<Record<string, string | undefined>> = vocabulary.search[table];
   const entry =

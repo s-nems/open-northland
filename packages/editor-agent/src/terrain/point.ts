@@ -98,7 +98,7 @@ export function pointText(view: TerrainView, at: MapNode): string {
     `node ${nodeText(at)}, a${hy % 2 === 0 ? 'n even' : 'n odd'} row; neighbours ${neighbours.join(', ')}`,
     `ground ${lattice.kind(hx, hy)}, material ${JSON.stringify(lattice.material(hx, hy))}, height ${lattice.height(hx, hy)}, ${continent}`,
     `road: ${road === null ? 'none' : road === STONE_ROAD ? 'stone road' : `road ${JSON.stringify(road)}`}`,
-    `object: ${object === null ? 'none anchored here' : `${JSON.stringify(object.name)} level ${object.level}${owner}, anchored here`}`,
+    `object: ${object === null ? 'none anchored here' : `${JSON.stringify(object.name)} level ${object.level}${owner}${object.chest === null ? '' : `, a chest of contents ${JSON.stringify(object.chest)}`}, anchored here`}`,
     `standing here: ${standing.length === 0 ? 'nothing the script places' : standing.join('; ')}`,
     `may stand here: person ${answer(personMiss(view.fit, at), () => blocker(view, at, personProbe(at)))}; building walls ${walls}; cart ${vehicleAnswer(view, at, false)}; ship ${vehicleAnswer(view, at, true)}`,
     `places covering it: ${places.length === 0 ? 'none' : places.map((place) => placeText(view, place)).join('; ')}`,

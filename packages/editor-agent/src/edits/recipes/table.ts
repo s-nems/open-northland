@@ -1,6 +1,8 @@
 import {
+  type ChestTypeName,
   MISSION_SPAWN_HUMANS,
   MISSION_TRIBUTE_GOODS,
+  nameOfChestType,
   type Seat,
   Stance,
   type SubMapId,
@@ -693,7 +695,7 @@ const RECIPES = {
     prefer:
       'Prefer it for a chest of your own reward: it watches the chest and gives the reward to whoever opens it.',
     limits: [
-      'It lays no chest: at names a node where an empty chest stands already (read_terrain shows its object and level). A chest of random contents, or none, is laid by the player.',
+      'It lays no chest: at names a node where a chest of contents "empty" stands already (read_terrain shows its object and contents), as laying one writes the terrain. A rule lays one during play with placeChest; this rule then holds as soon as no chest is there.',
     ],
     params: {
       at: 'node "hx,hy" of an empty chest',
@@ -723,8 +725,13 @@ const RECIPES = {
       const { terrain } = scopeOf(batch.map, batch.scope);
       const chest = emptyChestAt(terrain, at);
       if (typeof chest !== 'string') {
-        const stood = chest === null ? 'no object stands there' : `the object there has level ${chest.level}`;
-        const message = `got "${at.hx},${at.hy}", where ${stood}. The op lays no chest and empties none, which writes the terrain: it takes the node of a chest of level ${EMPTY_CHEST}, the empty one. Lay or empty the chest with the editor's objects first.`;
+        const stood =
+          chest === null
+            ? 'no object stands there'
+            : chest.contents === null
+              ? 'the object there is no chest'
+              : `the chest there holds ${JSON.stringify(chest.contents)}`;
+        const message = `got "${at.hx},${at.hy}", where ${stood}. The op lays no chest and empties none, which writes the terrain: it takes the node of a chest of contents ${JSON.stringify(EMPTY_CONTENTS)}. Lay or empty the chest with the editor's objects first.`;
         fields.context.problems.push(problem([...fields.path, 'at'], 'invalidValue', message));
         return undefined;
       }
@@ -768,13 +775,16 @@ const named = (labels: Labels, folder: FolderChoice) => ({
   page: labels.page ?? '',
 });
 
-/** The name of the empty chest standing at `at`; null where no object stands, its level where the
- *  object there is not empty. */
+/** The contents of a chest the recipe takes, which hands out only the rule's reward. */
+const EMPTY_CONTENTS = nameOfChestType(EMPTY_CHEST);
+
+/** The name of the empty chest standing at `at`; null where no object stands, the contents of the
+ *  object there where it is no empty chest. */
 function emptyChestAt(
   terrain: EditorTerrain,
   at: { readonly hx: number; readonly hy: number },
-): string | { readonly level: number } | null {
+): string | { readonly contents: ChestTypeName | null } | null {
   const object = objectAt(terrain, at.hx, at.hy);
   if (object === null) return null;
-  return object.level === EMPTY_CHEST ? object.name : { level: object.level };
+  return object.chest !== null && object.chest === EMPTY_CONTENTS ? object.name : { contents: object.chest };
 }

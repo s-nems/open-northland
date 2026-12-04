@@ -1,8 +1,10 @@
 import {
+  type ChestTypeName,
   GROUND_LAND,
   GROUND_VOID,
   GROUND_WATER,
   HALF_CELLS_PER_CELL,
+  nameOfChestType,
   type SubMapId,
 } from '@open-northland/data';
 import {
@@ -10,6 +12,7 @@ import {
   type EditorTerrain,
   IN_SET,
   type MapModel,
+  NO_CHEST,
   NO_OBJECT,
   NO_OWNER,
   NO_ROAD_KIND,
@@ -28,11 +31,12 @@ const KIND_NAMES: Readonly<Record<number, KindName>> = {
   [GROUND_VOID]: 'void',
 };
 
-/** The landscape object at a node, by its anchor. */
+/** The landscape object at a node, by its anchor, with a closed chest's contents. */
 export interface NodeObject {
   readonly name: string;
   readonly level: number;
   readonly owner: number | null;
+  readonly chest: ChestTypeName | null;
 }
 
 /** The landscape object anchored at node `(hx, hy)` of `terrain`, read live; null where none is. */
@@ -42,10 +46,12 @@ export function objectAt(terrain: EditorTerrain, hx: number, hy: number): NodeOb
   const type = lanes.objectType[node] ?? NO_OBJECT;
   if (type === NO_OBJECT) return null;
   const owner = lanes.objectOwner[node] ?? NO_OWNER;
+  const chest = lanes.objectChest[node] ?? NO_CHEST;
   return {
     name: names.objects[type] ?? '',
     level: lanes.objectLevel[node] ?? 0,
     owner: owner === NO_OWNER ? null : owner,
+    chest: chest === NO_CHEST ? null : (nameOfChestType(chest) ?? null),
   };
 }
 

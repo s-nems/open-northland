@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, MIN_OBJECT_LEVEL } from '@open-northland/data';
 import { openMapModel } from '@open-northland/editor/model';
 import { EMPTY_CHEST } from '@open-northland/editor/rules';
 import type { MapContentNames } from '@open-northland/map-format';
@@ -32,7 +32,8 @@ export function recipePorts(): TestPorts {
   const { terrain } = model.main;
   const node = CHEST_NODE.hy * terrain.width * HALF_CELLS_PER_CELL + CHEST_NODE.hx;
   terrain.lanes.objectType[node] = 0;
-  terrain.lanes.objectLevel[node] = EMPTY_CHEST;
+  terrain.lanes.objectLevel[node] = MIN_OBJECT_LEVEL;
+  terrain.lanes.objectChest[node] = EMPTY_CHEST;
   const ports = agentPorts(agentMapPort(model));
   return { ...ports, content: { ...ports.content, names: EXAMPLE_NAMES } };
 }

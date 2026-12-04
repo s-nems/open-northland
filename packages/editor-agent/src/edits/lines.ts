@@ -221,7 +221,32 @@ function resolvedField(
   return resolved.ok ? { value: resolved.id } : resolved.problem;
 }
 
-/** Why a content name of `field` is not one the pack has. */
+/** The line that lays a closed chest, whose graphic is one of the pack's chests, and the line that lays
+ *  any other object. */
+const CHEST_LINE = 'placeChest';
+const OBJECT_LINE = 'placeObject';
+
+/** Why the object a line lays is not of the kind its line takes: a placeChest graphic that is no closed
+ *  chest, a placeObject graphic that is one. */
+function laidObjectProblem(kind: unknown, value: string, path: JsonPath, chests: readonly string[]) {
+  const chest = chests.includes(value);
+  if (kind === CHEST_LINE && !chest) {
+    const hint =
+      chests.length === 0
+        ? 'The data pack has no chest.'
+        : `Chests: ${nearestWords(value, chests).join(', ')}.`;
+    return problem(path, 'contentNames.notChest', `got "${value}", no closed chest. ${hint}`);
+  }
+  if (kind === OBJECT_LINE && chest)
+    return problem(
+      path,
+      'contentNames.chestWithoutContents',
+      `got "${value}", a closed chest, which holds contents: lay it with placeChest.`,
+    );
+  return null;
+}
+
+/** Why a content name of `field` is not one the pack has, or not of the kind its line takes. */
 function contentProblem(
   field: LineField,
   line: Readonly<Record<string, unknown>>,
@@ -232,6 +257,8 @@ function contentProblem(
   const content = CONTENT[field.value];
   if (content === undefined || typeof value !== 'string') return null;
   const { names } = batch.ports.content;
+  if (field.value === 'landscape' && names.landscape.includes(value))
+    return laidObjectProblem(line.kind, value, path, names.chests);
   if (field.value === 'house') {
     const house = names.houses.find((each) => each.name === value);
     const level = line[LEVEL_FIELD];

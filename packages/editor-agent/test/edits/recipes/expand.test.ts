@@ -1,3 +1,4 @@
+import { CHEST_TYPES, HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { commitDocumentEdit } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import {
@@ -12,7 +13,7 @@ import { createBatch } from '../../../src/edits/batch.js';
 import { recipeWrite } from '../../../src/edits/recipes/expand.js';
 import { RECIPE_NAMES } from '../../../src/edits/recipes/table.js';
 import type { TestPorts } from '../../support/agent-map.js';
-import { applyOps, mapOf, recipePorts } from '../../support/recipe-map.js';
+import { applyOps, CHEST_NODE, mapOf, recipePorts } from '../../support/recipe-map.js';
 
 /** The canonical text of every document a recipe writes. */
 const documents = (model: MapModel) =>
@@ -309,8 +310,15 @@ describe('a recipe op', () => {
       { op: 'recipe', recipe: 'chestReward', params: { at: '2,2', player: 0 } },
     ]);
     expect(refusal(reply.text)).toEqual([
-      `ops[0].params.at  invalidValue  got "2,2", where no object stands there. The op lays no chest and empties none, which writes the terrain: it takes the node of a chest of level 13, the empty one. Lay or empty the chest with the editor's objects first.`,
+      `ops[0].params.at  invalidValue  got "2,2", where no object stands there. The op lays no chest and empties none, which writes the terrain: it takes the node of a chest of contents "empty". Lay or empty the chest with the editor's objects first.`,
     ]);
+    const { terrain } = mapOf(ports).model.main;
+    terrain.lanes.objectChest[CHEST_NODE.hy * terrain.width * HALF_CELLS_PER_CELL + CHEST_NODE.hx] =
+      CHEST_TYPES.food;
+    const full = await applyOps(ports, [
+      { op: 'recipe', recipe: 'chestReward', params: { at: `${CHEST_NODE.hx},${CHEST_NODE.hy}`, player: 0 } },
+    ]);
+    expect(refusal(full.text)[0]).toContain('where the chest there holds "food".');
   });
 
   it('refuses a bad parameter at its path, saying what would work', async () => {

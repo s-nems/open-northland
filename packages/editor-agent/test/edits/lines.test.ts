@@ -15,6 +15,9 @@ import { createBatch } from '../../src/edits/batch.js';
 import { checkLine, type LineList } from '../../src/edits/lines.js';
 import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
 
+/** The closed chest graphic of the test's pack. */
+const CHEST = 'chest wooden';
+
 /** The names the catalogue's examples pick where a data pack has them. */
 const NAMES: MapContentNames = {
   ...CONTENT_NAMES,
@@ -25,6 +28,8 @@ const NAMES: MapContentNames = {
   vehicles: ['ship_small'],
   buildings: ['barracks'],
   houses: [{ name: 'viking barracks', levels: [0, 1] }],
+  landscape: [...CONTENT_NAMES.landscape, CHEST],
+  chests: [CHEST],
 };
 
 /** The fixture script with a group of every kind under the ids the examples name. */
@@ -127,6 +132,21 @@ describe('a line an agent writes', () => {
     expect(
       check({ kind: 'equipPeople', people: 'untaggedAnimals', good: 'wood' }).map((each) => each.code),
     ).toEqual(['wrongKind']);
+  });
+
+  it('lays a closed chest only by placeChest, and any other object only by placeObject', () => {
+    const batch = emptyBatch();
+    const check = (raw: object) => checkLine({ raw, path: ['actions', 0], list: 'actions' }, batch).problems;
+    const chest = { kind: 'placeChest', point: 'p1', contents: 'empty', force: true };
+    const object = { kind: 'placeObject', point: 'p1', size: 1, force: true };
+    expect(check({ ...chest, object: CHEST })).toEqual([]);
+    expect(check({ ...object, object: 'tree 01' })).toEqual([]);
+    expect(check({ ...chest, object: 'tree 01' }).map((each) => each.code)).toEqual([
+      'contentNames.notChest',
+    ]);
+    expect(check({ ...object, object: CHEST }).map((each) => each.message)).toEqual([
+      `got "${CHEST}", a closed chest, which holds contents: lay it with placeChest.`,
+    ]);
   });
 
   it('reports a misnamed field once, at the key that was meant for it', () => {
