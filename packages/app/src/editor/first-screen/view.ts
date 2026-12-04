@@ -1,5 +1,6 @@
 import type { ContentIr } from '../../content/ir/rows.js';
 import { minimapUrl } from '../../content/map-source/files.js';
+import { NO_MAPS_FOLDER } from '../../content/map-source/maps-folder.js';
 import { RUNNING_CONTENT } from '../../content/map-source/sources.js';
 import { button, element, setHidden, setTip, write } from '../../hud/dom/parts/dom.js';
 import { attachTipLayer } from '../../hud/dom/parts/tip-layer.js';
@@ -213,19 +214,22 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
 }
 
 /** How many maps „Moje mapy” shows, out of the bin, those it keeps unread included: their card saves
- *  their files. None where the store cannot be read. */
+ *  their files; on the desktop also the maps folder's entries the game cannot use, which only „Moje
+ *  mapy” names. None where the store cannot be read. */
 async function countMaps(library: FirstScreenDeps['library']): Promise<number> {
   const store = library.store();
   if (store === null) return 0;
   try {
+    const folder = (await library.mapsFolder?.scan()) ?? NO_MAPS_FOLDER;
     const shelf = libraryShelf(await store.inventory(), {
+      folder,
       now: library.now(),
       running: RUNNING_CONTENT,
       openMapId: '',
       language: mapTextLanguage(currentLocale()),
       gameMapName: library.gameMapName,
     });
-    return shelf.maps.length + shelf.unreadable.length;
+    return shelf.maps.length + shelf.unreadable.length + shelf.folder.length;
   } catch {
     return 0;
   }

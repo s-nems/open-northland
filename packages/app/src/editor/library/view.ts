@@ -145,7 +145,9 @@ export function createLibrary(deps: LibraryDeps): Library {
   });
 
   /** Reads the store again and draws what it holds; a map whose time in the bin ran out leaves first. */
-  async function refresh(): Promise<void> {
+  /** Reads the shelf again and draws it; once the records it found due are made again behind it, a
+   *  `followed` refresh draws them as made. */
+  async function refresh(followed = true): Promise<void> {
     const store = deps.store();
     try {
       if (store === null) throw new Error('no map store');
@@ -165,6 +167,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     // A step that took away the control holding the keyboard, a card or a closed question's button,
     // leaves it in the library.
     keyboardHome();
+    if (followed && store !== null) void store.relisted().then((due) => (due ? refresh(false) : undefined));
   }
   const shelfDeps = () => ({
     now: deps.now(),

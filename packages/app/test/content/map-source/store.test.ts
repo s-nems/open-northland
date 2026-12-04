@@ -852,11 +852,12 @@ describe('an installed map store over the desktop shell', () => {
         budget: null,
         relist,
       });
-      // The record made from the folder lists at once, the caches of its documents made behind it.
+      // The record made from the folder lists at once, the caches of its documents made behind it,
+      // which a shown list waits for once.
       expect(await store.list()).toMatchObject([{ mapId: MAP_ID, source: 'editor' }]);
-      await vi.waitFor(async () =>
-        expect(await store.list()).toMatchObject([{ mapId: MAP_ID, source: 'editor', fingerprint, index }]),
-      );
+      expect(await store.relisted()).toBe(true);
+      expect(await store.list()).toMatchObject([{ mapId: MAP_ID, source: 'editor', fingerprint, index }]);
+      expect(await store.relisted()).toBe(false);
       const [listed] = await store.list();
       const opened = await loadMapDocuments(
         MAP_ID,

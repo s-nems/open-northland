@@ -106,6 +106,9 @@ export interface InstalledMapStore {
   fresh(mapId: string): Promise<InstalledMapRecord | null>;
   /** The records and what they lack, read without a map's files. */
   inventory(): Promise<StoredInventory>;
+  /** Waits for the records the lists so far found due to be made again behind them, and answers
+   *  whether any was due since the last ask, so a shown list reads them again. */
+  relisted(): Promise<boolean>;
   sources(): Promise<readonly LocalSourceRecord[]>;
   readSource(entryId: string): Promise<RetainedLocalSource | null>;
   /** The files stored under `mapId`, as stored, while the store keeps a record of it this build does
@@ -350,6 +353,7 @@ export function createInstalledMapStore(
     return made;
   };
   let relisting: Promise<unknown> = Promise.resolve();
+  let relistedSinceAsked = false;
   /**
    * The readable records as a list shows them at once: a record whose cache is due lists by the one
    * it holds, or by the one already made again, and is made again behind the list, one map after
@@ -359,6 +363,7 @@ export function createInstalledMapStore(
     const refresh = options.relist;
     if (refresh === undefined || stored.due.size === 0) return stored.valid;
     const due = stored.valid.filter((record) => stored.due.has(record.mapId));
+    if (due.some((record) => !relists.has(revisionKey(record)))) relistedSinceAsked = true;
     relisting = relisting.then(async () => {
       for (const record of due) await relistOnce(record, refresh);
     });
@@ -498,6 +503,12 @@ export function createInstalledMapStore(
       return options.relist !== undefined && stored.due.has(mapId)
         ? relistOnce(record, options.relist)
         : record;
+    },
+    async relisted() {
+      await relisting;
+      const due = relistedSinceAsked;
+      relistedSinceAsked = false;
+      return due;
     },
     async inventory() {
       const [stored, present] = await Promise.all([read(), storage.fileSuffixes()]);
