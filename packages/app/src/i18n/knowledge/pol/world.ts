@@ -739,5 +739,61 @@ export const WORLD: ArticleGroup = {
       ],
       see: ['article:construction', 'article:trades', 'article:draughts'],
     },
+    {
+      id: 'match-rules',
+      name: 'Zasady rozgrywki',
+      lead: 'Przed startem gry gospodarz może zmienić poniższe zasady w ustawieniach zaawansowanych. Liczby w pozostałych miejscach Wiedzy opisują grę standardową.',
+      blocks: [
+        {
+          table: {
+            head: ['Ustawienie', 'Co zmienia'],
+            rows: [
+              [
+                'Obrażenia jednostek AI',
+                'Obrażenia ciosów i strzałów jednostek graczy komputerowych i AI mapy.',
+              ],
+              ['Obrażenia jednostek graczy', 'Obrażenia ciosów i strzałów jednostek graczy ludzkich.'],
+              ['Wytrzymałość budynków', 'Punkty życia budynków, murów i bram.'],
+              ['Wytrzymałość jednostek AI', 'Punkty życia jednostek graczy komputerowych i AI mapy.'],
+              ['Wytrzymałość jednostek graczy', 'Punkty życia jednostek graczy ludzkich.'],
+              [
+                'Koszt budowy',
+                'Mnoży materiały budynków, ulepszeń, murów, bram, dróg oraz statków i pojazdów budowanych w warsztatach. Rozbiórka zwraca połowę pomnożonego kosztu.',
+              ],
+              [
+                'Koszt produkcji',
+                'Mnoży każdy towar, który bierze przepis warsztatu, także jedzenie, wytop i hodowlę. Produkt i czas partii się nie zmieniają.',
+              ],
+              [
+                'Tempo spadku potrzeb',
+                'Jak szybko same z siebie rosną głód, zmęczenie i potrzeba towarzystwa.',
+              ],
+              [
+                'Spowolnienie pracy',
+                'Zbieranie, łowienie ryb, partie w warsztatach, wzrost pól, drzew i grzybów, studnie, ule i zwierzęta hodowlane trwają tyle razy dłużej. Chodzenie, noszenie, budowa, walka, szkoła i dzikie zwierzęta zachowują swoje tempo.',
+              ],
+              [
+                'Limit ludności',
+                'Najwięcej ludzi, ilu może mieć jeden gracz, z dziećmi i trwającymi narodzinami. Przy limicie nie rodzi się nowe dziecko.',
+              ],
+              [
+                'Spowolnienie nauki zawodów',
+                'Zawód wymaga tyle razy więcej doświadczenia, a kurs w szkole trwa tyle razy dłużej.',
+              ],
+              [
+                'Jedzenie za dziecko',
+                'Ile jedzenia para zużywa na dziecko, u każdego gracza. Gra standardowa bierze {{family.childFood}}.',
+              ],
+              [
+                'Czas dorastania dzieci',
+                'Niemowlę i dziecko dorastają tyle razy dłużej. Pokazywany wiek i tak dochodzi do tych samych lat.',
+              ],
+            ],
+            foot: 'Pojemność magazynów opisuje [[article:hauling|Tragarze i magazyny]], surowce podstawowe i złoża [[article:gathering|Zbieranie i uprawa]].',
+          },
+        },
+      ],
+      see: ['article:workshops', 'article:family', 'article:needs'],
+    },
   ],
 };

@@ -754,5 +754,58 @@ export const WORLD: ArticleGroup = {
       ],
       see: ['article:construction', 'article:trades', 'article:draughts'],
     },
+    {
+      id: 'match-rules',
+      name: 'Match Rules',
+      lead: 'Before a game starts, the host can change the rules below in the advanced settings. The numbers elsewhere in Knowledge describe the standard game.',
+      blocks: [
+        {
+          table: {
+            head: ['Setting', 'What it changes'],
+            rows: [
+              [
+                'AI unit damage',
+                "The damage of blows and shots by the units of computer players and the map's AI.",
+              ],
+              ['Player unit damage', "The damage of blows and shots by the human players' units."],
+              ['Building durability', 'The hitpoints of buildings, walls and gates.'],
+              ['AI unit durability', "The hitpoints of the units of computer players and the map's AI."],
+              ['Player unit durability', "The hitpoints of the human players' units."],
+              [
+                'Building cost',
+                'Multiplies the materials of buildings, upgrades, walls, gates, roads and yard-built ships and vehicles. Demolition returns half of the multiplied bill.',
+              ],
+              [
+                'Production cost',
+                'Multiplies every good a workshop recipe takes, food, smelting and breeding included. The product and the batch time stay the same.',
+              ],
+              ['Needs rate', 'How fast hunger, fatigue and the need for company rise on their own.'],
+              [
+                'Work slowdown',
+                'Gathering, fishing, workshop batches, growing fields, trees and mushrooms, wells, hives and farm animals take that many times longer. Walking, hauling, building, fighting, school and wild animals keep their pace.',
+              ],
+              [
+                'Population limit',
+                'The most people one player can have, children and births under way included. At the limit no new child is born.',
+              ],
+              [
+                'Profession learning slowdown',
+                'A profession needs that many times the experience, and a school course takes that many times longer.',
+              ],
+              [
+                'Food per child',
+                'The food a couple spends on a child, for every player. The standard game takes {{family.childFood}}.',
+              ],
+              [
+                'Child growing-up time',
+                'A baby and a child take that many times longer to grow up. The age shown still reaches the same years.',
+              ],
+            ],
+            foot: 'Storage capacity is described in [[article:hauling|Carriers and Warehouses]], basic resources and ore deposits in [[article:gathering|Gathering and Farming]].',
+          },
+        },
+      ],
+      see: ['article:workshops', 'article:family', 'article:needs'],
+    },
   ],
 };

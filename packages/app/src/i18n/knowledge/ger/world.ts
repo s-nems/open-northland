@@ -769,5 +769,67 @@ export const WORLD: ArticleGroup = {
       ],
       see: ['article:construction', 'article:trades', 'article:draughts'],
     },
+    {
+      id: 'match-rules',
+      name: 'Spielregeln',
+      lead: 'Vor Spielbeginn kann der Gastgeber die folgenden Regeln in den erweiterten Einstellungen ändern. Die Zahlen an anderer Stelle im Wissen beschreiben das Standardspiel.',
+      blocks: [
+        {
+          table: {
+            head: ['Einstellung', 'Was sie ändert'],
+            rows: [
+              [
+                'Schaden der KI-Einheiten',
+                'Der Schaden von Schlägen und Schüssen der Einheiten von Computerspielern und der KI der Karte.',
+              ],
+              [
+                'Schaden der Spielereinheiten',
+                'Der Schaden von Schlägen und Schüssen der Einheiten menschlicher Spieler.',
+              ],
+              ['Haltbarkeit der Gebäude', 'Die Lebenspunkte von Gebäuden, Mauern und Toren.'],
+              [
+                'Haltbarkeit der KI-Einheiten',
+                'Die Lebenspunkte der Einheiten von Computerspielern und der KI der Karte.',
+              ],
+              ['Haltbarkeit der Spielereinheiten', 'Die Lebenspunkte der Einheiten menschlicher Spieler.'],
+              [
+                'Baukosten',
+                'Vervielfacht das Material von Gebäuden, Ausbauten, Mauern, Toren, Straßen und auf Werften gebauten Schiffen und Fahrzeugen. Ein Abriss gibt die Hälfte der vervielfachten Kosten zurück.',
+              ],
+              [
+                'Produktionskosten',
+                'Vervielfacht jede Ware, die ein Werkstattrezept verbraucht, Nahrung, Schmelzen und Zucht eingeschlossen. Das Produkt und die Dauer eines Durchgangs bleiben gleich.',
+              ],
+              [
+                'Tempo der Bedürfnisse',
+                'Wie schnell Hunger, Müdigkeit und der Wunsch nach Gesellschaft von selbst steigen.',
+              ],
+              [
+                'Verlangsamte Arbeit',
+                'Abbau, Fischfang, Werkstattdurchgänge, das Wachsen von Feldern, Bäumen und Pilzen, Brunnen, Bienenstöcke und Nutztiere dauern so viel Mal länger. Gehen, Tragen, Bauen, Kämpfen, Schule und wilde Tiere behalten ihr Tempo.',
+              ],
+              [
+                'Bevölkerungsgrenze',
+                'Die meisten Leute, die ein Spieler haben kann, Kinder und laufende Geburten eingeschlossen. An der Grenze kommt kein neues Kind zur Welt.',
+              ],
+              [
+                'Verlangsamtes Lernen der Berufe',
+                'Ein Beruf braucht so viel Mal mehr Erfahrung, und ein Schulkurs dauert so viel Mal länger.',
+              ],
+              [
+                'Nahrung pro Kind',
+                'Wie viel Nahrung ein Paar für ein Kind ausgibt, bei jedem Spieler. Das Standardspiel nimmt {{family.childFood}}.',
+              ],
+              [
+                'Aufwachsen der Kinder',
+                'Ein Baby und ein Kind brauchen so viel Mal länger zum Aufwachsen. Das angezeigte Alter erreicht trotzdem dieselben Jahre.',
+              ],
+            ],
+            foot: 'Die Lagerkapazität steht in [[article:hauling|Träger und Lager]], Grundrohstoffe und Erzvorkommen in [[article:gathering|Abbau und Anbau]].',
+          },
+        },
+      ],
+      see: ['article:workshops', 'article:family', 'article:needs'],
+    },
   ],
 };

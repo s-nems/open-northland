@@ -780,5 +780,67 @@ export const WORLD: ArticleGroup = {
       ],
       see: ['article:construction', 'article:trades', 'article:draughts'],
     },
+    {
+      id: 'match-rules',
+      name: 'Regole della partita',
+      lead: "Prima dell'inizio della partita, chi ospita può cambiare le regole qui sotto nelle impostazioni avanzate. I numeri nel resto del Sapere descrivono la partita standard.",
+      blocks: [
+        {
+          table: {
+            head: ['Impostazione', 'Cosa cambia'],
+            rows: [
+              [
+                'Danni delle unità IA',
+                "I danni dei colpi e dei tiri delle unità dei giocatori computer e dell'IA della mappa.",
+              ],
+              [
+                'Danni delle unità dei giocatori',
+                'I danni dei colpi e dei tiri delle unità dei giocatori umani.',
+              ],
+              ['Resistenza degli edifici', 'I punti vita di edifici, mura e porte.'],
+              [
+                'Resistenza delle unità IA',
+                "I punti vita delle unità dei giocatori computer e dell'IA della mappa.",
+              ],
+              ['Resistenza delle unità dei giocatori', 'I punti vita delle unità dei giocatori umani.'],
+              [
+                'Costo degli edifici',
+                'Moltiplica i materiali di edifici, miglioramenti, mura, porte, strade e navi e veicoli costruiti in cantiere. La demolizione restituisce metà del costo moltiplicato.',
+              ],
+              [
+                'Costo di produzione',
+                "Moltiplica ogni merce che una ricetta d'officina consuma, cibo, fusione e allevamento compresi. Il prodotto e la durata di un ciclo restano uguali.",
+              ],
+              [
+                'Ritmo dei bisogni',
+                'Quanto in fretta fame, stanchezza e bisogno di compagnia crescono da soli.',
+              ],
+              [
+                'Lavoro rallentato',
+                "Raccolta, pesca, cicli d'officina, crescita di campi, alberi e funghi, pozzi, alveari e animali da allevamento durano quel numero di volte di più. Camminare, trasportare, costruire, combattere, la scuola e gli animali selvatici mantengono il loro ritmo.",
+              ],
+              [
+                'Limite di popolazione',
+                'Il massimo di persone che un giocatore può avere, bambini e nascite in corso compresi. Al limite non nasce nessun nuovo figlio.',
+              ],
+              [
+                'Apprendimento rallentato',
+                'Una professione richiede quel numero di volte più esperienza, e un corso a scuola dura quel numero di volte di più.',
+              ],
+              [
+                'Cibo per figlio',
+                'Quanto cibo una coppia spende per un figlio, per ogni giocatore. La partita standard ne prende {{family.childFood}}.',
+              ],
+              [
+                'Crescita dei bambini',
+                "Un neonato e un bambino crescono in un tempo moltiplicato per quel numero. L'età mostrata arriva comunque agli stessi anni.",
+              ],
+            ],
+            foot: 'La capacità dei magazzini è descritta in [[article:hauling|Trasportatori e magazzini]], le risorse di base e i giacimenti in [[article:gathering|Raccolta e coltivazione]].',
+          },
+        },
+      ],
+      see: ['article:workshops', 'article:family', 'article:needs'],
+    },
   ],
 };
