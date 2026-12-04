@@ -98,6 +98,32 @@ interface LineOutcome {
   readonly lines: readonly LineChange[];
 }
 
+/** Each line's fingerprint by the line object, which the rules a batch's line ops copy share. */
+const lineKeys = new WeakMap<object, string>();
+
+function lineKey(line: object): string {
+  const known = lineKeys.get(line);
+  if (known !== undefined) return known;
+  const key = jsonFingerprint(line);
+  lineKeys.set(line, key);
+  return key;
+}
+
+const sameLines = (a: readonly object[], b: readonly object[]): boolean =>
+  a.length === b.length && a.every((line, at) => line === b[at] || lineKey(line) === lineKey(b[at] ?? {}));
+
+/** Whether rules `a` and `b` read alike, compared line by line rather than whole. */
+function sameRule(a: Rule, b: Rule): boolean {
+  if (a === b) return true;
+  const { conditions: aConditions, actions: aActions, ...aHead } = a;
+  const { conditions: bConditions, actions: bActions, ...bHead } = b;
+  return (
+    sameLines(aConditions, bConditions) &&
+    sameLines(aActions, bActions) &&
+    jsonFingerprint(aHead) === jsonFingerprint(bHead)
+  );
+}
+
 /** Takes the rule a line op leaves into the batch's line draft, and the edit that writes it. */
 function settled(
   batch: Batch,
@@ -111,7 +137,7 @@ function settled(
   if (rule === undefined || stored === undefined)
     throw new Error(`apply_edits: rule ${id} left the line draft`);
   batch.written.set(id, rule);
-  const same = jsonFingerprint(rule) === jsonFingerprint(stored);
+  const same = sameRule(rule, stored);
   return {
     ok: true,
     apply(draft) {
@@ -205,15 +231,17 @@ function guardedLine(
   if (rule === undefined)
     return { problems: [problem(opPath(op.index, 'id'), 'unknownId', `got "${op.id}".`)] };
   const { lines, offset } = agentLines(rule, list);
-  const elsewhere = lines.findIndex((line, other) => other !== index && matches(expect, line, list, batch));
-  const hint = elsewhere < 0 ? '' : ` A line matching expect stands at ${at(list, elsewhere)}.`;
+  const hint = (): string => {
+    const elsewhere = lines.findIndex((line, other) => other !== index && matches(expect, line, list, batch));
+    return elsewhere < 0 ? '' : ` A line matching expect stands at ${at(list, elsewhere)}.`;
+  };
   const line = lines[index];
   if (line === undefined) {
-    const message = `got ${index}; ${id} has ${lines.length} ${list} (indexes 0..${lines.length - 1}).${hint}`;
+    const message = `got ${index}; ${id} has ${lines.length} ${list} (indexes 0..${lines.length - 1}).${hint()}`;
     return { problems: [problem(opPath(op.index, 'index'), 'noLine', message)] };
   }
   if (!matches(expect, line, list, batch)) {
-    const message = `${at(list, index)} of ${id} is ${JSON.stringify(line)}, not the line expect describes.${hint}`;
+    const message = `${at(list, index)} of ${id} is ${JSON.stringify(line)}, not the line expect describes.${hint()}`;
     return { problems: [problem(opPath(op.index, 'expect'), 'lineMismatch', message)] };
   }
   if (list === 'actions') {
@@ -311,13 +339,15 @@ function addedChanges(before: Rule, after: Rule, wrote: readonly ListedLine[]): 
   for (const list of ['conditions', 'actions'] as const) {
     const held = new Map<string, number>();
     for (const line of agentLines(before, list).lines) {
-      held.set(jsonFingerprint(line), (held.get(jsonFingerprint(line)) ?? 0) + 1);
+      const key = lineKey(line);
+      held.set(key, (held.get(key) ?? 0) + 1);
     }
     fresh.set(
       list,
       agentLines(after, list).lines.flatMap((line, index) => {
-        const count = held.get(jsonFingerprint(line)) ?? 0;
-        held.set(jsonFingerprint(line), count - 1);
+        const key = lineKey(line);
+        const count = held.get(key) ?? 0;
+        held.set(key, count - 1);
         return count > 0 ? [] : [index];
       }),
     );
@@ -325,7 +355,8 @@ function addedChanges(before: Rule, after: Rule, wrote: readonly ListedLine[]): 
   return wrote.map((line) => {
     const indexes = fresh.get(line.list) ?? [];
     const lines = agentLines(after, line.list).lines;
-    const at = indexes.findIndex((index) => jsonFingerprint(lines[index]) === jsonFingerprint(line.line));
+    const key = lineKey(line.line);
+    const at = indexes.findIndex((index) => lineKey(lines[index] ?? {}) === key);
     const [index = -1] = at < 0 ? [] : indexes.splice(at, 1);
     return { kind: 'add', index, line, count: 1 };
   });
