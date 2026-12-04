@@ -43,9 +43,8 @@ export const agent = {
       enable: '在 Cursor 的 MCP 设置中确认服务器已开启。',
     },
     vscode: {
-      open: 'GitHub Copilot 从 ~/.copilot/mcp-config.json 读取服务器。打开这个文件，或在命令面板中运行 MCP: Add Server 并选择 Copilot Global。',
+      open: 'GitHub Copilot 从 ~/.copilot/mcp-config.json 读取服务器。打开这个文件，或在命令面板中运行 MCP: Add Server 并依次选择 Global 和 Copilot Global。',
       paste: '在其中添加服务器：',
-      agent: 'Copilot 在聊天的 Agent 模式中使用编辑器的工具。',
     },
     windsurf: {
       open: '在 Windsurf 的 Cascade 面板中打开 MCP 菜单，选择 Open MCP config file。',
@@ -54,7 +53,7 @@ export const agent = {
     },
     jetbrains: {
       open: '打开 Settings | Tools | AI Assistant | Model Context Protocol (MCP)，点击 Add。',
-      paste: '选择 JSON 并粘贴：',
+      paste: '选择 HTTP 并粘贴：',
       apply: '点击 OK，然后点击 Apply。',
       note: '这适用于 IntelliJ IDEA、PyCharm、WebStorm 等 JetBrains IDE 中的 AI Assistant。',
     },
@@ -82,8 +81,8 @@ export const agent = {
       check: '在 Gemini CLI 中输入 /mcp 查看是否已连接。',
     },
     qwen: {
-      run: '在终端中、你使用 Qwen Code 的文件夹里运行：',
-      check: '开始一个新会话，编辑器的工具就会出现。',
+      run: '在终端中运行：',
+      check: '在 Qwen Code 中输入 /mcp 查看是否已连接。',
     },
     opencode: {
       run: '在终端中运行：',

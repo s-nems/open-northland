@@ -150,11 +150,11 @@ function connectSteps(
     case 'vscode': {
       const own = words.vscode;
       const entry = mcpServers({ type: 'http', url: address });
-      return { steps: [say(own.open), code(own.paste, entry), say(own.agent)], note: null };
+      return { steps: [say(own.open), code(own.paste, entry)], note: null };
     }
     case 'windsurf': {
       const own = words.windsurf;
-      const entry = mcpServers({ serverUrl: address });
+      const entry = mcpServers({ url: address });
       return { steps: [say(own.open), code(own.paste, entry), say(own.refresh)], note: null };
     }
     case 'jetbrains': {
@@ -191,7 +191,7 @@ function connectSteps(
     }
     case 'qwen': {
       const own = words.qwen;
-      const command = `qwen mcp add --transport http ${AGENT_SERVER_NAME} ${address}`;
+      const command = `qwen mcp add --transport http --scope user ${AGENT_SERVER_NAME} ${address}`;
       return { steps: [code(own.run, command), say(own.check)], note: null };
     }
     case 'opencode': {

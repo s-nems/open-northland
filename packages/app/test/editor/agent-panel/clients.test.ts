@@ -46,7 +46,7 @@ describe('clientSetup', () => {
   it('writes the key each client documents for a Streamable HTTP server', () => {
     expect(jsonEntry('cursor')).toEqual({ url: ADDRESS });
     expect(jsonEntry('vscode')).toEqual({ type: 'http', url: ADDRESS });
-    expect(jsonEntry('windsurf')).toEqual({ serverUrl: ADDRESS });
+    expect(jsonEntry('windsurf')).toEqual({ url: ADDRESS });
     expect(jsonEntry('cline')).toEqual({ type: 'streamableHttp', url: ADDRESS });
     expect(codesOf('codex')).toEqual([`[mcp_servers.northland-editor]\nurl = "${ADDRESS}"`]);
     expect(codesOf('claudeCode')).toEqual([

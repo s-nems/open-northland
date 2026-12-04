@@ -48,9 +48,8 @@ export const agent = {
       enable: 'Prüfe in den MCP-Einstellungen von Cursor, ob der Server eingeschaltet ist.',
     },
     vscode: {
-      open: 'GitHub Copilot liest Server aus ~/.copilot/mcp-config.json. Öffne diese Datei oder führe in der Befehlspalette MCP: Add Server aus und wähle Copilot Global.',
+      open: 'GitHub Copilot liest Server aus ~/.copilot/mcp-config.json. Öffne diese Datei oder führe in der Befehlspalette MCP: Add Server aus und wähle Global, dann Copilot Global.',
       paste: 'Trage den Server dort ein:',
-      agent: 'Copilot nutzt die Werkzeuge des Editors im Agent-Modus seines Chats.',
     },
     windsurf: {
       open: 'Öffne in Windsurf das MCP-Menü im Cascade-Bereich und wähle Open MCP config file.',
@@ -59,7 +58,7 @@ export const agent = {
     },
     jetbrains: {
       open: 'Öffne Settings | Tools | AI Assistant | Model Context Protocol (MCP) und klicke auf Add.',
-      paste: 'Wähle JSON und füge ein:',
+      paste: 'Wähle HTTP und füge ein:',
       apply: 'Klicke auf OK und dann auf Apply.',
       note: 'So funktioniert AI Assistant in IntelliJ IDEA, PyCharm, WebStorm und den anderen JetBrains-IDEs.',
     },
@@ -87,8 +86,8 @@ export const agent = {
       check: 'Gib in Gemini CLI /mcp ein, um die Verbindung zu prüfen.',
     },
     qwen: {
-      run: 'Führe das im Terminal aus, in dem Ordner, in dem du mit Qwen Code arbeitest:',
-      check: 'Beginne eine neue Sitzung, dann sind die Werkzeuge des Editors da.',
+      run: 'Führe das im Terminal aus:',
+      check: 'Gib in Qwen Code /mcp ein, um die Verbindung zu prüfen.',
     },
     opencode: {
       run: 'Führe das im Terminal aus:',
