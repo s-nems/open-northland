@@ -1,5 +1,6 @@
 import type { SubMapId } from '@open-northland/data';
 import type { MapContent, ScopeDocuments } from '@open-northland/editor/model';
+import { untaggedKind } from '@open-northland/map-format';
 import { refusalLine } from '../call/index.js';
 import { bareId, type IdAnswer, unknownQualifier } from '../session/index.js';
 import { nearestIds } from '../words/index.js';
@@ -107,6 +108,12 @@ export function knownIds(
     if (kind !== undefined) {
       const message = `"${each}" is a ${kind}, ${taken}; ${READ_BY[kind]} reads it.`;
       refusals.push(refusalLine('otherKind', message));
+      continue;
+    }
+    const untagged = untaggedKind(bare.id);
+    if (untagged !== undefined) {
+      const message = `"${each}" names no stored thing but the ${untagged} never given a group; read_script where {"<group field>": "${each}"} lists the lines naming it.`;
+      refusals.push(refusalLine('unknownId', message));
       continue;
     }
     const near = nearestIds(bare.id, candidates).map(qualified).join(', ');

@@ -97,8 +97,8 @@ export function contentEntries(
 /** The names a sound and a chest's contents take, as the format names them. */
 export function namedValueEntries(): readonly CatalogueEntry[] {
   return [
-    ...LOGIC_SOUND_NAMES.map((sound) => named('sound', sound, 'a logic sound (sound)')),
-    ...CHEST_TYPE_NAMES.map((contents) => named('chestType', contents, "a chest's contents (chestType)")),
+    ...LOGIC_SOUND_NAMES.map((sound) => named('sound', sound, '', ['sound'])),
+    ...CHEST_TYPE_NAMES.map((contents) => named('chestType', contents, '', ['chest', 'contents'])),
   ];
 }
 

@@ -227,7 +227,7 @@ const TASK_RUNS: Readonly<Record<TaskKind, string>> = {
   defend: 'Holds its soldiers from the check its condition holds until a check it does not.',
   attack:
     'Holds its soldiers from the check its condition holds until a check it does not; each change of a plan condition gathers the band anew.',
-  spawnPeople: `Spawns its count at each check where some plan condition turned on or off while its own holds, every ${PLAN_CHECK_SECONDS} s at most; once: true spawns only the first time. A timerCycle active 10 s with nothing else changing spawns once per window.`,
+  spawnPeople: `Spawns its count at each check where some plan condition turned on or off while its own holds, every ${PLAN_CHECK_SECONDS} s at most; once: true spawns only the first time. A timerCycle on for 10 s with nothing else changing spawns once per window.`,
   setStance: 'Runs at the first check its condition holds, and never again.',
   disband: 'Runs at the first check its condition holds, and never again.',
 };

@@ -209,6 +209,9 @@ describe('find_things', () => {
     expect(find({ scope: 'main', uses_of: 'gp200' }).text).toContain(
       'otherKind  "gp200" is a group, not a rule; find_things ids reads it.',
     );
+    expect(find({ scope: 'main', ids: ['untaggedPeople'] }).text).toContain(
+      'unknownId  "untaggedPeople" names no stored thing but the people never given a group; read_script where {"<group field>": "untaggedPeople"} lists the lines naming it.',
+    );
     expect(find({ scope: 'main', ids: ['r1'] }).text).toContain(
       'otherKind  "r1" is a rule, which this does not take; read_script ids reads it.',
     );

@@ -307,7 +307,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'An inactive task never runs.',
         'switchedOff ["military"]: the computer player\'s own army play stops; soldiers stand at their post and serve only the tasks.',
         'planOnly: the computer player is off and only the tasks run. disabled: neither runs.',
-        "A rule's setSignal raises a signal; a signalRaised condition of the plan holds while it is raised.",
+        "A rule's setSignal raises a signal; a signalRaised condition of the plan holds while it is raised, from the start with raisedAtStart.",
         'Attack tasks whose areas share a centre fold into one band: their weights and soldier bounds add up and it gathers at the average of their rallies. An attack band takes no hero.',
         "An attack band attacks the building of a seat it holds as enemy that covers its area's centre; with none there it attack-moves to the area.",
       ],
