@@ -144,6 +144,29 @@ describe('the pages', () => {
   });
 });
 
+describe('the switch', () => {
+  it('shows the failed state and takes a press again when the shell answers no status', async () => {
+    const shell: DesktopEditorAgent = {
+      serve: vi.fn(),
+      status: () => Promise.reject(new Error('the shell is gone')),
+      setEnabled: () => Promise.reject(new Error('the shell is gone')),
+      subscribe: () => () => undefined,
+      saveClaudeExtension: async () => ({ kind: 'cancelled' }),
+      revealClaudeExtension: async () => false,
+    };
+    const frame = document.body.appendChild(document.createElement('div'));
+    const anchor = frame.appendChild(document.createElement('button'));
+    createAgentPanel({ words, anchor, frame, shell, toast: vi.fn(), scale: () => 1 });
+    const toggle = find<HTMLInputElement>('.editor-agent__toggle');
+    await vi.waitFor(() => expect(toggle.getAttribute('aria-busy')).toBe('false'));
+    expect([anchor.dataset.state, toggle.checked]).toEqual(['failed', true]);
+    toggle.click();
+    expect(toggle.checked).toBe(false);
+    await vi.waitFor(() => expect(toggle.getAttribute('aria-busy')).toBe('false'));
+    expect([anchor.dataset.state, toggle.checked]).toEqual(['failed', true]);
+  });
+});
+
 describe('the popover', () => {
   it('stays open when the server stops while a control under the address had the focus', async () => {
     const { panel, anchor, announce } = await mountPanel();

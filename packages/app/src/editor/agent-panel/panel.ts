@@ -43,6 +43,9 @@ export interface AgentPanel {
   dispose(): void;
 }
 
+/** The status shown when the shell answers none: a server that may run and did not say it started. */
+const UNANSWERED: EditorAgentStatus = { enabled: true, port: null, defaultPort: 0, failed: 'notStarted' };
+
 /** The popover's head: its title (beside the switch where there is one), the state's line and a
  *  warning under it. */
 function panelHead(words: EditorMessages['agent']) {
@@ -184,6 +187,9 @@ export function createAgentPanel(deps: AgentPanelDeps): AgentPanel {
     setAttribute(toggle, 'aria-busy', 'false');
     show(view);
   };
+  /** Shows the shell's status, or the failed state when the shell answers none: the switch then
+   *  takes a press again, and the server may run though the panel cannot say so. */
+  const askStatus = (): void => void shell.status().then(shown, () => shown(UNANSWERED));
   toggle.addEventListener('change', () => {
     asked += 1;
     const mine = asked;
@@ -192,13 +198,13 @@ export function createAgentPanel(deps: AgentPanelDeps): AgentPanel {
     setAttribute(toggle, 'aria-checked', String(toggle.checked));
     void shell.setEnabled(toggle.checked).then(
       (status) => mine === asked && shown(status),
-      () => void shell.status().then(shown),
+      () => mine === asked && askStatus(),
     );
   });
   const stop = shell.subscribe(shown);
   // Until the shell answers, the button reads as off and the switch waits.
   show(agentPanelView({ enabled: false, port: null, defaultPort: 0 }, words));
-  void shell.status().then(shown);
+  askStatus();
   return {
     popover,
     dispose() {
