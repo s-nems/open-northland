@@ -122,6 +122,7 @@ export interface GameToolPanelDeps {
   /** The nations the seat may build houses of, its own first. */
   readonly buildTribes: () => readonly number[];
   readonly houseRecords: ToolPanelOptions['houseRecords'];
+  readonly houseToPlace: ToolPanelOptions['houseToPlace'];
   readonly constructionAnswersVersion: () => number;
   readonly constructionView: ToolPanelOptions['constructionView'];
   readonly onConstructionViewChange: ToolPanelOptions['onConstructionViewChange'];
@@ -336,6 +337,7 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
     tribe: deps.tribe,
     buildTribes: deps.buildTribes,
     houseRecords: deps.houseRecords,
+    houseToPlace: deps.houseToPlace,
     constructionAnswersVersion: deps.constructionAnswersVersion,
     constructionView: deps.constructionView,
     onConstructionViewChange: deps.onConstructionViewChange,

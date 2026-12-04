@@ -1,4 +1,4 @@
-import { fx, nodeOfPosition } from '@open-northland/sim';
+import { fx, nodeOfPosition, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   buildingSetFingerprint,
@@ -55,9 +55,9 @@ describe('computeGeometryDebugItems', () => {
     expect(item?.label).toBe('#99');
   });
 
-  it("reads the geometry of the building's own tribe", () => {
+  it("reads the geometry of the building's own house", () => {
     const SARACEN = 4;
-    const tribes: (number | undefined)[] = [];
+    const nations: (number | undefined)[] = [];
     const saracenHouse: Ent = {
       id: 1,
       components: {
@@ -65,11 +65,11 @@ describe('computeGeometryDebugItems', () => {
         Position: { x: fx.fromInt(4), y: fx.fromInt(4) },
       },
     };
-    computeGeometryDebugItems(snapshotOf([saracenHouse]), (typeId, tribe) => {
-      tribes.push(tribe);
-      return geometryOf(typeId, tribe);
+    computeGeometryDebugItems(snapshotOf([saracenHouse]), (typeId, house) => {
+      nations.push(house === undefined ? undefined : systems.houseNationOf(house));
+      return geometryOf(typeId, house);
     });
-    expect(tribes).toEqual([SARACEN]);
+    expect(nations).toEqual([SARACEN]);
   });
 
   it('skips non-building entities', () => {

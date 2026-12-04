@@ -1,7 +1,8 @@
-import type { Simulation } from '@open-northland/sim';
+import { type Simulation, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { GARRISON_FINIALS, PLACED_GARRISON_MASTS } from '../../../src/catalog/building-tweaks.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import { buildingModels } from '../../../src/view/runtime/read-models.js';
 
 type ContentBuilding = Simulation['content']['buildings'][number];
@@ -44,6 +45,10 @@ const VIKING = 1;
 const FRANK = 2;
 const SARACEN = 4;
 
+const content = sandboxContent();
+/** The house `tribe` builds as `typeId`. */
+const house = (typeId: number, tribe: number) => systems.placingHouse(content, typeId, tribe);
+
 describe('view building models', () => {
   it('keeps an authored body’s sign anchor with its entity and retires it on a type or tribe change', () => {
     const { infoOf } = buildingModels(
@@ -55,12 +60,12 @@ describe('view building models', () => {
         [5, { typeId: 1, tribe: VIKING, level: 0, body: 30 }],
       ]),
     );
-    expect(infoOf(1, VIKING, 4)?.flagPoint).toEqual({ x: 20, y: 21 });
-    expect(infoOf(1, VIKING, 5)?.flagPoint).toBeUndefined();
-    expect(infoOf(1, VIKING, 6)?.flagPoint).toEqual({ x: 10, y: 11 });
-    expect(infoOf(1, FRANK, 4)?.flagPoint).toEqual({ x: 10, y: 11 });
-    expect(infoOf(2, VIKING, 4)?.flagPoint).toBeUndefined();
-    expect(infoOf(1, VIKING, 4)).toBe(infoOf(1, VIKING, 4));
+    expect(infoOf(1, house(1, VIKING), 4)?.flagPoint).toEqual({ x: 20, y: 21 });
+    expect(infoOf(1, house(1, VIKING), 5)?.flagPoint).toBeUndefined();
+    expect(infoOf(1, house(1, VIKING), 6)?.flagPoint).toEqual({ x: 10, y: 11 });
+    expect(infoOf(1, house(1, FRANK), 4)?.flagPoint).toEqual({ x: 10, y: 11 });
+    expect(infoOf(2, house(2, VIKING), 4)?.flagPoint).toBeUndefined();
+    expect(infoOf(1, house(1, VIKING), 4)).toBe(infoOf(1, house(1, VIKING), 4));
   });
 
   it('carries the extracted sign-post anchor of the drawing tribe', () => {
@@ -72,10 +77,10 @@ describe('view building models', () => {
       ir([{ tribeId: VIKING, typeId: SMITHY, x: 12, y: -4 }]),
       [VIKING],
     );
-    expect(infoOf(SMITHY, VIKING)?.flagPoint).toEqual({ x: 12, y: -4 });
+    expect(infoOf(SMITHY, house(SMITHY, VIKING))?.flagPoint).toEqual({ x: 12, y: -4 });
     // A type with no flag-point row still resolves - the sign chain just has nothing to anchor on. Its
     // crew enters at the door, which the road tool lights.
-    expect(infoOf(FARM, VIKING)).toEqual({ id: 'farm', footprint: FOOTPRINT, entered: true });
+    expect(infoOf(FARM, house(FARM, VIKING))).toEqual({ id: 'farm', footprint: FOOTPRINT, entered: true });
   });
 
   it("resolves each tribe's own footprint for the same type, the base one for a tribe without a variant", () => {
@@ -91,11 +96,9 @@ describe('view building models', () => {
       tribeVariants: [{ tribe: SARACEN, footprint: SARACEN_BODY }],
     };
     const { geometryOf, infoOf } = buildingModels([palace], ir([]), [VIKING, SARACEN, FRANK]);
-    expect(geometryOf(PALACE, SARACEN)?.footprint).toEqual(SARACEN_BODY);
-    expect(infoOf(PALACE, SARACEN)?.footprint).toEqual(SARACEN_BODY);
-    expect(geometryOf(PALACE, FRANK)?.footprint).toEqual(FOOTPRINT);
-    // An unknown drawing tribe reads the world's first civilization.
-    expect(geometryOf(PALACE, undefined)?.footprint).toEqual(FOOTPRINT);
+    expect(geometryOf(PALACE, house(PALACE, SARACEN))?.footprint).toEqual(SARACEN_BODY);
+    expect(infoOf(PALACE, house(PALACE, SARACEN))?.footprint).toEqual(SARACEN_BODY);
+    expect(geometryOf(PALACE, house(PALACE, FRANK))?.footprint).toEqual(FOOTPRINT);
   });
 
   it('gives each tribe its own anchor for the same type, and falls back to the base tribe', () => {
@@ -116,11 +119,11 @@ describe('view building models', () => {
       ),
       [VIKING, FRANK],
     );
-    expect(infoOf(TOWER, VIKING)?.mastPoint).toEqual({ x: -6, y: -239 });
-    expect(infoOf(TOWER, FRANK)?.mastPoint).toEqual({ x: -6, y: -180 });
-    expect(infoOf(TOWER, FRANK)?.flagPoint).toEqual({ x: 4, y: 31 });
+    expect(infoOf(TOWER, house(TOWER, VIKING))?.mastPoint).toEqual({ x: -6, y: -239 });
+    expect(infoOf(TOWER, house(TOWER, FRANK))?.mastPoint).toEqual({ x: -6, y: -180 });
+    expect(infoOf(TOWER, house(TOWER, FRANK))?.flagPoint).toEqual({ x: 4, y: 31 });
     // A tribe whose art was never loaded draws the base tribe's body, so it takes its anchors too.
-    expect(infoOf(TOWER, 7)?.mastPoint).toEqual({ x: -6, y: -239 });
+    expect(infoOf(TOWER, house(TOWER, 7))?.mastPoint).toEqual({ x: -6, y: -239 });
   });
 
   it('gives a tribe drawing its own body no anchor rather than the base tribe pixel offsets', () => {
@@ -146,11 +149,11 @@ describe('view building models', () => {
       ],
     };
     const { infoOf } = buildingModels([building(TOWER, 'tower_00')], withSkins, [VIKING, SARACEN, FRANK]);
-    expect(infoOf(TOWER, SARACEN)?.mastPoint).toBeUndefined();
-    expect(infoOf(TOWER, SARACEN)?.flagPoint).toBeUndefined();
+    expect(infoOf(TOWER, house(TOWER, SARACEN))?.mastPoint).toBeUndefined();
+    expect(infoOf(TOWER, house(TOWER, SARACEN))?.flagPoint).toBeUndefined();
     // The frank is loaded but skins no tower, so it draws the base body and its anchors apply.
-    expect(infoOf(TOWER, FRANK)?.mastPoint).toEqual({ x: -6, y: -239 });
-    expect(infoOf(TOWER, FRANK)?.flagPoint).toEqual({ x: -6, y: 29 });
+    expect(infoOf(TOWER, house(TOWER, FRANK))?.mastPoint).toEqual({ x: -6, y: -239 });
+    expect(infoOf(TOWER, house(TOWER, FRANK))?.flagPoint).toEqual({ x: -6, y: 29 });
   });
 
   it('flies a garrison flag from the placed mast of a tower record that authors none', () => {
@@ -173,11 +176,11 @@ describe('view building models', () => {
       { ...ir([], [AUTHORED]), buildingBobs: [skin(SARACEN), skin(VIKING)] },
       [VIKING, SARACEN],
     );
-    expect(infoOf(TOWER, SARACEN)?.mastPoint).toEqual({
+    expect(infoOf(TOWER, house(TOWER, SARACEN))?.mastPoint).toEqual({
       ...PLACED_GARRISON_MASTS.get(SARACEN_TOWER),
       replaces: GARRISON_FINIALS.get(SARACEN_TOWER),
     });
-    expect(infoOf(TOWER, VIKING)?.mastPoint).toEqual({ x: AUTHORED.x, y: AUTHORED.y });
+    expect(infoOf(TOWER, house(TOWER, VIKING))?.mastPoint).toEqual({ x: AUTHORED.x, y: AUTHORED.y });
   });
 
   it('keeps the last building when two share a typeId', () => {
@@ -189,13 +192,13 @@ describe('view building models', () => {
       ir([]),
       [VIKING],
     );
-    expect(geometryOf(DUPLICATE, VIKING)?.id).toBe('mod');
-    expect(infoOf(DUPLICATE, VIKING)?.id).toBe('mod');
+    expect(geometryOf(DUPLICATE, house(DUPLICATE, VIKING))?.id).toBe('mod');
+    expect(infoOf(DUPLICATE, house(DUPLICATE, VIKING))?.id).toBe('mod');
   });
 
   it('resolves nothing for an unknown or absent type', () => {
     const { infoOf } = buildingModels([], ir([]), [VIKING]);
-    expect(infoOf(7, VIKING)).toBeUndefined();
-    expect(infoOf(undefined, VIKING)).toBeUndefined();
+    expect(infoOf(7, house(7, VIKING))).toBeUndefined();
+    expect(infoOf(undefined, house(7, VIKING))).toBeUndefined();
   });
 });

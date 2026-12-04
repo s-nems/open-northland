@@ -94,6 +94,7 @@ import {
   createPlacementController,
   type GatePreview,
   type GateSites,
+  type HouseToPlace,
   type PalisadeGateProbeView,
   type PalisadePlacementMode,
   type PlacementClickAsks,
@@ -164,6 +165,7 @@ export interface ToolPanelOptions {
   readonly buildTribes: () => readonly number[];
   /** The house records a nation may stand a type as besides its default house. */
   readonly houseRecords: (typeId: number, tribe: number) => readonly string[];
+  readonly houseToPlace: HouseToPlace;
   /** Bumped when an answer the construction window reads changes: availability, nations or papers. */
   readonly constructionAnswersVersion: () => number;
   /** The construction window's stored grid or list view; a pick persists through
@@ -518,6 +520,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       onHold: () => wallBrush.cancel(),
       labelByType,
       enqueue,
+      houseToPlace: opts.houseToPlace,
       screenToTile: opts.screenToTile,
       canPlaceAt: opts.canPlaceAt,
       ...(opts.canPlacePalisadeAt !== undefined ? { canPlacePalisadeAt: opts.canPlacePalisadeAt } : {}),

@@ -1,8 +1,9 @@
 import type { UiCue } from '@open-northland/audio';
-import type { Command, Entity, Paper } from '@open-northland/sim';
+import { type Command, type Entity, type Paper, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { BYZANTINE } from '../../../src/catalog/civilizations.js';
 import { WONDER_TRIBE } from '../../../src/catalog/wonders.js';
+import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import {
   type BuildingAvailability,
   type MenuBuildingEntry,
@@ -13,6 +14,7 @@ import { createHeldPaperController } from '../../../src/hud/tool-panel/held-pape
 import {
   type BuildingPick,
   createPlacementController,
+  type HouseToPlace,
   PALISADE_LINE_MAX_EDGES,
   standingBuildingAt,
 } from '../../../src/hud/tool-panel/placement.js';
@@ -168,6 +170,11 @@ describe('tool windows registry', () => {
 });
 
 describe('placement controller', () => {
+  const content = sandboxContent();
+  /** The house a pick names, bound as the game view binds it. */
+  const houseToPlace: HouseToPlace = (typeId, tribe, record) =>
+    systems.placingHouse(content, typeId, tribe, record);
+
   function mount(
     screenToTile: (x: number, y: number) => { col: number; row: number } | null,
     canPlaceAt: (
@@ -191,6 +198,7 @@ describe('placement controller', () => {
       strip,
       labelByType: new Map([[23, 'Joinery']]),
       enqueue: (c) => commands.push(c),
+      houseToPlace,
       screenToTile,
       canPlaceAt,
       canPlacePalisadeAt,
@@ -281,7 +289,7 @@ describe('placement controller', () => {
     expect(placement.handleClick(10, 10)).toBe(true);
     // Player placement is always a construction site (`underConstruction`) - builders raise it globally.
     expect(commands).toEqual([
-      { kind: 'placeBuilding', buildingType: 23, x: 4, y: 2, tribe: 1, owner: 0, underConstruction: true },
+      { kind: 'placeBuilding', ...houseToPlace(23, VIKING), x: 4, y: 2, owner: 0, underConstruction: true },
     ]);
     expect(placement.isActive()).toBe(false); // landed → build mode over (the original's flow)
   });
@@ -367,10 +375,9 @@ describe('placement controller', () => {
     expect(commands).toEqual([
       {
         kind: 'placeBuilding',
-        buildingType: JOINERY,
+        ...houseToPlace(JOINERY, FRANK),
         x: 4,
         y: 2,
-        tribe: FRANK,
         owner: 0,
         underConstruction: true,
       },
@@ -393,10 +400,9 @@ describe('placement controller', () => {
     expect(commands).toEqual([
       {
         kind: 'placeBuilding',
-        buildingType: 23,
+        ...houseToPlace(23, VIKING),
         x: 4,
         y: 2,
-        tribe: 1,
         owner: 0,
         underConstruction: true,
         paper,
@@ -807,10 +813,9 @@ describe('placement controller', () => {
     expect(trusted).toEqual([
       {
         kind: 'placeBuilding',
-        buildingType: 23,
+        ...houseToPlace(23, FRANK),
         x: 4,
         y: 2,
-        tribe: 2,
         owner: 3,
         level: 1,
         underConstruction: false,

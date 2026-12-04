@@ -1,4 +1,6 @@
+import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import type { PanelContext } from '../../../src/hud/tool-panel/context.js';
 import { createHeldPaperController } from '../../../src/hud/tool-panel/held-paper.js';
 import { applyNavEntry, type NavEntryId } from '../../../src/hud/tool-panel/nav-effects.js';
@@ -28,6 +30,8 @@ function stubContext(): PanelContext {
   return { uiString: (_table, _id, fallback) => fallback, cue: () => undefined };
 }
 
+const content = sandboxContent();
+
 /** The window registry plus the held placement the mount wires, over a stubbed context and DOM-less
  *  windows. */
 function mountSurfaces() {
@@ -39,6 +43,7 @@ function mountSurfaces() {
     strip,
     labelByType: new Map([[BUILDING_JOINERY, 'Joinery']]),
     enqueue: () => undefined,
+    houseToPlace: (typeId, tribe) => systems.placingHouse(content, typeId, tribe),
     screenToTile: () => ({ col: 1, row: 1 }),
     canPlaceAt: () => true,
     tribe: VIKING,

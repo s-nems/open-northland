@@ -1,4 +1,4 @@
-import { buildingFootprintFor, type FootprintCell, lastByTypeId } from '@open-northland/data';
+import { type FootprintCell, lastByTypeId } from '@open-northland/data';
 import { type BuildingTypeBinding, type HouseBodyOf, houseRecordKey } from '@open-northland/render';
 import type { SignpostReachView } from '@open-northland/sim';
 import { systems } from '@open-northland/sim';
@@ -6,7 +6,7 @@ import { buildingSignAnchorsFor } from '../../content/building-gfx/index.js';
 import { loadIr } from '../../content/ir/load.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { workerRoleOf } from '../../game/sandbox/index.js';
-import { buildingRecordOf, buildingTribeOf, buildingTypeOf } from '../../game/snapshot/index.js';
+import { buildingTypeOf, houseArtOf, houseFootprintIn, houseOf } from '../../game/snapshot/index.js';
 import type { ViewerSeat } from '../../game/viewer-seat.js';
 import type { WorldTribes } from '../../game/world-tribes.js';
 import { goodName } from '../../i18n/index.js';
@@ -52,8 +52,8 @@ export interface ViewReadModelDeps {
   readonly selection?: HeartSelection | undefined;
 }
 
-/** The building read models by type and tribe: the footprint the tribe builds the type with, plus the
- *  per-skin sign-post and garrison-mast anchors. */
+/** The building read models by type and house: the footprint the house stands on, plus the per-skin
+ *  sign-post and garrison-mast anchors. */
 export function buildingModels(
   buildings: SessionHost['content']['buildings'],
   ir: ContentIr | null,
@@ -63,40 +63,37 @@ export function buildingModels(
 ): { readonly geometryOf: GeometryBuildingInfoOf; readonly infoOf: BuildingDoorInfoOf } {
   const byType = lastByTypeId(buildings);
   const anchorsOf = buildingSignAnchorsFor(ir, tribes);
-  // Memoized per `(typeId, tribe, record)`: the door-badge and sign projections ask for every building on
-  // every new snapshot, and the answer only changes when the content does.
+  // Memoized per type and house: the door-badge and sign projections ask for every building on every new
+  // snapshot, and the answer only changes when the content does.
   const geometryCache = new Map<string, GeometryBuildingInfo | undefined>();
-  const geometryOf: GeometryBuildingInfoOf = (typeId, tribe, record) => {
-    if (typeId === undefined) return undefined;
-    const skin = tribe ?? tribes[0];
-    const key = `${typeId}:${skin}:${record ?? ''}`;
+  const geometryOf: GeometryBuildingInfoOf = (typeId, house) => {
+    if (typeId === undefined || house === undefined) return undefined;
+    const key = `${typeId}:${systems.houseIdentityKey(house)}`;
     const held = geometryCache.get(key);
     if (held !== undefined || geometryCache.has(key)) return held;
     const b = byType.get(typeId);
-    const geometry =
-      b === undefined ? undefined : { id: b.id, footprint: buildingFootprintFor(b, skin, record) };
+    const geometry = b === undefined ? undefined : { id: b.id, footprint: houseFootprintIn(b, house) };
     geometryCache.set(key, geometry);
     return geometry;
   };
   const cache = new Map<string, BuildingDoorInfo | undefined>();
-  const canonicalInfoOf: BuildingDoorInfoOf = (typeId, tribe, _entity, record) => {
-    if (typeId === undefined) return undefined;
-    const key = `${typeId}:${tribe ?? tribes[0]}:${record ?? ''}`;
+  const canonicalInfoOf: BuildingDoorInfoOf = (typeId, house) => {
+    if (typeId === undefined || house === undefined) return undefined;
+    const key = `${typeId}:${systems.houseIdentityKey(house)}`;
     const held = cache.get(key);
     if (held !== undefined || cache.has(key)) return held;
     const type = byType.get(typeId);
-    const geometry = geometryOf(typeId, tribe, record);
+    const geometry = geometryOf(typeId, house);
+    const art = houseArtOf(house);
     // A house record the building stands as carries its own flag point, as an authored one does.
     const own =
-      tribe === undefined || record === undefined
-        ? undefined
-        : byRecord?.get(houseRecordKey(tribe, typeId, record));
+      art.record === undefined ? undefined : byRecord?.get(houseRecordKey(art.tribe, typeId, art.record));
     const info =
       type === undefined || geometry === undefined
         ? undefined
         : {
             ...geometry,
-            ...anchorsOf(typeId, tribe),
+            ...anchorsOf(typeId, art.tribe),
             ...(own === undefined ? {} : { flagPoint: own.flagPoint }),
             entered: takesSettlersIn(type),
           };
@@ -104,13 +101,19 @@ export function buildingModels(
     return info;
   };
   const authoredInfo = new Map<number, BuildingDoorInfo | undefined>();
-  const infoOf: BuildingDoorInfoOf = (typeId, tribe, entity, record) => {
+  const infoOf: BuildingDoorInfoOf = (typeId, house, entity) => {
     const row = entity === undefined ? undefined : authored?.get(entity);
-    if (entity === undefined || row === undefined || row.typeId !== typeId || row.tribe !== tribe) {
-      return canonicalInfoOf(typeId, tribe, entity, record);
+    if (
+      entity === undefined ||
+      row === undefined ||
+      house === undefined ||
+      row.typeId !== typeId ||
+      row.tribe !== houseArtOf(house).tribe
+    ) {
+      return canonicalInfoOf(typeId, house);
     }
     if (!authoredInfo.has(entity)) {
-      const info = canonicalInfoOf(typeId, tribe, entity, record);
+      const info = canonicalInfoOf(typeId, house);
       authoredInfo.set(entity, info === undefined ? undefined : { ...info, flagPoint: row.flagPoint });
     }
     return authoredInfo.get(entity);
@@ -124,8 +127,7 @@ function houseBodies(geometryOf: GeometryBuildingInfoOf): HouseBodyOf {
   const held = new WeakMap<object, readonly FootprintCell[] | undefined>();
   return (house) => {
     if (held.has(house)) return held.get(house);
-    const body = geometryOf(buildingTypeOf(house), buildingTribeOf(house), buildingRecordOf(house))?.footprint
-      ?.blocked;
+    const body = geometryOf(buildingTypeOf(house), houseOf(house))?.footprint?.blocked;
     held.set(house, body);
     return body;
   };

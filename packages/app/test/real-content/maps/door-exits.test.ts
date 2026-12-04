@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { buildingFootprintFor, footprintCellDx } from '@open-northland/data';
-import { components, dynamicBlockOverlay, nodeOfPosition, type Simulation } from '@open-northland/sim';
+import { footprintCellDx } from '@open-northland/data';
+import {
+  components,
+  dynamicBlockOverlay,
+  nodeOfPosition,
+  type Simulation,
+  systems,
+} from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { contentDir, hasRealIr } from '../helpers.js';
 import { realMapWorld } from '../real-map-world.js';
@@ -21,8 +27,7 @@ function sealedDoors(sim: Simulation, mapId: string): string[] {
   for (const e of sim.world.query(Building, Position)) {
     const building = sim.world.get(e, Building);
     const type = sim.content.buildings.find((row) => row.typeId === building.buildingType);
-    const footprint =
-      type === undefined ? undefined : buildingFootprintFor(type, building.tribe, building.record);
+    const footprint = systems.houseFootprintOf(sim.content, building);
     if (type === undefined || footprint?.door === undefined || footprint.blocked.length === 0) continue;
     const p = sim.world.get(e, Position);
     const anchor = nodeOfPosition(p.x, p.y);
@@ -40,7 +45,7 @@ function sealedDoors(sim: Simulation, mapId: string): string[] {
       }
     }
     if (seen.size < OPEN_FLOOD_NODES)
-      sealed.push(`${mapId} ${type.id} tribe ${building.tribe} door ${x},${y}`);
+      sealed.push(`${mapId} ${type.id} tribe ${systems.houseNationOf(building)} door ${x},${y}`);
   }
   return sealed;
 }

@@ -1,7 +1,7 @@
 import type { BuildingFootprint } from '@open-northland/data';
 import type { GeometryDebugItem } from '@open-northland/render';
-import { entitiesWith, nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
-import { buildingRecordOf, buildingTribeOf, buildingTypeOf, positionOf } from '../../game/snapshot/index.js';
+import { entitiesWith, nodeOfPosition, type systems, type WorldSnapshot } from '@open-northland/sim';
+import { buildingTypeOf, houseOf, positionOf } from '../../game/snapshot/index.js';
 import { workerIconNode } from './building-points.js';
 
 /** The per-building footprint diagram behind the `?debug=geometry` flag. */
@@ -11,11 +11,10 @@ export interface GeometryBuildingInfo {
   readonly footprint?: BuildingFootprint | undefined;
 }
 
-/** A building's geometry by type, the tribe that built it and its map-placed house record. */
+/** A building's geometry by its type and the house it stands as. */
 export type GeometryBuildingInfoOf = (
   typeId: number | undefined,
-  tribe: number | undefined,
-  record?: string,
+  house: systems.HouseKey | undefined,
 ) => GeometryBuildingInfo | undefined;
 
 export function computeGeometryDebugItems(
@@ -28,7 +27,7 @@ export function computeGeometryDebugItems(
     if (pos === undefined) continue;
     const anchor = nodeOfPosition(pos.x, pos.y);
     const typeId = buildingTypeOf(e);
-    const info = geometryOf(typeId, buildingTribeOf(e), buildingRecordOf(e));
+    const info = geometryOf(typeId, houseOf(e));
     const fp = info?.footprint;
     items.push({
       anchor,

@@ -1,5 +1,5 @@
 import type { TargetMark } from '@open-northland/render';
-import type { Command, Entity, Paper, PlayerCommand } from '@open-northland/sim';
+import type { Command, Entity, Paper, PlayerCommand, systems } from '@open-northland/sim';
 import { PRIMARY_TRIBE } from '../../game/rules.js';
 import { formatMessage, messages } from '../../i18n/index.js';
 import {
@@ -89,6 +89,9 @@ export function standingBuildingAt(
   return other === undefined ? { tribe: seatTribe, level: 0 } : { tribe: other.tribe, level: other.topLevel };
 }
 
+/** The fields a placement names a pick's house by: `systems.placingHouse` over the world's content. */
+export type HouseToPlace = (typeId: number, tribe: number, record?: string) => systems.HouseFields;
+
 /** The sim's placement rule for a house at a node: `techWaived` drops the technology gate (a paper, the
  *  admin tool), `owner` reads that seat's ground rule and `record` the house record's own footprint. */
 export type CanPlaceAt = (
@@ -170,6 +173,7 @@ export interface PlacementDeps {
   readonly labelByType: ReadonlyMap<number, string>;
   /** Submit the `placeBuilding` command (the one-way seam). */
   readonly enqueue: (command: PlayerCommand) => void;
+  readonly houseToPlace: HouseToPlace;
   /** Convert a client (CSS) point to a map tile, or `null` off the map - the placement target. */
   readonly screenToTile: (clientX: number, clientY: number) => { col: number; row: number } | null;
   /** The sim's live placement rule for the held type and nation at a tile (`SessionHost.placementProbe`);
@@ -489,11 +493,9 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
   ): void => {
     const place = {
       kind: 'placeBuilding',
-      buildingType: typeId,
+      ...deps.houseToPlace(typeId, tribe, record),
       x: tile.col,
       y: tile.row,
-      tribe,
-      ...(record !== undefined ? { record } : {}),
     } as const;
     // Past the technology gate the click's probe waived; the sim still holds the ground rule.
     if (standing !== undefined) {

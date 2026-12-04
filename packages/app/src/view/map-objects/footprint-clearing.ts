@@ -1,6 +1,5 @@
 import {
   type BuildingFootprint,
-  buildingFootprintFor,
   type FootprintCell,
   firstByTypeId,
   footprintCellDx,
@@ -15,9 +14,9 @@ import {
 } from '@open-northland/sim';
 import { forEachPlacement } from '../../content/map/placements.js';
 import {
-  buildingRecordOf,
-  buildingTribeOf,
   buildingTypeOf,
+  houseFootprintIn,
+  houseOf,
   isBuilding,
   positionOf,
   type SnapshotEntity,
@@ -142,14 +141,11 @@ function clearUnder(
   clearAt: (hx: number, hy: number) => void,
 ): void {
   const type = buildingTypeOf(building);
+  const house = houseOf(building);
   const pos = positionOf(building);
-  if (type === undefined || pos === undefined) return;
+  if (type === undefined || house === undefined || pos === undefined) return;
   const def = buildingsByType.get(type);
-  const cells =
-    (def === undefined
-      ? undefined
-      : buildingFootprintFor(def, buildingTribeOf(building), buildingRecordOf(building))
-    )?.blocked ?? [];
+  const cells = (def === undefined ? undefined : houseFootprintIn(def, house))?.blocked ?? [];
   const { hx, hy } = nodeOfPosition(pos.x, pos.y);
   for (const cell of cells) clearAt(hx + footprintCellDx(hy, cell), hy + cell.dy);
 }

@@ -899,6 +899,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       tribe: seatTribeOf(localPlayer),
       buildTribes: () => answers.buildTribes(viewerPlayer()),
       houseRecords: houseRecordsFromContent(host.content),
+      houseToPlace: (typeId, tribe, record) => systems.placingHouse(host.content, typeId, tribe, record),
       constructionAnswersVersion: answers.versions.construction,
       constructionView: storedSettings.constructionView,
       onConstructionViewChange: (constructionView) => patchStoredSettings({ constructionView }),
@@ -1813,10 +1814,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         else shipWaterTip.show(at.clientX, at.clientY, messages().hud.construction.shipWater);
       },
       ghostPlotAt: makeGhostPlotAt(
-        (typeId, tribe, record) => buildingGeometry(typeId, tribe, record)?.footprint,
+        (typeId, tribe, record) =>
+          buildingGeometry(typeId, systems.placingHouse(host.content, typeId, tribe, record))?.footprint,
       ),
       defenceRangeAt: (typeId, tribe, col, row) =>
-        systems.shelterFireRadius(host.content, { buildingType: typeId, tribe }, col, row),
+        systems.shelterFireRadius(host.content, systems.placingHouse(host.content, typeId, tribe), col, row),
       blessingRangeFor: (typeId) => templeAuraRadius(host.content, typeId),
       canPlaceSignpostAt,
       soundDriver,

@@ -29,7 +29,6 @@ export function warmBuildingModel(goodIds: readonly string[]): BuildingPanelMode
     kind: 'building',
     entityId: -1,
     typeId: -1,
-    tribeId: undefined,
     title: 'Warm',
     name: 'Warm',
     tier: 1,

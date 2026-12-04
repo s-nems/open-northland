@@ -6,7 +6,8 @@ import {
   type SpriteSheet,
 } from '@open-northland/render';
 import { entitiesWith, nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
-import { buildingTribeOf, buildingTypeOf, positionOf } from '../../game/snapshot/base.js';
+import { buildingTypeOf, positionOf } from '../../game/snapshot/base.js';
+import { houseArtOf, houseOf } from '../../game/snapshot/house.js';
 import type { AuthoredPlacement } from '../../game/world/authored-placements.js';
 import { type AuthoredHolyFireVariant, holyFireLookup, servedAtlasStem } from '../ir/joins.js';
 import type { ContentIr } from '../ir/rows.js';
@@ -41,7 +42,9 @@ function joinAuthoredBodies(
     const { hx, hy } = nodeOfPosition(position.x, position.y);
     const placement = byAnchor.get(`${hx},${hy}`);
     if (placement?.graphics === undefined) continue;
-    if (buildingTypeOf(entity) !== placement.typeId || buildingTribeOf(entity) !== placement.tribe) continue;
+    const house = houseOf(entity);
+    if (house === undefined || buildingTypeOf(entity) !== placement.typeId) continue;
+    if (houseArtOf(house).tribe !== placement.tribe) continue;
     const row = skinPalettePool(placement.graphics, entity.id)[0];
     if (row === undefined) continue;
     const stem = servedAtlasStem(row);

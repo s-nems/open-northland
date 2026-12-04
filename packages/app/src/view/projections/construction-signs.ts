@@ -1,13 +1,6 @@
 import type { ConstructionSign } from '@open-northland/render';
 import { entitiesWith, nodeOfPosition, positionOfNode, type WorldSnapshot } from '@open-northland/sim';
-import {
-  buildingRecordOf,
-  buildingTribeOf,
-  buildingTypeOf,
-  isBuilding,
-  ownerPlayerOf,
-  positionOf,
-} from '../../game/snapshot/index.js';
+import { buildingTypeOf, houseOf, isBuilding, ownerPlayerOf, positionOf } from '../../game/snapshot/index.js';
 import { doorNode } from './building-points.js';
 import type { BuildingDoorInfoOf } from './door-badges.js';
 
@@ -25,7 +18,7 @@ export function computeConstructionSigns(
     if (!isBuilding(e)) continue;
     const pos = positionOf(e);
     if (pos === undefined) continue;
-    const info = buildingInfoOf(buildingTypeOf(e), buildingTribeOf(e), e.id, buildingRecordOf(e));
+    const info = buildingInfoOf(buildingTypeOf(e), houseOf(e), e.id);
     const player = ownerPlayerOf(e);
     if (info?.flagPoint !== undefined) {
       out.push({

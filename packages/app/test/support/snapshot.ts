@@ -25,11 +25,17 @@ export function snapshotOf(entities: readonly Ent[], tick = 0): WorldSnapshot {
 /** An empty tick-0 snapshot - the "no entities" case (a bare scene assembly). */
 export const EMPTY_SNAPSHOT: WorldSnapshot = { tick: 0, entities: [], events: [] };
 
+/** The tribe a {@link building} stands as. */
+const BUILDING_TRIBE = 1;
+
 /** A building entity of type `typeId` at tile `(x, y)`. */
 export function building(id: number, typeId: number, x: number, y: number): Ent {
   return {
     id,
-    components: { Building: { buildingType: typeId }, Position: { x: fx.fromInt(x), y: fx.fromInt(y) } },
+    components: {
+      Building: { buildingType: typeId, tribe: BUILDING_TRIBE },
+      Position: { x: fx.fromInt(x), y: fx.fromInt(y) },
+    },
   };
 }
 

@@ -15,11 +15,11 @@ import { JOB_TRADER } from '../../../catalog/jobs.js';
 import { workerRoleOf } from '../../../game/sandbox/index.js';
 import { entitiesUnder, idsGroupedBy } from '../../../game/snapshot/id-index.js';
 import {
-  buildingTribeOf,
   buildingTypeOf,
   customRulesIn,
   healthOf,
   homeFamiliesOf,
+  houseOf,
   isBuilding,
   num,
   ownerPlayerOf,
@@ -171,8 +171,6 @@ export interface BuildingPanelModel {
   readonly kind: 'building';
   readonly entityId: number;
   readonly typeId: number;
-  /** The building's civilization, the per-tribe art join key. */
-  readonly tribeId: number | undefined;
   /** The type's name without its tier. */
   readonly title: string;
   /** The type's full name, which Knowledge and the demolition question use. */
@@ -226,10 +224,16 @@ const BUILDINGS_BY_OWNER_TYPE = idsGroupedBy(
   BUILDING_OWNER_READS,
 );
 
+/** The nation whose rules a building's house follows, which its panel names. */
+function nationOf(e: SnapshotEntity): number | undefined {
+  const house = houseOf(e);
+  return house === undefined ? undefined : systems.houseNationOf(house);
+}
+
 const BUILDINGS_BY_OWNER_TRIBE = countedBy(
   (e) => {
     if (!isBuilding(e)) return undefined;
-    const tribe = buildingTribeOf(e);
+    const tribe = nationOf(e);
     return tribe === undefined ? undefined : ownerKey(ownerPlayerOf(e), tribe);
   },
   'buildings by owner and tribe',
@@ -461,7 +465,7 @@ function upgradeLevels(
   finished: boolean,
 ): UpgradeLevelModel[] {
   if (def === undefined) return [];
-  const tribe = buildingTribeOf(ent) ?? 0;
+  const tribe = nationOf(ent) ?? 0;
   const own = shownLevel(ent);
   const costFactor = customRulesIn(snapshot).buildingCostFactor;
   let refusal: SeatControl = finished ? true : messages().hud.buildingPanel.upgradeUnfinished;
@@ -564,7 +568,7 @@ export function buildingPanelModel(
   const b = (ent.components.Building ?? {}) as { buildingType?: unknown; built?: unknown; level?: unknown };
   const rawType = num(b.buildingType);
   const def = buildingDef(ctx, rawType);
-  const tribeId = buildingTribeOf(ent);
+  const tribeId = nationOf(ent);
   const owner = ownerPlayerOf(ent);
   const seat = ctx.viewer === undefined ? null : pickableSeat(ctx.viewer);
   const foreign = ownedByAnotherSeat(owner, seat);
@@ -620,7 +624,6 @@ export function buildingPanelModel(
     kind: 'building',
     entityId: ent.id,
     typeId: rawType ?? -1,
-    tribeId,
     title,
     name,
     tier,

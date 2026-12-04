@@ -2,9 +2,8 @@ import { type ContentSet, PRAYER_SITE } from '@open-northland/data';
 import type { RangeRing } from '@open-northland/render';
 import { components, entityById, nodeOfPosition, systems, type WorldSnapshot } from '@open-northland/sim';
 import {
-  buildingRecordOf,
-  buildingTribeOf,
   buildingTypeOf,
+  houseOf,
   isBuilding,
   positionOf,
   type SnapshotEntity,
@@ -98,31 +97,19 @@ function employedFisherRing(
   workplace: number,
 ): RangeRing | undefined {
   const building = entityById(snapshot, workplace);
-  const type = building === undefined ? undefined : buildingTypeOf(building);
-  const tribe = building === undefined ? undefined : buildingTribeOf(building);
+  const house = building === undefined ? undefined : houseOf(building);
   const pos = building === undefined ? undefined : positionOf(building);
-  if (building === undefined || type === undefined || tribe === undefined || pos === undefined)
-    return undefined;
-  const radiusNodes = systems.workplaceShoreSearchRadius(
-    content,
-    { buildingType: type, tribe, record: buildingRecordOf(building) },
-    nodeOfPosition(pos.x, pos.y).hy,
-  );
+  if (house === undefined || pos === undefined) return undefined;
+  const radiusNodes = systems.workplaceShoreSearchRadius(content, house, nodeOfPosition(pos.x, pos.y).hy);
   return { entity: workplace, radiusNodes, metric: 'manhattan', kind: 'work' };
 }
 
 function defenceRing(content: ContentSet, e: SnapshotEntity): RangeRing | undefined {
-  const type = buildingTypeOf(e);
-  const tribe = buildingTribeOf(e);
+  const house = houseOf(e);
   const pos = positionOf(e);
-  if (type === undefined || tribe === undefined || pos === undefined) return undefined;
+  if (house === undefined || pos === undefined) return undefined;
   const { hx, hy } = nodeOfPosition(pos.x, pos.y);
-  const radiusNodes = systems.shelterFireRadius(
-    content,
-    { buildingType: type, tribe, record: buildingRecordOf(e) },
-    hx,
-    hy,
-  );
+  const radiusNodes = systems.shelterFireRadius(content, house, hx, hy);
   return radiusNodes === undefined
     ? undefined
     : { entity: e.id, radiusNodes, metric: 'hex', kind: 'defence' };
