@@ -132,9 +132,11 @@
   height: 28px;
   border: 1px solid #0009;
   border-radius: 2px;
-  /* A piece of the ground's own texture over its mean colour. */
+  /* The ground's own pattern, scaled to cover the chip, over its mean colour. */
   background-color: var(--editor-ground, #0004);
+  background-position: center;
   background-repeat: no-repeat;
+  background-size: cover;
 }
 .on-hud .editor-first__custom {
   margin-top: 8px;

@@ -102,8 +102,7 @@ export function paintSwatch(
   const chip = tile.firstElementChild;
   if (swatch !== undefined && chip instanceof HTMLElement) {
     if (swatch.colour !== undefined) setColourVar(chip, '--editor-ground', swatch.colour);
-    chip.style.backgroundImage = `url("${swatch.page}")`;
-    chip.style.backgroundPosition = `${-swatch.x}px ${-swatch.y}px`;
+    if (swatch.picture !== undefined) chip.style.backgroundImage = `url("${swatch.picture}")`;
   }
   setAttribute(tile, 'aria-pressed', String(material === chosen));
 }

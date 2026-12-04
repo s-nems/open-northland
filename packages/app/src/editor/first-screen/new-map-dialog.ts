@@ -223,8 +223,7 @@ export function createMapFields(
       const chip = tile.querySelector<HTMLElement>('.editor-first__chip');
       if (swatch === undefined || chip === null) continue;
       if (swatch.colour !== undefined) setColourVar(chip, '--editor-ground', swatch.colour);
-      chip.style.backgroundImage = `url("${swatch.page}")`;
-      chip.style.backgroundPosition = `${-swatch.x}px ${-swatch.y}px`;
+      if (swatch.picture !== undefined) chip.style.backgroundImage = `url("${swatch.picture}")`;
     }
   });
 
