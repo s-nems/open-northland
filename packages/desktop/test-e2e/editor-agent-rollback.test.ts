@@ -97,7 +97,7 @@ async function rollBack(page: Page, shot: (name: string) => Promise<void>): Prom
   // The question opens on „Anuluj”, so Enter keeps the map.
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Anuluj');
   await shot('dialog');
-  await dialog.getByRole('button', { name: 'Cofnij kroki' }).click();
+  await dialog.getByRole('button', { name: 'Cofnij zmiany' }).click();
   await dialog.waitFor({ state: 'detached' });
   return asked;
 }
@@ -154,10 +154,10 @@ test("the AI popover lists the agent's calls and rolls its chat back with the pl
 
     await page.locator(BUTTON).click();
     await page.locator('.editor-agent__changed', { hasText: 'Agent zmienił mapę w 2 krokach.' }).waitFor();
-    const rows = await page.locator('.editor-agent__call').allTextContents();
+    const rows = await page.locator('.editor-agent__call[data-kind="change"]').allTextContents();
     assert.equal(rows.length, 2);
-    assert.match(rows[0] ?? '', /apply_edits\s*wprowadzono\s*Add the second rule/);
-    assert.match(rows[1] ?? '', /apply_edits\s*wprowadzono\s*Add the first rule/);
+    assert.match(rows[0] ?? '', /zmiana\s*apply_edits\s*Add the second rule/);
+    assert.match(rows[1] ?? '', /zmiana\s*apply_edits\s*Add the first rule/);
     await page.locator(BUTTON).click();
 
     const asked = await rollBack(page, (name) => shot(page, name));
