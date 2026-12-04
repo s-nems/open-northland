@@ -2009,6 +2009,7 @@
               "unitLimit": 80
             }
           ],
+          "counters": [0, -4],
           "diplomacy": [],
           "humanNames": [],
           "humanPalettes": [],
@@ -5387,6 +5388,186 @@
             },
             {
               "active": false,
+              "debugName": "counterIs",
+              "descriptionCounter": 0,
+              "descriptionStringId": 1,
+              "goals": [
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "opcode": "CounterIs",
+                  "value": 3
+                },
+                {
+                  "comparison": "atMost",
+                  "counter": 1,
+                  "opcode": "CounterIs",
+                  "value": -2
+                },
+                {
+                  "comparison": "equal",
+                  "counter": 0,
+                  "opcode": "CounterIs",
+                  "value": 0
+                }
+              ],
+              "other": [],
+              "results": [],
+              "successfullIf": 1,
+              "visible": true
+            },
+            {
+              "active": false,
+              "debugName": "chance",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "chancePct": 25,
+                  "opcode": "Chance"
+                }
+              ],
+              "other": [],
+              "results": [],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "casualtyCount since activation",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "amount": 2,
+                  "opcode": "NumberOfHumansDied",
+                  "player": 0,
+                  "sinceActivation": true
+                },
+                {
+                  "amount": 1,
+                  "opcode": "SoldiersDied",
+                  "player": 0,
+                  "sinceActivation": true
+                },
+                {
+                  "amount": 3,
+                  "opcode": "NumberOfHumansKilled",
+                  "player": 0,
+                  "sinceActivation": true
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "missionIndex": 138,
+                  "opcode": "ActivateMission"
+                }
+              ],
+              "successfullIf": 1,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "setCounter",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "counter": 0,
+                  "opcode": "SetCounter",
+                  "value": 5
+                },
+                {
+                  "counter": 1,
+                  "opcode": "SetCounter",
+                  "value": -7
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "addToCounter",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amount": 1,
+                  "counter": 0,
+                  "opcode": "AddToCounter"
+                },
+                {
+                  "amount": -3,
+                  "counter": 1,
+                  "opcode": "AddToCounter"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "showInfoCounter",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "counter": 0,
+                  "extra": 5,
+                  "index": 2,
+                  "opcode": "ShowInfoCounter",
+                  "player": 0,
+                  "stringId": 1
+                },
+                {
+                  "counter": 1,
+                  "extra": 0,
+                  "index": 3,
+                  "opcode": "ShowInfoCounter",
+                  "player": 20,
+                  "stringId": 1
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "switchOnRandomRules",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "count": 2,
+                  "missionIndexes": [0, 1, 5],
+                  "opcode": "ActivateRandomMissions"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -6835,6 +7016,1055 @@
                 }
               ],
               "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "every condition negated",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "amount": 2,
+                  "negated": true,
+                  "opcode": "BuildVehicles",
+                  "player": 0,
+                  "vehicleId": 3,
+                  "vehicleType": {
+                    "name": "barrow",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 2,
+                  "negated": true,
+                  "opcode": "BuildVehicles",
+                  "player": 0,
+                  "vehicleId": 0,
+                  "vehicleType": {
+                    "name": "barrow",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 2,
+                  "humanId": 1,
+                  "job": {
+                    "name": "warden",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "BuildHumans",
+                  "player": 0
+                },
+                {
+                  "amount": 2,
+                  "humanId": 0,
+                  "job": {
+                    "name": "warden",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "BuildHumans",
+                  "player": 0
+                },
+                {
+                  "amount": 2,
+                  "humanId": 12345,
+                  "job": {
+                    "name": "warden",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "BuildHumans",
+                  "player": 0
+                },
+                {
+                  "amount": 2,
+                  "houseType": {
+                    "name": "hall",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "objectId": 2,
+                  "opcode": "BuildHouses",
+                  "player": 0
+                },
+                {
+                  "amount": 2,
+                  "houseType": {
+                    "name": "hall",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "objectId": 0,
+                  "opcode": "BuildHouses",
+                  "player": 0
+                },
+                {
+                  "amount": 1,
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "GoodsInVehicles",
+                  "vehicleId": 3
+                },
+                {
+                  "amount": 1,
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "objectId": 2,
+                  "opcode": "GoodsInHouses"
+                },
+                {
+                  "amount": 1,
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "GoodsGlobal",
+                  "player": 0
+                },
+                {
+                  "negated": true,
+                  "opcode": "FindPos",
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "humanId": 1,
+                  "negated": true,
+                  "opcode": "FindHumans",
+                  "player": 0
+                },
+                {
+                  "negated": true,
+                  "opcode": "FindVehicles",
+                  "player": 0,
+                  "vehicleId": 3
+                },
+                {
+                  "negated": true,
+                  "objectId": 2,
+                  "opcode": "FindHouses",
+                  "player": 0
+                },
+                {
+                  "negated": true,
+                  "objectId": 4,
+                  "opcode": "FindAnimals",
+                  "player": 0
+                },
+                {
+                  "humanId": 1,
+                  "negated": true,
+                  "opcode": "FindPosByHumans",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "humanId": 0,
+                  "negated": true,
+                  "opcode": "FindPosByHumans",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "negated": true,
+                  "opcode": "FindPosByVehicles",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "vehicleId": 0
+                },
+                {
+                  "negated": true,
+                  "opcode": "FindPosByVehicles",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "vehicleId": 3
+                },
+                {
+                  "humanId": 1,
+                  "negated": true,
+                  "opcode": "FindHumansByHumans",
+                  "otherHumanId": 1,
+                  "range": 3
+                },
+                {
+                  "humanId": 1,
+                  "negated": true,
+                  "opcode": "FindHumansByVehicles",
+                  "range": 3,
+                  "vehicleId": 3
+                },
+                {
+                  "humanId": 1,
+                  "negated": true,
+                  "opcode": "FindHumansByVehicles",
+                  "range": 3,
+                  "vehicleId": 3
+                },
+                {
+                  "negated": true,
+                  "opcode": "FindVehiclesByVehicles",
+                  "otherVehicleId": 3,
+                  "range": 3,
+                  "vehicleId": 3
+                },
+                {
+                  "humanId": 1,
+                  "negated": true,
+                  "objectId": 2,
+                  "opcode": "FindHousesByHumans",
+                  "range": 3
+                },
+                {
+                  "negated": true,
+                  "objectId": 2,
+                  "opcode": "FindHousesByVehicles",
+                  "range": 3,
+                  "vehicleId": 3
+                },
+                {
+                  "humanId": 1,
+                  "negated": true,
+                  "opcode": "HumansDied"
+                },
+                {
+                  "negated": true,
+                  "opcode": "VehiclesDied",
+                  "vehicleId": 3
+                },
+                {
+                  "negated": true,
+                  "objectId": 2,
+                  "opcode": "HousesDied"
+                },
+                {
+                  "negated": true,
+                  "objectId": 4,
+                  "opcode": "AnimalsDied"
+                },
+                {
+                  "negated": true,
+                  "opcode": "PlayerDied",
+                  "player": 0
+                },
+                {
+                  "negated": true,
+                  "opcode": "FindPosByPlayersMapMoveable",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "houseType": {
+                    "name": "hall",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "BuildHouseOnContinent",
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "negated": true,
+                  "opcode": "DiplomacyState",
+                  "otherPlayer": 0,
+                  "player": 0,
+                  "state": "friend"
+                },
+                {
+                  "negated": true,
+                  "opcode": "DiplomacyState",
+                  "otherPlayer": 0,
+                  "player": 0,
+                  "state": "neutral"
+                },
+                {
+                  "negated": true,
+                  "opcode": "DiplomacyState",
+                  "otherPlayer": 0,
+                  "player": 0,
+                  "state": "enemy"
+                },
+                {
+                  "amount": 2,
+                  "negated": true,
+                  "opcode": "HumansWithHome",
+                  "player": 0
+                },
+                {
+                  "amount": 2,
+                  "negated": true,
+                  "opcode": "NumberOfSoldiers",
+                  "player": 0
+                },
+                {
+                  "negated": true,
+                  "opcode": "DetectGuide",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "negated": true,
+                  "opcode": "TimeGone",
+                  "seconds": 30
+                },
+                {
+                  "missionIndex": 0,
+                  "negated": true,
+                  "opcode": "CheckMission"
+                },
+                {
+                  "negated": true,
+                  "opcode": "PayTribute",
+                  "slot": 0
+                },
+                {
+                  "amount": 2,
+                  "negated": true,
+                  "opcode": "Population",
+                  "player": 0
+                },
+                {
+                  "negated": true,
+                  "opcode": "PlayerSeen",
+                  "otherPlayer": 0,
+                  "player": 0
+                },
+                {
+                  "humanId": 1,
+                  "negated": true,
+                  "opcode": "IsHumanInVehicle",
+                  "vehicleId": 3
+                },
+                {
+                  "humanId": 0,
+                  "negated": true,
+                  "opcode": "IsHumanInVehicle",
+                  "vehicleId": 0
+                },
+                {
+                  "humanId": 1,
+                  "negated": true,
+                  "opcode": "FindHumansByPlayersMM",
+                  "player": 0,
+                  "range": 3
+                },
+                {
+                  "amount": 1,
+                  "negated": true,
+                  "opcode": "NumberOfHumansDied",
+                  "player": 0
+                },
+                {
+                  "amount": 1,
+                  "negated": true,
+                  "opcode": "SoldiersDied",
+                  "player": 0
+                },
+                {
+                  "amount": 1,
+                  "negated": true,
+                  "opcode": "NumberOfHumansKilled",
+                  "player": 0
+                },
+                {
+                  "negated": true,
+                  "opcode": "PlayerAttackedByPlayer",
+                  "otherPlayer": 0,
+                  "player": 0
+                },
+                {
+                  "job": {
+                    "name": "warden",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "JobEnabled",
+                  "player": 0,
+                  "tribe": {
+                    "name": "fjordfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "GoodProduceable",
+                  "player": 0,
+                  "tribe": {
+                    "name": "fjordfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 1,
+                  "negated": true,
+                  "opcode": "NumberOfGoodsTraded",
+                  "otherPlayer": 0,
+                  "player": 0
+                },
+                {
+                  "amount": 2,
+                  "job": {
+                    "name": "warden",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "HumanAttachedToWorkHouse",
+                  "player": 0
+                },
+                {
+                  "negated": true,
+                  "opcode": "RandomTimeGone",
+                  "seconds": 30
+                },
+                {
+                  "missionIndex": 0,
+                  "negated": true,
+                  "opcode": "IfMissionIsActive"
+                },
+                {
+                  "amount": 2,
+                  "negated": true,
+                  "opcode": "NumberOfAnimals",
+                  "player": 0,
+                  "tribe": {
+                    "name": "elk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 2,
+                  "negated": true,
+                  "opcode": "CheckNumberOfWildAnimals",
+                  "tribe": {
+                    "name": "elk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "humanId": 1,
+                  "negated": true,
+                  "opcode": "HumanIsOnContinent",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "missionIndex": 0,
+                  "negated": true,
+                  "opcode": "IsMissionDone"
+                },
+                {
+                  "amount": 1,
+                  "negated": true,
+                  "opcode": "NumberOfSoldiersNearPos",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "amount": 1,
+                  "negated": true,
+                  "opcode": "NumberOfCivilainsNearPos",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "negated": true,
+                  "opcode": "ChestNearPos",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "amount": 1,
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "NumberOfGoodsInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "amount": 1,
+                  "houseType": {
+                    "name": "hall",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "NumberOfHousesInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "amount": 1,
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "NumberOfGoodsInHousesInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "amount": 1,
+                  "negated": true,
+                  "opcode": "NumberOfVehiclesInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "vehicleType": {
+                    "name": "barrow",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 2,
+                  "negated": true,
+                  "opcode": "NumberOfAnimalsInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "tribe": {
+                    "name": "elk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "humanId": 1,
+                  "job": {
+                    "name": "warden",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "CheckHumanJob"
+                },
+                {
+                  "amount": 1,
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "negated": true,
+                  "opcode": "NumberOfGoodsInVehiclesInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "vehicleType": {
+                    "name": "barrow",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "negated": true,
+                  "opcode": "IsAnyLandscapeOnPoint",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "negated": true,
+                  "opcode": "IsLandscapePlayer10ConstructionSignOnPoint",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "negated": true,
+                  "opcode": "False"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 3
+                },
+                {
+                  "comparison": "atMost",
+                  "counter": 1,
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": -2
+                },
+                {
+                  "comparison": "equal",
+                  "counter": 0,
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "chancePct": 25,
+                  "negated": true,
+                  "opcode": "Chance"
+                },
+                {
+                  "amount": 2,
+                  "negated": true,
+                  "opcode": "NumberOfHumansDied",
+                  "player": 0,
+                  "sinceActivation": true
+                },
+                {
+                  "amount": 1,
+                  "negated": true,
+                  "opcode": "SoldiersDied",
+                  "player": 0,
+                  "sinceActivation": true
+                },
+                {
+                  "amount": 3,
+                  "negated": true,
+                  "opcode": "NumberOfHumansKilled",
+                  "player": 0,
+                  "sinceActivation": true
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [],
+              "successfullIf": 3,
               "visible": false
             }
           ],

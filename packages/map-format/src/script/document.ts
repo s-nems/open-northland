@@ -28,6 +28,7 @@ import {
   AnimalGroupId,
   AreaId,
   BuildingGroupId,
+  CounterId,
   FolderId,
   GroupId,
   Label,
@@ -387,6 +388,8 @@ const Rule = z.strictObject({
   visible: flag,
   /** `description`: the text the rule is listed by; absent lists nothing. */
   objective: TextId.optional(),
+  /** The counter whose live value the objective's first `%d` prints. */
+  objectiveCounter: CounterId.optional(),
   /** How many conditions must hold; `never` is a rule that fires for none, which others may still probe. */
   require: z.enum(RULE_REQUIREMENTS),
   conditions: z.array(ConditionLine),
@@ -396,6 +399,9 @@ const Rule = z.strictObject({
   /** The world build lowers the rule to one that does nothing, so no index moves. */
   skip: flag,
 });
+
+/** A whole number of the script's, which starts at `start` when the map loads. */
+const Counter = z.strictObject({ id: CounterId, label: Label.optional(), start: Int32 });
 
 const Folder = z.strictObject({
   id: FolderId,
@@ -432,6 +438,8 @@ export const ScriptShape = z.strictObject({
   /** A signal raises every seat's `signalRaised` conditions that name it. */
   signals: z.array(z.strictObject({ id: SignalId, label: Label.optional() })),
   tributes: z.array(z.strictObject({ id: TributeId, label: Label.optional() })),
+  /** Whole numbers the rules set, add to, compare and show; absent for none. */
+  counters: someOf(Counter),
   /** Rules in run order: the folders' rules one after another. */
   folders: z.array(Folder).min(1),
   computer: setOf(ComputerSeat, bySeat),
@@ -442,6 +450,7 @@ export const ScriptShape = z.strictObject({
 export const ScriptDocument = boundedLists(ScriptShape);
 export type ScriptDocument = z.infer<typeof ScriptDocument>;
 export type Folder = z.infer<typeof Folder>;
+export type Counter = z.infer<typeof Counter>;
 export type Rule = z.infer<typeof Rule>;
 export type Place = z.infer<typeof Place>;
 export type Group = z.infer<typeof Group>;

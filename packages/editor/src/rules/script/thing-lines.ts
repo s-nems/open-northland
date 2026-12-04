@@ -1,5 +1,6 @@
 import type { Seat } from '@open-northland/data';
 import {
+  type CounterId,
   type RuleId,
   type ScriptDocument,
   type SignalId,
@@ -88,6 +89,32 @@ export function tributeLines(
     const role = TRIBUTE_OPS[use.kind];
     if (role === undefined) continue;
     listUnder(lines, role, use);
+  }
+  return lines;
+}
+
+/** What a rule's line does with a counter: sets it, adds to it, compares it, or shows it. */
+export type CounterRole = 'sets' | 'adds' | 'compares' | 'shows';
+export const COUNTER_ROLES: readonly CounterRole[] = ['sets', 'adds', 'compares', 'shows'];
+
+const COUNTER_OPS: Readonly<Record<string, CounterRole>> = {
+  setCounter: 'sets',
+  addToCounter: 'adds',
+  counterIs: 'compares',
+  showInfoCounter: 'shows',
+};
+
+/** The lines that name counter `id`, by what they do with it, in run order; a goal text that prints
+ *  it is no line and stands with the rule's other uses. */
+export function counterLines(
+  index: ScriptIndex,
+  id: CounterId,
+): ReadonlyMap<CounterRole, readonly ThingLine[]> {
+  const lines = new Map<CounterRole, ThingLine[]>();
+  for (const use of index.usesOf(id)) {
+    if (use.where !== 'line') continue;
+    const role = COUNTER_OPS[use.kind];
+    if (role !== undefined) listUnder(lines, role, use);
   }
   return lines;
 }

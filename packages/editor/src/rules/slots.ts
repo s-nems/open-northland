@@ -3,6 +3,7 @@ import {
   FIGHT_EXPERIENCE_FULL,
   HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   INT32_MAX,
+  INT32_MIN,
   MISSION_GUI_MARKERS,
   MISSION_INFO_LINES,
   PLACED_HITPOINTS_MAX,
@@ -14,6 +15,7 @@ import {
 } from '@open-northland/data';
 import {
   type ActionLine,
+  CHANCE_MAX_PCT,
   type ConditionLine,
   GOAL_FIELDS,
   LANDSCAPE_SIZE_MAX,
@@ -123,7 +125,9 @@ export type SlotPick =
       /** Whether the slot takes the untagged group of each of its kinds: a line that reads a group. */
       readonly untagged: boolean;
     }
-  | { readonly kind: 'rule' | 'text' | 'page' | 'tribute' | 'signal' }
+  | { readonly kind: 'rule' | 'text' | 'page' | 'tribute' | 'signal' | 'counter' }
+  // Several rules, each once.
+  | { readonly kind: 'rules' }
   | { readonly kind: 'stance'; readonly stances: readonly Attitude[] }
   | { readonly kind: 'traits' | 'animalTraits' | 'chests' }
   | (Bounds & { readonly kind: 'buildingTrait' })
@@ -246,7 +250,13 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'page':
     case 'tribute':
     case 'signal':
+    case 'counter':
+    case 'rules':
       return { kind: field.value };
+    case 'counterValue':
+      return number(INT32_MIN, INT32_MAX);
+    case 'chance':
+      return number(FIRST_COUNT, CHANCE_MAX_PCT);
     case 'stance':
       return { kind: 'stance', stances: Stance.options };
     case 'map':
@@ -290,10 +300,12 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return number(0, FIGHT_EXPERIENCE_FULL);
     case 'casualtyTally':
     case 'removalObjects':
+    case 'counterComparison':
       return { kind: 'reading', field: name, values: LINE_CHOICES[field.value] };
     case 'flag':
     case 'weather':
     case 'markerStyle':
+    case 'casualtySince':
       throw new Error(`rules: ${slot.line.kind} reads its ${field.value} ${name} in its words`);
   }
 }

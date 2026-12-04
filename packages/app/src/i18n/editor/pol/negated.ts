@@ -62,6 +62,21 @@ export const negated = {
       'gracz {seat} zabił dotąd mniej niż {count} ludzi',
       'gracz {seat} zabił dotąd mniej niż {count} ludzi',
     ),
+    peopleLostSinceOn: plural(
+      'gracz {seat} stracił mniej niż {count} człowieka, odkąd tę regułę włączono',
+      'gracz {seat} stracił mniej niż {count} ludzi, odkąd tę regułę włączono',
+      'gracz {seat} stracił mniej niż {count} ludzi, odkąd tę regułę włączono',
+    ),
+    soldiersLostSinceOn: plural(
+      'gracz {seat} stracił mniej niż {count} żołnierza, odkąd tę regułę włączono',
+      'gracz {seat} stracił mniej niż {count} żołnierzy, odkąd tę regułę włączono',
+      'gracz {seat} stracił mniej niż {count} żołnierzy, odkąd tę regułę włączono',
+    ),
+    peopleKilledSinceOn: plural(
+      'gracz {seat} zabił mniej niż {count} człowieka, odkąd tę regułę włączono',
+      'gracz {seat} zabił mniej niż {count} ludzi, odkąd tę regułę włączono',
+      'gracz {seat} zabił mniej niż {count} ludzi, odkąd tę regułę włączono',
+    ),
   },
   animalCount: {
     seat: plural(
@@ -144,4 +159,9 @@ export const negated = {
     'kupcy gracza {seat} odebrali dotąd od gracza {from} mniej niż {amount} sztuk towaru',
   ),
   chestInArea: 'w obszarze {area} nie leży żadna nieotwarta skrzynia',
+  counterIs: {
+    atLeast: 'licznik {counter} ma wartość mniejszą niż {value}',
+    atMost: 'licznik {counter} ma wartość większą niż {value}',
+    equal: 'licznik {counter} ma wartość inną niż {value}',
+  },
 } as const satisfies EditorMessages['rules']['vocabulary']['negated'];

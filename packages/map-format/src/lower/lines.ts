@@ -50,6 +50,8 @@ export interface LineScope {
   readonly groups: ReadonlyMap<string, Group>;
   /** Each rule's index in run order. */
   readonly rules: ReadonlyMap<string, number>;
+  /** Each counter's place in the script's counters. */
+  readonly counters: ReadonlyMap<string, number>;
   /** The signals and tributes, whose ids carry their slots. */
   readonly signals: ReadonlyMap<string, { readonly id: string }>;
   readonly tributes: ReadonlyMap<string, { readonly id: string }>;
@@ -160,6 +162,18 @@ function lowerField(
     case 'rule':
       params[first] = named(scope.rules, String(value), where);
       return;
+    case 'rules':
+      params[first] = (value as readonly string[]).map((rule, at) =>
+        named(scope.rules, rule, `${where}.${at}`),
+      );
+      return;
+    case 'counter':
+      params[first] = named(scope.counters, String(value), where);
+      return;
+    case 'casualtySince':
+      // From the start is the original's tally, which says nothing of its own.
+      if (value === 'activation') params[first] = true;
+      return;
     case 'text':
     case 'page':
       params[first] = idNumber(String(value));
@@ -235,6 +249,9 @@ function lowerField(
     case 'personHitpoints':
     case 'personScale':
     case 'fightPoints':
+    case 'counterValue':
+    case 'counterComparison':
+    case 'chance':
       params[first] = value;
       return;
     case 'casualtyTally':
@@ -319,9 +336,10 @@ export function lowerLine(
 }
 
 // The field tables drive the shapes, so each built line is asserted into the union they describe.
-/** One condition as the goal the game runs. */
+/** One condition as the goal the game runs, turned round where the line says `not`. */
 export function lowerGoal(scope: LineScope, line: ConditionLine, where: string): MissionGoal {
-  return lowerLine(scope, GOAL_FIELDS, GOAL_PICKS, line, where) as MissionGoal;
+  const goal = lowerLine(scope, GOAL_FIELDS, GOAL_PICKS, line, where) as MissionGoal;
+  return line.not === true ? { ...goal, negated: true } : goal;
 }
 
 /** One action as the result the game runs. */

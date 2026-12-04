@@ -184,6 +184,22 @@ const NO_DENSITY = 0;
 const EVERY_MARKER = 1;
 /** The info lines' second number is 0 on every corpus line. */
 const NO_SECOND = 0;
+/** A new random switch-on draws one rule. */
+const ONE_RULE = 1;
+
+/** How a casualty count reads by what it tallies and from when. */
+const CASUALTY_SINCE_READINGS = {
+  start: { peopleLost: 'peopleLost', soldiersLost: 'soldiersLost', peopleKilled: 'peopleKilled' },
+  activation: {
+    peopleLost: 'peopleLostSinceOn',
+    soldiersLost: 'soldiersLostSinceOn',
+    peopleKilled: 'peopleKilledSinceOn',
+  },
+} as const;
+const CASUALTY_READINGS = [
+  ...Object.values(CASUALTY_SINCE_READINGS.start),
+  ...Object.values(CASUALTY_SINCE_READINGS.activation),
+] as const;
 
 const SPAWN = ['spawn', 'create'];
 const UNLOCK = ['unlock', 'enable', 'allow', 'technology'];
@@ -208,6 +224,16 @@ export const GOAL_ROWS = {
   ruleActive: { category: 'flow', aliases: ['mission', 'active'] },
   ruleLastHeld: { category: 'flow', aliases: ['mission', 'done'] },
   ruleHolds: { category: 'flow', aliases: ['mission', 'check'] },
+  counterIs: {
+    category: 'flow',
+    readings: reads(
+      LINE_CHOICES.counterComparison,
+      (line: GoalOf<'counterIs'>) => line.comparison ?? 'atLeast',
+    ),
+    starts: { comparison: 'atLeast' },
+    aliases: ['counter', 'variable', 'compare', 'score'],
+  },
+  chance: { category: 'flow', aliases: ['random', 'chance', 'probability', 'percent'] },
 
   seatDefeated: { category: 'players', aliases: ['dead', 'defeated', 'eliminated'] },
   stanceIs: { category: 'players', aliases: ['diplomacy', 'alliance', 'enemy'] },
@@ -238,8 +264,9 @@ export const GOAL_ROWS = {
     category: 'people',
     counted: 'count',
     readings: reads(
-      LINE_CHOICES.casualtyTally,
-      (line: GoalOf<'casualtyCount'>) => line.tally ?? 'peopleLost',
+      CASUALTY_READINGS,
+      (line: GoalOf<'casualtyCount'>) =>
+        CASUALTY_SINCE_READINGS[line.since ?? 'start'][line.tally ?? 'peopleLost'],
     ),
     aliases: ['died', 'losses', 'killed', 'kill'],
   },
@@ -329,6 +356,14 @@ export const RESULT_ROWS = {
   switchOnRule: { category: 'flow', aliases: ['mission', 'activate', 'start'] },
   switchOffRule: { category: 'flow', aliases: ['mission', 'deactivate', 'stop'] },
   switchOffAllRules: { category: 'flow', aliases: ['mission', 'stop', 'end'] },
+  switchOnRandomRules: {
+    category: 'flow',
+    counted: 'count',
+    starts: { count: ONE_RULE },
+    aliases: ['random', 'mission', 'activate', 'pick', 'event'],
+  },
+  setCounter: { category: 'flow', aliases: ['counter', 'variable', 'set', 'score', 'reset'] },
+  addToCounter: { category: 'flow', aliases: ['counter', 'variable', 'add', 'increment', 'score'] },
   nothing: { category: 'flow', aliases: ['nothing', 'empty'] },
 
   winMatch: { category: 'ending', aliases: ['win', 'victory'] },
@@ -670,6 +705,12 @@ export const RESULT_ROWS = {
     optional: { secondNumber: NO_SECOND },
     aliases: [...INFO, 'counter', 'animal'],
   },
+  showInfoCounter: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    optional: { secondNumber: NO_SECOND },
+    aliases: [...INFO, 'counter', 'variable', 'score'],
+  },
 } as const satisfies { readonly [Op in ActionKind]: Row<ResultOf<Op>> };
 
 /**
@@ -712,6 +753,7 @@ export const NEGATED_GOALS = [
   'goodsAmountInGroup',
   'tradedGoodsAmount',
   'chestInArea',
+  'counterIs',
 ] as const satisfies readonly ConditionKind[];
 export type NegatedKind = (typeof NEGATED_GOALS)[number];
 const NEGATED: ReadonlySet<ConditionKind> = new Set(NEGATED_GOALS);
@@ -801,8 +843,10 @@ export const RESULT_FAMILIES = {
     'showInfoBuildingCountInArea',
     'showInfoAnimalCountInArea',
     'showInfoGoodsAmountInArea',
+    'showInfoCounter',
     'clearInfoLine',
   ],
+  counter: ['addToCounter', 'setCounter'],
 } as const satisfies Readonly<Record<string, readonly ActionKind[]>>;
 export type Family = keyof typeof GOAL_FAMILIES | keyof typeof RESULT_FAMILIES;
 

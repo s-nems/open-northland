@@ -52,6 +52,18 @@ export const negated = {
       'player {seat} has killed fewer than {count} person so far',
       'player {seat} has killed fewer than {count} people so far',
     ),
+    peopleLostSinceOn: plural(
+      'player {seat} has lost fewer than {count} person since this rule was switched on',
+      'player {seat} has lost fewer than {count} people since this rule was switched on',
+    ),
+    soldiersLostSinceOn: plural(
+      'player {seat} has lost fewer than {count} soldier since this rule was switched on',
+      'player {seat} has lost fewer than {count} soldiers since this rule was switched on',
+    ),
+    peopleKilledSinceOn: plural(
+      'player {seat} has killed fewer than {count} person since this rule was switched on',
+      'player {seat} has killed fewer than {count} people since this rule was switched on',
+    ),
   },
   animalCount: {
     seat: plural(
@@ -132,4 +144,9 @@ export const negated = {
     'merchants of player {seat} have taken fewer than {amount} units of goods from player {from}',
   ),
   chestInArea: 'no unopened chest lies in area {area}',
+  counterIs: {
+    atLeast: 'counter {counter} is below {value}',
+    atMost: 'counter {counter} is above {value}',
+    equal: 'counter {counter} is not {value}',
+  },
 };

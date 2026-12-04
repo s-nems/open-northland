@@ -85,6 +85,10 @@ export interface MissionRecord {
   unknownGoals?: number[] | undefined;
   /** Per goal, the seconds a `RandomTimeGone` drew for the current activation; 0 while undrawn. */
   randomSeconds: number[];
+  /** Per goal, the tally a casualty goal counting since activation counts from: its seat's tally at the
+   *  mission's last activation, 0 for every other goal. Omitted for a mission without such a goal, or
+   *  never switched on, which counts from the start. */
+  tallyBaselines?: number[] | undefined;
   /** Whether the last check established success; false also covers an unavailable verdict. */
   evaluated: boolean;
   /** Execution history excludes goal-only probes and survives later failed checks. */
@@ -97,6 +101,8 @@ interface MissionStateValue {
   /** The tick the mission system first ran the script on, which counts as the script's load. */
   loadTick: number;
   missions: MissionRecord[];
+  /** Each of the script's counters by its index, a 32-bit signed value. */
+  counters: number[];
 }
 
 const missionState = defineWorldSingleton<MissionStateValue>(
@@ -105,6 +111,7 @@ const missionState = defineWorldSingleton<MissionStateValue>(
   () => ({
     loadTick: 0,
     missions: [],
+    counters: [],
   }),
   { simOnly: true },
 );
@@ -125,11 +132,23 @@ export function missionStateExists(world: World): boolean {
   return world.lowestEntityWith(MissionState) !== null;
 }
 
-/** Load the script's records on `tick`, which starts the {@link missionClock} at {@link MISSION_LOAD_CLOCK}. */
-export function createMissionState(world: World, tick: number, missions: MissionRecord[]): void {
+/** The script's counters by index; empty before the script loads. */
+export function missionCounters(world: World): readonly number[] {
+  return missionState.read(world).counters;
+}
+
+/** Load the script's records and counters on `tick`, which starts the {@link missionClock} at
+ *  {@link MISSION_LOAD_CLOCK}. */
+export function createMissionState(
+  world: World,
+  tick: number,
+  missions: MissionRecord[],
+  counters: number[],
+): void {
   missionState.write(world, (state) => {
     state.loadTick = tick;
     state.missions = missions;
+    state.counters = counters;
   });
 }
 
@@ -145,9 +164,12 @@ export function missionClock(world: World, tick: number): number {
 
 /** The one write seam for mission state: a whole evaluation pass mutates inside a single call, so the
  *  store logs one value write per pass rather than one per record. */
-export function writeMissionState(world: World, apply: (missions: MissionRecord[]) => void): void {
+export function writeMissionState(
+  world: World,
+  apply: (missions: MissionRecord[], counters: number[]) => void,
+): void {
   missionState.write(world, (state) => {
-    apply(state.missions);
+    apply(state.missions, state.counters);
   });
 }
 

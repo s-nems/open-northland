@@ -26,6 +26,9 @@ export const negated = {
     peopleLost: plural('玩家 {seat} 至今死亡的人少於 {count} 人'),
     soldiersLost: plural('玩家 {seat} 至今陣亡的士兵少於 {count} 名'),
     peopleKilled: plural('玩家 {seat} 至今殺死的人少於 {count} 人'),
+    peopleLostSinceOn: plural('自本規則啟用以來，玩家 {seat} 死亡的人少於 {count} 人'),
+    soldiersLostSinceOn: plural('自本規則啟用以來，玩家 {seat} 陣亡的士兵少於 {count} 名'),
+    peopleKilledSinceOn: plural('自本規則啟用以來，玩家 {seat} 殺死的人少於 {count} 人'),
   },
   animalCount: {
     seat: plural('玩家 {seat} 擁有的{species}少於 {count} 隻'),
@@ -72,4 +75,9 @@ export const negated = {
   },
   tradedGoodsAmount: plural('玩家 {seat} 的商人從玩家 {from} 處取得的貨物至今不到 {amount} 件'),
   chestInArea: '區域 {area} 內沒有未開啟的箱子',
+  counterIs: {
+    atLeast: '計數器 {counter} 的值小於 {value}',
+    atMost: '計數器 {counter} 的值大於 {value}',
+    equal: '計數器 {counter} 的值不等於 {value}',
+  },
 } as const satisfies EditorMessages['rules']['vocabulary']['negated'];

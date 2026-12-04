@@ -47,6 +47,18 @@ export const negated = {
       'игрок {seat} убил пока меньше {count} человека',
       'игрок {seat} убил пока меньше {count} человек',
     ),
+    peopleLostSinceOn: plural(
+      'игрок {seat} потерял меньше {count} человека с тех пор, как это правило включили',
+      'игрок {seat} потерял меньше {count} человек с тех пор, как это правило включили',
+    ),
+    soldiersLostSinceOn: plural(
+      'игрок {seat} потерял меньше {count} солдата с тех пор, как это правило включили',
+      'игрок {seat} потерял меньше {count} солдат с тех пор, как это правило включили',
+    ),
+    peopleKilledSinceOn: plural(
+      'игрок {seat} убил меньше {count} человека с тех пор, как это правило включили',
+      'игрок {seat} убил меньше {count} человек с тех пор, как это правило включили',
+    ),
   },
   animalCount: {
     seat: plural(
@@ -127,4 +139,9 @@ export const negated = {
     'купцы игрока {seat} пока получили от игрока {from} меньше {amount} единиц товара',
   ),
   chestInArea: 'в области {area} нет неоткрытого сундука',
+  counterIs: {
+    atLeast: 'значение счётчика {counter} меньше {value}',
+    atMost: 'значение счётчика {counter} больше {value}',
+    equal: 'значение счётчика {counter} не равно {value}',
+  },
 } as const satisfies EditorMessages['rules']['vocabulary']['negated'];

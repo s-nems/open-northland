@@ -7,6 +7,7 @@ import {
   addRuleWith,
   deleteLine,
   moveAction,
+  setConditionNegated,
   setLine,
 } from '../../../src/rules/script/lines.js';
 import { setRequire } from '../../../src/rules/script/repeat.js';
@@ -209,5 +210,18 @@ describe('rule lines', () => {
     });
     expect(edit.step.key).toBe('rules.steps.paidRule');
     expect(edit.script.folders[0]).toBe(script.folders[0]);
+  });
+});
+
+describe('a condition turned round', () => {
+  it('writes not only while it is on, and leaves the script as it was where nothing changes', () => {
+    const script = rulesScript();
+    const turned = setConditionNegated(script, 'r2', 0, true);
+    expect(ruleOf(turned.script, 'r2').conditions[0]).toMatchObject({ not: true });
+    expect(turned.step.key).toBe('rules.steps.negateCondition');
+    expect(setConditionNegated(turned.script, 'r2', 0, true).script).toBe(turned.script);
+    const back = setConditionNegated(turned.script, 'r2', 0, false).script;
+    expect(ruleOf(back, 'r2').conditions[0]).toEqual(ruleOf(script, 'r2').conditions[0]);
+    expect(canonicalScript(turned.script)).toStrictEqual(turned.script);
   });
 });

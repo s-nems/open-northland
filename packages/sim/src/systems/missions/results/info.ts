@@ -18,7 +18,8 @@ type InfoOp = Extract<
       | 'InfoCountHousesInArea'
       | 'InfoCountHumenInArea'
       | 'InfoCountSoldiersInArea'
-      | 'InfoCountAnimalsInArea';
+      | 'InfoCountAnimalsInArea'
+      | 'ShowInfoCounter';
   }
 >;
 
@@ -52,11 +53,21 @@ function infoLineOf(op: Exclude<InfoOp, { opcode: 'InfoClear' }>): InfoLine {
       return counting('soldiers', op, 0);
     case 'InfoCountAnimalsInArea':
       return counting('animals', op, op.tribe);
+    case 'ShowInfoCounter':
+      // The line names its counter by index, as the counting kinds name what they tally.
+      return {
+        kind: 'counter',
+        stringId: op.stringId,
+        target: op.counter,
+        point: { hx: 0, hy: 0 },
+        range: 0,
+        extra: op.extra,
+      };
   }
 }
 
 function counting(
-  kind: Exclude<InfoLine['kind'], 'text'>,
+  kind: Exclude<InfoLine['kind'], 'text' | 'counter'>,
   op: { stringId: number; point: { hx: number; hy: number }; range: number; extra: number },
   target: number,
 ): InfoLine {

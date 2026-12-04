@@ -53,6 +53,18 @@ export const negated = {
       'il giocatore {seat} ha ucciso finora meno di {count} persona',
       'il giocatore {seat} ha ucciso finora meno di {count} persone',
     ),
+    peopleLostSinceOn: plural(
+      'il giocatore {seat} ha perso meno di {count} persona da quando questa regola è stata attivata',
+      'il giocatore {seat} ha perso meno di {count} persone da quando questa regola è stata attivata',
+    ),
+    soldiersLostSinceOn: plural(
+      'il giocatore {seat} ha perso meno di {count} soldato da quando questa regola è stata attivata',
+      'il giocatore {seat} ha perso meno di {count} soldati da quando questa regola è stata attivata',
+    ),
+    peopleKilledSinceOn: plural(
+      'il giocatore {seat} ha ucciso meno di {count} persona da quando questa regola è stata attivata',
+      'il giocatore {seat} ha ucciso meno di {count} persone da quando questa regola è stata attivata',
+    ),
   },
   animalCount: {
     seat: plural(
@@ -133,4 +145,9 @@ export const negated = {
     'i mercanti del giocatore {seat} hanno preso finora dal giocatore {from} meno di {amount} pezzi di merce',
   ),
   chestInArea: "nell'area {area} non c'è nessuna cassa ancora chiusa",
+  counterIs: {
+    atLeast: 'il contatore {counter} vale meno di {value}',
+    atMost: 'il contatore {counter} vale più di {value}',
+    equal: 'il contatore {counter} non vale {value}',
+  },
 } as const satisfies EditorMessages['rules']['vocabulary']['negated'];

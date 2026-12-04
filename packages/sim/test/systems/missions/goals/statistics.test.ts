@@ -17,6 +17,7 @@ import {
   missionSim,
   PASS_TICKS,
   POINT,
+  roundTrip,
   runLoadPass,
   SOLDIER,
   scriptedSim,
@@ -163,6 +164,40 @@ describe('the goals that read a tally', () => {
     );
     sim.run(PASS_TICKS);
     expect(holds(sim)).toBe(true);
+  });
+});
+
+describe('a tally counted since activation', () => {
+  it('counts only what its rule saw since it was last switched on, across a save', () => {
+    const sim = missionSim([
+      {
+        successfullIf: SUCCESSFUL_IF.all,
+        active: false,
+        visible: false,
+        goals: [{ opcode: 'NumberOfHumansDied', player: 2, amount: 1, sinceActivation: true }],
+        results: [],
+      },
+      // Switches the first rule on once human 1 is gone.
+      {
+        successfullIf: SUCCESSFUL_IF.all,
+        active: true,
+        visible: false,
+        goals: [{ opcode: 'HumansDied', humanId: 1 }],
+        results: [{ opcode: 'ActivateMission', missionIndex: 0 }],
+      },
+    ]);
+    spawn(sim, { player: 2, missionId: 1 });
+    spawn(sim, { player: 2, missionId: 2 });
+    sim.run(PASS_TICKS);
+    kill(sim, stamped(sim, 1));
+    sim.run(PASS_TICKS);
+    expect(missionRecords(sim.world)[0]).toMatchObject({ active: true, tallyBaselines: [1] });
+    const restored = roundTrip(sim);
+    restored.run(PASS_TICKS);
+    expect(missionRecords(restored.world)[0]?.goalsHeld).toEqual([false]);
+    kill(restored, stamped(restored, 2));
+    restored.run(PASS_TICKS);
+    expect(missionRecords(restored.world)[0]?.active).toBe(false);
   });
 });
 

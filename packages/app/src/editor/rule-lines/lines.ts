@@ -1,6 +1,7 @@
 import {
   actionRowSentence,
   actionRows,
+  conditionFlips,
   EQUIPMENT_FIELD,
   type EquipmentOffer,
   type Family,
@@ -128,7 +129,7 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
       names: [goalName(line)],
       pause: index === pause && reading === 'pause',
       shortcut: null,
-      flips: lineFlips(line, GOAL_FIELDS[line.kind], (flipped) => goalSentence(flipped, context, reading)),
+      flips: conditionFlips(line, (flipped) => goalSentence(flipped, context, reading)),
       unshown: unshownFields(GOAL_FIELDS[line.kind], sentence),
       ...familyPart('goals', line.kind),
       toggles: [],

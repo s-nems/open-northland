@@ -1,6 +1,7 @@
 import { freeLabel, type ModelPart } from '@open-northland/editor/model';
 import { addSeats, freeSeats, playerStep } from '@open-northland/editor/players';
 import {
+  addCounter,
   addGroup,
   addPlace,
   addSignal,
@@ -50,6 +51,8 @@ interface NameTexts {
 /** The lines whose other slots the author fills next, so a tribute made in one of them leaves the
  *  keyboard there; one made in any other line opens its form. */
 const BUILDS_TRIBUTE: ReadonlySet<string> = new Set(['openTribute', 'addTributeGoods']);
+/** Where a counter a slot makes starts: at nothing counted. Editor design value. */
+const COUNTER_START = 0;
 
 /** The ways a slot's popover leads on from its list: what makes a new thing for the slot, picks one on
  *  the map, or opens the stage or rule that holds it. */
@@ -298,6 +301,13 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
             askName(editing, texts, scope.script.signals, addSignal, slots.noFreeSignal),
           ),
         ];
+      }
+      case 'counter': {
+        const counters = scope.script.counters ?? [];
+        const proposed = freeLabel(counters, (number) => formatMessage(slots.counterProposed, { number }));
+        const texts = { title: slots.newCounter, proposed, confirm: slots.addCounter };
+        const add = (script: ScriptDocument, name: string) => addCounter(script, name, COUNTER_START);
+        return [wide(slots.newCounter, () => askName(editing, texts, counters, add))];
       }
       case 'page': {
         const newPage = () => {

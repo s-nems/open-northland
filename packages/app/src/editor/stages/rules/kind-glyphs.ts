@@ -48,4 +48,6 @@ export const THING_GLYPH = {
   signal: lineGlyph(
     '<path d="M12 11v10M9 21h6M8.5 7.5a5 5 0 0 0 0 7M15.5 7.5a5 5 0 0 1 0 7M5.5 4.5a9 9 0 0 0 0 13M18.5 4.5a9 9 0 0 1 0 13"/><circle cx="12" cy="11" r="1.5"/>',
   ),
+  /* A tally of four strokes crossed by a fifth. */
+  counter: lineGlyph('<path d="M6 5v14M10 5v14M14 5v14M18 5v14M3.5 16.5l17-9"/>'),
 } as const;

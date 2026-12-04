@@ -14,6 +14,7 @@ export {
   MISSION_CHEST_KINDS,
 } from './masks.js';
 export {
+  type GoalModifiers,
   MISSION_GOALS,
   MISSION_RESULTS,
   type MissionGoal,
@@ -35,6 +36,8 @@ export {
   ANIMAL_AGE_JOBS,
   ANIMAL_AGES,
   type AnimalAge,
+  COUNTER_COMPARISONS,
+  type CounterComparison,
   KEEP_GROUP_NUMBER,
   MISSION_PARAMS,
   type MissionDiplomacyState,

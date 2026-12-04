@@ -101,6 +101,20 @@ describe('editing the flow', () => {
     expect(removeLink(script, index, { from: 'r2', to: 'r1', kind: 'off' }).script).toBe(script);
   });
 
+  it('takes a rule out of a line that draws among rules, and the line once it draws among no other', () => {
+    const draws = (rules: readonly string[]) => ({ kind: 'switchOnRandomRules', rules, count: 1 });
+    const script = scriptOf({ r1: { active: true, actions: [draws(['r2', 'r3'])] }, r2: {}, r3: {} });
+    const index = scriptIndex({ script });
+    const once = removeLink(script, index, { from: 'r1', to: 'r2', kind: 'on' }).script;
+    expect(once.folders[0]?.rules[0]?.actions).toEqual([draws(['r3'])]);
+    const twice = removeLink(once, scriptIndex({ script: once }), {
+      from: 'r1',
+      to: 'r3',
+      kind: 'on',
+    }).script;
+    expect(twice.folders[0]?.rules[0]?.actions).toEqual([]);
+  });
+
   it('keeps tributes and bundled links from being taken out at their arrows', () => {
     const script = scriptOf({ r1: { active: true, actions: [on('r2')] }, r2: { actions: [on('r1')] } });
     const { links } = flowOf(script);

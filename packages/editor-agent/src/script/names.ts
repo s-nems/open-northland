@@ -30,6 +30,7 @@ export function agentNames(map: MapContent, scope: SubMapId | null, index: Scrip
   const groups = byId(script.groups);
   const tributes = byId(script.tributes);
   const signals = byId(script.signals);
+  const counters = byId(script.counters ?? []);
   const pages = byId(briefing.pages);
   const titles = byId(subMaps);
   const slotted = (found: { readonly id: string; readonly label?: string | undefined } | undefined) =>
@@ -51,6 +52,7 @@ export function agentNames(map: MapContent, scope: SubMapId | null, index: Scrip
     },
     tribute: (id) => slotted(tributes.get(id)),
     signal: (id) => slotted(signals.get(id)),
+    counter: (id) => slotted(counters.get(id)),
     page: (id) => pages.get(id)?.label,
     subMap: (id) => readText(titles.get(id)?.title, language)?.words,
     text(id) {

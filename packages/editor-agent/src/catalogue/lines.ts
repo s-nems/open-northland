@@ -114,6 +114,8 @@ const EXAMPLE_LEVEL = 1;
 const EXAMPLE_CAMPAIGN = 1;
 const EXAMPLE_MISSION = 3;
 const EXAMPLE_COUNT = 8;
+/** An example chance: one judging in four. */
+const EXAMPLE_CHANCE_PCT = 25;
 const EXAMPLE_RANGE = 6;
 const EXAMPLE_SECONDS = 600;
 const EXAMPLE_DENSITY = 800;
@@ -200,6 +202,11 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     buildingsOrNone: EXAMPLE_GROUPS.buildings,
     group: EXAMPLE_GROUPS.people,
     rule: 'r1',
+    rules: ['r1', 'r2'],
+    counter: 'ct1',
+    counterValue: EXAMPLE_COUNT,
+    counterComparison: LINE_CHOICES.counterComparison[0],
+    chance: EXAMPLE_CHANCE_PCT,
     text: 't1',
     page: 'pg1',
     tribute: 'tr1',
@@ -218,6 +225,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     limit: EXAMPLE_COUNT,
     weather: LINE_CHOICES.weather[0],
     casualtyTally: LINE_CHOICES.casualtyTally[0],
+    casualtySince: LINE_CHOICES.casualtySince[0],
     markerStyle: LINE_CHOICES.markerStyle[0],
     removalObjects: LINE_CHOICES.removalObjects[0],
     density: EXAMPLE_DENSITY,
@@ -299,6 +307,8 @@ function exampleLine(parts: KindParts, optional: ReadonlySet<string>, names: Map
   const named = new Set<unknown>();
   for (const field of fields) {
     const stored = storedIn(slot.line, field);
+    // A field at the default the format gives it is left out, as the format writes it.
+    if ('default' in field && stored === field.default) continue;
     const isSeatTribe = optional.has(field.name) && stored === null;
     let value = isSeatTribe ? values.tribe : (stored ?? exampleOf(kind, field, values, names));
     const group = groupKindOf(field);

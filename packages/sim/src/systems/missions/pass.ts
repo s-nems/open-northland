@@ -3,6 +3,7 @@ import type { SubMissionTransition } from '../../core/events.js';
 import type { World } from '../../ecs/world.js';
 import type { NodeId } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
+import { tallyBaselines } from './goals/casualties.js';
 import type { MissionScript } from './script.js';
 
 /** One evaluation pass over the script: the inputs every goal and result reads, plus the mission
@@ -13,6 +14,8 @@ export interface MissionPass {
   readonly ctx: SystemContext;
   readonly script: MissionScript;
   readonly records: MissionRecord[];
+  /** The script's counters by index, which the counter results write. */
+  readonly counters: number[];
   /** The script clock (`missionClock`) of this pass, which activations record and `TimeGone` compares. */
   readonly clock: number;
   /** Report a goal or result opcode this build cannot run; deduplicated by the caller. */
@@ -42,12 +45,16 @@ export function reportUnhandled(pass: MissionPass, mission: number, line: never)
 
 /**
  * Set a mission's active flag, recording the pass's clock only on the inactive-to-active
- * transition, so re-activating an active mission never restarts its `TimeGone` clock. Out-of-range
- * indices are the corpus's own bad arguments and are skipped.
+ * transition, so re-activating an active mission never restarts its `TimeGone` clock, nor the tallies
+ * its casualty goals count since activation from. Out-of-range indices are the corpus's own bad
+ * arguments and are skipped.
  */
 export function setMissionActive(pass: MissionPass, index: number, active: boolean): void {
   const record = pass.records[index];
   if (record === undefined || record.active === active) return;
   record.active = active;
-  if (active) record.activationClock = pass.clock;
+  if (!active) return;
+  record.activationClock = pass.clock;
+  const goals = pass.script.missions[index]?.goals ?? [];
+  record.tallyBaselines = tallyBaselines(pass.world, goals);
 }

@@ -105,6 +105,46 @@ describe('deleting from the script', () => {
     expect(signal.script.computer[0]?.conditions).toEqual([]);
     expect(signal.script.computer[0]?.tasks[0]).toMatchObject({ condition: null });
     expect(signal.parts).toContain('seats');
-    expect(() => deleteFromScript(rulesScript(), 'gp9')).toThrow('no place, group, tribute or signal gp9');
+    expect(() => deleteFromScript(rulesScript(), 'gp9')).toThrow(
+      'no place, group, tribute, signal or counter gp9',
+    );
+  });
+});
+
+describe('deleting what a counter or a list of rules names', () => {
+  /** The fixture with counter ct1 that a rule adds to and prints in its goal text, and a rule that
+   *  draws one of r2 and r4 to switch on. */
+  function counted(): ScriptDocument {
+    const script = { ...rulesScript(), counters: [{ id: 'ct1', start: 0 }] } satisfies ScriptDocument;
+    return withRule(script, 'r1', (rule) => ({
+      ...rule,
+      objective: 't1',
+      objectiveCounter: 'ct1',
+      actions: [
+        ...rule.actions,
+        { kind: 'addToCounter', counter: 'ct1', amount: 1 },
+        { kind: 'switchOnRandomRules', rules: ['r2', 'r4'], count: 1 },
+      ],
+    }));
+  }
+
+  it('empties what named a deleted counter, and its goal text prints none', () => {
+    const edit = deleteFromScript(counted(), 'ct1');
+    const rule = ruleOf(edit.script, 'r1');
+    expect(rule.actions.at(-2)).toEqual({ kind: 'addToCounter', counter: null, amount: 1 });
+    expect(rule.objectiveCounter).toBeUndefined();
+    expect(edit.script.counters).toBeUndefined();
+    expect(edit.step.key).toBe('rules.steps.deleteCounter');
+  });
+
+  it('takes a deleted rule out of a list that draws among rules, emptying it once none is left', () => {
+    const one = deleteRules(counted(), ['r2'], 'clear').script;
+    expect(ruleOf(one, 'r1').actions.at(-1)).toEqual({
+      kind: 'switchOnRandomRules',
+      rules: ['r4'],
+      count: 1,
+    });
+    const both = deleteRules(counted(), ['r2', 'r4'], 'clear').script;
+    expect(ruleOf(both, 'r1').actions.at(-1)).toEqual({ kind: 'switchOnRandomRules', rules: null, count: 1 });
   });
 });

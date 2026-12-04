@@ -10,8 +10,8 @@ import {
 } from '@open-northland/map-format';
 import type { RuleSituation } from '../script/used-by.js';
 import { goalSentence, negatedGoalSentence, type TimeReading } from './line.js';
-import { compose, timeReadings } from './rule.js';
-import type { Sentence, SentencePart } from './sentence.js';
+import { timeReadings } from './rule.js';
+import { compose, type Sentence, type SentencePart } from './sentence.js';
 import type { SentenceContext } from './values.js';
 
 /** A piece of a row's short form: words, or a seat the row shows as a chip with its number. */

@@ -82,6 +82,7 @@ export function referenceRefusals(
       else if (target === 'group')
         ofKind(path, id, ids.groups, (found) => groups.includes(found), groups.join('|'));
       else if (target === 'rule') known(path, id, ids.rules);
+      else if (target === 'counter') known(path, id, ids.counters);
       else if (target === 'text') known(path, id, ids.texts);
       else if (target === 'page') known(path, id, ids.pages);
       else if (target === 'tribute') known(path, id, ids.tributes);
@@ -106,6 +107,10 @@ export function referenceRefusals(
       for (const field of fields) {
         const target = LINE_TARGETS[field.value];
         filled([...path, field.name], storedIn(line, field), (value) => {
+          if (target !== undefined && Array.isArray(value)) {
+            for (const [at, id] of value.entries()) named([...path, field.name, at], target, String(id));
+            return;
+          }
           if (target === undefined || typeof value !== 'string') return;
           const untagged = untaggedKind(value);
           if (untagged === undefined) {
@@ -130,6 +135,11 @@ export function referenceRefusals(
     for (const [folderAt, folder] of script.folders.entries()) {
       for (const [ruleAt, rule] of folder.rules.entries()) {
         known(['folders', folderAt, 'rules', ruleAt, 'objective'], rule.objective, ids.texts);
+        known(
+          ['folders', folderAt, 'rules', ruleAt, 'objectiveCounter'],
+          rule.objectiveCounter,
+          ids.counters,
+        );
       }
     }
     for (const [index, computer] of script.computer.entries()) {

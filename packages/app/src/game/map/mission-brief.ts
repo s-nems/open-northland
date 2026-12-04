@@ -128,6 +128,15 @@ export function briefingPage(
 
 const SKIRMISH_GOAL_KEY = 'skirmish';
 
+/** The placeholder a goal text prints the counter its rule names into, as an info line its count. */
+const COUNTER_PLACEHOLDER = '%d';
+
+/** `text` with its first {@link COUNTER_PLACEHOLDER} replaced by `counter`. */
+function withCounter(text: string, counter: number): string {
+  const at = text.indexOf(COUNTER_PLACEHOLDER);
+  return at < 0 ? text : `${text.slice(0, at)}${counter}${text.slice(at + COUNTER_PLACEHOLDER.length)}`;
+}
+
 /**
  * The goals the book lists: every mission the script currently marks visible that names a goal text,
  * in script order, with its state from the live flags (reading). A hidden mission stays out, and with
@@ -141,7 +150,8 @@ export function missionGoals(
   const goals: MissionGoal[] = [];
   for (const mission of status) {
     if (!mission.visible || mission.description === undefined) continue;
-    const raw = (textOf(mission.description) ?? `#${mission.description}`).trim();
+    const text = textOf(mission.description) ?? `#${mission.description}`;
+    const raw = (mission.counter === undefined ? text : withCounter(text, mission.counter)).trim();
     const emphasis = raw.startsWith(GOAL_EMPHASIS_MARK);
     goals.push({
       key: String(mission.index),

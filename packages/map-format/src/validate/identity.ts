@@ -1,6 +1,7 @@
 import { MAX_REFUSED_ENTRIES } from '../bounded.js';
 import type { MapDocuments } from '../files.js';
 import { conditionRef, conditionSlot } from '../script/computer.js';
+import { storedIn } from '../script/lines.js';
 import {
   type FindingDocument,
   type FindingPath,
@@ -10,6 +11,7 @@ import {
   type RefusalReason,
   refusal,
 } from './findings.js';
+import { forEachRuleLine } from './lines.js';
 import type { ValidatedScope } from './scope.js';
 
 type Key = string | number;
@@ -144,6 +146,7 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
     id(at, ['groups'], script.groups);
     id(at, ['signals'], script.signals);
     id(at, ['tributes'], script.tributes);
+    id(at, ['counters'], script.counters ?? []);
     id(at, ['units'], script.units);
     for (const [index, unit] of script.units.entries()) {
       if ('stock' in unit && unit.stock !== undefined) {
@@ -177,6 +180,13 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
       }
       seenRules.add(rule.id);
     }
+    // A line that draws among rules names each once.
+    forEachRuleLine(script, ({ path, line, fields }) => {
+      for (const field of fields) {
+        const listed = field.value === 'rules' ? storedIn(line, field) : null;
+        if (Array.isArray(listed)) value(at, [...path, field.name], listed.map(String));
+      }
+    });
     // A `signalRaised` condition holds its signal's slot, so a condition id of that number repeats it.
     for (const [index, computer] of script.computer.entries()) {
       value(at, ['computer', index, 'switchedOff'], computer.switchedOff ?? []);

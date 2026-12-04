@@ -59,7 +59,7 @@ function showTab(name: string): void {
 
 async function openTab(script: ScriptDocument = tributes()) {
   const opened = await openRulesStage(script, GOODS);
-  showTab('Trybuty i sygnały');
+  showTab('Trybuty, sygnały i liczniki');
   return opened;
 }
 
@@ -119,7 +119,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe('the Trybuty i sygnały tab', () => {
+describe('the Trybuty, sygnały i liczniki tab', () => {
   it('lists the tributes and the signals by name, number and the rules that use them', async () => {
     await openTab();
     expect(rows()).toEqual([
@@ -350,7 +350,7 @@ describe('the Trybuty i sygnały tab', () => {
     expect(ruleRow(6).getAttribute('aria-current')).toBe('true');
     expect((document.activeElement as HTMLElement).dataset.focus).toMatch(/^conditions:0:/);
 
-    showTab('Trybuty i sygnały');
+    showTab('Trybuty, sygnały i liczniki');
     addThing('Sygnał');
     expect(form().querySelector('.editor-thing__lack')?.textContent).toContain(
       'nada go skutek „nadaj sygnał”',
@@ -411,7 +411,7 @@ describe('the Trybuty i sygnały tab', () => {
       })),
     };
     await openRulesStage(tributes(), choices);
-    showTab('Trybuty i sygnały');
+    showTab('Trybuty, sygnały i liczniki');
     click(row('Myto'));
     for (let n = 0; n < 5; n++) pick('opening.goods.add', `Towar ${n}`);
     expect(keyed('opening.goods.add').closest<HTMLElement>('.editor-addon__pick')?.hidden).toBe(true);
@@ -577,5 +577,20 @@ describe('the Trybuty i sygnały tab', () => {
     );
     expect(withdraws?.querySelectorAll('.editor-thing__link')).toHaveLength(SHOWN_LINES);
     expect(withdraws?.textContent).toContain('i jeszcze 3');
+  });
+});
+
+describe('the counters of the tab', () => {
+  it('adds a counter at nothing counted, sets where it starts, and lists the rules that use it', async () => {
+    const { model, history } = await openTab();
+    addThing('Licznik');
+    expect(model.main.script.counters).toEqual([{ id: 'ct1', label: 'Licznik 1', start: 0 }]);
+    expect(history.nextUndo?.name.key).toBe('rules.steps.newCounter');
+    const start = form().querySelector<HTMLInputElement>('.editor-slot-menu__input') as HTMLInputElement;
+    start.value = '-3';
+    key(start, { key: 'Enter' });
+    expect(model.main.script.counters?.[0]?.start).toBe(-3);
+    expect(history.nextUndo?.name.key).toBe('rules.steps.counterStart');
+    expect(form().textContent).toContain('Żadna reguła nie używa tego licznika.');
   });
 });

@@ -11,6 +11,7 @@ export interface ScopeIds {
   readonly folders: ReadonlySet<string>;
   readonly tributes: ReadonlySet<string>;
   readonly signals: ReadonlySet<string>;
+  readonly counters: ReadonlySet<string>;
   readonly texts: ReadonlySet<string>;
   readonly pages: ReadonlySet<string>;
   readonly seats: ReadonlySet<number>;
@@ -42,6 +43,7 @@ function scopeIds({ script, texts, briefing }: MapScope): ScopeIds {
     folders: idsOf(script.folders),
     tributes: idsOf(script.tributes),
     signals: idsOf(script.signals),
+    counters: idsOf(script.counters ?? []),
     texts: new Set(Object.keys(texts.texts)),
     pages: idsOf(briefing.pages),
     seats: new Set(script.seats.map((row) => row.seat)),

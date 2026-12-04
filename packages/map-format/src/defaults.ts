@@ -1,3 +1,5 @@
+import { CONDITION_MODIFIERS, GOAL_FIELDS, type LineField, RESULT_FIELDS } from './script/lines.js';
+
 /**
  * What an absent optional field of a map document means, owned by the format and frozen with its
  * version (MAP-FORMAT.md "Canonical form"): `{ value }` stands for that value, which lowering writes
@@ -27,6 +29,18 @@ export const MODULE_DEFAULTS = {
 const absent = (list: string, kinds: readonly string[], ...fields: readonly string[]) =>
   Object.fromEntries(
     kinds.flatMap((kind) => fields.map((field) => [`${list}[kind=${kind}].${field}`, 'none' as const])),
+  );
+/** The fields a later version added to the kinds of a list of rule lines, each standing for its
+ *  default. */
+const addedFields = (list: string, kinds: Readonly<Record<string, readonly LineField[]>>) =>
+  Object.fromEntries(
+    Object.entries(kinds).flatMap(([kind, fields]) =>
+      fields.flatMap((field) =>
+        'default' in field
+          ? [[`${list}[kind=${kind}].${field.name}`, { value: field.default }] as const]
+          : [],
+      ),
+    ),
   );
 const UNIT_KINDS = ['building', 'person', 'animal', 'vehicle', 'signpost'];
 const IDENTIFIED_CONDITIONS = [
@@ -70,11 +84,17 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'groups[kind=buildings].trades': 'none',
   'signals.label': 'none',
   'tributes.label': 'none',
+  counters: 'none',
+  'counters.label': 'none',
   'folders.label': 'none',
   'folders.rules.label': 'none',
   'folders.rules.active': 'none',
   'folders.rules.visible': 'none',
   'folders.rules.objective': 'none',
+  'folders.rules.objectiveCounter': 'none',
+  ...absent('folders.rules.conditions', Object.keys(GOAL_FIELDS), ...Object.keys(CONDITION_MODIFIERS)),
+  ...addedFields('folders.rules.conditions', GOAL_FIELDS),
+  ...addedFields('folders.rules.actions', RESULT_FIELDS),
   'folders.rules.repeat': 'none',
   'folders.rules.skip': 'none',
   'computer.disabled': 'none',

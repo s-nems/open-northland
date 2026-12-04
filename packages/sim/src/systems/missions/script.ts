@@ -60,6 +60,8 @@ export interface MissionDefinition {
   readonly visible: boolean;
   /** The goal text's id in the map's own string table; omitted for a `-1`, which lists nowhere. */
   readonly description?: number;
+  /** The counter whose live value the goal text's first `%d` prints. */
+  readonly descriptionCounter?: number;
   readonly goals: readonly MissionGoalOp[];
   readonly results: readonly MissionResultOp[];
 }
@@ -71,6 +73,8 @@ export interface MissionDefinition {
  */
 export interface MissionScript {
   readonly missions: readonly MissionDefinition[];
+  /** Each counter's start value, by the index every counter line names; absent for none. */
+  readonly counters?: readonly number[];
   /** The seats the session plays as another people than the map authored for them; absent when every
    *  seat plays the map's own. */
   readonly seatTribes?: readonly MissionSeatTribe[];

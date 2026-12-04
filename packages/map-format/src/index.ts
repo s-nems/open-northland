@@ -78,6 +78,7 @@ export {
   CampaignPair,
   ConditionId,
   ConditionRef,
+  CounterId,
   FolderId,
   GroupId,
   idNumber,
@@ -157,6 +158,7 @@ export {
   type Ban,
   type BanKind,
   CATAPULT_TRACK,
+  type Counter,
   type Family,
   FIGHT_TRACK,
   FIRST_SEEN_KEY,
@@ -186,6 +188,8 @@ export {
 } from './script/document.js';
 export {
   ActionLine,
+  CHANCE_MAX_PCT,
+  CONDITION_MODIFIERS,
   ConditionLine,
   GOAL_FIELDS,
   GOAL_IMPORTS,

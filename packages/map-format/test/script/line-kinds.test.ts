@@ -170,8 +170,10 @@ describe('rule line kind names', () => {
 
   it('spells a kind as the original does only where the scheme gives that name, but for the case', () => {
     const names = { ...CONDITION_KINDS, ...ACTION_KINDS };
+    // A goal or result of our own is named after its kind, not the other way round.
+    const own: ReadonlySet<string> = new Set([...OWN_GOAL_NAMES, ...OWN_RESULT_NAMES]);
     const alike = Object.entries(names).filter(
-      ([original, kind]) => original.toLowerCase() === kind.toLowerCase(),
+      ([original, kind]) => !own.has(original) && original.toLowerCase() === kind.toLowerCase(),
     );
     expect(alike.filter(([original, kind]) => original === kind)).toEqual([]);
     expect(alike.map(([, kind]) => kind).sort()).toEqual([...NAMED_AS_THE_ORIGINAL].sort());

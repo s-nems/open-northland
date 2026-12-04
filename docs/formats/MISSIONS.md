@@ -456,6 +456,14 @@ original script.
 | Goal | Kind | Parameters | Holds | Layer |
 | --- | --- | --- | --- | --- |
 | `False` | `never` | none | never; editor maps and the importer ([MAP-FOLDER.md](MAP-FOLDER.md#the-script)) write it | sim |
+| `CounterIs` | `counterIs` | counter, comparison, value | the script counter, by its index, is at least, at most or exactly the value; unknown for an index the script lacks | sim |
+| `Chance` | `chance` | percent | one draw of the match's generator per judging, holding below the percent of 100 | sim |
+
+Parameters of our own on any goal: `negated` turns a known answer round and leaves an unknown one
+unknown, after the goal ran with all its judging effects. On `NumberOfHumansDied`, `SoldiersDied` and
+`NumberOfHumansKilled`, `sinceActivation` subtracts the tally the goal's mission held at its last
+activation, recorded then for those missions alone (`tallyBaselines` of the mission record); a mission
+never activated counts from the start.
 
 | Result | Kind | Parameters | Effect | Layer |
 | --- | --- | --- | --- | --- |
@@ -463,6 +471,13 @@ original script.
 | `SetHumansHitpoints` | `setPeopleHitpoints` | 10, hit points | give each living grown member a life pool of his own of that many hit points, filled, as a person a map places with them starts; he heals up to it from then on. Babies and children keep their stage's pool | sim |
 | `SetHumansScale` | `setPeopleScale` | 10, percent | draw each living grown member at that size, as a placed person's `scalePct`; 100 gives back his look's own size. Only the look and picking box change. Babies and children keep their stage's size | sim |
 | `SetHumansFightExperience` | `setPeopleFightExperience` | 10, points | set each living member's one fight counter to that many points of the full 100, as a placed person's `fight` experience; 0 takes it away. Heroes keep their own, as a map gives a placed hero none | sim |
+| `SetCounter` | `setCounter` | counter, value | set the script counter to the value | sim |
+| `AddToCounter` | `addToCounter` | counter, amount | add the amount, of either sign, to the counter; a sum past the 32-bit range stops at its end | sim |
+| `ShowInfoCounter` | `showInfoCounter` | 1, index, string, counter, extra | set an info line as `InfoShowString` does whose first `%d` prints the counter's live value, the second `extra` | both |
+| `ActivateRandomMissions` | `switchOnRandomRules` | mission indexes, count | switch on `count` of the listed missions, each drawn once from the match's generator among those not drawn yet; a count of at least the list switches all on without a draw | sim |
+
+A counter or an index these name outside the script reports `missionResultFailed`. The counters are
+saved and hashed with the mission records.
 
 Chest categories for 51 and 100 are a bitmask (docs): 1 soldiers, 2 tower, 4 catapult, 8 goods,
 16 buildings, 32 empty (places nothing), 64 potions, 128 amulets, 256 wolves, 512 armours, 1024
@@ -940,7 +955,8 @@ A reading of the original's trade agreements and trader work, which the goal `Nu
 
 Five lines per player, twenty players, plus broadcast (player 20 or -1 writes every existing player).
 A line is cleared, a plain string, or a string with a live count (goods, houses, humans, soldiers,
-animals in an area) substituted into the string's `%d` (reading). The lines are logic state, saved
+animals in an area) substituted into the string's `%d` (reading). Our `ShowInfoCounter` line prints a
+script counter's live value there instead. The lines are logic state, saved
 with the game.
 
 The static window that draws them rebuilds its strings at most every two seconds, walks the local
@@ -1012,7 +1028,9 @@ visible mission with a description, only `True` goals under `all`/`any`/`half`, 
 as the map's overall objective: it stays open until the local player wins. This
 is a UI approximation based on the readable opening-briefing pattern; it does not change script
 execution or `IsMissionDone`. Later activated chapters and conditional goals retain their script
-status. A visible overall objective replaces the generic skirmish goal text.
+status. A visible overall objective replaces the generic skirmish goal text. A mission whose
+`descriptionCounter` names a script counter (ours, a map document's `objectiveCounter`) prints the
+counter's live value at the first `%d` of its description.
 The app-side page format is documented with the `.briefing.json` briefing document schema in
 `packages/map-format/src/texts/briefing.ts`.
 

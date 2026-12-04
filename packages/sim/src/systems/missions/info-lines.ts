@@ -1,4 +1,4 @@
-import { infoLinesOf } from '../../components/index.js';
+import { infoLinesOf, missionCounters } from '../../components/index.js';
 import type { World } from '../../ecs/world.js';
 import type { ContentContext } from '../context.js';
 import { countGoodsInArea } from './goals/goods.js';
@@ -41,6 +41,9 @@ export function infoLines(world: World, ctx: ContentContext, player: number): In
         break;
       case 'animals':
         count = countAnimalsInArea(world, player, line.target, point, range);
+        break;
+      case 'counter':
+        count = missionCounters(world)[line.target] ?? 0;
         break;
     }
     return { index, stringId: line.stringId, count, extra: line.extra };

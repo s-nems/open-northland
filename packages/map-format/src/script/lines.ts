@@ -3,6 +3,7 @@ import {
   ANIMAL_AGES,
   CAMPAIGN_FILM_SLOTS,
   ChestType,
+  COUNTER_COMPARISONS,
   ContentName,
   Count,
   FightExperiencePoints,
@@ -36,6 +37,7 @@ import { z } from 'zod';
 import {
   AreaId,
   CampaignPair,
+  CounterId,
   GroupId,
   PageId,
   PointId,
@@ -70,6 +72,10 @@ export type LineWeather = (typeof LINE_WEATHERS)[number];
 /** What a casualty count tallies: the seat's people who died, its soldiers who died, or the people it
  *  killed. */
 const CASUALTY_TALLIES = ['peopleLost', 'soldiersLost', 'peopleKilled'] as const;
+/** From when a casualty count tallies: the start of the match, or its rule's last switch on. */
+const CASUALTY_SINCE = ['start', 'activation'] as const;
+/** The most a chance condition holds with, in percent. */
+export const CHANCE_MAX_PCT = 100;
 /** How a ring of markers looks. */
 const MARKER_STYLES = ['plain', 'magicCircle'] as const;
 export type MarkerStyle = (typeof MARKER_STYLES)[number];
@@ -166,6 +172,12 @@ export const LINE_VALUES = {
    *  picks the opcode. */
   group: ReadGroup,
   rule: RuleId,
+  /** Rules a line draws among, each once ("Validation" stage 5). */
+  rules: z.array(RuleId).min(1),
+  counter: CounterId,
+  /** A counter's value, or what a line sets or adds to one: either sign. */
+  counterValue: Int32,
+  counterComparison: z.enum(COUNTER_COMPARISONS),
   text: TextId,
   page: PageId,
   tribute: TributeId,
@@ -193,6 +205,7 @@ export const LINE_VALUES = {
   limit: z.union([Amount, z.literal('all')]),
   weather: z.enum(LINE_WEATHERS),
   casualtyTally: z.enum(CASUALTY_TALLIES),
+  casualtySince: z.enum(CASUALTY_SINCE),
   markerStyle: z.enum(MARKER_STYLES),
   removalObjects: z.enum(REMOVAL_OBJECTS),
   /** A weather density from none to the full one, in steps of a hundredth; 0 clears the weather. */
@@ -240,6 +253,8 @@ export const LINE_VALUES = {
   personScale: PlacedScalePct,
   /** Points of a person's fight experience, the bounds a placed person's `fight` track takes. */
   fightPoints: FightExperiencePoints,
+  /** A chance in percent that something happens, from some to certain. */
+  chance: z.number().int().min(1).max(CHANCE_MAX_PCT),
 } satisfies Record<string, z.ZodType>;
 export type LineValue = keyof typeof LINE_VALUES;
 
@@ -247,6 +262,8 @@ export type LineValue = keyof typeof LINE_VALUES;
 export const LINE_CHOICES = {
   weather: LINE_WEATHERS,
   casualtyTally: CASUALTY_TALLIES,
+  casualtySince: CASUALTY_SINCE,
+  counterComparison: COUNTER_COMPARISONS,
   markerStyle: MARKER_STYLES,
   removalObjects: REMOVAL_OBJECTS,
 } as const satisfies Partial<Record<LineValue, readonly string[]>>;
@@ -255,12 +272,14 @@ export const LINE_CHOICES = {
 type GroupKind = Group['kind'];
 
 /** What a field names by id, by the value it holds: a place, a group of a kind or of the kinds its
- *  field takes (`group`), or a rule, text, page, tribute, signal or sub-map. */
+ *  field takes (`group`), or a rule, counter, text, page, tribute, signal or sub-map. A list of rules
+ *  names each of its rules. */
 export type LineTarget =
   | 'place'
   | GroupKind
   | 'group'
   | 'rule'
+  | 'counter'
   | 'text'
   | 'page'
   | 'tribute'
@@ -288,6 +307,8 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   buildingsOrNone: 'buildings',
   group: 'group',
   rule: 'rule',
+  rules: 'rule',
+  counter: 'counter',
   text: 'text',
   page: 'page',
   tribute: 'tribute',
@@ -599,8 +620,15 @@ interface AddedField extends OwnField {
 }
 
 /** The fields of the goals and results of our own, which no row of the original's tables gives. */
+const COUNTER = { field: 'counter', value: 'counter', into: 'counter' } as const;
 const OWN_GOAL_FIELDS = {
   False: [],
+  CounterIs: [
+    COUNTER,
+    { field: 'comparison', value: 'counterComparison', into: 'comparison' },
+    { field: 'value', value: 'counterValue', into: 'value' },
+  ],
+  Chance: [{ field: 'chancePct', value: 'chance', into: 'chancePct' }],
 } as const satisfies Readonly<
   Record<Exclude<MissionGoalName, NameOf<typeof MISSION_GOALS>>, readonly OwnField[]>
 >;
@@ -620,6 +648,19 @@ const OWN_RESULT_FIELDS = {
   SetHumansFightExperience: [
     { field: 'people', value: 'people', into: 'humanId' },
     { field: 'fightPoints', value: 'fightPoints', into: 'fightPoints' },
+  ],
+  SetCounter: [COUNTER, { field: 'value', value: 'counterValue', into: 'value' }],
+  AddToCounter: [COUNTER, { field: 'amount', value: 'counterValue', into: 'amount' }],
+  ShowInfoCounter: [
+    { field: 'seat', value: 'everySeat', into: 'player' },
+    { field: 'infoLine', value: 'infoLine', into: 'index' },
+    { field: 'text', value: 'text', into: 'stringId' },
+    COUNTER,
+    { field: 'secondNumber', value: 'integer', into: 'extra' },
+  ],
+  ActivateRandomMissions: [
+    { field: 'rules', value: 'rules', into: 'missionIndexes' },
+    { field: 'count', value: 'atLeastOne', into: 'count' },
   ],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
@@ -651,7 +692,10 @@ const SHARED_RESULT_KINDS = {
  * The fields added to kinds after their first release, by kind, after the kind's own. Each is
  * optional with a default: a document written before the field is one written with the default.
  */
-const ADDED_FIELDS = {} as const satisfies Readonly<Record<string, readonly AddedField[]>>;
+const ADDED_FIELDS = {
+  /** From the start: the tally as the original keeps it. */
+  casualtyCount: [{ field: 'since', value: 'casualtySince', into: 'sinceActivation', default: 'start' }],
+} as const satisfies Readonly<Record<string, readonly AddedField[]>>;
 
 /** An opcode a kind may run as, tried in its order: what the stored fields it does not read must
  *  hold for it, and the rings its range runs past the circle the line stores. */
@@ -1249,10 +1293,12 @@ interface FormatParts {
   readonly picks: typeof LINE_PICKS;
 }
 
-/** A condition of a rule. */
-export type ConditionLine =
-  | TypedLines<typeof MISSION_GOALS, FormatParts>
-  | OwnLines<typeof OWN_GOAL_FIELDS, FormatParts>;
+/** Each line of `T` with the condition modifiers, one flat object per kind. */
+type WithModifiers<T> = T extends unknown ? Flat<T & { readonly not?: true }> : never;
+/** A condition of a rule; `not` holds where its kind's answer fails and fails where it holds. */
+export type ConditionLine = WithModifiers<
+  TypedLines<typeof MISSION_GOALS, FormatParts> | OwnLines<typeof OWN_GOAL_FIELDS, FormatParts>
+>;
 /** An action of a rule. */
 export type ActionLine =
   | TypedLines<typeof MISSION_RESULTS, FormatParts, ResultNotRun>
@@ -1287,15 +1333,23 @@ export const RESULT_IMPORTS = RESULTS.imports;
 
 type Line = Readonly<Record<string, unknown>>;
 
+/** What a line of a list may carry beside its kind's fields, by name; each optional. */
+type LineModifiers = Readonly<Record<string, z.ZodOptional>>;
+
 /**
  * The schema of the lines of one list: every kind a strict object of its fields, a field `null` while
- * unfilled. A field with a default may be absent, and a parsed line leaves out a field that holds
- * its default, so a line written before the field and one written with the default are one text.
+ * unfilled, after its kind the list's `modifiers`. A field with a default may be absent, and a parsed
+ * line leaves out a field that holds its default, so a line written before the field and one written
+ * with the default are one text.
  */
-export function lineSchema(fields: Readonly<Record<string, readonly LineField[]>>) {
+export function lineSchema(
+  fields: Readonly<Record<string, readonly LineField[]>>,
+  modifiers: LineModifiers = {},
+) {
   const shapes = Object.entries(fields).map(([kind, list]) =>
     z.strictObject({
       kind: z.literal(kind),
+      ...modifiers,
       ...Object.fromEntries(
         list.map((field) => {
           const value = LINE_VALUES[field.value].nullable();
@@ -1309,13 +1363,19 @@ export function lineSchema(fields: Readonly<Record<string, readonly LineField[]>
   const lines = z.discriminatedUnion('kind', [first, ...others]);
   const defaulted = Object.values(fields).some((list) => list.some((field) => 'default' in field));
   if (!defaulted) return lines;
+  const modifierNames = Object.keys(modifiers);
   return lines.transform((line: Line): Line => {
     const kept = (fields[String(line.kind)] ?? []).filter((field) => {
       const stored = line[field.name];
       if (!('default' in field)) return true;
       return stored !== undefined && !sameValue(stored, field.default);
     });
-    return { kind: line.kind, ...Object.fromEntries(kept.map((field) => [field.name, line[field.name]])) };
+    const carried = modifierNames.filter((name) => line[name] !== undefined);
+    return {
+      kind: line.kind,
+      ...Object.fromEntries(carried.map((name) => [name, line[name]])),
+      ...Object.fromEntries(kept.map((field) => [field.name, line[field.name]])),
+    };
   });
 }
 
@@ -1324,13 +1384,21 @@ function sameValue(a: unknown, b: unknown): boolean {
   return a === b || JSON.stringify(a) === JSON.stringify(b);
 }
 
+/** What a condition may carry beside its kind's fields: `not` turns its answer round. */
+export const CONDITION_MODIFIERS = { not: z.literal(true).optional() } as const;
+
 // The tables drive the shapes, so each built schema is asserted into the union its table describes.
-export const ConditionLine = lineSchema(GOAL_FIELDS) as unknown as z.ZodType<ConditionLine, ConditionLine>;
+export const ConditionLine = lineSchema(GOAL_FIELDS, CONDITION_MODIFIERS) as unknown as z.ZodType<
+  ConditionLine,
+  ConditionLine
+>;
 export const ActionLine = lineSchema(RESULT_FIELDS) as unknown as z.ZodType<ActionLine, ActionLine>;
 
-/** Whether a condition among `conditions` holds a time. */
+/** Whether a condition among `conditions` holds a time; a negated one waits for none. */
 export function holdsTime(conditions: readonly ConditionLine[]): boolean {
-  return conditions.some((line) => GOAL_FIELDS[line.kind].some((field) => field.value === TIME));
+  return conditions.some(
+    (line) => line.not !== true && GOAL_FIELDS[line.kind].some((field) => field.value === TIME),
+  );
 }
 
 const BOTH_LISTS: Readonly<Record<string, readonly LineField[] | undefined>> = (() => {

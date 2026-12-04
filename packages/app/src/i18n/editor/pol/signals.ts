@@ -6,6 +6,8 @@ export const signals = {
   signals: 'Sygnały',
   noTributes: 'Mapa nie ma jeszcze trybutów.',
   noSignals: 'Mapa nie ma jeszcze sygnałów.',
+  counters: 'Liczniki',
+  noCounters: 'Mapa nie ma jeszcze liczników.',
   addMenu: {
     tribute: {
       name: 'Trybut',
@@ -15,21 +17,31 @@ export const signals = {
       name: 'Sygnał',
       hint: 'Znak dla komputera gracza, na który czeka jego plan.',
     },
+    counter: {
+      name: 'Licznik',
+      hint: 'Liczba całkowita, którą reguły ustawiają, zwiększają, porównują i pokazują.',
+    },
   },
   asks: '{amount} × {good}',
   asksMore: { one: 'i {count} inny', few: 'i {count} inne', many: 'i {count} innych' },
-  introTitle: 'Trybuty i sygnały',
+  introTitle: 'Trybuty, sygnały i liczniki',
   intro:
-    'Trybut to opłata w towarach, którą gracz płaci w oknie dyplomacji. Sygnał to znak dla komputera gracza: reguła go nadaje, a plan komputera na niego czeka. Wybierz jeden z listy albo dodaj nowy.',
+    'Trybut to opłata w towarach, którą gracz płaci w oknie dyplomacji. Sygnał to znak dla komputera gracza: reguła go nadaje, a plan komputera na niego czeka. Licznik to liczba, którą reguły ustawiają, zwiększają i porównują. Wybierz jeden z listy albo dodaj nowy.',
   tributeName: 'Nazwa trybutu',
   signalName: 'Nazwa sygnału',
+  counterName: 'Nazwa licznika',
   aboutTribute: 'Nazwę widzi tylko autor. Gra zna ten trybut jako nr {slot}, który edytor nadał sam.',
   aboutSignal:
     'Nazwę widzi tylko autor. Gra zna ten sygnał jako nr {slot}, który edytor nadał sam: na ten numer czeka warunek komputera.',
+  aboutCounter: 'Nazwę widzi tylko autor. Reguły nazywają nią licznik; numer odróżnia liczniki bez nazwy.',
   tributeLead:
     'Gracz, który płaci, widzi trybut w oknie dyplomacji jako żądanie towarów i może je zapłacić. Sama zapłata niczego nie zmienia: coś dzieje się dopiero w regule, która czeka na warunek „trybut jest zapłacony”.',
   signalLead:
     'Sygnał to znak dla komputera gracza. Gdy reguła nada go skutkiem „nadaj sygnał”, w planie komputera tego gracza spełnia się warunek, który czeka na ten numer, a komputer robi to, co plan do niego przypisał.',
+  counterLead:
+    'Licznik przechowuje liczbę całkowitą przez cały mecz. Reguły go ustawiają, dodają do niego (także liczby ujemne), czekają, aż osiągnie wartość, i pokazują go w wierszu informacji albo w tekście celu, w miejscu %d.',
+  counterStart: 'Wartość na początku',
+  counterStartNote: 'Mapa zaczyna z tą wartością licznika; może być też ujemna.',
   usedBy: 'Używają go reguły',
   tributeRoles: {
     opens: 'Otwierają go',
@@ -38,8 +50,15 @@ export const signals = {
     withdraws: 'Wycofują go',
   },
   signalRoles: { sends: 'Nadają go', withdraws: 'Cofają go' },
+  counterRoles: {
+    sets: 'Ustawiają',
+    adds: 'Dodają',
+    compares: 'Czekają na wartość',
+    shows: 'Pokazują',
+  },
   unusedTribute: 'Żadna reguła nie używa tego trybutu. Gracz zobaczy go dopiero, gdy reguła go otworzy.',
   unusedSignal: 'Żadna reguła nie używa tego sygnału.',
+  unusedCounter: 'Żadna reguła nie używa tego licznika.',
   unpaid: 'Żadna reguła nie czeka na zapłatę, więc zapłata niczego nie zmieni.',
   addPaidRule: 'Dodaj regułę, która czeka na zapłatę',
   paidRuleName: 'Po zapłacie trybutu {name}',
@@ -84,6 +103,7 @@ export const signals = {
   deleting: {
     tribute: 'Usunąć trybut {name}?',
     signal: 'Usunąć sygnał {name}?',
+    counter: 'Usunąć licznik {name}?',
     lines: plural(
       'Używa go {count} linia reguł.',
       'Używają go {count} linie reguł.',
@@ -94,7 +114,9 @@ export const signals = {
     seatRow: '{seat}, {row}',
     confirmTribute: 'Usuń trybut',
     confirmSignal: 'Usuń sygnał',
+    confirmCounter: 'Usuń licznik',
     deletedTribute: 'Usunięto trybut {name}.',
     deletedSignal: 'Usunięto sygnał {name}.',
+    deletedCounter: 'Usunięto licznik {name}.',
   },
 } as const satisfies EditorMessages['rules']['signals'];

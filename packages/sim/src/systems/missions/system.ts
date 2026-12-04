@@ -11,6 +11,7 @@ import {
 import type { World } from '../../ecs/world.js';
 import type { System, SystemContext } from '../context.js';
 import { checkMission } from './check.js';
+import { tallyBaselines } from './goals/casualties.js';
 import type { MissionPass } from './pass.js';
 import { settleLandscapePass } from './results/landscape.js';
 import type { MissionScript } from './script.js';
@@ -48,8 +49,8 @@ export const missionSystem: System = (world, ctx) => {
   // A script with nothing active has no pass to run, and taking the write seam anyway would dirty the
   // world - and every cache derived from it - every three seconds for the rest of a finished map.
   if (!missionRecords(world).some((record) => record.active)) return;
-  writeMissionState(world, (records) => {
-    runPass(world, ctx, script, records, clock);
+  writeMissionState(world, (records, counters) => {
+    runPass(world, ctx, script, { records, counters }, clock);
   });
 };
 
@@ -57,16 +58,19 @@ function loadMissionState(world: World, script: MissionScript, tick: number): vo
   createMissionState(
     world,
     tick,
-    script.missions.map(
-      (definition): MissionRecord => ({
+    script.missions.map((definition): MissionRecord => {
+      const baselines = definition.active ? tallyBaselines(world, definition.goals) : undefined;
+      return {
         active: definition.active,
         visible: definition.visible,
         activationClock: definition.active ? MISSION_LOAD_CLOCK : 0,
         goalsHeld: definition.goals.map(() => false),
         randomSeconds: definition.goals.map(() => 0),
+        ...(baselines === undefined ? {} : { tallyBaselines: baselines }),
         evaluated: false,
-      }),
-    ),
+      };
+    }),
+    [...(script.counters ?? [])],
   );
 }
 
@@ -79,7 +83,7 @@ function runPass(
   world: World,
   ctx: SystemContext,
   script: MissionScript,
-  records: MissionRecord[],
+  { records, counters }: { readonly records: MissionRecord[]; readonly counters: number[] },
   clock: number,
 ): void {
   const pass: MissionPass = {
@@ -87,6 +91,7 @@ function runPass(
     ctx,
     script,
     records,
+    counters,
     clock,
     report: (mission, opcode) => report(world, ctx, 'missionUnsupported', mission, opcode),
     reportFailed: (mission, opcode) => report(world, ctx, 'missionResultFailed', mission, opcode),

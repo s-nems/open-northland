@@ -73,6 +73,7 @@ export interface MissionScriptJoin {
 export function resolveMissionScript(
   missions: readonly LoweredRule[],
   rows: AuthoredJoinRows,
+  counters: readonly number[] = [],
 ): MissionScriptJoin {
   const joins = contentJoins(rows);
   const unresolved = new Set<string>();
@@ -88,10 +89,14 @@ export function resolveMissionScript(
         visible: mission.visible ?? false,
         // The corpus writes `-1` for "no goal text".
         ...(description !== undefined && description >= 0 ? { description } : {}),
+        ...(mission.descriptionCounter === undefined
+          ? {}
+          : { descriptionCounter: mission.descriptionCounter }),
         goals: mission.goals.map((goal) => resolveNames(goal, joins, dropped)),
         results: mission.results.map((result) => resolveNames(result, joins, dropped)),
       };
     }),
+    ...(counters.length === 0 ? {} : { counters }),
   };
   return { script, unresolvedNames: [...unresolved].sort() };
 }
@@ -178,7 +183,7 @@ export function mapScriptWorld(
   if (script === null || rows === null || script.missions.length === 0) {
     return { ...setup, ...multiplayerVictory(script, NO_VERDICTS) };
   }
-  const join = resolveMissionScript(script.missions, rows);
+  const join = resolveMissionScript(script.missions, rows, script.counters);
   if (join.unresolvedNames.length > 0) {
     const named = join.unresolvedNames.slice(0, NAMES_IN_WARNING).join(', ');
     diag.warn(

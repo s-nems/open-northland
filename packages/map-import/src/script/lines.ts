@@ -342,6 +342,9 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     }
     case 'weather':
       return value === true ? 'snow' : 'rain';
+    case 'casualtySince':
+      // An original tally counts from the start.
+      return value === true ? 'activation' : 'start';
     case 'density':
       // Original behavior: a line gives hundredths of the full density, clamped to it and below 0 to
       // none.
@@ -386,10 +389,16 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       return numberOf(value);
     case 'overlay':
     case 'tint':
-    // Only lines of our own hold a person's body or fight experience, which no original script spells.
+    // Only lines of our own hold a person's body or fight experience, a counter, a chance or a list of
+    // rules, which no original script spells.
     case 'personHitpoints':
     case 'personScale':
     case 'fightPoints':
+    case 'counter':
+    case 'counterValue':
+    case 'counterComparison':
+    case 'chance':
+    case 'rules':
       if (!LINE_VALUES[field.value].safeParse(value).success) throw new Unstorable('valueOutOfRange');
       return value;
     case 'sound': {

@@ -29,6 +29,7 @@ function passOf(sim: Simulation): MissionPass {
     ctx: ctxOf(sim),
     script: { missions: [] },
     records: [],
+    counters: [],
     clock: 0,
     report: () => {},
     reportFailed: () => {},

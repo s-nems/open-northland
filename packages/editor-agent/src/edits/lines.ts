@@ -12,6 +12,7 @@ import {
 } from '@open-northland/editor/rules';
 import {
   ActionLine,
+  CONDITION_MODIFIERS,
   ConditionLine,
   GOAL_FIELDS,
   LINE_TARGETS,
@@ -158,6 +159,9 @@ export interface LineWrite {
   /** The fields the agent wrote, where `raw` lays them over `previous` (set_fields); else `raw`. */
   readonly written?: Readonly<Record<string, unknown>>;
 }
+
+/** The modifier that turns a condition round. */
+const NOT_KEY = 'not';
 
 export type LineCheck =
   | { readonly line: TypedLine; readonly problems: readonly []; readonly texts: readonly TextWrite[] }
@@ -347,8 +351,10 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
   }
   const omitted = omittedFields(batch, list, kind, fields);
   const takes = signature(fields, omitted);
+  // A condition may carry its modifiers beside its kind's fields.
+  const modifiers: readonly string[] = list === 'conditions' ? Object.keys(CONDITION_MODIFIERS) : [];
   const unknown = Object.keys(raw).filter(
-    (key) => key !== 'kind' && !fields.some((field) => field.name === key),
+    (key) => key !== 'kind' && !modifiers.includes(key) && !fields.some((field) => field.name === key),
   );
   const meant = misnamedFields(write.written ?? raw, unknown, fields);
   const problems: Problem[] = unknown.map((key) => {
@@ -413,6 +419,14 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
     // A refused seat, or one of no seat's form, gives no tribe; its own problem says what to write.
     else if (reported.has(SEAT_FIELD) || typeof seatValue !== 'number') reported.add(field.name);
     else refuse(field, missing(field));
+  }
+  // `not: true` turns the condition round; false or absent leaves it as its kind reads.
+  if (modifiers.includes(NOT_KEY) && raw[NOT_KEY] !== undefined) {
+    if (raw[NOT_KEY] === true) filled[NOT_KEY] = true;
+    else if (raw[NOT_KEY] !== false)
+      problems.push(
+        problem([...path, NOT_KEY], 'invalidValue', `got ${sent(raw[NOT_KEY])}. not takes true or false.`),
+      );
   }
   const parsed = LISTS[list].schema.safeParse(filled);
   if (!parsed.success) {

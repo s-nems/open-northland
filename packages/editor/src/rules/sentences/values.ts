@@ -79,6 +79,8 @@ export interface SentenceNames {
   tribute(id: string): Numbered | undefined;
   /** `number` is the slot. */
   signal(id: string): Numbered | undefined;
+  /** `number` is the number of its id. */
+  counter(id: string): Numbered | undefined;
   page(id: string): string | undefined;
   subMap(id: string): string | undefined;
   /** The text in the shown language. */
@@ -262,6 +264,8 @@ export function slotText(
         return namesText(listed, ANIMAL_TRAITS, context.vocabulary.animalTraits, context);
       case 'chestContents':
         return namesText(listed, CHEST_CONTENTS, context.vocabulary.chests, context);
+      case 'rules':
+        return listed.map((id) => ruleText(id, context)).join(context.vocabulary.values.list);
       default:
         return '';
     }
@@ -338,6 +342,8 @@ export function slotText(
       return numberedText(names.tribute(value), value, context);
     case 'signal':
       return numberedText(names.signal(value), value, context);
+    case 'counter':
+      return numberedText(names.counter(value), value, context);
     case 'text': {
       const text = names.text(value);
       return text === undefined ? context.vocabulary.values.noText : quoted(text, context);

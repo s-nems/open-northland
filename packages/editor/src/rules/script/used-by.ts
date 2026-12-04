@@ -10,7 +10,7 @@ import {
 import type { ActionKind, ConditionKind } from '../catalogue.js';
 import { dividerTitle } from './divider.js';
 import { ownGroups } from './people.js';
-import { forEachTypedLine, type Referent, referentIn } from './references.js';
+import { forEachTypedLine, type Referent, referentsIn } from './references.js';
 
 /** Where a script names a referent: a field of a rule's line, a rule's goal text, or a place or group
  *  field of a computer seat's program. `skipped` marks a use in a rule „Pomiń w grze”, which the game
@@ -60,10 +60,14 @@ export interface ScriptIndex {
   situation(id: RuleId): RuleSituation;
 }
 
-/** The action that switches a rule on. */
-const SWITCH_ON: ActionKind = 'switchOnRule';
+/** The actions that switch a rule on: by name, or drawn among others. */
+const SWITCH_ON: ReadonlySet<ConditionKind | ActionKind> = new Set<ActionKind>([
+  'switchOnRule',
+  'switchOnRandomRules',
+]);
 /** The condition that judges another rule's conditions whether that rule is on or not. */
 export const ASK: ConditionKind = 'ruleHolds';
+const ASKS: ReadonlySet<ConditionKind> = new Set([ASK]);
 /** The holder of every use in the computer seats. */
 const COMPUTER = Symbol('computer seats');
 type Holder = RuleId | typeof COMPUTER;
@@ -169,7 +173,7 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
       catchUp();
       const uses = [...(users.get(id)?.values() ?? [])].flat();
       return {
-        switchedOnAgain: uses.some((use) => use.where === 'line' && use.kind === SWITCH_ON && !use.skipped),
+        switchedOnAgain: uses.some((use) => use.where === 'line' && SWITCH_ON.has(use.kind) && !use.skipped),
         named: uses.some((use) => use.where === 'line'),
         ownGroups: ownGroups(scope.script),
       };
@@ -187,9 +191,9 @@ export function outOfPlay(index: ScriptIndex, rule: Rule): boolean {
   if (rule.active) return false;
   const uses = index.usesOf(rule.id);
   if (dividerTitle(rule, { named: uses.some((use) => use.where === 'line') }) !== undefined) return false;
-  const byOthers = (kind: ConditionKind | ActionKind) =>
-    uses.some((use) => use.where === 'line' && use.kind === kind && use.rule !== rule.id && !use.skipped);
-  return !byOthers(SWITCH_ON) && (rule.actions.length > 0 || !byOthers(ASK));
+  const byOthers = (kinds: ReadonlySet<ConditionKind | ActionKind>) =>
+    uses.some((use) => use.where === 'line' && kinds.has(use.kind) && use.rule !== rule.id && !use.skipped);
+  return !byOthers(SWITCH_ON) && (rule.actions.length > 0 || !byOthers(ASKS));
 }
 
 function ruleUses(rule: Rule): Held {
@@ -197,22 +201,24 @@ function ruleUses(rule: Rule): Held {
   const skipped = rule.skip === true;
   forEachTypedLine(rule, ({ list, index, line, fields }) => {
     for (const field of fields) {
-      const referent = referentIn(field, storedIn(line, field));
-      if (referent === undefined) continue;
-      const use = {
-        where: 'line',
-        rule: rule.id,
-        skipped,
-        list,
-        index,
-        kind: line.kind,
-        field: field.name,
-      } as const;
-      held.push([referent, use]);
+      for (const referent of referentsIn(field, storedIn(line, field))) {
+        const use = {
+          where: 'line',
+          rule: rule.id,
+          skipped,
+          list,
+          index,
+          kind: line.kind,
+          field: field.name,
+        } as const;
+        held.push([referent, use]);
+      }
     }
   });
   if (rule.objective !== undefined)
     held.push([rule.objective, { where: 'objective', rule: rule.id, skipped }]);
+  if (rule.objectiveCounter !== undefined)
+    held.push([rule.objectiveCounter, { where: 'objective', rule: rule.id, skipped }]);
   return held;
 }
 

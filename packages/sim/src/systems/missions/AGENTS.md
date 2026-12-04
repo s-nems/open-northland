@@ -26,8 +26,9 @@ format and the execution semantics live in [`docs/formats/MISSIONS.md`](../../..
   module alone.
 - Goal flags are rewritten by every check and never latched. Activation records the clock only on the
   inactive-to-active transition.
-- Randomness comes from `ctx.rng` alone, drawn only where the original draws, so a run and its replay
-  fire on the same ticks.
+- Randomness comes from `ctx.rng` alone, drawn only where the original draws or a line of our own
+  says it draws (`Chance` once per judging, `ActivateRandomMissions` once per pick), so a run and its
+  replay fire on the same ticks.
 - An opcode with no evaluator reports through the `missionUnsupported` event and never throws. A goal
   that cannot be judged is unknown. A rule fires only when its known goals establish success, so
   negation never turns an unavailable answer into success. A result that does run but cannot act on the world reports `missionResultFailed`, which is
@@ -116,8 +117,10 @@ standing walks the population once per check and allocates nothing; keep it that
 sorting or collecting to count. A goal that stamps what it counted must leave an id already held
 alone, or it rebuilds the object index and re-clones its matches every pass. A mission probed by
 several `CheckMission` goals is evaluated once per probe, which also redraws its `RandomTimeGone`
-spans; the original does the same, so do not add a per-pass memo without saying what it does to the
-RNG stream.
+spans and its `Chance` draws; the original does the same for its spans, so do not add a per-pass memo
+without saying what it does to the RNG stream. Script counters live in `MissionState` beside the
+records; a `sinceActivation` casualty goal's baseline is recorded on activation, only for a mission
+that holds one, so neither costs a pass anything.
 
 A landscape result costs the placements within its area and their cells, never the map: the live
 placements are looked up by node, the collision layer and the placement grid take each edit as a

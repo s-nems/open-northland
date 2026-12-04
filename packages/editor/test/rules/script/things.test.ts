@@ -1,12 +1,14 @@
 import { KEEP_GROUP_NUMBER, MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  addCounter,
   addGroup,
   addPlace,
   addSignal,
   addTribute,
   groupRefusal,
   placeRefusal,
+  setCounterStart,
   setThingLabel,
 } from '../../../src/rules/script/things.js';
 import { rulesScript } from '../../fixtures/rules.js';
@@ -128,5 +130,22 @@ describe('new things of the script', () => {
     const people = addGroup(script, 'people', 'Fala').script;
     expect(setThingLabel(people, 'gp201', 'Bjarni')).toMatchObject({ refused: 'taken' });
     expect(setThingLabel(script, 'gp200', '').script.groups[0]).toEqual({ id: 'gp200', kind: 'people' });
+  });
+});
+
+describe('the counters of the script', () => {
+  it('adds a counter under the next free id, names it apart from the others and sets where it starts', () => {
+    const first = addCounter(rulesScript(), 'Fale', 0);
+    expect(first).toMatchObject({ id: 'ct1', refused: null });
+    const second = addCounter(first.script, undefined, -3);
+    expect(second.script.counters).toEqual([
+      { id: 'ct1', label: 'Fale', start: 0 },
+      { id: 'ct2', start: -3 },
+    ]);
+    expect(setThingLabel(second.script, 'ct2', 'Fale').refused).toBe('taken');
+    const started = setCounterStart(second.script, 'ct2', 7);
+    expect(started.script.counters?.[1]).toEqual({ id: 'ct2', start: 7 });
+    expect(setCounterStart(started.script, 'ct2', 7).script).toBe(started.script);
+    expect(canonicalScript(started.script)).toStrictEqual(started.script);
   });
 });

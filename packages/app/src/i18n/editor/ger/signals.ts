@@ -6,6 +6,8 @@ export const signals = {
   signals: 'Signale',
   noTributes: 'Die Karte hat noch keine Tribute.',
   noSignals: 'Die Karte hat noch keine Signale.',
+  counters: 'Zähler',
+  noCounters: 'Die Karte hat noch keine Zähler.',
   addMenu: {
     tribute: {
       name: 'Tribut',
@@ -15,22 +17,33 @@ export const signals = {
       name: 'Signal',
       hint: 'Ein Zeichen an einen Computerspieler, auf das sein Plan wartet.',
     },
+    counter: {
+      name: 'Zähler',
+      hint: 'Eine ganze Zahl, die Regeln setzen, erhöhen, vergleichen und anzeigen.',
+    },
   },
   asks: '{amount} × {good}',
   asksMore: { one: 'und {count} weitere', few: 'und {count} weitere', many: 'und {count} weitere' },
-  introTitle: 'Tribute und Signale',
+  introTitle: 'Tribute, Signale und Zähler',
   intro:
-    'Ein Tribut ist eine Zahlung in Waren, die ein Spieler im Diplomatiefenster leistet. Ein Signal ist ein Zeichen für den Computer eines Spielers: Eine Regel sendet es, und der Plan des Computers wartet darauf. Wähle eines aus der Liste oder füge ein neues hinzu.',
+    'Ein Tribut ist eine Zahlung in Waren, die ein Spieler im Diplomatiefenster leistet. Ein Signal ist ein Zeichen für den Computer eines Spielers: Eine Regel sendet es, und der Plan des Computers wartet darauf. Ein Zähler ist eine Zahl, die Regeln setzen, erhöhen und vergleichen. Wähle eines aus der Liste oder füge ein neues hinzu.',
   tributeName: 'Name des Tributs',
   signalName: 'Name des Signals',
+  counterName: 'Name des Zählers',
   aboutTribute:
     'Den Namen sieht nur der Autor. Das Spiel kennt diesen Tribut als Nr. {slot}, die der Editor selbst vergeben hat.',
   aboutSignal:
     'Den Namen sieht nur der Autor. Das Spiel kennt dieses Signal als Nr. {slot}, die der Editor selbst vergeben hat: Eine Computerbedingung mit dieser Nummer wartet darauf.',
+  aboutCounter:
+    'Den Namen sieht nur der Autor. Die Regeln nennen den Zähler danach; die Nummer unterscheidet Zähler ohne Namen.',
   tributeLead:
     'Der zahlende Spieler sieht den Tribut im Diplomatiefenster als Forderung nach Waren und kann ihn bezahlen. Die Zahlung allein ändert nichts: Etwas geschieht erst in einer Regel, die auf die Bedingung „Tribut ist bezahlt“ wartet.',
   signalLead:
     'Ein Signal ist ein Zeichen für den Computer eines Spielers. Sendet eine Regel es mit der Aktion „sende Signal“, gilt im Plan dieses Computers die Bedingung, die auf diese Nummer wartet, und der Computer tut, was der Plan daran knüpft.',
+  counterLead:
+    'Ein Zähler hält eine ganze Zahl für das ganze Spiel. Regeln setzen ihn, addieren zu ihm (auch negative Zahlen), warten, bis er einen Wert erreicht, und zeigen ihn in einer Infozeile oder im Text eines Ziels, an der Stelle von %d.',
+  counterStart: 'Wert zu Beginn',
+  counterStartNote: 'Die Karte beginnt den Zähler mit diesem Wert; er darf auch negativ sein.',
   usedBy: 'Von Regeln verwendet',
   tributeRoles: {
     opens: 'Öffnen den Tribut',
@@ -39,9 +52,16 @@ export const signals = {
     withdraws: 'Ziehen den Tribut zurück',
   },
   signalRoles: { sends: 'Senden das Signal', withdraws: 'Widerrufen das Signal' },
+  counterRoles: {
+    sets: 'Setzen ihn',
+    adds: 'Addieren zu ihm',
+    compares: 'Warten auf seinen Wert',
+    shows: 'Zeigen ihn',
+  },
   unusedTribute:
     'Keine Regel verwendet diesen Tribut. Der Spieler sieht ihn erst, wenn eine Regel ihn öffnet.',
   unusedSignal: 'Keine Regel verwendet dieses Signal.',
+  unusedCounter: 'Keine Regel benutzt diesen Zähler.',
   unpaid: 'Keine Regel wartet auf die Zahlung, also ändert die Zahlung nichts.',
   addPaidRule: 'Regel hinzufügen, die auf die Zahlung wartet',
   paidRuleName: 'Nach Zahlung des Tributs {name}',
@@ -86,13 +106,16 @@ export const signals = {
   deleting: {
     tribute: 'Tribut {name} löschen?',
     signal: 'Signal {name} löschen?',
+    counter: 'Zähler {name} löschen?',
     lines: plural('In {count} Zeile der Regeln verwendet.', 'In {count} Zeilen der Regeln verwendet.'),
     waits: 'Die Computerbedingungen, die auf dieses Signal warten, verschwinden mit ihm: {conditions}.',
     emptied: 'Was auf sie gewartet hat, musst du neu ausfüllen: {rows}.',
     seatRow: '{seat}, {row}',
     confirmTribute: 'Tribut löschen',
     confirmSignal: 'Signal löschen',
+    confirmCounter: 'Zähler löschen',
     deletedTribute: 'Tribut {name} gelöscht.',
     deletedSignal: 'Signal {name} gelöscht.',
+    deletedCounter: 'Zähler {name} gelöscht.',
   },
 } as const satisfies EditorMessages['rules']['signals'];

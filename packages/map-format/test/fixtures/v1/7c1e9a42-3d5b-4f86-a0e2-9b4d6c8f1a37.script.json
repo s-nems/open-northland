@@ -189,6 +189,17 @@
       "id": "tr0"
     }
   ],
+  "counters": [
+    {
+      "id": "ct1",
+      "label": "Pokonane fale",
+      "start": 0
+    },
+    {
+      "id": "ct2",
+      "start": -4
+    }
+  ],
   "folders": [
     {
       "id": "f1",
@@ -2841,6 +2852,170 @@
           ]
         },
         {
+          "id": "r171",
+          "label": "counterIs",
+          "visible": true,
+          "objective": "t1",
+          "objectiveCounter": "ct1",
+          "require": "any",
+          "conditions": [
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": 3
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct2",
+              "comparison": "atMost",
+              "value": -2
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": 0
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r172",
+          "label": "chance",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "chance",
+              "chancePct": 25
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r173",
+          "label": "casualtyCount since activation",
+          "require": "any",
+          "conditions": [
+            {
+              "kind": "casualtyCount",
+              "seat": 0,
+              "count": 2,
+              "tally": "peopleLost",
+              "since": "activation"
+            },
+            {
+              "kind": "casualtyCount",
+              "seat": 0,
+              "count": 1,
+              "tally": "soldiersLost",
+              "since": "activation"
+            },
+            {
+              "kind": "casualtyCount",
+              "seat": 0,
+              "count": 3,
+              "tally": "peopleKilled",
+              "since": "activation"
+            }
+          ],
+          "actions": [],
+          "repeat": true
+        },
+        {
+          "id": "r174",
+          "label": "setCounter",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setCounter",
+              "counter": "ct1",
+              "value": 5
+            },
+            {
+              "kind": "setCounter",
+              "counter": "ct2",
+              "value": -7
+            }
+          ]
+        },
+        {
+          "id": "r175",
+          "label": "addToCounter",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "addToCounter",
+              "counter": "ct1",
+              "amount": 1
+            },
+            {
+              "kind": "addToCounter",
+              "counter": "ct2",
+              "amount": -3
+            }
+          ]
+        },
+        {
+          "id": "r176",
+          "label": "showInfoCounter",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "showInfoCounter",
+              "seat": 0,
+              "infoLine": 2,
+              "text": "t1",
+              "counter": "ct1",
+              "secondNumber": 5
+            },
+            {
+              "kind": "showInfoCounter",
+              "seat": "every",
+              "infoLine": 3,
+              "text": "t1",
+              "counter": "ct2",
+              "secondNumber": 0
+            }
+          ]
+        },
+        {
+          "id": "r177",
+          "label": "switchOnRandomRules",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "switchOnRandomRules",
+              "rules": [
+                "r0",
+                "r1",
+                "r6"
+              ],
+              "count": 2
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -3787,6 +3962,906 @@
               "force": true
             }
           ]
+        },
+        {
+          "id": "r178",
+          "label": "every condition negated",
+          "require": "none",
+          "conditions": [
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "vehicleCount",
+              "not": true,
+              "seat": 0,
+              "vehicleType": "barrow",
+              "count": 2,
+              "into": "gv3"
+            },
+            {
+              "kind": "vehicleCount",
+              "not": true,
+              "seat": 0,
+              "vehicleType": "barrow",
+              "count": 2,
+              "into": "none"
+            },
+            {
+              "kind": "personCount",
+              "not": true,
+              "seat": 0,
+              "job": "warden",
+              "count": 2,
+              "into": "gp1"
+            },
+            {
+              "kind": "personCount",
+              "not": true,
+              "seat": 0,
+              "job": "warden",
+              "count": 2,
+              "into": "none"
+            },
+            {
+              "kind": "personCount",
+              "not": true,
+              "seat": 0,
+              "job": "warden",
+              "count": 2,
+              "into": "keep"
+            },
+            {
+              "kind": "buildingCount",
+              "not": true,
+              "seat": 0,
+              "houseType": "hall",
+              "count": 2,
+              "into": "go2"
+            },
+            {
+              "kind": "buildingCount",
+              "not": true,
+              "seat": 0,
+              "houseType": "hall",
+              "count": 2,
+              "into": "none"
+            },
+            {
+              "kind": "goodsAmountInGroup",
+              "not": true,
+              "group": "gv3",
+              "good": "axe",
+              "amount": 1
+            },
+            {
+              "kind": "goodsAmountInGroup",
+              "not": true,
+              "group": "go2",
+              "good": "axe",
+              "amount": 1
+            },
+            {
+              "kind": "goodsAmount",
+              "not": true,
+              "seat": 0,
+              "good": "axe",
+              "amount": 1
+            },
+            {
+              "kind": "pointRevealed",
+              "not": true,
+              "seat": 0,
+              "point": "p1"
+            },
+            {
+              "kind": "groupRevealed",
+              "not": true,
+              "seat": 0,
+              "group": "gp1"
+            },
+            {
+              "kind": "groupRevealed",
+              "not": true,
+              "seat": 0,
+              "group": "gv3"
+            },
+            {
+              "kind": "groupRevealed",
+              "not": true,
+              "seat": 0,
+              "group": "go2"
+            },
+            {
+              "kind": "groupRevealed",
+              "not": true,
+              "seat": 0,
+              "group": "ga4"
+            },
+            {
+              "kind": "groupInArea",
+              "not": true,
+              "group": "gp1",
+              "area": "a1"
+            },
+            {
+              "kind": "groupInArea",
+              "not": true,
+              "group": "untaggedPeople",
+              "area": "a1"
+            },
+            {
+              "kind": "groupInArea",
+              "not": true,
+              "group": "untaggedVehicles",
+              "area": "a1"
+            },
+            {
+              "kind": "groupInArea",
+              "not": true,
+              "group": "gv3",
+              "area": "a1"
+            },
+            {
+              "kind": "groupNear",
+              "not": true,
+              "group": "gp1",
+              "otherGroup": "gp1",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "not": true,
+              "group": "gv3",
+              "otherGroup": "gp1",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "not": true,
+              "group": "gp1",
+              "otherGroup": "gv3",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "not": true,
+              "group": "gv3",
+              "otherGroup": "gv3",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "not": true,
+              "group": "gp1",
+              "otherGroup": "go2",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "not": true,
+              "group": "gv3",
+              "otherGroup": "go2",
+              "range": 3
+            },
+            {
+              "kind": "groupGone",
+              "not": true,
+              "group": "gp1"
+            },
+            {
+              "kind": "groupGone",
+              "not": true,
+              "group": "gv3"
+            },
+            {
+              "kind": "groupGone",
+              "not": true,
+              "group": "go2"
+            },
+            {
+              "kind": "groupGone",
+              "not": true,
+              "group": "ga4"
+            },
+            {
+              "kind": "seatDefeated",
+              "not": true,
+              "seat": 0
+            },
+            {
+              "kind": "seatInArea",
+              "not": true,
+              "seat": 0,
+              "area": "a1"
+            },
+            {
+              "kind": "buildingOnLand",
+              "not": true,
+              "seat": 0,
+              "point": "p1",
+              "houseType": "hall"
+            },
+            {
+              "kind": "stanceIs",
+              "not": true,
+              "from": 0,
+              "to": 0,
+              "stance": "friend"
+            },
+            {
+              "kind": "stanceIs",
+              "not": true,
+              "from": 0,
+              "to": 0,
+              "stance": "neutral"
+            },
+            {
+              "kind": "stanceIs",
+              "not": true,
+              "from": 0,
+              "to": 0,
+              "stance": "enemy"
+            },
+            {
+              "kind": "housedCount",
+              "not": true,
+              "seat": 0,
+              "count": 2
+            },
+            {
+              "kind": "soldierCount",
+              "not": true,
+              "seat": 0,
+              "count": 2
+            },
+            {
+              "kind": "signpostInArea",
+              "not": true,
+              "seat": 0,
+              "area": "a1"
+            },
+            {
+              "kind": "timePassed",
+              "not": true,
+              "seconds": 30
+            },
+            {
+              "kind": "ruleHolds",
+              "not": true,
+              "rule": "r0"
+            },
+            {
+              "kind": "tributePaid",
+              "not": true,
+              "tribute": "tr0"
+            },
+            {
+              "kind": "inhabitantCount",
+              "not": true,
+              "seat": 0,
+              "count": 2
+            },
+            {
+              "kind": "seatMet",
+              "not": true,
+              "seer": 0,
+              "seen": 0
+            },
+            {
+              "kind": "peopleAboard",
+              "not": true,
+              "people": "gp1",
+              "vehicles": "gv3"
+            },
+            {
+              "kind": "peopleAboard",
+              "not": true,
+              "people": "untaggedPeople",
+              "vehicles": "untaggedVehicles"
+            },
+            {
+              "kind": "seatNearPeople",
+              "not": true,
+              "people": "gp1",
+              "seat": 0,
+              "range": 3
+            },
+            {
+              "kind": "casualtyCount",
+              "not": true,
+              "seat": 0,
+              "count": 1,
+              "tally": "peopleLost"
+            },
+            {
+              "kind": "casualtyCount",
+              "not": true,
+              "seat": 0,
+              "count": 1,
+              "tally": "soldiersLost"
+            },
+            {
+              "kind": "casualtyCount",
+              "not": true,
+              "seat": 0,
+              "count": 1,
+              "tally": "peopleKilled"
+            },
+            {
+              "kind": "seatAttacked",
+              "not": true,
+              "victim": 0,
+              "attacker": 0
+            },
+            {
+              "kind": "jobDiscovered",
+              "not": true,
+              "seat": 0,
+              "tribe": "fjordfolk",
+              "job": "warden"
+            },
+            {
+              "kind": "goodProducible",
+              "not": true,
+              "seat": 0,
+              "tribe": "fjordfolk",
+              "good": "axe"
+            },
+            {
+              "kind": "tradedGoodsAmount",
+              "not": true,
+              "seat": 0,
+              "from": 0,
+              "amount": 1
+            },
+            {
+              "kind": "workerCount",
+              "not": true,
+              "seat": 0,
+              "job": "warden",
+              "count": 2
+            },
+            {
+              "kind": "randomTimePassed",
+              "not": true,
+              "seconds": 30
+            },
+            {
+              "kind": "ruleActive",
+              "not": true,
+              "rule": "r0"
+            },
+            {
+              "kind": "animalCount",
+              "not": true,
+              "seat": 0,
+              "species": "elk",
+              "count": 2
+            },
+            {
+              "kind": "animalCount",
+              "not": true,
+              "seat": "wild",
+              "species": "elk",
+              "count": 2
+            },
+            {
+              "kind": "peopleOnLand",
+              "not": true,
+              "people": "gp1",
+              "point": "p1"
+            },
+            {
+              "kind": "ruleLastHeld",
+              "not": true,
+              "rule": "r0"
+            },
+            {
+              "kind": "soldierCountInArea",
+              "not": true,
+              "seat": 0,
+              "area": "a1",
+              "count": 1
+            },
+            {
+              "kind": "civilianCountInArea",
+              "not": true,
+              "seat": 0,
+              "area": "a1",
+              "count": 1
+            },
+            {
+              "kind": "chestInArea",
+              "not": true,
+              "area": "a1"
+            },
+            {
+              "kind": "goodsAmountInArea",
+              "not": true,
+              "seat": 0,
+              "good": "axe",
+              "amount": 1,
+              "area": "a1"
+            },
+            {
+              "kind": "buildingCountInArea",
+              "not": true,
+              "seat": 0,
+              "houseType": "hall",
+              "count": 1,
+              "area": "a1"
+            },
+            {
+              "kind": "goodsAmountInBuildingsInArea",
+              "not": true,
+              "seat": 0,
+              "good": "axe",
+              "amount": 1,
+              "area": "a1"
+            },
+            {
+              "kind": "vehicleCountInArea",
+              "not": true,
+              "seat": 0,
+              "vehicleType": "barrow",
+              "count": 1,
+              "area": "a1"
+            },
+            {
+              "kind": "animalCountInArea",
+              "not": true,
+              "seat": 0,
+              "species": "elk",
+              "count": 2,
+              "area": "a1"
+            },
+            {
+              "kind": "peopleHaveJob",
+              "not": true,
+              "people": "gp1",
+              "job": "warden"
+            },
+            {
+              "kind": "goodsAmountInVehiclesInArea",
+              "not": true,
+              "seat": 0,
+              "vehicleType": "barrow",
+              "good": "axe",
+              "amount": 1,
+              "area": "a1"
+            },
+            {
+              "kind": "objectAtPoint",
+              "not": true,
+              "point": "p1"
+            },
+            {
+              "kind": "constructionSignAtPoint",
+              "not": true,
+              "point": "p1"
+            },
+            {
+              "kind": "never",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": 3
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct2",
+              "comparison": "atMost",
+              "value": -2
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": 0
+            },
+            {
+              "kind": "chance",
+              "not": true,
+              "chancePct": 25
+            },
+            {
+              "kind": "casualtyCount",
+              "not": true,
+              "seat": 0,
+              "count": 2,
+              "tally": "peopleLost",
+              "since": "activation"
+            },
+            {
+              "kind": "casualtyCount",
+              "not": true,
+              "seat": 0,
+              "count": 1,
+              "tally": "soldiersLost",
+              "since": "activation"
+            },
+            {
+              "kind": "casualtyCount",
+              "not": true,
+              "seat": 0,
+              "count": 3,
+              "tally": "peopleKilled",
+              "since": "activation"
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            }
+          ],
+          "actions": []
         }
       ]
     }

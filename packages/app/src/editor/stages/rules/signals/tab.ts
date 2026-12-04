@@ -1,6 +1,7 @@
 import { freeLabel, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
 import { signalWaitUsers } from '@open-northland/editor/players';
 import {
+  addCounter,
   addRuleWith,
   addSignal,
   addTribute,
@@ -13,12 +14,15 @@ import {
   type PlanUse,
   type ScriptEdit,
   type ScriptIndex,
+  setCounterStart,
   signalWaits,
   type TextScriptEdit,
   type ThingLine,
   type TributeOpening,
 } from '@open-northland/editor/rules';
 import {
+  type Counter,
+  CounterId,
   type Folder,
   type FolderId,
   idNumber,
@@ -40,23 +44,40 @@ import { noteCard } from '../../../shell/frame/panels.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { UseCandidate } from '../list/use-candidates.js';
 import { createThingTab, listChange, type ThingTab } from '../things/tab.js';
+import { createCounterForm } from './counter-form.js';
 import { createSignalForm } from './signal-form.js';
 import { createTributeForm } from './tribute-form.js';
 import './signals.css';
 import { shownLabel } from '../../../reading/names.js';
 import { shownMapText } from '../../../shell/map-text.js';
 
-/** The two kinds the tab lists, in its order, and the script list of each. */
-type Kind = 'tribute' | 'signal';
-const KINDS: readonly Kind[] = ['tribute', 'signal'];
-const LISTS = { tribute: 'tributes', signal: 'signals' } as const satisfies Record<
+/** The kinds the tab lists, in its order, and the script list of each. */
+type Kind = 'tribute' | 'signal' | 'counter';
+const KINDS: readonly Kind[] = ['tribute', 'signal', 'counter'];
+const LISTS = { tribute: 'tributes', signal: 'signals', counter: 'counters' } as const satisfies Record<
   Kind,
   keyof ScriptDocument
 >;
+/** Where a new counter starts: at nothing counted. Editor design value. */
+const COUNTER_START = 0;
+
+/** The words of deleting a thing of each kind, by their keys among the deleting words. */
+const DELETING_WORDS = {
+  tribute: { title: 'tribute', confirm: 'confirmTribute', deleted: 'deletedTribute' },
+  signal: { title: 'signal', confirm: 'confirmSignal', deleted: 'deletedSignal' },
+  counter: { title: 'counter', confirm: 'confirmCounter', deleted: 'deletedCounter' },
+} as const satisfies Record<Kind, unknown>;
 
 type Tribute = ScriptDocument['tributes'][number];
-type Thing = Tribute | ScriptDocument['signals'][number];
+/** A thing the tab lists: a tribute, a signal or a counter. */
+export type SignalsTabThing = Tribute | ScriptDocument['signals'][number] | Counter;
+type Thing = SignalsTabThing;
 const isTribute = (thing: Thing): thing is Tribute => TributeId.safeParse(thing.id).success;
+const isCounter = (thing: Thing): thing is Counter => CounterId.safeParse(thing.id).success;
+/** The list of a script without counters, one array so two such scripts list the same. */
+const NO_THINGS: readonly Thing[] = [];
+/** The things of `kind` in `script`; a script without counters lists none. */
+const listOf = (script: ScriptDocument, kind: Kind): readonly Thing[] => script[LISTS[kind]] ?? NO_THINGS;
 
 export interface SignalsTabDeps {
   readonly words: EditorMessages;
@@ -90,18 +111,19 @@ export interface SignalsTabDeps {
 }
 
 /**
- * The „Trybuty i sygnały” tab: the tributes and the signals of the main map, each list
- * with „Dodaj” and, per row, the name, the number the game knows it by and „14 reguł” or „bez reguł”;
- * the chosen one's form beside them. A tribute no rule opens yet opens on its opening rule's first field.
+ * The „Trybuty, sygnały i liczniki” tab: the tributes, the signals and the counters of the main map,
+ * each list with „Dodaj” and, per row, the name, its number and „14 reguł” or „bez reguł”; the chosen
+ * one's form beside them. A tribute no rule opens yet opens on its opening rule's first field.
  */
-export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
+export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing> {
   const { words, model, reading, index } = deps;
   const own = words.rules.signals;
   const { slots } = words.rules;
   const { values } = words.rules.vocabulary;
   const { scope } = deps;
   const script = (): ScriptDocument => scope.script;
-  const kindOf = (thing: Thing): Kind => (isTribute(thing) ? 'tribute' : 'signal');
+  const kindOf = (thing: Thing): Kind =>
+    isTribute(thing) ? 'tribute' : isCounter(thing) ? 'counter' : 'signal';
   /** A tribute without a name is titled by what it asks; null for a signal or a tribute that asks none. */
   const titleOf = (thing: Thing): string | null =>
     isTribute(thing) ? tributeAsks(index, thing.id, reading.names, askWords(words.rules)) : null;
@@ -172,6 +194,16 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
         none: own.noSignals,
       },
     },
+    counter: {
+      full: slots.listFull,
+      proposed: slots.counterProposed,
+      unnamed: slots.counterUnnamed,
+      section: {
+        title: own.counters,
+        add: { ...own.addMenu.counter, icon: THING_GLYPH.counter },
+        none: own.noCounters,
+      },
+    },
   } as const satisfies Record<Kind, unknown>;
 
   return createThingTab<Kind, Thing>({ ...deps, script }, (actions) => {
@@ -215,8 +247,19 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
           'sendingRule',
         ),
     });
-    detail.append(intro, tributes.element, signals.element);
+    const counters = createCounterForm({
+      words: words.rules,
+      reading,
+      index,
+      rename: actions.rename,
+      delete: actions.delete,
+      start: (id, start) => deps.commit(setCounterStart(script(), id, start)),
+      open: deps.openLine,
+      showAll: (counter) => showAll('counter', counter),
+    });
+    detail.append(intro, tributes.element, signals.element, counters.element);
     let shown: Kind | null = null;
+    const formOf = (thing: Thing) => (isTribute(thing) ? tributes : isCounter(thing) ? counters : signals);
 
     function showAll(kind: Kind, thing: Thing): void {
       deps.showUsers({ referent: thing.id, kind, name: shownLabel(thing.label) ?? kindWords[kind].unnamed });
@@ -263,10 +306,13 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
 
     /** A new tribute or signal under the first „Trybut n” no other has. */
     function addThing(kind: Kind, note: Note, made: (id: Thing['id']) => void): void {
-      const proposed = freeLabel(script()[LISTS[kind]], (number) =>
+      const proposed = freeLabel(listOf(script(), kind), (number) =>
         formatMessage(kindWords[kind].proposed, { number }),
       );
-      const edit = (kind === 'tribute' ? addTribute : addSignal)(script(), proposed);
+      const edit =
+        kind === 'counter'
+          ? addCounter(script(), proposed, COUNTER_START)
+          : (kind === 'tribute' ? addTribute : addSignal)(script(), proposed);
       if (edit.id === null) {
         if (edit.refused === 'noFreeSlot') note.say(kindWords[kind].full);
         else if (edit.refused !== null) deps.toast(refusalText(words, edit.refused));
@@ -279,8 +325,12 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
     return {
       label: own.introTitle,
       kinds: KINDS,
-      sections: { tribute: kindWords.tribute.section, signal: kindWords.signal.section },
-      sources: (of) => [of.tributes, of.signals],
+      sections: {
+        tribute: kindWords.tribute.section,
+        signal: kindWords.signal.section,
+        counter: kindWords.counter.section,
+      },
+      sources: (of) => KINDS.map((kind) => listOf(of, kind)),
       kindOf,
       row: (thing) => ({
         name: shownLabel(thing.label) ?? titleOf(thing) ?? kindWords[kindOf(thing)].unnamed,
@@ -288,7 +338,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       }),
       // Every slot taken refuses „Dodaj”, its reason in the tooltip and in the note a press says.
       refusal: (of: ScriptDocument, kind: Kind) =>
-        hasFreeSlot(of, LISTS[kind]) ? null : kindWords[kind].full,
+        kind === 'counter' || hasFreeSlot(of, LISTS[kind]) ? null : kindWords[kind].full,
       add: addThing,
       detail: {
         element: detail,
@@ -297,37 +347,43 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
           setHidden(intro, thing !== null);
           setHidden(tributes.element, shown !== 'tribute');
           setHidden(signals.element, shown !== 'signal');
+          setHidden(counters.element, shown !== 'counter');
           if (thing === null) return;
           if (isTribute(thing)) tributes.show(thing);
+          else if (isCounter(thing)) counters.show(thing);
           else signals.show(thing);
         },
         focusOpened(thing) {
-          if (!isTribute(thing)) signals.focusName();
+          if (isCounter(thing)) counters.focusName();
+          else if (!isTribute(thing)) signals.focusName();
           else if (tributes.opened()) tributes.focusName();
           else tributes.focusOpening();
         },
-        focusName: (thing) => (isTribute(thing) ? tributes : signals).focusName(),
-        focusChanged: (_was, thing) => (isTribute(thing) ? tributes : signals).focusName(),
+        focusName: (thing) => formOf(thing).focusName(),
+        focusChanged: (_was, thing) => formOf(thing).focusName(),
         focusRule: (rule) =>
-          shown === 'tribute' ? tributes.focusRule(rule) : shown === 'signal' && signals.focusRule(rule),
+          shown === 'tribute'
+            ? tributes.focusRule(rule)
+            : shown === 'signal'
+              ? signals.focusRule(rule)
+              : shown === 'counter' && counters.focusRule(rule),
       },
       changed(before, now) {
         for (const kind of KINDS) {
-          const was: readonly Thing[] = before[LISTS[kind]];
-          const is: readonly Thing[] = now[LISTS[kind]];
+          const was = listOf(before, kind);
+          const is = listOf(now, kind);
           if (was !== is) return listChange(was, is);
         }
         return null;
       },
       deleting(thing) {
-        const tribute = isTribute(thing);
-        const leaning = isTribute(thing) ? null : signalDeletion(thing.id);
+        const kind = kindOf(thing);
+        const leaning = isTribute(thing) || isCounter(thing) ? null : signalDeletion(thing.id);
+        const said = DELETING_WORDS[kind];
         return {
-          title: formatMessage(tribute ? own.deleting.tribute : own.deleting.signal, { name: nameOf(thing) }),
-          confirm: tribute ? own.deleting.confirmTribute : own.deleting.confirmSignal,
-          deleted: formatMessage(tribute ? own.deleting.deletedTribute : own.deleting.deletedSignal, {
-            name: nameOf(thing),
-          }),
+          title: formatMessage(own.deleting[said.title], { name: nameOf(thing) }),
+          confirm: own.deleting[said.confirm],
+          deleted: formatMessage(own.deleting[said.deleted], { name: nameOf(thing) }),
           lines: own.deleting.lines,
           notes: leaning?.notes ?? [],
         };

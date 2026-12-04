@@ -15,7 +15,15 @@ import {
   type TextScriptEdit,
   usedThings,
 } from '@open-northland/editor/rules';
-import type { Rule, RuleId, ScriptDocument, TextId, TextsDocument } from '@open-northland/map-format';
+import {
+  CounterId,
+  idNumber,
+  type Rule,
+  type RuleId,
+  type ScriptDocument,
+  type TextId,
+  type TextsDocument,
+} from '@open-northland/map-format';
 import { GOAL_EMPHASIS_MARK } from '../../../../game/map/mission-brief.js';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
@@ -23,8 +31,9 @@ import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../controls/note.js';
+import { shownLabel } from '../../../reading/names.js';
 import type { RuleReading } from '../../../reading/reading.js';
-import { field, textControl } from '../form/fields.js';
+import { field, selectControl, textControl } from '../form/fields.js';
 import { createSharedTextLine } from './shared-text.js';
 
 /** The focus keys of „Pokaż w celach misji”, of the objective's text and of the way to its row in
@@ -32,6 +41,9 @@ import { createSharedTextLine } from './shared-text.js';
 export const VISIBLE_KEY = 'visible';
 export const GOAL_KEY = 'objective';
 const TEXTS_KEY = 'goalTexts';
+const COUNTER_KEY = 'objectiveCounter';
+/** The chooser's entry of no counter. */
+const NO_COUNTER = '';
 
 /** What „Cele misji” and „Powiązania” read, change and lead to. */
 export interface AboutDeps {
@@ -163,9 +175,35 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   const others = element('span', '');
   write(others, opened.otherLanguages);
   translations.append(others, ' ', toTexts);
+
+  // The counter the text's first %d prints, while the map has any.
+  const counterNote = createNote();
+  const counter = selectControl<Rule>({
+    key: COUNTER_KEY,
+    label: opened.goalCounter,
+    read: (rule) => rule.objectiveCounter ?? NO_COUNTER,
+    choices: () => [
+      { id: NO_COUNTER, label: opened.goalCounterNone },
+      ...(deps.script().counters ?? []).map(({ id, label }) => ({
+        id,
+        label:
+          shownLabel(label) ??
+          `${deps.words.rules.slots.counterUnnamed} ${formatMessage(deps.words.rules.slots.slot, { slot: idNumber(id) })}`,
+      })),
+    ],
+    write(id) {
+      const rule = current();
+      if (rule === undefined) return;
+      const chosen = CounterId.safeParse(id);
+      const value = chosen.success ? chosen.data : undefined;
+      deps.commit(setRule(deps.script(), rule.id, { setting: 'objectiveCounter', value }));
+    },
+  });
+  const counterField = field(opened.goalCounter, counter.element, null, counterNote).element;
+  counterField.append(noteLine(opened.goalCounterNote));
   let shownRule: RuleId | null = null;
   return {
-    elements: [sectionHeading(opened.objectives), row, goalField, translations],
+    elements: [sectionHeading(opened.objectives), row, goalField, translations, counterField],
     update(rule) {
       visible.update(rule.visible === true, true);
       // A note belongs to the rule it was said for.
@@ -190,6 +228,11 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
       setHidden(goalField, !asked);
       setHidden(translations, !asked);
       setHidden(toTexts, !held);
+      counter.show(rule, true);
+      setHidden(
+        counterField,
+        !asked || ((deps.script().counters ?? []).length === 0 && rule.objectiveCounter === undefined),
+      );
     },
   };
 }

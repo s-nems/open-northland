@@ -7,7 +7,7 @@ import type {
   ThingLine,
 } from '@open-northland/editor/rules';
 import type { TextEdit } from '@open-northland/editor/texts';
-import type { Folder, FolderId, Group, Place, ScriptDocument } from '@open-northland/map-format';
+import type { Folder, FolderId, Group, Place } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import {
@@ -23,7 +23,7 @@ import type { Clothing } from '../../units/clothing.js';
 import { createGroupsTab } from './groups/tab.js';
 import type { UseCandidate } from './list/use-candidates.js';
 import { createPlacesTab } from './places/tab.js';
-import { createSignalsTab } from './signals/tab.js';
+import { createSignalsTab, type SignalsTabThing } from './signals/tab.js';
 import type { ThingTab } from './things/tab.js';
 
 /** The tabs of the stage's left column, in their order. */
@@ -73,7 +73,7 @@ export interface ThingTabsDeps {
 }
 
 export interface ThingTabs {
-  readonly signals: ThingTab<ScriptDocument['tributes'][number] | ScriptDocument['signals'][number]>;
+  readonly signals: ThingTab<SignalsTabThing>;
   readonly places: ThingTab<Place>;
   readonly groups: ThingTab<Group>;
   /** Each tab of things by its tab, in the stage's order. */
@@ -85,7 +85,7 @@ export interface ThingTabs {
 }
 
 /**
- * The „Trybuty i sygnały”, „Miejsca” and „Grupy” tabs of the Reguły stage, made with what they share:
+ * The „Trybuty, sygnały i liczniki”, „Miejsca” and „Grupy” tabs of the Reguły stage, made with what they share:
  * while one is open the map shows what it has chosen, a place or a group's members, and the view moves
  * to a thing chosen anew; a map pick armed for one thing ends once another is chosen.
  */

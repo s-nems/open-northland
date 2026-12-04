@@ -68,7 +68,7 @@ describe('the Rules stage', () => {
       [...document.querySelectorAll<HTMLElement>('.on-tab')].find((each) =>
         each.textContent?.startsWith(name),
       );
-    tabNamed('Trybuty i sygnały')?.click();
+    tabNamed('Trybuty, sygnały i liczniki')?.click();
     expect(tabNamed('Reguły')?.getAttribute('aria-selected')).toBe('false');
     stage.select('r4');
     expect(tabNamed('Reguły')?.getAttribute('aria-selected')).toBe('true');

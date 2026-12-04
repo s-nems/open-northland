@@ -24,6 +24,7 @@ const NO_MAP: SentenceNames = {
   rule: () => undefined,
   tribute: () => undefined,
   signal: () => undefined,
+  counter: () => undefined,
   page: () => undefined,
   subMap: () => undefined,
   text: () => undefined,

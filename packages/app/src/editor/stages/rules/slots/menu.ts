@@ -49,7 +49,7 @@ import type { RuleReading } from '../../../reading/reading.js';
 import { type ChoiceEntry, choiceList } from '../../../rule-lines/choice-list.js';
 import { KIND_FIELD, type Pending, type SlotEditing, type SlotTarget } from '../../../rule-lines/editing.js';
 import { type SlotChoice, slotChoices } from '../../../rule-lines/entries.js';
-import { maskChecklist, typedText, wordRow } from '../../../rule-lines/inputs.js';
+import { choiceChecklist, maskChecklist, typedText, wordRow } from '../../../rule-lines/inputs.js';
 import {
   createPreviewButtons,
   type GameSoundPlayer,
@@ -411,6 +411,20 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
           noteLine(slots.infoLineNote),
         );
         break;
+      case 'rules': {
+        const rules = scope.script.folders.flatMap((folder) => folder.rules);
+        parts.push(
+          choiceChecklist({
+            label: target.noun,
+            entries: rules.map((rule) => ({ value: rule.id, label: reading.title(rule.id) })),
+            chosen: Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [],
+            done: slots.typed.done,
+            take: (chosen) => editing.put({ [target.field]: chosen.length === 0 ? null : chosen }),
+          }),
+          noteLine(slots.rulesNote),
+        );
+        break;
+      }
       case 'traits':
       case 'animalTraits':
       case 'chests': {

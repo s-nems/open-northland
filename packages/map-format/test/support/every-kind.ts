@@ -47,7 +47,17 @@ const everyChest = {
     force: at % 2 === 0,
   })),
 };
-const rules = [...everyKind, everySound, everyChest];
+/** A rule whose conditions are the conditions of every other rule, each turned round. */
+const everyNegated = {
+  id: 'r178',
+  label: 'every condition negated',
+  require: 'none',
+  conditions: everyKind.flatMap((rule) =>
+    (rule as { readonly conditions: readonly object[] }).conditions.map((line) => ({ ...line, not: true })),
+  ),
+  actions: [],
+};
+const rules = [...everyKind, everySound, everyChest, everyNegated];
 
 const script = {
   header: header('script'),
@@ -82,6 +92,10 @@ const script = {
   ],
   signals: [{ id: 'sg1' }],
   tributes: [{ id: 'tr0' }],
+  counters: [
+    { id: 'ct1', label: 'Pokonane fale', start: 0 },
+    { id: 'ct2', start: -4 },
+  ],
   folders: [{ id: 'f1', rules }],
   computer: [
     {

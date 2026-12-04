@@ -20,6 +20,7 @@ const EXPECTED: Expected = {
     half: RULE_PARTS,
     none: RULE_PARTS,
     notSo: RULE_PARTS,
+    notCondition: ['condition'],
     atStart: ['actions', 'ending'],
     onSwitch: ['actions', 'ending'],
     afterTime: TIMED_PARTS,

@@ -1,4 +1,4 @@
-import type { MissionArgs, MissionNameRef, MissionParamKind } from './params.js';
+import type { CounterComparison, MissionArgs, MissionNameRef, MissionParamKind } from './params.js';
 
 /** One opcode: its name, then its parameter kinds in the order the original reads them. */
 export type OpcodeRow = readonly [name: string, ...params: readonly MissionParamKind[]];
@@ -203,20 +203,65 @@ export type ResultNotRun = (typeof RESULTS_NOT_RUN)[number];
 export interface OwnGoalArgs {
   /** Never met: the counterpart of `True`. */
   readonly False: object;
+  /** Counter `counter`, by its place in the script's counters, compared with `value`. */
+  readonly CounterIs: {
+    readonly counter: number;
+    readonly comparison: CounterComparison;
+    readonly value: number;
+  };
+  /** Met at a judging with a chance of `chancePct` in a hundred. */
+  readonly Chance: { readonly chancePct: number };
 }
 export interface OwnResultArgs {
   readonly EquipHumans: { readonly humanId: number; readonly good: MissionNameRef };
   readonly SetHumansHitpoints: { readonly humanId: number; readonly hitpoints: number };
   readonly SetHumansScale: { readonly humanId: number; readonly scalePct: number };
   readonly SetHumansFightExperience: { readonly humanId: number; readonly fightPoints: number };
+  readonly SetCounter: { readonly counter: number; readonly value: number };
+  readonly AddToCounter: { readonly counter: number; readonly amount: number };
+  /** An info line whose first `%d` prints counter `counter`, its second `extra`. */
+  readonly ShowInfoCounter: {
+    readonly player: number;
+    readonly index: number;
+    readonly stringId: number;
+    readonly counter: number;
+    readonly extra: number;
+  };
+  /** Switches on `count` missions drawn among `missionIndexes`, each at most once. */
+  readonly ActivateRandomMissions: { readonly missionIndexes: readonly number[]; readonly count: number };
 }
-export const OWN_GOAL_NAMES = ['False'] as const satisfies readonly (keyof OwnGoalArgs)[];
+export const OWN_GOAL_NAMES = [
+  'False',
+  'CounterIs',
+  'Chance',
+] as const satisfies readonly (keyof OwnGoalArgs)[];
 export const OWN_RESULT_NAMES = [
   'EquipHumans',
   'SetHumansHitpoints',
   'SetHumansScale',
   'SetHumansFightExperience',
+  'SetCounter',
+  'AddToCounter',
+  'ShowInfoCounter',
+  'ActivateRandomMissions',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
+
+/** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only
+ *  what its tally gained since its mission was last switched on. */
+interface SinceActivation {
+  readonly sinceActivation?: true;
+}
+export interface OwnGoalParams {
+  readonly NumberOfHumansDied: SinceActivation;
+  readonly SoldiersDied: SinceActivation;
+  readonly NumberOfHumansKilled: SinceActivation;
+}
+
+/** What a goal of any opcode may carry beside its parameters, ours alone: `negated` holds where the
+ *  goal's own test fails and fails where it holds; an unknown answer stays unknown. */
+export interface GoalModifiers {
+  readonly negated?: true;
+}
 
 /**
  * Parameters of our own on the original's results: what the original reads out of a sentinel value,
@@ -248,17 +293,17 @@ export type Decoded<R extends OpcodeRows> = {
 }[NameOf<R>];
 
 type Own<Args> = { [N in keyof Args]: { readonly opcode: N } & Args[N] }[keyof Args];
-type WithOwnParams<Op> = Op extends { readonly opcode: infer N }
-  ? N extends keyof OwnResultParams
-    ? Op & OwnResultParams[N]
+type WithOwnParams<Op, Params> = Op extends { readonly opcode: infer N }
+  ? N extends keyof Params
+    ? Op & Params[N]
     : Op
   : never;
 
 /** A goal or result as the original's table reads a script line. */
 export type OriginalGoal = Decoded<typeof MISSION_GOALS>;
-export type OriginalResult = WithOwnParams<Decoded<typeof MISSION_RESULTS>>;
+export type OriginalResult = WithOwnParams<Decoded<typeof MISSION_RESULTS>, OwnResultParams>;
 /** A goal or result the game runs: the original's, but {@link RESULTS_NOT_RUN}, or one of ours. */
-export type MissionGoal = OriginalGoal | Own<OwnGoalArgs>;
+export type MissionGoal = (WithOwnParams<OriginalGoal, OwnGoalParams> | Own<OwnGoalArgs>) & GoalModifiers;
 export type MissionResult = Exclude<OriginalResult, { readonly opcode: ResultNotRun }> | Own<OwnResultArgs>;
 export type MissionGoalName = MissionGoal['opcode'];
 export type MissionResultName = MissionResult['opcode'];

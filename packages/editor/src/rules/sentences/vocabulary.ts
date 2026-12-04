@@ -59,6 +59,9 @@ export interface RuleVocabulary {
     /** The one condition of a rule that requires none, its kind without words of its own as failing,
      *  read behind words that deny it. */
     readonly notSo: string;
+    /** A negated `{condition}` of a kind without words of its own as failing, read behind words that
+     *  deny it where it stands among the others. */
+    readonly notCondition: string;
     readonly atStart: string;
     readonly onSwitch: string;
     readonly afterTime: string;
@@ -170,6 +173,7 @@ export interface RuleVocabulary {
     readonly rule: string;
     readonly tribute: string;
     readonly signal: string;
+    readonly counter: string;
     readonly page: string;
     readonly text: string;
     readonly subMap: string;

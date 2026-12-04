@@ -70,6 +70,7 @@ function equip(sim: Simulation, goods: readonly number[]): string[] {
     ctx: ctxOf(sim),
     script: { missions: [] },
     records: [],
+    counters: [],
     clock: 0,
     report: () => {},
     reportFailed: (_, opcode) => failed.push(opcode),

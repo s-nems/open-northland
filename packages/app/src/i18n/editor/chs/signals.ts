@@ -6,6 +6,8 @@ export const signals = {
   signals: '信号',
   noTributes: '地图还没有贡品。',
   noSignals: '地图还没有信号。',
+  counters: '计数器',
+  noCounters: '地图还没有计数器。',
   addMenu: {
     tribute: {
       name: '贡品',
@@ -15,21 +17,31 @@ export const signals = {
       name: '信号',
       hint: '发给电脑玩家的信号，它的计划会等待这个信号。',
     },
+    counter: {
+      name: '计数器',
+      hint: '规则可以设置、增加、比较和显示的整数。',
+    },
   },
   asks: '{amount} × {good}',
   asksMore: { one: '及另外 {count} 种', few: '及另外 {count} 种', many: '及另外 {count} 种' },
-  introTitle: '贡品与信号',
+  introTitle: '贡品、信号与计数器',
   intro:
-    '贡品是玩家在外交窗口中用物资支付的款项。信号是发给某个玩家电脑的消息：规则发出它，电脑计划等待它。请从列表中选择一个，或添加一个新的。',
+    '贡品是玩家在外交窗口中用物资支付的款项。信号是发给某个玩家电脑的消息：规则发出它，电脑计划等待它。计数器是规则可以设置、增加和比较的数字。请从列表中选择一个，或添加一个新的。',
   tributeName: '贡品名称',
   signalName: '信号名称',
+  counterName: '计数器名称',
   aboutTribute: '名称只有作者能看到。游戏中这个贡品是 {slot} 号，编号由编辑器自动分配。',
   aboutSignal:
     '名称只有作者能看到。游戏中这个信号是 {slot} 号，编号由编辑器自动分配：电脑计划中等待这个编号的条件会等它。',
+  aboutCounter: '名称只有作者能看到。规则用它来指代计数器；编号用于区分未命名的计数器。',
   tributeLead:
     '付款的玩家会在外交窗口中看到这项贡品，即一份物资要求，并可以支付。支付本身不会改变任何事：只有等待“贡品已支付”条件的规则才会让事情发生。',
   signalLead:
     '信号是发给某个玩家电脑的消息。当规则用“发出信号”动作发出它时，该玩家电脑计划中等待这个编号的条件就会成立，电脑便执行计划为它安排的事。',
+  counterLead:
+    '计数器在整场比赛中保存一个整数。规则可以设置它、给它加数（也可以是负数）、等待它达到某个值，并在信息行或目标文本中 %d 的位置显示它。',
+  counterStart: '初始值',
+  counterStartNote: '地图开始时计数器取此值；也可以是负数。',
   usedBy: '使用它的规则',
   tributeRoles: {
     opens: '开启它',
@@ -38,8 +50,15 @@ export const signals = {
     withdraws: '撤回它',
   },
   signalRoles: { sends: '发出它', withdraws: '撤回它' },
+  counterRoles: {
+    sets: '设置它',
+    adds: '给它加数',
+    compares: '等待它的值',
+    shows: '显示它',
+  },
   unusedTribute: '没有规则使用这个贡品。只有规则开启它之后，玩家才能看到它。',
   unusedSignal: '没有规则使用这个信号。',
+  unusedCounter: '没有规则使用这个计数器。',
   unpaid: '没有规则等待支付，所以支付不会改变任何事。',
   addPaidRule: '添加等待支付的规则',
   paidRuleName: '贡品{name}支付之后',
@@ -83,13 +102,16 @@ export const signals = {
   deleting: {
     tribute: '删除贡品{name}？',
     signal: '删除信号{name}？',
+    counter: '删除计数器 {name}？',
     lines: plural('规则中有 {count} 行使用它。'),
     waits: '等待这个信号的电脑条件将一并删除：{conditions}。',
     emptied: '原本等待它们的内容需要重新填写：{rows}。',
     seatRow: '{seat}, {row}',
     confirmTribute: '删除贡品',
     confirmSignal: '删除信号',
+    confirmCounter: '删除计数器',
     deletedTribute: '已删除贡品{name}。',
     deletedSignal: '已删除信号{name}。',
+    deletedCounter: '已删除计数器 {name}。',
   },
 } as const satisfies EditorMessages['rules']['signals'];

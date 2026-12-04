@@ -49,6 +49,7 @@ import { MAX_PAGE_PARAGRAPHS } from '../../src/lower/page.js';
 import { MetaShape } from '../../src/meta.js';
 import { ScriptShape } from '../../src/script/document.js';
 import {
+  CONDITION_MODIFIERS,
   GOAL_FIELDS,
   LINE_VALUES,
   type LineField,
@@ -100,6 +101,7 @@ const SHARED: Readonly<Record<string, z.ZodType>> = {
   SignalId: ids.SignalId,
   ConditionId: ids.ConditionId,
   ConditionRef: ids.ConditionRef,
+  CounterId: ids.CounterId,
   TextId: ids.TextId,
   PageId: ids.PageId,
   AssetId,
@@ -289,6 +291,8 @@ const contract = () => ({
   },
   lines: {
     conditions: lineKinds(GOAL_FIELDS),
+    /** Keys a condition of any kind may carry after its kind, each optional. */
+    conditionModifiers: Object.keys(CONDITION_MODIFIERS),
     actions: lineKinds(RESULT_FIELDS),
     namedForms: [...NAMED_FORMS].map(String).sort(),
   },

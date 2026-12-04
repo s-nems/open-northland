@@ -169,7 +169,7 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
 | --- | --- | --- |
 | map | `[a-z0-9_-]{1,128}`: a lowercase UUID v4 for editor and generator maps; the folder slug for converted originals, never UUID-shaped (one that would be gets suffix `-map`) | everywhere |
 | sub-map | `s<n>` | the map |
-| rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `gp<n>` (people), `gv<n>` (vehicles), `go<n>` (buildings) or `ga<n>` (animals), unit `u<n>`, tribute `tr<n>`, signal `sg<n>` | | script document |
+| rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `gp<n>` (people), `gv<n>` (vehicles), `go<n>` (buildings) or `ga<n>` (animals), unit `u<n>`, tribute `tr<n>`, signal `sg<n>`, counter `ct<n>` | | script document |
 | computer condition | `c<n>` | its computer seat |
 | text; page | `t<n>`; `pg<n>` | texts; briefing document |
 | asset | 16 lowercase hex digits starting the SHA-256 of the stored bytes | the map |
@@ -242,11 +242,11 @@ lane width.
 - Keys in schema order. Absent optional fields are left out, never `null`. `null` marks only an
   unfilled rule line or computer seat field ("Typed lines").
 - Flags outside rule lines are written only as `true`, named for the exception (`active`, `visible`,
-  `repeat`, `skip`, `neverDies`, `planOnly`, `sticky`, `once`); `false` is refused. A rule line `flag`
-  takes both values.
-- Required lists are always written. Optional lists refused empty: `lobby.hidden`, `switchedOff`, a
-  group's `palettes` and `trades`, a unit's `stock`, `experience` and `behavior`, `equipment.misc`, a
-  siege target's `landings`, a gear step's `grants` and `weaponUpgrades`.
+  `repeat`, `skip`, `neverDies`, `planOnly`, `sticky`, `once`), as is a condition's `not`; `false` is
+  refused. A rule line `flag` takes both values.
+- Required lists are always written. Optional lists refused empty: `lobby.hidden`, `switchedOff`,
+  `counters`, a group's `palettes` and `trades`, a unit's `stock`, `experience` and `behavior`,
+  `equipment.misc`, a siege target's `landings`, a gear step's `grants` and `weaponUpgrades`.
 - Value defaults ("Defaults") are left out, as is an empty `civilians`. Exception: parsing writes out
   the module defaults `chancePct`, `extraChancePct` and `revealNodes`.
 - Sets parse sorted: `seats`, `computer`, `lobby.offers` by seat; `lobby.hidden`, a gear schedule's
@@ -424,6 +424,7 @@ Schema: `script/document.ts`. Keys follow this order:
 | `relationFlags` | required | `{ kind, a, b }`, a set; `a < b`, one row per `(kind, a, b)` |
 | `signals` | required | `{ id, label? }`: the id's `n` is the computer condition slot it raises |
 | `tributes` | required | `{ id, label? }`: the id's `n` is the tribute's slot |
+| `counters` | none | `{ id, label?, start }`: a whole number of the rules, 32-bit signed, `start` when the map loads ("Rule semantics" 19) |
 | `folders` | required | at least one ("Rules") |
 | `computer` | required | a set by seat |
 | `modules` | required | `{}` for none |
@@ -576,15 +577,16 @@ A folder is `{ id, label?, rules }`, one level deep; run order concatenates the 
 | `active` | none: off | on at the start |
 | `visible` | none | listed among mission goals |
 | `objective` | none: lists nothing | text it is listed by |
+| `objectiveCounter` | none | counter whose live value the objective's first `%d` prints in the mission goals list |
 | `require` | required | `'all' \| 'any' \| 'half' \| 'none'` ("Rule semantics" 6) |
 | `conditions`, `actions` | required | judged, run in list order |
 | `repeat` | none | switches itself on again as its last action |
 | `skip` | none | runs as a rule that does nothing |
 
 - **Repeat**: the world build appends the self switch-on; it is never stored as a line.
-- **Interval and pause**: a repeating rule has one time condition. A `timePassed` that is the last but
-  not the only condition is the pause („nie częściej niż co”); otherwise the first `timePassed` is the
-  interval. Either paces repeats only under `require: 'all'`. No field marks it. A repeating rule
+- **Interval and pause**: a repeating rule has one time condition, a `timePassed` without `not`. One
+  that is the last but not the only condition is the pause („nie częściej niż co”); otherwise the first
+  is the interval. Either paces repeats only under `require: 'all'`. No field marks it. A repeating rule
   without a time condition warns (`script.repeatWithoutTime`).
 - **Skip** lowers to an empty rule (inactive, invisible, no lines), so other rules keep their index.
   A `never` condition under `require: 'all'` differs: the rule never fires, but its conditions are
@@ -599,11 +601,16 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
 
 - Every field of a kind is written, neutral values too (`[]`, `'none'`, `false`).
 - An unfilled field holds `null`: the editor saves it, the loader refuses it at "References"
-  (`references.emptyField`). Deleting a seat, place, group, page, text, tribute or signal nulls the
-  fields naming it.
-- Every kind except `never`, `equipPeople`, `setPeopleHitpoints`, `setPeopleScale` and
-  `setPeopleFightExperience` stands for an original goal or result (`groupPeopleInArea` for two).
+  (`references.emptyField`). Deleting a seat, place, group, page, text, tribute, signal or counter
+  nulls the fields naming it, and a deleted counter leaves no `objectiveCounter`. A deleted rule leaves
+  a list of rules that names it, which holds `null` once it names none.
+- Every kind except `never`, `equipPeople`, `setPeopleHitpoints`, `setPeopleScale`,
+  `setPeopleFightExperience`, `counterIs`, `chance`, `setCounter`, `addToCounter`, `showInfoCounter`
+  and `switchOnRandomRules` stands for an original goal or result (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
+- A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
+  `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
+  marks the goal `negated`.
 - A kind of several goals or results lowers to the first one its line's values pick (`GOAL_PICKS`,
   `RESULT_PICKS`): by a field no goal or result reads, by a named form or value of a field, or by the
   kind of group a field names. A line lowers to the first pick its values match, which may be a twin
@@ -642,6 +649,10 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `newPeopleOrKeep`, `newVehiclesOrKeep`, `newBuildingsOrKeep` | as `newPeople`, `newVehicles`, `newBuildings`, or `'keep'`: count without regrouping | 12345 for `'keep'` |
 | `buildingsOrNone` | buildings group id, `'untaggedBuildings'`, or `'none'`: no building spared | group number; 0; `'none'` picks the result that spares none |
 | `rule`, `text`, `page`, `tribute`, `signal` | id | rule index in run order; the id's `n` |
+| `rules` | 1..4,096 rule ids, each once ("Validation" stage 5) | their indexes in run order, in the list's order |
+| `counter` | counter id | its place in `counters`, from 0 |
+| `counterValue` | 32-bit signed | |
+| `counterComparison` | `'atLeast' \| 'atMost' \| 'equal'` | the name |
 | `map`; `separateMap` | sub-map id or `{ campaign, mission }`; only the pair, 32-bit integers, `campaign` never 2147483647 | "World build" |
 | `stance` | `'friend' \| 'neutral' \| 'enemy'` | the state |
 | `personTraits`, `animalTraits`, `chestContents` | name list, possibly empty ("Masks") | the mask |
@@ -653,6 +664,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `limit` | 1..2147483647 or `'all'` | `'all'` 0 |
 | `weather` | `'rain' \| 'snow'` | flag, true for snow |
 | `casualtyTally` | `'peopleLost' \| 'soldiersLost' \| 'peopleKilled'` | picks the goal |
+| `casualtySince` | `'start' \| 'activation'` | `sinceActivation: true` for `'activation'`; nothing for `'start'` |
 | `markerStyle` | `'plain' \| 'magicCircle'` | picks the result |
 | `removalObjects` | `'all' \| 'blockers' \| 'waves' \| 'smoke' \| 'fogAndWaterfalls' \| 'fireAndSmoke'` | picks the result |
 | `density` | 0..10000 in steps of 100 (the game reads whole hundredths); 0 clears | divided by 100 |
@@ -666,6 +678,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `chestType` | a name of the chest table (`CHEST_TYPES`), as a terrain chest's `contents` | its number |
 | `personHitpoints`; `personScale` | a person's own pool and drawn size, a placed person's `hitpoints` and `scalePct` bounds; `personScale` also takes 100, his look's own size | |
 | `fightPoints` | points of a person's one fight counter, 0..100 (`FIGHT_EXPERIENCE_FULL`); a placed person's `fight` experience counts the same points | |
+| `chance` | 1..100 (`CHANCE_MAX_PCT`), percent | |
 
 Named forms (the untagged groups, `'none'`, `'keep'`, `'wholeMap'`, `'clear'`, `'anywhere'`) are never numbers or places
 with special coordinates: an `area` of range 0 or on the first row reveals that area, and a marker
@@ -679,7 +692,9 @@ Fields with a meaning their name does not give:
 | `setStance`, `stanceIs` | `from`, `to` | seat whose stance it is; seat it is toward |
 | `openTribute` | `from`, `to` | payer; payee |
 | `showPage` | `current` | page becomes the one the book opens on |
-| `casualtyCount` | `tally` | people of the seat who died, its soldiers who died, or people it killed |
+| `casualtyCount` | `tally`, `since` | people of the seat who died, its soldiers who died, or people it killed; counted from the start or since the rule's last switch on ("Rule semantics" 20) |
+| `counterIs`, `setCounter`, `addToCounter` | `value`, `amount` | what the counter is compared with or set to; what is added, of either sign |
+| `switchOnRandomRules` | `count` | how many of `rules` it switches on ("Rule semantics" 22) |
 | `set*Behavior`, `setStorySign`, `setAreaMarkers` | `active`, `placed` | state after the line; false removes |
 | `setAreaMarkers` | `step`, `style` | every which ring step takes a marker; plain markers or a magic circle |
 | `damageBuildingsInArea` | `except` | buildings group the damage spares |
@@ -693,8 +708,9 @@ Fields with a meaning their name does not give:
 | info line actions | `secondNumber` | what the text's second `%d` prints ("Rule semantics" 16) |
 
 **Adding to a kind.** A field a later version adds is optional, with a default reproducing the old
-behavior (`AddedField`, `ADDED_FIELDS` in `script/lines.ts`; none yet). The writer omits it at its default;
-`null` still means unfilled. An older line is byte for byte a line of the later version.
+behavior (`AddedField`, `ADDED_FIELDS` in `script/lines.ts`: `casualtyCount`'s `since`, default
+`'start'`). The writer omits it at its default; `null` still means unfilled. An older line is byte for
+byte a line of the later version.
 
 ### Rule semantics
 
@@ -733,9 +749,9 @@ MISSIONS.md's goal and result tables give.
    after that rule fired until the next judging; a never-judged rule counts every condition false.
    `ruleActive` reads the switch.
 10. **Unknown answers.** A condition the game cannot judge (data the map lacks; a `ruleHolds` loop) is
-    neither true nor false. A rule fires only when its known conditions decide `require` regardless:
-    one known true condition fires `any`; one unknown holds back `all` or `none`. `ruleLastHeld` stays
-    unknown.
+    neither true nor false, with `not` too. A rule fires only when its known conditions decide
+    `require` regardless: one known true condition fires `any`; one unknown holds back `all` or
+    `none`. `ruleLastHeld` stays unknown.
 11. **What ends a pass.** `showPage` ends the pass after its rule's remaining actions.
     `switchOffAllRules` switches every rule off, its own included; its remaining actions still run.
     `travelToMap` and `returnToMainMap` act after the pass: an end beats any start; the last start wins.
@@ -759,10 +775,26 @@ MISSIONS.md's goal and result tables give.
     need one match even when asked for none). Asked for 0, `goodsAmountInGroup` still needs one group
     member, and `goodsAmount` one seat building that
     can hold the good. Every other counting condition holds at once.
-16. **Info line texts.** In `showInfoText` and counting `showInfo*` texts, the first `%d` prints the
-    live count, the second `secondNumber`; `showInfoText` prints 0 for both. Everything else prints as
-    written.
+16. **Info line texts.** In `showInfoText`, counting `showInfo*` and `showInfoCounter` texts, the first
+    `%d` prints the live count, or the counter's live value, the second `secondNumber`; `showInfoText`
+    prints 0 for both. A rule's `objectiveCounter` prints the counter's live value at the first `%d` of
+    its objective in the mission goals list. Everything else prints as written.
 17. **Every kind runs** and is promised alike, including kinds no converted original uses.
+18. **`not`** turns a condition's known answer round. Its judging effects happen as without it: a
+    count puts what it counts into its group, `randomTimePassed` and `chance` draw. A negated
+    `timePassed` is no time condition: it is neither interval nor pause.
+19. **Counters** start at `start` when the script loads and are saved with the game. `setCounter` sets
+    one, `addToCounter` adds to it and stops at the 32-bit ends instead of wrapping, `counterIs` compares
+    it. A rule later in a pass reads what an earlier one wrote (clause 3).
+20. **A tally since activation.** `casualtyCount` with `since: 'activation'` counts only what its tally
+    gained since the rule's activation (clause 7); a rule never switched on counts from the start.
+21. **`chance` of `n`** holds `n` times in a hundred: each judging draws once from the match's seeded
+    generator, each `ruleHolds` probe of its rule too (clause 9). Which answer a seed draws is free to
+    change.
+22. **`switchOnRandomRules`** switches on `count` of its listed rules, each at most once, drawing each
+    from the match's seeded generator among those not drawn yet; at least as many as it lists switches
+    every one on without a draw. A rule already on restarts nothing (clause 7). Which rules a seed draws
+    is free to change.
 
 ### Computer seats
 
@@ -1060,7 +1092,9 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
 
 1. **Rules**: folders flatten; index = position. Skipped rules become empty. Each line becomes the
    game's goal or result (`lowerGoal`, `lowerResult`). `repeat` appends `ActivateMission` of the
-   rule's index. `objective` becomes string id `n`, absent -1. Absent `active`, `visible`: false.
+   rule's index. `objective` becomes string id `n`, absent -1; `objectiveCounter` the counter's place
+   (`descriptionCounter`). Absent `active`, `visible`: false. `counters` become their start values in
+   list order.
 2. **Sub-maps**: `travelToMap` to a sub-map lowers to (`SUB_MAP_CAMPAIGN_ID` = 2147483647, 1-based
    position in `meta.subMaps`), resolved inside the current map before other maps. `{ campaign,
    mission }` lowers to its pair.
@@ -1101,7 +1135,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 2. Version | a newer `format` in the meta document refuses as "made with release X" (`version.newer`) before stage 1, by the envelope alone; so does any newer document once parsed. Mixed formats: `version.mixed`. An older format is lifted by the migration chain; unliftable or a failing step: `version.unliftable`. `format` below 1 is a damaged file (`parse.unreadableHeader`) |
 | 3. Parse and header | every document present and valid JSON; `document` matches the file; one `map` everywhere; `subMap` exactly on listed sub-maps' files; more than 256 sub-maps refused before reading any. A room's copy holds the main map alone |
 | 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`); any other origin no `modules.siege` (`shape.originalOnly`) |
-| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff` and a module's seats once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
+| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff`, a list of rules and a module's seats once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
 | 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
 | 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`modules/fit.ts`); an editor page's text at most 4096 paragraphs per language |

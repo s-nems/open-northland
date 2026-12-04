@@ -6,6 +6,8 @@ export const signals = {
   signals: 'Segnali',
   noTributes: 'La mappa non ha ancora tributi.',
   noSignals: 'La mappa non ha ancora segnali.',
+  counters: 'Contatori',
+  noCounters: 'La mappa non ha ancora contatori.',
   addMenu: {
     tribute: {
       name: 'Tributo',
@@ -15,22 +17,33 @@ export const signals = {
       name: 'Segnale',
       hint: "Un'indicazione per un giocatore del computer, che il suo piano aspetta.",
     },
+    counter: {
+      name: 'Contatore',
+      hint: 'Un numero intero che le regole impostano, aumentano, confrontano e mostrano.',
+    },
   },
   asks: '{amount} × {good}',
   asksMore: { one: 'e {count} altro', few: 'e altri {count}', many: 'e altri {count}' },
-  introTitle: 'Tributi e segnali',
+  introTitle: 'Tributi, segnali e contatori',
   intro:
-    "Un tributo è un pagamento in merci che un giocatore versa nella finestra della diplomazia. Un segnale è un'indicazione per il computer di un giocatore: una regola lo invia e il piano del computer lo aspetta. Scegline uno dall'elenco o aggiungine uno nuovo.",
+    "Un tributo è un pagamento in merci che un giocatore versa nella finestra della diplomazia. Un segnale è un'indicazione per il computer di un giocatore: una regola lo invia e il piano del computer lo aspetta. Un contatore è un numero che le regole impostano, aumentano e confrontano. Scegline uno dall'elenco o aggiungine uno nuovo.",
   tributeName: 'Nome del tributo',
   signalName: 'Nome del segnale',
+  counterName: 'Nome del contatore',
   aboutTribute:
     "Il nome lo vede solo l'autore. Il gioco conosce questo tributo come n. {slot}, assegnato dall'editor.",
   aboutSignal:
     "Il nome lo vede solo l'autore. Il gioco conosce questo segnale come n. {slot}, assegnato dall'editor: una condizione del computer con questo numero lo aspetta.",
+  aboutCounter:
+    "Il nome lo vede solo l'autore. Le regole indicano il contatore con esso; il numero distingue i contatori senza nome.",
   tributeLead:
     'Il giocatore che paga vede il tributo nella finestra della diplomazia come una richiesta di merci e può pagarlo. Il pagamento da solo non cambia nulla: succede qualcosa solo in una regola che aspetta la condizione «il tributo è stato pagato».',
   signalLead:
     "Un segnale è un'indicazione per il computer di un giocatore. Quando una regola lo invia con l'azione «invia il segnale», nel piano di quel computer vale la condizione che aspetta questo numero, e il computer fa ciò che il piano vi collega.",
+  counterLead:
+    'Un contatore conserva un numero intero per tutta la partita. Le regole lo impostano, vi aggiungono (anche numeri negativi), attendono che raggiunga un valore e lo mostrano in una riga informativa o nel testo di un obiettivo, al posto di %d.',
+  counterStart: 'Valore iniziale',
+  counterStartNote: 'La mappa inizia il contatore con questo valore; può essere anche negativo.',
   usedBy: 'Usato dalle regole',
   tributeRoles: {
     opens: 'Lo aprono',
@@ -39,8 +52,15 @@ export const signals = {
     withdraws: 'Lo ritirano',
   },
   signalRoles: { sends: 'Lo inviano', withdraws: 'Lo ritirano' },
+  counterRoles: {
+    sets: 'Lo impostano',
+    adds: 'Vi aggiungono',
+    compares: 'Attendono il suo valore',
+    shows: 'Lo mostrano',
+  },
   unusedTribute: 'Nessuna regola usa questo tributo. Il giocatore lo vedrà solo quando una regola lo aprirà.',
   unusedSignal: 'Nessuna regola usa questo segnale.',
+  unusedCounter: 'Nessuna regola usa questo contatore.',
   unpaid: 'Nessuna regola aspetta il pagamento, quindi pagare non cambia nulla.',
   addPaidRule: 'Aggiungi una regola che aspetta il pagamento',
   paidRuleName: 'Dopo il pagamento del tributo {name}',
@@ -85,13 +105,16 @@ export const signals = {
   deleting: {
     tribute: 'Eliminare il tributo {name}?',
     signal: 'Eliminare il segnale {name}?',
+    counter: 'Eliminare il contatore {name}?',
     lines: plural('Lo usa {count} riga delle regole.', 'Lo usano {count} righe delle regole.'),
     waits: 'Spariscono con esso le condizioni del computer che aspettano questo segnale: {conditions}.',
     emptied: 'Bisognerà completare ciò che le aspettava: {rows}.',
     seatRow: '{seat}, {row}',
     confirmTribute: 'Elimina il tributo',
     confirmSignal: 'Elimina il segnale',
+    confirmCounter: 'Elimina il contatore',
     deletedTribute: 'Tributo {name} eliminato.',
     deletedSignal: 'Segnale {name} eliminato.',
+    deletedCounter: 'Contatore {name} eliminato.',
   },
 } as const satisfies EditorMessages['rules']['signals'];

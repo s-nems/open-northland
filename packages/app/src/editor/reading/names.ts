@@ -2,6 +2,7 @@ import type { MapTextLanguage } from '@open-northland/data';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import {
+  type Counter,
   idNumber,
   type MetaDocument,
   type RuleId,
@@ -73,7 +74,7 @@ export const ruleName = (
 /**
  * The names of the scope's things for its rules' sentences, in `language` or the language a reader of
  * it falls back to: a seat by its authored name or its lobby colour, one the roster lacks said to be
- * missing, a place, group, tribute or signal by its label, a rule by its label and the number the
+ * missing, a place, group, tribute, signal or counter by its label, a rule by its label and the number the
  * author sees (`run + 1`), a page by its label, a sub-map by its title, a text by its words. Every
  * authored word is shown safely (`shownMapText`).
  */
@@ -93,6 +94,7 @@ export function mapNames(
     withShownLabel,
   );
   const signals = keyed((signal: ScriptDocument['signals'][number]) => signal.id as string, withShownLabel);
+  const counters = keyed((counter: Counter) => counter.id as string, withShownLabel);
   const seat = (number: number) => seats(scope.script.seats).get(number);
   // A sentence asks only for the ids its lines hold, each of its slot's kind.
   const typedText = (id: string): string | undefined =>
@@ -130,6 +132,10 @@ export function mapNames(
     },
     signal(id) {
       const found = signals(scope.script.signals).get(id);
+      return found === undefined ? undefined : { label: found.label, number: idNumber(found.id) };
+    },
+    counter(id) {
+      const found = counters(scope.script.counters ?? []).get(id);
       return found === undefined ? undefined : { label: found.label, number: idNumber(found.id) };
     },
     page: (id) => shownLabel(scope.briefing.pages.find((page) => page.id === id)?.label),

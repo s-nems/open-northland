@@ -23,7 +23,7 @@ import {
 } from '../catalogue.js';
 import { blankGoal, blankResult } from '../script/blank.js';
 import { entryWrites } from '../script/shortcuts.js';
-import type { Sentence, SentencePart } from './sentence.js';
+import { compose, type Sentence, type SentencePart } from './sentence.js';
 import { parseTemplate, type Token, withoutAsides } from './template.js';
 import { duration, type SentenceContext, type SentenceNames, slotText } from './values.js';
 import type { CountForms } from './vocabulary.js';
@@ -151,8 +151,28 @@ function resultRendering(line: ActionLine, context: SentenceContext): Rendering 
   return { line, fields: RESULT_FIELDS[line.kind], row: resultRow(line.kind), context };
 }
 
-/** A condition as a sentence; `reading` gives `timePassed` its role in its rule. */
+/**
+ * A condition as a sentence; `reading` gives `timePassed` its role in its rule. A condition that says
+ * `not` reads in its kind's words as failing, or behind words that deny it.
+ */
 export function goalSentence(line: ConditionLine, context: SentenceContext, reading?: TimeReading): Sentence {
+  if (line.not !== true) return heldSentence(line, context, reading);
+  const held = asHeld(line);
+  return (
+    failedSentence(held, context, reading) ??
+    compose(context.vocabulary.rule.notCondition, { condition: heldSentence(held, context, reading) })
+  );
+}
+
+/** `line` without its `not`: the condition it turns round. */
+function asHeld(line: ConditionLine): ConditionLine {
+  const { not: _, ...held } = line;
+  // Only the modifier goes; the fields stay those of the line's own kind.
+  return held as ConditionLine;
+}
+
+/** A condition as its kind's words say it holds. */
+function heldSentence(line: ConditionLine, context: SentenceContext, reading?: TimeReading): Sentence {
   const rendering = goalRendering(line, context);
   const template =
     line.kind === 'timePassed' && reading !== undefined
@@ -165,9 +185,19 @@ export function goalSentence(line: ConditionLine, context: SentenceContext, read
  * Condition `line` read as failing, for the one condition of a rule that requires none: its kind's
  * words as failing, or a time of play not yet passed; null for a kind or a time's role without them,
  * or a goods condition asking for none that can still fail, which the rule reads behind words that
- * deny it.
+ * deny it. A condition that says `not` fails where its kind's words hold, so it reads in them.
  */
 export function negatedGoalSentence(
+  line: ConditionLine,
+  context: SentenceContext,
+  reading?: TimeReading,
+): Sentence | null {
+  if (line.not === true) return heldSentence(asHeld(line), context, reading);
+  return failedSentence(line, context, reading);
+}
+
+/** {@link negatedGoalSentence} of a condition that holds where its kind's words say. */
+function failedSentence(
   line: ConditionLine,
   context: SentenceContext,
   reading?: TimeReading,

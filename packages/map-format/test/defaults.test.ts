@@ -128,7 +128,15 @@ describe('format defaults', () => {
       { seat: 1, conditions: [], tasks: [] },
       { seat: 2, civilians: { cap: 50 }, conditions: [], tasks: [] },
     ];
-    const base = script({ computer, modules: { siege, gearSchedule } });
+    // A casualty count, so the field added to its kind is written.
+    const casualties = {
+      id: 'r1',
+      require: 'all',
+      conditions: [{ kind: 'casualtyCount', seat: 0, count: 1, tally: 'peopleLost' }],
+      actions: [],
+    };
+    const folders = [{ id: 'f1', rules: [casualties] }];
+    const base = script({ computer, folders, modules: { siege, gearSchedule } });
     let absent: unknown = base;
     let written: unknown = base;
     for (const [path, named] of Object.entries(SCRIPT_DEFAULTS)) {

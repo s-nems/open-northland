@@ -110,12 +110,22 @@ export function linkLines(index: ScriptIndex, link: RuleLinkEnds): LinkLines {
   return { holder, named, list, lines };
 }
 
-/** The script without every line behind `link` (`linkLines`). One step. */
+/** The script without every line behind `link` (`linkLines`), but a line that draws among several
+ *  rules, which only leaves the named one out. One step. */
 export function removeLink(script: ScriptDocument, index: ScriptIndex, link: RuleLinkEnds): PacedEdit {
-  const { holder, list, lines } = linkLines(index, link);
+  const { holder, named, list, lines } = linkLines(index, link);
+  const leaveOut = (referent: string | number): null | undefined => (referent === named ? null : undefined);
   // From the last line up, so each index still points at its line.
   let paced: Paced = { rule: ruleOf(script, holder), pause: null };
   for (const at of [...new Set(lines.map((line) => line.index))].sort((a, b) => b - a)) {
+    const drawing = list === 'actions' ? paced.rule.actions[at] : undefined;
+    const kept =
+      drawing === undefined ? undefined : replaceReferents(drawing, RESULT_FIELDS[drawing.kind], leaveOut);
+    if (kept !== undefined && kept.kind === 'switchOnRandomRules' && kept.rules !== null) {
+      const actions = paced.rule.actions.map((line, each) => (each === at ? kept : line));
+      paced = { rule: { ...paced.rule, actions }, pause: paced.pause };
+      continue;
+    }
     const next = withoutLine(script, paced.rule, list, at);
     paced = { rule: next.rule, pause: next.pause ?? paced.pause };
   }

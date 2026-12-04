@@ -48,6 +48,7 @@ const NOTHING: LineScope = {
   places: new Map(),
   groups: new Map(),
   rules: new Map(),
+  counters: new Map(),
   signals: new Map(),
   tributes: new Map(),
   subMaps: [],
@@ -187,7 +188,7 @@ describe('typed-line table', () => {
         | null;
       readonly good: string | null;
     }>();
-    expectTypeOf<Line<'never'>>().toEqualTypeOf<{ readonly kind: 'never' }>();
+    expectTypeOf<Line<'never'>>().toEqualTypeOf<{ readonly kind: 'never'; readonly not?: true }>();
     expectTypeOf<Line<'travelToMap'>['map']>().toEqualTypeOf<
       `s${number}` | { campaign: number; mission: number } | null
     >();
@@ -206,6 +207,7 @@ describe('typed-line table', () => {
       readonly kind: 'seatAttacked';
       readonly victim: number | null;
       readonly attacker: number | null;
+      readonly not?: true;
     }>();
   });
 
@@ -630,7 +632,14 @@ describe('lowering a typed line', () => {
         numberedGroup(kind, 7),
       ]),
     ),
-    rules: new Map([['r1', 7]]),
+    rules: new Map([
+      ['r1', 7],
+      ['r2', 9],
+    ]),
+    counters: new Map([
+      ['ct1', 0],
+      ['ct4', 1],
+    ]),
     signals: new Map([['sg7', { id: 'sg7' }]]),
     tributes: new Map([['tr7', { id: 'tr7' }]]),
     subMaps: [],
@@ -682,6 +691,7 @@ describe('lowering a typed line', () => {
     buildingTrait: nameOfBit(BUILDING_TRAITS, NUMBER),
     sound: logicSoundName(NUMBER),
     animalAge: 'adult',
+    casualtySince: 'start',
   };
   /** A line of `fields` whose every field holds what the original decodes of a line of sevens. */
   const lineOf = (kind: string, fields: readonly { readonly name: string; readonly value: string }[]) =>
@@ -745,6 +755,37 @@ describe('lowering a typed line', () => {
     expect(lowerResult(SCOPE, { kind: 'placeChest', ...laid, contents: 'anyHousePaper' }, 'line')).toEqual(
       lowerResult(SCOPE, { kind: 'placeObject', ...laid, size: CHEST_TYPES.anyHousePaper }, 'line'),
     );
+  });
+
+  it('lowers our own lines: a counter by its place, a list of rules in run order, not and a tally since activation', () => {
+    expect(
+      lowerGoal(SCOPE, { kind: 'counterIs', counter: 'ct4', comparison: 'atMost', value: -3 }, 'line'),
+    ).toEqual({
+      opcode: 'CounterIs',
+      counter: 1,
+      comparison: 'atMost',
+      value: -3,
+    });
+    expect(
+      lowerResult(SCOPE, { kind: 'switchOnRandomRules', rules: ['r2', 'r1'], count: 1 }, 'line'),
+    ).toEqual({
+      opcode: 'ActivateRandomMissions',
+      missionIndexes: [9, 7],
+      count: 1,
+    });
+    const lost = { kind: 'casualtyCount', seat: 0, count: 2, tally: 'soldiersLost' } as const;
+    expect(lowerGoal(SCOPE, { ...lost, since: 'activation', not: true }, 'line')).toEqual({
+      opcode: 'SoldiersDied',
+      player: 0,
+      amount: 2,
+      sinceActivation: true,
+      negated: true,
+    });
+    // From the start is the original's own tally, lowered as the original's line.
+    expect(lowerGoal(SCOPE, { ...lost, since: 'start' }, 'line')).toEqual(lowerGoal(SCOPE, lost, 'line'));
+    expect(() =>
+      lowerGoal(SCOPE, { kind: 'counterIs', counter: 'ct9', comparison: 'equal', value: 0 }, 'line'),
+    ).toThrow('danglingReference');
   });
 
   it('lowers a named form to what the game reads it as', () => {

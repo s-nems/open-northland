@@ -4,6 +4,7 @@ import {
   type AreaId,
   type ComputerSeat,
   type ConditionLine,
+  type CounterId,
   computerReferences,
   type FolderId,
   GOAL_FIELDS,
@@ -24,7 +25,7 @@ import type { ModelPart } from '../../model/index.js';
 import { withoutSignalWaits } from '../../players/plan/rows.js';
 import { NO_GROUP } from '../catalogue.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
-import { type Referent, referentIn, replaceReferents } from './references.js';
+import { type Referent, referentsIn, replaceReferents } from './references.js';
 import { folderAt, removedAt, rewritten } from './rules.js';
 
 /** What becomes of the lines that name a deleted thing: they stay with that field empty, which the
@@ -32,7 +33,7 @@ import { folderAt, removedAt, rewritten } from './rules.js';
 export type DeletedLines = 'clear' | 'remove';
 
 /** A thing of the script that lines name and that can be deleted on its own. */
-export type ScriptThing = PointId | AreaId | SquareId | GroupId | TributeId | SignalId;
+export type ScriptThing = PointId | AreaId | SquareId | GroupId | TributeId | SignalId | CounterId;
 
 /** Deleted rules, and the rules the deletion left without a condition. */
 type DeletedRules = ScriptEdit & {
@@ -83,25 +84,33 @@ export function deleteFolder(script: ScriptDocument, id: FolderId): ScriptDocume
 }
 
 /**
- * The script without the place, group, tribute or signal `id`. Every field that names it is emptied:
- * a line's or a computer seat's field holds null, which the game refuses until the author fills it, and
- * a unit or a created creature leaves the group. A computer condition that waits for a signal goes with
- * it, as removing it from the plan goes.
+ * The script without the place, group, tribute, signal or counter `id`. Every field that names it is
+ * emptied: a line's or a computer seat's field holds null, which the game refuses until the author fills
+ * it, a unit or a created creature leaves the group, and a goal text prints no counter. A computer
+ * condition that waits for a signal goes with it, as removing it from the plan goes.
  */
 export function deleteFromScript(script: ScriptDocument, id: ScriptThing): ScriptEdit {
   const keep = <Row extends { readonly id: string }>(rows: Row[]) => {
     const kept = rows.filter((row) => row.id !== id);
     return kept.length === rows.length ? rows : kept;
   };
+  const counters = script.counters === undefined ? undefined : keep(script.counters);
+  const { counters: _, ...uncounted } = script;
   const without: ScriptDocument = {
-    ...script,
+    ...uncounted,
     places: keep(script.places),
     groups: keep(script.groups),
     tributes: keep(script.tributes),
     signals: keep(script.signals),
+    // The format holds no empty list of counters.
+    ...(counters === undefined || counters.length === 0 ? {} : { counters }),
   };
-  const step = DELETED.find(([list]) => without[list] !== script[list])?.[1];
-  if (step === undefined) throw new Error(`rules: the script has no place, group, tribute or signal ${id}`);
+  const step =
+    counters !== script.counters
+      ? 'deleteCounter'
+      : DELETED.find(([list]) => without[list] !== script[list])?.[1];
+  if (step === undefined)
+    throw new Error(`rules: the script has no place, group, tribute, signal or counter ${id}`);
   const computer =
     step === 'deleteSignal'
       ? rewritten(without.computer, (seat) => withoutSignalWaits(seat, id as SignalId))
@@ -190,12 +199,17 @@ function withoutReferences(rule: Rule, gone: ReadonlySet<Referent>, lines: Delet
   const empty = (referent: Referent) => (isGone(referent, gone) ? null : undefined);
   const rewrite = <Line extends ConditionLine | ActionLine>(line: Line, fields: readonly LineField[]) => {
     if (lines === 'clear') return replaceReferents(line, fields, empty);
-    const names = fields.some((field) => isGone(referentIn(field, storedIn(line, field)), gone));
+    const names = fields.some((field) =>
+      referentsIn(field, storedIn(line, field)).some((referent) => isGone(referent, gone)),
+    );
     return names ? null : line;
   };
   const conditions = rewritten(rule.conditions, (line) => rewrite(line, GOAL_FIELDS[line.kind]));
   const actions = rewritten(rule.actions, (line) => rewrite(line, RESULT_FIELDS[line.kind]));
-  return conditions === rule.conditions && actions === rule.actions ? rule : { ...rule, conditions, actions };
+  const counted = rule.objectiveCounter !== undefined && gone.has(rule.objectiveCounter);
+  if (conditions === rule.conditions && actions === rule.actions && !counted) return rule;
+  const { objectiveCounter: _, ...uncounted } = rule;
+  return { ...(counted ? uncounted : rule), conditions, actions };
 }
 
 const isGone = (referent: Referent | undefined, gone: ReadonlySet<Referent>): boolean =>

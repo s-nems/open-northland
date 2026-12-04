@@ -269,3 +269,44 @@ export function maskChecklist(spec: MaskSpec): HTMLElement {
   root.append(list, ok);
   return root;
 }
+
+/** What a checklist of chosen values offers: each entry with its label, the values chosen now, in
+ *  the entries' order once taken. */
+export interface ChoiceListSpec {
+  readonly label: string;
+  readonly entries: readonly { readonly value: string; readonly label: string }[];
+  readonly chosen: readonly string[];
+  readonly done: string;
+  readonly take: (chosen: readonly string[]) => void;
+}
+
+/** A box per entry and „Gotowe”, which hands the ticked values on in the entries' order. */
+export function choiceChecklist(spec: ChoiceListSpec): HTMLElement {
+  const root = element('div', 'editor-slot-menu__mask');
+  const ticked = new Set(spec.chosen);
+  const rows = spec.entries.map(({ value, label }) => {
+    const row = element('label', 'editor-slot-menu__check');
+    const box = element('input', '');
+    box.type = 'checkbox';
+    box.checked = ticked.has(value);
+    const text = element('span', '');
+    write(text, label);
+    row.append(box, text);
+    box.addEventListener('change', () => {
+      if (box.checked) ticked.add(value);
+      else ticked.delete(value);
+    });
+    return row;
+  });
+  const list = element('div', 'editor-slot-menu__checks');
+  list.setAttribute('role', 'group');
+  list.setAttribute('aria-label', spec.label);
+  list.append(...rows);
+  const ok = button('on-button on-button--primary');
+  write(ok, spec.done);
+  ok.addEventListener('click', () =>
+    spec.take(spec.entries.map((entry) => entry.value).filter((value) => ticked.has(value))),
+  );
+  root.append(list, ok);
+  return root;
+}

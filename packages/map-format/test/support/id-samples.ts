@@ -66,6 +66,7 @@ export const ID_SAMPLES: Readonly<Record<string, IdSamples>> = {
   SubMapId: numbered(SubMapId, 's'),
   RuleId: numbered(ids.RuleId, 'r'),
   FolderId: numbered(ids.FolderId, 'f'),
+  CounterId: numbered(ids.CounterId, 'ct'),
   PointId: numbered(ids.PointId, 'p'),
   AreaId: numbered(ids.AreaId, 'a'),
   SquareId: numbered(ids.SquareId, 'sq'),

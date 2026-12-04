@@ -247,3 +247,23 @@ describe('line sentences', () => {
     );
   });
 });
+
+describe('a condition that says not', () => {
+  it('reads in its kind words as failing, or behind the words that deny it', () => {
+    expect(goal({ kind: 'soldierCount', seat: 2, count: 3, not: true })).toBe(
+      'not soldierCount seat=2 (red) count=3 (few)',
+    );
+    expect(goal({ kind: 'seatMet', seer: 2, seen: 1, not: true })).toBe(
+      `not so: ${goal({ kind: 'seatMet', seer: 2, seen: 1 })}`,
+    );
+  });
+
+  it('names a counter and every rule a list draws among', () => {
+    expect(goal({ kind: 'counterIs', counter: 'ct1', comparison: 'atMost', value: -2 })).toBe(
+      'counterIs counter="Waves" value=-2 (atMost)',
+    );
+    expect(result({ kind: 'switchOnRandomRules', rules: ['r1', 'r2'], count: 1 })).toBe(
+      'switchOnRandomRules rules=#41 "Wave 2", #7 count=1 (one)',
+    );
+  });
+});

@@ -1,0 +1,111 @@
+import { INT32_MAX, INT32_MIN } from '@open-northland/data';
+import {
+  COUNTER_ROLES,
+  counterLines,
+  type LabelRefusal,
+  rulesNaming,
+  type ScriptIndex,
+  type ThingLine,
+} from '@open-northland/editor/rules';
+import { type Counter, type CounterId, idNumber, type RuleId } from '@open-northland/map-format';
+import { element, write } from '../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
+import type { RuleReading } from '../../../reading/reading.js';
+import { typedValue } from '../../../rule-lines/inputs.js';
+import { createThingHead } from '../things/head.js';
+import { createUsesView } from '../things/uses.js';
+
+export interface CounterFormDeps {
+  readonly words: EditorMessages['rules'];
+  readonly reading: RuleReading;
+  readonly index: ScriptIndex;
+  readonly rename: (id: CounterId, typed: string) => LabelRefusal | null;
+  readonly delete: (id: CounterId) => void;
+  /** Start counter `id` at `start`. */
+  readonly start: (id: CounterId, start: number) => void;
+  readonly open: (line: ThingLine) => void;
+  readonly showAll: (counter: Counter) => void;
+}
+
+export interface CounterForm {
+  readonly element: HTMLElement;
+  show(counter: Counter): void;
+  focusName(): void;
+  /** Put the keyboard on the link to rule `rule`; whether the form lists it. */
+  focusRule(rule: RuleId): boolean;
+}
+
+/**
+ * A counter's form: its name and number, what a counter is, the value it starts the map at, and the
+ * lines of the rules that set it, add to it, compare it and show it, each a link.
+ */
+export function createCounterForm(deps: CounterFormDeps): CounterForm {
+  const { words, reading, index } = deps;
+  const own = words.signals;
+  const root = element('article', 'editor-thing');
+  root.tabIndex = -1;
+  let shown: Counter | null = null;
+  const head = createThingHead({
+    deleteLabel: words.things.delete,
+    empty: words.things.nameEmpty,
+    taken: words.slots.taken,
+    rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
+    delete: () => {
+      if (shown !== null) deps.delete(shown.id);
+    },
+    home: () => root,
+  });
+  const lead = element('p', 'editor-note editor-thing__lead');
+  write(lead, own.counterLead);
+  const startSection = element('section', 'editor-thing__waits');
+  const startHeading = element('h4', 'on-section');
+  write(startHeading, own.counterStart);
+  const startField = element('div', '');
+  startSection.append(startHeading, startField);
+  const uses = createUsesView({
+    words,
+    heading: own.usedBy,
+    reading,
+    open: deps.open,
+    showAll: () => {
+      if (shown !== null) deps.showAll(shown);
+    },
+    home: () => root,
+  });
+  root.append(head.element, lead, startSection, uses.element);
+
+  return {
+    element: root,
+    show(counter) {
+      shown = counter;
+      const number = idNumber(counter.id);
+      head.show({
+        field: own.counterName,
+        label: counter.label,
+        unnamed: words.slots.counterUnnamed,
+        number: formatMessage(words.slots.slot, { slot: number }),
+        about: own.aboutCounter,
+      });
+      const field = typedValue({
+        label: own.counterStart,
+        value: counter.start,
+        min: INT32_MIN,
+        max: INT32_MAX,
+        clock: false,
+        words: words.slots.typed,
+        hint: own.counterStartNote,
+        done: (start) => deps.start(counter.id, start),
+      });
+      startField.replaceChildren(field.element);
+      const lines = counterLines(index, counter.id);
+      uses.show(
+        COUNTER_ROLES.map((role) => ({ title: own.counterRoles[role], lines: lines.get(role) ?? [] })),
+        rulesNaming(index, counter.id),
+        own.unusedCounter,
+      );
+    },
+    focusName: () => head.focusName(),
+    focusRule: (rule) => uses.focusRule(rule),
+  };
+}

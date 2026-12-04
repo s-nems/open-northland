@@ -152,3 +152,17 @@ describe('identity stage', () => {
     ).toEqual(['identity.repeatedId @ meta subMaps.1.id']);
   });
 });
+
+describe('the identity of counters and lists of rules', () => {
+  it('gives each counter its own id and lists a rule once among those a line draws', () => {
+    const counters = [
+      { id: 'ct1', start: 0 },
+      { id: 'ct1', start: 2 },
+    ];
+    const drawing = rule('r1', [], [{ kind: 'switchOnRandomRules', rules: ['r1', 'r1'], count: 1 }]);
+    expect(refused({ counters, folders: [{ id: 'f1', rules: [drawing] }] })).toEqual([
+      'identity.repeatedId @ script counters.1.id',
+      'identity.repeatedValue @ script folders.0.rules.0.actions.0.rules.1',
+    ]);
+  });
+});

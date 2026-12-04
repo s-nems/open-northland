@@ -341,7 +341,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     openTribute: (id) => leaveRule(() => things.signals.open(id)),
     openThing: (id) => leaveRule(() => things.openThing(id)),
   });
-  // The right column shows the opened rule, or what the Mechaniki or Trybuty i sygnały tab has chosen.
+  // The right column shows the opened rule, or what the Mechaniki or Trybuty, sygnały i liczniki tab has chosen.
   const right = element('div', 'editor-rules__right');
   right.append(opened.element);
   root.append(left, right);

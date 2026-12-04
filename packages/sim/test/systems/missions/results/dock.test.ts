@@ -53,6 +53,7 @@ function dockWithOpening(distance: number) {
       ctx,
       script: { missions: [] },
       records: [],
+      counters: [],
       clock: 0,
       report: () => {},
       reportFailed: () => {},

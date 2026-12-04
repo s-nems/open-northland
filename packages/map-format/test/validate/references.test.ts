@@ -335,3 +335,35 @@ describe('references stage', () => {
     ]);
   });
 });
+
+describe('the references of counters and lists of rules', () => {
+  const counters = [{ id: 'ct1', start: 0 }];
+
+  it('refuses a counter, a listed rule or a counter of a goal text that names nothing', () => {
+    const lines = refusalsOf(
+      draft({
+        script: scriptWithRules(
+          [
+            {
+              ...rule(
+                'r1',
+                [{ kind: 'counterIs', counter: 'ct2', comparison: 'atLeast', value: 1 }],
+                [
+                  { kind: 'switchOnRandomRules', rules: ['r1', 'r9'], count: 1 },
+                  { kind: 'addToCounter', counter: 'ct1', amount: -1 },
+                ],
+              ),
+              objectiveCounter: 'ct3',
+            },
+          ],
+          { counters },
+        ),
+      }),
+    );
+    expect(lines).toEqual([
+      'references.dangling @ script folders.0.rules.0.conditions.0.counter',
+      'references.dangling @ script folders.0.rules.0.actions.0.rules.1',
+      'references.dangling @ script folders.0.rules.0.objectiveCounter',
+    ]);
+  });
+});

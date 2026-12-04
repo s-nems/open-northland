@@ -220,6 +220,8 @@ export {
   deleteLine,
   type LinedRuleStep,
   type ListedLine,
+  negatedCondition,
+  setConditionNegated,
   setLine,
   setShortcut,
 } from './script/lines.js';
@@ -256,7 +258,13 @@ export {
   setPlaceSpot,
   wholeMapSize,
 } from './script/places.js';
-export { hasEmptyField, type Referent, referentIn, replaceReferents } from './script/references.js';
+export {
+  hasEmptyField,
+  type Referent,
+  referentIn,
+  referentsIn,
+  replaceReferents,
+} from './script/references.js';
 export {
   addPause,
   type PacedEdit,
@@ -291,7 +299,10 @@ export {
 } from './script/rules.js';
 export { actionRows } from './script/shortcuts.js';
 export {
+  COUNTER_ROLES,
+  type CounterRole,
   computerUsers,
+  counterLines,
   type LineUse,
   lineOf,
   namingRules,
@@ -306,6 +317,7 @@ export {
   tributeLines,
 } from './script/thing-lines.js';
 export {
+  addCounter,
   addGroup,
   addPlace,
   addSignal,
@@ -319,6 +331,7 @@ export {
   type NewThing,
   type PlaceKind,
   placeRefusal,
+  setCounterStart,
   setThingLabel,
   type ThingRefusal,
 } from './script/things.js';
@@ -329,7 +342,15 @@ export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search
 export { vocabularyProblems } from './sentences/check.js';
 export { entryExample } from './sentences/example.js';
 export { entrySentence, goalSentence, resultSentence } from './sentences/line.js';
-export { changedWords, type Flip, lineFlips, pageFields, unshownFields } from './sentences/line-fields.js';
+export {
+  changedWords,
+  conditionFlips,
+  type Flip,
+  lineFlips,
+  NOT_FLIP,
+  pageFields,
+  unshownFields,
+} from './sentences/line-fields.js';
 export {
   conditionNames,
   type PlanNames,

@@ -14,6 +14,7 @@ import {
   VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import {
+  CHANCE_MAX_PCT,
   GROUP_ID_PREFIXES,
   type Group,
   LANDSCAPE_SIZE_MAX,
@@ -83,6 +84,11 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   group:
     'a group of a kind its field lists, group(people|vehicles) taking "gp<n>" or "gv<n>", or that kind\'s untagged form ("untaggedPeople"); the kind picks what the line does',
   rule: 'a rule id "r<n>"',
+  rules: 'a list of rule ids ["r<n>", ...], each once',
+  counter: 'a counter id "ct<n>" of the script\'s counters',
+  counterValue: 'a whole number of either sign, 32-bit',
+  counterComparison: `${choices(LINE_CHOICES.counterComparison)}: the counter is at least, at most or exactly the value`,
+  chance: `a chance in percent 1..${CHANCE_MAX_PCT}, drawn anew at each judging`,
   text: 'a text id "t<n>", or its words inline: {"<language>": "..."} in the map\'s languages',
   page: 'a briefing page id "pg<n>"',
   tribute: 'a tribute id "tr<n>"',
@@ -101,6 +107,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   limit: 'a whole number 1 or more, or "all"',
   weather: choices(LINE_CHOICES.weather),
   casualtyTally: `${choices(LINE_CHOICES.casualtyTally)}: the seat's people who died, its soldiers who died, or the people it killed`,
+  casualtySince: `${choices(LINE_CHOICES.casualtySince)}: count from the match's start, or only since the rule was last switched on; absent is "start"`,
   markerStyle: choices(LINE_CHOICES.markerStyle),
   removalObjects: `${choices(LINE_CHOICES.removalObjects)}: every object, or those of one kind`,
   density: `0..${WEATHER_DENSITY_MAX} in steps of ${WEATHER_DENSITY_STEP}; 0 clears the weather; a sentence shows it as a percent, the value / ${WEATHER_DENSITY_STEP}`,

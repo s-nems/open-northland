@@ -16,16 +16,19 @@ interface RepeatTimes {
 }
 
 /**
- * MAP-FORMAT.md "Interval and pause": in a repeating rule a `timePassed` that is the last condition and not
- * the only one is the pause; otherwise the rule's first `timePassed`, if any, is its interval.
+ * MAP-FORMAT.md "Interval and pause": in a repeating rule a time condition that is the last condition
+ * and not the only one is the pause; otherwise the rule's first time condition, if any, is its interval.
  */
 export function repeatTimes({ repeat, conditions }: Rule): RepeatTimes {
   if (repeat !== true) return { pause: undefined, interval: undefined };
   const last = conditions.length - 1;
-  if (last > 0 && conditions[last]?.kind === 'timePassed') return { pause: last, interval: undefined };
-  const first = conditions.findIndex((line) => line.kind === 'timePassed');
+  if (last > 0 && pacing(conditions[last])) return { pause: last, interval: undefined };
+  const first = conditions.findIndex(pacing);
   return { pause: undefined, interval: first < 0 ? undefined : first };
 }
+
+/** Whether `line` is a `timePassed` that paces a repeating rule: one not turned round by `not`. */
+const pacing = (line: ConditionLine | undefined): boolean => line?.kind === 'timePassed' && line.not !== true;
 
 /** Whether `rule` takes no second time condition: it repeats on its interval where every condition
  *  must hold, so a second `timePassed` would turn the interval into a plain condition (one interval per
@@ -86,7 +89,9 @@ export const pausedLast = (rule: Rule): boolean => pausable(rule) && repeatTimes
 export function editorPause({ conditions }: Rule): number | undefined {
   const last = conditions.length - 1;
   const line = conditions[last];
-  return line?.kind === 'timePassed' && line.seconds === DEFAULT_PAUSE_SECONDS ? last : undefined;
+  return line?.kind === 'timePassed' && pacing(line) && line.seconds === DEFAULT_PAUSE_SECONDS
+    ? last
+    : undefined;
 }
 
 /**
@@ -127,8 +132,7 @@ function repeating(rule: Rule, repeat: boolean): Paced {
       ? { rule: withPause(repeats), pause: 'added' }
       : { rule: repeats, pause: 'unpaced' };
   }
-  const timeGone = (line: ConditionLine) => line.kind === 'timePassed';
-  const ordered = [...conditions.filter(timeGone), ...conditions.filter((line) => !timeGone(line))];
+  const ordered = [...conditions.filter(pacing), ...conditions.filter((line) => !pacing(line))];
   const moved = ordered.some((line, at) => line !== conditions[at]);
   return { rule: { ...repeats, conditions: moved ? ordered : conditions }, pause: null };
 }

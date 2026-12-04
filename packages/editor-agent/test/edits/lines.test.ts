@@ -32,9 +32,10 @@ const NAMES: MapContentNames = {
   chests: [CHEST],
 };
 
-/** The fixture script with a group of every kind under the ids the examples name. */
+/** The fixture script with a group of every kind and a counter under the ids the examples name. */
 const script = (): ScriptDocument => ({
   ...rulesScript(),
+  counters: [{ id: 'ct1', start: 0 }],
   groups: [
     { id: 'gp1', kind: 'people' },
     { id: 'gv1', kind: 'vehicles' },
@@ -227,5 +228,24 @@ describe('a line an agent writes', () => {
     }
     expect(left.fields).toBeGreaterThan(0);
     expect(left.seatTribes).toBeGreaterThan(0);
+  });
+});
+
+describe('a condition an agent turns round', () => {
+  it('keeps not: true, leaves the condition as its kind reads for false, and refuses anything else', () => {
+    const batch = emptyBatch();
+    const check = (raw: object) => checkLine({ raw, path: ['conditions', 0], list: 'conditions' }, batch);
+    expect(check({ kind: 'ruleActive', rule: 'r1', not: true }).line).toEqual({
+      kind: 'ruleActive',
+      not: true,
+      rule: 'r1',
+    });
+    expect(check({ kind: 'ruleActive', rule: 'r1', not: false }).line).toEqual({
+      kind: 'ruleActive',
+      rule: 'r1',
+    });
+    expect(check({ kind: 'ruleActive', rule: 'r1', not: 'yes' }).problems.map((each) => each.path)).toEqual([
+      ['conditions', 0, 'not'],
+    ]);
   });
 });

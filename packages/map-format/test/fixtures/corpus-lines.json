@@ -135,7 +135,14 @@
     {"id":"r165","label":"equipPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"equipPeople","people":"gp1","good":"axe"}]},
     {"id":"r168","label":"setPeopleHitpoints","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setPeopleHitpoints","people":"gp1","hitpoints":800}]},
     {"id":"r169","label":"setPeopleScale","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setPeopleScale","people":"untaggedPeople","scalePct":150},{"kind":"setPeopleScale","people":"gp1","scalePct":100}]},
-    {"id":"r170","label":"setPeopleFightExperience","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setPeopleFightExperience","people":"gp1","fightPoints":100},{"kind":"setPeopleFightExperience","people":"untaggedPeople","fightPoints":0}]}
+    {"id":"r170","label":"setPeopleFightExperience","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setPeopleFightExperience","people":"gp1","fightPoints":100},{"kind":"setPeopleFightExperience","people":"untaggedPeople","fightPoints":0}]},
+    {"id":"r171","label":"counterIs","visible":true,"objective":"t1","objectiveCounter":"ct1","require":"any","conditions":[{"kind":"counterIs","counter":"ct1","comparison":"atLeast","value":3},{"kind":"counterIs","counter":"ct2","comparison":"atMost","value":-2},{"kind":"counterIs","counter":"ct1","comparison":"equal","value":0}],"actions":[]},
+    {"id":"r172","label":"chance","require":"all","conditions":[{"kind":"chance","chancePct":25}],"actions":[]},
+    {"id":"r173","label":"casualtyCount since activation","require":"any","repeat":true,"conditions":[{"kind":"casualtyCount","seat":0,"count":2,"tally":"peopleLost","since":"activation"},{"kind":"casualtyCount","seat":0,"count":1,"tally":"soldiersLost","since":"activation"},{"kind":"casualtyCount","seat":0,"count":3,"tally":"peopleKilled","since":"activation"}],"actions":[]},
+    {"id":"r174","label":"setCounter","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setCounter","counter":"ct1","value":5},{"kind":"setCounter","counter":"ct2","value":-7}]},
+    {"id":"r175","label":"addToCounter","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"addToCounter","counter":"ct1","amount":1},{"kind":"addToCounter","counter":"ct2","amount":-3}]},
+    {"id":"r176","label":"showInfoCounter","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"showInfoCounter","seat":0,"infoLine":2,"text":"t1","counter":"ct1","secondNumber":5},{"kind":"showInfoCounter","seat":"every","infoLine":3,"text":"t1","counter":"ct2","secondNumber":0}]},
+    {"id":"r177","label":"switchOnRandomRules","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"switchOnRandomRules","rules":["r0","r1","r6"],"count":2}]}
   ],
   "unfilled": {
     "conditions": [
@@ -164,7 +171,9 @@
       {"kind":"seatMet","seer":null,"seen":null},
       {"kind":"peopleAboard","people":null,"vehicles":null},
       {"kind":"seatNearPeople","people":null,"seat":null,"range":null},
-      {"kind":"casualtyCount","seat":null,"count":null,"tally":null},
+      {"kind":"casualtyCount","seat":null,"count":null,"tally":null,"since":null},
+      {"kind":"counterIs","counter":null,"comparison":null,"value":null},
+      {"kind":"chance","chancePct":null},
       {"kind":"seatAttacked","victim":null,"attacker":null},
       {"kind":"jobDiscovered","seat":null,"tribe":null,"job":null},
       {"kind":"goodProducible","seat":null,"tribe":null,"good":null},
@@ -277,7 +286,11 @@
       {"kind":"equipPeople","people":null,"good":null},
       {"kind":"setPeopleHitpoints","people":null,"hitpoints":null},
       {"kind":"setPeopleScale","people":null,"scalePct":null},
-      {"kind":"setPeopleFightExperience","people":null,"fightPoints":null}
+      {"kind":"setPeopleFightExperience","people":null,"fightPoints":null},
+      {"kind":"setCounter","counter":null,"value":null},
+      {"kind":"addToCounter","counter":null,"amount":null},
+      {"kind":"showInfoCounter","seat":null,"infoLine":null,"text":null,"counter":null,"secondNumber":null},
+      {"kind":"switchOnRandomRules","rules":null,"count":null}
     ]
   }
 }

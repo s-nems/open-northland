@@ -1,4 +1,11 @@
-import { type ActionLine, type ConditionLine, type LineField, storedIn } from '@open-northland/map-format';
+import {
+  type ActionLine,
+  type ConditionLine,
+  GOAL_FIELDS,
+  type LineField,
+  storedIn,
+} from '@open-northland/map-format';
+import { negatedCondition } from '../script/lines.js';
 import { flippedValue, flipsInWords } from '../slots.js';
 import { type Sentence, sentenceText, slotFields } from './sentence.js';
 import type { SentenceContext } from './values.js';
@@ -85,4 +92,17 @@ export function lineFlips<Line extends ConditionLine | ActionLine>(
     const sentence = read(flipped);
     return { field: name, sentence, ...changedWords(now, sentenceText(sentence)) };
   });
+}
+
+/** The flip that turns a condition round by its `not`, beside the flips of its fields. */
+export const NOT_FLIP = 'not';
+
+/** The flips of condition `line`: those of its fields, then its {@link NOT_FLIP}. */
+export function conditionFlips(line: ConditionLine, read: (line: ConditionLine) => Sentence): Flip[] {
+  const now = sentenceText(read(line));
+  const sentence = read(negatedCondition(line, line.not !== true));
+  return [
+    ...lineFlips(line, GOAL_FIELDS[line.kind], read),
+    { field: NOT_FLIP, sentence, ...changedWords(now, sentenceText(sentence)) },
+  ];
 }

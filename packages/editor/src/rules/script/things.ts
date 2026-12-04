@@ -1,6 +1,7 @@
 import { KEEP_GROUP_NUMBER, MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import {
   type AreaId,
+  type CounterId,
   GROUP_ID_PREFIXES,
   type Group,
   type GroupId,
@@ -167,6 +168,36 @@ export function hasFreeSlot(script: ScriptDocument, list: 'tributes' | 'signals'
   );
 }
 
+/** The prefix of a counter's id. */
+const COUNTER_PREFIX = 'ct';
+
+/** The script with a new counter named `label` starting at `start`, under the next free id. */
+export function addCounter(
+  script: ScriptDocument,
+  label: string | undefined,
+  start: number,
+): NewThing<CounterId> {
+  const counters = script.counters ?? [];
+  const id = freeId(
+    COUNTER_PREFIX,
+    counters.map((counter) => counter.id),
+  ) as CounterId | null;
+  const row = (free: CounterId) => named({ id: free, start }, label);
+  const put = (rows: NonNullable<ScriptDocument['counters']>) => ({ ...script, counters: rows });
+  return appended(script, counters, MAX_LIST_ENTRIES, id, row, put, 'newCounter');
+}
+
+/** The script with counter `id` starting at `start`; the same script when it starts there already. */
+export function setCounterStart(script: ScriptDocument, id: CounterId, start: number): ScriptEdit {
+  const counters = script.counters ?? [];
+  const at = counters.findIndex((counter) => counter.id === id);
+  const counter = counters[at];
+  if (counter === undefined) throw new Error(`rules: the script has no counter ${id}`);
+  if (counter.start === start) return edit(script, script, 'counterStart');
+  const next = counters.map((each, index) => (index === at ? { ...each, start } : each));
+  return edit(script, { ...script, counters: next }, 'counterStart');
+}
+
 /** The script with a new tribute named `label` at the lowest free slot of the game's 40. */
 export function addTribute(script: ScriptDocument, label: string | undefined): NewThing<TributeId> {
   const slot = freeSlot(script.tributes, MISSION_TRIBUTE_SLOTS);
@@ -234,27 +265,29 @@ const sameKind = (row: { readonly kind: string }, other: { readonly kind: string
 const anyRow = (): boolean => true;
 
 /**
- * Place, group, tribute or signal `id` named `label`; an empty label leaves it unnamed. A name another
- * of its kind has already is refused (a place or a group among those of its own kind, a tribute among
- * the tributes, a signal among the signals), as the dialog that names a new one refuses it, and the
- * script stays as it was.
+ * Place, group, tribute, signal or counter `id` named `label`; an empty label leaves it unnamed. A name
+ * another of its kind has already is refused (a place or a group among those of its own kind, a
+ * tribute among the tributes, a signal among the signals, a counter among the counters), as the dialog
+ * that names a new one refuses it, and the script stays as it was.
  */
 export function setThingLabel(
   script: ScriptDocument,
   id: ScriptThing,
   label: string,
 ): ScriptEdit & { readonly refused: LabelRefusal | null } {
+  const counters = script.counters ?? [];
   const lists = [
-    ['places', 'placeLabel', renamed(script.places, id, label, sameKind)],
-    ['groups', 'groupLabel', renamed(script.groups, id, label, sameKind)],
-    ['tributes', 'tributeLabel', renamed(script.tributes, id, label, anyRow)],
-    ['signals', 'signalLabel', renamed(script.signals, id, label, anyRow)],
+    ['places', 'placeLabel', script.places, renamed(script.places, id, label, sameKind)],
+    ['groups', 'groupLabel', script.groups, renamed(script.groups, id, label, sameKind)],
+    ['tributes', 'tributeLabel', script.tributes, renamed(script.tributes, id, label, anyRow)],
+    ['signals', 'signalLabel', script.signals, renamed(script.signals, id, label, anyRow)],
+    ['counters', 'counterLabel', counters, renamed(counters, id, label, anyRow)],
   ] as const;
-  for (const [list, step, rows] of lists) {
+  for (const [list, step, before, rows] of lists) {
     if (rows === null) continue;
     if (rows === 'taken') return { ...edit(script, script, step), refused: 'taken' };
-    const next = rows === script[list] ? script : { ...script, [list]: rows };
+    const next = rows === before ? script : { ...script, [list]: rows };
     return { ...edit(script, next, step), refused: null };
   }
-  throw new Error(`rules: the script has no place, group, tribute or signal ${id}`);
+  throw new Error(`rules: the script has no place, group, tribute, signal or counter ${id}`);
 }

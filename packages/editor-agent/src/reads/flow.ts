@@ -91,6 +91,8 @@ function linksOf(rules: readonly Rule[]): Links {
   for (const rule of rules) {
     for (const line of rule.actions) {
       if (line.kind === 'switchOnRule' && line.rule !== null) push(switchedOnBy, line.rule, rule.id);
+      if (line.kind === 'switchOnRandomRules')
+        for (const drawn of line.rules ?? []) push(switchedOnBy, drawn, rule.id);
       if (line.kind === 'setRuleVisible' && line.visible && line.rule !== null) shown.add(line.rule);
     }
     for (const line of rule.conditions) {
@@ -248,6 +250,8 @@ class FlowWriter {
         return `off ${this.ruleRef(line.rule)}`;
       case 'switchOffAllRules':
         return 'all rules off';
+      case 'switchOnRandomRules':
+        return `on ${line.count ?? EMPTY} drawn of ${line.rules === null ? EMPTY : line.rules.map((id) => this.ruleRef(id)).join(', ')}`;
       case 'setRuleVisible':
         return `${line.visible ? 'shows' : 'hides'} ${this.ruleRef(line.rule)}`;
       case 'setSignal':

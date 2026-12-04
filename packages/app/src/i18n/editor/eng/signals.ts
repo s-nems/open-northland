@@ -6,6 +6,8 @@ export const signals = {
   signals: 'Signals',
   noTributes: 'The map has no tributes yet.',
   noSignals: 'The map has no signals yet.',
+  counters: 'Counters',
+  noCounters: 'The map has no counters yet.',
   addMenu: {
     tribute: {
       name: 'Tribute',
@@ -15,22 +17,33 @@ export const signals = {
       name: 'Signal',
       hint: 'A sign to a computer player, which its plan waits for.',
     },
+    counter: {
+      name: 'Counter',
+      hint: 'A whole number the rules set, add to, compare and show.',
+    },
   },
   asks: '{amount} × {good}',
   asksMore: { one: 'and {count} other', few: 'and {count} others', many: 'and {count} others' },
-  introTitle: 'Tributes and signals',
+  introTitle: 'Tributes, signals and counters',
   intro:
-    'A tribute is a payment in goods that a player makes in the diplomacy window. A signal is a sign for a player’s computer: a rule sends it and the computer’s plan waits for it. Pick one from the list or add a new one.',
+    'A tribute is a payment in goods that a player makes in the diplomacy window. A signal is a sign for a player’s computer: a rule sends it and the computer’s plan waits for it. A counter is a number the rules set, add to and compare. Pick one from the list or add a new one.',
   tributeName: 'Tribute name',
   signalName: 'Signal name',
+  counterName: 'Counter name',
   aboutTribute:
     'Only the author sees the name. The game knows this tribute as no. {slot}, which the editor gave it.',
   aboutSignal:
     'Only the author sees the name. The game knows this signal as no. {slot}, which the editor gave it: a computer condition with this number waits for it.',
+  aboutCounter:
+    'Only the author sees the name. The rules name the counter by it; the number tells unnamed counters apart.',
   tributeLead:
     'The paying player sees the tribute in the diplomacy window as a demand for goods and can pay it. Paying alone changes nothing: something happens only in a rule that waits for the condition "tribute is paid".',
   signalLead:
     'A signal is a sign for the computer of a player. When a rule sends it with the action "send signal", the condition of that computer plan that waits for this number holds, and the computer does what the plan ties to it.',
+  counterLead:
+    'A counter holds a whole number for the whole match. Rules set it, add to it (also less than nothing), wait until it reaches a value, and show it on an info line or in an objective text, where its %d stands.',
+  counterStart: 'Value at the start',
+  counterStartNote: 'The map starts the counter at this value; a negative number is allowed too.',
   usedBy: 'Rules that use it',
   tributeRoles: {
     opens: 'Open it',
@@ -39,8 +52,15 @@ export const signals = {
     withdraws: 'Withdraw it',
   },
   signalRoles: { sends: 'Send it', withdraws: 'Withdraw it' },
+  counterRoles: {
+    sets: 'Set it',
+    adds: 'Add to it',
+    compares: 'Wait for its value',
+    shows: 'Show it',
+  },
   unusedTribute: 'No rule uses this tribute. The player sees it only once a rule opens it.',
   unusedSignal: 'No rule uses this signal.',
+  unusedCounter: 'No rule uses this counter.',
   unpaid: 'No rule waits for the payment, so paying changes nothing.',
   addPaidRule: 'Add a rule that waits for the payment',
   paidRuleName: 'After tribute {name} is paid',
@@ -84,13 +104,16 @@ export const signals = {
   deleting: {
     tribute: 'Delete tribute {name}?',
     signal: 'Delete signal {name}?',
+    counter: 'Delete counter {name}?',
     lines: plural('{count} line of the rules uses it.', '{count} lines of the rules use it.'),
     waits: 'The computer conditions that wait for this signal go with it: {conditions}.',
     emptied: 'What waited for them will need filling in: {rows}.',
     seatRow: '{seat}, {row}',
     confirmTribute: 'Delete the tribute',
     confirmSignal: 'Delete the signal',
+    confirmCounter: 'Delete the counter',
     deletedTribute: 'Deleted tribute {name}.',
     deletedSignal: 'Deleted signal {name}.',
+    deletedCounter: 'Deleted counter {name}.',
   },
 } as const;

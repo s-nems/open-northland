@@ -10,6 +10,7 @@ import {
 import { setScriptedHumansHitpoints, setScriptedHumansScale } from './body.js';
 import { allowCampaignMap, playCampaignVideo } from './campaign.js';
 import { setRandomChest } from './chests.js';
+import { writeScriptCounter } from './counters.js';
 import { equipScriptedHumans } from './equipment.js';
 import { setScriptedHumansFightExperience } from './experience.js';
 import {
@@ -50,6 +51,7 @@ import {
   setScriptedWeather,
   startScriptedEarthquake,
 } from './presentation.js';
+import { switchOnRandomMissions } from './random-rules.js';
 import { receivingSeat } from './receiving-seat.js';
 import {
   removeHumansNearPoint,
@@ -138,6 +140,13 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'DisableAll':
       for (const record of pass.records) record.active = false;
+      return;
+    case 'ActivateRandomMissions':
+      switchOnRandomMissions(pass, result.missionIndexes, result.count);
+      return;
+    case 'SetCounter':
+    case 'AddToCounter':
+      writeScriptCounter(pass, index, result);
       return;
     case 'SetVisible': {
       const target = pass.records[result.missionIndex];
@@ -358,6 +367,7 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
     case 'InfoCountHumenInArea':
     case 'InfoCountSoldiersInArea':
     case 'InfoCountAnimalsInArea':
+    case 'ShowInfoCounter':
       scriptInfoLine(pass, index, result);
       return;
     default:

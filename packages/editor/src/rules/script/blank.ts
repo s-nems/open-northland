@@ -25,13 +25,15 @@ const goalRows: Readonly<Record<ConditionKind, Neutrals>> = GOAL_ROWS;
 const resultRows: Readonly<Record<ActionKind, Neutrals>> = RESULT_ROWS;
 
 /** A new line of `kind`: required fields unfilled but those its row starts, optional ones at rest (a
- *  seat's tribe waits for the seat). */
+ *  seat's tribe waits for the seat), a field the format gives a default left out, reading as it. */
 function blankFields(kind: string, fields: readonly LineField[], { optional, starts }: Neutrals) {
-  const values = fields.map(({ name }) => {
-    const neutral = optional?.[name];
-    const start = neutral === undefined ? starts?.[name] : neutral;
-    return [name, start === undefined || start === SEAT_TRIBE ? null : start] as const;
-  });
+  const values = fields
+    .filter((field) => !('default' in field))
+    .map(({ name }) => {
+      const neutral = optional?.[name];
+      const start = neutral === undefined ? starts?.[name] : neutral;
+      return [name, start === undefined || start === SEAT_TRIBE ? null : start] as const;
+    });
   return { kind: kind, ...Object.fromEntries(values) };
 }
 

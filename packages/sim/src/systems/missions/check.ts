@@ -1,9 +1,10 @@
 import { goodsTradedWith, type MissionRecord, tributePaid } from '../../components/index.js';
 import { TICKS_PER_SECOND } from '../../core/loop.js';
-import { humansDiedHolds, humansKilledHolds, soldiersDiedHolds } from './goals/casualties.js';
+import { casualtiesHold } from './goals/casualties.js';
 import { chestNearPoint } from './goals/chests.js';
 import { houseOnContinent, humanOnContinent } from './goals/continents.js';
 import { neededMatches } from './goals/count.js';
+import { chanceHolds, counterHolds } from './goals/counters.js';
 import {
   animalsExploredHolds,
   housesExploredHolds,
@@ -83,7 +84,9 @@ export function checkMission(pass: MissionPass, index: number, execute: boolean)
   const unknown: number[] = [];
   for (let goal = 0; goal < definition.goals.length; goal++) {
     const op = definition.goals[goal];
-    const holds = op !== undefined && goalHolds(pass, index, record, goal, op);
+    const judged = op !== undefined && goalHolds(pass, index, record, goal, op);
+    // A negated goal turns a known answer round and leaves an unknown one unknown.
+    const holds = judged === undefined || op?.negated !== true ? judged : !judged;
     record.goalsHeld[goal] = holds === true;
     if (holds === undefined) unknown.push(goal);
     else if (holds) held++;
@@ -162,11 +165,13 @@ function goalHolds(
     case 'AnimalsDied':
       return missionGroupGone(pass.world, 'animal', op.objectId);
     case 'NumberOfHumansDied':
-      return humansDiedHolds(pass.world, op.player, op.amount);
     case 'SoldiersDied':
-      return soldiersDiedHolds(pass.world, op.player, op.amount);
     case 'NumberOfHumansKilled':
-      return humansKilledHolds(pass.world, op.player, op.amount);
+      return casualtiesHold(pass.world, op, record.tallyBaselines?.[goal]);
+    case 'CounterIs':
+      return counterHolds(pass.counters[op.counter], op.comparison, op.value);
+    case 'Chance':
+      return chanceHolds(pass.ctx.rng, op.chancePct);
     case 'Population':
       return populationHolds(pass.world, op.player, op.amount);
     case 'NumberOfSoldiers':

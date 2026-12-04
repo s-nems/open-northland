@@ -30,7 +30,7 @@ import { lowerComputerSeat } from './computer.js';
 import { type LineScope, lowerGoal, lowerResult } from './lines.js';
 import { lowerModules } from './modules.js';
 import { type LoweringNames, type LoweringRows, loweringNames } from './names.js';
-import { byId } from './refusal.js';
+import { byId, named } from './refusal.js';
 import { lowerUnits } from './units.js';
 
 /** What a script document is lowered beside: the map's other documents. */
@@ -203,6 +203,9 @@ function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): 
   return {
     ...(rule.label === undefined ? {} : { debugName: rule.label }),
     descriptionStringId: rule.objective === undefined ? NO_OBJECTIVE : idNumber(rule.objective),
+    ...(rule.objectiveCounter === undefined
+      ? {}
+      : { descriptionCounter: named(scope.counters, rule.objectiveCounter, `${where}.objectiveCounter`) }),
     active: rule.active === true,
     visible: rule.visible === true,
     successfullIf: RULE_REQUIREMENTS.indexOf(rule.require),
@@ -237,6 +240,7 @@ export function lowerScript(
     places: byId(document.places, 'places'),
     groups,
     rules: new Map([...byId(rules, 'rules').keys()].map((id, index) => [id, index])),
+    counters: new Map([...byId(document.counters ?? [], 'counters').keys()].map((id, index) => [id, index])),
     signals: byId(document.signals, 'signals'),
     tributes: byId(document.tributes, 'tributes'),
     subMaps: surroundings.subMaps ?? [],
@@ -255,6 +259,9 @@ export function lowerScript(
       ...(multiplayer === undefined ? {} : { multiplayer }),
       ...(multiplayerGoals === undefined ? {} : { multiplayerGoals }),
       missions,
+      ...(document.counters === undefined
+        ? {}
+        : { counters: document.counters.map((counter) => counter.start) }),
       ...(modules === undefined ? {} : { modules }),
     },
     entities: lowerUnits(document.units, document.families, groups, names),

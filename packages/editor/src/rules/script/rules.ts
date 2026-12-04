@@ -1,4 +1,5 @@
 import {
+  type CounterId,
   type Folder,
   type FolderId,
   Label,
@@ -23,7 +24,9 @@ export interface RulePlace {
 export type RuleSetting =
   | { readonly setting: 'label'; readonly value: string | undefined }
   | { readonly setting: 'active' | 'visible' | 'skip'; readonly value: boolean }
-  | { readonly setting: 'objective'; readonly value: TextId | undefined };
+  | { readonly setting: 'objective'; readonly value: TextId | undefined }
+  /** The counter the goal text's first `%d` prints. */
+  | { readonly setting: 'objectiveCounter'; readonly value: CounterId | undefined };
 
 /** A rule with nothing in it yet. Editor design values: it is on at start and
  *  fires once, when all of its conditions hold. */
@@ -176,6 +179,7 @@ function settingStep(change: RuleSetting): RuleStep {
   switch (change.setting) {
     case 'label':
     case 'objective':
+    case 'objectiveCounter':
       return change.setting;
     case 'active':
       return change.value ? 'switchOn' : 'switchOff';
@@ -203,6 +207,8 @@ export function withSetting(rule: Rule, change: RuleSetting): Rule {
       return withField(rule, change.setting, change.value ? true : undefined);
     case 'objective':
       return withField(rule, 'objective', change.value);
+    case 'objectiveCounter':
+      return withField(rule, 'objectiveCounter', change.value);
   }
 }
 

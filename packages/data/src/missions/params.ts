@@ -17,6 +17,10 @@ export const ANIMAL_AGE_JOBS: Readonly<Record<AnimalAge, string>> = {
   young: 'baby_animal',
 };
 
+/** How a counter condition compares a counter with its value: at least, at most, or exactly it. */
+export const COUNTER_COMPARISONS = ['atLeast', 'atMost', 'equal'] as const;
+export type CounterComparison = (typeof COUNTER_COMPARISONS)[number];
+
 /** The tokens one parameter reads, sliced out of a goal or result line in declaration order. */
 export type MissionTokens = readonly (string | undefined)[];
 

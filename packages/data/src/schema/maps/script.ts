@@ -541,6 +541,13 @@ export type MapScriptRows = Omit<MapScript, 'missions'>;
 export type LoweredRule = Omit<MapMission, 'goals' | 'results'> & {
   readonly goals: MissionGoal[];
   readonly results: MissionResult[];
+  /** The counter, by its place in the script's counters, whose live value the goal text's first `%d`
+   *  prints. */
+  readonly descriptionCounter?: number;
 };
-/** A script as the world build reads it: the rows of a map's script document, its rules lowered. */
-export type LoweredMapScript = MapScriptRows & { readonly missions: LoweredRule[] };
+/** A script as the world build reads it: the rows of a map's script document, its rules lowered, and
+ *  the start value of each of its counters, absent for none. */
+export type LoweredMapScript = MapScriptRows & {
+  readonly missions: LoweredRule[];
+  readonly counters?: number[];
+};

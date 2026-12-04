@@ -14,9 +14,11 @@ export interface RuleLink {
   readonly skipped: boolean;
 }
 
-/** The actions that name a rule; every condition that names one waits for it. */
+/** The actions that name a rule; every condition that names one waits for it. A rule drawn among others
+ *  is switched on as one named alone is. */
 const ACTION_LINKS: Readonly<Record<string, LinkKind>> = {
   switchOnRule: 'on',
+  switchOnRandomRules: 'on',
   switchOffRule: 'off',
   setRuleVisible: 'shown',
 };

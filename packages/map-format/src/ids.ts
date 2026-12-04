@@ -101,6 +101,9 @@ export const ConditionRef = z
   .templateLiteral([z.enum(['c', 'sg']), z.number()])
   .check(z.regex(new RegExp(`^(c|sg)${SLOT_NUMBER}$`)));
 export type ConditionRef = z.infer<typeof ConditionRef>;
+/** A counter's `n` means nothing: a line names it by its place in the script's counters. */
+export const CounterId = numberedId('ct');
+export type CounterId = z.infer<typeof CounterId>;
 /** Its `n` is the string id the lowered program uses. */
 export const TextId = numberedId('t');
 export type TextId = z.infer<typeof TextId>;

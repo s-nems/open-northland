@@ -1,3 +1,5 @@
+import { parseTemplate } from './template.js';
+
 /** A piece of a rendered sentence. A slot holds its field's text, or null while the field is unfilled;
  *  an optional part is kept while hidden so the editor can offer it; a line part is one condition or
  *  action inside a rule's sentence. */
@@ -82,4 +84,14 @@ export function unfilledSlots(
     }
   };
   return parts.flatMap(fieldsOf);
+}
+
+/** `template` with its `{name}` placeholders replaced by sentences. */
+export function compose(template: string, parts: Readonly<Record<string, Sentence>>): Sentence {
+  return parseTemplate(template).flatMap((token): readonly SentencePart[] => {
+    if (token.kind === 'text') return [{ kind: 'text', text: token.text }];
+    const part = parts[token.name];
+    if (part === undefined || token.kind === 'optional') throw new Error(`"${template}" names ${token.name}`);
+    return part;
+  });
 }

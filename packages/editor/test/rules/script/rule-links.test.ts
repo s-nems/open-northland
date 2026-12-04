@@ -49,6 +49,27 @@ describe("the opened rule's links", () => {
     });
   });
 
+  it('lists a rule that draws it among others to switch on as one that switches it on', () => {
+    const base = rulesScript();
+    const script = ScriptSchema.parse({
+      ...base,
+      folders: base.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) =>
+          rule.id === 'r5'
+            ? {
+                ...rule,
+                actions: [...rule.actions, { kind: 'switchOnRandomRules', rules: ['r2', 'r3'], count: 1 }],
+              }
+            : rule,
+        ),
+      })),
+    });
+    const index = scriptIndex({ script });
+    for (const drawn of ['r2', 'r3'] as const)
+      expect(ruleLinks(index, drawn).get('on')).toContainEqual({ rule: 'r5', skipped: false });
+  });
+
   it('lists a rule that hides it from the objectives as no link, but among the rules that hide it', () => {
     const base = rulesScript();
     const hide = (rule: string) => ({ kind: 'setRuleVisible', rule, visible: false });

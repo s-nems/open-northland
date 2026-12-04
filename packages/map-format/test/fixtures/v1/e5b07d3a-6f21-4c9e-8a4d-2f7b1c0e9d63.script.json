@@ -213,7 +213,18 @@
               "kind": "casualtyCount",
               "seat": null,
               "count": null,
-              "tally": null
+              "tally": null,
+              "since": null
+            },
+            {
+              "kind": "counterIs",
+              "counter": null,
+              "comparison": null,
+              "value": null
+            },
+            {
+              "kind": "chance",
+              "chancePct": null
             },
             {
               "kind": "seatAttacked",
@@ -843,6 +854,29 @@
               "kind": "setPeopleFightExperience",
               "people": null,
               "fightPoints": null
+            },
+            {
+              "kind": "setCounter",
+              "counter": null,
+              "value": null
+            },
+            {
+              "kind": "addToCounter",
+              "counter": null,
+              "amount": null
+            },
+            {
+              "kind": "showInfoCounter",
+              "seat": null,
+              "infoLine": null,
+              "text": null,
+              "counter": null,
+              "secondNumber": null
+            },
+            {
+              "kind": "switchOnRandomRules",
+              "rules": null,
+              "count": null
             }
           ]
         }

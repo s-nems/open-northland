@@ -10,6 +10,7 @@ import {
   moveActionRow,
   moveCondition,
   movedConditions,
+  NOT_FLIP,
   type OptionalPart,
   ownGroups,
   type PacedEdit,
@@ -17,6 +18,7 @@ import {
   repeatsUnpaced,
   type SlotLine,
   sentenceText,
+  setConditionNegated,
   setLine,
   setRequire,
   setShortcut,
@@ -216,7 +218,9 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       if (rule === undefined || flipped === undefined) return;
       // The line stands in the list it was read from.
       const slot = { list: line.list, line: flipped } as SlotLine;
-      deps.commit(setLine(deps.script(), rule.id, line.index, flippedSlot(slot, field, reading.names)));
+      if (field === NOT_FLIP && slot.list === 'conditions')
+        deps.commit(setConditionNegated(deps.script(), rule.id, line.index, slot.line.not !== true));
+      else deps.commit(setLine(deps.script(), rule.id, line.index, flippedSlot(slot, field, reading.names)));
       // A press changes the line at once, so it says how the line reads now; Ctrl + Z takes it back.
       const change = line.flips.find((flip) => flip.field === field);
       if (change !== undefined)

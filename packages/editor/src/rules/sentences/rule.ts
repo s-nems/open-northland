@@ -11,7 +11,7 @@ import {
   shortcutSentence,
   type TimeReading,
 } from './line.js';
-import type { Sentence, SentencePart } from './sentence.js';
+import { compose, type Sentence, type SentencePart } from './sentence.js';
 import { fill, parseTemplate, type Token } from './template.js';
 import { duration, type SentenceContext } from './values.js';
 
@@ -30,7 +30,7 @@ export function timeReadings(rule: Rule, situation: RuleSituation): readonly (Ti
   const fromStart = rule.repeat !== true && rule.active && !situation.switchedOnAgain;
   const plain = allMustHold(rule);
   return rule.conditions.map((line, index) => {
-    if (line.kind !== 'timePassed') return undefined;
+    if (line.kind !== 'timePassed' || line.not === true) return undefined;
     if (index === pause) return plain ? 'pause' : undefined;
     if (index === interval) return plain ? 'every' : undefined;
     return fromStart ? 'afterStart' : undefined;
@@ -61,16 +61,6 @@ function timePart({ line, index }: Listed, context: SentenceContext): Sentence {
   const seconds = line.kind === 'timePassed' ? line.seconds : null;
   const text = seconds === null ? null : duration(seconds, context);
   return [{ kind: 'line', list: 'conditions', index, parts: [{ kind: 'slot', field: 'seconds', text }] }];
-}
-
-/** `template` with its `{name}` placeholders replaced by sentences. */
-export function compose(template: string, parts: Readonly<Record<string, Sentence>>): Sentence {
-  return parseTemplate(template).flatMap((token): readonly SentencePart[] => {
-    if (token.kind === 'text') return [{ kind: 'text', text: token.text }];
-    const part = parts[token.name];
-    if (part === undefined || token.kind === 'optional') throw new Error(`"${template}" names ${token.name}`);
-    return part;
-  });
 }
 
 /**

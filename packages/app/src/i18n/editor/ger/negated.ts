@@ -36,6 +36,15 @@ export const negated = {
     peopleLost: plural('Spieler {seat} hat bisher weniger als {count} Menschen verloren'),
     soldiersLost: plural('Spieler {seat} hat bisher weniger als {count} Soldaten verloren'),
     peopleKilled: plural('Spieler {seat} hat bisher weniger als {count} Menschen getötet'),
+    peopleLostSinceOn: plural(
+      'Spieler {seat} hat weniger als {count} Menschen verloren, seit diese Regel eingeschaltet wurde',
+    ),
+    soldiersLostSinceOn: plural(
+      'Spieler {seat} hat weniger als {count} Soldaten verloren, seit diese Regel eingeschaltet wurde',
+    ),
+    peopleKilledSinceOn: plural(
+      'Spieler {seat} hat weniger als {count} Menschen getötet, seit diese Regel eingeschaltet wurde',
+    ),
   },
   animalCount: {
     seat: plural(
@@ -113,4 +122,9 @@ export const negated = {
     'die Händler von Spieler {seat} haben von Spieler {from} bisher weniger als {amount} Stück Ware erhandelt',
   ),
   chestInArea: 'im Gebiet {area} liegt keine ungeöffnete Kiste',
+  counterIs: {
+    atLeast: 'Zähler {counter} steht unter {value}',
+    atMost: 'Zähler {counter} steht über {value}',
+    equal: 'Zähler {counter} steht nicht auf {value}',
+  },
 } as const satisfies EditorMessages['rules']['vocabulary']['negated'];

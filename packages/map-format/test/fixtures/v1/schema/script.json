@@ -707,6 +707,27 @@
       },
       "maxItems": 4096
     },
+    "counters": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/CounterId"
+          },
+          "label": {
+            "$ref": "#/$defs/Label"
+          },
+          "start": {
+            "$ref": "#/$defs/Int32"
+          }
+        },
+        "required": ["id", "start"],
+        "additionalProperties": false
+      },
+      "maxItems": 4096
+    },
     "folders": {
       "minItems": 1,
       "type": "array",
@@ -742,6 +763,9 @@
                 "objective": {
                   "$ref": "#/$defs/TextId"
                 },
+                "objectiveCounter": {
+                  "$ref": "#/$defs/CounterId"
+                },
                 "require": {
                   "type": "string",
                   "enum": ["all", "any", "half", "none"]
@@ -756,6 +780,10 @@
                           "kind": {
                             "type": "string",
                             "const": "always"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": ["kind"],
@@ -767,6 +795,10 @@
                           "kind": {
                             "type": "string",
                             "const": "vehicleCount"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -819,6 +851,10 @@
                             "type": "string",
                             "const": "personCount"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seat": {
                             "anyOf": [
                               {
@@ -869,6 +905,10 @@
                           "kind": {
                             "type": "string",
                             "const": "buildingCount"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -921,6 +961,10 @@
                             "type": "string",
                             "const": "goodsAmountInGroup"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "group": {
                             "anyOf": [
                               {
@@ -961,6 +1005,10 @@
                           "kind": {
                             "type": "string",
                             "const": "goodsAmount"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -1003,6 +1051,10 @@
                             "type": "string",
                             "const": "pointRevealed"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seat": {
                             "anyOf": [
                               {
@@ -1033,6 +1085,10 @@
                           "kind": {
                             "type": "string",
                             "const": "groupRevealed"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -1065,6 +1121,10 @@
                             "type": "string",
                             "const": "groupInArea"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "group": {
                             "anyOf": [
                               {
@@ -1095,6 +1155,10 @@
                           "kind": {
                             "type": "string",
                             "const": "groupNear"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "group": {
                             "anyOf": [
@@ -1137,6 +1201,10 @@
                             "type": "string",
                             "const": "groupGone"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "group": {
                             "anyOf": [
                               {
@@ -1158,6 +1226,10 @@
                             "type": "string",
                             "const": "seatDefeated"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seat": {
                             "anyOf": [
                               {
@@ -1178,6 +1250,10 @@
                           "kind": {
                             "type": "string",
                             "const": "seatInArea"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -1209,6 +1285,10 @@
                           "kind": {
                             "type": "string",
                             "const": "buildingOnLand"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -1251,6 +1331,10 @@
                             "type": "string",
                             "const": "stanceIs"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "from": {
                             "anyOf": [
                               {
@@ -1292,6 +1376,10 @@
                             "type": "string",
                             "const": "housedCount"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seat": {
                             "anyOf": [
                               {
@@ -1322,6 +1410,10 @@
                           "kind": {
                             "type": "string",
                             "const": "soldierCount"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -1354,6 +1446,10 @@
                             "type": "string",
                             "const": "signpostInArea"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seat": {
                             "anyOf": [
                               {
@@ -1385,6 +1481,10 @@
                             "type": "string",
                             "const": "timePassed"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seconds": {
                             "anyOf": [
                               {
@@ -1405,6 +1505,10 @@
                           "kind": {
                             "type": "string",
                             "const": "ruleHolds"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "rule": {
                             "anyOf": [
@@ -1427,6 +1531,10 @@
                             "type": "string",
                             "const": "tributePaid"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "tribute": {
                             "anyOf": [
                               {
@@ -1447,6 +1555,10 @@
                           "kind": {
                             "type": "string",
                             "const": "inhabitantCount"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -1479,6 +1591,10 @@
                             "type": "string",
                             "const": "seatMet"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seer": {
                             "anyOf": [
                               {
@@ -1510,6 +1626,10 @@
                             "type": "string",
                             "const": "peopleAboard"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "people": {
                             "anyOf": [
                               {
@@ -1540,6 +1660,10 @@
                           "kind": {
                             "type": "string",
                             "const": "seatNearPeople"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "people": {
                             "anyOf": [
@@ -1582,6 +1706,10 @@
                             "type": "string",
                             "const": "casualtyCount"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seat": {
                             "anyOf": [
                               {
@@ -1611,6 +1739,16 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "since": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.casualtySince"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": ["kind", "seat", "count", "tally"],
@@ -1622,6 +1760,10 @@
                           "kind": {
                             "type": "string",
                             "const": "seatAttacked"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "victim": {
                             "anyOf": [
@@ -1653,6 +1795,10 @@
                           "kind": {
                             "type": "string",
                             "const": "jobDiscovered"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -1695,6 +1841,10 @@
                             "type": "string",
                             "const": "goodProducible"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seat": {
                             "anyOf": [
                               {
@@ -1735,6 +1885,10 @@
                           "kind": {
                             "type": "string",
                             "const": "tradedGoodsAmount"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -1777,6 +1931,10 @@
                             "type": "string",
                             "const": "workerCount"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seat": {
                             "anyOf": [
                               {
@@ -1817,6 +1975,10 @@
                           "kind": {
                             "type": "string",
                             "const": "animalCount"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -1859,6 +2021,10 @@
                             "type": "string",
                             "const": "randomTimePassed"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seconds": {
                             "anyOf": [
                               {
@@ -1880,6 +2046,10 @@
                             "type": "string",
                             "const": "ruleActive"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "rule": {
                             "anyOf": [
                               {
@@ -1900,6 +2070,10 @@
                           "kind": {
                             "type": "string",
                             "const": "peopleOnLand"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "people": {
                             "anyOf": [
@@ -1932,6 +2106,10 @@
                             "type": "string",
                             "const": "ruleLastHeld"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "rule": {
                             "anyOf": [
                               {
@@ -1952,6 +2130,10 @@
                           "kind": {
                             "type": "string",
                             "const": "soldierCountInArea"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -1994,6 +2176,10 @@
                             "type": "string",
                             "const": "civilianCountInArea"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seat": {
                             "anyOf": [
                               {
@@ -2035,6 +2221,10 @@
                             "type": "string",
                             "const": "chestInArea"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "area": {
                             "anyOf": [
                               {
@@ -2055,6 +2245,10 @@
                           "kind": {
                             "type": "string",
                             "const": "goodsAmountInArea"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -2107,6 +2301,10 @@
                             "type": "string",
                             "const": "buildingCountInArea"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seat": {
                             "anyOf": [
                               {
@@ -2157,6 +2355,10 @@
                           "kind": {
                             "type": "string",
                             "const": "goodsAmountInBuildingsInArea"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -2209,6 +2411,10 @@
                             "type": "string",
                             "const": "vehicleCountInArea"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "seat": {
                             "anyOf": [
                               {
@@ -2259,6 +2465,10 @@
                           "kind": {
                             "type": "string",
                             "const": "animalCountInArea"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -2311,6 +2521,10 @@
                             "type": "string",
                             "const": "peopleHaveJob"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "people": {
                             "anyOf": [
                               {
@@ -2341,6 +2555,10 @@
                           "kind": {
                             "type": "string",
                             "const": "goodsAmountInVehiclesInArea"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "seat": {
                             "anyOf": [
@@ -2403,6 +2621,10 @@
                             "type": "string",
                             "const": "objectAtPoint"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "point": {
                             "anyOf": [
                               {
@@ -2424,6 +2646,10 @@
                             "type": "string",
                             "const": "constructionSignAtPoint"
                           },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "point": {
                             "anyOf": [
                               {
@@ -2444,9 +2670,83 @@
                           "kind": {
                             "type": "string",
                             "const": "never"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": ["kind"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "counterIs"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "counter": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/CounterId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "comparison": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.counterComparison"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Int32"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "counter", "comparison", "value"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "chance"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "chancePct": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.chance"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "chancePct"],
                         "additionalProperties": false
                       }
                     ]
@@ -5546,6 +5846,160 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "setCounter"
+                          },
+                          "counter": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/CounterId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Int32"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "counter", "value"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "addToCounter"
+                          },
+                          "counter": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/CounterId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Int32"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "counter", "amount"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "showInfoCounter"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "infoLine": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.infoLine"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "text": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/TextId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "counter": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/CounterId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "secondNumber": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Int32"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "infoLine", "text", "counter", "secondNumber"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "switchOnRandomRules"
+                          },
+                          "rules": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.rules"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "count": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Amount"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "rules", "count"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "placeChest"
                           },
                           "point": {
@@ -6412,9 +6866,7 @@
                     "$ref": "#/$defs/Label"
                   },
                   "weight": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 100
+                    "$ref": "#/$defs/line.chance"
                   }
                 },
                 "required": ["job", "weight"],
@@ -6499,9 +6951,7 @@
                   "additionalProperties": false
                 },
                 "endDeadPct": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 100
+                  "$ref": "#/$defs/line.chance"
                 },
                 "endAfterSeconds": {
                   "type": "integer",
@@ -7511,6 +7961,10 @@
       "minimum": 0,
       "maximum": 2147483647
     },
+    "CounterId": {
+      "type": "string",
+      "pattern": "^ct(0|[1-9][0-9]{0,8})$"
+    },
     "FolderId": {
       "type": "string",
       "pattern": "^f(0|[1-9][0-9]{0,8})$"
@@ -7642,9 +8096,18 @@
         }
       ]
     },
+    "line.casualtySince": {
+      "type": "string",
+      "enum": ["start", "activation"]
+    },
     "line.casualtyTally": {
       "type": "string",
       "enum": ["peopleLost", "soldiersLost", "peopleKilled"]
+    },
+    "line.chance": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
     },
     "line.chestContents": {
       "minItems": 0,
@@ -7666,6 +8129,10 @@
       },
       "maxItems": 4096,
       "x-checks": ["names a bit twice"]
+    },
+    "line.counterComparison": {
+      "type": "string",
+      "enum": ["atLeast", "atMost", "equal"]
     },
     "line.density": {
       "type": "integer",
@@ -7824,6 +8291,14 @@
     "line.removalObjects": {
       "type": "string",
       "enum": ["all", "blockers", "waves", "smoke", "fogAndWaterfalls", "fireAndSmoke"]
+    },
+    "line.rules": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RuleId"
+      },
+      "maxItems": 4096
     },
     "line.sound": {
       "type": "string",

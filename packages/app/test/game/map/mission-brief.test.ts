@@ -26,6 +26,7 @@ const TEXTS: Readonly<Record<number, string>> = {
   300: 'Pokonaj saracenów',
   301: '@Skolonizuj krainę!',
   302: 'Zbuduj świątynię',
+  303: 'Odparte fale: %d z %d',
 };
 const textOf = (id: number): string | undefined => TEXTS[id];
 
@@ -67,6 +68,14 @@ describe('missionGoals', () => {
   it('drops the emphasis mark the corpus prefixes some goals with and keeps it as emphasis', () => {
     const [goal] = missionGoals([status({ description: 301 })], textOf);
     expect(goal).toMatchObject({ text: 'Skolonizuj krainę!', emphasis: true });
+  });
+
+  it("prints the live value of a goal's counter at the text's first %d alone", () => {
+    const [counted, plain] = missionGoals(
+      [status({ description: 303, counter: 2 }), status({ description: 303 }, 1)],
+      textOf,
+    );
+    expect([counted?.text, plain?.text]).toEqual(['Odparte fale: 2 z %d', 'Odparte fale: %d z %d']);
   });
 });
 

@@ -46,8 +46,8 @@ export function hasEmptyField(rule: Rule): boolean {
   return empty;
 }
 
-/** What `value` names in `field`; undefined for a field that names nothing, a named form such as
- *  `'none'`, a separate map's numbers or an unfilled field. */
+/** What `value` names in `field`; undefined for a field that names nothing or several things, a
+ *  named form such as `'none'`, a separate map's numbers or an unfilled field. */
 export function referentIn(field: LineField, value: unknown): Referent | undefined {
   if (SEAT_VALUES.has(field.value)) return typeof value === 'number' ? value : undefined;
   if (LINE_TARGETS[field.value] === undefined || typeof value !== 'string' || NAMED_FORMS.has(value)) {
@@ -56,9 +56,19 @@ export function referentIn(field: LineField, value: unknown): Referent | undefin
   return value;
 }
 
+/** Everything `value` names in `field`, in its order: each id of a list, else what
+ *  {@link referentIn} names, if anything. */
+export function referentsIn(field: LineField, value: unknown): readonly Referent[] {
+  if (LINE_TARGETS[field.value] !== undefined && Array.isArray(value))
+    return value.filter((id): id is string => typeof id === 'string');
+  const referent = referentIn(field, value);
+  return referent === undefined ? [] : [referent];
+}
+
 /**
- * `line` with each field whose referent `replace` answers for holding that answer: another referent,
- * or null for an unfilled field. The same line when `replace` answers for none.
+ * `line` with each referent `replace` answers for holding that answer: another referent, or null for
+ * none. A field of one referent then holds null, unfilled; a list leaves the referent out, and holds
+ * null once it lists none. The same line when `replace` answers for none.
  */
 export function replaceReferents<Line extends TypedLine>(
   line: Line,
@@ -67,14 +77,45 @@ export function replaceReferents<Line extends TypedLine>(
 ): Line {
   let replaced: Record<string, unknown> | undefined;
   for (const field of fields) {
-    const referent = referentIn(field, storedIn(line, field));
-    const answer = referent === undefined ? undefined : replace(referent);
+    const value = storedIn(line, field);
+    const answer = Array.isArray(value)
+      ? replacedList(field, value, replace)
+      : replacedOne(field, value, replace);
     if (answer === undefined) continue;
     replaced ??= { ...line };
     replaced[field.name] = answer;
   }
   // Each answer takes the place of a referent of its field's kind.
   return (replaced ?? line) as Line;
+}
+
+function replacedOne(
+  field: LineField,
+  value: unknown,
+  replace: (referent: Referent) => Referent | null | undefined,
+): Referent | null | undefined {
+  const referent = referentIn(field, value);
+  return referent === undefined ? undefined : replace(referent);
+}
+
+/** `list` with each referent `replace` answers for replaced or left out, null once none is left;
+ *  undefined when `replace` answers for none. */
+function replacedList(
+  field: LineField,
+  list: readonly unknown[],
+  replace: (referent: Referent) => Referent | null | undefined,
+): readonly Referent[] | null | undefined {
+  if (LINE_TARGETS[field.value] === undefined) return undefined;
+  let changed = false;
+  const kept: Referent[] = [];
+  for (const id of list) {
+    const answer = typeof id === 'string' ? replace(id) : undefined;
+    if (answer !== undefined) changed = true;
+    if (answer === undefined) kept.push(id as Referent);
+    else if (answer !== null && !kept.includes(answer)) kept.push(answer);
+  }
+  if (!changed) return undefined;
+  return kept.length === 0 ? null : kept;
 }
 
 /** Whether `b` is a typed line of the opcode of `a`, whose fields are `fields`, holding the same value

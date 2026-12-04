@@ -160,6 +160,31 @@ export function setLine(script: ScriptDocument, id: RuleId, index: number, repla
   return ruleEdit(script, next, ruleStep(CHANGED[replaced.list]));
 }
 
+/** `line` turned round by its `not`, or back; the same line when it already reads so. */
+export function negatedCondition<Line extends ConditionLine>(line: Line, not: boolean): Line {
+  if ((line.not === true) === not) return line;
+  const { not: _, ...held } = line;
+  // Only the modifier changes; the fields stay those of the line's own kind.
+  return (not ? { ...held, not: true } : held) as Line;
+}
+
+/** Condition `index` of rule `id` turned round, or back, by its `not`; the same script when it already
+ *  reads so. */
+export function setConditionNegated(
+  script: ScriptDocument,
+  id: RuleId,
+  index: number,
+  not: boolean,
+): ScriptEdit {
+  const next = withRule(script, id, (rule) => {
+    const line = lineAt(rule.conditions, index);
+    const turned = negatedCondition(line, not);
+    if (turned === line) return rule;
+    return { ...rule, conditions: rule.conditions.map((each, at) => (at === index ? turned : each)) };
+  });
+  return ruleEdit(script, next, ruleStep('negateCondition'));
+}
+
 /** `actions` with the prices right after the opening at `index` that were of tribute `from` now of
  *  `to`: an opening's prices follow it to the tribute the author picks. */
 function withPricesOf(

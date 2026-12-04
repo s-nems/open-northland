@@ -55,6 +55,18 @@ function concepts(checkSeconds: number): readonly Concept[] {
       terms: ['start', 'on', 'off', 'switch', 'activate'],
     },
     {
+      name: 'counters',
+      sentence:
+        'A counter ("ct<n>", in the script\'s counters with its start value) holds a whole number for the match: setCounter sets it, addToCounter adds either sign, counterIs compares it, showInfoCounter prints it on an info line, and a rule\'s objectiveCounter prints it at the first %d of its objective text.',
+      facts: [
+        'A sum past the 32-bit range stops at its end.',
+        'Any condition may carry "not": true, which turns a known answer round and leaves an unknown one unknown; a negated timePassed paces no repeat.',
+        'casualtyCount with "since": "activation" counts only the casualties since its rule was last switched on.',
+        'chance holds with chancePct in 100 at each judging, a ruleHolds probe included; switchOnRandomRules switches on count distinct listed rules drawn at random, every one when count is at least the list.',
+      ],
+      terms: ['counter', 'variable', 'score', 'not', 'negate', 'chance', 'random', 'since', 'activation'],
+    },
+    {
       name: 'repeat',
       sentence:
         'Without repeat a rule fires once, and again only when a rule switches it on; with repeat it is on again after each firing.',

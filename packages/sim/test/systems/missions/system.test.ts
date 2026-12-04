@@ -503,3 +503,32 @@ describe('unavailable goal verdicts', () => {
     expect(records(sim)[0]?.unknownGoals).toEqual([0]);
   });
 });
+
+describe('a negated goal', () => {
+  it('holds where its own test fails and fails where it holds', () => {
+    const sim = missionSim([
+      mission({ goals: [{ opcode: 'False', negated: true }], results: [{ opcode: 'Exit' }] }),
+      mission({ goals: [{ ...TRUE_GOAL, negated: true }], results: [{ opcode: 'Exit' }] }),
+    ]);
+    sim.run(LOAD_PASS);
+    expect(records(sim).map((record) => record.active)).toEqual([false, true]);
+  });
+
+  it('leaves an unknown answer unknown, so no rule turns it into success', () => {
+    const sim = missionSim([
+      mission({ successfullIf: SUCCESSFUL_IF.any, goals: [{ ...UNKNOWN_GOAL, negated: true }] }),
+      mission({ successfullIf: SUCCESSFUL_IF.none, goals: [{ ...UNKNOWN_GOAL, negated: true }] }),
+    ]);
+    sim.run(LOAD_PASS);
+    expect(records(sim).map((record) => [record.active, record.unknownGoals])).toEqual([
+      [true, [0]],
+      [true, [0]],
+    ]);
+  });
+
+  it('keeps its judging effects: a negated random time still draws its span', () => {
+    const sim = missionSim([mission({ goals: [{ opcode: 'RandomTimeGone', seconds: 60, negated: true }] })]);
+    sim.run(LOAD_PASS);
+    expect(records(sim)[0]?.randomSeconds[0]).toBeGreaterThan(0);
+  });
+});

@@ -46,6 +46,8 @@ const ALLOWED = {
     ...['base', 'perSeatStep', 'perSeatMax'],
     // Weather in ten-thousandths of full, and a room's ore as a multiple of its authored amount.
     ...['density', 'oreYield'],
+    // A counter counts what its map's rules say it counts.
+    ...['start', 'value'],
   ]),
   /** A field of a rule line is always written, so both of its values are written. */
   booleans: /^script\.folders\.rules\.(conditions|actions)\./,

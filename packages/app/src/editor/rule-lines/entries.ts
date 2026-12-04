@@ -325,6 +325,8 @@ export function slotChoices(
       }));
     case 'signal':
       return numbered(source.script.signals, slots.signalUnnamed, slots.slot);
+    case 'counter':
+      return numbered(source.script.counters ?? [], slots.counterUnnamed, slots.slot);
     case 'map':
       return pick.separate ? null : subMaps(source);
     case 'sound':
@@ -343,6 +345,7 @@ export function slotChoices(
     case 'buildingTrait':
     case 'tint':
     case 'infoLine':
+    case 'rules':
       return null;
   }
 }
