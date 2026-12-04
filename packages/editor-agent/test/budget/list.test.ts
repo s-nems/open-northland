@@ -32,6 +32,15 @@ describe('a paged list', () => {
     );
   });
 
+  it('gives the narrowing hint on the first page only', () => {
+    const first = pageOf(rows(30), 0);
+    const later = pageOf(rows(30), first.shown);
+    expect(later.rest).toBeGreaterThan(0);
+    expect(later.text.split('\n').at(-1)).toBe(
+      `${later.rest} more. Call again with cursor "${cursorText({ offset: first.shown + later.shown, rev: REV, key: KEY })}".`,
+    );
+  });
+
   it('reads every row exactly once when the agent follows the cursors', () => {
     const list = rows(30, (index) => `folder ${Math.floor(index / 10)}`);
     const seen: string[] = [];

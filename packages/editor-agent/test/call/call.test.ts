@@ -18,14 +18,10 @@ describe('openCall', () => {
     );
   });
 
-  it('reads the main map of a map with sub-maps where a read names no scope, and says so', () => {
+  it('reads the main map of a map with sub-maps where a read names no scope', () => {
     const opened = openCall(agentPorts(), createAgentSession(), undefined, 'read');
-    expect(opened).toMatchObject({ ok: true, call: { scope: null, defaulted: true } });
+    expect(opened).toMatchObject({ ok: true, call: { scope: null } });
     if (!opened.ok) return;
-    expect(replied(opened.call, 'body').text).toBe(
-      'map "Dolina" | scope main (by default; pass scope, one of "main", "s1", to read another) | rev 0\nbody',
-    );
-    const named = openCall(agentPorts(), createAgentSession(), 'main', 'read');
-    expect(named).toMatchObject({ ok: true, call: { defaulted: false } });
+    expect(replied(opened.call, 'body').text).toBe('map "Dolina" | scope main | rev 0\nbody');
   });
 });

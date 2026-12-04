@@ -21,8 +21,6 @@ export interface Call {
   readonly session: AgentSession;
   readonly map: MapPort;
   readonly scope: SubMapId | null;
-  /** A read on a map with sub-maps that named no scope, which reads the main map and says so. */
-  readonly defaulted: boolean;
   readonly start: CallStart;
 }
 
@@ -59,14 +57,14 @@ export function openCall(
 ): CallAnswer {
   const map = ports.map();
   if (map === null) return { ok: false, reply: refused(refusalLine('noMap' satisfies RefusalCode, NO_MAP)) };
-  const defaulted = use === 'read' && scope === undefined && map.model.subMaps.size > 0;
-  const answer = resolveScope(map.model, defaulted ? MAIN_SCOPE : scope);
+  const readsMain = use === 'read' && scope === undefined && map.model.subMaps.size > 0;
+  const answer = resolveScope(map.model, readsMain ? MAIN_SCOPE : scope);
   if (!answer.ok) {
     const { code, message } = answer.refusal;
     return { ok: false, reply: refusedOnMap(ports, session, refusalLine(code, message)) };
   }
   const start = session.begin(map, answer.scope);
-  return { ok: true, call: { ports, session, map, scope: answer.scope, defaulted, start } };
+  return { ok: true, call: { ports, session, map, scope: answer.scope, start } };
 }
 
 /** A response: the header, then `body`. The header is read last, so its rev counts a commit of the
@@ -74,5 +72,5 @@ export function openCall(
 export function replied(call: Call, body: string, isError = false): ToolReply {
   const { model } = call.map;
   const start = { ...call.start, rev: call.session.rev(call.map) };
-  return { text: `${headerLine(model, call.scope, start, call.defaulted)}\n${body}`, isError };
+  return { text: `${headerLine(model, call.scope, start)}\n${body}`, isError };
 }

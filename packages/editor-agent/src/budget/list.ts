@@ -44,7 +44,7 @@ export const rowsOf = (rows: readonly ListRow[]): ListSource => ({
 
 /**
  * The rows of `source` from `offset` that fit `room`, whole, at least one; a cut page ends with
- * `N more. Call again with cursor "<cursor>"` and the hint.
+ * `N more. Call again with cursor "<cursor>"`, the first page with the hint.
  */
 export function listPage(source: ListSource, request: ListRequest): ListPage {
   const { offset, rev, key, changedSince, room, narrow } = request;
@@ -74,7 +74,9 @@ export function listPage(source: ListSource, request: ListRequest): ListPage {
   const rest = source.length - index;
   if (rest > 0) {
     const cursor = cursorText({ offset: index, rev, key });
-    lines.push(`${rest} more. Call again with cursor "${cursor}", or ${narrow}.`);
+    // A later page's call already holds a cursor, so it was told how to narrow on the first page.
+    const or = offset === 0 ? `, or ${narrow}` : '';
+    lines.push(`${rest} more. Call again with cursor "${cursor}"${or}.`);
   }
   return { text: lines.join('\n'), shown: index - offset, rest };
 }

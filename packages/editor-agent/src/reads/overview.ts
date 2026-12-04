@@ -13,7 +13,7 @@ import { z } from 'zod';
 import { type Call, openCall, refusedOnMap, type ToolReply } from '../call/index.js';
 import { controlsText, PLAN_NEEDS_CONTROL, roomSeatsText, seatTitle, stancesText } from '../players/index.js';
 import type { AgentPorts } from '../ports/index.js';
-import { type AgentSession, MAIN_SCOPE, qualifiedId } from '../session/index.js';
+import { type AgentSession, MAIN_SCOPE, qualifiedId, scopeNames } from '../session/index.js';
 import { mapLanguages, readText } from '../words/index.js';
 import { parseArgs } from './args.js';
 import { type Continent, continentsOf } from './continents.js';
@@ -31,16 +31,6 @@ export const MAX_LISTED_FOLDERS = 30;
 const MAX_NAMED_SMALL = 30;
 /** How many rules entering or leaving one sub-map the overview names. An agent design value. */
 export const MAX_TRAVEL_RULES = 5;
-
-/** The six rules every answer of this layer assumes, as the server's instructions state them. */
-export const WORKING_RULES: readonly string[] = [
-  'Call get_map_overview first, and again after an answer says map_changed.',
-  'Never invent ids or coordinates: take ids from the read tools and every node from find_spots, read_terrain or another answer, never from memory or arithmetic.',
-  'One batch per intent: put everything one request needs into one apply_edits call; each call is one undo step for the player.',
-  'Read refusals fully: each row names the path, a code, what was sent and what would work.',
-  "Write each text in the map's main language always, and in every other language get_map_overview lists unless the player asks otherwise; the apply_edits answer lists the languages a text still misses.",
-  'You cannot save: the player saves the map.',
-];
 
 const nodeText = (node: { readonly hx: number; readonly hy: number }): string => `${node.hx},${node.hy}`;
 
@@ -226,9 +216,8 @@ function subMapLines(model: MapModel, scope: SubMapId | null): readonly string[]
       `${id} ${name}: entered by ${travelRules(model, entering)}; on entry runs ${travelRules(model, starting)}; returns by ${travelRules(model, leaving)}.`,
     );
   }
-  const here = scope ?? MAIN_SCOPE;
   lines.push(
-    `This answer is about scope ${here}; pass scope to read another. A rule names ids of its own scope only, so it cannot switch on a rule of another: the rules a sub-map runs on entry are where its work starts.`,
+    `This answer is about scope ${scope ?? MAIN_SCOPE}. A read without scope reads main; pass scope (${scopeNames(model)}) for another. A rule names ids of its own scope only, so it cannot switch on a rule of another: the rules a sub-map runs on entry are where its work starts.`,
   );
   return lines;
 }
@@ -244,7 +233,11 @@ function viewLine(call: Call): string {
   return `Player: looking at scope ${view.scope ?? MAIN_SCOPE}, nodes ${visible.minHx},${visible.minHy} to ${visible.maxHx},${visible.maxHy}; ${selected}.`;
 }
 
-/** `get_map_overview`: what the map is and holds, what the player looks at, and the working rules. */
+/** One line for a client that shows the model no server instructions, where the working rules live. */
+const WORKING_RULES_POINTER =
+  'Working rules are in the server instructions: take every id and node from an answer, one apply_edits call per intent, the player saves.';
+
+/** `get_map_overview`: what the map is and holds and what the player looks at. */
 export async function getMapOverview(
   ports: AgentPorts,
   session: AgentSession,
@@ -277,8 +270,7 @@ export async function getMapOverview(
     thingsLine(scope),
     `Problems on the whole map: ${problems.blocks} block play, ${problems.warnings} warnings, ${problems.todo} to do. get_problems lists them.`,
     viewLine(call),
-    'Working rules:',
-    ...WORKING_RULES.map((rule, at) => `${at + 1}. ${rule}`),
+    WORKING_RULES_POINTER,
   ];
   return answered(call, lines.join('\n'));
 }

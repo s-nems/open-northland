@@ -8,7 +8,7 @@ import { cappedReply } from '../budget/index.js';
 import { type Call, openCall, replied, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { ruleReading } from '../script/index.js';
-import type { AgentSession } from '../session/index.js';
+import type { AgentSession, MapMemory } from '../session/index.js';
 import { type PlaceCheck, placeCheck } from '../spots/index.js';
 import { type ScopeLattice, scopeLattice } from '../terrain/index.js';
 import type { AgentTool } from '../tools/index.js';
@@ -41,25 +41,25 @@ const InputSchema = z.strictObject({
         op: z
           .string()
           .describe(
-            'create, replace, patch, delete, move, add_lines, set_fields, remove_line, recipe, or a plan row op: add_condition, add_task, set_condition, set_task, remove_condition, remove_task',
+            'create, replace, patch, delete, move, add_lines, set_fields, remove_line, recipe, add_condition, add_task, set_condition, set_task, remove_condition, remove_task',
           ),
         type: z
           .string()
           .optional()
           .describe(
-            'rule, folder, point, area, square, group, unit, signal, tribute, text, page, check, stance, ending, module, start or plan; line ops, plan row ops, recipe and move leave it out',
+            'rule, folder, point, area, square, group, unit, signal, tribute, text, page, check, stance, ending, module, start, plan',
           ),
       }),
     )
     .min(1),
   note: z.string(),
-  scope: z.string().optional().describe('"main" or a sub-map id; required on a map with sub-maps.'),
+  scope: z.string().optional().describe('required with sub-maps'),
   request_id: z.string().optional(),
-  dry_run: z
-    .boolean()
-    .optional()
-    .describe('true: check the batch and answer what it would write, applying nothing.'),
+  dry_run: z.boolean().optional().describe('check, apply nothing'),
 });
+
+/** The checks whose intended mark an answer of the session spelled out. */
+const MARK_HINTS: MapMemory<Set<string>> = { make: () => new Set() };
 
 const isRowOpWord = (op: unknown): boolean => typeof op === 'string' && isRowOp(op);
 
@@ -202,6 +202,7 @@ export async function applyEdits(
       changed: changes(input, draft),
       checks,
       compact,
+      hinted: session.kept(MARK_HINTS),
     });
   };
 

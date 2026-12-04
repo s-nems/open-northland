@@ -54,7 +54,7 @@ describe('apply_edits on the things rules name', () => {
 
     expect(reply.isError).toBe(false);
     expect(reply.text).toMatchInlineSnapshot(`
-      "map "Dolina" | scope main | rev 1
+      "map "Dolina" | scope main | rev 1 | map texts in pol
       Applied 4 ops as one undo step: Guard the camp
       names: $camp=a3, $guard=g3, $goal=t2, $reach=r6
       a3 area "Obóz" at 2,1 range 1 | new | etag 9dabc0ccc47d

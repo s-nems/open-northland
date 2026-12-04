@@ -91,7 +91,8 @@ function header(answer: CatalogueAnswer): string {
 }
 
 function moreLine(answer: CatalogueAnswer): string[] {
-  if (answer.more === 0) return [];
+  const named = answer.exact > 0 && answer.hits.length > answer.exact;
+  if (answer.more === 0 || named) return [];
   const narrow =
     answer.match === 'listing'
       ? 'Add a query or raise "limit".'
@@ -99,15 +100,28 @@ function moreLine(answer: CatalogueAnswer): string[] {
   return [`${answer.more} more not shown. ${narrow}`];
 }
 
+/** The hits of a search: in full, or beside entries the query names whole, the others by name alone. */
+function hitsLines(answer: CatalogueAnswer): string[] {
+  if (answer.exact === 0) return answer.hits.flatMap(hitLines);
+  const others = answer.hits.slice(answer.exact).map((hit) => `${LABELS[hit.section]} ${hit.name}`);
+  const more = answer.more > 0 ? ` and ${answer.more} more` : '';
+  const also =
+    others.length === 0 ? [] : [`Also with its words: ${others.join(', ')}${more}; ask one by name.`];
+  return [...answer.hits.slice(0, answer.exact).flatMap(hitLines), ...also];
+}
+
 /** `answer` as the plain English text the agent reads: a header, each hit in a few lines, how many
- *  more there are, and the legend of the value types the hits name, once. */
-export function renderCatalogueHits(answer: CatalogueAnswer): string {
+ *  more there are, and the legend lines of the value types the hits name that `given` (how many legend
+ *  lines an earlier answer gave) leaves to print. */
+export function renderCatalogueHits(answer: CatalogueAnswer, given = 0): string {
   const body =
     answer.whole !== undefined
       ? [answer.whole.join(', ')]
       : answer.match === 'listing' || answer.match === 'sections'
         ? listingLines(answer)
-        : answer.hits.flatMap(hitLines);
-  const legend = answer.legend.length === 0 ? [] : ['Legend:', ...answer.legend];
+        : hitsLines(answer);
+  const earlier =
+    given === 0 ? 'Legend:' : `Legend, besides ${given} lines given before (legend true repeats them):`;
+  const legend = answer.legend.length === 0 ? [] : [earlier, ...answer.legend];
   return [header(answer), ...body, ...moreLine(answer), ...legend].join('\n');
 }

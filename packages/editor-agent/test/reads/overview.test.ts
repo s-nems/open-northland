@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
-import { getMapOverview, WORKING_RULES } from '../../src/reads/overview.js';
+import { getMapOverview } from '../../src/reads/overview.js';
 import { createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
 
@@ -18,12 +18,12 @@ describe('get_map_overview', () => {
     const reply = await overview(ports);
     expect(reply.isError).toBe(false);
     expect(reply.text).toMatchInlineSnapshot(`
-      "map "Dolina" | scope main (by default; pass scope, one of "main", "s1", to read another) | rev 0
+      "map "Dolina" | scope main | rev 0
       Map kind: scenario. Main language: pol. Languages: pol.
       Size: 3 x 2 cells, 6 x 4 nodes (hx 0-5, hy 0-3). Positions are nodes "hx,hy", hy growing southward; distances are hexes.
       Sub-maps (1):
       s1 "Jaskinia": entered by no rule; on entry runs no rule; returns by no rule.
-      This answer is about scope main; pass scope to read another. A rule names ids of its own scope only, so it cannot switch on a rule of another: the rules a sub-map runs on entry are where its work starts.
+      This answer is about scope main. A read without scope reads main; pass scope ("main", "s1") for another. A rule names ids of its own scope only, so it cannot switch on a rule of another: the rules a sub-map runs on entry are where its work starts.
       "player N" in sentences and "seat": N in JSON are the same number.
       Seats (3; a plan runs only on a computer or mapAi seat; for any other seat the player first sets its control to Computer or Map AI in the editor's Players stage). Controls here: human: a person plays it, and left untaken it stands idle; mapAi: the computer plays it with the map's plan, and a lobby peace does not hold it back; computer: the game's computer player plays it.
       seat 0: human, viking, blue, start 2,2 (first unit) on main:c1, no plan
@@ -39,13 +39,7 @@ describe('get_map_overview', () => {
       Things: 4 places (point 1, area 2, square 1), 2 groups (people 1, buildings 1), 3 units (person 2, building 1), 1 signal, 1 tribute, 1 text, 1 page. find_things lists them.
       Problems on the whole map: 5 block play, 2 warnings, 1 to do. get_problems lists them.
       Player: looking at scope main, nodes 0,0 to 40,30; selected main:u1, main:g1.
-      Working rules:
-      1. Call get_map_overview first, and again after an answer says map_changed.
-      2. Never invent ids or coordinates: take ids from the read tools and every node from find_spots, read_terrain or another answer, never from memory or arithmetic.
-      3. One batch per intent: put everything one request needs into one apply_edits call; each call is one undo step for the player.
-      4. Read refusals fully: each row names the path, a code, what was sent and what would work.
-      5. Write each text in the map's main language always, and in every other language get_map_overview lists unless the player asks otherwise; the apply_edits answer lists the languages a text still misses.
-      6. You cannot save: the player saves the map."
+      Working rules are in the server instructions: take every id and node from an answer, one apply_edits call per intent, the player saves."
     `);
   });
 
@@ -74,11 +68,6 @@ describe('get_map_overview', () => {
       agentPorts(agentMapPort(agentModel({ ...script, relations: [...relations] }))),
     );
     expect(reply.text).toContain('Stances: 0<->1 enemy, 2->0 friend.');
-  });
-
-  it('states the six working rules', async () => {
-    const { text } = await overview();
-    for (const [at, rule] of WORKING_RULES.entries()) expect(text).toContain(`${at + 1}. ${rule}`);
   });
 
   it('asks for a map while none is open', async () => {

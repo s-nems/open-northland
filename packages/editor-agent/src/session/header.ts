@@ -1,6 +1,7 @@
 import type { SubMapId } from '@open-northland/data';
 import type { MapModel } from '@open-northland/editor/model';
-import { qualifiedId, scopeName, scopeNames } from './scope.js';
+import { mapLanguages } from '../words/index.js';
+import { qualifiedId, scopeName } from './scope.js';
 import type { CallStart, EditKind, PlayerEdit } from './session.js';
 
 /** The most player edits a header names; the rest are counted. An agent design value. */
@@ -33,19 +34,18 @@ const titlePart = ({ meta }: MapModel): string =>
 /** `map "Title" | rev 41`: the header of an answer given before a scope is known. */
 export const briefHeader = (model: MapModel, rev: number): string => `${titlePart(model)} | rev ${rev}`;
 
-/** The first line of a response: `map "Title" | scope main | rev 41 | the player undid your step
- *  "Add the quest" | 2 player edits since your last call: r12, p3`; a read that named no scope on a map
- *  with sub-maps (`defaulted`) says it read the main map. */
-export function headerLine(
-  model: MapModel,
-  scope: SubMapId | null,
-  start: CallStart,
-  defaulted = false,
-): string {
-  const named = defaulted
-    ? `scope ${scopeName(scope)} (by default; pass scope, one of ${scopeNames(model)}, to read another)`
-    : `scope ${scopeName(scope)}`;
-  const parts = [titlePart(model), named, `rev ${start.rev}`];
+/** `map texts in pol` on a map written in several languages: the language every map text an answer
+ *  quotes is in, unless a row names another. */
+function textsPart(model: MapModel): string | null {
+  return mapLanguages(model).length > 1 ? `map texts in ${model.meta.language}` : null;
+}
+
+/** The first line of a response: `map "Title" | scope main | rev 41 | map texts in pol | the player
+ *  undid your step "Add the quest" | 2 player edits since your last call: r12, p3`. */
+export function headerLine(model: MapModel, scope: SubMapId | null, start: CallStart): string {
+  const parts = [titlePart(model), `scope ${scopeName(scope)}`, `rev ${start.rev}`];
+  const texts = textsPart(model);
+  if (texts !== null) parts.push(texts);
   if (start.mapChanged) parts.push('map_changed: another map is open, ids from earlier calls are void');
   if (start.undone.length > 0) parts.push(undoneText(start.undone));
   if (start.playerEdits.length > 0) parts.push(editsText(model, scope, start.playerEdits));

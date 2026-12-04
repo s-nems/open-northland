@@ -58,6 +58,8 @@ export interface Outcome {
   readonly checks: { readonly before: readonly Finding[]; readonly after: readonly Finding[] } | null;
   /** The written entities by id and etag alone: a dry run of the same call printed them in full. */
   readonly compact?: boolean;
+  /** The checks whose intended mark an earlier answer of the session spelled out; this one adds to it. */
+  readonly hinted?: Set<string>;
 }
 
 const HEADER_FIELDS = ['label', 'active', 'visible', 'objective', 'skip', 'require'] as const;
@@ -325,6 +327,29 @@ function subjectText(map: MapContent, { subMap, thing }: ProblemSubject): string
 const placeKey = (finding: Finding): string =>
   `${finding.check} ${subjectKey(finding.subject)} ${JSON.stringify(finding.fix)}`;
 
+/** The fewest findings of one check about one subject a delta folds behind the first. An agent design
+ *  value: a missing translation per language says the same thing several times. */
+const FOLDED_CHECK_ROWS = 3;
+
+/** `findings` with each run of one check about one subject, of at least {@link FOLDED_CHECK_ROWS},
+ *  folded into its first and a count. */
+function foldedChecks(
+  findings: readonly Finding[],
+  map: MapContent,
+): readonly { readonly first: Finding; readonly more: number }[] {
+  const groups = new Map<string, Finding[]>();
+  for (const finding of findings) {
+    const key = `${finding.check}${subjectText(map, finding.subject)}`;
+    groups.set(key, [...(groups.get(key) ?? []), finding]);
+  }
+  return [...groups.values()].flatMap((group) => {
+    const [first] = group;
+    if (first === undefined) return [];
+    if (group.length < FOLDED_CHECK_ROWS) return group.map((each) => ({ first: each, more: 0 }));
+    return [{ first, more: group.length - 1 }];
+  });
+}
+
 /** Every finding the commit added, removed or reworded over the whole map, whatever it is about: a
  *  finding about a language or a count changes with what the batch wrote as much as one about an id. */
 function deltaText(outcome: Outcome): string[] {
@@ -353,8 +378,11 @@ function deltaText(outcome: Outcome): string[] {
   const row = (sign: string, finding: Finding): string =>
     `${sign} ${finding.check}${subjectText(map, finding.subject)}: ${checkText(ports, finding.message)}`;
   const rows = (sign: string, findings: readonly Finding[]) => {
-    const shown = findings.slice(0, MAX_DELTA_ROWS).map((finding) => row(sign, finding));
-    const rest = findings.length - shown.length;
+    const shown = foldedChecks(findings.slice(0, MAX_DELTA_ROWS), map).flatMap(({ first, more }) => [
+      row(sign, first),
+      ...(more === 0 ? [] : [`${sign} and ${more} more ${first.check}${subjectText(map, first.subject)}`]),
+    ]);
+    const rest = findings.length - Math.min(findings.length, MAX_DELTA_ROWS);
     return rest > 0 ? [...shown, `${sign} and ${rest} more (get_problems)`] : shown;
   };
   return [
@@ -363,7 +391,7 @@ function deltaText(outcome: Outcome): string[] {
     ...rows('-', left),
     ...rows('~', changed),
     ...fixHints(added),
-    ...markHint(added),
+    ...markHint(added, outcome.hinted),
   ];
 }
 
@@ -382,9 +410,12 @@ function fixHints(added: readonly Finding[]): string[] {
 
 /** The op that marks the first new warning intended, about its subjects; a warning about the whole
  *  map takes a map-wide mark, which the hint says hides the whole check. */
-function markHint(added: readonly Finding[]): string[] {
+function markHint(added: readonly Finding[], hinted = new Set<string>()): string[] {
   const [warning] = buildProblemReport(added, []).filter((row) => row.section === 'warning');
   if (warning === undefined) return [];
+  if (hinted.has(warning.check))
+    return [`hint: to keep the new ${warning.check} warning, mark it intended as shown before (type check).`];
+  hinted.add(warning.check);
   const subjects = hintSubjects(warning.findings);
   const op = intendedOp(warning.check, subjects);
   const whole =

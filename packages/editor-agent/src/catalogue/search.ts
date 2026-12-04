@@ -184,6 +184,8 @@ export function searchCatalogue(
     exact = 0,
   ): CatalogueAnswer => {
     const hits = found.slice(0, Math.max(1, Math.floor(limit)));
+    // Beside an exact match the other hits print by name alone, so only the exact ones need a legend.
+    const printed = exact > 0 ? hits.slice(0, exact) : hits;
     return {
       query: request.query,
       in: within,
@@ -191,7 +193,7 @@ export function searchCatalogue(
       hits,
       more: found.length - hits.length,
       exact,
-      legend: match === 'listing' || match === 'sections' ? [] : legendOf(hits, catalogue),
+      legend: match === 'listing' || match === 'sections' ? [] : legendOf(printed, catalogue),
     };
   };
   if (query.length === 0) {

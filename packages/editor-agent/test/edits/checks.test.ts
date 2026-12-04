@@ -92,7 +92,7 @@ describe('apply_edits checks', () => {
 
     const whole = await apply(bilingualPorts(), [POLISH_ONLY, missing]);
     expect(whole.text).toMatchInlineSnapshot(`
-      "map "Dolina" | scope main | rev 1
+      "map "Dolina" | scope main | rev 1 | map texts in pol
       Applied 2 ops as one undo step: Checks
       r6 [on]: At start: showInfoText seat=0 infoLine=1 ("infoLine": 0) text="Wróg nadchodzi" (t2) (seat). Once.
         etag 0b0db2788b90 | new

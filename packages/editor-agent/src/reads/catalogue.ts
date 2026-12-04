@@ -9,7 +9,7 @@ import {
   searchCatalogue,
 } from '../catalogue/index.js';
 import type { AgentPorts } from '../ports/index.js';
-import type { AgentSession } from '../session/index.js';
+import type { AgentSession, MapMemory } from '../session/index.js';
 import { parseArgs } from './args.js';
 
 /** The most hits one search answers with; the hard cap still cuts a long answer. An agent design
@@ -17,7 +17,7 @@ import { parseArgs } from './args.js';
 export const MAX_CATALOGUE_LIMIT = 500;
 
 export const SearchCatalogueArgs = z.strictObject({
-  query: z.string().optional().describe('Words, such as "spawn soldiers"; empty lists the section "in".'),
+  query: z.string().optional().describe('words or names; empty lists "in"'),
   in: z.enum(CATALOGUE_SECTIONS).optional(),
   limit: z
     .number()
@@ -25,20 +25,20 @@ export const SearchCatalogueArgs = z.strictObject({
     .min(1)
     .max(MAX_CATALOGUE_LIMIT)
     .optional()
-    .describe(`Default ${DEFAULT_CATALOGUE_LIMIT}, ${DEFAULT_LISTING_LIMIT} for a listing.`),
-  legend: z
-    .boolean()
-    .optional()
-    .describe('false: leave out the legend of value types once you have read it.'),
+    .describe(`default ${DEFAULT_CATALOGUE_LIMIT}, a listing ${DEFAULT_LISTING_LIMIT}`),
+  legend: z.boolean().optional().describe('true: every legend line; false: none'),
 });
+
+/** The legend lines this session's answers gave, each printed once unless a call asks them all. */
+const LEGEND_GIVEN: MapMemory<Set<string>> = { make: () => new Set() };
 
 /**
  * `search_catalogue`: what the agent looks up to write a line, a plan row or a recipe. It reads the
  * content, not the map, so it answers without an open map and prints no header: a header would take
  * the player's edits off the next read's header.
  */
-export function searchCatalogueTool(ports: AgentPorts, _session: AgentSession, args: unknown): ToolReply {
-  const parsed = parseArgs(SearchCatalogueArgs, args);
+export function searchCatalogueTool(ports: AgentPorts, session: AgentSession, args: unknown): ToolReply {
+  const parsed = parseArgs(SearchCatalogueArgs, args, ['catalogue']);
   if (!parsed.ok) return parsed.reply;
   const { query = '', in: within, limit, legend } = parsed.args;
   const answer = searchCatalogue(ports, {
@@ -46,6 +46,10 @@ export function searchCatalogueTool(ports: AgentPorts, _session: AgentSession, a
     ...(within === undefined ? {} : { in: within }),
     ...(limit === undefined ? {} : { limit }),
   });
-  const shown = legend === false ? { ...answer, legend: [] } : answer;
-  return cappedReply({ text: renderCatalogueHits(shown), isError: false });
+  const seen = session.kept(LEGEND_GIVEN);
+  const fresh = legend === true ? answer.legend : answer.legend.filter((line) => !seen.has(line));
+  const given = legend === true ? 0 : answer.legend.length - fresh.length;
+  const shown = { ...answer, legend: legend === false ? [] : fresh };
+  for (const line of shown.legend) seen.add(line);
+  return cappedReply({ text: renderCatalogueHits(shown, legend === false ? 0 : given), isError: false });
 }
