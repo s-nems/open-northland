@@ -233,10 +233,6 @@ function viewLine(call: Call): string {
   return `Player: looking at scope ${view.scope ?? MAIN_SCOPE}, nodes ${visible.minHx},${visible.minHy} to ${visible.maxHx},${visible.maxHy}; ${selected}.`;
 }
 
-/** One line for a client that shows the model no server instructions, where the working rules live. */
-const WORKING_RULES_POINTER =
-  'Working rules are in the server instructions: take every id and node from an answer, one apply_edits call per intent, the player saves.';
-
 /** `get_map_overview`: what the map is and holds and what the player looks at. */
 export async function getMapOverview(
   ports: AgentPorts,
@@ -270,7 +266,6 @@ export async function getMapOverview(
     thingsLine(scope),
     `Problems on the whole map: ${problems.blocks} block play, ${problems.warnings} warnings, ${problems.todo} to do. get_problems lists them.`,
     viewLine(call),
-    WORKING_RULES_POINTER,
   ];
   return answered(call, lines.join('\n'));
 }
