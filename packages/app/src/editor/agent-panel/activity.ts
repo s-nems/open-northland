@@ -5,7 +5,13 @@ import type { AgentActivity } from '../agent/activity.js';
 import { noteLine } from '../controls/note.js';
 import type { Popover } from '../controls/popover.js';
 import type { ToastActions } from '../controls/toast.js';
-import { type AgentLogLine, agentActivityView } from './activity-view.js';
+import {
+  type AgentLogLine,
+  agentActivityView,
+  agentLogLines,
+  type CallTime,
+  callTime,
+} from './activity-view.js';
 import { openRollbackDialog } from './rollback-dialog.js';
 import './activity.css';
 
@@ -19,6 +25,8 @@ export interface AgentActivityPartDeps {
   /** The interface scale of the editor's plane, which the dialog takes. */
   readonly scale: () => number;
   readonly localeTag?: string;
+  /** Formats a call's time; the shared formatter of the locale by default. */
+  readonly time?: CallTime;
 }
 
 export interface AgentActivityPart {
@@ -49,12 +57,14 @@ function logRow({ time, tool, write: written }: AgentLogLine): HTMLElement {
 
 /**
  * The popover's part of the agent's activity: „Agent pracuje…” in the header while a call is answered,
- * the count of the agent's steps since the anchor with the rollback, and the newest calls. It draws
- * when the activity changes and the popover shows, and once as it opens.
+ * the count of the agent's steps since the anchor with the rollback, and the newest calls. It draws as
+ * the popover opens and follows the activity only while the popover shows, so a closed one costs a
+ * player's stroke nothing.
  */
 export function mountAgentActivity(deps: AgentActivityPartDeps): AgentActivityPart {
   const { words, activity, popover } = deps;
   const tag = deps.localeTag ?? bcp47Tag();
+  const time = deps.time ?? callTime(tag);
   const status = element('span', 'editor-agent__working');
   status.setAttribute('role', 'status');
   const part = element('div', 'editor-agent__activity');
@@ -65,28 +75,32 @@ export function mountAgentActivity(deps: AgentActivityPartDeps): AgentActivityPa
   rollback.append(changed, back);
   const heading = noteLine(words.log, 'editor-agent__heading');
   const log = element('ol', 'editor-agent__log');
-  for (const quiet of [rollback, heading, log]) quiet.hidden = true;
+  for (const quiet of [status, rollback, heading, log]) quiet.hidden = true;
   part.append(rollback, heading, log);
   let drawnCalls: AgentActivity['calls'] | null = null;
 
-  /** Draws the working line, and the rest while `open`: steps are counted only for a popover shown. */
-  const draw = (open = popover.open): void => {
-    const view = agentActivityView(
-      { calls: activity.calls, working: activity.working, steps: open ? activity.steps() : null },
-      words,
-      tag,
-    );
+  const draw = (): void => {
+    const view = agentActivityView({ working: activity.working, steps: activity.steps() }, words, tag);
     setHidden(status, view.working === null);
     write(status, view.working ?? '');
-    if (!open) return;
     setHidden(rollback, view.changed === null);
     write(changed, view.changed ?? '');
-    setHidden(heading, view.log.length === 0);
-    setHidden(log, view.log.length === 0);
     // The log is built anew only when a call was added or the log forgotten.
     if (drawnCalls === activity.calls) return;
     drawnCalls = activity.calls;
-    log.replaceChildren(...view.log.map(logRow));
+    const lines = agentLogLines(activity.calls, words, time);
+    setHidden(heading, lines.length === 0);
+    setHidden(log, lines.length === 0);
+    log.replaceChildren(...lines.map(logRow));
+  };
+  /** Follows the activity from the popover's opening to the first change after it closed. */
+  let following: (() => void) | null = null;
+  const changedNow = (): void => {
+    if (popover.open) draw();
+    else {
+      following?.();
+      following = null;
+    }
   };
 
   const rolledBack = (): void => {
@@ -113,19 +127,20 @@ export function mountAgentActivity(deps: AgentActivityPartDeps): AgentActivityPa
     });
   });
 
-  const stop = activity.subscribe(() => draw());
   // The panel's listener runs before the shell's toggle, so the popover is drawn whole before it is
   // placed under its button.
   const opening = (): void => {
-    if (!popover.open) draw(true);
+    if (popover.open) return;
+    draw();
+    following ??= activity.subscribe(changedNow);
   };
   deps.anchor.addEventListener('click', opening);
-  draw();
   return {
     status,
     element: part,
     dispose() {
-      stop();
+      following?.();
+      following = null;
       deps.anchor.removeEventListener('click', opening);
     },
   };

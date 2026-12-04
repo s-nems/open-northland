@@ -22,27 +22,26 @@ export interface AgentActivityView {
   readonly working: string | null;
   /** How many steps the agent made since the anchor; null while the popover offers no rollback. */
   readonly changed: string | null;
-  /** Newest first. */
-  readonly log: readonly AgentLogLine[];
 }
 
-const timeFormats = new Map<string, Intl.DateTimeFormat>();
-const timeOf = (at: number, tag: string): string => {
-  let format = timeFormats.get(tag);
-  if (format === undefined) {
-    format = new Intl.DateTimeFormat(tag, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    timeFormats.set(tag, format);
-  }
-  return format.format(at);
-};
+/** Formats a call's time, in ms of the page's clock. */
+export type CallTime = (at: number) => string;
 
-/** What the popover shows of the agent's activity: the working line, the rollback's count and the log. */
+const callTimes = new Map<string, CallTime>();
+/** The one formatter of call times in the language of `tag`, shared by every popover of the page. */
+export function callTime(tag: string): CallTime {
+  let time = callTimes.get(tag);
+  if (time === undefined) {
+    const format = new Intl.DateTimeFormat(tag, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    time = (at) => format.format(at);
+    callTimes.set(tag, time);
+  }
+  return time;
+}
+
+/** What the popover's header and rollback show of the agent's activity. */
 export function agentActivityView(
-  activity: {
-    readonly calls: readonly AgentCallRow[];
-    readonly working: boolean;
-    readonly steps: AnchorSteps | null;
-  },
+  activity: { readonly working: boolean; readonly steps: AnchorSteps | null },
   words: ActivityWords,
   tag: string,
 ): AgentActivityView {
@@ -50,16 +49,24 @@ export function agentActivityView(
   return {
     working: activity.working ? words.working : null,
     changed: steps === null ? null : countText(words.changed, steps.agent, tag),
-    log: activity.calls
-      .map(
-        ({ at, tool, write }): AgentLogLine => ({
-          time: timeOf(at, tag),
-          tool,
-          write: write === null ? null : { ...write, said: words.outcomes[write.outcome] },
-        }),
-      )
-      .reverse(),
   };
+}
+
+/** The call log as the popover shows it, newest first. */
+export function agentLogLines(
+  calls: readonly AgentCallRow[],
+  words: ActivityWords,
+  time: CallTime,
+): readonly AgentLogLine[] {
+  return calls
+    .map(
+      ({ at, tool, write }): AgentLogLine => ({
+        time: time(at),
+        tool,
+        write: write === null ? null : { ...write, said: words.outcomes[write.outcome] },
+      }),
+    )
+    .reverse();
 }
 
 /** The rollback's question: how many steps it undoes and, where the player's steps lie between, how

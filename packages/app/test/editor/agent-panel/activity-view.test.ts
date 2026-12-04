@@ -1,6 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AgentCallRow } from '../../../src/editor/agent/activity.js';
-import { agentActivityView, rollbackQuestion } from '../../../src/editor/agent-panel/activity-view.js';
+import {
+  agentActivityView,
+  agentLogLines,
+  callTime,
+  rollbackQuestion,
+} from '../../../src/editor/agent-panel/activity-view.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { bcp47Tag } from '../../../src/i18n/index.js';
 
@@ -20,17 +25,16 @@ const CALLS: readonly AgentCallRow[] = [
 
 describe('agentActivityView', () => {
   it('says nothing and offers no rollback before the agent called', () => {
-    expect(agentActivityView({ calls: [], working: false, steps: null }, words, TAG)).toEqual({
+    expect(agentActivityView({ working: false, steps: null }, words, TAG)).toEqual({
       working: null,
       changed: null,
-      log: [],
     });
+    expect(agentLogLines([], words, callTime(TAG))).toEqual([]);
   });
 
   it('shows the newest call first, a write with its note and outcome, a read by name alone', () => {
-    const view = agentActivityView({ calls: CALLS, working: true, steps: null }, words, TAG);
-    expect(view.working).toBe('Agent pracuje…');
-    expect(view.log).toEqual([
+    expect(agentActivityView({ working: true, steps: null }, words, TAG).working).toBe('Agent pracuje…');
+    expect(agentLogLines(CALLS, words, callTime(TAG))).toEqual([
       {
         time: '12:04:31',
         tool: 'apply_edits',
@@ -47,7 +51,7 @@ describe('agentActivityView', () => {
 
   it("counts the agent's steps since the anchor in the language's plural forms", () => {
     const changed = (agent: number): string | null =>
-      agentActivityView({ calls: CALLS, working: false, steps: { agent, player: 3 } }, words, TAG).changed;
+      agentActivityView({ working: false, steps: { agent, player: 3 } }, words, TAG).changed;
     expect([changed(1), changed(2), changed(5)]).toEqual([
       'Agent zmienił mapę w 1 kroku.',
       'Agent zmienił mapę w 2 krokach.',

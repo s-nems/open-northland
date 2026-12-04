@@ -39,15 +39,27 @@ function record(history: History, applied: number[], value: number): { before: o
   return { before, after: history.state };
 }
 
-/** The part in a popover under its button, over an activity that follows one map. */
-function mounted() {
+/** The part in a popover under its button, over an activity that follows one map; `time` formats the
+ *  log's times. */
+function mounted(time?: (at: number) => string) {
   const frame = document.body.appendChild(document.createElement('div'));
   const anchor = frame.appendChild(document.createElement('button'));
   const popover = createPopover(frame, anchor, 'editor-agent__panel', 'AI');
   const activity = createAgentActivity();
   const history = createHistory();
   const applied: number[] = [];
-  activity.attach({ history, listen: () => () => undefined });
+  const mapListeners = new Set<() => void>();
+  activity.attach({
+    history,
+    listen: (listener) => {
+      mapListeners.add(listener);
+      return () => mapListeners.delete(listener);
+    },
+  });
+  /** A change of the map, as a player's stroke makes one per input event. */
+  const mapChanged = (): void => {
+    for (const listener of mapListeners) listener();
+  };
   const toasts: { text: string; actions?: ToastActions }[] = [];
   const part = mountAgentActivity({
     words,
@@ -57,6 +69,7 @@ function mounted() {
     toast: (text, actions) => toasts.push(actions === undefined ? { text } : { text, actions }),
     scale: () => 1,
     localeTag: bcp47Tag('pol'),
+    ...(time === undefined ? {} : { time }),
   });
   popover.body.append(part.status, part.element);
   anchor.addEventListener('click', () => popover.toggle());
@@ -71,12 +84,13 @@ function mounted() {
     if (found === null) throw new Error(`no ${selector}`);
     return found;
   };
-  return { anchor, popover, activity, history, applied, toasts, agentWrite, query };
+  return { anchor, popover, activity, history, applied, toasts, agentWrite, query, mapChanged };
 }
 
 describe('the AI popover’s activity', () => {
   it('shows the log and the rollback once open, and the working line while a call is answered', async () => {
     const { anchor, activity, history, applied, agentWrite, query } = mounted();
+    anchor.click();
     const ended = activity.begin('read_script', {}, false);
     await vi.waitFor(() => expect(query('.editor-agent__working').hidden).toBe(false));
     expect(query('.editor-agent__working').textContent).toBe('Agent pracuje…');
@@ -85,7 +99,6 @@ describe('the AI popover’s activity', () => {
     record(history, applied, 2);
     agentWrite('Add the reward', 3);
     await vi.waitFor(() => expect(query('.editor-agent__working').hidden).toBe(true));
-    anchor.click();
     expect(query('.editor-agent__changed').textContent).toBe('Agent zmienił mapę w 2 krokach.');
     const rows = [...document.querySelectorAll('.editor-agent__call')].map((row) =>
       [...row.children].slice(1).map((cell) => cell.textContent),
@@ -95,6 +108,30 @@ describe('the AI popover’s activity', () => {
       ['apply_edits', 'wprowadzono', 'Add the quest'],
       ['read_script'],
     ]);
+  });
+
+  it('does no work on a change while the popover is closed, and builds the log once as it opens', async () => {
+    const time = vi.fn((_at: number) => '12:00:00');
+    const { anchor, agentWrite, mapChanged, query } = mounted(time);
+    agentWrite('Add the quest', 1);
+    agentWrite('Add the reward', 2);
+    mapChanged();
+    await Promise.resolve();
+    expect(time).not.toHaveBeenCalled();
+    anchor.click();
+    expect(time).toHaveBeenCalledTimes(2);
+    expect(query('.editor-agent__changed').textContent).toBe('Agent zmienił mapę w 2 krokach.');
+    // A stroke while open counts the steps again, but leaves the log as built.
+    mapChanged();
+    await Promise.resolve();
+    expect(time).toHaveBeenCalledTimes(2);
+    anchor.click();
+    for (let event = 0; event < 3; event++) {
+      mapChanged();
+      agentWrite(`Step ${event}`, event + 3);
+      await Promise.resolve();
+    }
+    expect(time).toHaveBeenCalledTimes(2);
   });
 
   it('asks on „Anuluj” before it undoes, then offers „Przywróć” in a toast that redoes it all', () => {
