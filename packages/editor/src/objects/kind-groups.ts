@@ -75,6 +75,7 @@ const EDIT_GROUP_PARTS: readonly (readonly [prefix: string, part: SceneryGroup])
 const FAMILY_PARTS: Readonly<Record<string, SceneryGroup>> = {
   'ice bridge': 'bridges',
   tent: 'buildings',
+  'broken hull': 'wrecks',
 };
 
 /** The part of „Inne” or „Ozdoby” a graphic shows in: gathered pieces first, then the part its family or

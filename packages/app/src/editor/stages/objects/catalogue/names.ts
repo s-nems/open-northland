@@ -22,9 +22,18 @@ const REST = 'rest';
  *  inside it (`wonder 8th blue`). */
 const NUMBERS = /\d+(?=[\s_]|$)/g;
 
-/** A graphic's family: its name in lower case, underscores as spaces, without its numbers. */
+/** Graphics, by name in lower case, whose art is of another family than their name says: the two ship
+ *  hulls among the Saracen ruins. Editor design values, from the art. */
+const FAMILY_BY_ART: Readonly<Record<string, string>> = {
+  'ruin saracen 08': 'broken hull',
+  'ruin saracen 14': 'broken hull',
+};
+
+/** A graphic's family: its name in lower case, underscores as spaces, without its numbers, or the
+ *  family its art belongs to. */
 export function familyOf(graphic: string): string {
-  return graphic.toLowerCase().replace(NUMBERS, ' ').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  const name = graphic.toLowerCase();
+  return FAMILY_BY_ART[name] ?? name.replace(NUMBERS, ' ').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /** The word of the family of `graphic`, or null for a family without a word. */
