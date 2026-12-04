@@ -1,4 +1,4 @@
-import { BUILDING_KIND, buildingHitpointsFor } from '@open-northland/data';
+import { BUILDING_KIND } from '@open-northland/data';
 import {
   Building,
   buildingCostFactor,
@@ -30,7 +30,7 @@ import { ruledBuildingPool } from '../match/strength-rules.js';
 import { evictSettlersFromFootprint } from '../movement/evict.js';
 import { settleClosedWall, travellerOnClosing } from '../palisades/index.js';
 import { buildStepsPerSwing, jobExperiencePercent } from '../progression/index.js';
-import { templeFuelSlotOf } from '../readviews/index.js';
+import { houseHitpointsOf, houseNationOf, templeFuelSlotOf } from '../readviews/index.js';
 import { cancelRoadSitesUnder, finishRoadSite } from '../roads/sites.js';
 import { retargetHomeErrands } from '../settlers/drives/home-upgrade.js';
 import { assignedWorkers } from '../stores/assigned-workers.js';
@@ -219,7 +219,7 @@ function finishBuilding(
       b.level += raised;
       clearUpgradeGround(world, ctx, e, target.typeId);
       const health = world.tryMut(e, Health);
-      const max = ruledBuildingPool(world, buildingHitpointsFor(target, b.tribe));
+      const max = ruledBuildingPool(world, houseHitpointsOf(ctx.content, b));
       if (health !== undefined && max !== undefined) health.max = max;
     }
     // Canonical good order, so the merge cannot depend on the stashed map's insertion order.
@@ -272,7 +272,9 @@ function preserveProductionChoices(
  * ground like a razed store's.
  */
 function launchVehicle(world: World, ctx: SystemContext, site: Entity): void {
-  const { buildingType, tribe } = world.get(site, Building);
+  const house = world.get(site, Building);
+  const { buildingType } = house;
+  const tribe = houseNationOf(house);
   const vehicleType = contentIndex(ctx.content).buildings.get(buildingType)?.vehicleType;
   if (vehicleType === undefined) return;
   const p = world.get(site, Position);

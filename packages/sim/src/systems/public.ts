@@ -165,7 +165,6 @@ export { HEALING_DRAUGHT_BELOW_PCT } from './equipment/draughts.js';
 export { BARE_HANDS_WORK_FACTOR_PCT, scaledTakenDamage } from './equipment/effects.js';
 export { CARRYING_WEAR_FACTOR } from './equipment/wear.js';
 export { isFemaleJobId, isOnMission } from './family/eligibility.js';
-export type { HouseKey } from './footprint/geometry.js';
 export { footprintCellsOf } from './footprint/resource-footprint-cells.js';
 export {
   createResourceNode,
@@ -339,6 +338,7 @@ export {
 } from './readviews/combat.js';
 export { heroMayChangeSlot } from './readviews/equip-pick.js';
 export { EDIBLE_FORM_BY_DISH, edibleClassOf, edibleGoodFormOf, isFoodIn } from './readviews/food.js';
+export type { HouseKey } from './readviews/house.js';
 // The content-derived job roles, so the profession picker and the action ring offer exactly what the
 // matching commands accept.
 export {

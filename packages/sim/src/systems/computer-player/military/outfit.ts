@@ -12,7 +12,12 @@ import type { Entity, World } from '../../../ecs/world.js';
 import { goodTypeByContentId } from '../../ai-shared/content-lookup.js';
 import { spokenFor } from '../../ai-shared/military/errand.js';
 import type { SystemContext } from '../../context.js';
-import { armorGoodsByProtection, isBarracks, mayChangeEquipSlot } from '../../readviews/index.js';
+import {
+  armorGoodsByProtection,
+  houseNationOf,
+  isBarracks,
+  mayChangeEquipSlot,
+} from '../../readviews/index.js';
 import { EQUIP_FETCH_UNITS } from '../../settlers/atomics/effects/goods/index.js';
 import { equipFetchesHeld } from '../../settlers/drives/equip-fetches.js';
 import { type ReachableStock, reachableStock } from '../../settlers/planner/recruit-arming.js';
@@ -189,10 +194,10 @@ export function barracksPriorityOrders(
   for (let i = 0; i < owned.length; i++) {
     const barracks = owned[i] as Entity;
     if (!isBarracks(world, ctx, barracks)) continue;
-    const { buildingType, tribe } = world.get(barracks, Building);
-    if (!keepsStorePriority(ctx.content, buildingType)) continue;
+    const house = world.get(barracks, Building);
+    if (!keepsStorePriority(ctx.content, house.buildingType)) continue;
     const marked = storePriorityGoods(world, barracks);
-    const priorityGoods = barracksPriorityGoods(ctx, tribe);
+    const priorityGoods = barracksPriorityGoods(ctx, houseNationOf(house));
     for (let j = 0; j < priorityGoods.length; j++) {
       const goodType = priorityGoods[j] as number;
       if (marked.includes(goodType) || stockCapacity(world, ctx, barracks, goodType) <= 0) continue;

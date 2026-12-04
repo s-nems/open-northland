@@ -9,6 +9,7 @@ import { mannedTowers, threatWatchNodes } from '../../ai-shared/military/defence
 import { seatAwaitsScriptedAttack } from '../../ai-shared/military/settlement-defence.js';
 import { anchorCentroid, anchorNodeOf } from '../../ai-shared/node-geometry.js';
 import type { SystemContext } from '../../context.js';
+import { houseNationOf } from '../../readviews/index.js';
 import { seatBaseOf } from '../base.js';
 import type { IntentPoint } from '../knowledge/map-intent/index.js';
 import { forecastAttackOrigin } from './deadline.js';
@@ -82,7 +83,7 @@ export function towerStandToward(
     if (front === null || distance < front.distance) front = { e, at, distance };
   }
   if (front === null) return null;
-  const reach = threatWatchNodes(ctx, world.get(front.e, Building).tribe);
+  const reach = threatWatchNodes(ctx, houseNationOf(world.get(front.e, Building)));
   const frontAt = front.at;
   const line = towers.filter((e) => {
     const at = anchorNodeOf(world, e);

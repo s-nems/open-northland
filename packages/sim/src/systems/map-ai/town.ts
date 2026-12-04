@@ -31,7 +31,7 @@ import { liveWorkFlag } from '../economy/work-flag.js';
 import { isAdultSettler } from '../family/eligibility.js';
 import { homeFamilyCapacity } from '../family/home-quality.js';
 import { familyCountOf } from '../family/households.js';
-import { isFighterJob, isFisherJob } from '../readviews/index.js';
+import { houseNationOf, isFighterJob, isFisherJob } from '../readviews/index.js';
 import { interactionCell } from '../settlers/targets/index.js';
 import { type NavigationLimit, navigationLimitFor } from '../signposts/index.js';
 import { entityNode } from '../spatial/nodes.js';
@@ -360,7 +360,7 @@ function homeOrders(
       free > 0;
       free--
     ) {
-      const tribe = world.get(house, Building).tribe;
+      const tribe = houseNationOf(world.get(house, Building));
       const woman = takeBest(women, at, TOWN_HIRE_RADIUS_POINTS, (e) =>
         world.get(e, Settler).tribe === tribe ? 0 : null,
       );

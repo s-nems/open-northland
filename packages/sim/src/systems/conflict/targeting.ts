@@ -30,6 +30,7 @@ import { isTravelling } from '../movement/nav-state.js';
 import {
   animalCannotBeAttacked,
   houseBow,
+  houseNationOf,
   isAggressiveAnimal,
   isAnimalTribe,
   isFighterJob,
@@ -382,7 +383,7 @@ function forEachFiringShelter(
 ): void {
   for (const shelter of shelterOccupancy(world).keys()) {
     if (marked(shelter) || !isAlive(world, shelter) || !shelterStillHolds(world, ctx, shelter)) continue;
-    if (houseBow(ctx.content, world.get(shelter, Building).tribe) !== undefined) mark(shelter);
+    if (houseBow(ctx.content, houseNationOf(world.get(shelter, Building))) !== undefined) mark(shelter);
   }
 }
 

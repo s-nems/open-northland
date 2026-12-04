@@ -158,6 +158,11 @@ The hygiene suite enforces the import and nondeterminism boundary. Normal change
 | `map-escalation` | a map's modules (`ctx.mapModules`): the siege's attacks spawned at a keep, sea landings, an attack's aim past a fallen headquarters, the growing guard, gear steps, lost catapults raised again, the fortress's builders, carting porters and tower archers kept up |
 | `readviews` | content read views shared across systems |
 
+A rule that depends on which house a building stands as (its footprint, hit points, nation) reads it
+through the accessors of `systems/readviews/house.ts` and `systems/footprint/geometry.ts`, never through
+the `Building` fields; only placement, the destroyed event, a script's re-placement and the seat-tribe
+handover write or copy those fields.
+
 `test/` mirrors `src/`: system tests live in `test/systems/<system>/` and its subfolders (a
 `missions/results/` executor's test sits in `test/systems/missions/results/`), a large suite splits into
 `<name>.test.ts` plus `<name>/*.cases.ts`, and shared helpers go to `test/fixtures/`.

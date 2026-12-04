@@ -2,7 +2,7 @@ import { Building, Position } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { SystemContext } from '../context.js';
-import { buildingFootprintOf, translatedCells } from '../footprint/geometry.js';
+import { houseUpgradeFootprintOf, translatedCells } from '../footprint/geometry.js';
 import { removePalisadesOn } from '../palisades/index.js';
 import { clearRoadsOn } from '../roads/sites.js';
 
@@ -21,7 +21,7 @@ export function clearUpgradeGround(
   const pos = world.tryGet(building, Position);
   const house = world.tryGet(building, Building);
   if (terrain === undefined || pos === undefined || house === undefined) return;
-  const footprint = buildingFootprintOf(ctx.content, targetType, house.tribe, house.record);
+  const footprint = houseUpgradeFootprintOf(ctx.content, house, targetType);
   if (footprint === undefined) return;
   const { hx, hy } = nodeOfPosition(pos.x, pos.y);
   const body = new Set(translatedCells(terrain, footprint.blocked, hx, hy));

@@ -22,6 +22,7 @@ import {
 import { contentIndex } from '../../core/content-index.js';
 import type { Component, Entity, World } from '../../ecs/world.js';
 import type { ContentContext } from '../context.js';
+import { houseNationOf } from '../readviews/index.js';
 import { assignedWorkers } from '../stores/assigned-workers.js';
 import { aliveTribeJobs } from './alive-jobs.js';
 
@@ -118,7 +119,7 @@ export function workplaceRecipeEnabled(
   const owner = ownerOf(world, workplace);
   const workers = assignedWorkers(world, workplace);
   if (workers.length === 0) {
-    return recipeOutputsEnabled(world, ctx, owner, world.get(workplace, Building).tribe, recipe);
+    return recipeOutputsEnabled(world, ctx, owner, houseNationOf(world.get(workplace, Building)), recipe);
   }
   let refused: number | undefined;
   for (const worker of workers) {

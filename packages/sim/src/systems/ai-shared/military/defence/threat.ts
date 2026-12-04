@@ -26,7 +26,7 @@ import { garrisonReach, mannedPostOf, postSpan, standsAtPost } from '../../../co
 import { attackerWeapon, vehicleWeapon } from '../../../conflict/weapons.js';
 import type { SystemContext } from '../../../context.js';
 import { ownedFighters } from '../../../movement/collision/owned-fighters.js';
-import { houseBow } from '../../../readviews/index.js';
+import { houseBow, houseNationOf } from '../../../readviews/index.js';
 import { interactionCell } from '../../../settlers/targets/index.js';
 import { entityNode } from '../../../spatial/nodes.js';
 import { fogHides, playerSeesNode } from '../../../vision/gates.js';
@@ -106,7 +106,7 @@ export function threatWatchNodes(ctx: SystemContext, tribe: number): number {
  * somebody the seat comes out at - otherwise one man shuts a settlement down for good.
  */
 export function watchBandOf(world: World, ctx: SystemContext, building: Entity): number {
-  const watch = threatWatchNodes(ctx, world.get(building, Building).tribe) + ALARM_MARGIN_NODES;
+  const watch = threatWatchNodes(ctx, houseNationOf(world.get(building, Building))) + ALARM_MARGIN_NODES;
   return world.has(building, DefenceMode) ? watch + ALARM_STAND_DOWN_MARGIN_NODES : watch;
 }
 

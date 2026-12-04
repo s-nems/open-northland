@@ -45,6 +45,7 @@ import { doorNodeOf, houseFootprintOf } from '../footprint/geometry.js';
 import { ruledBuildingPool } from '../match/strength-rules.js';
 import { evictSettlersFromFootprint } from '../movement/evict.js';
 import { buildingEnabled } from '../progression/index.js';
+import { houseNationOf } from '../readviews/index.js';
 import { cancelRoadSitesUnder } from '../roads/sites.js';
 import { wakeCrewInside } from '../settlers/planner/idle-replan.js';
 import { displaceSignpostsFromFootprint } from '../signposts/index.js';
@@ -331,7 +332,7 @@ export function upgradeBuilding(
   if (target === undefined || bill === undefined) return;
   const owner = ownerOf(world, command.building);
   for (let tier = index.buildings.get(building.buildingType)?.upgradeTarget; tier !== undefined; ) {
-    if (!buildingEnabled(world, ctx, owner, building.tribe, tier)) return;
+    if (!buildingEnabled(world, ctx, owner, houseNationOf(building), tier)) return;
     tier = tier === target ? undefined : index.buildings.get(tier)?.upgradeTarget;
   }
 

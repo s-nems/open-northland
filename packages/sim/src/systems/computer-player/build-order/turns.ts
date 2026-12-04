@@ -5,6 +5,7 @@ import type { Entity, World } from '../../../ecs/world.js';
 import { buildingTypeByContentId, countedTiers } from '../../ai-shared/content-lookup.js';
 import type { SystemContext } from '../../context.js';
 import { buildingEnabled } from '../../progression/index.js';
+import { houseNationOf } from '../../readviews/index.js';
 import type { TechnologyTable } from '../technology/requirements.js';
 import {
   type BuildLine,
@@ -229,5 +230,5 @@ export function stepLocked(
   if (candidate === null) return false;
   const building = world.get(candidate, Building);
   const next = index.buildings.get(building.buildingType)?.upgradeTarget;
-  return next !== undefined && !buildingEnabled(world, ctx, player, building.tribe, next);
+  return next !== undefined && !buildingEnabled(world, ctx, player, houseNationOf(building), next);
 }

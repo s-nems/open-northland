@@ -7,6 +7,7 @@ import { nodeHxOfPosition, nodeHyOfPosition, nodeWorldX } from '../../nav/halfce
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { COLUMN_PX, HALF_ROW } from '../../nav/world-metric.js';
 import type { MapContext } from '../context.js';
+import { houseNationOf } from '../readviews/index.js';
 import { interactionNodeId } from './interaction.js';
 import { walkBlockMask } from './walk-block-mask.js';
 
@@ -58,7 +59,7 @@ export function collectStandOf(
   if (building === undefined || p === undefined) return null;
   const action = contentIndex(ctx.content).buildings.get(building.buildingType)?.collectAtomic;
   if (action === undefined) return null;
-  const spot = collectSpotOf(ctx.content, building.tribe, action);
+  const spot = collectSpotOf(ctx.content, houseNationOf(building), action);
   if (spot === null) return null;
   const ax = nodeHxOfPosition(p.x, p.y);
   const ay = nodeHyOfPosition(p.x, p.y);

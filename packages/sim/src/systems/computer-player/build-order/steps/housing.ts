@@ -19,6 +19,7 @@ import type { SystemContext } from '../../../context.js';
 import { isAdultSettler } from '../../../family/eligibility.js';
 import { homeFamilyCapacity } from '../../../family/home-quality.js';
 import { buildingEnabled } from '../../../progression/index.js';
+import { houseNationOf } from '../../../readviews/index.js';
 import { billTablesOf } from '../../../stores/index.js';
 import { femaleDemand } from '../../female-stock.js';
 import { homeStockOf } from '../../home-stock.js';
@@ -157,7 +158,7 @@ function herdingUpgradeLeft(
       !world.has(e, UnderConstruction) &&
       !world.has(e, Upgrading) &&
       !ceiling.capped.has(building.buildingType) &&
-      buildingEnabled(world, ctx, player, building.tribe, ceiling.cap)
+      buildingEnabled(world, ctx, player, houseNationOf(building), ceiling.cap)
     );
   });
 }
@@ -488,7 +489,7 @@ export function housingPick(
     for (let tier = from.upgradeTarget; tier !== undefined && !seen.has(tier); ) {
       seen.add(tier);
       const to = index.buildings.get(tier);
-      if (to === undefined || !buildingEnabled(world, ctx, player, building.tribe, tier)) break;
+      if (to === undefined || !buildingEnabled(world, ctx, player, houseNationOf(building), tier)) break;
       if (sourcedTiers(world, ctx, player, [tier], made).length === 0) break;
       if (ceiling?.capped.has(tier) && (tier !== ceiling.cap || ceiling.left === 0)) break;
       const lags = ceiling === null ? from.homeSize < highest : tier === ceiling.cap;

@@ -5,6 +5,7 @@ import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
 import { buildingEnabled } from '../progression/index.js';
+import { houseNationOf } from '../readviews/index.js';
 import { billTablesOf } from '../stores/index.js';
 
 /** The tiers above `type` on its upgrade chain that `seat` has enabled without a gap, lowest first, kept to
@@ -52,7 +53,9 @@ export function liftTarget(
   if (world.has(building, UnderConstruction)) return undefined;
   const house = world.get(building, Building);
   const type = contentIndex(ctx.content).buildings.get(house.buildingType);
-  return type === undefined ? undefined : enabledTiersAbove(world, ctx, seat, house.tribe, type).at(-1);
+  return type === undefined
+    ? undefined
+    : enabledTiersAbove(world, ctx, seat, houseNationOf(house), type).at(-1);
 }
 
 /** Whether `building`'s own pile holds the whole bill of upgrading it to `target`: the upgrade seeds its

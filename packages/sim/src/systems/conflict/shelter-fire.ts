@@ -5,8 +5,15 @@ import { positionOfNode } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { shelterOccupancy, shelterStillHolds } from '../defence/index.js';
-import { type HouseKey, houseFootprintOf } from '../footprint/geometry.js';
-import { houseBow, isFighterJob, shelterCapacityOf } from '../readviews/index.js';
+import { houseFootprintOf } from '../footprint/geometry.js';
+import {
+  type HouseKey,
+  houseBow,
+  houseIdentityKey,
+  houseNationOf,
+  isFighterJob,
+  shelterCapacityOf,
+} from '../readviews/index.js';
 import { type LooseShot, looseProjectile } from '../settlers/atomics/effects/combat/index.js';
 import { hexNodeDistance, nearestHexCell } from '../spatial/metric.js';
 import { entityNode } from '../spatial/nodes.js';
@@ -81,15 +88,15 @@ export function shotsDue(tick: number, occupants: number): number {
   return whole + (tick % SHELTER_SHOT_PERIOD_TICKS < occupants % SHELTER_SHOT_PERIOD_TICKS ? 1 : 0);
 }
 
-/** Each content's defence radii by type, tribe, house record and anchor row parity, the only part of the
- *  anchor the reach depends on. */
+/** Each content's defence radii by house ({@link houseIdentityKey}) and anchor row parity, the only part
+ *  of the anchor the reach depends on. */
 const fireRadii = new WeakMap<ContentSet, Map<string, number | undefined>>();
 
 /**
  * How far in map points from its anchor node (`hx`, `hy`) a `house` reaches all around in
  * defence mode: the widest ring every node of which stands within the house bow's reach of some wall cell,
  * the way the fire measures. A long building reaches further along its length. Undefined for a type with no
- * defence mode and when `tribe` fires no house bow. Working one out takes a few milliseconds for a large
+ * defence mode and when its nation fires no house bow. Working one out takes a few milliseconds for a large
  * building, and a held tower asks every frame, so each is remembered per content.
  */
 export function shelterFireRadius(
@@ -103,7 +110,7 @@ export function shelterFireRadius(
     radii = new Map();
     fireRadii.set(content, radii);
   }
-  const key = `${house.buildingType}:${house.tribe}:${house.record ?? ''}:${hy & 1}`;
+  const key = `${houseIdentityKey(house)}:${hy & 1}`;
   if (radii.has(key)) return radii.get(key);
   const radius = measuredFireRadius(content, house, hx, hy);
   radii.set(key, radius);
@@ -118,7 +125,7 @@ function measuredFireRadius(
   hx: number,
   hy: number,
 ): number | undefined {
-  const bow = houseBow(content, house.tribe);
+  const bow = houseBow(content, houseNationOf(house));
   if (shelterCapacityOf(content, house.buildingType) === 0 || !loosesMissile(bow)) return undefined;
   const cells = houseFootprintOf(content, house)?.blocked ?? [];
   const walls = cells.map((cell) => ({ x: hx + footprintCellDx(hy, cell), y: hy + cell.dy }));
@@ -161,14 +168,14 @@ function fireFrom(
 ): void {
   if ((world.tryGet(building, Health)?.hitpoints ?? 0) <= 0) return;
   if (!shelterStillHolds(world, ctx, building)) return;
-  const b = world.get(building, Building);
-  const bow = houseBow(ctx.content, b.tribe);
+  const nation = houseNationOf(world.get(building, Building));
+  const bow = houseBow(ctx.content, nation);
   if (!loosesMissile(bow)) return;
   const flight = missileOf(bow);
   const walls = buildingBodyNodes(world, ctx, terrain, building);
   const centre = entityNode(world, terrain, building);
   const owner = world.get(building, Owner).player;
-  const self = { tribe: b.tribe, jobType: null };
+  const self = { tribe: nation, jobType: null };
   const reaches = shotReachesOf(world);
   reaches.begin();
   const reach = (t: Entity): number => {

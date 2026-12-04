@@ -4,7 +4,7 @@ import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { SystemContext } from '../../context.js';
 import { technologyUnlockGeneration } from '../../progression/index.js';
-import { livestockTribeOfGood } from '../../readviews/index.js';
+import { houseNationOf, livestockTribeOfGood } from '../../readviews/index.js';
 import { assignedWorkers } from '../../stores/assigned-workers.js';
 import { recipeTablesOf } from '../../stores/recipe-cost.js';
 import { anyCycleStartable } from './cycles.js';
@@ -125,7 +125,7 @@ export function tribesTabled(world: World, ctx: SystemContext, building: Entity)
   const tribes = contentIndex(ctx.content).tribes;
   const workers = assignedWorkers(world, building);
   if (workers.length === 0) {
-    return tribes.get(world.get(building, Building).tribe)?.technology !== undefined;
+    return tribes.get(houseNationOf(world.get(building, Building)))?.technology !== undefined;
   }
   for (let i = 0; i < workers.length; i++) {
     const worker = workers[i] as Entity;

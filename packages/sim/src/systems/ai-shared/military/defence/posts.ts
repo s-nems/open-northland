@@ -5,7 +5,7 @@ import { contentIndex } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import type { SystemContext } from '../../../context.js';
-import { isFighterJob } from '../../../readviews/index.js';
+import { houseNationOf, isFighterJob } from '../../../readviews/index.js';
 import { interactionCell } from '../../../settlers/targets/index.js';
 import { hexNodeDistance, manhattan } from '../../../spatial/metric.js';
 import { entityNode } from '../../../spatial/nodes.js';
@@ -161,7 +161,7 @@ function standingWalls(
     if (!isBuilt(world, tower)) continue;
     const slots = garrisonSlots(world, ctx, tower);
     if (slots.size === 0) continue;
-    const tribe = world.get(tower, Building).tribe;
+    const tribe = houseNationOf(world.get(tower, Building));
     const door = interactionCell(world, ctx, terrain, tower);
     const posted = postedMen(world, tower);
     const crew = new Map([...posted].map(([job, men]) => [job, men.length]));

@@ -6,6 +6,7 @@ import { homeBuildings } from '../ai-shared/home-roster.js';
 import { anchorNodeOf } from '../ai-shared/node-geometry.js';
 import type { SystemContext } from '../context.js';
 import { SHIP_SITE_RINGS, shipWaterWithin } from '../footprint/placement/vehicle-site.js';
+import { houseNationOf } from '../readviews/index.js';
 import { interactionCell } from '../settlers/targets/index.js';
 
 /** The top-tier joinery, whose crew builds a {@link JoineryRole}'s vehicles. Every joinery of its chain
@@ -57,7 +58,7 @@ function hasShipWater(
     ctx,
     terrain,
     house,
-    world.get(joinery, Building).tribe,
+    houseNationOf(world.get(joinery, Building)),
     player,
     centre,
     shore,

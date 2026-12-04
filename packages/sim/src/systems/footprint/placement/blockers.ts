@@ -14,13 +14,8 @@ import { landscapePlacementRevision } from '../../../components/landscape.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Component, Entity, World } from '../../../ecs/world.js';
 import { nodeOfPosition } from '../../../nav/halfcell.js';
-import {
-  ANCHOR_ONLY,
-  buildingFlagBody,
-  buildingFootprintOf,
-  type HouseKey,
-  houseFootprintOf,
-} from '../geometry.js';
+import { type HouseKey, houseIdentityKey } from '../../readviews/house.js';
+import { ANCHOR_ONLY, buildingFlagBody, houseFootprintOf, houseUpgradeFootprintOf } from '../geometry.js';
 import { footprintCellsOf } from '../resource-footprint-cells.js';
 import { vehicleAnchorRevision } from '../vehicle-anchors.js';
 import { hexDisc, vehicleAnchor } from '../vehicle-footprint.js';
@@ -136,16 +131,16 @@ export function buildingBlockerCells(
 const upgradeReserves = new WeakMap<ContentSet, Map<string, readonly FootprintCell[]>>();
 
 /** The `blocked` cells of every level above `house` in its chain, less its own, kept per content
- *  and (type, tribe, record). A cell only a lower level stood on is no upgrade's ground. A footprint without walls,
+ *  and house. A cell only a lower level stood on is no upgrade's ground. A footprint without walls,
  *  as the approximate catalog's, has no growth to tell from its body. */
 function upgradeReserveCells(content: ContentSet, house: HouseKey): readonly FootprintCell[] {
-  const { buildingType, tribe, record } = house;
+  const { buildingType } = house;
   let byType = upgradeReserves.get(content);
   if (byType === undefined) {
     byType = new Map();
     upgradeReserves.set(content, byType);
   }
-  const key = `${buildingType}:${tribe}:${record ?? ''}`;
+  const key = houseIdentityKey(house);
   const held = byType.get(key);
   if (held !== undefined) return held;
   const standing = houseFootprintOf(content, house)?.blocked ?? [];
@@ -156,7 +151,7 @@ function upgradeReserveCells(content: ContentSet, house: HouseKey): readonly Foo
     const climbed = new Set([buildingType]);
     for (let next = buildings.get(buildingType)?.upgradeTarget; next !== undefined && !climbed.has(next); ) {
       climbed.add(next);
-      for (const c of buildingFootprintOf(content, next, tribe, record)?.blocked ?? []) {
+      for (const c of houseUpgradeFootprintOf(content, house, next)?.blocked ?? []) {
         const at = `${c.dx},${c.dy}`;
         if (seen.has(at)) continue;
         seen.add(at);

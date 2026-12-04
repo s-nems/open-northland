@@ -3,7 +3,7 @@ import type { PlayerCommand } from '../../../../core/commands/index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { TerrainGraph } from '../../../../nav/terrain/index.js';
 import type { SystemContext } from '../../../context.js';
-import { shelterCapacityOf } from '../../../readviews/index.js';
+import { houseNationOf, shelterCapacityOf } from '../../../readviews/index.js';
 import { isBuilt } from '../../seat-roster.js';
 import {
   ALARM_MARGIN_NODES,
@@ -74,7 +74,7 @@ function shipOff(
   ships: readonly Shooter[],
 ): boolean {
   if (ships.length === 0) return false;
-  const watch = threatWatchNodes(ctx, world.get(shelter, Building).tribe);
+  const watch = threatWatchNodes(ctx, houseNationOf(world.get(shelter, Building)));
   return ships.some(
     (ship) => wallDistanceWithin(world, ctx, terrain, shelter, watch, ship.x, ship.y) !== null,
   );
@@ -93,7 +93,7 @@ function siegeOff(
   siege: readonly Shooter[],
 ): boolean {
   if (siege.length === 0) return false;
-  const watch = threatWatchNodes(ctx, world.get(shelter, Building).tribe);
+  const watch = threatWatchNodes(ctx, houseNationOf(world.get(shelter, Building)));
   const standDown = world.has(shelter, DefenceMode) ? ALARM_STAND_DOWN_MARGIN_NODES : 0;
   return siege.some(
     (catapult) =>

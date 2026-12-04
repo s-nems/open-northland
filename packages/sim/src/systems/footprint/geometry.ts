@@ -8,6 +8,7 @@ import {
 } from '@open-northland/data';
 import { contentIndex } from '../../core/content-index.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
+import type { HouseKey } from '../readviews/house.js';
 
 /** Whether two cell sets hold exactly the same nodes - the blocked-set memo verifiers' held-vs-fresh
  *  compare. */
@@ -40,16 +41,18 @@ export function buildingFootprintOf(
   return type === undefined ? undefined : buildingFootprintFor(type, tribe, record);
 }
 
-/** The house a footprint helper resolves: a {@link Building} component, or a type a tribe would place. */
-export interface HouseKey {
-  readonly buildingType: number;
-  readonly tribe: number;
-  readonly record?: string | undefined;
-}
-
 /** {@link buildingFootprintOf} for a {@link HouseKey}. */
 export function houseFootprintOf(content: ContentSet, house: HouseKey): BuildingFootprint | undefined {
   return buildingFootprintOf(content, house.buildingType, house.tribe, house.record);
+}
+
+/** The footprint `house` stands on once raised to `targetType`, a tier of its upgrade chain. */
+export function houseUpgradeFootprintOf(
+  content: ContentSet,
+  house: HouseKey,
+  targetType: number,
+): BuildingFootprint | undefined {
+  return buildingFootprintOf(content, targetType, house.tribe, house.record);
 }
 
 /** Translate a footprint cell list onto an anchor node, applying the odd-row parity shift

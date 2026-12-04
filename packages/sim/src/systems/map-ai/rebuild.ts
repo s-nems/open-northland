@@ -23,7 +23,7 @@ import { anchorNodeOf, bestRingNode } from '../ai-shared/node-geometry.js';
 import { isBuilt, ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { buildingEnabled } from '../progression/availability.js';
-import { isFighterJob } from '../readviews/index.js';
+import { houseNationOf, isFighterJob } from '../readviews/index.js';
 import { entityNode } from '../spatial/nodes.js';
 
 /** How far from its old anchor a remembered building may stand, or be raised again, in map points.
@@ -74,8 +74,13 @@ export function rebuildList(world: World, ctx: SystemContext, seat: number): Map
   for (const e of townBuildings(world, contentIndex(ctx.content), ownedBuildings(world, seat))) {
     const anchor = anchorNodeOf(world, e);
     if (anchor === null) continue;
-    const { buildingType, tribe } = world.get(e, Building);
-    houses.push({ buildingType, tribe, hx: anchor.hx, hy: anchor.hy });
+    const house = world.get(e, Building);
+    houses.push({
+      buildingType: house.buildingType,
+      tribe: houseNationOf(house),
+      hx: anchor.hx,
+      hy: anchor.hy,
+    });
     if (houses.length === MAP_AI_REBUILD_LIST_LIMIT) break;
   }
   return houses;
