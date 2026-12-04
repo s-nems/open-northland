@@ -93,6 +93,10 @@ describe('find_things', () => {
     expect(rowsOf({ scope: 'main', ids: ['pg2'], blocks: { from: 0, to: 0 } }, ports).slice(1)).toEqual([
       '  [0] title "Kronika"',
     ]);
+    const wide = { from: 1, to: Number.MAX_SAFE_INTEGER };
+    expect(rowsOf({ scope: 'main', ids: ['pg2'], blocks: wide }, ports).slice(1)).toEqual([
+      '  [1] body "Dawno temu."',
+    ]);
     expect(find({ scope: 'main', text_like: 'temu' }, ports).text.split('\n').slice(2)).toEqual([
       'main:pg2 block 1 pol: "Dawno temu."',
     ]);

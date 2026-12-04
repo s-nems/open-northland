@@ -89,8 +89,8 @@ export interface ThingContext {
   readonly language: Language | 'all';
   /** The map's own texts by what they are (`title`), main language, which a text record may repeat. */
   readonly metaTexts: ReadonlyMap<string, string>;
-  /** The page blocks a full read prints, by index; null for all. */
-  readonly blocks: ReadonlySet<number> | null;
+  /** Whether a full read prints a page's block of each index; null for all. */
+  readonly blocks: ((index: number) => boolean) | null;
 }
 
 /** The language a row reads texts in: the one asked, the main one for every language. */
@@ -425,7 +425,7 @@ function printedLanguages(page: Page, context: ThingContext): readonly Language[
  *  language asked; a converted page's blocks in the one language printed, a row each, which the head
  *  names, or with every language a row per language. */
 function pageContent(page: Page, context: ThingContext): readonly string[] {
-  const shown = (index: number) => context.blocks === null || context.blocks.has(index);
+  const shown = (index: number) => context.blocks === null || context.blocks(index);
   if ('layout' in page)
     return page.layout.flatMap((block, index) =>
       shown(index) ? [`${INDENT}[${index}] ${blockText(block, context)}`] : [],

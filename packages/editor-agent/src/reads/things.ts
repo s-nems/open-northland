@@ -139,14 +139,16 @@ function metaTexts(model: MapModel): ReadonlyMap<string, string> {
 
 type BlocksWritten = z.infer<typeof FindThingsArgs>['blocks'];
 
-/** The block indexes `written` names: a list, or every index of a range both ends included. */
-function blocksOf(written: BlocksWritten): ReadonlySet<number> | null {
+/** Whether `written` names a block index: one of a list, or one of a range both ends included. */
+function blocksOf(written: BlocksWritten): ((index: number) => boolean) | null {
   if (written === undefined) return null;
-  if (Array.isArray(written)) return new Set(written);
-  const indexes = new Set<number>();
-  for (let index = Math.min(written.from, written.to); index <= Math.max(written.from, written.to); index++)
-    indexes.add(index);
-  return indexes;
+  if (Array.isArray(written)) {
+    const listed = new Set(written);
+    return (index) => listed.has(index);
+  }
+  const first = Math.min(written.from, written.to);
+  const last = Math.max(written.from, written.to);
+  return (index) => index >= first && index <= last;
 }
 
 /** `…the gods of Walhalla…`: `words` around the match at `at`, of `length` characters. */
