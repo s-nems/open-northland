@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { type PlayedJobRows, playedJob } from '../src/index.js';
+
+const VIKING = 1;
+const WERESNAKE = 5;
+const CIVILIAN = 6;
+const GIRL = 3;
+const WOMAN = 5;
+const FARMER = 18;
+const SOLDIER = 31;
+const SPEAR_CLASS = 32;
+const HERO = 42;
+const XENA = 47;
+const XENA_HERO = 5;
+const LION = 2;
+const SPEAR_ROW = 4;
+const FIST_ROW = 1;
+
+const ROWS: PlayedJobRows = {
+  jobs: [
+    { typeId: GIRL, plays: { profession: CIVILIAN, stage: 'child', female: true } },
+    { typeId: WOMAN, plays: { profession: CIVILIAN, female: true } },
+    { typeId: CIVILIAN, plays: { profession: CIVILIAN } },
+    { typeId: FARMER, plays: { profession: FARMER } },
+    { typeId: SOLDIER, plays: { profession: SOLDIER } },
+    { typeId: SPEAR_CLASS, plays: { profession: SOLDIER, armed: true } },
+    { typeId: HERO, plays: { profession: HERO, hero: 1 } },
+    { typeId: XENA, plays: { profession: HERO, hero: XENA_HERO } },
+  ],
+  heroes: [
+    { typeId: 1, playedJob: HERO },
+    { typeId: XENA_HERO, playedJob: XENA },
+  ],
+  species: [{ typeId: LION, playedJob: SPEAR_CLASS }],
+  weapons: [
+    { tribeType: VIKING, typeId: FIST_ROW, jobType: SOLDIER },
+    { tribeType: VIKING, typeId: SPEAR_ROW, jobType: SPEAR_CLASS },
+  ],
+};
+
+describe('the played job', () => {
+  it('folds a civilian by stage and sex, and leaves a woman with a trade her trade', () => {
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: CIVILIAN, stage: 'child', female: true })).toBe(GIRL);
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: CIVILIAN, female: true })).toBe(WOMAN);
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: CIVILIAN })).toBe(CIVILIAN);
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: FARMER, female: true })).toBe(FARMER);
+  });
+
+  it('plays a soldier as the class his worn weapon row names, and as the soldier without one', () => {
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: SOLDIER, weaponTypeId: SPEAR_ROW })).toBe(SPEAR_CLASS);
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: SOLDIER, weaponTypeId: FIST_ROW })).toBe(SOLDIER);
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: SOLDIER })).toBe(SOLDIER);
+    // A class belongs to the soldier: a farmer wielding the spear row is still played as a farmer.
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: FARMER, weaponTypeId: SPEAR_ROW })).toBe(FARMER);
+  });
+
+  it('plays a hero and a species as their own rows say, and a person without a profession as none', () => {
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: HERO, hero: XENA_HERO, female: true })).toBe(XENA);
+    expect(playedJob(ROWS, { tribe: WERESNAKE, jobType: null, species: LION })).toBe(SPEAR_CLASS);
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: null })).toBeNull();
+  });
+});

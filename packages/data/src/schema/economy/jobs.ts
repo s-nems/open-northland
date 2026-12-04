@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { JobPlays } from '../actors/people.js';
 import { AtomicId, Provenance, TypeId } from '../record.js';
 
 export const JobType = z.strictObject({
@@ -27,6 +28,9 @@ export const JobType = z.strictObject({
   /** Permanent armor type assigned by the engine when this job is spawned. This is distinct from armor
    *  a player equips and therefore cannot be removed or replaced. */
   fixedArmorType: TypeId.optional(),
+  /** The identity a person must have to be played as this job; absent for a job no person is played as
+   *  (a vehicle's crew, an animal's age, a soldier class no people arms). */
+  plays: JobPlays.optional(),
   source: Provenance.optional(),
 });
 export type JobType = z.infer<typeof JobType>;

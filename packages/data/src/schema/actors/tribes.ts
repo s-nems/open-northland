@@ -63,10 +63,17 @@ export const MonsterRules = z.strictObject({
 });
 export type MonsterRules = z.infer<typeof MonsterRules>;
 
+/** What a tribe is: a people that builds, wildlife with an `[animaltype]` record, or a monster people
+ *  with jobs and no houses. */
+export const TribeKind = z.enum(['civilization', 'animal', 'monster']);
+export type TribeKind = z.infer<typeof TribeKind>;
+
 export const TribeType = z.strictObject({
   typeId: TypeId,
   id: z.string(),
   name: z.string().optional(),
+  /** Written by the pipeline for every tribe of generated content. */
+  kind: TribeKind.optional(),
   monster: MonsterRules.optional(),
   /** Reset weapon type (original behavior: a person's weapon resets to type 1). Keeping it equipped
    *  across a monster's body-form job changes is an approximation, not traced for all five body jobs. */

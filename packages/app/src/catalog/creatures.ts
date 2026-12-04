@@ -1,4 +1,4 @@
-import type { ContentSet, MonsterRules } from '@open-northland/data';
+import { type ContentSet, MONSTER_RULES, type MonsterRules } from '@open-northland/data';
 import {
   ANIMAL_TRIBE_BEARS,
   ANIMAL_TRIBE_LIONESSES,
@@ -7,20 +7,6 @@ import {
   ANIMAL_TRIBE_WOLVES,
 } from './animal-tribes.js';
 import { JOB_SOLDIER_UNARMED } from './jobs.js';
-
-/** Original behavior: the dragon's hitpoint pool. */
-export const DRAGON_HITPOINTS = 20000;
-
-/**
- * The monster tribes by `[tribetype]` slug, and their rules. Original behavior: a weresnake or werewolf
- * fighter starts in ATTACK and wears a leather hide; the dragon starts in DEFEND like a person and wears
- * nothing.
- */
-const MONSTER_RULES: ReadonlyMap<string, MonsterRules> = new Map([
-  ['weresnake', { startsInAttack: true, hide: true }],
-  ['werewolf', { startsInAttack: true, hide: true }],
-  ['dragon', { hitpoints: DRAGON_HITPOINTS }],
-]);
 
 /** `tribe` with its {@link MONSTER_RULES} stamped on; idempotent, and any other tribe passes unchanged. */
 export function withMonsterRules<

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AnimalType } from '../actors/animals.js';
 import { ArmorType, WeaponType } from '../actors/equipment.js';
+import { HeroType, SpeciesType } from '../actors/people.js';
 import { PersonalNamePool } from '../actors/personal-names.js';
 import { AtomicAnimation, TribeType } from '../actors/tribes.js';
 import { VehicleType } from '../actors/vehicles.js';
@@ -117,6 +118,10 @@ export const ContentSet = z.strictObject({
   /** Every look of every set, set by set in file order: the palette order. */
   buildingLooks: z.array(BuildingLook).default([]),
   tribes: z.array(TribeType).default([]),
+  /** The named mission heroes, each with the job the pack plays him as. */
+  heroes: z.array(HeroType).default([]),
+  /** The monster species, each with the tribe and job the pack plays it as and its rules. */
+  species: z.array(SpeciesType).default([]),
   personalNames: z.array(PersonalNamePool).default([]),
   atomicAnimations: z.array(AtomicAnimation).default([]),
   maps: z.array(MapInfo).default([]),

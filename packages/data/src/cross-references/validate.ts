@@ -35,6 +35,7 @@ const CHECKS: readonly CrossReferenceCheck[] = [
   checkGatheringPipeline,
   checkTerrainPatterns,
   checkJobs,
+  checkPeople,
   checkJobExperience,
   checkVehicles,
   checkHumanPalettes,
@@ -326,6 +327,40 @@ function checkJobs(set: ContentSet, { armorIds, jobIds }: IdSets): string[] {
       }
       seen.add(at);
     }
+  }
+  return errors;
+}
+
+// The person lanes: a job's played identity, the heroes and the species name jobs, heroes and tribes
+// that exist, and a hero's job plays that hero.
+function checkPeople(set: ContentSet, { jobIds, tribeIds }: IdSets): string[] {
+  const errors: string[] = [];
+  const heroes = firstByTypeId(set.heroes);
+  for (const job of set.jobs) {
+    const plays = job.plays;
+    if (plays === undefined) continue;
+    if (!jobIds.has(plays.profession))
+      errors.push(`job "${job.id}" plays unknown profession jobType ${plays.profession}`);
+    if (plays.hero !== undefined && !heroes.has(plays.hero))
+      errors.push(`job "${job.id}" plays unknown hero ${plays.hero}`);
+  }
+  const jobs = firstByTypeId(set.jobs);
+  for (const hero of set.heroes) {
+    if (heroes.get(hero.typeId) !== hero) errors.push(`hero "${hero.id}" repeats hero ${hero.typeId}`);
+    const played = jobs.get(hero.playedJob);
+    if (played === undefined) errors.push(`hero "${hero.id}" is played as unknown jobType ${hero.playedJob}`);
+    else if (played.plays?.hero !== hero.typeId)
+      errors.push(`hero "${hero.id}" is played as job "${played.id}", which does not play him`);
+  }
+  const species = firstByTypeId(set.species);
+  const tribes = firstByTypeId(set.tribes);
+  for (const row of set.species) {
+    if (species.get(row.typeId) !== row) errors.push(`species "${row.id}" repeats species ${row.typeId}`);
+    if (!jobIds.has(row.playedJob))
+      errors.push(`species "${row.id}" is played as unknown jobType ${row.playedJob}`);
+    if (!tribeIds.has(row.tribe)) errors.push(`species "${row.id}" references unknown tribe ${row.tribe}`);
+    else if ((tribes.get(row.tribe)?.kind ?? 'monster') !== 'monster')
+      errors.push(`species "${row.id}" is of tribe ${row.tribe}, which is no monster tribe`);
   }
   return errors;
 }

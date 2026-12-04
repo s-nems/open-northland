@@ -32,6 +32,7 @@ import { loadHumanPalettes } from './human-palettes.js';
 import { correctJobExperience } from './job-experience.js';
 import { loadJobGraphics } from './job-graphics.js';
 import { resolveLandscapeGroups } from './landscape-groups.js';
+import { withPersonLanes } from './people.js';
 import { resolveIniSources } from './sources.js';
 import { extractIniTables } from './tables.js';
 import { buildTerrainPatterns } from './terrain-patterns.js';
@@ -150,10 +151,18 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     buildingLooks,
     tribes: tribesWithSets,
   } = await loadBuildingSets(roots, { buildings: buildingsWithRecipes, tribes, buildingBobs, houseRecords });
+  const people = withPersonLanes({
+    jobs,
+    tribes: tribesWithSets,
+    goods: pairedGoods,
+    weapons,
+    animals,
+    vehicles,
+  });
   return parseContentSet({
     manifest: { version: IR_VERSION, generatedFrom: { data: basename(roots.data) } },
     goods: pairedGoods,
-    jobs,
+    jobs: people.jobs,
     jobExperience: correctedJobExperience,
     buildings: buildingsWithRecipes,
     weapons,
@@ -188,7 +197,9 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     buildingChimneyPoints,
     buildingSets,
     buildingLooks,
-    tribes: tribesWithSets,
+    tribes: people.tribes,
+    heroes: people.heroes,
+    species: people.species,
     personalNames: PERSONAL_NAMES.filter((pool) => tribes.some((tribe) => tribe.typeId === pool.tribe)),
     atomicAnimations,
     maps,

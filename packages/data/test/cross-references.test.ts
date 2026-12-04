@@ -421,6 +421,25 @@ describe('validateCrossReferences', () => {
       overrides: { jobs: [{ typeId: 1, id: 'chopper', baseJob: 1 }] },
       error: /job "chopper" sits on a base jobType cycle through 1/,
     },
+    // person lanes
+    {
+      name: 'a job played for an unknown profession',
+      overrides: { jobs: [{ typeId: 1, id: 'chopper', plays: { profession: UNKNOWN } }] },
+      error: /job "chopper" plays unknown profession jobType 99/,
+    },
+    {
+      name: 'a hero played as a job that does not play him',
+      overrides: { heroes: [{ typeId: 1, id: 'siegfried', playedJob: 1 }] },
+      error: /hero "siegfried" is played as job "chopper", which does not play him/,
+    },
+    {
+      name: 'a species of a tribe that is no monster tribe',
+      overrides: {
+        tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }],
+        species: [{ typeId: 1, id: 'werewolf', tribe: 1, playedJob: 1, fights: true }],
+      },
+      error: /species "werewolf" is of tribe 1, which is no monster tribe/,
+    },
     // job experience
     {
       name: 'an experience track naming an unknown job',

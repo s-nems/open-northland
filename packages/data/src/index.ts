@@ -29,6 +29,7 @@ export * from './missions/index.js';
 export { PERSONAL_NAMES } from './names/index.js';
 export * from './own-people.js';
 export * from './people-table.js';
+export * from './played-job.js';
 export * from './schema/catalog/browse.js';
 export * from './schema/catalog/conversion.js';
 export * from './schema/catalog/entry.js';
