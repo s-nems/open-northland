@@ -887,8 +887,15 @@ describe('the Terrain stage', () => {
       [...view.element.querySelectorAll<HTMLElement>('.editor-tints__grounds button')].map(
         (chip) => chip.dataset.ground,
       );
-    // The map's grounds from the commonest: the meadow, then the pond.
-    expect(offered()).toEqual(['meadow green', 'water shallow']);
+    // The map's grounds from the commonest, the meadow then the pond, and every other a tool paints.
+    expect(offered()).toEqual([
+      'meadow green',
+      'water shallow',
+      'mud 2x2',
+      'plaster 1x1',
+      'mountain all',
+      'misc',
+    ]);
     expect(shown()).toBe('Łąka');
     // The pond's vertex, of the cell (9, 9) on an odd row.
     view.hover({ col: 19, row: 18 });

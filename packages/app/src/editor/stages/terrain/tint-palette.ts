@@ -24,13 +24,12 @@ const TINT_COLUMNS = 10;
 /** The colour a tint swatch is multiplied over where the map's pages give its ground none: a meadow's. */
 const FALLBACK_SAMPLE = 0x6f9a48;
 /**
- * The grounds „Podgląd na podłożu” offers: the first of `common`, the map's grounds from the commonest,
- * as many as one row holds, with `shown` in the last place where it is not among them.
+ * The grounds „Podgląd na podłożu” offers: every one of `painted`, the map's grounds `common` first from
+ * the commonest, then the rest in `painted`'s order.
  */
-export function sampleGrounds(common: readonly string[], shown: string): readonly string[] {
-  const offered = common.slice(0, TINT_COLUMNS);
-  if (offered.includes(shown)) return offered;
-  return [...offered.slice(0, TINT_COLUMNS - 1), shown];
+export function sampleGrounds(common: readonly string[], painted: readonly string[]): readonly string[] {
+  const onMap = new Set(common);
+  return [...common, ...painted.filter((ground) => !onMap.has(ground))];
 }
 
 export interface TintPaletteEvents {
@@ -49,8 +48,8 @@ export interface TintPalette {
   /** Each ground's colour and texture, as the map's pages give them. */
   setSwatches(swatches: ReadonlyMap<string, GroundSwatch>): void;
   /** Multiply each swatch over the ground `material`, as the game multiplies the lit ground, and offer
-   *  it among `common`, the map's grounds from the commonest. Only this changes the swatches' ground. */
-  showOn(material: string, common: readonly string[]): void;
+   *  `grounds` to show them on. Only this changes the swatches' ground. */
+  showOn(material: string, grounds: readonly string[]): void;
   /** The entry the palette offers first, `NO_TINT` before the table is read. */
   first(): number;
 }
@@ -209,9 +208,8 @@ export function createTintPalette(
       grounds = next;
       drawSample();
     },
-    showOn(material, common) {
+    showOn(material, offer) {
       shown = material;
-      const offer = sampleGrounds(common, material);
       // The row is made again only for other grounds, so one the keyboard walks keeps the focus.
       if (offer.join() !== offeredGrounds.join()) sampleRow.replaceChildren(...offer.map(groundChip));
       offeredGrounds = offer;

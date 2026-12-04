@@ -24,10 +24,8 @@ describe('the palette of „Barwa”', () => {
 });
 
 describe('the grounds the tints are shown on', () => {
-  const common = Array.from({ length: 12 }, (_, at) => `ground ${at}`);
-
-  it('offers one row of the commonest, with a rarer shown ground in the last place', () => {
-    expect(sampleGrounds(common, 'ground 3')).toEqual(common.slice(0, 10));
-    expect(sampleGrounds(common, 'ground 11')).toEqual([...common.slice(0, 9), 'ground 11']);
+  it('offers every painted ground, those of the map first from the commonest', () => {
+    const painted = ['meadow', 'sand', 'snow', 'water'];
+    expect(sampleGrounds(['snow', 'meadow'], painted)).toEqual(['snow', 'meadow', 'sand', 'water']);
   });
 });

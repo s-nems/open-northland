@@ -285,9 +285,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Every painted ground, the map's first: two rows and half the third show, so the rest are seen to
+   scroll. */
 .on-hud .editor-tints__grounds {
   flex-shrink: 0;
+  max-height: calc(2.5 * var(--editor-min-target) + 8px);
   margin-bottom: 4px;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
 }
 .on-hud .editor-tints__group .editor-terrain__label {
   margin: 6px 0 4px;

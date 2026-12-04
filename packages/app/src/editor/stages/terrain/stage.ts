@@ -46,7 +46,7 @@ import { createRegionTool } from './region/region-tool.js';
 import type { RoadBlocker } from './road-blockers.js';
 import { createStrokes } from './strokes.js';
 import { swatchEntryOf } from './tint-effect.js';
-import { createTintPalette } from './tint-palette.js';
+import { createTintPalette, sampleGrounds } from './tint-palette.js';
 import { createToolGrid } from './tool-grid.js';
 import { BRUSH_TOOLS, isBrushTool, TOOL_PICKS, type ToolId } from './tools.js';
 import { createWaterKinds, orderedWaters } from './water-kinds.js';
@@ -222,7 +222,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   function showTintsOn(material: string): void {
     if (!painted.has(material)) return;
     tintsShownOn = material;
-    tints.showOn(material, commonGrounds);
+    tints.showOn(material, sampleGrounds(commonGrounds, [...painted]));
   }
   showTintsOn(tintsShownOn);
   void Promise.all([deps.swatches, deps.tintTable]).then(([swatches, table]) => {
