@@ -56,7 +56,8 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
   refuses by name the recipes it does not run, saying what to write instead. A point or area written where nobody may
   stand earns a note naming the nearest node that takes a person; a plan earns notes on rows the game
   would not run as written, and the rules and units a batch writes notes on a mission that cannot
-  work (`mission-notes.ts`). Before committing, the format's reference check runs on the draft.
+  work (`mission-notes.ts`). Before committing, the format's identity, reference, content-name and fit
+  stages run on the map before and after the draft, and a refusal the batch adds refuses it.
 - `players/`: `read_players` (seats, stances, the ending in the editor's terms, modules, start lists,
   a seat's plan with each row's index, id and sentence), and the texts and etags the player
   writes in `edits/players/` share with it.

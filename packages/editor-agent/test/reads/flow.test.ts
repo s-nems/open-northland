@@ -1,5 +1,5 @@
 import { openMapModel } from '@open-northland/editor/model';
-import { type Rule, ScriptDocument } from '@open-northland/map-format';
+import { type ActionLine, type Rule, type RuleId, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { openedFixture, SUB_MAP } from '../../../editor/test/fixtures/map.js';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
@@ -208,7 +208,7 @@ describe('read_script detail "flow"', () => {
 
   it('chains only rules that fire, as their sentences and get_problems read them', async () => {
     const win = [{ kind: 'winMatch', seat: 0 }] as const;
-    const on = (rule: string) => [{ kind: 'switchOnRule', rule }] as const;
+    const on = (rule: RuleId): ActionLine[] => [{ kind: 'switchOnRule', rule }];
     const rules: readonly Rule[] = [
       {
         id: 'r1',
