@@ -58,6 +58,7 @@ export type SettlerSpec = Omit<
 export { HUMAN_HITPOINTS } from '../lifecycle/unit-health.js';
 
 import { unitHitpoints } from '../lifecycle/unit-health.js';
+import { ruledUnitPool } from '../match/strength-rules.js';
 
 /** The idle/unemployed job sentinel: the command wire form of `jobType: null`, since a command field cannot
  *  carry null. Valid on any content, including one whose job table starts at typeId 1. */
@@ -129,9 +130,10 @@ export function createSettler(
   if (ageClassOfJobId(jobId) !== 'adult') {
     world.add(e, Age, { ticks: 0, asOf: null });
   }
-  // An explicit positive `hitpoints` wins over the person's pool.
-  const hitpoints =
+  // An explicit positive `hitpoints` wins over the person's pool; the owner's hitpoint rule sizes either.
+  const stock =
     spec.hitpoints !== undefined && spec.hitpoints > 0 ? spec.hitpoints : unitHitpoints(content, spec.tribe);
+  const hitpoints = ruledUnitPool(world, spec.owner, stock);
   world.add(e, Health, { hitpoints, max: hitpoints });
   const heroJob = isHeroJob(content, spec.jobType);
   const fixedHeroArmor = heroJob ? contentIndex(content).jobs.get(spec.jobType)?.fixedArmorType : undefined;

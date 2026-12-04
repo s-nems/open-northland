@@ -15,6 +15,7 @@ import { type HalfCellNode, positionOfNode } from '../../../nav/halfcell.js';
 import type { SystemContext } from '../../context.js';
 import { vehicleAnchor, vehicleDoorNode, vehicleStandNode } from '../../footprint/index.js';
 import { removeSettlerSilently } from '../../lifecycle/death.js';
+import { resizeUnitPoolForOwner } from '../../match/strength-rules.js';
 import { clearNavState } from '../../movement/nav-state.js';
 import { spawnSettler } from '../../spawn/index.js';
 import { createVehicle } from '../../vehicles/create.js';
@@ -115,7 +116,10 @@ export function removeScriptedVehiclesWithCrews(pass: MissionPass, id: number, c
 export function handVehiclesToPlayer(pass: MissionPass, id: number, player: number): readonly Handed[] {
   if (!isValidPlayer(player)) return [];
   const handed = withOwners(pass.world, missionVehicles(pass.world, id));
-  for (const { entity } of handed) stampOwner(pass.world, entity, player);
+  for (const { entity, from } of handed) {
+    stampOwner(pass.world, entity, player);
+    resizeUnitPoolForOwner(pass.world, entity, from);
+  }
   return handed;
 }
 

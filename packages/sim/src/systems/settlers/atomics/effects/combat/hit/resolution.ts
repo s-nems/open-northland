@@ -29,6 +29,7 @@ import type { SystemContext } from '../../../../../context.js';
 import { markStructureDamaged } from '../../../../../economy/repair.js';
 import { type DealtBlow, woundBearer } from '../../../../../equipment/index.js';
 import { ownersAtPeace } from '../../../../../match/peace.js';
+import { ruledBlowDamage } from '../../../../../match/strength-rules.js';
 import {
   type BlowShare,
   fightUnitsWith,
@@ -86,9 +87,12 @@ export function resolveAttackHit(
  *  comes from, which a person's hit direction reads: a shot's release point, or the striker's own
  *  position when absent. `vehicleShot` marks a vehicle's stone, which the commander's amulets do not
  *  raise. `blowTicks` is a shot's attack cadence (`Projectile.blowTicks`); a melee blow reads its striker's
- *  attack clip instead. `blowShare` is the blow's share of that clip, the whole clip when absent. */
+ *  attack clip instead. `blowShare` is the blow's share of that clip, the whole clip when absent. `side` is
+ *  a shot's side (`Projectile.player`), whose damage rule scales the blow; a melee blow reads its striker's
+ *  owner. */
 export interface LandingBlow {
   readonly damage: number;
+  readonly side?: number | null;
   readonly vehicleShot?: boolean;
   readonly blowTicks?: number;
   readonly blowShare?: BlowShare;
@@ -181,7 +185,9 @@ export function resolveCombatHit(
     blocked !== undefined
       ? NO_DAMAGE
       : landedDamage(world, ctx, attacker, target, blow.damage, from, blow.vehicleShot !== true, fightUnits);
-  const damage = landed.damage;
+  // The damage rule scales what the blow takes after armor, amulets and the critical roll.
+  const side = blow.side === undefined ? ownerOf(world, attacker) : (blow.side ?? undefined);
+  const damage = ruledBlowDamage(world, side, landed.damage);
   // A blow counts as damaging by its damage value, so an overkill still earns fight experience. Original
   // behavior: a blow that does no damage is silent, earns nothing and is no attack on the victim's side.
   const dealtDamage = damage > 0;

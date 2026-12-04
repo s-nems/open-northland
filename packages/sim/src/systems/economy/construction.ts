@@ -24,6 +24,7 @@ import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { System, SystemContext } from '../context.js';
 import { toolWorkFactorPct } from '../equipment/index.js';
 import { interactionNodeId } from '../footprint/interaction.js';
+import { ruledBuildingPool } from '../match/strength-rules.js';
 import { evictSettlersFromFootprint } from '../movement/evict.js';
 import { settleClosedWall, travellerOnClosing } from '../palisades/index.js';
 import { buildStepsPerSwing, jobExperiencePercent } from '../progression/index.js';
@@ -216,7 +217,7 @@ function finishBuilding(
       b.level += raised;
       clearUpgradeGround(world, ctx, e, target.typeId);
       const health = world.tryMut(e, Health);
-      const max = buildingHitpointsFor(target, b.tribe);
+      const max = ruledBuildingPool(world, buildingHitpointsFor(target, b.tribe));
       if (health !== undefined && max !== undefined) health.max = max;
     }
     // Canonical good order, so the merge cannot depend on the stashed map's insertion order.

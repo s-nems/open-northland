@@ -24,6 +24,7 @@ import {
   Settler,
   Signpost,
   Stance,
+  setCustomRules,
   TradeRoute,
   TradeShip,
   UnderConstruction,
@@ -35,6 +36,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { ONE, playerCommand, Simulation } from '../../../../src/index.js';
 import { hexDistance, nodeOfPosition } from '../../../../src/nav/halfcell.js';
 import { createSignpost, signpostNetwork } from '../../../../src/systems/index.js';
+import { REGENERATION_HITPOINTS_PER_TICK } from '../../../../src/systems/lifecycle/needs/system.js';
 import { ANIMAL_ADULT_AGE_TICKS } from '../../../../src/systems/livestock/growth.js';
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { missionObjects, SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
@@ -432,6 +434,22 @@ describe('the ownership results', () => {
     expect(ownerOf(sim.world, moved)).toBe(4);
     expect(sim.world.has(moved, Residence)).toBe(false);
     expect(sim.world.has(moved, CoinDrillOrder)).toBe(false);
+  });
+
+  it("resizes a handed human's pool to his new seat's hitpoint rule, keeping his share of it", () => {
+    const AI_SEAT = 4;
+    const AI_HITPOINTS_PCT = 200;
+    const { sim, moved } = housed([{ opcode: 'ChangeHumanPlayerId', humanId: 77, player: AI_SEAT }]);
+    setCustomRules(sim.world, { aiHitpointsPct: AI_HITPOINTS_PCT, aiSeats: [AI_SEAT] });
+    const stock = sim.world.get(moved, Health).max;
+    sim.world.mut(moved, Health).hitpoints = stock / 2;
+    loadPassAfter(sim, 0);
+    expect(ownerOf(sim.world, moved)).toBe(AI_SEAT);
+    // The pool doubles from half full to half of the new one; regeneration may add its tick on top.
+    const health = sim.world.get(moved, Health);
+    expect(health.max).toBe((stock * AI_HITPOINTS_PCT) / 100);
+    expect(health.hitpoints - stock).toBeGreaterThanOrEqual(0);
+    expect(health.hitpoints - stock).toBeLessThanOrEqual(REGENERATION_HITPOINTS_PER_TICK);
   });
 
   it('unhouses the residents of a house the script removes', () => {

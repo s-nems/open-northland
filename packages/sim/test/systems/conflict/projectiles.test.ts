@@ -20,6 +20,7 @@ import {
   Stance,
   Stockpile,
   Stump,
+  setCustomRules,
   setMissionBehaviour,
   setPeaceTime,
 } from '../../../src/components/index.js';
@@ -932,6 +933,44 @@ describe('projectiles - a lobby peace', () => {
     sim.step();
     expect(sim.world.get(enemy, Health).hitpoints).toBe(TARGET_HP - BOW_DAMAGE);
     expect(sim.world.get(partner, Health).hitpoints).toBe(TARGET_HP);
+  });
+});
+
+describe('projectiles - the damage rules', () => {
+  it("lands at its side's damage rule after its shooter is gone", () => {
+    const AI_SEAT = 0;
+    const AI_DAMAGE_PCT = 50;
+    const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 6) });
+    setCustomRules(sim.world, { aiDamagePct: AI_DAMAGE_PCT, aiSeats: [AI_SEAT] });
+    const shooter = marksmanAt(sim, 0, 0);
+    const enemy = fighterAt(sim, 8, 2, FRANK, IDLE);
+    const aim = sim.world.get(enemy, Position);
+    const p = sim.world.create();
+    sim.world.add(p, Position, { x: aim.x, y: aim.y });
+    sim.world.add(p, Projectile, {
+      source: shooter,
+      target: enemy,
+      player: AI_SEAT,
+      hitSelf: false,
+      area: false,
+      damage: { '0': BOW_DAMAGE },
+      hitSounds: {},
+      weaponMainType: null,
+      blowTicks: BOW_LEN,
+      missSounds: {},
+      munitionType: ARROW,
+      originX: fx.fromInt(0),
+      originY: fx.fromInt(0),
+      aimX: aim.x,
+      aimY: aim.y,
+      cover: null,
+      launchTick: sim.tick,
+      landTick: sim.tick + 1,
+      impact: null,
+    });
+    sim.world.destroy(shooter);
+    sim.step();
+    expect(sim.world.get(enemy, Health).hitpoints).toBe(TARGET_HP - (BOW_DAMAGE * AI_DAMAGE_PCT) / 100);
   });
 });
 

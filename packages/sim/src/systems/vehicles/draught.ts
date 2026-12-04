@@ -24,6 +24,7 @@ import { hexDistance, positionOfNode } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { System, SystemContext } from '../context.js';
 import { removeSettlerSilently } from '../lifecycle/death.js';
+import { ruledUnitPool } from '../match/strength-rules.js';
 import { isTravelling, redirectRoute } from '../movement/nav-state.js';
 import { awaitsDraughtAnimal } from '../readviews/vehicles.js';
 import { entityNode } from '../spatial/nodes.js';
@@ -131,9 +132,10 @@ export function harnessVehicle(world: World, ctx: SystemContext, vehicle: Entity
   live.passengers = reseat(live.passengers, commanderSlotOf(next.passengerSlots) + 1, true);
   live.vehicles = reseat(live.vehicles, next.vehicleSlots, false);
   const health = world.tryGet(vehicle, Health);
-  if (health !== undefined && health.max !== next.hitpoints) {
+  const max = ruledUnitPool(world, ownerOf(world, vehicle), next.hitpoints);
+  if (health !== undefined && health.max !== max) {
     const pool = world.mut(vehicle, Health);
-    pool.max = next.hitpoints;
+    pool.max = max;
     pool.hitpoints = Math.min(pool.hitpoints, pool.max);
   }
 }

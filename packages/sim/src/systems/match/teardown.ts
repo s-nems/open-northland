@@ -4,6 +4,7 @@ import {
   FarmAnimal,
   Livestock,
   Owner,
+  ownerOf,
   Person,
   ReleasedFrom,
   Signpost,
@@ -18,6 +19,7 @@ import { clearNavState } from '../movement/nav-state.js';
 import { razeSignpost } from '../signposts/placement.js';
 import { spawnAnimalHerd, stampWildRange } from '../spawn/animals.js';
 import { isLand, removeVehiclesOf } from '../vehicles/remove.js';
+import { resizeUnitPoolForOwner } from './strength-rules.js';
 
 /** The creature left where each of the loser's humans stood: the `chicken` tribe's adult. */
 const LOSER_CHICKEN_TRIBE_SLUG = 'chicken';
@@ -61,7 +63,9 @@ export function tearDownLoser(world: World, ctx: SystemContext, player: number):
 /** Drop the claim and whatever bound the animal to the seat: its farm or the farm that let it go, a summons
  *  to its door, a cart's recruitment. It takes a fresh wild range where it stands and grazes on from there. */
 function turnWild(world: World, ctx: SystemContext, e: Entity): void {
+  const previous = ownerOf(world, e);
   world.remove(e, Owner);
+  resizeUnitPoolForOwner(world, e, previous);
   let walking = false;
   if (world.has(e, FarmAnimal)) {
     walking = world.get(e, FarmAnimal).summoner !== null;

@@ -198,6 +198,7 @@ function strike(
     weaponMainType: proj.weaponMainType,
     hitSoundType: hitSoundVsMaterial(proj, material) ?? null,
     from: { x: proj.originX, y: proj.originY },
+    side: proj.player,
     vehicleShot: proj.impact !== null,
     blowTicks: proj.blowTicks,
     ...(proj.blowShare !== undefined ? { blowShare: proj.blowShare } : {}),

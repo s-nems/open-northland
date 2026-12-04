@@ -20,6 +20,7 @@ import type { NodeId } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { dynamicBlockOverlay } from '../footprint/index.js';
 import { ANIMAL_ADULT_AGE_TICKS } from '../livestock/growth.js';
+import { ruledUnitPool } from '../match/strength-rules.js';
 import { evictSettlerFromBlockedSpawn } from '../movement/evict.js';
 import {
   animalBabyHitpoints,
@@ -104,7 +105,7 @@ export function spawnAnimalHerd(
     }
     const e = world.create();
     world.add(e, Position, positionOfNode(x, y));
-    stampAnimalBody(world, ctx, e, command.tribe, hitpoints);
+    stampAnimalBody(world, ctx, e, command.tribe, ruledUnitPool(world, command.owner, hitpoints));
     if (young) world.add(e, YoungAnimal, { adultAt: ctx.tick + ANIMAL_ADULT_AGE_TICKS });
     // Every member of an authored herd answers to the same id: an id names a group, not one creature.
     stampMissionId(world, e, command.missionId);

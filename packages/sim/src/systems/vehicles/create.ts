@@ -18,6 +18,7 @@ import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { hexDisc, vehicleBlockedCells } from '../footprint/index.js';
 import { vehicleClearance } from '../footprint/vehicle-clearance.js';
+import { ruledUnitPool } from '../match/strength-rules.js';
 import { awaitsDraughtAnimal, isShipVehicle } from '../readviews/vehicles.js';
 import { NO_REGION, seaRegions } from './sea-regions.js';
 import { stockVehicleGoods } from './stock.js';
@@ -146,7 +147,8 @@ export function createVehicle(
     attackClipStart: null,
     march: null,
   });
-  world.add(e, Health, { hitpoints: type.hitpoints, max: type.hitpoints });
+  const hitpoints = ruledUnitPool(world, spec.owner, type.hitpoints);
+  world.add(e, Health, { hitpoints, max: hitpoints });
   world.add(e, VehicleStock, { lines: new Map() });
   stampOwner(world, e, spec.owner);
   stampMissionId(world, e, spec.missionId);

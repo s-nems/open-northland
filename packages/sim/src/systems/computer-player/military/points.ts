@@ -1,10 +1,19 @@
 import type { ContentSet, WeaponType } from '@open-northland/data';
-import { Health, Person, Settler, SettlerProgress, Weapon } from '../../../components/index.js';
+import {
+  Health,
+  ownerOf,
+  Person,
+  Settler,
+  SettlerProgress,
+  unitDamagePct,
+  Weapon,
+} from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { attackerWeapon, targetBlocking, targetMaterial } from '../../conflict/weapons.js';
 import type { SystemContext } from '../../context.js';
 import { carriedCombatEffects, healingReserveOf } from '../../equipment/effects.js';
 import { HUMAN_HITPOINTS } from '../../lifecycle/unit-health.js';
+import { scaledByRulePct } from '../../match/strength-rules.js';
 import { ownedFightersOf } from '../../movement/collision/owned-fighters.js';
 import {
   dealtDamageFactor,
@@ -29,7 +38,8 @@ import {
 // hitpoints over the damage he takes per blow, averaged over every soldier's weapon, after his armour's
 // blocking. Points are attack times survival, the duel value a square law weighs. Approximation: blind
 // to the swing rate (the attack clip the trade binds, not the weapon record) and the hit direction. His
-// fight experience scales his dealt and taken shares as it scales his blows.
+// fight experience scales his dealt and taken shares as it scales his blows, and so do the match's damage
+// rule and, through his hitpoints, its hitpoint rule.
 
 /** The armour columns a weapon's attack is averaged over, equally: bare and the four base armours. */
 const REFERENCE_ARMOUR_MATERIALS: readonly number[] = [
@@ -208,6 +218,8 @@ function fighterBuffsOf(
         (PERCENT * PERCENT),
     );
   }
+  // The damage rule of his side scales every blow he lands.
+  dealtPct = scaledByRulePct(dealtPct, unitDamagePct(world, ownerOf(world, e)));
   const health = world.tryGet(e, Health);
   const hitpoints =
     health === undefined

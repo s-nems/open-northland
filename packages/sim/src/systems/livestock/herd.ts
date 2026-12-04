@@ -19,6 +19,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { interactionNodeId } from '../footprint/interaction.js';
+import { ruledUnitPool } from '../match/strength-rules.js';
 import {
   animalBabyHitpoints,
   isLivestockWorkplaceType,
@@ -177,8 +178,8 @@ export function birthHerdAnimal(
   const at = world.get(parent, Position);
   const calf = world.create();
   world.add(calf, Position, { x: at.x, y: at.y });
-  stampAnimalBody(world, ctx, calf, tribe, hitpoints);
   const owner = ownerOf(world, farm);
+  stampAnimalBody(world, ctx, calf, tribe, ruledUnitPool(world, owner, hitpoints));
   if (owner !== undefined) world.add(calf, Owner, { player: owner });
   const anchor = world.tryGet(parent, StayPoint);
   if (anchor !== undefined) world.add(calf, StayPoint, { cell: anchor.cell });

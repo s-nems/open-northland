@@ -3,6 +3,7 @@ import { Building, ownerOf, Person, Settler, setSettlerTribe, Vehicle } from '..
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { resizeUnitHealth } from '../../lifecycle/unit-health.js';
+import { ruledBuildingPool } from '../../match/strength-rules.js';
 import { isHeroJob } from '../../readviews/jobs.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionSeatTribe } from '../script.js';
@@ -92,8 +93,8 @@ function retribe(
   converted.tribe = seat.chosen;
   converted.record = undefined; // the record is the authored people's
 
-  const previous = buildingHitpointsFor(type, seat.authored);
-  const next = buildingHitpointsFor(type, seat.chosen);
+  const previous = ruledBuildingPool(world, buildingHitpointsFor(type, seat.authored));
+  const next = ruledBuildingPool(world, buildingHitpointsFor(type, seat.chosen));
   if (previous !== undefined && next !== undefined) resizeUnitHealth(world, e, previous, next);
   return true;
 }

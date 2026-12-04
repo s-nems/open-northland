@@ -79,6 +79,31 @@ describe('CommandSystem - spawning', () => {
     expect(sim.world.has(e, MoveSpeed)).toBe(false);
   });
 
+  it("sizes a settler's pool, the person's own or an authored one, by his seat's hitpoint rule", () => {
+    const HUMAN_SEAT = 0;
+    const AI_SEAT = 1;
+    const AI_HITPOINTS_PCT = 300;
+    const PLAYER_HITPOINTS_PCT = 50;
+    const sim = fresh();
+    sim.enqueueSetup({
+      kind: 'setCustomRules',
+      aiHitpointsPct: AI_HITPOINTS_PCT,
+      playerHitpointsPct: PLAYER_HITPOINTS_PCT,
+      aiSeats: [AI_SEAT],
+    });
+    const at = { kind: 'spawnSettler', jobType: WOODCUTTER, x: 1, y: 2, tribe: VIKING } as const;
+    sim.enqueueSetup({ ...at, owner: AI_SEAT });
+    sim.enqueueSetup({ ...at, owner: HUMAN_SEAT, hitpoints: HITPOINTS });
+    sim.enqueueSetup(at);
+    sim.step();
+    const max = (n: number): number => sim.world.get(nthEntity(sim, n), Health).max;
+    expect([max(0), max(1), max(2)]).toEqual([
+      (HUMAN_HITPOINTS * AI_HITPOINTS_PCT) / 100,
+      (HITPOINTS * PLAYER_HITPOINTS_PCT) / 100,
+      HUMAN_HITPOINTS,
+    ]);
+  });
+
   it('creates nothing for an out-of-range owner, and still logs the command', () => {
     const sim = fresh();
     for (const owner of [BEYOND_LAST_SEAT, BEFORE_FIRST_SEAT]) {

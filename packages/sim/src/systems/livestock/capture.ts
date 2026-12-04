@@ -15,6 +15,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import type { NodeId } from '../../nav/terrain/index.js';
 import { noteOffence } from '../conflict/offenders.js';
 import type { System, SystemContext } from '../context.js';
+import { resizeUnitPoolForOwner } from '../match/strength-rules.js';
 import { clearNavState } from '../movement/nav-state.js';
 import { entityNode } from '../spatial/nodes.js';
 import { recountHerdRows } from './herd.js';
@@ -124,6 +125,7 @@ function claim(world: World, ctx: SystemContext, animal: Entity, scout: Entity, 
     noteOffence(world, ctx, scout, victim);
   }
   world.add(animal, Owner, { player });
+  resizeUnitPoolForOwner(world, animal, victim);
   cutAnimalBindings(world, ctx, animal);
 }
 

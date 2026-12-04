@@ -1,7 +1,8 @@
-import { Health, Settler, setVisualScale } from '../../../components/index.js';
+import { Health, ownerOf, Settler, setVisualScale } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { ContentContext } from '../../context.js';
+import { ruledUnitPool } from '../../match/strength-rules.js';
 import { mayTakeOwnBody } from '../../spawn/start-equipment.js';
 import type { MissionPass } from '../pass.js';
 import { missionHumans } from '../targets.js';
@@ -14,11 +15,12 @@ import { missionHumans } from '../targets.js';
 export function setScriptedHumansHitpoints(pass: MissionPass, humanId: number, hitpoints: number): void {
   const { world, ctx } = pass;
   for (const e of bodiesOf(world, ctx, humanId)) {
+    const pool = ruledUnitPool(world, ownerOf(world, e), hitpoints);
     const health = world.get(e, Health);
-    if (health.hitpoints === hitpoints && health.max === hitpoints) continue;
+    if (health.hitpoints === pool && health.max === pool) continue;
     const written = world.mut(e, Health);
-    written.hitpoints = hitpoints;
-    written.max = hitpoints;
+    written.hitpoints = pool;
+    written.max = pool;
   }
 }
 

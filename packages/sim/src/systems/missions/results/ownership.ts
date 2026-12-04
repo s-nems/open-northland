@@ -28,6 +28,7 @@ import { householdGoodAllowed } from '../../family/home-quality.js';
 import { moveOutOfUnfurnishedHomes } from '../../family/lodging.js';
 import { leaveFamily } from '../../family/widowhood.js';
 import { cutAnimalBindings } from '../../livestock/capture.js';
+import { resizeUnitPoolForOwner } from '../../match/strength-rules.js';
 import { anchorAtFeet } from '../../orders/combat.js';
 import { isFighterJob, MILITARY_MODE } from '../../readviews/index.js';
 import { callOffCoinDrill } from '../../settlers/drives/coin-drill-coins.js';
@@ -137,8 +138,10 @@ export function handAnimalsToPlayer(
  */
 function restamp(pass: MissionPass, e: Entity, player: number): void {
   const { world, ctx } = pass;
+  const previous = ownerOf(world, e);
   stampOwner(world, e, player);
   if (ownerOf(world, e) !== player) return;
+  resizeUnitPoolForOwner(world, e, previous);
   if (isWildlife(world, e)) cutAnimalBindings(world, ctx, e);
   if (!world.has(e, Person) || !isFighterJob(ctx.content, world.get(e, Settler).jobType)) return;
   world.remove(e, Engagement);

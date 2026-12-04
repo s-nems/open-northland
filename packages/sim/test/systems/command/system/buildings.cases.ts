@@ -135,6 +135,23 @@ describe('CommandSystem - buildings and demolition', () => {
     expect(sim.world.get(house, Damaged)).toEqual({ lastHitTick: null });
   });
 
+  it("the building hitpoint rule sizes a map's house pool, and its condition takes its share of that", () => {
+    const BUILDING_HITPOINTS_PCT = 250;
+    const CONDITION_PCT = 30;
+    const sim = pooled();
+    sim.enqueueSetup({ kind: 'setCustomRules', buildingHitpointsPct: BUILDING_HITPOINTS_PCT });
+    const at = { x: 3, y: 4, tribe: VIKING, owner: 0 };
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      buildingType: HEADQUARTERS,
+      ...at,
+      conditionPct: CONDITION_PCT,
+    });
+    sim.step();
+    const max = (HQ_POOL * BUILDING_HITPOINTS_PCT) / 100;
+    expect(sim.world.get(nthEntity(sim, 0), Health)).toEqual({ hitpoints: (max * CONDITION_PCT) / 100, max });
+  });
+
   it('placeBuilding ignores a condition on a site under construction and on a vehicle house', () => {
     const sim = pooled();
     const at = { y: 4, tribe: VIKING, owner: 0, conditionPct: 30 };

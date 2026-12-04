@@ -32,6 +32,7 @@ import { palisadeBodyCells } from '../footprint/placement/blockers.js';
 import { canPlacePalisadeAnchor, type PlacementProbe } from '../footprint/placement/index.js';
 import { anyRouteFollowed, invalidateRoutesThrough, retryFailedRoutes } from '../landscape/routes.js';
 import { landscapeTypes } from '../landscape/view.js';
+import { ruledBuildingPool } from '../match/strength-rules.js';
 import { evictSettlersFromCells, settlersByNode } from '../movement/evict.js';
 import { isTravelling } from '../movement/nav-state.js';
 import { cancelRoadSitesUnder } from '../roads/sites.js';
@@ -137,9 +138,10 @@ export function createPalisade(
 ): Entity | null {
   const wall = type.wall;
   if (wall === undefined || wall.maxHitpoints <= 0 || wall.repairPerStrike <= 0) return null;
-  const hitpoints = spec.underConstruction
-    ? 1
-    : Math.min(wall.maxHitpoints, Math.max(1, spec.hitpoints ?? wall.maxHitpoints));
+  // An authored pool is sized by the building rule as the record's maximum is.
+  const max = ruledBuildingPool(world, wall.maxHitpoints);
+  const authored = spec.hitpoints === undefined ? max : ruledBuildingPool(world, spec.hitpoints);
+  const hitpoints = spec.underConstruction ? 1 : Math.min(max, Math.max(1, authored));
   const e = world.create();
   world.add(e, Position, positionOfNode(spec.x, spec.y));
   world.add(e, Palisade, {
@@ -153,10 +155,7 @@ export function createPalisade(
     reservation: null,
     gate: wall.gate === undefined ? null : { ...wall.gate },
   });
-  world.add(e, Health, {
-    hitpoints,
-    max: wall.maxHitpoints,
-  });
+  world.add(e, Health, { hitpoints, max });
   world.add(e, Stockpile, { amounts: new Map<number, number>() });
   if (spec.underConstruction) world.add(e, UnderConstruction, { labor: fx.fromInt(0) });
   else world.add(e, PalisadeBlocking, {});
@@ -211,9 +210,10 @@ export function setPalisadeGate(
     gate: { ...target.wall.gate },
   });
   const health = world.tryMut(command.palisade, Health);
-  if (health !== undefined && health.max !== target.wall.maxHitpoints) {
-    health.hitpoints = Math.min(health.hitpoints, target.wall.maxHitpoints);
-    health.max = target.wall.maxHitpoints;
+  const max = ruledBuildingPool(world, target.wall.maxHitpoints);
+  if (health !== undefined && health.max !== max) {
+    health.hitpoints = Math.min(health.hitpoints, max);
+    health.max = max;
   }
   if (blocking) world.add(command.palisade, PalisadeBlocking, {});
   if (blocking && !command.open) settleClosedWall(world, ctx, terrain, command.palisade);
@@ -611,7 +611,8 @@ export function convertPalisadeGate(
     reservation: null,
     gate: { ...wall.gate },
   });
-  world.add(command.palisade, Health, { hitpoints: wall.maxHitpoints, max: wall.maxHitpoints });
+  const max = ruledBuildingPool(world, wall.maxHitpoints);
+  world.add(command.palisade, Health, { hitpoints: max, max });
   world.add(command.palisade, PalisadeBlocking, {});
   settleClosedWall(world, ctx, terrain, command.palisade);
 }

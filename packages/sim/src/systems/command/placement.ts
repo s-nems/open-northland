@@ -42,6 +42,7 @@ import { destroySaplingsInReserved } from '../economy/tree-growth.js';
 import { clearUpgradeGround } from '../economy/upgrade-ground.js';
 import { evictWorkFlagsFromFootprint } from '../economy/work-flag.js';
 import { doorNodeOf, houseFootprintOf } from '../footprint/geometry.js';
+import { ruledBuildingPool } from '../match/strength-rules.js';
 import { evictSettlersFromFootprint } from '../movement/evict.js';
 import { buildingEnabled } from '../progression/index.js';
 import { cancelRoadSitesUnder } from '../roads/sites.js';
@@ -251,7 +252,7 @@ export function assembleBuilding(
     ...(record !== undefined ? { record } : {}),
   });
   const amounts = new Map<number, number>();
-  const hitpoints = buildingHitpointsFor(type, spec.tribe);
+  const hitpoints = ruledBuildingPool(world, buildingHitpointsFor(type, spec.tribe));
   if (underConstruction) {
     // The ConstructionSystem ramps Health up as the site rises; it starts at 1 so a foundation is never a
     // 0-HP corpse the CleanupSystem reaps.

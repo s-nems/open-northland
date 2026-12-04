@@ -366,6 +366,30 @@ describe('palisades', () => {
     expect(sim.world.has(unowned, Damaged)).toBe(false);
   });
 
+  it("sizes a wall's pool and an authored wall's share of it by the building hitpoint rule", () => {
+    const BUILDING_HITPOINTS_PCT = 300;
+    const AUTHORED_HITPOINTS = 60;
+    const sim = fresh();
+    sim.enqueueSetup({ kind: 'setCustomRules', buildingHitpointsPct: BUILDING_HITPOINTS_PCT });
+    sim.enqueueSetup({ kind: 'placePalisade', gfxIndex: WALL.typeId, x: 4, y: 4, tribe: 0, owner: 0 });
+    sim.enqueueSetup({
+      kind: 'placePalisade',
+      gfxIndex: WALL.typeId,
+      x: 12,
+      y: 12,
+      tribe: 0,
+      owner: 0,
+      hitpoints: AUTHORED_HITPOINTS,
+    });
+    sim.step();
+    const [whole, authored] = [...sim.world.query(Palisade, Position)].sort((a, b) => a - b);
+    if (whole === undefined || authored === undefined) throw new Error('expected two walls');
+    const scaled = (hitpoints: number): number => (hitpoints * BUILDING_HITPOINTS_PCT) / 100;
+    const max = scaled(WALL.wall?.maxHitpoints ?? 0);
+    expect(sim.world.get(whole, Health)).toEqual({ hitpoints: max, max });
+    expect(sim.world.get(authored, Health)).toEqual({ hitpoints: scaled(AUTHORED_HITPOINTS), max });
+  });
+
   it('leaves a new segment unmarked while its pool climbs with the build', () => {
     const sim = fresh();
     sim.enqueueSetup({

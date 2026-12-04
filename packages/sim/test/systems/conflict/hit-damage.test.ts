@@ -8,6 +8,7 @@ import {
   Owner,
   Position,
   SettlerProgress,
+  setCustomRules,
   setDiplomacyStance,
   WALK_DIRECTION,
   type WalkDirection,
@@ -279,5 +280,95 @@ describe('resolveCombatHit - a blow that does no damage', () => {
     expect(resolveCombatHit(sim.world, ctxOf(sim), striker, house, swing(0), [], 'melee')).toBeNull();
     expect(sim.world.get(house, Health).hitpoints).toBe(BASE);
     expect(sim.events.current()).toEqual([]);
+  });
+});
+
+describe('resolveCombatHit - the damage rules', () => {
+  const HUMAN_SEAT = 0;
+  const AI_SEAT = 1;
+  const VICTIM_SEAT = 2;
+  const AI_DAMAGE_PCT = 50;
+  const PLAYER_DAMAGE_PCT = 200;
+  const LOWEST_DAMAGE_PCT = 10;
+  const VICTIM_POOL = 5000;
+  const swing = (damage: number, side?: number | null) => ({
+    damage,
+    weaponMainType: WEAPON_MAIN_TYPE.SPEAR,
+    hitSoundType: 1,
+    ...(side === undefined ? {} : { side }),
+  });
+
+  function ruled(): { sim: Simulation; striker: Entity; victim: () => Entity } {
+    const { sim, striker } = setup();
+    setCustomRules(sim.world, {
+      aiDamagePct: AI_DAMAGE_PCT,
+      playerDamagePct: PLAYER_DAMAGE_PCT,
+      aiSeats: [AI_SEAT],
+    });
+    const victim = (): Entity => {
+      const e = fighterAtNode(sim, 1, 0, OTHER, null, { hitpoints: VICTIM_POOL });
+      sim.world.add(e, Owner, { player: VICTIM_SEAT });
+      return e;
+    };
+    return { sim, striker, victim };
+  }
+
+  const taken = (sim: Simulation, victim: Entity): number =>
+    VICTIM_POOL - sim.world.get(victim, Health).hitpoints;
+
+  it("scales a melee blow by its striker's seat: the AI rule for a machine seat, the player rule otherwise", () => {
+    // A fresh striker each, since a landed blow trains him.
+    const dealtBy = (seat: number): number => {
+      const { sim, striker, victim } = ruled();
+      sim.world.add(striker, Owner, { player: seat });
+      const struck = victim();
+      resolveCombatHit(sim.world, ctxOf(sim), striker, struck, swing(BASE), [], 'melee');
+      return taken(sim, struck);
+    };
+    expect(dealtBy(AI_SEAT)).toBe((BASE * AI_DAMAGE_PCT) / 100);
+    expect(dealtBy(HUMAN_SEAT)).toBe((BASE * PLAYER_DAMAGE_PCT) / 100);
+  });
+
+  it('scales a shot by the side it flies for, whoever is named as its striker, and an ownerless one not at all', () => {
+    const { sim, striker, victim } = ruled();
+    sim.world.add(striker, Owner, { player: HUMAN_SEAT });
+    const byAi = victim();
+    resolveCombatHit(sim.world, ctxOf(sim), striker, byAi, swing(BASE, AI_SEAT), [], 'projectile');
+    expect(taken(sim, byAi)).toBe((BASE * AI_DAMAGE_PCT) / 100);
+    const unowned = victim();
+    resolveCombatHit(sim.world, ctxOf(sim), striker, unowned, swing(BASE, null), [], 'projectile');
+    expect(taken(sim, unowned)).toBe(BASE);
+  });
+
+  it('keeps a blow that lands at least one hitpoint, so it still provokes', () => {
+    const { sim, striker } = setup();
+    setCustomRules(sim.world, { playerDamagePct: LOWEST_DAMAGE_PCT });
+    const victim = fighterAtNode(sim, 1, 0, OTHER, null, { armorClass: CHAIN_CLASS, hitpoints: BASE });
+    sim.world.add(striker, Owner, { player: HUMAN_SEAT });
+    sim.world.add(victim, Owner, { player: VICTIM_SEAT });
+    setDiplomacyStance(sim.world, VICTIM_SEAT, HUMAN_SEAT, 'neutral');
+    // One hitpoint past the armor at the standard; a tenth of it would round to nothing.
+    const wound = resolveCombatHit(
+      sim.world,
+      ctxOf(sim),
+      striker,
+      victim,
+      swing(ARMOR_BLOCKING + 1),
+      [],
+      'melee',
+    );
+    expect(wound).toMatchObject({ damage: 1 });
+    expect(diplomacyStance(sim.world, VICTIM_SEAT, HUMAN_SEAT)).toBe('enemy');
+  });
+
+  it('lands on a building by the same rule', () => {
+    const { sim, striker } = ruled();
+    sim.world.add(striker, Owner, { player: AI_SEAT });
+    const house = sim.world.create();
+    sim.world.add(house, Position, positionOfNode(1, 0));
+    sim.world.add(house, Building, { buildingType: 1, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+    sim.world.add(house, Health, { hitpoints: VICTIM_POOL, max: VICTIM_POOL });
+    resolveCombatHit(sim.world, ctxOf(sim), striker, house, swing(BASE), [], 'melee');
+    expect(sim.world.get(house, Health).hitpoints).toBe(VICTIM_POOL - (BASE * AI_DAMAGE_PCT) / 100);
   });
 });
