@@ -1,9 +1,10 @@
 import { request } from 'node:http';
-import { AGENT_CALL_TIMEOUT_MS } from '../bridge.js';
+import { AGENT_CALL_TIMEOUT_MS, RETRY_ADVICE } from '../bridge.js';
 import { LOOPBACK_ADDRESS, MCP_PATH } from '../http.js';
 import type { AgentListing } from '../listing.js';
 import {
   answerMcp,
+  INTERNAL_ERROR,
   type McpServer,
   METHOD_HEADER,
   NAME_HEADER,
@@ -33,31 +34,43 @@ export const EXTENSION_OUTDATED: ToolAnswer = {
   isError: true,
 };
 
-/** How long a POST may wait: past the shell's own limit for a call, which answers before it. */
-const POST_TIMEOUT_MS = AGENT_CALL_TIMEOUT_MS * 2;
+/** How long a POST waits for the shell's answer. A tool call waits in the shell behind the calls before
+ *  it, each for up to the bridge's `AGENT_CALL_TIMEOUT_MS`, so this may run out before the shell answers:
+ *  the call is then answered as timed out, and may still run. */
+export const POST_TIMEOUT_MS = AGENT_CALL_TIMEOUT_MS * 2;
+const MS_PER_SECOND = 1000;
 /** The largest answer read; the shell's answers stay under a hundred kilobytes. */
 const MAX_ANSWER_BYTES = 16 * 1024 * 1024;
 const HTTP_ACCEPTED = 202;
+const HTTP_PAYLOAD_TOO_LARGE = 413;
 /** A header value that is no plain printable ASCII travels as the transport's Base64 sentinel. */
 const PLAIN_HEADER = /^[\x20-\x7e]*$/;
 
 type Json = Readonly<Record<string, unknown>>;
 export type Headers = Readonly<Record<string, string>>;
 
-/** What the shell's server answered one POST with. */
-export interface PostAnswer {
-  readonly status: number;
-  readonly contentType: string | undefined;
-  readonly body: string;
-}
+/** What one POST came to: the server's answer; nothing, as when no server listens, the connection was
+ *  cut or the call was cancelled; or no answer within the time the POST waits. */
+export type PostOutcome =
+  | {
+      readonly kind: 'answered';
+      readonly status: number;
+      readonly contentType: string | undefined;
+      readonly body: string;
+    }
+  | { readonly kind: 'silent' }
+  | { readonly kind: 'timedOut' };
 
-/** Posts one message to the server at `port`; null when nothing answered, or the call was cancelled. */
+/** Posts one message to the server at `port`. */
 export type Post = (
   port: number,
   body: string,
   headers: Headers,
   signal: AbortSignal,
-) => Promise<PostAnswer | null>;
+) => Promise<PostOutcome>;
+
+const SILENT: PostOutcome = { kind: 'silent' };
+const TIMED_OUT: PostOutcome = { kind: 'timedOut' };
 
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -92,51 +105,62 @@ export function agreedVersion(answer: unknown): string | null {
   return typeof protocolVersion === 'string' ? protocolVersion : null;
 }
 
-/** Posts to the shell's server over the loopback; refuses nothing itself and never follows a redirect. */
-export const postToShell: Post = (port, body, headers, signal) =>
-  new Promise((resolve) => {
-    const sent = request(
-      {
-        host: LOOPBACK_ADDRESS,
-        port,
-        path: MCP_PATH,
-        method: 'POST',
-        headers: {
-          ...headers,
-          'content-type': 'application/json',
-          accept: 'application/json, text/event-stream',
-          'content-length': Buffer.byteLength(body),
+/** Posts to the shell's server over the loopback, waiting up to `timeoutMs` for its answer; refuses
+ *  nothing itself and never follows a redirect. Throws, before sending, on a header value HTTP admits not. */
+export const postToShellWithin =
+  (timeoutMs: number): Post =>
+  (port, body, headers, signal) =>
+    new Promise((resolve) => {
+      let timedOut = false;
+      const ended = (): void => resolve(timedOut ? TIMED_OUT : SILENT);
+      const sent = request(
+        {
+          host: LOOPBACK_ADDRESS,
+          port,
+          path: MCP_PATH,
+          method: 'POST',
+          headers: {
+            ...headers,
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+            'content-length': Buffer.byteLength(body),
+          },
+          signal,
+          timeout: timeoutMs,
         },
-        signal,
-        timeout: POST_TIMEOUT_MS,
-      },
-      (response) => {
-        const chunks: Buffer[] = [];
-        let bytes = 0;
-        response.on('data', (chunk: Buffer) => {
-          bytes += chunk.length;
-          if (bytes > MAX_ANSWER_BYTES) response.destroy();
-          else chunks.push(chunk);
-        });
-        response.on('end', () =>
-          resolve({
-            status: response.statusCode ?? 0,
-            contentType: response.headers['content-type'],
-            body: Buffer.concat(chunks).toString('utf8'),
-          }),
-        );
-        // After `end` this changes nothing; before it, the answer was cut off.
-        response.on('close', () => resolve(null));
-      },
-    );
-    sent.on('timeout', () => sent.destroy());
-    sent.on('error', () => resolve(null));
-    sent.end(body);
-  });
+        (response) => {
+          const chunks: Buffer[] = [];
+          let bytes = 0;
+          response.on('data', (chunk: Buffer) => {
+            bytes += chunk.length;
+            if (bytes > MAX_ANSWER_BYTES) response.destroy();
+            else chunks.push(chunk);
+          });
+          response.on('end', () =>
+            resolve({
+              kind: 'answered',
+              status: response.statusCode ?? 0,
+              contentType: response.headers['content-type'],
+              body: Buffer.concat(chunks).toString('utf8'),
+            }),
+          );
+          // After `end` this changes nothing; before it, the answer was cut off.
+          response.on('close', ended);
+        },
+      );
+      sent.on('timeout', () => {
+        timedOut = true;
+        sent.destroy();
+      });
+      sent.on('error', ended);
+      sent.end(body);
+    });
 
-/** The JSON-RPC message or batch in an answer of the shell's server; null for anything else, such as
- *  another program that took the port. */
-function rpcAnswerOf(answer: PostAnswer): Json | readonly Json[] | null {
+export const postToShell: Post = postToShellWithin(POST_TIMEOUT_MS);
+
+/** The JSON-RPC message or batch in an answer of the shell's server; null for anything else, such as a
+ *  refusal by HTTP status or another program that took the port. */
+function rpcAnswerOf(answer: Extract<PostOutcome, { kind: 'answered' }>): Json | readonly Json[] | null {
   if (!answer.contentType?.toLowerCase().startsWith('application/json')) return null;
   try {
     const value: unknown = JSON.parse(answer.body);
@@ -159,7 +183,33 @@ export type ShellAddress =
 export type Reach =
   | { readonly kind: 'answered' }
   | { readonly kind: 'unreachable'; readonly address: ShellAddress }
+  | { readonly kind: 'refused'; readonly port: number; readonly status: number }
+  | { readonly kind: 'timedOut'; readonly port: number }
   | { readonly kind: 'notJson' };
+
+const isRequest = (value: unknown): value is Json & { readonly id: string | number } =>
+  isObject(value) &&
+  typeof value.method === 'string' &&
+  (typeof value.id === 'string' || typeof value.id === 'number');
+
+/** A JSON-RPC error saying `text` for each request in `message`, a batch's as a batch; null when it
+ *  holds none, as a notification or a line that is no JSON. */
+export function errorAnswersFor(message: unknown, text: string): Json | readonly Json[] | null {
+  const errorFor = (value: unknown): Json | null =>
+    isRequest(value)
+      ? { jsonrpc: '2.0', id: value.id, error: { code: INTERNAL_ERROR, message: text } }
+      : null;
+  if (!Array.isArray(message)) return errorFor(message);
+  const errors = message.map(errorFor).filter((error): error is Json => error !== null);
+  return errors.length === 0 ? null : errors;
+}
+
+const refusedText = (port: number, status: number): string =>
+  status === HTTP_PAYLOAD_TOO_LARGE
+    ? `The game's server at port ${port} refused the message as too large (HTTP ${status}); split it into smaller calls.`
+    : `The server at port ${port} answered HTTP ${status} instead of an MCP message; the game's map editor may have failed to answer, or another program holds the port.`;
+
+const TIMED_OUT_TEXT = `The game did not answer within ${POST_TIMEOUT_MS / MS_PER_SECOND} seconds. Tool calls wait in the map editor for the calls before them, so this one may still run or have run. ${RETRY_ADVICE}`;
 
 export interface RelaySetup {
   readonly listing: AgentListing;
@@ -194,13 +244,25 @@ export function createRelay({ listing, version, post }: RelaySetup): {
       const headers = headersFor(message, agreed);
       const initialize = isObject(message) && message.method === 'initialize';
       // A line that is no JSON is answered here with the parse error the server would give.
-      const answered =
-        !parsed || address.kind !== 'port' ? null : await post(address.port, text, headers, signal);
-      const forwarded =
-        answered === null ? null : answered.status === HTTP_ACCEPTED ? 'accepted' : rpcAnswerOf(answered);
+      const outcome =
+        !parsed || address.kind !== 'port' ? SILENT : await post(address.port, text, headers, signal);
       let relayed: Relayed;
-      if (forwarded !== null) {
-        relayed = { body: forwarded === 'accepted' ? null : forwarded, reach: { kind: 'answered' } };
+      if (outcome.kind === 'answered' && outcome.status === HTTP_ACCEPTED) {
+        relayed = { body: null, reach: { kind: 'answered' } };
+      } else if (outcome.kind === 'answered' && address.kind === 'port') {
+        const answer = rpcAnswerOf(outcome);
+        relayed =
+          answer !== null
+            ? { body: answer, reach: { kind: 'answered' } }
+            : {
+                body: errorAnswersFor(message, refusedText(address.port, outcome.status)),
+                reach: { kind: 'refused', port: address.port, status: outcome.status },
+              };
+      } else if (outcome.kind === 'timedOut' && address.kind === 'port') {
+        relayed = {
+          body: errorAnswersFor(message, TIMED_OUT_TEXT),
+          reach: { kind: 'timedOut', port: address.port },
+        };
       } else {
         const offline = address.kind === 'otherVersion' ? outdated : unreachable;
         const local = await answerMcp(offline, { body: text, header: (name) => headers[name], signal });

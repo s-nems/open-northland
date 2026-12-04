@@ -2,11 +2,22 @@ import { createInterface } from 'node:readline';
 import type { Readable, Writable } from 'node:stream';
 import type { AgentListing } from '../listing.js';
 import { readProxySettings } from '../settings.js';
-import { createRelay, type Post, postToShell, type Reach, type ShellAddress } from './relay.js';
+import {
+  createRelay,
+  errorAnswersFor,
+  POST_TIMEOUT_MS,
+  type Post,
+  postToShell,
+  type Reach,
+  type ShellAddress,
+} from './relay.js';
 
 /** Names the shell profile whose `editor-agent.json` gives the port, in place of the installed game's
  *  (a test or a `--user-data-dir` run). */
 export const EDITOR_AGENT_PROFILE_ENV = 'ON_EDITOR_AGENT_PROFILE';
+
+/** What a request answers when relaying it threw, so the client never waits for it. */
+export const RELAY_FAILED_TEXT = 'The Claude Desktop extension could not pass this message on to the game.';
 
 export interface ProxySetup {
   /** The client's messages, one JSON-RPC message per line. */
@@ -41,15 +52,25 @@ function parsed(line: string): unknown {
   }
 }
 
-/** What the log says once the game's reach changes; a line that is no JSON is said each time. */
-function describeReach(reach: Reach): string {
+/** What the log says once the game's reach changes; what befell one message is said each time. */
+function describeReach(reach: Reach): { readonly line: string; readonly everyTime: boolean } {
   switch (reach.kind) {
     case 'answered':
-      return 'the game answers; messages go to it';
+      return { line: 'the game answers; messages go to it', everyTime: false };
     case 'notJson':
-      return 'a line was no JSON; answered with a parse error';
+      return { line: 'a line was no JSON; answered with a parse error', everyTime: true };
+    case 'refused':
+      return {
+        line: `the server at port ${reach.port} answered HTTP ${reach.status}, no MCP message; answered with an error`,
+        everyTime: true,
+      };
+    case 'timedOut':
+      return {
+        line: `the game did not answer within ${POST_TIMEOUT_MS} ms; answered with an error`,
+        everyTime: true,
+      };
     case 'unreachable':
-      return describeUnreachable(reach.address);
+      return { line: describeUnreachable(reach.address), everyTime: false };
   }
 }
 
@@ -81,6 +102,9 @@ export async function runProxy(setup: ProxySetup): Promise<void> {
   let lastReach: string | null = null;
   // A client that went away leaves nothing to write to; that is no error of the proxy's.
   output.on('error', () => undefined);
+  const write = (body: unknown): void => {
+    output.write(`${JSON.stringify(body)}\n`);
+  };
 
   const addressNow = (): ShellAddress => {
     const read = readProxySettings(settingsPath);
@@ -101,13 +125,17 @@ export async function runProxy(setup: ProxySetup): Promise<void> {
     try {
       const { body, reach } = await relay.relay(line, addressNow(), cancel.signal);
       if (cancel.signal.aborted) return;
-      const described = describeReach(reach);
-      if (reach.kind === 'notJson') log(described);
+      const { line: described, everyTime } = describeReach(reach);
+      if (everyTime) log(described);
       else if (described !== lastReach) {
         log(described);
         lastReach = described;
       }
-      if (body !== null) output.write(`${JSON.stringify(body)}\n`);
+      if (body !== null) write(body);
+    } catch (error) {
+      log(`a message failed to relay: ${error instanceof Error ? error.name : 'unknown error'}`);
+      const answer = errorAnswersFor(message, RELAY_FAILED_TEXT);
+      if (answer !== null && !cancel.signal.aborted) write(answer);
     } finally {
       if (key !== null && running.get(key) === cancel) running.delete(key);
     }
@@ -116,9 +144,7 @@ export async function runProxy(setup: ProxySetup): Promise<void> {
   const lines = createInterface({ input: setup.input, crlfDelay: Number.POSITIVE_INFINITY });
   for await (const line of lines) {
     if (line.trim() === '') continue;
-    const step = handle(line.trim()).catch((error: unknown) =>
-      log(`a message failed: ${error instanceof Error ? error.name : 'unknown error'}`),
-    );
+    const step = handle(line.trim());
     pending.add(step);
     void step.finally(() => pending.delete(step));
   }

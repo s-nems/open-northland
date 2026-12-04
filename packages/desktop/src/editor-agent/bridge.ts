@@ -25,7 +25,8 @@ export interface AgentBridge {
   stop(answer: ToolAnswer): void;
 }
 
-const RETRY_ADVICE =
+/** How an agent retries a call whose outcome it cannot know. */
+export const RETRY_ADVICE =
   'Read the header of your next answer before retrying, and send a retried apply_edits with the same request_id.';
 const NOT_SERVING: ToolAnswer = {
   text: 'The game is not ready to answer: it is starting or loading a page. Call again in a few seconds.',

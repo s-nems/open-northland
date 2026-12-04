@@ -1,20 +1,24 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import type { ListedTool } from '@open-northland/editor-agent/tools';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { runProxy } from '../../../src/editor-agent/claude-desktop/proxy.js';
+import { RELAY_FAILED_TEXT, runProxy } from '../../../src/editor-agent/claude-desktop/proxy.js';
 import {
   EXTENSION_OUTDATED,
   GAME_UNREACHABLE,
   postToShell,
+  postToShellWithin,
 } from '../../../src/editor-agent/claude-desktop/relay.js';
-import { listenMcp, type McpHttpServer } from '../../../src/editor-agent/http.js';
+import { LOOPBACK_ADDRESS, listenMcp, type McpHttpServer } from '../../../src/editor-agent/http.js';
 import type { AgentListing } from '../../../src/editor-agent/listing.js';
 import {
   answerMcp,
   CLIENT_CAPABILITIES_META,
+  INTERNAL_ERROR,
   type McpServer,
   PARSE_ERROR,
   PROTOCOL_VERSION_META,
@@ -30,6 +34,10 @@ const MODERN = '2026-07-28';
 const GAME_VERSION = '9.8.7';
 /** Long enough for a message to reach the server, or for an answer that should not come to arrive. */
 const SETTLE_MS = 100;
+/** How long a POST waits in the test of a server that never answers. */
+const SHORT_POST_MS = 200;
+const HTTP_INTERNAL_ERROR = 500;
+const HTTP_PAYLOAD_TOO_LARGE = 413;
 
 const tool = (name: string): ListedTool => ({
   name,
@@ -48,6 +56,7 @@ type Json = Record<string, unknown>;
 
 let profile: string;
 let servers: McpHttpServer[];
+let plainServers: Server[];
 let input: PassThrough;
 let output: PassThrough;
 let written: Json[];
@@ -57,6 +66,7 @@ let running: Promise<void>;
 beforeEach(async () => {
   profile = await mkdtemp(join(tmpdir(), 'northland-proxy-'));
   servers = [];
+  plainServers = [];
   input = new PassThrough();
   output = new PassThrough();
   written = [];
@@ -74,6 +84,10 @@ afterEach(async () => {
   input.end();
   await running;
   for (const server of servers) await server.close();
+  for (const server of plainServers) {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
   await rm(profile, { recursive: true, force: true });
 });
 
@@ -112,6 +126,25 @@ async function shell(
   servers.push(listening);
   return listening;
 }
+
+/** A server at a port the system picks that answers each POST with `status` and no JSON-RPC, or never
+ *  answers without one. */
+async function plainServer(status?: number): Promise<number> {
+  const server = createServer((_request, response) => {
+    if (status === undefined) return;
+    response.writeHead(status, { 'content-type': 'text/plain' });
+    response.end('not an MCP message');
+  });
+  plainServers.push(server);
+  await new Promise<void>((resolve) => server.listen(0, LOOPBACK_ADDRESS, resolve));
+  return (server.address() as AddressInfo).port;
+}
+
+const failure = (id: number, message: unknown): Json => ({
+  jsonrpc: '2.0',
+  id,
+  error: { code: INTERNAL_ERROR, message },
+});
 
 /** Sends `messages` as lines and waits for `answers` lines more than were written before. */
 async function exchange(messages: readonly (Json | string)[], answers: number): Promise<Json[]> {
@@ -264,6 +297,39 @@ describe('runProxy', () => {
     expect(logs).toEqual(['a line was no JSON; answered with a parse error']);
     const [listed] = await exchange([request(2, 'tools/list')], 1);
     expect(toolNames(listed)).toEqual(['live_tool']);
+  });
+
+  it('answers a request it cannot send with an error carrying its id, and keeps serving', async () => {
+    const server = await shell();
+    await remember(server.port);
+    start();
+    // A method with a control character is no valid value for the header that mirrors it.
+    const meta = { [PROTOCOL_VERSION_META]: MODERN, [CLIENT_CAPABILITIES_META]: {} };
+    const [failed] = await exchange([request(1, 'tools/\u0007list', { _meta: meta })], 1);
+    expect(failed).toEqual(failure(1, RELAY_FAILED_TEXT));
+    const [listed] = await exchange([request(2, 'tools/list')], 1);
+    expect(toolNames(listed)).toEqual(['live_tool']);
+  });
+
+  it('reports a live server that answers no JSON-RPC by its status, not as a game that is not running', async () => {
+    await remember(await plainServer(HTTP_INTERNAL_ERROR));
+    start();
+    const answers = await exchange(
+      [{ jsonrpc: '2.0', method: 'notifications/initialized' }, callTool(1, 'apply_edits')],
+      1,
+    );
+    expect(answers).toEqual([failure(1, expect.stringContaining(`HTTP ${HTTP_INTERNAL_ERROR}`))]);
+    expect(logs.some((line) => line.includes(`HTTP ${HTTP_INTERNAL_ERROR}`))).toBe(true);
+    await remember(await plainServer(HTTP_PAYLOAD_TOO_LARGE));
+    const [tooLarge] = await exchange([callTool(2, 'apply_edits')], 1);
+    expect(tooLarge).toEqual(failure(2, expect.stringContaining('too large')));
+  });
+
+  it('answers a call the game keeps past the wait of a POST as timed out, not as a game that is not running', async () => {
+    await remember(await plainServer());
+    start(postToShellWithin(SHORT_POST_MS));
+    const [late] = await exchange([callTool(1, 'apply_edits')], 1);
+    expect(late).toEqual(failure(1, expect.stringContaining('may still run')));
   });
 
   it('drops a call the client cancelled and lets the server stop it', async () => {

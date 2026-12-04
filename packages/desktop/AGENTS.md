@@ -81,7 +81,10 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
     While nothing answers, or the switch is off, it answers from the listing beside it and every tool
     call with a text asking the player to start the game, open a map in the map editor and switch the
     connection on; while `editor-agent.json` is of another version (the game was updated since the
-    extension was saved), with a text asking the player to save the extension again. Its stdout
+    extension was saved), with a text asking the player to save the extension again. A server answer
+    that is no JSON-RPC (an HTTP refusal), no answer within `POST_TIMEOUT_MS` (calls wait in the shell
+    behind each other, so the shell may answer later) and a message it cannot send answer each request
+    in the message with a JSON-RPC error saying which. Its stdout
     carries protocol messages only; stderr says whether the game answers, never a message's content.
 - Serve the app and generated content through `app://` as read-only static files. Installed maps use
   the snapshot IPC: the app's map-source store serves their logical `/maps/` URLs from those bytes.
