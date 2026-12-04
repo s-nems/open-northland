@@ -141,7 +141,8 @@ export const check = {
         few: '{count} 个地点位于地图之外：使用它们的规则在那里什么也找不到。',
         many: '{count} 个地点位于地图之外：使用它们的规则在那里什么也找不到。',
       },
-      chestWithoutContents: '一条规则放置了未指定内容的箱子“{name}”：打开后什么也得不到。',
+      chestWithoutContents:
+        '一条规则放置了未指定内容的箱子“{name}”：打开后得到其大小数字所代表的内容，或者什么也得不到。',
       endingFolderGone: '编辑器为游戏结束方式写下的规则文件夹不见了：“游戏如何结束”的选项不再有对应的规则。',
       noWayToWin: '游戏执行的规则中没有一条会带来胜利：游戏会载入地图，但没有人能赢。',
       endingWaiting: '游戏结束方式在等待玩家：等地图上有了人类玩家和对手，它的规则才会写入。',
@@ -225,7 +226,7 @@ export const check = {
     },
     objects: {
       unknownObjectType: '地图放置了这个游戏版本不认识的物体“{name}”：游戏不会放置它。',
-      chestWithoutContents: '箱子“{name}”没有指定内容：打开后什么也得不到。',
+      chestWithoutContents: '箱子“{name}”没有指定内容：打开后得到其等级数字所代表的内容，或者什么也得不到。',
       fishOffWater: {
         one: '{count} 个鱼群位于水域之外：渔夫无法捕捞。',
         few: '{count} 个鱼群位于水域之外：渔夫无法捕捞。',

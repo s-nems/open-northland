@@ -147,7 +147,8 @@ export const check = {
         few: '{count} miejsca leżą poza mapą: reguły, które ich używają, nic tam nie znajdą.',
         many: '{count} miejsc leży poza mapą: reguły, które ich używają, nic tam nie znajdą.',
       },
-      chestWithoutContents: 'Reguła stawia skrzynię „{name}” bez podanej zawartości: otwarta nic nie da.',
+      chestWithoutContents:
+        'Reguła stawia skrzynię „{name}” bez podanej zawartości: otwarta da to, co oznacza numer jej rozmiaru, albo nic.',
       endingFolderGone:
         'Folder reguł, który edytor napisał dla końca gry, zniknął: wybór „Jak kończy się gra” nie ma już swoich reguł.',
       noWayToWin:
@@ -237,7 +238,8 @@ export const check = {
     },
     objects: {
       unknownObjectType: 'Mapa stawia obiekt „{name}”, którego ta wersja gry nie zna: gra go nie postawi.',
-      chestWithoutContents: 'Skrzynia „{name}” nie ma podanej zawartości: otwarta nic nie da.',
+      chestWithoutContents:
+        'Skrzynia „{name}” nie ma podanej zawartości: otwarta da to, co oznacza numer jej poziomu, albo nic.',
       fishOffWater: {
         one: '{count} ławica ryb leży poza wodą: żaden rybak jej nie złowi.',
         few: '{count} ławice ryb leżą poza wodą: żaden rybak ich nie złowi.',
