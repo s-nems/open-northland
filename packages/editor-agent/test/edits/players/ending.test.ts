@@ -165,4 +165,41 @@ describe('apply_edits ending', () => {
     ]);
     expect(map.model.main.script).toBe(before);
   });
+
+  it('follows the folder deletions in the order they apply: an empty folder gone first lets the next one fill the ending folder', async () => {
+    const ports = agentPorts(agentMapPort(agentModel(rulesScript())));
+    const map = mapOf(ports);
+    const call = (ops: readonly object[]) =>
+      applyEdits(ports, createAgentSession(), { scope: 'main', note: 'Ending', ops });
+    await call([
+      { op: 'replace', type: 'ending', if_match: etagOf(map), value: { choice: 'soldiers', amount: 40 } },
+    ]);
+    const filled = await call([
+      { op: 'create', type: 'folder', value: { label: 'Empty' } },
+      { op: 'create', type: 'folder', as: '$full', value: { label: 'Full' } },
+      { op: 'create', type: 'rule', value: { folder: '$full', actions: [] } },
+    ]);
+    expect(filled.isError, filled.text).toBe(false);
+    const before = map.model.main.script;
+    const ending = { op: 'replace', type: 'ending', if_match: etagOf(map), value: { choice: 'ownRules' } };
+
+    const emptyFirst = await call([
+      ending,
+      { op: 'delete', type: 'folder', id: 'f4' },
+      { op: 'delete', type: 'folder', id: 'f5' },
+    ]);
+    const fullFirst = await call([
+      ending,
+      { op: 'delete', type: 'folder', id: 'f5' },
+      { op: 'delete', type: 'folder', id: 'f4' },
+    ]);
+
+    expect(emptyFirst.text.split('\n').slice(2)).toEqual([
+      'ops[2].id  endingFolder  deleting f5 moves its rules into the folder f3 the editor wrote for the ending, which ops[0] rewrites. Send the ending in a call of its own, then write the rules it leaves.',
+    ]);
+    expect(fullFirst.text.split('\n').slice(2)).toEqual([
+      'ops[2].id  endingFolder  deleting f4 moves its rules into the folder f3 the editor wrote for the ending, which ops[0] rewrites. Send the ending in a call of its own, then write the rules it leaves.',
+    ]);
+    expect(map.model.main.script).toBe(before);
+  });
 });
