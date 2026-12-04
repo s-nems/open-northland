@@ -451,7 +451,7 @@ function entityLines(outcome: Outcome) {
     else if (first.type === 'folder')
       written.push({ id, etag, text: folderText(folders.get(first.id), first.id, touches, reading) });
     else if (summary !== undefined)
-      written.push({ id, etag, text: summary(first.id, touches, draft, reading) });
+      written.push({ id, etag, text: summary(first.id, touches, draft, reading, outcome.ports) });
     else written.push({ id, etag, text: ruleText(first.id, touches, outcome) });
     if (first.type === 'rule' && has(touches, 'created')) created.push(first.id);
   }

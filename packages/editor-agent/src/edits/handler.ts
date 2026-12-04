@@ -17,6 +17,7 @@ import type {
   ScriptDocument,
   TextsDocument,
 } from '@open-northland/map-format';
+import type { AgentPorts } from '../ports/index.js';
 import type { RuleReading } from '../script/index.js';
 import type { NamedThing } from '../words/index.js';
 import type { Batch } from './batch.js';
@@ -161,7 +162,13 @@ export interface EntityHandler {
   current(documents: HandlerDocuments, id: string): string;
   /** The result's line for entity `id` as the batch left it in `draft`, from what the ops did to it.
    *  Rules and folders are written by the result itself. */
-  summary?(id: string, touches: readonly Touch[], draft: Draft, reading: RuleReading): string;
+  summary?(
+    id: string,
+    touches: readonly Touch[],
+    draft: Draft,
+    reading: RuleReading,
+    ports: AgentPorts,
+  ): string;
   readonly ops: { readonly [Op in OpName]?: OpHandler<Op> };
 }
 

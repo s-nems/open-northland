@@ -103,6 +103,21 @@ describe('apply_edits plan', () => {
     );
   });
 
+  it('confirms what each new or changed attack or defence aims at, on the map as the batch leaves it', async () => {
+    const reply = await apply(portsOf(), [
+      { op: 'create', type: 'area', as: '$hq', value: { node: '4,3', range: 2 } },
+      { op: 'add_task', id: 2, value: { kind: 'attack', condition: 'always', area: '$hq' } },
+      { op: 'set_task', id: 1, index: 0, expect: { kind: 'defend' }, set: { weight: 3 } },
+    ]);
+
+    expect(reply.isError, reply.text).toBe(false);
+    const rows = reply.text.split('\n').filter((line) => line.trimStart().startsWith('+ tasks'));
+    expect(rows).toEqual([
+      '  + tasks[0] attack: all match: attack area=4, 3 (range 2 hexes) (a3) min=1 max=10 weight=10 rally=… stance=attack; its area holds at the start seat 1: headquarters u2; seat 2 holds seat 1 neutral at the start: nothing written makes it enemy, so its band fights nobody there.',
+      '  + tasks[0] defend: while slot 3: defend area=30, 32 (range 8 hexes) (a2) min=2 max=10 weight=3; its area holds no unit at the start',
+    ]);
+  });
+
   it('waits for a signal the same batch creates, by its $name, in a row op and in a replace', async () => {
     const ports = portsOf();
     const map = mapOf(ports);

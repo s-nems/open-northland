@@ -14,6 +14,7 @@ import {
   settingEtag,
   taskRow,
 } from '../../../players/index.js';
+import type { AgentPorts } from '../../../ports/index.js';
 import type { RuleReading } from '../../../script/index.js';
 import type { Batch } from '../../batch.js';
 import type { Draft, EntityHandler, OpHandler, Touch } from '../../handler.js';
@@ -159,9 +160,16 @@ const replace: OpHandler<'replace'> = {
   },
 };
 
-/** `plan of seat 2 | etag ... | standard`, then each row the batch wrote with its index and slot, and
- *  what it took away; the rows it left are read_players's to print. */
-function planSummary(id: string, touches: readonly Touch[], draft: Draft, reading: RuleReading): string {
+/** `plan of seat 2 | etag ... | standard`, then each row the batch wrote with its index and slot, an
+ *  attack's or defence's target as read_players prints it, and what it took away; the rows it left
+ *  are read_players's to print. */
+function planSummary(
+  id: string,
+  touches: readonly Touch[],
+  draft: Draft,
+  reading: RuleReading,
+  ports: AgentPorts,
+): string {
   const plan = planOf(draft.script, seatOf(id));
   if (plan === undefined) return `plan of seat ${id}: none`;
   const lines = [`plan of seat ${id} | etag ${planEtag(plan)} | ${planSettingsText(plan, reading)}`];
@@ -171,7 +179,8 @@ function planSummary(id: string, touches: readonly Touch[], draft: Draft, readin
   const names = planNames(plan, draft.script);
   for (const at of marks.conditions)
     lines.push(`+ conditions${conditionRow(plan, at, signals, names, reading)}`);
-  for (const at of marks.tasks) lines.push(`+ tasks${taskRow(plan, at, names, reading)}`);
+  const areas = { script: draft.script, isHeadquarters: ports.content.checks.isHeadquarters };
+  for (const at of marks.tasks) lines.push(`+ tasks${taskRow(plan, at, names, reading, areas)}`);
   const { removed } = marks;
   if (removed.conditions + removed.tasks > 0)
     lines.push(`- ${removed.conditions} conditions and ${removed.tasks} tasks it held are gone or changed`);
@@ -191,6 +200,6 @@ export const PLAN_HANDLER: EntityHandler = {
     return plan === undefined ? settingEtag(undefined) : planEtag(plan);
   },
   current: ({ script }, id) => JSON.stringify(planOf(script, seatOf(id)) ?? null),
-  summary: (id, touches, draft, reading) => planSummary(id, touches, draft, reading),
+  summary: planSummary,
   ops: { replace, ...ROW_OPS },
 };
