@@ -46,6 +46,9 @@ export const SettlerNeeds = defineComponent<{
   asOf: number;
   /** The bars each later drain pass raises; set only by the needs pass. */
   drain: NeedDrain;
+  /** The percent of the standard drain those bars rise at, from the match's needs rate; absent at the
+   *  standard rate. Set with {@link drain}. */
+  drainPct?: number | undefined;
 }>('SettlerNeeds', 'settlers');
 
 export type SettlerNeedsState = NonNullable<(typeof SettlerNeeds)['__value']>;

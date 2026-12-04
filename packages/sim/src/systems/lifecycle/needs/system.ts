@@ -3,6 +3,7 @@ import {
   type NeedDrain,
   type NeedKind,
   needsEnabled,
+  needsRatePct,
   ownerOf,
   Person,
   Settler,
@@ -20,7 +21,7 @@ import { woundBearer } from '../../equipment/index.js';
 import { isFighterJob } from '../../readviews/index.js';
 import { wakeHumanIdler } from '../../settlers/planner/idle-replan.js';
 import { carriedDrain, carriesNeeds, frozenInCart, settlerCarriesNeeds } from './drain-class.js';
-import { drainReachesBand, mutNeeds, needLevel } from './levels.js';
+import { drainReachesBand, mutNeeds, needLevel, storedDrainPct } from './levels.js';
 import { applyNeedUnits, NEED_CRITICAL_THRESHOLD, NEED_RESERVE_UNITS, needBar } from './scale.js';
 import { type NeedsWake, needsWakeOf } from './wake.js';
 import { woundedPersonsOf } from './wounded.js';
@@ -101,25 +102,33 @@ export const needsSystem: System = (world, ctx) => {
     return;
   }
   const refilling = seatRefillingAt(world, ctx.tick);
+  const ratePct = needsRatePct(world);
   const visits = wake.take(ctx.tick, ctx.content, refilling !== null);
   if (visits === null) {
     // Ascending id like the wake list, so a restored world's first pass writes in the live one's order.
-    for (const e of world.canonicalQuery(Person)) passPerson(world, ctx, e, refilling);
+    for (const e of world.canonicalQuery(Person)) passPerson(world, ctx, e, refilling, ratePct);
   } else {
     // Indexed: `for...of` over the list allocates an iterator result per visit on this path.
     for (let i = 0; i < visits.length; i++) {
       const e = visits[i];
-      if (e !== undefined) passPerson(world, ctx, e, refilling);
+      if (e !== undefined) passPerson(world, ctx, e, refilling, ratePct);
     }
   }
   wake.settle(ctx.tick, ctx.content, visits === null);
 };
 
-/** One person's pass: the cart freeze, a seat's refill, the drain, then the hitpoint step. */
-function passPerson(world: World, ctx: SystemContext, e: Entity, refilling: number | null): void {
+/** One person's pass: the cart freeze, a seat's refill, the drain at the match's `ratePct`, then the
+ *  hitpoint step. */
+function passPerson(
+  world: World,
+  ctx: SystemContext,
+  e: Entity,
+  refilling: number | null,
+  ratePct: number,
+): void {
   const before = ctx.tick - 1;
   if (frozenInCart(world, ctx.content, e)) {
-    setDrain(world, e, 'none', before);
+    stopDrain(world, e, before);
     return;
   }
   if (refilling !== null && ownerOf(world, e) === refilling) refillCriticalNeeds(world, ctx, e, before);
@@ -129,7 +138,7 @@ function passPerson(world: World, ctx: SystemContext, e: Entity, refilling: numb
   const held = world.tryGet(e, SettlerNeeds);
   // Read before the drain rewrites the bars: the needs rungs fire at a band threshold.
   const reachesBand = carries && held !== undefined && drainReachesBand(held, ctx.tick);
-  const needs = drainNeeds(world, ctx.tick, e, drain);
+  const needs = drainNeeds(world, ctx.tick, e, drain, ratePct);
   if (reachesBand) wakeHumanIdler(world, e);
   stepHealth(world, ctx, e, carries ? needLevel(needs, 'hunger', ctx.tick) : undefined, settler);
 }
@@ -145,18 +154,20 @@ export function sateEveryNeed(world: World, drainedThrough: number): void {
     if (needs.drain === 'none' && !NEED_BARS.some((bar) => needs[bar] > ZERO)) continue;
     const s = mutNeeds(world, e, drainedThrough);
     s.drain = 'none';
+    s.drainPct = undefined;
     for (const bar of NEED_BARS) if (s[bar] > ZERO) s[bar] = ZERO;
   }
 }
 
 const NEED_BARS: readonly NeedKind[] = ['hunger', 'fatigue', 'piety', 'enjoyment'];
 
-/** Store `e`'s bars as of `drainedThrough` under a new drain, leaving them unwritten when it holds. */
-function setDrain(world: World, e: Entity, drain: NeedDrain, drainedThrough: number): void {
+/** Store `e`'s bars as of `drainedThrough` and stop their drain, leaving them unwritten when it stands. */
+function stopDrain(world: World, e: Entity, drainedThrough: number): void {
   const needs = world.tryGet(e, SettlerNeeds);
-  if (needs === undefined || needs.drain === drain) return;
+  if (needs === undefined || needs.drain === 'none') return;
   const s = mutNeeds(world, e, drainedThrough);
-  s.drain = drain;
+  s.drain = 'none';
+  s.drainPct = undefined;
 }
 
 /**
@@ -190,15 +201,23 @@ function refillCriticalNeeds(world: World, ctx: SystemContext, e: Entity, draine
 }
 
 /**
- * Run this tick's drain pass over `e`: a changed drain stores the bars as they stood before it, and a bar
- * the pass raises onto a band threshold is stored as it now stands; every other tick leaves the
+ * Run this tick's drain pass over `e`: a changed drain or rate stores the bars as they stood before it,
+ * and a bar the pass raises onto a band threshold is stored as it now stands; every other tick leaves the
  * component unwritten, its bars derived from the stored ones. Hands back the bars for the hitpoint step.
  */
-function drainNeeds(world: World, tick: number, e: Entity, drain: NeedDrain): SettlerNeedsView {
+function drainNeeds(
+  world: World,
+  tick: number,
+  e: Entity,
+  drain: NeedDrain,
+  ratePct: number,
+): SettlerNeedsView {
   let needs = world.get(e, SettlerNeeds);
-  if (needs.drain !== drain) {
+  const drainPct = storedDrainPct(drain, ratePct);
+  if (needs.drain !== drain || needs.drainPct !== drainPct) {
     const s = mutNeeds(world, e, tick - 1);
     s.drain = drain;
+    s.drainPct = drainPct;
     needs = s;
   }
   return drainReachesBand(needs, tick) ? mutNeeds(world, e, tick) : needs;
