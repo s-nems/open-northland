@@ -72,6 +72,24 @@ describe('the editor agent bridge', () => {
     expect(await next).toEqual({ text: 'fresh', isError: false });
   });
 
+  it('answers the call in flight and the waiting ones with the stop text, sending none of those waiting', async () => {
+    const { bridge, sent } = bridgeToPage();
+    bridge.serve();
+    const running = bridge.call('apply_edits', {}, live());
+    const waiting = bridge.call('apply_edits', {}, live());
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    const off = { text: 'switched off', isError: true };
+    bridge.stop(off);
+    expect(await running).toEqual(off);
+    expect(await waiting).toEqual(off);
+    expect(sent).toHaveLength(1);
+    // A server started again serves its own calls.
+    const next = bridge.call('read_script', {}, live());
+    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    bridge.reply({ id: sent[1]?.id, reply: { text: 'rules', isError: false } });
+    expect(await next).toEqual({ text: 'rules', isError: false });
+  });
+
   it('drops a call whose client went away before it was sent', async () => {
     const { bridge, sent } = bridgeToPage();
     bridge.serve();

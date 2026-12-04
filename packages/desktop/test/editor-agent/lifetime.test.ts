@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+import { PortsTakenError } from '../../src/editor-agent/http.js';
+import { type AgentListener, createEditorAgentLifetime } from '../../src/editor-agent/lifetime.js';
+import {
+  EDITOR_AGENT_SETTINGS_VERSION,
+  type EditorAgentSettings,
+  FIRST_AGENT_SETTINGS,
+} from '../../src/editor-agent/settings.js';
+import {
+  type AgentOverrides,
+  DEFAULT_AGENT_PORT,
+  type EditorAgentStatus,
+  FALLBACK_PORTS,
+} from '../../src/editor-agent/switch.js';
+
+const NO_OVERRIDES: AgentOverrides = { forcedOn: false, port: null };
+const SYSTEM_PICK = 0;
+const PICKED_PORT = 61234;
+const NAMED_PORT = 60000;
+
+/** A lifetime over a fake network where `taken` ports are in use, its settings file in memory. */
+function lifetimeOver({
+  saved = FIRST_AGENT_SETTINGS,
+  overrides = NO_OVERRIDES,
+  taken = new Set<number>(),
+  broken = false,
+}: {
+  saved?: EditorAgentSettings;
+  overrides?: AgentOverrides;
+  taken?: Set<number>;
+  broken?: boolean;
+} = {}) {
+  const writes: EditorAgentSettings[] = [];
+  const log = { listening: new Set<number>(), stops: 0, reports: 0 };
+  const lifetime = createEditorAgentLifetime({
+    settings: { read: () => saved, write: (next) => writes.push(next) },
+    overrides,
+    async listen(ports) {
+      if (broken) throw new Error('no listing');
+      const port = ports.find((each) => !taken.has(each) && !log.listening.has(each));
+      if (port === undefined) throw new PortsTakenError(ports);
+      const bound = port === SYSTEM_PICK ? PICKED_PORT : port;
+      log.listening.add(bound);
+      const listener: AgentListener = {
+        port: bound,
+        close: async () => {
+          log.listening.delete(bound);
+        },
+      };
+      return listener;
+    },
+    stopCalls: () => {
+      log.stops += 1;
+    },
+    report: () => {
+      log.reports += 1;
+    },
+  });
+  return { lifetime, writes, log };
+}
+
+describe('the editor agent lifetime', () => {
+  it('stays off at launch until switched on, then remembers the choice and the port', async () => {
+    const { lifetime, writes, log } = lifetimeOver();
+    expect(await lifetime.launch()).toEqual({ enabled: false, port: null, defaultPort: DEFAULT_AGENT_PORT });
+    expect(writes).toEqual([]);
+    const seen: EditorAgentStatus[] = [];
+    lifetime.subscribe((status) => seen.push(status));
+    const on = await lifetime.setEnabled(true);
+    expect(on).toEqual({ enabled: true, port: DEFAULT_AGENT_PORT, defaultPort: DEFAULT_AGENT_PORT });
+    expect(seen).toEqual([on]);
+    expect(writes.at(-1)).toEqual({ ...FIRST_AGENT_SETTINGS, enabled: true });
+    expect(await lifetime.setEnabled(false)).toEqual({
+      enabled: false,
+      port: null,
+      defaultPort: DEFAULT_AGENT_PORT,
+    });
+    expect(log.stops).toBe(1);
+    expect(log.listening.size).toBe(0);
+    expect(writes.at(-1)).toEqual(FIRST_AGENT_SETTINGS);
+  });
+
+  it('starts at launch when remembered on, and stops for good on close', async () => {
+    const { lifetime, log } = lifetimeOver({ saved: { ...FIRST_AGENT_SETTINGS, enabled: true } });
+    expect((await lifetime.launch()).port).toBe(DEFAULT_AGENT_PORT);
+    await lifetime.close();
+    expect(log.listening.size).toBe(0);
+    expect((await lifetime.setEnabled(true)).port).toBeNull();
+  });
+
+  it('falls back past a taken preferred port, says the address changed and prefers the new port next time', async () => {
+    const taken = new Set([DEFAULT_AGENT_PORT]);
+    const saved: EditorAgentSettings = {
+      version: EDITOR_AGENT_SETTINGS_VERSION,
+      enabled: true,
+      port: DEFAULT_AGENT_PORT,
+    };
+    const first = lifetimeOver({ saved, taken });
+    const moved = await first.lifetime.launch();
+    expect(moved).toEqual({ enabled: true, port: DEFAULT_AGENT_PORT + 1, defaultPort: DEFAULT_AGENT_PORT });
+    const remembered = first.writes.at(-1) ?? FIRST_AGENT_SETTINGS;
+    expect(remembered).toEqual({ ...saved, port: DEFAULT_AGENT_PORT + 1 });
+
+    const next = lifetimeOver({ saved: remembered, taken });
+    expect(await next.lifetime.launch()).toEqual({
+      enabled: true,
+      port: DEFAULT_AGENT_PORT + 1,
+      defaultPort: DEFAULT_AGENT_PORT + 1,
+    });
+    expect(next.writes).toEqual([]);
+  });
+
+  it('shows a start that failed, keeps the choice and tries again when switched on', async () => {
+    const taken = new Set(Array.from({ length: FALLBACK_PORTS + 1 }, (_, at) => DEFAULT_AGENT_PORT + at));
+    const { lifetime, log } = lifetimeOver({ saved: { ...FIRST_AGENT_SETTINGS, enabled: true }, taken });
+    expect(await lifetime.launch()).toEqual({
+      enabled: true,
+      port: null,
+      defaultPort: DEFAULT_AGENT_PORT,
+      failed: 'portsTaken',
+    });
+    expect(log.reports).toBe(1);
+    taken.clear();
+    expect(await lifetime.setEnabled(true)).toEqual({
+      enabled: true,
+      port: DEFAULT_AGENT_PORT,
+      defaultPort: DEFAULT_AGENT_PORT,
+    });
+    expect((await lifetimeOver({ broken: true }).lifetime.setEnabled(true)).failed).toBe('notStarted');
+  });
+
+  it('never writes what the environment forced: the switch at launch and a named or picked port', async () => {
+    const forced = lifetimeOver({ overrides: { forcedOn: true, port: SYSTEM_PICK } });
+    expect(await forced.lifetime.launch()).toEqual({
+      enabled: true,
+      port: PICKED_PORT,
+      defaultPort: PICKED_PORT,
+    });
+    expect(forced.writes).toEqual([]);
+
+    const named = lifetimeOver({ overrides: { forcedOn: false, port: NAMED_PORT } });
+    expect((await named.lifetime.setEnabled(true)).port).toBe(NAMED_PORT);
+    // The player's own choice is remembered; the port the environment named is not.
+    expect(named.writes).toEqual([{ ...FIRST_AGENT_SETTINGS, enabled: true }]);
+  });
+
+  it('starts one server however quickly the player switches', async () => {
+    const { lifetime, log } = lifetimeOver();
+    const steps = [
+      lifetime.setEnabled(true),
+      lifetime.setEnabled(true),
+      lifetime.setEnabled(false),
+      lifetime.setEnabled(true),
+    ];
+    const last = (await Promise.all(steps)).at(-1);
+    expect(last?.port).toBe(DEFAULT_AGENT_PORT);
+    expect(log.listening).toEqual(new Set([DEFAULT_AGENT_PORT]));
+  });
+});

@@ -21,6 +21,8 @@ export interface AgentBridge {
   reply(message: unknown): void;
   /** The page went away: it loads another document, crashed or closed. */
   pageGone(): void;
+  /** The server stops: the call in flight and every call waiting answer `answer`, and none is sent. */
+  stop(answer: ToolAnswer): void;
 }
 
 const RETRY_ADVICE =
@@ -61,8 +63,17 @@ export function createAgentBridge(
   let lastId = 0;
   let inFlight: { readonly id: number; settle(answer: ToolAnswer): void } | null = null;
   let queue: Promise<unknown> = Promise.resolve();
+  /** Counts the stops; a call that waited across one answers what that stop said. */
+  let generation = 0;
+  let stopped: ToolAnswer = CANCELLED;
 
-  const run = (name: string, args: AgentCall['args'], signal: AbortSignal): Promise<ToolAnswer> => {
+  const run = (
+    name: string,
+    args: AgentCall['args'],
+    signal: AbortSignal,
+    queuedIn: number,
+  ): Promise<ToolAnswer> => {
+    if (queuedIn !== generation) return Promise.resolve(stopped);
     if (signal.aborted) return Promise.resolve(CANCELLED);
     if (!serving) return Promise.resolve(NOT_SERVING);
     lastId += 1;
@@ -86,7 +97,8 @@ export function createAgentBridge(
 
   return {
     call(name, args, signal) {
-      const answer = queue.then(() => run(name, args, signal));
+      const queuedIn = generation;
+      const answer = queue.then(() => run(name, args, signal, queuedIn));
       queue = answer.catch(() => undefined);
       return answer;
     },
@@ -100,6 +112,11 @@ export function createAgentBridge(
     pageGone() {
       serving = false;
       inFlight?.settle(PAGE_GONE);
+    },
+    stop(answer) {
+      generation += 1;
+      stopped = answer;
+      inFlight?.settle(answer);
     },
   };
 }

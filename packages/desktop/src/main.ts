@@ -5,8 +5,8 @@ import { applicationMenuTemplate } from './application-menu.js';
 import { cursorConfineWanted } from './cursor/confine.js';
 import { loadCursorHold } from './cursor/hold.js';
 import { EDITOR_AGENT_CALL_CHANNEL } from './editor-agent/channels.js';
-import { startEditorAgent } from './editor-agent/server.js';
-import { editorAgentPorts } from './editor-agent/switch.js';
+import { createEditorAgent } from './editor-agent/server.js';
+import { EDITOR_AGENT_SETTINGS_FILE } from './editor-agent/settings.js';
 import { SHELL_RUN_FILE, startShellRun } from './faults/shell-run.js';
 import { createFaultStore } from './faults/store.js';
 import { recordProcessFaults } from './faults/watch.js';
@@ -83,22 +83,25 @@ if (app.requestSingleInstanceLock()) {
     await rememberDetectedInstall(originalGame, () =>
       detectInstall(process.env[ORIGINAL_GAME_DIR_ENV], () => installCandidates(hostCandidateEnvironment())),
     );
-    const agentPorts = editorAgentPorts(process.env);
-    const editorAgent =
-      agentPorts === null
-        ? null
-        : await startEditorAgent({
-            ports: agentPorts,
-            bundleDir: __dirname,
-            version: app.getVersion(),
-            send: (call) => {
-              const page = mainWindow?.webContents;
-              if (page === undefined || page.isDestroyed()) return false;
-              page.send(EDITOR_AGENT_CALL_CHANNEL, call);
-              return true;
-            },
-          });
-    if (editorAgent !== null) app.on('will-quit', () => void editorAgent.close());
+    const editorAgent = createEditorAgent({
+      settingsPath: join(userData, EDITOR_AGENT_SETTINGS_FILE),
+      env: process.env,
+      bundleDir: __dirname,
+      version: app.getVersion(),
+      send: (call) => {
+        const page = mainWindow?.webContents;
+        if (page === undefined || page.isDestroyed()) return false;
+        page.send(EDITOR_AGENT_CALL_CHANNEL, call);
+        return true;
+      },
+    });
+    await editorAgent.lifetime.launch();
+    // The quit waits for the server to answer its calls under way and let its port go. The other
+    // `will-quit` listeners have run by then, and a second quit would not end the app, so it exits.
+    app.on('will-quit', (event) => {
+      event.preventDefault();
+      void editorAgent.lifetime.close().finally(() => app.exit());
+    });
     mainWindow = createWindow({
       statePath: join(userData, WINDOW_STATE_FILE),
       userData,

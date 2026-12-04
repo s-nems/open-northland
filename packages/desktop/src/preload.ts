@@ -2,8 +2,10 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { CURSOR_CONFINE_AVAILABLE_CHANNEL, SET_CURSOR_CONFINE_CHANNEL } from './cursor/channels.js';
 import {
   EDITOR_AGENT_CALL_CHANNEL,
+  EDITOR_AGENT_CHANGED_CHANNEL,
   EDITOR_AGENT_REPLY_CHANNEL,
   EDITOR_AGENT_SERVE_CHANNEL,
+  EDITOR_AGENT_SET_ENABLED_CHANNEL,
   EDITOR_AGENT_STATUS_CHANNEL,
 } from './editor-agent/channels.js';
 import type { EditorAgentStatus } from './editor-agent/switch.js';
@@ -86,6 +88,11 @@ ipcRenderer.on(EDITOR_AGENT_CALL_CHANNEL, (_event, call: { id: number; name: str
     );
 });
 
+const agentListeners = new Set<(status: EditorAgentStatus) => void>();
+ipcRenderer.on(EDITOR_AGENT_CHANGED_CHANNEL, (_event, status: EditorAgentStatus) => {
+  for (const listener of agentListeners) listener(status);
+});
+
 // The shape `packages/app/src/view/platform/host.ts` declares as `window.desktop`.
 contextBridge.exposeInMainWorld('desktop', {
   fullscreen: {
@@ -107,6 +114,14 @@ contextBridge.exposeInMainWorld('desktop', {
       ipcRenderer.send(EDITOR_AGENT_SERVE_CHANNEL);
     },
     status: (): Promise<EditorAgentStatus> => ipcRenderer.invoke(EDITOR_AGENT_STATUS_CHANNEL),
+    setEnabled: (on: unknown): Promise<EditorAgentStatus> =>
+      ipcRenderer.invoke(EDITOR_AGENT_SET_ENABLED_CHANNEL, on === true),
+    subscribe: (listener: (status: EditorAgentStatus) => void): (() => void) => {
+      agentListeners.add(listener);
+      return () => {
+        agentListeners.delete(listener);
+      };
+    },
   },
   originalGame: {
     status: (): Promise<OriginalGameStatus> => ipcRenderer.invoke(ORIGINAL_GAME_STATUS_CHANNEL),

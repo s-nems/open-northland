@@ -5,3 +5,7 @@ export const EDITOR_AGENT_SERVE_CHANNEL = 'editor-agent:serve';
 /** The shell sends a call (`AgentCall`) to the page, which answers on the reply channel with its id. */
 export const EDITOR_AGENT_CALL_CHANNEL = 'editor-agent:call';
 export const EDITOR_AGENT_REPLY_CHANNEL = 'editor-agent:reply';
+/** The page switches the server on or off with a boolean and gets the new status back. */
+export const EDITOR_AGENT_SET_ENABLED_CHANNEL = 'editor-agent:set-enabled';
+/** The shell sends each new status to the page. */
+export const EDITOR_AGENT_CHANGED_CHANNEL = 'editor-agent:changed';

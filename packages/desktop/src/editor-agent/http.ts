@@ -17,12 +17,22 @@ const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
 const HTTP_UNSUPPORTED_MEDIA_TYPE = 415;
 const HTTP_INTERNAL_ERROR = 500;
+/** How long a closing server waits for the answers it still writes before it drops their connections. */
+export const CLOSE_GRACE_MS = 1000;
+
+/** Every port the server tried was taken. */
+export class PortsTakenError extends Error {
+  constructor(ports: readonly number[]) {
+    super(`ports ${ports.join(', ')} are all taken`);
+    this.name = 'PortsTakenError';
+  }
+}
 
 export type McpHandler = (request: McpRequest) => Promise<McpAnswer>;
 
 export interface McpHttpServer {
   readonly port: number;
-  /** Stops listening and drops every open connection. */
+  /** Stops listening, lets the answers under way go out and then drops every connection. */
   close(): Promise<void>;
 }
 
@@ -125,7 +135,15 @@ function listenOn(server: Server, port: number): Promise<boolean> {
 /** Serves `handle` on the loopback address at the first of `ports` that is free; 0 lets the system pick. */
 export async function listenMcp(handle: McpHandler, ports: readonly number[]): Promise<McpHttpServer> {
   let port = 0;
+  /** Requests whose answer is not written yet. */
+  let answering = 0;
+  let closing = false;
   const server = createServer((request, response) => {
+    answering += 1;
+    response.once('close', () => {
+      answering -= 1;
+      if (closing && answering === 0) server.closeAllConnections();
+    });
     serveRequest(handle, port, request, response).catch(() => {
       if (response.headersSent) response.destroy();
       else refuse(response, HTTP_INTERNAL_ERROR);
@@ -138,10 +156,16 @@ export async function listenMcp(handle: McpHandler, ports: readonly number[]): P
       port,
       close: () =>
         new Promise((resolve) => {
-          server.close(() => resolve());
-          server.closeAllConnections();
+          closing = true;
+          const force = setTimeout(() => server.closeAllConnections(), CLOSE_GRACE_MS);
+          server.close(() => {
+            clearTimeout(force);
+            resolve();
+          });
+          if (answering === 0) server.closeAllConnections();
+          else server.closeIdleConnections();
         }),
     };
   }
-  throw new Error(`ports ${ports.join(', ')} are all taken`);
+  throw new PortsTakenError(ports);
 }

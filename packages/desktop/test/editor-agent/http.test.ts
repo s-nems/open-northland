@@ -1,6 +1,12 @@
 import { request } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
-import { listenMcp, MAX_BODY_BYTES, MCP_PATH, type McpHttpServer } from '../../src/editor-agent/http.js';
+import {
+  listenMcp,
+  MAX_BODY_BYTES,
+  MCP_PATH,
+  type McpHttpServer,
+  PortsTakenError,
+} from '../../src/editor-agent/http.js';
 import type { McpRequest } from '../../src/editor-agent/rpc.js';
 
 interface Reply {
@@ -18,6 +24,8 @@ interface Sent {
 }
 
 const servers: McpHttpServer[] = [];
+/** Long enough for a request to reach its handler. */
+const ARRIVAL_MS = 50;
 
 afterEach(async () => {
   for (const server of servers.splice(0)) await server.close();
@@ -175,5 +183,25 @@ describe('the editor agent HTTP server', () => {
     servers.push(again);
     expect(again.port).toBe(first.port);
     await expect(listenMcp(async () => ({ status: 202, body: null }), [again.port])).rejects.toThrow();
+  });
+
+  it('lets an answer under way go out before closing, and refuses a port it cannot take with PortsTakenError', async () => {
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const slow = await listenMcp(async () => {
+      await held;
+      return { status: 200, body: { done: true } };
+    }, [0]);
+    await expect(listenMcp(async () => ({ status: 202, body: null }), [slow.port])).rejects.toBeInstanceOf(
+      PortsTakenError,
+    );
+    const reply = send(slow.port, { body: '{}' });
+    await new Promise((resolve) => setTimeout(resolve, ARRIVAL_MS));
+    const closed = slow.close();
+    release();
+    expect((await reply).body).toBe('{"done":true}');
+    await closed;
   });
 });

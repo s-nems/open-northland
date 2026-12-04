@@ -1,20 +1,22 @@
 import { join } from 'node:path';
 import { type AgentBridge, type AgentCall, createAgentBridge } from './bridge.js';
-import { listenMcp, type McpHttpServer } from './http.js';
-import { EDITOR_AGENT_LISTING_FILE, readAgentListing } from './listing.js';
-import { answerMcp, type McpServer } from './rpc.js';
-import type { EditorAgentStatus } from './switch.js';
+import { listenMcp } from './http.js';
+import { createEditorAgentLifetime, type EditorAgentLifetime } from './lifetime.js';
+import { type AgentListing, EDITOR_AGENT_LISTING_FILE, readAgentListing } from './listing.js';
+import { answerMcp, type McpServer, type ToolAnswer } from './rpc.js';
+import { readEditorAgentSettings, writeEditorAgentSettings } from './settings.js';
+import { agentOverrides } from './switch.js';
 
-/** The running editor agent server and the bridge its tool calls cross to the page by. */
+/** The bridge the agent's tool calls cross to the page by, and the switch of the server that takes them. */
 export interface EditorAgent {
   readonly bridge: AgentBridge;
-  readonly status: EditorAgentStatus;
-  close(): Promise<void>;
+  readonly lifetime: EditorAgentLifetime;
 }
 
 export interface EditorAgentSetup {
-  /** The ports to try in order (`editorAgentPorts`). */
-  readonly ports: readonly number[];
+  /** The profile's `editor-agent.json`. */
+  readonly settingsPath: string;
+  readonly env: Readonly<Record<string, string | undefined>>;
   /** The folder of `main.cjs`, which holds the build-time listing. */
   readonly bundleDir: string;
   /** The app's version, which the server reports itself under. */
@@ -23,30 +25,48 @@ export interface EditorAgentSetup {
   readonly send: (call: AgentCall) => boolean;
 }
 
-/** Starts the local MCP server. One that cannot start (no free port, no listing) stays on without a
- *  port and says why once. */
-export async function startEditorAgent({
-  ports,
+/** What a call answers once the player switched the server off, or the game quit, while it waited or ran. */
+export const SWITCHED_OFF: ToolAnswer = {
+  text: 'The player switched the AI connection off in the map editor, or the game quit. A call that was running may or may not have been applied. Ask the player to switch the connection on again before you call.',
+  isError: true,
+};
+
+/** The editor agent of the shell; its server runs while the switch is on. */
+export function createEditorAgent({
+  settingsPath,
+  env,
   bundleDir,
   version,
   send,
-}: EditorAgentSetup): Promise<EditorAgent> {
+}: EditorAgentSetup): EditorAgent {
   const bridge = createAgentBridge(send);
-  let server: McpHttpServer | null = null;
-  try {
-    const mcp: McpServer = {
-      ...readAgentListing(join(bundleDir, EDITOR_AGENT_LISTING_FILE)),
-      version,
-      call: (name, args, signal) => bridge.call(name, args, signal),
-    };
-    server = await listenMcp((request) => answerMcp(mcp, request), ports);
-  } catch (error) {
-    console.error('The editor agent server did not start:', error instanceof Error ? error.message : error);
-  }
-  const running = server;
-  return {
-    bridge,
-    status: { enabled: true, port: running?.port ?? null },
-    close: async () => running?.close(),
-  };
+  let listing: AgentListing | null = null;
+  let serving = false;
+  const lifetime = createEditorAgentLifetime({
+    settings: {
+      read: () => readEditorAgentSettings(settingsPath),
+      write: (next) => writeEditorAgentSettings(settingsPath, next),
+    },
+    overrides: agentOverrides(env),
+    async listen(ports) {
+      listing ??= readAgentListing(join(bundleDir, EDITOR_AGENT_LISTING_FILE));
+      const mcp: McpServer = {
+        ...listing,
+        version,
+        // A call on a connection the stopping server has not dropped yet is not sent either.
+        call: (name, args, signal) =>
+          serving ? bridge.call(name, args, signal) : Promise.resolve(SWITCHED_OFF),
+      };
+      const server = await listenMcp((request) => answerMcp(mcp, request), ports);
+      serving = true;
+      return server;
+    },
+    stopCalls() {
+      serving = false;
+      bridge.stop(SWITCHED_OFF);
+    },
+    report: (error) =>
+      console.error('The editor agent server did not start:', error instanceof Error ? error.message : error),
+  });
+  return { bridge, lifetime };
 }
