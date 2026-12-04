@@ -10,6 +10,8 @@ import {
   idNumber,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
+  PATROL_POINTS_MAX,
+  PATROL_POINTS_MIN,
   type ScriptDocument,
   type SignalId,
 } from '@open-northland/map-format';
@@ -26,6 +28,7 @@ import {
   type PlanCondition,
   type PlanRef,
   type PlanTask,
+  patrolPointIndex,
   type RowDefaults,
   type TaskKind,
 } from './fields.js';
@@ -34,15 +37,18 @@ import { refUsers } from './read.js';
 /**
  * Why a plan stays as it was: every condition slot or the task list is full, a name another condition
  * has or one longer than a name may be, a combined condition that joins as many conditions as the game
- * reads or would join none.
+ * reads or would join none, a patrol that walks through as many points as a plan holds or would walk
+ * through fewer than two.
  */
 export type PlanRefusal =
   | { readonly refused: 'slotsFull' | 'tasksFull' | 'nameLong' }
   | { readonly refused: 'nameTaken'; readonly name: string }
-  | { readonly refused: 'combinedFull' | 'combinedLast' };
+  | { readonly refused: 'combinedFull' | 'combinedLast' }
+  | { readonly refused: 'pointsFull' | 'pointsLast' };
 export type PlanChange = { readonly plan: ComputerSeat } | PlanRefusal;
 
 type Combined = Extract<PlanCondition, { kind: 'combined' }>;
+type Patrol = Extract<PlanTask, { kind: 'patrol' }>;
 type Require = Combined['require'];
 /** How many conditions `not` and `either` join; the other ways join from one to the game's ten. */
 const JOINED: Readonly<Partial<Record<Require, number>>> = { not: 1, either: 2 };
@@ -108,9 +114,9 @@ export function addTask(plan: ComputerSeat, kind: TaskKind, defaults: RowDefault
 }
 
 /** `row` with `field` holding `value`, checked against the format; a combined condition's
- *  `conditions.<n>` is one of its references, a soldiers' task's `min` and `max` lie in its
- *  `soldiers`, and a cap of none and a flag that is off are the absent field. Throws for a value the
- *  row's field cannot hold. */
+ *  `conditions.<n>` is one of its references, a patrol's `points.<n>` one of its points, a soldiers'
+ *  task's `min` and `max` lie in its `soldiers`, and a cap of none and a flag that is off are the absent
+ *  field. Throws for a value the row's field cannot hold. */
 export function withPlanField<Row extends PlanCondition | PlanTask>(
   row: Row,
   field: string,
@@ -121,6 +127,12 @@ export function withPlanField<Row extends PlanCondition | PlanTask>(
     if (row.kind !== 'combined') throw new RangeError(`plan: ${row.kind} joins no condition`);
     const conditions = row.conditions.map((ref, index) => (index === joined ? value : ref));
     return AiCondition.parse({ ...row, conditions }) as Row;
+  }
+  const point = patrolPointIndex(field);
+  if (point !== null) {
+    if (row.kind !== 'patrol') throw new RangeError(`plan: ${row.kind} walks through no point`);
+    const points = row.points.map((each, index) => (index === point ? value : each));
+    return AiTask.parse({ ...row, points }) as Row;
   }
   if ('soldiers' in row && isSoldierBound(row, field)) {
     const absent = value === undefined || (field === 'max' && value === NO_SOLDIER_CAP);
@@ -340,6 +352,44 @@ export function removeCombined(plan: ComputerSeat, index: number, joined: number
       index,
       row,
       row.conditions.filter((_, i) => i !== joined),
+    ),
+  };
+}
+
+/** `plan` with task `index`, a patrol, walking through `points` instead. */
+function withPoints(
+  plan: ComputerSeat,
+  index: number,
+  row: Patrol,
+  points: readonly Patrol['points'][number][],
+) {
+  const next = AiTask.parse({ ...row, points });
+  return { ...plan, tasks: plan.tasks.map((each, i) => (i === index ? next : each)) };
+}
+
+function patrolAt(plan: ComputerSeat, index: number): Patrol {
+  const row = at(plan.tasks, index, 'task');
+  if (row.kind !== 'patrol') throw new RangeError(`plan: task ${index} walks through no point`);
+  return row;
+}
+
+/** `plan` with an unfilled point at the end of patrol task `index`'s round. */
+export function addPatrolPoint(plan: ComputerSeat, index: number): PlanChange {
+  const row = patrolAt(plan, index);
+  if (row.points.length >= PATROL_POINTS_MAX) return { refused: 'pointsFull' };
+  return { plan: withPoints(plan, index, row, [...row.points, null]) };
+}
+
+/** `plan` without the `point`th point of patrol task `index`'s round; the last two stay. */
+export function removePatrolPoint(plan: ComputerSeat, index: number, point: number): PlanChange {
+  const row = patrolAt(plan, index);
+  if (row.points.length <= PATROL_POINTS_MIN) return { refused: 'pointsLast' };
+  return {
+    plan: withPoints(
+      plan,
+      index,
+      row,
+      row.points.filter((_, i) => i !== point),
     ),
   };
 }

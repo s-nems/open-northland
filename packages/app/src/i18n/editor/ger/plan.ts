@@ -45,6 +45,8 @@ export const planVocabulary = {
     switchOnRule: '{condition}: schalte Regel {rule} ein',
     attackSeat:
       '{condition}: greife Spieler {target} mit {min} bis {max} Soldaten an, Gewicht {weight}, Sammelpunkt {rally}, Soldatenmodus: {orders}',
+    patrol:
+      '{condition}: patrouilliere durch die Punkte {points} mit {min} bis {max} Soldaten, Gewicht {weight}, Soldatenmodus: {orders}[, mit {pauseSeconds} Halt an jedem]',
   },
   flags: {
     sticky: ' (einmal erfüllt, bleibt er erfüllt)',
@@ -209,6 +211,7 @@ export const planWords = {
       setParts: 'Teile des Computers schalten',
       switchOnRule: 'Regel einschalten',
       attackSeat: 'Spieler angreifen',
+      patrol: 'Patrouille',
     },
   },
   refusals: {
@@ -218,6 +221,8 @@ export const planWords = {
     nameLong: 'Ein Name hat höchstens {count} Zeichen.',
     combinedFull: 'Die Bedingung verknüpft schon {count} Bedingungen, so viele, wie das Spiel liest.',
     combinedLast: 'Eine Bedingung verknüpft mindestens eine Bedingung.',
+    pointsFull: 'Die Patrouille geht schon durch {count} Punkte, so viele, wie ein Plan fasst.',
+    pointsLast: 'Eine Patrouille geht durch mindestens {count} Punkte.',
     past: 'Mehr als üblich (von {min} bis {max}). Noch einmal „Fertig“ speichert {value}.',
   },
   slots: {
@@ -262,6 +267,8 @@ export const planWords = {
     on: 'ein oder aus',
     rule: 'Regel',
     target: 'Spieler',
+    points: 'Punkt',
+    pauseSeconds: 'Halt an jedem Punkt',
   },
   name: {
     clear: 'Ohne Namen',
@@ -274,6 +281,7 @@ export const planWords = {
     never: 'nie erfüllt: Die Aufgabe startet nicht',
     combinedRemove: 'Von der Liste nehmen',
     combinedAdd: 'Noch eine Bedingung verknüpfen',
+    pointAdd: 'Noch einen Punkt an die Runde hängen',
     groupNone: 'Ohne Gruppe',
     addSignal: 'Neues Signal',
     nameAdd: 'Aufgabe benennen',

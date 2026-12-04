@@ -48,6 +48,14 @@ describe('a computer plan on the map', () => {
           orders: 'attack',
           soldiers,
         },
+        {
+          kind: 'patrol',
+          weight: 1,
+          condition: 'c5',
+          points: ['p1', null, 'p1'],
+          orders: 'attack',
+          soldiers,
+        },
       ],
     };
     expect(planDrawings(plan, places)).toEqual([
@@ -79,6 +87,16 @@ describe('a computer plan on the map', () => {
         task: 5,
         hold: { kind: 'standing' },
         rally: { place: 'p1', hx: 20, hy: 18, range: 0 },
+        soldiers,
+      },
+      {
+        kind: 'patrol',
+        task: 6,
+        hold: { kind: 'conditional', condition: 'c5' },
+        points: [
+          { place: 'p1', hx: 20, hy: 18, range: 0 },
+          { place: 'p1', hx: 20, hy: 18, range: 0 },
+        ],
         soldiers,
       },
     ]);

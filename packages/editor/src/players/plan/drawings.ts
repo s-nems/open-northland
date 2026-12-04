@@ -51,6 +51,14 @@ export type PlanDrawing =
       readonly hold: TaskHold;
       readonly rally: PlanSpot;
       readonly soldiers: SoldierBounds;
+    }
+  | {
+      /** A patrol's round: its filled points in walking order. */
+      readonly kind: 'patrol';
+      readonly task: number;
+      readonly hold: TaskHold;
+      readonly points: readonly PlanSpot[];
+      readonly soldiers: SoldierBounds;
     };
 
 /** When `task` runs. */
@@ -69,7 +77,7 @@ function spotOf(place: Place): PlanSpot {
  * What `plan` does on the map with the script's `places`: its idle soldiers' post, then each task that
  * stands on a place. A task whose place is unfilled or deleted, an attack without its target, and the
  * tasks that stand on no place (`setStance`, `disband`, `setParts`, `switchOnRule`) draw nothing; a
- * band that strikes a seat draws its rally point alone.
+ * band that strikes a seat draws its rally point alone, a patrol the points of its round it names.
  */
 export function planDrawings(plan: ComputerSeat, places: readonly Place[]): readonly PlanDrawing[] {
   const byId = new Map(places.map((place) => [place.id, place]));
@@ -111,6 +119,12 @@ export function planDrawings(plan: ComputerSeat, places: readonly Place[]): read
         const rally = spot(row.rally);
         if (rally !== null)
           drawings.push({ kind: 'attackSeat', task, hold: holdOf(row), rally, soldiers: row.soldiers });
+        break;
+      }
+      case 'patrol': {
+        const points = row.points.flatMap((point) => spot(point) ?? []);
+        if (points.length > 0)
+          drawings.push({ kind: 'patrol', task, hold: holdOf(row), points, soldiers: row.soldiers });
         break;
       }
       case 'setStance':

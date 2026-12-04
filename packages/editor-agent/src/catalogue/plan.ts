@@ -35,6 +35,8 @@ import {
   FORCE_RATIO_MAX_PCT,
   GROUP_ID_PREFIXES,
   type MapContentNames,
+  PATROL_POINTS_MAX,
+  PATROL_POINTS_MIN,
 } from '@open-northland/map-format';
 import type { z } from 'zod';
 import { PLAN_CHECK_SECONDS } from './concepts.js';
@@ -143,6 +145,11 @@ const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
   on: { type: 'true|false' },
   rule: { type: 'rule', key: valueKey('rule') },
   target: SEAT,
+  points: {
+    type: `[point, ...] ${PATROL_POINTS_MIN}..${PATROL_POINTS_MAX} in walking order`,
+    key: valueKey('point'),
+  },
+  pauseSeconds: SECONDS,
 };
 /** Fields of a seat's whole plan. */
 const SEAT_FIELDS: { readonly [field: string]: PlanField } = {
@@ -223,6 +230,7 @@ function addValue(row: PlanCondition | PlanTask): Readonly<Record<string, unknow
   if (row.kind === 'delayedChange' && row.of === null) out.of = EXAMPLE_NAME;
   if (row.kind === 'combined') out.conditions = row.conditions.map((ref) => ref ?? ALWAYS_REF);
   if (row.kind === 'switchOnRule' && row.rule === null) out.rule = EXAMPLE_RULE;
+  if (row.kind === 'patrol') out.points = EXAMPLE_ROUND;
   return out;
 }
 
@@ -237,6 +245,8 @@ const BLANK_ID: ConditionId = 'c1';
 const EXAMPLE_SIGNAL = 'sg2';
 const EXAMPLE_COUNTER = 'ct1';
 const EXAMPLE_RULE = 'r1';
+/** A round through the one point an example names, there and back. */
+const EXAMPLE_ROUND = ['p1', 'p1'];
 
 const PLAN_NAMES: PlanNames = {
   condition: () => undefined,
@@ -258,6 +268,8 @@ const TASK_RUNS: Readonly<Record<TaskKind, string>> = {
     'Switches its rule on at each check where its condition turned true, recording the activation as a rule switching it on does; the rule is judged from the next rule check on.',
   attackSeat:
     "Holds its soldiers while its condition holds and the seat stands as an enemy to target: the band gathers at rally and strikes target's building nearest rally, then the next once that one falls, then its people; with nothing of target left it takes nobody.",
+  patrol:
+    'Holds its soldiers while its condition holds: the band walks to each of points in turn and from the last back to the first, fighting what it meets as orders tell it, and stands pauseSeconds at each point once it is there. The round goes on where it stopped when the condition holds again.',
 };
 
 function rowNotes(row: PlanCondition | PlanTask): string[] {

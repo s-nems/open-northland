@@ -59,6 +59,7 @@ export const flow = {
       setParts: '切換',
       switchOnRule: '啟用規則',
       attackSeat: '進攻玩家',
+      patrol: '巡邏',
     },
     more: '+{count}',
     moreTip: '顯示其餘',

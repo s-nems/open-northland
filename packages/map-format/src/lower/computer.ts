@@ -21,6 +21,7 @@ import {
   type AiCondition,
   type AiTask,
   type ComputerSeat,
+  PATROL_DEFAULT_PAUSE_SECONDS,
 } from '../script/computer.js';
 import type { CASUALTY_TALLIES } from '../script/lines.js';
 import { type LineScope, placeOf } from './lines.js';
@@ -252,6 +253,24 @@ function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: stri
         player: task.to,
         state: stanceCode(task.stance),
       };
+    case 'patrol': {
+      const { min, max = MAP_AI_NO_CAP } = task.soldiers;
+      const points = task.points.map((point, at) => {
+        const path = `${where}.points.${at}`;
+        const { hx, hy } = placeOf(scope, filled(point, path), 'point', path);
+        return { x: hx, y: hy };
+      });
+      return {
+        kind: 'patrol',
+        priority,
+        condition,
+        points,
+        min,
+        max,
+        stance: AI_ATTACK_ORDERS.indexOf(task.orders),
+        pauseTicks: ticks(task.pauseSeconds ?? PATROL_DEFAULT_PAUSE_SECONDS),
+      };
+    }
     case 'attackSeat': {
       const { min, max = MAP_AI_NO_CAP } = task.soldiers;
       const rally = placeOf(scope, filled(task.rally, `${where}.rally`), 'point', `${where}.rally`);

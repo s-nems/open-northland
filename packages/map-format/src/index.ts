@@ -153,6 +153,8 @@ export {
   conditionRef,
   conditionSlot,
   FORCE_RATIO_MAX_PCT,
+  PATROL_POINTS_MAX,
+  PATROL_POINTS_MIN,
 } from './script/computer.js';
 export {
   BAN_KINDS,

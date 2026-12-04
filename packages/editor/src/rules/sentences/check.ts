@@ -235,6 +235,7 @@ const PLAN_EXPECTED: PlanExpected = {
     setParts: ['condition', 'on', 'parts'],
     switchOnRule: ['condition', 'rule'],
     attackSeat: [...BAND, 'target', 'rally', 'orders'],
+    patrol: [...BAND, 'points', 'orders', '[pauseSeconds]'],
   },
   flags: {
     sticky: [],

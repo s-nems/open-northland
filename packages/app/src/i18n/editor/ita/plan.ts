@@ -45,6 +45,8 @@ export const planVocabulary = {
     switchOnRule: '{condition}: attiva la regola {rule}',
     attackSeat:
       '{condition}: attacca il giocatore {target} con tra {min} e {max} soldati, peso {weight}, raduno al punto {rally}, modalità soldato: {orders}',
+    patrol:
+      '{condition}: pattuglia attraverso i punti {points} con tra {min} e {max} soldati, peso {weight}, modalità soldato: {orders}[, sosta di {pauseSeconds} a ogni punto]',
   },
   flags: {
     sticky: ' (una volta soddisfatta, resta soddisfatta)',
@@ -209,6 +211,7 @@ export const planWords = {
       setParts: 'Attivare parti del computer',
       switchOnRule: 'Attivare una regola',
       attackSeat: 'Attacco a un giocatore',
+      patrol: 'Pattuglia',
     },
   },
   refusals: {
@@ -218,6 +221,8 @@ export const planWords = {
     nameLong: 'Un nome ha al massimo {count} caratteri.',
     combinedFull: 'La condizione unisce già {count} condizioni, quante il gioco ne legge.',
     combinedLast: 'Una condizione unisce almeno una condizione.',
+    pointsFull: 'La pattuglia passa già per {count} punti, quanti ne contiene un piano.',
+    pointsLast: 'Una pattuglia passa per almeno {count} punti.',
     past: 'Più del solito (da {min} a {max}). Premendo di nuovo «Fatto» si salva {value}.',
   },
   slots: {
@@ -262,6 +267,8 @@ export const planWords = {
     on: 'attiva o disattiva',
     rule: 'regola',
     target: 'giocatore',
+    points: 'punto',
+    pauseSeconds: 'sosta a ogni punto',
   },
   name: {
     clear: 'Senza nome',
@@ -273,6 +280,7 @@ export const planWords = {
     never: 'mai soddisfatta: il compito non parte',
     combinedRemove: "Togli dall'elenco",
     combinedAdd: "Unisci un'altra condizione",
+    pointAdd: 'Aggiungi un altro punto al giro',
     groupNone: 'Senza gruppo',
     addSignal: 'Nuovo segnale',
     nameAdd: 'Dai un nome a questo compito',

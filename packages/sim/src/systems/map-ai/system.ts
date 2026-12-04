@@ -29,6 +29,7 @@ import { withdrawAiEntityOrder } from '../orders/ai-lifecycle.js';
 import { type CatapultDecision, catapultOrders } from './catapults.js';
 import { CONDITION_ALWAYS, conditionsBySlot, freshConditionRecord, recheckConditions } from './conditions.js';
 import { familyOrders } from './families.js';
+import { walkPatrols } from './patrol.js';
 import { rebuildList, rebuildOrders } from './rebuild.js';
 import { aimAtSeats } from './seat-target.js';
 import { assignSoldiers, clearInvalidTasks, updateSoldierList, workOrders } from './soldiers.js';
@@ -71,11 +72,12 @@ export const mapAiSystem: System = (world, ctx) => {
     program.groups = [];
   }
   const switched = runSwitchedTasks(world, ctx, seat, defs, program.tasks, program.conditions);
-  aimAtSeats(world, seat, defs, program.tasks);
-  const groups = activeGroups(defs, program.tasks);
   let raiderList: readonly Raider[] | null = null;
   const raiders = (): readonly Raider[] => (raiderList ??= seatRaiders(world, ctx, terrain, seat));
   updateSoldierList(world, ctx, seat, program.soldiers, NO_CLAIMS);
+  aimAtSeats(world, seat, defs, program.tasks);
+  walkPatrols(world, ctx.tick, defs, program.tasks, program.soldiers);
+  const groups = activeGroups(defs, program.tasks);
   // The computer player's military module crews and parks its own catapults.
   const catapults = autonomous ? NO_CATAPULT_ORDERS : catapultOrders(world, ctx, seat, program.soldiers);
   for (const entity of catapults.drafted) {

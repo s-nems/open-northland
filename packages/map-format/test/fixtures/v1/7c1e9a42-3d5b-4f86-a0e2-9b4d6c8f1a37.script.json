@@ -5265,6 +5265,62 @@
           "on": false
         },
         {
+          "kind": "patrol",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "points": [
+            "p1",
+            "p1"
+          ],
+          "orders": "none"
+        },
+        {
+          "kind": "patrol",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "points": [
+            "p1",
+            "p1"
+          ],
+          "orders": "defend"
+        },
+        {
+          "kind": "patrol",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "points": [
+            "p1",
+            "p1"
+          ],
+          "orders": "ignore"
+        },
+        {
+          "kind": "patrol",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "points": [
+            "p1",
+            "p1"
+          ],
+          "orders": "flee"
+        },
+        {
           "kind": "attackSeat",
           "inactive": true,
           "weight": 1,
@@ -5530,6 +5586,23 @@
           "inactive": true,
           "condition": "c26",
           "rule": "r2"
+        },
+        {
+          "kind": "patrol",
+          "label": "Obchód",
+          "weight": 2,
+          "condition": "c6",
+          "soldiers": {
+            "min": 3,
+            "max": 6
+          },
+          "points": [
+            "p1",
+            "p1",
+            "p1"
+          ],
+          "orders": "attack",
+          "pauseSeconds": 30
         },
         {
           "kind": "attackSeat",

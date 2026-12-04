@@ -158,6 +158,12 @@
       "computer.tasks[kind=defend].label": "none",
       "computer.tasks[kind=defend].soldiers.max": "none",
       "computer.tasks[kind=disband].label": "none",
+      "computer.tasks[kind=patrol].inactive": "none",
+      "computer.tasks[kind=patrol].label": "none",
+      "computer.tasks[kind=patrol].pauseSeconds": {
+        "value": 0
+      },
+      "computer.tasks[kind=patrol].soldiers.max": "none",
       "computer.tasks[kind=setParts].inactive": "none",
       "computer.tasks[kind=setParts].label": "none",
       "computer.tasks[kind=setStance].inactive": "none",

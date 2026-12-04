@@ -60,6 +60,11 @@ const switchOrder = (part: ComputerSwitch): number => ComputerSwitch.options.ind
 
 /** The largest share a `forceInArea` condition asks of the enemy soldiers, in percent: ten to one. */
 export const FORCE_RATIO_MAX_PCT = 1000;
+/** The fewest and the most points a patrol walks through. */
+export const PATROL_POINTS_MIN = 2;
+export const PATROL_POINTS_MAX = 16;
+/** How long a patrol stands at each point when it names no pause: it walks straight on. */
+export const PATROL_DEFAULT_PAUSE_SECONDS = 0;
 
 /** A condition of the seat, or the loader's fixed answers. Unfilled while null. */
 const AiRef = z.union([ConditionRef, z.enum(['always', 'never'])]).nullable();
@@ -242,6 +247,16 @@ export const AiTask = z.discriminatedUnion('kind', [
   }),
   /** Switches `rule` of the map's script on each time its condition turns on. Unfilled while null. */
   z.strictObject({ kind: z.literal('switchOnRule'), ...switched, rule: RuleId.nullable() }),
+  /** Walks a band through `points` in order and round again, standing `pauseSeconds` at each (absent,
+   *  none); an entry unfilled while null. */
+  z.strictObject({
+    kind: z.literal('patrol'),
+    ...weighted,
+    ...band,
+    points: z.array(AiPoint).min(PATROL_POINTS_MIN).max(PATROL_POINTS_MAX),
+    orders: z.enum(AI_ATTACK_ORDERS),
+    pauseSeconds: PlanSeconds.optional(),
+  }),
   /** Attacks `target`'s building nearest `rally`, then the next, then its people, while the plan's seat
    *  stands as an enemy to `target`. */
   z.strictObject({
@@ -318,6 +333,8 @@ export function computerReferences(computer: ComputerSeat): ComputerReference[] 
     condition(['tasks', index, 'condition'], task.condition);
     if ('area' in task) place(['tasks', index, 'area'], task.area);
     if ('rally' in task) place(['tasks', index, 'rally'], task.rally);
+    if (task.kind === 'patrol')
+      for (const [at, point] of task.points.entries()) place(['tasks', index, 'points', at], point);
     if (task.kind === 'switchOnRule')
       references.push({ path: ['tasks', index, 'rule'], names: 'rule', value: task.rule });
     if (task.kind !== 'spawnPeople') continue;

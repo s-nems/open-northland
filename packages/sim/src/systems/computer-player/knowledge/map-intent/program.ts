@@ -27,7 +27,8 @@ export type ProgramTask =
         | 'selfDestroyPlayer'
         | 'setComputerModules'
         | 'activateMission'
-        | 'attackPlayer';
+        | 'attackPlayer'
+        | 'patrol';
       readonly task: number;
       readonly trigger: Trigger;
     };
@@ -73,6 +74,7 @@ function programTask(task: MapAiTask, index: number, trigger: Trigger): ProgramT
     case 'setComputerModules':
     case 'activateMission':
     case 'attackPlayer':
+    case 'patrol':
       return { kind: task.kind, task: index, trigger };
   }
 }

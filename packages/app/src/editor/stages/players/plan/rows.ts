@@ -9,6 +9,7 @@ import {
   ON_DEACTIVATION_FIELD,
   type PlanCondition,
   type PlanTask,
+  patrolPointField,
   planFlag,
   planValue,
   refUsers,
@@ -26,7 +27,7 @@ import {
   type SentenceContext,
   sentenceText,
 } from '@open-northland/editor/rules';
-import { type ComputerSeat, ConditionRef, conditionRef } from '@open-northland/map-format';
+import { type ComputerSeat, ConditionRef, conditionRef, PATROL_POINTS_MAX } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
@@ -133,6 +134,7 @@ const TASK_KEYWORDS: Readonly<Record<PlanTask['kind'], string | null>> = {
   setParts: null,
   switchOnRule: null,
   attackSeat: null,
+  patrol: null,
 };
 const keywordOf = (keyword: string | null): string[] => (keyword === null ? [] : [keyword]);
 
@@ -295,6 +297,11 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
   return plan.tasks.map((task, index): LineView => {
     const read = (shown: PlanTask) => planTaskSentence(withoutOptions(shown), plan.seat, context, names);
     const share = shares.get(index);
+    // A patrol walking through fewer points than a plan holds offers one more.
+    const morePoints =
+      task.kind === 'patrol' && task.points.length < PATROL_POINTS_MAX
+        ? [patrolPointField(task.points.length)]
+        : [];
     // A named task is led by its name; an unnamed one offers the name as a part to add.
     const named: Sentence =
       task.label === undefined
@@ -311,7 +318,8 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
       pause: false,
       shortcut: null,
       flips: flipsOf(task, read),
-      unshown: task.label === undefined ? [NAME_FIELD] : [],
+      unshown: [...(task.label === undefined ? [NAME_FIELD] : []), ...morePoints],
+      unshownTips: Object.fromEntries(morePoints.map((field) => [field, words.choices.pointAdd])),
       toggles: togglesOf(task, words),
       marks:
         share === undefined

@@ -1917,6 +1917,82 @@
                 },
                 {
                   "condition": 100000,
+                  "kind": "patrol",
+                  "max": 0,
+                  "min": 1,
+                  "pauseTicks": 0,
+                  "points": [
+                    {
+                      "x": 4,
+                      "y": 4
+                    },
+                    {
+                      "x": 4,
+                      "y": 4
+                    }
+                  ],
+                  "priority": 0,
+                  "stance": 0
+                },
+                {
+                  "condition": 100000,
+                  "kind": "patrol",
+                  "max": 0,
+                  "min": 1,
+                  "pauseTicks": 0,
+                  "points": [
+                    {
+                      "x": 4,
+                      "y": 4
+                    },
+                    {
+                      "x": 4,
+                      "y": 4
+                    }
+                  ],
+                  "priority": 0,
+                  "stance": 2
+                },
+                {
+                  "condition": 100000,
+                  "kind": "patrol",
+                  "max": 0,
+                  "min": 1,
+                  "pauseTicks": 0,
+                  "points": [
+                    {
+                      "x": 4,
+                      "y": 4
+                    },
+                    {
+                      "x": 4,
+                      "y": 4
+                    }
+                  ],
+                  "priority": 0,
+                  "stance": 3
+                },
+                {
+                  "condition": 100000,
+                  "kind": "patrol",
+                  "max": 0,
+                  "min": 1,
+                  "pauseTicks": 0,
+                  "points": [
+                    {
+                      "x": 4,
+                      "y": 4
+                    },
+                    {
+                      "x": 4,
+                      "y": 4
+                    }
+                  ],
+                  "priority": 0,
+                  "stance": 4
+                },
+                {
+                  "condition": 100000,
                   "kind": "attackPlayer",
                   "max": 0,
                   "min": 1,
@@ -2183,6 +2259,29 @@
                   "kind": "activateMission",
                   "mission": 2,
                   "priority": 0
+                },
+                {
+                  "condition": 6,
+                  "kind": "patrol",
+                  "max": 6,
+                  "min": 3,
+                  "pauseTicks": 360,
+                  "points": [
+                    {
+                      "x": 4,
+                      "y": 4
+                    },
+                    {
+                      "x": 4,
+                      "y": 4
+                    },
+                    {
+                      "x": 4,
+                      "y": 4
+                    }
+                  ],
+                  "priority": 2,
+                  "stance": 1
                 },
                 {
                   "condition": 6,

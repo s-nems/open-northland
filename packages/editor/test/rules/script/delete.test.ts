@@ -1,4 +1,4 @@
-import { mapStageRefusals, type ScriptDocument } from '@open-northland/map-format';
+import { mapStageRefusals, type PointId, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
@@ -78,6 +78,38 @@ describe('deleting from the script', () => {
     const area = deleteFromScript(rulesScript(), 'a2');
     expect(area.script.computer[0]).toMatchObject({ idleArea: null, tasks: [{ area: null }, {}] });
     expect(canonicalScript(area.script)).toStrictEqual(area.script);
+  });
+
+  it("takes a deleted point out of a patrol's round, leaving an unfilled one below two", () => {
+    const script = rulesScript();
+    const [plan] = script.computer;
+    if (plan === undefined) throw new Error('fixture: no computer seat');
+    const round = (points: (PointId | null)[]): ScriptDocument => ({
+      ...script,
+      places: [...script.places, { id: 'p9', kind: 'point', hx: 9, hy: 9 }],
+      computer: [
+        {
+          ...plan,
+          tasks: [
+            {
+              kind: 'patrol',
+              weight: 1,
+              condition: 'always',
+              soldiers: { min: 1 },
+              points,
+              orders: 'attack',
+            },
+          ],
+        },
+      ],
+    });
+    const patrolOf = (edited: ScriptDocument) => edited.computer[0]?.tasks[0];
+    expect(patrolOf(deleteFromScript(round(['p1', 'p9', 'p1']), 'p1').script)).toMatchObject({
+      points: ['p9', null],
+    });
+    expect(patrolOf(deleteFromScript(round(['p9', 'p1', 'p9']), 'p1').script)).toMatchObject({
+      points: ['p9', 'p9'],
+    });
   });
 
   it('deletes a group, takes its units and created creatures out of it and empties its lines', () => {

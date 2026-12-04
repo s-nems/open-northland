@@ -28,6 +28,18 @@ export interface MapAiTaskRecord {
   priority: number;
   /** What an `attackPlayer` task strikes while it has a target; absent while it has none. */
   target?: MapAiTarget | undefined;
+  /** Where a `patrol` task's band is on its round; absent before the task first held. */
+  patrol?: MapAiPatrolLeg | undefined;
+}
+
+/** A patrol band's leg of its round. */
+export interface MapAiPatrolLeg {
+  /** The index of the point the band walks to, or stands at. */
+  point: number;
+  /** The tick the band set out for that point. */
+  since: number;
+  /** While the band stands at the point, the tick it walks on; null while it walks. */
+  resumeAt: number | null;
 }
 
 /** A building or person an `attackPlayer` band strikes, and the node its band gathers by: the building's

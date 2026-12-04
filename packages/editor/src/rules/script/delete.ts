@@ -10,6 +10,7 @@ import {
   GOAL_FIELDS,
   type GroupId,
   type LineField,
+  PATROL_POINTS_MIN,
   type PageId,
   type PointId,
   RESULT_FIELDS,
@@ -216,17 +217,30 @@ const isGone = (referent: Referent | undefined, gone: ReadonlySet<Referent>): bo
   referent !== undefined && gone.has(referent);
 
 /** A computer seat with each place, counter or rule it names among `gone` emptied and a group among them
- *  put to none. A condition waiting for a gone signal went before, with the signal
+ *  put to none; a gone point leaves a patrol's round, which keeps an unfilled point while it walks
+ *  through fewer than two. A condition waiting for a gone signal went before, with the signal
  *  (`withoutSignalWaits`). */
 function withoutComputerReferences(seat: ComputerSeat, gone: ReadonlySet<Referent>): ComputerSeat {
-  let next: unknown = seat;
-  for (const reference of computerReferences(seat)) {
+  let next: unknown = withoutPatrolPoints(seat, gone);
+  for (const reference of computerReferences(next as ComputerSeat)) {
     if (reference.names === 'condition' || reference.names === 'signal') continue;
     if (reference.value === null || !gone.has(reference.value)) continue;
     next = replacedAt(next, reference.path, reference.names === 'group' ? NO_GROUP : null);
   }
   // Only fields the format lets hold null or none changed.
   return next as ComputerSeat;
+}
+
+/** `seat` with every point among `gone` taken out of its patrols' rounds, each padded with unfilled
+ *  points to the fewest a round holds. */
+function withoutPatrolPoints(seat: ComputerSeat, gone: ReadonlySet<Referent>): ComputerSeat {
+  const tasks = rewritten(seat.tasks, (task) => {
+    if (task.kind !== 'patrol' || !task.points.some((point) => isGone(point ?? undefined, gone))) return task;
+    const kept = task.points.filter((point) => !isGone(point ?? undefined, gone));
+    while (kept.length < PATROL_POINTS_MIN) kept.push(null);
+    return { ...task, points: kept };
+  });
+  return tasks === seat.tasks ? seat : { ...seat, tasks };
 }
 
 /** `root` with the value at `path` replaced; each object on the way is copied. */

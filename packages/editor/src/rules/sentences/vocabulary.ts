@@ -227,6 +227,8 @@ export interface PlanVocabulary {
     readonly setParts: string;
     readonly switchOnRule: string;
     readonly attackSeat: string;
+    /** `{points}` reads the points in a list; `[...]` holds `{pauseSeconds}`. */
+    readonly patrol: string;
   };
   /** What a flag adds after the row's words while it is on. */
   readonly flags: {

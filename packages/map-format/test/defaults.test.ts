@@ -123,9 +123,18 @@ describe('format defaults', () => {
         { atSeconds: 120, weaponUpgrades: [{ from: 'axe', to: 'sword' }] },
       ],
     };
-    // One seat without limits and one with a cap alone, so both defaults of `civilians` are written.
+    // One seat without limits and one with a cap alone, so both defaults of `civilians` are written,
+    // and a patrol without a pause.
+    const patrol = {
+      kind: 'patrol',
+      weight: 1,
+      condition: 'always',
+      soldiers: { min: 1 },
+      points: ['p1', 'p1'],
+      orders: 'attack',
+    };
     const computer = [
-      { seat: 1, conditions: [], tasks: [] },
+      { seat: 1, conditions: [], tasks: [patrol] },
       { seat: 2, civilians: { cap: 50 }, conditions: [], tasks: [] },
     ];
     // A casualty count and a house damage, so the fields added to their kinds are written.
@@ -136,7 +145,10 @@ describe('format defaults', () => {
       actions: [{ kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 100, except: 'none' }],
     };
     const folders = [{ id: 'f1', rules: [casualties] }];
-    const places = [{ id: 'a1', kind: 'area', hx: 2, hy: 2, range: 3 }];
+    const places = [
+      { id: 'a1', kind: 'area', hx: 2, hy: 2, range: 3 },
+      { id: 'p1', kind: 'point', hx: 4, hy: 4 },
+    ];
     const base = script({ computer, places, folders, modules: { siege, gearSchedule } });
     let absent: unknown = base;
     let written: unknown = base;

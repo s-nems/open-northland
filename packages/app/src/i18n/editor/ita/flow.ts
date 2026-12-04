@@ -60,6 +60,7 @@ export const flow = {
       setParts: 'commutazione',
       switchOnRule: 'attivazione regola',
       attackSeat: 'attacco a giocatore',
+      patrol: 'pattuglia',
     },
     more: '+{count}',
     moreTip: 'Mostra il resto',

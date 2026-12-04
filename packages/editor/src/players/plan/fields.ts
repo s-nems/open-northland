@@ -6,6 +6,7 @@ import {
   type CounterId,
   FORCE_RATIO_MAX_PCT,
   FORMAT_AI_UNIT_LIMIT,
+  PATROL_POINTS_MIN,
   type SignalId,
 } from '@open-northland/map-format';
 import type { Bounds } from '../../rules/modules/module.js';
@@ -43,6 +44,7 @@ export const TASK_KINDS: readonly TaskKind[] = [
   'defend',
   'attack',
   'attackSeat',
+  'patrol',
   'spawnPeople',
   'setStance',
   'setParts',
@@ -56,7 +58,7 @@ export const isPlanCondition = (row: PlanCondition | PlanTask): row is PlanCondi
   CONDITIONS.has(row.kind);
 
 /** The tasks that last while their condition holds; the others run once it holds. */
-const LASTING: ReadonlySet<TaskKind> = new Set(['defend', 'attack', 'attackSeat']);
+const LASTING: ReadonlySet<TaskKind> = new Set(['defend', 'attack', 'attackSeat', 'patrol']);
 export const lastsWhileHeld = (kind: TaskKind): boolean => LASTING.has(kind);
 /** The tasks whose weight shares the free soldiers among them. */
 export const weighted = lastsWhileHeld;
@@ -228,6 +230,15 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
         target: defaults.other,
         orders: 'attack',
       };
+    case 'patrol':
+      return {
+        kind,
+        weight: NEW_ROW.weight,
+        condition: null,
+        soldiers: soldiers.soldiers,
+        points: Array.from({ length: PATROL_POINTS_MIN }, () => null),
+        orders: 'attack',
+      };
   }
 }
 
@@ -302,6 +313,7 @@ const ROW_FLAGS: Readonly<Record<ConditionKind | TaskKind, readonly string[]>> =
   setParts: [INACTIVE_FIELD],
   switchOnRule: [INACTIVE_FIELD],
   attackSeat: [INACTIVE_FIELD],
+  patrol: [INACTIVE_FIELD],
 };
 
 /** Whether `field` is an on-off flag of rows of `row`'s kind. */
@@ -334,16 +346,33 @@ export function combinedIndex(field: string): number | null {
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
+/** The field of the `i`th point of a patrol's round. */
+export const patrolPointField = (at: number): string => `points.${at}`;
+/** The index a patrol's point field names, or null for another field. */
+export function patrolPointIndex(field: string): number | null {
+  const match = /^points\.(\d+)$/.exec(field);
+  return match?.[1] === undefined ? null : Number(match[1]);
+}
+
 /** What field `field` of `row` holds as its slot's popover reads it: one reference of a combined
- *  condition, a task's soldiers without a cap as the number that says so, else the field. */
+ *  condition, one point of a patrol, a task's soldiers without a cap as the number that says so, else
+ *  the field. */
 export function heldValue(row: PlanCondition | PlanTask, field: string): unknown {
   const joined = combinedIndex(field);
   if (joined !== null) return row.kind === 'combined' ? row.conditions[joined] : undefined;
+  const point = patrolPointIndex(field);
+  if (point !== null) return row.kind === 'patrol' ? row.points[point] : undefined;
   if (field === 'max' && 'soldiers' in row) return row.soldiers.max ?? NO_SOLDIER_CAP;
   return planValue(row, field);
 }
 
-const TIMES: ReadonlySet<string> = new Set(['seconds', 'delaySeconds', 'onSeconds', 'offSeconds']);
+const TIMES: ReadonlySet<string> = new Set([
+  'seconds',
+  'delaySeconds',
+  'onSeconds',
+  'offSeconds',
+  'pauseSeconds',
+]);
 const AREAS: ReadonlySet<string> = new Set(['area']);
 const POINTS: ReadonlySet<string> = new Set(['rally', 'point']);
 const SEATS: ReadonlySet<string> = new Set([
@@ -361,21 +390,26 @@ const OTHERS_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea'
 
 const number = (offered: Bounds, stored = STORED_BOUNDS): PlanPick => ({ kind: 'number', offered, stored });
 
-/** The optional fields of a row that a control edits: a building condition's house type. */
+/** The optional fields of a row that a control edits: a building condition's house type, a patrol's
+ *  pause. */
 const OPTIONAL_FIELDS: Readonly<Partial<Record<ConditionKind | TaskKind, string>>> = {
   buildingInArea: 'houseType',
+  patrol: 'pauseSeconds',
 };
 
-/** A field a row holds, or may hold: an optional field and a task's bounds of soldiers, of which the
- *  cap is optional. */
+/** A field a row holds, or may hold: an optional field, a task's bounds of soldiers, of which the cap
+ *  is optional, and a patrol's points. */
 const holdsField = (row: PlanCondition | PlanTask, field: string): boolean =>
-  field in row || OPTIONAL_FIELDS[row.kind] === field || isSoldierBound(row, field);
+  field in row ||
+  OPTIONAL_FIELDS[row.kind] === field ||
+  isSoldierBound(row, field) ||
+  (row.kind === 'patrol' && patrolPointIndex(field) !== null);
 
 export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick | null {
   if (!holdsField(row, field) && combinedIndex(field) === null) return null;
   if (TIMES.has(field)) return { kind: 'time' };
   if (AREAS.has(field)) return { kind: 'place', place: 'area' };
-  if (POINTS.has(field)) return { kind: 'place', place: 'point' };
+  if (POINTS.has(field) || patrolPointIndex(field) !== null) return { kind: 'place', place: 'point' };
   if (SEATS.has(field)) return { kind: 'seat', others: OTHERS_SEAT.has(row.kind) && field === 'seat' };
   switch (field) {
     case 'condition':

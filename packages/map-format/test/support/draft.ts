@@ -83,6 +83,14 @@ const script = {
         { kind: 'switchOnRule', condition: null, rule: null },
         { kind: 'setParts', condition: null, parts: ['military'], on: true },
         {
+          kind: 'patrol',
+          weight: 1,
+          condition: null,
+          soldiers: { min: 0 },
+          points: [null, null],
+          orders: 'attack',
+        },
+        {
           kind: 'attackSeat',
           weight: 1,
           condition: null,

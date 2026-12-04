@@ -474,6 +474,18 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     /** The `MILITARY_MODE_*` stance the attackers are given. */
     stance: z.number().int(),
   }),
+  /** Walks a band through `points` in order and round again, standing `pauseTicks` at each. */
+  z.strictObject({
+    kind: z.literal('patrol'),
+    priority: z.number().int(),
+    condition: conditionRef,
+    points: z.array(z.strictObject({ x: mapPoint, y: mapPoint })).min(1),
+    min: z.number().int().nonnegative(),
+    max: z.number().int().nonnegative(),
+    /** The `MILITARY_MODE_*` stance the band is given. */
+    stance: z.number().int(),
+    pauseTicks: z.number().int().nonnegative(),
+  }),
 ]);
 export type MapAiTask = z.infer<typeof MapAiTask>;
 

@@ -347,9 +347,10 @@ function formOrAttack(
 
 /**
  * One turn of orders for the listed men: a Defend post's man walks back to within half the range of
- * his post and guards there; an Attack band's man goes for the enemy house on the target, else within
- * half the range of the target, an `attackPlayer` band's man for its target, or he gathers at the rally
- * point while the band regroups. A man fighting or still walking an order out is left to it.
+ * his post and guards there; a patrol's man walks on to within reach of its point; an Attack band's man
+ * goes for the enemy house on the target, else within half the range of the target, an `attackPlayer`
+ * band's man for its target, or he gathers at the rally point while the band regroups. A man fighting
+ * or still walking an order out is left to it.
  */
 export function workOrders(
   world: World,
@@ -380,8 +381,13 @@ export function workOrders(
       commands.push(...holdPost(world, terrain, e, { hx: group.hx, hy: group.hy, range: group.range }));
       continue;
     }
-    const state = attackGroups.find((g) => g.task === group.tasks[0]);
     const at = pointOf(world, e);
+    if (group.kind === 'patrol') {
+      if (hexDistanceBetween(at.hx, at.hy, group.hx, group.hy) > group.range)
+        commands.push(...attackMove(terrain, e, group));
+      continue;
+    }
+    const state = attackGroups.find((g) => g.task === group.tasks[0]);
     if (state?.regrouping && group.rally !== null) {
       if (hexDistanceBetween(at.hx, at.hy, group.rally.hx, group.rally.hy) > state.range) {
         commands.push(...attackMove(terrain, e, group.rally));

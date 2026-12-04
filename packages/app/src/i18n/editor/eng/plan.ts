@@ -45,6 +45,8 @@ export const planVocabulary = {
     switchOnRule: '{condition}: switch on rule {rule}',
     attackSeat:
       '{condition}: attack player {target} with {min} to {max} soldiers, weight {weight}, gather at point {rally}, stance: {orders}',
+    patrol:
+      '{condition}: patrol through points {points} with {min} to {max} soldiers, weight {weight}, stance: {orders}[, waiting {pauseSeconds} at each]',
   },
   flags: {
     sticky: ' (once true, it stays true)',
@@ -210,6 +212,7 @@ export const planWords = {
       setParts: 'Switch parts of the computer',
       switchOnRule: 'Switch on a rule',
       attackSeat: 'Attack a player',
+      patrol: 'Patrol',
     },
   },
   refusals: {
@@ -219,6 +222,8 @@ export const planWords = {
     nameLong: 'A name holds at most {count} characters.',
     combinedFull: 'The condition joins {count} conditions already, as many as the game reads.',
     combinedLast: 'A condition joins at least one condition.',
+    pointsFull: 'The patrol walks through {count} points already, as many as a plan holds.',
+    pointsLast: 'A patrol walks through at least {count} points.',
     past: 'More than usual (from {min} to {max}). “Done” once more writes {value}.',
   },
   slots: {
@@ -263,6 +268,8 @@ export const planWords = {
     on: 'on or off',
     rule: 'rule',
     target: 'player',
+    points: 'point',
+    pauseSeconds: 'wait at each point',
   },
   name: {
     clear: 'No name',
@@ -274,6 +281,7 @@ export const planWords = {
     never: 'never holds: the task does not run',
     combinedRemove: 'Take off the list',
     combinedAdd: 'Join one more condition',
+    pointAdd: 'Add one more point to the round',
     groupNone: 'No group',
     addSignal: 'New signal',
     nameAdd: 'Give this task a name',

@@ -11,6 +11,7 @@ import {
   combinedField,
   isPlanCondition,
   lastsWhileHeld,
+  patrolPointField,
   planValue,
   SIGNAL_FIELD,
 } from '../../players/plan/fields.js';
@@ -57,8 +58,9 @@ interface PlanRendering {
 const INTO_FIELD = 'into';
 const NO_GROUP = 'none';
 const ORDERS_FIELD = 'orders';
-/** The field a combined condition's `{conditions}` stands for. */
+/** The field a combined condition's `{conditions}` stands for, and a patrol's `{points}`. */
 const COMBINED = 'conditions';
+const PATROL_POINTS = 'points';
 
 /** The words a condition reference reads as. */
 function refText(ref: Ref, { names, words }: Pick<PlanRendering, 'names' | 'words'>): string | null {
@@ -154,7 +156,8 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
     case 'delaySeconds':
     case 'onSeconds':
     case 'offSeconds':
-      return duration(Number(value), context);
+    case 'pauseSeconds':
+      return value === undefined ? null : duration(Number(value), context);
     default:
       return String(value);
   }
@@ -169,8 +172,21 @@ function combinedParts(row: Extract<AiCondition, { kind: 'combined' }>, renderin
   ]);
 }
 
+/** A patrol's points, each a slot of its own, between the list's joiners. */
+function patrolParts(row: Extract<AiTask, { kind: 'patrol' }>, rendering: PlanRendering) {
+  const joiner = rendering.context.vocabulary.values.list;
+  return row.points.flatMap((point, at): SentencePart[] => [
+    ...(at === 0 ? [] : [{ kind: 'text' as const, text: joiner }]),
+    {
+      kind: 'slot',
+      field: patrolPointField(at),
+      text: point === null ? null : placeText(point, rendering.context),
+    },
+  ]);
+}
+
 /** Whether optional part `field` shows: a tribe other than the seat's own, a group the row names, a
- *  house type. */
+ *  house type, a pause. */
 function shownPart(field: string, { row, seat, context }: PlanRendering): boolean {
   const value: unknown = Reflect.get(row, field);
   if (field === TRIBE_FIELD) return value !== context.names.seatTribe(seat);
@@ -184,6 +200,8 @@ function partsOf(token: Token, rendering: PlanRendering): SentencePart[] {
     case 'slot':
       if (token.name === COMBINED && rendering.row.kind === 'combined')
         return combinedParts(rendering.row, rendering);
+      if (token.name === PATROL_POINTS && rendering.row.kind === 'patrol')
+        return patrolParts(rendering.row, rendering);
       return [{ kind: 'slot', field: token.name, text: fieldText(token.name, rendering) }];
     case 'optional': {
       const parts = token.tokens.flatMap((inner) => partsOf(inner, rendering));

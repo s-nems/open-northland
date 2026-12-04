@@ -57,6 +57,8 @@ export interface LineView {
   readonly flips: readonly Flip[];
   /** The fields the sentence reads in its words, not as a slot, as a whole-map reveal its area. */
   readonly unshown: readonly string[];
+  /** What a chip of `unshown` adds, where it differs from what the list's chips add. */
+  readonly unshownTips?: Readonly<Record<string, string>>;
   /** The family of kinds whose chooser switches the line to another; absent for a line of none. */
   readonly family?: Family;
   /** Its options that are on or off, each an icon at the line's end. */

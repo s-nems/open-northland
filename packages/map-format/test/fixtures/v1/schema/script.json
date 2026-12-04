@@ -7459,6 +7459,82 @@
                   "properties": {
                     "kind": {
                       "type": "string",
+                      "const": "patrol"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "inactive": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "weight": {
+                      "$ref": "#/$defs/Amount"
+                    },
+                    "condition": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/ConditionRef"
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["always", "never"]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "soldiers": {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "$ref": "#/$defs/Count"
+                        },
+                        "max": {
+                          "$ref": "#/$defs/Amount"
+                        }
+                      },
+                      "required": ["min"],
+                      "additionalProperties": false
+                    },
+                    "points": {
+                      "minItems": 2,
+                      "maxItems": 16,
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/PointId"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "orders": {
+                      "type": "string",
+                      "enum": ["none", "attack", "defend", "ignore", "flee"]
+                    },
+                    "pauseSeconds": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 360000
+                    }
+                  },
+                  "required": ["kind", "weight", "condition", "soldiers", "points", "orders"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
                       "const": "attackSeat"
                     },
                     "label": {

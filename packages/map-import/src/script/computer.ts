@@ -415,6 +415,7 @@ function liftTask(context: ComputerContext, note: Note, task: MapAiTask, held: H
     case 'setComputerModules':
     case 'activateMission':
     case 'attackPlayer':
+    case 'patrol':
       // Tasks of the format's own: no `AI_MainTask_*` line of an original decodes to one.
       throw new Unstorable('unknownOpcode');
   }

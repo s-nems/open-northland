@@ -15,6 +15,7 @@ import { switchOnMissionOutsidePass } from '../missions/pass.js';
 import { setComputerModules } from '../orders/ai.js';
 import { spawnSettler } from '../spawn/index.js';
 import { conditionActive } from './conditions.js';
+import { PATROL_ARRIVE_POINTS, patrolPoint } from './patrol.js';
 
 // The main tasks of one seat's program, as the original's scripted AI handler reads them
 // (`docs/formats/MISSIONS.md`, AI data).
@@ -30,14 +31,16 @@ const GROUP_TASK_LIMIT = 10;
 const GROUP_LIMIT = 50;
 
 /** A soldier task: the kinds the assignment hands soldiers to, which last while their condition holds. */
-export type SoldierTask = Extract<MapAiTask, { kind: 'defend' | 'attack' | 'attackPlayer' }>;
+export type SoldierTask = Extract<MapAiTask, { kind: 'defend' | 'attack' | 'attackPlayer' | 'patrol' }>;
 
 export function isSoldierTask(def: MapAiTask): def is SoldierTask {
-  return def.kind === 'defend' || def.kind === 'attack' || def.kind === 'attackPlayer';
+  return (
+    def.kind === 'defend' || def.kind === 'attack' || def.kind === 'attackPlayer' || def.kind === 'patrol'
+  );
 }
 
-/** A band that strikes: it is given its task's stance, gathers at a rally point when scattered and
- *  takes no hero. */
+/** A band that goes out: it is given its task's stance, gathers at its rally point when it has one and
+ *  scattered, and takes no hero. */
 export type StrikeKind = Exclude<SoldierTask['kind'], 'defend'>;
 export const isStrikeKind = (kind: SoldierTask['kind']): kind is StrikeKind => kind !== 'defend';
 
@@ -160,8 +163,8 @@ export const TARGET_REACH_POINTS = 12;
 
 /** The active soldier tasks combined for the assignment: Attack tasks on one point fold into a group
  *  that pools their priority and soldier bounds and averages their rally points; any other task is a
- *  group of its own, an `attackPlayer` task only while it holds a target. Sorted by pooled priority,
- *  highest first. */
+ *  group of its own, an `attackPlayer` task only while it holds a target, a patrol on the point it
+ *  walks to. Sorted by pooled priority, highest first. */
 export interface TaskGroup {
   readonly kind: SoldierTask['kind'];
   /** The script indices of the tasks, the first naming the group. */
@@ -202,6 +205,23 @@ export function activeGroups(defs: readonly MapAiTask[], records: readonly MapAi
     target: Entity | null;
   }> = [];
   for (const { index, priority, def } of active) {
+    if (def.kind === 'patrol') {
+      if (groups.length === GROUP_LIMIT) break;
+      const { hx, hy } = patrolPoint(def, records[index]);
+      groups.push({
+        kind: def.kind,
+        tasks: [index],
+        priority,
+        hx,
+        hy,
+        range: PATROL_ARRIVE_POINTS,
+        min: def.min,
+        max: def.max,
+        rally: null,
+        target: null,
+      });
+      continue;
+    }
     if (def.kind === 'attackPlayer') {
       const target = records[index]?.target;
       if (target === undefined) continue;

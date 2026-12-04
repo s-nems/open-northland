@@ -1,3 +1,4 @@
+import { PATROL_DEFAULT_PAUSE_SECONDS } from './script/computer.js';
 import { CONDITION_MODIFIERS, GOAL_FIELDS, type LineField, RESULT_FIELDS } from './script/lines.js';
 
 /**
@@ -76,9 +77,9 @@ const STICKY_CONDITIONS = [
   'counterIs',
   'forceInArea',
 ];
-const WEIGHTED_TASKS = ['defend', 'attack', 'spawnPeople', 'setStance', 'attackSeat'];
+const WEIGHTED_TASKS = ['defend', 'attack', 'spawnPeople', 'setStance', 'attackSeat', 'patrol'];
 /** The tasks that take a band of soldiers. */
-const BAND_TASKS = ['defend', 'attack', 'attackSeat'];
+const BAND_TASKS = ['defend', 'attack', 'attackSeat', 'patrol'];
 /** The tasks that act each time their condition turns on, with no weight. */
 const SWITCHED_TASKS = ['setParts', 'switchOnRule'];
 
@@ -132,6 +133,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   ...absent('computer.tasks', [...WEIGHTED_TASKS, ...SWITCHED_TASKS], 'inactive'),
   ...absent('computer.tasks', BAND_TASKS, 'soldiers.max'),
   'computer.tasks[kind=spawnPeople].once': 'none',
+  'computer.tasks[kind=patrol].pauseSeconds': { value: PATROL_DEFAULT_PAUSE_SECONDS },
   'modules.siege': 'standard',
   'modules.siege.attacks.launches.notice': 'none',
   'modules.siege.attacks.launches.notice.description': 'none',

@@ -5,7 +5,9 @@ import {
   type PlanCondition,
   type PlanPick,
   type PlanTask,
+  patrolPointIndex,
   removeCombined,
+  removePatrolPoint,
   setSignal,
 } from '@open-northland/editor/players';
 import {
@@ -17,7 +19,7 @@ import {
   planConditionSentence,
   sentenceText,
 } from '@open-northland/editor/rules';
-import { conditionRef, idNumber, type ScriptDocument } from '@open-northland/map-format';
+import { conditionRef, idNumber, PATROL_POINTS_MIN, type ScriptDocument } from '@open-northland/map-format';
 import { button, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { type ChoiceEntry, choiceList } from '../../../../rule-lines/choice-list.js';
@@ -238,7 +240,17 @@ export function slotListing(
     }
     case 'place': {
       const places = slotChoices({ kind: 'place', place: pick.place, named: null }, source()) ?? [];
-      return { ...listing(places, held, { peeks: true }), buttons: [pickNew(pick.place)] };
+      const shown = { ...listing(places, held, { peeks: true }), buttons: [pickNew(pick.place)] };
+      // A patrol walking through more than the fewest points lets one go.
+      const point = patrolPointIndex(target.field);
+      if (row.kind !== 'patrol' || point === null || point >= row.points.length) return shown;
+      if (row.points.length <= PATROL_POINTS_MIN) return shown;
+      const remove = button('on-button');
+      write(remove, own.choices.combinedRemove);
+      remove.addEventListener('click', () =>
+        editing.edit(target, (plan) => removePatrolPoint(plan, target.index, point)),
+      );
+      return { ...shown, buttons: [...shown.buttons, remove] };
     }
     case 'houseType': {
       // Any building is the absent house type.

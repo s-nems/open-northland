@@ -45,6 +45,8 @@ export const planVocabulary = {
     switchOnRule: '{condition}: włącz regułę {rule}',
     attackSeat:
       '{condition}: atakuj gracza {target}, od {min} do {max} żołnierzy, waga {weight}, zbiórka w punkcie {rally}, postawa: {orders}',
+    patrol:
+      '{condition}: patroluj przez punkty {points}, od {min} do {max} żołnierzy, waga {weight}, postawa: {orders}[, postój {pauseSeconds} w każdym]',
   },
   flags: {
     sticky: ' (raz spełniony, zostaje spełniony)',
@@ -209,6 +211,7 @@ export const planWords = {
       setParts: 'Przełączenie komputera',
       switchOnRule: 'Włączenie reguły',
       attackSeat: 'Atak na gracza',
+      patrol: 'Patrol',
     },
   },
   refusals: {
@@ -218,6 +221,8 @@ export const planWords = {
     nameLong: 'Nazwa ma najwyżej {count} znaków.',
     combinedFull: 'Warunek łączy już {count} warunków, najwięcej, ile gra czyta.',
     combinedLast: 'Warunek łączy co najmniej jeden warunek.',
+    pointsFull: 'Patrol przechodzi już przez {count} punktów, najwięcej, ile mieści plan.',
+    pointsLast: 'Patrol przechodzi przez co najmniej {count} punkty.',
     past: 'Więcej niż zwykle (od {min} do {max}). „Gotowe” jeszcze raz zapisze {value}.',
   },
   slots: {
@@ -262,6 +267,8 @@ export const planWords = {
     on: 'włącza czy wyłącza',
     rule: 'reguła',
     target: 'gracz',
+    points: 'punkt',
+    pauseSeconds: 'postój w każdym punkcie',
   },
   name: {
     clear: 'Bez nazwy',
@@ -273,6 +280,7 @@ export const planWords = {
     never: 'nigdy niespełniony: zadanie nie rusza',
     combinedRemove: 'Usuń z listy',
     combinedAdd: 'Dołącz jeszcze jeden warunek',
+    pointAdd: 'Dodaj kolejny punkt do trasy',
     groupNone: 'Bez grupy',
     addSignal: 'Nowy sygnał',
     nameAdd: 'Nazwij to zadanie',

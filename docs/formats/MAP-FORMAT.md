@@ -291,7 +291,7 @@ stage 4, which bounds a hostile document's cost. Bounds lie far past content map
 | `places`, `groups`, `units`, `families`, `start.bans`, a folder's `rules`, `texts` (`MAX_LONG_LIST_ENTRIES`) | 65,536 | 2,422 units |
 | `meta.subMaps` | 256 | 4 |
 | a name dictionary; `transitions.names` | 65,536; 10,922 | 927 patterns |
-| `meta.assets`; `fish`; `victory`; a victory row's goods; a `combined` condition's conditions | 512; 500; 19; 8; 10 | |
+| `meta.assets`; `fish`; `victory`; a victory row's goods; a `combined` condition's conditions; a `patrol` task's points | 512; 500; 19; 8; 10; 16 | |
 | a language record | 16 | 7 |
 | a module's lists | as "Modules" states | |
 | every other list (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page |
@@ -870,7 +870,8 @@ and has no switch. A `setParts` task turns switches on or off during the match, 
   absent `houseType` as 0.
 - Unfilled or pointing at a deleted place, condition, counter or rule, a task's `condition`, `area`,
   `rally`, `point` or `rule`, a `combined` entry, a delay's `of`, a condition's `area` or `counter`, or
-  `idleArea` is `null`, refused at "References".
+  `idleArea` is `null`, refused at "References". A deleted point leaves a `patrol`'s `points`; a round
+  left with fewer than 2 keeps `null` entries up to 2, refused alike.
 - A condition has an `id` `c<n>`, unique per seat; `n` is the slot the game addresses it by. `sticky:
   true` keeps it held once it held. A condition reference (`AiRef`) holds a condition's id, the signal
   a `signalRaised` condition of the seat waits for, `'always'` or `'never'`.
@@ -906,6 +907,7 @@ A task has a `condition` (AiRef). Every kind except `disband`, `setParts` and `s
 | --- | --- |
 | `defend` | keeps soldiers in `area` within bounds; none while `min` > 0 and no `max` (`players.defendWithoutCap` warns) |
 | `attack` | gathers soldiers at `rally` and attacks `area`; `orders` (`'none' \| 'attack' \| 'defend' \| 'ignore' \| 'flee'`) is what they are told |
+| `patrol` | walks soldiers through `points` (2..16) in order and from the last back to the first, standing `pauseSeconds` (absent 0) at each; `orders` as for `attack` |
 | `attackSeat` | gathers soldiers at `rally` and strikes `target`'s building nearest `rally`, the next once it falls, then `target`'s people; `orders` as for `attack`. Takes nobody while the seat does not stand as an enemy to `target` or `target` has nothing left |
 | `spawnPeople` | places `count` people (at most 500, clause 14) at `point`, in the people group `into` or `'none'`; once with `once`, else repeatedly at the game's pace |
 | `setStance`, `disband` | once |
@@ -922,6 +924,9 @@ condition and task above, read in game time, and on:
 - An `attackSeat` band strikes one target at a time: of what `target` holds when the band picks, its
   building nearest `rally`, a person only once no building is left. It keeps that target until it falls
   or changes hands, and picks afresh each time its condition holds again.
+- A `patrol` band sets out for its first point when the task first holds and walks on to the next once
+  it stood at a point its pause; a point it cannot reach holds it up a few minutes at most. A save keeps
+  where the band is on its round, and a task whose condition holds again goes on from there.
 - On a seat reserved for the map's computer ("Seats and the lobby"), `disabled` runs neither the plan
   nor the computer player; `planOnly` runs the plan alone.
 - A condition is noticed within 5 seconds of game time, an area condition within a minute.

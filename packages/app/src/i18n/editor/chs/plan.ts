@@ -42,6 +42,8 @@ export const planVocabulary = {
     switchOnRule: '{condition}：启用规则 {rule}',
     attackSeat:
       '{condition}：用 {min} 到 {max} 名士兵进攻玩家 {target}，权重 {weight}，在点 {rally} 集合，士兵模式：{orders}',
+    patrol:
+      '{condition}：用 {min} 到 {max} 名士兵依次巡逻点 {points}，权重 {weight}，士兵模式：{orders}[，每点停留 {pauseSeconds}]',
   },
   flags: {
     sticky: '（一旦满足，就一直满足）',
@@ -205,6 +207,7 @@ export const planWords = {
       setParts: '切换电脑的部分',
       switchOnRule: '启用规则',
       attackSeat: '进攻玩家',
+      patrol: '巡逻',
     },
   },
   refusals: {
@@ -214,6 +217,8 @@ export const planWords = {
     nameLong: '名称最多 {count} 个字符。',
     combinedFull: '这个条件已组合 {count} 个条件，这是游戏读取的上限。',
     combinedLast: '组合条件中至少要有一个条件。',
+    pointsFull: '巡逻路线已有 {count} 个点，已达计划上限。',
+    pointsLast: '巡逻路线至少有 {count} 个点。',
     past: '超出常用范围（{min} 到 {max}）。再按一次“完成”即写入 {value}。',
   },
   slots: {
@@ -258,6 +263,8 @@ export const planWords = {
     on: '开启或关闭',
     rule: '规则',
     target: '玩家',
+    points: '点',
+    pauseSeconds: '每点停留',
   },
   name: {
     clear: '无名称',
@@ -269,6 +276,7 @@ export const planWords = {
     never: '从不满足：任务不会执行',
     combinedRemove: '从列表中移除',
     combinedAdd: '再组合一个条件',
+    pointAdd: '为路线再加一个点',
     groupNone: '无群组',
     addSignal: '新信号',
     nameAdd: '为这项任务命名',

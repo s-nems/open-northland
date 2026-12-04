@@ -34,7 +34,7 @@ export type PlanMark =
     })
   | (Node & {
       readonly kind: 'point';
-      /** Where people are placed, or where an attack's band gathers. */
+      /** Where people are placed, or where an attack's band gathers or a patrol walks through. */
       readonly role: 'spawn' | 'rally';
       readonly colour: number;
       readonly look: PlanLook;
@@ -150,6 +150,36 @@ export function planMarks(
         const { hx, hy } = drawing.rally;
         const label = boundsText(words, drawing.soldiers);
         return [{ kind: 'point', role: 'rally', hx, hy, colour, look, label, badge }];
+      }
+      case 'patrol': {
+        const { points } = drawing;
+        // The round closes back onto its first point.
+        const legs: PlanMark[] =
+          points.length < 2
+            ? []
+            : points.map((from, at) => {
+                const to = points[(at + 1) % points.length] ?? from;
+                return {
+                  kind: 'arrow',
+                  from: { hx: from.hx, hy: from.hy },
+                  to: { hx: to.hx, hy: to.hy, range: to.range },
+                  colour,
+                  look,
+                };
+              });
+        const stops = points.map(
+          (point, at): PlanMark => ({
+            kind: 'point',
+            role: 'rally',
+            hx: point.hx,
+            hy: point.hy,
+            colour,
+            look,
+            label: at === 0 ? boundsText(words, drawing.soldiers) : null,
+            badge: at === 0 ? badge : null,
+          }),
+        );
+        return [...legs, ...stops];
       }
     }
   };

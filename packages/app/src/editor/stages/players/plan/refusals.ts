@@ -1,6 +1,11 @@
 import { MAP_AI_COMBINED_CONDITIONS, MAP_AI_CONDITION_SLOTS } from '@open-northland/data';
 import type { PlanRefusal } from '@open-northland/editor/players';
-import { MAX_LABEL_CHARS, MAX_LIST_ENTRIES } from '@open-northland/map-format';
+import {
+  MAX_LABEL_CHARS,
+  MAX_LIST_ENTRIES,
+  PATROL_POINTS_MAX,
+  PATROL_POINTS_MIN,
+} from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 
@@ -23,5 +28,9 @@ export function planRefusalText(
       return formatMessage(words.combinedFull, { count: MAP_AI_COMBINED_CONDITIONS });
     case 'combinedLast':
       return words[refusal.refused];
+    case 'pointsFull':
+      return formatMessage(words.pointsFull, { count: PATROL_POINTS_MAX });
+    case 'pointsLast':
+      return formatMessage(words.pointsLast, { count: PATROL_POINTS_MIN });
   }
 }

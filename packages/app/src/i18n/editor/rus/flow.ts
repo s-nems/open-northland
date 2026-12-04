@@ -64,6 +64,7 @@ export const flow = {
       setParts: 'переключение',
       switchOnRule: 'включение правила',
       attackSeat: 'атака на игрока',
+      patrol: 'патруль',
     },
     more: '+{count}',
     moreTip: 'Показать остальное',

@@ -42,6 +42,8 @@ export const planVocabulary = {
     switchOnRule: '{condition}：啟用規則 {rule}',
     attackSeat:
       '{condition}：用 {min} 到 {max} 名士兵進攻玩家 {target}，權重 {weight}，在點 {rally} 集合，士兵模式：{orders}',
+    patrol:
+      '{condition}：用 {min} 到 {max} 名士兵依次巡邏點 {points}，權重 {weight}，士兵模式：{orders}[，每點停留 {pauseSeconds}]',
   },
   flags: {
     sticky: '（一旦滿足，就一直滿足）',
@@ -205,6 +207,7 @@ export const planWords = {
       setParts: '切換電腦的部分',
       switchOnRule: '啟用規則',
       attackSeat: '進攻玩家',
+      patrol: '巡邏',
     },
   },
   refusals: {
@@ -214,6 +217,8 @@ export const planWords = {
     nameLong: '名稱最多 {count} 個字元。',
     combinedFull: '這個條件已組合 {count} 個條件，這是遊戲讀取的上限。',
     combinedLast: '組合條件中至少要有一個條件。',
+    pointsFull: '巡邏路線已有 {count} 個點，已達計畫上限。',
+    pointsLast: '巡邏路線至少有 {count} 個點。',
     past: '超出常用範圍（{min} 到 {max}）。再按一次「完成」即寫入 {value}。',
   },
   slots: {
@@ -258,6 +263,8 @@ export const planWords = {
     on: '開啟或關閉',
     rule: '規則',
     target: '玩家',
+    points: '點',
+    pauseSeconds: '每點停留',
   },
   name: {
     clear: '無名稱',
@@ -269,6 +276,7 @@ export const planWords = {
     never: '從不滿足：任務不會執行',
     combinedRemove: '從清單中移除',
     combinedAdd: '再組合一個條件',
+    pointAdd: '為路線再加一個點',
     groupNone: '無群組',
     addSignal: '新訊號',
     nameAdd: '為這項任務命名',

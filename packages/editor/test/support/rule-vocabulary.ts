@@ -99,6 +99,8 @@ const PLAN_WORDS: PlanVocabulary = {
     switchOnRule: '{condition}: rule={rule}',
     attackSeat:
       '{condition}: attack player={target} min={min} max={max} weight={weight} rally={rally} stance={orders}',
+    patrol:
+      '{condition}: patrol points={points} min={min} max={max} weight={weight} stance={orders}[ pause={pauseSeconds}]',
   },
   flags: {
     sticky: ' +sticky',

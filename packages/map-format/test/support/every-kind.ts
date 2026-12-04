@@ -132,6 +132,15 @@ const script = {
         { kind: 'disband', label: 'Rozejście', condition: 'never' },
         { kind: 'setParts', inactive: true, condition: 'never', parts: ['roadBuild'], on: false },
         ...['none', 'defend', 'ignore', 'flee'].map((orders) => ({
+          kind: 'patrol',
+          inactive: true,
+          weight: 1,
+          condition: 'always',
+          soldiers: { min: 1 },
+          points: ['p1', 'p1'],
+          orders,
+        })),
+        ...['none', 'defend', 'ignore', 'flee'].map((orders) => ({
           kind: 'attackSeat',
           inactive: true,
           weight: 1,
@@ -200,6 +209,16 @@ const script = {
         { kind: 'setParts', label: 'Pobudka', condition: 'c13', parts: ['military', 'houseBuild'], on: true },
         { kind: 'switchOnRule', label: 'Odwet', condition: 'c16', rule: 'r1' },
         { kind: 'switchOnRule', inactive: true, condition: 'c26', rule: 'r2' },
+        {
+          kind: 'patrol',
+          label: 'Obchód',
+          weight: 2,
+          condition: 'c6',
+          soldiers: { min: 3, max: 6 },
+          points: ['p1', 'p1', 'p1'],
+          orders: 'attack',
+          pauseSeconds: SAMPLE_SECONDS,
+        },
         {
           kind: 'attackSeat',
           label: 'Najazd',

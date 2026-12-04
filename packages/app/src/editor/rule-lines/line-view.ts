@@ -213,7 +213,7 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   for (const field of view.unshown) {
     const chip = control('editor-option', `chip:${field}`);
     write(chip, slotNoun(words, field, null));
-    setTip(chip, words.unshownTip);
+    setTip(chip, view.unshownTips?.[field] ?? words.unshownTip);
     chip.addEventListener('click', () => actions.slot(view, field, chip, null, false));
     text.append(' ', chip);
   }
