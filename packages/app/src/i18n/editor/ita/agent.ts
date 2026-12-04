@@ -25,7 +25,7 @@ export const agent = {
   extensionFailed: "Impossibile salvare l'estensione.",
   copy: 'Copia',
   copied: 'Copiato',
-  copyFailed: 'Copia non riuscita. Seleziona il testo e copialo tu.',
+  copyFailed: 'Copia non riuscita. Seleziona il testo e copialo manualmente.',
   web: "La connessione all'agente IA funziona solo nella versione desktop del gioco. Installala per usare l'IA.",
   download: 'Scarica la versione desktop',
   activity: {
@@ -51,9 +51,9 @@ export const agent = {
         many: "Verranno annullati {count} passi fatti da quando l'agente ha iniziato a lavorare.",
       },
       yours: {
-        one: 'Di questi, {count} è tuo: la cronologia è una sola linea, quindi i tuoi passi intermedi non possono restare.',
-        few: 'Di questi, {count} sono tuoi: la cronologia è una sola linea, quindi i tuoi passi intermedi non possono restare.',
-        many: 'Di questi, {count} sono tuoi: la cronologia è una sola linea, quindi i tuoi passi intermedi non possono restare.',
+        one: 'Di questi, {count} è tuo: la cronologia è una sola linea, quindi i tuoi passi intermedi non si possono conservare.',
+        few: 'Di questi, {count} sono tuoi: la cronologia è una sola linea, quindi i tuoi passi intermedi non si possono conservare.',
+        many: 'Di questi, {count} sono tuoi: la cronologia è una sola linea, quindi i tuoi passi intermedi non si possono conservare.',
       },
       chat: "La chat parte dalla prima modifica dell'agente dopo l'attivazione della connessione, l'apertura della mappa o l'ultimo ritorno.",
       restoreHint: 'Finché non fai una nuova modifica, «Ripristina» nel messaggio riporta indietro i passi.',

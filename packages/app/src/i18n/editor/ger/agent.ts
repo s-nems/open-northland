@@ -11,10 +11,11 @@ export const agent = {
   offHint: 'Schalte sie ein, um einen Agenten wie Claude Code, Codex CLI oder Cursor zu verbinden.',
   address: 'Adresse für den Agenten',
   moved:
-    'Port {port} war belegt, deshalb hat sich die Adresse geändert. Früher eingerichtete Clients brauchen die neue Adresse.',
+    'Port {port} war belegt, deshalb hat sich die Adresse geändert. Bereits eingerichtete Clients brauchen die neue Adresse.',
   portsTaken:
-    'Die Verbindung ist nicht gestartet: Port {port} und die folgenden sind von anderen Programmen belegt. Schließe eines davon und schalte die Verbindung erneut ein.',
-  notStarted: 'Die Verbindung ist nicht gestartet. Schalte sie erneut ein oder starte das Spiel neu.',
+    'Die Verbindung konnte nicht gestartet werden: Port {port} und die folgenden sind von anderen Programmen belegt. Schließe eines davon und schalte die Verbindung erneut ein.',
+  notStarted:
+    'Die Verbindung konnte nicht gestartet werden. Schalte sie erneut ein oder starte das Spiel neu.',
   claudeCode: 'Claude Code: im Terminal ausführen.',
   codex: 'Codex CLI: in ~/.codex/config.toml eintragen.',
   cursor: 'Cursor: diesen Eintrag in ~/.cursor/mcp.json ergänzen.',
@@ -51,9 +52,9 @@ export const agent = {
         many: '{count} Schritte seit dem Arbeitsbeginn des Agenten werden rückgängig gemacht.',
       },
       yours: {
-        one: 'Davon ist {count} deiner: Der Verlauf ist eine einzige Linie, deine Schritte dazwischen bleiben daher nicht erhalten.',
-        few: 'Davon sind {count} deine: Der Verlauf ist eine einzige Linie, deine Schritte dazwischen bleiben daher nicht erhalten.',
-        many: 'Davon sind {count} deine: Der Verlauf ist eine einzige Linie, deine Schritte dazwischen bleiben daher nicht erhalten.',
+        one: 'Davon stammt {count} von dir: Der Verlauf ist eine einzige Linie, deine Schritte dazwischen bleiben daher nicht erhalten.',
+        few: 'Davon stammen {count} von dir: Der Verlauf ist eine einzige Linie, deine Schritte dazwischen bleiben daher nicht erhalten.',
+        many: 'Davon stammen {count} von dir: Der Verlauf ist eine einzige Linie, deine Schritte dazwischen bleiben daher nicht erhalten.',
       },
       chat: 'Der Chat beginnt mit der ersten Änderung des Agenten nach dem Einschalten der Verbindung, dem Öffnen der Karte oder der letzten Rückkehr.',
       restoreHint:
