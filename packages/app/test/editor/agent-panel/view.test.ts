@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { agentPanelView, openingPage } from '../../../src/editor/agent-panel/view.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
+import { formatMessage } from '../../../src/i18n/index.js';
 
 const PORT = 52847;
 const MOVED_PORT = 52849;
@@ -18,25 +19,29 @@ describe('agentPanelView', () => {
 
   it('switched off names its state and says what switching on allows, without an address', () => {
     const view = agentPanelView({ enabled: false, port: null, defaultPort: PORT }, words);
-    expect([view.state, view.switchedOn, view.name, view.address]).toEqual([
+    expect([view.state, view.switchedOn, view.name, view.summary, view.address]).toEqual([
       'off',
       false,
-      'Połączenie z agentem AI: wyłączone',
+      words.off,
+      words.offSummary,
       null,
     ]);
-    expect(view.summary).toMatch(/^Wyłączone\./);
   });
 
   it('switched on before the server holds a port reads as starting, not as a failure', () => {
     const view = agentPanelView({ enabled: true, port: null, defaultPort: PORT }, words);
     expect([view.state, view.switchedOn, view.address, view.warning]).toEqual(['starting', true, null, null]);
-    expect(view.name).toBe('Połączenie z agentem AI: uruchamia się');
+    expect([view.name, view.summary]).toEqual([words.starting, words.startingSummary]);
   });
 
   it('on says an agent can connect while the editor is open, and gives the address', () => {
     const view = agentPanelView({ enabled: true, port: PORT, defaultPort: PORT }, words);
-    expect([view.state, view.name, view.warning]).toEqual(['on', 'Połączenie z agentem AI: włączone', null]);
-    expect(view.summary).toBe('Włączone: agent może się połączyć, dopóki edytor jest otwarty.');
+    expect([view.state, view.name, view.summary, view.warning]).toEqual([
+      'on',
+      words.on,
+      words.onSummary,
+      null,
+    ]);
     expect(view.address).toBe(`http://127.0.0.1:${PORT}/mcp`);
   });
 
@@ -44,7 +49,7 @@ describe('agentPanelView', () => {
     const view = agentPanelView({ enabled: true, port: MOVED_PORT, defaultPort: PORT }, words);
     expect([view.state, view.summary]).toEqual(['moved', words.onSummary]);
     expect(view.address).toBe(`http://127.0.0.1:${MOVED_PORT}/mcp`);
-    expect(view.warning).toMatch(new RegExp(`^Port ${PORT} był zajęty`));
+    expect(view.warning).toBe(formatMessage(words.moved, { port: PORT }));
   });
 
   it('a server that failed to start keeps the switch on and says why', () => {
@@ -52,8 +57,13 @@ describe('agentPanelView', () => {
       { enabled: true, port: null, defaultPort: PORT, failed: 'portsTaken' },
       words,
     );
-    expect([taken.state, taken.switchedOn, taken.address]).toEqual(['failed', true, null]);
-    expect(taken.summary).toContain(`port ${PORT} i kolejne`);
+    expect([taken.state, taken.switchedOn, taken.name, taken.address]).toEqual([
+      'failed',
+      true,
+      words.failed,
+      null,
+    ]);
+    expect(taken.summary).toBe(formatMessage(words.portsTaken, { port: PORT }));
     const broken = agentPanelView(
       { enabled: true, port: null, defaultPort: PORT, failed: 'notStarted' },
       words,
