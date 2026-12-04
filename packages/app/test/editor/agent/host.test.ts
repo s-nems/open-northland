@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, openedFixture, SUB_MAP } from '../../../../editor/test/fixtures/map.js';
 import { rulesScript } from '../../../../editor/test/fixtures/rules.js';
 import { GROUND_VIEW } from '../../../../editor/test/support/ground.js';
+import { type AgentActivity, createAgentActivity } from '../../../src/editor/agent/activity.js';
 import { BUSY_WAIT_MS, type BusySource, editorBusy } from '../../../src/editor/agent/busy.js';
 import { createEditorAgentHosts, type LoadedContent } from '../../../src/editor/agent/host.js';
 import type { AgentViewSource } from '../../../src/editor/agent/view.js';
@@ -67,6 +68,7 @@ function attachedMap(
     readonly busy?: readonly BusySource[];
     readonly subMaps?: boolean;
     readonly onOff?: (listener: () => void) => () => void;
+    readonly activity?: AgentActivity;
   } = {},
 ) {
   const { map } = openedFixture();
@@ -94,7 +96,7 @@ function attachedMap(
       throw new Error('the fixture builds no world');
     },
   });
-  const host = createEditorAgentHosts(options.onOff).open({
+  const host = createEditorAgentHosts(options.onOff, options.activity ?? createAgentActivity()).open({
     model,
     history,
     problems,
@@ -286,5 +288,98 @@ describe('the editor agent host of the page', () => {
     expect(await refusedWhileBusy(model)).toMatch(
       /busy {2}The player has a window that holds the editor open/,
     );
+  });
+});
+
+/** A rule label written by the player, outside the agent's host, as one undo step. */
+function playerRelabel(
+  model: ReturnType<typeof attachedMap>['model'],
+  history: ReturnType<typeof attachedMap>['history'],
+  label: string,
+): void {
+  const base = model.main.script;
+  const folders = base.folders.map((folder) => ({
+    ...folder,
+    rules: folder.rules.map((rule) => ({ ...rule, label })),
+  }));
+  commitScriptEdit(model, history, {
+    base,
+    script: { ...base, folders },
+    step: ruleStep('agent', {}),
+    parts: ['rules'],
+  });
+}
+
+const probeRule = (note: string, label: string) => ({
+  note,
+  ops: [{ ...PROBE_RULE.ops[0], value: { ...PROBE_RULE.ops[0]?.value, label } }],
+});
+
+describe('what the host tells the page about the agent', () => {
+  it('logs each call by name, a write with its note and outcome, never its arguments', async () => {
+    const activity = createAgentActivity(() => 0);
+    attachedMap({ activity });
+    await answerEditorAgent('read_script', { ids: ['r1'] });
+    await answerEditorAgent('apply_edits', PROBE_RULE);
+    await answerEditorAgent('apply_edits', {
+      note: 'Break it',
+      ops: [{ op: 'delete', type: 'rule', id: 'r999' }],
+    });
+    expect(activity.calls).toEqual([
+      { at: 0, tool: 'read_script', write: null },
+      { at: 0, tool: 'apply_edits', write: { note: 'Add a probe rule', outcome: 'applied' } },
+      { at: 0, tool: 'apply_edits', write: { note: 'Break it', outcome: 'refused' } },
+    ]);
+    expect(activity.working).toBe(false);
+  });
+
+  it('rolls the chat back over a player step between, and the next answer names the undone steps', async () => {
+    const activity = createAgentActivity();
+    const { model, history } = attachedMap({ activity });
+    playerRelabel(model, history, 'Before the chat');
+    const before = model.main.script;
+    await answerEditorAgent('apply_edits', probeRule('Add the first rule', 'First'));
+    await answerEditorAgent('apply_edits', probeRule('Add the second rule', 'Second'));
+    playerRelabel(model, history, 'Player');
+    expect(activity.steps()).toEqual({ agent: 2, player: 1 });
+    const rolled = activity.rollBack();
+    expect(rolled?.steps).toEqual({ agent: 2, player: 1 });
+    expect(model.main.script).toBe(before);
+    expect(activity.steps()).toBeNull();
+    const header = (await answerEditorAgent('read_script', {})).text.split('\n')[0];
+    expect(header).toMatch(
+      /^map "Dolina" \| scope main \| rev \d+ \| the player undid your steps "Add the second rule", "Add the first rule"$/,
+    );
+    expect(rolled?.restore()).toBe(true);
+    expect(ruleCount(model)).toBe(before.folders.reduce((sum, folder) => sum + folder.rules.length, 0) + 2);
+    expect(activity.steps()).toEqual({ agent: 2, player: 1 });
+  });
+
+  it('forgets the log and the anchor once the player switches the server off', async () => {
+    let switchedOff = (): void => undefined;
+    const activity = createAgentActivity();
+    attachedMap({
+      activity,
+      onOff: (listener) => {
+        switchedOff = listener;
+        return () => undefined;
+      },
+    });
+    await answerEditorAgent('apply_edits', PROBE_RULE);
+    expect([activity.calls.length, activity.steps()]).toEqual([1, { agent: 1, player: 0 }]);
+    switchedOff();
+    expect([activity.calls, activity.steps()]).toEqual([[], null]);
+  });
+
+  it('lets the anchor go when the map closes', async () => {
+    const activity = createAgentActivity();
+    attachedMap({ activity });
+    await answerEditorAgent('apply_edits', PROBE_RULE);
+    expect(activity.steps()).toEqual({ agent: 1, player: 0 });
+    opened.splice(0).forEach(({ problems, detach }) => {
+      detach();
+      problems.dispose();
+    });
+    expect([activity.steps(), activity.rollBack(), activity.calls.length]).toEqual([null, null, 1]);
   });
 });
