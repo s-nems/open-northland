@@ -30,7 +30,7 @@ import {
   weatherChange,
 } from '@open-northland/editor/rules';
 import { MAX_LIST_ENTRIES } from '@open-northland/map-format';
-import { objectAt } from '../../terrain/lattice.js';
+import { objectAt } from '../../terrain/index.js';
 import { problem } from '../problems.js';
 import {
   boolean,
