@@ -233,6 +233,22 @@
   padding: 6px 10px;
   border-left: 2px solid var(--bronze-lo);
 }
+/* A chat app's last step: requests to type, each quoted in the page language's marks. */
+.on-hud .editor-agent__examples {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0 0 0 10px;
+  border-left: 2px solid var(--bronze-lo);
+  list-style: none;
+}
+.on-hud .editor-agent__example {
+  color: var(--text-hi);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.4;
+  quotes: auto;
+}
 /* Under a step, what not to do instead: in the warning colour, its edge too. */
 .on-hud .editor-agent__warn {
   padding: 2px 10px;
@@ -293,7 +309,20 @@
 .on-hud .editor-agent__saved--failed {
   color: var(--warning);
 }
-.on-hud :is(.editor-agent__copy-failed, .editor-agent__saved)[hidden] {
+.on-hud .editor-agent__said {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--agent-gap);
+}
+.on-hud .editor-agent__said > .editor-agent__saved {
+  margin: 0;
+}
+.on-hud.editor .editor-agent__reveal {
+  padding: 2px 10px;
+  font-size: 12px;
+}
+.on-hud :is(.editor-agent__copy-failed, .editor-agent__said, .editor-agent__reveal)[hidden] {
   display: none;
 }
 .on-hud .editor-agent__download {

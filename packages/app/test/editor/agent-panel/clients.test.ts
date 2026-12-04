@@ -53,4 +53,19 @@ describe('clientSetup', () => {
       `claude mcp add --transport http --scope user northland-editor ${ADDRESS}`,
     ]);
   });
+
+  it('ends a chat app with what to ask, a code editor or terminal tool with one line, and no other', () => {
+    for (const { id, kind } of AGENT_CLIENTS) {
+      const last = clientSetup(id, ADDRESS, words).steps.at(-1);
+      if (kind === 'app')
+        expect(last, id).toEqual({
+          kind: 'ask',
+          text: words.chat.ask,
+          examples: words.chat.examples,
+          ready: words.chat.ready,
+        });
+      else if (kind === 'other') expect(last?.text, id).not.toBe(words.thenAsk);
+      else expect(last, id).toEqual({ kind: 'say', text: words.thenAsk });
+    }
+  });
 });

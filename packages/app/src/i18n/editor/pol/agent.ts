@@ -97,10 +97,22 @@ export const agent = {
       json: 'Wiele klientów przyjmuje taki wpis w ustawieniach JSON:',
       note: 'Klucz adresu bywa nazwany url, serverUrl albo httpUrl: sprawdź w dokumentacji klienta. Nie połączy się klient, który uruchamia serwery tylko przez stdio, ani strona w przeglądarce.',
     },
+    chat: {
+      ask: 'Gotowe. Teraz po prostu napisz w oknie rozmowy, własnymi słowami, co chcesz zrobić z mapą otwartą w edytorze. Na przykład:',
+      examples: [
+        'Opowiedz mi, co się dzieje na tej mapie.',
+        'Dodaj cel: zbierz 20 drewna, w nagrodę 3 tragarzy.',
+        'Sprawdź, czy mapa ma błędy.',
+      ],
+      ready:
+        'Gra musi działać, z mapą otwartą w edytorze i włączonym połączeniem. Każdą zmianę cofniesz: Ctrl+Z albo „Cofnij zmiany agenta” w karcie Aktywność.',
+    },
+    thenAsk: 'Potem zapytaj agenta o mapę otwartą w edytorze.',
   },
   saveExtension: 'Zapisz rozszerzenie dla Claude Desktop',
   extensionSaved: 'Zapisano {name}.',
   extensionFailed: 'Nie udało się zapisać rozszerzenia.',
+  showInFolder: 'Pokaż w folderze',
   copy: 'Kopiuj',
   copied: 'Skopiowano',
   copyFailed: 'Nie udało się skopiować. Zaznacz tekst i skopiuj go samodzielnie.',

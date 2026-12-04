@@ -34,6 +34,9 @@ export interface DesktopEditorAgent {
   subscribe(listener: (status: EditorAgentStatus) => void): () => void;
   /** Asks the player where to save the extension that connects Claude Desktop, and saves it there. */
   saveClaudeExtension(): Promise<ClaudeExtensionSave>;
+  /** Shows the extension this run last saved in the system file manager; false when there is none or
+   *  it is gone. The page never learns where it is. */
+  revealClaudeExtension(): Promise<boolean>;
 }
 
 /** `window.desktop.editorAgent` whole: what the popover uses, and whether this page has a map open in

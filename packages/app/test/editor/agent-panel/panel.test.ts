@@ -22,13 +22,14 @@ afterEach(() => {
 
 /** The panel of a shell whose switch is on and whose save dialog ends with `saves` in turn, drawn
  *  once the shell answered. */
-async function mountPanel(saves: readonly (ClaudeExtensionSave | Error)[] = []) {
+async function mountPanel(saves: readonly (ClaudeExtensionSave | Error)[] = [], revealed = true) {
   const listeners = new Set<(status: EditorAgentStatus) => void>();
   const saveClaudeExtension = vi.fn(async () => {
     const next = saves[saveClaudeExtension.mock.calls.length - 1];
     if (next instanceof Error || next === undefined) throw next ?? new Error('no answer');
     return next;
   });
+  const revealClaudeExtension = vi.fn(async () => revealed);
   const shell: DesktopEditorAgent = {
     serve: vi.fn(),
     status: async () => ON,
@@ -38,6 +39,7 @@ async function mountPanel(saves: readonly (ClaudeExtensionSave | Error)[] = []) 
       return () => listeners.delete(listener);
     },
     saveClaudeExtension,
+    revealClaudeExtension,
   };
   const activity = createAgentActivity();
   const frame = document.body.appendChild(document.createElement('div'));
@@ -48,7 +50,7 @@ async function mountPanel(saves: readonly (ClaudeExtensionSave | Error)[] = []) 
   const announce = (status: EditorAgentStatus): void => {
     for (const listener of listeners) listener(status);
   };
-  return { panel, anchor, activity, saveClaudeExtension, announce };
+  return { panel, anchor, activity, saveClaudeExtension, revealClaudeExtension, announce };
 }
 
 function find<T extends HTMLElement = HTMLElement>(selector: string): T {
@@ -59,29 +61,54 @@ function find<T extends HTMLElement = HTMLElement>(selector: string): T {
 const tab = (client: string): HTMLButtonElement => find(`[data-agent-client="${client}"]`);
 
 describe('the Claude Desktop tab', () => {
-  it('saves the extension through the shell and names the saved file', async () => {
-    const { saveClaudeExtension } = await mountPanel([{ kind: 'saved', name: 'northland-editor.mcpb' }]);
+  it('saves the extension through the shell, names the saved file and shows it in its folder', async () => {
+    const { saveClaudeExtension, revealClaudeExtension } = await mountPanel([
+      { kind: 'saved', name: 'northland-editor.mcpb' },
+    ]);
     const save = find<HTMLButtonElement>('.editor-agent__save');
-    const outcome = find('.editor-agent__saved');
+    const said = find('.editor-agent__said');
+    const reveal = find<HTMLButtonElement>('.editor-agent__reveal');
     expect(save.textContent).toBe(words.saveExtension);
-    expect(outcome.hidden).toBe(true);
+    expect(said.hidden).toBe(true);
     save.click();
-    await vi.waitFor(() => expect(outcome.hidden).toBe(false));
+    await vi.waitFor(() => expect(said.hidden).toBe(false));
     expect(saveClaudeExtension).toHaveBeenCalledOnce();
-    expect(outcome.textContent).toBe('Saved northland-editor.mcpb.');
+    expect(find('.editor-agent__saved').textContent).toBe('Saved northland-editor.mcpb.');
+    expect([reveal.hidden, reveal.textContent]).toEqual([false, words.showInFolder]);
+    reveal.click();
+    expect(revealClaudeExtension).toHaveBeenCalledOnce();
+    await Promise.resolve();
+    expect(reveal.hidden).toBe(false);
+  });
+
+  it('drops the folder button once the shell has no saved file to show', async () => {
+    await mountPanel([{ kind: 'saved', name: 'northland-editor.mcpb' }], false);
+    find<HTMLButtonElement>('.editor-agent__save').click();
+    const reveal = find<HTMLButtonElement>('.editor-agent__reveal');
+    await vi.waitFor(() => expect(reveal.hidden).toBe(false));
+    reveal.click();
+    await vi.waitFor(() => expect(reveal.hidden).toBe(true));
   });
 
   it('says nothing after a cancel and warns after a failure, the shell refusing included', async () => {
     await mountPanel([{ kind: 'cancelled' }, new Error('Refused')]);
     const save = find<HTMLButtonElement>('.editor-agent__save');
-    const outcome = find('.editor-agent__saved');
+    const said = find('.editor-agent__said');
     save.click();
     await vi.waitFor(() => expect(save.getAttribute('aria-busy')).toBe('false'));
-    expect(outcome.hidden).toBe(true);
+    expect(said.hidden).toBe(true);
     save.click();
-    await vi.waitFor(() => expect(outcome.hidden).toBe(false));
+    await vi.waitFor(() => expect(said.hidden).toBe(false));
+    const outcome = find('.editor-agent__saved');
     expect(outcome.textContent).toBe(words.extensionFailed);
     expect(outcome.classList.contains('editor-agent__saved--failed')).toBe(true);
+    expect(find('.editor-agent__reveal').hidden).toBe(true);
+  });
+
+  it('ends with what to ask in the chat, the requests quoted', async () => {
+    await mountPanel();
+    const examples = [...document.querySelectorAll('.editor-agent__step:last-child q')];
+    expect(examples.map((quoted) => quoted.textContent)).toEqual(words.clients.chat.examples);
   });
 });
 

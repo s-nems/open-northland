@@ -47,25 +47,49 @@ export async function claudeDesktopBundle({
   ]);
 }
 
+export interface ClaudeBundleSaverPorts {
+  /** Asks the player where to save and answers the chosen path, or nothing. */
+  show(): Promise<string | undefined>;
+  build(): Promise<Uint8Array>;
+  write(path: string, bytes: Uint8Array): Promise<void>;
+  /** Logs why a save failed. */
+  report(error: unknown): void;
+  exists(path: string): Promise<boolean>;
+  /** Shows the file at `path` in the system file manager. */
+  reveal(path: string): void;
+}
+
+export interface ClaudeBundleSaver {
+  save(): Promise<ClaudeBundleSave>;
+  /** Shows the last bundle this run saved in the file manager; false when none was saved or it is gone. */
+  reveal(): Promise<boolean>;
+}
+
 /**
- * The shell's way to save the bundle: `show` asks the player where and answers the chosen path or
- * nothing; only that path is written. A failure says only that it failed, logged by `report`.
+ * The shell's way to save the bundle: only the path the player chose is written. A failure says only
+ * that it failed. The saved path stays in the shell, so the page can ask to see the file but never
+ * learns where it is.
  */
-export function createClaudeBundleSaver(
-  show: () => Promise<string | undefined>,
-  build: () => Promise<Uint8Array>,
-  write: (path: string, bytes: Uint8Array) => Promise<void>,
-  report: (error: unknown) => void,
-): () => Promise<ClaudeBundleSave> {
-  return async () => {
-    const path = await show();
-    if (path === undefined) return { kind: 'cancelled' };
-    try {
-      await write(path, await build());
-      return { kind: 'saved', name: basename(path) };
-    } catch (error) {
-      report(error);
-      return { kind: 'failed' };
-    }
+export function createClaudeBundleSaver(ports: ClaudeBundleSaverPorts): ClaudeBundleSaver {
+  let saved: string | null = null;
+  return {
+    async save() {
+      const path = await ports.show();
+      if (path === undefined) return { kind: 'cancelled' };
+      try {
+        await ports.write(path, await ports.build());
+        saved = path;
+        return { kind: 'saved', name: basename(path) };
+      } catch (error) {
+        ports.report(error);
+        return { kind: 'failed' };
+      }
+    },
+    async reveal() {
+      const path = saved;
+      if (path === null || !(await ports.exists(path))) return false;
+      ports.reveal(path);
+      return true;
+    },
   };
 }

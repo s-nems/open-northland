@@ -94,10 +94,22 @@ export const agent = {
       json: '许多客户端的 JSON 设置都接受这样的配置：',
       note: '地址的键名可能是 url、serverUrl 或 httpUrl，请查看客户端的文档。只能通过 stdio 运行服务器的客户端以及浏览器中的网页都无法连接。',
     },
+    chat: {
+      ask: '好了。现在只需在聊天窗口里用自己的话说出你想对编辑器中打开的地图做什么。例如：',
+      examples: [
+        '跟我说说这张地图上发生了什么。',
+        '添加一个目标：收集 20 木材，奖励 3 名搬运工。',
+        '检查一下这张地图有没有错误。',
+      ],
+      ready:
+        '游戏需要在运行，编辑器中打开着地图，并且连接已开启。每处修改都可以撤销：按 Ctrl+Z，或在“动态”页点击“撤销智能体的修改”。',
+    },
+    thenAsk: '然后向智能体询问编辑器中打开的地图。',
   },
   saveExtension: '保存 Claude Desktop 扩展',
   extensionSaved: '已保存 {name}。',
   extensionFailed: '无法保存扩展。',
+  showInFolder: '在文件夹中显示',
   copy: '复制',
   copied: '已复制',
   copyFailed: '复制失败。请选中文本后手动复制。',

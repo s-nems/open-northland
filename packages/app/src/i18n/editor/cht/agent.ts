@@ -94,10 +94,22 @@ export const agent = {
       json: '許多用戶端的 JSON 設定都接受這樣的項目：',
       note: '位址的鍵名可能是 url、serverUrl 或 httpUrl，請查看用戶端的文件。只能透過 stdio 執行伺服器的用戶端以及瀏覽器中的網頁都無法連線。',
     },
+    chat: {
+      ask: '好了。現在只要在聊天視窗裡用自己的話說出你想對編輯器中開啟的地圖做什麼。例如：',
+      examples: [
+        '跟我說說這張地圖上發生了什麼。',
+        '新增一個目標：收集 20 木材，獎勵 3 名搬運工。',
+        '檢查一下這張地圖有沒有錯誤。',
+      ],
+      ready:
+        '遊戲需要在執行中，編輯器中開著地圖，並且連線已開啟。每項修改都可以復原：按 Ctrl+Z，或在「動態」頁點選「復原智慧代理的修改」。',
+    },
+    thenAsk: '然後向智慧代理詢問編輯器中開啟的地圖。',
   },
   saveExtension: '儲存 Claude Desktop 擴充功能',
   extensionSaved: '已儲存 {name}。',
   extensionFailed: '無法儲存擴充功能。',
+  showInFolder: '在資料夾中顯示',
   copy: '複製',
   copied: '已複製',
   copyFailed: '複製失敗。請選取文字後手動複製。',

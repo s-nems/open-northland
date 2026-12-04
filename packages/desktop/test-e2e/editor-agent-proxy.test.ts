@@ -5,7 +5,7 @@ import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { ElectronApplication } from 'playwright';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
 import { CLAUDE_BUNDLE_NAME } from '../src/editor-agent/claude-desktop/bundle.js';
 import { EDITOR_AGENT_PROFILE_ENV } from '../src/editor-agent/claude-desktop/proxy.js';
 import { EDITOR_AGENT_SETTINGS_FILE, EDITOR_AGENT_SETTINGS_VERSION } from '../src/editor-agent/settings.js';
@@ -94,6 +94,17 @@ test('the Claude Desktop extension the editor saves runs a proxy that reaches th
     await page.locator(`${BUTTON}[data-state="on"]`).click();
     await page.locator(SAVE).click();
     await page.locator('.editor-agent__saved', { hasText: CLAUDE_BUNDLE_NAME }).waitFor();
+    // The page asks to see the file; only the shell knows where it is.
+    await desktop.evaluate(({ shell }) => {
+      const shown: string[] = [];
+      Object.assign(globalThis, { shownInFolder: shown });
+      shell.showItemInFolder = (path) => {
+        shown.push(path);
+      };
+    });
+    await page.locator('.editor-agent__reveal').click();
+    const shell = desktop;
+    await expect.poll(() => shell.evaluate(() => Reflect.get(globalThis, 'shownInFolder'))).toEqual([saved]);
 
     // The system's unzip reads every entry back whole (Windows ships none).
     if (process.platform !== 'win32') execFileSync('unzip', ['-tq', saved]);

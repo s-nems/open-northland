@@ -66,12 +66,18 @@ export function isAgentClient(value: unknown): value is AgentClient {
   return AGENT_CLIENTS.some(({ id }) => id === value);
 }
 
-/** One numbered step of a client's setup: a sentence, a sentence with what to paste, or the button that
- *  saves the Claude Desktop extension. */
+/** One numbered step of a client's setup: a sentence, a sentence with what to paste, the button that
+ *  saves the Claude Desktop extension, or what to ask a chat app once it is connected. */
 export type ClientStep =
   | { readonly kind: 'say'; readonly text: string; readonly warning?: string }
   | { readonly kind: 'code'; readonly text: string; readonly code: string }
-  | { readonly kind: 'save'; readonly text: string };
+  | { readonly kind: 'save'; readonly text: string }
+  | {
+      readonly kind: 'ask';
+      readonly text: string;
+      readonly examples: readonly string[];
+      readonly ready: string;
+    };
 
 /** A client's setup: its steps, and a line of what to know after them, if any. */
 export interface ClientSetup {
@@ -81,14 +87,33 @@ export interface ClientSetup {
 
 const say = (text: string): ClientStep => ({ kind: 'say', text });
 const code = (text: string, pasted: string): ClientStep => ({ kind: 'code', text, code: pasted });
+/** A chat app's last step: a player who only chats would otherwise not know what to do next. */
+const ask = ({ chat }: EditorMessages['agent']['clients']): ClientStep => ({
+  kind: 'ask',
+  text: chat.ask,
+  examples: chat.examples,
+  ready: chat.ready,
+});
 
 /** A JSON file's `mcpServers` entry for the server, in the shape `entry` gives. */
 const mcpServers = (entry: Readonly<Record<string, string>>): string =>
   JSON.stringify({ mcpServers: { [AGENT_SERVER_NAME]: entry } }, null, JSON_INDENT);
 
-/** What the player does in `client` to reach the server at `address`. Snippets are code, never
- *  translated. */
+/** What the player does in `client` to reach the server at `address`, and for a code editor or a
+ *  terminal tool a last line that the agent is ready for questions. Snippets are code, never translated. */
 export function clientSetup(
+  client: AgentClient,
+  address: string,
+  words: EditorMessages['agent']['clients'],
+): ClientSetup {
+  const setup = connectSteps(client, address, words);
+  const kind = AGENT_CLIENTS.find(({ id }) => id === client)?.kind;
+  return kind === 'editor' || kind === 'terminal'
+    ? { ...setup, steps: [...setup.steps, say(words.thenAsk)] }
+    : setup;
+}
+
+function connectSteps(
   client: AgentClient,
   address: string,
   words: EditorMessages['agent']['clients'],
@@ -103,13 +128,17 @@ export function clientSetup(
           // Where players went wrong: the sidebar's other entries take the file as an attachment.
           { kind: 'say', text: own.desktopApp, warning: own.warning },
           ...[own.manage, own.drop, own.confirm].map(say),
+          ask(words),
         ],
         note: own.alternative,
       };
     }
     case 'chatgpt': {
       const own = words.chatgpt;
-      return { steps: [say(own.open), code(own.add, address), say(own.save)], note: own.note };
+      return {
+        steps: [say(own.open), code(own.add, address), say(own.save), ask(words)],
+        note: own.note,
+      };
     }
     case 'cursor': {
       const own = words.cursor;

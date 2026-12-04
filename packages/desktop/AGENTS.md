@@ -17,7 +17,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   `window.desktop.faults` (pending faults, clear by id, build versions and machine facts, how the
   previous run ended) and `window.desktop.editorAgent` (serve the agent's tool calls, the server's
   status, switch it on or off, say whether a map is open in the editor, subscribe to its status, save
-  the Claude Desktop extension), which the app feature-detects. A page's worker writes maps over the
+  the Claude Desktop extension and show the saved file in the file manager, its path kept in the
+  shell), which the app feature-detects. A page's worker writes maps over the
   `MessagePort` the preload forwards (`src/maps/port.ts`). Keep that bridge narrow, validate every
   IPC argument and sender, and keep sandbox and context isolation on.
   Saves live in the page's IndexedDB like in a browser. A page or mail link the game opens goes to

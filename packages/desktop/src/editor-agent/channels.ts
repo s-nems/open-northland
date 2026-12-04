@@ -13,3 +13,6 @@ export const EDITOR_AGENT_EDITOR_OPEN_CHANNEL = 'editor-agent:editor-open';
 export const EDITOR_AGENT_CHANGED_CHANNEL = 'editor-agent:changed';
 /** The page asks the shell to save the Claude Desktop extension; it answers a `ClaudeBundleSave`. */
 export const EDITOR_AGENT_SAVE_BUNDLE_CHANNEL = 'editor-agent:save-claude-bundle';
+/** The page asks the shell to show the extension it last saved in the file manager; it answers whether
+ *  there was one to show. */
+export const EDITOR_AGENT_REVEAL_BUNDLE_CHANNEL = 'editor-agent:reveal-claude-bundle';

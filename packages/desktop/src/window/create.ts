@@ -1,3 +1,4 @@
+import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   app,
@@ -15,6 +16,7 @@ import {
   EDITOR_AGENT_CHANGED_CHANNEL,
   EDITOR_AGENT_EDITOR_OPEN_CHANNEL,
   EDITOR_AGENT_REPLY_CHANNEL,
+  EDITOR_AGENT_REVEAL_BUNDLE_CHANNEL,
   EDITOR_AGENT_SAVE_BUNDLE_CHANNEL,
   EDITOR_AGENT_SERVE_CHANNEL,
   EDITOR_AGENT_SET_ENABLED_CHANNEL,
@@ -338,8 +340,8 @@ export function createWindow({
   ipcMain.on(EDITOR_AGENT_EDITOR_OPEN_CHANNEL, (event, open: unknown) => {
     if (fromGame(event) && typeof open === 'boolean') void lifetime.setEditorOpen(open);
   });
-  const saveClaudeBundle = createClaudeBundleSaver(
-    async () => {
+  const claudeBundle = createClaudeBundleSaver({
+    show: async () => {
       const chosen = await dialog.showSaveDialog(win, {
         defaultPath: CLAUDE_BUNDLE_NAME,
         filters: [{ name: 'Claude Desktop extension', extensions: [CLAUDE_BUNDLE_EXTENSION] }],
@@ -347,22 +349,32 @@ export function createWindow({
       });
       return chosen.canceled ? undefined : chosen.filePath;
     },
-    () => editorAgent.claudeBundle(),
-    writeWhole,
-    (error) =>
+    build: () => editorAgent.claudeBundle(),
+    write: writeWhole,
+    report: (error) =>
       console.error(
         'The Claude Desktop extension was not saved:',
         error instanceof Error ? error.message : error,
       ),
-  );
+    exists: (path) =>
+      access(path).then(
+        () => true,
+        () => false,
+      ),
+    reveal: (path) => shell.showItemInFolder(path),
+  });
   // One dialog at a time: a second press while it is open shares its answer.
   let savingBundle: Promise<ClaudeBundleSave> | null = null;
   ipcMain.handle(EDITOR_AGENT_SAVE_BUNDLE_CHANNEL, (event) => {
     if (!fromGame(event)) throw new Error('Refused');
-    savingBundle ??= saveClaudeBundle().finally(() => {
+    savingBundle ??= claudeBundle.save().finally(() => {
       savingBundle = null;
     });
     return savingBundle;
+  });
+  ipcMain.handle(EDITOR_AGENT_REVEAL_BUNDLE_CHANNEL, (event) => {
+    if (!fromGame(event)) throw new Error('Refused');
+    return claudeBundle.reveal();
   });
   ipcMain.on(EDITOR_AGENT_REPLY_CHANNEL, (event, message: unknown) => {
     if (fromGame(event)) bridge.reply(message);

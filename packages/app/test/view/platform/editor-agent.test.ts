@@ -98,6 +98,7 @@ function stubShell(): { shell: ShellEditorAgent; told: boolean[]; tell(status: E
     status: async () => OFF,
     setEnabled: async (on) => (on ? ON : OFF),
     saveClaudeExtension: async () => ({ kind: 'cancelled' }),
+    revealClaudeExtension: async () => false,
     subscribe(next) {
       listener = next;
       return () => undefined;

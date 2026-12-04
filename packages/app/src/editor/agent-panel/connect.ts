@@ -19,14 +19,19 @@ const FAILED_SAVE: ClaudeExtensionSave = { kind: 'failed' };
 /** Ids of the client tabs and their panel, apart per popover. */
 let connectPages = 0;
 
-/** The button that saves the Claude Desktop extension, and what the save said. */
+/** The button that saves the Claude Desktop extension, what the save said, and after a save the button
+ *  that shows the saved file in the system file manager. */
 function saveExtension(shell: DesktopEditorAgent, words: EditorMessages['agent']): HTMLElement {
   const block = element('div', 'editor-agent__saving');
   const save = button('on-button editor-agent__save');
   write(save, words.saveExtension);
+  const said = element('div', 'editor-agent__said');
   const outcome = noteLine('', 'editor-note editor-agent__saved');
   outcome.setAttribute('role', 'status');
-  setHidden(outcome, true);
+  const reveal = button('on-button editor-agent__reveal');
+  write(reveal, words.showInFolder);
+  setHidden(said, true);
+  setHidden(reveal, true);
   // Never disabled, which would take the keyboard out of the popover: a press while saving waits.
   let saving = false;
   save.addEventListener('click', () => {
@@ -45,12 +50,24 @@ function saveExtension(shell: DesktopEditorAgent, words: EditorMessages['agent']
             : saved.kind === 'failed'
               ? words.extensionFailed
               : null;
-        setHidden(outcome, text === null);
-        write(outcome, text ?? '');
+        if (text === null) return;
+        setHidden(said, false);
+        write(outcome, text);
         outcome.classList.toggle('editor-agent__saved--failed', saved.kind === 'failed');
+        setHidden(reveal, saved.kind !== 'saved');
       });
   });
-  block.append(save, outcome);
+  // The shell answers false once the saved file is gone, and the button goes with it.
+  reveal.addEventListener('click', () => {
+    void shell
+      .revealClaudeExtension()
+      .catch(() => false)
+      .then((shown) => {
+        if (!shown) setHidden(reveal, true);
+      });
+  });
+  said.append(outcome, reveal);
+  block.append(save, said);
   return block;
 }
 
@@ -61,6 +78,17 @@ function stepItem(step: ClientStep, shell: DesktopEditorAgent, words: EditorMess
     item.append(noteLine(step.warning, 'editor-note editor-agent__warn'));
   if (step.kind === 'code') item.append(codeBlock(step.code, words));
   else if (step.kind === 'save') item.append(saveExtension(shell, words));
+  else if (step.kind === 'ask') {
+    const examples = element('ul', 'editor-agent__examples');
+    for (const example of step.examples) {
+      const quoted = element('q', 'editor-agent__example');
+      write(quoted, example);
+      const line = element('li', 'editor-agent__example-line');
+      line.append(quoted);
+      examples.append(line);
+    }
+    item.append(examples, noteLine(step.ready, 'editor-note editor-agent__ready'));
+  }
   return item;
 }
 

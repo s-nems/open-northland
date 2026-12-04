@@ -97,10 +97,22 @@ export const agent = {
       json: 'Many clients take this entry in their JSON settings:',
       note: "The address key may be called url, serverUrl or httpUrl; the client's documentation says which. A client that runs servers only over stdio, and any page in a browser, cannot connect.",
     },
+    chat: {
+      ask: "That's it. Now just write in the chat, in your own words, what you want done with the map open in the editor. For example:",
+      examples: [
+        'Tell me what happens on this map.',
+        'Add a goal: gather 20 wood, with 3 carriers as the reward.',
+        'Check the map for mistakes.',
+      ],
+      ready:
+        'The game has to be running, with a map open in the editor and the connection on. You can undo every change: Ctrl+Z, or "Undo agent changes" on the Activity tab.',
+    },
+    thenAsk: 'Then ask the agent about the map open in the editor.',
   },
   saveExtension: 'Save the extension for Claude Desktop',
   extensionSaved: 'Saved {name}.',
   extensionFailed: 'The extension could not be saved.',
+  showInFolder: 'Show in folder',
   copy: 'Copy',
   copied: 'Copied',
   copyFailed: 'Copying failed. Select the text and copy it yourself.',

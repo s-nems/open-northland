@@ -99,10 +99,22 @@ export const agent = {
       json: 'Viele Clients nehmen diesen Eintrag in ihren JSON-Einstellungen an:',
       note: 'Der Schlüssel der Adresse heißt je nach Client url, serverUrl oder httpUrl; die Dokumentation des Clients sagt, welcher. Ein Client, der Server nur über stdio startet, und jede Seite im Browser können sich nicht verbinden.',
     },
+    chat: {
+      ask: 'Fertig. Schreib jetzt einfach im Chatfenster in deinen eigenen Worten, was du mit der Karte im Editor machen möchtest. Zum Beispiel:',
+      examples: [
+        'Erzähl mir, was auf dieser Karte passiert.',
+        'Füge ein Ziel hinzu: 20 Holz sammeln, als Belohnung 3 Träger.',
+        'Prüf, ob die Karte Fehler hat.',
+      ],
+      ready:
+        'Das Spiel muss laufen, mit einer Karte im Editor und eingeschalteter Verbindung. Jede Änderung lässt sich zurücknehmen: Strg+Z oder „Änderungen des Agenten zurücknehmen“ im Reiter Aktivität.',
+    },
+    thenAsk: 'Frag dann den Agenten nach der Karte im Editor.',
   },
   saveExtension: 'Erweiterung für Claude Desktop speichern',
   extensionSaved: '{name} gespeichert.',
   extensionFailed: 'Die Erweiterung konnte nicht gespeichert werden.',
+  showInFolder: 'Im Ordner zeigen',
   copy: 'Kopieren',
   copied: 'Kopiert',
   copyFailed: 'Kopieren fehlgeschlagen. Markiere den Text und kopiere ihn selbst.',

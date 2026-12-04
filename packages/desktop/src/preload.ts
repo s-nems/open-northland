@@ -5,6 +5,7 @@ import {
   EDITOR_AGENT_CHANGED_CHANNEL,
   EDITOR_AGENT_EDITOR_OPEN_CHANNEL,
   EDITOR_AGENT_REPLY_CHANNEL,
+  EDITOR_AGENT_REVEAL_BUNDLE_CHANNEL,
   EDITOR_AGENT_SAVE_BUNDLE_CHANNEL,
   EDITOR_AGENT_SERVE_CHANNEL,
   EDITOR_AGENT_SET_ENABLED_CHANNEL,
@@ -124,6 +125,7 @@ contextBridge.exposeInMainWorld('desktop', {
       ipcRenderer.invoke(EDITOR_AGENT_SET_ENABLED_CHANNEL, on === true),
     saveClaudeExtension: (): Promise<ClaudeBundleSave> =>
       ipcRenderer.invoke(EDITOR_AGENT_SAVE_BUNDLE_CHANNEL),
+    revealClaudeExtension: (): Promise<boolean> => ipcRenderer.invoke(EDITOR_AGENT_REVEAL_BUNDLE_CHANNEL),
     subscribe: (listener: (status: EditorAgentStatus) => void): (() => void) => {
       agentListeners.add(listener);
       return () => {

@@ -97,10 +97,22 @@ export const agent = {
       json: 'Molti client accettano questa voce nelle impostazioni JSON:',
       note: "La chiave dell'indirizzo può chiamarsi url, serverUrl o httpUrl: lo dice la documentazione del client. Un client che avvia i server solo tramite stdio e qualsiasi pagina nel browser non possono collegarsi.",
     },
+    chat: {
+      ask: "Fatto. Ora scrivi nella chat, con parole tue, cosa vuoi fare con la mappa aperta nell'editor. Per esempio:",
+      examples: [
+        'Raccontami cosa succede su questa mappa.',
+        'Aggiungi un obiettivo: raccogliere 20 di legno, in premio 3 trasportatori.',
+        'Controlla se la mappa ha errori.',
+      ],
+      ready:
+        "Il gioco deve essere avviato, con una mappa aperta nell'editor e la connessione attiva. Puoi annullare ogni modifica: Ctrl+Z oppure «Annulla le modifiche dell'agente» nella scheda Attività.",
+    },
+    thenAsk: "Poi chiedi all'agente quello che vuoi sulla mappa aperta nell'editor.",
   },
   saveExtension: "Salva l'estensione per Claude Desktop",
   extensionSaved: '{name} salvato.',
   extensionFailed: "Impossibile salvare l'estensione.",
+  showInFolder: 'Mostra nella cartella',
   copy: 'Copia',
   copied: 'Copiato',
   copyFailed: 'Copia non riuscita. Seleziona il testo e copialo manualmente.',
