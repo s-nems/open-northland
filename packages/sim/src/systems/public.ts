@@ -342,7 +342,6 @@ export { EDIBLE_FORM_BY_DISH, edibleClassOf, edibleGoodFormOf, isFoodIn } from '
 // How the app names a building's house: the same accessors the sim's rules read it through.
 export {
   type HouseKey,
-  houseIdentityKey,
   houseNationOf,
   houseTopStage,
   placingHouse,

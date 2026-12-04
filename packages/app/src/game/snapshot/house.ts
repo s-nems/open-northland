@@ -4,7 +4,7 @@ import { num, type SnapshotEntity } from './base.js';
 
 // The app reads which house a building stands as here alone: everything else takes a `HouseKey` from
 // `houseOf` and hands it to these accessors or the sim's (`systems.houseNationOf`,
-// `systems.houseFootprintOf`, `systems.houseIdentityKey`), never reading its fields.
+// `systems.houseFootprintOf`); its look number is the house's identity, a memo key.
 
 type HouseKey = systems.HouseKey;
 

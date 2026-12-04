@@ -75,7 +75,7 @@ export function buildingModels(
   const geometryCache = new Map<string, GeometryBuildingInfo | undefined>();
   const geometryOf: GeometryBuildingInfoOf = (typeId, house) => {
     if (typeId === undefined || house === undefined) return undefined;
-    const key = `${typeId}:${systems.houseIdentityKey(house)}`;
+    const key = `${typeId}:${house.look}`;
     const held = geometryCache.get(key);
     if (held !== undefined || geometryCache.has(key)) return held;
     const b = byType.get(typeId);
@@ -86,7 +86,7 @@ export function buildingModels(
   const cache = new Map<string, BuildingDoorInfo | undefined>();
   const canonicalInfoOf: BuildingDoorInfoOf = (typeId, house) => {
     if (typeId === undefined || house === undefined) return undefined;
-    const key = `${typeId}:${systems.houseIdentityKey(house)}`;
+    const key = `${typeId}:${house.look}`;
     const held = cache.get(key);
     if (held !== undefined || cache.has(key)) return held;
     const type = byType.get(typeId);

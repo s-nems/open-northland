@@ -14,7 +14,7 @@ import { landscapePlacementRevision } from '../../../components/landscape.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Component, Entity, World } from '../../../ecs/world.js';
 import { nodeOfPosition } from '../../../nav/halfcell.js';
-import { type HouseKey, houseIdentityKey, houseLookOf } from '../../readviews/house.js';
+import { type HouseKey, houseLookOf } from '../../readviews/house.js';
 import { ANCHOR_ONLY, buildingFlagBody, houseFootprintOf, houseUpgradeFootprintOf } from '../geometry.js';
 import { footprintCellsOf } from '../resource-footprint-cells.js';
 import { vehicleAnchorRevision } from '../vehicle-anchors.js';
@@ -128,19 +128,18 @@ export function buildingBlockerCells(
   }
 }
 
-const upgradeReserves = new WeakMap<ContentSet, Map<string, readonly FootprintCell[]>>();
+const upgradeReserves = new WeakMap<ContentSet, Map<number, readonly FootprintCell[]>>();
 
 /** The `blocked` cells of every level above `house` in its chain, less its own, kept per content
  *  and house. A cell only a lower level stood on is no upgrade's ground. A footprint without walls,
  *  as the approximate catalog's, has no growth to tell from its body. */
 function upgradeReserveCells(content: ContentSet, house: HouseKey): readonly FootprintCell[] {
-  let byType = upgradeReserves.get(content);
-  if (byType === undefined) {
-    byType = new Map();
-    upgradeReserves.set(content, byType);
+  let byLook = upgradeReserves.get(content);
+  if (byLook === undefined) {
+    byLook = new Map();
+    upgradeReserves.set(content, byLook);
   }
-  const key = houseIdentityKey(house);
-  const held = byType.get(key);
+  const held = byLook.get(house.look);
   if (held !== undefined) return held;
   const look = houseLookOf(content, house);
   const standing = look?.footprint?.blocked ?? [];
@@ -161,7 +160,7 @@ function upgradeReserveCells(content: ContentSet, house: HouseKey): readonly Foo
       next = buildings.get(next)?.upgradeTarget;
     }
   }
-  byType.set(key, cells);
+  byLook.set(house.look, cells);
   return cells;
 }
 

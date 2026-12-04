@@ -9,7 +9,6 @@ import { houseFootprintOf } from '../footprint/geometry.js';
 import {
   type HouseKey,
   houseBow,
-  houseIdentityKey,
   houseLookOf,
   houseNationOf,
   isFighterJob,
@@ -89,8 +88,8 @@ export function shotsDue(tick: number, occupants: number): number {
   return whole + (tick % SHELTER_SHOT_PERIOD_TICKS < occupants % SHELTER_SHOT_PERIOD_TICKS ? 1 : 0);
 }
 
-/** Each content's defence radii by house ({@link houseIdentityKey}) and anchor row parity, the only part
- *  of the anchor the reach depends on. */
+/** Each content's defence radii by look and anchor row parity, the only part of the anchor the reach
+ *  depends on. */
 const fireRadii = new WeakMap<ContentSet, Map<string, number | undefined>>();
 
 /**
@@ -111,7 +110,7 @@ export function shelterFireRadius(
     radii = new Map();
     fireRadii.set(content, radii);
   }
-  const key = `${houseIdentityKey(house)}:${hy & 1}`;
+  const key = `${house.look}:${hy & 1}`;
   if (radii.has(key)) return radii.get(key);
   const radius = measuredFireRadius(content, house, hx, hy);
   radii.set(key, radius);

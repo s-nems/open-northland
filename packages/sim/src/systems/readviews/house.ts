@@ -69,21 +69,6 @@ export function houseHitpointsOf(content: ContentSet, house: HouseKey): number |
   return houseLookOf(content, house)?.hitpoints;
 }
 
-/** A detached copy of `house`'s identity, for a holder that must notice when the building changes it. */
-export function houseKeyOf(house: HouseKey): HouseKey {
-  return { look: house.look };
-}
-
-/** Whether `a` and `b` stand as the same house. */
-export function sameHouse(a: HouseKey, b: HouseKey): boolean {
-  return a.look === b.look;
-}
-
-/** A string naming `house`'s identity, for a per-content memo keyed by house. */
-export function houseIdentityKey(house: HouseKey): string {
-  return String(house.look);
-}
-
 /** The looks a seat building with `nation` may start `typeId` as, the build menu's offer for the
  *  nation, its default look first; empty where the nation builds no such type. */
 export function startableHouses(content: ContentSet, nation: number, typeId: number): readonly LookEntry[] {

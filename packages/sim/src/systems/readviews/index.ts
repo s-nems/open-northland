@@ -70,15 +70,12 @@ export { edibleGoodFormOf, exportedGoodForm, isEdibleFoodIn, isFood, isFoodIn } 
 export {
   type HouseKey,
   houseHitpointsOf,
-  houseIdentityKey,
-  houseKeyOf,
   houseLookOf,
   houseNationOf,
   houseTopStage,
   NO_LOOK,
   placingHouse,
   type StandingHouseFields,
-  sameHouse,
   standingHouse,
   startableHouses,
 } from './house.js';

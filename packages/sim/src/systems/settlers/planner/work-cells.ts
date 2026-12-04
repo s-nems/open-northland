@@ -10,7 +10,7 @@ import type { SystemContext } from '../../context.js';
 import { houseFootprintOf } from '../../footprint/geometry.js';
 import { constructionWorkCells, isShipHouse, shipSiteWorkCells } from '../../footprint/index.js';
 import { type WalkBlockMask, walkBlockMask } from '../../footprint/walk-block-mask.js';
-import { type HouseKey, houseKeyOf, sameHouse } from '../../readviews/index.js';
+import type { HouseKey } from '../../readviews/index.js';
 
 /** A site's {@link standCells} over `blocked` that keep an open side, so no builder is parked in a nook;
  *  every one when all are wedged, so such a site still gets built. */
@@ -78,7 +78,7 @@ interface HeldCells {
   readonly cells: readonly NodeId[];
   readonly x: Fixed;
   readonly y: Fixed;
-  readonly house: HouseKey;
+  readonly look: number;
   readonly area: NodeArea;
   /** A walk-block mask version through which no walkable node of {@link area} flipped. */
   maskVersion: number;
@@ -88,7 +88,7 @@ interface HeldCells {
  * {@link openWorkCells} of the buildings that are neither a wall nor a road site, kept across planner
  * passes per walk-block mask. They are a function of the building's anchor and footprint, the static
  * terrain and the mask around the body, so an entry is served while the anchor and the house
- * ({@link sameHouse}) are unchanged and no walkable node of its area flipped since it was derived.
+ * (its look) are unchanged and no walkable node of its area flipped since it was derived.
  */
 export class HeldWorkCells {
   private readonly entries = new Map<Entity, HeldCells>();
@@ -140,7 +140,7 @@ export class HeldWorkCells {
       cells,
       x: p.x,
       y: p.y,
-      house: houseKeyOf(building),
+      look: building.look,
       area: this.readArea(building, p.x, p.y),
       maskVersion,
     });
@@ -149,7 +149,7 @@ export class HeldWorkCells {
 
   /** Whether `held` still answers for a building of `building` at `p`, moving its mask clock forward. */
   private serves(held: HeldCells, building: HouseKey, p: { x: Fixed; y: Fixed }): boolean {
-    if (held.x !== p.x || held.y !== p.y || !sameHouse(held.house, building)) return false;
+    if (held.x !== p.x || held.y !== p.y || held.look !== building.look) return false;
     const version = this.mask.version;
     if (held.maskVersion === version) return true;
     if (this.mask.flippedSince(held.area, held.maskVersion, ANY_FLIP)) return false;
