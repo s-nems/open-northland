@@ -262,6 +262,7 @@ export const SET_FIELDS: OpHandler<'set_fields'> = {
         list: op.list,
         previous: line,
         home: homeOf(batch, ruleId, op.list, line),
+        written: op.set,
       },
       batch,
     );

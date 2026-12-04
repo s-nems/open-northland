@@ -124,6 +124,22 @@ describe('apply_edits line ops', () => {
     expect(ruleOf(map, 'r4').actions).toEqual([{ kind: 'winMatch', seat: 0 }]);
   });
 
+  it('names the field a misnamed set key meant, though the stored line holds that field', async () => {
+    const reply = await apply(portsOf(stanceScript()), [
+      {
+        op: 'set_fields',
+        id: 'r4',
+        list: 'actions',
+        index: 0,
+        expect: { kind: 'setStance' },
+        set: { stanse: 'friend' },
+      },
+    ]);
+    expect(reply.text).toContain(
+      'ops[0].set.stanse  unknownKey  got key "stanse". Did you mean stance? setStance takes:',
+    );
+  });
+
   it("adds lines beside a player's edit of the same rule made after the agent read it", async () => {
     const ports = portsOf();
     const map = mapOf(ports);

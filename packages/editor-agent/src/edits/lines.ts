@@ -142,6 +142,8 @@ export interface LineWrite {
   readonly previous?: TypedLine | undefined;
   /** Where `previous` stands in the stored rule, whose text an inline text may write over. */
   readonly home?: TextHome | undefined;
+  /** The fields the agent wrote, where `raw` lays them over `previous` (set_fields); else `raw`. */
+  readonly written?: Readonly<Record<string, unknown>>;
 }
 
 export type LineCheck =
@@ -260,10 +262,10 @@ function heldText(field: LineField, kind: string, { previous, home }: LineWrite)
   return typeof held === 'string' && home !== undefined ? { id: held as TextId, home } : undefined;
 }
 
-/** Each unknown key of `raw` whose nearest field name is a field `raw` leaves out: the field it was
- *  likely meant for, `secs` for `seconds`. */
+/** Each unknown key of `written` whose nearest field name is a field `written` leaves out: the field it
+ *  was likely meant for, `secs` for `seconds`. */
 function misnamedFields(
-  raw: Readonly<Record<string, unknown>>,
+  written: Readonly<Record<string, unknown>>,
   unknown: readonly string[],
   fields: readonly LineField[],
 ): ReadonlyMap<string, string> {
@@ -271,7 +273,7 @@ function misnamedFields(
   const meant = new Map<string, string>();
   for (const key of unknown) {
     const [nearest] = nearestWords(key, names, 1);
-    if (nearest !== undefined && raw[nearest] === undefined) meant.set(key, nearest);
+    if (nearest !== undefined && written[nearest] === undefined) meant.set(key, nearest);
   }
   return meant;
 }
@@ -301,7 +303,7 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
   const unknown = Object.keys(raw).filter(
     (key) => key !== 'kind' && !fields.some((field) => field.name === key),
   );
-  const meant = misnamedFields(raw, unknown, fields);
+  const meant = misnamedFields(write.written ?? raw, unknown, fields);
   const problems: Problem[] = unknown.map((key) => {
     const guess = meant.get(key);
     const hint = guess === undefined ? '' : ` Did you mean ${guess}?`;
