@@ -10,10 +10,11 @@ import { type ModelPart, STAGES, type StageId } from '../model/index.js';
  * `warning`: worth checking, may be marked intended. `todo`: a step before the first game. A step
  * that `replacesPlayable` fires only while the map has no player; it then hides the Playable refusals
  * and blocks play in their place, and once a player exists the Playable refusals show instead.
- * `reads` are the parts of the map whose change runs the check again.
+ * `reads` are the parts of the map whose change runs the check again. A warning `aboutMap` is always
+ * about the whole map, a cell or a file, never one thing or seat, so its intended mark hides it whole.
  */
 export type CheckDefinition =
-  | { readonly severity: 'warning'; readonly reads: readonly ModelPart[] }
+  | { readonly severity: 'warning'; readonly reads: readonly ModelPart[]; readonly aboutMap?: true }
   | { readonly severity: 'todo'; readonly reads: readonly ModelPart[]; readonly replacesPlayable?: true };
 
 /** A reason the game's stages refuse the map for: it blocks play from its stage on. */
@@ -33,9 +34,9 @@ const WHOLE_MAP: readonly ModelPart[] = ['terrain', 'objects', 'units', 'seats',
  * old id at the next save. Table order is the order of rows within a section of the list.
  */
 export const CHECKS = {
-  'rules.noWayToWin': { severity: 'warning', reads: ['rules', 'seats', 'texts'] },
-  'rules.endingWaiting': { severity: 'warning', reads: ['rules', 'seats', 'texts'] },
-  'rules.endingOutdated': { severity: 'warning', reads: ['rules', 'seats', 'texts'] },
+  'rules.noWayToWin': { severity: 'warning', reads: ['rules', 'seats', 'texts'], aboutMap: true },
+  'rules.endingWaiting': { severity: 'warning', reads: ['rules', 'seats', 'texts'], aboutMap: true },
+  'rules.endingOutdated': { severity: 'warning', reads: ['rules', 'seats', 'texts'], aboutMap: true },
   'rules.victoryWithoutLobby': { severity: 'warning', reads: WHOLE_MAP },
   'players.addPlayers': { severity: 'todo', reads: ['seats'], replacesPlayable: true },
   'players.placeStarts': { severity: 'todo', reads: ['seats'], replacesPlayable: true },
@@ -61,31 +62,31 @@ export const CHECKS = {
   'rules.placeOffMap': { severity: 'warning', reads: WHOLE_MAP },
   'rules.unusedPlace': { severity: 'warning', reads: ['rules', 'seats'] },
   'rules.unusedGroup': { severity: 'warning', reads: ['rules', 'seats', 'units'] },
-  'rules.endingFolderGone': { severity: 'warning', reads: WHOLE_MAP },
+  'rules.endingFolderGone': { severity: 'warning', reads: WHOLE_MAP, aboutMap: true },
   'texts.writeDescription': { severity: 'todo', reads: ['texts'] },
-  'texts.missingTranslations': { severity: 'warning', reads: ['texts', 'rules', 'seats'] },
+  'texts.missingTranslations': { severity: 'warning', reads: ['texts', 'rules', 'seats'], aboutMap: true },
   'texts.missingMainLanguage': { severity: 'warning', reads: WHOLE_MAP },
-  'texts.unusedFile': { severity: 'warning', reads: WHOLE_MAP },
-  'terrain.unknownMaterial': { severity: 'warning', reads: WHOLE_MAP },
-  'terrain.unknownPattern': { severity: 'warning', reads: WHOLE_MAP },
-  'terrain.unknownTransition': { severity: 'warning', reads: WHOLE_MAP },
-  'objects.fishOffWater': { severity: 'warning', reads: GROUND },
+  'texts.unusedFile': { severity: 'warning', reads: WHOLE_MAP, aboutMap: true },
+  'terrain.unknownMaterial': { severity: 'warning', reads: WHOLE_MAP, aboutMap: true },
+  'terrain.unknownPattern': { severity: 'warning', reads: WHOLE_MAP, aboutMap: true },
+  'terrain.unknownTransition': { severity: 'warning', reads: WHOLE_MAP, aboutMap: true },
+  'objects.fishOffWater': { severity: 'warning', reads: GROUND, aboutMap: true },
   'objects.unitOffLand': { severity: 'warning', reads: GROUND },
   'objects.houseInWater': { severity: 'warning', reads: GROUND },
-  'objects.unknownObjectType': { severity: 'warning', reads: WHOLE_MAP },
+  'objects.unknownObjectType': { severity: 'warning', reads: WHOLE_MAP, aboutMap: true },
   'objects.ignoredLink': { severity: 'warning', reads: ['units'] },
-  'check.staleMark': { severity: 'warning', reads: WHOLE_MAP },
+  'check.staleMark': { severity: 'warning', reads: WHOLE_MAP, aboutMap: true },
   // What converting an original-format map could not carry over: they read the conversion's notes,
   // which no edit changes.
-  'players.convertedNoScript': { severity: 'warning', reads: [] },
-  'texts.convertedNoTexts': { severity: 'warning', reads: [] },
-  'rules.convertedLines': { severity: 'warning', reads: [] },
-  'rules.convertedLost': { severity: 'warning', reads: [] },
-  'players.convertedUnread': { severity: 'warning', reads: [] },
-  'objects.convertedSkipped': { severity: 'warning', reads: [] },
-  'objects.convertedDetails': { severity: 'warning', reads: [] },
-  'texts.convertedMissingTexts': { severity: 'warning', reads: [] },
-  'texts.convertedMissingPages': { severity: 'warning', reads: [] },
+  'players.convertedNoScript': { severity: 'warning', reads: [], aboutMap: true },
+  'texts.convertedNoTexts': { severity: 'warning', reads: [], aboutMap: true },
+  'rules.convertedLines': { severity: 'warning', reads: [], aboutMap: true },
+  'rules.convertedLost': { severity: 'warning', reads: [], aboutMap: true },
+  'players.convertedUnread': { severity: 'warning', reads: [], aboutMap: true },
+  'objects.convertedSkipped': { severity: 'warning', reads: [], aboutMap: true },
+  'objects.convertedDetails': { severity: 'warning', reads: [], aboutMap: true },
+  'texts.convertedMissingTexts': { severity: 'warning', reads: [], aboutMap: true },
+  'texts.convertedMissingPages': { severity: 'warning', reads: [], aboutMap: true },
 } as const satisfies Readonly<Record<`${StageId}.${string}`, CheckDefinition>>;
 
 export type EditorCheckId = keyof typeof CHECKS;

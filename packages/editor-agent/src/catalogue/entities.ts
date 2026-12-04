@@ -1,3 +1,4 @@
+import { CHECKS } from '@open-northland/editor/check';
 import { MAX_UNIT_COUNT } from '../edits/units/value.js';
 import { DEFAULT_MAX_DISTANCE, MAX_DISTANCE } from '../spots/index.js';
 import type { CatalogueEntry } from './entry.js';
@@ -10,6 +11,11 @@ interface EntityText {
   readonly notes?: readonly string[];
   readonly terms?: readonly string[];
 }
+
+/** The warnings whose findings are about the whole map, as the editor's check table declares them. */
+const MAP_WIDE_CHECKS: readonly string[] = Object.entries(CHECKS).flatMap(([id, definition]) =>
+  definition.severity === 'warning' && 'aboutMap' in definition ? [id] : [],
+);
 
 const PLACE_NOTE = 'A place stays on the node it is written at; take it from find_spots.';
 
@@ -195,10 +201,19 @@ const ENTITIES: readonly EntityText[] = [
   },
   {
     name: 'check',
-    value: '{"intended": true | false}, an id get_problems lists',
+    value:
+      '{"intended": true | false, "subjects"?: ["r12", "$wave", "seat 2", ...]}, an id get_problems lists',
     sentence: "a check's warnings in the scope, marked intended as the check list does",
-    example: { op: 'patch', type: 'check', id: 'rules.neverSwitchedOn', value: { intended: true } },
-    notes: ['patch is its only op.'],
+    example: {
+      op: 'patch',
+      type: 'check',
+      id: 'rules.neverSwitchedOn',
+      value: { intended: true, subjects: ['r12'] },
+    },
+    notes: [
+      'patch is its only op. subjects names the things or seats whose warnings it marks or unmarks: ids, $names of the batch, "seat N"; left out, every warning of the check in the scope.',
+      `These checks are about the whole map, never one thing, so they take no subjects and a mark hides every warning of them, later ones too: ${MAP_WIDE_CHECKS.join(', ')}.`,
+    ],
   },
 ];
 

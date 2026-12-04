@@ -135,6 +135,15 @@ describe('searchCatalogue', () => {
     ).toHaveLength(ENTITY_TYPES.length);
   });
 
+  it("documents a check mark's subjects and names the checks about the whole map from the editor's table", () => {
+    const check = renderCatalogueHits(searchCatalogue(ports, { query: 'check', in: 'entities' }));
+    expect(check).toContain('"subjects"?: ["r12", "$wave", "seat 2", ...]');
+    const wide = check.split('\n').find((line) => line.includes('about the whole map, never one thing'));
+    expect(wide).toContain('rules.noWayToWin');
+    expect(wide).toContain('texts.missingTranslations');
+    expect(wide).not.toContain('rules.neverSwitchedOn');
+  });
+
   it('answers the same twice', () => {
     const query = { query: 'goods area', limit: 20 };
     expect(renderCatalogueHits(searchCatalogue(agentPorts(), query))).toBe(
