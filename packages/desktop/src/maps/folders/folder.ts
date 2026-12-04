@@ -13,6 +13,7 @@ import { ownTitleOf } from '@open-northland/map-import/map-versions';
 import { presentEntry } from '../disk.js';
 import { MAX_INSTALLED_MAP_FILE_BYTES } from '../installed.js';
 import { readBoundedFile } from '../local-input.js';
+import type { EntryProblem } from './problems.js';
 
 /** What the store knows of one file of a map's folder: as `lstat` saw it, and the SHA-256 of its bytes. */
 export interface FileFact {
@@ -24,10 +25,13 @@ export interface FileFact {
 export type FileFacts = ReadonlyMap<MapFileSuffix, FileFact>;
 
 /** A folder that holds no map the store reads, and why; it is left as it lies. */
-export class ForeignFolder extends Error {}
+export class ForeignFolder extends Error {
+  constructor(readonly problem: EntryProblem) {
+    super(`Not a map folder: ${problem.reason}`);
+  }
+}
 
 const META = MAP_DOCUMENT_SUFFIXES.meta;
-const TERRAIN = MAP_DOCUMENT_SUFFIXES.terrain;
 
 /** The file name map `mapId` keeps a file of `suffix` under, inside its folder as inside its zip. */
 export const mapFileName = (mapId: string, suffix: MapFileSuffix): string => `${mapId}${suffix}`;
@@ -63,7 +67,8 @@ export async function mapFilesIn(folder: string): Promise<{
     (name) => name.endsWith(META) && MapId.safeParse(name.slice(0, -META.length)).success,
   );
   const [meta, ...others] = metas;
-  if (meta === undefined || others.length > 0) throw new ForeignFolder('no single meta document');
+  if (meta === undefined) throw new ForeignFolder({ reason: 'notMap' });
+  if (others.length > 0) throw new ForeignFolder({ reason: 'severalMaps' });
   const mapId = meta.slice(0, -META.length);
   const stats = new Map<MapFileSuffix, { size: number; mtimeMs: number }>();
   for (const name of names) {
@@ -71,21 +76,24 @@ export async function mapFilesIn(folder: string): Promise<{
     if (!isMapFileSuffix(suffix)) continue;
     const entry = await presentEntry(join(folder, name));
     if (entry === null) continue;
-    if (!entry.isFile() || entry.size > MAX_INSTALLED_MAP_FILE_BYTES)
-      throw new ForeignFolder(`${name} is no regular map file within the size limit`);
+    if (entry.isSymbolicLink()) throw new ForeignFolder({ reason: 'link', file: name });
+    if (!entry.isFile()) throw new ForeignFolder({ reason: 'notMap' });
+    if (entry.size > MAX_INSTALLED_MAP_FILE_BYTES)
+      throw new ForeignFolder({ reason: 'tooLarge', file: name });
     stats.set(suffix, { size: entry.size, mtimeMs: entry.mtimeMs });
   }
-  if (stats.size > MAX_STORED_MAP_FILES) throw new ForeignFolder('too many map files');
+  if (stats.size > MAX_STORED_MAP_FILES) throw new ForeignFolder({ reason: 'tooLarge', file: null });
   return { mapId, stats };
 }
 
 /** The facts of `stats`, each file read and hashed again unless `known` holds it at the same size
- *  and time. */
+ *  and time; `read` collects the bytes of the files read. */
 export async function factsOf(
   folder: string,
   mapId: string,
   stats: ReadonlyMap<MapFileSuffix, { size: number; mtimeMs: number }>,
   known: FileFacts | undefined,
+  read?: Map<MapFileSuffix, Uint8Array>,
 ): Promise<FileFacts> {
   const facts = new Map<MapFileSuffix, FileFact>();
   for (const [suffix, stat] of stats) {
@@ -98,6 +106,7 @@ export async function factsOf(
       join(folder, mapFileName(mapId, suffix)),
       MAX_INSTALLED_MAP_FILE_BYTES,
     );
+    read?.set(suffix, bytes);
     facts.set(suffix, { ...stat, sha256: sha256(bytes) });
   }
   return facts;
@@ -119,56 +128,40 @@ export function sameStats(
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** A JSON document of map `mapId` in `folder`, parsed; throws `ForeignFolder` for one that is not. */
-async function documentOf(
+/** What a map's meta document in `folder` says without the schema: its title in its own language,
+ *  which names the folder, and its `identity.revision`, 0 without one. Throws `ForeignFolder` for a
+ *  meta document that does not read or names another map. */
+export async function metaFactsOf(
   folder: string,
   mapId: string,
-  suffix: MapFileSuffix,
-): Promise<Readonly<Record<string, unknown>>> {
-  let parsed: unknown;
+): Promise<{ readonly title: string | null; readonly revision: number }> {
+  const file = mapFileName(mapId, META);
+  let meta: unknown;
   try {
-    const bytes = await readBoundedFile(
-      join(folder, mapFileName(mapId, suffix)),
-      MAX_INSTALLED_MAP_FILE_BYTES,
-    );
-    parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-  } catch (error) {
-    throw new ForeignFolder(`${suffix} does not read: ${String(error)}`);
+    const bytes = await readBoundedFile(join(folder, file), MAX_INSTALLED_MAP_FILE_BYTES);
+    meta = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  } catch {
+    throw new ForeignFolder({ reason: 'document', file, path: '' });
   }
-  if (!isRecord(parsed)) throw new ForeignFolder(`${suffix} is no document`);
-  return parsed;
+  const header = isRecord(meta) && isRecord(meta.header) ? meta.header : {};
+  if (!isRecord(meta) || header.map !== mapId || versionEnvelopeOf(meta) === null)
+    throw new ForeignFolder({ reason: 'document', file, path: 'header' });
+  const identity = isRecord(meta.identity) ? meta.identity : {};
+  const revision = Number.isSafeInteger(identity.revision) ? Number(identity.revision) : 0;
+  return { title: ownTitleOf(meta), revision };
 }
 
-/** What a map's meta document says of the map, read without the schema, which a later format's may
- *  not pass: its format, its title in its own language and the map it was copied from. */
-export interface MetaFacts {
-  readonly mapFormat: number;
-  readonly title: string | null;
-  readonly copyOf: string | null;
-}
-
-export async function metaFactsOf(folder: string, mapId: string): Promise<MetaFacts> {
-  const meta = await documentOf(folder, mapId, META);
-  const header = isRecord(meta.header) ? meta.header : {};
-  const envelope = versionEnvelopeOf(meta);
-  if (header.map !== mapId || envelope === null)
-    throw new ForeignFolder('the meta document names another map');
-  const origin = isRecord(meta.origin) ? meta.origin : {};
-  const copyOf = isRecord(origin.copyOf) ? origin.copyOf.map : null;
-  return {
-    mapFormat: envelope.format,
-    title: ownTitleOf(meta),
-    copyOf: MapId.safeParse(copyOf).success ? (copyOf as string) : null,
-  };
-}
-
-/** The size of the map's main terrain in cells, from its terrain document. */
-export async function terrainSizeOf(
+/** The bytes of map `mapId`'s files `suffixes` in `folder`, each read within the file limit. */
+export async function filesOf(
   folder: string,
   mapId: string,
-): Promise<{ readonly width: number; readonly height: number }> {
-  const { width, height } = await documentOf(folder, mapId, TERRAIN);
-  const positive = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) > 0;
-  if (!positive(width) || !positive(height)) throw new ForeignFolder('the terrain holds no size');
-  return { width, height };
+  suffixes: Iterable<MapFileSuffix>,
+): Promise<Map<MapFileSuffix, Uint8Array>> {
+  const files = new Map<MapFileSuffix, Uint8Array>();
+  for (const suffix of suffixes)
+    files.set(
+      suffix,
+      await readBoundedFile(join(folder, mapFileName(mapId, suffix)), MAX_INSTALLED_MAP_FILE_BYTES),
+    );
+  return files;
 }

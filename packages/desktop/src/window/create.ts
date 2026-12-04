@@ -30,8 +30,10 @@ import {
   READ_MAP_VERSION_CHANNEL,
   REMOVE_MAP_VERSION_CHANNEL,
   SAVE_MAP_FILE_CHANNEL,
+  SCAN_MAPS_FOLDER_CHANNEL,
   SHOW_MAPS_FOLDER_CHANNEL,
   SHOW_UNREADABLE_MAPS_CHANNEL,
+  UNPACK_MAP_CHANNEL,
   UNREADABLE_MAPS_CHANNEL,
 } from '../maps/channels.js';
 import { createShellMapStores } from '../maps/combined.js';
@@ -285,6 +287,14 @@ export function createWindow({
     if (!fromGame(event)) throw new Error('Refused');
     const failure = await shell.openPath(await authors.shownFolder());
     if (failure !== '') throw new Error(failure);
+  });
+  ipcMain.handle(SCAN_MAPS_FOLDER_CHANNEL, (event) => {
+    if (!fromGame(event)) throw new Error('Refused');
+    return authors.rescan();
+  });
+  ipcMain.handle(UNPACK_MAP_CHANNEL, (event, mapId: unknown) => {
+    if (!fromGame(event)) throw new Error('Refused');
+    return authors.unpack(mapId);
   });
   ipcMain.handle(MAP_CLOSED_CHANNEL, (event, mapId: unknown) => {
     if (!fromGame(event)) throw new Error('Refused');

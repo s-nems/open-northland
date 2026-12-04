@@ -25,8 +25,10 @@ import {
   READ_MAP_VERSION_CHANNEL,
   REMOVE_MAP_VERSION_CHANNEL,
   SAVE_MAP_FILE_CHANNEL,
+  SCAN_MAPS_FOLDER_CHANNEL,
   SHOW_MAPS_FOLDER_CHANNEL,
   SHOW_UNREADABLE_MAPS_CHANNEL,
+  UNPACK_MAP_CHANNEL,
   UNREADABLE_MAPS_CHANNEL,
 } from './maps/channels.js';
 import { ORIGINAL_GAME_STATUS_CHANNEL, PICK_ORIGINAL_GAME_CHANNEL } from './original-game/channels.js';
@@ -105,6 +107,8 @@ contextBridge.exposeInMainWorld('desktop', {
     showFolder: async (): Promise<void> => {
       await ipcRenderer.invoke(SHOW_MAPS_FOLDER_CHANNEL);
     },
+    scanFolder: (): Promise<unknown> => ipcRenderer.invoke(SCAN_MAPS_FOLDER_CHANNEL),
+    unpack: (mapId: unknown): Promise<unknown> => ipcRenderer.invoke(UNPACK_MAP_CHANNEL, mapId),
     closed: async (mapId: unknown): Promise<void> => {
       await ipcRenderer.invoke(MAP_CLOSED_CHANNEL, mapId);
     },

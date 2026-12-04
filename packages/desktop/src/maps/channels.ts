@@ -19,6 +19,10 @@ export const UNREADABLE_MAPS_CHANNEL = 'maps:unreadable';
 export const SHOW_UNREADABLE_MAPS_CHANNEL = 'maps:show-unreadable';
 /** Shows the author's maps folder in the system's file manager; the page names no path. */
 export const SHOW_MAPS_FOLDER_CHANNEL = 'maps:show-folder';
+/** Reads the maps folder again and answers the maps served from a zip and the entries it cannot use. */
+export const SCAN_MAPS_FOLDER_CHANNEL = 'maps:scan';
+/** Unpacks an author's map served from a zip into a folder of its own, keeping the zip as a version. */
+export const UNPACK_MAP_CHANNEL = 'maps:unpack';
 /** Tells the shell the editor closed an author's map, whose folder may then take the map's title. */
 export const MAP_CLOSED_CHANNEL = 'maps:closed';
 /** Asks where to save a map's file and writes it there. */
