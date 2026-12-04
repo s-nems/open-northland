@@ -184,6 +184,15 @@ describe('the editor agent host of the page', () => {
     expect((await answerEditorAgent('read_script', {})).text).toMatch(/^noMap {2}No map is open/);
   });
 
+  it('answers that no map is open to a call the host took just before its map closed', async () => {
+    const { shown } = attachedMap();
+    // The session ends with its view: no view shows, and none ever did for this host.
+    shown.building = true;
+    const reply = answerEditorAgent('read_script', {});
+    closeMaps();
+    expect((await reply).text).toMatch(/^noMap {2}No map is open/);
+  });
+
   it('reads the open map in English and lands a write in its history as one named step', async () => {
     const { model, history } = attachedMap();
     const read = await answerEditorAgent('read_script', { ids: ['r1'] });
@@ -310,6 +319,19 @@ describe('the editor agent host of the page', () => {
     await vi.advanceTimersByTimeAsync(BUSY_POLL_MS);
     expect((await written).isError).toBe(false);
     expect(ruleCount(model)).toBe(rules + 1);
+  });
+
+  it('answers a dry run at once while the player is busy, since it writes nothing', async () => {
+    attachedMap({ busy: [() => 'an edit'] });
+    vi.useFakeTimers();
+    let answered = false;
+    const checked = answerEditorAgent('apply_edits', { ...PROBE_RULE, dry_run: true });
+    void checked.then(() => {
+      answered = true;
+    });
+    await vi.advanceTimersByTimeAsync(BUSY_POLL_MS);
+    expect(answered).toBe(true);
+    expect((await checked).isError).toBe(false);
   });
 
   it('waits on a stroke, a drag or a held editor in the view', async () => {

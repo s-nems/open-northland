@@ -13,10 +13,11 @@ import {
   type EditorAgentHost,
   type EditorAgentReply,
   logEditorAgentCalls,
+  NO_MAP_REPLY,
   onEditorAgentOff,
 } from '../../view/platform/editor-agent.js';
 import type { MapProblems } from '../check/problems.js';
-import { type AgentActivity, pageAgentActivity } from './activity.js';
+import { type AgentActivity, isDryRun, pageAgentActivity } from './activity.js';
 import { type BusySource, busyNow, waitWhileBusy } from './busy.js';
 import { englishNames, otherNames } from './english-names.js';
 import { type LivePlacementDeps, livePlacement } from './live-placement.js';
@@ -141,8 +142,11 @@ export function createEditorAgentHosts(
         return loading;
       };
       const answer = async (chat: AgentSession, name: string, args: unknown): Promise<EditorAgentReply> => {
+        // A call queued behind others may find the map closed.
+        if (!open) return NO_MAP_REPLY;
         const agentPorts = await portsOf(await contentNow());
-        if (WRITE_TOOLS.has(name)) await waitWhileBusy(busy);
+        // A dry run writes nothing, so nothing the player holds refuses it.
+        if (WRITE_TOOLS.has(name) && !isDryRun(args)) await waitWhileBusy(busy);
         return callTool(agentPorts, chat, name, args);
       };
       return {
@@ -224,9 +228,8 @@ const loadedTables = async (languages: readonly Language[]): Promise<GuiStrings[
   (await Promise.all(languages.map(loadGuiStrings))).filter((strings) => strings !== null);
 
 /** The agent's source over an editor session; the English catalogue and every language's string tables
- *  load at the first call, once for the page. */
+ *  load as the ports are built for a view's content, from the loaders' caches after the first time. */
 export function sessionAgentSource(pieces: SessionAgentPieces): EditorAgentSource {
-  let words: Promise<readonly [EditorMessages, GuiStrings | null, readonly GuiStrings[]]> | null = null;
   return {
     ...pieces,
     scopes: {
@@ -235,19 +238,11 @@ export function sessionAgentSource(pieces: SessionAgentPieces): EditorAgentSourc
       dispose: () => pieces.scopes.dispose(),
     },
     load: async (content) => {
-      const loading =
-        words ??
-        Promise.all([
-          loadEditorMessages('eng'),
-          loadGuiStrings(ENGLISH_STRINGS),
-          loadedTables(OTHER_STRINGS),
-        ]);
-      words = loading;
-      // Words that failed to load are asked for again by the next call.
-      loading.catch(() => {
-        if (words === loading) words = null;
-      });
-      const [english, strings, others] = await loading;
+      const [english, strings, others] = await Promise.all([
+        loadEditorMessages('eng'),
+        loadGuiStrings(ENGLISH_STRINGS),
+        loadedTables(OTHER_STRINGS),
+      ]);
       return loadedContent(pieces, content, english, strings, others);
     },
   };

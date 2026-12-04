@@ -50,7 +50,8 @@ export interface EditorAgentHost {
   call(name: string, args: unknown): Promise<EditorAgentReply>;
 }
 
-const NO_MAP: EditorAgentReply = {
+/** The refusal of a call while no map is open in the editor. */
+export const NO_MAP_REPLY: EditorAgentReply = {
   text: 'noMap  No map is open in the editor. Ask the player to open a map in the map editor, then call again.',
   isError: true,
 };
@@ -133,7 +134,7 @@ async function hostReply(name: string, args: unknown): Promise<EditorAgentReply 
   try {
     const attached = await attachedHost();
     if (attached === 'opening') return OPENING;
-    return attached === null ? NO_MAP : await attached.call(name, args);
+    return attached === null ? NO_MAP_REPLY : await attached.call(name, args);
   } catch {
     return 'threw';
   }
