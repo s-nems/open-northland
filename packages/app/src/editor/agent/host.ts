@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, LANGUAGES, type Language } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import type { AgentPorts, PlacementPort } from '@open-northland/editor-agent/ports';
@@ -16,7 +16,7 @@ import {
 import type { MapProblems } from '../check/problems.js';
 import { type AgentActivity, pageAgentActivity } from './activity.js';
 import { type BusySource, busyNow, waitWhileBusy } from './busy.js';
-import { englishNames } from './english-names.js';
+import { englishNames, otherNames } from './english-names.js';
 import { type LivePlacementDeps, livePlacement } from './live-placement.js';
 import { type AgentPortsSource, agentMapPort, agentPortsOf } from './ports.js';
 import { buildingProduction } from './production.js';
@@ -165,7 +165,9 @@ const pageHosts = createEditorAgentHosts();
 export const openEditorAgentHost = (source: EditorAgentSource): OpenEditorAgentHost => pageHosts.open(source);
 
 /** The game's string tables in English, which name the content whatever language the player reads. */
-const ENGLISH_STRINGS = 'eng';
+const ENGLISH_STRINGS: Language = 'eng';
+/** The other languages' tables, whose names the agent's search also finds content by. */
+const OTHER_STRINGS: readonly Language[] = LANGUAGES.filter((language) => language !== ENGLISH_STRINGS);
 
 /** What an editor session holds for its agent beside its views. */
 export interface SessionAgentPieces extends Omit<EditorAgentSource, 'load' | 'scopes'> {
@@ -180,6 +182,7 @@ function loadedContent(
   { content, choices }: AgentViewContent,
   english: EditorMessages,
   strings: GuiStrings | null,
+  others: readonly GuiStrings[],
 ): LoadedContent {
   const ships = new Set(shipsOf(content));
   return {
@@ -195,6 +198,7 @@ function loadedContent(
       ground: groundTable(ground),
       trade: { holds: choices.equipment.holds, takesBody: choices.body.takes },
       ...(strings === null ? {} : { displayName: englishNames(content, strings) }),
+      ...(others.length === 0 ? {} : { otherNames: otherNames(content, others) }),
       production: buildingProduction(content),
     },
     placing: {
@@ -208,10 +212,14 @@ function loadedContent(
 const shipsOf = (content: ContentSet): readonly string[] =>
   content.vehicles.filter((row) => systems.isShipVehicle(row)).map((row) => row.id);
 
-/** The agent's source over an editor session; the English catalogue and string tables load at the
- *  first call, once for the page. */
+/** The game's string tables of `languages` that loaded. */
+const loadedTables = async (languages: readonly Language[]): Promise<GuiStrings[]> =>
+  (await Promise.all(languages.map(loadGuiStrings))).filter((strings) => strings !== null);
+
+/** The agent's source over an editor session; the English catalogue and every language's string tables
+ *  load at the first call, once for the page. */
 export function sessionAgentSource(pieces: SessionAgentPieces): EditorAgentSource {
-  let words: Promise<readonly [EditorMessages, GuiStrings | null]> | null = null;
+  let words: Promise<readonly [EditorMessages, GuiStrings | null, readonly GuiStrings[]]> | null = null;
   return {
     ...pieces,
     scopes: {
@@ -220,14 +228,20 @@ export function sessionAgentSource(pieces: SessionAgentPieces): EditorAgentSourc
       dispose: () => pieces.scopes.dispose(),
     },
     load: async (content) => {
-      const loading = words ?? Promise.all([loadEditorMessages('eng'), loadGuiStrings(ENGLISH_STRINGS)]);
+      const loading =
+        words ??
+        Promise.all([
+          loadEditorMessages('eng'),
+          loadGuiStrings(ENGLISH_STRINGS),
+          loadedTables(OTHER_STRINGS),
+        ]);
       words = loading;
       // Words that failed to load are asked for again by the next call.
       loading.catch(() => {
         if (words === loading) words = null;
       });
-      const [english, strings] = await loading;
-      return loadedContent(pieces, content, english, strings);
+      const [english, strings, others] = await loading;
+      return loadedContent(pieces, content, english, strings, others);
     },
   };
 }

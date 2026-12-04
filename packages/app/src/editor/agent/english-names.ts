@@ -1,5 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
-import type { DisplayedContent } from '@open-northland/editor-agent/ports';
+import type { ContentPort, DisplayedContent } from '@open-northland/editor-agent/ports';
 import type { GuiStrings } from '../../content/gui/gfx.js';
 
 /** The game's string table each kind of content name is named in, by the row's type id. A vehicle is
@@ -20,7 +20,8 @@ interface Typed {
 /**
  * The English name the game shows for a content name, from `strings`, the game's English string tables,
  * and the rows of `content` that give each name its type id; undefined for a name the content or the
- * tables lack. It reads the tables whatever language the player reads.
+ * tables lack. It reads the tables whatever language the player reads; given another language's
+ * tables, it names in that language.
  */
 export function englishNames(
   content: ContentSet,
@@ -39,4 +40,14 @@ export function englishNames(
     const typeId = types[kind].get(slug);
     return typeId === undefined ? undefined : strings[TABLES[kind]]?.[String(typeId)];
   };
+}
+
+/** The names the game shows for a content name in each of `tables`, the string tables of its languages
+ *  besides English, each name once; the agent's search finds content by them. */
+export function otherNames(
+  content: ContentSet,
+  tables: readonly GuiStrings[],
+): NonNullable<ContentPort['otherNames']> {
+  const lookups = tables.map((strings) => englishNames(content, strings));
+  return (kind, slug) => [...new Set(lookups.flatMap((lookup) => lookup(kind, slug) ?? []))];
 }
