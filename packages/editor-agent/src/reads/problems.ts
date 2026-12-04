@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { cursorKey, type ListRow, listPage, readCursor, rowsOf } from '../budget/index.js';
 import { openCall, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
+import { agentLineIndex } from '../script/index.js';
 import { type AgentSession, MAIN_SCOPE, qualifiedId } from '../session/index.js';
 import { parseArgs } from './args.js';
 import { answered, listRoom } from './reply.js';
@@ -93,13 +94,25 @@ function missingText(model: MapModel, texts: MapTexts, language: FixLanguage): s
 const pathText = (path: readonly (string | number)[]): string =>
   path.map((step, at) => (typeof step === 'number' ? `[${step}]` : at === 0 ? step : `.${step}`)).join('');
 
+type FixLine = NonNullable<Extract<FixPlace, { readonly kind: 'rule' }>['line']>;
+
+/** `conditions[1]`: a line of rule `rule` by its index in the JSON read_script prints, or `repeat` for
+ *  the time condition folded into it. */
+function lineText(model: MapModel, subMap: SubMapId | null, rule: string, line: FixLine): string {
+  const held = scopeOf(model, subMap)
+    .script.folders.flatMap((folder) => folder.rules)
+    .find((each) => each.id === rule);
+  const index = held === undefined ? line.index : agentLineIndex(held, line.list, line.index);
+  return index === null ? 'repeat' : `${line.list}[${index}]`;
+}
+
 type FixLanguage = Extract<FixPlace, { readonly kind: 'missingTexts' }>['language'];
 
 function fixText(model: MapModel, texts: () => MapTexts, subMap: SubMapId | null, to: FixPlace): string {
   const id = (value: string) => qualifiedId(model, subMap, value);
   switch (to.kind) {
     case 'rule':
-      return `rule ${id(to.rule)}${to.line === undefined ? '' : ` ${to.line.list}[${to.line.index}]`}`;
+      return `rule ${id(to.rule)}${to.line === undefined ? '' : ` ${lineText(model, subMap, to.rule, to.line)}`}`;
     case 'ending':
       return 'the ending';
     case 'addon':

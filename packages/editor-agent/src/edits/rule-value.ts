@@ -10,7 +10,7 @@ import {
   type TextId,
 } from '@open-northland/map-format';
 import { z } from 'zod';
-import { type AgentRule, type ReadBack, unfoldRule, type WrittenRule } from '../script/index.js';
+import { type AgentRule, foldedFirst, type ReadBack, unfoldRule, type WrittenRule } from '../script/index.js';
 import type { Batch } from './batch.js';
 import { isRecord, unknownKeys } from './envelope.js';
 import { checkLine, type LineList } from './lines.js';
@@ -107,10 +107,6 @@ const NEW_RULE = {
   conditions: [],
   actions: [],
 } as const satisfies Omit<AgentRule, 'id' | 'folder'>;
-
-/** How many stored conditions come before the agent's first: the interval `repeat` folds, or none. */
-export const foldedFirst = (rule: Pick<AgentRule, 'repeat'>): number =>
-  typeof rule.repeat === 'object' && 'every' in rule.repeat ? 1 : 0;
 
 /** The note on a rule left with conditions and no actions, which no check flags: it still fires, so
  *  it switches off, and an objective of it is ticked done. */

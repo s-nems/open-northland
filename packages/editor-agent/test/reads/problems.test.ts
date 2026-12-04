@@ -3,8 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { DEFAULT_RESPONSE_CHARS } from '../../src/budget/index.js';
 import { getProblems } from '../../src/reads/problems.js';
+import { readScript } from '../../src/reads/script.js';
 import { createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
+
+/** A condition whose area is left empty, which the check names at its line. */
+const EMPTY_AREA = { kind: 'peopleInArea', people: 'g1', area: null };
+const WIN = { kind: 'winMatch', seat: 0 };
+/** What starts the line of read_script's answer that holds a rule's JSON. */
+const JSON_PREFIX = 'json ';
 
 const problems = (args: unknown, ports = agentPorts()) => getProblems(ports, createAgentSession(), args);
 
@@ -19,6 +26,29 @@ describe('get_problems', () => {
     expect(lines).toContain('  - main:r5; fix: rule main:r5 actions[2]');
     expect(lines).toContain('  - seat 2 in main; fix: seat 2');
   });
+
+  it.each([
+    ['an interval', [{ kind: 'timePassed', seconds: 30 }, { kind: 'always' }, EMPTY_AREA], { every: 30 }, 1],
+    ['a pause', [{ kind: 'always' }, EMPTY_AREA, { kind: 'timePassed', seconds: 30 }], { pause: 30 }, 1],
+  ])(
+    'indexes a condition of a rule repeating with %s as read_script prints it',
+    async (_, conditions, repeat, at) => {
+      const script = rulesScript();
+      const [first, ...rest] = script.folders;
+      const paced = { id: 'r9', active: true, require: 'all', repeat: true, conditions, actions: [WIN] };
+      const folders = first === undefined ? [] : [{ ...first, rules: [...first.rules, paced] }, ...rest];
+      const ports = agentPorts(agentMapPort(agentModel(ScriptDocument.parse({ ...script, folders }))));
+      const { text } = await problems({}, ports);
+      expect(text).toContain(`  - main:r9; fix: rule main:r9 conditions[${at}]`);
+      const read = readScript(ports, createAgentSession(), { ids: ['r9'], detail: 'full' });
+      const json = read.text.split('\n').find((line) => line.startsWith(JSON_PREFIX));
+      const rule: { readonly repeat: unknown; readonly conditions: readonly unknown[] } = JSON.parse(
+        json?.slice(JSON_PREFIX.length) ?? '{}',
+      );
+      expect(rule.repeat).toEqual(repeat);
+      expect(rule.conditions[at]).toEqual(EMPTY_AREA);
+    },
+  );
 
   it('keeps only findings about the scope named', async () => {
     const { text } = await problems({ scope: 's1' });

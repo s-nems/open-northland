@@ -1,7 +1,7 @@
 import { NO_OWN_GROUPS } from '@open-northland/editor/rules';
 import type { ActionLine, ConditionLine, GroupId, Rule } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { foldRule } from '../../src/script/agent-rule.js';
+import { agentLineIndex, foldRule } from '../../src/script/agent-rule.js';
 
 const time = (seconds: number | null): ConditionLine => ({ kind: 'timePassed', seconds });
 const defeated: ConditionLine = { kind: 'seatDefeated', seat: 2 };
@@ -136,5 +136,15 @@ describe('the agent rule', () => {
     expect(foldRule(equipped, 'f1', own).rows).toEqual([{ index: 1, count: 3 }]);
     // Equip lines of a group other lines also reach stay lines of their own.
     expect(foldRule(equipped, 'f1', NO_OWN_GROUPS).rows).toEqual([]);
+  });
+
+  it('indexes a stored line as the agent reads it, the folded time condition as none', () => {
+    const interval = repeating([time(30), defeated, held]);
+    expect(pace(interval).repeat).toEqual({ every: 30 });
+    expect([0, 1, 2].map((index) => agentLineIndex(interval, 'conditions', index))).toEqual([null, 0, 1]);
+    const pause = repeating([defeated, held, time(30)]);
+    expect(pace(pause).repeat).toEqual({ pause: 30 });
+    expect([0, 1, 2].map((index) => agentLineIndex(pause, 'conditions', index))).toEqual([0, 1, null]);
+    expect(agentLineIndex(interval, 'actions', 0)).toBe(0);
   });
 });

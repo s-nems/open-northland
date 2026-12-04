@@ -63,6 +63,19 @@ export function foldedRepeat(rule: Rule): Pick<AgentRule, 'repeat' | 'conditions
   return { repeat: true, conditions };
 }
 
+/** How many stored conditions come before the agent's first: the interval `repeat` folds, or none. */
+export const foldedFirst = (rule: Pick<AgentRule, 'repeat'>): number =>
+  typeof rule.repeat === 'object' && 'every' in rule.repeat ? 1 : 0;
+
+/** The index stored line `index` of `rule`'s `list` has in the JSON the agent reads; null for the time
+ *  condition folded into `repeat`. */
+export function agentLineIndex(rule: Rule, list: 'conditions' | 'actions', index: number): number | null {
+  if (list === 'actions') return index;
+  const folded = foldedRepeat(rule);
+  const at = index - foldedFirst(folded);
+  return at >= 0 && at < folded.conditions.length ? at : null;
+}
+
 /** `rule` of folder `folder` as the agent reads it; `own` is the script's `ownGroups`, which tells
  *  the equipment lines that continue a row. */
 export function foldRule(rule: Rule, folder: FolderId, own: ReadonlySet<GroupId>): RuleView {

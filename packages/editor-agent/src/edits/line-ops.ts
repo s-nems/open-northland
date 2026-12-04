@@ -25,14 +25,14 @@ import {
   type ScriptDocument,
   storedIn,
 } from '@open-northland/map-format';
-import { foldedRepeat } from '../script/index.js';
+import { foldedFirst, foldedRepeat } from '../script/index.js';
 import { bareId } from '../session/index.js';
 import { type Batch, ruleIn } from './batch.js';
 import { unknownKeys } from './envelope.js';
 import type { LineChange, OpHandler, OpOf, Validation } from './handler.js';
 import { checkLine, type LineList } from './lines.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
-import { foldedFirst, noActionsNote } from './rule-value.js';
+import { noActionsNote } from './rule-value.js';
 import { type TextWrite, writeText } from './texts.js';
 
 type TypedLine = ConditionLine | ActionLine;

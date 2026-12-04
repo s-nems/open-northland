@@ -2,6 +2,8 @@ export {
   type ActionRowSpan,
   type AgentRepeat,
   type AgentRule,
+  agentLineIndex,
+  foldedFirst,
   foldedRepeat,
   foldRule,
   type RuleView,
