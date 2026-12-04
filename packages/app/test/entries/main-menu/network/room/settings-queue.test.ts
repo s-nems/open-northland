@@ -1,5 +1,5 @@
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import type { LobbySettings, RoomView } from '@open-northland/net-protocol';
+import { type LobbySettings, parseClientMessage, type RoomView } from '@open-northland/net-protocol';
 import { describe, expect, it, vi } from 'vitest';
 import { roomSettingsQueue } from '../../../../../src/entries/main-menu/network/room/settings-queue.js';
 
@@ -135,5 +135,25 @@ describe('lobby settings replacement queue', () => {
     queue.update(view(sent[0]), true);
     queue.change({ speed: 2 });
     expect(sent[1]?.speed).toBe(2);
+  });
+  it('sends a change the relay accepts from a catalogue room whose map has a version', () => {
+    const sent: LobbySettings[] = [];
+    const queue = roomSettingsQueue((settings) => sent.push(settings));
+    const room = view();
+    queue.update(
+      {
+        ...room,
+        settings: {
+          ...room.settings,
+          mapOrigin: 'catalog',
+          catalogMap: { entryId: 'forest-entry', mapId: 'forest', fingerprint: 'f'.repeat(64), irVersion: 1 },
+          mapVersion: { label: '1.2', changed: false },
+        },
+      },
+      true,
+    );
+    queue.change({ speed: 2 });
+    const wire = JSON.parse(JSON.stringify({ kind: 'setSettings', settings: sent[0] }));
+    expect(parseClientMessage(wire)).toEqual({ kind: 'setSettings', settings: { ...original, speed: 2 } });
   });
 });

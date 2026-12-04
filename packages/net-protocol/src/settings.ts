@@ -1,5 +1,5 @@
 import type { SessionRules } from '@open-northland/lockstep';
-import type { LobbySettings } from './messages.js';
+import type { LobbySettings, RoomCreationField, RoomSettings } from './messages.js';
 import { keysOf } from './untrusted.js';
 
 // Every field is listed, so a setting added to either type fails to compile until it is compared.
@@ -9,6 +9,14 @@ const LOBBY_FIELDS = keysOf<Exclude<keyof LobbySettings, 'rules'>>({
   speed: true,
   kickedSeatMode: true,
 });
+export const ROOM_CREATION_FIELDS = keysOf<RoomCreationField>({
+  world: true,
+  initialSave: true,
+  mapOrigin: true,
+  catalogMap: true,
+  mapVersion: true,
+});
+const CREATION_FIELD_SET: ReadonlySet<string> = new Set(ROOM_CREATION_FIELDS);
 const RULE_FIELDS = keysOf<keyof SessionRules>({
   fog: true,
   progression: true,
@@ -29,4 +37,11 @@ export function sameSessionRules(a: SessionRules, b: SessionRules): boolean {
 
 export function sameLobbySettings(a: LobbySettings, b: LobbySettings): boolean {
   return LOBBY_FIELDS.every((field) => a[field] === b[field]) && sameSessionRules(a.rules, b.rules);
+}
+
+/** The part of a room's settings its creator may replace with `setSettings`. */
+export function lobbySettingsOf(settings: RoomSettings): LobbySettings {
+  return Object.fromEntries(
+    Object.entries(settings).filter(([field]) => !CREATION_FIELD_SET.has(field)),
+  ) as LobbySettings;
 }

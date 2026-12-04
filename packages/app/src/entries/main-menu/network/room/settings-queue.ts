@@ -1,4 +1,9 @@
-import { type LobbySettings, type RoomView, sameLobbySettings } from '@open-northland/net-protocol';
+import {
+  type LobbySettings,
+  lobbySettingsOf,
+  type RoomView,
+  sameLobbySettings,
+} from '@open-northland/net-protocol';
 
 export type SettingsPatch = Partial<Omit<LobbySettings, 'rules' | 'kickedSeatMode'>> & {
   readonly rules?: Partial<LobbySettings['rules']>;
@@ -49,7 +54,7 @@ export function roomSettingsQueue(send: (settings: LobbySettings) => void) {
       if (room.id !== roomId || !canEdit || room.state !== 'lobby') clear();
       roomId = room.id;
       editable = canEdit && room.state === 'lobby';
-      const { world: _world, initialSave: _save, mapOrigin: _origin, ...settings } = room.settings;
+      const settings = lobbySettingsOf(room.settings);
       base = settings;
       if (flight !== null && sameLobbySettings(settings, flight)) flight = null;
       drain();

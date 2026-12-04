@@ -57,5 +57,5 @@ export { parseFlag, parseLine, parseNick, parseRelayBuild } from './parse/text.j
 export { parseBlobBytes, SYNC_DOMAINS } from './parse/wire.js';
 export type { ClosingCode, ClosingReason, RelayReason, RelayReasonCode } from './reasons.js';
 export { RelayTransport } from './relay-transport.js';
-export { sameLobbySettings, sameSessionRules } from './settings.js';
+export { lobbySettingsOf, sameLobbySettings, sameSessionRules } from './settings.js';
 export { PROTOCOL_VERSION } from './version.js';

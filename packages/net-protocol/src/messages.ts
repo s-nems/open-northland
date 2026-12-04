@@ -50,10 +50,10 @@ export interface RoomSettings {
   readonly speed: number;
 }
 
-export type LobbySettings = Omit<
-  RoomSettings,
-  'world' | 'initialSave' | 'mapOrigin' | 'catalogMap' | 'mapVersion'
->;
+/** Settings fixed when the room is made; `setSettings` must not carry them. */
+export type RoomCreationField = 'world' | 'initialSave' | 'mapOrigin' | 'catalogMap' | 'mapVersion';
+
+export type LobbySettings = Omit<RoomSettings, RoomCreationField>;
 
 /** What an unclaimed seat does; `human` is never chosen, it is what a claimed seat becomes. */
 export type VacantSeatMode = Exclude<SeatMode, 'human'>;

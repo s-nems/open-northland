@@ -1,5 +1,6 @@
 import { MAX_CHAT_LENGTH, MAX_ROOM_ID_LENGTH, MAX_ROOM_PASSWORD_LENGTH, MAX_SPEED } from '../limits.js';
 import type { ClientMessage, ClientMessageKind } from '../messages.js';
+import { ROOM_CREATION_FIELDS } from '../settings.js';
 import { asBoolean, asCount, asOneOf, asPositiveNumber, asRecord, asString, keysOf } from '../untrusted.js';
 import { parseCompatibility } from './compatibility.js';
 import { parseResponsivenessMode } from './responsiveness.js';
@@ -112,13 +113,9 @@ export function parseClientMessage(value: unknown): ClientMessage {
       };
     case 'setSettings':
       if (
-        ['world', 'initialSave', 'mapOrigin', 'catalogMap', 'mapVersion'].some(
-          (key) => asRecord(raw.settings, 'setSettings.settings')[key] !== undefined,
-        )
+        ROOM_CREATION_FIELDS.some((key) => asRecord(raw.settings, 'setSettings.settings')[key] !== undefined)
       )
-        throw new Error(
-          'setSettings: the room world, initialSave, mapOrigin, catalogMap and mapVersion are immutable',
-        );
+        throw new Error(`setSettings: the room ${ROOM_CREATION_FIELDS.join(', ')} are immutable`);
       return { kind, settings: parseLobbySettings(raw.settings, 'setSettings.settings') };
     case 'setCompatibility':
       return { kind, compatibility: parseCompatibility(raw.compatibility, 'setCompatibility.compatibility') };
