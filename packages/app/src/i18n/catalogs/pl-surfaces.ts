@@ -201,11 +201,11 @@ export const plSurfaces = {
       },
       custom: {
         aiDamage: {
-          label: 'Obrażenia jednostek AI',
+          label: 'Obrażenia AI',
           detail: 'Obrażenia zadawane przez jednostki graczy komputerowych i AI mapy.',
         },
         playerDamage: {
-          label: 'Obrażenia jednostek graczy',
+          label: 'Obrażenia graczy',
           detail: 'Obrażenia zadawane przez jednostki graczy-ludzi.',
         },
         buildingCost: {
@@ -218,15 +218,15 @@ export const plSurfaces = {
           detail: 'Punkty wytrzymałości każdego budynku.',
         },
         aiHitpoints: {
-          label: 'Wytrzymałość jednostek AI',
+          label: 'Życie jednostek AI',
           detail: 'Punkty życia jednostek graczy komputerowych i AI mapy.',
         },
         playerHitpoints: {
-          label: 'Wytrzymałość jednostek graczy',
+          label: 'Życie jednostek graczy',
           detail: 'Punkty życia jednostek graczy-ludzi.',
         },
         needsRate: {
-          label: 'Tempo spadku potrzeb',
+          label: 'Tempo potrzeb',
           detail: 'Jak szybko osadnicy głodnieją, męczą się i odczuwają pozostałe potrzeby.',
         },
         workSlowdown: {
@@ -240,7 +240,7 @@ export const plSurfaces = {
           off: 'Brak',
         },
         learningSlowdown: {
-          label: 'Spowolnienie nauki zawodów',
+          label: 'Spowolnienie nauki',
           detail: 'Nauka zawodu wymaga tyle razy więcej doświadczenia.',
           factor: '×{factor}',
         },
@@ -254,10 +254,9 @@ export const plSurfaces = {
           detail: 'Ile jedzenia para zużywa na jedno dziecko.',
         },
         childGrowth: {
-          label: 'Czas dorastania dzieci',
+          label: 'Dorastanie dzieci',
           detail: 'Ile razy dłużej dziecko dorasta do dorosłości.',
           factor: '×{factor}',
-          half: '×0,5',
         },
         percent: '{percent}%',
       },
@@ -272,11 +271,27 @@ export const plSurfaces = {
         combatGroup: 'Walka',
         resourcesGroup: 'Surowce',
         worldGroup: 'Świat',
+        familiesGroup: 'Rodziny',
         reset: 'Przywróć domyślne',
         done: 'Gotowe',
         close: 'Zamknij',
         hostOnly: 'Te ustawienia zmienia twórca pokoju.',
         more: 'i jeszcze {count}',
+        groupChanges: 'Zmienione: {count}',
+      },
+      presets: {
+        title: 'Zestawy',
+        standard: 'Standard',
+        slot: 'Zestaw {n}',
+        empty: '+ Zapisz',
+        emptyTip: 'Zapisz obecne ustawienia jako „{name}”',
+        edit: 'Zmień zestaw „{name}”',
+        editTip: 'Zapisz tu obecne ustawienia albo zmień nazwę zestawu.',
+        nameLabel: 'Nazwa zestawu',
+        save: 'Zapisz',
+        cancel: 'Anuluj',
+        saveHint: 'Zapisuje obecne ustawienia w tym zestawie.',
+        summary: 'Zestaw: {name}',
       },
       peace: {
         label: 'Czas pokoju',
@@ -285,7 +300,7 @@ export const plSurfaces = {
         off: 'Wyłączony',
         minutes: '{minutes} min',
       },
-      needsLabel: 'Potrzeby osadników',
+      needsLabel: 'Potrzeby',
       needsModes: {
         on: 'Rosną z czasem',
         off: 'Wyłączone',
@@ -297,7 +312,7 @@ export const plSurfaces = {
         winter: { label: 'Zima', detail: 'Śnieżna gra.' },
         off: { label: 'Wyłączona', detail: 'Bez pogody, także tej ustalonej przez mapę.' },
       },
-      dayNightLabel: 'Cykl dnia i nocy',
+      dayNightLabel: 'Dzień i noc',
       dayNightModes: {
         map: { label: 'Mapa', detail: 'Tylko dzień i noc ustalone przez mapę.' },
         on: {

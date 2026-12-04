@@ -222,11 +222,11 @@ export const itSurfaces = {
       },
       custom: {
         aiDamage: {
-          label: 'Danni delle unità IA',
+          label: 'Danni IA',
           detail: "Danni inflitti dalle unità dei giocatori del computer e dell'IA della mappa.",
         },
         playerDamage: {
-          label: 'Danni delle unità dei giocatori',
+          label: 'Danni dei giocatori',
           detail: 'Danni inflitti dalle unità dei giocatori umani.',
         },
         buildingCost: {
@@ -239,11 +239,11 @@ export const itSurfaces = {
           detail: 'Punti struttura di ogni edificio.',
         },
         aiHitpoints: {
-          label: 'Resistenza delle unità IA',
+          label: 'Vita delle unità IA',
           detail: "Punti vita delle unità dei giocatori del computer e dell'IA della mappa.",
         },
         playerHitpoints: {
-          label: 'Resistenza delle unità dei giocatori',
+          label: 'Vita delle unità giocatori',
           detail: 'Punti vita delle unità dei giocatori umani.',
         },
         needsRate: {
@@ -278,7 +278,6 @@ export const itSurfaces = {
           label: 'Crescita dei bambini',
           detail: 'Quante volte più a lungo un bambino impiega a diventare adulto.',
           factor: '×{factor}',
-          half: '×0,5',
         },
         percent: '{percent}%',
       },
@@ -293,11 +292,27 @@ export const itSurfaces = {
         combatGroup: 'Combattimento',
         resourcesGroup: 'Risorse',
         worldGroup: 'Mondo',
+        familiesGroup: 'Famiglie',
         reset: 'Ripristina predefiniti',
         done: 'Fatto',
         close: 'Chiudi',
         hostOnly: 'Solo il creatore della stanza può cambiare queste impostazioni.',
         more: 'e altre {count}',
+        groupChanges: 'Modificate: {count}',
+      },
+      presets: {
+        title: 'Profili',
+        standard: 'Standard',
+        slot: 'Profilo {n}',
+        empty: '+ Salva',
+        emptyTip: 'Salva le impostazioni attuali come «{name}»',
+        edit: 'Modifica il profilo «{name}»',
+        editTip: 'Salva qui le impostazioni attuali o rinomina il profilo.',
+        nameLabel: 'Nome del profilo',
+        save: 'Salva',
+        cancel: 'Annulla',
+        saveHint: 'Salva le impostazioni attuali in questo profilo.',
+        summary: 'Profilo: {name}',
       },
       peace: {
         label: 'Tregua iniziale',
@@ -306,7 +321,7 @@ export const itSurfaces = {
         off: 'Nessuna',
         minutes: '{minutes} min',
       },
-      needsLabel: 'Bisogni dei coloni',
+      needsLabel: 'Bisogni',
       needsModes: {
         on: 'Crescono col tempo',
         off: 'Disattivati',

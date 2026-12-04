@@ -9,7 +9,7 @@ export const SETTLERS: ArticleGroup = {
       lead: 'Bei {{need.drivePct}}% lässt ein Siedler die Arbeit liegen und kümmert sich um das Bedürfnis.',
       blocks: [
         {
-          p: 'Die Lobby-Einstellung „Bedürfnisse der Siedler: Deaktiviert“ hält die Balken an und schaltet den Hunger ab.',
+          p: 'Die Lobby-Einstellung „Bedürfnisse: Deaktiviert“ hält die Balken an und schaltet den Hunger ab.',
         },
         {
           h: 'Balken',

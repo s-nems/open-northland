@@ -71,7 +71,7 @@ export function limitField(
     if (Number.isInteger(limit) && limit >= range.least && limit <= range.most) pick(limit);
     else field.value = held === null ? '' : String(held);
   });
-  root.append(pill, field);
+  root.append(field, pill);
   return {
     root,
     update(limit: number | null, disabled: boolean): void {

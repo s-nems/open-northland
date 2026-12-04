@@ -626,49 +626,364 @@
   color: var(--text-muted);
 }
 
+/* The window keeps one size across its tabs, so switching groups never moves it; a group taller than
+ * its pane scrolls inside the pane alone. --rule-control is the column every row's control takes. */
 .main-menu__advanced {
-  width: min(calc(var(--u) * 760), 100%);
-  max-height: 100%;
-  overflow-y: auto;
-}
-
-.main-menu__advanced-note {
-  margin: 0 0 calc(var(--u) * 20);
-  font: 400 calc(var(--u) * 19) / 1.35 var(--font-body);
-  color: var(--text-muted);
-}
-
-.main-menu__advanced-group {
+  --rule-control: calc(var(--u) * 420);
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 20);
-  margin-bottom: calc(var(--u) * 32);
+  width: min(calc(var(--u) * 1180), 100%);
+  height: min(calc(var(--u) * 700), 100%);
+  padding: calc(var(--u) * 32) calc(var(--u) * 40) calc(var(--u) * 26);
 }
 
-.main-menu__advanced .main-menu__advanced-group-title {
-  margin: 0;
+/* The column of the campaign's few rules grows with them up to the screen. */
+.main-menu__advanced.is-column {
+  width: min(calc(var(--u) * 820), 100%);
+  height: auto;
+  max-height: 100%;
+}
+
+.main-menu__advanced .main-menu__dialog-title {
+  flex: none;
+  margin-bottom: calc(var(--u) * 20);
+  font-size: calc(var(--u) * 30);
+}
+
+/* The presets bar (lobby-controls/presets.ts): the standard game and the player's slots, the one the
+ * window shows pressed; a slot's name field stands in the bar's place while it is open. */
+.main-menu__presets {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 18);
+  min-height: calc(var(--u) * 50);
+  margin-bottom: calc(var(--u) * 22);
+  padding-bottom: calc(var(--u) * 20);
+  border-bottom: 1px solid rgb(var(--accent-rgb) / 0.18);
+}
+
+.main-menu__presets[hidden],
+.main-menu__presets-list[hidden],
+.main-menu__preset-editor[hidden] {
+  display: none;
+}
+
+.main-menu__presets-title {
+  flex: none;
   font: 500 calc(var(--u) * 17) / 1 var(--font-body);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(143, 184, 173, 0.7);
 }
 
-/* A rule's detail is written under its name here, where the card shows it on hover or not at all. */
-.main-menu__advanced .main-menu__rule-detail {
-  display: block;
-  margin-top: calc(var(--u) * 6);
-  font: 400 calc(var(--u) * 18) / 1.35 var(--font-body);
+.main-menu__presets-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 12);
+}
+
+.main-menu__preset-slot {
+  display: flex;
+}
+
+.main-menu__preset,
+.main-menu__preset-edit {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  cursor: var(--cursor-pointer, pointer);
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--u) * 46);
+  border: 2px solid rgb(var(--accent-rgb) / 0.3);
+  border-radius: 6px;
+  font: 500 calc(var(--u) * 21) / 1 var(--font-body);
+  color: var(--text-body);
+  white-space: nowrap;
+  transition:
+    color 150ms ease-out,
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.main-menu__preset {
+  padding: 0 calc(var(--u) * 20);
+}
+
+.main-menu__preset-slot > .main-menu__preset {
+  border-radius: 6px 0 0 6px;
+}
+
+.main-menu__preset-edit {
+  padding: 0 calc(var(--u) * 12);
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
   color: var(--text-muted);
 }
 
-.main-menu__advanced .main-menu__lobby-option-row {
-  align-items: flex-start;
-  /* A step under the card's rows: the window lists many rules, each with its detail. */
+.main-menu__preset-edit svg {
+  width: calc(var(--u) * 18);
+  height: calc(var(--u) * 18);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.main-menu__preset:hover,
+.main-menu__preset:focus-visible,
+.main-menu__preset-edit:hover,
+.main-menu__preset-edit:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent-bright);
+}
+
+.main-menu__preset.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg-base);
+}
+
+.main-menu__preset.is-empty {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.main-menu__preset-editor {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+  min-width: 0;
+}
+
+.main-menu__preset-name {
+  box-sizing: border-box;
+  width: calc(var(--u) * 300);
+  min-height: calc(var(--u) * 46);
+  padding: 0 calc(var(--u) * 14);
+  border: 2px solid rgb(var(--accent-rgb) / 0.5);
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.25);
+  font: 500 calc(var(--u) * 21) / 1 var(--font-body);
+  color: var(--text-body);
+}
+
+.main-menu__preset-name:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.main-menu__preset-editor .main-menu__ghost {
+  flex: none;
+  padding: calc(var(--u) * 10) calc(var(--u) * 22);
   font-size: calc(var(--u) * 20);
 }
 
-.main-menu__advanced .main-menu__dialog-title {
-  font-size: calc(var(--u) * 28);
+.main-menu__preset-hint {
+  min-width: 0;
+  font: 400 calc(var(--u) * 18) / 1.3 var(--font-body);
+  color: var(--text-muted);
+}
+
+.main-menu__advanced-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: calc(var(--u) * 260) minmax(0, 1fr);
+  gap: calc(var(--u) * 36);
+}
+
+.main-menu__advanced-body.is-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.main-menu__advanced-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 6);
+}
+
+/* The group tabs in the game settings' tab look; a tab's marker counts its rules that differ from the
+ * standard game. */
+.main-menu__advanced-tab {
+  all: unset;
+  cursor: var(--cursor-pointer, pointer);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 15) calc(var(--u) * 18);
+  border-left: 4px solid transparent;
+  font: 500 calc(var(--u) * 23) / 1 var(--font-body);
+  color: var(--text-body);
+  transition:
+    color 150ms ease-out,
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.main-menu__advanced-tab:hover:not(.is-active),
+.main-menu__advanced-tab:focus-visible:not(.is-active) {
+  border-left-color: rgb(var(--accent-rgb) / 0.4);
+}
+
+.main-menu__advanced-tab:focus-visible {
+  outline: 2px solid rgb(var(--accent-rgb) / 0.6);
+  outline-offset: -2px;
+}
+
+.main-menu__advanced-tab.is-active {
+  font-weight: 700;
+  color: var(--accent-bright);
+  border-left-color: var(--accent);
+  background: rgb(var(--accent-rgb) / 0.1);
+}
+
+.main-menu__advanced-tab-count:empty {
+  display: none;
+}
+
+.main-menu__advanced-tab-count {
+  box-sizing: border-box;
+  min-width: calc(var(--u) * 30);
+  padding: calc(var(--u) * 6) calc(var(--u) * 9);
+  border-radius: calc(var(--u) * 15);
+  background: var(--accent);
+  font: 700 calc(var(--u) * 19) / 1 var(--font-body);
+  letter-spacing: 0;
+  text-align: center;
+  color: var(--bg-base);
+}
+
+.main-menu__advanced-pane {
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: calc(var(--u) * 12);
+}
+
+.main-menu__advanced-pane.is-column {
+  flex: 1;
+}
+
+.main-menu__advanced-pane[hidden] {
+  display: none;
+}
+
+.main-menu__advanced-note {
+  flex: 1;
+  margin: 0;
+  font: 400 calc(var(--u) * 19) / 1.35 var(--font-body);
+  color: var(--text-muted);
+}
+
+.main-menu__advanced-group:not(:first-child) {
+  margin-top: calc(var(--u) * 26);
+}
+
+.main-menu__advanced .main-menu__advanced-group-title {
+  margin: 0 0 calc(var(--u) * 6);
+  font: 500 calc(var(--u) * 17) / 1 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(143, 184, 173, 0.7);
+}
+
+/* One line per rule: its name in the free width, its control in the shared column. The gutter left of
+ * the name holds the mark of a rule the standard game plays otherwise. */
+.main-menu__advanced .main-menu__lobby-option-row {
+  --tip-delay: 350ms;
+  box-sizing: border-box;
+  min-height: calc(var(--u) * 64);
+  padding: calc(var(--u) * 8) 0 calc(var(--u) * 8) calc(var(--u) * 22);
+  border-bottom: 1px solid rgb(var(--accent-rgb) / 0.12);
+  font-size: calc(var(--u) * 23);
+  letter-spacing: 0.03em;
+}
+
+.main-menu__advanced .main-menu__lobby-option-row > :first-child {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.main-menu__advanced .main-menu__lobby-option-row.is-changed > :first-child {
+  color: var(--accent-bright);
+}
+
+.main-menu__advanced .main-menu__lobby-option-row.is-changed > :first-child::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--u) * -20);
+  top: 50%;
+  width: calc(var(--u) * 9);
+  height: calc(var(--u) * 9);
+  margin-top: calc(var(--u) * -4.5);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* A rule that plays no part while another rule is off. */
+.main-menu__advanced .is-inert {
+  opacity: 0.38;
+}
+
+/* Every control fills the shared column: a strip shares it out evenly between its choices. */
+.main-menu__advanced .main-menu__seg,
+.main-menu__advanced .main-menu__dropdown,
+.main-menu__advanced .main-menu__rule-slider,
+.main-menu__advanced .main-menu__rule-limit {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--rule-control);
+}
+
+.main-menu__advanced .main-menu__seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: calc(var(--u) * 10) 0;
+  font-size: calc(var(--u) * 21);
+  text-align: center;
+}
+
+.main-menu__advanced .main-menu__dropdown-btn {
+  width: 100%;
+  min-width: 0;
+  padding: calc(var(--u) * 9) calc(var(--u) * 44) calc(var(--u) * 9) calc(var(--u) * 16);
+  font-size: calc(var(--u) * 21);
+}
+
+/* The detail bubble hangs in the pane only while shown, so a hidden one never lengthens the pane's
+ * scroll, and the last rows hang theirs above them. */
+.main-menu__advanced-pane .main-menu__tip-host[data-tip]::after {
+  display: none;
+  max-width: 100%;
+}
+
+.main-menu__advanced-pane .main-menu__tip-host[data-tip]:hover::after,
+.main-menu__advanced-pane .main-menu__tip-host[data-tip]:is(:focus-visible, :has(:focus-visible))::after {
+  display: block;
+}
+
+@starting-style {
+  .main-menu__advanced-pane .main-menu__tip-host[data-tip]:hover::after,
+  .main-menu__advanced-pane .main-menu__tip-host[data-tip]:is(:focus-visible, :has(:focus-visible))::after {
+    opacity: 0;
+  }
+}
+
+.main-menu__advanced-pane
+  .main-menu__lobby-option-row:nth-last-child(-n + 2 of :not([hidden]))[data-tip]::after {
+  top: auto;
+  bottom: calc(100% + var(--u) * 8);
+}
+
+.main-menu__advanced-actions {
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin-top: calc(var(--u) * 20);
 }
 
 /* Done keeps the right edge while the reset is hidden. */
@@ -676,12 +991,8 @@
   margin-left: auto;
 }
 
-.main-menu__advanced .main-menu__seg-btn {
-  min-width: calc(var(--u) * 40);
-  text-align: center;
-}
-
 .main-menu__advanced-actions .main-menu__ghost {
+  flex: none;
   font-size: calc(var(--u) * 20);
 }
 
@@ -690,39 +1001,25 @@
   opacity: 0.4;
 }
 
-/* Reset and Done stay in view under a window that scrolls its many rules. The bar reaches over the
- * window's bottom padding and is opaque, so no row shows under or below the buttons. */
-.main-menu__advanced-actions {
-  position: sticky;
-  bottom: calc(var(--u) * -32);
-  margin-bottom: calc(var(--u) * -32);
-  padding: calc(var(--u) * 16) 0 calc(var(--u) * 32);
-  background: rgb(12 20 32);
-}
-
-/* A percent rule's slider (lobby-controls/number-rules.ts) in the game settings' slider look, narrowed to
- * sit beside a rule's name and detail. */
+/* A percent rule's slider (lobby-controls/number-rules.ts) in the game settings' slider look. */
 .main-menu__advanced .main-menu__rule-slider {
-  flex: none;
-  width: calc(var(--u) * 300);
   min-height: calc(var(--u) * 36);
 }
 
 .main-menu__advanced .main-menu__rule-slider .main-menu__settings-value {
-  width: calc(var(--u) * 64);
+  width: calc(var(--u) * 70);
   font-size: calc(var(--u) * 20);
+  text-align: right;
 }
 
-/* The population limit: a switch and, while it is on, the number beside it. */
+/* The population limit: while it is on, the number left of the switch, which keeps the right edge
+ * the other switches stand at. */
 .main-menu__rule-limit {
   display: flex;
   flex: none;
   align-items: center;
-  gap: calc(var(--u) * 12);
-}
-
-.main-menu__rule-limit .main-menu__toggle {
-  order: 0;
+  justify-content: flex-end;
+  gap: calc(var(--u) * 14);
 }
 
 .main-menu__rule-number {
@@ -758,6 +1055,10 @@
   max-width: 50%;
   text-align: right;
   color: var(--text-body);
+}
+
+.main-menu__advanced.is-readonly .main-menu__rule-value {
+  width: var(--rule-control);
 }
 
 .is-readonly .is-changed > .main-menu__rule-value {

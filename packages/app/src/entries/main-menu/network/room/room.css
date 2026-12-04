@@ -443,12 +443,6 @@
   padding: calc(var(--u) * 8) calc(var(--u) * 12);
   font-size: calc(var(--u) * 17);
 }
-.network-room .main-menu__rule-detail {
-  display: block;
-  margin-top: calc(var(--u) * 2);
-  color: var(--muted);
-  font: calc(var(--u) * 14) / 1.3 var(--font-body);
-}
 @media (max-width: 700px) {
   .network-room__settings-panel {
     padding: calc(var(--u) * 14);
@@ -552,49 +546,164 @@
 
 /* The advanced window in the room's palette and type; lobby-controls/advanced.ts mounts it in the room. */
 .network-room .main-menu__advanced {
-  width: min(calc(var(--u) * 620), 100%);
-  padding: calc(var(--u) * 24) calc(var(--u) * 28);
+  --rule-control: calc(var(--u) * 300);
+  width: min(calc(var(--u) * 900), 100%);
+  height: min(calc(var(--u) * 540), 100%);
+  padding: calc(var(--u) * 22) calc(var(--u) * 26) calc(var(--u) * 18);
   background: linear-gradient(135deg, #273832f5, #182521fa);
   border: 1px solid var(--wood-hi);
   border-radius: 3px;
 }
 .network-room .main-menu__advanced .main-menu__dialog-title {
-  margin-bottom: calc(var(--u) * 18);
+  margin-bottom: calc(var(--u) * 14);
   font-size: calc(var(--u) * 24);
   color: var(--text-hi);
 }
-.network-room .main-menu__advanced .main-menu__advanced-group {
-  gap: calc(var(--u) * 14);
-  margin-bottom: calc(var(--u) * 24);
+.network-room .main-menu__presets {
+  gap: calc(var(--u) * 12);
+  min-height: calc(var(--u) * 36);
+  margin-bottom: calc(var(--u) * 14);
+  padding-bottom: calc(var(--u) * 14);
+  border-bottom-color: #7a5f4050;
 }
-.network-room .main-menu__advanced .main-menu__advanced-group-title {
-  font: 500 calc(var(--u) * 13) / 1 var(--font-body);
+.network-room .main-menu__presets-title {
+  font-size: calc(var(--u) * 12);
   color: var(--muted);
 }
-.network-room .main-menu__advanced .main-menu__lobby-option-row {
-  flex-wrap: nowrap;
-  font-size: calc(var(--u) * 17);
+.network-room .main-menu__presets-list {
+  gap: calc(var(--u) * 8);
 }
-.network-room .main-menu__advanced .main-menu__dropdown {
-  width: calc(var(--u) * 180);
-}
-.network-room .main-menu__advanced .main-menu__rule-slider {
-  width: calc(var(--u) * 230);
-}
-.network-room .main-menu__advanced .main-menu__rule-slider .main-menu__settings-value {
-  font-size: calc(var(--u) * 16);
-}
-.network-room .main-menu__rule-number {
-  width: calc(var(--u) * 90);
+.network-room .main-menu__preset,
+.network-room .main-menu__preset-edit {
+  min-height: calc(var(--u) * 34);
+  border-width: 1px;
   border-color: var(--wood-hi);
   border-radius: 3px;
+  font-size: calc(var(--u) * 15);
+}
+.network-room .main-menu__preset {
+  padding: 0 calc(var(--u) * 14);
+}
+.network-room .main-menu__preset-slot > .main-menu__preset {
+  border-radius: 3px 0 0 3px;
+}
+.network-room .main-menu__preset-edit {
+  padding: 0 calc(var(--u) * 9);
+  border-left: 0;
+  border-radius: 0 3px 3px 0;
+}
+.network-room .main-menu__preset-edit svg {
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 14);
+}
+.network-room .main-menu__preset:hover,
+.network-room .main-menu__preset:focus-visible,
+.network-room .main-menu__preset-edit:hover,
+.network-room .main-menu__preset-edit:focus-visible {
+  border-color: var(--accent);
+}
+.network-room .main-menu__preset.is-active {
+  border-color: var(--accent);
+  color: var(--deep);
+}
+.network-room .main-menu__preset.is-empty {
+  border-style: dashed;
+}
+.network-room .main-menu__preset-name {
+  width: calc(var(--u) * 220);
+  min-height: calc(var(--u) * 34);
+  border-width: 1px;
+  border-color: var(--wood-hi);
+  border-radius: 3px;
+  font-size: calc(var(--u) * 15);
+}
+.network-room .main-menu__preset-editor .main-menu__ghost {
+  padding: calc(var(--u) * 7) calc(var(--u) * 14);
+  font-size: calc(var(--u) * 15);
+}
+.network-room .main-menu__preset-hint {
+  font-size: calc(var(--u) * 13);
+}
+.network-room .main-menu__advanced-body {
+  grid-template-columns: calc(var(--u) * 190) minmax(0, 1fr);
+  gap: calc(var(--u) * 24);
+}
+.network-room .main-menu__advanced-tab {
+  padding: calc(var(--u) * 10) calc(var(--u) * 12);
+  border-left-width: 3px;
   font-size: calc(var(--u) * 16);
   color: var(--text);
 }
-.network-room .main-menu__advanced-note {
-  margin-bottom: calc(var(--u) * 16);
+.network-room .main-menu__advanced-tab.is-active {
+  color: var(--text-hi);
+}
+.network-room .main-menu__advanced-tab-count {
+  min-width: calc(var(--u) * 20);
+  padding: calc(var(--u) * 3) calc(var(--u) * 5);
+  font-size: calc(var(--u) * 12);
+  color: var(--deep);
+}
+.network-room .main-menu__advanced .main-menu__lobby-option-row {
+  flex-wrap: nowrap;
+  min-height: calc(var(--u) * 46);
+  padding: calc(var(--u) * 5) 0 calc(var(--u) * 5) calc(var(--u) * 16);
+  border-bottom-color: #7a5f4040;
+  font-size: calc(var(--u) * 16);
+}
+.network-room .main-menu__advanced .main-menu__lobby-option-row.is-changed > :first-child {
+  color: var(--accent-bright);
+}
+.network-room .main-menu__advanced .main-menu__lobby-option-row.is-changed > :first-child::before {
+  left: calc(var(--u) * -14);
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+  margin-top: calc(var(--u) * -3.5);
+}
+.network-room .main-menu__advanced .main-menu__seg-btn {
+  flex: 1 1 0;
+  padding: calc(var(--u) * 6) 0;
+  font-size: calc(var(--u) * 14);
+}
+.network-room .main-menu__advanced .main-menu__dropdown-btn {
+  min-height: calc(var(--u) * 34);
+  padding-block: calc(var(--u) * 5);
   font-size: calc(var(--u) * 15);
+}
+/* The screen's form look would draw the slider's track as a text field. */
+.network-room .main-menu__advanced .main-menu__settings-range {
+  width: auto;
+  min-height: 0;
+  height: calc(var(--u) * 5);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--u) * 3);
+  background-color: rgb(var(--accent-rgb) / 0.2);
+  background-image: linear-gradient(
+    90deg,
+    var(--accent) calc(var(--fill, 0) * 1%),
+    transparent calc(var(--fill, 0) * 1%)
+  );
+}
+.network-room .main-menu__advanced .main-menu__rule-slider .main-menu__settings-value {
+  width: calc(var(--u) * 50);
+  font-size: calc(var(--u) * 15);
+}
+.network-room .main-menu__rule-number {
+  width: calc(var(--u) * 80);
+  border-color: var(--wood-hi);
+  border-radius: 3px;
+  font-size: calc(var(--u) * 15);
+  color: var(--text);
+}
+.network-room .main-menu__advanced-note {
+  font-size: calc(var(--u) * 14);
   color: var(--muted);
+}
+.network-room .main-menu__advanced-actions {
+  margin-top: calc(var(--u) * 14);
+}
+.network-room .main-menu__advanced-actions .main-menu__ghost {
+  font-size: calc(var(--u) * 16);
 }
 .network-room .main-menu__advanced-entry {
   margin-top: calc(var(--u) * 12);

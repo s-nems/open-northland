@@ -245,11 +245,11 @@ export const ruSurfaces = {
           detail: 'Очки прочности каждого здания.',
         },
         aiHitpoints: {
-          label: 'Живучесть юнитов ИИ',
+          label: 'Здоровье юнитов ИИ',
           detail: 'Очки здоровья юнитов компьютерных игроков и ИИ карты.',
         },
         playerHitpoints: {
-          label: 'Живучесть юнитов игроков',
+          label: 'Здоровье юнитов игроков',
           detail: 'Очки здоровья юнитов игроков-людей.',
         },
         needsRate: {
@@ -267,7 +267,7 @@ export const ruSurfaces = {
           off: 'Нет',
         },
         learningSlowdown: {
-          label: 'Замедление обучения профессиям',
+          label: 'Замедление обучения',
           detail: 'Профессия требует во столько раз больше опыта.',
           factor: '×{factor}',
         },
@@ -284,7 +284,6 @@ export const ruSurfaces = {
           label: 'Взросление детей',
           detail: 'Во сколько раз дольше ребёнок растёт до взрослого.',
           factor: '×{factor}',
-          half: '×0,5',
         },
         percent: '{percent}%',
       },
@@ -299,11 +298,27 @@ export const ruSurfaces = {
         combatGroup: 'Бой',
         resourcesGroup: 'Ресурсы',
         worldGroup: 'Мир',
+        familiesGroup: 'Семьи',
         reset: 'Восстановить по умолчанию',
         done: 'Готово',
         close: 'Закрыть',
         hostOnly: 'Эти настройки меняет только создатель комнаты.',
         more: 'и ещё {count}',
+        groupChanges: 'Изменено: {count}',
+      },
+      presets: {
+        title: 'Наборы',
+        standard: 'Стандарт',
+        slot: 'Набор {n}',
+        empty: '+ Сохранить',
+        emptyTip: 'Сохранить текущие настройки как «{name}»',
+        edit: 'Изменить набор «{name}»',
+        editTip: 'Сохранить сюда текущие настройки или переименовать набор.',
+        nameLabel: 'Название набора',
+        save: 'Сохранить',
+        cancel: 'Отмена',
+        saveHint: 'Сохраняет текущие настройки в этот набор.',
+        summary: 'Набор: {name}',
       },
       peace: {
         label: 'Мирное время',
@@ -312,7 +327,7 @@ export const ruSurfaces = {
         off: 'Выкл.',
         minutes: '{minutes} мин',
       },
-      needsLabel: 'Потребности поселенцев',
+      needsLabel: 'Потребности',
       needsModes: {
         on: 'Растут со временем',
         off: 'Отключены',
@@ -333,7 +348,7 @@ export const ruSurfaces = {
         },
         off: { label: 'Выкл.', detail: 'Без погоды, даже заданной картой.' },
       },
-      dayNightLabel: 'Смена дня и ночи',
+      dayNightLabel: 'День и ночь',
       dayNightModes: {
         map: { label: 'По карте', detail: 'Только день и ночь, заданные картой.' },
         on: {

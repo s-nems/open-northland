@@ -54,6 +54,7 @@ import {
   parseCursorSize,
   parseCursorTheme,
 } from '../cursors/model.js';
+import { NO_RULE_PRESETS, parseRulePresets, type RulePresets } from './rule-presets.js';
 
 /**
  * The player settings persisted in localStorage. Settings surfaces edit them; a launching game reads
@@ -268,6 +269,8 @@ export interface MenuSettings {
   readonly editorWheelSizes: boolean;
   /** Which main-menu news columns the player folded, and what each last showed them. */
   readonly menuNews: MenuNewsColumns;
+  /** The match rules the player keeps under their own names, which the match settings apply. */
+  readonly rulePresets: RulePresets;
 }
 
 /** The map editor's minimap sizes, smallest first. */
@@ -362,6 +365,7 @@ export function defaultSettings(): MenuSettings {
     editorMinimapFilters: EDITOR_MINIMAP_FILTERS,
     editorWheelSizes: false,
     menuNews: DEFAULT_MENU_NEWS,
+    rulePresets: NO_RULE_PRESETS,
   };
 }
 
@@ -601,6 +605,7 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
     originalGameLabel: optionalText(record.originalGameLabel),
     originalGameFolder: optionalText(record.originalGameFolder),
     menuNews: parseMenuNews(record.menuNews),
+    rulePresets: parseRulePresets(record.rulePresets),
   };
 }
 

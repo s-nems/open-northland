@@ -764,13 +764,13 @@ export const WORLD: ArticleGroup = {
             head: ['Setting', 'What it changes'],
             rows: [
               [
-                'AI unit damage',
+                'AI damage',
                 "The damage of blows and shots by the units of computer players and the map's AI.",
               ],
-              ['Player unit damage', "The damage of blows and shots by the human players' units."],
+              ['Player damage', "The damage of blows and shots by the human players' units."],
               ['Building durability', 'The hitpoints of buildings, walls and gates.'],
-              ['AI unit durability', "The hitpoints of the units of computer players and the map's AI."],
-              ['Player unit durability', "The hitpoints of the human players' units."],
+              ['AI unit health', "The hitpoints of the units of computer players and the map's AI."],
+              ['Player unit health', "The hitpoints of the human players' units."],
               [
                 'Building cost',
                 'Multiplies the materials of buildings, upgrades, walls, gates, roads and yard-built ships and vehicles. Demolition returns half of the multiplied bill.',
@@ -789,7 +789,7 @@ export const WORLD: ArticleGroup = {
                 'The most people one player can have, children and births under way included. At the limit no new child is born.',
               ],
               [
-                'Profession learning slowdown',
+                'Learning slowdown',
                 'A profession needs that many times the experience, and a school course takes that many times longer.',
               ],
               [
@@ -797,7 +797,7 @@ export const WORLD: ArticleGroup = {
                 'The food a couple spends on a child, for every player. The standard game takes {{family.childFood}}.',
               ],
               [
-                'Child growing-up time',
+                'Childhood length',
                 'A baby and a child take that many times longer to grow up. The age shown still reaches the same years.',
               ],
             ],

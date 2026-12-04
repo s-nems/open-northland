@@ -9,7 +9,7 @@ export const SETTLERS: ArticleGroup = {
       lead: 'Przy {{need.drivePct}}% paska osadnik rzuca pracę i idzie uzupełnić potrzebę.',
       blocks: [
         {
-          p: 'Ustawienie lobby "Potrzeby osadników: Wyłączone" zatrzymuje paski i znosi głód.',
+          p: 'Ustawienie lobby "Potrzeby: Wyłączone" zatrzymuje paski i znosi głód.',
         },
         {
           h: 'Paski',

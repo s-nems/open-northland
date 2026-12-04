@@ -790,19 +790,16 @@ export const WORLD: ArticleGroup = {
             head: ['Impostazione', 'Cosa cambia'],
             rows: [
               [
-                'Danni delle unità IA',
+                'Danni IA',
                 "I danni dei colpi e dei tiri delle unità dei giocatori computer e dell'IA della mappa.",
               ],
-              [
-                'Danni delle unità dei giocatori',
-                'I danni dei colpi e dei tiri delle unità dei giocatori umani.',
-              ],
+              ['Danni dei giocatori', 'I danni dei colpi e dei tiri delle unità dei giocatori umani.'],
               ['Resistenza degli edifici', 'I punti vita di edifici, mura e porte.'],
               [
-                'Resistenza delle unità IA',
+                'Vita delle unità IA',
                 "I punti vita delle unità dei giocatori computer e dell'IA della mappa.",
               ],
-              ['Resistenza delle unità dei giocatori', 'I punti vita delle unità dei giocatori umani.'],
+              ['Vita delle unità giocatori', 'I punti vita delle unità dei giocatori umani.'],
               [
                 'Costo degli edifici',
                 'Moltiplica i materiali di edifici, miglioramenti, mura, porte, strade e navi e veicoli costruiti in cantiere. La demolizione restituisce metà del costo moltiplicato.',

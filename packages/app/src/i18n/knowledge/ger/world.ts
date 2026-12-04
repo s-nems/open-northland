@@ -779,19 +779,16 @@ export const WORLD: ArticleGroup = {
             head: ['Einstellung', 'Was sie ändert'],
             rows: [
               [
-                'Schaden der KI-Einheiten',
+                'KI-Schaden',
                 'Der Schaden von Schlägen und Schüssen der Einheiten von Computerspielern und der KI der Karte.',
               ],
+              ['Spielerschaden', 'Der Schaden von Schlägen und Schüssen der Einheiten menschlicher Spieler.'],
+              ['Gebäudehaltbarkeit', 'Die Lebenspunkte von Gebäuden, Mauern und Toren.'],
               [
-                'Schaden der Spielereinheiten',
-                'Der Schaden von Schlägen und Schüssen der Einheiten menschlicher Spieler.',
-              ],
-              ['Haltbarkeit der Gebäude', 'Die Lebenspunkte von Gebäuden, Mauern und Toren.'],
-              [
-                'Haltbarkeit der KI-Einheiten',
+                'KI-Lebenspunkte',
                 'Die Lebenspunkte der Einheiten von Computerspielern und der KI der Karte.',
               ],
-              ['Haltbarkeit der Spielereinheiten', 'Die Lebenspunkte der Einheiten menschlicher Spieler.'],
+              ['Spieler-Lebenspunkte', 'Die Lebenspunkte der Einheiten menschlicher Spieler.'],
               [
                 'Baukosten',
                 'Vervielfacht das Material von Gebäuden, Ausbauten, Mauern, Toren, Straßen und auf Werften gebauten Schiffen und Fahrzeugen. Ein Abriss gibt die Hälfte der vervielfachten Kosten zurück.',
@@ -813,7 +810,7 @@ export const WORLD: ArticleGroup = {
                 'Die meisten Leute, die ein Spieler haben kann, Kinder und laufende Geburten eingeschlossen. An der Grenze kommt kein neues Kind zur Welt.',
               ],
               [
-                'Verlangsamtes Lernen der Berufe',
+                'Verlangsamtes Lernen',
                 'Ein Beruf braucht so viel Mal mehr Erfahrung, und ein Schulkurs dauert so viel Mal länger.',
               ],
               [

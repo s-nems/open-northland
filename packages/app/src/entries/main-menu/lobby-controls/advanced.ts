@@ -12,10 +12,13 @@ export interface AdvancedText {
   readonly changed: string;
   readonly rulesGroup: string;
   readonly settlersGroup: string;
+  readonly familiesGroup: string;
   readonly economyGroup: string;
   readonly combatGroup: string;
   readonly resourcesGroup: string;
   readonly worldGroup: string;
+  /** What a group's tab marker counts, with `{count}`. */
+  readonly groupChanges: string;
   readonly reset: string;
   readonly done: string;
   /** Done's label for a viewer who cannot change anything. */
@@ -26,9 +29,23 @@ export interface AdvancedText {
   readonly more: string;
 }
 
-interface AdvancedGroup {
+export interface AdvancedGroup {
   readonly title: string;
   readonly rows: readonly HTMLElement[];
+}
+
+/** What the window and its entry show: `changes` are what differs from the standard game, by name;
+ *  `groupChanges` counts them per group, in the order the groups were given. */
+export interface AdvancedState {
+  readonly changes: readonly string[];
+  readonly groupChanges: readonly number[];
+  /** Nothing can be changed; `why` says why. */
+  readonly frozen: boolean;
+  readonly why: string;
+  /** False while the reset has nothing to restore. */
+  readonly resettable: boolean;
+  /** Names the rules in place of the changes, such as a preset that holds them. */
+  readonly summary?: string;
 }
 
 /** Where the window mounts: inside the screen that holds the entry, so it reads that screen's scale
@@ -47,19 +64,120 @@ export function changesSummary(changes: readonly string[], more: string): string
   return rest > 0 ? [...named, formatMessage(more, { count: rest })].join(' · ') : named.join(' · ');
 }
 
-/** What the window's focus steps through: its buttons, sliders and number fields. */
+/** What the window's focus steps through: its buttons, sliders and text fields. */
 type Focusable = HTMLButtonElement | HTMLInputElement;
+
+/** Marks a control that takes Escape itself, such as a field whose edit Escape cancels. */
+export const OWN_ESCAPE_ATTRIBUTE = 'data-own-escape';
+
+/** The keys that step between the group tabs, by the step they take. */
+const TAB_STEPS: Readonly<Record<string, number>> = {
+  ArrowDown: 1,
+  ArrowRight: 1,
+  ArrowUp: -1,
+  ArrowLeft: -1,
+};
+
+/**
+ * Group tabs beside one pane per group, only the selected one drawn. The selection outlives a close,
+ * so the window opens where it was left.
+ */
+function groupTabs(groups: readonly AdvancedGroup[], text: AdvancedText, id: number) {
+  const list = node('div', 'main-menu__advanced-tabs');
+  list.setAttribute('role', 'tablist');
+  list.setAttribute('aria-orientation', 'vertical');
+  let selected = 0;
+  const tabs = groups.map((group, index) => {
+    const tab = node('button', 'main-menu__advanced-tab');
+    tab.type = 'button';
+    tab.id = `lobby-advanced-${id}-tab-${index}`;
+    tab.setAttribute('role', 'tab');
+    const count = node('span', 'main-menu__advanced-tab-count');
+    count.setAttribute('aria-hidden', 'true');
+    tab.append(node('span', 'main-menu__advanced-tab-name', group.title), count);
+    const pane = node('div', 'main-menu__advanced-pane');
+    pane.id = `lobby-advanced-${id}-pane-${index}`;
+    pane.setAttribute('role', 'tabpanel');
+    pane.setAttribute('aria-labelledby', tab.id);
+    pane.append(...group.rows);
+    tab.setAttribute('aria-controls', pane.id);
+    tab.addEventListener('click', () => select(index));
+    list.append(tab);
+    return { tab, count, pane };
+  });
+  function select(index: number): void {
+    selected = index;
+    tabs.forEach(({ tab, pane }, at) => {
+      const chosen = at === index;
+      tab.setAttribute('aria-selected', String(chosen));
+      tab.tabIndex = chosen ? 0 : -1;
+      tab.classList.toggle('is-active', chosen);
+      pane.hidden = !chosen;
+    });
+  }
+  list.addEventListener('keydown', (event) => {
+    const step = TAB_STEPS[event.key];
+    const target =
+      step !== undefined
+        ? (selected + step + tabs.length) % tabs.length
+        : event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? tabs.length - 1
+            : null;
+    if (target === null) return;
+    event.preventDefault();
+    select(target);
+    tabs[target]?.tab.focus();
+  });
+  select(selected);
+  const body = node('div', 'main-menu__advanced-body');
+  body.append(list, ...tabs.map(({ pane }) => pane));
+  return {
+    body,
+    selectedTab: (): HTMLButtonElement | undefined => tabs[selected]?.tab,
+    counts(changes: readonly number[]): void {
+      tabs.forEach(({ tab, count }, index) => {
+        const changed = changes[index] ?? 0;
+        count.textContent = changed > 0 ? String(changed) : '';
+        if (changed > 0)
+          tab.setAttribute('aria-description', formatMessage(text.groupChanges, { count: changed }));
+        else tab.removeAttribute('aria-description');
+      });
+    },
+  };
+}
+
+/** Every group in one scrolling pane under its title, for a window with few rules. */
+function groupColumn(groups: readonly AdvancedGroup[]) {
+  const pane = node('div', 'main-menu__advanced-pane is-column');
+  pane.append(
+    ...groups.map((group) => {
+      const section = node('section', 'main-menu__advanced-group');
+      section.append(node('h3', 'main-menu__advanced-group-title', group.title), ...group.rows);
+      return section;
+    }),
+  );
+  const body = node('div', 'main-menu__advanced-body is-column');
+  body.append(pane);
+  return { body, selectedTab: (): undefined => undefined, counts: (): void => undefined };
+}
 
 /**
  * The advanced match rules behind one entry on the settings card: a modal window grouping rules most
- * games keep standard. A change applies at once, as on the card; Escape, a backdrop click and Done
- * close it. The entry names what differs from the standard game, so a room member sees it unopened.
+ * games keep standard, as tabs beside the selected group's rows or as one column. A change applies at
+ * once, as on the card; Escape, a backdrop click and Done close it. The entry names what differs from
+ * the standard game, so a room member sees it unopened.
  */
 export function advancedSettings(options: {
   readonly text: AdvancedText;
   readonly groups: readonly AdvancedGroup[];
-  /** Restore the standard game's rules, all in one change. */
-  readonly reset: () => void;
+  readonly layout: 'tabs' | 'column';
+  /** Stands between the title and the groups, such as the presets. */
+  readonly toolbar?: HTMLElement;
+  /** Restore the standard game's rules, all in one change, from a button beside Done; absent offers
+   *  none, for a window whose toolbar restores them. */
+  readonly reset?: () => void;
 }) {
   const { text } = options;
   const id = ++windowIds;
@@ -73,45 +191,48 @@ export function advancedSettings(options: {
   entry.setAttribute('aria-describedby', summary.id);
 
   const shade = node('div', 'main-menu__dialog-shade');
-  const box = node('div', 'main-menu__dialog main-menu__advanced');
+  const box = node('div', `main-menu__dialog main-menu__advanced is-${options.layout}`);
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
   const title = node('h2', 'main-menu__dialog-title', text.title);
   title.id = `lobby-advanced-${id}`;
   box.setAttribute('aria-labelledby', title.id);
+  const groups = options.groups.filter((group) => group.rows.length > 0);
+  const shownGroups = options.groups.map((group) => groups.indexOf(group));
+  const layout = options.layout === 'tabs' ? groupTabs(groups, text, id) : groupColumn(groups);
   const note = node('p', 'main-menu__advanced-note');
-  const groups = options.groups
-    .filter((group) => group.rows.length > 0)
-    .map((group) => {
-      const section = node('section', 'main-menu__advanced-group');
-      section.append(node('h3', 'main-menu__advanced-group-title', group.title), ...group.rows);
-      return section;
-    });
-  const reset = node('button', 'main-menu__ghost', text.reset);
-  reset.type = 'button';
-  reset.addEventListener('click', options.reset);
+  const reset = options.reset === undefined ? null : node('button', 'main-menu__ghost', text.reset);
+  if (reset !== null && options.reset !== undefined) {
+    reset.type = 'button';
+    reset.addEventListener('click', options.reset);
+  }
   const done = node('button', 'main-menu__ghost is-accent main-menu__advanced-done', text.done);
   done.type = 'button';
   done.addEventListener('click', () => close());
   const actions = node('div', 'main-menu__dialog-actions main-menu__advanced-actions');
-  actions.append(reset, done);
-  box.append(title, note, ...groups, actions);
+  actions.append(note, ...(reset === null ? [] : [reset]), done);
+  box.append(title, ...(options.toolbar === undefined ? [] : [options.toolbar]), layout.body, actions);
   shade.append(box);
   dismissOnBackdropClick([shade], () => close());
 
   const focusable = (): Focusable[] =>
     [...box.querySelectorAll<Focusable>('button, input')].filter(
-      (field) => !field.disabled && field.getClientRects().length > 0,
+      (field) =>
+        !field.disabled &&
+        field.tabIndex >= 0 &&
+        field.closest('[inert]') === null &&
+        field.getClientRects().length > 0,
     );
   // Capture phase, so the screen's own keys stay behind the window. An open choice list keeps its
-  // other keys, and Escape there closes only the list.
+  // other keys, and Escape there closes only the list; a control that takes Escape itself keeps it.
   const onKey = (event: KeyboardEvent): void => {
     if (!shade.isConnected) {
       detach();
       return;
     }
-    const list = event.target instanceof Element ? event.target.closest<HTMLElement>('[popover]') : null;
-    if (event.key === 'Escape' && list === null) {
+    const target = event.target instanceof Element ? event.target : null;
+    const list = target?.closest<HTMLElement>('[popover]') ?? null;
+    if (event.key === 'Escape' && list === null && target?.closest(`[${OWN_ESCAPE_ATTRIBUTE}]`) == null) {
       event.preventDefault();
       event.stopPropagation();
       close();
@@ -138,7 +259,7 @@ export function advancedSettings(options: {
     const host = WINDOW_HOSTS.map((selector) => entry.closest<HTMLElement>(selector)).find((h) => h !== null);
     (host ?? document.body).append(shade);
     document.addEventListener('keydown', onKey, true);
-    (focusable().find((button) => button !== reset) ?? done).focus();
+    (layout.selectedTab() ?? focusable().find((button) => button !== reset) ?? done).focus();
   }
   function close(): void {
     if (!shade.isConnected) return;
@@ -150,26 +271,28 @@ export function advancedSettings(options: {
 
   return {
     elements: [entry, summary],
-    /** `changes` are what differs from the standard game; `why` says, while `frozen`, why they cannot
-     *  be changed. `resettable` is false while the reset has none of them to restore. */
-    update(changes: readonly string[], frozen: boolean, why: string, resettable = changes.length > 0): void {
+    update(next: AdvancedState): void {
+      const { changes, frozen } = next;
       const changed = changes.length > 0;
       // A reset that leaves nothing to reset, or a lost right to change, takes the button away from
       // under the focus; Done keeps it inside the window.
-      if (document.activeElement === reset && (frozen || !resettable)) done.focus();
+      if (reset !== null && document.activeElement === reset && (frozen || !next.resettable)) done.focus();
       state.textContent = changed ? text.changed : text.standard;
       entry.classList.toggle('is-changed', changed);
-      summary.textContent = changesSummary(changes, text.more);
+      summary.textContent = next.summary ?? changesSummary(changes, text.more);
       // The whole list, one change a line, for a summary that counts some of them.
       summary.title = changes.join('\n');
       summary.hidden = !changed;
-      note.textContent = why;
-      note.hidden = !frozen || why === '';
+      layout.counts(groups.map((_, at) => next.groupChanges[shownGroups.indexOf(at)] ?? 0));
+      note.textContent = next.why;
+      note.hidden = !frozen || next.why === '';
       // A viewer who cannot change anything reads each rule's choice as text, not a dimmed control.
       box.classList.toggle('is-readonly', frozen);
       done.textContent = frozen ? text.close : text.done;
-      reset.hidden = frozen;
-      reset.disabled = !resettable;
+      if (reset !== null) {
+        reset.hidden = frozen;
+        reset.disabled = !next.resettable;
+      }
     },
     dispose(): void {
       detach();

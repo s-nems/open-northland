@@ -233,11 +233,11 @@ export const deSurfaces = {
       },
       custom: {
         aiDamage: {
-          label: 'Schaden der KI-Einheiten',
+          label: 'KI-Schaden',
           detail: 'Schaden, den die Einheiten der Computerspieler und der Karten-KI anrichten.',
         },
         playerDamage: {
-          label: 'Schaden der Spielereinheiten',
+          label: 'Spielerschaden',
           detail: 'Schaden, den die Einheiten der menschlichen Spieler anrichten.',
         },
         buildingCost: {
@@ -246,15 +246,15 @@ export const deSurfaces = {
           factor: '×{factor}',
         },
         buildingHitpoints: {
-          label: 'Haltbarkeit der Gebäude',
+          label: 'Gebäudehaltbarkeit',
           detail: 'Trefferpunkte jedes Gebäudes.',
         },
         aiHitpoints: {
-          label: 'Haltbarkeit der KI-Einheiten',
+          label: 'KI-Lebenspunkte',
           detail: 'Trefferpunkte der Einheiten der Computerspieler und der Karten-KI.',
         },
         playerHitpoints: {
-          label: 'Haltbarkeit der Spielereinheiten',
+          label: 'Spieler-Lebenspunkte',
           detail: 'Trefferpunkte der Einheiten der menschlichen Spieler.',
         },
         needsRate: {
@@ -272,7 +272,7 @@ export const deSurfaces = {
           off: 'Keine',
         },
         learningSlowdown: {
-          label: 'Verlangsamtes Lernen der Berufe',
+          label: 'Verlangsamtes Lernen',
           detail: 'Ein Beruf braucht so viel Mal mehr Erfahrung.',
           factor: '×{factor}',
         },
@@ -289,7 +289,6 @@ export const deSurfaces = {
           label: 'Aufwachsen der Kinder',
           detail: 'Wie viel Mal länger ein Kind braucht, um erwachsen zu werden.',
           factor: '×{factor}',
-          half: '×0,5',
         },
         percent: '{percent}%',
       },
@@ -304,11 +303,27 @@ export const deSurfaces = {
         combatGroup: 'Kampf',
         resourcesGroup: 'Rohstoffe',
         worldGroup: 'Welt',
+        familiesGroup: 'Familien',
         reset: 'Standardwerte wiederherstellen',
         done: 'Fertig',
         close: 'Schließen',
         hostOnly: 'Diese Einstellungen ändert nur der Raumersteller.',
         more: 'und {count} weitere',
+        groupChanges: 'Geändert: {count}',
+      },
+      presets: {
+        title: 'Vorlagen',
+        standard: 'Standard',
+        slot: 'Vorlage {n}',
+        empty: '+ Speichern',
+        emptyTip: 'Aktuelle Einstellungen als „{name}“ speichern',
+        edit: 'Vorlage „{name}“ ändern',
+        editTip: 'Aktuelle Einstellungen hier speichern oder die Vorlage umbenennen.',
+        nameLabel: 'Name der Vorlage',
+        save: 'Speichern',
+        cancel: 'Abbrechen',
+        saveHint: 'Speichert die aktuellen Einstellungen in dieser Vorlage.',
+        summary: 'Vorlage: {name}',
       },
       peace: {
         label: 'Friedenszeit',
@@ -317,7 +332,7 @@ export const deSurfaces = {
         off: 'Aus',
         minutes: '{minutes} Min.',
       },
-      needsLabel: 'Bedürfnisse der Siedler',
+      needsLabel: 'Bedürfnisse',
       needsModes: {
         on: 'Nehmen mit der Zeit zu',
         off: 'Deaktiviert',

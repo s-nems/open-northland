@@ -206,11 +206,11 @@ export const enSurfaces = {
       },
       custom: {
         aiDamage: {
-          label: 'AI unit damage',
+          label: 'AI damage',
           detail: "Damage dealt by the units of computer players and the map's AI.",
         },
         playerDamage: {
-          label: 'Player unit damage',
+          label: 'Player damage',
           detail: 'Damage dealt by the units of the human players.',
         },
         buildingCost: {
@@ -223,11 +223,11 @@ export const enSurfaces = {
           detail: 'Hitpoints of every building.',
         },
         aiHitpoints: {
-          label: 'AI unit durability',
+          label: 'AI unit health',
           detail: "Hitpoints of the units of computer players and the map's AI.",
         },
         playerHitpoints: {
-          label: 'Player unit durability',
+          label: 'Player unit health',
           detail: 'Hitpoints of the units of the human players.',
         },
         needsRate: {
@@ -245,7 +245,7 @@ export const enSurfaces = {
           off: 'None',
         },
         learningSlowdown: {
-          label: 'Profession learning slowdown',
+          label: 'Learning slowdown',
           detail: 'Learning a profession takes this many times more experience.',
           factor: '×{factor}',
         },
@@ -259,10 +259,9 @@ export const enSurfaces = {
           detail: 'How much food a couple spends on a child.',
         },
         childGrowth: {
-          label: 'Child growing-up time',
+          label: 'Childhood length',
           detail: 'How many times longer a child takes to grow up.',
           factor: '×{factor}',
-          half: '×0.5',
         },
         percent: '{percent}%',
       },
@@ -277,11 +276,27 @@ export const enSurfaces = {
         combatGroup: 'Combat',
         resourcesGroup: 'Resources',
         worldGroup: 'World',
+        familiesGroup: 'Families',
         reset: 'Restore defaults',
         done: 'Done',
         close: 'Close',
         hostOnly: 'Only the room creator changes these settings.',
         more: 'and {count} more',
+        groupChanges: 'Changed: {count}',
+      },
+      presets: {
+        title: 'Presets',
+        standard: 'Standard',
+        slot: 'Preset {n}',
+        empty: '+ Save',
+        emptyTip: 'Save the current settings as “{name}”',
+        edit: 'Change preset “{name}”',
+        editTip: 'Save the current settings here or rename the preset.',
+        nameLabel: 'Preset name',
+        save: 'Save',
+        cancel: 'Cancel',
+        saveHint: 'Saves the current settings in this preset.',
+        summary: 'Preset: {name}',
       },
       peace: {
         label: 'Peace time',
@@ -290,7 +305,7 @@ export const enSurfaces = {
         off: 'Off',
         minutes: '{minutes} min',
       },
-      needsLabel: 'Settler needs',
+      needsLabel: 'Needs',
       needsModes: {
         on: 'Rise over time',
         off: 'Disabled',

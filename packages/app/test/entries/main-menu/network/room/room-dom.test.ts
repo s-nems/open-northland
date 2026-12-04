@@ -10,7 +10,7 @@ import {
   mountNetworkRoom,
   type NetworkRoomDeps,
 } from '../../../../../src/entries/main-menu/network/room/index.js';
-import { formatClockTime, formatMessage, messages } from '../../../../../src/i18n/index.js';
+import { formatClockTime, formatMessage, formatNumber, messages } from '../../../../../src/i18n/index.js';
 import { nickColor } from '../../../../../src/net/nick-color.js';
 import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../support/catalog-maps.js';
 
@@ -522,6 +522,12 @@ describe('room guidance and chat', () => {
     // A guest reads each rule's choice as text, the one the standard game plays otherwise marked.
     const lobbyCopy = messages().mainMenu.lobby;
     expect(room.element.querySelector('.main-menu__advanced')?.classList.contains('is-readonly')).toBe(true);
+    // A guest keeps the group tabs and their change counts, without the presets.
+    expect(room.element.querySelector<HTMLElement>('.main-menu__presets')?.hidden).toBe(true);
+    const settlersTab = [...room.element.querySelectorAll('[role="tab"]')].find((tab) =>
+      tab.textContent?.startsWith(messages().mainMenu.lobby.advanced.settlersGroup),
+    );
+    expect(settlersTab?.querySelector('.main-menu__advanced-tab-count')?.textContent).toBe('1');
     expect(room.element.querySelector('.network-room__settings')?.classList.contains('is-readonly')).toBe(
       true,
     );
@@ -566,7 +572,7 @@ describe('room guidance and chat', () => {
     expect(
       growthName?.closest('.main-menu__lobby-option-row')?.querySelector('.main-menu__rule-value')
         ?.textContent,
-    ).toBe(lobbyCopy.custom.childGrowth.half);
+    ).toBe(formatMessage(lobbyCopy.custom.childGrowth.factor, { factor: formatNumber(0.5, 2) }));
   });
 
   it("restores the standard game in one change and leaves a rule kept at the map's own", () => {
@@ -582,7 +588,7 @@ describe('room guidance and chat', () => {
     room.element.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
     const sent = client.setSettings.mock.calls.length;
     [...room.element.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
-      .find((b) => b.textContent === messages().mainMenu.lobby.advanced.reset)
+      .find((b) => b.textContent === messages().mainMenu.lobby.presets.standard)
       ?.click();
     expect(client.setSettings).toHaveBeenCalledTimes(sent + 1);
     expect(client.setSettings).toHaveBeenLastCalledWith(
@@ -607,7 +613,7 @@ describe('room guidance and chat', () => {
       )
       ?.click();
     [...room.element.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
-      .find((b) => b.textContent === messages().mainMenu.lobby.advanced.reset)
+      .find((b) => b.textContent === messages().mainMenu.lobby.presets.standard)
       ?.click();
     // The switch-off lands, then the reset waiting behind it goes out.
     room.update(withRules({ needs: false, storageCapacity: 3 }), true);

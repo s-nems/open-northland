@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
-import { formatMessage, messages } from '../../../../src/i18n/index.js';
+import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
+import { formatMessage, formatNumber, messages } from '../../../../src/i18n/index.js';
+import { NO_RULE_PRESETS } from '../../../../src/view/settings/rule-presets.js';
 
 /** The segment labelled `choice` in the advanced window's strip named `rule`. */
 function stripChoice(rule: string, choice: string): HTMLButtonElement | undefined {
@@ -15,7 +17,16 @@ function stripChoice(rule: string, choice: string): HTMLButtonElement | undefine
   );
 }
 
+/** The advanced window's button labelled `label`, such as the presets' standard game. */
+function windowButton(label: string): HTMLButtonElement | undefined {
+  return [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')].find(
+    (button) => button.textContent === label,
+  );
+}
+
 describe('lobbyOptionsCard', () => {
+  afterEach(() => updateSettings({ rulePresets: NO_RULE_PRESETS }));
+
   it("takes the advanced window's weather, day and night, storage and paper choices into the lobby options", () => {
     const options = initialLobbyOptions(new URLSearchParams(), false);
     const card = lobbyOptionsCard(options, false).element;
@@ -59,10 +70,8 @@ describe('lobbyOptionsCard', () => {
     expect(summary).toContain(`${storage.label}: ${tripled}`);
     expect(summary).toContain(`${papers.label}: ${papers.off}`);
 
-    // Restore defaults puts every advanced rule back in one go.
-    [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
-      .find((button) => button.textContent === advanced.reset)
-      ?.click();
+    // The standard game's preset puts every advanced rule back in one go.
+    windowButton(messages().mainMenu.lobby.presets.standard)?.click();
     expect([options.dayNight, options.weather, options.storageCapacity, options.papers]).toEqual([
       'map',
       'map',
@@ -99,9 +108,7 @@ describe('lobbyOptionsCard', () => {
       `${oreYield.label}: ×1`,
     );
 
-    [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
-      .find((button) => button.textContent === advanced.reset)
-      ?.click();
+    windowButton(messages().mainMenu.lobby.presets.standard)?.click();
     expect([held.basicYield, held.oreYield]).toEqual([null, 2]);
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
@@ -116,10 +123,9 @@ describe('lobbyOptionsCard', () => {
     expect(card.children[1]).toBe(modePanel);
     expect(card.querySelector('.main-menu__advanced-entry')?.textContent).not.toContain(advanced.changed);
     card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
-    const reset = [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')].find(
-      (button) => button.textContent === advanced.reset,
+    expect(windowButton(messages().mainMenu.lobby.presets.standard)?.getAttribute('aria-pressed')).toBe(
+      'true',
     );
-    expect(reset?.disabled).toBe(true);
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 
@@ -128,7 +134,7 @@ describe('lobbyOptionsCard', () => {
     const card = lobbyOptionsCard(held, false, { entryOnly: true }).element;
     document.body.append(card);
     onTestFinished(() => card.remove());
-    const { advanced, fogOfWarLabel, settingsTitle } = messages().mainMenu.lobby;
+    const { fogOfWarLabel, settingsTitle } = messages().mainMenu.lobby;
     expect(card.querySelector('[role="switch"]')).toBeNull();
     const entry = card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry');
     expect(entry?.textContent).toContain(settingsTitle);
@@ -139,9 +145,7 @@ describe('lobbyOptionsCard', () => {
     expect(held.fog).toBe('classic');
     expect(card.querySelector('.main-menu__advanced-summary')?.textContent).toContain(fogOfWarLabel);
 
-    [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
-      .find((button) => button.textContent === advanced.reset)
-      ?.click();
+    windowButton(messages().mainMenu.lobby.presets.standard)?.click();
     expect(held.fog).toBe('classic-fow');
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
@@ -151,7 +155,7 @@ describe('lobbyOptionsCard', () => {
     const card = lobbyOptionsCard(held, false).element;
     document.body.append(card);
     onTestFinished(() => card.remove());
-    const { advanced, custom } = messages().mainMenu.lobby;
+    const { custom } = messages().mainMenu.lobby;
     card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
     const slider = document.querySelector<HTMLInputElement>(
       `.main-menu__advanced input[type="range"][aria-label="${custom.needsRate.label}"]`,
@@ -168,27 +172,26 @@ describe('lobbyOptionsCard', () => {
     limit.dispatchEvent(new Event('change'));
     expect([held.custom.needsRate, held.custom.populationLimit]).toEqual([150, 350]);
     // A number the limit cannot take keeps the held one.
-    limit.value = '5';
+    limit.value = '0';
     limit.dispatchEvent(new Event('change'));
     expect([held.custom.populationLimit, limit.value]).toEqual([350, '350']);
     expect(card.querySelector('.main-menu__advanced-summary')?.textContent).toContain(
       `${custom.needsRate.label}: 150%`,
     );
-    // The strips: a child's food by its units, the half childhood by the catalog's own label.
+    // The strips: a child's food by its units, the half childhood as the reader writes a fraction.
+    const halfChildhood = formatMessage(custom.childGrowth.factor, { factor: formatNumber(0.5, 2) });
     stripChoice(
       custom.productionCost.label,
       formatMessage(custom.productionCost.factor, { factor: 3 }),
     )?.click();
     stripChoice(custom.childFood.label, '4')?.click();
-    stripChoice(custom.childGrowth.label, custom.childGrowth.half)?.click();
+    stripChoice(custom.childGrowth.label, halfChildhood)?.click();
     expect([held.custom.productionCost, held.custom.childFood, held.custom.childGrowth]).toEqual([3, 4, 50]);
     expect(card.querySelector('.main-menu__advanced-summary')?.getAttribute('title')).toContain(
-      `${custom.childGrowth.label}: ${custom.childGrowth.half}`,
+      `${custom.childGrowth.label}: ${halfChildhood}`,
     );
 
-    [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
-      .find((button) => button.textContent === advanced.reset)
-      ?.click();
+    windowButton(messages().mainMenu.lobby.presets.standard)?.click();
     expect(held.custom).toEqual(STANDARD_CUSTOM_RULES);
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
@@ -201,6 +204,70 @@ describe('lobbyOptionsCard', () => {
     onTestFinished(() => card.remove());
     card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
     expect(document.querySelector('.main-menu__advanced input')).toBeNull();
+    // Its few rules stand in one column with a reset, and no presets.
+    expect(document.querySelector('.main-menu__advanced [role="tab"]')).toBeNull();
+    expect(document.querySelector('.main-menu__presets')).toBeNull();
+    expect(windowButton(messages().mainMenu.lobby.advanced.reset)).toBeDefined();
+    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
+  });
+
+  it('greys out a rule while the rule it depends on is off, keeping its value', () => {
+    const held: LobbyOptions = {
+      ...initialLobbyOptions(new URLSearchParams(), false),
+      settlerNeeds: false,
+      professionProgression: false,
+    };
+    held.custom = { ...held.custom, needsRate: 150, learningSlowdown: 3 };
+    const card = lobbyOptionsCard(held, false).element;
+    document.body.append(card);
+    onTestFinished(() => card.remove());
+    const { custom, needsLabel } = messages().mainMenu.lobby;
+    const row = (label: string): Element | null | undefined =>
+      document
+        .querySelector(`.main-menu__advanced [aria-label="${label}"]`)
+        ?.closest('.main-menu__lobby-option-row');
+    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
+    expect(row(custom.needsRate.label)?.hasAttribute('inert')).toBe(true);
+    const learning = [...document.querySelectorAll('.main-menu__advanced span')].find(
+      (span) => span.textContent === custom.learningSlowdown.label,
+    );
+    expect(learning?.closest('.main-menu__lobby-option-row')?.hasAttribute('inert')).toBe(true);
+    document.querySelector<HTMLButtonElement>(`button[role="switch"][aria-label="${needsLabel}"]`)?.click();
+    expect(held.settlerNeeds).toBe(true);
+    expect(row(custom.needsRate.label)?.hasAttribute('inert')).toBe(false);
+    expect(held.custom.needsRate).toBe(150);
+    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
+  });
+
+  it('saves the rules as a named preset, applies it in one change and names it on the card', () => {
+    const held: LobbyOptions = initialLobbyOptions(new URLSearchParams(), false);
+    const changes: unknown[] = [];
+    const card = lobbyOptionsCard(held, false, { onChange: () => changes.push(held.custom) }).element;
+    document.body.append(card);
+    onTestFinished(() => card.remove());
+    const { presets, custom, storage } = messages().mainMenu.lobby;
+    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
+    stripChoice(custom.buildingCost.label, formatMessage(custom.buildingCost.factor, { factor: 3 }))?.click();
+    stripChoice(storage.label, formatMessage(storage.factor, { factor: 5 }))?.click();
+    // An empty slot opens the name field over the bar; saving keeps the window's rules there.
+    document.querySelector<HTMLButtonElement>('.main-menu__preset.is-empty')?.click();
+    const name = document.querySelector<HTMLInputElement>('.main-menu__preset-name');
+    expect(name?.value).toBe(formatMessage(presets.slot, { n: 1 }));
+    if (name === null) throw new Error('the slot asks for a name');
+    name.value = '  Rich and slow builds  ';
+    name.form?.requestSubmit();
+    const kept = 'Rich and slow bu';
+    expect(windowButton(kept)?.getAttribute('aria-pressed')).toBe('true');
+    expect(card.querySelector('.main-menu__advanced-summary')?.textContent).toBe(
+      formatMessage(presets.summary, { name: kept }),
+    );
+    // Standard restores the standard game; the preset brings both rules back as one change.
+    windowButton(presets.standard)?.click();
+    expect([held.custom.buildingCost, held.storageCapacity]).toEqual([null, null]);
+    changes.length = 0;
+    windowButton(kept)?.click();
+    expect([held.custom.buildingCost, held.storageCapacity]).toEqual([3, 5]);
+    expect(changes).toHaveLength(1);
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 

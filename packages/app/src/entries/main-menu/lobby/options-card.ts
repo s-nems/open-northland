@@ -65,7 +65,7 @@ export function lobbyOptionsCard(
     oreYield: lobby.oreYield,
     ...(extras.standardOreYield === undefined ? {} : { standardOreYield: extras.standardOreYield }),
     ...(multiplayerMap ? { peace: lobby.peace } : {}),
-    ...(extras.offersCustomRules === false ? {} : { custom: lobby.custom }),
+    ...(extras.offersCustomRules === false ? {} : { custom: lobby.custom, presets: lobby.presets }),
     advanced: entryOnly
       ? { ...lobby.advanced, label: lobby.settingsTitle, title: lobby.settingsTitle }
       : lobby.advanced,

@@ -9,7 +9,7 @@ export const SETTLERS: ArticleGroup = {
       lead: 'At {{need.drivePct}}% on a bar, a settler drops his work and goes to refill it.',
       blocks: [
         {
-          p: 'The lobby setting "Settler needs: Disabled" freezes the bars and removes hunger.',
+          p: 'The lobby setting "Needs: Disabled" freezes the bars and removes hunger.',
         },
         {
           h: 'Bars',

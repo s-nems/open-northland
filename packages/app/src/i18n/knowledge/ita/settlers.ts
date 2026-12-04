@@ -9,7 +9,7 @@ export const SETTLERS: ArticleGroup = {
       lead: 'Quando una barra scende al {{need.drivePct}}%, il colono lascia il lavoro e va a ricaricarla.',
       blocks: [
         {
-          p: "L'impostazione della lobby «Bisogni dei coloni: Disattivati» blocca le barre ed elimina la fame.",
+          p: "L'impostazione della lobby «Bisogni: Disattivati» blocca le barre ed elimina la fame.",
         },
         {
           h: 'Barre',
