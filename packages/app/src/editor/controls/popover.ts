@@ -16,6 +16,8 @@ export interface Popover {
   readonly open: boolean;
   toggle(): void;
   close(): void;
+  /** Fit an open popover again to its control and the room it has, after its content changed size. */
+  place(): void;
   dispose(): void;
 }
 
@@ -114,6 +116,9 @@ export function createPopover(
     },
     toggle: () => (body.hidden ? show() : close()),
     close,
+    place: () => {
+      if (!body.hidden) place();
+    },
     dispose: () => body.remove(),
   };
 }

@@ -157,11 +157,15 @@ export function createAgentPanel(deps: AgentPanelDeps): AgentPanel {
     // A focused control vanishing would take the focus out of the popover and close it.
     if (view.address === null && live.contains(document.activeElement)) body.focus();
     setHidden(live, view.address === null);
-    if (view.address === liveAddress) return;
-    liveAddress = view.address;
-    if (view.address === null) return;
-    addressRow.replaceChildren(addressLabel, codeBlock(view.address, words, 'editor-agent__address-code'));
-    connect.show(view.address);
+    if (view.address !== liveAddress) {
+      liveAddress = view.address;
+      if (view.address !== null) {
+        addressRow.replaceChildren(addressLabel, codeBlock(view.address, words, 'editor-agent__address-code'));
+        connect.show(view.address);
+      }
+    }
+    // The address and its pages coming or going change the height the popover was fitted to.
+    popover.place();
   };
   showPage(page);
 
