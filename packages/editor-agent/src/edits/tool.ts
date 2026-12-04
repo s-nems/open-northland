@@ -18,6 +18,7 @@ import { type Plan, planBatch } from './engine.js';
 import { isRecord, isRowOp, parseCall } from './envelope.js';
 import { type Draft, draftContent } from './handler.js';
 import { type Problem, problem, refusalText } from './problems.js';
+import { isRecipeOp, plainOps } from './recipes/expand.js';
 import { brokenReferences } from './references.js';
 import { payloadOf, recall, remember } from './requests.js';
 import { type Outcome, resultText } from './result.js';
@@ -40,13 +41,13 @@ const InputSchema = z.strictObject({
         op: z
           .string()
           .describe(
-            'create, replace, patch, delete, move, add_lines, set_fields, remove_line, or a plan row op: add_condition, add_task, set_condition, set_task, remove_condition, remove_task',
+            'create, replace, patch, delete, move, add_lines, set_fields, remove_line, recipe, or a plan row op: add_condition, add_task, set_condition, set_task, remove_condition, remove_task',
           ),
         type: z
           .string()
           .optional()
           .describe(
-            'rule, folder, point, area, square, group, unit, signal, tribute, text, page, check, stance, ending, module, start or plan; line ops, plan row ops and move leave it out',
+            'rule, folder, point, area, square, group, unit, signal, tribute, text, page, check, stance, ending, module, start or plan; line ops, plan row ops, recipe and move leave it out',
           ),
       }),
     )
@@ -169,7 +170,7 @@ export async function applyEdits(
   const { ops, note, requestId, dryRun } = parsed.args;
   const busy = dryRun ? null : ports.host.busy();
   if (busy !== null) return refuse([busyProblem(busy)], opCount);
-  const writesPlaces = ops.some((op) => isRecord(op) && PLACE_TYPES.has(op.type));
+  const writesPlaces = ops.some((op) => isRecipeOp(op) || (isRecord(op) && PLACE_TYPES.has(op.type)));
   const placing = writesPlaces ? await placeCheck(ports, model, call.scope) : null;
   const writesUnits = ops.some((op) => isRecord(op) && op.type === UNIT_TYPE);
   const units = writesUnits ? await unitPlacing(call) : undefined;
@@ -197,7 +198,8 @@ export async function applyEdits(
     });
   };
 
-  if (dryRun) {
+  const expandOnly = ops.some((op) => isRecipeOp(op) && op.expand === true);
+  if (dryRun || expandOnly) {
     const input = inputOf(ports, model, call, placing, units, marks, lattice);
     const planned = planBatch(input, ops);
     if (!planned.ok) return refuse(planned.problems, ops.length);
@@ -205,7 +207,19 @@ export async function applyEdits(
       const draft = draftOf(planned.plan, input);
       const broken = brokenReferences(model, call.scope, draft);
       if (broken.length > 0) return refuse(broken, ops.length);
-      return answer(call, outcome(input, planned.plan, draft, null));
+      const { expansions } = planned.plan;
+      const plain =
+        expansions.length === 0
+          ? ''
+          : `${expandOnly ? '' : '\n'}The same batch in plain ops, which apply as the recipe ops do:\n${JSON.stringify(
+              {
+                ...(scope === undefined ? {} : { scope }),
+                note,
+                ops: plainOps(ops, expansions),
+              },
+            )}`;
+      if (expandOnly) return answer(call, `Expanded: nothing was applied. ${plain}`);
+      return answer(call, `${outcome(input, planned.plan, draft, null)}${plain}`);
     } catch (error) {
       return refuse([problem(null, 'internal', `${errorText(error)}.`)], ops.length);
     }

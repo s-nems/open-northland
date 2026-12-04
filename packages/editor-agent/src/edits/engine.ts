@@ -24,6 +24,7 @@ import { PLAN_HANDLER } from './players/plan/plan.js';
 import { STANCE_HANDLER } from './players/stance.js';
 import { START_HANDLER } from './players/start.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
+import { type Expansion, expandRecipe, isRecipeOp, partsPrefix } from './recipes/expand.js';
 import { RULE_HANDLER } from './rules.js';
 import { SIGNAL_HANDLER, TRIBUTE_HANDLER } from './slotted.js';
 import { TEXT_HANDLER } from './texts.js';
@@ -85,6 +86,8 @@ export interface Plan {
   readonly names: ReadonlyMap<string, string>;
   /** Each create by op index with its new id, named or not. */
   readonly created: ReadonlyMap<number, string>;
+  /** The plain ops each recipe op of the call stands for. */
+  readonly expansions: readonly Expansion[];
 }
 
 export type PlanResult =
@@ -333,9 +336,12 @@ function sameTargetProblems(targets: readonly Targeted[]): Problem[] {
  * Validates `rawOps` whole against `input`: every op's envelope, type, target, etag and value, then the
  * checks that read the whole batch. Every problem is collected; a plan only when there is none.
  */
-export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanResult {
+/** The batch of `rawOps` before its ops validate, the recipe ops at `skipped` left out; and what
+ *  refused an op's envelope or target. */
+function prepare(input: BatchInput, rawOps: readonly unknown[], skipped: ReadonlySet<number>) {
   const problems: Problem[] = [];
   const ops: (ParsedOp | null)[] = rawOps.map((raw, index) => {
+    if (skipped.has(index)) return null;
     const parsed = parseOp(raw, index);
     if (!parsed.ok) {
       problems.push(...parsed.problems);
@@ -385,6 +391,12 @@ export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanRe
   const deleted = new Set(targets.filter(({ op }) => op.op === 'delete').map(({ id }) => id));
   const moved = new Set(targets.filter(({ op }) => op.op === 'move').map(({ id }) => id));
   const batch = createBatch(input, ops, allocated.names, deleted, moved, allocated.created, allocated.more);
+  return { problems, targets, allocated, batch };
+}
+
+/** The plan of `rawOps`, the recipe ops at `skipped` left out, or every problem it has. */
+function planOps(input: BatchInput, rawOps: readonly unknown[], skipped: ReadonlySet<number>): PlanResult {
+  const { problems, targets, allocated, batch } = prepare(input, rawOps, skipped);
   const edits: { readonly op: ParsedOp; readonly type: EntityType; readonly edit: (draft: Draft) => void }[] =
     [];
   // Line ops validate last, each on the rule a patch and the line ops before it leave.
@@ -412,5 +424,57 @@ export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanRe
   const writes = sorted.filter(({ type }) => type !== 'check').map(({ edit }) => edit);
   const notes = (draft: Draft) => draft.notes.push(...missionNotes(batch, draft));
   const ordered = [...writes, ...(labels === null ? [] : [labels]), notes, ...marks];
-  return { ok: true, plan: { edits: ordered, names, created: allocated.created } };
+  return { ok: true, plan: { edits: ordered, names, created: allocated.created, expansions: [] } };
+}
+
+/**
+ * The plan of a call's ops, every problem it has otherwise. A recipe op stands for the plain ops the
+ * editor's recipe writes, appended after the call's own ops: it reads its parameters against the plain
+ * ops and the recipes before it, and a problem of one of its ops is told at its path under `expanded`.
+ */
+export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanResult {
+  const recipes = rawOps.flatMap((raw, index) => (isRecipeOp(raw) ? [index] : []));
+  if (recipes.length === 0) return planOps(input, rawOps, NO_RECIPES);
+  const skipped = new Set(recipes);
+  const problems: Problem[] = [];
+  const expansions: Expansion[] = [];
+  const failed: string[] = [];
+  for (const index of recipes) {
+    const raw = rawOps[index];
+    if (!isRecipeOp(raw)) continue;
+    const before = [...rawOps, ...expansions.flatMap(({ ops }) => ops)];
+    const expanded = expandRecipe(raw, index, prepare(input, before, skipped).batch);
+    if (expanded.ok) expansions.push(expanded.expansion);
+    else {
+      problems.push(...expanded.problems);
+      failed.push(`"${partsPrefix(raw, index)}_`);
+    }
+  }
+  const planned = planOps(input, [...rawOps, ...expansions.flatMap(({ ops }) => ops)], skipped);
+  if (planned.ok && problems.length === 0) return { ok: true, plan: { ...planned.plan, expansions } };
+  // A $name of a part a refused recipe would have made is told by that recipe's refusal.
+  const own = planned.ok
+    ? []
+    : planned.problems.filter(
+        (each) => each.code !== 'unknownName' || !failed.some((prefix) => each.message.includes(prefix)),
+      );
+  return {
+    ok: false,
+    problems: [...problems, ...own.map((each) => underRecipe(each, rawOps.length, expansions))],
+  };
+}
+
+const NO_RECIPES: ReadonlySet<number> = new Set();
+
+/** `found` told at its recipe op where it is about an op a recipe expanded into. */
+function underRecipe(found: Problem, count: number, expansions: readonly Expansion[]): Problem {
+  const [ops, index, ...rest] = found.path ?? [];
+  if (ops !== 'ops' || typeof index !== 'number' || index < count) return found;
+  let first = count;
+  for (const expansion of expansions) {
+    if (index < first + expansion.ops.length)
+      return { ...found, path: ['ops', expansion.index, 'expanded', index - first, ...rest] };
+    first += expansion.ops.length;
+  }
+  return found;
 }

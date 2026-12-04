@@ -30,9 +30,6 @@ const NAME_LISTS: ReadonlySet<CatalogueSection> = new Set([
 /** Sections a listing prints whole: few entries, each read for its shape. */
 const WHOLE_LISTINGS: ReadonlySet<CatalogueSection> = new Set(['entities']);
 
-/** Sections no tool of this server writes: the recipes. */
-const REFERENCE_ONLY: ReadonlySet<CatalogueSection> = new Set(['recipes']);
-
 const INDENT = '  ';
 
 function hitLines(hit: CatalogueEntry): string[] {
@@ -40,7 +37,12 @@ function hitLines(hit: CatalogueEntry): string[] {
   const notes = hit.notes.length === 0 ? [] : [`${INDENT}note: ${hit.notes.join(' ')}`];
   const example = hit.example === null ? [] : [`${INDENT}example: ${hit.example}`];
   if (hit.section === 'recipes')
-    return [`${label} ${hit.name}: ${hit.sentence}`, `${INDENT}params: ${hit.signature ?? '{}'}`, ...notes];
+    return [
+      `${label} ${hit.name}: ${hit.sentence}`,
+      `${INDENT}params: ${hit.signature ?? '{}'}`,
+      ...example,
+      ...notes,
+    ];
   if (hit.section === 'entities')
     return [
       `${label} ${hit.name}: ${hit.sentence}`,
@@ -103,14 +105,5 @@ export function renderCatalogueHits(answer: CatalogueAnswer): string {
       ? listingLines(answer)
       : answer.hits.flatMap(hitLines);
   const legend = answer.legend.length === 0 ? [] : ['Legend:', ...answer.legend];
-  const reference = [...new Set(answer.hits.map((hit) => hit.section))].filter((section) =>
-    REFERENCE_ONLY.has(section),
-  );
-  const only =
-    answer.match === 'sections' || reference.length === 0
-      ? []
-      : [
-          `The ${reference.join(' and ')} hits are reference only, not writable yet: no tool here writes them.`,
-        ];
-  return [header(answer), ...only, ...body, ...moreLine(answer), ...legend].join('\n');
+  return [header(answer), ...body, ...moreLine(answer), ...legend].join('\n');
 }

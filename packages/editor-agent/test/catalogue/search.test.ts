@@ -33,13 +33,15 @@ describe('searchCatalogue', () => {
     ]);
   });
 
-  it('says recipe hits are reference only, and notes where a sentence counts from one', () => {
-    const plan = renderCatalogueHits(searchCatalogue(ports, { query: 'defend', in: 'plan' }));
-    expect(plan).not.toContain('reference only');
-    const recipes = renderCatalogueHits(searchCatalogue(ports, { query: 'wave', in: 'recipes' }));
-    expect(recipes.split('\n')[1]).toBe(
-      'The recipes hits are reference only, not writable yet: no tool here writes them.',
-    );
+  it('prints a recipe with its params, a recipe op to send and its limits, and notes where a sentence counts from one', () => {
+    const recipes = renderCatalogueHits(
+      searchCatalogue(ports, { query: 'attackWaves', in: 'recipes' }),
+    ).split('\n');
+    expect(recipes[1]).toMatch(/^recipe attackWaves: /);
+    expect(recipes[2]).toMatch(/^ {2}params: \{attacker: seat; /);
+    expect(recipes[3]).toMatch(/^ {2}example: \{"op":"recipe","recipe":"attackWaves","params":\{/);
+    expect(recipes[4]).toContain('Every wave brings the same troops');
+    expect(recipes.join('\n')).toContain('recipe op, one op of apply_edits');
     const level = searchCatalogue(ports, { query: 'setBuildingLevel' }).hits[0];
     expect(level?.notes).toContain(
       'level counts from 0 in JSON; a sentence counts it from 1, so 0 reads "1".',

@@ -43,7 +43,7 @@ export const SECTION_TEXTS: { readonly [S in CatalogueSection]: string } = {
   conditions: 'condition kinds of a rule, with fields and an example line',
   actions: 'action kinds of a rule, with fields and an example line',
   plan: "a computer seat's plan: its seat fields, condition kinds and task kinds; apply_edits writes them with type plan",
-  recipes: 'ready-made groups of rules and what each asks; reference only, not writable yet',
+  recipes: 'ready-made groups of rules a recipe op of apply_edits writes, with their params',
   tribe: 'tribe names: civilizations, monsters and animal species',
   job: 'job names (professions)',
   vehicleType: 'vehicle type names',

@@ -25,7 +25,7 @@ export {
   type Side,
 } from './fit.js';
 export { GRID_COLUMNS, GRID_LABEL_EVERY, GRID_ROWS } from './grid.js';
-export { type KindName, type ScopeLattice, scopeLattice } from './lattice.js';
+export { type KindName, objectAt, type ScopeLattice, scopeLattice } from './lattice.js';
 export { READ_TERRAIN, READ_TERRAIN_NAME, ReadTerrainArgs, readTerrain } from './tool.js';
 export { nodeText, placeCovers, type TerrainView, terrainView } from './view.js';
 export { buildingGoal, type Reach, reachOf, walksFrom } from './walk.js';

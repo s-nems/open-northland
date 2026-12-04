@@ -58,7 +58,7 @@ export const READ_TOOLS: readonly AgentTool[] = [
     name: 'search_catalogue',
     description: [
       "Looks up what you can write: line kinds of rules, plan rows, recipes, the data pack's names (jobs, goods, tribes, buildings) with their English names, traits, concepts, and in entities each type apply_edits writes. Call it before writing a line kind or a type you have not seen this session and to check a content name. It needs no open map.",
-      `Concepts: ${CONCEPTS}. recipes are reference only.`,
+      `Concepts: ${CONCEPTS}.`,
       'A line kind prints its signature ("?" marks an optional field and its neutral value), its sentence, a JSON example and notes; one legend of value types follows. Exact names come first, each one the query holds, then entries by words matched; no match gives the nearest names by spelling. An empty query lists the section "in", or the sections.',
     ].join('\n'),
     inputSchema: listedSchema(SearchCatalogueArgs),

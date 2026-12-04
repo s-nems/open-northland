@@ -91,7 +91,7 @@ export {
   siegeTableState,
 } from './modules/siege-rows.js';
 export { attitudeChange } from './recipes/attitude.js';
-export { chestReward } from './recipes/chest.js';
+export { chestReward, EMPTY_CHEST } from './recipes/chest.js';
 export { commitRecipe } from './recipes/commit.js';
 export { defeatOnDeath } from './recipes/defeat.js';
 export { followUp } from './recipes/follow-up.js';
@@ -215,7 +215,7 @@ export {
   setPlaceSpot,
   wholeMapSize,
 } from './script/places.js';
-export { hasEmptyField, type Referent, referentIn } from './script/references.js';
+export { hasEmptyField, type Referent, referentIn, replaceReferents } from './script/references.js';
 export {
   addPause,
   type PacedEdit,

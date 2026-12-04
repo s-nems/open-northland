@@ -35,6 +35,20 @@ export interface NodeObject {
   readonly owner: number | null;
 }
 
+/** The landscape object anchored at node `(hx, hy)` of `terrain`, read live; null where none is. */
+export function objectAt(terrain: EditorTerrain, hx: number, hy: number): NodeObject | null {
+  const { width, names, lanes } = terrain;
+  const node = hy * width * HALF_CELLS_PER_CELL + hx;
+  const type = lanes.objectType[node] ?? NO_OBJECT;
+  if (type === NO_OBJECT) return null;
+  const owner = lanes.objectOwner[node] ?? NO_OWNER;
+  return {
+    name: names.objects[type] ?? '',
+    level: lanes.objectLevel[node] ?? 0,
+    owner: owner === NO_OWNER ? null : owner,
+  };
+}
+
 /**
  * A scope's terrain as the terrain reads take it: the node lattice's kinds and continents (the ids the
  * overview prints), each node's height, road and landscape object. The lanes are read live; the kinds
@@ -125,17 +139,7 @@ function latticeOf(terrain: EditorTerrain, read: KeptKinds): ScopeLattice {
       const kind = lanes.roadKind[node] ?? NO_ROAD_KIND;
       return kind === NO_ROAD_KIND ? STONE_ROAD : (names.roadKinds[kind] ?? STONE_ROAD);
     },
-    object(hx, hy) {
-      const node = at(hx, hy);
-      const type = lanes.objectType[node] ?? NO_OBJECT;
-      if (type === NO_OBJECT) return null;
-      const owner = lanes.objectOwner[node] ?? NO_OWNER;
-      return {
-        name: names.objects[type] ?? '',
-        level: lanes.objectLevel[node] ?? 0,
-        owner: owner === NO_OWNER ? null : owner,
-      };
-    },
+    object: (hx, hy) => objectAt(terrain, hx, hy),
     bodies() {
       read.bodies ??= new Map(
         continentsOf(kinds, labels, nodeWidth, nodeHeight).map((body) => [body.label, body]),

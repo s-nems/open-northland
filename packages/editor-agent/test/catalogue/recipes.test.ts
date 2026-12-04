@@ -17,7 +17,7 @@ describe('recipes', () => {
       expect(typeof exported[name], name).toBe('function');
   });
 
-  it('leaves out the recipes that lay landscape objects', () => {
+  it('leaves out the recipes that write the terrain or two scopes', () => {
     const ports = agentPorts();
     const names = catalogueIndex(ports).entries.map((item) => item.entry.name);
     for (const excluded of EXCLUDED_RECIPES) {
