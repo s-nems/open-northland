@@ -144,10 +144,23 @@ export function inlineText(
   };
 }
 
+type TextRecords = { -readonly [Id in keyof TextsDocument['texts']]: TextsDocument['texts'][Id] };
+
+/** The texts document a draft made with its first text write and the records it holds, which its later
+ *  writes change in place: a batch copies the scope's records once, not once per write. */
+const ownTexts = new WeakMap<Draft, { readonly document: TextsDocument; readonly texts: TextRecords }>();
+
 /** Writes `write` into the draft's texts, or takes record `id` away for undefined words. */
 function putRecord(draft: Draft, id: TextId, words: TextWords | undefined): void {
-  const { [id]: _, ...rest } = draft.texts.texts;
-  draft.texts = { ...draft.texts, texts: words === undefined ? rest : { ...rest, [id]: words } };
+  let own = ownTexts.get(draft);
+  if (own?.document !== draft.texts) {
+    const texts: TextRecords = { ...draft.texts.texts };
+    own = { document: { ...draft.texts, texts }, texts };
+    ownTexts.set(draft, own);
+    draft.texts = own.document;
+  }
+  if (words === undefined) delete own.texts[id];
+  else own.texts[id] = words;
   draft.parts.add('texts');
 }
 
@@ -244,7 +257,7 @@ function wordsText(words: TextWords): string {
  *  nothing names them. */
 export const TEXT_HANDLER: EntityHandler = {
   target: 'text',
-  newId: (_op, documents) => ({ prefix: TEXT_PREFIX, taken: Object.keys(documents.texts.texts) }),
+  newId: (_op, documents) => ({ prefix: TEXT_PREFIX, taken: () => Object.keys(documents.texts.texts) }),
   stored: (documents) =>
     new Map(
       Object.entries(documents.texts.texts).map(([id, words]) => {

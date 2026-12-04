@@ -254,7 +254,7 @@ const replace: OpHandler<'replace'> = {
 
 /** The main map's ending as the editor chooses it: one entity, `ending`, replaced whole. */
 export const ENDING_HANDLER: EntityHandler = {
-  newId: () => ({ prefix: '', taken: [] }),
+  newId: () => ({ prefix: '', taken: () => [] }),
   stored: ({ main }) => new Map(main ? [[ENDING_ID, { id: ENDING_ID }]] : []),
   missing: (id, { main }) =>
     main

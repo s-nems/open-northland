@@ -201,7 +201,7 @@ const patch: OpHandler<'patch'> = {
  *  of the check about the call's scope, or those about the things `subjects` names. A mark holds a
  *  check and what its warning is about; a warning about the whole map takes a map-wide mark. */
 export const CHECK_HANDLER: EntityHandler = {
-  newId: () => ({ prefix: '', taken: [] }),
+  newId: () => ({ prefix: '', taken: () => [] }),
   stored: () => new Map(WARNING_IDS.map((id) => [id, { id }])),
   missing: (id) =>
     id in CHECKS

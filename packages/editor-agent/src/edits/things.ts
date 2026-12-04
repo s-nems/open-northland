@@ -275,7 +275,10 @@ const WHAT: Readonly<Partial<Record<TouchChange, string>>> = { created: 'new', p
 function newIdOf(ids: ThingSpec['ids'], type: ThingType): EntityHandler['newId'] {
   if ('newId' in ids) return ids.newId;
   const { prefix } = ids;
-  return (_op, documents) => ({ prefix, taken: rowsOf(documents.script, type).map((row) => row.id) });
+  return (_op, documents) => ({
+    prefix,
+    taken: () => rowsOf(documents.script, type).map((row) => row.id),
+  });
 }
 
 /** The handler of a script thing type: ids, etags, the result's line and the delete op it shares. */

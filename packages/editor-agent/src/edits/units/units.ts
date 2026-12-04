@@ -74,7 +74,7 @@ function countOf(value: Readonly<Record<string, unknown>> | undefined): number {
 export const UNIT_HANDLER: EntityHandler = {
   newId: (op, documents) => ({
     prefix: UNIT_PREFIX,
-    taken: documents.script.units.map((unit) => unit.id),
+    taken: () => documents.script.units.map((unit) => unit.id),
     count: op.op === 'create' ? countOf(op.value) : 1,
   }),
   stored: (documents) => new Map(documents.script.units.map((unit) => [unit.id, unit])),

@@ -9,9 +9,11 @@ import {
   type DELETE_USES,
   isLineOp,
   isRowOp,
+  MAX_BATCH_OPS,
   type OpName,
   type ParsedOp,
   parseOp,
+  tooManyOps,
 } from './envelope.js';
 import { FOLDER_HANDLER } from './folders.js';
 import { GROUP_HANDLER } from './groups.js';
@@ -158,22 +160,51 @@ function typeProblem(op: ParsedOp): Problem | null {
   return problem([...at, 'uses'], 'invalidValue', message);
 }
 
-/** `ids.count` new ids as the editor gives them, none of whose numbers `taken` carries; null once
- *  the ids or slots ran out. */
-function newIds(ids: NewIds, taken: readonly string[]): string[] | null {
+/** The numbers one space of ids holds as a batch allocates from it: the stored ones and those given so
+ *  far, the largest of them, and the lowest slot that may still be free. */
+interface IdSpace {
+  readonly numbers: Set<number>;
+  largest: number;
+  slot: number;
+}
+
+function idSpace(taken: Iterable<string>): IdSpace {
+  const space: IdSpace = { numbers: new Set(), largest: 0, slot: 0 };
+  for (const id of taken) {
+    const number = idNumber(id);
+    space.numbers.add(number);
+    if (number > space.largest) space.largest = number;
+  }
+  return space;
+}
+
+/** `ids.count` new ids as the editor gives them, none of whose numbers `space` holds, which takes
+ *  them; null once the ids or slots ran out. */
+function newIds(ids: NewIds, space: IdSpace): string[] | null {
   const { prefix, count = 1, slots, skip } = ids;
-  const numbers = new Set(taken.map(idNumber));
+  let made: string[] | null;
   if (slots !== undefined) {
     const free: string[] = [];
-    for (let slot = 0; slot < slots && free.length < count; slot += 1)
-      if (!numbers.has(slot)) free.push(`${prefix}${slot}`);
-    return free.length === count ? free : null;
+    let slot = space.slot;
+    for (; slot < slots && free.length < count; slot += 1)
+      if (!space.numbers.has(slot)) free.push(`${prefix}${slot}`);
+    if (free.length < count) return null;
+    space.slot = slot;
+    made = free;
+  } else {
+    const largest = space.largest === 0 ? [] : [`${prefix}${space.largest}`];
+    made = freeIds(prefix, largest, count);
+    if (made !== null && skip !== undefined && made.some((id) => idNumber(id) === skip)) {
+      const past = freeIds(prefix, made, 1);
+      made = past === null ? null : [...made.filter((id) => idNumber(id) !== skip), ...past];
+    }
   }
-  const own = [...numbers].map((number) => `${prefix}${number}`);
-  const made = freeIds(prefix, own, count);
-  if (made === null || skip === undefined || !made.some((id) => idNumber(id) === skip)) return made;
-  const past = freeIds(prefix, [...own, ...made], 1);
-  return past === null ? null : [...made.filter((id) => idNumber(id) !== skip), ...past];
+  for (const id of made ?? []) {
+    const number = idNumber(id);
+    space.numbers.add(number);
+    if (number > space.largest) space.largest = number;
+  }
+  return made;
 }
 
 /** Every create's new id, allocated as the editor will give them, and the batch's `$name`s. */
@@ -190,7 +221,7 @@ function allocate(
   const created = new Map<number, string>();
   const more = new Map<number, readonly string[]>();
   const problems: Problem[] = [];
-  const taken = new Map<string, string[]>();
+  const spaces = new Map<string, IdSpace>();
   for (const op of creates) {
     if (op.op !== 'create' || !isEntityType(op.type)) continue;
     const handler = HANDLERS[op.type];
@@ -206,10 +237,10 @@ function allocate(
       continue;
     }
     const ids = handler.newId(op, input.documents);
-    const space = ids.space ?? ids.prefix;
-    const own = taken.get(space) ?? [...ids.taken];
-    taken.set(space, own);
-    const [id, ...rest] = newIds(ids, own) ?? [];
+    const key = ids.space ?? ids.prefix;
+    const space = spaces.get(key) ?? idSpace(ids.taken());
+    spaces.set(key, space);
+    const [id, ...rest] = newIds(ids, space) ?? [];
     if (id === undefined) {
       problems.push(
         ids.slots === undefined
@@ -222,7 +253,6 @@ function allocate(
       );
       continue;
     }
-    own.push(id, ...rest);
     created.set(op.index, id);
     if (rest.length > 0) more.set(op.index, rest);
     const named = handler.named?.(op) ?? (handler.target === undefined ? null : { target: handler.target });
@@ -477,13 +507,17 @@ export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanRe
   const problems: Problem[] = [];
   const expansions: Expansion[] = [];
   const failed: string[] = [];
+  let total = rawOps.length - recipes.length;
   for (const index of recipes) {
     const raw = rawOps[index];
     if (!isRecipeOp(raw)) continue;
     const before = [...rawOps, ...expansions.flatMap(({ ops }) => ops)];
     const expanded = expandRecipe(raw, index, prepare(input, before, skipped).batch);
-    if (expanded.ok) expansions.push(expanded.expansion);
-    else {
+    if (expanded.ok) {
+      expansions.push(expanded.expansion);
+      total += expanded.expansion.ops.length;
+      if (total > MAX_BATCH_OPS) return { ok: false, problems: [tooManyOps(total, true)] };
+    } else {
       problems.push(...expanded.problems);
       failed.push(`"${partsPrefix(raw, index)}_`);
     }

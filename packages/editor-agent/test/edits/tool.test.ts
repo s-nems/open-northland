@@ -17,8 +17,8 @@ import { terrainPorts } from '../support/terrain-map.js';
 /** A map title past the room a write's answer leaves its header, a long $name and enough creates of
  *  them that their names alone pass the cap. Test design values. */
 const LONG_TITLE_CHARS = 3000;
-const LONG_NAME_CHARS = 240;
-const MANY_TEXTS = 200;
+const LONG_NAME_CHARS = 120;
+const MANY_TEXTS = 400;
 
 /** A gear schedule the module write switches on. */
 const GEAR = { seats: [1], steps: [{ atSeconds: 600, grants: [{ goods: ['sword'] }] }] };

@@ -80,7 +80,7 @@ function slottedHandler(type: Slotted, prefix: string) {
     ids: {
       newId: (_op, documents) => ({
         prefix,
-        taken: rowsOf(documents.script, type).map((row) => row.id),
+        taken: () => rowsOf(documents.script, type).map((row) => row.id),
         slots: SLOTS[type],
       }),
     },

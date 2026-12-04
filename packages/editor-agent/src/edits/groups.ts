@@ -217,7 +217,8 @@ export const GROUP_HANDLER = thingHandler({
       const kinds = [kind, ...NUMBERED_APART[kind]];
       return {
         prefix: GROUP_ID_PREFIXES[kind],
-        taken: documents.script.groups.filter((group) => kinds.includes(group.kind)).map((group) => group.id),
+        taken: () =>
+          documents.script.groups.filter((group) => kinds.includes(group.kind)).map((group) => group.id),
         space: [...kinds].sort().join('+'),
         skip: KEEP_GROUP_NUMBER,
       };

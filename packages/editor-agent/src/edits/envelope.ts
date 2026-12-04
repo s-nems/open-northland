@@ -8,14 +8,21 @@ import { type JsonPath, type Problem, problem, sent } from './problems.js';
 export const MAX_NOTE_CHARS = 120;
 /** The most characters of a request id. An agent design value. */
 export const MAX_REQUEST_ID_CHARS = 128;
+/** The most ops one call takes, a recipe op counted with the ops it expands into. An agent design
+ *  value: one task's batch holds tens to hundreds of ops, and a call answers within a second. */
+export const MAX_BATCH_OPS = 1000;
+/** The most characters of an op's word, type, id, `as`, etag or folder and rule reference. An agent
+ *  design value: ids and names are short, and a longer one names nothing. */
+export const MAX_KEY_CHARS = 128;
 
+const Key = z.string().max(MAX_KEY_CHARS);
 const record = z.record(z.string(), z.unknown());
 const lines = z.array(z.unknown()).max(MAX_LIST_ENTRIES);
 /** The lists of a rule a line op addresses. */
 export const LINE_LISTS = ['conditions', 'actions'] as const;
-const lineAt = { id: z.string(), list: z.enum(LINE_LISTS), index: z.number().int().min(0), expect: record };
+const lineAt = { id: Key, list: z.enum(LINE_LISTS), index: z.number().int().min(0), expect: record };
 /** A row of a seat's plan an op addresses: the seat, the row's index in its list, and what it holds. */
-const rowAt = { id: z.string(), index: z.number().int().min(0), expect: record };
+const rowAt = { id: Key, index: z.number().int().min(0), expect: record };
 
 /** What a delete takes with it: the rule lines naming the entity, or (a unit) consent to leave its group
  *  without members or its seat without headquarters. */
@@ -23,32 +30,32 @@ export const DELETE_USES = ['remove_lines', 'leave_empty'] as const;
 
 /** The keys of each op beside `op` and `type`. */
 const OP_SCHEMAS = {
-  create: z.object({ as: z.string().optional(), value: record.optional() }),
+  create: z.object({ as: Key.optional(), value: record.optional() }),
   // A replace without if_match is refused by the engine, which knows the etag to print.
-  replace: z.object({ id: z.string(), if_match: z.string().optional(), value: record }),
-  patch: z.object({ id: z.string(), if_match: z.string().optional(), value: record }),
+  replace: z.object({ id: Key, if_match: Key.optional(), value: record }),
+  patch: z.object({ id: Key, if_match: Key.optional(), value: record }),
   delete: z.object({
-    id: z.string(),
-    if_match: z.string().optional(),
+    id: Key,
+    if_match: Key.optional(),
     uses: z.enum(DELETE_USES).optional(),
   }),
   move: z.object({
-    id: z.string(),
-    if_match: z.string().optional(),
-    folder: z.string().optional(),
-    before: z.string().nullable().optional(),
-    after: z.string().optional(),
+    id: Key,
+    if_match: Key.optional(),
+    folder: Key.optional(),
+    before: Key.nullable().optional(),
+    after: Key.optional(),
   }),
   add_lines: z.object({
-    id: z.string(),
+    id: Key,
     conditions: lines.optional(),
     actions: lines.optional(),
     at: z.number().int().min(0).optional(),
   }),
   set_fields: z.object({ ...lineAt, set: record }),
   remove_line: z.object(lineAt),
-  add_condition: z.object({ id: z.string(), as: z.string().optional(), value: record }),
-  add_task: z.object({ id: z.string(), value: record }),
+  add_condition: z.object({ id: Key, as: Key.optional(), value: record }),
+  add_task: z.object({ id: Key, value: record }),
   set_condition: z.object({ ...rowAt, set: record }),
   set_task: z.object({ ...rowAt, set: record }),
   remove_condition: z.object(rowAt),
@@ -172,22 +179,28 @@ export function unknownKeys(
   return Object.keys(object)
     .filter((key) => !takes.includes(key))
     .map((key) =>
-      problem([...path, key], 'unknownKey', `got key "${key}". ${hint(key)}Keys: ${takes.join(', ')}.`),
+      problem([...path, key], 'unknownKey', `got key ${sent(key)}. ${hint(key)}Keys: ${takes.join(', ')}.`),
     );
 }
 
-/** A zod issue of `object`'s key at `path` as a refusal: absent, or of the wrong type. */
+/** A zod issue of `object`'s key at `path` as a refusal: absent, of the wrong type, or too long. */
 function keyProblem(object: Readonly<Record<string, unknown>>, key: string, path: JsonPath, takes: string) {
   const value = object[key];
   if (value === undefined) return problem([...path, key], 'missingField', `${key} is needed: ${takes}.`);
   if (value === null) return problem([...path, key], 'nullValue', `got null. ${key} takes ${takes}.`);
+  if (typeof value === 'string' && value.length > MAX_KEY_CHARS)
+    return problem(
+      [...path, key],
+      'tooLong',
+      `got ${value.length} characters. ${key} takes ${takes}, of at most ${MAX_KEY_CHARS} characters.`,
+    );
   return problem([...path, key], 'invalidValue', `got ${sent(value)}. ${key} takes ${takes}.`);
 }
 
 const CALL_KEYS = ['scope', 'ops', 'note', 'request_id', 'dry_run'] as const;
 const CALL_TEXTS: Readonly<Record<(typeof CALL_KEYS)[number], string>> = {
   scope: '"main" or a sub-map id',
-  ops: 'a list of at least one op object',
+  ops: `a list of 1 to ${MAX_BATCH_OPS} op objects`,
   note: `one line of 1..${MAX_NOTE_CHARS} characters naming the edit; the undo step takes it`,
   request_id: `a string of 1..${MAX_REQUEST_ID_CHARS} characters`,
   dry_run: 'true to check the batch and see what it would write, applying nothing',
@@ -205,6 +218,13 @@ const CallSchema = z.object({
   dry_run: z.boolean().optional(),
 });
 
+/** Why a batch of `count` ops, its recipes expanded, is more than one call takes. */
+export function tooManyOps(count: number, expanded = false): Problem {
+  const what = expanded ? `the batch expands to ${count} ops with its recipes` : `got ${count} ops`;
+  const message = `${what}. A call takes at most ${MAX_BATCH_OPS}: split the batch into calls of at most ${MAX_BATCH_OPS} ops, each its own undo step.`;
+  return problem(['ops'], 'tooManyOps', message);
+}
+
 export type CallParse =
   | { readonly ok: true; readonly args: CallArgs }
   | { readonly ok: false; readonly problems: readonly Problem[]; readonly ops: number };
@@ -216,6 +236,8 @@ export function parseCall(args: unknown): CallParse {
     return { ok: false, problems: [problem(null, 'invalidValue', message)], ops: 0 };
   }
   const problems = unknownKeys(args, CALL_KEYS, []);
+  const ops = Array.isArray(args.ops) ? args.ops.length : 0;
+  if (ops > MAX_BATCH_OPS) return { ok: false, problems: [...problems, tooManyOps(ops)], ops };
   const parsed = CallSchema.safeParse(args);
   const issued = new Set(parsed.success ? [] : parsed.error.issues.map((issue) => String(issue.path[0])));
   for (const key of CALL_KEYS) if (issued.has(key)) problems.push(keyProblem(args, key, [], CALL_TEXTS[key]));
@@ -223,7 +245,6 @@ export function parseCall(args: unknown): CallParse {
   if (typeof note === 'string' && note.length > MAX_NOTE_CHARS && !issued.has('note')) {
     problems.push(problem(['note'], 'tooLong', `got ${note.length} characters. ${CALL_TEXTS.note}.`));
   }
-  const ops = Array.isArray(args.ops) ? args.ops.length : 0;
   if (!parsed.success || problems.length > 0) return { ok: false, problems, ops };
   const { scope, request_id: requestId, dry_run: dryRun = false } = parsed.data;
   return {
@@ -280,7 +301,8 @@ export function parseOp(raw: unknown, index: number): OpParse {
           ? PLAN_TYPE
           : undefined;
   const problems: Problem[] = [];
-  if (typeof type !== 'string') problems.push(keyProblem(raw, 'type', path, 'an entity type such as "rule"'));
+  if (typeof type !== 'string' || type.length > MAX_KEY_CHARS)
+    problems.push(keyProblem(raw, 'type', path, 'an entity type such as "rule"'));
   if (typeof op !== 'string') {
     problems.push(keyProblem(raw, 'op', path, OP_NAMES.join(', ')));
     return { ok: false, problems };

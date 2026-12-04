@@ -270,7 +270,7 @@ const move: OpHandler<'move'> = {
  *  rule or at a folder's end. */
 export const RULE_HANDLER: EntityHandler = {
   target: 'rule',
-  newId: (_op, documents) => ({ prefix: RULE_PREFIX, taken: storedRules(documents.script).keys() }),
+  newId: (_op, documents) => ({ prefix: RULE_PREFIX, taken: () => storedRules(documents.script).keys() }),
   stored: (documents) => new Map([...storedRules(documents.script)].map(([id, { rule }]) => [id, rule])),
   etag(documents, id) {
     const stored = storedRules(documents.script).get(id);

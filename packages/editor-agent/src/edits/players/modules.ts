@@ -189,7 +189,7 @@ const NOT_WRITTEN = `The siege is a converted original's module; read_players sh
  *  nothing, and on the main map the mode. A replace switches one on or rewrites it, a delete switches
  *  it off. */
 export const MODULE_HANDLER: EntityHandler = {
-  newId: () => ({ prefix: '', taken: [] }),
+  newId: () => ({ prefix: '', taken: () => [] }),
   stored: ({ main }) => new Map(writtenIn(main).map((name) => [name, { id: name }])),
   missing: (id, { main }: HandlerDocuments) => {
     if (id === SIEGE) return { code: 'outOfScope', message: NOT_WRITTEN };

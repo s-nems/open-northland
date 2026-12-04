@@ -123,7 +123,7 @@ export const FOLDER_HANDLER: EntityHandler = {
   target: 'folder',
   newId: (_op, documents) => ({
     prefix: FOLDER_PREFIX,
-    taken: documents.script.folders.map((folder) => folder.id),
+    taken: () => documents.script.folders.map((folder) => folder.id),
   }),
   stored: (documents) => new Map(documents.script.folders.map((folder) => [folder.id, folder])),
   etag(documents, id) {

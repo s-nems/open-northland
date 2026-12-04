@@ -151,7 +151,9 @@ function touchesById(touched: readonly Touch[]): Map<string, Touch[]> {
   const byId = new Map<string, Touch[]>();
   for (const touch of touched) {
     const key = `${touch.type} ${touch.id}`;
-    byId.set(key, [...(byId.get(key) ?? []), touch]);
+    const touches = byId.get(key);
+    if (touches === undefined) byId.set(key, [touch]);
+    else touches.push(touch);
   }
   return byId;
 }
@@ -340,7 +342,9 @@ function foldedChecks(
   const groups = new Map<string, Finding[]>();
   for (const finding of findings) {
     const key = `${finding.check}${subjectText(map, finding.subject)}`;
-    groups.set(key, [...(groups.get(key) ?? []), finding]);
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, [finding]);
+    else group.push(finding);
   }
   return [...groups.values()].flatMap((group) => {
     const [first] = group;

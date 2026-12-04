@@ -101,7 +101,7 @@ const replace: OpHandler<'replace'> = {
 
 /** The start's papers, bans and weather, each list replaced whole with `{"rows": [...]}`. */
 export const START_HANDLER: EntityHandler = {
-  newId: () => ({ prefix: '', taken: [] }),
+  newId: () => ({ prefix: '', taken: () => [] }),
   stored: () => new Map(START_LISTS.map((list) => [list, { id: list }])),
   missing: (id) => ({
     code: 'unknownId',

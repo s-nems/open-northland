@@ -140,11 +140,12 @@ export interface OpHandler<Op extends OpName> {
  * How the editor numbers a create's new ids: `prefix` and a number no id of `taken` carries, past the
  * largest of them, or with `slots` the lowest free below it, as a slot of the game's is. Creates of one
  * `space` (the prefix where left out) number apart from each other, whatever prefix each takes; `skip`
- * is a number never given. `count` ids where a create makes more than one.
+ * is a number never given. `count` ids where a create makes more than one. `taken` is read once per
+ * space and batch.
  */
 export interface NewIds {
   readonly prefix: string;
-  readonly taken: Iterable<string>;
+  readonly taken: () => Iterable<string>;
   readonly count?: number;
   readonly space?: string;
   readonly slots?: number;

@@ -71,7 +71,7 @@ const patch: OpHandler<'patch'> = {
 /** The stance one seat holds toward another at the start; a pair without a row is neutral. Each way
  *  is its own entity, `mutual` writes both. */
 export const STANCE_HANDLER: EntityHandler = {
-  newId: () => ({ prefix: '', taken: [] }),
+  newId: () => ({ prefix: '', taken: () => [] }),
   stored: ({ script }) => pairs(script),
   missing: (id, { script }) => unknownSeatsRefusal(script, id, ID_FORM),
   etag: ({ script }, id) => {

@@ -1,6 +1,7 @@
 import { type Rule, TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
+import { MAX_BATCH_OPS } from '../../src/edits/envelope.js';
 import { applyEdits } from '../../src/edits/index.js';
 import type { MapPort } from '../../src/ports/index.js';
 import { etagOf, foldRule } from '../../src/script/index.js';
@@ -59,6 +60,30 @@ const tributeText = (text: string, words: object) => ({
 });
 
 describe('apply_edits on texts', () => {
+  it('gives as many new texts as a call takes consecutive ids, its inline texts the ids after them', async () => {
+    const ports = bilingualPorts();
+    const creates = MAX_BATCH_OPS - 1;
+    const ops = [
+      ...Array.from({ length: creates }, (_, at) => ({
+        op: 'create',
+        type: 'text',
+        value: { pol: `Tekst ${at}`, eng: `Text ${at}` },
+      })),
+      { op: 'create', type: 'rule', value: { actions: [info({ pol: 'Nowy', eng: 'New' })] } },
+    ];
+
+    const reply = await apply(ports, { note: 'Many texts', ops });
+
+    expect(reply.isError, reply.text).toBe(false);
+    const { texts } = mapOf(ports).model.main.texts;
+    const last = creates + 1;
+    expect(Object.keys(texts)).toHaveLength(last + 1);
+    expect(texts[`t${last}`]).toEqual({ pol: `Tekst ${creates - 1}`, eng: `Text ${creates - 1}` });
+    expect(texts[`t${last + 1}`]).toEqual({ pol: 'Nowy', eng: 'New' });
+    expect(mapOf(ports).history.undo()).not.toBeNull();
+    expect(Object.keys(mapOf(ports).model.main.texts.texts)).toEqual(['t1']);
+  });
+
   it('writes an inline text over the record only its field names, else into a new one', async () => {
     const ports = bilingualPorts();
     const map = mapOf(ports);

@@ -201,7 +201,7 @@ function planSummary(
 
 /** A seat's plan, written whole or row by row; the id is the seat's number. */
 export const PLAN_HANDLER: EntityHandler = {
-  newId: () => ({ prefix: '', taken: [] }),
+  newId: () => ({ prefix: '', taken: () => [] }),
   stored: ({ script }) =>
     new Map(script.seats.map((entry) => [String(entry.seat), { id: String(entry.seat) }])),
   missing: (id, { script }) => unknownSeatsRefusal(script, id, ID_FORM),

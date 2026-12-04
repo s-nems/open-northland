@@ -18,6 +18,7 @@ import { type TextUse, textUses } from '@open-northland/editor/texts';
 import {
   type FolderId,
   type GroupId,
+  idNumber,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -251,7 +252,8 @@ export function createBatch(
   let index: ScriptIndex | undefined;
   let uses: ReadonlyMap<TextId, readonly TextUse[]> | undefined;
   let languages: readonly Language[] | undefined;
-  const textIds = [...Object.keys(texts.texts), ...[...created.values()].filter(isTextId)];
+  /** The largest text number of the scope and the batch so far, read on the first new text id. */
+  let largestText: number | undefined;
   const lists = new Map<RefTarget, ReadonlyMap<string, Thing>>();
 
   const createdThings = (target: RefTarget): Thing[] =>
@@ -391,8 +393,12 @@ export function createBatch(
       return languages;
     },
     newTextId: () => {
-      const id = freeId(TEXT_PREFIX, textIds);
-      if (id !== null) textIds.push(id);
+      largestText ??= [...Object.keys(texts.texts), ...[...created.values()].filter(isTextId)].reduce(
+        (largest, each) => Math.max(largest, idNumber(each)),
+        0,
+      );
+      const id = freeId(TEXT_PREFIX, largestText === 0 ? [] : [`${TEXT_PREFIX}${largestText}`]);
+      if (id !== null) largestText = idNumber(id);
       return id;
     },
     storedRule: (id) => storedRules(script).get(id),

@@ -110,7 +110,9 @@ function groupedRows(problems: readonly Problem[]): string[] {
   const groups = new Map<string, Problem[]>();
   for (const each of problems) {
     const key = shapeKey(each);
-    groups.set(key, [...(groups.get(key) ?? []), each]);
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, [each]);
+    else group.push(each);
   }
   return [...groups.values()].flatMap((group) => {
     if (group.length < FOLDED_GROUP) return group.map(row);

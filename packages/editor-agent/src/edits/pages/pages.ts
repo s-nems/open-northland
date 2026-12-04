@@ -185,7 +185,7 @@ export const PAGE_HANDLER: EntityHandler = {
   target: 'page',
   newId: (_op, documents) => ({
     prefix: PAGE_PREFIX,
-    taken: documents.briefing.pages.map((page) => page.id),
+    taken: () => documents.briefing.pages.map((page) => page.id),
   }),
   stored: (documents) =>
     new Map(documents.briefing.pages.map((page) => [page.id, { id: page.id, label: page.label }])),
