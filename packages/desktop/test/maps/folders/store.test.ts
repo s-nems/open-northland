@@ -6,7 +6,8 @@ import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../../src/maps/disk.js';
 import { createAuthorMapStore, MapsFolderTooDeep } from '../../../src/maps/folders/store.js';
-import { encode, mapFiles, meta, SUFFIXES, zipOf } from '../support.js';
+import { createDesktopVersionStore } from '../../../src/maps/versions.js';
+import { encode, failingDisk, mapFiles, meta, SUFFIXES, zipOf } from '../support.js';
 
 const LAKE = '0b5f3c1e-2d4a-4c6b-8e9f-1a2b3c4d5e6f';
 const HILL = '7c9d2e4f-1a3b-4c5d-9e8f-0a1b2c3d4e5f';
@@ -142,6 +143,39 @@ describe("the author's maps as folders", () => {
     expect(await readFile(join(renamed, '.git', 'HEAD'), 'utf8')).toBe('ref');
   });
 
+  it('takes the next name for a folder somebody made meanwhile, and a failed first save leaves it whole', async () => {
+    await mkdir(root, { recursive: true });
+    const full = failingDisk(1, true).disk;
+    const racing: MapDisk = {
+      ...full,
+      makeFolder: async (path) => {
+        if (path === join(root, 'Jezioro')) {
+          await mkdir(path);
+          await writeFile(join(path, 'moje.txt'), 'moje');
+        }
+        await nodeMapDisk.makeFolder(path);
+      },
+      removeFile: nodeMapDisk.removeFile,
+      removeFolder: nodeMapDisk.removeFolder,
+    };
+    expect(await storeOf(racing).commit([], [wholeMap(LAKE, 'Jezioro')])).toBe('full');
+    expect(await readdir(root)).toEqual(['Jezioro']);
+    expect(await readdir(join(root, 'Jezioro'))).toEqual(['moje.txt']);
+    expect(await storeOf().commit([], [wholeMap(LAKE, 'Jezioro')])).toBe('committed');
+    expect((await readdir(root)).sort()).toEqual(['Jezioro', 'Jezioro (2)']);
+  });
+
+  it('answers changed to removing a map whose place no longer holds it, and sends nothing to the trash', async () => {
+    const store = storeOf();
+    await store.commit([], [wholeMap(LAKE, 'Jezioro')]);
+    await rm(join(root, 'Jezioro'), { recursive: true });
+    await mkdir(join(root, 'Jezioro'));
+    await writeFile(join(root, 'Jezioro', 'moje.txt'), 'moje');
+    expect(await store.commit([LAKE], [])).toBe('changed');
+    expect(trashed).toEqual([]);
+    expect(await readdir(join(root, 'Jezioro'))).toEqual(['moje.txt']);
+  });
+
   it('refuses a maps folder too deep for any name, and shortens one that leaves less room', async () => {
     root = join(profile, 'x'.repeat(200 - profile.length), 'Maps');
     await expect(storeOf().commit([], [wholeMap(LAKE, 'Jezioro')])).rejects.toThrow(MapsFolderTooDeep);
@@ -229,5 +263,12 @@ describe("the author's maps as folders", () => {
     expect(await store.commit([], [metaWrite(LAKE, 'Wielka Kolonizacja', String(record?.revision), 4)])).toBe(
       'committed',
     );
+
+    // A zip of any name is kept under a version's name, which the versions list.
+    await writeFile(join(root, 'WZGÓRZE.ZIP'), zipOf(HILL, mapFiles(HILL, 'Wzgórze', 2)));
+    await store.rescan();
+    expect(await store.unpack(HILL)).toBe('unpacked');
+    const versions = await createDesktopVersionStore(store, trash).listVersions(HILL);
+    expect(versions.map((version) => version.name)).toEqual(['Wzgórze revision 2.zip']);
   });
 });

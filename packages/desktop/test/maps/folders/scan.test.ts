@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  chmod,
   mkdir,
   mkdtemp,
   readdir,
@@ -234,6 +235,53 @@ describe('what a person puts into the maps folder', () => {
     expect(await readdir(root)).toEqual([]);
     await store.rescan();
     expect(await store.list()).toEqual([]);
+  });
+
+  it('reads an entry again whole when a file changed under the same size and time', async () => {
+    await putFolder(join(root, 'Jezioro'), mapFiles(LAKE, 'Jezioro'), LAKE);
+    const metaPath = join(root, 'Jezioro', `${LAKE}.meta.json`);
+    await utimes(metaPath, A_TIME, A_TIME);
+    const store = storeOf();
+    const [before] = await store.list();
+    await writeFile(metaPath, meta(LAKE, 'Jeziorx'));
+    await utimes(metaPath, A_TIME, A_TIME);
+    const read = await store.readMap(LAKE);
+    expect(read.record?.index).toMatchObject({ name: { eng: 'Jeziorx' } });
+    expect(read.record?.revision).not.toBe(before?.revision);
+    const metaRead = read.files.find(([suffix]) => suffix === '.meta.json')?.[1];
+    expect(new TextDecoder().decode(metaRead)).toBe(meta(LAKE, 'Jeziorx'));
+  });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'tries an entry the disk refused to read at every scan, though its sizes and times stay',
+    async () => {
+      const zip = join(root, 'Jezioro.zip');
+      await writeFile(zip, zipOf(LAKE, mapFiles(LAKE, 'Jezioro')));
+      await chmod(zip, 0);
+      const store = storeOf();
+      try {
+        expect((await store.rescan()).problems).toEqual([{ name: 'Jezioro.zip', reason: 'unreadable' }]);
+      } finally {
+        await chmod(zip, 0o644);
+      }
+      expect(await store.rescan()).toEqual({ zips: [{ mapId: LAKE, name: 'Jezioro.zip' }], problems: [] });
+      expect(await idsOf(store)).toEqual([LAKE]);
+    },
+  );
+
+  it('lists a maps folder that is a link as one problem and serves no map from it', async () => {
+    const elsewhere = join(profile, 'gdzie indziej');
+    await putFolder(join(elsewhere, 'Jezioro'), mapFiles(LAKE, 'Jezioro'), LAKE);
+    await rm(root, { recursive: true });
+    await symlink(elsewhere, root);
+    const store = storeOf();
+    expect(await store.rescan()).toEqual({
+      zips: [],
+      problems: [{ name: 'Maps', reason: 'link', file: null }],
+    });
+    expect(await store.list()).toEqual([]);
+    expect(await store.shownFolder()).toBe(root);
+    expect(await readdir(join(elsewhere, 'Jezioro'))).toHaveLength(SUFFIXES.length);
   });
 
   it('reads no entry again whose files keep their sizes and times', async () => {

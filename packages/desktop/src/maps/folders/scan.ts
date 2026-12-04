@@ -1,10 +1,9 @@
 import { readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import type { MapDocuments } from '@open-northland/map-format';
 import { compareMapCopies, type MapCopyVerdict } from '@open-northland/map-import/map-compare';
 import { mapZipVersion, VERSION_EXTENSION } from '@open-northland/map-import/map-versions';
 import { type MapDisk, presentEntry } from '../disk.js';
-import { storageFolder } from '../manifest.js';
 import type { FolderEntry, MapsEntry } from './cache.js';
 import { documentSuffixes, readMapOf } from './documents.js';
 import {
@@ -216,6 +215,20 @@ async function verdictOf(
   return verdict;
 }
 
+/** The names in the maps folder `root`, none while it is missing; the problem of a root that is a
+ *  link or that the disk refuses to list, which only the maps folder's entries then share. */
+async function rootNames(root: string): Promise<string[] | EntryProblem> {
+  try {
+    const entry = await presentEntry(root);
+    if (entry === null) return [];
+    if (entry.isSymbolicLink()) return { reason: 'link', file: null };
+    if (!entry.isDirectory()) return { reason: 'notMap' };
+    return await readdir(root);
+  } catch {
+    return { reason: 'unreadable' };
+  }
+}
+
 /**
  * The top level of the maps folder `root`: each folder and each `.zip` read as a map, everything else
  * and what does not read listed as a problem. Hidden entries and the system's own files are passed
@@ -227,7 +240,10 @@ export async function scanMapsFolder(root: string, disk: MapDisk, memory: ScanMe
   const entries = new Map<string, MapsEntry>();
   const problems: MapsFolderProblem[] = [];
   const found = new Map<string, EntryProblem>();
-  const names = (await storageFolder(root)) ? (await readdir(root)).sort() : [];
+  const listedRoot = await rootNames(root);
+  if (!Array.isArray(listedRoot))
+    return { maps: new Map(), entries, problems: [{ ...listedRoot, name: basename(root) }] };
+  const names = listedRoot.sort();
   for (const name of names) {
     if (name.startsWith('.') || SYSTEM_FILES.has(name.toLowerCase())) continue;
     let read: FoundEntry | null;
@@ -263,6 +279,8 @@ export async function scanMapsFolder(root: string, disk: MapDisk, memory: ScanMe
   for (const [name, entryProblem] of found) {
     problems.push({ ...entryProblem, name });
     const before = remembered.get(name);
+    // A refused read keeps its sizes and times once the permission changes: it is tried every scan.
+    if (entryProblem.reason === 'unreadable') continue;
     const signature =
       before?.problem === entryProblem ? before.signature : await signatureOf(root, name).catch(() => '');
     if (signature !== '') memory.problems.set(name, { signature, problem: entryProblem });

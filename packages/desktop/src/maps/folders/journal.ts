@@ -156,3 +156,10 @@ export async function writeLooseFiles(
   // The save is whole: a failed flush of the journal's removal leaves it to the file system.
   await disk.flushFolder(folder).catch(() => undefined);
 }
+
+/** Takes away the files `names` and the save's own staged files and journal from `folder`, a folder a
+ *  first write made and failed in; every other entry stays. */
+export async function discardWrite(disk: MapDisk, folder: string, names: Iterable<string>): Promise<void> {
+  const own = (await readdir(folder)).filter((name) => STAGED.test(name) || name === JOURNAL);
+  for (const name of [...names, ...own]) await disk.removeFile(join(folder, name));
+}

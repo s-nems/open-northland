@@ -65,24 +65,26 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
     page lists maps (`maps:scan`, from the game's lists and „Moje mapy”), and when a map's files no
     longer match their sizes and times before a read or a write. It never enters `Versions/`, skips
     dot files and system files, and has no watcher. A folder's journal is finished first. An entry
-    whose sizes and times are unchanged is not read again; `maps-folder.json` (versioned) caches
-    records, sizes, times and digests per entry name and may be deleted: the store reads each entry
-    again, and the page lists it anew.
+    whose sizes and times are unchanged is not read again until a read finds other bytes than listed;
+    `maps-folder.json` (versioned) caches records, sizes, times and digests per entry name and may be
+    deleted: the store reads each entry again, and the page lists it anew.
   - A folder is a map when its files read as one map (`readMapDocuments`, the format's stages before
     content); sub-folders other than `Versions` are ignored. A zip goes through the map zip reader
     within the native-pick limits and is served from the zip, read-only: a write of its files answers
     `changed`. `maps:unpack` turns it into a folder named after its title through the journaled write
-    and moves the zip into that folder's `Versions/`, under the manual version name when it has a
-    label, else its own name; a failed unpack removes the new folder and leaves the zip.
+    and moves the zip into that folder's `Versions/` under the manual version name; a failed unpack
+    removes only what it wrote and leaves the zip.
   - A map keeps its id only when it is an editor map's (`isEditorMapId`) and not a converted original;
     any other is listed as unreadable (`foreignId`), and „Wczytaj z pliku” takes a copy of it.
   - One place plays a map id: a folder before a zip, then the place that held it before, then the
     higher `identity.revision`, then the first name in code-unit order. Each other place is listed as
-    `sameMap` with the `compareMapCopies` verdict.
+    `sameMap` with the `compareMapCopies` verdict. The place that held it lives only in the cache, so
+    after a lost cache the higher revision wins.
   - Every entry it cannot use is listed by name with a reason (`folders/problems.ts`): not a map,
     several maps, a link, too large, a damaged zip, a newer format, a foreign id, a missing file,
     a JSON error with file, line and column, a document error with file and path, the same map as
-    another entry, a journal the game did not write, or unreadable from the disk.
+    another entry, a journal the game did not write, or unreadable from the disk. A `Maps/` that is a
+    link, or that the disk refuses to list, is one such entry and serves no map.
   - A record keeps the page's revision while the folder holds the files that write left; otherwise its
     revision is named by the digest of the files, so a write over a folder somebody changed answers
     `changed`.
@@ -96,10 +98,13 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   - A folder name is the title through the shared file-name rules, at most 60 UTF-16 units, ` (2)`
     beside a name taken, case and Unicode forms folded. It is shortened so the longest file and
     version path stays within Windows' 259 characters; a maps folder too deep for any name refuses the
-    map. A folder the game named takes the map's new title when the editor closes the map; one a
+    map. A new folder is made exclusively: a name taken meanwhile takes the next ` (n)`, and a failed
+    first save removes only the files it wrote and the folder once empty. A folder the game named takes
+    the map's new title when the editor closes the map, a change of case alone not counted; one a
     person renamed keeps its name, and a refused rename is tried at the next close.
   - Removing a map sends its folder, versions and all, to the system's trash (`shell.trashItem`); a
-    refusal leaves it and answers `notTrashed`. The desktop shows no in-app bin.
+    refusal leaves it and answers `notTrashed`, and a place that no longer holds the map answers
+    `changed`. The desktop shows no in-app bin.
 - `src/maps/versions.ts` keeps the versions of an author's map as zip files in its folder's
   `Versions/` (`<title> <label>.zip`) and `Versions/Auto/` (`<local time> <reason>.zip`). It shares the
   maps folder's queue; a map without a folder keeps no version. The disk is the truth: a list reads
