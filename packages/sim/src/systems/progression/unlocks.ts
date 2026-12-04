@@ -155,7 +155,7 @@ function needRowsOf(requirements: readonly JobRequirement[]): NeedRows {
 /**
  * Whether the settler may take `jobType` by a profession order. The base soldier trade is the one Soldier
  * profession, whose class the weapon decides: one who is or was a soldier takes it back whether or not the
- * owner has discovered it, since a map's armed soldiers discover only their own classes.
+ * owner has discovered it.
  */
 export function canChooseJob(
   world: World,

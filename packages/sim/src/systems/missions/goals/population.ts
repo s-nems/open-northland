@@ -21,9 +21,8 @@ import { countReaches } from './count.js';
 
 /**
  * Whether `e` is the person a line names by trade `job` and, for a soldier, `weapon`: a man of the trade,
- * played as the class of the weapon good where one is named. Deviation: a soldier's trade alone names
- * every soldier, armed or not, since soldiers are one profession; the original stores a soldier's class
- * as his job, so its unarmed soldier's job names the unarmed alone (reading).
+ * played as the class of the weapon good where one is named. A soldier's trade alone names the unarmed
+ * soldier, as in the original, whose unarmed soldier is a job of its own (reading).
  */
 function isNamedPerson(
   world: World,
@@ -33,7 +32,7 @@ function isNamedPerson(
   weapon: number | undefined,
 ): boolean {
   if (world.get(e, Settler).jobType !== job) return false;
-  return weapon === undefined || classWeaponGood(world, content, e) === weapon;
+  return classWeaponGood(world, content, e) === weapon;
 }
 
 /** Holds once the player fields `amount` humans of the trade and weapon, and stamps the goal's object id
