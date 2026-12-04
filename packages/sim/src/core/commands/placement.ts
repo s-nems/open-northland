@@ -128,8 +128,9 @@ interface PlaceBuildingFields {
   /** Seat placements default to true; only trusted origins may request false. */
   readonly underConstruction?: boolean;
   /** The player that owns this building (a slot in `[0, MAX_PLAYERS)`; stamps an `Owner`). An explicit
-   *  out-of-range value rejects the command; omit it for a neutral building, or in a seat envelope to
-   *  own it yourself. */
+   *  out-of-range value rejects the command. A seat's order builds for its own seat: an omitted owner
+   *  is filled with the seat as the order is queued, and one naming another seat places nothing. A
+   *  trusted origin omits it for a neutral building. */
   readonly owner?: number;
   /**
    * Spend one of the owner's placing papers on this placement: the building stands finished at once,
