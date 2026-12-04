@@ -2,6 +2,7 @@ import { hexDistanceBetween } from '@open-northland/data';
 import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createAgentSession } from '../../src/session/index.js';
+import { discNodes, MAX_DISTANCE, SPOT_SEARCH_NODES } from '../../src/spots/index.js';
 import { callTool } from '../../src/tools/index.js';
 import { terrainModel, terrainPorts, terrainScript } from '../support/terrain-map.js';
 
@@ -120,10 +121,32 @@ describe('find_spots', () => {
       callTool(terrainPorts(terrainModel(script)), createAgentSession(), 'find_spots', args);
     const inside = await call({ for: 'person', near: 'a1', count: 1 });
     expect(inside.text).toContain('in a1 "Camp" (defended by seat 1)');
-    const outside = await call({ for: 'person', near: 'a1', count: 1, avoid: [{ defended_by: 'others' }] });
-    expect(outside.text).toContain('avoiding areas a plan of another seat defends (1 place)');
+    const others = [{ defended_by: 'others' }];
+    const outside = await call({ for: 'person', near: 'a1', count: 1, avoid: others });
+    expect(outside.text).toContain('avoiding areas any plan defends (the search names no seat) (1 place)');
     expect(outside.text).not.toContain('in a1');
     expect(rejected(outside.text)).toMatch(/^avoided \d+/);
+    const own = await call({ for: { vehicle: 'cart', seat: 1 }, near: 'a1', count: 1, avoid: others });
+    expect(own.text).toContain('avoiding areas a plan of a seat but 1 defends (0 places)');
+  });
+
+  it('searches no wider than the nodes it may look at cover whole, and then advises moving near', async () => {
+    expect(discNodes(MAX_DISTANCE)).toBeLessThanOrEqual(SPOT_SEARCH_NODES);
+    expect(discNodes(MAX_DISTANCE + 1)).toBeGreaterThan(SPOT_SEARCH_NODES);
+    const widest = await find({ for: { area: 20 }, near: '20,14', max_distance: MAX_DISTANCE });
+    expect(widest.text.split('\n').at(-1)).toBe(
+      'Try: move near (max_distance is at its widest; {"between": [a, b]} names a node between two), or drop a requirement; read_terrain shows why nodes fail.',
+    );
+  });
+
+  it('names the forms of what to fit where for or avoid is none of them', async () => {
+    const reply = await find({ for: 'x', near: '1,1', avoid: [{ defended: 1 }] });
+    expect(reply.text).toContain(
+      'badArgument  for: for is "person", "point", {"building": type, "level"?, "seat"?}, {"vehicle": type, "seat"?} or {"area": range}.',
+    );
+    expect(reply.text).toContain(
+      'badArgument  avoid[0]: an avoid entry is {"near": anchor, "distance"?: hexes} or {"defended_by": seat | "others"}.',
+    );
   });
 
   it('finds no spot across the water on foot, and names the nearest node failing only that', async () => {
@@ -132,8 +155,8 @@ describe('find_spots', () => {
       "map "Dolina" | scope main | rev 0
       Spots for a person near node 30,10, within 3 hexes, reachable on foot from seat 0's headquarters u1 at 8,14.
       No spot: none of the 37 nodes within 3 hexes fits. Rejected: blocked 1 (a unit standing there 1), not reachable 36.
-      Nearest miss: 30,10, 0 hexes from near, fails only "not reachable".
-      Try a wider max_distance (at most 120), another near, or fewer requirements; read_terrain shows why nodes fail."
+      Nearest miss: 30,10, 0 hexes from near, where every other requirement holds: it fails "not reachable", the first reason found there.
+      Try: widen max_distance (at most 81), move near, or drop a requirement; read_terrain shows why nodes fail."
     `);
   });
 

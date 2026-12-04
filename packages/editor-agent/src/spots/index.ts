@@ -2,7 +2,9 @@ export { NOTE_SEARCH_HEXES, nearestStanding, type PlaceCheck, placeCheck, placeN
 export {
   type Candidate,
   candidatesNear,
-  SPOT_SEARCH_BUDGET,
+  discNodes,
+  MAX_SEARCH_HEXES,
+  SPOT_SEARCH_NODES,
   type Spot,
   type SpotSearch,
   searchSpots,

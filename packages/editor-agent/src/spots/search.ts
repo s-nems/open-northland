@@ -76,7 +76,8 @@ export interface Spot extends Candidate {
   readonly among: number | null;
 }
 
-/** A node failing exactly one requirement, nearest first. */
+/** A node where every requirement but one holds, nearest first; a fit of a person, building, vehicle
+ *  or area names only the first reason it fails. */
 export interface NearMiss extends Candidate {
   readonly miss: Miss;
 }
@@ -91,27 +92,39 @@ export interface SpotSearch {
   readonly blocks: ReadonlyMap<Block, number>;
   /** Null when spots were found, or no node fails only one requirement. */
   readonly nearestMiss: NearMiss | null;
-  /** Whether the search ran out of {@link SPOT_SEARCH_BUDGET} before it looked at every candidate. */
-  readonly stopped: boolean;
 }
 
-/** The most candidates one search looks at, so a wide search on a large map answers within its call;
- *  an agent design value, deterministic where a clock is not. */
-export const SPOT_SEARCH_BUDGET = 20_000;
+/** The nodes of a hexagon's rings round a node, six to a ring of each radius. */
+const HEX_SIDES = 6;
+
+/** The nodes within `hexes` of a node, off the map included: the node and its rings. */
+export const discNodes = (hexes: number): number => 1 + (HEX_SIDES * hexes * (hexes + 1)) / 2;
+
+/** The most nodes one search looks at, so the widest search on a large map answers within its call. An
+ *  agent design value, deterministic where a clock is not. */
+export const SPOT_SEARCH_NODES = 20_000;
+
+/** The widest search, in hexes: the widest disc {@link SPOT_SEARCH_NODES} covers whole. */
+export const MAX_SEARCH_HEXES = (() => {
+  let hexes = 0;
+  while (discNodes(hexes + 1) <= SPOT_SEARCH_NODES) hexes++;
+  return hexes;
+})();
 
 /** Two misses are enough to know a node is no near miss. */
 const ENOUGH_MISSES = 2;
 
 /**
- * The nearest nodes within `query.maxDistance` of `query.near` where `query.fitting` fits and every
- * other requirement holds, at most `query.count`, in candidate order. Spots of a building never overlap,
- * and spots keep `minSpacing` hexes apart. Its cost is the candidates looked at, at most
- * {@link SPOT_SEARCH_BUDGET}, the editor's placement
- * asked only of nodes whose ground takes the unit, and one walk over the ground `query.reach` covers.
+ * The nearest nodes within `query.maxDistance` (at most {@link MAX_SEARCH_HEXES}) of `query.near` where
+ * `query.fitting` fits and every other requirement holds, at most `query.count`, in candidate order.
+ * Spots of a building never overlap, and spots keep `minSpacing` hexes apart. Its cost is the nodes
+ * looked at, at most {@link SPOT_SEARCH_NODES}, the editor's placement asked only of nodes whose ground
+ * takes the unit, and one walk over the ground `query.reach` covers.
  */
 export function searchSpots(context: FitContext, query: SpotQuery): SpotSearch {
   const { lattice } = context;
-  const candidates = candidatesNear(query.near, query.maxDistance, lattice.nodeWidth, lattice.nodeHeight);
+  const maxDistance = Math.min(query.maxDistance, MAX_SEARCH_HEXES);
+  const candidates = candidatesNear(query.near, maxDistance, lattice.nodeWidth, lattice.nodeHeight);
   const misses = Object.fromEntries(MISSES.map((miss) => [miss, 0])) as Record<Miss, number>;
   const spots: Spot[] = [];
   const takenByBuildings = new Set<number>();
@@ -123,13 +136,8 @@ export function searchSpots(context: FitContext, query: SpotQuery): SpotSearch {
   const blocks = new Map<Block, number>();
   let nearestMiss: NearMiss | null = null;
   let checked = 0;
-  let stopped = false;
   for (const candidate of candidates) {
     if (spots.length >= query.count) break;
-    if (checked >= SPOT_SEARCH_BUDGET) {
-      stopped = true;
-      break;
-    }
     checked++;
     const found: Miss[] = [];
     // Past the first miss a node is looked at further only while no spot and no near miss is known.
@@ -183,5 +191,5 @@ export function searchSpots(context: FitContext, query: SpotQuery): SpotSearch {
     if (found.length === 1 && nearestMiss === null && spots.length === 0)
       nearestMiss = { ...candidate, miss: first };
   }
-  return { spots, checked, misses, blocks, nearestMiss: spots.length > 0 ? null : nearestMiss, stopped };
+  return { spots, checked, misses, blocks, nearestMiss: spots.length > 0 ? null : nearestMiss };
 }

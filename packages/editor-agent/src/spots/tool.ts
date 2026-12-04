@@ -29,15 +29,15 @@ import {
 import type { AgentTool } from '../tools/index.js';
 import { nearestWords } from '../words/index.js';
 import { coveringText, type WatchedPlace, watchedPlaces } from './covering.js';
-import { type SpotSearch, searchSpots } from './search.js';
+import { MAX_SEARCH_HEXES, type SpotSearch, searchSpots } from './search.js';
 
 export const FIND_SPOTS_NAME = 'find_spots';
 
 /** How far a search looks by default and at most, how many spots it gives by default and at most, the
- *  largest area it fits and the most places it avoids. Agent design values: the widest search stays
- *  well under a second on a map of 500 x 500 cells. */
+ *  largest area it fits and the most places it avoids. Agent design values but the widest search, which
+ *  the nodes a search looks at bound, so it stays well under a second on a map of 500 x 500 cells. */
 export const DEFAULT_MAX_DISTANCE = 30;
-export const MAX_DISTANCE = 120;
+export const MAX_DISTANCE = MAX_SEARCH_HEXES;
 export const DEFAULT_SPOT_COUNT = 5;
 export const MAX_SPOT_COUNT = 30;
 export const MAX_AREA_RANGE = 20;
@@ -50,22 +50,33 @@ const PERCENT = 100;
 const Seated = z.number().int().min(0).max(SEAT_MAX);
 
 /** What a spot must take: a person, any node, a building, a vehicle or an area. */
-const SpotFor = z.union([
-  z.enum(['person', 'point']),
-  z.strictObject({
-    building: z.string(),
-    level: z.number().int().min(0).optional(),
-    seat: Seated.optional(),
-  }),
-  z.strictObject({ vehicle: z.string(), seat: Seated.optional() }),
-  z.strictObject({ area: z.number().int().min(0).max(MAX_AREA_RANGE) }),
-]);
+const SpotFor = z.union(
+  [
+    z.enum(['person', 'point']),
+    z.strictObject({
+      building: z.string(),
+      level: z.number().int().min(0).optional(),
+      seat: Seated.optional(),
+    }),
+    z.strictObject({ vehicle: z.string(), seat: Seated.optional() }),
+    z.strictObject({ area: z.number().int().min(0).max(MAX_AREA_RANGE) }),
+  ],
+  {
+    error:
+      'for is "person", "point", {"building": type, "level"?, "seat"?}, {"vehicle": type, "seat"?} or {"area": range}',
+  },
+);
 
 /** A place to keep spots away from: round an anchor, or the areas some plan defends. */
-const Avoided = z.union([
-  z.strictObject({ near: AnchorArg, distance: z.number().int().min(0).max(MAX_DISTANCE).optional() }),
-  z.strictObject({ defended_by: z.union([Seated, z.literal('others')]) }),
-]);
+const Avoided = z.union(
+  [
+    z.strictObject({ near: AnchorArg, distance: z.number().int().min(0).max(MAX_DISTANCE).optional() }),
+    z.strictObject({
+      defended_by: z.union([Seated, z.literal('others')], { error: 'defended_by is a seat or "others"' }),
+    }),
+  ],
+  { error: 'an avoid entry is {"near": anchor, "distance"?: hexes} or {"defended_by": seat | "others"}' },
+);
 
 /** The objects spots stand among, as for a forest. */
 const Among = z.strictObject({
@@ -331,6 +342,9 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
   const near = resolveAnchor(view, given.near, 'near');
   if (!near.ok) return refuse([near.refusal]);
   const nearSeat = typeof given.near === 'object' && 'seat' in given.near ? given.near.seat : undefined;
+  /** The seat a search is for, whose own plan "others" leaves out: the one `for` or near names. */
+  const forSeat = typeof given.for === 'object' && 'seat' in given.for ? given.for.seat : undefined;
+  const searchingSeat = forSeat ?? nearSeat ?? null;
   const wanted = wantedOf(view, given, near.anchor, nearSeat);
   if (!wanted.ok) refusals.push(wanted.refusal);
   const from =
@@ -345,7 +359,13 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
     if ('defended_by' in each) {
       defended.push(
         each.defended_by === 'others'
-          ? { seats: 'others', text: 'areas a plan of another seat defends' }
+          ? {
+              seats: 'others',
+              text:
+                searchingSeat === null
+                  ? 'areas any plan defends (the search names no seat)'
+                  : `areas a plan of a seat but ${searchingSeat} defends`,
+            }
           : { seats: [each.defended_by], text: `areas seat ${each.defended_by}'s plan defends` },
       );
       continue;
@@ -374,9 +394,8 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
   const kindOf = ports.content.objectKind;
   if (given.among !== undefined && kindOf === undefined)
     return refuse([refusalLine('unavailable', 'among: this host does not tell what kind each object is.')]);
-  const ownSeat = 'seat' in wanted.value.fitting ? wanted.value.fitting.seat : (nearSeat ?? ANY_SEAT);
   const defends = (seats: Seat[] | 'others', { defendedBy }: WatchedPlace) =>
-    defendedBy.some((seat) => (seats === 'others' ? seat !== ownSeat : seats.includes(seat)));
+    defendedBy.some((seat) => (seats === 'others' ? seat !== searchingSeat : seats.includes(seat)));
   const avoidPlaces = watched
     .filter((each) => defended.some(({ seats }) => defends(seats, each)))
     .map(({ place }) => place);
@@ -423,41 +442,30 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
   const shut = search.misses.blocked + search.misses.noBuild > 0;
   const footprint = shut ? footprintText(view, wanted.value, near.anchor.node) : null;
   const why = footprint === null ? [] : [footprint];
-  const stopped = search.stopped
-    ? [`The search stopped after ${search.checked} nodes; narrow max_distance or move near.`]
-    : [];
+  const wider =
+    maxDistance < MAX_DISTANCE
+      ? `widen max_distance (at most ${MAX_DISTANCE}), move near`
+      : `move near (max_distance is at its widest; {"between": [a, b]} names a node between two)`;
   if (search.spots.length > 0) {
     lines.push(
       `${search.spots.length} of ${count} asked, nearest first:`,
       ...spotRows(view, search, among, watched),
     );
-    lines.push(
-      `Looked at ${search.checked} nodes nearest first; rejected: ${missCounts(search)}.`,
-      ...why,
-      ...stopped,
-    );
-    if (search.spots.length < count && !search.stopped)
-      lines.push(
-        `Fewer than asked fit: widen max_distance (at most ${MAX_DISTANCE}), move near, or relax a requirement.`,
-      );
+    lines.push(`Looked at ${search.checked} nodes nearest first; rejected: ${missCounts(search)}.`, ...why);
+    if (search.spots.length < count) lines.push(`Fewer than asked fit: ${wider}, or relax a requirement.`);
     return answered(call, lines.join('\n'));
   }
   lines.push(
-    search.stopped
-      ? `No spot among the ${search.checked} nearest nodes. Rejected: ${missCounts(search)}.`
-      : `No spot: none of the ${search.checked} nodes within ${hexesWord(maxDistance)} fits. Rejected: ${missCounts(search)}.`,
+    `No spot: none of the ${search.checked} nodes within ${hexesWord(maxDistance)} fits. Rejected: ${missCounts(search)}.`,
     ...why,
-    ...stopped,
   );
   const miss = search.nearestMiss;
   lines.push(
     miss === null
       ? 'No node there fails only one requirement.'
-      : `Nearest miss: ${nodeText(miss)}, ${hexesWord(miss.hexes)} from near, fails only "${MISS_WORDS[miss.miss]}".`,
+      : `Nearest miss: ${nodeText(miss)}, ${hexesWord(miss.hexes)} from near, where every other requirement holds: it fails "${MISS_WORDS[miss.miss]}", the first reason found there.`,
   );
-  lines.push(
-    `Try a wider max_distance (at most ${MAX_DISTANCE}), another near, or fewer requirements; read_terrain shows why nodes fail.`,
-  );
+  lines.push(`Try: ${wider}, or drop a requirement; read_terrain shows why nodes fail.`);
   return answered(call, lines.join('\n'));
 }
 
