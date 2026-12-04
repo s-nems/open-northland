@@ -413,10 +413,10 @@ describe('what the host tells the page about the agent', () => {
     expect(activity.steps()).toEqual({ agent: 2, player: 1 });
   });
 
-  it('forgets the log and the anchor once the player switches the server off', async () => {
+  it('forgets the log, the anchor and the worlds off the view once the player switches the server off', async () => {
     let switchedOff = (): void => undefined;
     const activity = createAgentActivity();
-    attachedMap({
+    const { worldsLetGo } = attachedMap({
       activity,
       onOff: (listener) => {
         switchedOff = listener;
@@ -426,7 +426,11 @@ describe('what the host tells the page about the agent', () => {
     await answerEditorAgent('apply_edits', PROBE_RULE);
     expect([activity.calls.length, activity.steps()]).toEqual([1, { agent: 1, player: 0 }]);
     switchedOff();
-    expect([activity.calls, activity.steps()]).toEqual([[], null]);
+    expect([activity.calls, activity.steps(), worldsLetGo.count]).toEqual([[], null, 1]);
+    // A closed map's worlds go with it, and a later switch-off asks nothing of them.
+    closeMaps();
+    switchedOff();
+    expect(worldsLetGo.count).toBe(2);
   });
 
   it('keeps a write in flight as the switch goes off out of the fresh log and its anchor', async () => {

@@ -73,8 +73,8 @@ const reportingSteps = (session: AgentSession, activity: AgentActivity): AgentSe
 
 /** The hosts of one page: one agent session while the page lasts, so the call after another map opened
  *  says the map changed, and one call at a time over every map. Switching the server off ends the
- *  session: a chat after it starts with no memory of the one before. Every call the page serves
- *  (`logCalls`) and every step is told to `activity`. */
+ *  session: a chat after it starts with no memory of the one before, and the worlds built for scopes
+ *  no view shows go. Every call the page serves (`logCalls`) and every step is told to `activity`. */
 export function createEditorAgentHosts(
   onOff: (listener: () => void) => () => void = onEditorAgentOff,
   activity: AgentActivity = pageAgentActivity,
@@ -83,15 +83,20 @@ export function createEditorAgentHosts(
   open<C extends object>(source: EditorAgentSource<C>): OpenEditorAgentHost;
 } {
   let session = reportingSteps(createAgentSession(), activity);
+  /** Lets go the worlds each open map built for the scopes its view does not show. */
+  const scopeWorlds = new Set<() => void>();
   onOff(() => {
     session = reportingSteps(createAgentSession(), activity);
     activity.switchedOff();
+    for (const letGo of scopeWorlds) letGo();
   });
   logCalls((name, args) => activity.begin(name, args, WRITE_TOOLS.has(name)));
   let queue: Promise<unknown> = Promise.resolve();
   return {
     open<C extends object>(source: EditorAgentSource<C>): OpenEditorAgentHost {
       let open = true;
+      const letGoWorlds = (): void => source.scopes.dispose();
+      scopeWorlds.add(letGoWorlds);
       const map = agentMapPort(source.model, source.history, source.problems);
       const detachActivity = activity.attach({
         history: source.history,
@@ -159,6 +164,7 @@ export function createEditorAgentHosts(
         },
         close() {
           open = false;
+          scopeWorlds.delete(letGoWorlds);
           detachActivity();
           source.scopes.dispose();
         },

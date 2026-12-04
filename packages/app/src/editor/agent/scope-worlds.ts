@@ -11,6 +11,7 @@ export interface ScopeWorlds<C = EditorWorldContent> {
   current(scope: SubMapId | null, content: C): Promise<PlacedWorld | null>;
   /** Lets the world of `scope` go, as once a view shows it. */
   release(scope: SubMapId | null): void;
+  /** Lets the world held go, whatever its scope; a later `current` builds anew. */
   dispose(): void;
 }
 
@@ -28,7 +29,7 @@ interface HeldScope {
  * time: asking for another scope ends the worker of the one before, and a world that lags its
  * documents is built again from what they changed. A worker let go answers null to what waits on it.
  */
-export function workerScopeWorlds(model: MapModel): ScopeWorlds {
+export function workerScopeWorlds(model: MapModel, start: typeof startWorld = startWorld): ScopeWorlds {
   let held: HeldScope | null = null;
   const release = (): void => {
     held?.started.host.dispose();
@@ -40,7 +41,7 @@ export function workerScopeWorlds(model: MapModel): ScopeWorlds {
     const gone = new Promise<null>((resolve) => {
       end = () => resolve(null);
     });
-    const started = startWorld(model, scope, content.ir, content.content, () => undefined);
+    const started = start(model, scope, content.ir, content.content, () => undefined);
     return { scope, content, started, gone, end };
   };
   return {

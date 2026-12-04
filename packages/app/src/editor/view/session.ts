@@ -11,13 +11,12 @@ import { createHistory, type History } from '@open-northland/editor/history';
 import { createRegionClipboard, type RegionClipboard } from '@open-northland/editor/terrain';
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { groundTable, LoweringRows, MapContentNames, MetaDocument } from '@open-northland/map-format';
-import { diag } from '../../diag/index.js';
 import { holdEditorPlace } from '../../update/watcher.js';
 import { desktopMaps, desktopMapsPort } from '../../view/platform/desktop-bridge.js';
-import { attachEditorAgentHost, desktopEditorAgent } from '../../view/platform/editor-agent.js';
+import { desktopEditorAgent } from '../../view/platform/editor-agent.js';
 import { holdDocument, replaceEntryUrl } from '../../view/platform/navigation-guard.js';
 import { savedAddress } from '../address.js';
-import type { OpenEditorAgentHost } from '../agent/host.js';
+import { serveSessionAgent } from '../agent/serve.js';
 import type { AgentViewSource } from '../agent/view.js';
 import { createMapProblems, type MapProblems } from '../check/problems.js';
 import { createGameStageCheck, workerCheckLink } from '../check/worker/link.js';
@@ -114,11 +113,6 @@ export function openEditorSession(
     copyTitle(title, await listedTitles());
   /** Made by the first view, with the content it loaded. */
   let problems: MapProblems | null = null;
-  /** Gives the agent's host the problems once a view shows the map, or null once the session ends. */
-  let shownFirst: (checked: MapProblems | null) => void = () => undefined;
-  const firstShown = new Promise<MapProblems | null>((resolve) => {
-    shownFirst = resolve;
-  });
   const saver = createMapSaver({
     model,
     stored,
@@ -185,51 +179,22 @@ export function openEditorSession(
   let viewEnded = new Promise<void>((resolve) => {
     viewEnd = resolve;
   });
-  /** In a desktop shell, attaches the agent's host at once: a call while the map opens waits for the
-   *  first view to show it. Answers what ends the host. */
-  const serveAgent = (): (() => void) | null => {
-    if (desktopEditorAgent() === null) return null;
-    let stopped = false;
-    let agentHost: OpenEditorAgentHost | null = null;
-    const pending = Promise.all([
-      import('../agent/host.js'),
-      import('../agent/busy.js'),
-      import('../agent/scope-worlds.js'),
-      firstShown,
-    ]).then(
-      ([{ openEditorAgentHost, sessionAgentSource }, { editorBusy }, { workerScopeWorlds }, checked]) => {
-        if (stopped || checked === null) return null;
-        agentHost = openEditorAgentHost(
-          sessionAgentSource({
-            model,
-            history,
-            problems: checked,
-            names,
-            ground,
-            busy: editorBusy(history, saver),
-            view: () => view?.agent ?? null,
-            settled: async () => {
-              const ended = viewEnded;
-              await Promise.race([built().then(() => view?.idle()), ended]);
-            },
-            scopes: workerScopeWorlds(model),
-          }),
-        );
-        return agentHost;
-      },
-    );
-    pending.catch((error: unknown) =>
-      diag.warn('content', `the editor agent is unavailable: ${String(error)}`),
-    );
-    const release = attachEditorAgentHost(pending);
-    return () => {
-      stopped = true;
-      shownFirst(null);
-      release();
-      agentHost?.close();
-    };
-  };
-  const stopAgent = serveAgent();
+  // In a desktop shell, the agent's host is attached from the session's start.
+  const agent =
+    desktopEditorAgent() === null
+      ? null
+      : serveSessionAgent({
+          model,
+          history,
+          saver,
+          names,
+          ground,
+          view: () => view?.agent ?? null,
+          settled: async () => {
+            const ended = viewEnded;
+            await Promise.race([built().then(() => view?.idle()), ended]);
+          },
+        });
   const debugHandle = () =>
     installEditorDebugHandle({
       model,
@@ -282,7 +247,7 @@ export function openEditorSession(
       });
       if (next === null) return;
       debug ??= debugHandle();
-      if (problems !== null) shownFirst(problems);
+      if (problems !== null) agent?.shown(next.agent.scope, problems);
       if (previewDue) {
         previewDue = false;
         void saver.storePreview();
@@ -292,7 +257,7 @@ export function openEditorSession(
       building = shown;
     },
     dispose() {
-      stopAgent?.();
+      agent?.stop();
       debug?.remove();
       stopFollowingSaves();
       releaseUpdatePlace();
