@@ -11,7 +11,7 @@ import { unknownKeys } from '../envelope.js';
 import type { Draft, OpHandler, OpOf, Validation } from '../handler.js';
 import { type JsonPath, type Problem, problem, sent } from '../problems.js';
 import { LABEL, type LabelWrite, labelOf, valuePath } from '../things.js';
-import { LEAVE_EMPTY, lastHeadquarters } from './delete.js';
+import { LEAVE_EMPTY_KEY, lastHeadquarters } from './delete.js';
 import { type ReadyPlacing, standingOf, standNear, standOn } from './layout.js';
 import { groupWritten, writeGroup, writeHeadquarters, writeReseated } from './left.js';
 import {
@@ -178,7 +178,7 @@ function reseat(unit: Unit, seat: Seat, op: OpOf<'patch'>, batch: Batch): void {
   batch.deferred.push(() => {
     if (!lastHeadquarters(unit, batch)) return [];
     const name = qualifiedId(batch.map, batch.scope, unit.id);
-    const message = `${name} is the last headquarters of seat ${unit.seat}, its start; given to seat ${seat}, seat ${unit.seat} starts with the units it owns. Create its new headquarters in this batch, or write ${LEAVE_EMPTY} to give it all the same.`;
+    const message = `${name} is the last headquarters of seat ${unit.seat}, its start; given to seat ${seat}, seat ${unit.seat} starts with the units it owns. Create its new headquarters in this batch, or write ${LEAVE_EMPTY_KEY} to give it all the same.`;
     return [problem(['ops', op.index, 'value', SEAT], 'inUse', message)];
   });
 }

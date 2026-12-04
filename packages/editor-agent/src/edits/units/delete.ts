@@ -15,7 +15,8 @@ import { createsHeadquarters, leavingUnits, membersAfter } from './left.js';
 
 type Unit = Batch['documents']['script']['units'][number];
 
-export const LEAVE_EMPTY = '"uses": "leave_empty"';
+/** The key and value that consent to a unit's losses, as a refusal quotes them. */
+export const LEAVE_EMPTY_KEY = '"uses": "leave_empty"';
 
 /** Whether `unit` is its seat's last headquarters once the batch is applied, its start: the seat
  *  starts without it with the units it owns, as the editor warns its author before. */
@@ -40,12 +41,12 @@ function lossProblems(unit: Unit, batch: Batch, path: JsonPath): Problem[] {
     const users = [...scriptUsers(group, batch), ...pageUsers(group, batch)];
     if (users.length > 0) {
       const named = users.map((user) => user.text).join(', ');
-      const message = `${qualified(unit.id)} is the last member of ${qualified(group)}, which ${named} name; without it they find nobody. Write ${LEAVE_EMPTY} to delete it and keep ${qualified(group)} empty, or keep ${qualified(unit.id)}.`;
+      const message = `${qualified(unit.id)} is the last member of ${qualified(group)}, which ${named} name; without it they find nobody. Write ${LEAVE_EMPTY_KEY} to delete it and keep ${qualified(group)} empty, or keep ${qualified(unit.id)}.`;
       problems.push(problem(path, 'inUse', message));
     }
   }
   if (lastHeadquarters(unit, batch)) {
-    const message = `${qualified(unit.id)} is the last headquarters of seat ${unit.seat}, its start; without one the seat starts with the units it owns. Create its new headquarters in this batch, or write ${LEAVE_EMPTY} to delete it all the same.`;
+    const message = `${qualified(unit.id)} is the last headquarters of seat ${unit.seat}, its start; without one the seat starts with the units it owns. Create its new headquarters in this batch, or write ${LEAVE_EMPTY_KEY} to delete it all the same.`;
     problems.push(problem(path, 'inUse', message));
   }
   return problems;
