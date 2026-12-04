@@ -1,13 +1,14 @@
-import { MAP_FORMAT_VERSION, MAX_VERSION_LABEL_CHARS, mapVersion } from '@open-northland/map-format';
+import type { MapListedVersion } from '@open-northland/data';
+import { MAP_FORMAT_VERSION, MAX_VERSION_LABEL_CHARS } from '@open-northland/map-format';
 import type { MapVersionEntry, VersionKind } from '@open-northland/map-import/map-versions';
+import { GAME_VERSION } from '../../build-version.js';
 import { mapVersionText } from '../../content/map/version-text.js';
 import { type EditorMessages, joinSentences } from '../../i18n/editor/index.js';
 import { countText, formatMessage, formatNumber } from '../../i18n/index.js';
 import { importFailureText } from '../map-file/refusal.js';
-import type { StoredIdentity } from '../save/saver.js';
 import { saveCause } from '../shell/top/save-view.js';
-import type { NameOutcome, RestoreResult, VersionAsMap } from './open-map.js';
 import type { VersionPut } from './store.js';
+import type { NameOutcome, RestoreResult, VersionAsMap, WorkingCopy } from './stored-map.js';
 
 /** The words the panel's texts are made of: its own, the save state's and the map file's. */
 export interface PanelWords {
@@ -23,9 +24,11 @@ export interface VersionRow {
   readonly kind: VersionKind['kind'];
   /** The label, or why the editor made it. */
   readonly title: string;
-  readonly badge: string;
-  /** When it was made, the release that made it, its size, and its map format where that is not this
-   *  build's. */
+  /** On the named version the working copy equals or descends from: „teraz”, or „teraz, ze zmianami”
+   *  once it moved on; null on every other row. */
+  readonly now: string | null;
+  /** When it was made, the named version an automatic one holds, the release that made it where that
+   *  is not this build, its size, and its map format where that is not this build's. */
   readonly facts: string;
   /** What a question names it by: the label, or the reason with the date. */
   readonly called: string;
@@ -33,13 +36,20 @@ export interface VersionRow {
   readonly newer: string | null;
 }
 
-/** The versions of the open map, named and automatic apart, the newest first in each. */
+/** The versions of a map, named and automatic apart, the newest first in each. */
 export interface VersionList {
   readonly named: readonly VersionRow[];
   readonly auto: readonly VersionRow[];
   /** What they take together; null without any. */
   readonly total: string | null;
 }
+
+/** The build a list is read in: its map format and release. */
+export interface ListedBy {
+  readonly format: number;
+  readonly release: string;
+}
+const THIS_BUILD: ListedBy = { format: MAP_FORMAT_VERSION, release: GAME_VERSION };
 
 const BYTES_PER_KIB = 1024;
 const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
@@ -53,14 +63,28 @@ export function sizeText(bytes: number, words: EditorMessages['versions']): stri
   return formatMessage(words.mib, { size: formatNumber(bytes / BYTES_PER_MIB, MIB_DIGITS) });
 }
 
-/** The rows of `entries`, as listed newest first, with dates in `tag`'s language. */
+/** The named version `working` equals or descends from among `entries`: the newest one of its label. */
+function currentEntry(
+  entries: readonly MapVersionEntry[],
+  working: WorkingCopy | null,
+): MapVersionEntry | undefined {
+  const label = working?.version?.label;
+  return label === undefined
+    ? undefined
+    : entries.find((entry) => entry.kind === 'manual' && entry.label === label);
+}
+
+/** The rows of `entries`, as listed newest first, with dates in `tag`'s language; the row `working`
+ *  equals or descends from says so. */
 export function versionList(
   entries: readonly MapVersionEntry[],
   words: EditorMessages['versions'],
   tag: string,
-  currentFormat: number = MAP_FORMAT_VERSION,
+  working: WorkingCopy | null,
+  build: ListedBy = THIS_BUILD,
 ): VersionList {
   const dated = new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeStyle: 'short' });
+  const current = currentEntry(entries, working);
   const rows = entries.map((entry): VersionRow => {
     const date = dated.format(new Date(entry.madeAt));
     const title =
@@ -69,21 +93,24 @@ export function versionList(
         : (entry.label ?? formatMessage(words.revision, { revision: entry.revision ?? 0 }));
     const facts = [
       date,
-      ...(entry.release === '' ? [] : [formatMessage(words.release, { release: entry.release })]),
-      sizeText(entry.size, words),
-      ...(entry.mapFormat === currentFormat
+      ...(entry.kind === 'auto' && entry.label !== null
+        ? [formatMessage(words.basedOn, { label: entry.label })]
+        : []),
+      ...(entry.release === '' || entry.release === build.release
         ? []
-        : [formatMessage(words.format, { format: entry.mapFormat })]),
+        : [formatMessage(words.release, { release: entry.release })]),
+      sizeText(entry.size, words),
+      ...(entry.mapFormat === build.format ? [] : [formatMessage(words.format, { format: entry.mapFormat })]),
     ];
     return {
       name: entry.name,
       kind: entry.kind,
       title,
-      badge: words.kind[entry.kind],
+      now: entry !== current ? null : working?.version?.changed === true ? words.now.changed : words.now.same,
       facts: facts.join(' · '),
       called: entry.kind === 'auto' ? formatMessage(words.autoCalled, { reason: title, date }) : title,
       newer:
-        entry.mapFormat > currentFormat ? formatMessage(words.newerTip, { format: entry.mapFormat }) : null,
+        entry.mapFormat > build.format ? formatMessage(words.newerTip, { format: entry.mapFormat }) : null,
     };
   });
   const bytes = entries.reduce((sum, entry) => sum + entry.size, 0);
@@ -94,18 +121,44 @@ export function versionList(
   };
 }
 
-/** What the library holds of the open map now: its version, changed since or not, and its revision;
- *  null for a map it holds nothing of. */
-export function currentLine(
-  identity: StoredIdentity | null,
+/** What the working copy is now: its named version, changed since or not, or none yet. */
+export function currentLine(version: MapListedVersion | null, words: EditorMessages['versions']): string {
+  return version === null
+    ? words.current.none
+    : formatMessage(words.current.named, { version: mapVersionText(version, words.changed) });
+}
+
+/** What the top bar's versions button reads and says on hover: the working copy's version, or
+ *  „Wersje” for a map no version was named of. */
+export function versionsButtonText(
+  version: MapListedVersion | null,
   words: EditorMessages['versions'],
-): string | null {
-  if (identity === null) return null;
-  const version = mapVersion({ identity });
-  const { revision } = identity;
-  return version === undefined
-    ? formatMessage(words.current.none, { revision })
-    : formatMessage(words.current.named, { version: mapVersionText(version, words.changed), revision });
+): { readonly label: string; readonly tip: string } {
+  if (version === null) return { label: words.open, tip: words.openTip };
+  const shown = mapVersionText(version, words.changed);
+  return { label: shown, tip: formatMessage(words.chipTip, { version: shown }) };
+}
+
+/** The automatic version the newest restore kept of the map as it was before, the way back from it;
+ *  undefined for a map no restore kept one of. */
+export function beforeRestoreVersion(entries: readonly MapVersionEntry[]): MapVersionEntry | undefined {
+  return entries.find((entry) => entry.kind === 'auto' && entry.reason === 'beforeRestore');
+}
+
+/** What the editor says once version `name` of `entries` was restored; the version is named as a
+ *  question names it, or by its file name where it is gone. */
+export function restoredNotice(
+  entries: readonly MapVersionEntry[],
+  name: string,
+  words: EditorMessages['versions'],
+  tag: string,
+): string {
+  const { named, auto } = versionList(entries, words, tag, null);
+  const row = [...named, ...auto].find((each) => each.name === name);
+  return formatMessage(words.restored.notice, {
+    version: row?.called ?? name,
+    before: words.reason.beforeRestore,
+  });
 }
 
 /** Why `label` names no version, said at the field; null for a label it takes once trimmed. */

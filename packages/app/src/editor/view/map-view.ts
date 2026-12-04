@@ -29,6 +29,7 @@ import {
   newMapSearch,
   openingSearch,
   restoredSearch,
+  restoredVersion,
   withoutAsking,
   withStage,
 } from '../address.js';
@@ -119,6 +120,8 @@ export async function showMapView(
   mounted.showConverted();
   if (asksToFix(address)) mounted.fix();
   if (asksToPlay(address)) mounted.play();
+  const restored = restoredVersion(address);
+  if (first && restored !== null) mounted.showRestored(restored);
   return true;
 }
 
@@ -131,6 +134,8 @@ interface MapView {
   fix(): void;
   /** „Zagraj” on the open map. */
   play(): void;
+  /** What a restore of version `name` did, with the way back and to the versions panel. */
+  showRestored(name: string): void;
 }
 
 /**
@@ -310,7 +315,7 @@ function mountMapView(
     openingStage: addressedStage(new URLSearchParams(window.location.search)),
     onStage: (stage) => replaceEntryUrl(withStage(window.location.href, stage)),
     onOpen: (id, play = false) => leave(openingSearch(id, play, carriedParams())),
-    onRestored: (id) => leave(restoredSearch(id, carriedParams())),
+    onRestored: (id, version) => leave(restoredSearch(id, version, carriedParams())),
     dialogs: createStartDialogs({ words, ir, scale: () => root.currentScale() }),
     onNew: (request) => leave(newMapSearch(request, carriedParams())),
     onLeave: () => leave(menuSearch()),
@@ -432,5 +437,6 @@ function mountMapView(
     },
     fix: () => shell.showFix(),
     play: () => shell.play(),
+    showRestored: (name) => shell.showRestored(name),
   };
 }

@@ -1,6 +1,8 @@
 export const library = {
   title: 'Moje mapy',
   subtitle: 'Te mapy są też na liście map w grze.',
+  subtitleBrowser:
+    'Te mapy są też na liście map w grze. Trzyma je ta przeglądarka, a „Zapisz do pliku” zapisze mapę jako plik.',
   close: 'Wróć do mapy',
   binToggle: 'Kosz ({count})',
   binTip: 'Mapy usunięte z listy. Kosz trzyma je {days} dni.',
@@ -63,8 +65,10 @@ export const library = {
     remove: 'Usuń',
     restore: 'Przywróć',
     showFolder: 'Otwórz folder map',
+    versions: 'Wersje',
     edit: 'Edytuj',
   },
+  versionsTip: 'Zachowane wersje tej mapy: przywróć, otwórz jako osobną mapę albo pobierz',
   playTip: 'Otwiera mapę i pyta o start gry',
   playOpenTip: 'Pyta o start gry na otwartej mapie',
   playZipTip: 'Otwiera start gry na tej mapie z pliku ZIP, bez rozpakowania',

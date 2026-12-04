@@ -28,6 +28,8 @@ export interface MapCardActions {
   play(card: MapCard): void;
   duplicate(card: MapCard): void;
   exportFile(card: MapCard): void;
+  /** The versions panel of the card's map. */
+  versions(card: MapCard): void;
   remove(card: MapCard): void;
 }
 
@@ -87,8 +89,8 @@ function action(
 }
 
 /** A map's card: its name, what it is, its size and last save, what it copies, what is wrong with it,
- *  and „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do pliku” and „Usuń”; a map played from a zip says so
- *  and offers „Edytuj” and „Zagraj” alone. */
+ *  and „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do pliku”, „Wersje” and „Usuń”; a map played from a zip
+ *  says so and offers „Edytuj” and „Zagraj” alone. */
 export function mapCardElement(
   card: MapCard,
   text: CardWords,
@@ -153,9 +155,12 @@ export function mapCardElement(
     broken ? words.missing : null,
   );
   if (exporting) setDisabled(exportFile, true);
+  const versions = action(words.action.versions, false, () => actions.versions(card));
+  setTip(versions, words.versionsTip);
   second.append(
     duplicate,
     exportFile,
+    versions,
     action(words.action.remove, false, () => actions.remove(card), card.open ? words.removeOpen : null),
   );
   root.append(first, second);

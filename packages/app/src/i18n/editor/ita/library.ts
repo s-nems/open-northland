@@ -1,6 +1,8 @@
 export const library = {
   title: 'Le mie mappe',
   subtitle: "Queste mappe sono anche nell'elenco delle mappe del gioco.",
+  subtitleBrowser:
+    "Queste mappe sono anche nell'elenco delle mappe del gioco. Le conserva questo browser, e «Salva su file» salva una mappa come file.",
   close: 'Torna alla mappa',
   binToggle: 'Cestino ({count})',
   binTip: "Mappe tolte dall'elenco. Il cestino le tiene per {days} giorni.",
@@ -64,8 +66,10 @@ export const library = {
     remove: 'Elimina',
     restore: 'Ripristina',
     showFolder: 'Apri la cartella delle mappe',
+    versions: 'Versioni',
     edit: 'Modifica',
   },
+  versionsTip: 'Versioni conservate di questa mappa: ripristina, apri come mappa separata o scarica',
   playTip: 'Apre la mappa e chiede se avviare la partita',
   playOpenTip: 'Chiede se avviare la partita sulla mappa aperta',
   playZipTip: "Apre l'avvio della partita su questa mappa dal file ZIP, senza estrarlo",

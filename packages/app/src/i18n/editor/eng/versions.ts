@@ -1,11 +1,12 @@
 export const versions = {
-  open: 'Versions…',
+  open: 'Versions',
   openTip: 'Kept copies of the whole map that you can return to',
+  chipTip: 'Now: {version}. Versions are kept copies of the whole map that you can return to',
   title: 'Versions',
   close: 'Back to the map',
   current: {
-    named: 'Now: {version}, revision {revision}',
-    none: 'Now: no version yet, revision {revision}',
+    named: 'Now: {version}',
+    none: 'Now: no named version yet',
   },
   changed: '{label} + changes',
   name: {
@@ -31,7 +32,8 @@ export const versions = {
     beforeImport: 'Before import',
     beforeMigration: 'Before format update',
   },
-  kind: { manual: 'named', auto: 'automatic' },
+  now: { same: 'now', changed: 'now, with changes' },
+  basedOn: 'based on {label}',
   revision: 'Revision {revision}',
   release: 'release {release}',
   format: 'map format {format}',
@@ -41,6 +43,9 @@ export const versions = {
   action: {
     restore: 'Restore',
     openAsMap: 'Open as a separate map',
+    restoreTip: 'The map goes back to this version. Its current state is kept.',
+    openAsMapTip:
+      'Saves this version as a new, separate map in "My maps". This map and its versions stay as they are.',
     download: 'Download',
     remove: 'Delete',
   },
@@ -48,11 +53,18 @@ export const versions = {
     'Made by a newer release of the game (map format {format}). Update the game to restore or open it.',
   restore: {
     title: 'Restore "{version}"?',
-    body: 'The map returns to this version. Its current state is kept first as an automatic version, so you can come back to it.',
+    body: 'The map takes the content of this version. The editor first keeps its current state as the automatic version "{before}", so nothing is lost.',
+    others: 'The other versions stay in the list, and you can return to any of them.',
     unsaved: 'Unsaved changes are saved first.',
     confirm: 'Restore',
     cancel: 'Cancel',
     failed: 'The version was not restored.',
+  },
+  restored: {
+    notice:
+      'Restored "{version}". The previous state of the map is kept as the automatic version "{before}".',
+    undo: 'Undo restore',
+    show: 'Show versions',
   },
   remove: {
     title: 'Delete "{version}"?',
@@ -85,5 +97,7 @@ export const versions = {
   empty:
     'A version is a kept copy of the whole map that you can return to. The map you work on keeps saving as usual.',
   noNamed: 'No named versions yet.',
+  nameInEditor:
+    'You name a new version in the editor: open the map and click the version button beside its name.',
   unavailable: 'The versions could not be read.',
 } as const;

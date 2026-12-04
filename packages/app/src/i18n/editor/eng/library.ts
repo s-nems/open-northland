@@ -1,6 +1,8 @@
 export const library = {
   title: 'My maps',
   subtitle: "These maps are also in the game's map list.",
+  subtitleBrowser:
+    'These maps are also in the game\'s map list. This browser keeps them, and "Save to file" saves a map as a file.',
   close: 'Back to the map',
   binToggle: 'Bin ({count})',
   binTip: 'Maps removed from the list. The bin keeps them for {days} days.',
@@ -64,8 +66,10 @@ export const library = {
     remove: 'Remove',
     restore: 'Restore',
     showFolder: 'Open maps folder',
+    versions: 'Versions',
     edit: 'Edit',
   },
+  versionsTip: 'Kept versions of this map: restore, open as a separate map or download',
   playTip: 'Opens the map and asks about the game start',
   playOpenTip: 'Asks about the game start on the open map',
   playZipTip: 'Opens the game start on this map from its ZIP file, without unpacking it',

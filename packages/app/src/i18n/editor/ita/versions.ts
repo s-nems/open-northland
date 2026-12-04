@@ -1,13 +1,14 @@
 import type { EditorMessages } from '../eng/index.js';
 
 export const versions = {
-  open: 'Versioni…',
+  open: 'Versioni',
   openTip: "Copie conservate dell'intera mappa a cui puoi tornare",
+  chipTip: "Ora: {version}. Le versioni sono copie conservate dell'intera mappa a cui puoi tornare",
   title: 'Versioni',
   close: 'Torna alla mappa',
   current: {
-    named: 'Ora: {version}, revisione {revision}',
-    none: 'Ora: ancora nessuna versione, revisione {revision}',
+    named: 'Ora: {version}',
+    none: 'Ora: ancora nessuna versione con nome',
   },
   changed: '{label} + modifiche',
   name: {
@@ -33,7 +34,8 @@ export const versions = {
     beforeImport: "Prima dell'importazione",
     beforeMigration: "Prima dell'aggiornamento del formato",
   },
-  kind: { manual: 'con nome', auto: 'automatica' },
+  now: { same: 'ora', changed: 'ora, con modifiche' },
+  basedOn: 'basata su {label}',
   revision: 'Revisione {revision}',
   release: 'gioco {release}',
   format: 'formato mappa {format}',
@@ -43,6 +45,9 @@ export const versions = {
   action: {
     restore: 'Ripristina',
     openAsMap: 'Apri come mappa separata',
+    restoreTip: 'La mappa torna a questa versione. Il suo stato attuale resta conservato.',
+    openAsMapTip:
+      'Salva questa versione come una nuova mappa separata in «Le mie mappe». Questa mappa e le sue versioni restano come sono.',
     download: 'Scarica',
     remove: 'Elimina',
   },
@@ -50,11 +55,18 @@ export const versions = {
     'Creata con una versione più recente del gioco (formato mappa {format}). Aggiorna il gioco per ripristinarla o aprirla.',
   restore: {
     title: 'Ripristinare «{version}»?',
-    body: 'La mappa torna a questa versione. Il suo stato attuale viene prima conservato come versione automatica, così puoi tornarci.',
+    body: "La mappa prende il contenuto di questa versione. L'editor conserva prima il suo stato attuale come versione automatica «{before}», così non perdi nulla.",
+    others: "Le altre versioni restano nell'elenco e puoi tornare a ognuna di esse.",
     unsaved: 'Le modifiche non salvate vengono salvate prima.',
     confirm: 'Ripristina',
     cancel: 'Annulla',
     failed: 'La versione non è stata ripristinata.',
+  },
+  restored: {
+    notice:
+      '«{version}» ripristinata. Lo stato precedente della mappa è conservato come versione automatica «{before}».',
+    undo: 'Annulla il ripristino',
+    show: 'Mostra le versioni',
   },
   remove: {
     title: 'Eliminare «{version}»?',
@@ -89,5 +101,7 @@ export const versions = {
   empty:
     "Una versione è una copia conservata dell'intera mappa a cui puoi tornare. La mappa su cui lavori continua a salvarsi come sempre.",
   noNamed: 'Ancora nessuna versione con nome.',
+  nameInEditor:
+    "Una nuova versione si nomina nell'editor: apri la mappa e fai clic sul pulsante della versione accanto al suo nome.",
   unavailable: 'Non è stato possibile leggere le versioni.',
 } as const satisfies EditorMessages['versions'];

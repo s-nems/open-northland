@@ -230,6 +230,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The field as wide as the name, so the versions button stands right beside it. */
+@supports (field-sizing: content) {
+  .on-hud .editor-mapname {
+    field-sizing: content;
+    width: auto;
+    min-width: 6ch;
+  }
+}
 .on-hud .editor-mapname:hover,
 .on-hud .editor-mapname:focus {
   border-color: var(--bronze);
@@ -253,6 +261,42 @@
 }
 .on-hud .editor-mapname__refusal[hidden] {
   display: none;
+}
+/* The versions button beside the map's name (top/versions-button.ts): a chip with the working copy's
+   version, cut short with an ellipsis; its tip holds the whole label. */
+.on-hud .editor-versions-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 200px;
+  min-height: 34px;
+  margin-left: 6px;
+  padding: 4px 10px;
+  border: 1px solid #8d7549;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.22);
+  color: #fff6de;
+  font: 500 13px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.on-hud .editor-versions-button:hover {
+  border-color: var(--bronze);
+  background: rgb(0 0 0 / 0.36);
+}
+.on-hud .editor-versions-button[hidden] {
+  display: none;
+}
+.on-hud .editor-versions-button .on-glyph {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+}
+.on-hud .editor-versions-button__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* The save state (shell/top/save-state.ts). Shape tells the states apart, not only colour: a dot for a
    map with changes, a tick once saved, a round red seal when a save was refused. */
@@ -373,12 +417,6 @@
 .on-hud .editor-savestate__auto input {
   margin: 0;
   accent-color: var(--bronze-hi);
-}
-.on-hud .editor-savestate__versions {
-  justify-self: start;
-}
-.on-hud .editor-savestate__versions[hidden] {
-  display: none;
 }
 .on-hud .editor-top__play {
   flex-shrink: 0;
@@ -1181,6 +1219,7 @@
   box-shadow: 0 6px 16px #0009;
 }
 .on-hud .editor-toast__action {
+  flex-shrink: 0;
   min-height: var(--editor-min-target);
   padding: 0 6px;
   border: 0;
@@ -1190,6 +1229,7 @@
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
+  white-space: nowrap;
   pointer-events: auto;
 }
 .on-hud .editor-popover {

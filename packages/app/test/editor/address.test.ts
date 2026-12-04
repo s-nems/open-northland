@@ -11,6 +11,7 @@ import {
   opensRestored,
   readNewMapRequest,
   restoredSearch,
+  restoredVersion,
   savedAddress,
   withoutAsking,
   withStage,
@@ -57,9 +58,15 @@ describe('the question about the match start', () => {
 });
 
 describe('the word that a restore wrote the map', () => {
-  it('opens the restored map and is gone from the address once open', () => {
-    const search = restoredSearch('dolina', new URLSearchParams('lang=pol'));
+  it('opens the restored map, names the version restored, and is gone from the address once open', () => {
+    const search = restoredSearch(
+      'dolina',
+      'Auto/2026-12-03 14-05 session.zip',
+      new URLSearchParams('lang=pol'),
+    );
     expect(opensRestored(paramsOf(search))).toBe(true);
+    expect(restoredVersion(paramsOf(search))).toBe('Auto/2026-12-03 14-05 session.zip');
+    expect(restoredVersion(paramsOf('?editor=dolina'))).toBeNull();
     expect(opensRestored(paramsOf(openingSearch('dolina', false, new URLSearchParams())))).toBe(false);
     expect(withoutAsking(`http://127.0.0.1:5194/${search}`).search).toBe('?lang=pol&editor=dolina');
   });

@@ -121,6 +121,7 @@ import { createTopMenus } from './top/menus.js';
 import { createPlay } from './top/play.js';
 import { createSaveState } from './top/save-state.js';
 import { createStageTabs } from './top/stage-tabs.js';
+import { followVersionsButton } from './top/versions-button.js';
 import './shell.css';
 
 export type { CursorPosition } from './status/position.js';
@@ -235,8 +236,9 @@ export interface EditorShellDeps {
   /** Opens map `mapId` in the editor in place of this one; with `play`, asking at once about its match
    *  start. */
   readonly onOpen: (mapId: string, play?: boolean) => void;
-  /** Opens map `mapId`, which a restore just wrote, in place of this one. */
-  readonly onRestored: (mapId: string) => void;
+  /** Opens map `mapId`, into which a restore just wrote its version `version` or a map file was read
+   *  (null), in place of this one. */
+  readonly onRestored: (mapId: string, version: string | null) => void;
   /** Opens the new map `request` asks for in place of this one. */
   readonly onNew: (request: NewMapRequest) => void;
   readonly onLeave: () => void;
@@ -285,6 +287,8 @@ export interface EditorShell {
   play(): void;
   /** Opens Sprawdzenie with its first row that blocks play marked, the keyboard on the row's fix. */
   showFix(): void;
+  /** Says that version `name` was restored into the map, with „Cofnij przywrócenie” and „Pokaż wersje”. */
+  showRestored(name: string): void;
   /** The shown terrain as the game's lists show a map without a picture of its own; null once the
    *  shell is gone. */
   preview(): Promise<RgbaImage | null>;
@@ -801,19 +805,30 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     clock: windowClock,
     autosaveOn: readStoredSettings().editorAutosave,
     keepAutosave: (on) => void patchStoredSettings({ editorAutosave: on }),
-    versions: { label: words.versions.open, tip: words.versions.openTip, open: () => versionsPanel.show() },
   });
   const versionsPanel = createVersionsPanel({
     words,
     versions: deps.versions,
-    saver: deps.saver,
+    mapName: null,
     scale: () => root.currentScale(),
     trash: desktopMaps() !== null,
     hold: (held) => hold.set(held),
-    reopen: deps.onRestored,
+    reopen: (version) => deps.onRestored(deps.saver.mapId, version),
     openMap: (mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId)),
-    closed: () => top.save.focus({ preventScroll: true }),
+    say: (text) => toasts.show(text),
+    closed: () => top.versions.focus({ preventScroll: true }),
   });
+  top.versions.addEventListener('click', () => {
+    menus.closePopovers();
+    versionsPanel.show();
+  });
+  const stopVersionsButton = followVersionsButton(
+    top.versions,
+    top.versionsLabel,
+    words.versions,
+    deps.versions,
+    deps.saver,
+  );
   // The way out asks first while the map holds changes no save stored; opening another map likewise.
   const leave = (): void => save.leaveAfterAsking(deps.onLeave);
   /** A field commits its typing when it loses the focus, so what reads the map next holds what it shows. */
@@ -854,9 +869,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openMapId: () => deps.saver.mapId,
     copyStamp: deps.copyStamp,
     open: (mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId)),
+    openMapVersions: () => {
+      library.close();
+      versionsPanel.show();
+    },
     exportOpenMap: (toast) => openExport.saved(toast),
     saveOpenMap: async () => !deps.saver.unsaved || (await deps.saver.save()).saved,
-    reopen: deps.onRestored,
+    reopen: (mapId) => deps.onRestored(mapId, null),
     play: (mapId) =>
       mapId === deps.saver.mapId ? play.start() : save.leaveAfterAsking(() => deps.onOpen(mapId, true)),
     playInPlace: (mapId) => save.leaveAfterAsking(() => deps.onPlay(playedInPlace(mapId))),
@@ -1175,6 +1194,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     unitsShown: followWorld,
     play: () => play.start(),
     showFix: () => void check.markFirstBlocking(),
+    showRestored(name) {
+      void versionsPanel.restoredNotice(name).then(({ text, actions }) => toasts.show(text, actions));
+    },
     // The clean view shows the world whole, as the game's hidden interface does.
     seesThrough: () => viewBar.isOn(SEE_THROUGH_LAYER) && !cleanView.shown(),
     afterFrame() {
@@ -1209,6 +1231,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       camera.setEdgeHold(null);
       play.dispose();
       versionsPanel.close();
+      stopVersionsButton();
       save.dispose();
       library.dispose();
       menus.dispose();

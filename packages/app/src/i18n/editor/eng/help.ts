@@ -94,7 +94,7 @@ export const help = {
       'A map in "{library}" is on the game\'s map list and saves itself while "Autosave" is ticked under the save state on the top bar.',
     firstSave: 'A new map or a copy of a game map gets there on its first {save}.',
     versions:
-      'In the save state on the top bar, "{versions}" keeps named copies of the whole map that you can return to; the editor also keeps the last {kept} automatic versions on its own.',
+      'The version button beside the map name on the top bar opens "{versions}": named copies of the whole map that you can return to; the editor also keeps the last {kept} automatic versions on its own. "{versions}" on a map\'s card in "{library}" opens the same without opening the map.',
     mapsFolder:
       'The maps of "{library}" lie in the maps folder, which "{showFolder}" in "{library}" opens. The game also loads the ZIP files and map folders you put there, and you can change a map\'s JSON files in a text editor. Changes show the next time a map list opens.',
     play: '"{play}" checks the map first and saves it only once you press "{confirm}".',

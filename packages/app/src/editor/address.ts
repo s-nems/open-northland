@@ -67,11 +67,15 @@ export const editsMap = (params: URLSearchParams): boolean => !asksToPlay(params
  *  that finds it still there opens the library (`editsMap`). */
 export const playedInPlace = (mapId: string): EditorReturn => ({ mapId, stage: OPENING_STAGE, subMap: null });
 
-/** `?restored`: the map opens just after a restore wrote it. */
+/** `?restored=<version>`: the map opens just after a restore wrote that version of it into it. */
 const RESTORED_PARAM = 'restored';
 
 /** Whether the address `params` opens a map a restore just wrote. */
 export const opensRestored = (params: URLSearchParams): boolean => params.has(RESTORED_PARAM);
+
+/** The name of the version a restore just wrote into the map the address `params` opens; null for an
+ *  address of no restore, or one that names none. */
+export const restoredVersion = (params: URLSearchParams): string | null => params.get(RESTORED_PARAM) || null;
 
 /** `href` without what it asks once the map is open: the question about the match start, the fix to
  *  show, the word that it came back from a match and the word that a restore wrote it, so a reload
@@ -92,11 +96,11 @@ export function openingSearch(mapId: string, play: boolean, carried: URLSearchPa
   return `?${search}`;
 }
 
-/** The editor's address for map `mapId`, which a restore just wrote, with the page's carried settings
- *  `carried`. */
-export function restoredSearch(mapId: string, carried: URLSearchParams): string {
+/** The editor's address for map `mapId`, into which a restore just wrote its version `version` (null
+ *  for a map file read in its place), with the page's carried settings `carried`. */
+export function restoredSearch(mapId: string, version: string | null, carried: URLSearchParams): string {
   const search = new URLSearchParams(openingSearch(mapId, false, carried));
-  search.set(RESTORED_PARAM, '');
+  search.set(RESTORED_PARAM, version ?? '');
   return `?${search}`;
 }
 

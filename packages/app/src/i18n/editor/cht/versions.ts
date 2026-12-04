@@ -1,13 +1,14 @@
 import type { EditorMessages } from '../eng/index.js';
 
 export const versions = {
-  open: '版本…',
+  open: '版本',
   openTip: '保留下來的整張地圖副本，可以隨時回到其中任何一個',
+  chipTip: '目前：{version}。版本是保留下來的整張地圖副本，可以隨時回到其中任何一個',
   title: '版本',
   close: '返回地圖',
   current: {
-    named: '目前：{version}，修訂 {revision}',
-    none: '目前：尚無版本，修訂 {revision}',
+    named: '目前：{version}',
+    none: '目前：尚無已命名的版本',
   },
   changed: '{label} + 變更',
   name: {
@@ -33,7 +34,8 @@ export const versions = {
     beforeImport: '匯入之前',
     beforeMigration: '格式更新之前',
   },
-  kind: { manual: '已命名', auto: '自動' },
+  now: { same: '目前', changed: '目前，有變更' },
+  basedOn: '基於 {label}',
   revision: '修訂 {revision}',
   release: '遊戲 {release}',
   format: '地圖格式 {format}',
@@ -43,17 +45,25 @@ export const versions = {
   action: {
     restore: '還原',
     openAsMap: '作為單獨地圖開啟',
+    restoreTip: '地圖回到這個版本。它目前的狀態會保留下來。',
+    openAsMapTip: '把這個版本另存為「我的地圖」中一張新的單獨地圖。這張地圖和它的版本保持不變。',
     download: '下載',
     remove: '刪除',
   },
   newerTip: '由較新版本的遊戲建立（地圖格式 {format}）。請更新遊戲後再還原或開啟它。',
   restore: {
     title: '還原「{version}」？',
-    body: '地圖將回到這個版本。它目前的狀態會先保留為一個自動版本，你可以再回到它。',
+    body: '地圖將採用這個版本的內容。編輯器會先把它目前的狀態保留為自動版本「{before}」，所以不會遺失任何東西。',
+    others: '其他版本都留在清單中，你可以回到其中任何一個。',
     unsaved: '未儲存的變更會先被儲存。',
     confirm: '還原',
     cancel: '取消',
     failed: '版本未還原。',
+  },
+  restored: {
+    notice: '已還原「{version}」。地圖之前的狀態已保留為自動版本「{before}」。',
+    undo: '復原還原',
+    show: '顯示版本',
   },
   remove: {
     title: '刪除「{version}」？',
@@ -84,5 +94,6 @@ export const versions = {
   total: '這張地圖的版本共佔用 {size}。',
   empty: '版本是整張地圖的一份保留副本，你可以隨時回到它。你正在編輯的地圖會照常儲存。',
   noNamed: '還沒有已命名的版本。',
+  nameInEditor: '新版本在編輯器中命名：開啟地圖，點擊地圖名稱旁邊的版本按鈕。',
   unavailable: '無法讀取版本。',
 } as const satisfies EditorMessages['versions'];

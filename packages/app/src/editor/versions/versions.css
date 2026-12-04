@@ -56,23 +56,31 @@
   padding-top: 8px;
   border-top: 1px solid var(--bronze-lo);
 }
+/* A version on one band: its title, mark and facts on the left, its actions on the right. */
 .on-hud .editor-version {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--bronze);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--bronze-lo);
   border-radius: 3px;
   background: #0f1512;
 }
 /* An automatic version is the editor's, not the author's: quieter, as a kept map in the bin is. */
 .on-hud .editor-version--auto {
   border-style: dashed;
-  border-color: var(--bronze-lo);
+}
+/* The version the working copy equals or descends from. */
+.on-hud .editor-version--now {
+  border-color: var(--bronze-hi);
+  background: #1a2219;
+  box-shadow: inset 3px 0 0 var(--bronze-hi);
 }
 .on-hud .editor-version__head {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   align-items: baseline;
   min-width: 0;
 }
@@ -86,29 +94,30 @@
 .on-hud .editor-version--auto .editor-version__title {
   color: var(--text);
 }
-.on-hud .editor-version__badge {
+.on-hud .editor-version__now {
   flex-shrink: 0;
   padding: 0 6px;
-  border: 1px solid var(--bronze);
+  border: 1px solid var(--bronze-hi);
   border-radius: 3px;
   color: var(--bronze-hi);
   font-size: 12px;
 }
-.on-hud .editor-version--auto .editor-version__badge {
-  border-style: dashed;
-  border-color: var(--muted);
-  color: var(--muted);
-}
 .on-hud .editor-version__facts {
+  flex-basis: 100%;
   margin: 0;
-  color: var(--text);
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.35;
 }
 .on-hud .editor-version__actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: end;
   gap: 6px;
+}
+.on-hud .editor-versions__about {
+  margin: 0;
+  font-size: 13px;
 }
 .editor-versions .on-hud .editor-toasts {
   bottom: 14px;

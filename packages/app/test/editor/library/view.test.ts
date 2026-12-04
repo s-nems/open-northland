@@ -114,6 +114,7 @@ async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> 
     kept: async () => false,
     mapsFolder: null,
     open: (mapId) => opened.push(mapId),
+    openMapVersions: null,
     play: (mapId) => played.push(mapId),
     playInPlace: () => undefined,
     start: { newMap: () => started.push('newMap'), copyGameMap: () => started.push('copyGameMap') },
@@ -157,6 +158,20 @@ describe('„Moje mapy”', () => {
     expect(opened).toEqual([OTHER_ID]);
     press(cardOf(COPY_ID), 'Otwórz');
     expect(library.shown).toBe(false);
+  });
+
+  it('opens the versions of the open map in the editor, and of another map over the library', async () => {
+    const versions: string[] = [];
+    const { library } = await twoMaps(() => ({ openMapVersions: () => versions.push('open map') }));
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    press(cardOf(COPY_ID), 'Wersje');
+    expect(versions).toEqual(['open map']);
+    press(cardOf(OTHER_ID), 'Wersje');
+    expect(document.querySelector('dialog.editor-versions[open] .editor-versions__hint')?.textContent).toBe(
+      words.versions.nameInEditor,
+    );
+    library.dispose();
   });
 
   it('plays another map through the way that asks first, and the open one from under the library', async () => {
@@ -584,6 +599,7 @@ describe('„Moje mapy”', () => {
       kept: async () => null,
       mapsFolder: null,
       open: () => undefined,
+      openMapVersions: null,
       play: () => undefined,
       playInPlace: () => undefined,
       start: { newMap: () => undefined, copyGameMap: () => undefined },

@@ -1,6 +1,7 @@
 export const library = {
   title: '我的地图',
   subtitle: '这些地图也在游戏的地图列表中。',
+  subtitleBrowser: '这些地图也在游戏的地图列表中。它们保存在这个浏览器里，“保存到文件”会把地图保存为文件。',
   close: '返回地图',
   binToggle: '回收站（{count}）',
   binTip: '从列表中移除的地图。回收站会保留它们 {days} 天。',
@@ -59,8 +60,10 @@ export const library = {
     remove: '删除',
     restore: '恢复',
     showFolder: '打开地图文件夹',
+    versions: '版本',
     edit: '编辑',
   },
+  versionsTip: '这张地图保留的版本：恢复、作为单独地图打开或下载',
   playTip: '打开地图并询问是否开始游戏',
   playOpenTip: '询问是否在已打开的地图上开始游戏',
   playZipTip: '直接从 ZIP 文件打开这张地图的游戏开始，不解压',

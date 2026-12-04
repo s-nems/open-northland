@@ -1,13 +1,14 @@
 import type { EditorMessages } from '../eng/index.js';
 
 export const versions = {
-  open: 'Wersje…',
+  open: 'Wersje',
   openTip: 'Zachowane kopie całej mapy, do których możesz wrócić',
+  chipTip: 'Teraz: {version}. Wersje to zachowane kopie całej mapy, do których możesz wrócić',
   title: 'Wersje',
   close: 'Wróć do mapy',
   current: {
-    named: 'Teraz: {version}, zapis nr {revision}',
-    none: 'Teraz: jeszcze bez wersji, zapis nr {revision}',
+    named: 'Teraz: {version}',
+    none: 'Teraz: jeszcze bez nazwanej wersji',
   },
   changed: '{label} + zmiany',
   name: {
@@ -33,7 +34,8 @@ export const versions = {
     beforeImport: 'Przed importem',
     beforeMigration: 'Przed aktualizacją formatu',
   },
-  kind: { manual: 'nazwana', auto: 'automatyczna' },
+  now: { same: 'teraz', changed: 'teraz, ze zmianami' },
+  basedOn: 'na podstawie {label}',
   revision: 'Zapis nr {revision}',
   release: 'wydanie {release}',
   format: 'format mapy {format}',
@@ -43,6 +45,9 @@ export const versions = {
   action: {
     restore: 'Przywróć',
     openAsMap: 'Otwórz jako osobną mapę',
+    restoreTip: 'Mapa wraca do tej wersji. Jej obecny stan zostaje zachowany.',
+    openAsMapTip:
+      'Zapisuje tę wersję jako nową, osobną mapę w „Moich mapach”. Ta mapa i jej wersje się nie zmieniają.',
     download: 'Pobierz',
     remove: 'Usuń',
   },
@@ -50,11 +55,18 @@ export const versions = {
     'Zapisana w nowszym wydaniu gry (format mapy {format}). Zaktualizuj grę, żeby ją przywrócić albo otworzyć.',
   restore: {
     title: 'Przywrócić „{version}”?',
-    body: 'Mapa wróci do tej wersji. Edytor najpierw zachowa jej obecny stan jako wersję automatyczną, więc możesz do niego wrócić.',
+    body: 'Mapa przyjmie zawartość tej wersji. Jej obecny stan edytor najpierw zachowa jako wersję automatyczną „{before}”, więc niczego nie stracisz.',
+    others: 'Pozostałe wersje zostają na liście i do każdej możesz wrócić.',
     unsaved: 'Niezapisane zmiany zostaną najpierw zapisane.',
     confirm: 'Przywróć',
     cancel: 'Anuluj',
     failed: 'Nie przywrócono wersji.',
+  },
+  restored: {
+    notice:
+      'Przywrócono „{version}”. Poprzedni stan mapy jest zachowany jako wersja automatyczna „{before}”.',
+    undo: 'Cofnij przywrócenie',
+    show: 'Pokaż wersje',
   },
   remove: {
     title: 'Usunąć „{version}”?',
@@ -86,5 +98,6 @@ export const versions = {
   empty:
     'Wersja to zachowana kopia całej mapy, do której możesz wrócić. Mapa, nad którą pracujesz, zapisuje się dalej jak zwykle.',
   noNamed: 'Nie ma jeszcze nazwanych wersji.',
+  nameInEditor: 'Nową wersję nazwiesz w edytorze: otwórz mapę i kliknij przycisk wersji obok jej nazwy.',
   unavailable: 'Nie udało się odczytać wersji.',
 } as const satisfies EditorMessages['versions'];

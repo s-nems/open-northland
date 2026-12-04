@@ -1,17 +1,22 @@
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
 import { describe, expect, it } from 'vitest';
 import {
+  beforeRestoreVersion,
   currentLine,
   labelProblem,
   nameOutcomeText,
   type PanelWords,
+  restoredNotice,
   restoreFailureText,
   versionList,
+  versionsButtonText,
 } from '../../../src/editor/versions/panel-view.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 
 const TAG = 'en';
 const FORMAT = 2;
+const BUILD = { format: FORMAT, release: '0.9.2' };
+const NOT_NAMED = { version: null, unsaved: false };
 const KIB = 1024;
 const MIB = KIB * KIB;
 const MADE_AT = Date.UTC(2026, 11, 3, 14, 5);
@@ -46,15 +51,39 @@ describe("the versions panel's rows", () => {
       ],
       words.versions,
       TAG,
-      FORMAT,
+      NOT_NAMED,
+      BUILD,
     );
-    expect(list.named.map((row) => [row.title, row.badge])).toEqual([['4.0', 'named']]);
-    expect(list.auto.map((row) => [row.title, row.badge])).toEqual([['Session start', 'automatic']]);
+    expect(list.named.map((row) => row.title)).toEqual(['4.0']);
+    expect(list.auto.map((row) => row.title)).toEqual(['Session start']);
     expect(list.named[0]?.facts).toContain('release 0.9.1');
     expect(list.named[0]?.facts).toContain('2 MiB');
+    expect(list.auto[0]?.facts).toContain('based on 3.0');
     expect(list.auto[0]?.facts).toContain('40 KiB');
     expect(list.auto[0]?.called).toMatch(/^Session start, /);
     expect(list.total).toBe('Versions of this map take 2 MiB in total.');
+    expect(
+      versionList([entry({ name: 'b.zip', kind: 'manual', label: 'b' })], words.versions, TAG, NOT_NAMED, {
+        ...BUILD,
+        release: '0.9.1',
+      }).named[0]?.facts,
+    ).not.toContain('release');
+  });
+
+  it('marks the newest named version the working copy equals or moved on from, and no other row', () => {
+    const listed = [
+      entry({ name: 'Dolina 2.0.zip', kind: 'manual', label: '2.0' }),
+      entry({ name: 'Auto/a beforeRestore.zip', kind: 'auto', reason: 'beforeRestore', label: '1.0' }),
+      entry({ name: 'Dolina 1.0.zip', kind: 'manual', label: '1.0' }),
+    ];
+    const marks = (version: { label: string; changed: boolean } | null) => {
+      const list = versionList(listed, words.versions, TAG, { version, unsaved: false }, BUILD);
+      return [...list.named, ...list.auto].map((row) => row.now);
+    };
+    expect(marks({ label: '1.0', changed: false })).toEqual([null, 'now', null]);
+    expect(marks({ label: '1.0', changed: true })).toEqual([null, 'now, with changes', null]);
+    expect(marks({ label: '3.0', changed: false })).toEqual([null, null, null]);
+    expect(marks(null)).toEqual([null, null, null]);
   });
 
   it('names the map format only where it is not this build’s, and refuses a newer one', () => {
@@ -66,7 +95,8 @@ describe("the versions panel's rows", () => {
       ],
       words.versions,
       TAG,
-      FORMAT,
+      NOT_NAMED,
+      BUILD,
     ).named;
     expect(older?.facts).toContain(`map format ${FORMAT - 1}`);
     expect(older?.newer).toBeNull();
@@ -75,19 +105,38 @@ describe("the versions panel's rows", () => {
   });
 
   it('has no total without a version', () => {
-    expect(versionList([], words.versions, TAG, FORMAT).total).toBeNull();
+    expect(versionList([], words.versions, TAG, NOT_NAMED, BUILD).total).toBeNull();
   });
 });
 
 describe("the versions panel's messages", () => {
-  it('says the stored version, with its changes since, and a map without one', () => {
-    const named = { revision: 7, version: { label: '4.0', revision: 5 } };
-    expect(currentLine(named, words.versions)).toBe('Now: 4.0 + changes, revision 7');
-    expect(currentLine({ revision: 5, version: { label: '4.0', revision: 5 } }, words.versions)).toBe(
-      'Now: 4.0, revision 5',
+  it("says the working copy's version, on the panel and on the top bar's button", () => {
+    const changed = { label: '4.0', changed: true };
+    expect(currentLine(changed, words.versions)).toBe('Now: 4.0 + changes');
+    expect(currentLine({ label: '4.0', changed: false }, words.versions)).toBe('Now: 4.0');
+    expect(currentLine(null, words.versions)).toBe('Now: no named version yet');
+    expect(versionsButtonText(changed, words.versions).label).toBe('4.0 + changes');
+    expect(versionsButtonText(changed, words.versions).tip).toMatch(/^Now: 4\.0 \+ changes\. /);
+    expect(versionsButtonText(null, words.versions)).toEqual({
+      label: words.versions.open,
+      tip: words.versions.openTip,
+    });
+  });
+
+  it('says what a restore did, and finds the way back in the newest version kept before a restore', () => {
+    const before = entry({ name: 'Auto/b beforeRestore.zip', kind: 'auto', reason: 'beforeRestore' });
+    const listed = [
+      entry({ name: 'Auto/c session.zip', kind: 'auto', reason: 'session' }),
+      before,
+      entry({ name: 'Auto/a beforeRestore.zip', kind: 'auto', reason: 'beforeRestore' }),
+      entry({ name: 'Dolina 1.0.zip', kind: 'manual', label: '1.0' }),
+    ];
+    expect(beforeRestoreVersion(listed)).toBe(before);
+    expect(beforeRestoreVersion(listed.slice(3))).toBeUndefined();
+    expect(restoredNotice(listed, 'Dolina 1.0.zip', words.versions, TAG)).toBe(
+      'Restored "1.0". The previous state of the map is kept as the automatic version "Before restore".',
     );
-    expect(currentLine({ revision: 2 }, words.versions)).toBe('Now: no version yet, revision 2');
-    expect(currentLine(null, words.versions)).toBeNull();
+    expect(restoredNotice(listed, 'gone.zip', words.versions, TAG)).toContain('"gone.zip"');
   });
 
   it('refuses a label that is empty once trimmed or longer than the format holds', () => {

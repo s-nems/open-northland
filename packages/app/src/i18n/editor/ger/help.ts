@@ -99,7 +99,7 @@ export const help = {
       'Eine Karte in „{library}“ steht in der Kartenliste des Spiels und speichert sich selbst, solange beim Speicherstand in der oberen Leiste „Automatisch speichern“ angehakt ist.',
     firstSave: 'Eine neue Karte oder die Kopie einer Spielkarte kommt dort beim ersten {save} hin.',
     versions:
-      'Im Speicherstand der oberen Leiste behält „{versions}” benannte Kopien der ganzen Karte, zu denen du zurückkehren kannst; der Editor behält außerdem selbst die letzten {kept} automatischen Versionen.',
+      'Die Versionsschaltfläche neben dem Kartennamen in der oberen Leiste öffnet „{versions}“: benannte Kopien der ganzen Karte, zu denen du zurückkehren kannst; der Editor bewahrt außerdem selbst die letzten {kept} automatischen Versionen auf. „{versions}“ auf der Karte einer Karte in „{library}“ öffnet dasselbe, ohne die Karte zu öffnen.',
     mapsFolder:
       'Die Karten aus „{library}“ liegen im Kartenordner, den „{showFolder}“ in „{library}“ öffnet. Das Spiel lädt auch ZIP-Dateien und Kartenordner, die du dort ablegst, und die JSON-Dateien einer Karte kannst du in einem Texteditor ändern. Änderungen erscheinen, wenn sich eine Kartenliste das nächste Mal öffnet.',
     play: '„{play}“ prüft zuerst die Karte und speichert sie erst, wenn du „{confirm}“ drückst.',

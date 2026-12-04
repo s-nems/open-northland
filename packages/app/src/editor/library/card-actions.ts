@@ -21,6 +21,7 @@ import { mibText } from '../shell/top/save-view.js';
 import { type LibraryWrite, moveToBin, removeForGood, restoreFromBin } from './bin.js';
 import { BIN_KEEPS_DAYS, type BinCard, type MapCard, type UnreadableCard } from './cards.js';
 import type { ImportedMap } from './protocol.js';
+import { showStoredMapVersions } from './versions.js';
 import type { LibraryDeps } from './view.js';
 
 /** A question's width in design px. */
@@ -42,6 +43,7 @@ export interface CardActionsDeps
     | 'play'
     | 'playInPlace'
     | 'mapsFolder'
+    | 'openMapVersions'
   > {
   readonly tag: string;
   /** The language a map's title shows in. */
@@ -72,6 +74,8 @@ export interface CardActions {
   exportFile(card: MapCard): Promise<void>;
   /** Writes the stored files of a map whose record this build does not read to a file, as they are. */
   exportKept(card: UnreadableCard): Promise<void>;
+  /** The versions panel of a card's map: the editor's own for the map open there. */
+  versions(card: MapCard): void;
   /** Removes a map kept unread for good, after a question that offers to save its files first. */
   removeKept(card: UnreadableCard): void;
   remove(card: MapCard): Promise<void>;
@@ -244,6 +248,13 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
       }
     },
     exportKept,
+    versions(card) {
+      if (card.open && deps.openMapVersions !== null) {
+        deps.openMapVersions();
+        return;
+      }
+      showStoredMapVersions(card, { ...deps, trash: deps.mapsFolder !== null });
+    },
     removeKept(card) {
       const store = deps.store();
       if (store === null) return;

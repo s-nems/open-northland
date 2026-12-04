@@ -17,6 +17,7 @@ import { fileRoundTrip } from './map-file.js';
 import { openPauseMenu, runs } from './match.js';
 import { openOriginalFolder } from './original-folder.js';
 import { editorOpen, mapDigest, OPEN_TIMEOUT_MS, openStage, opens, STAGE_TABS, shown } from './page.js';
+import { nameFirstVersion } from './versions.js';
 
 /** An author's whole way with a map of the game in the editor's Polish words, which the browser's
  *  gate run and the desktop shell's run take alike. */
@@ -129,6 +130,7 @@ export async function editorJourney(run: JourneyRun): Promise<void> {
     'the reload opens the stored copy',
   );
   assert.deepEqual(await page.evaluate(mapDigest), digest, 'the reloaded copy is as saved');
+  await nameFirstVersion(page);
 
   // The first screen, „Moje mapy” open over it, closed for „Wczytaj folder” and a map in the old
   // game's format.

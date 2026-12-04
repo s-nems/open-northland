@@ -1,13 +1,14 @@
 import type { EditorMessages } from '../eng/index.js';
 
 export const versions = {
-  open: '版本…',
+  open: '版本',
   openTip: '保留下来的整张地图副本，可以随时回到其中任何一个',
+  chipTip: '当前：{version}。版本是保留下来的整张地图副本，可以随时回到其中任何一个',
   title: '版本',
   close: '返回地图',
   current: {
-    named: '当前：{version}，修订 {revision}',
-    none: '当前：尚无版本，修订 {revision}',
+    named: '当前：{version}',
+    none: '当前：尚无已命名的版本',
   },
   changed: '{label} + 更改',
   name: {
@@ -33,7 +34,8 @@ export const versions = {
     beforeImport: '导入之前',
     beforeMigration: '格式更新之前',
   },
-  kind: { manual: '已命名', auto: '自动' },
+  now: { same: '当前', changed: '当前，有更改' },
+  basedOn: '基于 {label}',
   revision: '修订 {revision}',
   release: '游戏 {release}',
   format: '地图格式 {format}',
@@ -43,17 +45,25 @@ export const versions = {
   action: {
     restore: '恢复',
     openAsMap: '作为单独地图打开',
+    restoreTip: '地图回到这个版本。它当前的状态会保留下来。',
+    openAsMapTip: '把这个版本另存为“我的地图”中一张新的单独地图。这张地图和它的版本保持不变。',
     download: '下载',
     remove: '删除',
   },
   newerTip: '由更新版本的游戏创建（地图格式 {format}）。请更新游戏后再恢复或打开它。',
   restore: {
     title: '恢复“{version}”？',
-    body: '地图将回到这个版本。它当前的状态会先保留为一个自动版本，你可以再回到它。',
+    body: '地图将采用这个版本的内容。编辑器会先把它当前的状态保留为自动版本“{before}”，所以不会丢失任何东西。',
+    others: '其他版本都留在列表中，你可以回到其中任何一个。',
     unsaved: '未保存的更改会先被保存。',
     confirm: '恢复',
     cancel: '取消',
     failed: '版本未恢复。',
+  },
+  restored: {
+    notice: '已恢复“{version}”。地图之前的状态已保留为自动版本“{before}”。',
+    undo: '撤销恢复',
+    show: '显示版本',
   },
   remove: {
     title: '删除“{version}”？',
@@ -84,5 +94,6 @@ export const versions = {
   total: '这张地图的版本共占用 {size}。',
   empty: '版本是整张地图的一份保留副本，你可以随时回到它。你正在编辑的地图会照常保存。',
   noNamed: '还没有已命名的版本。',
+  nameInEditor: '新版本在编辑器中命名：打开地图，点击地图名称旁边的版本按钮。',
   unavailable: '无法读取版本。',
 } as const satisfies EditorMessages['versions'];

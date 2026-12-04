@@ -1,6 +1,8 @@
 export const library = {
   title: 'Meine Karten',
   subtitle: 'Diese Karten stehen auch in der Kartenliste des Spiels.',
+  subtitleBrowser:
+    'Diese Karten stehen auch in der Kartenliste des Spiels. Dieser Browser bewahrt sie auf, und „In Datei speichern“ speichert eine Karte als Datei.',
   close: 'Zurück zur Karte',
   binToggle: 'Papierkorb ({count})',
   binTip: 'Aus der Liste entfernte Karten. Der Papierkorb behält sie {days} Tage.',
@@ -64,8 +66,11 @@ export const library = {
     remove: 'Entfernen',
     restore: 'Wiederherstellen',
     showFolder: 'Kartenordner öffnen',
+    versions: 'Versionen',
     edit: 'Bearbeiten',
   },
+  versionsTip:
+    'Aufbewahrte Versionen dieser Karte: wiederherstellen, als eigene Karte öffnen oder herunterladen',
   playTip: 'Öffnet die Karte und fragt nach dem Spielstart',
   playOpenTip: 'Fragt nach dem Spielstart auf der geöffneten Karte',
   playZipTip: 'Öffnet den Spielstart auf dieser Karte aus der ZIP-Datei, ohne sie zu entpacken',

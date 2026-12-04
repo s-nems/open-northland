@@ -1,13 +1,15 @@
 import type { EditorMessages } from '../eng/index.js';
 
 export const versions = {
-  open: 'Versionen…',
+  open: 'Versionen',
   openTip: 'Aufbewahrte Kopien der ganzen Karte, zu denen du zurückkehren kannst',
+  chipTip:
+    'Jetzt: {version}. Versionen sind aufbewahrte Kopien der ganzen Karte, zu denen du zurückkehren kannst',
   title: 'Versionen',
   close: 'Zurück zur Karte',
   current: {
-    named: 'Jetzt: {version}, Revision {revision}',
-    none: 'Jetzt: noch keine Version, Revision {revision}',
+    named: 'Jetzt: {version}',
+    none: 'Jetzt: noch keine benannte Version',
   },
   changed: '{label} + Änderungen',
   name: {
@@ -33,7 +35,8 @@ export const versions = {
     beforeImport: 'Vor dem Import',
     beforeMigration: 'Vor der Formataktualisierung',
   },
-  kind: { manual: 'benannt', auto: 'automatisch' },
+  now: { same: 'jetzt', changed: 'jetzt, mit Änderungen' },
+  basedOn: 'auf Grundlage von {label}',
   revision: 'Revision {revision}',
   release: 'Spiel {release}',
   format: 'Kartenformat {format}',
@@ -43,6 +46,9 @@ export const versions = {
   action: {
     restore: 'Wiederherstellen',
     openAsMap: 'Als eigene Karte öffnen',
+    restoreTip: 'Die Karte kehrt zu dieser Version zurück. Ihr jetziger Stand bleibt aufbewahrt.',
+    openAsMapTip:
+      'Speichert diese Version als neue, eigene Karte in „Meine Karten“. Diese Karte und ihre Versionen bleiben, wie sie sind.',
     download: 'Herunterladen',
     remove: 'Löschen',
   },
@@ -50,11 +56,18 @@ export const versions = {
     'Mit einer neueren Version des Spiels erstellt (Kartenformat {format}). Aktualisiere das Spiel, um sie wiederherzustellen oder zu öffnen.',
   restore: {
     title: '„{version}“ wiederherstellen?',
-    body: 'Die Karte kehrt zu dieser Version zurück. Ihr jetziger Stand wird vorher als automatische Version aufbewahrt, sodass du zu ihm zurückkehren kannst.',
+    body: 'Die Karte übernimmt den Inhalt dieser Version. Der Editor bewahrt ihren jetzigen Stand vorher als automatische Version „{before}“ auf, sodass nichts verloren geht.',
+    others: 'Die anderen Versionen bleiben in der Liste, und du kannst zu jeder zurückkehren.',
     unsaved: 'Ungespeicherte Änderungen werden vorher gespeichert.',
     confirm: 'Wiederherstellen',
     cancel: 'Abbrechen',
     failed: 'Die Version wurde nicht wiederhergestellt.',
+  },
+  restored: {
+    notice:
+      '„{version}“ wiederhergestellt. Der vorherige Stand der Karte ist als automatische Version „{before}“ aufbewahrt.',
+    undo: 'Wiederherstellung rückgängig',
+    show: 'Versionen zeigen',
   },
   remove: {
     title: '„{version}“ löschen?',
@@ -89,5 +102,7 @@ export const versions = {
   empty:
     'Eine Version ist eine aufbewahrte Kopie der ganzen Karte, zu der du zurückkehren kannst. Die Karte, an der du arbeitest, speichert weiter wie gewohnt.',
   noNamed: 'Noch keine benannten Versionen.',
+  nameInEditor:
+    'Eine neue Version benennst du im Editor: Öffne die Karte und klicke auf die Versionsschaltfläche neben ihrem Namen.',
   unavailable: 'Die Versionen konnten nicht gelesen werden.',
 } as const satisfies EditorMessages['versions'];

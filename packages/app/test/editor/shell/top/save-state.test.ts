@@ -173,7 +173,6 @@ function mounted(saver: MapSaver, autosaveOn = true) {
       return () => undefined;
     },
     busy: () => false,
-    versions: { label: 'Versions…', tip: '', open: () => undefined },
     clock: time.clock,
     autosaveOn,
     keepAutosave: (on) => kept.push(on),

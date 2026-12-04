@@ -14,21 +14,22 @@ import type { EditorMessages } from '../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../controls/dialog.js';
 import { createNote, noteLine } from '../controls/note.js';
-import { createToasts, type Toasts } from '../controls/toast.js';
-import type { MapSaver } from '../save/saver.js';
-import type { OpenMapVersions } from './open-map.js';
+import { createToasts, type ToastActions, type Toasts } from '../controls/toast.js';
 import {
   asMapFailureText,
+  beforeRestoreVersion,
   currentLine,
   labelProblem,
   nameOutcomeText,
   type PanelWords,
+  restoredNotice,
   restoreFailureText,
   type VersionList,
   type VersionRow,
   versionList,
 } from './panel-view.js';
 import { KEPT_AUTO_VERSIONS } from './store.js';
+import type { MapVersions, VersionNaming, WorkingCopy } from './stored-map.js';
 import './versions.css';
 
 /** The window's and a question's widths in design px: editor design values. */
@@ -37,31 +38,37 @@ const QUESTION_WIDTH = 520;
 
 export interface VersionsPanelDeps {
   readonly words: EditorMessages;
-  readonly versions: OpenMapVersions;
-  readonly saver: Pick<MapSaver, 'storedIdentity' | 'unsaved'>;
+  readonly versions: MapVersions;
+  /** The map's name, under the window's title where the map is not the one open; null in the editor. */
+  readonly mapName: string | null;
   /** The interface scale, which the panel's own plane takes. */
   readonly scale: () => number;
   /** Whether a deleted version goes to the system's trash, as on desktop, or is gone for good. */
   readonly trash: boolean;
   /** Holds the editor still, its map and panels taking no input, or lets it go. */
   readonly hold: (held: boolean) => void;
-  /** Opens the restored map again in place of the one open, its undo history left behind. */
-  readonly reopen: (mapId: string) => void;
+  /** Opens the map again after version `name` was restored, in place of the one open; null where the
+   *  map is not open in the editor: the panel then stays and says what it restored. */
+  readonly reopen: ((name: string) => void) | null;
   /** Opens another map in place of the one open, after asking where that is not saved. */
   readonly openMap: (mapId: string) => void;
+  /** Says what an action ended in while the panel is closed. */
+  readonly say: (text: string) => void;
   /** Told once the panel closed, to give the keyboard back. */
   readonly closed: () => void;
 }
 
 export interface VersionsPanel {
   show(): void;
+  /** What the editor says once version `name` was restored, with the way back and to the panel. */
+  restoredNotice(name: string): Promise<{ readonly text: string; readonly actions: ToastActions }>;
   close(): void;
 }
 
 /**
- * The versions of the open map: what the library holds now, „Nazwij wersję”, and each version kept,
- * named ones apart from automatic ones, with „Przywróć”, „Otwórz jako osobną mapę”, „Pobierz” and
- * „Usuń”. It lists again whenever the versions may have changed.
+ * The versions of a map: what its working copy is now, „Nazwij wersję” where the map is open, and each
+ * version kept, named ones apart from automatic ones, with „Przywróć”, „Otwórz jako osobną mapę”,
+ * „Pobierz” and „Usuń”. It lists again whenever the versions may have changed.
  */
 export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
   const { words, versions } = deps;
@@ -76,19 +83,24 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
   let dialog: EditorDialog | null = null;
   let toasts: Toasts | null = null;
   let stopListening: (() => void) | null = null;
-  /** Whether the automatic versions show, which lasts for the session. */
-  let autoOpen = false;
+  /** Whether the automatic versions show, which lasts for the session: they hold the way back from a
+   *  restore, so they open shown. */
+  let autoOpen = true;
   /** Whether an action runs, which holds the other buttons. */
   let busy = false;
+  /** The working copy as last listed, which a restore's question reads. */
+  let working: WorkingCopy | null = null;
 
-  const toast = (text: string): void => {
-    toasts?.show(text);
+  const toast = (text: string, actions?: ToastActions): void => {
+    if (toasts === null) deps.say(text);
+    else toasts.show(text, actions);
   };
 
   function show(): void {
     if (dialog !== null) return;
     const opened = openEditorDialog({
       title: own.title,
+      ...(deps.mapName === null ? {} : { subtitle: deps.mapName }),
       width: PANEL_WIDTH,
       scale: deps.scale(),
       closeLabel: own.close,
@@ -112,6 +124,21 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
 
   function buildParts(body: HTMLElement) {
     const current = noteLine('', 'editor-note editor-versions__current');
+    const naming = versions.naming === null ? null : namingForm(versions.naming);
+    const lists = element('div', 'editor-versions__lists');
+    const total = noteLine('', 'editor-note editor-versions__total');
+    body.append(
+      current,
+      ...(naming === null ? [noteLine(own.nameInEditor, 'editor-note editor-versions__hint')] : naming),
+      lists,
+      total,
+    );
+    return { current, lists, total };
+  }
+  type Parts = ReturnType<typeof buildParts>;
+
+  /** „Nazwa wersji” and „Nazwij wersję”, the field holding the next label, and the note under them. */
+  function namingForm(naming: VersionNaming): readonly HTMLElement[] {
     const form = element('form', 'editor-versions__name');
     const caption = element('label', 'editor-versions__caption');
     const captionText = element('span', '');
@@ -128,33 +155,27 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     form.append(caption, name);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (!isDisabled(name)) void nameVersion(input, note);
+      if (!isDisabled(name)) void nameVersion(naming, input, note);
     });
     input.addEventListener('input', () => setHidden(note.element, true));
-    const lists = element('div', 'editor-versions__lists');
-    const total = noteLine('', 'editor-note editor-versions__total');
-    body.append(current, form, note.element, lists, total);
-    void versions.suggestNextLabel().then((label) => {
+    void naming.suggestNextLabel().then((label) => {
       if (input.value === '') input.value = label;
     });
-    return { current, input, name, note, lists, total };
+    return [form, note.element];
   }
-  type Parts = ReturnType<typeof buildParts>;
 
   async function list(parts: Parts): Promise<void> {
-    const line = currentLine(deps.saver.storedIdentity, own);
-    write(parts.current, line ?? '');
-    setHidden(parts.current, line === null);
     let entries: readonly MapVersionEntry[];
     try {
-      entries = await versions.list();
+      [entries, working] = await Promise.all([versions.list(), versions.current()]);
     } catch {
       parts.lists.replaceChildren(noteLine(own.unavailable));
       setHidden(parts.total, true);
       return;
     }
     if (dialog === null) return;
-    const shown = versionList(entries, own, tag);
+    write(parts.current, currentLine(working.version, own));
+    const shown = versionList(entries, own, tag, working);
     parts.lists.replaceChildren(...sections(shown));
     write(parts.total, shown.total ?? '');
     setHidden(parts.total, shown.total === null);
@@ -179,7 +200,10 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     write(summary, formatMessage(own.auto.heading, { count: shown.auto.length }));
     auto.append(
       summary,
-      noteLine(formatMessage(own.auto.about, { count: KEPT_AUTO_VERSIONS })),
+      noteLine(
+        formatMessage(own.auto.about, { count: KEPT_AUTO_VERSIONS }),
+        'editor-note editor-versions__about',
+      ),
       ...shown.auto.map(rowElement),
     );
     return [named, auto];
@@ -188,33 +212,42 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
   function rowElement(row: VersionRow): HTMLElement {
     const root = element('article', `editor-version editor-version--${row.kind}`);
     root.dataset.version = row.name;
+    if (row.now !== null) root.classList.add('editor-version--now');
     const head = element('div', 'editor-version__head');
     const title = element('h4', 'editor-version__title');
     write(title, row.title);
-    const badge = element('span', 'editor-version__badge');
-    write(badge, row.badge);
-    head.append(title, badge);
+    head.append(title);
+    if (row.now !== null) {
+      const now = element('span', 'editor-version__now');
+      write(now, row.now);
+      head.append(now);
+    }
     const facts = noteLine(row.facts, 'editor-version__facts');
+    head.append(facts);
     const actions = element('div', 'editor-version__actions');
-    const action = (label: string, run: () => void, refusal: string | null = null): HTMLButtonElement => {
+    const action = (
+      label: string,
+      run: () => void,
+      tip: string | null,
+      refusal: string | null = null,
+    ): HTMLButtonElement => {
       const press = button('on-button');
       write(press, label);
-      if (refusal !== null) {
-        setDisabled(press, true);
-        setTip(press, refusal);
-      }
+      if (refusal !== null) setDisabled(press, true);
+      const said = refusal ?? tip;
+      if (said !== null) setTip(press, said);
       press.addEventListener('click', () => {
         if (!isDisabled(press) && !busy) run();
       });
       return press;
     };
     actions.append(
-      action(own.action.restore, () => askToRestore(row), row.newer),
-      action(own.action.openAsMap, () => void openAsMap(row), row.newer),
-      action(own.action.download, () => void download(row)),
-      action(own.action.remove, () => askToRemove(row)),
+      action(own.action.restore, () => askToRestore(row), own.action.restoreTip, row.newer),
+      action(own.action.openAsMap, () => void openAsMap(row), own.action.openAsMapTip, row.newer),
+      action(own.action.download, () => void download(row), null),
+      action(own.action.remove, () => askToRemove(row), null),
     );
-    root.append(head, facts, actions);
+    root.append(head, actions);
     return root;
   }
 
@@ -230,7 +263,11 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     }
   }
 
-  async function nameVersion(input: HTMLInputElement, note: ReturnType<typeof createNote>): Promise<void> {
+  async function nameVersion(
+    naming: VersionNaming,
+    input: HTMLInputElement,
+    note: ReturnType<typeof createNote>,
+  ): Promise<void> {
     const label = input.value;
     const problem = labelProblem(label, own, tag);
     if (problem !== null) {
@@ -238,12 +275,12 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
       return;
     }
     await running(async () => {
-      const ended = nameOutcomeText(await versions.name(label), label, panelWords, tag);
+      const ended = nameOutcomeText(await naming.name(label), label, panelWords, tag);
       if (!ended.kept) {
         note.say(ended.text);
         return null;
       }
-      input.value = await versions.suggestNextLabel();
+      input.value = await naming.suggestNextLabel();
       return ended.text;
     });
   }
@@ -274,25 +311,54 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
   function askToRestore(row: VersionRow): void {
     ask(
       formatMessage(own.restore.title, { version: row.called }),
-      [own.restore.body, ...(deps.saver.unsaved ? [own.restore.unsaved] : [])],
+      [
+        formatMessage(own.restore.body, { before: own.reason.beforeRestore }),
+        own.restore.others,
+        ...(working?.unsaved === true ? [own.restore.unsaved] : []),
+      ],
       own.restore.confirm,
-      () => void restore(row),
+      () => void restore(row.name),
       false,
     );
   }
 
-  async function restore(row: VersionRow): Promise<void> {
+  async function restore(name: string): Promise<void> {
     await running(async () => {
       // No edit falls between the restore's save and the editor opening the restored map.
-      deps.hold(true);
-      const result = await versions.restore(row.name);
+      if (deps.reopen !== null) deps.hold(true);
+      const result = await versions.restore(name);
       if (result.kind === 'restored') {
-        deps.reopen(result.mapId);
+        if (deps.reopen !== null) {
+          deps.reopen(name);
+          return null;
+        }
+        const notice = await noticeOf(name);
+        toast(notice.text, notice.actions);
         return null;
       }
-      deps.hold(false);
+      if (deps.reopen !== null) deps.hold(false);
       return restoreFailureText(result, panelWords);
     });
+  }
+
+  /** „Cofnij przywrócenie”: restores the version the newest restore kept of the map before it, at once,
+   *  since that restore keeps the map as it is now in its turn. */
+  async function undoRestore(): Promise<void> {
+    const before = beforeRestoreVersion(await versions.list());
+    if (before === undefined) toast(own.failure.missing);
+    else await restore(before.name);
+  }
+
+  async function noticeOf(name: string): Promise<{ readonly text: string; readonly actions: ToastActions }> {
+    const entries = await versions.list();
+    const undo =
+      beforeRestoreVersion(entries) === undefined
+        ? []
+        : [{ label: own.restored.undo, run: () => void undoRestore() }];
+    return {
+      text: restoredNotice(entries, name, own, tag),
+      actions: [...undo, ...(dialog === null ? [{ label: own.restored.show, run: show }] : [])],
+    };
   }
 
   async function openAsMap(row: VersionRow): Promise<void> {
@@ -341,6 +407,7 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
 
   return {
     show,
+    restoredNotice: noticeOf,
     close() {
       dialog?.close();
     },

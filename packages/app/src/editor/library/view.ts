@@ -76,6 +76,8 @@ export interface LibraryDeps {
   } | null;
   /** Opens map `mapId` in place of the open one, after asking where the open one is not saved. */
   readonly open: (mapId: string) => void;
+  /** The versions panel of the map open in the editor, in place of the library; null without one. */
+  readonly openMapVersions: (() => void) | null;
   /** „Zagraj” on map `mapId`: on the open map at once, on another once it opened in its place. */
   readonly play: (mapId: string) => void;
   /** „Zagraj” on map `mapId`, which a zip in the maps folder holds: the game's match start on it as the
@@ -307,6 +309,7 @@ export function createLibrary(deps: LibraryDeps): Library {
                 play: cardActions.playCard,
                 duplicate: (chosen) => void cardActions.duplicate(chosen),
                 exportFile: (chosen) => void cardActions.exportFile(chosen),
+                versions: cardActions.versions,
                 remove: (chosen) => void cardActions.remove(chosen),
               },
               fileWords,
@@ -390,7 +393,8 @@ export function createLibrary(deps: LibraryDeps): Library {
     if (dialog !== null) return;
     const opened = openEditorDialog({
       title: own.title,
-      subtitle: own.subtitle,
+      // In a browser the maps live in its storage alone: a file is the way to keep one elsewhere.
+      subtitle: deps.mapsFolder === null ? own.subtitleBrowser : own.subtitle,
       width: LIBRARY_WIDTH,
       scale: deps.scale(),
       closeLabel: deps.closeLabel,

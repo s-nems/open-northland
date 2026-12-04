@@ -2,7 +2,7 @@ import { FIRST_VERSION_LABEL } from '@open-northland/editor/io';
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
 import { describe, expect, it } from 'vitest';
 import type { LibraryClient } from '../../../src/editor/library/client.js';
-import type { SaveOutcome } from '../../../src/editor/save/saver.js';
+import type { SaveOutcome, StoredIdentity } from '../../../src/editor/save/saver.js';
 import { createOpenMapVersions, type OpenMapVersionsDeps } from '../../../src/editor/versions/open-map.js';
 import type { MapVersionStore } from '../../../src/editor/versions/store.js';
 
@@ -26,6 +26,7 @@ function versionsOf(
   listed: readonly MapVersionEntry[],
   unsaved = false,
   saved: SaveOutcome = savedOutcome(),
+  storedIdentity: StoredIdentity | null = null,
 ) {
   const asked: string[] = [];
   const store: MapVersionStore = {
@@ -39,6 +40,7 @@ function versionsOf(
       mapId: MAP_ID,
       unsaved,
       savedAt: null,
+      storedIdentity,
       save: async () => {
         asked.push('save');
         return saved;
@@ -81,15 +83,15 @@ function savedOutcome(): SaveOutcome {
 describe('the versions of the open map', () => {
   it('suggests the label after the newest named version, the first label without one', async () => {
     const listed = [entry('Auto/a session.zip', 'auto', '9.9'), entry('Dolina 4.0.zip', 'manual', '4.0')];
-    expect(await versionsOf(listed).versions.suggestNextLabel()).toBe('4.1');
-    expect(await versionsOf([]).versions.suggestNextLabel()).toBe(FIRST_VERSION_LABEL);
+    expect(await versionsOf(listed).versions.naming.suggestNextLabel()).toBe('4.1');
+    expect(await versionsOf([]).versions.naming.suggestNextLabel()).toBe(FIRST_VERSION_LABEL);
   });
 
   it('names a trimmed label and refuses one no map holds', async () => {
     const { versions, asked } = versionsOf([]);
-    expect(await versions.name('  4.0 ')).toMatchObject({ kind: 'named', version: { label: '4.0' } });
-    expect(await versions.name('   ')).toEqual({ kind: 'badLabel' });
-    expect(await versions.name('x'.repeat(65))).toEqual({ kind: 'badLabel' });
+    expect(await versions.naming.name('  4.0 ')).toMatchObject({ kind: 'named', version: { label: '4.0' } });
+    expect(await versions.naming.name('   ')).toEqual({ kind: 'badLabel' });
+    expect(await versions.naming.name('x'.repeat(65))).toEqual({ kind: 'badLabel' });
     expect(asked).toEqual(['name 4.0']);
   });
 
@@ -104,6 +106,19 @@ describe('the versions of the open map', () => {
       failure: { kind: 'changed' },
     });
     expect(refused.asked).toEqual(['save']);
+  });
+
+  it('counts edits no save stored as changes of the named version', () => {
+    const at40 = { revision: 7, version: { label: '4.0', revision: 7 } };
+    expect(versionsOf([], false, savedOutcome(), at40).versions.working()).toEqual({
+      version: { label: '4.0', changed: false },
+      unsaved: false,
+    });
+    expect(versionsOf([], true, savedOutcome(), at40).versions.working()).toEqual({
+      version: { label: '4.0', changed: true },
+      unsaved: true,
+    });
+    expect(versionsOf([], true).versions.working()).toEqual({ version: null, unsaved: true });
   });
 
   it('downloads a version under the title and its own name', async () => {

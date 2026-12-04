@@ -10,13 +10,16 @@ import { SHELL_GLYPH } from '../glyphs.js';
 import { typedMapName } from '../map-text.js';
 
 /**
- * The top bar: „Moje mapy”, the stage tabs, the map's name as a field, the sub-map
- * switch, the save state, „Zagraj”, help and, at its right end, the editor's menu. The way back to the
+ * The top bar: „Moje mapy”, the stage tabs, the map's name as a field with its versions button, the
+ * sub-map switch, the save state, „Zagraj”, help and, at its right end, the editor's menu. The way back to the
  * game's menu sits behind „Moje mapy”, help and the menu, never on the bar itself.
  */
 export interface TopBar {
   readonly element: HTMLElement;
   readonly library: HTMLButtonElement;
+  /** The versions button beside the map's name, which `versions-button.ts` fills, and its label. */
+  readonly versions: HTMLButtonElement;
+  readonly versionsLabel: HTMLElement;
   /** The sub-map switch, hidden until `sub-maps/switch.ts` fills and answers it. */
   readonly scope: HTMLButtonElement;
   /** The save state, which `save-state.ts` fills and answers. */
@@ -88,7 +91,11 @@ export function createTopBar(
     writeStored(name, stored);
     name.select();
   });
-  map.append(name, refusal);
+  const versions = button('editor-top__versions editor-versions-button', SHELL_GLYPH.history);
+  const versionsLabel = element('span', 'editor-versions-button__label');
+  versions.append(versionsLabel);
+  setHidden(versions, true);
+  map.append(name, versions, refusal);
   const scope = button('editor-top__scope editor-scope', GLYPH.down);
   setHidden(scope, true);
 
@@ -112,6 +119,8 @@ export function createTopBar(
   return {
     element: bar,
     library,
+    versions,
+    versionsLabel,
     scope,
     save,
     play,

@@ -40,6 +40,7 @@ export interface FirstScreenDeps {
     | 'start'
     | 'leave'
     | 'closeLabel'
+    | 'openMapVersions'
     | 'closed'
   >;
   /** Opens map `mapId` in the editor; with `play`, asking at once about its match start. */
@@ -167,6 +168,7 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
     scale,
     openMapId: () => '',
     open: (mapId) => deps.open(mapId),
+    openMapVersions: null,
     play: (mapId) => deps.open(mapId, true),
     playInPlace: deps.playInPlace,
     // No map is open on the first screen, so no card writes the open map to a file or saves it.

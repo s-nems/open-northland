@@ -18,6 +18,8 @@ export const SHELL_GLYPH = {
   pointer: lineGlyph('<path d="M6 3v16l4.4-4.2 3 6.7 2.7-1.2-3-6.6H19Z"/>'),
   /* An arrow out to the window's edge, and one back from it: the panel stretched over the map and back. */
   stretch: lineGlyph('<path d="M20 4v16M4 12h12M12 8l4 4-4 4"/>'),
+  /** A clock with an arrow turning back: the map's versions. */
+  history: lineGlyph('<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/><path d="M12 8v4l3 2"/>'),
   restore: lineGlyph('<path d="M20 4v16M16 12H4M8 8l-4 4 4 4"/>'),
   /* A ringed „i”: a fact the author reads and cannot change. */
   info: lineGlyph('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v6M12 7.5v.01"/>'),

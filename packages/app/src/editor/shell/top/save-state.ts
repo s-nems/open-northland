@@ -1,7 +1,7 @@
 import type { CopyStamp } from '@open-northland/editor/io';
 import { localizedMapText } from '../../../game/map/strings.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
 import {
@@ -70,8 +70,6 @@ export interface SaveStateDeps {
   /** The author's „Autozapis” as the map opens, and where its change is kept. */
   readonly autosaveOn: boolean;
   readonly keepAutosave: (on: boolean) => void;
-  /** „Wersje”: the versions panel of a map the library holds, under the popover. */
-  readonly versions: { readonly label: string; readonly tip: string; readonly open: () => void };
 }
 
 /** The top bar's save state: what the library holds of the open map, the save itself,
@@ -149,17 +147,9 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     deps.keepAutosave(autosaveOn);
     show();
   });
-  // Versions live beside the save they are kept from; a copy no save stored yet has none.
-  const versionsButton = button('on-button editor-savestate__versions');
-  write(versionsButton, deps.versions.label);
-  setTip(versionsButton, deps.versions.tip);
-  versionsButton.addEventListener('click', () => {
-    popover.close();
-    deps.versions.open();
-  });
   /** The part of the popover that follows the saver; „Autozapis” under it stays put, keeping its focus. */
   const stateBox = element('div', 'editor-savestate__state');
-  popover.body.append(stateBox, autosaveRow, versionsButton);
+  popover.body.append(stateBox, autosaveRow);
   // A hidden page may be discarded or closed without a question: what is unsaved saves first.
   const hidden = (): void => {
     if (document.visibilityState === 'hidden') void autosave.now();
@@ -232,7 +222,6 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
 
   const show = (): void => {
     const view = saveView(saver, deps.copyOf, words, tag, autosaveOn);
-    setHidden(versionsButton, !saver.stored);
     control.dataset.state = view.mark;
     mark.innerHTML = MARK_GLYPH[view.mark];
     write(label, copying ? words.state.savingCopy : view.label);

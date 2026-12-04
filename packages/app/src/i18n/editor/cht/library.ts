@@ -1,6 +1,7 @@
 export const library = {
   title: '我的地圖',
   subtitle: '這些地圖也在遊戲的地圖清單中。',
+  subtitleBrowser: '這些地圖也在遊戲的地圖清單中。它們儲存在這個瀏覽器裡，「儲存到檔案」會把地圖儲存為檔案。',
   close: '返回地圖',
   binToggle: '回收筒（{count}）',
   binTip: '從清單中移除的地圖。回收筒會保留它們 {days} 天。',
@@ -59,8 +60,10 @@ export const library = {
     remove: '刪除',
     restore: '還原',
     showFolder: '開啟地圖資料夾',
+    versions: '版本',
     edit: '編輯',
   },
+  versionsTip: '這張地圖保留的版本：還原、作為單獨地圖開啟或下載',
   playTip: '開啟地圖並詢問是否開始遊戲',
   playOpenTip: '詢問是否在已開啟的地圖上開始遊戲',
   playZipTip: '直接從 ZIP 檔案開啟這張地圖的遊戲開始，不解壓',
