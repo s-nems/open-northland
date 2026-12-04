@@ -7,13 +7,12 @@ import {
   Person,
   Position,
   Resting,
-  Settler,
   UnreachableTargets,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
-import { isFighterJob, MILITARY_MODE, stanceMode } from '../readviews/index.js';
+import { isFighter, MILITARY_MODE, settlerIdentity, stanceMode } from '../readviews/index.js';
 import { type Strike, strikeBy, turnFighterOn } from '../settlers/atomics/effects/combat/hit/reactions.js';
 import { hexNodeDistance } from '../spatial/metric.js';
 import { entityNode } from '../spatial/nodes.js';
@@ -160,9 +159,9 @@ function answerAlarm(
     const entity = keyEntity(key);
     if (holdsNearerEnemy(world, ctx, terrain, index, strike, entity)) continue;
     if (!world.has(entity, Person) || indoors(world, entity)) continue;
-    const settler = world.get(entity, Settler);
+    const settler = settlerIdentity(world, ctx.content, entity);
     const mode = stanceMode(world, ctx.content, entity, settler.jobType);
-    if (isFighterJob(ctx.content, settler.jobType)) {
+    if (isFighter(world, ctx.content, entity)) {
       // The struck fighter itself turned as the blow landed.
       if (entity === alarm.victim) continue;
       // Already on this attacker: the turn would write nothing.
@@ -206,7 +205,7 @@ function holdsNearerEnemy(
   const heldReach = hexNodeDistance(terrain, here, entityNode(world, terrain, held));
   const strikeReach = hexDistanceBetween(terrain.xOf(here), terrain.yOf(here), strike.x, strike.y);
   if (world.has(e, UnreachableTargets)) return false;
-  if (!isFighterJob(ctx.content, world.get(e, Settler).jobType)) return false;
+  if (!isFighter(world, ctx.content, e)) return false;
   strike.rank ??= strikeRank(world, ctx, strike.striker, strike.firingNow);
   const heldRank = strikeRank(world, ctx, held, strike.firingNow);
   return heldRank < strike.rank || (heldRank === strike.rank && heldReach <= strikeReach);

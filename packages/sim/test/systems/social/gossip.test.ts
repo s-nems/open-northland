@@ -14,7 +14,6 @@ import {
   PlayerOrder,
   Position,
   removeCurrentAtomic,
-  Settler,
   setMissionBehaviour,
   setNeedsEnabled,
   setSettlerJob,
@@ -28,6 +27,7 @@ import {
   idleChatWarmupTicks,
   plannerSystem,
 } from '../../../src/systems/index.js';
+import { settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { IDLE_REPLAN_PERIOD_TICKS } from '../../../src/systems/settlers/planner/idle-replan.js';
 import type { ChatCandidates } from '../../../src/systems/social/gossip/candidates.js';
 import { GossipCandidates } from '../../../src/systems/social/index.js';
@@ -76,7 +76,7 @@ function owned(sim: Simulation, e: Entity): Entity {
 /** An owned settler that has already stood idle long enough to chat. */
 function gossiper(sim: Simulation, x: number, y: number, enjoyment: Fixed): Entity {
   const e = freshIdler(sim, x, y, enjoyment);
-  const warmup = idleChatWarmupTicks(sim.content, sim.world.get(e, Settler));
+  const warmup = idleChatWarmupTicks(sim.content, settlerIdentity(sim.world, sim.content, e));
   sim.world.add(e, IdleSince, { since: sim.tick - warmup });
   return e;
 }
@@ -393,7 +393,7 @@ describe('gossip initiation (planner rungs)', () => {
     const a = freshIdler(sim, 1, 0, fx.fromInt(0));
     const b = freshIdler(sim, 1, 0, fx.fromInt(0));
     sim.world.mut(b, Position).x = fx.add(fx.fromInt(1), fx.div(ONE, fx.fromInt(2)));
-    const warmup = idleChatWarmupTicks(sim.content, sim.world.get(a, Settler));
+    const warmup = idleChatWarmupTicks(sim.content, settlerIdentity(sim.world, sim.content, a));
 
     let chatAt: number | undefined;
     for (let i = 0; i < warmup + 2 * IDLE_REPLAN_PERIOD_TICKS && chatAt === undefined; i++) {

@@ -6,7 +6,6 @@ import {
   Position,
   Residence,
   Rider,
-  Settler,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
@@ -18,6 +17,7 @@ import { builtHomeType, familyCountOf, moveFamilyInto } from '../family/househol
 import { routeRegions } from '../footprint/index.js';
 import { assignHouse, weddingStarted } from '../orders/family.js';
 import { mayTakeHome } from '../orders/guards.js';
+import { playedJobOf } from '../readviews/index.js';
 import { anotherSystemOwns } from '../settlers/action-owner.js';
 import { interactionCell } from '../settlers/targets/index.js';
 import { navigationLimitFor } from '../signposts/index.js';
@@ -78,7 +78,7 @@ function foundFamiliesOf(world: World, ctx: SystemContext, player: number, beat:
     } else if (
       !world.has(e, Evicted) &&
       mayTakeHome(world, ctx.content, e) &&
-      !isOnMission(ctx.content, world.get(e, Settler).jobType)
+      !isOnMission(ctx.content, playedJobOf(world, ctx.content, e))
     ) {
       homeless.push(e);
     }

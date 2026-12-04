@@ -20,7 +20,7 @@ import { towerPostFor } from '../../../conflict/tower-post.js';
 import type { SystemContext } from '../../../context.js';
 import { isAdultSettler } from '../../../family/eligibility.js';
 import { ownedFightersOf } from '../../../movement/collision/owned-fighters.js';
-import { isAnimalTribe, isFighterJob, isScoutJob, shelterCapacityOf } from '../../../readviews/index.js';
+import { isAnimalTribe, isFighter, isScoutJob, shelterCapacityOf } from '../../../readviews/index.js';
 import { entityNode } from '../../../spatial/nodes.js';
 import { assignedWorkers } from '../../../stores/assigned-workers.js';
 import { playerSeesNode } from '../../../vision/gates.js';
@@ -122,7 +122,7 @@ export function unitDanger(world: World, ctx: SystemContext, e: Entity): number 
   }
   const settler = world.tryGet(e, Settler);
   if (settler === undefined || isAnimalTribe(ctx.content, settler.tribe)) return 0;
-  if (!isFighterJob(ctx.content, settler.jobType)) return CIVILIAN_DANGER;
+  if (!isFighter(world, ctx.content, e)) return CIVILIAN_DANGER;
   // Approximation: the original adds a further WEAPON_DANGER for one weapon kind this content carries none of.
   return (
     SOLDIER_DANGER +
@@ -140,9 +140,8 @@ export function unitDanger(world: World, ctx: SystemContext, e: Entity): number 
 function fighterDefence(world: World, ctx: SystemContext, player: number, away: ReadonlySet<Entity>): number {
   let defence = 0;
   for (const e of ownedFightersOf(world, ctx.content, player)) {
-    const jobType = world.get(e, Settler).jobType;
-    if (jobType === null || away.has(e)) continue;
-    if (towerPostFor(world, ctx, e, jobType) !== null) continue;
+    if (world.get(e, Settler).jobType === null || away.has(e)) continue;
+    if (towerPostFor(world, ctx, e) !== null) continue;
     defence += unitDanger(world, ctx, e);
   }
   return defence;
@@ -298,9 +297,7 @@ function intruderOf(
 function isCivilian(world: World, ctx: SystemContext, e: Entity): boolean {
   const settler = world.tryGet(e, Settler);
   return (
-    settler !== undefined &&
-    !isFighterJob(ctx.content, settler.jobType) &&
-    !isAnimalTribe(ctx.content, settler.tribe)
+    settler !== undefined && !isFighter(world, ctx.content, e) && !isAnimalTribe(ctx.content, settler.tribe)
   );
 }
 

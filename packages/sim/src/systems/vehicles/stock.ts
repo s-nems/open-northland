@@ -1,6 +1,5 @@
 import type { ContentSet, VehicleType } from '@open-northland/data';
 import {
-  Settler,
   VEHICLE_STOCK_BYTE_MAX,
   Vehicle,
   VehicleStock,
@@ -16,6 +15,7 @@ import { contentIndex } from '../../core/content-index.js';
 import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
 import { isAdultSettler, isFemaleJobId } from '../family/eligibility.js';
 import { edibleGoodFormOf } from '../readviews/food.js';
+import { playedJobOf } from '../readviews/index.js';
 
 /** A hold as the world hands it out: read-only lines. */
 type HoldView = { lines: ReadonlyMap<number, DeepReadonly<VehicleStockLine>> };
@@ -66,7 +66,7 @@ export function isCargoHand(world: World, content: ContentSet, vehicle: Entity, 
 
 /** A grown man of a loading trade: the cargo hand that fetches from anywhere its signpost area reaches. */
 export function isLoaderRider(world: World, content: ContentSet, rider: Entity): boolean {
-  return isAdultSettler(world, rider) && isLoaderJob(content, world.get(rider, Settler).jobType);
+  return isAdultSettler(world, rider) && isLoaderJob(content, playedJobOf(world, content, rider));
 }
 
 /**

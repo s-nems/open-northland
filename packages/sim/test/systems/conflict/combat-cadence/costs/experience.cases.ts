@@ -5,7 +5,6 @@ import {
   Health,
   Owner,
   Position,
-  Settler,
   SettlerProgress,
   setMissionBehaviour,
 } from '../../../../../src/components/index.js';
@@ -22,6 +21,7 @@ import {
   slowedFightUnits,
   WEAPON_MAIN_TYPE,
 } from '../../../../../src/systems/index.js';
+import { settlerIdentity } from '../../../../../src/systems/readviews/index.js';
 import { standingHouse } from '../../../../fixtures/buildings.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
 import {
@@ -52,7 +52,7 @@ const OTHER_PLAYER = 1;
 
 /** The seconds of `e`'s own attack clip. */
 function clipSeconds(sim: Simulation, e: Entity): number {
-  return attackClipTiming(sim.content, sim.world.get(e, Settler)).length / TICKS_PER_SECOND;
+  return attackClipTiming(sim.content, settlerIdentity(sim.world, sim.content, e)).length / TICKS_PER_SECOND;
 }
 
 /** The stored units one landed melee blow of `striker` earns him. */

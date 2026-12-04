@@ -18,6 +18,7 @@ import { exportSaveGame, fx, ONE, restoreSimulation, Simulation } from '../../..
 import { heldGatherGood, holdToGatherGood } from '../../../src/systems/economy/gather-goods.js';
 import { learn } from '../../../src/systems/orders/education.js';
 import { needSubjectOf, settlerMeetsNeed } from '../../../src/systems/progression/index.js';
+import { settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { planTraining } from '../../../src/systems/settlers/drives/training.js';
 import { retribeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
@@ -49,7 +50,7 @@ function planLessonStep(sim: Simulation, pupil: Entity): void {
   const terrain = sim.terrain;
   if (terrain === undefined) throw new Error('missing terrain');
   const { pass, plan } = plannerContextAt(sim, pupil, terrain.nodeAt(2, 2));
-  planTraining(plan, sim.world.get(pupil, Settler), pass.spacing, pass.idle, undefined);
+  planTraining(plan, settlerIdentity(sim.world, sim.content, pupil), pass.spacing, pass.idle, undefined);
 }
 
 it('refuses a school course until the profession is discovered', () => {

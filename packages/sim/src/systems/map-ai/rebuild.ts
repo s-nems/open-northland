@@ -5,7 +5,6 @@ import {
   type MapAiHouseRecord,
   type MapAiTaskRecord,
   Position,
-  Settler,
 } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import { type LookEntry, lookById, lookOfType, pairDefaultLook } from '../../core/content-index/looks.js';
@@ -24,7 +23,7 @@ import { anchorNodeOf, bestRingNode } from '../ai-shared/node-geometry.js';
 import { isBuilt, ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { houseBuildEnabled } from '../progression/availability.js';
-import { isFighterJob } from '../readviews/index.js';
+import { isFighter } from '../readviews/index.js';
 import { entityNode } from '../spatial/nodes.js';
 
 /** How far from its old anchor a remembered building may stand, or be raised again, in map points.
@@ -112,7 +111,7 @@ export function rebuildOrders(
 ): PlayerCommand[] {
   // A person aboard a vehicle stands nowhere until set down.
   const people = ownedSettlers(world, seat).filter(
-    (e) => world.has(e, Position) && !isFighterJob(ctx.content, world.get(e, Settler).jobType),
+    (e) => world.has(e, Position) && !isFighter(world, ctx.content, e),
   );
   if (houses.length === 0 || people.length === 0) return [];
   const index = contentIndex(ctx.content);

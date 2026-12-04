@@ -87,7 +87,7 @@ export function planVehicleYard(
         e,
         BUILD_HOUSE_ATOMIC_ID,
         { kind: 'construct', site },
-        atomicDuration(ctx.content, plan, BUILD_HOUSE_ATOMIC_ID),
+        atomicDuration(ctx.content, plan.identity, BUILD_HOUSE_ATOMIC_ID),
         site,
       ),
     );

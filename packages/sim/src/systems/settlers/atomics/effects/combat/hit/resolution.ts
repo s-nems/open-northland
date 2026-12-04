@@ -10,7 +10,6 @@ import {
   Position,
   recordHumanKill,
   recordPlayerAttack,
-  Settler,
   type SettlerIdentity,
   SettlerProgress,
 } from '../../../../../../components/index.js';
@@ -37,6 +36,7 @@ import {
   grantFightExperience,
   WHOLE_CLIP,
 } from '../../../../../progression/index.js';
+import { trySettlerIdentity } from '../../../../../readviews/index.js';
 import { hexNodeDistance } from '../../../../../spatial/metric.js';
 import { entityNode } from '../../../../../spatial/nodes.js';
 import { atomicClipSounds, type SoundingAtomic } from '../../../sound-cue.js';
@@ -192,7 +192,7 @@ export function resolveCombatHit(
   // behavior: a blow that does no damage is silent, earns nothing and is no attack on the victim's side.
   const dealtDamage = damage > 0;
   const dealt = shielded(world, ctx, target) ? 0 : Math.max(0, damage);
-  const identity = world.tryGet(target, Settler);
+  const identity = trySettlerIdentity(world, ctx.content, target);
   const wound: HitDamage = {
     damage: Math.min(pool.hitpoints, dealt),
     targetMaxHealth: pool.max,
@@ -272,7 +272,7 @@ export function resolveCombatHit(
 
 /** The length in ticks of a melee striker's attack clip, man or beast; 0 for a striker with no identity. */
 function meleeClipTicks(world: World, ctx: SystemContext, attacker: Entity): number {
-  const identity = world.tryGet(attacker, Settler);
+  const identity = trySettlerIdentity(world, ctx.content, attacker);
   return identity === undefined ? 0 : attackClipTiming(ctx.content, identity).length;
 }
 

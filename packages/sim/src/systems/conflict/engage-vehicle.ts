@@ -29,7 +29,7 @@ import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { vehicleAnchor } from '../footprint/index.js';
 import { FIGHT_EXPERIENCE_TYPE } from '../progression/index.js';
-import { isAreaWeapon } from '../readviews/index.js';
+import { isAreaWeapon, playedIdentity } from '../readviews/index.js';
 import { hexNodeDistance } from '../spatial/metric.js';
 import { entityNode } from '../spatial/nodes.js';
 import { facingOfStep } from '../vehicles/helm.js';
@@ -288,7 +288,7 @@ function vehicleIdentity(type: VehicleType, tribe: number): SettlerIdentity {
   }
   let identity = byTribe.get(tribe);
   if (identity === undefined) {
-    identity = { tribe, jobType: type.jobId };
+    identity = playedIdentity(tribe, type.jobId);
     byTribe.set(tribe, identity);
   }
   return identity;

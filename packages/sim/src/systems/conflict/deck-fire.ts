@@ -1,9 +1,9 @@
-import { Health, Owner, Settler, type SettlerIdentity, Vehicle } from '../../components/index.js';
+import { Health, Owner, type SettlerIdentity, Vehicle } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
-import { isShipVehicle, WEAPON_MAIN_TYPE } from '../readviews/index.js';
+import { isShipVehicle, settlerIdentity, WEAPON_MAIN_TYPE } from '../readviews/index.js';
 import { looseSettlerShot } from '../settlers/atomics/effects/combat/index.js';
 import { entityNode } from '../spatial/nodes.js';
 import { playerSeesEntity } from '../vision/index.js';
@@ -89,7 +89,7 @@ class DeckVolley {
   }
 
   private readonly visit = (archer: Entity, seat: number, bow: MissileWeapon): boolean => {
-    const settler = this.world.get(archer, Settler);
+    const settler = settlerIdentity(this.world, this.ctx.content, archer);
     const clip = attackClipTiming(this.ctx.content, settler);
     const interval = deckShotIntervalTicks(Math.max(1, clip.length));
     const phase = (this.ctx.tick + seat) % interval;
@@ -138,7 +138,7 @@ class DeckVolley {
     const y = terrain.yOf(from);
     const maxRange = bow.maxRange - DECK_RANGE_PENALTY_POINTS;
     if (maxRange < bow.minRange || !index.othersWithin(owner, x, y, maxRange)) return NO_TARGETS;
-    const identity = world.get(archer, Settler);
+    const identity = settlerIdentity(world, this.ctx.content, archer);
     const accept = (t: Entity): boolean =>
       t !== ship &&
       isValidTarget(world, ctx, archer, identity, t) &&

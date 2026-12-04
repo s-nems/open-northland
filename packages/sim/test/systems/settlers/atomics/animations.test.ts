@@ -13,6 +13,7 @@ import {
   ATOMIC_EVENT_TYPE_TRANSFORM,
   atomicDuration,
 } from '../../../../src/systems/readviews/animations.js';
+import { playedIdentity } from '../../../../src/systems/readviews/index.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../fixtures/content.js';
 
@@ -115,15 +116,13 @@ describe('atomicDuration', () => {
 
   it('plays the civilian clip length for a trade that binds none itself', () => {
     const content = boundContent();
-    expect(atomicDuration(content, { tribe: VIKING, jobType: CIVILIST }, PICKUP)).toBe(20);
-    expect(atomicDuration(content, { tribe: VIKING, jobType: CARRIER }, PICKUP)).toBe(20);
+    expect(atomicDuration(content, playedIdentity(VIKING, CIVILIST), PICKUP)).toBe(20);
+    expect(atomicDuration(content, playedIdentity(VIKING, CARRIER), PICKUP)).toBe(20);
   });
 
   it('keeps the unresolved default when neither the trade nor the civilian binds the atomic', () => {
-    const civilian = atomicDuration(boundContent(), { tribe: VIKING, jobType: CIVILIST }, UNBOUND_ATOMIC);
-    expect(atomicDuration(boundContent(), { tribe: VIKING, jobType: CARRIER }, UNBOUND_ATOMIC)).toBe(
-      civilian,
-    );
+    const civilian = atomicDuration(boundContent(), playedIdentity(VIKING, CIVILIST), UNBOUND_ATOMIC);
+    expect(atomicDuration(boundContent(), playedIdentity(VIKING, CARRIER), UNBOUND_ATOMIC)).toBe(civilian);
     expect(civilian).toBeLessThan(20);
   });
 });
@@ -175,7 +174,7 @@ describe('isStrokeCountedAtomic', () => {
   const PICK = 30;
   const BARE = 31;
   const UNBOUND = 99;
-  const collector = { tribe: VIKING, jobType: COLLECTOR };
+  const collector = playedIdentity(VIKING, COLLECTOR);
   const clipWith = (name: string, type?: number) => ({
     id: name,
     name,

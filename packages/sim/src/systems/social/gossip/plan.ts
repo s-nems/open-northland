@@ -18,7 +18,6 @@ import {
   PlayerOrder,
   Position,
   Resting,
-  Settler,
   type SettlerIdentity,
   SettlerNeeds,
   TALK_ATOMIC_ID,
@@ -34,7 +33,7 @@ import { NEED_RESERVE_UNITS, needBar } from '../../lifecycle/needs/scale.js';
 import { isTravelling } from '../../movement/nav-state.js';
 import { REFERENCE_STEP_TICKS } from '../../movement/walk-cost.js';
 import { atomicDuration } from '../../readviews/animations.js';
-import { isFighterJob } from '../../readviews/index.js';
+import { isFighterJob, settlerIdentity } from '../../readviews/index.js';
 import { IDLE_MEDIUM_ATOMIC_ID, IDLE_SHORT_ATOMIC_IDS } from '../../settlers/atomics/start.js';
 import { walkLengthsFrom } from '../../signposts/index.js';
 import { farthestSpan } from '../../spatial/walk-rank.js';
@@ -395,7 +394,7 @@ function seekPartner(
     const walk = way.to(dist, x, y) * SEEK_TICKS_PER_NODE;
     // An idler a lower id has just sent off keeps its idle count until the walk is issued.
     if (world.has(cand, IdleSince) && !isTravelling(world, cand)) return walk;
-    const chatTicks = companyChatTicks(ctx.content, settler, world.get(cand, Settler));
+    const chatTicks = companyChatTicks(ctx.content, settler, settlerIdentity(world, ctx.content, cand));
     return walk + wastedChatTicks(world, tick, cand, chatTicks, urgency);
   };
   const found = candidates.ensure().cheapest(hx, hy, CHAT_PARTNER_MIN_DIST_NODES, way.span, budget, priceOf);

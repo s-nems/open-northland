@@ -1,3 +1,4 @@
+import type { SettlerIdentity } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../../nav/terrain/index.js';
 import type { SystemContext } from '../../context.js';
@@ -10,7 +11,10 @@ import type { TargetCandidates } from '../targets/index.js';
 /** The non-null worker state shared by every economy rung for one idle settler. */
 export interface PlannerWorker {
   readonly tribe: number;
+  /** The trade the drives work by. */
   readonly jobType: number;
+  /** The identity its clips and atomics key by. */
+  readonly identity: SettlerIdentity;
   readonly experience: ReadonlyMap<number, number>;
   /** The settler's owning player, or `undefined` when neutral. The economy gates unbound targeting on
    *  it, since two players can field the same `tribe`. */

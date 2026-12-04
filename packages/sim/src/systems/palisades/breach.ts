@@ -9,8 +9,6 @@ import {
   PalisadeBlocking,
   PlayerOrder,
   Position,
-  Settler,
-  Weapon,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
@@ -18,14 +16,19 @@ import { hexNeighboursOf, nodeOfPosition } from '../../nav/halfcell.js';
 import { findPath } from '../../nav/pathfinding/index.js';
 import { type NodeId, StepBuffer, type TerrainGraph } from '../../nav/terrain/index.js';
 import { isValidOrderedTarget } from '../conflict/targeting.js';
-import { attackerWeapon } from '../conflict/weapons.js';
+import { armedWith } from '../conflict/weapons.js';
 import type { SystemContext } from '../context.js';
 import { buildingWalkBodyOf } from '../footprint/blocked.js';
 import { translatedCells } from '../footprint/geometry.js';
 import { attackMoveBlocks, routeStructureBlocks } from '../movement/attack-move-blocks.js';
 import { clearNavState } from '../movement/nav-state.js';
 import { structureRouteSealed } from '../movement/structure-route.js';
-import { ARMOR_MATERIAL, isWallBuilding, weaponDamageVsMaterial } from '../readviews/index.js';
+import {
+  ARMOR_MATERIAL,
+  isWallBuilding,
+  trySettlerIdentity,
+  weaponDamageVsMaterial,
+} from '../readviews/index.js';
 import { manhattan } from '../spatial/metric.js';
 import { canonicalById } from '../spatial/nodes.js';
 
@@ -156,9 +159,9 @@ export function palisadeBarring(
   route: BarredRoute,
   walls: BreachableWalls = 'attackable',
 ): Breach | null {
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined || !world.has(e, Owner)) return null;
-  const arms = attackerWeapon(ctx, settler.tribe, settler.jobType, world.tryGet(e, Weapon)?.weaponTypeId);
+  const arms = armedWith(world, ctx, e);
   if (arms === null || weaponDamageVsMaterial(arms.weapon, ARMOR_MATERIAL.HOUSE) <= 0) {
     return null;
   }

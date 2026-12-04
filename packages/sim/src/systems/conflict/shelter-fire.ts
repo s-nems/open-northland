@@ -1,5 +1,5 @@
 import { type ContentSet, footprintCellDx, hexDistanceBetween } from '@open-northland/data';
-import { Age, Building, Health, isWildlife, Owner, Position, Settler } from '../../components/index.js';
+import { Age, Building, Health, isWildlife, Owner, Position } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { positionOfNode } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
@@ -11,7 +11,8 @@ import {
   houseBow,
   houseLookOf,
   houseNationOf,
-  isFighterJob,
+  isFighter,
+  playedIdentity,
   shelterCapacityOf,
 } from '../readviews/index.js';
 import { type LooseShot, looseProjectile } from '../settlers/atomics/effects/combat/index.js';
@@ -38,16 +39,14 @@ const TARGET_SPREAD_NODES = 10;
 
 /** A person, not a beast or a building. */
 const isPerson = (world: World, t: Entity): boolean => !world.has(t, Building) && !isWildlife(world, t);
-const isFighter = (world: World, ctx: SystemContext, t: Entity): boolean =>
-  isFighterJob(ctx.content, world.tryGet(t, Settler)?.jobType ?? null);
 
 /** The kinds of enemy a building takes aim at, in the order it fills its shots: soldiers and heroes, wild
  *  animals, buildings, then everyone else. Original behavior. Disjoint, so each enemy is of one kind. */
 const TARGET_KINDS: readonly ((world: World, ctx: SystemContext, t: Entity) => boolean)[] = [
-  (world, ctx, t) => isPerson(world, t) && isFighter(world, ctx, t),
+  (world, ctx, t) => isPerson(world, t) && isFighter(world, ctx.content, t),
   (world, _ctx, t) => isWildlife(world, t),
   (world, _ctx, t) => world.has(t, Building),
-  (world, ctx, t) => isPerson(world, t) && !isFighter(world, ctx, t),
+  (world, ctx, t) => isPerson(world, t) && !isFighter(world, ctx.content, t),
 ];
 
 /** The place of `t` in {@link TARGET_KINDS}, or -1 for none. */
@@ -177,7 +176,7 @@ function fireFrom(
   const walls = buildingBodyNodes(world, ctx, terrain, building);
   const centre = entityNode(world, terrain, building);
   const owner = world.get(building, Owner).player;
-  const self = { tribe: nation, jobType: null };
+  const self = playedIdentity(nation, null);
   const reaches = shotReachesOf(world);
   reaches.begin();
   const reach = (t: Entity): number => {

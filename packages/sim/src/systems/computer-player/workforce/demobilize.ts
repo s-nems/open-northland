@@ -4,7 +4,6 @@ import {
   MissionBehaviour,
   MissionObjectId,
   Rider,
-  Settler,
   TrainingOrder,
 } from '../../../components/index.js';
 import type { PlayerCommand } from '../../../core/commands/index.js';
@@ -12,7 +11,7 @@ import type { Entity, World } from '../../../ecs/world.js';
 import { homeBuildings, homeSettlers } from '../../ai-shared/home-roster.js';
 import { towerPostFor } from '../../conflict/tower-post.js';
 import type { SystemContext } from '../../context.js';
-import { isBarracksOrFoundation, isSoldierJob } from '../../readviews/index.js';
+import { isBarracksOrFoundation, isSoldier } from '../../readviews/index.js';
 import { militaryWaits } from '../build-order/order/seat-order.js';
 import { gamePhase, minutesToTicks } from '../game-phase.js';
 import { BARRACKS_LEAD_TICKS } from '../military/deadline.js';
@@ -57,11 +56,10 @@ function armyWaits(world: World, ctx: SystemContext, player: number): boolean {
 }
 
 function isIdleSoldier(world: World, ctx: SystemContext, e: Entity): boolean {
-  const { jobType } = world.get(e, Settler);
-  if (!isSoldierJob(ctx.content, jobType) || jobType === null) return false;
+  if (!isSoldier(world, ctx.content, e)) return false;
   if (world.has(e, Rider) || world.has(e, TrainingOrder) || world.has(e, AssistantRecruit)) return false;
   if (world.has(e, MissionObjectId) || world.has(e, MissionBehaviour)) return false;
-  return towerPostFor(world, ctx, e, jobType) === null;
+  return towerPostFor(world, ctx, e) === null;
 }
 
 function mapScriptedSeat(ctx: SystemContext, player: number): boolean {

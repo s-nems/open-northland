@@ -7,20 +7,18 @@ import {
   Fleeing,
   hasMissionBehaviour,
   PlayerOrder,
-  Settler,
   Sheltering,
-  Weapon,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { isAdultSettler } from '../family/eligibility.js';
 import { attackUnit } from '../orders/combat.js';
-import { isFighterJob } from '../readviews/index.js';
+import { isFighter, settlerIdentity } from '../readviews/index.js';
 import { hexNodeDistance } from '../spatial/metric.js';
 import { entityNode } from '../spatial/nodes.js';
 import { isValidTarget } from './targeting.js';
-import { attackerWeapon } from './weapons.js';
+import { armedWith } from './weapons.js';
 
 // Attacks bound to a place: a defender lets its target go once it strays past the leash's radius.
 
@@ -91,12 +89,12 @@ function mayStrikeBack(
   struck: boolean,
 ): boolean {
   if (!isAdultSettler(world, e)) return false;
-  const settler = world.get(e, Settler);
-  if (isFighterJob(ctx.content, settler.jobType)) return false;
+  const settler = settlerIdentity(world, ctx.content, e);
+  if (isFighter(world, ctx.content, e)) return false;
   if (world.has(e, PlayerOrder) || world.has(e, AttackOrder) || world.has(e, Fleeing)) return false;
   if (world.has(e, Sheltering) || hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.PASSIVE)) return false;
   if (!struck && world.tryGet(e, CurrentAtomic)?.effect.kind === 'sleep') return false;
-  const weapon = attackerWeapon(ctx, settler.tribe, settler.jobType, world.tryGet(e, Weapon)?.weaponTypeId);
+  const weapon = armedWith(world, ctx, e);
   return weapon !== null && isValidTarget(world, ctx, e, settler, attacker);
 }
 

@@ -5,7 +5,6 @@ import {
   Engagement,
   EquipOrder,
   PlayerOrder,
-  Settler,
   sameSide,
   TrainingOrder,
 } from '../../components/index.js';
@@ -13,7 +12,7 @@ import type { Command } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
 import { clearNavState } from '../movement/nav-state.js';
-import { isBarracks } from '../readviews/index.js';
+import { isBarracks, settlerIdentity } from '../readviews/index.js';
 import { soldierMayCoinDrill } from '../settlers/drives/coin-drill.js';
 import { freeDrillCoins } from '../settlers/drives/coin-drill-coins.js';
 import { releaseTowerPost } from '../settlers/drives/tower-post.js';
@@ -46,7 +45,7 @@ export function orderCoinDrill(
 export function mayCoinDrillAt(world: World, ctx: SystemContext, e: Entity, house: Entity): boolean {
   if (!isOrderableSettler(world, e)) return false;
   if (!isBarracks(world, ctx, house) || !sameSide(world, e, house)) return false;
-  if (!soldierMayCoinDrill(world, ctx, e, world.get(e, Settler))) return false;
+  if (!soldierMayCoinDrill(world, ctx, e, settlerIdentity(world, ctx.content, e))) return false;
   if (freeDrillCoins(world, ctx, house, e) <= 0) return false;
   return mayWalkToDrill(world, ctx, e, house);
 }

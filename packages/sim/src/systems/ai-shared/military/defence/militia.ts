@@ -26,7 +26,13 @@ import { peopleNear } from '../../../movement/settler-nodes.js';
 import { atomicBlocksOrder, deferOrderDuringAtomic, mayChangeTrade } from '../../../orders/guards.js';
 import { assignWorker, takeUpTrade } from '../../../orders/work/employment.js';
 import { canChooseJob, needSubjectOf } from '../../../progression/index.js';
-import { hunterJobType, isFighterJob, isHunterJob, sheltersOnAlarm } from '../../../readviews/index.js';
+import {
+  hunterJobType,
+  isFighter,
+  isHunterJob,
+  playedJobOf,
+  sheltersOnAlarm,
+} from '../../../readviews/index.js';
 import { entityNode } from '../../../spatial/nodes.js';
 import { isCarrierJob } from '../../../stores/workplace.js';
 import { detachBeforeOrder } from '../../../vehicles/crew.js';
@@ -123,7 +129,7 @@ export function musterMilitia(
       const at = terrain.nodeAtClamped(zone.x, zone.y);
       // Who can still take cover takes it: the militia comes from those the shelters cannot hold.
       const unsheltered = (e: Entity): boolean =>
-        !shelterRoom || !sheltersOnAlarm(ctx.content, world.get(e, Settler).jobType);
+        !shelterRoom || !sheltersOnAlarm(ctx.content, playedJobOf(world, ctx.content, e));
       for (const e of recruits(world, ctx, terrain, player, at, zone.radius, hunterJob, want, unsheltered)) {
         arm(world, ctx, terrain, e, zone, hunterJob, null);
         armed++;
@@ -237,7 +243,7 @@ function recruits(
 function mayArm(world: World, ctx: SystemContext, e: Entity, hunterJob: number): boolean {
   if (!isAdultSettler(world, e)) return false;
   const settler = world.get(e, Settler);
-  if (isFighterJob(ctx.content, settler.jobType) || isHunterJob(ctx.content, settler.jobType)) return false;
+  if (isFighter(world, ctx.content, e) || isHunterJob(ctx.content, settler.jobType)) return false;
   if (settler.jobType === null || (world.tryGet(e, Health)?.hitpoints ?? 0) <= 0) return false;
   if (world.has(e, Militia) || world.has(e, AttackOrder) || world.has(e, Sheltering)) return false;
   if (world.has(e, Garrison) || world.has(e, TrainingOrder)) return false;

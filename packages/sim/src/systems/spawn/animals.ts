@@ -30,6 +30,7 @@ import {
   herdParams,
   isCatchableAnimal,
   locomotionOf,
+  settlerIdentity,
 } from '../readviews/index.js';
 import { COMPASS_DIRECTIONS, entityNode } from '../spatial/nodes.js';
 import { idleClipTicks } from '../wildlife/clips.js';
@@ -148,7 +149,7 @@ export function stampWildRange(world: World, ctx: SystemContext, e: Entity): voi
     workCenter: node,
     fedUntil: ctx.tick + ctx.rng.int(BIRTH_HUNGER_SPREAD),
     food: 0,
-    nextStayAt: ctx.tick + idleClipTicks(ctx.content, ctx.rng, world.get(e, Settler)),
+    nextStayAt: ctx.tick + idleClipTicks(ctx.content, ctx.rng, settlerIdentity(world, ctx.content, e)),
   });
 }
 

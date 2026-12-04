@@ -256,9 +256,9 @@ function liftAtShip(
       way === 'stow'
         ? { kind: 'tradeShipStow', vehicle: ship, goodType: good }
         : { kind: 'tradeShipFetch', vehicle: ship, goodType: good },
-      haulingCartLiftTicks(world, ctx.content, e, atomicDuration(ctx.content, plan, atomicId)),
+      haulingCartLiftTicks(world, ctx.content, e, atomicDuration(ctx.content, plan.identity, atomicId)),
       ship,
-      atomicDuration(ctx.content, plan, atomicId),
+      atomicDuration(ctx.content, plan.identity, atomicId),
     );
   });
   return true;

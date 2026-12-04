@@ -1,15 +1,9 @@
-import {
-  Crop,
-  type CurrentAtomicState,
-  HarvestFocus,
-  Position,
-  Settler,
-  type SettlerIdentity,
-} from '../../../components/index.js';
+import { Crop, type CurrentAtomicState, HarvestFocus, Position } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { nodeOfPosition } from '../../../nav/halfcell.js';
 import type { SystemContext } from '../../context.js';
 import { atomicDuration, isTransformAtomic } from '../../readviews/animations.js';
+import { settlerIdentity, trySettlerIdentity } from '../../readviews/index.js';
 import { IDLE_SHORT_ATOMIC_IDS } from './start.js';
 
 // What follows a counted stroke that leaves its node standing. Original behavior: a collector keeps its
@@ -30,7 +24,7 @@ export function strokeTakeUp(
   atomicId: number,
 ): StrokeTakeUp {
   if (world.has(node, Crop)) return 'fresh';
-  const identity = world.tryGet(settler, Settler);
+  const identity = trySettlerIdentity(world, ctx.content, settler);
   return identity !== undefined && isTransformAtomic(ctx.content, identity, atomicId)
     ? 'followThrough'
     : 'inPlace';
@@ -68,7 +62,7 @@ export function armStrokeRest(
   settler: Entity,
   atomic: CurrentAtomicState,
 ): void {
-  const identity: SettlerIdentity = world.get(settler, Settler);
+  const identity = settlerIdentity(world, ctx.content, settler);
   const atomicId = IDLE_SHORT_ATOMIC_IDS[ctx.rng.int(IDLE_SHORT_ATOMIC_IDS.length)];
   if (atomicId === undefined) throw new Error('the stroke rest slots are never empty');
   atomic.atomicId = atomicId;

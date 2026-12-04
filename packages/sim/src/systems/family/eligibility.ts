@@ -17,8 +17,7 @@ import { nodeHxOfPosition, nodeHyOfPosition, nodeOfPosition } from '../../nav/ha
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { MapContext } from '../context.js';
 import { interactionNodeId } from '../footprint/interaction.js';
-import { isCivilianTrade, isNonWorkingAge } from '../lifecycle/ageclass.js';
-import { isFighterJob, isScoutJob } from '../readviews/index.js';
+import { hasNoTrade, isFighterJob, isScoutJob, playedJobOf, stageOf } from '../readviews/index.js';
 import { type NavigationLimit, rankFromSpot } from '../signposts/index.js';
 import { settlementReachAt } from '../signposts/settlement-reach.js';
 import { rankLength, rankWalk } from '../spatial/walk-rank.js';
@@ -52,7 +51,7 @@ export function isOnMission(content: ContentSet, jobType: number | null): boolea
  *  age-class job. A claimed cow is a jobless {@link Settler} and would otherwise read as an adult. */
 export function isAdultSettler(world: World, e: Entity): boolean {
   if (!world.has(e, Person) || world.has(e, Age)) return false;
-  return !isNonWorkingAge(world.get(e, Settler).jobType);
+  return stageOf(world, e) === undefined;
 }
 
 /** Whether `e` currently counts as married: a {@link Marriage} to a living spouse, or a widowed parent
@@ -73,7 +72,7 @@ export function mayMarry(world: World, content: ContentSet, e: Entity): boolean 
   if (!world.isAlive(e) || !isAdultSettler(world, e)) return false;
   if (world.has(e, Wedding) || world.has(e, TrainingOrder)) return false;
   if (isMarried(world, e)) return false;
-  return !isOnMission(content, world.get(e, Settler).jobType);
+  return !isOnMission(content, playedJobOf(world, content, e));
 }
 
 export function raisingChild(world: World, marriage: { child: Entity | null }): boolean {
@@ -131,7 +130,7 @@ export function findPartnerFor(
     if (e === seeker || !mayMarry(world, content, e)) continue;
     if (world.get(e, Settler).tribe !== tribe || ownerOf(world, e) !== owner) continue;
     if (world.has(e, Female) === seekerFemale) continue;
-    const rank = seekerFemale && isCivilianTrade(world.get(e, Settler).jobType) ? CIVILIAN_RANK : WORKER_RANK;
+    const rank = seekerFemale && hasNoTrade(world, e) ? CIVILIAN_RANK : WORKER_RANK;
     const p = world.get(e, Position);
     const hx = nodeHxOfPosition(p.x, p.y);
     const hy = nodeHyOfPosition(p.x, p.y);

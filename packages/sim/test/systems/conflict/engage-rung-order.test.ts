@@ -174,7 +174,7 @@ describe('engage ladder - the post rung sits above the busy rung', () => {
     const tower = sim.world.get(soldier, JobAssignment).workplace;
     retribeHouse(sim.content, sim.world.mut(tower, Building), FRANK);
 
-    expect(towerPostFor(sim.world, ctxOf(sim), soldier, SOLDIER)).toBe(tower);
+    expect(towerPostFor(sim.world, ctxOf(sim), soldier)).toBe(tower);
   });
 
   it('releases the engagement of a soldier still walking to its post, even mid-atomic', () => {

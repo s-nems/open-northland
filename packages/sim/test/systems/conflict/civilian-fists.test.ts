@@ -2,6 +2,7 @@ import { parseContentSet } from '@open-northland/data';
 import { expect, it } from 'vitest';
 import { Simulation } from '../../../src/index.js';
 import { attackClipTiming, attackerWeapon } from '../../../src/systems/conflict/weapons.js';
+import { playedIdentity } from '../../../src/systems/readviews/index.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -70,8 +71,8 @@ it('inherits civilian hit timing only for trades, with explicit job clips taking
       ],
     }),
   );
-  expect(attackClipTiming(content, { tribe: 1, jobType: 70 })).toEqual({ length: 16, shotAt: 7 });
-  expect(attackClipTiming(content, { tribe: 1, jobType: 80 })).toEqual({ length: 25, shotAt: 12 });
-  expect(attackClipTiming(content, { tribe: 1, jobType: 31 })).toEqual({ length: 4, shotAt: 4 });
-  expect(attackClipTiming(content, { tribe: 2, jobType: 70 })).toEqual({ length: 4, shotAt: 4 });
+  expect(attackClipTiming(content, playedIdentity(1, 70))).toEqual({ length: 16, shotAt: 7 });
+  expect(attackClipTiming(content, playedIdentity(1, 80))).toEqual({ length: 25, shotAt: 12 });
+  expect(attackClipTiming(content, playedIdentity(1, 31))).toEqual({ length: 4, shotAt: 4 });
+  expect(attackClipTiming(content, playedIdentity(2, 70))).toEqual({ length: 4, shotAt: 4 });
 });

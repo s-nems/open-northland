@@ -7,6 +7,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { type NodeId, positionOfNode, Simulation } from '../../../../src/index.js';
 import { NO_WALK, type WalkLengths } from '../../../../src/nav/node-circle.js';
 import { stampResourceFootprintData } from '../../../../src/systems/index.js';
+import { playedIdentity } from '../../../../src/systems/readviews/index.js';
 import { dropGroundPile } from '../../../../src/systems/settlers/atomics/effects/goods/piles.js';
 import type { PlannerContext } from '../../../../src/systems/settlers/planner/context.js';
 import {
@@ -67,6 +68,7 @@ function planFor(sim: Simulation, jobType: number, hx: number, hy: number): Plan
     here: terrain.nodeAt(hx, hy),
     tribe: VIKING,
     jobType,
+    identity: playedIdentity(VIKING, jobType),
     experience: new Map(),
     owner: undefined,
     limit: null,

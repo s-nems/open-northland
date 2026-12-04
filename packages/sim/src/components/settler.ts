@@ -6,10 +6,18 @@ import type { NodeId } from '../nav/terrain/index.js';
 import type { AiOrderOrigin } from './ai/order.js';
 import { actionPacePct, atomicActivity, FULL_PACE_PCT, pacedTicks } from './pace.js';
 
-/** The `(tribe, job)` pair that keys a settler's content lookups. */
+declare const played: unique symbol;
+
+/**
+ * The `(tribe, job)` pair a settler's content lookups key by: its tribe and the job it is played as, whose
+ * atomics, clips and job-bound weapon rows it uses. Minted only by `settlerIdentity` for a settler and
+ * `playedIdentity` for a job a caller names (`systems/readviews/people/`), so no stored field stands in for
+ * it unasked.
+ */
 export interface SettlerIdentity {
   readonly tribe: number;
   readonly jobType: number | null;
+  readonly [played]: true;
 }
 
 /** An autonomous individual; `jobType` constrains which atomics it may run (`jobtypes.allowatomic`). */
@@ -55,7 +63,7 @@ export type SettlerNeedsState = NonNullable<(typeof SettlerNeeds)['__value']>;
 export type SettlerNeedsView = DeepReadonly<SettlerNeedsState>;
 /** The four bars at one tick. */
 export type NeedLevels = Pick<SettlerNeedsState, 'hunger' | 'fatigue' | 'piety' | 'enjoyment'>;
-export type SettlerInitialState = SettlerIdentity & NeedLevels;
+export type SettlerInitialState = { readonly tribe: number; readonly jobType: number | null } & NeedLevels;
 
 export type SettlerState = NonNullable<(typeof Settler)['__value']>;
 

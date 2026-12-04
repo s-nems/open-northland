@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   Health,
-  Settler,
   WALK_DIRECTION,
   type WalkDirection,
   WalkFacing,
@@ -17,6 +16,7 @@ import {
   withDealtBonuses,
   withTakenBonuses,
 } from '../../../../../src/systems/index.js';
+import { settlerIdentity } from '../../../../../src/systems/readviews/index.js';
 import {
   combatCadenceContent,
   ctxOf,
@@ -78,7 +78,7 @@ describe('combatSystem - a swing turns the striker to its victim', () => {
     // may have landed his blow first, which cuts the one he takes, and the striker who took that blow
     // strikes with its blow time.
     const column = IRON_SPEAR_DAMAGE['0'];
-    const clip = attackClipTiming(sim.content, sim.world.get(west, Settler)).length;
+    const clip = attackClipTiming(sim.content, settlerIdentity(sim.world, sim.content, west)).length;
     const struck = clip * fightUnitsPerClipTick(MELEE_BLOW_POINTS_RATE);
     const taken = clip * fightUnitsPerClipTick(BLOW_TAKEN_POINTS_RATE);
     const returned = withTakenBonuses(withDealtBonuses(column, taken), struck);

@@ -1,18 +1,11 @@
 import { hexDistanceBetween } from '@open-northland/data';
-import {
-  Building,
-  DefenceMode,
-  diplomacyStance,
-  MAX_PLAYERS,
-  Owner,
-  Settler,
-} from '../../../components/index.js';
+import { Building, DefenceMode, diplomacyStance, MAX_PLAYERS, Owner } from '../../../components/index.js';
 import type { World } from '../../../ecs/world.js';
 import type { HalfCellNode } from '../../../nav/halfcell.js';
 import { anchorNodeOf } from '../../ai-shared/node-geometry.js';
 import type { SystemContext } from '../../context.js';
 import { ownedFightersOf } from '../../movement/collision/owned-fighters.js';
-import { isHeroJob } from '../../readviews/index.js';
+import { isHero } from '../../readviews/index.js';
 import { playerSeesNode } from '../../vision/gates.js';
 import { believedTowerPosts } from '../knowledge/intel/index.js';
 import { believedEnemyTowers, seesFighterWithin } from '../military/operations/raid-target.js';
@@ -105,7 +98,7 @@ export function enemyFighterNear(
 export function seatHasSoldier(world: World, ctx: SystemContext, player: number): boolean {
   for (const e of ownedFightersOf(world, ctx.content, player)) {
     if (!isLiveFighter(world, e)) continue;
-    if (!isHeroJob(ctx.content, world.tryGet(e, Settler)?.jobType ?? null)) return true;
+    if (!isHero(world, ctx.content, e)) return true;
   }
   return false;
 }

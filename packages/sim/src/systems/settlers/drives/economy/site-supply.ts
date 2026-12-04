@@ -180,7 +180,7 @@ export class ConstructionMaterialResolver {
 
 function startMaterialFetch(plan: PlannerContext, site: Entity, fetch: FetchableMaterial): void {
   const { world, ctx, terrain, entity: e, here } = plan;
-  const settler = plan;
+  const settler = plan.identity;
   plan.supply.stampSupplyRun(e, { site, goodType: fetch.goodType, amount: fetch.amount });
   plan.supply.stampPickupClaim(e, { source: fetch.source, goodType: fetch.goodType, amount: fetch.amount });
   atOrWalk(world, e, here, interactionCell(world, ctx, terrain, fetch.source, here), () =>

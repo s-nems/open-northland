@@ -24,7 +24,7 @@ import {
   isValidTarget,
 } from '../../../src/systems/conflict/targeting.js';
 import { dropPath } from '../../../src/systems/movement/nav-state.js';
-import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
+import { MILITARY_MODE, settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { ringOffsetCount, ringOffsetDx, ringOffsetDy } from '../../../src/systems/spatial/metric.js';
 import { canonicalById, entityNode, NodeBuckets } from '../../../src/systems/spatial/nodes.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
@@ -448,7 +448,7 @@ describe('CombatIndex nearest search - equivalent to the node ring walk', () => 
     new CombatIndex(sim.world, ctx, terrainOf(sim));
     sim.world.mut(keep, Health).hitpoints = 0;
     const index = new CombatIndex(sim.world, ctx, terrainOf(sim));
-    const attacker = sim.world.get(seeker, Settler);
+    const attacker = settlerIdentity(sim.world, sim.content, seeker);
     expect(index.nearest(10, 10, 0, MAX_RADIUS, () => true, P0)).toEqual({ entity: keep, distance: 1 });
     const pastTheKeep = { entity: enemy, distance: 6 };
     expect(

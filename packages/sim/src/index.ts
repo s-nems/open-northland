@@ -47,6 +47,7 @@ export {
 export type {
   NeedDrain,
   NeedLevels,
+  SettlerIdentity,
   SettlerNeedsView,
 } from './components/settler.js';
 export {

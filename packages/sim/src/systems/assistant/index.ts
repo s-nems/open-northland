@@ -34,12 +34,11 @@ import { towerPostFor } from '../conflict/tower-post.js';
 import type { System, SystemContext } from '../context.js';
 import { childOrderBlocker, populationFull } from '../family/children/index.js';
 import { isMarried } from '../family/eligibility.js';
-import { isCivilianTrade } from '../lifecycle/ageclass.js';
 import { mayBearChild } from '../orders/family.js';
 import { isTradeAssignable } from '../orders/guards.js';
 import { mayDrillAt, mayWalkToDrill, startDrill } from '../orders/training.js';
 import { hasUnclaimedSeat } from '../orders/training-seats.js';
-import { baseSoldierJobType, isBarracks, isSoldierJob } from '../readviews/index.js';
+import { baseSoldierJobType, hasNoTrade, isBarracks, isSoldier } from '../readviews/index.js';
 import { anotherSystemOwns } from '../settlers/action-owner.js';
 import { atomicHoldsSettler } from '../settlers/atomics/busy.js';
 import type { INTENT_WEAPON_CLASS } from '../settlers/atomics/effects/goods/weapon-class.js';
@@ -145,7 +144,7 @@ function sweepStaleBookings(world: World, ctx: SystemContext): void {
   for (let i = 0; i < recruits.length; i++) {
     const e = recruits[i] as Entity;
     if (world.has(e, TrainingOrder)) continue;
-    if (!isSoldierJob(ctx.content, world.get(e, Settler).jobType)) world.remove(e, AssistantRecruit);
+    if (!isSoldier(world, ctx.content, e)) world.remove(e, AssistantRecruit);
   }
 }
 
@@ -551,7 +550,7 @@ export function isBareSoldier(world: World, ctx: SystemContext, e: Entity, playe
   )
     return false;
   if (mapAiSoldierClaims(world, player).has(e)) return false;
-  return towerPostFor(world, ctx, e, jobType) === null;
+  return towerPostFor(world, ctx, e) === null;
 }
 
 /** Whether a man of `tribe` standing `at` could be armed for `intent` now: the class's weapons inside his
@@ -624,7 +623,7 @@ function classUnitsInReach(
  */
 function isFreeMan(world: World, e: Entity, player: number): boolean {
   if (ownerOf(world, e) !== player) return false;
-  if (!isCivilianTrade(world.get(e, Settler).jobType)) return false;
+  if (!hasNoTrade(world, e)) return false;
   if (world.has(e, Female) || world.has(e, Age) || isMarried(world, e)) return false;
   if (world.has(e, JobAssignment) || world.has(e, TrainingOrder) || world.has(e, AssistantRecruit))
     return false;

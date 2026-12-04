@@ -14,7 +14,6 @@ import {
   Position,
   Projectile,
   Resting,
-  Settler,
   SettlerProgress,
   Stance,
   seatPassenger,
@@ -59,7 +58,7 @@ import {
   FIGHT_EXPERIENCE_FULL_UNITS,
   FIGHT_EXPERIENCE_TYPE,
 } from '../../../src/systems/progression/index.js';
-import { ARMOR_MATERIAL, MILITARY_MODE } from '../../../src/systems/readviews/index.js';
+import { ARMOR_MATERIAL, MILITARY_MODE, settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
 import { FogState, SIEGE_SHOT_SIGHT_NODES } from '../../../src/systems/vision/index.js';
@@ -1743,7 +1742,7 @@ describe('vehicles as targets', () => {
     if (cart === null || catapult === null) throw new Error('vehicle types');
     const ctx = ctxOf(s);
     const fears = (t: Entity): boolean =>
-      isFleeThreat(s.world, ctx, civilian, s.world.get(civilian, Settler), t, new Set());
+      isFleeThreat(s.world, ctx, civilian, settlerIdentity(s.world, s.content, civilian), t, new Set());
     expect(fears(cart)).toBe(false);
     expect(fears(catapult)).toBe(true);
   });

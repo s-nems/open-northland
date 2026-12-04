@@ -29,8 +29,8 @@ import {
   Stance,
   SupplyRun,
   setSettlerJob,
+  setWornWeapon,
   TrainingOrder,
-  Weapon,
 } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
@@ -39,7 +39,7 @@ import type { SystemContext } from '../../context.js';
 // Deliberately the module, not `orders/index.js`: that barrel re-exports `orders/work/employment.js`, which
 // imports this package's barrel, so a barrel import would close an import cycle.
 import { anchorAtFeet, moveAnchor, stampDefaultStance } from '../../orders/combat.js';
-import { isFighterJob, isSoldierJob } from '../../readviews/index.js';
+import { isFighter, isFighterJob, isSoldier, isSoldierJob } from '../../readviews/index.js';
 // Deliberately the leaves, not the goods barrel: that barrel re-exports the equip effect, which applies the
 // good-to-class transform through this module, so a barrel import would close a cycle.
 import { addCarry } from '../../settlers/atomics/effects/goods/carry.js';
@@ -58,8 +58,7 @@ export function applyTradeChange(world: World, ctx: SystemContext, e: Entity, jo
   // A script may fix a unit's trade (`MISSIONS.md`, behaviour bit 6). It holds against every player order
   // and drill, but the soldier band is one trade: a fixed soldier's class still follows his weapon. Growing
   // out of an age class still reclasses the settler.
-  const soldierClassChange =
-    isSoldierJob(ctx.content, world.get(e, Settler).jobType) && isSoldierJob(ctx.content, jobType);
+  const soldierClassChange = isSoldier(world, ctx.content, e) && isSoldierJob(ctx.content, jobType);
   if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.JOB_LOCKED) && !soldierClassChange) return;
   // Soldier specializations follow the equipped good. A profession order must not combine one
   // weapon's damage with another class's health and attack events, or conjure a replacement weapon.
@@ -70,10 +69,9 @@ export function applyTradeChange(world: World, ctx: SystemContext, e: Entity, jo
       : undefined;
   if (armedClass?.jobType !== undefined && isSoldierJob(ctx.content, armedClass.jobType)) {
     jobType = armedClass.jobType;
-    if (world.has(e, Weapon)) world.mut(e, Weapon).weaponTypeId = armedClass.typeId;
-    else world.add(e, Weapon, { weaponTypeId: armedClass.typeId });
+    setWornWeapon(world, e, armedClass.typeId);
   }
-  const fighterAnchor = isFighterJob(ctx.content, world.get(e, Settler).jobType)
+  const fighterAnchor = isFighter(world, ctx.content, e)
     ? (world.tryGet(e, Stance)?.anchorCell ?? null)
     : null;
   const tradeChanged = world.get(e, Settler).jobType !== jobType;
@@ -114,7 +112,7 @@ export function applyTradeChange(world: World, ctx: SystemContext, e: Entity, jo
   // Leaving the fighter trades disarms both the Equipment display slots and the combat Weapon/Armor, since
   // the render draws the armed look from the equipped weapon good over the job.
   if (!isFighterJob(ctx.content, jobType)) {
-    world.remove(e, Weapon);
+    setWornWeapon(world, e, null);
     world.remove(e, Armor);
     shedSlotGood(world, e, 'weapon', 'hands');
     shedSlotGood(world, e, 'armor', 'hands');

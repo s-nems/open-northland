@@ -22,6 +22,7 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { fx, ONE, Simulation, type TerrainMap } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { learn } from '../../../src/systems/orders/education.js';
+import { settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { planTraining } from '../../../src/systems/settlers/drives/training.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
@@ -130,7 +131,7 @@ function graduate(
   const p = sim.world.get(pupil, Position);
   const node = nodeOfPosition(p.x, p.y);
   const { pass, plan } = plannerContextAt(sim, pupil, terrain.nodeAtClamped(node.hx, node.hy));
-  planTraining(plan, sim.world.get(pupil, Settler), pass.spacing, pass.idle, undefined);
+  planTraining(plan, settlerIdentity(sim.world, sim.content, pupil), pass.spacing, pass.idle, undefined);
 }
 
 function postGraduates(sim: Simulation, enabled: boolean): void {

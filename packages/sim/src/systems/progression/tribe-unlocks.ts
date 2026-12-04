@@ -13,7 +13,7 @@ import {
 import { contentIndex } from '../../core/content-index.js';
 import type { ChangeFeed, Component, Entity, World } from '../../ecs/world.js';
 import type { System } from '../context.js';
-import { isHeroJob } from '../readviews/jobs.js';
+import { isHero } from '../readviews/people/roles.js';
 
 /** What the sweep has not looked at yet: membership changes of the stores that decide whether a
  *  settler unlocks a tribe, trade writes (a hero retrained into a trade), and the placement rules. */
@@ -47,7 +47,7 @@ function unlocksTribe(world: World, content: ContentSet, e: Entity): { owner: nu
   if (!world.has(e, Person)) return null;
   const settler = world.tryGet(e, Settler);
   const owner = ownerOf(world, e);
-  if (settler === undefined || owner === undefined || isHeroJob(content, settler.jobType)) return null;
+  if (settler === undefined || owner === undefined || isHero(world, content, e)) return null;
   if (playerPlacementTribes(world, owner) === null || tribeUnlockedFor(world, owner, settler.tribe))
     return null;
   if (!buildsHouses(content, settler.tribe)) return null;

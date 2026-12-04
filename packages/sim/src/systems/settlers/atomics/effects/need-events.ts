@@ -1,11 +1,11 @@
 import type { AtomicAnimation } from '@open-northland/data';
-import { needsEnabled, Settler, type SettlerView } from '../../../../components/index.js';
+import { needsEnabled, type SettlerIdentity } from '../../../../components/index.js';
 import type { AtomicEffect } from '../../../../core/atomic-effect.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { SystemContext } from '../../../context.js';
 import { applyNeedUnits, mutNeeds, settlerCarriesNeeds } from '../../../lifecycle/needs/index.js';
 import { atomicClip, clipEventFactsOf, clipFrameAt } from '../../../readviews/animations.js';
-import { ATOMIC_EVENT_CHANNEL, jobIgnoresHomeHouse } from '../../../readviews/index.js';
+import { ATOMIC_EVENT_CHANNEL, jobIgnoresHomeHouse, trySettlerIdentity } from '../../../readviews/index.js';
 import { isAtOwnHome } from '../../indoors.js';
 
 // The need half of an atomic: the extracted `atomicanimations.ini` `event <at> <channel> <delta>` tuples,
@@ -35,7 +35,7 @@ export function applyAtomicNeedEvents(
   repeatClip = true,
 ): void {
   if (!needsEnabled(world)) return;
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined) return;
   applyClipNeedEvents(
     world,
@@ -53,7 +53,7 @@ export function applyClipNeedEvents(
   world: World,
   ctx: SystemContext,
   e: Entity,
-  settler: SettlerView,
+  settler: SettlerIdentity,
   animation: AtomicAnimation | undefined,
   clipTick: number,
   repeatClip = true,

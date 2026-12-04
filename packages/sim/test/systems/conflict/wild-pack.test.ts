@@ -8,7 +8,6 @@ import {
   Frightened,
   Health,
   HerdMember,
-  Settler,
   StayPoint,
   stampMissionBehaviour,
   UnreachableTargets,
@@ -22,7 +21,7 @@ import {
   isFleeThreat,
 } from '../../../src/systems/conflict/targeting.js';
 import { atomicSystem, cleanupSystem, combatSystem, herdingSystem } from '../../../src/systems/index.js';
-import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
+import { MILITARY_MODE, settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { KIN_ALARM_RADIUS_NODES } from '../../../src/systems/settlers/atomics/effects/combat/hit/reactions.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
@@ -409,7 +408,9 @@ describe('wild pack targeting', () => {
     sim.world.add(boar, Anger, { until: sim.tick }); // lapsed this very tick
     sim.world.add(boar, Engagement, { repathAt: 0, target: victim });
     const ctx = ctxOf(sim);
-    expect(isFleeThreat(sim.world, ctx, victim, sim.world.get(victim, Settler), boar, new Set())).toBe(true);
+    expect(
+      isFleeThreat(sim.world, ctx, victim, settlerIdentity(sim.world, sim.content, victim), boar, new Set()),
+    ).toBe(true);
 
     combatSystem(sim.world, ctx);
 

@@ -13,6 +13,7 @@ import {
   ridesPinnedShip,
   type SnapshotEntity,
   settlerExperienceOf,
+  settlerIdentityOf,
   settlerNeedsOf,
 } from '../../../game/snapshot/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
@@ -130,13 +131,12 @@ function fightRow(
   const sharePct = Math.trunc(
     (systems.personalFightPoints(experience) * PERCENT) / systems.FIGHT_EXPERIENCE_FULL,
   );
-  const settler = comps.Settler as { tribe?: unknown; jobType?: unknown } | undefined;
-  const tribe = num(settler?.tribe);
+  const settler = settlerIdentityOf(comps);
   const effects =
-    ctx.fightEffects === undefined || tribe === undefined
+    ctx.fightEffects === undefined || settler === undefined
       ? undefined
       : ctx.fightEffects(
-          { tribe, jobType: num(settler?.jobType) ?? null },
+          settler,
           num((comps.Weapon as { weaponTypeId?: unknown } | undefined)?.weaponTypeId),
           experience,
         );

@@ -1,8 +1,8 @@
-import { Settler, Sheltering } from '../../components/index.js';
+import { Sheltering } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { System, SystemContext } from '../context.js';
 import { clearNavState } from '../movement/nav-state.js';
-import { sheltersOnAlarm } from '../readviews/index.js';
+import { sheltersOnAlarm, trySettlerIdentity } from '../readviews/index.js';
 import { stepOut } from '../settlers/indoors.js';
 import { wakeIdle } from '../settlers/planner/idle-replan.js';
 import { shelterStillHolds } from './shelters.js';
@@ -25,7 +25,7 @@ export const defenceSystem: System = (world, ctx) => {
 /** Whether `e`'s claim still stands: its building still holds a garrison, and the settler is still one of
  *  the trades that runs for cover (a civilian drilled into a soldier mid-alarm goes back to fighting). */
 function holdsItsShelter(world: World, ctx: SystemContext, e: Entity): boolean {
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined || !sheltersOnAlarm(ctx.content, settler.jobType)) return false;
   return shelterStillHolds(world, ctx, world.get(e, Sheltering).shelter);
 }

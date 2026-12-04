@@ -1,25 +1,23 @@
 import { type ContentSet, footprintCellDx, hexDistanceBetween } from '@open-northland/data';
-import {
-  Building,
-  Garrison,
-  JobAssignment,
-  Position,
-  Settler,
-  UnderConstruction,
-  Weapon,
-} from '../../components/index.js';
+import { Building, Garrison, JobAssignment, Position, UnderConstruction } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { ContentContext, MapContext } from '../context.js';
 import { houseFootprintOf } from '../footprint/geometry.js';
 import type { HouseKey } from '../readviews/house.js';
-import { houseBow, isFighterJob, isRangedWeapon, WEAPON_MAIN_TYPE } from '../readviews/index.js';
+import {
+  houseBow,
+  isFighterJob,
+  isRangedWeapon,
+  trySettlerIdentity,
+  WEAPON_MAIN_TYPE,
+} from '../readviews/index.js';
 import { hexNodeDistance, nearestHexCell } from '../spatial/metric.js';
 import { entityNode } from '../spatial/nodes.js';
 import { buildingWorkerJobs } from '../stores/index.js';
 import { buildingBodyNodes } from './target-node.js';
-import { attackerWeapon, type WeaponReach } from './weapons.js';
+import { armedWith, type WeaponReach } from './weapons.js';
 
 // The tower post: which one a fighter is entitled to man, whether it is manning one right now, and what
 // manning does to its reach.
@@ -40,8 +38,9 @@ export const TOWER_RANGE_BONUS_NODES = 4;
  * that is not a posted fighter. Re-derived rather than remembered, so a garrison whose tower fell or whose
  * trade changed stops qualifying the same tick.
  */
-export function towerPostFor(world: World, ctx: ContentContext, e: Entity, jobType: number): Entity | null {
-  if (!isFighterJob(ctx.content, jobType)) return null;
+export function towerPostFor(world: World, ctx: ContentContext, e: Entity): Entity | null {
+  const jobType = trySettlerIdentity(world, ctx.content, e)?.jobType ?? null;
+  if (jobType === null || !isFighterJob(ctx.content, jobType)) return null;
   const workplace = world.tryGet(e, JobAssignment)?.workplace;
   if (workplace === undefined || !world.isAlive(workplace)) return null;
   const b = world.tryGet(workplace, Building);
@@ -91,8 +90,7 @@ export function mannedPostOf(world: World, ctx: ContentContext, e: Entity): Enti
 
 /** Whether `e`, standing on `post` ({@link standsAtPost}), is still entitled to it ({@link towerPostFor}). */
 export function holdsPost(world: World, ctx: ContentContext, e: Entity, post: Entity): boolean {
-  const jobType = world.tryGet(e, Settler)?.jobType;
-  return jobType != null && towerPostFor(world, ctx, e, jobType) === post;
+  return towerPostFor(world, ctx, e) === post;
 }
 
 /** A garrison's reach band, counted from its post's nearest wall ({@link postReachDistance}): a bow's far
@@ -126,8 +124,7 @@ const garrisonReaches = new WeakMap<ContentSet, WeakMap<WeaponReach, WeaponReach
  *  ({@link postReachDistance}): the {@link garrisonReach} of the bow he holds, the band his combat search and
  *  swing read. 0 without a bow. */
 export function postShotReach(world: World, ctx: ContentContext, e: Entity): number {
-  const settler = world.get(e, Settler);
-  const held = attackerWeapon(ctx, settler.tribe, settler.jobType, world.tryGet(e, Weapon)?.weaponTypeId);
+  const held = armedWith(world, ctx, e);
   return held !== null && isRangedWeapon(held.weapon) ? garrisonReach(ctx.content, held).maxRange : 0;
 }
 

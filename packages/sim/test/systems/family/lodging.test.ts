@@ -15,7 +15,6 @@ import {
   Position,
   Residence,
   Resting,
-  Settler,
   Stockpile,
 } from '../../../src/components/index.js';
 import { fx, ONE, ZERO } from '../../../src/core/fixed.js';
@@ -25,6 +24,7 @@ import { homeFamilyCapacity } from '../../../src/systems/family/home-quality.js'
 import { familyCountOf } from '../../../src/systems/family/households.js';
 import { familySystem } from '../../../src/systems/family/index.js';
 import { wearLodging } from '../../../src/systems/family/lodging.js';
+import { settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { planHomeTopUp } from '../../../src/systems/settlers/drives/at-home.js';
 import { collectSupplyTally } from '../../../src/systems/stores/index.js';
 import { standingHouse } from '../../fixtures/buildings.js';
@@ -191,7 +191,7 @@ function sleepAtHome(sim: Simulation, sleeper: Entity, home: Entity): boolean {
     sim.world,
     ctxOf(sim),
     sleeper,
-    sim.world.get(sleeper, Settler),
+    settlerIdentity(sim.world, sim.content, sleeper),
     collectSupplyTally(sim.world),
   );
 }
@@ -218,7 +218,7 @@ describe('furniture housing extra families', () => {
         sim.world,
         ctxOf(sim),
         extra,
-        sim.world.get(extra, Settler),
+        settlerIdentity(sim.world, sim.content, extra),
         collectSupplyTally(sim.world),
       ),
     ).toBe(true);

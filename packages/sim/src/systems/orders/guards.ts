@@ -20,7 +20,8 @@ import type { SystemContext } from '../context.js';
 import { releaseSiteClaim } from '../economy/site-claim.js';
 import { isAdultSettler } from '../family/eligibility.js';
 import { atomicClipName, isInterruptibleAtomic } from '../readviews/animations.js';
-import { isHeroJob } from '../readviews/jobs.js';
+import { settlerIdentity } from '../readviews/people/identity.js';
+import { isHero } from '../readviews/people/roles.js';
 import { atomicHoldsSettler } from '../settlers/atomics/busy.js';
 import { callOffCoinDrill } from '../settlers/drives/coin-drill-coins.js';
 
@@ -38,10 +39,7 @@ export function isOrderableSettler(world: World, e: Entity): boolean {
  *  `jobtypes.ini` lets no hero class hold a workplace (`canHaveWorkHouseFlag 0`). */
 export function isTradeAssignable(world: World, content: ContentSet, e: Entity): boolean {
   return (
-    isOrderableSettler(world, e) &&
-    !world.has(e, Age) &&
-    !world.has(e, Female) &&
-    !isHeroJob(content, world.get(e, Settler).jobType)
+    isOrderableSettler(world, e) && !world.has(e, Age) && !world.has(e, Female) && !isHero(world, content, e)
   );
 }
 
@@ -53,11 +51,7 @@ export function mayChangeTrade(world: World, content: ContentSet, e: Entity): bo
 
 /** Whether `e` may be moved into a home: an owned grown settler other than a hero, who takes no building. */
 export function mayTakeHome(world: World, content: ContentSet, e: Entity): boolean {
-  return (
-    isOrderableSettler(world, e) &&
-    isAdultSettler(world, e) &&
-    !isHeroJob(content, world.get(e, Settler).jobType)
-  );
+  return isOrderableSettler(world, e) && isAdultSettler(world, e) && !isHero(world, content, e);
 }
 
 /**
@@ -125,6 +119,10 @@ export function deferOrderDuringAtomic(
  *  interruptible. */
 export function atomicBlocksOrder(world: World, ctx: SystemContext, e: Entity): boolean {
   if (!atomicHoldsSettler(world, e)) return false;
-  const clip = atomicClipName(ctx.content, world.get(e, Settler), world.get(e, CurrentAtomic).atomicId);
+  const clip = atomicClipName(
+    ctx.content,
+    settlerIdentity(world, ctx.content, e),
+    world.get(e, CurrentAtomic).atomicId,
+  );
   return clip === undefined || !isInterruptibleAtomic(ctx.content, clip);
 }

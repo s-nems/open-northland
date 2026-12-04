@@ -19,6 +19,7 @@ import { bindHaulFlag } from '../../../../src/systems/economy/work-flag.js';
 import { unstampResourceFootprint } from '../../../../src/systems/footprint/resources.js';
 import { plannerSystem } from '../../../../src/systems/index.js';
 import { removeLandscapes } from '../../../../src/systems/landscape/edits.js';
+import { playedIdentity } from '../../../../src/systems/readviews/index.js';
 import {
   markPorterDormant,
   porterDormant,
@@ -127,6 +128,7 @@ describe('porter dormancy', () => {
       here: sim.terrain.nodeAt(0, 0),
       tribe: VIKING,
       jobType: CARRIER,
+      identity: playedIdentity(VIKING, CARRIER),
       experience: new Map(),
       owner: undefined,
       limit: null,
@@ -155,6 +157,7 @@ describe('porter dormancy', () => {
       here: anchorCell(sim, 1, 0),
       tribe: VIKING,
       jobType: CARRIER,
+      identity: playedIdentity(VIKING, CARRIER),
       experience: new Map(),
       owner: undefined,
       limit: null,
@@ -189,6 +192,7 @@ describe('porter dormancy', () => {
       here: anchorCell(sim, 0, 0),
       tribe: VIKING,
       jobType: CARRIER,
+      identity: playedIdentity(VIKING, CARRIER),
       experience: new Map(),
       owner: 0,
       limit: navigationLimitFor(sim.world, sim.content, sim.terrain, porter),
@@ -216,6 +220,7 @@ describe('porter dormancy', () => {
       here: anchorCell(sim, 0, 0),
       tribe: VIKING,
       jobType: CARRIER,
+      identity: playedIdentity(VIKING, CARRIER),
       experience: new Map(),
       owner: undefined,
       limit: null,

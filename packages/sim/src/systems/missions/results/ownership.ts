@@ -30,7 +30,7 @@ import { leaveFamily } from '../../family/widowhood.js';
 import { cutAnimalBindings } from '../../livestock/capture.js';
 import { resizeUnitPoolForOwner } from '../../match/strength-rules.js';
 import { anchorAtFeet } from '../../orders/combat.js';
-import { isFighterJob, MILITARY_MODE } from '../../readviews/index.js';
+import { isFighter, MILITARY_MODE } from '../../readviews/index.js';
 import { callOffCoinDrill } from '../../settlers/drives/coin-drill-coins.js';
 import { releaseTowerPost } from '../../settlers/drives/tower-post.js';
 import { relinkSignpost } from '../../signposts/index.js';
@@ -143,7 +143,7 @@ function restamp(pass: MissionPass, e: Entity, player: number): void {
   if (ownerOf(world, e) !== player) return;
   resizeUnitPoolForOwner(world, e, previous);
   if (isWildlife(world, e)) cutAnimalBindings(world, ctx, e);
-  if (!world.has(e, Person) || !isFighterJob(ctx.content, world.get(e, Settler).jobType)) return;
+  if (!world.has(e, Person) || !isFighter(world, ctx.content, e)) return;
   world.remove(e, Engagement);
   world.remove(e, AttackOrder);
   world.remove(e, NoRegeneration);

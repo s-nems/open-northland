@@ -1,5 +1,6 @@
 // Pure projections of the immutable `content` into the rule tables systems consult; a view adds no
-// mechanic of its own. `./equip-pick.ts` is the exception: it reads world and terrain for the pick menu.
+// mechanic of its own. `./equip-pick.ts` reads world and terrain for the pick menu, and `./people/` reads
+// what a settler is (its played identity, role and stage) off its components.
 
 export {
   ATOMIC_EVENT_CHANNEL,
@@ -103,6 +104,20 @@ export {
   firstLandscapeGfxOf,
   MEAT_LANDSCAPE_SLUG,
 } from './landscape.js';
+export {
+  playedIdentity,
+  playedJobOf,
+  settlerIdentity,
+  trySettlerIdentity,
+} from './people/identity.js';
+export {
+  isFighter,
+  isHero,
+  isMonster,
+  isSoldier,
+  monsterRulesOfSettler,
+} from './people/roles.js';
+export { hasNoTrade, stageOf } from './people/stage.js';
 export { productionAtomic } from './production-atomic.js';
 export {
   defaultStance,

@@ -23,7 +23,7 @@ import type { TerrainGraph } from '../../../../nav/terrain/index.js';
 import { deckReachOf } from '../../../conflict/deck-fire.js';
 import { SIGHT_RADIUS_NODES } from '../../../conflict/targeting.js';
 import { garrisonReach, mannedPostOf, postSpan, standsAtPost } from '../../../conflict/tower-post.js';
-import { attackerWeapon, vehicleWeapon } from '../../../conflict/weapons.js';
+import { armedWith, type attackerWeapon, vehicleWeapon } from '../../../conflict/weapons.js';
 import type { SystemContext } from '../../../context.js';
 import { ownedFighters } from '../../../movement/collision/owned-fighters.js';
 import { houseBow, houseNationOf } from '../../../readviews/index.js';
@@ -508,8 +508,7 @@ function engages(world: World, owner: number, player: number): boolean {
 
 /** The weapon `e` fights with and its reach band, or null for an unarmed man. */
 function heldWeapon(world: World, ctx: SystemContext, e: Entity): ReturnType<typeof attackerWeapon> {
-  const settler = world.get(e, Settler);
-  return attackerWeapon(ctx, settler.tribe, settler.jobType, world.tryGet(e, Weapon)?.weaponTypeId);
+  return armedWith(world, ctx, e);
 }
 
 /** The far reach of the weapon `e` fights with, 0 for an unarmed man. */

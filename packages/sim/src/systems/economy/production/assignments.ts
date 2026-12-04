@@ -13,6 +13,7 @@ import type { SystemContext } from '../../context.js';
 import { religionAllowsClip } from '../../lifecycle/needs/religion.js';
 import { emptyNeedSubject, needSubjectInto, settlerMeetsNeed } from '../../progression/index.js';
 import { atomicClip, clipClockAt } from '../../readviews/animations.js';
+import { settlerIdentity } from '../../readviews/index.js';
 import { productionAtomic } from '../../readviews/production-atomic.js';
 import { clipSpendsReligion } from '../../readviews/religion.js';
 import { isWorkplaceOperator } from '../../stores/operators.js';
@@ -200,7 +201,7 @@ function mayCraft(
   batchTick: number,
   probe?: ClaimProbe,
 ): boolean {
-  const settler = world.get(operator, Settler);
+  const settler = settlerIdentity(world, ctx.content, operator);
   const atomic = productionAtomic(ctx.content, settler, cycle.goodType);
   if (atomic === undefined) return true;
   const clip = atomicClip(ctx.content, settler, atomic);

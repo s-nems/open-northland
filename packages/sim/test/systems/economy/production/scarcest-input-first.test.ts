@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Owner, Position, Stockpile } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../../src/index.js';
+import { playedIdentity } from '../../../../src/systems/readviews/index.js';
 import {
   type InputShortfall,
   nearestMissingInputSource,
@@ -76,6 +77,7 @@ function bakehouseScene(
     here: cell(sim, 2, 0),
     tribe: VIKING,
     jobType: CARRIER,
+    identity: playedIdentity(VIKING, CARRIER),
     experience: new Map(),
     owner: undefined,
     limit: null,

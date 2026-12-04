@@ -9,7 +9,6 @@ import {
   Owner,
   Position,
   ResourceFootprint,
-  Settler,
   Stance,
   WALK_DIRECTION,
   type WalkDirection,
@@ -46,7 +45,7 @@ import {
   ATOMIC_EVENT_TYPE_MOVE_FORWARD,
   ATOMIC_EVENT_TYPE_PLAY_SOUND_FX,
 } from '../../../../../src/systems/readviews/animations.js';
-import { MILITARY_MODE } from '../../../../../src/systems/readviews/index.js';
+import { MILITARY_MODE, settlerIdentity } from '../../../../../src/systems/readviews/index.js';
 import { lungeForward } from '../../../../../src/systems/settlers/atomics/effects/combat/index.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import { fixtureTick, nextTickCtxOf } from '../../../../fixtures/context.js';
@@ -120,7 +119,7 @@ describe('combatSystem - the swing carries the ATTACK-event hit-frame + the weap
     startAttack(
       sim.world,
       ctxOf(sim),
-      sim.world.get(wolf, Settler),
+      settlerIdentity(sim.world, sim.content, wolf),
       wolf,
       target,
       { damage: 100, hitSoundType: undefined },
@@ -209,7 +208,7 @@ describe('combatSystem - the swing carries the ATTACK-event hit-frame + the weap
     startAttack(
       sim.world,
       ctxOf(sim),
-      sim.world.get(form, Settler),
+      settlerIdentity(sim.world, sim.content, form),
       form,
       target,
       { damage: 100, hitSoundType: undefined },
@@ -232,7 +231,7 @@ describe('combatSystem - the swing carries the ATTACK-event hit-frame + the weap
     startAttack(
       sim.world,
       ctxOf(sim),
-      sim.world.get(quiet, Settler),
+      settlerIdentity(sim.world, sim.content, quiet),
       quiet,
       quietTarget,
       { damage: 100, hitSoundType: undefined },
@@ -413,7 +412,7 @@ describe('atomicSystem - repeating swings at the animation cadence', () => {
     // before it and cut by the blow time the target took, each gain slowed by what its counter held. The
     // needs pass runs ahead of the blow, so every blow after the first lands on a tick that also heals.
     const column = IRON_SPEAR_DAMAGE['0'];
-    const clip = attackClipTiming(sim.content, sim.world.get(attacker, Settler)).length;
+    const clip = attackClipTiming(sim.content, settlerIdentity(sim.world, sim.content, attacker)).length;
     const struck = clip * fightUnitsPerClipTick(MELEE_BLOW_POINTS_RATE);
     const taken = clip * fightUnitsPerClipTick(BLOW_TAKEN_POINTS_RATE);
     let struckHeld = 0;

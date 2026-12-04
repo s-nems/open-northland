@@ -1,8 +1,8 @@
 import type { WeaponArrowBlock } from '@open-northland/data';
-import { isWildlife, Settler, Weapon } from '../../../../../../components/index.js';
+import { isWildlife, Settler } from '../../../../../../components/index.js';
 import type { Fixed } from '../../../../../../core/fixed.js';
 import type { Entity, World } from '../../../../../../ecs/world.js';
-import { attackerWeapon } from '../../../../../conflict/weapons.js';
+import { armedWith } from '../../../../../conflict/weapons.js';
 import type { SystemContext } from '../../../../../context.js';
 import { HIT_DIRECTION_BIN, hitDirectionBinOf } from './damage.js';
 
@@ -20,10 +20,8 @@ export function rolledArrowBlock(
   victim: Entity,
   from: { readonly x: Fixed; readonly y: Fixed } | undefined,
 ): WeaponArrowBlock | undefined {
-  const settler = world.tryGet(victim, Settler);
-  if (settler === undefined || isWildlife(world, victim)) return undefined;
-  const worn = world.tryGet(victim, Weapon)?.weaponTypeId;
-  const block = attackerWeapon(ctx, settler.tribe, settler.jobType, worn)?.weapon.arrowBlock;
+  if (!world.has(victim, Settler) || isWildlife(world, victim)) return undefined;
+  const block = armedWith(world, ctx, victim)?.weapon.arrowBlock;
   if (block === undefined) return undefined;
   if (hitDirectionBinOf(world, victim, from) === HIT_DIRECTION_BIN.BEHIND) return undefined;
   return ctx.rng.int(PERCENT) < block.chancePct ? block : undefined;

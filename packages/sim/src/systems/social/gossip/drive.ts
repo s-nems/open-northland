@@ -26,6 +26,7 @@ import { carriesNeeds, NEED_DRIVE_THRESHOLD, needLevel } from '../../lifecycle/n
 import { nextBandTick } from '../../lifecycle/needs/levels.js';
 import { stopAtNextNode } from '../../movement/nav-state.js';
 import { atomicDuration } from '../../readviews/animations.js';
+import { trySettlerIdentity } from '../../readviews/index.js';
 import {
   approachPartner,
   driveMirroredPairs,
@@ -184,8 +185,8 @@ function drivePair(
 ): 'roundPlaying' | undefined {
   // Read first: a pair mid-walk or mid-round changes nothing, and a write would mark both as touched.
   const ca = world.get(a, Chat);
-  const sa = world.tryGet(a, Settler);
-  const sb = world.tryGet(b, Settler);
+  const sa = trySettlerIdentity(world, ctx.content, a);
+  const sb = trySettlerIdentity(world, ctx.content, b);
   if (sa === undefined || sb === undefined) {
     endChat(world, ctx.tick, a);
     return;

@@ -5,7 +5,7 @@ import { contentIndex, levelOfStage, stageOfLevel } from '../../../core/content-
 import type { Entity, World } from '../../../ecs/world.js';
 import { resizeUnitHealth } from '../../lifecycle/unit-health.js';
 import { ruledBuildingPool } from '../../match/strength-rules.js';
-import { isHeroJob } from '../../readviews/jobs.js';
+import { isHero } from '../../readviews/people/roles.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionSeatTribe } from '../script.js';
 
@@ -72,8 +72,7 @@ function retribe(
   const ours = (tribe: number): boolean => tribe === seat.authored && tribe !== giver?.chosen;
   const settler = world.tryGet(e, Settler);
   if (settler !== undefined) {
-    if (!world.has(e, Person) || !ours(settler.tribe) || isHeroJob(ctx.content, settler.jobType))
-      return false;
+    if (!world.has(e, Person) || !ours(settler.tribe) || isHero(world, ctx.content, e)) return false;
     setSettlerTribe(world, e, seat.chosen);
     return true;
   }

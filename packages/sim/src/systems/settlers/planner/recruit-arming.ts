@@ -35,7 +35,7 @@ import {
   armorGoodsByProtection,
   isBarracks,
   isBarracksOrFoundation,
-  isSoldierJob,
+  isSoldier,
   weaponDamageVsMaterial,
   weaponGoodsByStrength,
 } from '../../readviews/index.js';
@@ -85,7 +85,7 @@ export function dispatchRecruitArming(pass: PlannerPass): void {
     if (booking.intent === 'trainSoldiers') continue; // never armed (enlist unmarks; a beat may race it)
     if (world.has(e, TrainingOrder)) continue; // still drilling
     const settler = world.get(e, Settler);
-    if (!isSoldierJob(ctx.content, settler.jobType)) continue; // fell out - the assistant sweep drops it
+    if (!isSoldier(world, ctx.content, e)) continue; // fell out - the assistant sweep drops it
     if (world.has(e, EquipOrder) || world.has(e, Age) || anotherSystemOwns(world, e)) continue;
     // A recruit with its hands or its walk spoken for is left to finish: a dispatch now would restamp the
     // claim it holds onto the weapon while it keeps walking elsewhere. One held by its clip (asleep,
@@ -552,7 +552,7 @@ export function armRecruitInPlace(search: ArmingSearch, e: Entity, barracks: Ent
   const { intent } = booking;
   const settler = world.get(e, Settler);
   const owner = ownerOf(world, e);
-  if (owner === undefined || !isSoldierJob(ctx.content, settler.jobType)) return;
+  if (owner === undefined || !isSoldier(world, ctx.content, e)) return;
   if (!isBarracks(world, ctx, barracks) || !sameSide(world, e, barracks)) return;
   let route: FetchRoute | undefined;
   const routeOf = (): FetchRoute => (route ??= fetchRouteFor(search, e, owner));

@@ -11,6 +11,7 @@ import {
   type NeedDrain,
   type NeedLevels,
   ONE,
+  type SettlerIdentity,
   type SettlerNeedsView,
   systems,
   type WorldSnapshot,
@@ -472,6 +473,16 @@ export function isFinishedBuilding(e: SnapshotEntity): boolean {
   if (!isBuilding(e) || e.components.UnderConstruction !== undefined) return false;
   const built = builtFractionOf(e);
   return built !== undefined && built >= ONE;
+}
+
+/** The identity a snapshot settler's content lookups key by (`systems.settlerIdentity`), off its
+ *  `components`; undefined for a non-settler. */
+export function settlerIdentityOf(
+  components: Readonly<Record<string, unknown>>,
+): SettlerIdentity | undefined {
+  const s = components.Settler as { tribe?: unknown; jobType?: unknown } | undefined;
+  const tribe = num(s?.tribe);
+  return tribe === undefined ? undefined : systems.playedIdentity(tribe, num(s?.jobType) ?? null);
 }
 
 /** Undefined for a jobless settler, whose `jobType` is `null`, as well as for a non-settler. */

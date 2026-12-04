@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Age, AttackOrder, Health, Owner, Settler } from '../../../src/components/index.js';
+import { Age, AttackOrder, Health, Owner } from '../../../src/components/index.js';
 import { Simulation } from '../../../src/index.js';
 import { isValidOrderedTarget, isValidTarget } from '../../../src/systems/conflict/targeting.js';
 import { ADULT_AGE_TICKS, CHILD_AGE_TICKS, growthSystem } from '../../../src/systems/lifecycle/ageclass.js';
 import { attackUnit } from '../../../src/systems/orders/combat.js';
+import { settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import {
   combatCadenceContent,
@@ -30,7 +31,7 @@ describe('child immunity', () => {
     it(`protects age class ${jobType} from targeting and every combat hit source`, () => {
       const { sim, attacker, child } = setup(jobType, jobType < 3 ? 0 : CHILD_AGE_TICKS);
       const ctx = ctxOf(sim);
-      const identity = sim.world.get(attacker, Settler);
+      const identity = settlerIdentity(sim.world, sim.content, attacker);
       expect(isValidTarget(sim.world, ctx, attacker, identity, child)).toBe(false);
       expect(isValidOrderedTarget(sim.world, ctx, attacker, identity, child)).toBe(false);
       attackUnit(sim.world, ctx, { kind: 'attackUnit', entity: attacker, target: child });
@@ -51,10 +52,18 @@ describe('child immunity', () => {
     expect(resolveCombatHit(sim.world, ctx, attacker, child, { damage: 1000 }, [], 'melee')).toBeNull();
     growthSystem(sim.world, ctx);
     expect(sim.world.has(child, Age)).toBe(false);
-    expect(isValidTarget(sim.world, ctx, attacker, sim.world.get(attacker, Settler), child)).toBe(true);
-    expect(isValidOrderedTarget(sim.world, ctx, attacker, sim.world.get(attacker, Settler), child)).toBe(
-      true,
-    );
+    expect(
+      isValidTarget(sim.world, ctx, attacker, settlerIdentity(sim.world, sim.content, attacker), child),
+    ).toBe(true);
+    expect(
+      isValidOrderedTarget(
+        sim.world,
+        ctx,
+        attacker,
+        settlerIdentity(sim.world, sim.content, attacker),
+        child,
+      ),
+    ).toBe(true);
     expect(resolveCombatHit(sim.world, ctx, attacker, child, { damage: 1000 }, [], 'melee')).not.toBeNull();
     expect(sim.world.get(child, Health).hitpoints).toBe(0);
   });

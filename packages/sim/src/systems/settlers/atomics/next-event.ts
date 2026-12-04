@@ -1,4 +1,4 @@
-import { type CurrentAtomicState, Settler } from '../../../components/index.js';
+import type { CurrentAtomicState } from '../../../components/index.js';
 import type { DeepReadonly, Entity, World } from '../../../ecs/world.js';
 import type { ContentContext } from '../../context.js';
 import {
@@ -10,6 +10,7 @@ import {
   eventTick,
   eventTickWithin,
 } from '../../readviews/animations.js';
+import { trySettlerIdentity } from '../../readviews/index.js';
 import { soundingClipOf } from './sound-cue.js';
 
 /**
@@ -56,7 +57,7 @@ export function nextAtomicEventTick(
       }
     }
   }
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined) return due;
   const clip = atomicClip(ctx.content, settler, running.atomicId);
   if (clip !== undefined) {

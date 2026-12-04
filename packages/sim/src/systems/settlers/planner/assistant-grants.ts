@@ -131,7 +131,7 @@ export function dispatchAssistantGrants(pass: PlannerPass): void {
     // builder off that site while he is away.
     if (holdsSoloSite(world, e)) continue;
     // A tower's garrison leaves the wall for mead alone; the player sends him for the rest. Owner's ruling.
-    const posted = towerPostFor(world, ctx, e, jobType) !== null;
+    const posted = towerPostFor(world, ctx, e) !== null;
     const toolless = !toolHelpsJob(ctx.content, jobType);
     const kept = reads.keptFrom(owner, assistantGrantGroupOf(ctx.content, jobType));
 
@@ -459,7 +459,7 @@ export function owedAssistantGrants(world: World, ctx: SystemContext, e: Entity)
   const owner = ownerOf(world, e);
   const jobType = world.tryGet(e, Settler)?.jobType ?? null;
   if (owner === undefined || jobType === null || !mayChangeEquipment(world, ctx.content, e)) return [];
-  if (towerPostFor(world, ctx, e, jobType) !== null) return [];
+  if (towerPostFor(world, ctx, e) !== null) return [];
   const wanted = collectGrantSpecs(world, ctx).get(owner);
   if (wanted === undefined) return [];
   const toolless = !toolHelpsJob(ctx.content, jobType);

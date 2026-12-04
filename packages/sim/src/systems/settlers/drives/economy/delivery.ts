@@ -175,7 +175,7 @@ export function planDelivery(
     world.remove(entity, YardDeliveryRoute);
     if (liftsWithHaulingCart(world, entity)) {
       const aboard = haulingCartHoldGood(world, ctx.content, entity, load.goodType);
-      startCartUnload(world, ctx, entity, worker, store, aboard);
+      startCartUnload(world, ctx, entity, worker.identity, store, aboard);
       return;
     }
     startAtomic(
@@ -183,7 +183,7 @@ export function planDelivery(
       entity,
       PILEUP_ATOMIC_ID,
       { kind: 'pileup', store },
-      atomicDuration(ctx.content, worker, PILEUP_ATOMIC_ID),
+      atomicDuration(ctx.content, worker.identity, PILEUP_ATOMIC_ID),
       store,
     );
   });

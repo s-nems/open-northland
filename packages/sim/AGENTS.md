@@ -156,7 +156,7 @@ The hygiene suite enforces the import and nondeterminism boundary. Normal change
 | `missions`, `match` | map scripts and goals; match goals, standing and teardown |
 | `computer-player`, `map-ai`, `ai-shared` | see AI ownership below |
 | `map-escalation` | a map's modules (`ctx.mapModules`): the siege's attacks spawned at a keep, sea landings, an attack's aim past a fallen headquarters, the growing guard, gear steps, lost catapults raised again, the fortress's builders, carting porters and tower archers kept up |
-| `readviews` | content read views shared across systems |
+| `readviews` | content read views shared across systems; `people/` reads what a settler plays and is |
 
 A building stands as a look, a row of `content.buildingLooks`; it carries no tribe. A rule that depends
 on which house a building stands as (its footprint, hit points, stages, nation) reads it through the
@@ -170,6 +170,13 @@ actions out of such sets. The worker's tribe answers a yard's vehicle and equipp
 looks `startableHouses` lists for a nation it builds, and the placement probe takes that look; a test
 or scene literal names a house by tribe through `placingHouse` (a command) or `standingHouse` (a
 component).
+
+A settler's content lookups (atomics, clips, job-bound weapon rows) key by the job it is played as: a
+`SettlerIdentity`, minted only by `settlerIdentity` for a settler and `playedIdentity` for a job a caller
+names (`systems/readviews/people/`). What a settler is (fighter, soldier, hero, monster, its stage, a man
+without a trade) is asked of the settler through that folder's accessors, and what it fights with through
+`armedWith` (`systems/conflict/weapons.ts`); `Settler.jobType` is read directly for the trade it works.
+`setWornWeapon` is the one writer of `Weapon`.
 
 `test/` mirrors `src/`: system tests live in `test/systems/<system>/` and its subfolders (a
 `missions/results/` executor's test sits in `test/systems/missions/results/`), a large suite splits into

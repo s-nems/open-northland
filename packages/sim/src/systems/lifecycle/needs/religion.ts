@@ -1,9 +1,10 @@
 import type { AtomicAnimation } from '@open-northland/data';
-import { needsEnabled, Settler, SettlerNeeds, type SettlerView } from '../../../components/index.js';
+import { needsEnabled, type SettlerIdentity, SettlerNeeds } from '../../../components/index.js';
 import { ONE } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { ContentContext } from '../../context.js';
 import { atomicClip } from '../../readviews/animations.js';
+import { trySettlerIdentity } from '../../readviews/index.js';
 import { clipSpendsReligion } from '../../readviews/religion.js';
 import { settlerCarriesNeeds } from './drain-class.js';
 
@@ -18,7 +19,7 @@ export function religionAllowsAtomic(
   paidThrough = 0,
 ): boolean {
   if (atomicId === undefined || !needsEnabled(world)) return true;
-  const settler = world.tryGet(entity, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, entity);
   if (settler === undefined) return true;
   return religionAllowsClip(
     world,
@@ -35,7 +36,7 @@ export function religionAllowsClip(
   world: World,
   ctx: ContentContext,
   entity: Entity,
-  settler: SettlerView,
+  settler: SettlerIdentity,
   clip: AtomicAnimation | undefined,
   paidThrough: number,
 ): boolean {

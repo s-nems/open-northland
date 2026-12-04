@@ -3,7 +3,6 @@ import {
   Building,
   learningSlowdownFactor,
   ownerOf,
-  Settler,
   type SettlerIdentity,
   SettlerProgress,
   sameSide,
@@ -15,7 +14,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
 import { goodEnabled, jobEnabled, type NeedSubject, typeAllowed } from '../progression/index.js';
 import { ATOMIC_EVENT_TYPE_GET_TRAINING, atomicClip, atomicDuration } from '../readviews/animations.js';
-import { isFighterJob, isSchoolType } from '../readviews/index.js';
+import { isFighterJob, isSchoolType, settlerIdentity } from '../readviews/index.js';
 import { EXERCISE_ATOMIC_ID } from '../settlers/atomics/start.js';
 import { mayChangeTrade } from './guards.js';
 import { mayWalkToDrill, startDrill } from './training.js';
@@ -104,7 +103,7 @@ export function learn(world: World, ctx: SystemContext, command: Extract<Command
     !sameSide(world, entity, house)
   )
     return;
-  const settler = world.get(entity, Settler);
+  const settler = settlerIdentity(world, ctx.content, entity);
   const known = { jobType: settler.jobType, learned: world.get(entity, SettlerProgress).learned };
   if (knowsCourse(ctx.content, settler.tribe, known, target, typeId)) return;
   const owner = ownerOf(world, entity);

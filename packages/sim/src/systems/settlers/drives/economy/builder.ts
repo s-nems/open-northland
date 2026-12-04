@@ -654,7 +654,7 @@ function startHammer(
       e,
       buildAtomic,
       { kind: 'construct', site },
-      atomicDuration(ctx.content, plan, buildAtomic),
+      atomicDuration(ctx.content, plan.identity, buildAtomic),
       site,
     ),
   );

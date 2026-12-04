@@ -1,7 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import { Owner, Person, Settler, settlerTradeLog } from '../../../components/index.js';
 import type { ChangeFeed, Entity, World } from '../../../ecs/world.js';
-import { isFighterJob } from '../../readviews/index.js';
+import { isFighter } from '../../readviews/index.js';
 import { softColliderSettler } from './bodies.js';
 
 /** How an entity takes part in body collision: not at all, as a soft collider, or as a firm one. */
@@ -27,9 +27,8 @@ const indexes = new WeakMap<World, KindIndex>();
 
 /** `e`'s collider kind, read from its stores. */
 function deriveKind(world: World, content: ContentSet, e: Entity): ColliderKind {
-  const settler = softColliderSettler(world, e);
-  if (settler === undefined) return NOT_A_COLLIDER;
-  return isFighterJob(content, settler.jobType) ? FIRM_COLLIDER : SOFT_COLLIDER;
+  if (softColliderSettler(world, e) === undefined) return NOT_A_COLLIDER;
+  return isFighter(world, content, e) ? FIRM_COLLIDER : SOFT_COLLIDER;
 }
 
 /** Collider kinds by entity id, {@link NOT_A_COLLIDER} past the end. Valid until the next call. */

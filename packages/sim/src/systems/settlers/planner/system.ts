@@ -14,6 +14,7 @@ import type { Entity, World } from '../../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../nav/terrain/index.js';
 import type { System, SystemContext } from '../../context.js';
+import { settlerIdentity } from '../../readviews/index.js';
 import { navigationLimitFor } from '../../signposts/index.js';
 import { endChat } from '../../social/index.js';
 import { cutOffCheckDue } from '../drives/cut-off.js';
@@ -65,8 +66,9 @@ function atomicPlanner(world: World, ctx: SystemContext, terrain: TerrainGraph):
       wakeIdle(world, e);
       continue;
     }
-    const settler = world.get(e, Settler);
-    if (settler.jobType === null) continue; // an unemployed settler has no job atomics to run
+    const jobType = world.get(e, Settler).jobType;
+    if (jobType === null) continue; // an unemployed settler has no job atomics to run
+    const settler = settlerIdentity(world, ctx.content, e);
     // Key on Age, not the age-class job ids: only a born-young settler carries one, so a fixture's
     // adult job id colliding with an age-class id cannot misroute an adult here.
     if (world.has(e, Age)) {
@@ -81,11 +83,11 @@ function atomicPlanner(world: World, ctx: SystemContext, terrain: TerrainGraph):
           const p = world.get(e, Position);
           const here = terrain.nodeAtClamped(nodeHxOfPosition(p.x, p.y), nodeHyOfPosition(p.x, p.y));
           const limit = navigationLimitFor(world, ctx.content, terrain, e);
-          checkCutOff(pass, plannerContextOf(pass, e, settler, settler.jobType, here, limit));
+          checkCutOff(pass, plannerContextOf(pass, e, settler, jobType, here, limit));
         }
         continue;
       }
-      if (!offBeat) planAdult(pass, e, settler, settler.jobType);
+      if (!offBeat) planAdult(pass, e, settler, jobType);
       pass.idle.settle(world, e);
       if (inPastimeChat(world, e) && tookAction(world, e)) endChat(world, ctx.tick, e); // frees the partner too
     }

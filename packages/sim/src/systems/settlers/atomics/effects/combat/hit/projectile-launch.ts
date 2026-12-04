@@ -6,7 +6,6 @@ import {
   Palisade,
   Position,
   Projectile,
-  Settler,
   SettlerProgress,
 } from '../../../../../../components/index.js';
 import type { AtomicEffect } from '../../../../../../core/atomic-effect.js';
@@ -26,7 +25,7 @@ import { buildingBodyNodes } from '../../../../../conflict/target-node.js';
 import { attackClipTiming, type MissileShot } from '../../../../../conflict/weapons.js';
 import type { SystemContext } from '../../../../../context.js';
 import { type BlowShare, personalFightPoints } from '../../../../../progression/index.js';
-import { isHeroJob } from '../../../../../readviews/index.js';
+import { isHero, trySettlerIdentity } from '../../../../../readviews/index.js';
 import { entityNode } from '../../../../../spatial/nodes.js';
 import { exploreAround, SHOT_SIGHT_NODES } from '../../../../../vision/index.js';
 
@@ -88,7 +87,7 @@ export function looseSettlerShot(
   const release = world.tryGet(body, Position);
   if (release === undefined) return;
   const experience = world.tryGet(shooter, SettlerProgress)?.experience ?? new Map<number, number>();
-  const settler = world.tryGet(shooter, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, shooter);
   looseProjectile(world, ctx, {
     source: shooter,
     target,
@@ -129,7 +128,7 @@ function settlerAim(
     aim = leadPoint(world, ctx, world.get(body, Position), target, speed);
     mark = terrain.nodeAtClamped(nodeHxOfPosition(aim.x, aim.y), nodeHyOfPosition(aim.x, aim.y));
   }
-  if (isHeroJob(ctx.content, world.tryGet(shooter, Settler)?.jobType ?? null)) return aim;
+  if (isHero(world, ctx.content, shooter)) return aim;
   const from = entityNode(world, terrain, body);
   const distance = hexDistanceBetween(
     terrain.xOf(from),

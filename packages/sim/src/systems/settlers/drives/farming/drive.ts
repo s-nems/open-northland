@@ -79,8 +79,8 @@ const NO_FIELDS: readonly Entity[] = [];
  */
 export function planFarmer(plan: PlannerContext, claims: FarmClaims, idle?: IdleStands): boolean {
   const { world, ctx, terrain, entity: e, here, targets } = plan;
-  const settler = plan;
-  const bound = boundFarmTarget(world, ctx, e, settler.jobType, settler.tribe);
+  const settler = plan.identity;
+  const bound = boundFarmTarget(world, ctx, e, plan.jobType, plan.tribe);
   if (bound === null) return false;
   // A reap stroke ends the task; this rung picks the field again itself, and the strokes bank on the crop.
   if (world.has(e, HarvestFocus)) world.remove(e, HarvestFocus);

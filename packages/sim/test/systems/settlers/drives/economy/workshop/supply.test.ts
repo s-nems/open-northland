@@ -4,6 +4,7 @@ import { JobAssignment } from '../../../../../../src/components/index.js';
 import type { Entity } from '../../../../../../src/ecs/world.js';
 import type { NodeId } from '../../../../../../src/index.js';
 import { navigationLimitFor } from '../../../../../../src/systems/index.js';
+import { playedIdentity } from '../../../../../../src/systems/readviews/index.js';
 import { nearestMissingInputSource } from '../../../../../../src/systems/settlers/drives/economy/workshop/supply.js';
 import type { PlannerContext } from '../../../../../../src/systems/settlers/planner/context.js';
 import { collectTargets, interactionCell } from '../../../../../../src/systems/settlers/targets/index.js';
@@ -49,6 +50,7 @@ describe("a workshop's input fetch across a river", () => {
       here: nodeOfCell(terrain, AWAY_CELL),
       tribe: VIKING,
       jobType: CARPENTER,
+      identity: playedIdentity(VIKING, CARPENTER),
       experience: new Map(),
       owner: RIVER_PLAYER,
       limit: navigationLimitFor(sim.world, sim.content, terrain, carpenter),

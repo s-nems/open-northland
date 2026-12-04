@@ -14,10 +14,10 @@ import {
   Position,
   ScriptedLook,
   setVisualScale,
+  setWornWeapon,
   stampMissionBehaviour,
   stampMissionId,
   stampOwner,
-  Weapon,
   WorkFlag,
 } from '../../components/index.js';
 import type { Command, SettlerEquipment, SettlerEquipmentSlot } from '../../core/commands/index.js';
@@ -142,7 +142,7 @@ export function createSettler(
     world.add(e, Armor, { armorClass });
   }
   if (spec.weaponTypeId !== undefined && spec.weaponTypeId > 0) {
-    world.add(e, Weapon, { weaponTypeId: spec.weaponTypeId });
+    setWornWeapon(world, e, spec.weaponTypeId);
   }
   // A hero's weapon, armor and shoes are part of the authored class, not player-controlled inventory.
   // Resolve the weapon from the same (tribe, job) record combat uses and the armor good from the fixed

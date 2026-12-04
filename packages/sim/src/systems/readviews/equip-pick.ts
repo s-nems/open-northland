@@ -12,6 +12,7 @@ import { LendableTally, storageLendable } from '../settlers/targets/stores/stora
 import { equipErrandConfinement, navigationLimitFor } from '../signposts/index.js';
 import { goodsSearchCatchAt } from '../signposts/reach.js';
 import { accessibleStockAmounts, mayFetchGoodFrom } from '../stores/index.js';
+import { isHero } from './index.js';
 import { isFighterJob, isHeroJob } from './jobs.js';
 
 /** One equip pick-menu row: an equippable good for the slot and how many units the settler can reach. */
@@ -35,7 +36,7 @@ export interface EquipSelectionPick extends EquipPickEntry {
 export function mayChangeEquipment(world: World, content: ContentSet, entity: Entity): boolean {
   const settler = world.tryGet(entity, Settler);
   if (settler === undefined || world.has(entity, Age) || world.has(entity, Female)) return false;
-  return !isHeroJob(content, settler.jobType);
+  return !isHero(world, content, entity);
 }
 
 /** Owner's rule: a hero fills and empties its misc bag; its arms, armor and shoes stay fixed by its class. */
@@ -72,7 +73,7 @@ export function mayChangeEquipSlot(
 ): boolean {
   const settler = world.tryGet(entity, Settler);
   if (settler === undefined) return false;
-  if (isHeroJob(content, settler.jobType)) return heroMayChangeSlot(group);
+  if (isHero(world, content, entity)) return heroMayChangeSlot(group);
   return mayChangeEquipment(world, content, entity);
 }
 

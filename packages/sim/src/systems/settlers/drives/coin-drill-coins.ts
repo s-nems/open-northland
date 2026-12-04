@@ -1,5 +1,5 @@
 import type { AtomicAnimation } from '@open-northland/data';
-import { CoinDrillOrder, Settler, Stockpile, setStockAmount } from '../../../components/index.js';
+import { CoinDrillOrder, Stockpile, setStockAmount } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { SystemContext } from '../../context.js';
 import {
@@ -10,6 +10,7 @@ import {
   drillCoinGood,
 } from '../../progression/coin-drill.js';
 import { grantDrillPoints } from '../../progression/experience.js';
+import { trySettlerIdentity } from '../../readviews/index.js';
 import { heldIndoors, isInside, stepOut } from '../indoors.js';
 
 // A coin drill's coin bookkeeping and its call-off, apart from the planner rung: the order guards import
@@ -77,7 +78,7 @@ function refundCutTerm(world: World, ctx: SystemContext, e: Entity): void {
   if (order === undefined || order.termTicksLeft <= 0) return;
   world.mut(e, CoinDrillOrder).termTicksLeft = 0;
   const coin = drillCoinGood(ctx.content);
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   const clip = settler === undefined ? undefined : coinDrillClip(ctx.content, settler);
   const stock = world.isAlive(order.house) ? world.tryGet(order.house, Stockpile) : undefined;
   if (coin === undefined || clip === undefined || stock === undefined) return;
@@ -121,7 +122,7 @@ export function serveCoinDrillRepetition(world: World, ctx: SystemContext, e: En
   const order = world.mut(e, CoinDrillOrder);
   order.termTicksLeft = Math.max(0, order.termTicksLeft - Math.max(1, ticks));
   if (order.termTicksLeft > 0) return;
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   const clip = settler === undefined ? undefined : coinDrillClip(ctx.content, settler);
   if (clip !== undefined) grantDrillPoints(world, e, coinDrillPointsOf(clip));
 }

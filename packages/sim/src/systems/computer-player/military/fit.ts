@@ -1,16 +1,10 @@
-import {
-  type EconomicSide,
-  Equipment,
-  operationMembersOf,
-  Position,
-  Settler,
-} from '../../../components/index.js';
+import { type EconomicSide, Equipment, operationMembersOf, Position } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { homeSettlers } from '../../ai-shared/home-roster.js';
 import { fighterWeaponClass } from '../../ai-shared/military/census.js';
 import { towerPostFor } from '../../conflict/tower-post.js';
 import type { SystemContext } from '../../context.js';
-import { armorGoodsByProtection, isFighterJob, mayChangeEquipSlot } from '../../readviews/index.js';
+import { armorGoodsByProtection, isFighter, mayChangeEquipSlot } from '../../readviews/index.js';
 import { seatHasSide } from '../build-order/order/seat-order.js';
 import { seatArmsStock } from './outfit.js';
 import { isLiveFighter } from './points.js';
@@ -66,7 +60,7 @@ export function armourWaiters(world: World, ctx: SystemContext, player: number):
 function homeFighters(world: World, ctx: SystemContext, player: number): Entity[] {
   const held = operationMembersOf(world, player);
   return homeSettlers(world, ctx, player).filter(
-    (e) => world.has(e, Position) && !held.has(e) && isFighterJob(ctx.content, world.get(e, Settler).jobType),
+    (e) => world.has(e, Position) && !held.has(e) && isFighter(world, ctx.content, e),
   );
 }
 
@@ -76,8 +70,7 @@ function waitsForArmour(world: World, ctx: SystemContext, e: Entity): boolean {
   if (fighterWeaponClass(world, ctx, e) === null) return false;
   if ((world.tryGet(e, Equipment)?.armor ?? null) !== null) return false;
   if (!mayChangeEquipSlot(world, ctx.content, e, 'armor')) return false;
-  const jobType = world.get(e, Settler).jobType;
-  return jobType === null || towerPostFor(world, ctx, e, jobType) === null;
+  return towerPostFor(world, ctx, e) === null;
 }
 
 /** Whether `player`'s strategy dresses its army: the content has armour and the seat picked an arms side

@@ -25,7 +25,7 @@ import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { houseFootprintOf, translatedCells } from '../footprint/geometry.js';
 import { isTravelling } from '../movement/nav-state.js';
-import { isFighterJob, isHeroJob, isMilitaryMode, MILITARY_MODE } from '../readviews/index.js';
+import { isFighter, isHero, isMilitaryMode, MILITARY_MODE } from '../readviews/index.js';
 import { isSoldierTask, isStrikeKind, type SoldierTask, type TaskGroup } from './tasks.js';
 
 // The soldiers of one seat's program, as the original's scripted AI handler lists, tasks, forms and
@@ -75,7 +75,7 @@ function qualifies(world: World, ctx: SystemContext, seat: number, e: Entity): b
   const settler = world.tryGet(e, Settler);
   if (settler === undefined || settler.jobType === null || world.tryGet(e, Owner)?.player !== seat)
     return false;
-  if (!isFighterJob(ctx.content, settler.jobType) && !isHeroJob(ctx.content, settler.jobType)) return false;
+  if (!isFighter(world, ctx.content, e) && !isHero(world, ctx.content, e)) return false;
   if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.NOT_CONTROLLABLE)) return false;
   return !world.has(e, JobAssignment) && !world.has(e, Rider) && world.has(e, Position);
 }
@@ -274,9 +274,7 @@ function eligible(
   claimed: ReadonlySet<Entity>,
 ): MapAiSoldierRecord[] {
   return records.filter(
-    (r) =>
-      !claimed.has(r.entity) &&
-      !(isStrikeKind(group.kind) && isHeroJob(ctx.content, world.get(r.entity, Settler).jobType)),
+    (r) => !claimed.has(r.entity) && !(isStrikeKind(group.kind) && isHero(world, ctx.content, r.entity)),
   );
 }
 

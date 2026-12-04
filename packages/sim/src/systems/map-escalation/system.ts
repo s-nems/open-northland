@@ -1,11 +1,11 @@
 import { type MapSiege, siegeAttack } from '@open-northland/data';
-import { mapEscalationProgress, Owner, Settler, writeMapEscalation } from '../../components/index.js';
+import { mapEscalationProgress, Owner, writeMapEscalation } from '../../components/index.js';
 import { TICKS_PER_SECOND } from '../../core/loop.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import { towerPostFor } from '../conflict/tower-post.js';
 import type { System, SystemContext } from '../context.js';
-import { isFighterJob } from '../readviews/index.js';
+import { isFighter } from '../readviews/index.js';
 import { noteLostCatapults, rememberCatapults, respawnCatapult } from './catapults.js';
 import { keepBuilders, keepPorters } from './crew.js';
 import { enlistAttackMan, focusTurn } from './focus.js';
@@ -147,13 +147,7 @@ function refillGuard(world: World, ctx: SystemContext, siege: MapSiege, men: num
 function fieldSoldiers(world: World, ctx: SystemContext, seat: number): number {
   let count = 0;
   for (const e of ownedSettlers(world, seat)) {
-    const jobType = world.get(e, Settler).jobType;
-    if (
-      jobType !== null &&
-      isFighterJob(ctx.content, jobType) &&
-      towerPostFor(world, ctx, e, jobType) === null
-    )
-      count++;
+    if (isFighter(world, ctx.content, e) && towerPostFor(world, ctx, e) === null) count++;
   }
   return count;
 }

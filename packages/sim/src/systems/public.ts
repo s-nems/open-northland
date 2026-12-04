@@ -369,6 +369,8 @@ export {
 } from './readviews/jobs.js';
 // The landscape a dead animal leaves, so a scene's terrain types the same record the sim lays.
 export { firstLandscapeGfxOf, MEAT_LANDSCAPE_SLUG } from './readviews/landscape.js';
+// The identity a settler's content lookups key by, for a reader that holds a snapshot or names a job.
+export { playedIdentity, settlerIdentity } from './readviews/people/identity.js';
 export { productionAtomic } from './readviews/production-atomic.js';
 export { MILITARY_MODE } from './readviews/stances.js';
 // Exported so the app's livestock-heart projection keys on the same content read as the capture drive,

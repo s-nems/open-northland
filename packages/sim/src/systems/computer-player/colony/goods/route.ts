@@ -32,7 +32,7 @@ import type { SystemContext } from '../../../context.js';
 import { isAdultSettler } from '../../../family/eligibility.js';
 import { CIVILIST_JOB } from '../../../lifecycle/ageclass.js';
 import { canChooseJob, needSubjectOf } from '../../../progression/index.js';
-import { isFighterJob, isTraderJob } from '../../../readviews/index.js';
+import { isFighter, isTraderJob } from '../../../readviews/index.js';
 import { heldBands } from '../../../settlers/targets/held-bands.js';
 import { isCarrierJob } from '../../../stores/index.js';
 import { settlementGround } from '../../../trade/settlement-ground.js';
@@ -165,7 +165,7 @@ function shipHome(env: ColonyEnv, colony: ColonyView, ship: Entity): PlayerComma
 
 function canHelm(env: ColonyEnv, e: Entity): boolean {
   const { world, ctx } = env;
-  return isAdultSettler(world, e) && !isFighterJob(ctx.content, world.get(e, Settler).jobType);
+  return isAdultSettler(world, e) && !isFighter(world, ctx.content, e);
 }
 
 /** Whether `e` has no residence, or one among home's buildings: a family on the colony keeps calling him. */

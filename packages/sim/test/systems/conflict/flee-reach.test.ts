@@ -13,7 +13,6 @@ import {
   Position,
   Resource,
   Resting,
-  Settler,
   Sheltering,
   StayPoint,
 } from '../../../src/components/index.js';
@@ -25,7 +24,7 @@ import { fleeDestination, runFromBlow } from '../../../src/systems/conflict/flee
 import { animalFrightSystem, FLIGHT_REACH_NODES } from '../../../src/systems/conflict/fright.js';
 import { firingBuildings, isFleeThreat } from '../../../src/systems/conflict/targeting.js';
 import { dynamicBlockOverlay, stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
-import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
+import { MILITARY_MODE, settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { hexNodeDistance, manhattan } from '../../../src/systems/spatial/metric.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
@@ -250,7 +249,14 @@ describe('a blow - only a building that shoots sends a civilian running', () => 
   /** Whether `civ` counts building `b` as a flee threat this tick. */
   function scares(s: Simulation, civ: Entity, b: Entity): boolean {
     const ctx = ctxOf(s);
-    return isFleeThreat(s.world, ctx, civ, s.world.get(civ, Settler), b, firingBuildings(s.world, ctx));
+    return isFleeThreat(
+      s.world,
+      ctx,
+      civ,
+      settlerIdentity(s.world, s.content, civ),
+      b,
+      firingBuildings(s.world, ctx),
+    );
   }
 
   it('an enemy house is no threat', () => {

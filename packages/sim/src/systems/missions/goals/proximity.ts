@@ -15,7 +15,7 @@ import { ONE } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { type HalfCellNode, hexDistance } from '../../../nav/halfcell.js';
 import type { ContentContext } from '../../context.js';
-import { isHeroJob, isSoldierJob } from '../../readviews/index.js';
+import { isHeroJob, isSoldier, isSoldierJob } from '../../readviews/index.js';
 import { vehicleIndex } from '../../vehicles/registry.js';
 import { missionGroupsNear, nearAny } from '../nearby.js';
 import type { MissionPass } from '../pass.js';
@@ -138,9 +138,7 @@ export function countSoldiersInArea(
   point: HalfCellNode,
   range: number,
 ): number {
-  return countPlayerHumansInRange(world, player, point, range, (e) =>
-    isSoldierJob(ctx.content, world.get(e, Settler).jobType),
-  );
+  return countPlayerHumansInRange(world, player, point, range, (e) => isSoldier(world, ctx.content, e));
 }
 
 /** Every human of the player within `range` of the point, soldier or not. */

@@ -132,7 +132,7 @@ function bringLoad(
       e,
       PILEUP_ATOMIC_ID,
       { kind: 'vehicleLoad', vehicle },
-      atomicDuration(ctx.content, plan, PILEUP_ATOMIC_ID),
+      atomicDuration(ctx.content, plan.identity, PILEUP_ATOMIC_ID),
       vehicle,
     ),
   );
@@ -164,7 +164,7 @@ export function placeRefusedLoad(
       e,
       PILEUP_ATOMIC_ID,
       { kind: 'pileup', store },
-      atomicDuration(ctx.content, plan, PILEUP_ATOMIC_ID),
+      atomicDuration(ctx.content, plan.identity, PILEUP_ATOMIC_ID),
       store,
     ),
   );
@@ -231,7 +231,7 @@ function fetchShortfall(plan: PlannerContext, vehicle: Entity, type: VehicleType
   }
   plan.supply.stampPickupClaim(e, { source: source.entity, goodType: source.goodType, amount: CARGO_UNIT });
   atOrWalk(world, e, here, interactionCell(world, ctx, plan.terrain, source.entity, here), () =>
-    startPickup(world, ctx, e, plan, source.entity, source.goodType, CARGO_UNIT),
+    startPickup(world, ctx, e, plan.identity, source.entity, source.goodType, CARGO_UNIT),
   );
   return true;
 }
@@ -329,7 +329,7 @@ function flushSurplus(plan: PlannerContext, vehicle: Entity, door: NodeId): bool
       e,
       PICKUP_ATOMIC_ID,
       { kind: 'vehicleUnload', vehicle, goodType },
-      atomicDuration(ctx.content, plan, PICKUP_ATOMIC_ID),
+      atomicDuration(ctx.content, plan.identity, PICKUP_ATOMIC_ID),
       vehicle,
     ),
   );

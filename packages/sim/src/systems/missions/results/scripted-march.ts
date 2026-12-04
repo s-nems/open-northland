@@ -5,7 +5,6 @@ import {
   PlayerOrder,
   Position,
   Rider,
-  Settler,
   VehicleDrive,
 } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
@@ -21,7 +20,7 @@ import { buildingDoorwayNodes } from '../../footprint/building-blocked-cache.js'
 import { standingPostGrid, unitWalkBlocks } from '../../movement/collision/standing-posts.js';
 import { formationSlotGroups, type Occupancy } from '../../orders/formation-slots.js';
 import { sendUnit } from '../../orders/movement.js';
-import { isFighterJob } from '../../readviews/index.js';
+import { isFighter } from '../../readviews/index.js';
 import { detachBeforeOrder, landingOf } from '../../vehicles/crew.js';
 import { stopVehicle } from '../../vehicles/movement.js';
 import type { MissionPass } from '../pass.js';
@@ -71,8 +70,7 @@ export function sendScriptedHumans(pass: MissionPass, id: number, point: HalfCel
     return riderMayWalk(world, ctx, e) && detachBeforeOrder(world, ctx, e) && world.has(e, Position);
   });
   if (terrain === undefined || humans.length === 0) return;
-  const fighter = (e: Entity): boolean =>
-    isFighterJob(ctx.content, world.tryGet(e, Settler)?.jobType ?? null);
+  const fighter = (e: Entity): boolean => isFighter(world, ctx.content, e);
   const military = humans.some(fighter);
   pass.walkGoals ??= new Set();
   const held = pass.walkGoals;

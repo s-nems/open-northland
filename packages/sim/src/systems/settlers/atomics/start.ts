@@ -8,7 +8,6 @@ import {
   type HaulingLift,
   MoveGoal,
   Position,
-  Settler,
   type SettlerIdentity,
   StandIn,
 } from '../../../components/index.js';
@@ -23,6 +22,7 @@ import { clearNavState } from '../../movement/nav-state.js';
 import { faceToward } from '../../movement/turning.js';
 import { atomicClipName, atomicDuration } from '../../readviews/animations.js';
 import { isCandyMeal } from '../../readviews/food.js';
+import { trySettlerIdentity } from '../../readviews/index.js';
 import { accessibleStockAmounts, refillingGoodsOf } from '../../stores/index.js';
 import {
   beginCartLift,
@@ -175,7 +175,7 @@ export const DROP_ATOMIC_ID = PICKUP_ATOMIC_ID;
  */
 export function startDrop(world: World, ctx: SystemContext, settler: Entity): void {
   if (atomicHoldsSettler(world, settler) || pullsHaulingCart(world, settler)) return;
-  const s = world.tryGet(settler, Settler);
+  const s = trySettlerIdentity(world, ctx.content, settler);
   if (s === undefined || !world.has(settler, Carrying)) return;
   clearNavState(world, settler);
   addCurrentAtomic(world, settler, {
@@ -457,9 +457,9 @@ function walkThenLift(
     if (empty && (refills ?? refillingGoodsOf(world, ctx, from).includes(goodType))) {
       startRefillWait(world, ctx, e);
     } else if (liftsWithHaulingCart(world, e)) {
-      startCartLoad(world, ctx, e, plan, from, goodType, amount);
+      startCartLoad(world, ctx, e, plan.identity, from, goodType, amount);
     } else {
-      startPickup(world, ctx, e, plan, from, goodType, amount);
+      startPickup(world, ctx, e, plan.identity, from, goodType, amount);
     }
   });
 }

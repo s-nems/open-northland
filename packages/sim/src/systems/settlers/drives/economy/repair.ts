@@ -76,7 +76,14 @@ export function startRepair(plan: PlannerContext, spacing: PlannerSpacing, site:
   if (stand === null) return false;
   const atomic = world.has(site, Palisade) ? BUILD_WALL_ATOMIC_ID : BUILD_HOUSE_ATOMIC_ID;
   atOrWalk(world, e, here, stand, () =>
-    startAtomic(world, e, atomic, { kind: 'repair', site }, atomicDuration(ctx.content, plan, atomic), site),
+    startAtomic(
+      world,
+      e,
+      atomic,
+      { kind: 'repair', site },
+      atomicDuration(ctx.content, plan.identity, atomic),
+      site,
+    ),
   );
   return true;
 }

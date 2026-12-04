@@ -9,7 +9,6 @@ import {
   type ProductionCycle,
   Resting,
   removeCurrentAtomic,
-  Settler,
   Stockpile,
   startWorkClock,
   stopWorkClock,
@@ -20,6 +19,7 @@ import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
 import type { System, SystemContext } from '../context.js';
 import { grantProductionExperience } from '../progression/index.js';
 import { actionTickAtClipTick, atomicClip, clipClockAt, clipEventFactsOf } from '../readviews/animations.js';
+import { trySettlerIdentity } from '../readviews/index.js';
 import { productionAtomic } from '../readviews/production-atomic.js';
 import { applyAtomicNeedEvents } from '../settlers/atomics/effects/need-events.js';
 import { wakeCrewInside } from '../settlers/planner/idle-replan.js';
@@ -178,7 +178,7 @@ function advanceBatches(world: World, ctx: SystemContext, e: Entity, tick: numbe
     }
     // The batch clock owns need events, including pauses and replacement operators. The indoor
     // display atomic must not pay them again or replay an earlier frame after a re-plan.
-    const settler = operator === undefined ? undefined : world.tryGet(operator, Settler);
+    const settler = operator === undefined ? undefined : trySettlerIdentity(world, ctx.content, operator);
     const atomicId =
       settler === undefined ? undefined : productionAtomic(ctx.content, settler, cycle.goodType);
     if (cycle.startedAt === undefined) {

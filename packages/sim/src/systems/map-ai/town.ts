@@ -31,7 +31,7 @@ import { liveWorkFlag } from '../economy/work-flag.js';
 import { isAdultSettler } from '../family/eligibility.js';
 import { homeFamilyCapacity } from '../family/home-quality.js';
 import { familyCountOf } from '../family/households.js';
-import { houseNationOf, isFighterJob, isFisherJob } from '../readviews/index.js';
+import { houseNationOf, isFighter, isFighterJob, isFisherJob } from '../readviews/index.js';
 import { interactionCell } from '../settlers/targets/index.js';
 import { type NavigationLimit, navigationLimitFor } from '../signposts/index.js';
 import { entityNode } from '../spatial/nodes.js';
@@ -343,7 +343,7 @@ function homeOrders(
   const women: PlacedPerson[] = [];
   for (const e of ownedSettlers(world, seat)) {
     if (!world.has(e, Female) || !isAdultSettler(world, e) || world.has(e, Residence)) continue;
-    if (isFighterJob(ctx.content, world.get(e, Settler).jobType)) continue;
+    if (isFighter(world, ctx.content, e)) continue;
     const woman = placedPerson(world, ctx, terrain, e);
     if (woman !== null) women.push(woman);
   }

@@ -2,6 +2,7 @@ import type { AtomicAnimation, ContentSet } from '@open-northland/data';
 import type { SettlerIdentity } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import { CIVILIST_JOB } from '../lifecycle/ageclass.js';
+import { playedIdentity } from './index.js';
 
 /**
  * The `atomicanimations.ini` `event <at> <type> <value>` channel ids - the need bar a timed event restores
@@ -260,7 +261,7 @@ function clipBindingFor(content: ContentSet, settler: SettlerIdentity, atomicId:
 function joinClipBinding(content: ContentSet, settler: SettlerIdentity, atomicId: number): ClipBinding {
   const name =
     boundAtomicAnimation(content, settler, atomicId) ??
-    boundAtomicAnimation(content, { tribe: settler.tribe, jobType: CIVILIST_JOB }, atomicId);
+    boundAtomicAnimation(content, playedIdentity(settler.tribe, CIVILIST_JOB), atomicId);
   return name === undefined ? UNBOUND : { name, clip: atomicAnimationByName(content, name) };
 }
 
@@ -363,7 +364,7 @@ export function boundAnimalAtomicAnimation(
   }
   return adultJob === null
     ? undefined
-    : boundAtomicAnimation(content, { tribe: settler.tribe, jobType: adultJob }, atomicId);
+    : boundAtomicAnimation(content, playedIdentity(settler.tribe, adultJob), atomicId);
 }
 
 /**

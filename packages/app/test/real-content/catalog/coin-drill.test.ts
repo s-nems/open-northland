@@ -24,7 +24,7 @@ describe.runIf(hasRealIr())('coin drill over the real IR', () => {
     expect(soldiers.length).toBeGreaterThan(1);
     for (const tribe of tribes) {
       for (const job of soldiers) {
-        const settler = { tribe: tribe.typeId, jobType: job.typeId };
+        const settler = systems.playedIdentity(tribe.typeId, job.typeId);
         expect(systems.mayCoinDrill(real, settler, undefined, NO_POINTS), `${tribe.id} ${job.id}`).toBe(true);
       }
     }

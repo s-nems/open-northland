@@ -9,7 +9,6 @@ import {
   FULL_PACE_PCT,
   MissionBehaviour,
   pacedTicks,
-  Settler,
   SettlerNeeds,
   Weapon,
 } from '../../components/index.js';
@@ -20,6 +19,7 @@ import { carriedStepTicksSaved } from '../equipment/index.js';
 import { type AgeClass, ageClassOfJobId } from '../lifecycle/ageclass.js';
 import { needLevel } from '../lifecycle/needs/levels.js';
 import { NEED_DRIVE_THRESHOLD } from '../lifecycle/needs/scale.js';
+import { trySettlerIdentity } from '../readviews/index.js';
 import { isHeroJob } from '../readviews/jobs.js';
 import { cartDragTicks } from '../vehicles/drag.js';
 import { haulingCartSpeedLossPercent } from '../vehicles/hauling-cart.js';
@@ -160,7 +160,7 @@ export function walkStepModifiersOf(
   out: WalkStepModifiersScratch = emptyWalkStepModifiers(),
 ): WalkStepModifiers {
   const flags = world.tryGet(e, MissionBehaviour)?.flags ?? 0;
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, content, e);
   const needs = world.tryGet(e, SettlerNeeds);
   const equipment = world.tryGet(e, Equipment);
   const fatigue = needs === undefined ? undefined : needLevel(needs, 'fatigue', tick);

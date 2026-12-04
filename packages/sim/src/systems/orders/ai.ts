@@ -14,7 +14,6 @@ import {
   handOnMapBrief,
   Owner,
   playerPlacementTribes,
-  Settler,
   Stance,
 } from '../../components/index.js';
 import type { Command, PlayerCommand } from '../../core/commands/index.js';
@@ -28,6 +27,7 @@ import { settlementGrantGoods } from '../computer-player/workforce/grants.js';
 import { forgetAllOffenders } from '../conflict/offenders.js';
 import type { SystemContext } from '../context.js';
 import { followSeatControl } from '../match/strength-rules.js';
+import { playedJobOf } from '../readviews/index.js';
 import { defaultStance, MILITARY_MODE, seatLeftToMapAi } from '../readviews/stances.js';
 import { retireComputerCampaign, standDownAutonomousSorties, withdrawAiOrders } from './ai-lifecycle.js';
 import {
@@ -97,7 +97,7 @@ function standFightersOnDefence(world: World, ctx: SystemContext, player: number
   for (const e of world.query(Stance, Owner)) {
     if (world.get(e, Owner).player !== player || world.get(e, Stance).mode !== MILITARY_MODE.ATTACK) continue;
     if (held.has(e)) continue;
-    if (defaultStance(world, ctx.content, e, world.get(e, Settler).jobType) !== MILITARY_MODE.DEFEND)
+    if (defaultStance(world, ctx.content, e, playedJobOf(world, ctx.content, e)) !== MILITARY_MODE.DEFEND)
       continue;
     world.mut(e, Stance).mode = MILITARY_MODE.DEFEND;
   }

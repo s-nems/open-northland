@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { Settler, Sheltering } from '../../../../src/components/index.js';
+import { Sheltering } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { cellAnchorNode } from '../../../../src/index.js';
 import { BattleFront } from '../../../../src/systems/conflict/battle-alert.js';
 import type { ShelterSites } from '../../../../src/systems/defence/index.js';
 import { navigationLimitFor } from '../../../../src/systems/index.js';
+import { settlerIdentity } from '../../../../src/systems/readviews/index.js';
 import { planShelter } from '../../../../src/systems/settlers/drives/shelter.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import {
@@ -41,7 +42,7 @@ describe('a civilian running for shelter', () => {
       ctxOf(sim),
       terrain,
       civilian,
-      sim.world.get(civilian, Settler),
+      settlerIdentity(sim.world, sim.content, civilian),
       nodeOfCell(terrain, ORIGIN_CELL),
       from.hx,
       from.hy,

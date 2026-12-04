@@ -281,7 +281,7 @@ function startHarvestFromNode(
       e,
       res.harvestAtomic,
       { kind: 'harvest', resource: node.entity, goodType: res.goodType },
-      atomicDuration(ctx.content, plan, res.harvestAtomic),
+      atomicDuration(ctx.content, plan.identity, res.harvestAtomic),
       node.entity,
     ),
   );

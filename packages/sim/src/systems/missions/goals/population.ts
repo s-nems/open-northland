@@ -13,7 +13,7 @@ import { ONE } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { ownedSettlers } from '../../ai-shared/seat-roster.js';
 import { isMinor } from '../../family/households.js';
-import { isSoldierJob } from '../../readviews/index.js';
+import { isSoldier } from '../../readviews/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
 import { someMissionMember } from '../targets.js';
@@ -74,9 +74,7 @@ export function populationHolds(world: World, player: number, amount: number): b
 
 export function soldierCountHolds(pass: MissionPass, player: number, amount: number): boolean {
   const { world } = pass;
-  const soldiers = countPlayerHumans(world, player, (e) =>
-    isSoldierJob(pass.ctx.content, world.get(e, Settler).jobType),
-  );
+  const soldiers = countPlayerHumans(world, player, (e) => isSoldier(world, pass.ctx.content, e));
   return countReaches(soldiers, amount);
 }
 

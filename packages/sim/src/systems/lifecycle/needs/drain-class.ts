@@ -9,11 +9,17 @@ import {
   Position,
   Rider,
   Settler,
+  type SettlerIdentity,
   SettlerNeeds,
-  type SettlerView,
 } from '../../../components/index.js';
 import type { Component, Entity, World } from '../../../ecs/world.js';
-import { declaresNoTrades, isFighterJob, isHeroJob } from '../../readviews/index.js';
+import {
+  declaresNoTrades,
+  isFighterJob,
+  isHeroJob,
+  settlerIdentity,
+  trySettlerIdentity,
+} from '../../readviews/index.js';
 import { isAboardShip } from '../../readviews/vehicles.js';
 
 // Everything a person's drain class reads, so a write to none of them leaves the class as it was.
@@ -35,7 +41,7 @@ export function frozenInCart(world: World, content: ContentSet, e: Entity): bool
 
 /** Whether `e`'s bars move at all - the one gate the drain and the clip events share. */
 export function carriesNeeds(world: World, content: ContentSet, e: Entity): boolean {
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, content, e);
   return settler !== undefined && settlerCarriesNeeds(world, content, e, settler);
 }
 
@@ -43,7 +49,7 @@ export function settlerCarriesNeeds(
   world: World,
   content: ContentSet,
   e: Entity,
-  settler: SettlerView,
+  settler: SettlerIdentity,
 ): boolean {
   return (
     !hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.NEEDS_FROZEN) &&
@@ -54,12 +60,12 @@ export function settlerCarriesNeeds(
 }
 
 /** The bars a carrying settler drains: a fighter's company is frozen. */
-export function carriedDrain(content: ContentSet, settler: SettlerView): NeedDrain {
+export function carriedDrain(content: ContentSet, settler: SettlerIdentity): NeedDrain {
   return isFighterJob(content, settler.jobType) ? 'body' : 'all';
 }
 
 /** The drain the needs pass leaves on a person while needs are on. */
 export function drainClassOf(world: World, content: ContentSet, e: Entity): NeedDrain {
   if (frozenInCart(world, content, e)) return 'none';
-  return carriesNeeds(world, content, e) ? carriedDrain(content, world.get(e, Settler)) : 'none';
+  return carriesNeeds(world, content, e) ? carriedDrain(content, settlerIdentity(world, content, e)) : 'none';
 }

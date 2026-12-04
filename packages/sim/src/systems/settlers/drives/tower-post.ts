@@ -1,10 +1,4 @@
-import {
-  CurrentAtomic,
-  Garrison,
-  JobAssignment,
-  Settler,
-  type SettlerIdentity,
-} from '../../../components/index.js';
+import { CurrentAtomic, Garrison, JobAssignment, type SettlerIdentity } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../../nav/terrain/index.js';
 import { standsAtPost, towerPostFor } from '../../conflict/tower-post.js';
@@ -29,10 +23,9 @@ export function planTowerPost(
   ctx: SystemContext,
   terrain: TerrainGraph,
   e: Entity,
-  jobType: number,
   here: NodeId,
 ): boolean {
-  const post = towerPostFor(world, ctx, e, jobType);
+  const post = towerPostFor(world, ctx, e);
   if (post === null) return false;
   if (standsAtPost(world, e) === post) return true;
   const door = interactionCell(world, ctx, terrain, post, here);
@@ -51,8 +44,7 @@ export function planTowerPost(
  * order for that man is the cancellation.
  */
 export function releaseTowerPost(world: World, ctx: SystemContext, e: Entity): void {
-  const jobType = world.tryGet(e, Settler)?.jobType;
-  if (jobType == null || towerPostFor(world, ctx, e, jobType) === null) return;
+  if (towerPostFor(world, ctx, e) === null) return;
   world.remove(e, JobAssignment);
   stepOut(world, e);
 }

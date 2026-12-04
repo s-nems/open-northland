@@ -1,6 +1,7 @@
 import { parseContentSet } from '@open-northland/data';
 import { expect, it } from 'vitest';
 import { knowsCourse, schoolCoursePoints, schoolLessonTicks } from '../../../src/systems/orders/education.js';
+import { playedIdentity } from '../../../src/systems/readviews/index.js';
 import { EXERCISE_ATOMIC_ID } from '../../../src/systems/settlers/atomics/start.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
@@ -88,7 +89,7 @@ it('holds no course in a good that would cost nothing', () => {
 });
 
 it('ends a course on the repetition after its points are earned', () => {
-  const pupil = { tribe: TRIBE, jobType: CIVILIST };
+  const pupil = playedIdentity(TRIBE, CIVILIST);
   expect(schoolLessonTicks(content(), pupil, TRADE_POINTS)).toBe((TRADE_POINTS + 1) * CLIP_TICKS);
   expect(schoolLessonTicks(content(), pupil, 0)).toBe(CLIP_TICKS);
 });

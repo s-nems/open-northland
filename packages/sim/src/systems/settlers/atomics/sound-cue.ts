@@ -1,5 +1,5 @@
 import type { AtomicAnimation } from '@open-northland/data';
-import { isWildlife, Settler } from '../../../components/index.js';
+import { isWildlife } from '../../../components/index.js';
 import type { AtomicEffect } from '../../../core/atomic-effect.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { ContentContext, SystemContext } from '../../context.js';
@@ -10,6 +10,7 @@ import {
   type ClipSpan,
   clipEventFactsOf,
 } from '../../readviews/animations.js';
+import { settlerIdentity, trySettlerIdentity } from '../../readviews/index.js';
 
 /** The running atomic a cue lookup reads: its join key, its two clocks, and its effect. */
 export interface SoundingAtomic extends ClipSpan {
@@ -31,7 +32,7 @@ function soundingClip(
   settler: Entity,
   atomic: SoundingAtomic,
 ): AtomicAnimation | undefined {
-  const s = world.tryGet(settler, Settler);
+  const s = trySettlerIdentity(world, ctx.content, settler);
   if (s === undefined) return undefined;
   return soundingClipOf(world, ctx, settler, atomic, atomicClip(ctx.content, s, atomic.atomicId));
 }
@@ -46,7 +47,7 @@ export function soundingClipOf(
 ): AtomicAnimation | undefined {
   let anim = clip;
   if (isWildlife(world, settler)) {
-    const s = world.get(settler, Settler);
+    const s = settlerIdentity(world, ctx.content, settler);
     const name = boundAnimalAtomicAnimation(ctx.content, s, atomic.atomicId);
     anim = name === undefined ? undefined : atomicAnimationByName(ctx.content, name);
   }

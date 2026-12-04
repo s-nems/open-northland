@@ -22,7 +22,7 @@ import { anchorNodeOf } from '../../ai-shared/node-geometry.js';
 import type { SystemContext } from '../../context.js';
 import { isAdultSettler } from '../../family/eligibility.js';
 import { interactionNode } from '../../footprint/index.js';
-import { isHeroJob, isScoutJob } from '../../readviews/index.js';
+import { isHero, isScoutJob } from '../../readviews/index.js';
 import { anyNeedPressing } from '../../settlers/drives/needs.js';
 import { seatBaseOf } from '../base.js';
 import type { BuildOrder } from '../build-order/order/entries.js';
@@ -97,7 +97,7 @@ export function scoutHeldForBuilders(world: World, ctx: SystemContext, player: n
   let men = 0;
   for (const e of homeSettlers(world, ctx, player)) {
     if (e >= brief.entityCeiling || world.has(e, Female) || !isAdultSettler(world, e)) continue;
-    if (isHeroJob(ctx.content, world.get(e, Settler).jobType)) continue;
+    if (isHero(world, ctx.content, e)) continue;
     if (++men >= SMALL_START_MEN) return false;
   }
   return true;

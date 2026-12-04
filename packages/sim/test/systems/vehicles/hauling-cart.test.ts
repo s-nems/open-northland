@@ -36,6 +36,7 @@ import { vehicleBlockedCells } from '../../../src/systems/footprint/index.js';
 import { reap } from '../../../src/systems/lifecycle/death.js';
 import { DRINK_IN_PLACE_LEVEL, mutNeeds } from '../../../src/systems/lifecycle/needs/index.js';
 import { atomicDuration } from '../../../src/systems/readviews/animations.js';
+import { settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { MEAL_UNITS } from '../../../src/systems/settlers/atomics/effects/goods/index.js';
 import { PICKUP_ATOMIC_ID, PILEUP_ATOMIC_ID } from '../../../src/systems/settlers/atomics/start.js';
 import { noteUnreachableGoal } from '../../../src/systems/settlers/unreachable-goals.js';
@@ -571,7 +572,7 @@ describe('the cart as a work tool', () => {
     const { porter, cart } = postedPorterWithCart(s, hq);
     expect(runUntil(s, TAKE_TICKS, () => s.world.get(porter, HaulingCart).taken)).toBeGreaterThan(0);
     dropPile(s, WOOD, PILE_AT, PILE_UNITS);
-    const identity = s.world.get(porter, Settler);
+    const identity = settlerIdentity(s.world, s.content, porter);
     const cartType = contentIndex(s.content).vehicles.get(s.world.get(cart, Vehicle).vehicleType);
     if (cartType === undefined) throw new Error('cart type not in the fixture');
     const clip = (atomicId: number): number => atomicDuration(s.content, identity, atomicId);

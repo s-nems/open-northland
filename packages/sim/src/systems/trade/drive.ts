@@ -257,9 +257,9 @@ function workStop(plan: PlannerContext, hold: TraderHold, work: StopWork): boole
         e,
         atomicId,
         { kind: 'tradeLoad', from: house, goodType: work.good },
-        haulingCartLiftTicks(world, ctx.content, e, atomicDuration(ctx.content, plan, atomicId)),
+        haulingCartLiftTicks(world, ctx.content, e, atomicDuration(ctx.content, plan.identity, atomicId)),
         house,
-        atomicDuration(ctx.content, plan, atomicId),
+        atomicDuration(ctx.content, plan.identity, atomicId),
       );
       return;
     }
@@ -268,9 +268,14 @@ function workStop(plan: PlannerContext, hold: TraderHold, work: StopWork): boole
       e,
       PILEUP_ATOMIC_ID,
       { kind: 'tradeUnload', store: work.into, goodType: work.good },
-      haulingCartLiftTicks(world, ctx.content, e, atomicDuration(ctx.content, plan, PILEUP_ATOMIC_ID)),
+      haulingCartLiftTicks(
+        world,
+        ctx.content,
+        e,
+        atomicDuration(ctx.content, plan.identity, PILEUP_ATOMIC_ID),
+      ),
       work.into,
-      atomicDuration(ctx.content, plan, PILEUP_ATOMIC_ID),
+      atomicDuration(ctx.content, plan.identity, PILEUP_ATOMIC_ID),
     );
   });
   return true;
@@ -300,7 +305,7 @@ function carryToDoor(plan: PlannerContext, hold: TraderHold, work: StopWork, hou
         e,
         atomicId,
         { kind: 'tradeLoad', from: house, goodType: work.good },
-        atomicDuration(ctx.content, plan, atomicId),
+        atomicDuration(ctx.content, plan.identity, atomicId),
         house,
       ),
     );
@@ -314,7 +319,7 @@ function carryToDoor(plan: PlannerContext, hold: TraderHold, work: StopWork, hou
       e,
       PILEUP_ATOMIC_ID,
       { kind: 'tradeUnload', store: house, goodType: work.good },
-      atomicDuration(ctx.content, plan, PILEUP_ATOMIC_ID),
+      atomicDuration(ctx.content, plan.identity, PILEUP_ATOMIC_ID),
       house,
     ),
   );

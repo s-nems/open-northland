@@ -18,7 +18,7 @@ import { handlerTurn, mapAiSeatOnTurn } from '../../ai-shared/cadence.js';
 import { isInvulnerableHuman } from '../../conflict/invulnerable.js';
 import type { System, SystemContext } from '../../context.js';
 import { woundBearer } from '../../equipment/index.js';
-import { isFighterJob } from '../../readviews/index.js';
+import { isFighter, trySettlerIdentity } from '../../readviews/index.js';
 import { wakeHumanIdler } from '../../settlers/planner/idle-replan.js';
 import { carriedDrain, carriesNeeds, frozenInCart, settlerCarriesNeeds } from './drain-class.js';
 import { drainReachesBand, mutNeeds, needLevel, storedDrainPct } from './levels.js';
@@ -132,7 +132,7 @@ function passPerson(
     return;
   }
   if (refilling !== null && ownerOf(world, e) === refilling) refillCriticalNeeds(world, ctx, e, before);
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   const carries = settler !== undefined && settlerCarriesNeeds(world, ctx.content, e, settler);
   const drain: NeedDrain = carries ? carriedDrain(ctx.content, settler) : 'none';
   const held = world.tryGet(e, SettlerNeeds);
@@ -190,7 +190,7 @@ function seatRefillingAt(world: World, tick: number): number | null {
  *  before this tick's drain. */
 function refillCriticalNeeds(world: World, ctx: SystemContext, e: Entity, drainedThrough: number): void {
   const settler = world.tryGet(e, Settler);
-  if (settler === undefined || !isFighterJob(ctx.content, settler.jobType)) return;
+  if (settler === undefined || !isFighter(world, ctx.content, e)) return;
   const needs = world.get(e, SettlerNeeds);
   const hungry = needLevel(needs, 'hunger', drainedThrough) > NEED_CRITICAL_THRESHOLD;
   const tired = needLevel(needs, 'fatigue', drainedThrough) > NEED_CRITICAL_THRESHOLD;

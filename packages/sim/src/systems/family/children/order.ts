@@ -27,7 +27,7 @@ import type { TerrainGraph } from '../../../nav/terrain/index.js';
 import type { SystemContext } from '../../context.js';
 import { interactionNodeId } from '../../footprint/interaction.js';
 import { isTravelling } from '../../movement/nav-state.js';
-import { isFood, jobIgnoresHomeHouse } from '../../readviews/index.js';
+import { isFood, jobIgnoresHomeHouse, settlerIdentity } from '../../readviews/index.js';
 import { atomicHoldsSettler } from '../../settlers/atomics/busy.js';
 import { startDrop } from '../../settlers/atomics/start.js';
 import { fillCompanyOnComingHome } from '../../settlers/drives/at-home.js';
@@ -318,7 +318,7 @@ function haulFood(
   // Empty-handed between retries she has nothing to do, whether or not she is free.
   if (!loaded && missed && (ctx.tick + woman) % FOOD_SEARCH_RETRY_TICKS !== 0) return;
   if (!isDrivable(world, woman)) return;
-  const womanView = world.get(woman, Settler);
+  const womanView = settlerIdentity(world, ctx.content, woman);
   const p = world.get(woman, Position);
   const hereNode = nodeOfPosition(p.x, p.y);
   if (loaded) {

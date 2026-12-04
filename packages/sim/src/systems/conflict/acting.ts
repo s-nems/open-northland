@@ -31,10 +31,12 @@ import { isTravelling } from '../movement/nav-state.js';
 import {
   isAggressiveAnimal,
   isAnimalTribe,
+  isFighter,
   isFighterJob,
   isHunterJob,
   MILITARY_MODE,
   type MilitaryMode,
+  settlerIdentity,
   stanceMode,
 } from '../readviews/index.js';
 import { atomicHoldsSettler } from '../settlers/atomics/busy.js';
@@ -46,7 +48,7 @@ import { asleepOnDuty } from './engage-combatant.js';
 import { DEFEND_RADIUS_NODES } from './engagement.js';
 import { ANIMAL_AGGRO_RADIUS_NODES, SIGHT_RADIUS_NODES, wildPursuit } from './targeting.js';
 import { garrisonReach, postSpan } from './tower-post.js';
-import { attackerWeapon, type WeaponReach } from './weapons.js';
+import { armedWith, type WeaponReach } from './weapons.js';
 
 /**
  * Whether `e` may act in this combat pass. False proves `engageCombatant` would leave it with no write and
@@ -74,7 +76,7 @@ export function mayEngage(
   const march = order?.attackMove;
   if (order !== undefined && (march === undefined || ctx.tick < march.blockedUntil)) return false;
   const marching = order !== undefined;
-  const settler = world.get(e, Settler);
+  const settler = settlerIdentity(world, ctx.content, e);
   // A hunter's prey search is never presence-gated, and it keeps its own rest and lock.
   if (isHunterJob(ctx.content, settler.jobType)) return true;
   const garrisoned = world.has(e, Garrison);
@@ -118,7 +120,7 @@ export function mayEngage(
   if (guard && awayFromAnchor(world, ctx, terrain, e, here)) return true;
   // Every owned search stays inside this, bar a fighter's weapon reach where that is longer: a fighter
   // takes up whatever enters its reach.
-  const radius = isFighterJob(ctx.content, settler.jobType)
+  const radius = isFighter(world, ctx.content, e)
     ? Math.max(PRESENCE_RADIUS, reachOf(world, ctx, e))
     : PRESENCE_RADIUS;
   if (radius > PRESENCE_RADIUS && index.clearOfStrangers(e, radius)) return false;
@@ -205,7 +207,7 @@ export function readinessOf(
   const garrisoned = world.has(e, Garrison);
   if (world.tryGet(e, CurrentAtomic)?.effect.kind === 'sleep' && (garrisoned || !world.has(e, Resting)))
     return 'ready';
-  const settler = world.get(e, Settler);
+  const settler = settlerIdentity(world, content, e);
   if (isHunterJob(content, settler.jobType)) return 'ready';
   const owner = world.tryGet(e, Owner);
   if (owner === undefined) {
@@ -271,7 +273,7 @@ export function searchesPastPresence(world: World, e: Entity): boolean {
 export function reachPastPresence(world: World, ctx: Pick<SystemContext, 'content'>, e: Entity): number {
   const owner = world.tryGet(e, Owner);
   if (owner === undefined || !isValidPlayer(owner.player)) return 0;
-  if (!isFighterJob(ctx.content, world.get(e, Settler).jobType)) return 0;
+  if (!isFighter(world, ctx.content, e)) return 0;
   const reach = reachOf(world, ctx, e);
   return reach > PRESENCE_RADIUS ? reach : 0;
 }
@@ -312,8 +314,7 @@ function reachOf(world: World, ctx: Pick<SystemContext, 'content'>, e: Entity): 
 }
 
 function heldReach(world: World, ctx: Pick<SystemContext, 'content'>, e: Entity): WeaponReach | null {
-  const { tribe, jobType } = world.get(e, Settler);
-  return attackerWeapon(ctx, tribe, jobType, world.tryGet(e, Weapon)?.weaponTypeId);
+  return armedWith(world, ctx, e);
 }
 
 /** How far from his own node in map points posted `e` on `post` looks: his {@link garrisonReach} from the

@@ -110,7 +110,7 @@ export function stowAtCart(plan: PlannerContext): boolean {
   const vehicle = world.get(e, HaulingCart).vehicle;
   const node = cartWorkNodeOrRelease(plan, vehicle);
   if (node === null) return false;
-  atOrWalk(world, e, here, node, () => startCartStow(world, ctx, e, plan, vehicle));
+  atOrWalk(world, e, here, node, () => startCartStow(world, ctx, e, plan.identity, vehicle));
   return true;
 }
 
@@ -122,7 +122,7 @@ export function fetchAtCart(plan: PlannerContext, goodType: number): boolean {
   if (held === undefined || held.taken) return false;
   const node = cartWorkNodeOrRelease(plan, held.vehicle);
   if (node === null) return false;
-  atOrWalk(world, e, here, node, () => startCartFetch(world, ctx, e, plan, held.vehicle, goodType));
+  atOrWalk(world, e, here, node, () => startCartFetch(world, ctx, e, plan.identity, held.vehicle, goodType));
   return true;
 }
 
@@ -165,9 +165,9 @@ function continueLift(plan: PlannerContext, lift: HaulingLift): boolean {
         interactionCell(world, ctx, terrain, lift.from, here))
       : interactionCell(world, ctx, terrain, lift.store, here);
   atOrWalk(world, e, here, cell, () => {
-    if (lift.kind === 'unload') startCartUnload(world, ctx, e, plan, lift.store, lift.goodType);
+    if (lift.kind === 'unload') startCartUnload(world, ctx, e, plan.identity, lift.store, lift.goodType);
     else if (shelved > 0) {
-      startCartLoad(world, ctx, e, plan, lift.from, lift.goodType, lift.units);
+      startCartLoad(world, ctx, e, plan.identity, lift.from, lift.goodType, lift.units);
     } else startRefillWait(world, ctx, e);
   });
   return true;

@@ -9,13 +9,13 @@ import {
   needsEnabled,
   Resting,
   removeCurrentAtomic,
-  Settler,
 } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { System, SystemContext } from '../../context.js';
 import { religionAllowsClip } from '../../lifecycle/needs/religion.js';
 import { WHOLE_CLIP } from '../../progression/index.js';
 import { atomicClip, clipClockAt, eventTick, eventTickWithin } from '../../readviews/animations.js';
+import { trySettlerIdentity } from '../../readviews/index.js';
 import { prayerSiteAvailable } from '../../readviews/prayer-sites.js';
 import { applyEffect } from './effects/apply.js';
 import {
@@ -89,7 +89,7 @@ function advanceAtomic(
   const clipSpan = running.clipTicks ?? duration;
   const workshopDisplay =
     running.effect.kind === 'produce' && world.tryGet(e, Resting)?.at === running.targetEntity;
-  let settler = world.tryGet(e, Settler);
+  let settler = trySettlerIdentity(world, ctx.content, e);
   let clip = settler === undefined ? undefined : atomicClip(ctx.content, settler, running.atomicId);
   if (
     needsOn &&
@@ -126,7 +126,7 @@ function advanceAtomic(
     }
     // A blow may have rewritten the striker's identity, so its clip is joined again after one.
     if (struck) {
-      settler = world.tryGet(e, Settler);
+      settler = trySettlerIdentity(world, ctx.content, e);
       clip = settler === undefined ? undefined : atomicClip(ctx.content, settler, running.atomicId);
     }
   }

@@ -3,7 +3,6 @@ import {
   PRODUCTION_UNLIMITED,
   ProductionCounters,
   productionCountOf,
-  Settler,
   writeProductionCount,
 } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
@@ -16,6 +15,7 @@ import {
   settlerMeetsNeed,
 } from '../../progression/index.js';
 import { resolvedAtomicLength } from '../../readviews/animations.js';
+import { settlerIdentity, trySettlerIdentity } from '../../readviews/index.js';
 import { productionAtomic } from '../../readviews/production-atomic.js';
 import { beginCycle, canStartCycle, cycleCoveredWith, isYardBuilt, waitingForRecipeInput } from './cycles.js';
 
@@ -122,7 +122,7 @@ export function nextRotationPick(
         world,
         ctx,
         operator,
-        productionAtomic(ctx.content, world.get(operator, Settler), good),
+        productionAtomic(ctx.content, settlerIdentity(world, ctx.content, operator), good),
       )
     )
       continue;
@@ -197,7 +197,7 @@ function craftCycleTicks(
   good: number,
   recipe: Recipe,
 ): number {
-  const settler = world.tryGet(operator, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, operator);
   if (settler === undefined) return recipe.ticks;
   const produce = productionAtomic(ctx.content, settler, good);
   if (produce === undefined) return recipe.ticks;

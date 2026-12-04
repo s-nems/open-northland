@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CurrentAtomic, MoveGoal, Owner, Settler } from '../../../../src/components/index.js';
+import { CurrentAtomic, MoveGoal, Owner } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { cellAnchorNode, type Fixed, type NodeId, Simulation } from '../../../../src/index.js';
 import type { TerrainGraph } from '../../../../src/nav/terrain/index.js';
 import { BattleFront } from '../../../../src/systems/conflict/battle-alert.js';
+import { settlerIdentity } from '../../../../src/systems/readviews/index.js';
 import { planNeeds } from '../../../../src/systems/settlers/drives/needs.js';
 import { restingCell } from '../../../../src/systems/settlers/drives/rest-spot.js';
 import { PlannerSpacing } from '../../../../src/systems/settlers/planner/spacing.js';
@@ -170,7 +171,7 @@ describe('sleep drive - walking aside before bedding down', () => {
   function runNeeds(sim: Simulation, e: Entity, here: NodeId, spacing: PlannerSpacing): boolean {
     const terrain = terrainOf(sim);
     const ctx = ctxOf(sim);
-    const settler = sim.world.get(e, Settler);
+    const settler = settlerIdentity(sim.world, sim.content, e);
     const targets = collectTargets(sim.world, ctx, terrain);
     return planNeeds(
       sim.world,

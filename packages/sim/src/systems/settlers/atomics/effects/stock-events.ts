@@ -1,9 +1,10 @@
-import { Settler, Stockpile, setStockAmount } from '../../../../components/index.js';
+import { Stockpile, setStockAmount } from '../../../../components/index.js';
 import type { AtomicEffect } from '../../../../core/atomic-effect.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { SystemContext } from '../../../context.js';
 import { accrueDepositBonus } from '../../../economy/production.js';
 import { stockDepositsAt } from '../../../livestock/index.js';
+import { trySettlerIdentity } from '../../../readviews/index.js';
 import { stockCapacity } from '../../../stores/index.js';
 
 /**
@@ -26,7 +27,7 @@ export function applyAtomicStockEvents(
   if (atomic.effect.kind !== 'slay') return;
   const farm = atomic.effect.farm;
   if (!world.has(farm, Stockpile)) return;
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined) return;
   for (const good of stockDepositsAt(ctx, settler, atomic.atomicId, clipTick)) {
     const stock = world.get(farm, Stockpile).amounts;

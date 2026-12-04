@@ -4,6 +4,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
 import { plannerSystem } from '../../../../src/systems/index.js';
 import { clearNavState } from '../../../../src/systems/movement/nav-state.js';
+import { playedIdentity } from '../../../../src/systems/readviews/index.js';
 import type { HaulFlagArea } from '../../../../src/systems/settlers/drives/economy/haul-flag-area.js';
 import { nearestMissingInputSource } from '../../../../src/systems/settlers/drives/economy/workshop/supply.js';
 import type { PlannerContext } from '../../../../src/systems/settlers/planner/context.js';
@@ -88,6 +89,7 @@ describe('a flagged carrier passes over a claimed loose pile', () => {
       here: cell(sim, 2, 0),
       tribe: VIKING,
       jobType: CARRIER,
+      identity: playedIdentity(VIKING, CARRIER),
       experience: new Map(),
       owner: undefined,
       limit: null,

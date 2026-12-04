@@ -28,9 +28,9 @@ import { isBareSoldier } from '../../assistant/index.js';
 import { towerPostFor } from '../../conflict/tower-post.js';
 import type { SystemContext } from '../../context.js';
 import { isMarried, mayMarry } from '../../family/eligibility.js';
-import { CIVILIST_JOB, isCivilianTrade } from '../../lifecycle/ageclass.js';
+import { CIVILIST_JOB } from '../../lifecycle/ageclass.js';
 import { ownedFightersOf } from '../../movement/collision/owned-fighters.js';
-import { baseSoldierJobType, isFighterJob, isSoldierJob } from '../../readviews/index.js';
+import { baseSoldierJobType, hasNoTrade, isFighter, isSoldier } from '../../readviews/index.js';
 import { INTENT_WEAPON_CLASS } from '../../settlers/atomics/effects/goods/weapon-class.js';
 import { armableIntents, armingGoodPreference } from '../../settlers/planner/recruit-arming.js';
 import { interactionCell } from '../../settlers/targets/index.js';
@@ -417,7 +417,7 @@ function enemyInOwnMen(world: World, ctx: SystemContext, player: number): number
  *  him first and claims a man past him only for a weapon past his ({@link armsToSpare}). Armour is not
  *  asked here: drafting men past the armour made would only add more waiting for it. */
 function armyOnHand(world: World, ctx: SystemContext, player: number, bookings: readonly Entity[]): number {
-  const drilling = bookings.filter((e) => !isFighterJob(ctx.content, world.get(e, Settler).jobType));
+  const drilling = bookings.filter((e) => !isFighter(world, ctx.content, e));
   let armed = 0;
   for (const e of ownedFightersOf(world, ctx.content, player)) {
     if (isLiveFighter(world, e) && isFitSoldier(world, ctx, e, NO_ARMOUR_WAIT)) armed++;
@@ -602,9 +602,7 @@ function emptyTowers(world: World, ctx: SystemContext, player: number): number {
   const settlers = homeSettlers(world, ctx, player);
   for (let i = 0; i < settlers.length; i++) {
     const e = settlers[i] as Entity;
-    const jobType = world.get(e, Settler).jobType;
-    if (jobType === null) continue;
-    const post = towerPostFor(world, ctx, e, jobType);
+    const post = towerPostFor(world, ctx, e);
     if (post !== null) held.add(post);
   }
   return towers.filter((t) => !held.has(t)).length;
@@ -662,9 +660,8 @@ function fieldedByIntent(
   const settlers = homeSettlers(world, ctx, player);
   for (let j = 0; j < settlers.length; j++) {
     const e = settlers[j] as Entity;
-    const jobType = world.get(e, Settler).jobType;
-    if (jobType === null || !isFighterJob(ctx.content, jobType)) continue;
-    if (towerPostFor(world, ctx, e, jobType) !== null) continue;
+    if (!isFighter(world, ctx.content, e)) continue;
+    if (towerPostFor(world, ctx, e) !== null) continue;
     if (world.tryGet(e, AssistantRecruit)?.armed === false) continue;
     field.push(e);
   }
@@ -762,7 +759,7 @@ function isUnarmedBachelor(world: World, e: Entity): boolean {
 }
 
 function isDraftable(world: World, e: Entity): boolean {
-  if (!isCivilianTrade(world.get(e, Settler).jobType) || isMarried(world, e)) return false;
+  if (!hasNoTrade(world, e) || isMarried(world, e)) return false;
   // A man wearing a weapon good (a manual civilian equip) is persistently undraftable - counting
   // him would leave the published want standing unfillable.
   return (world.tryGet(e, Equipment)?.weapon ?? null) === null;
@@ -807,7 +804,7 @@ function unpaidBookings(world: World, ctx: SystemContext, player: number): Entit
     if (ownerOf(world, e) !== player) continue;
     const booking = world.get(e, AssistantRecruit);
     if (booking.armed || !GARRISON_INTENTS.includes(booking.intent)) continue;
-    if (!world.has(e, TrainingOrder) && !isSoldierJob(ctx.content, world.get(e, Settler).jobType)) continue;
+    if (!world.has(e, TrainingOrder) && !isSoldier(world, ctx.content, e)) continue;
     recruits.push(e);
   }
   return recruits;

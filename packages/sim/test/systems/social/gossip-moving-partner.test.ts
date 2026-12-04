@@ -8,7 +8,6 @@ import {
   Position,
   Resource,
   ResourceFootprint,
-  Settler,
   setSettlerJob,
   Wedding,
 } from '../../../src/components/index.js';
@@ -18,6 +17,7 @@ import { driveWeddings, startWedding } from '../../../src/systems/family/wedding
 import { dynamicBlockOverlay } from '../../../src/systems/footprint/index.js';
 import { pathfindingSystem } from '../../../src/systems/movement/routing.js';
 import { movementSystem } from '../../../src/systems/movement/system.js';
+import { settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { navigationPlanner } from '../../../src/systems/settlers/planner/navigation.js';
 import { GossipCandidates } from '../../../src/systems/social/gossip/candidates.js';
 import { gossipSystem } from '../../../src/systems/social/gossip/drive.js';
@@ -84,7 +84,7 @@ it.each(['water', 'resource'] as const)(
         s.world,
         ctxOf(s),
         a,
-        s.world.get(a, Settler),
+        settlerIdentity(s.world, s.content, a),
         10,
         8,
         new GossipCandidates(s.world, s.content),
@@ -150,7 +150,7 @@ it.each(['gossip', 'wedding'] as const)(
           sim.world,
           ctxOf(sim),
           a,
-          sim.world.get(a, Settler),
+          settlerIdentity(sim.world, sim.content, a),
           6,
           6,
           new GossipCandidates(sim.world, sim.content),

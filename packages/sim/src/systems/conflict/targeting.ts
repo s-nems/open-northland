@@ -33,7 +33,7 @@ import {
   houseNationOf,
   isAggressiveAnimal,
   isAnimalTribe,
-  isFighterJob,
+  isFighter,
   isWallBuilding,
   mayAttack,
   mayHunt,
@@ -177,7 +177,7 @@ export function isStructureTarget(world: World, t: Entity): boolean {
 
 /** A soldier or hero. */
 export function isFighterTarget(world: World, ctx: SystemContext, t: Entity): boolean {
-  return world.has(t, Person) && isFighterJob(ctx.content, world.get(t, Settler).jobType);
+  return world.has(t, Person) && isFighter(world, ctx.content, t);
 }
 
 /** Fighters, armed vehicles, towers, the barracks and actively defending buildings share the first combat

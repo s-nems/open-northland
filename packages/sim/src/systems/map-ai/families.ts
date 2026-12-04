@@ -1,5 +1,5 @@
 import { MAP_AI_DEFAULT_UNIT_LIMIT, type MapAiSeat } from '@open-northland/data';
-import { ChildOrder, Female, Residence, Settler, Stockpile } from '../../components/index.js';
+import { ChildOrder, Female, Residence, Stockpile } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { goodTypeByContentId } from '../ai-shared/content-lookup.js';
@@ -7,7 +7,7 @@ import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { isAdultSettler, mayMarry } from '../family/eligibility.js';
 import { mayBearChild } from '../orders/family.js';
-import { isFighterJob } from '../readviews/index.js';
+import { isFighter } from '../readviews/index.js';
 
 /** The good a home must hold more than {@link HOME_FOOD_FOR_CHILD} of before its wife has a child. */
 const HOME_FOOD_GOOD_ID = 'food_simple';
@@ -41,7 +41,7 @@ export function familyOrders(
     people++;
     if (!isAdultSettler(world, e)) continue;
     if (!world.has(e, Female)) {
-      if (!isFighterJob(ctx.content, world.get(e, Settler).jobType)) civilianMen++;
+      if (!isFighter(world, ctx.content, e)) civilianMen++;
       if (mayMarry(world, ctx.content, e)) singleMen++;
       continue;
     }

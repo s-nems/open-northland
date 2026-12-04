@@ -7,7 +7,6 @@ import {
   isScriptedEconomySeat,
   ownerOf,
   Position,
-  Settler,
   Stockpile,
   stockpileEntries,
   Upgrading,
@@ -23,7 +22,7 @@ import type { NodeId } from '../../nav/terrain/index.js';
 import type { ContentContext, SystemContext } from '../context.js';
 import { isWornAtMost } from '../equipment/index.js';
 import { dynamicBlockOverlay } from '../footprint/index.js';
-import { isSoldierJob } from '../readviews/index.js';
+import { isSoldier } from '../readviews/index.js';
 import { isUsed, spillOverRings } from '../settlers/atomics/effects/goods/index.js';
 
 // What a destroy leaves behind, in two steps around it: read what the entity holds while it still stands,
@@ -142,7 +141,7 @@ export function droppedOnDeathOf(world: World, content: ContentSet, character: E
     for (const slot of [boots, equipment.tool]) {
       if (slot !== null && isWornAtMost(content, slot, DROPS_AS_NEW_WEAR_DIVISOR)) add(slot.goodType, 1);
     }
-    const soldier = isSoldierJob(content, world.tryGet(character, Settler)?.jobType ?? null);
+    const soldier = isSoldier(world, content, character);
     for (const slot of [soldier ? equipment.weapon : null, equipment.armor, ...equipment.misc]) {
       if (slot !== null && !isUsed(slot)) add(slot.goodType, 1);
     }

@@ -8,7 +8,6 @@ import {
   Owner,
   PathFollow,
   PathRoute,
-  Settler,
   SettlerNeeds,
   type SettlerNeedsView,
   Sheltering,
@@ -20,6 +19,7 @@ import type { HalfCellNode } from '../../../nav/halfcell.js';
 import type { BattleFront } from '../../conflict/battle-alert.js';
 import type { SystemContext } from '../../context.js';
 import { type CarriedDraught, draughtFor, spendSip } from '../../equipment/index.js';
+import { settlerIdentity } from '../../readviews/index.js';
 import { startDrink } from '../../settlers/atomics/start.js';
 import { pullsHaulingCart } from '../../vehicles/hauling-cart.js';
 import { carriesNeeds } from './drain-class.js';
@@ -173,7 +173,7 @@ export function drinkDueOnTheWay(
 
 /** Start drinking `draught` on the eat clip where `e` stands. */
 export function beginDrink(world: World, ctx: SystemContext, e: Entity, draught: CarriedDraught): void {
-  startDrink(world, ctx, e, world.get(e, Settler), draught);
+  startDrink(world, ctx, e, settlerIdentity(world, ctx.content, e), draught);
 }
 
 function drinkDue(

@@ -1,9 +1,9 @@
-import { Health, Position, Rider, Settler, Vehicle, Weapon } from '../../components/index.js';
+import { Health, Position, Rider, Vehicle } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
-import { isSoldierJob, isWarship, WEAPON_MAIN_TYPE } from '../readviews/index.js';
-import { attackerWeapon, loosesMissile, type MissileWeapon, vehicleWeapon } from './weapons.js';
+import { isSoldier, isWarship, WEAPON_MAIN_TYPE } from '../readviews/index.js';
+import { armedWith, loosesMissile, type MissileWeapon, vehicleWeapon } from './weapons.js';
 
 /** How many bowmen shoot from one deck: the first ones by seat; the rest hold fire. Owner rule. */
 export const DECK_ARCHER_LIMIT = 10;
@@ -61,10 +61,8 @@ export function deckShipOf(world: World, ctx: SystemContext, attacker: Entity): 
 
 /** The bow live soldier `e` shoots, or null when he is no bowman. */
 function deckBowOf(world: World, ctx: SystemContext, e: Entity): MissileWeapon | null {
-  const settler = world.tryGet(e, Settler);
-  if (settler === undefined || !isSoldierJob(ctx.content, settler.jobType)) return null;
+  if (!isSoldier(world, ctx.content, e)) return null;
   if ((world.tryGet(e, Health)?.hitpoints ?? 0) <= 0) return null;
-  const worn = world.tryGet(e, Weapon)?.weaponTypeId;
-  const bow = attackerWeapon(ctx, settler.tribe, settler.jobType, worn)?.weapon;
+  const bow = armedWith(world, ctx, e)?.weapon;
   return bow !== undefined && bow.mainType === WEAPON_MAIN_TYPE.BOW && loosesMissile(bow) ? bow : null;
 }

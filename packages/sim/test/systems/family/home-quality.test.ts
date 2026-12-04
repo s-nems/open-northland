@@ -11,7 +11,6 @@ import {
   Position,
   Residence,
   Resting,
-  Settler,
   Stockpile,
   setStockAmount,
 } from '../../../src/components/index.js';
@@ -40,6 +39,7 @@ import {
 } from '../../../src/systems/family/home-quality.js';
 import { familyCountOf, moveFamilyInto } from '../../../src/systems/family/households.js';
 import { ExternalQualityIndex } from '../../../src/systems/family/quality-search.js';
+import { settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { pileupIntoStore } from '../../../src/systems/settlers/atomics/effects/goods/transfer.js';
 import { atomicSystem } from '../../../src/systems/settlers/atomics/system.js';
 import { planHomeTopUp } from '../../../src/systems/settlers/drives/at-home.js';
@@ -350,7 +350,7 @@ describe('household quality goods', () => {
         sim.world,
         ctxOf(sim),
         settler,
-        sim.world.get(settler, Settler),
+        settlerIdentity(sim.world, sim.content, settler),
         collectSupplyTally(sim.world),
       ),
     ).toBe(false);
@@ -378,7 +378,7 @@ describe('household quality goods', () => {
         sim.world,
         ctxOf(sim),
         settler,
-        sim.world.get(settler, Settler),
+        settlerIdentity(sim.world, sim.content, settler),
         collectSupplyTally(sim.world),
       ),
     ).toBe(false);

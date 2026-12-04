@@ -15,7 +15,6 @@ import {
   Person,
   playerBit,
   playersOfBits,
-  Settler,
   Stockpile,
   wonByScriptBits,
 } from '../../components/index.js';
@@ -23,7 +22,7 @@ import type { World } from '../../ecs/world.js';
 import type { ContentContext, SystemContext } from '../context.js';
 import { isAdultSettler } from '../family/eligibility.js';
 import { stockOf, typeStoresGood } from '../missions/stock.js';
-import { isSoldierJob } from '../readviews/index.js';
+import { isSoldier } from '../readviews/index.js';
 import { allMutualFriends, hasTwoSeats } from './standing.js';
 import { tearDownLoser } from './teardown.js';
 
@@ -247,7 +246,7 @@ class GoalTallies {
       if (!this.counts(player)) continue;
       all[player] = (all[player] ?? 0) + 1;
       if (world.has(e, Female) || !isAdultSettler(world, e)) continue;
-      if (isSoldierJob(ctx.content, world.tryGet(e, Settler)?.jobType ?? null)) {
+      if (isSoldier(world, ctx.content, e)) {
         soldiers[player] = (soldiers[player] ?? 0) + 1;
       }
     }

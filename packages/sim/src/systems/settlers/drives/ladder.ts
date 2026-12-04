@@ -13,8 +13,8 @@ import {
   ownerOf,
   Position,
   Rider,
+  type SettlerIdentity,
   SettlerProgress,
-  type SettlerView,
   Sheltering,
   Stance,
 } from '../../../components/index.js';
@@ -91,7 +91,7 @@ import { planTraining } from './training.js';
  * see `lifecycle/needs/system.ts`), so no needs rung runs for it. It still runs for cover like anyone
  * else, though it never mans the walls (`defence/manning.ts`).
  */
-export function planChild(pass: PlannerPass, e: Entity, settler: SettlerView): void {
+export function planChild(pass: PlannerPass, e: Entity, settler: SettlerIdentity): void {
   if (planShelterRung(pass, e, settler)) return;
   const { world, ctx } = pass;
   if (doesNotWork(world, e)) return;
@@ -102,7 +102,7 @@ export function planChild(pass: PlannerPass, e: Entity, settler: SettlerView): v
 
 /** The ladder's top rung alone, free while nothing is on alarm: what an idler runs between its idle beats,
  *  so an alarm still draws it indoors within a tick. */
-export function planShelterRung(pass: PlannerPass, e: Entity, settler: SettlerView): boolean {
+export function planShelterRung(pass: PlannerPass, e: Entity, settler: SettlerIdentity): boolean {
   if (pass.shelters.size === 0) return false;
   const { world, ctx, terrain } = pass;
   // Without a held shelter, the rung only claims a place its owner still has: refuse before the reads.
@@ -130,8 +130,8 @@ function leaveForNeed(world: World, e: Entity): void {
   world.remove(e, HuntFocus);
 }
 
-/** Plan one idle adult. `jobType` is the caller's non-null narrowing of `settler.jobType`. */
-export function planAdult(pass: PlannerPass, e: Entity, settler: SettlerView, jobType: number): void {
+/** Plan one idle adult of trade `jobType`. */
+export function planAdult(pass: PlannerPass, e: Entity, settler: SettlerIdentity, jobType: number): void {
   const { world, ctx, terrain } = pass;
   const p = world.get(e, Position);
   const hx = nodeHxOfPosition(p.x, p.y);
@@ -197,13 +197,13 @@ function eatsFromHands(world: World, e: Entity): boolean {
 function planBreak(
   pass: PlannerPass,
   plan: PlannerContext,
-  settler: SettlerView,
+  settler: SettlerIdentity,
   load: { goodType: number; amount: number } | undefined,
   hx: number,
   hy: number,
   alert: () => boolean,
 ): boolean {
-  const { world, ctx, terrain, entity: e, here, limit, jobType } = plan;
+  const { world, ctx, terrain, entity: e, here, limit } = plan;
   // The alarm outranks every other drive: hunger, the ownership gate, and a live equip errand alike.
   if (planShelter(world, ctx, terrain, e, settler, here, hx, hy, limit, pass.shelters, pass.front)) {
     standIfInside(pass, e, world.get(e, Sheltering).shelter);
@@ -355,7 +355,7 @@ function planBreak(
   }
   // TOWER WATCH: above the DEFEND hold below because it is the more specific standing order - a posted
   // archer whose stance is also DEFEND must still walk to his tower rather than freeze on the spot.
-  if (planTowerPost(world, ctx, terrain, e, jobType, here)) {
+  if (planTowerPost(world, ctx, terrain, e, here)) {
     const post = standsAtPost(world, e);
     if (post !== null) standIfInside(pass, e, post);
     return true;
@@ -400,7 +400,7 @@ function planBreak(
 export function plannerContextOf(
   pass: PlannerPass,
   e: Entity,
-  settler: SettlerView,
+  settler: SettlerIdentity,
   jobType: number,
   here: NodeId,
   limit: NavigationLimit | null,
@@ -417,6 +417,7 @@ export function plannerContextOf(
       entity: e,
       tribe: settler.tribe,
       jobType,
+      identity: settler,
       experience,
       owner,
       here,
@@ -430,6 +431,7 @@ export function plannerContextOf(
   plan.entity = e;
   plan.tribe = settler.tribe;
   plan.jobType = jobType;
+  plan.identity = settler;
   plan.experience = experience;
   plan.owner = owner;
   plan.here = here;
@@ -444,7 +446,7 @@ export function plannerContextOf(
 function planEconomy(
   plan: PlannerContext,
   pass: PlannerPass,
-  settler: SettlerView,
+  settler: SettlerIdentity,
   load: { goodType: number; amount: number } | undefined,
   hx: number,
   hy: number,
@@ -538,7 +540,7 @@ function planTrade(plan: PlannerContext, pass: PlannerPass, hx: number, hy: numb
 function standIdle(
   plan: PlannerContext,
   pass: PlannerPass,
-  settler: SettlerView,
+  settler: SettlerIdentity,
   hx: number,
   hy: number,
   alert: () => boolean,

@@ -4,6 +4,7 @@ import { Carrying, CurrentAtomic } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { type Fixed, fx, ONE, Simulation } from '../../../../src/index.js';
 import { ATOMIC_EVENT_CHANNEL, needBar, plannerSystem } from '../../../../src/systems/index.js';
+import { playedIdentity } from '../../../../src/systems/readviews/index.js';
 import {
   EAT_ATOMIC_ID,
   EAT_CANDY_ATOMIC_ID,
@@ -124,7 +125,7 @@ describe('the candy eat slot', () => {
 
   it('counts the candy dish as a candy meal, and needs a candy clip the eater resolves', () => {
     const content = candyContent();
-    expect(mealAtomicId(content, { tribe: VIKING, jobType: CIVILIST }, CANDY)).toBe(EAT_CANDY_ATOMIC_ID);
+    expect(mealAtomicId(content, playedIdentity(VIKING, CIVILIST), CANDY)).toBe(EAT_CANDY_ATOMIC_ID);
     const unbound = parseContentSet(
       withLooks({
         ...content,
@@ -134,6 +135,6 @@ describe('the candy eat slot', () => {
         })),
       }),
     );
-    expect(mealAtomicId(unbound, { tribe: VIKING, jobType: CIVILIST }, FOOD_EXTRA)).toBe(EAT_ATOMIC_ID);
+    expect(mealAtomicId(unbound, playedIdentity(VIKING, CIVILIST), FOOD_EXTRA)).toBe(EAT_ATOMIC_ID);
   });
 });

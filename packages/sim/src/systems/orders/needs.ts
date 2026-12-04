@@ -15,7 +15,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
 import { carriesNeeds } from '../lifecycle/needs/index.js';
 import { clearNavState } from '../movement/nav-state.js';
-import { isHeroJob } from '../readviews/index.js';
+import { isHero } from '../readviews/index.js';
 import { isOrderableSettler, supersedeStandingOrders } from './guards.js';
 
 /**
@@ -63,7 +63,7 @@ export function setRegeneration(
 ): void {
   const e = command.entity;
   if (!isOrderableSettler(world, e)) return;
-  if (isHeroJob(ctx.content, world.get(e, Settler).jobType)) return;
+  if (isHero(world, ctx.content, e)) return;
   if (command.enabled) world.remove(e, NoRegeneration);
   else world.add(e, NoRegeneration, { prohibited: true });
 }

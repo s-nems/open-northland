@@ -31,7 +31,7 @@ import { atomicDuration } from '../../readviews/animations.js';
 import {
   baseSoldierJobType,
   isBarracksOrFoundation,
-  isFighterJob,
+  isFighter,
   jobChangesProduction,
 } from '../../readviews/index.js';
 import type { NavigationLimit } from '../../signposts/index.js';
@@ -294,7 +294,7 @@ function sendToRallyPoint(world: World, ctx: SystemContext, e: Entity, barracks:
  * either.
  */
 function enlist(world: World, ctx: SystemContext, e: Entity): number | null {
-  if (isFighterJob(ctx.content, world.get(e, Settler).jobType)) return null;
+  if (isFighter(world, ctx.content, e)) return null;
   const jobType = baseSoldierJobType(ctx.content);
   if (jobType === null) return null;
   world.remove(e, JobAssignment); // its old post is not a soldier's, and nothing re-posts on its own

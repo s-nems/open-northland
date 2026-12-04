@@ -1,4 +1,4 @@
-import type { Entity, SimEvent } from '@open-northland/sim';
+import { type Entity, type SimEvent, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import {
   BLOOD_COAT_LIFETIME,
@@ -115,7 +115,7 @@ it('neither bloodies nor refreshes a coat from protected hits, and lets old stai
 
 it('transfers the victim pigment to the melee attacker and retains it through drying', () => {
   const coats = new BloodCoats();
-  coats.ingest([{ ...hit, targetIdentity: { tribe: 5, jobType: 30 } }], 0);
+  coats.ingest([{ ...hit, targetIdentity: systems.playedIdentity(5, 30) }], 0);
   const palette = (ref: number, tick: number) => Math.floor(coats.packed(ref, tick) / 4194304);
   expect(palette(1, 0)).toBe(2);
   expect(palette(2, 0)).toBe(2);

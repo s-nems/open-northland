@@ -13,7 +13,7 @@ import type { SystemContext } from '../../context.js';
 import { heldGatherGood } from '../../economy/gather-goods.js';
 import { liveWorkFlag } from '../../economy/work-flag.js';
 import { isAdultSettler } from '../../family/eligibility.js';
-import { isFighterJob, isFisherJob, isScoutJob, isTraderJob } from '../../readviews/index.js';
+import { isFighter, isFighterJob, isFisherJob, isScoutJob, isTraderJob } from '../../readviews/index.js';
 import { jobCanBuild } from '../../settlers/atomics/start.js';
 import { jobAtomics } from '../../settlers/targets/index.js';
 import { pinnedTraderOf } from '../../vehicles/crew.js';
@@ -66,7 +66,7 @@ export function civilianCount(world: World, ctx: SystemContext, player: number):
   const settlers = homeSettlers(world, ctx, player);
   for (let i = 0; i < settlers.length; i++) {
     const e = settlers[i] as Entity;
-    if (!isFighterJob(ctx.content, world.get(e, Settler).jobType)) civilians++;
+    if (!isFighter(world, ctx.content, e)) civilians++;
   }
   return civilians;
 }

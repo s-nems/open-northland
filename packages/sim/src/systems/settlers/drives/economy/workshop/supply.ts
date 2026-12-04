@@ -1,5 +1,5 @@
 import type { Recipe } from '@open-northland/data';
-import { Building, Settler, Stockpile, sameSideAs } from '../../../../../components/index.js';
+import { Building, Stockpile, sameSideAs } from '../../../../../components/index.js';
 import { ONE } from '../../../../../core/fixed.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
 import type { NodeId } from '../../../../../nav/terrain/index.js';
@@ -8,6 +8,7 @@ import type { SystemContext } from '../../../../context.js';
 import { craftablePoolInto } from '../../../../economy/production/rotation.js';
 import { startableCycleCount } from '../../../../economy/production.js';
 import { religionAllowsAtomic } from '../../../../lifecycle/needs/religion.js';
+import { settlerIdentity } from '../../../../readviews/index.js';
 import { productionAtomic } from '../../../../readviews/production-atomic.js';
 import {
   buildingProduces,
@@ -57,7 +58,7 @@ export function operatorRecipes(
         world,
         ctx,
         operator,
-        productionAtomic(ctx.content, world.get(operator, Settler), good),
+        productionAtomic(ctx.content, settlerIdentity(world, ctx.content, operator), good),
       )
     )
       own.push(recipe);

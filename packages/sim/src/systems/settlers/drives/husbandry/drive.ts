@@ -7,7 +7,6 @@ import {
   MoveGoal,
   ownerOf,
   Position,
-  Settler,
   Stockpile,
   UnderConstruction,
 } from '../../../../components/index.js';
@@ -37,6 +36,7 @@ import { atomicDuration } from '../../../readviews/animations.js';
 import {
   isLivestockWorkplaceType,
   livestockTribeOfGood,
+  settlerIdentity,
   slayAtomicOfSpecies,
 } from '../../../readviews/index.js';
 import { settlementReachAt } from '../../../signposts/settlement-reach.js';
@@ -258,7 +258,7 @@ function takeFromNeighbour(plan: PlannerContext, farm: Entity, good: number): bo
 function flushFullWare(plan: PlannerContext, farm: Entity, good: number): boolean {
   const { world, ctx, entity: e } = plan;
   const deliverable = deliverableGoodProbe(plan);
-  const depositGoods = slayDepositGoods(ctx, world.get(e, Settler), good);
+  const depositGoods = slayDepositGoods(ctx, settlerIdentity(world, ctx.content, e), good);
   for (let i = 0; i < depositGoods.length; i++) {
     const ware = depositGoods[i] as number;
     // A ware a carrier already walks to lift is not full for the breeder.
@@ -315,7 +315,7 @@ function planSlay(plan: PlannerContext, farm: Entity, good: number): boolean {
     e,
     slayAtomic,
     { kind: 'slay', farm, species: good },
-    atomicDuration(ctx.content, world.get(e, Settler), slayAtomic),
+    atomicDuration(ctx.content, settlerIdentity(world, ctx.content, e), slayAtomic),
     farm,
   );
   return true;

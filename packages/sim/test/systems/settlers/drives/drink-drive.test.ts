@@ -16,7 +16,6 @@ import {
   PathFollow,
   Position,
   Resting,
-  Settler,
   Stockpile,
   WALK_DIRECTION,
   WalkFacing,
@@ -34,6 +33,7 @@ import {
   WHOLE_CLIP,
 } from '../../../../src/systems/index.js';
 import { DRINK_IN_PLACE_LEVEL } from '../../../../src/systems/lifecycle/needs/index.js';
+import { settlerIdentity } from '../../../../src/systems/readviews/index.js';
 import { resolveAttackHit } from '../../../../src/systems/settlers/atomics/effects/combat/index.js';
 import { EAT_ATOMIC_ID } from '../../../../src/systems/settlers/atomics/start.js';
 import { answerNeedInPlace } from '../../../../src/systems/settlers/drives/needs.js';
@@ -241,7 +241,13 @@ describe('drink drive - hunger and fatigue draughts', () => {
 
       const ctx = ctxOf(sim);
       const front = new BattleFront(sim.world, ctx);
-      const started = answerNeedInPlace(sim.world, ctx, front, settler, sim.world.get(settler, Settler));
+      const started = answerNeedInPlace(
+        sim.world,
+        ctx,
+        front,
+        settler,
+        settlerIdentity(sim.world, sim.content, settler),
+      );
       expect(needsOf(sim, settler).hunger).toBe(fx.sub(PRESSING, ONE)); // the potion, on the spot
       const drinks = !(prohibited && enemyNear);
       expect(started).toBe(drinks);

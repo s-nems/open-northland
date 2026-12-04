@@ -8,7 +8,6 @@ import {
   Owner,
   Position,
   Projectile,
-  Settler,
   SettlerProgress,
   Stance,
   seatPassenger,
@@ -27,7 +26,7 @@ import { DECK_ARCHER_LIMIT, deckShipOf } from '../../../src/systems/conflict/dec
 import { DECK_RANGE_PENALTY_POINTS, deckShotIntervalTicks } from '../../../src/systems/conflict/deck-fire.js';
 import { attackClipSoundCues, attackClipTiming } from '../../../src/systems/conflict/weapons.js';
 import { FIGHT_EXPERIENCE_TYPE, fightUnitsOfPoints } from '../../../src/systems/progression/index.js';
-import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
+import { MILITARY_MODE, settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
@@ -284,7 +283,7 @@ describe('deck fire', () => {
     const archer = bowmen[0] as Entity;
     const shore = shoreAt(DECK_REACH);
     personAt(s, shore.hx, shore.hy, P2, SOLDIER);
-    const identity = s.world.get(archer, Settler);
+    const identity = settlerIdentity(s.world, s.content, archer);
     const cue = attackClipSoundCues(s.content, identity)[0];
     if (cue === undefined) throw new Error('setup: the clip authors no sound');
     const lead = attackClipTiming(s.content, identity).shotAt - cue.tick;

@@ -13,7 +13,7 @@ describe.runIf(hasRealIr())('religion over generated content', () => {
       const good = real.goods.find((row) => row.id === ware);
       const maker = real.jobs.find((row) => row.id === job);
       if (good === undefined || maker === undefined) throw new Error(`missing ${ware}/${job}`);
-      const settler = { tribe: 1, jobType: maker.typeId };
+      const settler = systems.playedIdentity(1, maker.typeId);
       const atomic = systems.productionAtomic(real, settler, good.typeId);
       expect(atomic).toBe(action);
       expect(resolveJobAtomics(real.jobs).get(maker.typeId)?.has(action)).toBe(true);

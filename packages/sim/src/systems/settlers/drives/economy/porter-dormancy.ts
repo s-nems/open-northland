@@ -34,6 +34,7 @@ import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import { towerFireRevision } from '../../../conflict/tower-reach.js';
 import type { SystemContext } from '../../../context.js';
 import { liveHaulFlag } from '../../../economy/work-flag.js';
+import { settlerIdentity } from '../../../readviews/index.js';
 import { roadRevision } from '../../../roads/index.js';
 import { navigationLimitFor } from '../../../signposts/index.js';
 import { goodsSearchLimitAt } from '../../../signposts/reach.js';
@@ -266,6 +267,7 @@ function verifyDormancy(world: World): string[] {
       entity,
       tribe: settler.tribe,
       jobType: settler.jobType,
+      identity: settlerIdentity(world, ctx.content, entity),
       experience: world.get(entity, SettlerProgress).experience,
       owner: ownerOf(world, entity),
       here: terrain.nodeAtClamped(hereNode.hx, hereNode.hy),

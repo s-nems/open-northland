@@ -1,10 +1,16 @@
 import type { EquipCategory } from '@open-northland/data';
-import { Equipment, ensureEquipment, Health, Settler, writeEquipSlot } from '../../../components/index.js';
+import { Equipment, ensureEquipment, Health, writeEquipSlot } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import { ZERO } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { ContentContext } from '../../context.js';
-import { canEquipCategory, heroMayCarry, isHeroJob, mayChangeEquipSlot } from '../../readviews/index.js';
+import {
+  canEquipCategory,
+  heroMayCarry,
+  isHero,
+  mayChangeEquipSlot,
+  trySettlerIdentity,
+} from '../../readviews/index.js';
 import { takeUpWeaponGoodInPlace } from '../../settlers/atomics/effects/goods/weapon-class.js';
 import type { MissionPass } from '../pass.js';
 import { missionHumans } from '../targets.js';
@@ -48,10 +54,10 @@ function mayTake(
   good: number,
   category: EquipCategory,
 ): boolean {
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined) return false;
   if (!mayChangeEquipSlot(world, ctx.content, e, category)) return false;
-  return isHeroJob(ctx.content, settler.jobType)
+  return isHero(world, ctx.content, e)
     ? heroMayCarry(ctx.content, good)
     : canEquipCategory(ctx.content, settler.jobType, category);
 }

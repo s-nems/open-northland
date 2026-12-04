@@ -5,7 +5,6 @@ import {
   PathRequest,
   Position,
   Residence,
-  Settler,
   Sheltering,
   Wedding,
 } from '../../components/index.js';
@@ -16,6 +15,7 @@ import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { stopAtNextNode } from '../movement/nav-state.js';
 import { atomicDuration } from '../readviews/animations.js';
+import { settlerIdentity } from '../readviews/index.js';
 import {
   approachPartner,
   driveMirroredPairs,
@@ -131,8 +131,8 @@ function drivePair(
     if (terrain !== undefined && haltBeside(world, terrain, a)) return;
     // Both play the paired kiss on one clock: the longer of the two bound clips.
     const duration = Math.max(
-      atomicDuration(ctx.content, world.get(a, Settler), KISS_ATOMIC_ID),
-      atomicDuration(ctx.content, world.get(b, Settler), KISSED_ATOMIC_ID),
+      atomicDuration(ctx.content, settlerIdentity(world, ctx.content, a), KISS_ATOMIC_ID),
+      atomicDuration(ctx.content, settlerIdentity(world, ctx.content, b), KISSED_ATOMIC_ID),
     );
     startPairedAtomics(world, a, KISS_ATOMIC_ID, b, KISSED_ATOMIC_ID, duration);
     world.mut(a, Wedding).kissing = true;

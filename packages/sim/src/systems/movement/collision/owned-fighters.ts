@@ -2,13 +2,13 @@ import type { ContentSet } from '@open-northland/data';
 import { Owner, Settler, settlerTradeLog } from '../../../components/index.js';
 import { includesSortedId, insertSortedById, removeSortedById } from '../../../core/sorted-id.js';
 import type { ChangeFeed, Entity, World } from '../../../ecs/world.js';
-import { isFighterJob } from '../../readviews/index.js';
+import { isFighter } from '../../readviews/index.js';
 
 /** Whether `e` is a firm collider: an owned fighter. */
 export function hasBodyCollision(world: World, content: ContentSet, e: Entity): boolean {
   if (!world.has(e, Owner)) return false;
   const settler = world.tryGet(e, Settler);
-  return settler !== undefined && isFighterJob(content, settler.jobType);
+  return settler !== undefined && isFighter(world, content, e);
 }
 
 /**

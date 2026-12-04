@@ -127,7 +127,7 @@ function buildScenario(
 
 /** The wares the species' slaughter clip banks, read the way the sim reads them. */
 function slayWares(content: ContentSet, actors: Actors): readonly number[] {
-  const settler = { tribe: actors.tribe.typeId, jobType: actors.breeder.typeId };
+  const settler = systems.playedIdentity(actors.tribe.typeId, actors.breeder.typeId);
   return systems.slayDepositGoods({ content }, settler, actors.species.typeId);
 }
 

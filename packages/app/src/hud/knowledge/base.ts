@@ -172,7 +172,7 @@ function mealOfAtomic({ content, reference }: Joins, atomicId: number): Knowledg
 function slaughterYielder({ content, reference }: Joins): (goodType: number) => readonly GoodQuantity[] {
   const breeder = content.jobs.find((j) => j.id === BREEDER_JOB_ID);
   if (breeder === undefined || reference === undefined) return () => [];
-  const settler = { tribe: reference.typeId, jobType: breeder.typeId };
+  const settler = systems.playedIdentity(reference.typeId, breeder.typeId);
   return (goodType) =>
     [...systems.slayYield({ content }, settler, goodType)].map(([good, amount]) => ({
       goodType: good,

@@ -228,7 +228,7 @@ describe('a garrisoned colony of archers', () => {
     expect(nodeManhattan(at, from)).toBeLessThanOrEqual(TOWER_NEAR_NODES);
     const posted = () =>
       ashore(sim).filter((e) => {
-        const post = towerPostFor(sim.world, ctx(), e, BOWMAN);
+        const post = towerPostFor(sim.world, ctx(), e);
         return post !== null && towers().includes(post);
       }).length;
     expect(stepUntil(sim, TOWER_DUE_TICKS, () => posted() === GARRISON_LEAST)).toBe(true);

@@ -7,7 +7,7 @@ function firstCoinDrillClip(content: ContentSet): AtomicAnimation | undefined {
   for (const job of content.jobs) {
     if (!systems.isSoldierJob(content, job.typeId)) continue;
     for (const tribe of content.tribes) {
-      const clip = systems.coinDrillClip(content, { tribe: tribe.typeId, jobType: job.typeId });
+      const clip = systems.coinDrillClip(content, systems.playedIdentity(tribe.typeId, job.typeId));
       if (clip !== undefined && systems.coinDrillPointsOf(clip) > 0) return clip;
     }
   }

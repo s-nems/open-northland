@@ -6,7 +6,6 @@ import {
   ownerOf,
   Position,
   paceAtomic,
-  Settler,
   spendProductionCount,
 } from '../../../../../components/index.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
@@ -22,6 +21,7 @@ import { wearWornTool } from '../../../../equipment/index.js';
 import { grantWorkExperience } from '../../../../progression/index.js';
 import { atomicDuration } from '../../../../readviews/animations.js';
 import { edibleGoodFormOf } from '../../../../readviews/food.js';
+import { settlerIdentity } from '../../../../readviews/index.js';
 import { CATCH_SIGHT_NODES, exploreAround } from '../../../../vision/index.js';
 
 type RunningAtomic = NonNullable<(typeof CurrentAtomic)['__value']>;
@@ -90,7 +90,7 @@ function transition(
   atomicId: number,
   effect: FishingEffect,
 ): void {
-  const settler = world.get(fisher, Settler);
+  const settler = settlerIdentity(world, ctx.content, fisher);
   atomic.atomicId = atomicId;
   world.add(fisher, AtomicClock, { startedAt: ctx.tick });
   atomic.duration = atomicDuration(ctx.content, settler, atomicId);

@@ -13,6 +13,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../../src/index.js';
 import { attackerWeapon, startAttack } from '../../../../src/systems/conflict/weapons.js';
 import { applyTradeChange } from '../../../../src/systems/economy/jobs/trade-change.js';
+import { settlerIdentity } from '../../../../src/systems/readviews/index.js';
 import { equipFromStore } from '../../../../src/systems/settlers/atomics/effects/goods/equip.js';
 import { takeUpWeaponGood } from '../../../../src/systems/settlers/atomics/effects/goods/weapon-class.js';
 import { createSettler } from '../../../../src/systems/spawn/index.js';
@@ -157,7 +158,7 @@ describe('trade change - the equipped weapon names the soldier class', () => {
     startAttack(
       sim.world,
       ctxOf(sim),
-      sim.world.get(soldier, Settler),
+      settlerIdentity(sim.world, sim.content, soldier),
       soldier,
       spawn(sim, WOOD),
       { damage: 3800, hitSoundType: undefined },

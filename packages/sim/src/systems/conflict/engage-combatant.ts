@@ -20,10 +20,8 @@ import {
   Position,
   Resting,
   removeCurrentAtomic,
-  Settler,
   type SettlerIdentity,
   Sheltering,
-  Weapon,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { positionOfNode } from '../../nav/halfcell.js';
@@ -39,6 +37,7 @@ import {
   isHunterJob,
   MILITARY_MODE,
   type MilitaryMode,
+  settlerIdentity,
   stanceFights,
 } from '../readviews/index.js';
 import { atomicHoldsSettler } from '../settlers/atomics/busy.js';
@@ -60,7 +59,7 @@ import { garrisonReach, postReachDistance, standsAtPost, towerPostFor } from './
 import { withinBand } from './weapon-band.js';
 import {
   type ArmedWith,
-  attackerWeapon,
+  armedWith,
   hitSoundVsMaterial,
   startAttack,
   targetMaterial,
@@ -81,8 +80,8 @@ export function engageCombatant(
   pass: CombatPass,
   e: Entity,
 ): void {
-  const attacker = world.get(e, Settler);
-  const posted = attacker.jobType === null ? null : towerPostFor(world, ctx, e, attacker.jobType);
+  const attacker = settlerIdentity(world, ctx.content, e);
+  const posted = towerPostFor(world, ctx, e);
   const manning = posted !== null && standsAtPost(world, e) === posted;
   if (climbingToPost(world, e, posted, manning)) {
     // Released, not merely skipped: a swing already in flight leaves an Engagement the planner would
@@ -156,7 +155,7 @@ export function engageCombatant(
     return;
   }
 
-  const held = attackerWeapon(ctx, attacker.tribe, attacker.jobType, world.tryGet(e, Weapon)?.weaponTypeId);
+  const held = armedWith(world, ctx, e);
   if (held === null) {
     disengage(world, e);
     return;

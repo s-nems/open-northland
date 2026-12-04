@@ -7,7 +7,7 @@ import { herdLeaderOf, leadItself } from '../movement/herd-leader.js';
 import { followSpot } from '../movement/herding.js';
 import { isTravelling } from '../movement/nav-state.js';
 import { settlerMovementNode, settlerTraversal } from '../movement/traversal.js';
-import { herdParams } from '../readviews/index.js';
+import { herdParams, settlerIdentity } from '../readviews/index.js';
 import { hexNodeDistance } from '../spatial/metric.js';
 import { animalClipTicks, EAT_ATOMIC, idleClipTicks } from './clips.js';
 import {
@@ -142,7 +142,8 @@ function eat(
   const meal = MEAL_MIN + ctx.rng.int(MEAL_SPREAD);
   const habitat = world.mut(e, WildHabitat);
   habitat.fedUntil += meal;
-  habitat.nextStayAt = ctx.tick + animalClipTicks(ctx.content, world.get(e, Settler), EAT_ATOMIC);
+  habitat.nextStayAt =
+    ctx.tick + animalClipTicks(ctx.content, settlerIdentity(world, ctx.content, e), EAT_ATOMIC);
   const health = world.tryGet(e, Health);
   if (health !== undefined && health.hitpoints < health.max) {
     const healed = world.mut(e, Health);
@@ -212,7 +213,7 @@ function idleOrGoAway(world: World, pass: StayPass, e: Entity, here: NodeId, tra
 function idle(world: World, pass: StayPass, e: Entity): void {
   const { ctx } = pass;
   world.mut(e, WildHabitat).nextStayAt =
-    ctx.tick + idleClipTicks(ctx.content, ctx.rng, world.get(e, Settler));
+    ctx.tick + idleClipTicks(ctx.content, ctx.rng, settlerIdentity(world, ctx.content, e));
 }
 
 /** A walk the decision ends in; the animal decides again when it stands free. */

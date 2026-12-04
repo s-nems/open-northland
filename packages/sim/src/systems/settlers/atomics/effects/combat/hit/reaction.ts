@@ -7,7 +7,6 @@ import {
   NeedOrder,
   PlayerOrder,
   removeCurrentAtomic,
-  Settler,
   type SettlerIdentity,
   Vehicle,
 } from '../../../../../../components/index.js';
@@ -21,7 +20,12 @@ import {
   clipClockAt,
   eventTickWithin,
 } from '../../../../../readviews/animations.js';
-import { isInterruptibleAtomic, stanceFights, stanceMode } from '../../../../../readviews/index.js';
+import {
+  isInterruptibleAtomic,
+  stanceFights,
+  stanceMode,
+  trySettlerIdentity,
+} from '../../../../../readviews/index.js';
 
 /**
  * The flinch slot, the original's `setatomic <job> 82 "..._attacked"` binding in
@@ -89,7 +93,7 @@ export function collectHitReaction(
   target: Entity,
   pending: PendingHitReaction[],
 ): void {
-  const victim = world.tryGet(target, Settler);
+  const victim = trySettlerIdentity(world, ctx.content, target);
   if (victim === undefined) return;
   const current = world.tryGet(target, CurrentAtomic);
   const staggerAnim = boundAtomicAnimation(ctx.content, victim, ATTACKED_ATOMIC_ID);

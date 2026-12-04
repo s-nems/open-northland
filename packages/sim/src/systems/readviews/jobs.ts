@@ -3,6 +3,7 @@ import { Settler } from '../../components/index.js';
 import { isCarrierJobId, isFighterRole, isTraderJobId, jobRoleOfId } from '../../core/content-index/jobs.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
+import { playedIdentity } from './index.js';
 import { atomicSpendsReligion } from './religion.js';
 
 /**
@@ -74,7 +75,7 @@ export function jobNeedsReligion(content: ContentSet, jobType: number | null): b
     index.jobs.get(jobType)?.needsReligion === true ||
     content.tribes.some((tribe) =>
       [...(index.atomicsByJob.get(jobType) ?? [])].some((atomic) =>
-        atomicSpendsReligion(content, { tribe: tribe.typeId, jobType }, atomic),
+        atomicSpendsReligion(content, playedIdentity(tribe.typeId, jobType), atomic),
       ),
     );
   jobs.set(jobType, needs);

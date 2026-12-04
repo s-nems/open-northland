@@ -6,15 +6,12 @@ import {
   hasMissionBehaviour,
   Position,
   Rider,
-  Settler,
-  type SettlerIdentity,
-  Weapon,
 } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { towerPostFor } from '../../conflict/tower-post.js';
-import { attackerWeapon } from '../../conflict/weapons.js';
+import { armedWith } from '../../conflict/weapons.js';
 import type { SystemContext } from '../../context.js';
-import { isFighterJob, isRangedWeapon, WEAPON_MAIN_TYPE, weaponClassOf } from '../../readviews/index.js';
+import { isFighter, isRangedWeapon, WEAPON_MAIN_TYPE, weaponClassOf } from '../../readviews/index.js';
 import { homeSettlers } from '../home-roster.js';
 
 /** The seat's fighters, sorted by what this decision can do with them (canonical ascending id). */
@@ -52,14 +49,12 @@ export function takeCensus(world: World, ctx: SystemContext, player: number): Ar
   const settlers = homeSettlers(world, ctx, player);
   for (let i = 0; i < settlers.length; i++) {
     const e = settlers[i] as Entity;
-    const settler = world.get(e, Settler);
-    const jobType = settler.jobType;
-    if (jobType === null || !isFighterJob(ctx.content, jobType)) continue;
-    if (towerPostFor(world, ctx, e, jobType) !== null) continue;
+    if (!isFighter(world, ctx.content, e)) continue;
+    if (towerPostFor(world, ctx, e) !== null) continue;
     if (world.has(e, AttackOrder) || world.has(e, Engagement)) continue;
     if (!world.has(e, Position) || world.has(e, Rider)) continue;
     if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.NOT_CONTROLLABLE)) continue;
-    const bare = fightingWeapon(world, ctx, e, settler) === null;
+    const bare = fightingWeapon(world, ctx, e) === null;
     (bare && world.has(e, AssistantRecruit) ? awaitingWeapon : ready).push(e);
   }
   return { ready, awaitingWeapon };
@@ -81,13 +76,13 @@ export function weaponMix(world: World, ctx: SystemContext, units: readonly Enti
 
 /** Whether `e` fights at range: the split {@link weaponMix} counts. */
 export function isRangedFighter(world: World, ctx: SystemContext, e: Entity): boolean {
-  const weapon = fightingWeapon(world, ctx, e, world.get(e, Settler));
+  const weapon = fightingWeapon(world, ctx, e);
   return weapon !== null && isRangedWeapon(weapon);
 }
 
 /** The weapon class (`maintype`) a fighter goes in with, or null when he fights bare-handed. */
 export function fighterWeaponClass(world: World, ctx: SystemContext, e: Entity): number | null {
-  const weapon = fightingWeapon(world, ctx, e, world.get(e, Settler));
+  const weapon = fightingWeapon(world, ctx, e);
   return weapon === null ? null : (weaponClassOf(weapon) ?? null);
 }
 
@@ -95,13 +90,8 @@ export function fighterWeaponClass(world: World, ctx: SystemContext, e: Entity):
  *  null when he goes in with nothing but his hands: no row at all, or one whose class is the bare fist /
  *  no class ({@link WEAPON_MAIN_TYPE}). A row with no `mainType` at all still arms him: the content named
  *  him a weapon, only not what kind. */
-function fightingWeapon(
-  world: World,
-  ctx: SystemContext,
-  e: Entity,
-  settler: SettlerIdentity,
-): WeaponType | null {
-  const armed = attackerWeapon(ctx, settler.tribe, settler.jobType, world.tryGet(e, Weapon)?.weaponTypeId);
+function fightingWeapon(world: World, ctx: SystemContext, e: Entity): WeaponType | null {
+  const armed = armedWith(world, ctx, e);
   if (armed === null) return null;
   const weaponClass = weaponClassOf(armed.weapon);
   return weaponClass !== undefined && BARE_HANDED.has(weaponClass) ? null : armed.weapon;

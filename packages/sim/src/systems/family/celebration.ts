@@ -11,7 +11,6 @@ import {
   ownerOf,
   Position,
   Resting,
-  Settler,
   Sheltering,
   TrainingOrder,
   Wedding,
@@ -20,7 +19,8 @@ import type { Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { SystemContext } from '../context.js';
 import { atomicAnimationByName, atomicClipName } from '../readviews/animations.js';
-import { isFighterJob } from '../readviews/jobs.js';
+import { settlerIdentity } from '../readviews/people/identity.js';
+import { isFighter } from '../readviews/people/roles.js';
 import { startAtomic } from '../settlers/atomics/start.js';
 import { stationaryOwnedSettlers } from '../settlers/planner/spacing.js';
 import { isAdultSettler } from './eligibility.js';
@@ -57,8 +57,8 @@ export function celebrateWedding(world: World, ctx: SystemContext, a: Entity, b:
           world.has(e, TrainingOrder)
         )
           continue;
-        const settler = world.get(e, Settler);
-        if (isFighterJob(ctx.content, settler.jobType)) continue;
+        const settler = settlerIdentity(world, ctx.content, e);
+        if (isFighter(world, ctx.content, e)) continue;
         const name = atomicClipName(ctx.content, settler, CHEER_ATOMIC_ID);
         const clip = name === undefined ? undefined : atomicAnimationByName(ctx.content, name);
         if (clip === undefined || clip.length <= 0) continue;

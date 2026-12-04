@@ -475,7 +475,7 @@ function loiterByDoor(
     const onBeat = idle !== undefined && ownedByMachine(world, entity);
     const { x, y } = terrain.coordsOf(here);
     const period = onBeat ? idleReplanPeriodOf(world, entity) : LOITER_PLAN_PERIOD_TICKS;
-    planGossipIdle(world, ctx, entity, plan, x, y, plan.gossipCandidates, period);
+    planGossipIdle(world, ctx, entity, plan.identity, x, y, plan.gossipCandidates, period);
     if (onBeat && standsStillForMachine(world, entity)) idle.stand(entity, false);
   });
 }

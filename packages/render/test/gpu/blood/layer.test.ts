@@ -1,4 +1,4 @@
-import { type Entity, positionOfNode, type SimEvent } from '@open-northland/sim';
+import { type Entity, positionOfNode, type SimEvent, systems } from '@open-northland/sim';
 import { Container, Mesh, Rectangle, Texture, TextureSource } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -678,12 +678,12 @@ it('aligns the long axis of settled droplets with their travel on the projected 
 });
 
 it('keeps creature pigment at death and sizes 20000 HP dragon wounds without suppressing ordinary hits', () => {
-  const dragon = { tribe: 42, jobType: 31 };
+  const dragon = systems.playedIdentity(42, 31);
   const [human, wolf, snake, beast, graze, fatal] = makeBloodMarks(
     [
-      { ...shot, targetMaxHealth: 5000, targetIdentity: { tribe: 3, jobType: 32 } },
-      { ...shot, targetMaxHealth: 5000, targetIdentity: { tribe: 6, jobType: 30 } },
-      { ...shot, targetMaxHealth: 5000, targetIdentity: { tribe: 5, jobType: 30 } },
+      { ...shot, targetMaxHealth: 5000, targetIdentity: systems.playedIdentity(3, 32) },
+      { ...shot, targetMaxHealth: 5000, targetIdentity: systems.playedIdentity(6, 30) },
+      { ...shot, targetMaxHealth: 5000, targetIdentity: systems.playedIdentity(5, 30) },
       { ...shot, targetMaxHealth: 20000, targetIdentity: dragon },
       { ...shot, damage: 1, targetMaxHealth: 20000, targetIdentity: dragon },
       { ...shot, damage: 20000, targetMaxHealth: 20000, targetIdentity: dragon },

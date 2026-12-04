@@ -19,7 +19,7 @@ import type { MapContext, SystemContext } from '../context.js';
 import {
   isAggressiveAnimal,
   isAnimalTribe,
-  isFighterJob,
+  isFighter,
   isLowPriorityBuildingTarget,
   ranksWithTowers,
 } from '../readviews/index.js';
@@ -1275,7 +1275,7 @@ function tallyUnit(cell: UnitTallies, bit: number, wild: WildClass, fighter: boo
 
 /** Whether unit `e` is a person of a fighting trade, as `isFighterTarget` reads a first-tier target. */
 function isFighterUnit(world: World, content: ContentSet, e: Entity): boolean {
-  return world.has(e, Person) && isFighterJob(content, world.get(e, Settler).jobType);
+  return world.has(e, Person) && isFighter(world, content, e);
 }
 
 export function coarseOf(node: number): number {

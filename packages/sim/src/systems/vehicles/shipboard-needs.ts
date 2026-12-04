@@ -25,7 +25,7 @@ import {
 } from '../lifecycle/needs/index.js';
 import { MEAL_BREAK_RETRY_TICKS, mayLeaveForMeal, startMealBreak } from '../orders/meal-break.js';
 import { atomicClipName, atomicDuration, atomicEventChannelDelta } from '../readviews/animations.js';
-import { ATOMIC_EVENT_CHANNEL, isFood, jobIgnoresHomeHouse } from '../readviews/index.js';
+import { ATOMIC_EVENT_CHANNEL, isFood, jobIgnoresHomeHouse, settlerIdentity } from '../readviews/index.js';
 import { isAboardShip } from '../readviews/vehicles.js';
 import { EAT_ATOMIC_ID, mealAtomicId, SLEEP_ATOMIC_ID } from '../settlers/atomics/start.js';
 import { canonicalById } from '../spatial/nodes.js';
@@ -83,7 +83,7 @@ export const shipboardNeedsSystem: System = (world, ctx) => {
  *  asks before anything else, so a ship with no such rider aboard serves nobody and changes nothing. */
 function mayBeServed(world: World, ctx: SystemContext, e: Entity): boolean {
   if (!carriesNeeds(world, ctx.content, e)) return false;
-  const settler = world.get(e, Settler);
+  const settler = settlerIdentity(world, ctx.content, e);
   const needs = world.get(e, SettlerNeeds);
   return (
     (needLevel(needs, 'hunger', ctx.tick) >= NEED_DRIVE_THRESHOLD &&
@@ -102,7 +102,7 @@ function due(ctx: SystemContext, e: Entity, duration: number): boolean {
 
 /** The bar one full play of `atomicId` moves on `channel` for this settler, out in the field. */
 function clipWorth(ctx: SystemContext, world: World, e: Entity, atomicId: number, channel: number): number {
-  const clip = atomicClipName(ctx.content, world.get(e, Settler), atomicId);
+  const clip = atomicClipName(ctx.content, settlerIdentity(world, ctx.content, e), atomicId);
   return clip === undefined ? 0 : atomicEventChannelDelta(ctx.content, clip, channel);
 }
 
@@ -122,7 +122,8 @@ function eatAshore(
   vehicle: Entity,
 ): boolean {
   if (needLevel(world.get(e, SettlerNeeds), 'hunger', ctx.tick) < NEED_DRIVE_THRESHOLD) return false;
-  if (!due(ctx, e, atomicDuration(ctx.content, world.get(e, Settler), EAT_ATOMIC_ID))) return false;
+  if (!due(ctx, e, atomicDuration(ctx.content, settlerIdentity(world, ctx.content, e), EAT_ATOMIC_ID)))
+    return false;
   if (!letsRidersOut(world, ctx, vehicle) || pinnedTraderOf(world, vehicle) !== null) return false;
   if (!mayLeaveForMeal(world, ctx, e)) return false;
   const landing = landingOf(world, ctx, vehicle);
@@ -138,7 +139,7 @@ function eatAshore(
 }
 
 function eatAboard(world: World, ctx: SystemContext, e: Entity, vehicle: Entity): boolean {
-  const settler = world.get(e, Settler);
+  const settler = settlerIdentity(world, ctx.content, e);
   if (needLevel(world.get(e, SettlerNeeds), 'hunger', ctx.tick) < NEED_DRIVE_THRESHOLD) return false;
   if (!due(ctx, e, atomicDuration(ctx.content, settler, EAT_ATOMIC_ID))) return false;
   const food = vehicleStockEntries(world.get(vehicle, VehicleStock)).find(
@@ -153,7 +154,7 @@ function eatAboard(world: World, ctx: SystemContext, e: Entity, vehicle: Entity)
 }
 
 function sleepAboard(world: World, ctx: SystemContext, e: Entity): boolean {
-  const settler = world.get(e, Settler);
+  const settler = settlerIdentity(world, ctx.content, e);
   if (needLevel(world.get(e, SettlerNeeds), 'fatigue', ctx.tick) < NEED_DRIVE_THRESHOLD) return false;
   if (!due(ctx, e, atomicDuration(ctx.content, settler, SLEEP_ATOMIC_ID))) return false;
   const rest = clipWorth(ctx, world, e, SLEEP_ATOMIC_ID, REST);
@@ -166,7 +167,7 @@ function sleepAboard(world: World, ctx: SystemContext, e: Entity): boolean {
 
 /** A talk with the first other passenger aboard, who listens: each gets what its half of a chat pays. */
 function chatAboard(world: World, ctx: SystemContext, e: Entity, riders: readonly Entity[]): boolean {
-  const settler = world.get(e, Settler);
+  const settler = settlerIdentity(world, ctx.content, e);
   if (needLevel(world.get(e, SettlerNeeds), 'enjoyment', ctx.tick) < NEED_DRIVE_THRESHOLD) return false;
   const listener = riders.find((other) => other !== e && !world.has(other, Position));
   if (listener === undefined) return false;

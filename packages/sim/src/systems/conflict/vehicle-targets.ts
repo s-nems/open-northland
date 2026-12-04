@@ -1,18 +1,16 @@
 import {
   Building,
   Owner,
-  Settler,
   type SettlerIdentity,
   Vehicle,
   type VehicleAttackTarget,
   type VehicleStance,
-  Weapon,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
-import { buildingCombatClass, isRangedWeapon, ranksWithTowers } from '../readviews/index.js';
+import { buildingCombatClass, isRangedWeapon, playedIdentity, ranksWithTowers } from '../readviews/index.js';
 import { hexNodeDistance } from '../spatial/metric.js';
 import { playerSeesEntity } from '../vision/index.js';
 import { isArmedVehicle } from './deck-archers.js';
@@ -20,7 +18,7 @@ import type { CombatPass } from './pass.js';
 import { combatTargetNode } from './target-node.js';
 import { isFighterTarget, isStructureTarget, isValidTarget } from './targeting.js';
 import { givenUpTargetVeto } from './unreachable-targets.js';
-import { attackerWeapon } from './weapons.js';
+import { armedWith } from './weapons.js';
 
 /** How far, in map points, an attacking or defending siege vehicle looks for an enemy (original
  *  behavior). */
@@ -240,7 +238,7 @@ function pressed(
  *  valid, seen targets the vehicle has not given up on. */
 export class VehicleScan {
   private e = 0 as Entity;
-  private identity: SettlerIdentity = { tribe: 0, jobType: null };
+  private identity: SettlerIdentity = playedIdentity(0, null);
   private player: number | undefined;
   private givenUp: ((t: Entity) => boolean) | undefined;
   private bandFrom = 0 as NodeId;
@@ -330,8 +328,6 @@ function vehicleTargetRank(
 
 /** Whether settler `t` fights with a weapon that looses a munition. */
 function shootsAtRange(world: World, ctx: SystemContext, t: Entity): boolean {
-  const settler = world.get(t, Settler);
-  const worn = world.tryGet(t, Weapon)?.weaponTypeId;
-  const armed = attackerWeapon(ctx, settler.tribe, settler.jobType, worn);
+  const armed = armedWith(world, ctx, t);
   return armed !== null && isRangedWeapon(armed.weapon);
 }

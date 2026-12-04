@@ -20,7 +20,7 @@ import type { System, SystemContext } from '../context.js';
 import { vehicleAnchor, vehicleDoorNode } from '../footprint/index.js';
 import { clearNavState, redirectRoute } from '../movement/nav-state.js';
 import { sendUnit } from '../orders/movement.js';
-import { isFighterJob } from '../readviews/jobs.js';
+import { isFighter } from '../readviews/people/roles.js';
 import { isShipVehicle } from '../readviews/vehicles.js';
 import { markLostWay } from '../settlers/lost-way.js';
 import { type IdleStands, wakeIdle } from '../settlers/planner/idle-replan.js';
@@ -214,7 +214,7 @@ export const riderSystem: System = (world, ctx) => {
       else landRider(world, ctx, e, landing);
       releaseRider(world, e, rider.vehicle);
       if (walkOn !== null) {
-        const attackMove = isFighterJob(ctx.content, world.tryGet(e, Settler)?.jobType ?? null);
+        const attackMove = isFighter(world, ctx.content, e);
         sendUnit(world, ctx, e, walkOn.hx, walkOn.hy, { attackMove }); // the line's march, as scripted-march.ts issues it
       }
       continue;

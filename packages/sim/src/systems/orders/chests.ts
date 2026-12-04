@@ -17,6 +17,7 @@ import { jobCanOpenChest, OPEN_CHEST_ATOMIC_ID } from '../chests/index.js';
 import type { System, SystemContext } from '../context.js';
 import { resourceWorkCell } from '../footprint/index.js';
 import { atomicClipName, atomicDurationForName } from '../readviews/animations.js';
+import { settlerIdentity } from '../readviews/index.js';
 import { navigationLimitFor } from '../signposts/index.js';
 import { entityNode } from '../spatial/nodes.js';
 import { deferOrderDuringAtomic, isOrderableSettler } from './guards.js';
@@ -84,7 +85,7 @@ export const chestOrderSystem: System = (world, ctx) => {
     world.remove(e, OpenChestOrder);
     const here = entityNode(world, terrain, e);
     if (resourceWorkCell(world, ctx, terrain, chest, here) !== here) continue; // the walk ended elsewhere
-    const settler = world.get(e, Settler);
+    const settler = settlerIdentity(world, ctx.content, e);
     const p = world.get(chest, Position);
     const target = nodeOfPosition(p.x, p.y);
     // `tribetypes.ini` binds the open-chest clip to the woman and civilian only; every other adult trade

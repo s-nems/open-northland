@@ -20,6 +20,7 @@ import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { System, SystemContext } from '../context.js';
 import { landStrandedDrops } from '../economy/goods-evict.js';
 import { grantFightExperience, WHOLE_CLIP } from '../progression/index.js';
+import { trySettlerIdentity } from '../readviews/index.js';
 import {
   applyPendingHitReactions,
   type PendingHitReaction,
@@ -386,7 +387,7 @@ function strayMayStrike(world: World, ctx: SystemContext, proj: Flight, e: Entit
   if (world.has(e, Building) || world.has(e, Palisade)) return world.has(e, Owner);
   if (isWildlife(world, e) || proj.hitSelf) return true;
   if (proj.player !== null && world.has(e, Owner)) return true;
-  const shooter = world.tryGet(proj.source, Settler);
+  const shooter = trySettlerIdentity(world, ctx.content, proj.source);
   const bystander = world.tryGet(e, Settler);
   if (shooter === undefined || bystander === undefined) return false;
   return mayTarget(world, ctx, proj.source, shooter.tribe, shooter.jobType, e, bystander.tribe);

@@ -189,7 +189,7 @@ it.skipIf(!hasRealIr())(
       );
     expect(points('tool_wooden')).toBe(JOINER_POINTS);
     expect(points('ship_small')).toBe(JOINER_POINTS + SHIP_POINTS);
-    const pupil = { tribe: VIKING, jobType: JOB_CIVILIST };
+    const pupil = systems.playedIdentity(VIKING, JOB_CIVILIST);
     expect(systems.schoolLessonTicks(content, pupil, JOINER_POINTS)).toBe(
       (JOINER_POINTS + 1) * EXERCISE_CLIP_TICKS,
     );

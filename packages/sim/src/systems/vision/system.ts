@@ -29,6 +29,7 @@ import {
   isScoutJob,
   isShipVehicle,
   isSiegeVehicle,
+  trySettlerIdentity,
 } from '../readviews/index.js';
 import { moverNode } from '../spatial/mover-node.js';
 import { heldMoverNode } from '../spatial/node-moves.js';
@@ -419,7 +420,7 @@ function eyeRadiiOf(content: ContentSet): EyeRadii {
  *  sees nothing until it stands (original behavior), while a building under upgrade keeps its sight. */
 function visionRadiusOf(world: World, radii: EyeRadii, e: Entity): number | null {
   const { content } = radii;
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, content, e);
   if (settler !== undefined) {
     const jobType = settler.jobType;
     let base = radii.jobs.get(jobType);

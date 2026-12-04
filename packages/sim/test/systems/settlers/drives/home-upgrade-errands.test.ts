@@ -13,7 +13,6 @@ import {
   Residence,
   ResourceFootprint,
   Resting,
-  Settler,
   SiteAssignment,
   Stockpile,
   Stranded,
@@ -26,6 +25,7 @@ import { ONE, positionOfNode, Simulation } from '../../../../src/index.js';
 import type { NodeId } from '../../../../src/nav/terrain/index.js';
 import { residentsOf } from '../../../../src/systems/family/households.js';
 import { constructionWorkCell, dynamicBlockOverlay, plannerSystem } from '../../../../src/systems/index.js';
+import { settlerIdentity } from '../../../../src/systems/readviews/index.js';
 import { prayAtHome } from '../../../../src/systems/settlers/drives/home-errands.js';
 import { PlannerSpacing } from '../../../../src/systems/settlers/planner/spacing.js';
 import { interactionCell } from '../../../../src/systems/settlers/targets/workplaces.js';
@@ -258,7 +258,7 @@ describe('home errands during an entrance-changing upgrade', () => {
         ctxOf(sim),
         terrain,
         resident,
-        sim.world.get(resident, Settler),
+        settlerIdentity(sim.world, sim.content, resident),
         terrain.nodeAt(RESIDENT_HX, 20),
         null,
         PlannerSpacing.forTick(sim.world, ctxOf(sim), terrain),

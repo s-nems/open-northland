@@ -11,7 +11,7 @@ import {
 import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { MapContext, SystemContext } from '../context.js';
-import { isFighterJob } from '../readviews/index.js';
+import { isFighter } from '../readviews/index.js';
 import { interactionCell } from '../settlers/targets/index.js';
 import { moverNode } from '../spatial/mover-node.js';
 import { ownedBuildings, ownedSettlers } from './seat-roster.js';
@@ -133,9 +133,7 @@ function colonyLandOf(
   if (!terrain.inBounds(hx, hy)) return undefined;
   const stands = terrain.componentOf(terrain.nodeAt(hx, hy));
   // A landing on a shared island stays the army's, so a fighter never counts by where he stands.
-  return claims.lands.has(stands) && !isFighterJob(ctx.content, world.tryGet(e, Settler)?.jobType ?? null)
-    ? stands
-    : undefined;
+  return claims.lands.has(stands) && !isFighter(world, ctx.content, e) ? stands : undefined;
 }
 
 /** A roster parted into home and each colony land, ascending id. */

@@ -8,7 +8,6 @@ import {
   MoveGoal,
   Owner,
   Position,
-  Settler,
   Stance,
   Weapon,
 } from '../../../src/components/index.js';
@@ -28,7 +27,7 @@ import {
   SIGHT_RADIUS_NODES,
 } from '../../../src/systems/index.js';
 import { attackMoveUnit, moveUnit } from '../../../src/systems/orders/index.js';
-import { MILITARY_MODE, type MilitaryMode } from '../../../src/systems/readviews/index.js';
+import { MILITARY_MODE, type MilitaryMode, settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import {
   BOW_MIN_RANGE,
@@ -641,7 +640,7 @@ it('reuses a pass spec without retaining a preceding unit owner or leash', () =>
   const ctx = ctxOf(s);
   const specs = new EngagementSpecs(s.world, ctx, terrain, new CombatIndex(s.world, ctx, terrain));
   const build = (e: Entity, mode: MilitaryMode) => {
-    const person = s.world.get(e, Settler);
+    const person = settlerIdentity(s.world, s.content, e);
     const weapon = attackerWeapon(ctx, person.tribe, person.jobType, s.world.tryGet(e, Weapon)?.weaponTypeId);
     if (weapon === null) throw new Error('fixture weapon missing');
     const p = s.world.get(e, Position);

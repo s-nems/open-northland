@@ -19,7 +19,6 @@ import {
   Settler,
   type SettlerIdentity,
   setDiplomacyStance,
-  Weapon,
 } from '../../../../../../components/index.js';
 import type { Entity, World } from '../../../../../../ecs/world.js';
 import { rowReachLeft, rowReachRight } from '../../../../../../nav/halfcell.js';
@@ -39,18 +38,19 @@ import {
 import { standsAtPost } from '../../../../../conflict/tower-post.js';
 import { hasGivenUpTarget } from '../../../../../conflict/unreachable-targets.js';
 import { withinBand } from '../../../../../conflict/weapon-band.js';
-import { attackerWeapon } from '../../../../../conflict/weapons.js';
+import { armedWith } from '../../../../../conflict/weapons.js';
 import type { SystemContext } from '../../../../../context.js';
 import { herdLeaderOf } from '../../../../../movement/herd-leader.js';
 import { settlersByNode } from '../../../../../movement/settler-nodes.js';
 import {
   angryGameTimeOf,
   isAggressiveAnimal,
-  isFighterJob,
+  isFighter,
   isProvokableAnimal,
   MILITARY_MODE,
   type MilitaryMode,
   stanceMode,
+  trySettlerIdentity,
 } from '../../../../../readviews/index.js';
 import { hexNodeDistance } from '../../../../../spatial/metric.js';
 import { entityNode } from '../../../../../spatial/nodes.js';
@@ -116,9 +116,9 @@ export function provokeHostility(world: World, ctx: SystemContext, attacker: Ent
  */
 export function turnOnAttacker(world: World, ctx: SystemContext, attacker: Entity, victim: Entity): void {
   const terrain = ctx.terrain;
-  const settler = world.tryGet(victim, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, victim);
   if (terrain === undefined || settler === undefined || !world.has(victim, Owner)) return;
-  if (!isFighterJob(ctx.content, settler.jobType)) return;
+  if (!isFighter(world, ctx.content, victim)) return;
   const mode = stanceMode(world, ctx.content, victim, settler.jobType);
   const held = world.tryGet(victim, Engagement)?.target;
   turnFighterOn(world, ctx, terrain, strikeBy(world, ctx, terrain, attacker), victim, settler, mode, held);
@@ -195,7 +195,7 @@ export function turnFighterOn(
   const here = entityNode(world, terrain, victim);
   if (
     hasGivenUpTarget(world, ctx, victim, striker) &&
-    !withinOwnBand(world, ctx, victim, settler, strikeReach(world, ctx, terrain, strike, here))
+    !withinOwnBand(world, ctx, victim, strikeReach(world, ctx, terrain, strike, here))
   )
     return;
   strike.rank ??= strikeRank(world, ctx, striker, firingNow);
@@ -253,19 +253,8 @@ function lazyFiringBuildings(world: World, ctx: SystemContext): () => ReadonlySe
 
 /** Whether `dist` map points lies inside the band of the weapon `victim` fights with, where an enemy it gave
  *  up as unreachable is still one it can strike, as on a pick. */
-function withinOwnBand(
-  world: World,
-  ctx: SystemContext,
-  victim: Entity,
-  settler: SettlerIdentity,
-  dist: number,
-): boolean {
-  const weapon = attackerWeapon(
-    ctx,
-    settler.tribe,
-    settler.jobType,
-    world.tryGet(victim, Weapon)?.weaponTypeId,
-  );
+function withinOwnBand(world: World, ctx: SystemContext, victim: Entity, dist: number): boolean {
+  const weapon = armedWith(world, ctx, victim);
   return weapon !== null && withinBand(weapon, dist);
 }
 

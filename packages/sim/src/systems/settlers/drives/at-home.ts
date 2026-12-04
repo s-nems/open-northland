@@ -1,10 +1,4 @@
-import {
-  Marriage,
-  needsEnabled,
-  Settler,
-  type SettlerIdentity,
-  SettlerNeeds,
-} from '../../../components/index.js';
+import { Marriage, needsEnabled, type SettlerIdentity, SettlerNeeds } from '../../../components/index.js';
 import type { AtomicEffect } from '../../../core/atomic-effect.js';
 import { ZERO } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
@@ -13,7 +7,7 @@ import { homeUsedBy } from '../../family/households.js';
 import { wearLodging } from '../../family/lodging.js';
 import { carriesNeeds, mutNeeds, NEED_SATED_THRESHOLD, needLevel } from '../../lifecycle/needs/index.js';
 import { atomicClipName, atomicDuration, atomicEventChannelDelta } from '../../readviews/animations.js';
-import { ATOMIC_EVENT_CHANNEL } from '../../readviews/index.js';
+import { ATOMIC_EVENT_CHANNEL, trySettlerIdentity } from '../../readviews/index.js';
 import type { SupplyTally } from '../../stores/index.js';
 import { mealAtomicId, SLEEP_ATOMIC_ID, startAtomic, startMeal } from '../atomics/start.js';
 import { heldIndoors, isInside } from '../indoors.js';
@@ -42,7 +36,7 @@ interface HomeRound {
 function nextHomeRound(world: World, ctx: SystemContext, supply: SupplyTally, e: Entity): HomeRound | null {
   if (!needsEnabled(world) || !carriesNeeds(world, ctx.content, e)) return null;
   if (heldIndoors(world, e)) return null;
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined) return null;
   const home = homeUsedBy(world, ctx, e);
   if (home === undefined || !isInside(world, e, home)) return null;

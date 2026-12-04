@@ -2,7 +2,6 @@ import {
   addCurrentAtomic,
   Production,
   removeCurrentAtomic,
-  Settler,
   workClockTicks,
 } from '../../../../../components/index.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
@@ -10,6 +9,7 @@ import type { SystemContext } from '../../../../context.js';
 import { productionAssignmentsInto } from '../../../../economy/production/assignments.js';
 import { religionAllowsAtomic } from '../../../../lifecycle/needs/religion.js';
 import { clipClockAt, resolvedAtomicLength } from '../../../../readviews/animations.js';
+import { settlerIdentity } from '../../../../readviews/index.js';
 import { productionAtomic } from '../../../../readviews/production-atomic.js';
 import { presentOperatorsInto, type StaffedScratch } from '../../../../stores/index.js';
 
@@ -32,12 +32,12 @@ export function startCraftAtomic(world: World, ctx: SystemContext, e: Entity, wo
   ];
   const cycle = batch === undefined ? undefined : world.tryGet(workplace, Production)?.cycles[batch];
   if (cycle === undefined) return;
-  const atomicId = productionAtomic(ctx.content, world.get(e, Settler), cycle.goodType);
+  const atomicId = productionAtomic(ctx.content, settlerIdentity(world, ctx.content, e), cycle.goodType);
   const elapsed = workClockTicks(cycle, batchTick);
   if (atomicId === undefined || !religionAllowsAtomic(world, ctx, e, atomicId, clipClockAt(cycle, elapsed)))
     return;
   const duration = Math.max(1, cycle.duration);
-  const clipTicks = resolvedAtomicLength(ctx.content, world.get(e, Settler), atomicId);
+  const clipTicks = resolvedAtomicLength(ctx.content, settlerIdentity(world, ctx.content, e), atomicId);
   addCurrentAtomic(
     world,
     e,

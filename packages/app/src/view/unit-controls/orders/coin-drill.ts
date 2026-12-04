@@ -12,6 +12,7 @@ import {
   positionOf,
   type SnapshotEntity,
   settlerExperienceOf,
+  settlerIdentityOf,
   settlerJobType,
 } from '../../../game/snapshot/index.js';
 import { liveAmounts } from '../../../hud/details-panel/model/building-materials.js';
@@ -57,16 +58,10 @@ export function mayCoinDrillAtHouse(
   if (!isSettler(settler) || !isPlayerControllable(settler)) return false;
   if (house.owner !== ownerPlayerOf(settler)) return false;
   if (isBarredFromExperience(settler) || coinDrillHouseOf(settler) === house.id) return false;
-  const identity = settler.components.Settler as { tribe?: unknown; jobType?: unknown } | undefined;
-  const tribe = num(identity?.tribe);
-  if (tribe === undefined) return false;
+  const identity = settlerIdentityOf(settler.components);
+  if (identity === undefined) return false;
   const weapon = num((settler.components.Weapon as { weaponTypeId?: unknown } | undefined)?.weaponTypeId);
-  return systems.mayCoinDrill(
-    content,
-    { tribe, jobType: num(identity?.jobType) ?? null },
-    weapon,
-    settlerExperienceOf(settler.components),
-  );
+  return systems.mayCoinDrill(content, identity, weapon, settlerExperienceOf(settler.components));
 }
 
 /** Whether the settler `id` is a soldier or a hero, whom a barracks never enlists again. */

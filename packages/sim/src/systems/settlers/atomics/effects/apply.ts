@@ -5,7 +5,6 @@ import {
   FROST_AFTER_THAW,
   Frost,
   ownerOf,
-  Settler,
   spendProductionCount,
 } from '../../../../components/index.js';
 import { assertNever } from '../../../../core/brand.js';
@@ -23,7 +22,7 @@ import {
   grantProfessionExperience,
   grantWorkExperience,
 } from '../../../progression/index.js';
-import { isStrokeCountedAtomic } from '../../../readviews/index.js';
+import { isStrokeCountedAtomic, trySettlerIdentity } from '../../../readviews/index.js';
 import { erectSignpost } from '../../../signposts/index.js';
 import {
   fetchFromTradeShip,
@@ -74,7 +73,7 @@ export function applyEffect(
     // unit it frees spends one of the gatherer's own counter for the good. The work slowdown multiplies
     // the strokes and wears the tool on one in N of them.
     case 'harvest': {
-      const identity = world.tryGet(settler, Settler);
+      const identity = trySettlerIdentity(world, ctx.content, settler);
       const strokeCounted =
         identity !== undefined && isStrokeCountedAtomic(ctx.content, identity, atomic.atomicId);
       const needed = slowedStrokes(

@@ -1,19 +1,11 @@
 import type { BuildingType, ContentSet } from '@open-northland/data';
-import {
-  Building,
-  Carrying,
-  ownerOf,
-  Position,
-  Residence,
-  Settler,
-  Stockpile,
-} from '../../components/index.js';
+import { Building, Carrying, ownerOf, Position, Residence, Stockpile } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { interactionNode } from '../footprint/index.js';
-import { isFood } from '../readviews/index.js';
+import { isFood, settlerIdentity } from '../readviews/index.js';
 import { startDrop } from '../settlers/atomics/start.js';
 import { hasRoom } from '../settlers/drives/economy/store-policy.js';
 import { liftLostWalk } from '../settlers/lost-way.js';
@@ -70,7 +62,7 @@ export function planWomanHoard(
     const inode = interactionNode(world, ctx, home);
     if (inode !== null && !reach.allowsNode(terrain.nodeAtClamped(inode.x, inode.y))) return false;
   }
-  const settler = world.get(e, Settler);
+  const settler = settlerIdentity(world, ctx.content, e);
   const load = world.tryGet(e, Carrying);
   if (load !== undefined && load.amount > 0) {
     const quality = homeQualityUse(ctx, load.goodType);

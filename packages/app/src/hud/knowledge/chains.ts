@@ -18,7 +18,7 @@ export function recipeTicks(
   const good = recipe.madeGood;
   if (good === null) return recipe.fallbackTicks;
   for (const { jobType } of building.workers) {
-    const settler = { tribe, jobType };
+    const settler = systems.playedIdentity(tribe, jobType);
     const atomic = systems.productionAtomic(base.content, settler, good);
     const length =
       atomic === undefined ? undefined : systems.resolvedAtomicLength(base.content, settler, atomic);

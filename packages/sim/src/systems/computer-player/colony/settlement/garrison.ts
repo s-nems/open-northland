@@ -5,7 +5,6 @@ import {
   Engagement,
   operationMembersOf,
   Rider,
-  Settler,
 } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
 import { contentIndex } from '../../../../core/content-index.js';
@@ -228,8 +227,7 @@ export function defendColony(env: ColonyEnv, colony: ColonyView): PlayerCommand[
   const raiders = seatRaiders(world, ctx, terrain, seat);
   noteThreat(env, colony, buildings, raiders);
   const free = garrisonAshore(env, env.colony).filter((e) => {
-    const job = world.get(e, Settler).jobType;
-    const posted = job !== null && towerPostFor(world, ctx, e, job) !== null;
+    const posted = towerPostFor(world, ctx, e) !== null;
     return !posted && !world.has(e, AttackOrder) && !world.has(e, Engagement);
   });
   if (free.length === 0) return [];

@@ -76,7 +76,7 @@ export function planFisher(plan: PlannerContext): boolean {
         repeatsLeft: fishingRetriesFor(plan, fishGood),
         phase: 'cast',
       },
-      atomicDuration(ctx.content, plan, FISH_CAST_ATOMIC),
+      atomicDuration(ctx.content, plan.identity, FISH_CAST_ATOMIC),
       best.entity,
     ),
   );

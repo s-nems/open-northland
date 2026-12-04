@@ -121,7 +121,7 @@ export function drillSeconds(base: KnowledgeBase, ticks: number): FactValue {
 
 /** A school course of `points`, in seconds. */
 export function lessonSeconds(base: KnowledgeBase, points: number): FactValue {
-  const ticks = systems.schoolLessonTicks(base.content, { tribe: VIKING, jobType: JOB_CIVILIST }, points);
+  const ticks = systems.schoolLessonTicks(base.content, systems.playedIdentity(VIKING, JOB_CIVILIST), points);
   return seconds(ticks);
 }
 

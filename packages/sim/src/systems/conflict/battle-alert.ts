@@ -12,7 +12,13 @@ import {
 import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import type { SystemContext } from '../context.js';
-import { stanceFights, stanceMode } from '../readviews/index.js';
+import {
+  playedJobOf,
+  settlerIdentity,
+  stanceFights,
+  stanceMode,
+  trySettlerIdentity,
+} from '../readviews/index.js';
 import { playerSeesEntity } from '../vision/index.js';
 import { isValidTarget, SIGHT_RADIUS_NODES } from './targeting.js';
 
@@ -57,9 +63,9 @@ export function threatens(
   e: Entity,
   player: number,
 ): (t: Entity) => boolean {
-  const self = world.get(e, Settler);
+  const self = settlerIdentity(world, ctx.content, e);
   return (t) => {
-    const other = world.tryGet(t, Settler);
+    const other = trySettlerIdentity(world, ctx.content, t);
     const health = world.tryGet(t, Health);
     if (other === undefined || health === undefined || health.hitpoints <= 0) return false;
     if (!playerSeesEntity(world, ctx.fog, player, t)) return false;
@@ -76,7 +82,7 @@ export function threatens(
 export function holdsGround(world: World, ctx: SystemContext, e: Entity, front: BattleFront): boolean {
   if (world.has(e, NeedOrder) || world.has(e, HuntFocus)) return false;
   const owner = world.tryGet(e, Owner);
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   if (owner === undefined || settler === undefined) return false;
   if (!stanceFights(stanceMode(world, ctx.content, e, settler.jobType))) return false;
   return front.holdsRest(e, owner.player);
@@ -183,7 +189,7 @@ export class BattleFront {
  *  unit that never starts one is nobody's reason to stand to. */
 function picksFights(world: World, ctx: SystemContext, t: Entity): boolean {
   if (hasMissionBehaviour(world, t, MISSION_BEHAVIOUR.PASSIVE)) return false;
-  return stanceFights(stanceMode(world, ctx.content, t, world.get(t, Settler).jobType));
+  return stanceFights(stanceMode(world, ctx.content, t, playedJobOf(world, ctx.content, t)));
 }
 
 interface Member {

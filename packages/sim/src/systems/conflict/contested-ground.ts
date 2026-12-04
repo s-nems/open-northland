@@ -12,7 +12,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import { type PlacementProbe, siteReachFor } from '../footprint/index.js';
 import { peaceGroundFor } from '../match/peace.js';
-import { isFighterJob } from '../readviews/index.js';
+import { isFighter } from '../readviews/index.js';
 import { type FogState, playerSeesEntity } from '../vision/index.js';
 import { SIGHT_RADIUS_NODES } from './targeting.js';
 import { standsAtPost } from './tower-post.js';
@@ -161,7 +161,7 @@ function scanContestedGround(
       cellFor(grid.cells, coarseOf(node.hx, grid.edge), coarseOf(node.hy, grid.edge)).push(node);
     };
     for (const e of world.query(Settler, Owner)) {
-      if (isFighterJob(content, world.get(e, Settler).jobType) && standsAtPost(world, e) === null) {
+      if (isFighter(world, content, e) && standsAtPost(world, e) === null) {
         contests(e, fighters);
       }
     }

@@ -124,7 +124,7 @@ function setOutToLoad(plan: PlannerContext, hold: FerryHold, from: Entity, good:
   if (Math.min(hold.aboard.room, hold.booked.room) < HELPER_UNIT) return false;
   world.add(e, CargoRun, { vehicle: ship, goodType: line, direction: 'load' });
   plan.supply.stampPickupClaim(e, { source: from, goodType: good, amount: HELPER_UNIT });
-  atOrWalk(world, e, here, cell, () => startPickup(world, ctx, e, plan, from, good, HELPER_UNIT));
+  atOrWalk(world, e, here, cell, () => startPickup(world, ctx, e, plan.identity, from, good, HELPER_UNIT));
   return true;
 }
 
@@ -140,7 +140,7 @@ function setOutToUnload(plan: PlannerContext, ship: Entity, good: number): boole
       e,
       PICKUP_ATOMIC_ID,
       { kind: 'tradeShipFetch', vehicle: ship, goodType: good },
-      atomicDuration(ctx.content, plan, PICKUP_ATOMIC_ID),
+      atomicDuration(ctx.content, plan.identity, PICKUP_ATOMIC_ID),
       ship,
     ),
   );
@@ -169,7 +169,7 @@ function finishTrip(
         e,
         PILEUP_ATOMIC_ID,
         { kind: 'tradeShipStow', vehicle: ship, goodType: load.goodType },
-        atomicDuration(ctx.content, plan, PILEUP_ATOMIC_ID),
+        atomicDuration(ctx.content, plan.identity, PILEUP_ATOMIC_ID),
         ship,
       ),
     );
@@ -184,7 +184,7 @@ function finishTrip(
         e,
         PILEUP_ATOMIC_ID,
         { kind: 'pileup', store },
-        atomicDuration(ctx.content, plan, PILEUP_ATOMIC_ID),
+        atomicDuration(ctx.content, plan.identity, PILEUP_ATOMIC_ID),
         store,
       ),
     );

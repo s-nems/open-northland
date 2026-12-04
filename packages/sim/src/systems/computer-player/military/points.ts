@@ -1,15 +1,7 @@
 import type { ContentSet, WeaponType } from '@open-northland/data';
-import {
-  Health,
-  ownerOf,
-  Person,
-  Settler,
-  SettlerProgress,
-  unitDamagePct,
-  Weapon,
-} from '../../../components/index.js';
+import { Health, ownerOf, Person, SettlerProgress, unitDamagePct } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import { attackerWeapon, targetBlocking, targetMaterial } from '../../conflict/weapons.js';
+import { armedWith, targetBlocking, targetMaterial } from '../../conflict/weapons.js';
 import type { SystemContext } from '../../context.js';
 import { carriedCombatEffects, healingReserveOf } from '../../equipment/effects.js';
 import { HUMAN_HITPOINTS } from '../../lifecycle/unit-health.js';
@@ -243,8 +235,7 @@ function fighterBuffsOf(
 
 /** A live fighter's points as anyone who sees him can read them: weapon, armour, amulets, hitpoints. */
 export function unitPoints(world: World, ctx: SystemContext, e: Entity): number {
-  const settler = world.get(e, Settler);
-  const armed = attackerWeapon(ctx, settler.tribe, settler.jobType, world.tryGet(e, Weapon)?.weaponTypeId);
+  const armed = armedWith(world, ctx, e);
   return fighterPoints(
     ctx.content,
     armed?.weapon ?? null,

@@ -13,6 +13,7 @@ import {
   Vehicle,
   type VehicleStateView,
   type WalkDirection,
+  Weapon,
 } from '../../components/index.js';
 import type { AtomicEffect } from '../../core/atomic-effect.js';
 import { contentIndex } from '../../core/content-index.js';
@@ -42,6 +43,8 @@ import {
   isAreaWeapon,
   isRangedWeapon,
   isShipVehicle,
+  playedIdentity,
+  settlerIdentity,
   weaponDamageVsMaterial,
   weaponDamageVsMonster,
   weaponDamageVsWildlife,
@@ -92,6 +95,12 @@ export function attackerWeapon(
   const weapon = resolveWeapon(ctx, tribe, jobType, wornWeaponTypeId);
   resolved.set(key, weapon);
   return weapon;
+}
+
+/** What settler `e` fights with: {@link attackerWeapon} of its played identity and its worn {@link Weapon}. */
+export function armedWith(world: World, ctx: Pick<SystemContext, 'content'>, e: Entity): WeaponReach | null {
+  const identity = settlerIdentity(world, ctx.content, e);
+  return attackerWeapon(ctx, identity.tribe, identity.jobType, world.tryGet(e, Weapon)?.weaponTypeId);
 }
 
 /** Content-keyed: each {@link attackerWeapon} answer by {@link armingKey}, so the per-attacker lookup
@@ -353,7 +362,7 @@ function attackAnimationName(
   const civilian = index.jobTypeBySlug.get('civilian');
   return civilian === undefined
     ? undefined
-    : boundAtomicAnimation(content, { tribe: attacker.tribe, jobType: civilian }, ATTACK_ATOMIC_ID);
+    : boundAtomicAnimation(content, playedIdentity(attacker.tribe, civilian), ATTACK_ATOMIC_ID);
 }
 
 /** An animal attack clip's forward events and the heading they step along. Original behavior: only an

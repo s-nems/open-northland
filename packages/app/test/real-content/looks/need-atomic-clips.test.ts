@@ -34,13 +34,17 @@ describe.runIf(hasRealIr())('need-atomic clips resolve against the served conten
   it('gives every working trade the civilian meal and nap, not the unresolved stub', async () => {
     const { merge } = await loadContentUnderTest();
     const content = merge.content;
-    const civilistEat = systems.atomicDuration(content, { tribe: VIKING, jobType: CIVILIST }, EAT_ATOMIC);
-    const civilistSleep = systems.atomicDuration(content, { tribe: VIKING, jobType: CIVILIST }, SLEEP_ATOMIC);
+    const civilistEat = systems.atomicDuration(content, systems.playedIdentity(VIKING, CIVILIST), EAT_ATOMIC);
+    const civilistSleep = systems.atomicDuration(
+      content,
+      systems.playedIdentity(VIKING, CIVILIST),
+      SLEEP_ATOMIC,
+    );
     expect(civilistEat).not.toBe(DEFAULT_ATOMIC_DURATION);
     expect(civilistSleep).not.toBe(DEFAULT_ATOMIC_DURATION);
 
     for (const jobType of [BUILDER, COLLECTOR, CARRIER]) {
-      const settler = { tribe: VIKING, jobType };
+      const settler = systems.playedIdentity(VIKING, jobType);
       expect(systems.atomicDuration(content, settler, EAT_ATOMIC)).toBe(civilistEat);
       expect(systems.atomicDuration(content, settler, SLEEP_ATOMIC)).toBe(civilistSleep);
     }
@@ -50,10 +54,12 @@ describe.runIf(hasRealIr())('need-atomic clips resolve against the served conten
     const { merge } = await loadContentUnderTest();
     const content = merge.content;
     for (const atomic of [PICKUP_ATOMIC, PILEUP_ATOMIC]) {
-      const civilian = systems.atomicDuration(content, { tribe: VIKING, jobType: CIVILIST }, atomic);
+      const civilian = systems.atomicDuration(content, systems.playedIdentity(VIKING, CIVILIST), atomic);
       expect(civilian).not.toBe(DEFAULT_ATOMIC_DURATION);
       for (const jobType of [BUILDER, COLLECTOR, CARRIER])
-        expect(systems.atomicDuration(content, { tribe: VIKING, jobType }, atomic)).toBe(civilian);
+        expect(systems.atomicDuration(content, systems.playedIdentity(VIKING, jobType), atomic)).toBe(
+          civilian,
+        );
     }
   });
 

@@ -16,7 +16,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import { towerPostFor } from '../conflict/tower-post.js';
 import type { SystemContext } from '../context.js';
-import { isSoldierJob, mayChangeEquipment } from '../readviews/index.js';
+import { isSoldier, mayChangeEquipment } from '../readviews/index.js';
 import { takeUpWeaponGoodInPlace } from '../settlers/atomics/effects/goods/weapon-class.js';
 
 type GearStep = MapGearSchedule['steps'][number];
@@ -79,10 +79,8 @@ function gearNewcomers(world: World, ctx: SystemContext, gear: MapGearSchedule, 
 /** A soldier of a gear seat other than one the map marks with the hero glow, who keeps what he was
  *  placed with. */
 function isGearedSoldier(world: World, ctx: SystemContext, e: Entity): boolean {
-  const settler = world.tryGet(e, Settler);
   return (
-    settler !== undefined &&
-    isSoldierJob(ctx.content, settler.jobType) &&
+    isSoldier(world, ctx.content, e) &&
     mayChangeEquipment(world, ctx.content, e) &&
     !hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.GLOWS)
   );
@@ -93,8 +91,7 @@ function isGearedSoldier(world: World, ctx: SystemContext, e: Entity): boolean {
  *  first free misc slot and is lost when none is free; a good without one is skipped. A man posted to a
  *  tower keeps his weapon, so the tower's split between its bow classes holds. */
 function grantStep(world: World, ctx: SystemContext, e: Entity, step: GearStep): void {
-  const jobType = world.get(e, Settler).jobType;
-  const posted = jobType !== null && towerPostFor(world, ctx, e, jobType) !== null;
+  const posted = towerPostFor(world, ctx, e) !== null;
   if (!posted) for (const upgrade of step.weaponUpgrades) upgradeWeapon(world, ctx, e, upgrade);
   for (const grant of step.grants) {
     if (!rolls(ctx, grant.chancePct)) continue;

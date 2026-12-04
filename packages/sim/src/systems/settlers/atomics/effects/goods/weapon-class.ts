@@ -6,13 +6,13 @@ import {
   ownerOf,
   Settler,
   Stance,
-  Weapon,
+  setWornWeapon,
 } from '../../../../../components/index.js';
 import { contentIndex } from '../../../../../core/content-index.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
 import type { SystemContext } from '../../../../context.js';
 import { applyTradeChange } from '../../../../economy/jobs/index.js';
-import { baseSoldierJobType, isSoldierJob, WEAPON_MAIN_TYPE } from '../../../../readviews/index.js';
+import { baseSoldierJobType, isSoldier, WEAPON_MAIN_TYPE } from '../../../../readviews/index.js';
 
 /**
  * The equip drive's good-to-class join, read from `weapons.ini` `goodtype` and `jobtype` rather than a
@@ -37,7 +37,7 @@ export const INTENT_WEAPON_CLASS: Readonly<Record<Exclude<AssistantRecruitIntent
  */
 export function takeUpWeaponGood(world: World, ctx: SystemContext, e: Entity, goodType: number): void {
   const settler = world.get(e, Settler);
-  if (!isSoldierJob(ctx.content, settler.jobType)) return;
+  if (!isSoldier(world, ctx.content, e)) return;
   const weapon = contentIndex(ctx.content).weaponByTribeAndGoodType.get(settler.tribe)?.get(goodType);
   if (weapon === undefined || weapon.jobType === undefined) {
     // A display-only weapon (no class row) still settles the booking: the arming pass will never fill the
@@ -49,8 +49,7 @@ export function takeUpWeaponGood(world: World, ctx: SystemContext, e: Entity, go
     world.remove(e, JobAssignment); // the old post is not this class's, as on any profession change
     applyTradeChange(world, ctx, e, weapon.jobType);
   }
-  if (world.has(e, Weapon)) world.mut(e, Weapon).weaponTypeId = weapon.typeId;
-  else world.add(e, Weapon, { weaponTypeId: weapon.typeId });
+  setWornWeapon(world, e, weapon.typeId);
   settleArmingBooking(world, e, weapon.mainType);
 }
 
@@ -77,13 +76,13 @@ export function takeUpWeaponGoodInPlace(world: World, ctx: SystemContext, e: Ent
  */
 export function layDownWeaponGood(world: World, ctx: SystemContext, e: Entity): void {
   const settler = world.get(e, Settler);
-  if (!isSoldierJob(ctx.content, settler.jobType)) return;
+  if (!isSoldier(world, ctx.content, e)) return;
   const base = baseSoldierJobType(ctx.content);
   if (base !== null && settler.jobType !== base) {
     world.remove(e, JobAssignment);
     applyTradeChange(world, ctx, e, base);
   }
-  world.remove(e, Weapon);
+  setWornWeapon(world, e, null);
 }
 
 /** Pay (or release) the assistant's arming booking for the weapon class that actually landed -

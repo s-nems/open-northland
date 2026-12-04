@@ -45,7 +45,7 @@ import type { SystemContext } from '../../context.js';
 import type { ShelterSites } from '../../defence/index.js';
 import { NEED_DRIVE_THRESHOLD, stopToDrink } from '../../lifecycle/needs/index.js';
 import { clearNavState, isTravelling, onNodeCentre } from '../../movement/nav-state.js';
-import { sheltersOnAlarm } from '../../readviews/index.js';
+import { sheltersOnAlarm, trySettlerIdentity } from '../../readviews/index.js';
 import { navigationLimitFor } from '../../signposts/index.js';
 import type { SupplyTally } from '../../stores/index.js';
 import { ACTION_OWNER_MARKERS, anotherSystemOwns, divertsErrand } from '../action-owner.js';
@@ -107,7 +107,7 @@ function feedOnTheMarch(
   routeFailed: boolean,
 ): void {
   if (routeFailed || !combatOwnsFeet(world, e) || !onNodeCentre(world, e)) return;
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined || !answerNeedInPlace(world, ctx, front, e, settler)) return;
   clearNavState(world, e);
 }
@@ -127,7 +127,7 @@ function seeksShelterEnRoute(
   if (ctx.terrain === undefined || world.has(e, Sheltering) || !shelterHasRoom(shelters, ownerOf(world, e))) {
     return false;
   }
-  const settler = world.tryGet(e, Settler);
+  const settler = trySettlerIdentity(world, ctx.content, e);
   if (
     settler === undefined ||
     !takesCoverFrom(world, ctx.content, e, shelters) ||

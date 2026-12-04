@@ -14,7 +14,7 @@ import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { System, SystemContext } from '../context.js';
 import { isTravelling } from '../movement/nav-state.js';
 import { atomicDuration } from '../readviews/animations.js';
-import { isScoutJob } from '../readviews/index.js';
+import { isScoutJob, settlerIdentity } from '../readviews/index.js';
 import { canPlaceSignpost } from '../signposts/index.js';
 import { recordAiOrder } from './ai-lifecycle.js';
 import { deferOrderDuringAtomic, isOrderableSettler } from './guards.js';
@@ -77,7 +77,7 @@ export const signpostOrderSystem: System = (world, ctx) => {
   for (let i = 0; i < settlers.length; i++) {
     const e = settlers[i];
     if (e === undefined) continue;
-    const settler = world.get(e, Settler);
+    const settler = settlerIdentity(world, ctx.content, e);
     const owner = world.tryGet(e, Owner);
     if (!isScoutJob(ctx.content, settler.jobType) || owner === undefined) {
       world.remove(e, ErectSignpostOrder); // re-professioned or unowned mid-walk - the intent dies

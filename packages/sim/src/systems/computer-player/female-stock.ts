@@ -1,8 +1,9 @@
-import { AssistantChildOrder, ChildOrder, Female, ownerOf, Settler } from '../../components/index.js';
+import { AssistantChildOrder, ChildOrder, Female, ownerOf } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { homeSettlers } from '../ai-shared/home-roster.js';
 import type { SystemContext } from '../context.js';
 import { isOnMission } from '../family/eligibility.js';
+import { playedJobOf } from '../readviews/index.js';
 
 /** The women, girls and baby girls among `settlers` who will fill family slots, and the daughters a
  *  family ordered itself. Female mission units do not count: their job permanently excludes them from
@@ -10,7 +11,7 @@ import { isOnMission } from '../family/eligibility.js';
 export function femaleStockOf(world: World, ctx: SystemContext, settlers: readonly Entity[]): number {
   let stock = 0;
   for (const e of settlers) {
-    if (world.has(e, Female) && !isOnMission(ctx.content, world.get(e, Settler).jobType)) stock++;
+    if (world.has(e, Female) && !isOnMission(ctx.content, playedJobOf(world, ctx.content, e))) stock++;
     if (world.tryGet(e, ChildOrder)?.child === 'female' && !world.has(e, AssistantChildOrder)) stock++;
   }
   return stock;

@@ -1,5 +1,5 @@
 import { computerModuleRuns } from '../../../components/ai/control.js';
-import { Building, Settler, storePriorityGoods } from '../../../components/index.js';
+import { Building, storePriorityGoods } from '../../../components/index.js';
 import type { PlayerCommand } from '../../../core/commands/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { TerrainGraph } from '../../../nav/terrain/index.js';
@@ -9,7 +9,7 @@ import type { SystemContext } from '../../context.js';
 import { mayCoinDrillAt } from '../../orders/coin-drill.js';
 import { unclaimedSeats } from '../../orders/training-seats.js';
 import { drillCoinGood } from '../../progression/coin-drill.js';
-import { isBarracks, isSoldierJob } from '../../readviews/index.js';
+import { isBarracks, isSoldier, settlerIdentity } from '../../readviews/index.js';
 import { soldierMayCoinDrill } from '../../settlers/drives/coin-drill.js';
 import { freeDrillCoins } from '../../settlers/drives/coin-drill-coins.js';
 import { interactionCell } from '../../settlers/targets/index.js';
@@ -44,8 +44,8 @@ function seatDrillerCount(world: World, ctx: SystemContext, player: number): num
   const settlers = homeSettlers(world, ctx, player);
   for (let i = 0; i < settlers.length; i++) {
     const e = settlers[i] as Entity;
-    const settler = world.get(e, Settler);
-    if (isSoldierJob(ctx.content, settler.jobType) && soldierMayCoinDrill(world, ctx, e, settler)) count++;
+    const settler = settlerIdentity(world, ctx.content, e);
+    if (isSoldier(world, ctx.content, e) && soldierMayCoinDrill(world, ctx, e, settler)) count++;
   }
   return count;
 }
