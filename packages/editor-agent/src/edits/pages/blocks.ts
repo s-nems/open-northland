@@ -1,7 +1,16 @@
 import { isLanguage, type Language } from '@open-northland/data';
-import { ConvertedBlock, MAX_TEXT_CHARS, PageBlock, TextId } from '@open-northland/map-format';
+import {
+  type AssetKind,
+  assetKindOf,
+  ConvertedBlock,
+  MAX_TEXT_CHARS,
+  PageBlock,
+  type PageView,
+  TextId,
+} from '@open-northland/map-format';
 import type { z } from 'zod';
 import { VALUE_TEXTS } from '../../catalogue/values.js';
+import { nearestWords } from '../../words/index.js';
 import type { Batch } from '../batch.js';
 import { isRecord } from '../envelope.js';
 import { type JsonPath, type Problem, problem, sent } from '../problems.js';
@@ -80,6 +89,74 @@ function textIn(
   return found === null ? { ok: true, id: named.id } : { ok: false, problems: [found] };
 }
 
+/** The group kinds the game's view moves to for a block that looks at a group. */
+const LOOKED_AT: ReadonlySet<string> = new Set(['people', 'vehicles', 'buildings']);
+
+/** Why the group a view or a look shows is not one the page may name: a person's view takes a people
+ *  group, a look at a group one of people, vehicles or buildings. */
+function groupProblem(id: string, looked: boolean, path: JsonPath, batch: Batch): Problem | null {
+  if (!looked) return batch.missing(id, 'people', path, 'people');
+  const found = batch.missing(id, 'people', path);
+  if (found !== null) return found;
+  const kind = batch.things('people').get(id)?.kind;
+  if (kind === undefined || LOOKED_AT.has(kind)) return null;
+  return problem(
+    path,
+    'wrongKind',
+    `got "${id}", a ${kind} group; the view moves to people, vehicles or buildings.`,
+  );
+}
+
+const viewProblem = (shows: PageView | { readonly kind: 'empty' }, path: JsonPath, batch: Batch) =>
+  shows.kind === 'person' || shows.kind === 'portrait'
+    ? groupProblem(shows.group, false, [...path, 'group'], batch)
+    : null;
+
+/** Why an asset a block names is not a file of the map of the kind it takes, with the nearest ones. */
+function assetProblem(id: string, kind: AssetKind, path: JsonPath, batch: Batch): Problem | null {
+  const fitting = batch.map.meta.assets
+    .filter((asset) => assetKindOf(asset.type) === kind)
+    .map((asset) => asset.id);
+  if (fitting.includes(id)) return null;
+  const hint =
+    fitting.length === 0
+      ? `The map has no ${kind} file.`
+      : `Nearest ${kind} files: ${nearestWords(id, fitting).join(', ')}.`;
+  return problem(path, 'unknownId', `got "${id}". ${hint}`);
+}
+
+/** The problems of the groups and files a layout block names, as the format checks a page's
+ *  references. */
+function layoutReferences(block: PageBlock, at: JsonPath, batch: Batch): Problem[] {
+  switch (block.kind) {
+    case 'view':
+      return [viewProblem(block.shows, [...at, 'shows'], batch)].filter((each) => each !== null);
+    case 'picture':
+      return [assetProblem(block.asset, 'picture', [...at, 'asset'], batch)].filter((each) => each !== null);
+    case 'voice':
+      return Object.entries(block.assets).flatMap(([language, id]) => {
+        const found =
+          id === undefined ? null : assetProblem(id, 'recording', [...at, 'assets', language], batch);
+        return found === null ? [] : [found];
+      });
+    default:
+      return [];
+  }
+}
+
+/** The problems of the groups and files a converted block names. */
+function convertedReferences(block: ConvertedBlock, at: JsonPath, batch: Batch): Problem[] {
+  const found: (Problem | null)[] = [];
+  if (block.kind === 'lookAtGroup') found.push(groupProblem(block.group, true, [...at, 'group'], batch));
+  if (block.kind === 'views')
+    for (const [viewAt, shows] of block.views.entries())
+      found.push(viewProblem(shows, [...at, 'views', viewAt], batch));
+  if (block.kind === 'picture') found.push(assetProblem(block.asset, 'picture', [...at, 'asset'], batch));
+  if (block.kind === 'voice' && block.asset !== undefined)
+    found.push(assetProblem(block.asset, 'recording', [...at, 'asset'], batch));
+  return found.filter((each) => each !== null);
+}
+
 /** The blocks of a layout page as written, each text field a text id, a $name or the words of a new
  *  text in the map's languages. */
 export function layoutBlocks(raw: unknown, path: JsonPath, batch: Batch): BlocksCheck<PageBlock> {
@@ -117,8 +194,10 @@ export function layoutBlocks(raw: unknown, path: JsonPath, batch: Batch): Blocks
       if (filled.write !== undefined) texts.push(filled.write);
     }
     const parsed = PageBlock.safeParse(block);
-    if (parsed.success) blocks.push(parsed.data);
-    else {
+    if (parsed.success) {
+      blocks.push(parsed.data);
+      problems.push(...layoutReferences(parsed.data, at, batch));
+    } else {
       const own = schemaProblems(parsed.error, written, at);
       problems.push(...own.filter((found) => !refused.has(String(found.path?.[at.length]))));
     }
@@ -194,8 +273,10 @@ export function convertedBlocks(
       }
       const block = checked === null || !isRecord(written) ? written : { ...written, words: checked.words };
       const parsed = ConvertedBlock.safeParse(block);
-      if (parsed.success) blocks.push(parsed.data);
-      else problems.push(...schemaProblems(parsed.error, written, place));
+      if (parsed.success) {
+        blocks.push(parsed.data);
+        problems.push(...convertedReferences(parsed.data, place, batch));
+      } else problems.push(...schemaProblems(parsed.error, written, place));
     }
     converted[key] = blocks;
   }

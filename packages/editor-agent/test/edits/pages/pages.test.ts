@@ -264,4 +264,29 @@ describe('apply_edits pages', () => {
       'pg1 deleted',
     ]);
   });
+
+  it('refuses a view of a group the scope lacks and a file the map lacks, with the nearest ones', async () => {
+    const ports = pagePorts();
+    const before = mapOf(ports).model.main.briefing;
+    const reply = await apply(ports, [
+      {
+        op: 'create',
+        type: 'page',
+        value: {
+          label: 'Widok',
+          layout: [
+            { kind: 'view', shows: { kind: 'person', group: 'g99' } },
+            { kind: 'picture', asset: '0123456789abcdef' },
+          ],
+        },
+      },
+    ]);
+    expect(reply.text.split('\n').slice(2)).toMatchInlineSnapshot(`
+      [
+        "ops[0].value.layout[0].shows.group  unknownId  got "g99". Nearest people groups: g1 "Bjarni".",
+        "ops[0].value.layout[1].asset  unknownId  got "0123456789abcdef". The map has no picture file.",
+      ]
+    `);
+    expect(mapOf(ports).model.main.briefing).toBe(before);
+  });
 });
