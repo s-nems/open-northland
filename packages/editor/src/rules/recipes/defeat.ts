@@ -34,7 +34,7 @@ interface DefeatNames {
 /**
  * „Porażka po śmierci postaci”: one rule, on at start: once nobody of the character's group lives, or
  * none of a group of buildings stands, the page shows, the seat loses and every rule switches off, the
- * corpus's pairing of `peopleGone` with `loseMatch` and `switchOffAllRules`.
+ * corpus's pairing of `groupGone` with `loseMatch` and `switchOffAllRules`.
  */
 export function defeatOnDeath(
   map: MapContent,

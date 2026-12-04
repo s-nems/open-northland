@@ -173,7 +173,7 @@ export async function readPlayers(
 }
 
 export const READ_PLAYERS_DESCRIPTION = [
-  "Reads one scope's players: seats (control, tribe, colour, start, plan), stances, the ending, modules and start settings, with the etags apply_edits needs. seat prints one seat in full, its plan's rows by index and slot; detail \"full\" adds the plan's JSON.",
+  "Reads one scope's players: seats (control, tribe, colour, start, plan), stances, the ending, modules and start settings, with the etags apply_edits needs. seat prints one seat in full, its plan's rows by index and id; detail \"full\" adds the plan's JSON.",
   'Example: {"seat": 2, "detail": "full"}',
   'Write them with apply_edits types stance, ending, module, start and plan: search_catalogue in "entities", plan rows in "plan", concept "planOps".',
 ].join('\n');

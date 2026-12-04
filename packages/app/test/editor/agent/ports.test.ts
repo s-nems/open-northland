@@ -54,19 +54,19 @@ describe('the agent ports in the editor English', () => {
       5 rules.
       f1 "Start" (3 rules)
       r1 [on] "Odprawa": At the start of the game: show briefing "Strona 1" (pg1); then reveal the whole map to player 0; then switch on rule r2. Once.
-      r2 [off]: When someone in group "Bjarni" (g1) is in area "Wioska" (a1): open tribute no. 0 (tr1) from player 0 to player 1, description: "Witaj" (t1); then send signal "Atak" (sg1) to the computer of player 1; then switch on rule r3. Once.
-      r3 [off, repeat, pause 60s]: When player 2 is out, not more often than every 1 min: send group "Bjarni" (g1) to point "Plaża" (p1); then switch off rule r2. Repeat.
+      r2 [off]: When someone in group "Bjarni" (gp200) is in area "Wioska" (a1): open tribute no. 1 (tr1) from player 0 to player 1, description: "Witaj" (t1); then send signal "Atak" (sg1) to the computer of player 1; then switch on rule r3. Once.
+      r3 [off, repeat, pause 60s]: When player 2 is out, not more often than every 1 min: send group "Bjarni" (gp200) to point "Plaża" (p1) (its fighters attack what they meet on the way); then switch off rule r2. Repeat.
       f2 "Koniec" (2 rules)
       r4 [on, visible, objective t1 "Witaj"]: When rule r3 has already fired: player 0 wins. Once.
-      r5 [on]: As soon as it is switched on: set the weather in square 40, 42 (whole map) (sq1): snow, density 50% ("density": 5000); then switch on rule r5; then send group 0 (everyone in no group, of every player) ("people": "untagged") to point …. Once."
+      r5 [on]: As soon as it is switched on: set the weather in square 40, 42 (whole map) (sq1): snow, density 50% ("density": 5000); then switch on rule r5; then send group 0 (every person never given a group, of every player) ("group": "untaggedPeople") to point … (its fighters attack what they meet on the way). Once."
     `);
     expect((await call('read_script', { ids: ['r2'], detail: 'full' })).text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
       1 rule matches.
       f1 "Start" (1 of 3 rules match)
-      r2 [off]: When someone in group "Bjarni" (g1) is in area "Wioska" (a1): open tribute no. 0 (tr1) from player 0 to player 1, description: "Witaj" (t1); then send signal "Atak" (sg1) to the computer of player 1; then switch on rule r3. Once.
-      etag 1c7203e127b4
-      json {"id":"r2","folder":"f1","active":false,"visible":false,"skip":false,"require":"all","repeat":false,"conditions":[{"kind":"peopleInArea","people":"g1","area":"a1"}],"actions":[{"kind":"openTribute","tribute":"tr1","from":0,"to":1,"text":"t1"},{"kind":"setSignal","seat":1,"signal":"sg1","raised":true},{"kind":"switchOnRule","rule":"r3"}]}"
+      r2 [off]: When someone in group "Bjarni" (gp200) is in area "Wioska" (a1): open tribute no. 1 (tr1) from player 0 to player 1, description: "Witaj" (t1); then send signal "Atak" (sg1) to the computer of player 1; then switch on rule r3. Once.
+      etag 4055b1c14bdd
+      json {"id":"r2","folder":"f1","active":false,"visible":false,"skip":false,"require":"all","repeat":false,"conditions":[{"kind":"groupInArea","group":"gp200","area":"a1"}],"actions":[{"kind":"openTribute","tribute":"tr1","from":0,"to":1,"text":"t1"},{"kind":"setSignal","seat":1,"signal":"sg1","raised":true},{"kind":"switchOnRule","rule":"r3"}]}"
     `);
   });
 
@@ -83,7 +83,7 @@ describe('the agent ports in the editor English', () => {
             folder: '$quest',
             label: 'Reward',
             active: false,
-            conditions: [{ kind: 'peopleInArea', people: 'g1', area: 'a1' }],
+            conditions: [{ kind: 'groupInArea', group: 'gp200', area: 'a1' }],
             actions: [{ kind: 'winMatch', seat: 0 }],
           },
         },
@@ -95,8 +95,8 @@ describe('the agent ports in the editor English', () => {
       Applied 2 ops as one undo step: Add the beach reward
       names: $quest=f3
       f3 "Beach quest" | new folder | etag a3b2e61b61a4
-      r6 [off] "Reward": When someone in group "Bjarni" (g1) is in area "Wioska" (a1): player 0 wins. Once.
-        etag 6d4bb305a95b | new
+      r6 [off] "Reward": When someone in group "Bjarni" (gp200) is in area "Wioska" (a1): player 0 wins. Once.
+        etag 00da41c72e4f | new
       checks after the write: 1 new
       + rules.neverSwitchedOn r6: 1 rule is off at the start and no other rule switches it on: it never fires.
       fix for r6: add {"kind": "switchOnRule", "rule": "r6"} to a rule that runs, one line per rule, or patch the rule {"active": true}.
@@ -113,7 +113,7 @@ describe('the agent ports in the editor English', () => {
           type: 'rule',
           value: {
             label: 'Guard',
-            conditions: [{ kind: 'peopleInArea', people: 'g99', area: 'a1' }],
+            conditions: [{ kind: 'groupInArea', group: 'gp99', area: 'a1' }],
             actions: [{ kind: 'spawnPeople', job: 'swordsman' }],
           },
         },
@@ -123,10 +123,10 @@ describe('the agent ports in the editor English', () => {
     expect(refused.text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 1
       Nothing was applied. 5 problems in 1 op.
-      ops[0].value.conditions[0].people  unknownId  got "g99". Nearest people groups: g1 "Bjarni".
-      ops[0].value.actions[0].seat  missingField  spawnPeople needs seat: a seat 0..15, or "wild", which the game reads as no seat. Its fields: seat, tribe?, job, point, people?, behavior?, count.
-      ops[0].value.actions[0].point  missingField  spawnPeople needs point: a point id "p<n>". Its fields: seat, tribe?, job, point, people?, behavior?, count.
-      ops[0].value.actions[0].count  missingField  spawnPeople needs count: a whole number, 0 or more. Its fields: seat, tribe?, job, point, people?, behavior?, count.
+      ops[0].value.conditions[0].group  unknownId  got "gp99". Nearest groups: gp200 "Bjarni".
+      ops[0].value.actions[0].seat  missingField  spawnPeople needs seat: a seat 0..15. Its fields: seat, tribe?, job, point, into?, behavior?, count.
+      ops[0].value.actions[0].point  missingField  spawnPeople needs point: a point id "p<n>". Its fields: seat, tribe?, job, point, into?, behavior?, count.
+      ops[0].value.actions[0].count  missingField  spawnPeople needs count: a whole number, 0 or more. Its fields: seat, tribe?, job, point, into?, behavior?, count.
       ops[0].value.actions[0].job  contentNames.missing  got "swordsman". Nearest: carrier."
     `);
   });
