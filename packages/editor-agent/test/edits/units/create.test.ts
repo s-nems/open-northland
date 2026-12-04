@@ -61,6 +61,16 @@ describe('apply_edits creating units over the ground', () => {
     `);
   });
 
+  it('stands a person halfway along the walk between two anchors, as find_spots starts there', async () => {
+    const reply = await apply([person({ near: { between: ['p1', '10,16'] } })]);
+    expect(body(reply.text)).toMatchInlineSnapshot(`
+      [
+        "u5 carrier of seat 0 at 7,14 | new",
+        "note: u5 stands at 7,14, the nearest node to node 7,14, halfway from p1 (point "Hill" at 6,10) to node 10,16 along the walk of 8 steps that takes it.",
+      ]
+    `);
+  });
+
   it('stands a building of the seat with its footprint and door, and refuses one that does not fit', async () => {
     const building = (at: unknown) => ({
       op: 'create',

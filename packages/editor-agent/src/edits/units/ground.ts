@@ -58,7 +58,7 @@ export async function unitPlacing(call: Call): Promise<UnitPlacing> {
     sails: placement.sails,
     houseOf: placement.houseOf,
     anchor(written, path) {
-      const answer = resolveAnchor({ call, scope, lattice }, written, pathText(path));
+      const answer = resolveAnchor({ call, scope, lattice, ground }, written, pathText(path));
       return answer.ok ? answer : { ok: false, problems: anchorProblems(answer.refusal, path) };
     },
   };
