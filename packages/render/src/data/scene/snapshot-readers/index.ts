@@ -15,6 +15,7 @@ export {
   readBerryBushGfxIndex,
   readBerryBushLevel,
   readBuildingRecord,
+  readBuildingTribe,
   readBuiltPct,
   readHpFraction,
   readPalisadeClaimed,

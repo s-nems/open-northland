@@ -13,7 +13,10 @@ function readBuildingLevel(components: Readonly<Record<string, unknown>>): numbe
   return readNumField(components, 'Building', 'level');
 }
 
-function readBuildingTribe(components: Readonly<Record<string, unknown>>): number | undefined {
+// The building art reads a house through these two readers alone: the tribe whose skins draw it and the
+// house record it stands as where it has one of its own.
+
+export function readBuildingTribe(components: Readonly<Record<string, unknown>>): number | undefined {
   return readNumField(components, 'Building', 'tribe');
 }
 

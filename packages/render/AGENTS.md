@@ -27,6 +27,9 @@ src under `test/data/` and `test/gpu/`; shared helpers live in `test/support/`.
 | `gpu/blood/`, `gpu/frost/`, `gpu/building-damage/`, `gpu/demolition/` | blood stains; the frost coat, ice blocks and their shards; damage paint, rubble, fire, also on vehicles; collapse, dismantle and a ship's sinking |
 | `gpu/sway/`, `gpu/weather/`, `gpu/lighting/`, `gpu/ground-foot/`, `gpu/ground-waves/`, `gpu/gallery/` | cloth, vegetation and ship motion; weather; scene light; grounded feet; shore waves; animation gallery |
 
+A building's art reads which tribe's skins draw it and the house record it stands as through
+`readBuildingTribe` and `readBuildingRecord` (`data/scene/snapshot-readers/static-readers.ts`) alone.
+
 ## Screen-bounded cost
 
 Per-frame draw cost must follow the viewport, not total map size.

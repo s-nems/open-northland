@@ -2,7 +2,7 @@ import { homeQualityView, type WorldSnapshot } from '@open-northland/sim';
 import { ONE } from '../projection/index.js';
 import { readNumField } from '../snapshot/index.js';
 import type { InHouseOverlay } from './in-house.js';
-import { readBuildingRecord } from './snapshot-readers/index.js';
+import { readBuildingRecord, readBuildingTribe } from './snapshot-readers/index.js';
 import { readTempleBlessing } from './temple-glow.js';
 
 export interface HolyFireBinding {
@@ -33,7 +33,7 @@ export function holyFireOverlays(
 ): InHouseOverlay[] {
   if (lookup === undefined || 'UnderConstruction' in components) return [];
   const buildingType = readNumField(components, 'Building', 'buildingType');
-  const tribe = readNumField(components, 'Building', 'tribe');
+  const tribe = readBuildingTribe(components);
   const level = readNumField(components, 'Building', 'level');
   const built = readNumField(components, 'Building', 'built');
   const player = readNumField(components, 'Owner', 'player');
