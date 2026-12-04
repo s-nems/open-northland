@@ -5,7 +5,7 @@ import { type CheckContent, headquartersKeys, housesInWater, mapChecks } from '@
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel, scopeOf } from '@open-northland/editor/model';
 import { drawnScript } from '@open-northland/editor/rules';
-import type { AgentPorts, ContentPort, PlacementPort } from '@open-northland/editor-agent/ports';
+import type { AgentPorts, PlacementPort } from '@open-northland/editor-agent/ports';
 import { type AgentSession, createAgentSession } from '@open-northland/editor-agent/session';
 import type { ToolReply } from '@open-northland/editor-agent/tools';
 import { callTool } from '@open-northland/editor-agent/tools';
@@ -16,7 +16,7 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
 import { mapGroundRows } from '../../../src/content/map/ground.js';
 import { lowerMapScript, MapScriptUnreadable } from '../../../src/content/map/loader.js';
-import { englishNames } from '../../../src/editor/agent/english-names.js';
+import { englishNames, otherNames } from '../../../src/editor/agent/english-names.js';
 import { placementGround, type WorldPlacementGround } from '../../../src/editor/agent/placement.js';
 import { agentMapPort, agentPortsOf } from '../../../src/editor/agent/ports.js';
 import { buildingProduction } from '../../../src/editor/agent/production.js';
@@ -58,6 +58,8 @@ interface HostContent {
   readonly choices: PlayerChoices;
   /** The game's English string tables, null for content without them. */
   readonly english: GuiStrings | null;
+  /** The string tables of the other languages the content holds. */
+  readonly others: readonly GuiStrings[];
 }
 
 /** An editor world of one scope and the agent's ground on it. */
@@ -72,16 +74,6 @@ let hostContent: Promise<HostContent> | null = null;
 function servedStrings(language: Language): GuiStrings | null {
   const file = resolve(contentDir(), stringsFile(language));
   return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as GuiStrings) : null;
-}
-
-/** The names the game shows for a content name in each language besides English, read as the English
- *  ones are, which the agent's search finds content by. */
-function otherNamesOf(content: ContentSet): NonNullable<ContentPort['otherNames']> {
-  const lookups = LANGUAGES.filter((language) => language !== ENGLISH).flatMap((language) => {
-    const strings = servedStrings(language);
-    return strings === null ? [] : [englishNames(content, strings)];
-  });
-  return (kind, slug) => [...new Set(lookups.flatMap((lookup) => lookup(kind, slug) ?? []))];
 }
 
 /** What the checks and the agent read of the content under test, once per run. */
@@ -105,6 +97,10 @@ function contentUnderTest(): Promise<HostContent> {
       },
       choices,
       english: servedStrings(ENGLISH),
+      others: LANGUAGES.filter((language) => language !== ENGLISH).flatMap((language) => {
+        const strings = servedStrings(language);
+        return strings === null ? [] : [strings];
+      }),
     };
   })();
   return hostContent;
@@ -192,7 +188,7 @@ export const HEADQUARTERS_TYPE = systems.HEADQUARTERS_BUILDING_ID;
  */
 export async function openAgentHost(mapId: string): Promise<AgentHost> {
   const content = await contentUnderTest();
-  const { names, ground, checks, choices, english } = content;
+  const { names, ground, checks, choices, english, others } = content;
   const served = await loadMapDocuments(mapId, names, servedContentFile, false);
   if (served.map === null) throw new Error(`map ${mapId} does not open`);
   const model = openMapModel(served.map, served.assets);
@@ -211,7 +207,7 @@ export async function openAgentHost(mapId: string): Promise<AgentHost> {
   });
   const mapPort = agentMapPort(model, history, problems);
   const placement = hostPlacement(model, content);
-  const appPorts = agentPortsOf({
+  const ports = agentPortsOf({
     english: editorMessages,
     content: {
       names,
@@ -219,24 +215,20 @@ export async function openAgentHost(mapId: string): Promise<AgentHost> {
       ground: groundTable(ground),
       trade: { holds: choices.equipment.holds, takesBody: choices.body.takes },
       ...(english === null ? {} : { displayName: englishNames(content.content, english) }),
+      ...(others.length === 0 ? {} : { otherNames: otherNames(content.content, others) }),
       production: buildingProduction(content.content),
     },
     map: () => mapPort,
     host: { busy: () => null, view: () => null },
     placement: placement.port,
   });
-  // The app's ports take no names in other languages yet; the content port gives them for search.
-  const withNames = {
-    ...appPorts,
-    content: { ...appPorts.content, otherNames: otherNamesOf(content.content) },
-  };
   const session = createAgentSession();
   return {
     model,
     history,
-    ports: withNames,
+    ports,
     session,
-    call: (name, args) => callTool(withNames, session, name, args),
+    call: (name, args) => callTool(ports, session, name, args),
     placed: placement.placed,
     dispose: () => problems.dispose(),
   };

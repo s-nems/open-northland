@@ -424,7 +424,12 @@ local port. It checks:
   `read_terrain` on that node;
 - that the editor's AI switch starts and stops that server (`editor-agent-switch.test.ts`): off on a
   fresh profile with the port closed, on and answering `tools/list` after a click, still on after a
-  relaunch on the same profile, and the port closed again once switched off.
+  relaunch on the same profile, and the port closed again once switched off;
+- that the Claude Desktop extension the editor saves runs a proxy that reaches the open map
+  (`editor-agent-proxy.test.ts`), and once the game quits answers a tool call that the game is not
+  running;
+- that the AI popover lists the agent's calls and rolls its chat back with the player's step between,
+  and „Przywróć” redoes it all (`editor-agent-rollback.test.ts`).
 
 A profile from `openProfile` in `launch.ts` opens its window at `ON_BENCH_WINDOW_POSITION=x,y`.
 
