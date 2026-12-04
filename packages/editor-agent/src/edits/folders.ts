@@ -7,6 +7,7 @@ import { unknownKeys } from './envelope.js';
 import type { Draft, EntityHandler, OpHandler, Touch, Validation } from './handler.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
 import { labelProblem } from './rule-value.js';
+import { roomProblem } from './things.js';
 
 const FOLDER_PREFIX = 'f';
 const LABEL = 'label';
@@ -50,9 +51,11 @@ function labelOf(
 }
 
 const create: OpHandler<'create'> = {
-  validate(op, id): Validation {
+  validate(op, id, batch): Validation {
     const checked = labelOf(op.value, valuePath(op.index), false);
     if (!checked.ok) return checked;
+    const room = roomProblem(batch, 'folder', op.index);
+    if (room !== null) return { ok: false, problems: [room] };
     // A folder id carries the folder prefix it was allocated with.
     const folderId = id as FolderId;
     return {

@@ -1,4 +1,6 @@
+import { MAX_LIST_ENTRIES } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../src/edits/index.js';
 import type { MapPort } from '../../src/ports/index.js';
 import { createAgentSession } from '../../src/session/index.js';
@@ -15,6 +17,29 @@ const apply = (ports: TestPorts, ...ops: readonly object[]) =>
   applyEdits(ports, createAgentSession(), { note: 'Folders', ops });
 
 describe('folder ops', () => {
+  it('refuses a folder past the most a script holds as a full list', async () => {
+    const script = rulesScript();
+    const room = MAX_LIST_ENTRIES - script.folders.length;
+    const filler = Array.from({ length: room - 1 }, (_, at) => ({
+      id: `f${script.folders.length + at + 1}` as const,
+      rules: [],
+    }));
+    const ports = agentPorts(
+      agentMapPort(agentModel({ ...script, folders: [...script.folders, ...filler] }, { subMaps: false })),
+    );
+
+    const reply = await apply(
+      ports,
+      { op: 'create', type: 'folder', value: { label: 'Last' } },
+      { op: 'create', type: 'folder', value: { label: 'Past' } },
+    );
+
+    expect(reply.text.split('\n').slice(1)).toEqual([
+      'Nothing was applied. 1 problem in 2 ops.',
+      `ops[1]  listFull  The scope holds ${MAX_LIST_ENTRIES} folders, as many as it takes.`,
+    ]);
+  });
+
   it('deletes a folder, its rules joining the folder before it', async () => {
     const ports = portsOf();
     const map = mapOf(ports);

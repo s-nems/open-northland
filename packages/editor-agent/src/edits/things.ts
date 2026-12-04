@@ -152,16 +152,17 @@ export function claimLabel(
   });
 }
 
-/** The list a new thing of `type` joins, which a batch's creates may fill. */
-type RoomList = 'places' | 'groups' | 'signals' | 'tributes';
+/** The list a new thing or folder joins, which a batch's creates may fill. */
+type RoomList = 'places' | 'groups' | 'signals' | 'tributes' | 'folders';
 
-const ROOM_LIST: Readonly<Record<ThingType, RoomList>> = {
+const ROOM_LIST: Readonly<Record<ThingType | 'folder', RoomList>> = {
   point: 'places',
   area: 'places',
   square: 'places',
   group: 'groups',
   signal: 'signals',
   tribute: 'tributes',
+  folder: 'folders',
 };
 
 /** The most entries each list a create may fill holds; a signal's or tribute's slots run out first,
@@ -171,11 +172,12 @@ const ROOMS: Readonly<Record<RoomList, number>> = {
   groups: MAX_LONG_LIST_ENTRIES,
   signals: MAX_LIST_ENTRIES,
   tributes: MAX_LIST_ENTRIES,
+  folders: MAX_LIST_ENTRIES,
 };
 
 /** Why one more create of `type` does not fit: its list is full. Deletions of the same batch apply
  *  after its creates, so they free nothing for them. */
-export function roomProblem(batch: Batch, type: ThingType, index: number): Problem | null {
+export function roomProblem(batch: Batch, type: ThingType | 'folder', index: number): Problem | null {
   const list = ROOM_LIST[type];
   const counts = createsOf.get(batch) ?? new Map<string, number>();
   createsOf.set(batch, counts);
