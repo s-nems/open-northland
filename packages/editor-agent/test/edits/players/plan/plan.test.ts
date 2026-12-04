@@ -238,6 +238,8 @@ describe('apply_edits plan', () => {
     const plan = planOf(map.model.main.script, 1);
     if (plan === undefined) throw new Error('test: seat 1 has no plan');
     const { seat: _, ...value } = plan;
+    const [defence] = plan.tasks;
+    if (defence?.kind !== 'defend') throw new Error('test: seat 1 does not defend first');
     const state = map.history.state;
 
     const replies = [
@@ -248,7 +250,7 @@ describe('apply_edits plan', () => {
           id: 1,
           index: 0,
           expect: { kind: 'defend' },
-          set: { weight: plan.tasks[0]?.weight },
+          set: { weight: defence.weight },
         },
       ]),
     ];
