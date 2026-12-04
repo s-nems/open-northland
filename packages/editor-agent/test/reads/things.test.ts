@@ -1,6 +1,6 @@
 import { BriefingDocument, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { largeScript, thingsScript } from '../../../editor/test/fixtures/rules.js';
+import { largeScript, rulesScript, thingsScript } from '../../../editor/test/fixtures/rules.js';
 import { findThings, MAX_UNIT_ROWS } from '../../src/reads/things.js';
 import { createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
@@ -183,6 +183,31 @@ describe('find_things', () => {
     expect(rowsOf({ scope: 's1', unused: true })).toEqual([
       's1:pg1 page "Strona 1" (editor page). used by nothing',
     ]);
+  });
+
+  it('counts a briefing page that shows a group or moves the view to it as a user of the group', () => {
+    const base = rulesScript();
+    const groups = [...base.groups, { id: 'gp201', kind: 'people' }, { id: 'gv1', kind: 'vehicles' }];
+    const model = agentModel(ScriptDocument.parse({ ...base, groups }));
+    const { briefing } = model.main;
+    const shown = {
+      id: 'pg2',
+      label: 'Widok',
+      layout: [{ kind: 'view', shows: { kind: 'portrait', group: 'gp201' } }],
+    };
+    const looked = {
+      id: 'pg3',
+      label: 'Kronika',
+      converted: { pol: [{ kind: 'lookAtGroup', group: 'gv1' }] },
+    };
+    const pages = BriefingDocument.parse({ ...briefing, pages: [...briefing.pages, shown, looked] });
+    model.setDocument(null, 'briefing', pages, ['texts']);
+    const ports = agentPorts(agentMapPort(model));
+    expect(rowsOf({ scope: 'main', ids: ['gp201', 'gv1'] }, ports)).toEqual([
+      'main:gp201 people group, 0 members. used by page main:pg2',
+      'main:gv1 vehicles group, 0 members. used by page main:pg3',
+    ]);
+    expect(rowsOf({ scope: 'main', kinds: ['group'], unused: true }, ports)).toEqual([]);
   });
 
   it('counts units by seat and kind past its threshold and says how to narrow', () => {

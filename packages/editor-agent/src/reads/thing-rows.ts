@@ -17,7 +17,7 @@ import { coversWholeMap, etagOf, type RuleReading, WHOLE_MAP } from '../script/i
 import { oneLine, type ReadText, readText, writtenIn } from '../words/index.js';
 import type { Node } from './args.js';
 import { tributeRules, tributeText, tributeWords } from './tributes.js';
-import { scriptUsers, textUsers, type User, usedByText } from './uses.js';
+import { groupPageUsers, scriptUsers, textUsers, type User, usedByText } from './uses.js';
 
 /** The kinds `find_things` lists, in its order, after the document shapes. */
 export const FOUND_KINDS = [
@@ -167,10 +167,11 @@ export function places(context: ThingContext, list: readonly Place[]): Found[] {
 export function groups(context: ThingContext, list: readonly Group[]): Found[] {
   const { reading, scope } = context;
   const members = groupMembers(scope.script.units);
+  const pageUsers = groupPageUsers(scope.briefing.pages);
   return list.map((group) => {
     const held = members.get(group.id) ?? [];
     const seats = [...new Set(held.map((unit) => unit.seat))];
-    const users = scriptUsers(reading.index, group.id);
+    const users = [...scriptUsers(reading.index, group.id), ...(pageUsers.get(group.id) ?? [])];
     const of = seats.length === 0 ? '' : ` of seat ${seats.join(', ')}`;
     const count = `${held.length} ${held.length === 1 ? 'member' : 'members'}${of}`;
     const name = 'name' in group && group.name !== undefined ? group.name : undefined;
