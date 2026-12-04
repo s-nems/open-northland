@@ -22,10 +22,12 @@ import { type JsonPath, type Problem, problem, refusalText, sent } from './probl
 import { isRecipeOp, plainOps } from './recipes/expand.js';
 import { newRefusals } from './references.js';
 import {
+  appliedCall,
   checkedBatch,
   followsDryRun,
   MAX_CHECKED_BATCHES,
   payloadOf,
+  type Recall,
   recall,
   remember,
   rememberChecked,
@@ -165,14 +167,53 @@ export async function applyEdits(
 const APPLY_KEYS = ['apply', 'note', 'request_id'] as const;
 
 const spentText = (token: string, spent: SpentCheck | 'unknown'): string => {
+  if (spent === 'applied')
+    return `got "${token}", which applied its batch already; a token applies once, so nothing was applied now. Read what it wrote with read_script or find_things; sending the batch again would write it twice. An apply sent with a request_id answers a retry under that request_id with its answer.`;
   const why =
-    spent === 'applied'
-      ? 'it applied already, and a token applies once'
-      : spent === 'stale'
-        ? 'the map changed after its check'
-        : `this session holds no batch under it: it was never given, or is forgotten, as a session keeps the ${MAX_CHECKED_BATCHES} newest checked batches of the open map`;
+    spent === 'stale'
+      ? 'the map changed after its check'
+      : `this session holds no batch under it: it was never given, or is forgotten, as a session keeps the ${MAX_CHECKED_BATCHES} newest checked batches of the open map`;
   return `got "${token}", which applies nothing: ${why}. Send the batch again, with dry_run to check it first.`;
 };
+
+/** The answer to a call under `requestId` that `recalled` says was applied before; null for a new one. */
+function recalledReply(call: Call, requestId: string, recalled: Recall, ops: number): ToolReply | null {
+  const refuse = (problems: readonly Problem[]) => answer(call, refusalText(problems, ops), true);
+  switch (recalled.kind) {
+    case 'new':
+      return null;
+    case 'replay':
+      return answer(
+        call,
+        `replay: request_id "${requestId}" was applied before; nothing was applied now. Its answer was:\n${recalled.body}`,
+      );
+    case 'untold':
+      return answer(
+        call,
+        `replay: request_id "${requestId}" was applied before; nothing was applied now. The undo history no longer tells whether the player undid it: read what it wrote before sending it again with a new request_id. Its answer was:\n${recalled.body}`,
+      );
+    case 'undone': {
+      const message = `"${requestId}" was applied, then the player undid it; nothing of it is applied now. Ask the player whether it should apply again; to apply it, send the batch with a new request_id.`;
+      return refuse([problem(['request_id'], 'requestUndone', message)]);
+    }
+    case 'reused': {
+      const message = `got "${requestId}", which an applied call with other arguments used. Use a new request_id for a new batch.`;
+      return refuse([problem(['request_id'], 'requestIdReused', message)]);
+    }
+  }
+}
+
+/** The answer to a retry of an apply whose token applied already, under the request id it applied
+ *  with: its replay. Null where the token did not apply or the request id names another call. */
+function appliedReplay(ports: AgentPorts, session: AgentSession, token: string, requestId: unknown) {
+  const applied = appliedCall(session, token);
+  const map = ports.map();
+  if (typeof requestId !== 'string' || applied === undefined || map === null) return null;
+  const recalled = recall(session, map.history, requestId, applied.payload);
+  if (recalled.kind === 'new' || recalled.kind === 'reused') return null;
+  const opened = openCall(ports, session, applied.scope, 'write');
+  return opened.ok ? recalledReply(opened.call, requestId, recalled, 0) : opened.reply;
+}
 
 /** Which part of `before`, the documents a batch was checked on, `now` no longer holds. */
 function changedSince(before: SeenDocuments, now: SeenDocuments): string | null {
@@ -198,6 +239,8 @@ async function applyChecked(
     return refusedOnMap(ports, session, refusalText(problems, 0));
   const first = checkedBatch(session, token);
   if (typeof first === 'string') {
+    const replay = first === 'applied' ? appliedReplay(ports, session, token, args.request_id) : null;
+    if (replay !== null) return replay;
     const unknown = problem(['apply'], 'unknownToken', spentText(token, first));
     return refusedOnMap(ports, session, refusalText([unknown], 0));
   }
@@ -344,29 +387,8 @@ async function runBatch(call: Call, args: unknown, token: string | null): Promis
   const short = followsDryRun(session, payloadOf(args), call.start.rev) || token !== null;
   const payload = requestId === undefined ? null : payloadOf(args);
   if (requestId !== undefined && payload !== null) {
-    const recalled = recall(session, history, requestId, payload);
-    switch (recalled.kind) {
-      case 'new':
-        break;
-      case 'replay':
-        return answer(
-          call,
-          `replay: request_id "${requestId}" was applied before; nothing was applied now. Its answer was:\n${recalled.body}`,
-        );
-      case 'untold':
-        return answer(
-          call,
-          `replay: request_id "${requestId}" was applied before; nothing was applied now. The undo history no longer tells whether the player undid it: read what it wrote before sending it again with a new request_id. Its answer was:\n${recalled.body}`,
-        );
-      case 'undone': {
-        const message = `"${requestId}" was applied, then the player undid it; nothing of it is applied now. Ask the player whether it should apply again; to apply it, send the batch with a new request_id.`;
-        return refuse([problem(['request_id'], 'requestUndone', message)], ops.length);
-      }
-      case 'reused': {
-        const message = `got "${requestId}", which an applied call with other arguments used. Use a new request_id for a new batch.`;
-        return refuse([problem(['request_id'], 'requestIdReused', message)], ops.length);
-      }
-    }
+    const recalled = recalledReply(call, requestId, recall(session, history, requestId, payload), ops.length);
+    if (recalled !== null) return recalled;
   }
 
   const input = inputOf(ports, model, call, placing, units, marks, lattice);
@@ -411,7 +433,11 @@ async function runBatch(call: Call, args: unknown, token: string | null): Promis
   const step = changes(input, draft) ? { before: stateBefore, after: history.state } : null;
   const seen = { ...base, editor: input.editor, meta: input.meta };
   session.wrote(call.map, call.scope, seen, step === null ? null : { states: step, note });
-  if (token !== null) spendChecked(session, token, 'applied');
+  if (token !== null)
+    spendChecked(session, token, 'applied', {
+      payload: payloadOf(args),
+      ...(scope === undefined ? {} : { scope }),
+    });
   // The applied batch is remembered before the findings are read, so a retry never applies it twice.
   if (requestId !== undefined && payload !== null)
     remember(session, requestId, payload, outcome(input, plan, draft, { before, after: null }, short), step);

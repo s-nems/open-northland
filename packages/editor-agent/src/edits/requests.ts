@@ -66,7 +66,19 @@ const MAX_SPENT_TOKENS = 64;
 /** The checked batches by token, oldest first. */
 const CHECKED: MapMemory<Map<string, CheckedBatch>> = { make: () => new Map() };
 /** The spent tokens, oldest first, with what became of each. */
-const SPENT: MapMemory<Map<string, SpentCheck>> = { make: () => new Map() };
+const SPENT: MapMemory<Map<string, Spent>> = { make: () => new Map() };
+
+/** The call an applied token's batch ran as, which a retry of that call under its request id recalls:
+ *  its arguments' fingerprint and the scope it named. */
+export interface AppliedCall {
+  readonly payload: string;
+  readonly scope?: string;
+}
+
+interface Spent {
+  readonly spent: SpentCheck;
+  readonly applied?: AppliedCall;
+}
 
 /** Keeps `value` under `key` as the newest of `memory`, the oldest dropped past `most`. */
 function keepNewest<Value>(memory: Map<string, Value>, key: string, value: Value, most: number): void {
@@ -94,13 +106,27 @@ export function rememberChecked(session: AgentSession, batch: CheckedBatch): str
 
 /** The batch `token` names, what became of it once spent, or `unknown` for a token the session lacks. */
 export function checkedBatch(session: AgentSession, token: string): CheckedBatch | SpentCheck | 'unknown' {
-  return session.kept(CHECKED).get(token) ?? session.kept(SPENT).get(token) ?? 'unknown';
+  return session.kept(CHECKED).get(token) ?? session.kept(SPENT).get(token)?.spent ?? 'unknown';
 }
 
+/** The call token `token` applied its batch as; undefined for a token that did not apply. */
+export const appliedCall = (session: AgentSession, token: string): AppliedCall | undefined =>
+  session.kept(SPENT).get(token)?.applied;
+
 /** Spends `token`, which applies once. */
-export function spendChecked(session: AgentSession, token: string, spent: SpentCheck): void {
+export function spendChecked(
+  session: AgentSession,
+  token: string,
+  spent: SpentCheck,
+  applied?: AppliedCall,
+): void {
   session.kept(CHECKED).delete(token);
-  keepNewest(session.kept(SPENT), token, spent, MAX_SPENT_TOKENS);
+  keepNewest(
+    session.kept(SPENT),
+    token,
+    applied === undefined ? { spent } : { spent, applied },
+    MAX_SPENT_TOKENS,
+  );
 }
 
 /** What a request id says about a call: new, a retry of a call whose step still stands, of one the

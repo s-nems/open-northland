@@ -569,20 +569,27 @@ describe('apply_edits applying a checked batch', () => {
     expect(map.history.undo()).toBeNull();
     expect(again.isError).toBe(true);
     expect(again.text).toContain(
-      `apply  unknownToken  got "${token}", which applies nothing: it applied already, and a token applies once.`,
+      `apply  unknownToken  got "${token}", which applied its batch already; a token applies once, so nothing was applied now. Read what it wrote with read_script or find_things; sending the batch again would write it twice.`,
     );
   });
 
-  it('remembers the request id it applied under, as a write does', async () => {
+  it('remembers the request id it applied under, as a write does, and replays a retry of the apply', async () => {
     const ports = portsOf();
+    const map = mapOf(ports);
     const session = createAgentSession();
     const token = tokenOf((await apply(ports, { ...NAME_R2, dry_run: true }, session)).text);
 
     const applied = await apply(ports, { apply: token, request_id: 'q7' }, session);
+    const retried = await apply(ports, { apply: token, request_id: 'q7' }, session);
     const retry = await apply(ports, { ...NAME_R2, request_id: 'q7' }, session);
 
     expect(applied.isError).toBe(false);
-    expect(retry.text).toContain('replay: request_id "q7" was applied before; nothing was applied now.');
+    for (const reply of [retried, retry]) {
+      expect(reply.isError, reply.text).toBe(false);
+      expect(reply.text).toContain('replay: request_id "q7" was applied before; nothing was applied now.');
+    }
+    expect(map.history.undo()).not.toBeNull();
+    expect(map.history.undo()).toBeNull();
   });
 
   it('refuses a token the session never gave, or one of a session switched off', async () => {
@@ -673,7 +680,7 @@ describe('apply_edits applying a checked batch', () => {
 
     expect(reused.text).toContain('request_id  requestIdReused  got "q9"');
     expect(applied.isError, applied.text).toBe(false);
-    expect(spent.text).toContain(`got "${token}", which applies nothing: it applied already`);
+    expect(spent.text).toContain(`got "${token}", which applied its batch already`);
   });
 
   it('keeps the newest checked batches, spent tokens not counted, and says why an older token is gone', async () => {
