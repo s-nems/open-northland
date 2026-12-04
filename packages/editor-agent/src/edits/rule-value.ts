@@ -108,6 +108,13 @@ const NEW_RULE = {
   actions: [],
 } as const satisfies Omit<AgentRule, 'id' | 'folder'>;
 
+/** Whether `rule`, left with conditions and no actions, still fires: unless a never condition among
+ *  conditions that must all hold keeps it from firing, as a divider's does. */
+export const firesIdle = (rule: Pick<Rule, 'require' | 'conditions'>): boolean =>
+  rule.conditions.length > 0 &&
+  !(rule.require === 'all' && rule.conditions.some((line) => line.kind === NEVER));
+const NEVER = 'never';
+
 /** The note on a rule left with conditions and no actions, which no check flags: it still fires, so
  *  it switches off, and an objective of it is ticked done. */
 export function noActionsNote(id: RuleId, rule: Pick<Rule, 'objective' | 'visible'>): string {

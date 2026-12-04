@@ -160,6 +160,13 @@ describe('rule ops', () => {
     expect(created.text).toMatch(
       /\nnote: r\d+ has no actions yet: when its conditions hold it fires and only switches itself off, which ruleActive and ruleLastHeld of other rules read\.\n/,
     );
+    const divider = await apply(ports, {
+      op: 'create',
+      type: 'rule',
+      value: { label: '--- Act 2 ---', active: false, conditions: [{ kind: 'never' }] },
+    });
+    expect(divider.isError, divider.text).toBe(false);
+    expect(divider.text).not.toContain('has no actions yet');
     expect(emptied.text).toContain('note: r5 has no actions yet: when its conditions hold it fires');
     expect(objective.text).toMatch(
       /\nnote: r\d+ is an objective with no actions: when its conditions hold it fires, its objective is ticked done, and nothing else happens\.\n/,

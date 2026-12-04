@@ -7,7 +7,7 @@ import { type Batch, storedRules } from './batch.js';
 import type { Draft, EntityHandler, OpHandler, OpOf, Touch, Validation } from './handler.js';
 import { ADD_LINES, REMOVE_LINE, SET_FIELDS } from './line-ops.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
-import { noActionsNote, type RuleBase, type RuleWrite, writtenRule } from './rule-value.js';
+import { firesIdle, noActionsNote, type RuleBase, type RuleWrite, writtenRule } from './rule-value.js';
 import { writeText } from './texts.js';
 import { inUseProblem, scriptUsers } from './users.js';
 
@@ -32,7 +32,7 @@ function record(
  *  writes, a rule left with conditions and no actions. */
 function writeNotes(id: RuleId, write: RuleWrite, linesWritten: boolean): string[] {
   const { rule, readBack } = write;
-  const idle = linesWritten && rule.actions.length === 0 && rule.conditions.length > 0;
+  const idle = linesWritten && rule.actions.length === 0 && firesIdle(rule);
   return [
     ...(readBack === null ? [] : [`${id}: ${readBack.message}`]),
     ...(idle ? [noActionsNote(id, rule)] : []),

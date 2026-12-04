@@ -32,7 +32,7 @@ import { unknownKeys } from './envelope.js';
 import type { LineChange, OpHandler, OpOf, Validation } from './handler.js';
 import { checkLine, type LineList } from './lines.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
-import { noActionsNote } from './rule-value.js';
+import { firesIdle, noActionsNote } from './rule-value.js';
 import { type TextWrite, writeText } from './texts.js';
 
 type TypedLine = ConditionLine | ActionLine;
@@ -297,7 +297,7 @@ export const REMOVE_LINE: OpHandler<'remove_line'> = {
     const rest = gone - 1;
     const continuing = rest === 1 ? 'the line that continues' : `the ${rest} lines that continue`;
     if (rest > 0) notes.unshift(`${ruleId}: ${at(op.list, op.line)} was removed with ${continuing} its row.`);
-    if (op.list === 'actions' && after.actions.length === 0 && after.conditions.length > 0)
+    if (op.list === 'actions' && after.actions.length === 0 && firesIdle(after))
       notes.push(noActionsNote(ruleId, after));
     const change: LineChange = { kind: 'remove', index: op.line, line: listed(op.list, line), count: gone };
     return settled(batch, ruleId, edit.script, { notes, texts: [], lines: [change] });
