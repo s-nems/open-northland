@@ -11,6 +11,9 @@ export const MAX_REQUEST_ID_CHARS = 128;
 /** The most ops one call takes, a recipe op counted with the ops it expands into. An agent design
  *  value: one task's batch holds tens to hundreds of ops, and a call answers within a second. */
 export const MAX_BATCH_OPS = 1000;
+/** The most recipe ops one call takes. An agent design value: a recipe writes a whole mechanic, and
+ *  each reads the ops expanded before it. */
+export const MAX_RECIPE_OPS = 100;
 /** The most characters of an op's word, type, id, `as`, etag or folder and rule reference. An agent
  *  design value: ids and names are short, and a longer one names nothing. */
 export const MAX_KEY_CHARS = 128;
@@ -222,6 +225,12 @@ const CallSchema = z.object({
 export function tooManyOps(count: number, expanded = false): Problem {
   const what = expanded ? `the batch expands to ${count} ops with its recipes` : `got ${count} ops`;
   const message = `${what}. A call takes at most ${MAX_BATCH_OPS}: split the batch into calls of at most ${MAX_BATCH_OPS} ops, each its own undo step.`;
+  return problem(['ops'], 'tooManyOps', message);
+}
+
+/** Why a batch of `count` recipe ops is more than one call takes. */
+export function tooManyRecipes(count: number): Problem {
+  const message = `got ${count} recipe ops. A call takes at most ${MAX_RECIPE_OPS}: send the rest in another call.`;
   return problem(['ops'], 'tooManyOps', message);
 }
 

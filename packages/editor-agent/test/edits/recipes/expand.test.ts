@@ -10,6 +10,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { recipeExample } from '../../../src/catalogue/recipes.js';
 import { createBatch } from '../../../src/edits/batch.js';
+import { MAX_BATCH_OPS, MAX_RECIPE_OPS } from '../../../src/edits/envelope.js';
 import { recipeWrite } from '../../../src/edits/recipes/expand.js';
 import { RECIPE_NAMES } from '../../../src/edits/recipes/table.js';
 import type { TestPorts } from '../../support/agent-map.js';
@@ -88,6 +89,27 @@ describe('a recipe op', () => {
       expect(history.nextUndo).toBeNull();
     },
   );
+
+  it('refuses more recipe ops than a call takes, and recipes that expand past the ops a call takes', async () => {
+    const op = recipeExample(RECIPE_NAMES[0] ?? '');
+    const many = await applyOps(
+      recipePorts(),
+      Array.from({ length: MAX_RECIPE_OPS + 1 }, () => op),
+    );
+    const expanded = await applyOps(recipePorts(), [
+      ...Array.from({ length: MAX_BATCH_OPS - 1 }, () => ({
+        op: 'create',
+        type: 'text',
+        value: { pol: 'x' },
+      })),
+      op,
+    ]);
+
+    expect(many.text).toContain(
+      `ops  tooManyOps  got ${MAX_RECIPE_OPS + 1} recipe ops. A call takes at most ${MAX_RECIPE_OPS}: send the rest in another call.`,
+    );
+    expect(expanded.text).toMatch(/ops {2}tooManyOps {2}the batch expands to \d+ ops with its recipes\./u);
+  });
 
   it('takes a place an earlier op of the batch creates, and names its parts after "as" for later ops', async () => {
     const ports = recipePorts();

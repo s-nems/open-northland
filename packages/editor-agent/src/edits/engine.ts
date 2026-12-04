@@ -10,10 +10,12 @@ import {
   isLineOp,
   isRowOp,
   MAX_BATCH_OPS,
+  MAX_RECIPE_OPS,
   type OpName,
   type ParsedOp,
   parseOp,
   tooManyOps,
+  tooManyRecipes,
 } from './envelope.js';
 import { FOLDER_HANDLER } from './folders.js';
 import { GROUP_HANDLER } from './groups.js';
@@ -508,6 +510,7 @@ function planOps(input: BatchInput, rawOps: readonly unknown[], skipped: Readonl
 export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanResult {
   const recipes = rawOps.flatMap((raw, index) => (isRecipeOp(raw) ? [index] : []));
   if (recipes.length === 0) return planOps(input, rawOps, NO_RECIPES);
+  if (recipes.length > MAX_RECIPE_OPS) return { ok: false, problems: [tooManyRecipes(recipes.length)] };
   const skipped = new Set(recipes);
   const problems: Problem[] = [];
   const expansions: Expansion[] = [];
