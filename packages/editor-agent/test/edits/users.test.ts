@@ -1,0 +1,71 @@
+import { planOf } from '@open-northland/editor/players';
+import { describe, expect, it } from 'vitest';
+import { rulesScript } from '../../../editor/test/fixtures/rules.js';
+import { applyEdits } from '../../src/edits/index.js';
+import { planEtag } from '../../src/players/index.js';
+import type { MapPort } from '../../src/ports/index.js';
+import { createAgentSession } from '../../src/session/index.js';
+import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support/agent-map.js';
+
+const portsOf = () => agentPorts(agentMapPort(agentModel(rulesScript(), { subMaps: false })));
+
+function mapOf(ports: TestPorts): MapPort {
+  if (ports.open === null) throw new Error('test: no map is open');
+  return ports.open;
+}
+
+const apply = (ports: TestPorts, ops: readonly object[]) =>
+  applyEdits(ports, createAgentSession(), { note: 'Users', ops });
+
+describe('what names an entity a batch deletes', () => {
+  it('reads a plan as the batch writes it: one it rewrites without the area takes no use of it', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const plan = planOf(map.model.main.script, 1);
+    if (plan === undefined) throw new Error('test: seat 1 has no plan');
+    const { seat: _, idleArea: __, ...rest } = plan;
+    const deleteArea = { op: 'delete', type: 'area', id: 'a2', uses: 'remove_lines' };
+    const replace = (value: object) => ({
+      op: 'replace',
+      type: 'plan',
+      id: '1',
+      if_match: planEtag(plan),
+      value,
+    });
+
+    const kept = await apply(ports, [replace({ ...rest, idleArea: 'a2', tasks: [] }), deleteArea]);
+    const freed = await apply(ports, [replace({ ...rest, tasks: [] }), deleteArea]);
+
+    expect(kept.text).toContain('ops[1].id  inUse  a2 is named by the plan of seat 1');
+    expect(freed.isError, freed.text).toBe(false);
+    expect(map.model.main.script.places.some((place) => place.id === 'a2')).toBe(false);
+  });
+
+  it('reads the pages as the batch leaves them: a page it deletes or rewrites names no text', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const page = (text: string) => ({ label: 'Wieści', layout: [{ kind: 'title', text }] });
+    const made = await apply(ports, [
+      { op: 'create', type: 'text', as: '$t', value: { pol: 'Wróg' } },
+      { op: 'create', type: 'page', value: page('$t') },
+    ]);
+    expect(made.isError, made.text).toBe(false);
+    const etag = /pg2 page .* \| etag (\w+)/u.exec(made.text)?.[1];
+
+    const named = await apply(ports, [{ op: 'delete', type: 'text', id: 't2' }]);
+    const rewritten = await apply(ports, [
+      { op: 'replace', type: 'page', id: 'pg2', if_match: etag, value: page('t1') },
+      { op: 'delete', type: 'text', id: 't2' },
+    ]);
+    map.history.undo();
+    const deleted = await apply(ports, [
+      { op: 'delete', type: 'page', id: 'pg2' },
+      { op: 'delete', type: 'text', id: 't2' },
+    ]);
+
+    expect(named.text).toContain('ops[0].id  inUse  t2 is named by briefing page pg2');
+    expect(rewritten.isError, rewritten.text).toBe(false);
+    expect(deleted.isError, deleted.text).toBe(false);
+    expect(map.model.main.texts.texts.t2).toBeUndefined();
+  });
+});

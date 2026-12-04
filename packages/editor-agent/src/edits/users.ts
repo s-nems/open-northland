@@ -1,7 +1,11 @@
 import { actionRows, deleteLine, ownGroups, referentIn } from '@open-northland/editor/rules';
 import {
+  blockTexts,
+  type ComputerSeat,
+  computerReferences,
   GOAL_FIELDS,
   type LineField,
+  type PageId,
   RESULT_FIELDS,
   type Rule,
   type RuleId,
@@ -10,6 +14,7 @@ import {
 } from '@open-northland/map-format';
 import { type Batch, ruleIn } from './batch.js';
 import type { Draft, Touch } from './handler.js';
+import { writtenPlans } from './players/plan/state.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
 
 /** What names an entity a batch deletes, once the batch is applied: as a refusal names it, and
@@ -50,8 +55,12 @@ function ruleUsers(rule: RuleId, id: string, batch: Batch): User[] {
   return users;
 }
 
+/** Whether `plan` names place, group or signal `id`. */
+const planNames = (plan: ComputerSeat, id: string): boolean =>
+  computerReferences(plan).some((reference) => reference.names !== 'condition' && reference.value === id);
+
 /** What names place, group, signal, tribute or rule `id` in the script once the batch is applied:
- *  rules in run order, then the seats' plans. */
+ *  rules in run order, then the seats' plans, as the batch's plan ops leave them. */
 export function scriptUsers(id: string, batch: Batch): User[] {
   const users: User[] = [];
   const rules = new Set<RuleId>();
@@ -60,9 +69,25 @@ export function scriptUsers(id: string, batch: Batch): User[] {
     if (use.where === 'computer') seats.add(use.seat);
     else rules.add(use.rule);
   }
+  for (const [seat, plan] of writtenPlans(batch)) {
+    if (planNames(plan, id)) seats.add(seat);
+    else seats.delete(seat);
+  }
   for (const rule of rules) users.push(...ruleUsers(rule, id, batch));
-  for (const seat of seats) users.push({ text: `the plan of seat ${seat}`, line: false });
+  for (const seat of [...seats].sort((a, b) => a - b))
+    users.push({ text: `the plan of seat ${seat}`, line: false });
   return users;
+}
+
+/** Whether briefing page `id` names text `text` once the batch is applied: a page the batch deletes
+ *  names nothing, one it writes whole names what it writes. */
+function pageNames(id: PageId, text: TextId, batch: Batch): boolean {
+  if (batch.deleted.has(id)) return false;
+  const written = batch.pages.get(id);
+  if (written === undefined) return true;
+  return (
+    'layout' in written && written.layout.some((block) => blockTexts(block).some((each) => each.id === text))
+  );
 }
 
 /** What names text `id` once the batch is applied: seats, rules, groups, modules and briefing pages. */
@@ -87,7 +112,7 @@ export function textUsers(id: TextId, batch: Batch): User[] {
         users.push({ text: 'a module', line: false });
         break;
       case 'page':
-        users.push({ text: `briefing page ${use.page}`, line: false });
+        if (pageNames(use.page, id, batch)) users.push({ text: `briefing page ${use.page}`, line: false });
         break;
     }
   }

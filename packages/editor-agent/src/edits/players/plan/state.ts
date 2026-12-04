@@ -55,6 +55,11 @@ export function seatDraft(batch: Batch, seat: Seat): SeatDraft {
   return fresh;
 }
 
+/** The plans the batch's plan ops write, by seat, as they leave them. */
+export function writtenPlans(batch: Batch): ReadonlyMap<Seat, ComputerSeat> {
+  return new Map([...(drafts.get(batch) ?? [])].map(([seat, draft]) => [seat, draft.plan]));
+}
+
 /** The $names of the batch's add_condition ops validated so far. */
 export function conditionNames(batch: Batch): Map<string, NamedCondition> {
   const known = names.get(batch) ?? new Map<string, NamedCondition>();

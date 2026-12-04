@@ -67,6 +67,7 @@ const create: OpHandler<'create'> = {
       return refused(...problems);
     // A page id carries the page prefix it was allocated with.
     const page: Page = { id: id as PageId, label, layout: [...blocks.blocks] };
+    batch.pages.set(page.id, page);
     return { ok: true, apply: (draft) => writeWhole(draft, batch, page, blocks.texts, 'created') };
   },
 };
@@ -110,6 +111,7 @@ const replace: OpHandler<'replace'> = {
       if (problems.length > 0 || blocks === null || !blocks.ok || typeof label !== 'string')
         return refused(...problems);
       const page: Page = { id: pageId, label, layout: [...blocks.blocks] };
+      batch.pages.set(page.id, page);
       return { ok: true, apply: (draft) => writeWhole(draft, batch, page, blocks.texts, 'replaced') };
     }
     const blocks =
@@ -118,6 +120,7 @@ const replace: OpHandler<'replace'> = {
     if (problems.length > 0 || blocks === null || !blocks.ok || typeof label !== 'string')
       return refused(...problems);
     const page: Page = { id: pageId, label, converted: blocks.converted };
+    batch.pages.set(page.id, page);
     return { ok: true, apply: (draft) => writeWhole(draft, batch, page, [], 'replaced') };
   },
 };

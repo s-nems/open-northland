@@ -19,6 +19,7 @@ import {
   type FolderId,
   type GroupId,
   idNumber,
+  type Page,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -112,6 +113,8 @@ export interface Batch extends BatchInput {
   readonly written: Map<RuleId, Rule>;
   /** The folder each rule the batch creates goes to. */
   readonly placed: Map<RuleId, FolderId>;
+  /** Each briefing page a create or replace writes whole, as it will be stored. */
+  readonly pages: Map<string, Page>;
   /** Each rule a move places, with its op's index and the folder it goes to, read once every op
    *  validated: a move next to a rule goes to that rule's folder. */
   readonly moves: Map<RuleId, { readonly op: number; readonly folder: () => FolderId | undefined }>;
@@ -373,6 +376,7 @@ export function createBatch(
     moved,
     written: new Map(),
     placed: new Map(),
+    pages: new Map(),
     moves: new Map(),
     deferred: [],
     lineDraft: { script },
