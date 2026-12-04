@@ -145,7 +145,7 @@ const patch: OpHandler<'patch'> = {
     const problems = unknownKeys(op.value, [INTENDED, SUBJECTS], path);
     const { intended } = op.value;
     if (typeof intended !== 'boolean') {
-      const message = `got ${sent(intended)}. intended is true to mark the check's warnings so, false to take the marks back.`;
+      const message = `got ${sent(intended)}. intended takes true to mark the check's warnings intended, or false to take the marks back.`;
       problems.push(
         problem([...path, INTENDED], intended === undefined ? 'missingField' : 'invalidValue', message),
       );

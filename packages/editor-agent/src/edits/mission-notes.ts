@@ -1,12 +1,11 @@
 import type { MapNode } from '@open-northland/data';
 import { shownControl } from '@open-northland/editor/players';
 import type { ActionLine, ConditionLine, Rule, ScriptDocument } from '@open-northland/map-format';
-import { stanceId } from '../players/index.js';
 import { nodeText } from '../terrain/index.js';
 import { type Batch, storedRules } from './batch.js';
 import type { Draft } from './handler.js';
 import { verdictNote } from './players/ending.js';
-import { canTurnHostile } from './players/plan/notes.js';
+import { canTurnHostile, enemyStanceOp } from './players/plan/notes.js';
 
 type Unit = ScriptDocument['units'][number];
 type Line = ConditionLine | ActionLine;
@@ -19,7 +18,6 @@ const VERDICTS: ReadonlySet<string> = new Set(['winMatch', 'loseMatch']);
 const SEND = 'sendPeople';
 const BUILDINGS_GONE = 'buildingsGone';
 const ROOM = 'room';
-const ENEMY = 'enemy';
 
 const field = (line: Line, name: string): unknown => Reflect.get(line, name);
 
@@ -81,7 +79,7 @@ function emptyBuildingsNotes(rule: Rule, script: ScriptDocument): string[] {
     if (line.kind !== BUILDINGS_GONE || typeof group !== 'string') return [];
     if (script.units.some((unit) => unit.kind === 'building' && unit.group === group)) return [];
     return [
-      `${rule.id} waits for the buildings of ${group} to be gone, but no building of ${group} stands at the start: the condition holds as soon as ${rule.id} is on. Give buildings that group, or wait for something else.`,
+      `${rule.id} waits for the buildings of ${group} to be gone, but no building of ${group} stands at the start: the condition holds as soon as ${rule.id} is on. Put buildings in that group, or wait for something else.`,
     ];
   });
 }
@@ -127,8 +125,7 @@ function peacefulSendNotes(rule: Rule, script: ScriptDocument): string[] {
       .filter((seat) => !canTurnHostile(script, seat))
       .map((seat) => {
         const other = script.seats.find((entry) => entry.seat !== seat)?.seat ?? seat;
-        const op = { op: 'patch', type: 'stance', id: stanceId(seat, other), value: { stance: ENEMY } };
-        return `${rule.id} sends ${group} (people of seat ${seat}) to ${String(point)}, but no stance, plan task or rule makes seat ${seat} an enemy of any seat. On the march people fight only seats their own seat holds as enemy, so ${group} attacks nobody there. Make one an enemy with ${JSON.stringify(op)} or a setStance line, if they should fight.`;
+        return `${rule.id} sends ${group} (people of seat ${seat}) to ${String(point)}, but no stance, plan task or rule makes seat ${seat} an enemy of any seat. On the march people fight only seats their own seat holds as enemy, so ${group} attacks nobody there. Make one an enemy with ${enemyStanceOp(seat, other)} or a setStance line, if they should fight.`;
       });
   });
 }

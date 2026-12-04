@@ -84,11 +84,11 @@ function endingNotes(
   if (edit.removed.folder !== null) {
     const lines =
       emptied === 0 ? '' : `; ${emptied} lines of other rules that named its rules are now unfilled`;
-    notes.push(`The folder ${edit.removed.folder} the editor wrote for the last ending went${lines}.`);
+    notes.push(`The folder ${edit.removed.folder} the editor wrote for the last ending was removed${lines}.`);
   } else if (edited === 'keep')
     notes.push('The ending rules the author changed stay, as an ordinary folder.');
   if (edit.removed.rows > 0)
-    notes.push(`Victory table rows that counted goods or people went: ${edit.removed.rows}.`);
+    notes.push(`Victory table rows that counted goods or people were removed: ${edit.removed.rows}.`);
   const verdicts = verdictNote(draft);
   if (verdicts !== null) notes.push(verdicts);
   if (draft.editor.kind === 'skirmish' && draft.script.lobby !== undefined)

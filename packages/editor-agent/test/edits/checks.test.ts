@@ -116,7 +116,7 @@ describe('apply_edits checks', () => {
         "ops[0].id  notMarkable  got "texts.writeDescription", a step before the first game rather than a warning; only warnings are marked intended.",
         "ops[1].id  unknownId  got "rules.neverSwitchedOm". Nearest: rules.neverSwitchedOn, rules.noWayToWin, rules.convertedLost.",
         "ops[2].id  notMarkable  got "objects.fishOffWater", which the game's checks find after a write and which raises no warning in this scope now: a batch cannot mark the warnings it raises itself. Send the mark in a call after this one; get_problems lists the warnings.",
-        "ops[3].value.intended  invalidValue  got "yes". intended is true to mark the check's warnings so, false to take the marks back.",
+        "ops[3].value.intended  invalidValue  got "yes". intended takes true to mark the check's warnings intended, or false to take the marks back.",
       ]
     `);
   });

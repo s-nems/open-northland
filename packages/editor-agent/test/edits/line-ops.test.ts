@@ -120,7 +120,7 @@ describe('apply_edits line ops', () => {
     expect(inside.text).toContain(
       'ops[0].index  continuationLine  actions[1] continues the row that starts at actions[0]; address the row by its first line, index 0.',
     );
-    expect(removed.text).toContain('note: r4: actions[0] went with the line that continues its row.');
+    expect(removed.text).toContain('note: r4: actions[0] was removed with the line that continues its row.');
     expect(ruleOf(map, 'r4').actions).toEqual([{ kind: 'winMatch', seat: 0 }]);
   });
 

@@ -1,6 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import { emptyPlanFields, planOf, stanceOf } from '@open-northland/editor/players';
 import { type ComputerSeat, NO_CONTINENT, type Place, type ScriptDocument } from '@open-northland/map-format';
+import { stanceId } from '../../../players/index.js';
 import { placeCovers, seatStart } from '../../../terrain/index.js';
 import type { Batch } from '../../batch.js';
 
@@ -11,6 +12,10 @@ function writtenRows<Row>(rows: readonly Row[], stored: readonly Row[] | undefin
   const kept = new Set((stored ?? []).map((row) => JSON.stringify(row)));
   return rows.flatMap((row, index) => (kept.has(JSON.stringify(row)) ? [] : [{ row, index }]));
 }
+
+/** The op that makes seat `from` hold seat `to` as enemy. */
+export const enemyStanceOp = (from: Seat, to: Seat): string =>
+  JSON.stringify({ op: 'patch', type: 'stance', id: stanceId(from, to), value: { stance: ENEMY } });
 
 /** Whether anything in the scope can make `seat` hold another seat as enemy during the match: a
  *  stance of the start, a setStance task of its plan, a rule's setStance action. */
@@ -74,7 +79,7 @@ export function planNotes(
     const owners = place === undefined ? new Set<Seat>() : buildingOwners(script, place, seat);
     if (owners.size === 0 || [...owners].some((owner) => stanceOf(script, seat, owner) === ENEMY)) continue;
     notes.push(
-      `tasks[${index}] attacks ${row.area}, where seats ${[...owners].join(', ')} have buildings, but seat ${seat} holds no seat as enemy and no stance, plan task or rule makes one: its band attacks only buildings of a seat it holds as enemy, so it walks there and attacks none. Write stance "${seat}->${[...owners][0]}" enemy, or a setStance task.`,
+      `tasks[${index}] attacks ${row.area}, where seats ${[...owners].join(', ')} have buildings, but seat ${seat} holds no seat as enemy and no stance, plan task or rule makes one: its band attacks only buildings of a seat it holds as enemy, so it walks there and attacks none. Make one an enemy with ${enemyStanceOp(seat, [...owners][0] ?? seat)} or a setStance task, if it should fight.`,
     );
   }
   const { lattice } = batch;
@@ -95,7 +100,7 @@ export function planNotes(
         const there = continent(place.hx, place.hy);
         if (there !== NO_CONTINENT && there !== home)
           notes.push(
-            `${at} ${field} ${place.id} lies on another continent than seat ${seat}'s start, which no walkable ground joins to it.`,
+            `${at} ${field} ${place.id} lies on another continent than seat ${seat}'s start, and no walkable ground joins the two.`,
           );
       }
   }
