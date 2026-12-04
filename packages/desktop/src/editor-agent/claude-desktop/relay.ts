@@ -106,7 +106,8 @@ export function agreedVersion(answer: unknown): string | null {
 }
 
 /** Posts to the shell's server over the loopback, waiting up to `timeoutMs` for its answer; refuses
- *  nothing itself and never follows a redirect. Throws, before sending, on a header value HTTP admits not. */
+ *  nothing itself and never follows a redirect. Throws, before sending anything, on a header value that
+ *  HTTP does not admit. */
 export const postToShellWithin =
   (timeoutMs: number): Post =>
   (port, body, headers, signal) =>
