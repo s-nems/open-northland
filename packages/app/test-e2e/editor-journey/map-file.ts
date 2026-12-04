@@ -102,6 +102,7 @@ export async function fileRoundTrip(
   await files.open(() => page.locator('.editor-library__load').click(), later);
   await asked.getByRole('button', { name: 'Zachowaj obie' }).click();
   await cards.nth(before.length).waitFor({ timeout: OPEN_TIMEOUT_MS });
+  await page.locator('.editor-library .editor-toast', { hasText: 'Wczytano mapę' }).waitFor();
   const readIn = (await listedIds()).find((id) => id !== null && !before.includes(id));
   assert.ok(readIn !== undefined && readIn !== null, 'the file comes in as a map of its own');
   const again = await files.save(() => card(readIn).getByRole('button', { name: 'Zapisz do pliku' }).click());
