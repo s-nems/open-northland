@@ -54,8 +54,12 @@ export interface Outcome {
   readonly draft: Draft;
   /** Whether the batch changes a document, which records an undo step. */
   readonly changed: boolean;
-  /** The map's findings before and after the commit; null on a dry run, which commits nothing. */
-  readonly checks: { readonly before: readonly Finding[]; readonly after: readonly Finding[] } | null;
+  /** The map's findings before and after the commit, each null where the host could not read them;
+   *  null on a dry run, which commits nothing. */
+  readonly checks: {
+    readonly before: readonly Finding[] | null;
+    readonly after: readonly Finding[] | null;
+  } | null;
   /** The written entities by id and etag alone: a dry run of the same call printed them in full. */
   readonly compact?: boolean;
   /** The checks whose intended mark an earlier answer of the session spelled out; this one adds to it. */
@@ -359,11 +363,14 @@ function foldedChecks(
 function deltaText(outcome: Outcome): string[] {
   const { checks, ports, map } = outcome;
   if (checks === null) return ['checks: not run on a dry run; they run on the applied batch'];
+  const { before, after } = checks;
+  if (before === null || after === null)
+    return ["checks after the write: the editor's problems could not be read; get_problems reads them"];
   // A warning marked intended leaves the count, so the delta tells only the unmarked ones.
   const marks = new Set(outcome.draft.editor.intended.map(markKey));
   const open = (finding: Finding) => !marks.has(markKey(intendedMark(finding.check, finding.subject)));
-  const came = without(checks.after, checks.before).filter(open);
-  const left = without(checks.before, checks.after).filter(open);
+  const came = without(after, before).filter(open);
+  const left = without(before, after).filter(open);
   const changed: Finding[] = [];
   const added = came.filter((finding) => {
     const at = left.findIndex((each) => placeKey(each) === placeKey(finding));

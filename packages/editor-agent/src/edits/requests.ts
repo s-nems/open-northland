@@ -59,8 +59,24 @@ export interface CheckedBatch {
 /** What became of a spent token: its batch applied, or refused because the map changed after the check. */
 export type SpentCheck = 'applied' | 'stale';
 
-/** The checked batches by token, oldest first, and the tokens spent. */
-const CHECKED: MapMemory<Map<string, CheckedBatch | SpentCheck>> = { make: () => new Map() };
+/** The most spent tokens a session remembers, apart from the checked batches, so a spent token says
+ *  why it applies nothing. An agent design value. */
+const MAX_SPENT_TOKENS = 64;
+
+/** The checked batches by token, oldest first. */
+const CHECKED: MapMemory<Map<string, CheckedBatch>> = { make: () => new Map() };
+/** The spent tokens, oldest first, with what became of each. */
+const SPENT: MapMemory<Map<string, SpentCheck>> = { make: () => new Map() };
+
+/** Keeps `value` under `key` as the newest of `memory`, the oldest dropped past `most`. */
+function keepNewest<Value>(memory: Map<string, Value>, key: string, value: Value, most: number): void {
+  memory.delete(key);
+  memory.set(key, value);
+  for (const oldest of memory.keys()) {
+    if (memory.size <= most) break;
+    memory.delete(oldest);
+  }
+}
 
 /** `args` without dry_run: the call that commits what a dry run of `args` checked. */
 export function withoutDryRun(args: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
@@ -70,25 +86,21 @@ export function withoutDryRun(args: Readonly<Record<string, unknown>>): Readonly
 
 /** Keeps `batch` for `apply` and gives its token, the same for the same arguments at the same rev. */
 export function rememberChecked(session: AgentSession, batch: CheckedBatch): string {
-  const memory = session.kept(CHECKED);
   const token = jsonFingerprint({ args: batch.args, rev: batch.rev }).slice(0, TOKEN_CHARS);
-  memory.delete(token);
-  memory.set(token, batch);
-  for (const oldest of memory.keys()) {
-    if (memory.size <= MAX_CHECKED_BATCHES) break;
-    memory.delete(oldest);
-  }
+  session.kept(SPENT).delete(token);
+  keepNewest(session.kept(CHECKED), token, batch, MAX_CHECKED_BATCHES);
   return token;
 }
 
 /** The batch `token` names, what became of it once spent, or `unknown` for a token the session lacks. */
 export function checkedBatch(session: AgentSession, token: string): CheckedBatch | SpentCheck | 'unknown' {
-  return session.kept(CHECKED).get(token) ?? 'unknown';
+  return session.kept(CHECKED).get(token) ?? session.kept(SPENT).get(token) ?? 'unknown';
 }
 
 /** Spends `token`, which applies once. */
 export function spendChecked(session: AgentSession, token: string, spent: SpentCheck): void {
-  session.kept(CHECKED).set(token, spent);
+  session.kept(CHECKED).delete(token);
+  keepNewest(session.kept(SPENT), token, spent, MAX_SPENT_TOKENS);
 }
 
 /** What a request id says about a call: new, a retry of a call whose step still stands, of one the
@@ -129,11 +141,5 @@ export function remember(
   body: string,
   step: StepStates | null,
 ): void {
-  const memory = session.kept(REQUESTS);
-  memory.delete(requestId);
-  memory.set(requestId, { payload, body, step });
-  for (const oldest of memory.keys()) {
-    if (memory.size <= MAX_REMEMBERED_REQUESTS) break;
-    memory.delete(oldest);
-  }
+  keepNewest(session.kept(REQUESTS), requestId, { payload, body, step }, MAX_REMEMBERED_REQUESTS);
 }

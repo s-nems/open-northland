@@ -6,6 +6,7 @@ import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { HARD_CAP_CHARS } from '../../src/budget/index.js';
 import { applyEdits, EXAMPLE_BATCH } from '../../src/edits/index.js';
+import { MAX_CHECKED_BATCHES, MAX_REMEMBERED_REQUESTS } from '../../src/edits/requests.js';
 import { foldedNotes } from '../../src/edits/result.js';
 import { endingEtag, settingEtag } from '../../src/players/index.js';
 import type { MapPort } from '../../src/ports/index.js';
@@ -657,5 +658,123 @@ describe('apply_edits applying a checked batch', () => {
     expect(busy.text).toContain('busy  The player has a dialog open');
     expect(applied.isError, applied.text).toBe(false);
     expect(ruleOf(mapOf(ports).model.main.script, 'r2').rule.label).toBe('Go');
+  });
+
+  it('keeps a token a refused apply did not spend, and refuses a spent one', async () => {
+    const ports = portsOf();
+    const session = createAgentSession();
+    const other = { note: 'Name r3', request_id: 'q9', ops: [{ ...NAME_R2.ops[0], id: 'r3' }] };
+    expect((await apply(ports, other, session)).isError).toBe(false);
+    const token = tokenOf((await apply(ports, { ...NAME_R2, dry_run: true }, session)).text);
+
+    const reused = await apply(ports, { apply: token, request_id: 'q9' }, session);
+    const applied = await apply(ports, { apply: token }, session);
+    const spent = await apply(ports, { apply: token }, session);
+
+    expect(reused.text).toContain('request_id  requestIdReused  got "q9"');
+    expect(applied.isError, applied.text).toBe(false);
+    expect(spent.text).toContain(`got "${token}", which applies nothing: it applied already`);
+  });
+
+  it('keeps the newest checked batches, spent tokens not counted, and says why an older token is gone', async () => {
+    const ports = portsOf();
+    const session = createAgentSession();
+    const named = (id: string, label: string) => ({
+      note: `Name ${id}`,
+      ops: [{ op: 'patch', type: 'rule', id, value: { label } }],
+    });
+    const kept = tokenOf((await apply(ports, { ...named('r2', 'Kept'), dry_run: true }, session)).text);
+    const label = ruleOf(mapOf(ports).model.main.script, 'r3').rule.label ?? '';
+    // Each spends a token on a batch that changes nothing, so the kept token's map stands.
+    for (let at = 0; at < MAX_CHECKED_BATCHES; at++) {
+      const same = { ...named('r3', label), note: `Same ${at}` };
+      const each = tokenOf((await apply(ports, { ...same, dry_run: true }, session)).text);
+      expect((await apply(ports, { apply: each }, session)).isError).toBe(false);
+    }
+    const applied = await apply(ports, { apply: kept }, session);
+    const old = tokenOf((await apply(ports, { ...named('r4', 'Old'), dry_run: true }, session)).text);
+    for (let at = 0; at < MAX_CHECKED_BATCHES; at++)
+      await apply(ports, { ...named('r4', `N${at}`), dry_run: true }, session);
+    const forgotten = await apply(ports, { apply: old }, session);
+
+    expect(applied.isError, applied.text).toBe(false);
+    expect(forgotten.text).toContain(
+      `got "${old}", which applies nothing: this session holds no batch under it: it was never given, or is forgotten, as a session keeps the ${MAX_CHECKED_BATCHES} newest checked batches of the open map.`,
+    );
+  });
+});
+
+describe('apply_edits remembering request ids', () => {
+  it('replays the newest request ids and forgets the oldest past the most it keeps', async () => {
+    const ports = portsOf();
+    const session = createAgentSession();
+    const named = (at: number) => ({
+      note: `Name r2 ${at}`,
+      request_id: `q${at}`,
+      ops: [{ op: 'patch', type: 'rule', id: 'r2', value: { label: `L${at}` } }],
+    });
+    for (let at = 0; at <= MAX_REMEMBERED_REQUESTS; at++) await apply(ports, named(at), session);
+
+    const newest = await apply(ports, named(MAX_REMEMBERED_REQUESTS), session);
+    const oldest = await apply(ports, named(0), session);
+
+    expect(newest.text).toContain(`replay: request_id "q${MAX_REMEMBERED_REQUESTS}" was applied before`);
+    expect(oldest.text).toContain('Applied 1 op as one undo step: Name r2 0');
+    expect(ruleOf(mapOf(ports).model.main.script, 'r2').rule.label).toBe('L0');
+  });
+
+  it('remembers an applied batch though the findings after it could not be read, so a retry replays it', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const session = createAgentSession();
+    const reads = { count: 0 };
+    ports.open = {
+      ...map,
+      problems: async () => {
+        reads.count += 1;
+        if (reads.count > 1) throw new Error('test: the worker is gone');
+        return map.problems();
+      },
+    };
+    const args = { ...NAME_R2, request_id: 'q1' };
+
+    const applied = await apply(ports, args, session);
+    const retry = await apply(ports, args, session);
+
+    expect(applied.isError, applied.text).toBe(false);
+    expect(applied.text).toContain(
+      "checks after the write: the editor's problems could not be read; get_problems reads them",
+    );
+    expect(retry.text).toContain('replay: request_id "q1" was applied before; nothing was applied now.');
+    expect(map.history.undo()).not.toBeNull();
+    expect(map.history.undo()).toBeNull();
+  });
+
+  it.each([
+    [
+      'an edit',
+      (map: MapPort) => map.model.setDocument(null, 'script', { ...map.model.main.script }, ['rules']),
+    ],
+    ['an undo', (map: MapPort) => map.history.undo()],
+  ])('refuses a batch when %s changes the map while the call reads its problems', async (_, change) => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    await apply(ports, {
+      note: 'First',
+      ops: [{ op: 'patch', type: 'rule', id: 'r3', value: { label: 'A' } }],
+    });
+    ports.open = {
+      ...map,
+      problems: async () => {
+        change(map);
+        return map.problems();
+      },
+    };
+
+    const reply = await apply(ports, NAME_R2);
+
+    expect(reply.isError).toBe(true);
+    expect(reply.text).toContain('changedDuringCall  The map changed while the call ran');
+    expect(ruleOf(map.model.main.script, 'r2').rule.label).not.toBe('Go');
   });
 });

@@ -4,6 +4,7 @@ import type { UnfoldRefusalCode } from '../script/index.js';
 export const EDIT_CODES = {
   busy: 'The player has a stroke or a dialog open; an edit would join it.',
   mapChanged: 'Another map was opened while the call ran.',
+  changedDuringCall: 'The map changed while the call ran: an edit, an undo, a redo or a terrain stroke.',
   internal: 'An editor function failed on a batch that passed every check.',
   unknownKey: 'A key the object does not take.',
   missingField: 'A key the object needs is absent.',
@@ -74,7 +75,7 @@ export const EDIT_CODES = {
   requestIdReused: 'A request_id already applied with another payload.',
   requestUndone: "A request_id whose call was applied, then undone by the player's undo.",
   unknownToken:
-    'An apply token the session holds no batch for: never given, spent, or forgotten with a map change or the session.',
+    'An apply token the session holds no batch for: never given, spent, or forgotten past the newest checked batches or with a map change.',
   scopeChangedSinceCheck: "The call's scope changed after the dry run that gave the apply token.",
   mapChangedSinceCheck:
     'The map changed elsewhere after the dry run that gave the apply token: another scope, the terrain, an undo or a redo.',

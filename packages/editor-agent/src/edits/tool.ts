@@ -24,6 +24,7 @@ import { newRefusals } from './references.js';
 import {
   checkedBatch,
   followsDryRun,
+  MAX_CHECKED_BATCHES,
   payloadOf,
   recall,
   remember,
@@ -74,6 +75,8 @@ function busyProblem(what: string): Problem {
 
 const MAP_CHANGED =
   'Another map was opened while the call ran. Call get_map_overview, then send the batch again if it still applies.';
+const CHANGED_DURING_CALL =
+  'The map changed while the call ran (an edit, an undo, a redo or a terrain stroke). Send the batch again; read what changed first if the batch writes there.';
 
 /** The scope's documents as they stand now, which a batch is validated against and made from; the
  *  model's scope object is live, so its documents are taken out of it. */
@@ -100,13 +103,6 @@ function inputOf(
     ...(lattice === undefined ? {} : { lattice }),
   };
 }
-
-const sameInput = (a: BatchInput, b: BatchInput): boolean =>
-  a.editor === b.editor &&
-  a.meta === b.meta &&
-  a.documents.script === b.documents.script &&
-  a.documents.texts === b.documents.texts &&
-  a.documents.briefing === b.documents.briefing;
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -159,7 +155,7 @@ export async function applyEdits(
   const scope = isRecord(args) && typeof args.scope === 'string' ? args.scope : undefined;
   const opened = openCall(ports, session, scope, 'write');
   if (!opened.ok) return opened.reply;
-  return runBatch(opened.call, args, false);
+  return runBatch(opened.call, args, null);
 }
 
 /** The keys a call that applies a checked batch takes. */
@@ -171,7 +167,7 @@ const spentText = (token: string, spent: SpentCheck | 'unknown'): string => {
       ? 'it applied already, and a token applies once'
       : spent === 'stale'
         ? 'the map changed after its check'
-        : 'a dry run of this session gives one, which a map change or the session ending forgets';
+        : `this session holds no batch under it: it was never given, or is forgotten, as a session keeps the ${MAX_CHECKED_BATCHES} newest checked batches of the open map`;
   return `got "${token}", which applies nothing: ${why}. Send the batch again, with dry_run to check it first.`;
 };
 
@@ -236,18 +232,36 @@ async function applyChecked(
   }
   const busy = ports.host.busy();
   if (busy !== null) return answer(call, refusalText([busyProblem(busy)], count), true);
-  spendChecked(session, token, 'applied');
-  return runBatch(call, batch, true);
+  return runBatch(call, batch, token);
 }
 
-/** Runs the batch `args` names on `call`'s scope: a dry run, or a write, answered in short where it
- *  follows a dry run of the same batch or applies a checked one (`checked`). */
-async function runBatch(call: Call, args: unknown, checked: boolean): Promise<ToolReply> {
+/** The host's findings of the open map, or null where it could not read them. */
+async function findingsOf(call: Call): Promise<readonly Finding[] | null> {
+  try {
+    return await call.map.problems();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Runs the batch `args` names on `call`'s scope: a dry run, or a write, answered in short where it
+ * follows a dry run of the same batch or applies a checked one, whose `token` it spends once the batch
+ * is committed. What the call reads before its awaits stands only while the map stays as it was.
+ */
+async function runBatch(call: Call, args: unknown, token: string | null): Promise<ToolReply> {
   const { ports, session } = call;
   const scope = isRecord(args) && typeof args.scope === 'string' ? args.scope : undefined;
   const { model, history } = call.map;
+  const opened = { generation: model.generation, state: history.state };
   const refuse = (problems: readonly Problem[], ops: number) =>
     answer(call, refusalText(problems, ops), true);
+  const moved = (): Problem | null =>
+    ports.map() !== call.map
+      ? problem(null, 'mapChanged', MAP_CHANGED)
+      : model.generation !== opened.generation || history.state !== opened.state
+        ? problem(null, 'changedDuringCall', CHANGED_DURING_CALL)
+        : null;
   const opCount = isRecord(args) && Array.isArray(args.ops) ? args.ops.length : 0;
   const parsed = parseCall(args);
   if (!parsed.ok) return refuse(parsed.problems, parsed.ops);
@@ -291,6 +305,8 @@ async function runBatch(call: Call, args: unknown, checked: boolean): Promise<To
   };
 
   const expandOnly = ops.some((op) => isRecipeOp(op) && op.expand === true);
+  const movedBefore = moved();
+  if (movedBefore !== null) return refuse([movedBefore], opCount);
   if (dryRun || expandOnly) {
     const input = inputOf(ports, model, call, placing, units, marks, lattice);
     const planned = planBatch(input, ops);
@@ -322,7 +338,7 @@ async function runBatch(call: Call, args: unknown, checked: boolean): Promise<To
     }
   }
 
-  const short = followsDryRun(session, payloadOf(args), call.start.rev) || checked;
+  const short = followsDryRun(session, payloadOf(args), call.start.rev) || token !== null;
   const payload = requestId === undefined ? null : payloadOf(args);
   if (requestId !== undefined && payload !== null) {
     const recalled = recall(session, history, requestId, payload);
@@ -350,19 +366,14 @@ async function runBatch(call: Call, args: unknown, checked: boolean): Promise<To
     }
   }
 
-  let input = inputOf(ports, model, call, placing, units, marks, lattice);
-  let planned = planBatch(input, ops);
+  const input = inputOf(ports, model, call, placing, units, marks, lattice);
+  const planned = planBatch(input, ops);
   if (!planned.ok) return refuse(planned.problems, ops.length);
-  const before = await call.map.problems();
-  if (ports.map() !== call.map) return refuse([problem(null, 'mapChanged', MAP_CHANGED)], ops.length);
+  const before = await findingsOf(call);
+  const movedAfter = moved();
+  if (movedAfter !== null) return refuse([movedAfter], ops.length);
   const busyNow = ports.host.busy();
   if (busyNow !== null) return refuse([busyProblem(busyNow)], ops.length);
-  const now = inputOf(ports, model, call, placing, units, marks, lattice);
-  if (!sameInput(input, now)) {
-    input = now;
-    planned = planBatch(input, ops);
-    if (!planned.ok) return refuse(planned.problems, ops.length);
-  }
 
   const { plan } = planned;
   const base = input.documents;
@@ -397,8 +408,11 @@ async function runBatch(call: Call, args: unknown, checked: boolean): Promise<To
   const step = changes(input, draft) ? { before: stateBefore, after: history.state } : null;
   const seen = { ...base, editor: input.editor, meta: input.meta };
   session.wrote(call.map, call.scope, seen, step === null ? null : { states: step, note });
-  const after = await call.map.problems();
-  const body = outcome(input, plan, draft, { before, after }, short);
+  if (token !== null) spendChecked(session, token, 'applied');
+  // The applied batch is remembered before the findings are read, so a retry never applies it twice.
+  if (requestId !== undefined && payload !== null)
+    remember(session, requestId, payload, outcome(input, plan, draft, { before, after: null }, short), step);
+  const body = outcome(input, plan, draft, { before, after: await findingsOf(call) }, short);
   if (requestId !== undefined && payload !== null) remember(session, requestId, payload, body, step);
   return answer(call, body);
 }
