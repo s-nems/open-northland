@@ -125,3 +125,19 @@ export function attackStanceText(
     })
     .join(' ');
 }
+
+/** What a plan's attack or defence aims at, as read_players prints it after the row's sentence: what
+ *  its area holds at the start and, for an attack, the seats there it does not fight yet; null for
+ *  another task or one without a filled area. Takes any script, a drafted one included. */
+export function taskTargetText(
+  script: ScriptDocument,
+  plan: ComputerSeat,
+  task: AiTask,
+  isHeadquarters: HeadquartersTest,
+): string | null {
+  if (task.kind !== 'attack' && task.kind !== 'defend') return null;
+  const holds = areaHoldsText(script, task.area, isHeadquarters);
+  const stance = task.kind === 'attack' ? attackStanceText(script, plan, task) : null;
+  const parts = [holds, stance].filter((part) => part !== null);
+  return parts.length === 0 ? null : parts.join('; ');
+}

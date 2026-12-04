@@ -1,3 +1,4 @@
+export { taskTargetText } from './areas.js';
 export {
   counted,
   type EndingDocuments,

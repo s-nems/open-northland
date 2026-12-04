@@ -22,7 +22,7 @@ import {
   signalSlots,
 } from '@open-northland/map-format';
 import { etagOf, type RuleReading, wholeMapPlace } from '../script/index.js';
-import { areaHoldsText, attackStanceText } from './areas.js';
+import { taskTargetText } from './areas.js';
 
 /** `slot 3`, or `"Gate" (slot 3)` for a named condition: a condition as the agent writes its slot. */
 function slotName(row: PlanCondition, slot: number): string {
@@ -105,10 +105,8 @@ export function taskRow(
   if (row === undefined) return `[${index}] none`;
   const label = row.label === undefined ? '' : ` ${JSON.stringify(row.label)}`;
   const text = `[${index}] ${row.kind}${label}: ${rowSentence(row, plan.seat, names, reading)}`;
-  if (areas === undefined || (row.kind !== 'attack' && row.kind !== 'defend')) return text;
-  const holds = areaHoldsText(areas.script, row.area, areas.isHeadquarters);
-  const stance = row.kind === 'attack' ? attackStanceText(areas.script, plan, row) : null;
-  return [text, holds, stance].filter((part) => part !== null).join('; ');
+  const target = areas === undefined ? null : taskTargetText(areas.script, plan, row, areas.isHeadquarters);
+  return target === null ? text : `${text}; ${target}`;
 }
 
 /** `planOnly, switched off: military, civilians target 40, idle soldiers at a2`: the seat-wide fields
