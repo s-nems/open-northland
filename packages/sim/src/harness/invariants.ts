@@ -26,7 +26,7 @@ import {
   vehicleCommander,
 } from '../components/index.js';
 import { lookById } from '../core/content-index/looks.js';
-import { contentIndex } from '../core/content-index.js';
+import { contentIndex, stageOfLevel } from '../core/content-index.js';
 import { ONE } from '../core/fixed.js';
 import type { Component, World } from '../ecs/world.js';
 import { NEED_OVERFILL_FLOOR } from '../systems/lifecycle/needs/index.js';
@@ -76,7 +76,8 @@ const needsInRange: Invariant = (world) => {
 /** Every incrementally-maintained World cache re-derives to its live value. */
 const cachesCoherent: Invariant = (world) => world.verifyCaches();
 
-/** Building construction progress and level stay sane, and each building stands as a look of its type. */
+/** Building construction progress and level stay sane, and each building stands as a look of its type at a
+ *  stage the look draws. */
 const buildingSane: Invariant = (world, content) => {
   const out: string[] = [];
   const looks = contentIndex(content).looks;
@@ -88,6 +89,8 @@ const buildingSane: Invariant = (world, content) => {
     if (look === undefined) out.push(`entity ${e}: look ${b.look} names no row`);
     else if (look.typeId !== b.buildingType) {
       out.push(`entity ${e}: look ${b.look} is of type ${look.typeId}, not ${b.buildingType}`);
+    } else if (stageOfLevel(contentIndex(content), look, b.level) === undefined) {
+      out.push(`entity ${e}: look ${b.look} draws no stage at level ${b.level}`);
     }
   }
   return out;

@@ -25,7 +25,7 @@ import { constructionBills, upgradeBills } from './content-index/construction.js
 import { jobRoleSets } from './content-index/jobs.js';
 import { type LandscapeGrowth, landscapeGrowthByGfx } from './content-index/landscape-growth.js';
 import { livestockTables } from './content-index/livestock.js';
-import { type LookTables, lookTables } from './content-index/looks.js';
+import { type LookEntry, type LookTables, lookTables } from './content-index/looks.js';
 import {
   mergedRecipes,
   operatorJobSets,
@@ -331,6 +331,26 @@ export function buildingLevelOf(index: ContentIndex, typeId: number): number {
     at = below;
   }
   return level;
+}
+
+/** Whether `look` draws its type at `stage`: the one rule every writer of a building's level asks, so a
+ *  house never stands at a stage its look does not draw. */
+function drawsStage(look: LookEntry, stage: number): boolean {
+  return Number.isInteger(stage) && stage >= 0 && stage < look.stages;
+}
+
+/** The level a house standing as `look` takes at `stage`: its type's rung raised by the stage, or the rung
+ *  for a stage the look does not draw. */
+export function levelOfStage(index: ContentIndex, look: LookEntry, stage: number | undefined): number {
+  const rung = buildingLevelOf(index, look.typeId);
+  return stage !== undefined && drawsStage(look, stage) ? rung + stage : rung;
+}
+
+/** The stage at which a house standing as `look` stands at `level`; undefined for a level the look does not
+ *  draw. */
+export function stageOfLevel(index: ContentIndex, look: LookEntry, level: number): number | undefined {
+  const stage = level - buildingLevelOf(index, look.typeId);
+  return drawsStage(look, stage) ? stage : undefined;
 }
 
 /** The first tier of `typeId`'s `upgradeTarget` chain, `typeId` itself outside any chain. Bounded like

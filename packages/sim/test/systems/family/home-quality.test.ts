@@ -127,6 +127,15 @@ function content() {
           stock: [{ goodType: OIL, capacity: TEMPLE_OIL_CAPACITY }],
         },
       ],
+      // The home draws the levels the tests raise it to, so its look stands at each as a stage.
+      buildingBobs: [0, 1, 2].map((level) => ({
+        tribeId: TRIBE,
+        typeId: HOME,
+        level,
+        bmd: 'home',
+        paletteName: 'home',
+        bobId: level,
+      })),
       tribes: [
         {
           typeId: TRIBE,

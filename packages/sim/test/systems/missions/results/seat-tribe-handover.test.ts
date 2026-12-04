@@ -86,6 +86,20 @@ function variantContent(shift: number): ContentSet {
   );
 }
 
+/** {@link variantContent} with the viking hut drawn at a second stage the saracen hut lacks. */
+function stagedHutContent(): ContentSet {
+  const base = variantContent(0);
+  const vikingSet = base.tribes.find((tribe) => tribe.typeId === VIKING)?.buildingSet;
+  const look = base.buildingLooks.find((row) => row.set === vikingSet && row.typeId === HUT);
+  const body = base.buildingBobs.find((row) => row.editName === look?.record.editName);
+  if (look === undefined || body === undefined) throw new Error('the fixture has no viking hut');
+  return parseContentSet({
+    ...base,
+    buildingLooks: base.buildingLooks.map((row) => (row === look ? { ...row, stageLevels: [0, 1] } : row)),
+    buildingBobs: [...base.buildingBobs, { ...body, level: 1 }],
+  });
+}
+
 function handoverSim(
   handovers: readonly MissionResultOp[],
   seatTribes: readonly MissionSeatTribe[],
@@ -208,6 +222,40 @@ describe('the handover safety net', () => {
       hitpoints: (DAMAGED_HUT_HITPOINTS * SARACEN_HUT_HITPOINTS) / VIKING_HUT_HITPOINTS,
       max: SARACEN_HUT_HITPOINTS,
     });
+  });
+
+  it("stands a handed house at its type's rung where the chosen look lacks its stage", () => {
+    const content = stagedHutContent();
+    const sim = new Simulation({
+      seed: 1,
+      content,
+      map: grassNodeMap(MAP_NODES, MAP_NODES),
+      missions: {
+        missions: [
+          firingMission([{ opcode: 'ChangeHousesPlayerId', objectId: HOUSE_ID, player: PERSON_SEAT }]),
+        ],
+        seatTribes: [SEAT],
+      },
+    });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: POINT.hx,
+      y: POINT.hy,
+      owner: STAGING_SEAT,
+      underConstruction: false,
+      force: true,
+      missionId: HOUSE_ID,
+      stage: 1,
+    });
+    sim.step();
+    const house = missionObjects(sim.world, HOUSE_ID)[0];
+    if (house === undefined) throw new Error('the hut was not placed');
+    expect(sim.world.get(house, Building).level).toBe(1);
+    runLoadPass(sim);
+    expect(tribeOf(sim, HOUSE_ID)).toBe(SARACEN);
+    expect(sim.world.get(house, Building).level).toBe(0);
+    expect(sim.checkInvariants()).toEqual([]);
   });
 
   it("leaves a thing of another re-tribed seat carrying that seat's choice", () => {

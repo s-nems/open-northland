@@ -1,6 +1,6 @@
 import { BUILDING_KIND, type BuildingFootprint } from '@open-northland/data';
 import { SANDBOX_MONSTER_TRIBES } from '../../../../catalog/creatures.js';
-import { WONDER_TRIBE } from '../../../../catalog/wonders.js';
+import { WONDER_TRIBE, WONDERS } from '../../../../catalog/wonders.js';
 import { SANDBOX_ANIMAL_TRIBES } from './animals.js';
 
 /** The bob fields of a sandbox house record: the sandbox ships no house art. */
@@ -33,7 +33,8 @@ export interface SandboxBuildingLooks {
 /**
  * One building set per people tribe, named after the tribe, holding every sandbox building but the
  * wonders, and a nation-less set of the wonders, as the pack groups them. A look stands on the row's own
- * footprint and hit points, drawn by an undrawn record at the type's rung of its upgrade chain.
+ * footprint and hit points, drawn by an undrawn record at the type's rung of its upgrade chain, a wonder
+ * at each of its stages.
  */
 export function buildSandboxBuildingLooks(
   buildings: readonly LookedBuilding[],
@@ -51,18 +52,20 @@ export function buildSandboxBuildingLooks(
   };
   const buildingLooks: object[] = [];
   const buildingBobs: object[] = [];
-  const addLook = (set: string, recordTribe: number, building: LookedBuilding): void => {
-    const level = rungOf(building.typeId);
+  const addLook = (set: string, recordTribe: number, building: LookedBuilding, stages = 1): void => {
+    const rung = rungOf(building.typeId);
+    const stageLevels = Array.from({ length: stages }, (_, stage) => rung + stage);
     const record = { tribeId: recordTribe, editName: `${set} ${building.id}` };
     buildingLooks.push({
       set,
       typeId: building.typeId,
       record,
-      stageLevels: [level],
+      stageLevels,
       ...(building.footprint === undefined ? {} : { footprint: building.footprint }),
       ...(building.hitpoints === undefined ? {} : { hitpoints: building.hitpoints }),
     });
-    buildingBobs.push({ ...record, typeId: building.typeId, level, ...UNDRAWN_BODY });
+    for (const level of stageLevels)
+      buildingBobs.push({ ...record, typeId: building.typeId, level, ...UNDRAWN_BODY });
   };
   const peoples = tribes.filter((tribe) => !CREATURE_TRIBES.has(tribe.typeId));
   const wonders = buildings.filter((building) => building.kind === BUILDING_KIND.wonder);
@@ -70,7 +73,8 @@ export function buildSandboxBuildingLooks(
     for (const building of buildings)
       if (building.kind !== BUILDING_KIND.wonder) addLook(tribe.id, tribe.typeId, building);
   }
-  for (const wonder of wonders) addLook(WONDER_SET, WONDER_TRIBE, wonder);
+  const wonderStages = new Map(WONDERS.map((wonder) => [wonder.typeId, wonder.levels]));
+  for (const wonder of wonders) addLook(WONDER_SET, WONDER_TRIBE, wonder, wonderStages.get(wonder.typeId));
   return {
     buildingSets: [
       ...peoples.map((tribe) => ({ id: tribe.id, nation: tribe.typeId })),

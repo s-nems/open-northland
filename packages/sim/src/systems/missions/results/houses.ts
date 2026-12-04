@@ -7,7 +7,12 @@ import {
   Position,
 } from '../../../components/index.js';
 import { type LookEntry, lookById, lookOfType } from '../../../core/content-index/looks.js';
-import { buildingLevelOf, type ContentIndex, contentIndex } from '../../../core/content-index.js';
+import {
+  buildingChainBaseOf,
+  type ContentIndex,
+  contentIndex,
+  stageOfLevel,
+} from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { type HalfCellNode, hexDistance, nodeOfPosition } from '../../../nav/halfcell.js';
 import { assembleBuilding, placeBuilding } from '../../command/placement.js';
@@ -69,7 +74,7 @@ export function placeScriptedHouse(
 /**
  * Original behavior: each house stamped with the id, up to {@link EXTENSION_LEVEL_CAP}, is removed and set
  * again on its anchor, finished at the new level with the same owner and id; its workers, residents and
- * stock go with the old house. A level the type's chain cannot reach fails the line.
+ * stock go with the old house. A level no look of the house's chain draws fails the line.
  */
 export function setScriptedHouseLevel(
   pass: MissionPass,
@@ -79,67 +84,61 @@ export function setScriptedHouseLevel(
   const { world, ctx } = pass;
   const index = contentIndex(ctx.content);
   for (const e of missionHouses(world, op.objectId).slice(0, EXTENSION_LEVEL_CAP)) {
-    const typeId = typeAtLevel(index, world.get(e, Building).buildingType, op.amount);
-    if (typeId === undefined) {
+    const standing = houseLookOf(ctx.content, world.get(e, Building));
+    const at = standing === undefined ? undefined : lookAtLevel(index, standing, op.amount);
+    if (at === undefined) {
       pass.reportFailed(mission, op.opcode);
       continue;
     }
-    rebuildAtLevel(world, ctx, e, typeId, op.amount, op.objectId);
+    rebuildAtLevel(world, ctx, e, at.look, at.stage, op.objectId);
   }
 }
 
-/** The type that draws `level` on `typeId`'s chain: a chain rung holds the levels from its own up to the
- *  top its `[GfxHouse]` record draws, and a wonder holds all of them on one type. */
-function typeAtLevel(index: ContentIndex, typeId: number, level: number): number | undefined {
-  if (level < 0 || level > MAX_BUILDING_LEVEL) return undefined;
-  let at = typeId;
-  for (let steps = 0; steps < MAX_BUILDING_LEVEL; steps++) {
+/** The look and stage of `standing`'s upgrade chain that stand at `level`: on each type of the chain the
+ *  look the house takes there ({@link lookOfType}), at the stage {@link stageOfLevel} gives it. */
+function lookAtLevel(
+  index: ContentIndex,
+  standing: LookEntry,
+  level: number,
+): { readonly look: LookEntry; readonly stage: number } | undefined {
+  let at = buildingChainBaseOf(index, standing.typeId);
+  for (let steps = 0; steps <= MAX_BUILDING_LEVEL; steps++) {
+    const look = lookOfType(index.looks, standing, at);
+    const stage = look === undefined ? undefined : stageOfLevel(index, look, level);
+    if (look !== undefined && stage !== undefined && index.commandBuildings.has(at)) return { look, stage };
     const above = index.commandBuildings.get(at)?.upgradeTarget;
-    if (level <= topLevelOf(index, at) || above === undefined) break;
+    if (above === undefined) return undefined;
     at = above;
   }
-  for (let steps = 0; steps < MAX_BUILDING_LEVEL; steps++) {
-    const below = index.buildingLevelBelow.get(at);
-    if (level >= buildingLevelOf(index, at) || below === undefined) break;
-    at = below;
-  }
-  const holds = level >= buildingLevelOf(index, at) && level <= topLevelOf(index, at);
-  return holds && index.commandBuildings.has(at) ? at : undefined;
+  return undefined;
 }
 
-function topLevelOf(index: ContentIndex, typeId: number): number {
-  return Math.max(buildingLevelOf(index, typeId), index.buildingTopLevel.get(typeId) ?? 0);
-}
-
-/** Replace `e` with a finished `typeId` house at `level` on the same anchor. */
+/** Replace `e` with a finished house standing as `look` at `stage`, on the same anchor. */
 function rebuildAtLevel(
   world: World,
   ctx: SystemContext,
   e: Entity,
-  typeId: number,
-  level: number,
+  look: LookEntry,
+  stage: number,
   missionId: number,
 ): void {
-  const index = contentIndex(ctx.content);
-  const type = index.commandBuildings.get(typeId);
-  const standing = houseLookOf(ctx.content, world.get(e, Building));
-  const look = standing === undefined ? undefined : lookOfType(index.looks, standing, typeId);
-  if (type === undefined || look === undefined) return;
+  const type = contentIndex(ctx.content).commandBuildings.get(look.typeId);
+  if (type === undefined) return;
   const anchor = world.get(e, Position);
   const { hx, hy } = nodeOfPosition(anchor.x, anchor.y);
   const owner = ownerOf(world, e);
   // A larger body takes the walls and roads under it, as a finished upgrade does.
-  clearUpgradeGround(world, ctx, e, typeId);
+  clearUpgradeGround(world, ctx, e, look.typeId);
   removeBuildingSilently(world, ctx, e);
-  const rebuilt = assembleBuilding(world, ctx, type, look, {
+  assembleBuilding(world, ctx, type, look, {
     owner,
     missionId,
     x: hx,
     y: hy,
     underConstruction: false,
     stockFill: 'empty',
+    stage,
   });
-  world.mut(rebuilt, Building).level = level;
 }
 
 /** The buildable node nearest `point`, ties going to the lower node id; null when the whole band is

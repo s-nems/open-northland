@@ -1,7 +1,7 @@
 import { type BuildingFootprint, sameFootprintCells as sameCellsOf } from '@open-northland/data';
 import { Building, ownerOf, Person, Settler, setSettlerTribe, Vehicle } from '../../../components/index.js';
 import { buildLook, lookById } from '../../../core/content-index/looks.js';
-import { contentIndex } from '../../../core/content-index.js';
+import { contentIndex, levelOfStage, stageOfLevel } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { resizeUnitHealth } from '../../lifecycle/unit-health.js';
 import { ruledBuildingPool } from '../../match/strength-rules.js';
@@ -29,7 +29,8 @@ export function withOwners(world: World, entities: readonly Entity[]): readonly 
  * nation takes the look the chosen nation builds its type as; it keeps its look when the chosen people
  * do not draw the type or the two looks stand on different footprint cells, as the build keeps it, so it
  * is no correction. A house of a set every nation shares never moves. A converted house keeps its health
- * fraction of the chosen look's hit points.
+ * fraction of the chosen look's hit points, and its stage where the chosen look draws it, else stands at
+ * its type's rung.
  */
 export function retribeHanded(
   pass: MissionPass,
@@ -84,7 +85,8 @@ function retribe(
   }
   const building = world.tryGet(e, Building);
   if (building === undefined) return false;
-  const tables = contentIndex(ctx.content).looks;
+  const index = contentIndex(ctx.content);
+  const tables = index.looks;
   const look = lookById(tables, building.look);
   // A house of a set every nation shares is no people's, so it never moves.
   if (look?.nation === undefined || !ours(look.nation) || !seat.drawnBuildings.includes(look.typeId)) {
@@ -92,7 +94,10 @@ function retribe(
   }
   const chosen = buildLook(tables, seat.chosen, look.typeId);
   if (chosen === undefined || !sameFootprintCells(look.footprint, chosen.footprint)) return false;
-  world.mut(e, Building).look = chosen.id;
+  const house = world.mut(e, Building);
+  const stage = stageOfLevel(index, look, house.level);
+  house.look = chosen.id;
+  house.level = levelOfStage(index, chosen, stage);
   const previous = ruledBuildingPool(world, look.hitpoints);
   const next = ruledBuildingPool(world, chosen.hitpoints);
   if (previous !== undefined && next !== undefined) resizeUnitHealth(world, e, previous, next);

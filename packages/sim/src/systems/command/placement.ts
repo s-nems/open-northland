@@ -20,7 +20,7 @@ import {
 } from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
 import { type LookEntry, lookById, upgradedLook } from '../../core/content-index/looks.js';
-import { buildingLevelOf, contentIndex } from '../../core/content-index.js';
+import { contentIndex, levelOfStage } from '../../core/content-index.js';
 import { fx, ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { positionOfNode } from '../../nav/halfcell.js';
@@ -237,9 +237,8 @@ export function assembleBuilding(
   const built = underConstruction ? fx.fromInt(0) : ONE;
   // A higher tier placed outright (a map's house, a script's) stands on its rung of the chain, and a wonder
   // on the stage the command names.
-  const rung = buildingLevelOf(index, look.typeId);
-  const stage = spec.stage !== undefined && spec.stage < look.stages ? spec.stage : 0;
-  world.add(e, Building, { buildingType: look.typeId, look: look.id, built, level: rung + stage });
+  const level = levelOfStage(index, look, spec.stage);
+  world.add(e, Building, { buildingType: look.typeId, look: look.id, built, level });
   const amounts = new Map<number, number>();
   const hitpoints = ruledBuildingPool(world, look.hitpoints);
   if (underConstruction) {

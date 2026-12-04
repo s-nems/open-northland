@@ -73,6 +73,19 @@ function wonderContent(): ContentSet {
   );
 }
 
+/** {@link wonderContent} with the viking set's wonder drawn at its first stage alone, while the other sets'
+ *  draw all three. */
+function oneStageWonderContent(): ContentSet {
+  const base = wonderContent();
+  const vikingSet = base.tribes.find((tribe) => tribe.typeId === VIKING)?.buildingSet;
+  return parseContentSet({
+    ...base,
+    buildingLooks: base.buildingLooks.map((look) =>
+      look.set === vikingSet && look.typeId === WONDER ? { ...look, stageLevels: [0] } : look,
+    ),
+  });
+}
+
 function house(sim: Simulation): Entity {
   const [e, ...rest] = missionObjects(sim.world, ID);
   if (e === undefined || rest.length > 0) throw new Error('expected one house');
@@ -100,6 +113,12 @@ describe('SetHouse', () => {
     const e = house(sim);
     expect(sim.world.has(e, UnderConstruction)).toBe(true);
     expect(sim.world.get(e, Building)).toMatchObject({ buildingType: WONDER, level: WONDER_SECOND_STAGE });
+  });
+  it("stands a stage its look does not draw at the type's rung", () => {
+    const content = oneStageWonderContent();
+    const sim = firingSim([setHouse(content, WONDER, true, WONDER_SECOND_STAGE)], content);
+    sim.run(LOAD_PASS);
+    expect(sim.world.get(house(sim), Building)).toMatchObject({ buildingType: WONDER, level: 0 });
   });
 });
 
@@ -153,6 +172,16 @@ describe('SetHouseExtensionLevel', () => {
     sim.run(LOAD_PASS);
     expect(sim.world.get(house(sim), Building)).toMatchObject({ buildingType: WONDER, level: WONDER_TOP });
     expect(failures(sim)).toEqual([]);
+  });
+
+  it("fails a level the house's own look does not draw, though another look of its type does", () => {
+    const content = oneStageWonderContent();
+    const sim = firingSim([setHouse(content, WONDER), extend(WONDER_SECOND_STAGE)], content);
+    sim.run(LOAD_PASS);
+    expect(sim.world.get(house(sim), Building)).toMatchObject({ buildingType: WONDER, level: 0 });
+    expect(failures(sim)).toEqual([
+      { kind: 'missionResultFailed', mission: 0, opcode: 'SetHouseExtensionLevel' },
+    ]);
   });
 
   it('fails a level the type does not reach and leaves the house standing', () => {
