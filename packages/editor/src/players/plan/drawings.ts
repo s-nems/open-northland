@@ -43,6 +43,14 @@ export type PlanDrawing =
       readonly hold: TaskHold;
       readonly point: PlanSpot;
       readonly count: number;
+    }
+  | {
+      /** A band that strikes a seat gathers at its rally point; what it strikes the plan cannot draw. */
+      readonly kind: 'attackSeat';
+      readonly task: number;
+      readonly hold: TaskHold;
+      readonly rally: PlanSpot;
+      readonly soldiers: SoldierBounds;
     };
 
 /** When `task` runs. */
@@ -60,7 +68,8 @@ function spotOf(place: Place): PlanSpot {
 /**
  * What `plan` does on the map with the script's `places`: its idle soldiers' post, then each task that
  * stands on a place. A task whose place is unfilled or deleted, an attack without its target, and the
- * tasks that stand on no place (`setStance`, `disband`, `setParts`, `switchOnRule`) draw nothing.
+ * tasks that stand on no place (`setStance`, `disband`, `setParts`, `switchOnRule`) draw nothing; a
+ * band that strikes a seat draws its rally point alone.
  */
 export function planDrawings(plan: ComputerSeat, places: readonly Place[]): readonly PlanDrawing[] {
   const byId = new Map(places.map((place) => [place.id, place]));
@@ -96,6 +105,12 @@ export function planDrawings(plan: ComputerSeat, places: readonly Place[]): read
         const point = spot(row.point);
         if (point !== null)
           drawings.push({ kind: 'spawnPeople', task, hold: holdOf(row), point, count: row.count });
+        break;
+      }
+      case 'attackSeat': {
+        const rally = spot(row.rally);
+        if (rally !== null)
+          drawings.push({ kind: 'attackSeat', task, hold: holdOf(row), rally, soldiers: row.soldiers });
         break;
       }
       case 'setStance':

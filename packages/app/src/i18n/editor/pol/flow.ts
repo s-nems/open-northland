@@ -63,6 +63,7 @@ export const flow = {
       disband: 'puszczenie wolno',
       setParts: 'przełączenie',
       switchOnRule: 'włączenie reguły',
+      attackSeat: 'atak na gracza',
     },
     more: '+{count}',
     moreTip: 'Pokaż resztę',

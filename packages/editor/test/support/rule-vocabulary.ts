@@ -97,6 +97,8 @@ const PLAN_WORDS: PlanVocabulary = {
     disband: '{condition}: let go',
     setParts: '{condition}: parts {on} {parts}',
     switchOnRule: '{condition}: rule={rule}',
+    attackSeat:
+      '{condition}: attack player={target} min={min} max={max} weight={weight} rally={rally} stance={orders}',
   },
   flags: {
     sticky: ' +sticky',

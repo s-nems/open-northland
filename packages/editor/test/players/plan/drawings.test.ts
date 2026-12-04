@@ -39,6 +39,15 @@ describe('a computer plan on the map', () => {
         },
         { kind: 'setStance', weight: 1, condition: 'always', to: 1, stance: 'enemy' },
         { kind: 'disband', condition: 'c5' },
+        {
+          kind: 'attackSeat',
+          weight: 1,
+          condition: 'always',
+          rally: 'p1',
+          target: 1,
+          orders: 'attack',
+          soldiers,
+        },
       ],
     };
     expect(planDrawings(plan, places)).toEqual([
@@ -64,6 +73,13 @@ describe('a computer plan on the map', () => {
         hold: { kind: 'standing' },
         point: { place: 'p1', hx: 20, hy: 18, range: 0 },
         count: 6,
+      },
+      {
+        kind: 'attackSeat',
+        task: 5,
+        hold: { kind: 'standing' },
+        rally: { place: 'p1', hx: 20, hy: 18, range: 0 },
+        soldiers,
       },
     ]);
   });

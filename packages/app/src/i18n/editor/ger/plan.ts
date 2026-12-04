@@ -43,6 +43,8 @@ export const planVocabulary = {
     disband: '{condition}: dieser Spieler entlässt alle seine Leute, einmal',
     setParts: '{condition}: der Computer {on}: {parts}',
     switchOnRule: '{condition}: schalte Regel {rule} ein',
+    attackSeat:
+      '{condition}: greife Spieler {target} mit {min} bis {max} Soldaten an, Gewicht {weight}, Sammelpunkt {rally}, Soldatenmodus: {orders}',
   },
   flags: {
     sticky: ' (einmal erfüllt, bleibt er erfüllt)',
@@ -206,6 +208,7 @@ export const planWords = {
       disband: 'Der Spieler entlässt seine Leute',
       setParts: 'Teile des Computers schalten',
       switchOnRule: 'Regel einschalten',
+      attackSeat: 'Spieler angreifen',
     },
   },
   refusals: {
@@ -258,6 +261,7 @@ export const planWords = {
     parts: 'Teile',
     on: 'ein oder aus',
     rule: 'Regel',
+    target: 'Spieler',
   },
   name: {
     clear: 'Ohne Namen',

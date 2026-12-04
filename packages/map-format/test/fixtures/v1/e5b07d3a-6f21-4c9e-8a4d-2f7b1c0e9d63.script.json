@@ -1028,6 +1028,17 @@
             "military"
           ],
           "on": true
+        },
+        {
+          "kind": "attackSeat",
+          "weight": 1,
+          "condition": null,
+          "soldiers": {
+            "min": 0
+          },
+          "rally": null,
+          "target": 0,
+          "orders": "attack"
         }
       ]
     }

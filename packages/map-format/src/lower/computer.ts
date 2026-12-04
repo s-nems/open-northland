@@ -252,6 +252,21 @@ function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: stri
         player: task.to,
         state: stanceCode(task.stance),
       };
+    case 'attackSeat': {
+      const { min, max = MAP_AI_NO_CAP } = task.soldiers;
+      const rally = placeOf(scope, filled(task.rally, `${where}.rally`), 'point', `${where}.rally`);
+      return {
+        kind: 'attackPlayer',
+        priority,
+        condition,
+        player: task.target,
+        min,
+        max,
+        rallyX: rally.hx,
+        rallyY: rally.hy,
+        stance: AI_ATTACK_ORDERS.indexOf(task.orders),
+      };
+    }
   }
 }
 

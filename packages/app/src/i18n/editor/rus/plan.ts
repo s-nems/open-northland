@@ -42,6 +42,8 @@ export const planVocabulary = {
     disband: '{condition}: этот игрок отпускает всех своих людей, один раз',
     setParts: '{condition}: компьютер {on}: {parts}',
     switchOnRule: '{condition}: включи правило {rule}',
+    attackSeat:
+      '{condition}: атакуй игрока {target} силами от {min} до {max} солдат, вес {weight}, сбор в точке {rally}, режим: {orders}',
   },
   flags: {
     sticky: ' (выполнившись раз, остаётся выполненным)',
@@ -205,6 +207,7 @@ export const planWords = {
       disband: 'Игрок отпускает своих людей',
       setParts: 'Переключение компьютера',
       switchOnRule: 'Включение правила',
+      attackSeat: 'Атака на игрока',
     },
   },
   refusals: {
@@ -257,6 +260,7 @@ export const planWords = {
     parts: 'части',
     on: 'включает или выключает',
     rule: 'правило',
+    target: 'игрок',
   },
   name: {
     clear: 'Без имени',

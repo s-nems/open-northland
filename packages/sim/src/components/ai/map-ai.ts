@@ -26,6 +26,16 @@ export interface MapAiTaskRecord {
   done: boolean;
   /** The task's priority while its condition holds, 0 while it does not. */
   priority: number;
+  /** What an `attackPlayer` task strikes while it has a target; absent while it has none. */
+  target?: MapAiTarget | undefined;
+}
+
+/** A building or person an `attackPlayer` band strikes, and the node its band gathers by: the building's
+ *  anchor, or where the person stood at the turn's start. */
+export interface MapAiTarget {
+  entity: Entity;
+  hx: number;
+  hy: number;
 }
 
 /** A soldier the handler lists: which task it serves, or the default position. */

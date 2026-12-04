@@ -40,6 +40,8 @@ export const planVocabulary = {
     disband: '{condition}：這名玩家遣散自己的所有人，僅一次',
     setParts: '{condition}：電腦{on}：{parts}',
     switchOnRule: '{condition}：啟用規則 {rule}',
+    attackSeat:
+      '{condition}：用 {min} 到 {max} 名士兵進攻玩家 {target}，權重 {weight}，在點 {rally} 集合，士兵模式：{orders}',
   },
   flags: {
     sticky: '（一旦滿足，就一直滿足）',
@@ -202,6 +204,7 @@ export const planWords = {
       disband: '玩家遣散自己的人',
       setParts: '切換電腦的部分',
       switchOnRule: '啟用規則',
+      attackSeat: '進攻玩家',
     },
   },
   refusals: {
@@ -254,6 +257,7 @@ export const planWords = {
     parts: '部分',
     on: '開啟或關閉',
     rule: '規則',
+    target: '玩家',
   },
   name: {
     clear: '無名稱',

@@ -43,6 +43,8 @@ export const planVocabulary = {
     disband: '{condition}: ten gracz puszcza wolno wszystkich swoich ludzi, raz',
     setParts: '{condition}: komputer {on}: {parts}',
     switchOnRule: '{condition}: włącz regułę {rule}',
+    attackSeat:
+      '{condition}: atakuj gracza {target}, od {min} do {max} żołnierzy, waga {weight}, zbiórka w punkcie {rally}, postawa: {orders}',
   },
   flags: {
     sticky: ' (raz spełniony, zostaje spełniony)',
@@ -206,6 +208,7 @@ export const planWords = {
       disband: 'Gracz puszcza ludzi wolno',
       setParts: 'Przełączenie komputera',
       switchOnRule: 'Włączenie reguły',
+      attackSeat: 'Atak na gracza',
     },
   },
   refusals: {
@@ -258,6 +261,7 @@ export const planWords = {
     parts: 'części',
     on: 'włącza czy wyłącza',
     rule: 'reguła',
+    target: 'gracz',
   },
   name: {
     clear: 'Bez nazwy',

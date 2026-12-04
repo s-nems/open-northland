@@ -226,6 +226,7 @@ export interface PlanVocabulary {
     /** `{on}` reads `partsOn` or `partsOff`, `{parts}` the words of `parts` in a list. */
     readonly setParts: string;
     readonly switchOnRule: string;
+    readonly attackSeat: string;
   };
   /** What a flag adds after the row's words while it is on. */
   readonly flags: {

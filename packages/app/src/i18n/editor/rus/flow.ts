@@ -63,6 +63,7 @@ export const flow = {
       disband: 'роспуск',
       setParts: 'переключение',
       switchOnRule: 'включение правила',
+      attackSeat: 'атака на игрока',
     },
     more: '+{count}',
     moreTip: 'Показать остальное',

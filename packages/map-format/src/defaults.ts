@@ -76,7 +76,9 @@ const STICKY_CONDITIONS = [
   'counterIs',
   'forceInArea',
 ];
-const WEIGHTED_TASKS = ['defend', 'attack', 'spawnPeople', 'setStance'];
+const WEIGHTED_TASKS = ['defend', 'attack', 'spawnPeople', 'setStance', 'attackSeat'];
+/** The tasks that take a band of soldiers. */
+const BAND_TASKS = ['defend', 'attack', 'attackSeat'];
 /** The tasks that act each time their condition turns on, with no weight. */
 const SWITCHED_TASKS = ['setParts', 'switchOnRule'];
 
@@ -128,7 +130,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'computer.conditions[kind=signalRaised].raisedAtStart': 'none',
   ...absent('computer.tasks', [...WEIGHTED_TASKS, ...SWITCHED_TASKS, 'disband'], 'label'),
   ...absent('computer.tasks', [...WEIGHTED_TASKS, ...SWITCHED_TASKS], 'inactive'),
-  ...absent('computer.tasks', ['defend', 'attack'], 'soldiers.max'),
+  ...absent('computer.tasks', BAND_TASKS, 'soldiers.max'),
   'computer.tasks[kind=spawnPeople].once': 'none',
   'modules.siege': 'standard',
   'modules.siege.attacks.launches.notice': 'none',

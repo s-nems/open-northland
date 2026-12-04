@@ -58,6 +58,7 @@ export const flow = {
       disband: '遣散',
       setParts: '切換',
       switchOnRule: '啟用規則',
+      attackSeat: '進攻玩家',
     },
     more: '+{count}',
     moreTip: '顯示其餘',

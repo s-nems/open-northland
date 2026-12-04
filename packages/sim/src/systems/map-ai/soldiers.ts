@@ -26,7 +26,7 @@ import type { SystemContext } from '../context.js';
 import { houseFootprintOf, translatedCells } from '../footprint/geometry.js';
 import { isTravelling } from '../movement/nav-state.js';
 import { isFighterJob, isHeroJob, isMilitaryMode, MILITARY_MODE } from '../readviews/index.js';
-import type { TaskGroup } from './tasks.js';
+import { isSoldierTask, isStrikeKind, type TaskGroup } from './tasks.js';
 
 // The soldiers of one seat's program, as the original's scripted AI handler lists, tasks, forms and
 // clears them (`docs/formats/MISSIONS.md`, AI data).
@@ -101,7 +101,10 @@ export function groupOf(
 ): TaskGroup | null {
   if (record.task === null) return null;
   const own = defs[record.task];
-  if (own === undefined || (own.kind !== 'defend' && own.kind !== 'attack')) return null;
+  if (own === undefined || !isSoldierTask(own)) return null;
+  // A task of the format's own is a group of its own, named by its index.
+  if (own.kind !== 'defend' && own.kind !== 'attack')
+    return groups.find((group) => group.tasks[0] === record.task) ?? null;
   for (const group of groups) {
     const lead = defs[group.tasks[0] ?? -1];
     if (lead !== undefined && sameTask(own, lead)) return group;
@@ -160,7 +163,7 @@ export function assignSoldiers(
   // Pass one: the groups that bound their band, by priority share of the men still free.
   for (;;) {
     const candidates = shares.filter(
-      (s) => !s.served && (s.group.kind === 'attack' || (s.group.min !== 0 && s.group.max !== 0)),
+      (s) => !s.served && (isStrikeKind(s.group.kind) || (s.group.min !== 0 && s.group.max !== 0)),
     );
     const total = candidates.reduce((sum, s) => sum + s.group.priority, 0);
     if (total === 0) break;
@@ -222,7 +225,7 @@ function roundedShare(priority: number, left: number, total: number): number {
   return Math.floor((2 * priority * left + total) / (2 * total));
 }
 
-/** The listed men a group may still take: the unclaimed, and for an Attack group no hero. */
+/** The listed men a group may still take: the unclaimed, and for a striking band no hero. */
 function eligible(
   world: World,
   ctx: SystemContext,
@@ -233,7 +236,7 @@ function eligible(
   return records.filter(
     (r) =>
       !claimed.has(r.entity) &&
-      !(group.kind === 'attack' && isHeroJob(ctx.content, world.get(r.entity, Settler).jobType)),
+      !(isStrikeKind(group.kind) && isHeroJob(ctx.content, world.get(r.entity, Settler).jobType)),
   );
 }
 
@@ -251,7 +254,7 @@ function takeSoldiers(
   const { group } = share;
   const lead = group.tasks[0];
   const leadDef = lead === undefined ? undefined : defs[lead];
-  if (lead === undefined || leadDef === undefined || (leadDef.kind !== 'defend' && leadDef.kind !== 'attack'))
+  if (lead === undefined || leadDef === undefined || !isSoldierTask(leadDef))
     return { commands: [], band: [] };
   const ranked: Array<{ record: MapAiSoldierRecord; rank: number }> = [];
   const eligibleRecords = eligible(world, ctx, group, records, claimed);
@@ -273,7 +276,7 @@ function takeSoldiers(
     band.push(record);
     if (groupOf(defs, [group], record) === null) {
       record.task = lead;
-      const stance = leadDef.kind === 'attack' ? leadDef.stance : DEFEND_STANCE;
+      const stance = leadDef.kind === 'defend' ? DEFEND_STANCE : leadDef.stance;
       commands.push(...stanceOrder(world, record.entity, stance));
     }
     record.onDefault = false;
@@ -290,7 +293,7 @@ function stanceOrder(world: World, e: Entity, mode: number): PlayerCommand[] {
 }
 
 /**
- * Judge the band an Attack group took this pass: enough of it at the target keeps the attack on; a
+ * Judge the band a striking group took this pass: enough of it at the target keeps the attack on; a
  * band too scattered around its foremost man falls back to regroup at the rally point, tightly,
  * before it goes in again. The thresholds are stricter while regrouping.
  */
@@ -300,7 +303,7 @@ function formOrAttack(
   band: readonly MapAiSoldierRecord[],
   attackGroups: MapAiAttackGroupRecord[],
 ): void {
-  if (group.kind !== 'attack' || group.rally === null) return;
+  if (!isStrikeKind(group.kind) || group.rally === null) return;
   const lead = group.tasks[0];
   if (lead === undefined) return;
   let state = attackGroups.find((g) => g.task === lead);
@@ -345,8 +348,8 @@ function formOrAttack(
 /**
  * One turn of orders for the listed men: a Defend post's man walks back to within half the range of
  * his post and guards there; an Attack band's man goes for the enemy house on the target, else within
- * half the range of the target, or gathers at the rally point while the band regroups. A man
- * fighting or still walking an order out is left to it.
+ * half the range of the target, an `attackPlayer` band's man for its target, or he gathers at the rally
+ * point while the band regroups. A man fighting or still walking an order out is left to it.
  */
 export function workOrders(
   world: World,
@@ -387,7 +390,7 @@ export function workOrders(
     }
     let house = houses.get(group);
     if (house === undefined) {
-      house = enemyHouseAt(world, ctx, terrain, seat, group);
+      house = group.kind === 'attack' ? enemyHouseAt(world, ctx, terrain, seat, group) : group.target;
       houses.set(group, house);
     }
     if (house !== null) {

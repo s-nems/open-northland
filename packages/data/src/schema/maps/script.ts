@@ -460,6 +460,20 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     condition: conditionRef,
     mission: z.number().int().nonnegative(),
   }),
+  // Soldier tasks of our own, which last while their condition holds as Defend and Attack do.
+  /** Attacks `player`'s building nearest the rally point, then the next, then its people. */
+  z.strictObject({
+    kind: z.literal('attackPlayer'),
+    priority: z.number().int(),
+    condition: conditionRef,
+    player: z.number().int(),
+    min: z.number().int().nonnegative(),
+    max: z.number().int().nonnegative(),
+    rallyX: mapPoint,
+    rallyY: mapPoint,
+    /** The `MILITARY_MODE_*` stance the attackers are given. */
+    stance: z.number().int(),
+  }),
 ]);
 export type MapAiTask = z.infer<typeof MapAiTask>;
 

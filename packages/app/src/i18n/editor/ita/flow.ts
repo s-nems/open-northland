@@ -59,6 +59,7 @@ export const flow = {
       disband: 'congedo',
       setParts: 'commutazione',
       switchOnRule: 'attivazione regola',
+      attackSeat: 'attacco a giocatore',
     },
     more: '+{count}',
     moreTip: 'Mostra il resto',

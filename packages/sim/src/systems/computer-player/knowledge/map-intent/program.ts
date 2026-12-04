@@ -22,7 +22,12 @@ export type ProgramTask =
       readonly trigger: Trigger;
     }
   | {
-      readonly kind: 'changeDiplomacy' | 'selfDestroyPlayer' | 'setComputerModules' | 'activateMission';
+      readonly kind:
+        | 'changeDiplomacy'
+        | 'selfDestroyPlayer'
+        | 'setComputerModules'
+        | 'activateMission'
+        | 'attackPlayer';
       readonly task: number;
       readonly trigger: Trigger;
     };
@@ -67,6 +72,7 @@ function programTask(task: MapAiTask, index: number, trigger: Trigger): ProgramT
     case 'selfDestroyPlayer':
     case 'setComputerModules':
     case 'activateMission':
+    case 'attackPlayer':
       return { kind: task.kind, task: index, trigger };
   }
 }

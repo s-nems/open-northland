@@ -102,10 +102,13 @@ function areaGuardians(world: World, area: IntentArea): Set<number> {
   return guardians;
 }
 
+/** The map-AI tasks that send a band away from home. */
+const LEAVING_TASKS: ReadonlySet<string> = new Set(['attack', 'attackPlayer']);
+
 /**
  * The guardians of the area `seat` wins by holding that never leave it: map-AI seats no computer player
- * runs whose map program names no attack. A human guardian may walk anywhere, so he never stays. Such a
- * seat threatens a band in the area, never the seat's home.
+ * runs whose map program names no task that sends a band out. A human guardian may walk anywhere, so he
+ * never stays. Such a seat threatens a band in the area, never the seat's home.
  */
 export function stayingGuardians(world: World, ctx: SystemContext, seat: number): ReadonlySet<number> {
   const area = holdAreaOf(ctx, seat);
@@ -114,7 +117,7 @@ export function stayingGuardians(world: World, ctx: SystemContext, seat: number)
   for (const guardian of areaGuardians(world, area)) {
     if (!isMachinePlayer(world, guardian) || computerControllerRuns(world, guardian)) continue;
     const program = ctx.mapAiScript?.find((s) => s.player === guardian);
-    if (program?.tasks.some((task) => task.kind === 'attack')) continue;
+    if (program?.tasks.some((task) => LEAVING_TASKS.has(task.kind))) continue;
     staying.add(guardian);
   }
   return staying;

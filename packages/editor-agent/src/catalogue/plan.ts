@@ -142,6 +142,7 @@ const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
   parts: { type: `[${quoted(ComputerSwitch.options)}, ...] each once, at least one` },
   on: { type: 'true|false' },
   rule: { type: 'rule', key: valueKey('rule') },
+  target: SEAT,
 };
 /** Fields of a seat's whole plan. */
 const SEAT_FIELDS: { readonly [field: string]: PlanField } = {
@@ -255,6 +256,8 @@ const TASK_RUNS: Readonly<Record<TaskKind, string>> = {
     "Turns its parts of the seat's computer player on (on: true) or off at each check where its condition turned true; of two such tasks acting at one check the later in the list has the last word. The switch is saved with the game and overrides switchedOff; under planOnly or disabled no part runs.",
   switchOnRule:
     'Switches its rule on at each check where its condition turned true, recording the activation as a rule switching it on does; the rule is judged from the next rule check on.',
+  attackSeat:
+    "Holds its soldiers while its condition holds and the seat stands as an enemy to target: the band gathers at rally and strikes target's building nearest rally, then the next once that one falls, then its people; with nothing of target left it takes nobody.",
 };
 
 function rowNotes(row: PlanCondition | PlanTask): string[] {

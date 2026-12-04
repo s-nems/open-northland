@@ -866,8 +866,8 @@ and has no switch. A `setParts` task turns switches on or off during the match, 
 | `roadBuild` | no roads |
 
 - Times are seconds, 0..360000; lowering writes ticks, 12 a second. Lowering writes `combined.require`
-  as `all` 1, `any` 2, `not` 3, `either` 4; `attack.orders` as `MILITARY_MODE_*` in listed
-  order from 0; an absent `houseType` as 0.
+  as `all` 1, `any` 2, `not` 3, `either` 4; `orders` as `MILITARY_MODE_*` in listed order from 0; an
+  absent `houseType` as 0.
 - Unfilled or pointing at a deleted place, condition, counter or rule, a task's `condition`, `area`,
   `rally`, `point` or `rule`, a `combined` entry, a delay's `of`, a condition's `area` or `counter`, or
   `idleArea` is `null`, refused at "References".
@@ -906,6 +906,7 @@ A task has a `condition` (AiRef). Every kind except `disband`, `setParts` and `s
 | --- | --- |
 | `defend` | keeps soldiers in `area` within bounds; none while `min` > 0 and no `max` (`players.defendWithoutCap` warns) |
 | `attack` | gathers soldiers at `rally` and attacks `area`; `orders` (`'none' \| 'attack' \| 'defend' \| 'ignore' \| 'flee'`) is what they are told |
+| `attackSeat` | gathers soldiers at `rally` and strikes `target`'s building nearest `rally`, the next once it falls, then `target`'s people; `orders` as for `attack`. Takes nobody while the seat does not stand as an enemy to `target` or `target` has nothing left |
 | `spawnPeople` | places `count` people (at most 500, clause 14) at `point`, in the people group `into` or `'none'`; once with `once`, else repeatedly at the game's pace |
 | `setStance`, `disband` | once |
 | `setParts` | each time its condition turns on: turns `parts` (a set of the switches above, at least one) of the seat's computer player on with `on: true`, else off |
@@ -918,6 +919,9 @@ condition and task above, read in game time, and on:
 
 - With several soldier tasks holding, a larger `weight` takes a larger share of soldiers. An
   `inactive` task never runs.
+- An `attackSeat` band strikes one target at a time: of what `target` holds when the band picks, its
+  building nearest `rally`, a person only once no building is left. It keeps that target until it falls
+  or changes hands, and picks afresh each time its condition holds again.
 - On a seat reserved for the map's computer ("Seats and the lobby"), `disabled` runs neither the plan
   nor the computer player; `planOnly` runs the plan alone.
 - A condition is noticed within 5 seconds of game time, an area condition within a minute.

@@ -5263,6 +5263,54 @@
             "roadBuild"
           ],
           "on": false
+        },
+        {
+          "kind": "attackSeat",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "target": 2,
+          "orders": "none"
+        },
+        {
+          "kind": "attackSeat",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "target": 2,
+          "orders": "defend"
+        },
+        {
+          "kind": "attackSeat",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "target": 2,
+          "orders": "ignore"
+        },
+        {
+          "kind": "attackSeat",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "target": 2,
+          "orders": "flee"
         }
       ]
     },
@@ -5482,6 +5530,19 @@
           "inactive": true,
           "condition": "c26",
           "rule": "r2"
+        },
+        {
+          "kind": "attackSeat",
+          "label": "Najazd",
+          "weight": 3,
+          "condition": "c6",
+          "soldiers": {
+            "min": 2,
+            "max": 8
+          },
+          "rally": "p1",
+          "target": 0,
+          "orders": "attack"
         }
       ]
     }

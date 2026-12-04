@@ -71,7 +71,7 @@ const SIGNAL_FIELD = 'signal';
 /** The script things a field of a plan row names by its own name: a counter condition's counter and the
  *  rule a task switches on. */
 const THING_FIELDS = { counter: 'counter', rule: 'rule' } as const;
-const SEAT_FIELDS = ['seat', 'from', 'to', 'seer', 'seen', 'victim', 'attacker'] as const;
+const SEAT_FIELDS = ['seat', 'from', 'to', 'seer', 'seen', 'victim', 'attacker', 'target'] as const;
 /** The seat form of a range condition that counts every seat but the plan's own. */
 const OTHER_SEATS = 'others';
 

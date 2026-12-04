@@ -42,6 +42,7 @@ export const CONDITION_KINDS: readonly ConditionKind[] = [
 export const TASK_KINDS: readonly TaskKind[] = [
   'defend',
   'attack',
+  'attackSeat',
   'spawnPeople',
   'setStance',
   'setParts',
@@ -55,7 +56,7 @@ export const isPlanCondition = (row: PlanCondition | PlanTask): row is PlanCondi
   CONDITIONS.has(row.kind);
 
 /** The tasks that last while their condition holds; the others run once it holds. */
-const LASTING: ReadonlySet<TaskKind> = new Set(['defend', 'attack']);
+const LASTING: ReadonlySet<TaskKind> = new Set(['defend', 'attack', 'attackSeat']);
 export const lastsWhileHeld = (kind: TaskKind): boolean => LASTING.has(kind);
 /** The tasks whose weight shares the free soldiers among them. */
 export const weighted = lastsWhileHeld;
@@ -217,6 +218,16 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
       return { kind, condition: null, parts: ['military'], on: false };
     case 'switchOnRule':
       return { kind, condition: null, rule: null };
+    case 'attackSeat':
+      return {
+        kind,
+        weight: NEW_ROW.weight,
+        condition: null,
+        soldiers: soldiers.soldiers,
+        rally: null,
+        target: defaults.other,
+        orders: 'attack',
+      };
   }
 }
 
@@ -290,6 +301,7 @@ const ROW_FLAGS: Readonly<Record<ConditionKind | TaskKind, readonly string[]>> =
   disband: [],
   setParts: [INACTIVE_FIELD],
   switchOnRule: [INACTIVE_FIELD],
+  attackSeat: [INACTIVE_FIELD],
 };
 
 /** Whether `field` is an on-off flag of rows of `row`'s kind. */
@@ -327,15 +339,23 @@ export function combinedIndex(field: string): number | null {
 export function heldValue(row: PlanCondition | PlanTask, field: string): unknown {
   const joined = combinedIndex(field);
   if (joined !== null) return row.kind === 'combined' ? row.conditions[joined] : undefined;
-  if (field === 'max' && (row.kind === 'defend' || row.kind === 'attack'))
-    return row.soldiers.max ?? NO_SOLDIER_CAP;
+  if (field === 'max' && 'soldiers' in row) return row.soldiers.max ?? NO_SOLDIER_CAP;
   return planValue(row, field);
 }
 
 const TIMES: ReadonlySet<string> = new Set(['seconds', 'delaySeconds', 'onSeconds', 'offSeconds']);
 const AREAS: ReadonlySet<string> = new Set(['area']);
 const POINTS: ReadonlySet<string> = new Set(['rally', 'point']);
-const SEATS: ReadonlySet<string> = new Set(['seat', 'from', 'to', 'seer', 'seen', 'victim', 'attacker']);
+const SEATS: ReadonlySet<string> = new Set([
+  'seat',
+  'from',
+  'to',
+  'seer',
+  'seen',
+  'victim',
+  'attacker',
+  'target',
+]);
 /** The kinds whose `seat` may hold `others`: the two range conditions. */
 const OTHERS_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea', 'buildingInArea']);
 

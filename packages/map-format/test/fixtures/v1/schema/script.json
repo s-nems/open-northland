@@ -7453,6 +7453,75 @@
                   },
                   "required": ["kind", "condition", "rule"],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "attackSeat"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "inactive": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "weight": {
+                      "$ref": "#/$defs/Amount"
+                    },
+                    "condition": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/ConditionRef"
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["always", "never"]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "soldiers": {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "$ref": "#/$defs/Count"
+                        },
+                        "max": {
+                          "$ref": "#/$defs/Amount"
+                        }
+                      },
+                      "required": ["min"],
+                      "additionalProperties": false
+                    },
+                    "rally": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/PointId"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "target": {
+                      "$ref": "#/$defs/Seat"
+                    },
+                    "orders": {
+                      "type": "string",
+                      "enum": ["none", "attack", "defend", "ignore", "flee"]
+                    }
+                  },
+                  "required": ["kind", "weight", "condition", "soldiers", "rally", "target", "orders"],
+                  "additionalProperties": false
                 }
               ]
             },

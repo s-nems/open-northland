@@ -1914,6 +1914,50 @@
                   "kind": "setComputerModules",
                   "modules": ["roadBuild"],
                   "priority": 0
+                },
+                {
+                  "condition": 100000,
+                  "kind": "attackPlayer",
+                  "max": 0,
+                  "min": 1,
+                  "player": 2,
+                  "priority": 0,
+                  "rallyX": 4,
+                  "rallyY": 4,
+                  "stance": 0
+                },
+                {
+                  "condition": 100000,
+                  "kind": "attackPlayer",
+                  "max": 0,
+                  "min": 1,
+                  "player": 2,
+                  "priority": 0,
+                  "rallyX": 4,
+                  "rallyY": 4,
+                  "stance": 2
+                },
+                {
+                  "condition": 100000,
+                  "kind": "attackPlayer",
+                  "max": 0,
+                  "min": 1,
+                  "player": 2,
+                  "priority": 0,
+                  "rallyX": 4,
+                  "rallyY": 4,
+                  "stance": 3
+                },
+                {
+                  "condition": 100000,
+                  "kind": "attackPlayer",
+                  "max": 0,
+                  "min": 1,
+                  "player": 2,
+                  "priority": 0,
+                  "rallyX": 4,
+                  "rallyY": 4,
+                  "stance": 4
                 }
               ],
               "unitLimit": 60
@@ -2139,6 +2183,17 @@
                   "kind": "activateMission",
                   "mission": 2,
                   "priority": 0
+                },
+                {
+                  "condition": 6,
+                  "kind": "attackPlayer",
+                  "max": 8,
+                  "min": 2,
+                  "player": 0,
+                  "priority": 3,
+                  "rallyX": 4,
+                  "rallyY": 4,
+                  "stance": 1
                 }
               ],
               "unitLimit": 80

@@ -66,6 +66,7 @@ const SEAT_FIELDS: ReadonlySet<string> = new Set([
   'seen',
   'victim',
   'attacker',
+  'target',
 ]);
 
 /** Where a line's links lead: to the condition `ref` names, and from condition `index`'s mark to the
@@ -131,6 +132,7 @@ const TASK_KEYWORDS: Readonly<Record<PlanTask['kind'], string | null>> = {
   disband: 'AI_MainTask_SelfDestroyPlayer',
   setParts: null,
   switchOnRule: null,
+  attackSeat: null,
 };
 const keywordOf = (keyword: string | null): string[] => (keyword === null ? [] : [keyword]);
 

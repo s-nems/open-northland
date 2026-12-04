@@ -146,6 +146,11 @@ export function planMarks(
         const label = formatMessage(words.map.spawn, { count: drawing.count });
         return [{ kind: 'point', role: 'spawn', hx, hy, colour, look, label, badge }];
       }
+      case 'attackSeat': {
+        const { hx, hy } = drawing.rally;
+        const label = boundsText(words, drawing.soldiers);
+        return [{ kind: 'point', role: 'rally', hx, hy, colour, look, label, badge }];
+      }
     }
   };
   const kept = (drawing: PlanDrawing): boolean =>

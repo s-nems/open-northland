@@ -202,7 +202,8 @@ function equipmentProblems(vocabulary: RuleVocabulary): readonly string[] {
 type PlanExpected = {
   readonly [G in keyof PlanVocabulary]: { readonly [K in keyof PlanVocabulary[G]]: readonly string[] };
 };
-const SOLDIERS = ['condition', 'area', 'min', 'max', 'weight'];
+const BAND = ['condition', 'min', 'max', 'weight'];
+const SOLDIERS = [...BAND, 'area'];
 /** The fields each plan template names, an optional part in brackets. */
 const PLAN_EXPECTED: PlanExpected = {
   conditions: {
@@ -233,6 +234,7 @@ const PLAN_EXPECTED: PlanExpected = {
     disband: ['condition'],
     setParts: ['condition', 'on', 'parts'],
     switchOnRule: ['condition', 'rule'],
+    attackSeat: [...BAND, 'target', 'rally', 'orders'],
   },
   flags: {
     sticky: [],

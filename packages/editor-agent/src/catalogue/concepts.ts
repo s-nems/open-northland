@@ -321,12 +321,12 @@ function concepts(checkSeconds: number): readonly Concept[] {
       sentence:
         "A computer seat's plan runs beside the game's computer player: conditions, each named by its id c<n> (a signal condition by its signal sg<n>), and tasks that wait for one of them.",
       facts: [
-        'A task names its condition by that id or signal, or "always" or "never". defend and attack run while it holds; spawnPeople, setStance and disband run once it holds; setParts and switchOnRule act each time it turns true.',
+        'A task names its condition by that id or signal, or "always" or "never". defend, attack and attackSeat run while it holds; spawnPeople, setStance and disband run once it holds; setParts and switchOnRule act each time it turns true.',
         `The game checks a seat's plan every ${PLAN_CHECK_SECONDS} s of game time (someoneInArea and buildingInArea every ${PLAN_CHECK_SECONDS * SELDOM_CHECKS} s). It judges the tasks again only at the first check and at a check where some condition of the plan turned on or off, never at a check where nothing changed.`,
         'At such a check a spawnPeople task whose condition holds spawns its count; once: true lets it do so only the first time ever. setStance and disband run the first time and never again. A held defend or attack keeps its soldiers between checks, and each change gathers the attack bands anew.',
         `Example: a timerCycle on for 10 s, nothing else changing: the check it turns on is the only change in its window, so a spawnPeople task on it spawns its count once per window (2 swordsmen and 2 archers per cycle with two tasks of count 2); each other condition of the plan that turns on or off inside the window adds one more spawn. The window spans about onSeconds / ${PLAN_CHECK_SECONDS} checks.`,
         `The soldiers a plan shares: the seat's fighters and heroes who work in no building and ride nothing, the first ${PLAN_SOLDIER_LIST} of them.`,
-        "Each pass the tasks whose condition holds share them by weight. First every attack task, and every defend task with min above 0 and a max, takes its weight's share of the soldiers still free, rounded, at most its max; a task whose share is below its min gets none this pass, and the others share again. Then the defend tasks with min 0 or no max share what is left.",
+        "Each pass the tasks whose condition holds share them by weight. First every attack and attackSeat task, and every defend task with min above 0 and a max, takes its weight's share of the soldiers still free, rounded, at most its max; a task whose share is below its min gets none this pass, and the others share again. Then the defend tasks with min 0 or no max share what is left.",
         'A share is counted from the soldiers alive at that pass, so no tool can tell it ahead: keep a min the seat can field, or it waits until enough soldiers are free.',
         'A defend task with soldiers.min above 0 and no max takes nobody: give it a max, or min 0.',
         'An inactive task never runs.',
@@ -336,6 +336,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         "A rule's setSignal raises a signal; a signalRaised condition of the plan holds while it is raised, from the start with raisedAtStart.",
         'Attack tasks whose areas share a centre fold into one band: their weights and soldier bounds add up and it gathers at the average of their rallies. An attack band takes no hero.',
         "An attack band attacks the building of a seat it holds as enemy that covers its area's centre; with none there it attack-moves to the area.",
+        "An attackSeat band strikes its target seat's building nearest its rally, then the next once it falls, then the seat's people; it takes no hero and does nothing while the seat does not stand as an enemy to the target.",
       ],
       terms: ['ai', 'computer', 'playbook', 'soldiers', 'weight', 'defend', 'attack', 'military', 'task'],
     },

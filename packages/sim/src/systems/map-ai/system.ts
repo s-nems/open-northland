@@ -30,6 +30,7 @@ import { type CatapultDecision, catapultOrders } from './catapults.js';
 import { CONDITION_ALWAYS, conditionsBySlot, freshConditionRecord, recheckConditions } from './conditions.js';
 import { familyOrders } from './families.js';
 import { rebuildList, rebuildOrders } from './rebuild.js';
+import { aimAtSeats } from './seat-target.js';
 import { assignSoldiers, clearInvalidTasks, updateSoldierList, workOrders } from './soldiers.js';
 import { activeGroups, freshTaskRecord, recheckTasks, runSwitchedTasks } from './tasks.js';
 import { holdTownGoods, townStaffingOrders } from './town.js';
@@ -70,6 +71,7 @@ export const mapAiSystem: System = (world, ctx) => {
     program.groups = [];
   }
   const switched = runSwitchedTasks(world, ctx, seat, defs, program.tasks, program.conditions);
+  aimAtSeats(world, seat, defs, program.tasks);
   const groups = activeGroups(defs, program.tasks);
   let raiderList: readonly Raider[] | null = null;
   const raiders = (): readonly Raider[] => (raiderList ??= seatRaiders(world, ctx, terrain, seat));

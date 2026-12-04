@@ -203,7 +203,9 @@ const weighted = { label, inactive: flag, weight: Count.min(1), condition: AiRef
 /** A task that acts once each time its condition turns on, and takes no share of soldiers. */
 const switched = { label, inactive: flag, condition: AiRef };
 /** The soldiers a task takes: at least `min` or none, at most `max`; absent `max` sets no cap. */
-const soldiers = { area: AiArea, soldiers: z.strictObject({ min: Count, max: Count.min(1).optional() }) };
+const band = { soldiers: z.strictObject({ min: Count, max: Count.min(1).optional() }) };
+/** A band that keeps to or strikes one area. */
+const soldiers = { area: AiArea, ...band };
 
 /** One `AI_MainTask_*` line. A kind named like a rule action names its fields alike and acts for the
  *  plan's own seat. */
@@ -240,6 +242,16 @@ export const AiTask = z.discriminatedUnion('kind', [
   }),
   /** Switches `rule` of the map's script on each time its condition turns on. Unfilled while null. */
   z.strictObject({ kind: z.literal('switchOnRule'), ...switched, rule: RuleId.nullable() }),
+  /** Attacks `target`'s building nearest `rally`, then the next, then its people, while the plan's seat
+   *  stands as an enemy to `target`. */
+  z.strictObject({
+    kind: z.literal('attackSeat'),
+    ...weighted,
+    ...band,
+    rally: AiPoint,
+    target: Seat,
+    orders: z.enum(AI_ATTACK_ORDERS),
+  }),
 ]);
 
 /** The civilian men the plan breeds towards (`target`, absent 80, `FORMAT_AI_UNIT_LIMIT`) and the
@@ -354,6 +366,7 @@ export function computerSeats(
   }
   for (const [row, task] of computer.tasks.entries()) {
     if (task.kind === 'setStance') seats.push({ path: ['tasks', row, 'to'], value: task.to });
+    if (task.kind === 'attackSeat') seats.push({ path: ['tasks', row, 'target'], value: task.target });
   }
   return seats;
 }

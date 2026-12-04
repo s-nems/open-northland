@@ -59,6 +59,7 @@ export const flow = {
       disband: 'release',
       setParts: 'switch',
       switchOnRule: 'rule switched on',
+      attackSeat: 'attack on a player',
     },
     more: '+{count}',
     moreTip: 'Show the rest',

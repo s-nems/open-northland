@@ -7,7 +7,7 @@ import {
   setDiplomacyStance,
 } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
-import type { World } from '../../ecs/world.js';
+import type { Entity, World } from '../../ecs/world.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { removeSettlerSilently } from '../lifecycle/death.js';
@@ -29,8 +29,17 @@ const SELF_DESTROY_PRIORITY = 1;
 const GROUP_TASK_LIMIT = 10;
 const GROUP_LIMIT = 50;
 
-/** A soldier task: Defend and Attack, the two kinds the assignment hands soldiers to. */
-export type SoldierTask = Extract<MapAiTask, { kind: 'defend' | 'attack' }>;
+/** A soldier task: the kinds the assignment hands soldiers to, which last while their condition holds. */
+export type SoldierTask = Extract<MapAiTask, { kind: 'defend' | 'attack' | 'attackPlayer' }>;
+
+export function isSoldierTask(def: MapAiTask): def is SoldierTask {
+  return def.kind === 'defend' || def.kind === 'attack' || def.kind === 'attackPlayer';
+}
+
+/** A band that strikes: it is given its task's stance, gathers at a rally point when scattered and
+ *  takes no hero. */
+export type StrikeKind = Exclude<SoldierTask['kind'], 'defend'>;
+export const isStrikeKind = (kind: SoldierTask['kind']): kind is StrikeKind => kind !== 'defend';
 
 export function freshTaskRecord(): MapAiTaskRecord {
   return { done: false, priority: 0 };
@@ -58,7 +67,7 @@ export function recheckTasks(
       return;
     }
     record.priority = priorityOf(def);
-    if (record.priority === 0 || def.kind === 'defend' || def.kind === 'attack') return;
+    if (record.priority === 0 || isSoldierTask(def)) return;
     record.done = runOnce(world, ctx, seat, def);
     record.priority = 0;
   });
@@ -145,14 +154,20 @@ function runOnce(
   }
 }
 
+/** How near its target an `attackPlayer` band counts as at it, in map points (authored: about a large
+ *  building's span). */
+export const TARGET_REACH_POINTS = 12;
+
 /** The active soldier tasks combined for the assignment: Attack tasks on one point fold into a group
- *  that pools their priority and soldier bounds and averages their rally points; a Defend task is a
- *  group of its own. Sorted by pooled priority, highest first. */
+ *  that pools their priority and soldier bounds and averages their rally points; any other task is a
+ *  group of its own, an `attackPlayer` task only while it holds a target. Sorted by pooled priority,
+ *  highest first. */
 export interface TaskGroup {
   readonly kind: SoldierTask['kind'];
   /** The script indices of the tasks, the first naming the group. */
   readonly tasks: readonly number[];
   readonly priority: number;
+  /** Where the band keeps to or strikes, which ranks the men nearest it first. */
   readonly hx: number;
   readonly hy: number;
   /** The widest range among the tasks. */
@@ -161,14 +176,15 @@ export interface TaskGroup {
   /** The pooled cap, 0 for none. */
   readonly max: number;
   readonly rally: { hx: number; hy: number } | null;
+  /** The building or person an `attackPlayer` band strikes; null for the other kinds. */
+  readonly target: Entity | null;
 }
 
 export function activeGroups(defs: readonly MapAiTask[], records: readonly MapAiTaskRecord[]): TaskGroup[] {
   const active: Array<{ index: number; priority: number; def: SoldierTask }> = [];
   defs.forEach((def, index) => {
     const priority = records[index]?.priority ?? 0;
-    if (priority !== 0 && (def.kind === 'defend' || def.kind === 'attack'))
-      active.push({ index, priority, def });
+    if (priority !== 0 && isSoldierTask(def)) active.push({ index, priority, def });
   });
   // Highest priority first; the sort is stable, so equal priorities keep script order.
   active.sort((a, b) => b.priority - a.priority);
@@ -183,8 +199,27 @@ export function activeGroups(defs: readonly MapAiTask[], records: readonly MapAi
     min: number;
     max: number;
     rally: { hx: number; hy: number } | null;
+    target: Entity | null;
   }> = [];
   for (const { index, priority, def } of active) {
+    if (def.kind === 'attackPlayer') {
+      const target = records[index]?.target;
+      if (target === undefined) continue;
+      if (groups.length === GROUP_LIMIT) break;
+      groups.push({
+        kind: def.kind,
+        tasks: [index],
+        priority,
+        hx: target.hx,
+        hy: target.hy,
+        range: TARGET_REACH_POINTS,
+        min: def.min,
+        max: def.max,
+        rally: { hx: def.rallyX, hy: def.rallyY },
+        target: target.entity,
+      });
+      continue;
+    }
     const joined =
       def.kind === 'attack'
         ? groups.find(
@@ -215,6 +250,7 @@ export function activeGroups(defs: readonly MapAiTask[], records: readonly MapAi
       min: def.min,
       max: def.max,
       rally: def.kind === 'attack' ? { hx: def.rallyX, hy: def.rallyY } : null,
+      target: null,
     });
   }
   groups.sort((a, b) => b.priority - a.priority);
