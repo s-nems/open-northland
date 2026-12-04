@@ -311,7 +311,9 @@ describe('the editor agent host of the page', () => {
     await answerEditorAgent('read_script', {});
     shown.building = true;
     expect((await answerEditorAgent('read_script', {})).isError).toBe(false);
-    expect(await refusedWhileBusy(model)).toMatch(/busy {2}The player has a map view still loading open/);
+    expect(await refusedWhileBusy(model)).toMatch(
+      /busy {2}The map view is loading; it ends by itself\. Call again in a moment\./,
+    );
     const rules = ruleCount(model);
     const written = answerEditorAgent('apply_edits', PROBE_RULE);
     await vi.advanceTimersByTimeAsync(BUSY_WAIT_MS / 2);

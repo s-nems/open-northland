@@ -6,7 +6,7 @@ import { recordsSwap } from '@open-northland/editor/texts';
 import { z } from 'zod';
 import { cappedReply } from '../budget/index.js';
 import { type Call, openCall, refusedOnMap, replied, type ToolReply } from '../call/index.js';
-import type { AgentPorts } from '../ports/index.js';
+import type { AgentPorts, HostBusy } from '../ports/index.js';
 import { ruleReading } from '../script/index.js';
 import type { AgentSession, MapMemory, SeenDocuments } from '../session/index.js';
 import { type PlaceCheck, placeCheck } from '../spots/index.js';
@@ -68,8 +68,11 @@ const KEPT_WHOLE = { head: 1, tail: 1 } as const;
 const answer = (call: Call, body: string, isError = false): ToolReply =>
   cappedReply(replied(call, body, isError), KEPT_WHOLE);
 
-function busyProblem(what: string): Problem {
-  const message = `The player has ${what} open; an edit now would join it. Do not poll: ask the player to finish it, then call again.`;
+function busyProblem(busy: HostBusy): Problem {
+  const message =
+    busy.kind === 'loading'
+      ? 'The map view is loading; it ends by itself. Call again in a moment.'
+      : `The player has ${busy.what} open; an edit now would join it. Do not poll: ask the player to finish it, then call again.`;
   return problem(null, 'busy', message);
 }
 

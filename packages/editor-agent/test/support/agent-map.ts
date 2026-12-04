@@ -61,7 +61,7 @@ export function agentPorts(open: MapPort | null = agentMapPort(), placement = NO
   const host: TestHost = {
     busyWith: null,
     shown: null,
-    busy: () => host.busyWith,
+    busy: () => (host.busyWith === null ? null : { kind: 'held', what: host.busyWith }),
     view: () => host.shown,
   };
   const ports: TestPorts = {

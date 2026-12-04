@@ -1,5 +1,5 @@
 import type { ContentSet, NodeBox, SubMapId } from '@open-northland/data';
-import type { HostView } from '@open-northland/editor-agent/ports';
+import type { HostBusy, HostView } from '@open-northland/editor-agent/ports';
 import type { EditorHeld } from '../shell/index.js';
 import type { PlayerChoices } from '../units/choices.js';
 import type { WorldDocuments } from '../view/world/documents.js';
@@ -35,11 +35,17 @@ export interface AgentViewSource<C extends object = AgentViewContent> {
   newestWorld(): PlacedWorld;
 }
 
-/** What the player holds the view with, as the tools name it, or that no view shows while one is built. */
-export function viewBusy(view: Pick<AgentViewSource<object>, 'held'> | null): string | null {
-  if (view === null) return BUSY_WORDS.view;
-  const held = view.held();
+/** What the player holds the view with, as the tools name it; null for nothing, or for no view. */
+export function viewHeld(view: Pick<AgentViewSource<object>, 'held'> | null): string | null {
+  const held = view?.held() ?? null;
   return held === null ? null : BUSY_WORDS[held];
+}
+
+/** What a write waits for: what the player holds open, or no view shown while one is built (after a
+ *  resize, a switch of scope or a settings change), which ends by itself. */
+export function hostBusy(held: string | null, view: AgentViewSource<object> | null): HostBusy | null {
+  if (held !== null) return { kind: 'held', what: held };
+  return view === null ? { kind: 'loading' } : null;
 }
 
 /** What the player is looking at, as the tools read it; null without a view or with none of the map in

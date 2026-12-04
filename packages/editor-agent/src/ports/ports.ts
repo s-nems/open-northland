@@ -91,10 +91,14 @@ export interface HostView {
   readonly visible: NodeBox;
 }
 
+/** What an edit must wait for: something the player holds open, which the player ends, named in
+ *  English as "the player has ... open" says it (a stroke, a dialog); or the map view the host is still
+ *  building, which ends by itself. */
+export type HostBusy = { readonly kind: 'held'; readonly what: string } | { readonly kind: 'loading' };
+
 export interface HostPort {
-  /** In English, what the player has open that an edit must wait for (a stroke, a dialog); null when
-   *  nothing is. */
-  busy(): string | null;
+  /** What an edit must wait for now; null when nothing is. */
+  busy(): HostBusy | null;
   /** Null while no map view is shown. */
   view(): HostView | null;
 }

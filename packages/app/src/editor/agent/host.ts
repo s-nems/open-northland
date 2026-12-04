@@ -1,7 +1,7 @@
 import { type ContentSet, LANGUAGES, type Language } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
-import type { AgentPorts, PlacementPort } from '@open-northland/editor-agent/ports';
+import type { AgentPorts, HostBusy, PlacementPort } from '@open-northland/editor-agent/ports';
 import { type AgentSession, createAgentSession } from '@open-northland/editor-agent/session';
 import { AGENT_TOOLS, callTool } from '@open-northland/editor-agent/tools';
 import { groundTable, type MapContentNames } from '@open-northland/map-format';
@@ -26,7 +26,7 @@ import { objectNames } from './placement.js';
 import { type AgentPortsSource, agentMapPort, agentPortsOf } from './ports.js';
 import { buildingProduction } from './production.js';
 import type { ScopeWorlds } from './scope-worlds.js';
-import { type AgentViewContent, type AgentViewSource, hostView, viewBusy } from './view.js';
+import { type AgentViewContent, type AgentViewSource, hostBusy, hostView, viewHeld } from './view.js';
 
 /** What the ports read of what a view loaded: the content port's part and what places units. */
 export interface LoadedContent {
@@ -115,8 +115,10 @@ export function createEditorAgentHosts(
         if (shown === null) throw new Error('the editor agent was asked before a view showed the map');
         return shown.content;
       };
+      /** What the player holds open, beside the view or on it. */
+      const held = (): string | null => busyNow(source.busy) ?? viewHeld(source.view());
       /** What a write waits for: what the player holds open, or a view being built. */
-      const busy = (): string | null => busyNow(source.busy) ?? viewBusy(source.view());
+      const busy = (): HostBusy | null => hostBusy(held(), source.view());
       /** The ports of the content a view loaded, built once for that content. */
       let ports: { readonly content: C; readonly ports: Promise<AgentPorts> } | null = null;
       const portsOf = (content: C): Promise<AgentPorts> => {
@@ -126,7 +128,7 @@ export function createEditorAgentHosts(
             model: source.model,
             view,
             settled: source.settled,
-            busy,
+            busy: held,
             scopes: source.scopes,
             ...loaded.placing,
           });

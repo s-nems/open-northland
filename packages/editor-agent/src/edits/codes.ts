@@ -2,7 +2,7 @@ import type { UnfoldRefusalCode } from '../script/index.js';
 
 /** Every code a refusal of `apply_edits` carries, with what it means. */
 export const EDIT_CODES = {
-  busy: 'The player has a stroke or a dialog open; an edit would join it.',
+  busy: 'The player has a stroke or a dialog open, which an edit would join, or the map view is loading.',
   mapChanged: 'Another map was opened while the call ran.',
   changedDuringCall: 'The map changed while the call ran: an edit, an undo, a redo or a terrain stroke.',
   internal: 'An editor function failed on a batch that passed every check.',

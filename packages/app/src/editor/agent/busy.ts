@@ -1,3 +1,4 @@
+import type { HostBusy } from '@open-northland/editor-agent/ports';
 import { openEditorDialogs } from '../controls/dialog.js';
 
 /** How long a write, or a read of the ground a stroke is changing, waits for what the player holds open
@@ -11,15 +12,13 @@ export const BUSY_POLL_MS = 100;
  *  tools say "the player has ... open", else null. */
 export type BusySource = () => string | null;
 
-/** What each thing the player holds is called after "the player has"; `view` is a map view being built
- *  (after a resize, a switch of scope or a settings change), under which a write would reach no view. */
+/** What each thing the player holds is called after "the player has". */
 export const BUSY_WORDS = {
   group: 'an edit',
   dialog: 'a dialog',
   pointer: 'a stroke or a drag',
   hold: 'a window that holds the editor',
   typing: 'typing in a field',
-  view: 'a map view still loading',
 } as const;
 
 /** What the player holds open in an editor session beside its view: a group of the history (a stroke
@@ -47,7 +46,7 @@ export function busyNow(sources: readonly BusySource[]): string | null {
 }
 
 /** Resolves once `busy` names nothing, or after {@link BUSY_WAIT_MS} of it naming something. */
-export async function waitWhileBusy(busy: BusySource): Promise<void> {
+export async function waitWhileBusy(busy: () => HostBusy | null): Promise<void> {
   for (let waited = 0; busy() !== null && waited < BUSY_WAIT_MS; waited += BUSY_POLL_MS)
     await sleep(BUSY_POLL_MS);
 }

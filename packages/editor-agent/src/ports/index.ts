@@ -4,6 +4,7 @@ export type {
   ContentPort,
   DisplayedContent,
   GoodAmount,
+  HostBusy,
   HostPort,
   HostView,
   HouseLevel,
