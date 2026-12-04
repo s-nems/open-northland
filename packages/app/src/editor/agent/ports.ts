@@ -36,6 +36,8 @@ export interface AgentPortsSource {
     readonly otherNames?: NonNullable<ContentPort['otherNames']>;
     /** What each building type makes (`buildingProduction`); left out, the catalogue prints none. */
     readonly production?: NonNullable<ContentPort['production']>;
+    /** What each landscape object is (`objectKinds`); left out, answers count no kinds of object. */
+    readonly objectKind?: NonNullable<ContentPort['objectKind']>;
   };
   /** The map open in the editor; null while none is. */
   readonly map: () => MapPort | null;

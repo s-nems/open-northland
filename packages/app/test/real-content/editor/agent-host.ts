@@ -17,7 +17,12 @@ import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
 import { mapGroundRows } from '../../../src/content/map/ground.js';
 import { lowerMapScript, MapScriptUnreadable } from '../../../src/content/map/loader.js';
 import { englishNames, otherNames } from '../../../src/editor/agent/english-names.js';
-import { placementGround, type WorldPlacementGround } from '../../../src/editor/agent/placement.js';
+import { objectKinds } from '../../../src/editor/agent/object-kinds.js';
+import {
+  objectNames,
+  placementGround,
+  type WorldPlacementGround,
+} from '../../../src/editor/agent/placement.js';
 import { agentMapPort, agentPortsOf } from '../../../src/editor/agent/ports.js';
 import { buildingProduction } from '../../../src/editor/agent/production.js';
 import { createMapProblems } from '../../../src/editor/check/problems.js';
@@ -136,6 +141,7 @@ function hostPlacement(
     readonly build: (request: EditorWorldRequest) => EditorWorld;
   }
   const { ir, content, choices } = host;
+  const names = objectNames(content);
   const built = new Map<SubMapId | null, Built>();
   const terrainKept = (scope: SubMapId | null, before: Built) =>
     before.reads[0] === scopeOf(model, scope).terrain &&
@@ -161,7 +167,7 @@ function hostPlacement(
       generation: model.generation,
       build,
       world,
-      ground: placementGround(world, choices.footprint),
+      ground: placementGround(world, choices.footprint, names),
     };
     built.set(scope, next);
     return next;
@@ -217,6 +223,7 @@ export async function openAgentHost(mapId: string): Promise<AgentHost> {
       ...(english === null ? {} : { displayName: englishNames(content.content, english) }),
       ...(others.length === 0 ? {} : { otherNames: otherNames(content.content, others) }),
       production: buildingProduction(content.content),
+      objectKind: objectKinds(content.content),
     },
     map: () => mapPort,
     host: { busy: () => null, view: () => null },

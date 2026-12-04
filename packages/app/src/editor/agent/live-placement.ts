@@ -4,7 +4,7 @@ import type { PlacementGround, PlacementPort } from '@open-northland/editor-agen
 import type { FootprintOf } from '../units/start-ground.js';
 import { builtFromCurrent } from '../view/world/documents.js';
 import { BUSY_POLL_MS, BUSY_WAIT_MS, type BusySource, sleep } from './busy.js';
-import { type PlacementWorld, placementGround } from './placement.js';
+import { type ObjectNameOf, type PlacementWorld, placementGround } from './placement.js';
 import type { ScopeWorlds } from './scope-worlds.js';
 import type { AgentViewSource } from './view.js';
 
@@ -21,6 +21,8 @@ export interface LivePlacementDeps<C extends object> {
   /** The worlds of the scopes no view shows, built on what the view loaded. */
   readonly scopes: ScopeWorlds<C>;
   readonly footprint: FootprintOf;
+  /** The terrain's name of each landscape graphic, which names what takes a node. */
+  readonly objectName?: ObjectNameOf;
   readonly houseOf: PlacementPort['houseOf'];
   readonly sails: PlacementPort['sails'];
 }
@@ -38,7 +40,7 @@ export function livePlacement<C extends object>(deps: LivePlacementDeps<C>): Pla
   const groundOf = (world: PlacementWorld): PlacementGround => {
     const known = grounds.get(world);
     if (known !== undefined) return known;
-    const made = placementGround(world, deps.footprint);
+    const made = placementGround(world, deps.footprint, deps.objectName);
     grounds.set(world, made);
     return made;
   };

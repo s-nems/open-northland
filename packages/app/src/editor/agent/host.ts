@@ -18,6 +18,8 @@ import { type AgentActivity, pageAgentActivity } from './activity.js';
 import { type BusySource, busyNow, waitWhileBusy } from './busy.js';
 import { englishNames, otherNames } from './english-names.js';
 import { type LivePlacementDeps, livePlacement } from './live-placement.js';
+import { objectKinds } from './object-kinds.js';
+import { objectNames } from './placement.js';
 import { type AgentPortsSource, agentMapPort, agentPortsOf } from './ports.js';
 import { buildingProduction } from './production.js';
 import type { ScopeWorlds } from './scope-worlds.js';
@@ -27,7 +29,7 @@ import { type AgentViewContent, type AgentViewSource, hostView, viewBusy } from 
 export interface LoadedContent {
   readonly english: EditorMessages;
   readonly content: AgentPortsSource['content'];
-  readonly placing: Pick<LivePlacementDeps<object>, 'footprint' | 'houseOf' | 'sails'>;
+  readonly placing: Pick<LivePlacementDeps<object>, 'footprint' | 'objectName' | 'houseOf' | 'sails'>;
 }
 
 /** What one open map gives the agent's host; `C` is what each of its views loaded. */
@@ -197,9 +199,11 @@ function loadedContent(
       ...(strings === null ? {} : { displayName: englishNames(content, strings) }),
       ...(others.length === 0 ? {} : { otherNames: otherNames(content, others) }),
       production: buildingProduction(content),
+      objectKind: objectKinds(content),
     },
     placing: {
       footprint: choices.footprint,
+      objectName: objectNames(content),
       houseOf: (houseType, tribe) => choices.houseOfType(houseType, tribe),
       sails: (vehicle) => ships.has(vehicle),
     },

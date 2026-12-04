@@ -1,4 +1,4 @@
-import type { NodeBox, SubMapId } from '@open-northland/data';
+import type { MapNode, NodeBox, SubMapId } from '@open-northland/data';
 import type { CheckContent, Finding } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
@@ -32,6 +32,25 @@ export interface Production {
   readonly jobs: readonly string[];
 }
 
+/** What a landscape object is, by the parts of the editor's Objects stage: its plants split into trees,
+ *  bushes, mushrooms, crops and the meadow's grass, reeds, ferns and flowers. */
+export const OBJECT_KINDS = [
+  'tree',
+  'bush',
+  'mushroom',
+  'crop',
+  'meadow',
+  'rock',
+  'deposit',
+  'good',
+  'chest',
+  'wall',
+  'decor',
+  'effect',
+  'other',
+] as const;
+export type ObjectKind = (typeof OBJECT_KINDS)[number];
+
 /** What the layer reads of the data pack. */
 export interface ContentPort {
   readonly names: MapContentNames;
@@ -51,6 +70,9 @@ export interface ContentPort {
   /** What building type `houseType` makes and from what, and who works it; undefined for one that makes
    *  nothing. Left out, the catalogue prints no production. */
   production?(houseType: string): Production | undefined;
+  /** What the landscape object of name `name` (the terrain's object names) is; undefined for a name the
+   *  content lacks. Left out, answers name objects but count no kinds and find_spots searches none. */
+  objectKind?(name: string): ObjectKind | undefined;
 }
 
 /** The map open in the editor, with the history its edits are recorded in. */
@@ -95,7 +117,16 @@ export interface PlacementGround {
   /** {@link start} with what `units` take waived, as if they had left their nodes: the units a write
    *  moves or deletes. Left out, they keep their ground until the write is applied. */
   without?(units: readonly ScriptDocument['units'][number][]): StartGround;
+  /** What takes node `(hx, hy)` in the host's world, null where nothing does or nothing it can name.
+   *  Left out, an answer says a node is blocked without saying by what. */
+  taker?(hx: number, hy: number): NodeTaker | null;
 }
+
+/** What takes a node: a landscape object's body or margin by the object's name, or a unit of the script
+ *  by the node it stands on. */
+export type NodeTaker =
+  | { readonly kind: 'object'; readonly name: string }
+  | { readonly kind: 'unit'; readonly at: MapNode };
 
 /** A house record and the level a building of it stands at. */
 export interface HouseLevel {
