@@ -8,6 +8,7 @@ import {
   FIRST_AGENT_SETTINGS,
   parseEditorAgentSettings,
   readEditorAgentSettings,
+  readProxySettings,
   writeEditorAgentSettings,
 } from '../../src/editor-agent/settings.js';
 
@@ -46,5 +47,17 @@ describe('the editor agent settings', () => {
     const path = await settingsPath();
     await writeFile(path, '{"version":');
     expect(readEditorAgentSettings(path)).toEqual(FIRST_AGENT_SETTINGS);
+  });
+
+  it('tells a proxy a file of another version apart from a switch that is off', async () => {
+    const path = await settingsPath();
+    const other = { version: EDITOR_AGENT_SETTINGS_VERSION + 1, enabled: true, port: MOVED_PORT };
+    await writeFile(path, JSON.stringify(other));
+    expect(readProxySettings(path)).toEqual({ kind: 'otherVersion' });
+    const off = { version: EDITOR_AGENT_SETTINGS_VERSION, enabled: false, port: MOVED_PORT } as const;
+    await writeFile(path, JSON.stringify(off));
+    expect(readProxySettings(path)).toEqual({ kind: 'settings', settings: off });
+    await writeFile(path, '{"version":');
+    expect(readProxySettings(path)).toEqual({ kind: 'settings', settings: FIRST_AGENT_SETTINGS });
   });
 });

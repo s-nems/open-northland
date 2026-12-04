@@ -26,6 +26,13 @@ export const GAME_UNREACHABLE: ToolAnswer = {
   isError: true,
 };
 
+/** What a tool call answers while the game's settings file is of another version than the extension:
+ *  the game was updated, or rolled back, since the player saved it. */
+export const EXTENSION_OUTDATED: ToolAnswer = {
+  text: "extensionOutdated  This Claude Desktop extension and the installed Open Northland are of different versions, so it cannot tell whether the game's AI connection is on. Ask the player to save the extension again with the button in the AI panel of the map editor (the AI button in the editor's top bar) and install the saved file in Claude Desktop, then call again.",
+  isError: true,
+};
+
 /** How long a POST may wait: past the shell's own limit for a call, which answers before it. */
 const POST_TIMEOUT_MS = AGENT_CALL_TIMEOUT_MS * 2;
 /** The largest answer read; the shell's answers stay under a hundred kilobytes. */
@@ -140,11 +147,18 @@ function rpcAnswerOf(answer: PostAnswer): Json | readonly Json[] | null {
   }
 }
 
-/** How the relay found the shell for one message: answering, or not, at which port; a line that is
- *  no JSON is answered without asking it. */
+/** Where the profile's settings say the shell serves: at a port, nowhere while the switch is off, or
+ *  unknown while the file is of another version than this proxy's. */
+export type ShellAddress =
+  | { readonly kind: 'port'; readonly port: number }
+  | { readonly kind: 'off' }
+  | { readonly kind: 'otherVersion' };
+
+/** How the relay found the shell for one message: answering, or not, and where; a line that is no
+ *  JSON is answered without asking it. */
 export type Reach =
   | { readonly kind: 'answered' }
-  | { readonly kind: 'unreachable'; readonly port: number | null }
+  | { readonly kind: 'unreachable'; readonly address: ShellAddress }
   | { readonly kind: 'notJson' };
 
 export interface RelaySetup {
@@ -162,12 +176,14 @@ export interface Relayed {
 
 /** The relay of one client: forwards each message, or answers it from the listing. */
 export function createRelay({ listing, version, post }: RelaySetup): {
-  relay(text: string, port: number | null, signal: AbortSignal): Promise<Relayed>;
+  relay(text: string, address: ShellAddress, signal: AbortSignal): Promise<Relayed>;
 } {
-  const offline: McpServer = { ...listing, version, call: async () => GAME_UNREACHABLE };
+  const offlineAs = (answer: ToolAnswer): McpServer => ({ ...listing, version, call: async () => answer });
+  const unreachable = offlineAs(GAME_UNREACHABLE);
+  const outdated = offlineAs(EXTENSION_OUTDATED);
   let agreed: string | null = null;
   return {
-    async relay(text, port, signal) {
+    async relay(text, address, signal) {
       let message: unknown = null;
       let parsed = true;
       try {
@@ -178,15 +194,20 @@ export function createRelay({ listing, version, post }: RelaySetup): {
       const headers = headersFor(message, agreed);
       const initialize = isObject(message) && message.method === 'initialize';
       // A line that is no JSON is answered here with the parse error the server would give.
-      const answered = !parsed || port === null ? null : await post(port, text, headers, signal);
+      const answered =
+        !parsed || address.kind !== 'port' ? null : await post(address.port, text, headers, signal);
       const forwarded =
         answered === null ? null : answered.status === HTTP_ACCEPTED ? 'accepted' : rpcAnswerOf(answered);
       let relayed: Relayed;
       if (forwarded !== null) {
         relayed = { body: forwarded === 'accepted' ? null : forwarded, reach: { kind: 'answered' } };
       } else {
+        const offline = address.kind === 'otherVersion' ? outdated : unreachable;
         const local = await answerMcp(offline, { body: text, header: (name) => headers[name], signal });
-        relayed = { body: local.body, reach: parsed ? { kind: 'unreachable', port } : { kind: 'notJson' } };
+        relayed = {
+          body: local.body,
+          reach: parsed ? { kind: 'unreachable', address } : { kind: 'notJson' },
+        };
       }
       if (initialize) agreed = agreedVersion(relayed.body) ?? agreed;
       return relayed;

@@ -1,8 +1,8 @@
 import { createInterface } from 'node:readline';
 import type { Readable, Writable } from 'node:stream';
 import type { AgentListing } from '../listing.js';
-import { readEditorAgentSettings } from '../settings.js';
-import { createRelay, type Post, postToShell, type Reach } from './relay.js';
+import { readProxySettings } from '../settings.js';
+import { createRelay, type Post, postToShell, type Reach, type ShellAddress } from './relay.js';
 
 /** Names the shell profile whose `editor-agent.json` gives the port, in place of the installed game's
  *  (a test or a `--user-data-dir` run). */
@@ -49,9 +49,18 @@ function describeReach(reach: Reach): string {
     case 'notJson':
       return 'a line was no JSON; answered with a parse error';
     case 'unreachable':
-      return reach.port === null
-        ? "the game's AI connection is off; answering from the tool listing"
-        : `nothing answers at port ${reach.port} (the game or its map editor is closed); answering from the tool listing`;
+      return describeUnreachable(reach.address);
+  }
+}
+
+function describeUnreachable(address: ShellAddress): string {
+  switch (address.kind) {
+    case 'off':
+      return "the game's AI connection is off; answering from the tool listing";
+    case 'otherVersion':
+      return "the game's settings file is of another version than this extension; answering from the tool listing and asking for the extension to be saved again";
+    case 'port':
+      return `nothing answers at port ${address.port} (the game or its map editor is closed); answering from the tool listing`;
   }
 }
 
@@ -73,9 +82,10 @@ export async function runProxy(setup: ProxySetup): Promise<void> {
   // A client that went away leaves nothing to write to; that is no error of the proxy's.
   output.on('error', () => undefined);
 
-  const portNow = (): number | null => {
-    const settings = readEditorAgentSettings(settingsPath);
-    return settings.enabled ? settings.port : null;
+  const addressNow = (): ShellAddress => {
+    const read = readProxySettings(settingsPath);
+    if (read.kind === 'otherVersion') return read;
+    return read.settings.enabled ? { kind: 'port', port: read.settings.port } : { kind: 'off' };
   };
 
   const handle = async (line: string): Promise<void> => {
@@ -89,7 +99,7 @@ export async function runProxy(setup: ProxySetup): Promise<void> {
     const cancel = new AbortController();
     if (key !== null) running.set(key, cancel);
     try {
-      const { body, reach } = await relay.relay(line, portNow(), cancel.signal);
+      const { body, reach } = await relay.relay(line, addressNow(), cancel.signal);
       if (cancel.signal.aborted) return;
       const described = describeReach(reach);
       if (reach.kind === 'notJson') log(described);

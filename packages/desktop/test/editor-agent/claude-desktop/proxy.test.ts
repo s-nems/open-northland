@@ -5,7 +5,11 @@ import { PassThrough } from 'node:stream';
 import type { ListedTool } from '@open-northland/editor-agent/tools';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runProxy } from '../../../src/editor-agent/claude-desktop/proxy.js';
-import { GAME_UNREACHABLE, postToShell } from '../../../src/editor-agent/claude-desktop/relay.js';
+import {
+  EXTENSION_OUTDATED,
+  GAME_UNREACHABLE,
+  postToShell,
+} from '../../../src/editor-agent/claude-desktop/relay.js';
 import { listenMcp, type McpHttpServer } from '../../../src/editor-agent/http.js';
 import type { AgentListing } from '../../../src/editor-agent/listing.js';
 import {
@@ -201,6 +205,23 @@ describe('runProxy', () => {
     start(post);
     const [answer] = await exchange([callTool(1, 'get_problems')], 1);
     expect(callResult(answer)).toMatchObject({ isError: true });
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("asks for the extension to be saved again while the game's settings are of another version", async () => {
+    const server = await shell();
+    await writeFile(
+      join(profile, EDITOR_AGENT_SETTINGS_FILE),
+      JSON.stringify({ version: EDITOR_AGENT_SETTINGS_VERSION + 1, enabled: true, port: server.port }),
+    );
+    const post = vi.fn(postToShell);
+    start(post);
+    const answers = await exchange([request(1, 'tools/list'), callTool(2, 'get_problems')], 2);
+    expect(toolNames(answers.find((answer) => answer.id === 1))).toEqual(['listed_tool']);
+    expect(callResult(answers.find((answer) => answer.id === 2))).toEqual({
+      content: [{ type: 'text', text: EXTENSION_OUTDATED.text }],
+      isError: true,
+    });
     expect(post).not.toHaveBeenCalled();
   });
 

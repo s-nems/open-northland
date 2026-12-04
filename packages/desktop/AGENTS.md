@@ -80,7 +80,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
     reinstall. A port named by `ON_EDITOR_AGENT_PORT` is not remembered, so the proxy never finds it.
     While nothing answers, or the switch is off, it answers from the listing beside it and every tool
     call with a text asking the player to start the game, open a map in the map editor and switch the
-    connection on. Its stdout
+    connection on; while `editor-agent.json` is of another version (the game was updated since the
+    extension was saved), with a text asking the player to save the extension again. Its stdout
     carries protocol messages only; stderr says whether the game answers, never a message's content.
 - Serve the app and generated content through `app://` as read-only static files. Installed maps use
   the snapshot IPC: the app's map-source store serves their logical `/maps/` URLs from those bytes.
