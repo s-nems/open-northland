@@ -43,6 +43,8 @@ export interface Found {
   readonly kind: FoundKind;
   readonly seats: readonly (Seat | 'wild')[] | null;
   readonly node: Node | null;
+  /** A group's members' nodes, which `within` reads a group by. */
+  readonly memberNodes?: readonly Node[];
   /** What `label_like` searches, lower case: labels, names and the words of texts naming the thing. */
   readonly words: string;
   /** Null for a unit, which no line names. */
@@ -164,6 +166,7 @@ export function groups(context: ThingContext, list: readonly Group[]): Found[] {
       kind: 'group',
       seats,
       node: null,
+      memberNodes: held,
       words: `${group.label ?? ''} ${textWords(scope, name)}`.toLowerCase(),
       users,
       members: held.length,

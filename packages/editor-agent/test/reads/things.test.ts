@@ -155,7 +155,9 @@ describe('find_things', () => {
       'main:u3 person seat 1 viking carrier at 6,6',
     ]);
     const near = rowsOf({ scope: 'main', within: { node: '5,5', distance: 2 } });
-    expect(near.map((row) => row.split(' ')[0])).toEqual(['main:u2', 'main:u3']);
+    expect(near.map((row) => row.split(' ')[0])).toEqual(['main:g2', 'main:u2', 'main:u3']);
+    const kinds = find({ scope: 'main', kinds: ['group', 'signal'], within: { node: '5,5', distance: 2 } });
+    expect(kinds.text).toContain('within left out every signal: they stand nowhere on the map.');
     expect(rowsOf({ scope: 'main', label_like: 'wIOS' })).toEqual([
       'main:a1 area "Wioska" at 20,22 range 5. used by main:r2',
     ]);

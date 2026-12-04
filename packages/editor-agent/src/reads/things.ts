@@ -8,7 +8,7 @@ import type { AgentPorts } from '../ports/index.js';
 import { type RuleReading, ruleReading } from '../script/index.js';
 import type { AgentSession } from '../session/index.js';
 import { mapLanguages } from '../words/index.js';
-import { NodeArg, nodeOf, parseArgs } from './args.js';
+import { type Node, NodeArg, nodeOf, parseArgs } from './args.js';
 import { knownIds, scopeIds, type ThingKind } from './ids.js';
 import { answered, listRoom } from './reply.js';
 import {
@@ -39,7 +39,7 @@ export const FindThingsArgs = z.strictObject({
   within: z
     .strictObject({ node: NodeArg, distance: z.number().int().min(0) })
     .optional()
-    .describe('Places and units at most distance hexes from node.'),
+    .describe('Places, units and groups (by a member) at most distance hexes from node.'),
   label_like: z
     .string()
     .optional()
@@ -220,12 +220,22 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
     found = found.filter((thing) => things.has(thing.id));
   }
   if (seat !== undefined) found = found.filter((thing) => thing.seats?.includes(seat) === true);
+  const notes: string[] = [];
   if (within !== undefined) {
     const centre = nodeOf(within.node);
-    found = found.filter(
-      (thing) =>
-        thing.node !== null &&
-        hexDistanceBetween(centre.hx, centre.hy, thing.node.hx, thing.node.hy) <= within.distance,
+    const near = (node: Node) =>
+      hexDistanceBetween(centre.hx, centre.hy, node.hx, node.hy) <= within.distance;
+    const placeless = [
+      ...new Set(
+        found
+          .filter((thing) => thing.node === null && thing.memberNodes === undefined)
+          .map((thing) => thing.kind),
+      ),
+    ];
+    if (kinds !== undefined && placeless.length > 0)
+      notes.push(`within left out every ${placeless.join(', ')}: they stand nowhere on the map.`);
+    found = found.filter((thing) =>
+      thing.node !== null ? near(thing.node) : (thing.memberNodes?.some(near) ?? false),
     );
   }
   if (labelLike !== undefined) {
@@ -257,7 +267,7 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
   const full = parsed.args.detail === 'full';
   const unitCount = found.filter((thing) => thing.kind === 'unit').length;
   const counting = unitCount > MAX_UNIT_ROWS;
-  const before = [`${found.length} ${found.length === 1 ? 'thing matches' : 'things match'}.`];
+  const before = [`${found.length} ${found.length === 1 ? 'thing matches' : 'things match'}.`, ...notes];
   if (counting)
     before.push(
       `${unitCount} units match, more than ${MAX_UNIT_ROWS}: they are counted by seat and kind below. Narrow with seat, within or label_like to list them one per row.`,
