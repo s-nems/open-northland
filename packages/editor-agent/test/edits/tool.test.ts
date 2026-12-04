@@ -4,6 +4,7 @@ import type { MapContentNames, ScriptDocument } from '@open-northland/map-format
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
+import { HARD_CAP_CHARS } from '../../src/budget/index.js';
 import { APPLY_EDITS, applyEdits, EXAMPLE_BATCH } from '../../src/edits/index.js';
 import { endingEtag, settingEtag } from '../../src/players/index.js';
 import type { MapPort } from '../../src/ports/index.js';
@@ -12,6 +13,12 @@ import { etagOf, foldRule } from '../../src/script/index.js';
 import { type AgentSession, createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support/agent-map.js';
 import { terrainPorts } from '../support/terrain-map.js';
+
+/** A map title past the room a write's answer leaves its header, a long $name and enough creates of
+ *  them that their names alone pass the cap. Test design values. */
+const LONG_TITLE_CHARS = 3000;
+const LONG_NAME_CHARS = 240;
+const MANY_TEXTS = 200;
 
 /** A gear schedule the module write switches on. */
 const GEAR = { seats: [1], steps: [{ atSeconds: 600, grants: [{ goods: ['sword'] }] }] };
@@ -411,6 +418,28 @@ describe('apply_edits', () => {
 
     const applied = await apply(ports, batch, session);
     expect(applied.text).toContain('Applied 3 ops as one undo step: Add the beach quest');
+  });
+
+  it('keeps the header and the line saying the batch was applied when a long header pushes the answer past the cap', async () => {
+    const { map } = openedFixture();
+    const title = 'T'.repeat(LONG_TITLE_CHARS);
+    const meta = { ...map.meta, language: 'eng' as const, title: { eng: title }, subMaps: [] };
+    const ports = agentPorts(agentMapPort(openMapModel({ ...map, meta, subMaps: new Map() })));
+    const ops = Array.from({ length: MANY_TEXTS }, (_, at) => ({
+      op: 'create',
+      type: 'text',
+      as: `$${'n'.repeat(LONG_NAME_CHARS)}${at}`,
+      value: { eng: `Text ${at}` },
+    }));
+
+    const reply = await apply(ports, { note: 'Many texts', ops });
+
+    expect(reply.isError).toBe(false);
+    expect(reply.text.length).toBeLessThanOrEqual(HARD_CAP_CHARS);
+    const lines = reply.text.split('\n');
+    expect(lines[0]).toContain(title);
+    expect(lines[1]).toBe(`Applied ${MANY_TEXTS} ops as one undo step: Many texts`);
+    expect(lines.at(-1)).toBe('[cut at the cap; the batch was applied, do not send it again]');
   });
 
   it('refuses while the player is busy and says not to poll', async () => {

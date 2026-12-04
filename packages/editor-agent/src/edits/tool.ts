@@ -62,8 +62,11 @@ const InputSchema = z.strictObject({
 
 const isRowOpWord = (op: unknown): boolean => typeof op === 'string' && isRowOp(op);
 
+/** A cut answer keeps its header line and its last line, which says whether the batch was applied. */
+const KEPT_WHOLE = { head: 1, tail: 1 } as const;
+
 const answer = (call: Call, body: string, isError = false): ToolReply =>
-  cappedReply(replied(call, body, isError));
+  cappedReply(replied(call, body, isError), KEPT_WHOLE);
 
 function busyProblem(what: string): Problem {
   const message = `The player has ${what} open; an edit now would join it. Do not poll: ask the player to finish it, then call again.`;
