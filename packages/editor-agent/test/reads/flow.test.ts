@@ -292,6 +292,29 @@ describe('read_script detail "flow"', () => {
     for (const id of neverSwitched) expect(never).toContain(`${id} "`);
   });
 
+  it('chains the rules a random switch-on draws among, as it chains a switch-on', () => {
+    const win = [{ kind: 'winMatch', seat: 0 }] as const;
+    const rules: readonly Rule[] = [
+      {
+        id: 'r1',
+        label: 'Draw',
+        active: true,
+        require: 'all',
+        conditions: [],
+        actions: [{ kind: 'switchOnRandomRules', rules: ['r2', 'r3'], count: 1 }],
+      },
+      { id: 'r2', label: 'Storm', require: 'all', conditions: [], actions: [...win] },
+      { id: 'r3', label: 'Calm', require: 'all', conditions: [], actions: [...win] },
+    ];
+    const script = ScriptDocument.parse({ ...rulesScript(), folders: [{ id: 'f1', rules }] });
+    const ports = agentPorts(agentMapPort(agentModel(script)));
+    const flow = readScript(ports, createAgentSession(), { scope: 'main', detail: 'flow' }).text;
+    expect(flow).toContain('main:r1 "Draw" [on] at start -> on 1 drawn of main:r2, main:r3');
+    expect(flow).toContain('\n  main:r2 "Storm" [off] once switched on');
+    expect(flow).toContain('\n  main:r3 "Calm" [off] once switched on');
+    expect(flow).not.toContain('Dead ends:');
+  });
+
   it('pages a chain longer than a page a rule at a time, every rule reachable', () => {
     const count = 400;
     const label = 'x'.repeat(100);

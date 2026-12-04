@@ -55,6 +55,13 @@ function waitsOn(line: ConditionLine): string | null {
   }
 }
 
+/** The rules a line switches on: its one rule, or every rule a random switch-on draws among. */
+function switchedOn(line: ActionLine): readonly string[] {
+  if (line.kind === 'switchOnRule') return line.rule === null ? [] : [line.rule];
+  if (line.kind === 'switchOnRandomRules') return line.rules ?? [];
+  return [];
+}
+
 const campaignText = ({
   campaign,
   mission,
@@ -90,9 +97,7 @@ function linksOf(rules: readonly Rule[]): Links {
   const shown = new Set<string>();
   for (const rule of rules) {
     for (const line of rule.actions) {
-      if (line.kind === 'switchOnRule' && line.rule !== null) push(switchedOnBy, line.rule, rule.id);
-      if (line.kind === 'switchOnRandomRules')
-        for (const drawn of line.rules ?? []) push(switchedOnBy, drawn, rule.id);
+      for (const next of switchedOn(line)) push(switchedOnBy, next, rule.id);
       if (line.kind === 'setRuleVisible' && line.visible && line.rule !== null) shown.add(line.rule);
     }
     for (const line of rule.conditions) {
@@ -178,9 +183,10 @@ class FlowWriter {
       reached.add(rule.id);
       if (!this.fires(rule)) continue;
       for (const line of rule.actions) {
-        const next =
-          line.kind === 'switchOnRule' && line.rule !== null ? this.links.byId.get(line.rule) : undefined;
-        if (next !== undefined && !reached.has(next.id)) waiting.push(next);
+        for (const id of switchedOn(line)) {
+          const next = this.links.byId.get(id);
+          if (next !== undefined && !reached.has(next.id)) waiting.push(next);
+        }
       }
     }
     return reached;
@@ -251,7 +257,7 @@ class FlowWriter {
       case 'switchOffAllRules':
         return 'all rules off';
       case 'switchOnRandomRules':
-        return `on ${line.count ?? EMPTY} drawn of ${line.rules === null ? EMPTY : line.rules.map((id) => this.ruleRef(id)).join(', ')}`;
+        return `on ${line.count ?? EMPTY} drawn of ${line.rules === null ? EMPTY : line.rules.map((id) => this.targetText(id, path)).join(', ')}`;
       case 'setRuleVisible':
         return `${line.visible ? 'shows' : 'hides'} ${this.ruleRef(line.rule)}`;
       case 'setSignal':
@@ -326,9 +332,8 @@ class FlowWriter {
     this.printed.add(rule.id);
     const lines = [line];
     const actions = this.fires(rule) ? rule.actions : [];
-    for (const action of actions) {
-      if (action.kind !== 'switchOnRule') continue;
-      const next = action.rule === null ? undefined : this.links.byId.get(action.rule);
+    for (const id of actions.flatMap(switchedOn)) {
+      const next = this.links.byId.get(id);
       if (next === undefined || path.has(next.id) || this.printed.has(next.id) || !this.kept.has(next.id))
         continue;
       lines.push(...this.chain(next, depth + 1, path));

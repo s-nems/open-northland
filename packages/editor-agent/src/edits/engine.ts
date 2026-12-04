@@ -4,6 +4,7 @@ import { bareId } from '../session/index.js';
 import { nearestThings, nearestWords } from '../words/index.js';
 import { type Batch, type BatchInput, type BatchName, createBatch, scopeProblem } from './batch.js';
 import { CHECK_HANDLER } from './checks.js';
+import { COUNTER_HANDLER } from './counters.js';
 import {
   BATCH_NAME,
   type DELETE_USES,
@@ -48,6 +49,7 @@ export const HANDLERS: { readonly [Type in EntityType]: EntityHandler } = {
   unit: UNIT_HANDLER,
   signal: SIGNAL_HANDLER,
   tribute: TRIBUTE_HANDLER,
+  counter: COUNTER_HANDLER,
   text: TEXT_HANDLER,
   page: PAGE_HANDLER,
   stance: STANCE_HANDLER,

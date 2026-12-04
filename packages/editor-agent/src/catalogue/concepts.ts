@@ -57,7 +57,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
     {
       name: 'counters',
       sentence:
-        'A counter ("ct<n>", in the script\'s counters with its start value) holds a whole number for the match: setCounter sets it, addToCounter adds either sign, counterIs compares it, showInfoCounter prints it on an info line, and a rule\'s objectiveCounter prints it at the first %d of its objective text.',
+        'A counter ("ct<n>", in the script\'s counters with its start value; apply_edits creates one as type counter) holds a whole number for the match: setCounter sets it, addToCounter adds either sign, counterIs compares it, showInfoCounter prints it on an info line, and a rule\'s objectiveCounter prints it at the first %d of its objective text.',
       facts: [
         'A sum past the 32-bit range stops at its end.',
         'Any condition may carry "not": true, which turns a known answer round and leaves an unknown one unknown; a negated timePassed paces no repeat.',

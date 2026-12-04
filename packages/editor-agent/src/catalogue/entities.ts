@@ -105,6 +105,15 @@ const ENTITIES: readonly EntityText[] = [
     example: { op: 'create', type: 'tribute', as: '$toll', value: { label: 'Toll' } },
   },
   {
+    name: 'counter',
+    value: '{label?, start? = 0}',
+    sentence:
+      'a counter: a whole number of the match that lines set, add to, compare and show; its id ct<n> is the next past the largest',
+    example: { op: 'create', type: 'counter', as: '$waves', value: { label: 'Waves beaten', start: 0 } },
+    notes: ['A patch takes label, start or both.'],
+    terms: ['counter', 'variable', 'score'],
+  },
+  {
     name: 'text',
     value: '{"<language>": "words"}, in the map\'s languages, the main one required',
     sentence: 'a text that lines, objectives and pages show',

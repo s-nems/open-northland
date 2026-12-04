@@ -157,6 +157,50 @@ describe('apply_edits on the things rules name', () => {
     ]);
   });
 
+  it('creates a counter a line names in the same batch, then patches its start and deletes it', async () => {
+    const ports = bilingualPorts();
+    const map = mapOf(ports);
+    const made = await apply(ports, {
+      note: 'Count the waves',
+      ops: [
+        { op: 'create', type: 'counter', as: '$waves', value: { label: 'Fale', start: -2 } },
+        {
+          op: 'create',
+          type: 'rule',
+          value: { actions: [{ kind: 'addToCounter', counter: '$waves', amount: 1 }] },
+        },
+      ],
+    });
+    expect(made.isError).toBe(false);
+    expect(made.text).toContain('$waves=ct1');
+    expect(map.model.main.script.counters).toEqual([{ id: 'ct1', label: 'Fale', start: -2 }]);
+
+    const patched = await apply(ports, {
+      note: 'Start at zero',
+      ops: [{ op: 'patch', type: 'counter', id: 'ct1', value: { start: 0 } }],
+    });
+    expect(patched.isError).toBe(false);
+    expect(map.model.main.script.counters).toEqual([{ id: 'ct1', label: 'Fale', start: 0 }]);
+
+    const kept = await apply(ports, { note: 'Drop', ops: [{ op: 'delete', type: 'counter', id: 'ct1' }] });
+    expect(kept.isError).toBe(true);
+    const dropped = await apply(ports, {
+      note: 'Drop',
+      ops: [{ op: 'delete', type: 'counter', id: 'ct1', uses: 'remove_lines' }],
+    });
+    expect(dropped.isError).toBe(false);
+    expect(map.model.main.script.counters ?? []).toEqual([]);
+  });
+
+  it('refuses a counter start past the 32-bit range', async () => {
+    const reply = await apply(bilingualPorts(), {
+      note: 'Too big',
+      ops: [{ op: 'create', type: 'counter', value: { start: 2 ** 31 } }],
+    });
+    expect(reply.isError).toBe(true);
+    expect(reply.text).toContain('ops[0].value.start  invalidValue');
+  });
+
   it('refuses a label or text past its limit and a value setting what the server assigns', async () => {
     const ports = bilingualPorts();
     const map = mapOf(ports);

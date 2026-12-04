@@ -16,10 +16,11 @@ import { labelProblem } from './rule-value.js';
 import { inUseProblem, lineRulesOf, removeNamingLines, scriptUsers, type User } from './users.js';
 
 /** The things of a script that rules name, each its own entity type. */
-export type ThingType = 'point' | 'area' | 'square' | 'group' | 'signal' | 'tribute';
+export type ThingType = 'point' | 'area' | 'square' | 'group' | 'signal' | 'tribute' | 'counter';
 type Signal = ScriptDocument['signals'][number];
 type Tribute = ScriptDocument['tributes'][number];
-export type ThingRow = Place | Group | Signal | Tribute;
+type Counter = NonNullable<ScriptDocument['counters']>[number];
+export type ThingRow = Place | Group | Signal | Tribute | Counter;
 
 export function rowsOf(script: ScriptDocument, type: ThingType): readonly ThingRow[] {
   switch (type) {
@@ -33,6 +34,8 @@ export function rowsOf(script: ScriptDocument, type: ThingType): readonly ThingR
       return script.signals;
     case 'tribute':
       return script.tributes;
+    case 'counter':
+      return script.counters ?? [];
   }
 }
 
@@ -109,7 +112,15 @@ const createsOf = new WeakMap<Batch, Map<string, number>>();
  *  groups of one kind (`people group`), every tribute, every signal. */
 export const kinOf = (type: ThingType, kind?: string): string => (type === 'group' ? `${kind} group` : type);
 
-const THING_TYPES: readonly ThingType[] = ['point', 'area', 'square', 'group', 'signal', 'tribute'];
+const THING_TYPES: readonly ThingType[] = [
+  'point',
+  'area',
+  'square',
+  'group',
+  'signal',
+  'tribute',
+  'counter',
+];
 
 function storedKin(script: ScriptDocument, kin: string): readonly ThingRow[] {
   const type = THING_TYPES.find((each) => each === kin);
@@ -153,7 +164,7 @@ export function claimLabel(
 }
 
 /** The list a new thing or folder joins, which a batch's creates may fill. */
-type RoomList = 'places' | 'groups' | 'signals' | 'tributes' | 'folders';
+type RoomList = 'places' | 'groups' | 'signals' | 'tributes' | 'counters' | 'folders';
 
 const ROOM_LIST: Readonly<Record<ThingType | 'folder', RoomList>> = {
   point: 'places',
@@ -162,6 +173,7 @@ const ROOM_LIST: Readonly<Record<ThingType | 'folder', RoomList>> = {
   group: 'groups',
   signal: 'signals',
   tribute: 'tributes',
+  counter: 'counters',
   folder: 'folders',
 };
 
@@ -172,6 +184,7 @@ const ROOMS: Readonly<Record<RoomList, number>> = {
   groups: MAX_LONG_LIST_ENTRIES,
   signals: MAX_LIST_ENTRIES,
   tributes: MAX_LIST_ENTRIES,
+  counters: MAX_LIST_ENTRIES,
   folders: MAX_LIST_ENTRIES,
 };
 
@@ -184,7 +197,7 @@ export function roomProblem(batch: Batch, type: ThingType | 'folder', index: num
   const count = (counts.get(list) ?? 0) + 1;
   counts.set(list, count);
   const room = ROOMS[list];
-  if (count <= room - batch.documents.script[list].length) return null;
+  if (count <= room - (batch.documents.script[list] ?? []).length) return null;
   return problem(['ops', index], 'listFull', `The scope holds ${room} ${list}, as many as it takes.`);
 }
 
