@@ -68,6 +68,7 @@ export const library = {
   },
   playTip: 'Öffnet die Karte und fragt nach dem Spielstart',
   playOpenTip: 'Fragt nach dem Spielstart auf der geöffneten Karte',
+  playZipTip: 'Öffnet den Spielstart auf dieser Karte aus der ZIP-Datei, ohne sie zu entpacken',
   playDraft: 'Das Spiel lädt keinen Entwurf. Öffne die Karte: Der Editor sagt, was zu korrigieren ist.',
   draftLine: 'Entwurf: Das Spiel lädt ihn noch nicht.',
   removeOpen: 'Diese Karte lässt sich nicht entfernen, solange sie im Editor geöffnet ist.',

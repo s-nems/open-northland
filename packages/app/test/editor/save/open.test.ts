@@ -5,13 +5,16 @@ import { CONTENT_NAMES, MAP_ID, openedFixture, storedFiles } from '../../../../e
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../../../editor/test/support/ground.js';
 import type { MapSource } from '../../../src/content/map-source/index.js';
 import * as sources from '../../../src/content/map-source/index.js';
+import { editsMap, openingSearch, playedInPlace } from '../../../src/editor/address.js';
 import {
+  editorOpening,
   openBlankMap,
   openMapForEditing,
   saveStamp,
   servedMap,
   unpackedForEditing,
 } from '../../../src/editor/save/open.js';
+import { editorEntry, editorReturnEntry } from '../../../src/view/address/editor-address.js';
 import type { DesktopZipUnpack } from '../../../src/view/platform/desktop-bridge.js';
 import { COPY_ID, MADE, PACK } from './support.js';
 
@@ -173,6 +176,17 @@ describe('a map the desktop serves from a zip, on its way into the editor', () =
     expect(await unpackedForEditing(MAP_ID, foldersOf([MAP_ID], 'full'))).toBe('full');
     expect(await unpackedForEditing(MAP_ID, foldersOf([MAP_ID], 'changed'))).toBe('changed');
     expect(await unpackedForEditing(MAP_ID, foldersOf([MAP_ID], new Error('busy')))).toBe('failed');
+  });
+
+  it('is unpacked only by an address that edits it; one that plays it or comes back from its match opens the library', async () => {
+    const folder = foldersOf([MAP_ID]);
+    const opening = (search: string) => editorOpening(MAP_ID, editsMap(new URLSearchParams(search)), folder);
+    expect(await opening(openingSearch(MAP_ID, true, new URLSearchParams()))).toBe('library');
+    expect(await opening(editorReturnEntry(playedInPlace(MAP_ID)))).toBe('library');
+    expect(folder.unpacked).toEqual(new Set());
+    expect(await opening(editorEntry(MAP_ID))).toBe('ready');
+    expect(folder.unpacked).toEqual(new Set([MAP_ID]));
+    expect(await editorOpening(COPY_ID, false, folder)).toBe('ready');
   });
 });
 

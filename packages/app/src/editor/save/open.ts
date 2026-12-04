@@ -122,17 +122,37 @@ export async function openMapForEditing(
  *  or one was unpacked into a folder of its own, else why the zip stayed where it lay. */
 export type ZipOpening = 'ready' | 'changed' | 'full' | 'failed';
 
+type ZipFolder = Pick<NonNullable<LibraryDeps['mapsFolder']>, 'scan' | 'unpack'>;
+
+const heldInZip = async (mapId: string, folder: ZipFolder): Promise<boolean> =>
+  (await folder.scan()).zips.has(mapId);
+
+async function unpacked(mapId: string, folder: ZipFolder): Promise<ZipOpening> {
+  const ended = await folder.unpack(mapId).catch(() => 'failed' as const);
+  return ended === 'unpacked' ? 'ready' : ended;
+}
+
 /**
  * Unpacks map `mapId` into a folder of its own where the desktop's maps folder serves it from a zip,
  * as „Edytuj” does: the editor never opens a zip-held map, whose every save would answer `changed`.
  */
 export async function unpackedForEditing(
   mapId: string,
-  folder: Pick<NonNullable<LibraryDeps['mapsFolder']>, 'scan' | 'unpack'> | null = shownMapsFolder(),
+  folder: ZipFolder | null = shownMapsFolder(),
 ): Promise<ZipOpening> {
-  if (folder === null || !(await folder.scan()).zips.has(mapId)) return 'ready';
-  const ended = await folder.unpack(mapId).catch(() => 'failed' as const);
-  return ended === 'unpacked' ? 'ready' : ended;
+  if (folder === null || !(await heldInZip(mapId, folder))) return 'ready';
+  return unpacked(mapId, folder);
+}
+
+/** How an editor's address opens map `mapId`: as `unpackedForEditing` where it edits the map, and
+ *  where it does not, `library` for a zip-held map, which plays in place and is never unpacked unasked. */
+export async function editorOpening(
+  mapId: string,
+  editing: boolean,
+  folder: ZipFolder | null = shownMapsFolder(),
+): Promise<ZipOpening | 'library'> {
+  if (folder === null || !(await heldInZip(mapId, folder))) return 'ready';
+  return editing ? unpacked(mapId, folder) : 'library';
 }
 
 /** A new map's kind, size in cells, one material and title, or the ground of a picture in place of

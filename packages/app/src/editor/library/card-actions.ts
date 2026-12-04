@@ -40,6 +40,7 @@ export interface CardActionsDeps
     | 'now'
     | 'open'
     | 'play'
+    | 'playInPlace'
     | 'mapsFolder'
   > {
   readonly tag: string;
@@ -180,6 +181,11 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
       await refresh();
     },
     playCard(card) {
+      // A zip-held map plays where it lies: only „Edytuj” unpacks it.
+      if (card.zip !== null) {
+        deps.playInPlace(card.record.mapId);
+        return;
+      }
       // The open map plays from under the library, which the dialog of „Zagraj” takes the place of.
       if (card.open) deps.close();
       deps.play(card.record.mapId);

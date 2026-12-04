@@ -130,7 +130,8 @@ export function mapCardElement(
   // The game refuses a draft; a map that does not open cannot be played either.
   const playRefused = card.draft ? words.playDraft : broken ? words.missing : null;
   const play = action(words.action.play, false, () => actions.play(card), playRefused);
-  if (playRefused === null) setTip(play, card.open ? words.playOpenTip : words.playTip);
+  if (playRefused === null)
+    setTip(play, card.zip !== null ? words.playZipTip : card.open ? words.playOpenTip : words.playTip);
   play.prepend(element('span', 'editor-card__glyph', SHELL_GLYPH.play));
   first.append(open, play);
   if (card.zip !== null) {

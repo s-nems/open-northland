@@ -33,6 +33,7 @@ export interface FirstScreenDeps {
     | 'openMapId'
     | 'open'
     | 'play'
+    | 'playInPlace'
     | 'exportOpenMap'
     | 'saveOpenMap'
     | 'reopen'
@@ -43,6 +44,8 @@ export interface FirstScreenDeps {
   >;
   /** Opens map `mapId` in the editor; with `play`, asking at once about its match start. */
   readonly open: (mapId: string, play?: boolean) => void;
+  /** Hands the page to the game's match start on map `mapId` as its zip lies (`playInPlace`). */
+  readonly playInPlace: (mapId: string) => void;
   readonly create: (request: NewMapRequest) => void;
   readonly leave: () => void;
 }
@@ -165,6 +168,7 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
     openMapId: () => '',
     open: (mapId) => deps.open(mapId),
     play: (mapId) => deps.open(mapId, true),
+    playInPlace: deps.playInPlace,
     // No map is open on the first screen, so no card writes the open map to a file or saves it.
     exportOpenMap: async () => undefined,
     saveOpenMap: async () => true,

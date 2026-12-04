@@ -114,10 +114,11 @@ Paths below are under `editor/`.
   folder to the system's trash after a question, and it opens the maps folder (`mapsFolder`).
 - Every list of maps asks the desktop shell to scan its maps folder first (`scannedMapsFolder`), so
   a map a person put there or edited by hand shows. „Moje mapy” shows a map played from a zip with
-  „Edytuj”, which unpacks it, and „Zagraj” alone. The editor never opens a zip-held map: every way into
-  it, „Zagraj” from a card and the catalogue's „Otwórz w edytorze” among them, unpacks the zip first
-  (`unpackedForEditing`). „Moje mapy” lists each entry the shell cannot use by name
-  with its reason (`library/folder-problem.ts`); it never touches those entries. It draws once more
+  „Edytuj”, which unpacks it, and „Zagraj” alone, which goes to the game's match start on the zip as
+  it lies (`playInPlace`). The editor never opens a zip-held map: an address that edits it, the
+  catalogue's „Otwórz w edytorze” among them, unpacks the zip first, and one that plays it or comes
+  back from its match opens the library (`editorOpening`). „Moje mapy” lists each entry the shell
+  cannot use by name with its reason (`library/folder-problem.ts`); it never touches those entries. It draws once more
   when the records it listed were made again behind it (`relisted`), and the first screen opens it
   over such entries too.
 - A save retried after `changed` goes on only over the documents it last read, and a session's first

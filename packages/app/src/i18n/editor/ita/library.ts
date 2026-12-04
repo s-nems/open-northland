@@ -68,6 +68,7 @@ export const library = {
   },
   playTip: 'Apre la mappa e chiede se avviare la partita',
   playOpenTip: 'Chiede se avviare la partita sulla mappa aperta',
+  playZipTip: "Apre l'avvio della partita su questa mappa dal file ZIP, senza estrarlo",
   playDraft: "Il gioco non carica una bozza. Apri la mappa: l'editor dice cosa correggere.",
   draftLine: 'Bozza: il gioco non la carica ancora.',
   removeOpen: "Non puoi eliminare questa mappa mentre è aperta nell'editor.",

@@ -115,6 +115,7 @@ async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> 
     mapsFolder: null,
     open: (mapId) => opened.push(mapId),
     play: (mapId) => played.push(mapId),
+    playInPlace: () => undefined,
     start: { newMap: () => started.push('newMap'), copyGameMap: () => started.push('copyGameMap') },
     leave: () => left.push(1),
     closeLabel: words.library.close,
@@ -219,7 +220,7 @@ describe('„Moje mapy”', () => {
     );
   });
 
-  it('offers „Edytuj” for a map played from a zip, unpacks it and opens it, and lists the folder entries it cannot use', async () => {
+  it('offers „Edytuj” for a map played from a zip, which unpacks and opens it, and „Zagraj”, which plays it in place, and lists the folder entries it cannot use', async () => {
     const unpacked: string[] = [];
     let answer: 'unpacked' | 'changed' = 'changed';
     const folder: MapsFolderListing = {
@@ -229,7 +230,8 @@ describe('„Moje mapy”', () => {
         { name: 'Jezioro.zip', reason: 'sameMap', sameAs: 'Jezioro', comparison: 'older' },
       ],
     };
-    const { library, opened } = await twoMaps(() => ({
+    const inPlace: string[] = [];
+    const { library, opened, played } = await twoMaps(() => ({
       mapsFolder: {
         show: async () => undefined,
         scan: async () => folder,
@@ -238,6 +240,7 @@ describe('„Moje mapy”', () => {
           return answer;
         },
       },
+      playInPlace: (mapId) => inPlace.push(mapId),
     }));
     library.show();
     await vi.waitFor(() => expect(cards()).toHaveLength(4));
@@ -252,6 +255,11 @@ describe('„Moje mapy”', () => {
       'Błąd w pliku x.texts.json, wiersz 4, kolumna 5.',
       'Ta sama mapa co „Jezioro”, której używa gra. Ta kopia jest starsza.',
     ]);
+    // „Zagraj” plays the map where the zip lies: no editor, no unpack.
+    press(zip, 'Zagraj');
+    expect(inPlace).toEqual([OTHER_ID]);
+    expect(played).toEqual([]);
+    expect(unpacked).toEqual([]);
     press(zip, 'Edytuj');
     await vi.waitFor(() => expect(document.querySelector('.editor-library .editor-toast')).not.toBeNull());
     expect(opened).toEqual([]);
@@ -577,6 +585,7 @@ describe('„Moje mapy”', () => {
       mapsFolder: null,
       open: () => undefined,
       play: () => undefined,
+      playInPlace: () => undefined,
       start: { newMap: () => undefined, copyGameMap: () => undefined },
       leave: () => undefined,
       closeLabel: words.library.close,

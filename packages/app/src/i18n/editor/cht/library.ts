@@ -63,6 +63,7 @@ export const library = {
   },
   playTip: '開啟地圖並詢問是否開始遊戲',
   playOpenTip: '詢問是否在已開啟的地圖上開始遊戲',
+  playZipTip: '直接從 ZIP 檔案開啟這張地圖的遊戲開始，不解壓',
   playDraft: '遊戲不會載入草稿。開啟地圖：編輯器會說明需要修改什麼。',
   draftLine: '草稿：遊戲暫時不會載入它。',
   removeOpen: '這張地圖在編輯器中開啟時無法刪除。',

@@ -7,24 +7,26 @@ import { loadMapSources } from '../../content/map-source/index.js';
 import { diag } from '../../diag/index.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { currentLocale, formatMessage, mapTextLanguage } from '../../i18n/index.js';
+import { EDITOR_PARAM } from '../../view/address/editor-address.js';
+import { carriedParams, formatSearch } from '../../view/address/params.js';
 import { type BootProgress, dismissBootProgress } from '../../view/boot/progress.js';
 import { webglAvailable } from '../../view/platform/browser-support.js';
 import { desktopMapsPort } from '../../view/platform/desktop-bridge.js';
 import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
 import { haltOnMissingContent, haltOnMissingGraphics } from '../../view/runtime/world/bootstrap.js';
-import { addressedSubMap, opensRestored, withSubMap } from '../address.js';
+import { addressedSubMap, editsMap, opensRestored, withSubMap } from '../address.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
 import { mapChoices } from '../reading/map-choices.js';
 import {
   copyStamp,
+  editorOpening,
   type OpenedMap,
   openBlankMap,
   openMapForEditing,
   servedMap,
   type Unopened,
-  unpackedForEditing,
 } from '../save/open.js';
 import { type ListedMaps, showMapView } from './map-view.js';
 import { groundRulesOf } from './scene.js';
@@ -58,8 +60,18 @@ export async function openMapView(
   boot: BootProgress,
 ): Promise<void> {
   await boot.begin('map');
-  // Every way into the editor, a reload's too, comes here: a zip-held map opens once unpacked.
-  const held = 'mapId' in target ? await unpackedForEditing(target.mapId) : 'ready';
+  // Every way into the editor, a reload's too, comes here: a zip-held map opens once unpacked, and
+  // only to edit it; an address that plays it or comes back from its match opens the library.
+  const held = 'mapId' in target ? await editorOpening(target.mapId, editsMap(params)) : 'ready';
+  if (held === 'library') {
+    dismissBootProgress();
+    const firstScreen = carriedParams();
+    firstScreen.set(EDITOR_PARAM, '');
+    replaceEntryUrl(formatSearch(firstScreen));
+    const { openFirstScreen } = await import('../first-screen/open.js');
+    await openFirstScreen(canvas, words);
+    return;
+  }
   if (held !== 'ready' && 'mapId' in target) {
     dismissBootProgress();
     showEditorNotice(canvas, words, [

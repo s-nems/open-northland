@@ -3,11 +3,13 @@ import { loadIr } from '../../content/ir/load.js';
 import { mapContentNamesOf } from '../../content/map/content-names.js';
 import { installedMapStore, loadMapSources } from '../../content/map-source/index.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
+import { matchStartEntry } from '../../view/address/editor-address.js';
 import { carriedParams, menuSearch } from '../../view/address/params.js';
 import { desktopMapsPort } from '../../view/platform/desktop-bridge.js';
 import { createEntryExit } from '../../view/runtime/entry-exit.js';
 import { haltOnMissingContent } from '../../view/runtime/world/bootstrap.js';
-import { newMapSearch, openingSearch } from '../address.js';
+import { targetSearch } from '../../view/target-search.js';
+import { newMapSearch, openingSearch, playedInPlace } from '../address.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { shownMapsFolder } from '../library/maps-folder.js';
 import { listedTitles } from '../save/copy-name.js';
@@ -53,6 +55,7 @@ export async function openFirstScreen(canvas: HTMLCanvasElement, words: EditorMe
       mapsFolder: shownMapsFolder(),
     },
     open: (id, play = false) => leave(openingSearch(id, play, carriedParams())),
+    playInPlace: (id) => leave(targetSearch(matchStartEntry(playedInPlace(id)))),
     create: (request) => leave(newMapSearch(request, carriedParams())),
     leave: () => leave(menuSearch()),
   });

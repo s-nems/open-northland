@@ -6,6 +6,7 @@ import {
   EDITOR_RETURNED_PARAM,
   EDITOR_STAGE_PARAM,
   EDITOR_SUB_MAP_PARAM,
+  type EditorReturn,
   NEW_MAP_PARAMS,
 } from '../view/address/editor-address.js';
 import { heldPicturePlan, holdPicturePlan } from './first-screen/picture/handoff.js';
@@ -57,6 +58,14 @@ export const asksToPlay = (params: URLSearchParams): boolean => params.has(PLAY_
 
 /** Whether the editor opens by a match's way back, which it says once. */
 export const cameBack = (params: URLSearchParams): boolean => params.has(EDITOR_RETURNED_PARAM);
+
+/** Whether the address `params` opens its map to edit it: neither to ask about its match start nor by
+ *  a match's way back. */
+export const editsMap = (params: URLSearchParams): boolean => !asksToPlay(params) && !cameBack(params);
+
+/** The way back of a match on a map the desktop serves from a zip, which plays in place; a way back
+ *  that finds it still there opens the library (`editsMap`). */
+export const playedInPlace = (mapId: string): EditorReturn => ({ mapId, stage: OPENING_STAGE, subMap: null });
 
 /** `?restored`: the map opens just after a restore wrote it. */
 const RESTORED_PARAM = 'restored';

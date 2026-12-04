@@ -34,7 +34,7 @@ import { nodeBounds, type Tile } from '../../view/picking.js';
 import { desktopMaps } from '../../view/platform/desktop-bridge.js';
 import { patchStoredSettings, readStoredSettings } from '../../view/settings/store.js';
 import { createTooltip } from '../../view/tooltip.js';
-import { OPENING_STAGE } from '../address.js';
+import { OPENING_STAGE, playedInPlace } from '../address.js';
 import { createExportFoot } from '../check/export-foot.js';
 import type { MapProblems } from '../check/problems.js';
 import { editorSeats, rowSentence } from '../check/sentence.js';
@@ -859,6 +859,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     reopen: deps.onRestored,
     play: (mapId) =>
       mapId === deps.saver.mapId ? play.start() : save.leaveAfterAsking(() => deps.onOpen(mapId, true)),
+    playInPlace: (mapId) => save.leaveAfterAsking(() => deps.onPlay(playedInPlace(mapId))),
     // Another map takes this one's place only after the question a map with unsaved work asks.
     start: {
       newMap: () => deps.dialogs.newMap((request) => save.leaveAfterAsking(() => deps.onNew(request))),

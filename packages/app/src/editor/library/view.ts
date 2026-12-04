@@ -78,6 +78,9 @@ export interface LibraryDeps {
   readonly open: (mapId: string) => void;
   /** „Zagraj” on map `mapId`: on the open map at once, on another once it opened in its place. */
   readonly play: (mapId: string) => void;
+  /** „Zagraj” on map `mapId`, which a zip in the maps folder holds: the game's match start on it as the
+   *  zip lies, without the editor, after asking where the open map is not saved. */
+  readonly playInPlace: (mapId: string) => void;
   /** „Nowa mapa” and „Otwórz kopię mapy z gry”, each a dialog over the library. */
   readonly start: LibraryStart;
   /** Leaves for the game's menu, after asking likewise. */
