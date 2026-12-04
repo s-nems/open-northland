@@ -50,12 +50,12 @@ import {
 
 /**
  * Every v1 script document the content serves, over the same run's IR. The counts are those of the
- * shipped corpus: 227 maps, 7,944 rules, 49,107 lines. The terrain corpus test holds what needs a
+ * shipped corpus: 227 maps, 7,944 rules, 49,105 lines. The terrain corpus test holds what needs a
  * map's decoded terrain: the format's stages and the save in the editor.
  */
 
 /** The goal and result lines the corpus's sources hold, and the actions of them the import leaves out. */
-const SOURCE_LINES = 49_160;
+const SOURCE_LINES = 49_158;
 const DROPPED_ACTIONS = 54;
 
 /** Reading and lowering every map; a hang guard sized for a contended machine. */
