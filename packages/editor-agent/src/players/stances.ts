@@ -33,8 +33,22 @@ export function stancesText(script: ScriptDocument): string {
   return parts.length === 0 ? 'none written' : parts.join(', ');
 }
 
-/** `locked 0-1, hidden 0-2`: the relation flags of `script`, or null for none. */
+type RelationFlagKind = ScriptDocument['relationFlags'][number]['kind'];
+
+/** What each relation flag does in the match, said once beside its pairs. */
+const FLAG_MEANINGS: Readonly<Record<RelationFlagKind, string>> = {
+  locked: 'neither player may change the stance in the diplomacy window; rules still do',
+  hidden: "locked, and each is left out of the other's diplomacy window",
+  detailsHidden: 'the diplomacy window refuses a declaration, details hidden',
+  firstMeetingSilent: 'the game reads nothing of it',
+};
+
+/** `locked 0-1, 0-2 (what it does); hidden 1-2 (...)`: the relation flags of `script` by kind, or null
+ *  for none. */
 export function flagsText(script: ScriptDocument): string | null {
   if (script.relationFlags.length === 0) return null;
-  return script.relationFlags.map((flag) => `${flag.kind} ${flag.a}-${flag.b}`).join(', ');
+  const pairs = new Map<RelationFlagKind, string[]>();
+  for (const flag of script.relationFlags)
+    pairs.set(flag.kind, [...(pairs.get(flag.kind) ?? []), `${flag.a}-${flag.b}`]);
+  return [...pairs].map(([kind, held]) => `${kind} ${held.join(', ')} (${FLAG_MEANINGS[kind]})`).join('; ');
 }

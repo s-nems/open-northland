@@ -88,7 +88,7 @@ function overviewLines(call: Call, scope: MapScopeModel): string[] {
     ...script.seats.map((entry) => seatLine(call, script, entry)),
     ...(room === null ? [] : [room]),
     `Stances (from->to, neutral unless written; the format has no teams; write with type "stance", id "from->to"): ${stancesText(script)}.`,
-    ...(flags === null ? [] : [`Relation flags (read only): ${flags}.`]),
+    ...(flags === null ? [] : [`Relation flags (read only; concept "fighting"): ${flags}.`]),
     main
       ? endingLine({ editor: model.editor, script })
       : `Ending: the main map's; read_players with scope "${MAIN_SCOPE}" prints it.`,

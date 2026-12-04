@@ -10,7 +10,6 @@ import {
   isPlanCondition,
   isPlanFlag,
   judgedSeldom,
-  lastsWhileHeld,
   type PlanCondition,
   type PlanTask,
   type RowDefaults,
@@ -34,8 +33,9 @@ import {
   type MapContentNames,
 } from '@open-northland/map-format';
 import type { z } from 'zod';
+import { PLAN_CHECK_SECONDS } from './concepts.js';
 import type { CatalogueEntry } from './entry.js';
-import { EXAMPLE_SEAT, exampleValues, OTHER_SEAT } from './lines.js';
+import { EXAMPLE_SEAT, exampleValues, OTHER_SEAT, SEAT_TRIBE_TEXT } from './lines.js';
 import { templateText } from './template.js';
 import { valueKey } from './values.js';
 
@@ -167,6 +167,7 @@ function signature(shape: Shape, fields: { readonly [field: string]: PlanField }
     if (name === 'kind') return [];
     const field = fields[name];
     if (field === undefined) throw new Error(`plan: field ${name} has no type`);
+    if (name === 'tribe') return [`tribe?: tribe = ${SEAT_TRIBE_TEXT}`];
     const type = name === 'seat' && schema.safeParse(ANY_SEAT).success ? `seat|"${ANY_SEAT}"` : field.type;
     return [`${name}${isOptional(schema) ? '?' : ''}: ${type}`];
   });
@@ -217,12 +218,22 @@ const PLAN_NAMES: PlanNames = {
   orders: (orders) => orders,
 };
 
+/** When each task kind runs, by the game's check of the plan (concept "plan"). */
+const TASK_RUNS: Readonly<Record<TaskKind, string>> = {
+  defend: 'Holds its soldiers from the check its condition holds until a check it does not.',
+  attack:
+    'Holds its soldiers from the check its condition holds until a check it does not; each change of a plan condition gathers the band anew.',
+  spawnPeople: `Spawns its count at each check where some plan condition turned on or off while its own holds, every ${PLAN_CHECK_SECONDS} s at most; once: true spawns only the first time. A timerCycle active 10 s with nothing else changing spawns once per window.`,
+  setStance: 'Runs at the first check its condition holds, and never again.',
+  disband: 'Runs at the first check its condition holds, and never again.',
+};
+
 function rowNotes(row: PlanCondition | PlanTask): string[] {
   if (row.kind === 'signalRaised') return ['Takes the slot of its signal; a rule raises it with setSignal.'];
   if (isPlanCondition(row))
     return judgedSeldom(row.kind) ? ['The game judges area conditions less often than others.'] : [];
   const kind: TaskKind = row.kind;
-  const notes = [lastsWhileHeld(kind) ? 'Runs while its condition holds.' : 'Runs once its condition holds.'];
+  const notes = [TASK_RUNS[kind]];
   if (weighted(kind))
     notes.push('Its weight shares the free soldiers among the defend and attack tasks that hold.');
   if (kind === 'defend') notes.push('With min above 0 and no max it takes nobody.');

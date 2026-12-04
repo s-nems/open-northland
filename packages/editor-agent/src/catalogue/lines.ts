@@ -37,7 +37,7 @@ export const FIELDS_LEGEND =
   'fields: "name: type" must be written; "name?: type = v" is optional, v is its neutral value. "the seat\'s tribe" is the tribe of the seat the line names; beside "wild" write the tribe. Write every line as {"kind": ..., fields}; null is never a valid value.';
 
 /** What an optional tribe beside a seat holds at rest. */
-const SEAT_TRIBE_TEXT = "the seat's tribe";
+export const SEAT_TRIBE_TEXT = "the seat's tribe";
 
 /** When the game counts a seat out, which seatDefeated and the eliminate ending wait for. */
 export const SEAT_OUT =

@@ -4,6 +4,14 @@ import { toolConcepts } from './tool-concepts.js';
 
 /** The most soldiers of one seat its plan's tasks share: the game lists no more. */
 const PLAN_SOLDIER_LIST = 200;
+/** How often the game checks a seat's plan: one turn per 60 ticks of 12 a second, each seat on its own
+ *  tick of that round; the area conditions on every tenth turn. */
+export const PLAN_CHECK_SECONDS = 5;
+const SELDOM_CHECKS = 10;
+/** How far a wild animal of an attacking species looks for a victim round its stay point, and how far
+ *  from it it hunts before it lets go, in nodes. */
+const ANIMAL_AGGRO_NODES = 20;
+const ANIMAL_LEASH_NODES = 40;
 
 export interface Concept {
   readonly name: string;
@@ -207,8 +215,24 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'The stances at the start are apply_edits type stance, id "from->to", with mutual for both ways. The format has no teams: allies are friend both ways, enemies enemy.',
         "Seat 0's soldiers start no fight against seat 1 while 0 -> 1 is not enemy; the first blow seat 1 strikes makes 0 -> 1 enemy for good, and from then on 0 fights back. A computer seat neutral toward a seat that holds it enemy turns enemy on its own turn.",
         'A lobby peace stops fighting between the seats it binds until it ends and leaves the stances as written; it never binds a mapAi seat.',
+        "Relation flags (read_players prints them, the player sets them in the editor's Players stage): locked keeps both players of the pair from changing their stance in the diplomacy window; hidden does that and leaves each out of the other's diplomacy window; detailsHidden refuses a declaration by the reason that details are hidden; firstMeetingSilent is exported but nothing in the game reads it.",
+        'No flag stops a rule: setStance changes a locked pair, and setStanceLocked locks or unlocks a pair during the match.',
       ],
-      terms: ['fight', 'attack', 'war', 'enemy', 'stance', 'neutral', 'hostile', 'sendPeople', 'setStance'],
+      terms: [
+        'fight',
+        'attack',
+        'war',
+        'enemy',
+        'stance',
+        'neutral',
+        'hostile',
+        'sendPeople',
+        'setStance',
+        'locked',
+        'hidden',
+        'relation',
+        'diplomacy',
+      ],
     },
     {
       name: 'spawns',
@@ -219,6 +243,30 @@ function concepts(checkSeconds: number): readonly Concept[] {
         "The attackWaves recipe's arming gives a troop its own group and writes an equipPeople line per good after its spawn; equipping a group arms the survivors of earlier waves again.",
       ],
       terms: ['spawn', 'arm', 'armour', 'armor', 'weapon', 'equip', 'equipPeople', 'soldier', 'hero'],
+    },
+    {
+      name: 'animals',
+      sentence:
+        'A placed animal or a spawnAnimal line puts one animal on its node; its species decides its hit points, its range and whether it attacks.',
+      facts: [
+        'A herd roams by itself: its leader grazes in legs round a stay point that starts on its node, within the distances its species sets, and moves its range away from buildings unless the species ignores houses.',
+        `The species wolves, lions, lionesses, ibexes and "evil_hares" attack unprovoked; bears and elephants fight back for a while after a blow; the others never fight. Only a grown herd leader looks for a victim, within ${ANIMAL_AGGRO_NODES} nodes of its stay point, and lets go past ${ANIMAL_LEASH_NODES}; the herd takes its leader's target.`,
+        "It strikes the nearest of the first kind it finds: soldiers and heroes, then angry animals, then other people, then a seat's animals while angry. It never attacks buildings or vehicles, nor a person with the trait hiddenFromAnimals or invulnerable. A young animal of an attacking species attacks nobody.",
+        'Fields: seat "wild" for a wild animal (a seat owns a tame one, which does not keep the wild range); age "baby_animal" gives the young hit points; group names it for rules; behavior: fixedPlace keeps its range where it is, staysClose narrows it, neverBreeds, takesNoDamage (hunters leave it).',
+        'No field sets a count, a territory or hit points: write one line per animal, at the node its territory starts from.',
+      ],
+      terms: [
+        'animal',
+        'wolf',
+        'wolves',
+        'lion',
+        'bear',
+        'predator',
+        'wild',
+        'herd',
+        'spawnAnimal',
+        'territory',
+      ],
     },
     {
       name: 'buildings',
@@ -246,6 +294,9 @@ function concepts(checkSeconds: number): readonly Concept[] {
         "A computer seat's plan runs beside the game's computer player: conditions held by slot, and tasks that wait for one of them.",
       facts: [
         'A task names its condition by slot, or "always" or "never". defend and attack run while it holds; spawnPeople, setStance and disband run once it holds.',
+        `The game checks a seat's plan every ${PLAN_CHECK_SECONDS} s of game time (someoneInArea and buildingInArea every ${PLAN_CHECK_SECONDS * SELDOM_CHECKS} s). It judges the tasks again only at the first check and at a check where some condition of the plan turned on or off, never at a check where nothing changed.`,
+        'At such a check a spawnPeople task whose condition holds spawns its count; once: true lets it do so only the first time ever. setStance and disband run the first time and never again. A held defend or attack keeps its soldiers between checks, and each change gathers the attack bands anew.',
+        `Example: a timerCycle active 10 s, nothing else changing: the check it turns on is the only change in its window, so a spawnPeople task on it spawns its count once per window (2 swordsmen and 2 archers per cycle with two tasks of count 2); each other condition of the plan that turns on or off inside the window adds one more spawn. The active window spans about activeSeconds / ${PLAN_CHECK_SECONDS} checks.`,
         `The soldiers a plan shares: the seat's fighters and heroes who work in no building and ride nothing, the first ${PLAN_SOLDIER_LIST} of them.`,
         "Each pass the tasks whose condition holds share them by weight. First every attack task, and every defend task with min above 0 and a max, takes its weight's share of the soldiers still free, rounded, at most its max; a task whose share is below its min gets none this pass, and the others share again. Then the defend tasks with min 0 or no max share what is left.",
         'A share is counted from the soldiers alive at that pass, so no tool can tell it ahead: keep a min the seat can field, or it waits until enough soldiers are free.',

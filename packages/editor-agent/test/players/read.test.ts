@@ -31,6 +31,25 @@ describe('read_players', () => {
     `);
   });
 
+  it('names what each relation flag does once beside its pairs', async () => {
+    const script = ScriptDocument.parse({
+      ...rulesScript(),
+      relationFlags: [
+        { kind: 'locked', a: 0, b: 1 },
+        { kind: 'locked', a: 0, b: 2 },
+        { kind: 'firstMeetingSilent', a: 1, b: 2 },
+      ],
+    });
+    const reply = await readPlayers(
+      agentPorts(agentMapPort(agentModel(script, { subMaps: false }))),
+      createAgentSession(),
+      {},
+    );
+    expect(reply.text).toContain(
+      'Relation flags (read only; concept "fighting"): locked 0-1, 0-2 (neither player may change the stance in the diplomacy window; rules still do); firstMeetingSilent 1-2 (the game reads nothing of it).',
+    );
+  });
+
   it("reads a seat's plan with each row's index, slot and sentence, and its etag", async () => {
     const reply = await readPlayers(portsOf(), createAgentSession(), { seat: 1 });
     expect(reply.isError).toBe(false);
