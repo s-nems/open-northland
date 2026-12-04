@@ -5,7 +5,7 @@ import type { Place, ScriptDocument } from '@open-northland/map-format';
 import { z } from 'zod';
 import { type Call, refusalLine } from '../call/index.js';
 import type { PlacementGround } from '../ports/index.js';
-import { type Node, NodeArg, nodeOf } from '../reads/args.js';
+import { NODE_FORMS, type Node, NodeArg, NodeObjectArg, nodeOf } from '../reads/args.js';
 import { knownIds, scopedId, scopeIds, type ThingKind } from '../reads/ids.js';
 import { qualifiedId } from '../session/index.js';
 import type { ScopeLattice } from './lattice.js';
@@ -14,14 +14,14 @@ import { buildingGoal, reachOf } from './walk.js';
 type Unit = ScriptDocument['units'][number];
 type Building = Extract<Unit, { readonly kind: 'building' }>;
 
-const Coordinate = z.number().int().min(0);
+/** Every form an anchor is written in, which a refusal of one and the anchors concept list. */
+export const ANCHOR_WORDS = `an anchor is a node (${NODE_FORMS}), a place or continent id, {"seat": n} or {"between": [a, b]}`;
 
 /** A node, a place or continent id, or a seat's start. A string is a node when it reads "hx,hy". */
-const SingleAnchor = z.union([
-  z.string(),
-  z.strictObject({ hx: Coordinate, hy: Coordinate }),
-  z.strictObject({ seat: z.number().int().min(0).max(SEAT_MAX) }),
-]);
+const SingleAnchor = z.union(
+  [z.string(), NodeObjectArg, z.strictObject({ seat: z.number().int().min(0).max(SEAT_MAX) })],
+  { error: ANCHOR_WORDS },
+);
 
 /** How a between anchor joins its two ends. */
 const ALONG = ['walk', 'line'] as const;
@@ -31,14 +31,17 @@ const PERCENT = 100;
 
 /** Where a terrain read or a spot search starts: a single anchor, or the node between two along the
  *  walk that joins them, else the straight line. */
-export const AnchorArg = z.union([
-  SingleAnchor,
-  z.strictObject({
-    between: z.tuple([SingleAnchor, SingleAnchor]),
-    along: z.enum(ALONG).optional(),
-    at: z.number().min(0).max(1).optional(),
-  }),
-]);
+export const AnchorArg = z.union(
+  [
+    SingleAnchor,
+    z.strictObject({
+      between: z.tuple([SingleAnchor, SingleAnchor]),
+      along: z.enum(ALONG).optional(),
+      at: z.number().min(0).max(1).optional(),
+    }),
+  ],
+  { error: ANCHOR_WORDS },
+);
 export type AnchorWritten = z.infer<typeof AnchorArg>;
 
 /** How a client lists an anchor: by the word alone, short where a tool takes several anchors; the

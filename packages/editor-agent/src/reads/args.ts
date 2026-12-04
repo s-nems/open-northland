@@ -5,11 +5,24 @@ export type ArgsAnswer<Args> =
   | { readonly ok: true; readonly args: Args }
   | { readonly ok: false; readonly reply: ToolReply };
 
-/** A node of the lattice as an agent writes it: `{"hx": 230, "hy": 151}` or `"230,151"`. */
-export const NodeArg = z.union([
-  z.strictObject({ hx: z.number().int(), hy: z.number().int() }),
-  z.string().regex(/^\s*-?\d+\s*,\s*-?\d+\s*$/, 'a node is "hx,hy"'),
+const Coordinate = z.number().int();
+const NODE_TEXT = /^\s*-?\d+\s*,\s*-?\d+\s*$/;
+
+/** Every form a node is written in, which a refusal of a node and the anchors concept list. */
+export const NODE_FORMS = '"hx,hy", {"hx": n, "hy": n}, {"x": n, "y": n}, [hx, hy] or {"node": "hx,hy"}';
+
+/** A node written as an object or a pair, which {@link nodeOf} reads as the text form. */
+export const NodeObjectArg = z.union([
+  z.strictObject({ hx: Coordinate, hy: Coordinate }),
+  z.strictObject({ x: Coordinate, y: Coordinate }),
+  z.tuple([Coordinate, Coordinate]),
+  z.strictObject({ node: z.string().regex(NODE_TEXT) }),
 ]);
+
+/** A node of the lattice in any form an agent writes it (`"230,151"`, `{"hx": 230, "hy": 151}`, ...). */
+export const NodeArg = z.union([NodeObjectArg, z.string().regex(NODE_TEXT)], {
+  error: `a node is ${NODE_FORMS}`,
+});
 
 type JsonSchema = Record<string, unknown>;
 
@@ -77,9 +90,13 @@ export interface Node {
   readonly hy: number;
 }
 
-/** The node `written` names; `NodeArg` already checked its form. */
+/** The node `written` names in any of its forms; `NodeArg` already checked the form. */
 export function nodeOf(written: z.infer<typeof NodeArg>): Node {
-  if (typeof written !== 'string') return written;
+  if (Array.isArray(written)) return { hx: written[0], hy: written[1] };
+  if (typeof written === 'object') {
+    if ('node' in written) return nodeOf(written.node);
+    return 'x' in written ? { hx: written.x, hy: written.y } : { hx: written.hx, hy: written.hy };
+  }
   const [hx = 0, hy = 0] = written.split(',').map((part) => Number.parseInt(part, 10));
   return { hx, hy };
 }

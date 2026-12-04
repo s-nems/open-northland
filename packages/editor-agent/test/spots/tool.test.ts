@@ -47,6 +47,16 @@ describe('find_spots', () => {
     expect(order).toEqual(sorted);
   });
 
+  it('takes a node in every form it is written in, and lists the forms when one is wrong', async () => {
+    const plain = await find({ for: 'person', near: '20,8', count: 3 });
+    for (const near of [{ node: '20,8' }, { x: 20, y: 8 }, { hx: 20, hy: 8 }, [20, 8]])
+      expect((await find({ for: 'person', near, count: 3 })).text).toBe(plain.text);
+    const wrong = await find({ for: 'person', near: { place: '20,8' } });
+    expect(wrong.text).toContain(
+      'near: an anchor is a node ("hx,hy", {"hx": n, "hy": n}, {"x": n, "y": n}, [hx, hy] or {"node": "hx,hy"}), a place or continent id, {"seat": n} or {"between": [a, b]}.',
+    );
+  });
+
   it('starts from the first unit of a seat without headquarters, and says so', async () => {
     const reply = await find({ for: 'person', near: { seat: 1 }, count: 1 });
     expect(reply.text).toContain("near seat 1's first unit u3 at 30,14 (it has no headquarters)");

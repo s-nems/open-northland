@@ -1,5 +1,6 @@
 import { DEFAULT_RESPONSE_CHARS } from '../budget/index.js';
 import { MAX_NOTE_CHARS } from '../edits/envelope.js';
+import { NODE_FORMS } from '../reads/args.js';
 import { LABELS_ABOVE_RULES } from '../reads/script.js';
 import { MAX_UNIT_ROWS } from '../reads/things.js';
 import { DEFAULT_MAX_DISTANCE, DEFAULT_SPOT_COUNT, MAX_DISTANCE, MAX_SPOT_COUNT } from '../spots/tool.js';
@@ -175,7 +176,7 @@ export function toolConcepts(): readonly Concept[] {
       sentence:
         'An anchor (near, reachable_from, same_continent_as and avoid[].near of find_spots, near of read_terrain) is a node, a place, a continent, a seat or a node between two of them.',
       facts: [
-        'A node "hx,hy"; a place id (its centre); a continent or water body id such as "c3" (its centre); {"seat": n}: its headquarters, else its first unit.',
+        `A node, written ${NODE_FORMS} (every tool taking a node takes each); a place id (its centre); a continent or water body id such as "c3" (its centre); {"seat": n}: its headquarters, else its first unit.`,
         '{"between": [a, b], "at"?: 0..1, "along"?: "line"}: the node at that share (half by default) of the walk joining a and b, or of the straight line with "along": "line".',
         "reachable_from keeps the spots a person walks to from it; avoid keeps those more than distance hexes off each anchor (default an area's range, else 0).",
         'Example: {"near": {"between": [{"seat": 0}, {"seat": 1}]}, "reachable_from": {"seat": 0}}',
