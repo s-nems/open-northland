@@ -132,10 +132,9 @@ function buildOrder(context: OrderContext): PlayerCommand | null {
           if (!probe.canPlace(x, y)) continue;
           return {
             kind: 'placeBuilding',
-            buildingType: type.typeId,
+            ...systems.placingHouse(sim.content, type.typeId, tribe),
             x,
             y,
-            tribe,
             owner: seat,
             underConstruction: true,
           };

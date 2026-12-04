@@ -36,10 +36,9 @@ export function placeSandboxBuilding(
   const node = cellAnchorNode(x, y);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: resolveVikingBuilding(ref).typeId,
+    ...systems.placingHouse(sim.content, resolveVikingBuilding(ref).typeId, PRIMARY_TRIBE),
     x: node.hx,
     y: node.hy,
-    tribe: PRIMARY_TRIBE,
     owner,
     force: true,
     ...(opts.fillStock ? { fillStock: true } : {}),
@@ -79,7 +78,11 @@ export function placeBuiltSandboxBuildingAtNode(
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(node.hx, node.hy));
   const level = buildingLevelForType(sim.content, typeId);
-  sim.world.add(e, Building, { buildingType: typeId, tribe: opts.tribe ?? PRIMARY_TRIBE, built: ONE, level });
+  sim.world.add(e, Building, {
+    ...systems.standingHouse(sim.content, typeId, opts.tribe ?? PRIMARY_TRIBE),
+    built: ONE,
+    level,
+  });
   const amounts = new Map<number, number>();
   if (opts.fillStock === true) {
     for (const slot of def?.stock ?? []) if (slot.capacity > 0) amounts.set(slot.goodType, slot.capacity);
@@ -114,8 +117,7 @@ export function placeSandboxSite(
   sim.world.add(e, Position, positionOfNode(node.hx, node.hy));
   const level = buildingLevelForType(sim.content, typeId);
   sim.world.add(e, Building, {
-    buildingType: typeId,
-    tribe: opts.tribe ?? PRIMARY_TRIBE,
+    ...systems.standingHouse(sim.content, typeId, opts.tribe ?? PRIMARY_TRIBE),
     built: NONE,
     level,
   });

@@ -69,10 +69,9 @@ function build(sim: Simulation): void {
   const well = cellAnchorNode(WELL.x, WELL.y);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: BUILDING_WELL,
+    ...systems.placingHouse(sim.content, BUILDING_WELL, PRIMARY_TRIBE),
     x: well.hx,
     y: well.hy,
-    tribe: PRIMARY_TRIBE,
     owner: HUMAN_PLAYER,
     paper: { ...WELL_PAPER },
   });

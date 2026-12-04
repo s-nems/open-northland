@@ -1,4 +1,4 @@
-import { cellAnchorNode, components, ONE } from '@open-northland/sim';
+import { cellAnchorNode, components, ONE, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_BUILDER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
@@ -25,10 +25,9 @@ export const farmConstructionScene: SceneDefinition = {
     const bill = buildingDef(sim, BUILDING_FARM)?.construction ?? [];
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: BUILDING_WAREHOUSE_00,
+      ...systems.placingHouse(sim.content, BUILDING_WAREHOUSE_00, PRIMARY_TRIBE),
       x: depot.hx,
       y: depot.hy,
-      tribe: PRIMARY_TRIBE,
       owner: HUMAN_PLAYER,
       force: true,
       initialGoods: bill.map((line) => ({ good: line.goodType, amount: line.amount * 4 })),

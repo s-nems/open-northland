@@ -1,4 +1,11 @@
-import { cellAnchorNode, components, ONE, positionOfNode, type Simulation } from '@open-northland/sim';
+import {
+  cellAnchorNode,
+  components,
+  ONE,
+  positionOfNode,
+  type Simulation,
+  systems,
+} from '@open-northland/sim';
 import { grassTerrain, VIKING } from '../../catalog/buildings.js';
 import { WONDER_TRIBE, WONDERS } from '../../catalog/wonders.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
@@ -38,7 +45,11 @@ function placeWonder(sim: Simulation, typeId: number, level: number, x: number, 
   const node = cellAnchorNode(x, y);
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(node.hx, node.hy));
-  sim.world.add(e, Building, { buildingType: typeId, tribe: WONDER_TRIBE, built: ONE, level });
+  sim.world.add(e, Building, {
+    ...systems.standingHouse(sim.content, typeId, WONDER_TRIBE),
+    built: ONE,
+    level,
+  });
   sim.world.add(e, Stockpile, { amounts: new Map() });
   const hitpoints = sim.content.buildings.find((b) => b.typeId === typeId)?.hitpoints;
   if (hitpoints !== undefined) sim.world.add(e, Health, { hitpoints, max: hitpoints });

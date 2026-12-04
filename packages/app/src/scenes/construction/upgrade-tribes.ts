@@ -1,5 +1,5 @@
 import type { Simulation } from '@open-northland/sim';
-import { components, ONE } from '@open-northland/sim';
+import { components, ONE, systems } from '@open-northland/sim';
 import { grassTerrain, VIKING } from '../../catalog/buildings.js';
 import { JOB_BUILDER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
@@ -49,7 +49,7 @@ function build(sim: Simulation): void {
 function finishedNextTier(sim: Simulation, tribe: number): boolean {
   for (const e of sim.world.query(Building)) {
     const b = sim.world.get(e, Building);
-    if (b.buildingType === NEXT_TIER && b.tribe === tribe && b.built >= ONE) return true;
+    if (b.buildingType === NEXT_TIER && systems.houseNationOf(b) === tribe && b.built >= ONE) return true;
   }
   return false;
 }

@@ -1,5 +1,5 @@
 import type { Simulation } from '@open-northland/sim';
-import { cellAnchorNode, components, ONE } from '@open-northland/sim';
+import { cellAnchorNode, components, ONE, systems } from '@open-northland/sim';
 import { grassTerrain, VIKING } from '../../catalog/buildings.js';
 import { FRANK } from '../../catalog/civilizations.js';
 import { JOB_BUILDER } from '../../catalog/jobs.js';
@@ -51,10 +51,9 @@ function build(sim: Simulation): void {
   const hq = cellAnchorNode(HQ.x, HQ.y);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: BUILDING_HEADQUARTERS,
+    ...systems.placingHouse(sim.content, BUILDING_HEADQUARTERS, PRIMARY_TRIBE),
     x: hq.hx,
     y: hq.hy,
-    tribe: PRIMARY_TRIBE,
     owner: HUMAN_PLAYER,
     force: true,
     fillStock: true,
@@ -77,7 +76,7 @@ function build(sim: Simulation): void {
 function finishedFrank(sim: Simulation, type: number): boolean {
   for (const e of sim.world.query(Building)) {
     const b = sim.world.get(e, Building);
-    if (b.buildingType === type && b.tribe === FRANK && b.built >= ONE) return true;
+    if (b.buildingType === type && systems.houseNationOf(b) === FRANK && b.built >= ONE) return true;
   }
   return false;
 }

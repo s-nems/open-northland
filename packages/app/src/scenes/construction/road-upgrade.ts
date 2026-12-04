@@ -1,5 +1,5 @@
 import type { Simulation } from '@open-northland/sim';
-import { components } from '@open-northland/sim';
+import { components, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_BUILDER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
@@ -50,10 +50,9 @@ function build(sim: Simulation): void {
   placeBuiltSandboxBuildingAtNode(sim, BUILDING_DRUID_HUT, DRUID_HUT_NODE.hx, DRUID_HUT_NODE.hy);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: BUILDING_DRUID_HUT,
+    ...systems.placingHouse(sim.content, BUILDING_DRUID_HUT, PRIMARY_TRIBE),
     x: DRUID_SITE_NODE.hx,
     y: DRUID_SITE_NODE.hy,
-    tribe: PRIMARY_TRIBE,
     owner: HUMAN_PLAYER,
     underConstruction: true,
     force: true,

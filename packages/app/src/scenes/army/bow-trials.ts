@@ -185,10 +185,9 @@ function arenaSpawns(sim: Simulation, arena: Arena, frame: Frame): Command[] {
         ...blue,
         {
           kind: 'placeBuilding',
-          buildingType: resolveVikingBuilding(arena.tower).typeId,
+          ...systems.placingHouse(sim.content, resolveVikingBuilding(arena.tower).typeId, PRIMARY_TRIBE),
           x: at.hx,
           y: at.hy,
-          tribe: PRIMARY_TRIBE,
           owner: ENEMY_PLAYER,
           // Served content gates the tower behind progression; the sandbox catalog does not.
           ignoreTechnology: true,

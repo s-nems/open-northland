@@ -1,5 +1,5 @@
 import type { Simulation } from '@open-northland/sim';
-import { cellAnchorNode, components, ONE } from '@open-northland/sim';
+import { cellAnchorNode, components, ONE, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_BUILDER, JOB_CARRIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
@@ -47,10 +47,9 @@ function build(sim: Simulation): void {
   const depot = cellAnchorNode(DEPOT.x, DEPOT.y);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: BUILDING_WAREHOUSE_00,
+    ...systems.placingHouse(sim.content, BUILDING_WAREHOUSE_00, PRIMARY_TRIBE),
     x: depot.hx,
     y: depot.hy,
-    tribe: PRIMARY_TRIBE,
     owner: HUMAN_PLAYER,
     force: true,
     initialGoods: [

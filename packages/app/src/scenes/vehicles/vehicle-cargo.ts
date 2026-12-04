@@ -55,10 +55,9 @@ function build(sim: Simulation): void {
   const depot = cellAnchorNode(DEPOT.x, DEPOT.y);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: BUILDING_WAREHOUSE_00,
+    ...systems.placingHouse(sim.content, BUILDING_WAREHOUSE_00, PRIMARY_TRIBE),
     x: depot.hx,
     y: depot.hy,
-    tribe: PRIMARY_TRIBE,
     owner: HUMAN_PLAYER,
     force: true,
   });

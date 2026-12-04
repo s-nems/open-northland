@@ -1,4 +1,4 @@
-import { components, type Simulation } from '@open-northland/sim';
+import { components, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
@@ -43,7 +43,7 @@ function warehouseWater(sim: Simulation): number[] {
   for (const e of sim.world.query(Building, Stockpile)) {
     const building = sim.world.get(e, Building);
     if (building.buildingType !== BUILDING_WAREHOUSE_00) continue;
-    byTribe.set(building.tribe, sim.world.get(e, Stockpile).amounts.get(water) ?? 0);
+    byTribe.set(systems.houseNationOf(building), sim.world.get(e, Stockpile).amounts.get(water) ?? 0);
   }
   return CIVILIZATIONS.map((tribe) => byTribe.get(tribe) ?? 0);
 }

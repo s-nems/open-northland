@@ -79,10 +79,9 @@ function build(sim: Simulation): void {
   const depot = cellAnchorNode(WAREHOUSE.x, WAREHOUSE.y);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: BUILDING_WAREHOUSE_00,
+    ...systems.placingHouse(sim.content, BUILDING_WAREHOUSE_00, PRIMARY_TRIBE),
     x: depot.hx,
     y: depot.hy,
-    tribe: PRIMARY_TRIBE,
     owner: HUMAN_PLAYER,
     force: true,
     initialGoods: bill.map((line) => ({ good: line.goodType, amount: line.amount * BILL_MULTIPLE })),

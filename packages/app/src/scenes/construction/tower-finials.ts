@@ -1,4 +1,4 @@
-import { components, type Entity, type Simulation } from '@open-northland/sim';
+import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain, VIKING } from '../../catalog/buildings.js';
 import { FRANK, SARACEN } from '../../catalog/civilizations.js';
 import { JOB_ARCHER } from '../../catalog/jobs.js';
@@ -40,7 +40,7 @@ function heldTowers(sim: Simulation, tribe: number): number {
   for (const e of sim.world.query(Garrison)) posts.add(sim.world.get(e, Garrison).post);
   let held = 0;
   for (const e of sim.world.query(Building))
-    if (sim.world.get(e, Building).tribe === tribe && posts.has(e)) held++;
+    if (systems.houseNationOf(sim.world.get(e, Building)) === tribe && posts.has(e)) held++;
   return held;
 }
 

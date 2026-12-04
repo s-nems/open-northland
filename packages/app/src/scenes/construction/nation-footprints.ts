@@ -1,6 +1,6 @@
-import { buildingFootprintFor, footprintCellDx } from '@open-northland/data';
+import { footprintCellDx } from '@open-northland/data';
 import type { Simulation } from '@open-northland/sim';
-import { buildingWalkBodyOf, components, nodeOfPosition } from '@open-northland/sim';
+import { buildingWalkBodyOf, components, nodeOfPosition, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { CIVILIZATIONS } from '../../catalog/civilizations.js';
 import { JOB_CIVILIST, JOB_WOMAN } from '../../catalog/jobs.js';
@@ -96,9 +96,7 @@ function build(sim: Simulation): void {
 export function anySettlerOnWalls(sim: Simulation): boolean {
   const walls = new Set<string>();
   for (const e of sim.world.query(Building, Position)) {
-    const b = sim.world.get(e, Building);
-    const type = sim.content.buildings.find((row) => row.typeId === b.buildingType);
-    const footprint = type === undefined ? undefined : buildingFootprintFor(type, b.tribe, b.record);
+    const footprint = systems.houseFootprintOf(sim.content, sim.world.get(e, Building));
     const p = sim.world.get(e, Position);
     const anchor = nodeOfPosition(p.x, p.y);
     for (const cell of footprint?.blocked ?? []) {

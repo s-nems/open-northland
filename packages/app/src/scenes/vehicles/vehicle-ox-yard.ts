@@ -1,4 +1,4 @@
-import { cellAnchorNode, components, type Entity, type Simulation } from '@open-northland/sim';
+import { cellAnchorNode, components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { ANIMAL_TRIBE_CATTLE } from '../../catalog/animal-tribes.js';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
@@ -23,10 +23,9 @@ function build(sim: Simulation): void {
   const depot = cellAnchorNode(4, 20);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: BUILDING_WAREHOUSE_00,
+    ...systems.placingHouse(sim.content, BUILDING_WAREHOUSE_00, PRIMARY_TRIBE),
     x: depot.hx,
     y: depot.hy,
-    tribe: PRIMARY_TRIBE,
     owner: HUMAN_PLAYER,
     force: true,
     initialGoods: [{ good: goodBySlug(sim, 'wood'), amount: 60 }],

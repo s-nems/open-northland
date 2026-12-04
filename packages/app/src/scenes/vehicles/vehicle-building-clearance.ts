@@ -6,6 +6,7 @@ import {
   nodeOfPosition,
   positionOfNode,
   type Simulation,
+  systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
@@ -47,8 +48,7 @@ function build(sim: Simulation): void {
     sim.enqueueAt(
       adminCommand({
         kind: 'placeBuilding',
-        buildingType: BUILDING_HOME_00,
-        tribe: PRIMARY_TRIBE,
+        ...systems.placingHouse(sim.content, BUILDING_HOME_00, PRIMARY_TRIBE),
         owner: HUMAN_PLAYER,
         x: at.hx,
         y: at.hy,
@@ -91,10 +91,7 @@ export const vehicleBuildingClearanceScene: SceneDefinition = {
       label: 'every vehicle stands clear of the foundations and doors',
       predicate: (sim) => {
         const cells = [...sim.world.query(Building, Position)].flatMap((e) => {
-          const building = sim.world.get(e, Building);
-          const type = sim.content.buildings.find((b) => b.typeId === building.buildingType);
-          const fp =
-            type === undefined ? undefined : buildingFootprintFor(type, building.tribe, building.record);
+          const fp = systems.houseFootprintOf(sim.content, sim.world.get(e, Building));
           if (fp === undefined) return [];
           const pos = sim.world.get(e, Position);
           const at = nodeOfPosition(pos.x, pos.y);
