@@ -60,4 +60,43 @@ describe('apply_edits ending', () => {
       'ops[0].value.choice  endingNotOffered  got "timeLimit" on a skirmish. A skirmish offers eliminate, goods, inhabitants, soldiers, ownRules.',
     );
   });
+
+  it("refuses beside an ending replace the ops on the ending's folder and its rules, which it rewrites", async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    await apply(ports, [
+      { op: 'replace', type: 'ending', if_match: etagOf(map), value: { choice: 'soldiers', amount: 40 } },
+    ]);
+    const before = map.model.main.script;
+    const ending = (more: object) => [
+      { op: 'replace', type: 'ending', if_match: etagOf(map), value: { choice: 'ownRules' } },
+      more,
+    ];
+
+    const named = await apply(
+      ports,
+      ending({ op: 'add_lines', id: 'r1', actions: [{ kind: 'switchOffRule', rule: 'r6' }] }),
+    );
+    const created = await apply(
+      ports,
+      ending({ op: 'create', type: 'rule', value: { folder: 'f3', actions: [] } }),
+    );
+    const patched = await apply(
+      ports,
+      ending({ op: 'patch', type: 'rule', id: 'r6', value: { label: 'Mine' } }),
+    );
+
+    expect([named, created, patched].map((reply) => reply.text.split('\n').slice(2))).toEqual([
+      [
+        'ops[0]  endingFolder  r1 names r6, a rule of the folder f3 the editor wrote for the ending, which ops[0] rewrites. Send the ending in a call of its own, then write the rules it leaves.',
+      ],
+      [
+        'ops[0]  endingFolder  new rule r7 goes into the folder f3 the editor wrote for the ending, which ops[0] rewrites. Send the ending in a call of its own, then write the rules it leaves.',
+      ],
+      [
+        'ops[1].id  endingFolder  r6 is in the folder f3 the editor wrote for the ending, which ops[0] rewrites. Send the ending in a call of its own, then write the rules it leaves.',
+      ],
+    ]);
+    expect(map.model.main.script).toBe(before);
+  });
 });

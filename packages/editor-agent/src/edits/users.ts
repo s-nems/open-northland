@@ -34,6 +34,9 @@ function namingKinds(rule: Rule, id: string): string[] {
   return [...new Set(kinds)];
 }
 
+/** Whether a line of `rule` names rule, place or group `id`. */
+export const namesRule = (rule: Rule, id: string): boolean => namingKinds(rule, id).length > 0;
+
 /** How rule `rule` names `id` as the batch leaves it: its lines and its objective; nothing for a
  *  rule the batch deletes. */
 function ruleUsers(rule: RuleId, id: string, batch: Batch): User[] {

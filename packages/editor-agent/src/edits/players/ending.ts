@@ -12,10 +12,12 @@ import type { FolderId, ScriptDocument } from '@open-northland/map-format';
 import { z } from 'zod';
 import { counted, endingEtag, endingView, verdictRules } from '../../players/index.js';
 import type { Batch } from '../batch.js';
+import { isLineOp } from '../envelope.js';
 import type { Draft, EntityHandler, OpHandler } from '../handler.js';
 import { type Problem, problem, sent } from '../problems.js';
 import { valuePath } from '../things.js';
 import { contentIn } from '../units/value.js';
+import { namesRule } from '../users.js';
 
 export const ENDING_ID = 'ending';
 const EDITED = 'edited';
@@ -135,8 +137,45 @@ function settingOf(
   return problems.length > 0 ? { problems } : { setting, edited: edited.data };
 }
 
+/** The ops of the batch beside the ending's replace that touch the folder the editor wrote for the
+ *  stored ending, which the replace rewrites: an op on the folder or one of its rules, a rule the batch
+ *  puts in it, a line the batch writes that names one of its rules. */
+function endingFolderProblems(batch: Batch, at: number): Problem[] {
+  const folder = batch.editor.ending.folder;
+  const held = batch.documents.script.folders.find((each) => each.id === folder);
+  if (folder === undefined || held === undefined) return [];
+  const inside = new Set<string>(held.rules.map((rule) => rule.id));
+  const own = `the folder ${folder} the editor wrote for the ending, which ops[${at}] rewrites`;
+  const again = 'Send the ending in a call of its own, then write the rules it leaves.';
+  const problems: Problem[] = [];
+  for (const op of batch.ops) {
+    if (op === null || op.index === at || op.op === 'create' || !('id' in op)) continue;
+    const touches =
+      (op.type === 'folder' && op.id === folder) ||
+      ((op.type === 'rule' || isLineOp(op.op)) && inside.has(op.id));
+    if (touches)
+      problems.push(problem(['ops', op.index, 'id'], 'endingFolder', `${op.id} is in ${own}. ${again}`));
+  }
+  for (const [rule, placed] of batch.placed)
+    if (placed === folder)
+      problems.push(problem(['ops', at], 'endingFolder', `new rule ${rule} goes into ${own}. ${again}`));
+  const written = new Map(batch.written);
+  for (const each of batch.lineDraft.script.folders.flatMap((entry) => entry.rules))
+    if (batch.storedRule(each.id)?.rule !== each) written.set(each.id, each);
+  for (const [rule, lines] of written) {
+    if (inside.has(rule)) continue;
+    for (const named of inside)
+      if (namesRule(lines, named))
+        problems.push(
+          problem(['ops', at], 'endingFolder', `${rule} names ${named}, a rule of ${own}. ${again}`),
+        );
+  }
+  return problems;
+}
+
 const replace: OpHandler<'replace'> = {
   validate(op, _id, batch) {
+    batch.deferred.push(() => endingFolderProblems(batch, op.index));
     const parsed = settingOf(op.value, op.index, batch);
     if ('problems' in parsed) return { ok: false, problems: parsed.problems };
     const { setting, edited } = parsed;
