@@ -39,6 +39,7 @@ import { LEFT_BUTTON } from '../../controls/pointer-buttons.js';
 import { minimapSizeGlyph } from '../glyphs.js';
 import { createMinimapFilters, type MinimapFilterControl } from './filters.js';
 import { createMinimapMarks, type MinimapRoles } from './marks.js';
+import { objectChanges } from './object-changes.js';
 import { createPreviewBake } from './preview-bake.js';
 
 /** The minimap's longer side at each size, design px, each at most this share of the view's width and
@@ -60,14 +61,6 @@ const START_NUMBER_PX = 9;
 const START_NUMBER_FAMILY = '"Alegreya Sans", sans-serif';
 /** The large minimap's starts carry their numbers. */
 const NUMBERED_SIDE_PX = 300;
-/** Whether two worlds' forest and ore stand alike, so a world built anew needs no new ground. */
-function sameObjects(a: MinimapObjects, b: MinimapObjects): boolean {
-  if (a.types !== b.types && a.types.join() !== b.types.join()) return false;
-  if (a.placements.length !== b.placements.length) return false;
-  for (let at = 0; at < a.placements.length; at++) if (a.placements[at] !== b.placements[at]) return false;
-  return true;
-}
-
 /** The map cell of cell `cell` of `box`, row-major over the box. */
 function cellOfBox(terrain: SceneTerrain, box: CellBox, cell: number): number {
   const columns = box.maxCol - box.minCol + 1;
@@ -265,9 +258,10 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     }
   };
 
-  /** The forest and ore the ground was last baked with, and the ones the next bake hands the baker. */
+  /** The forest and ore of the world shown, and what the next bake hands the baker of them: the whole
+   *  set, or the changes since the set it holds. */
   let objects: MinimapObjects | null = null;
-  let objectsDue: MinimapObjects | null = null;
+  let objectsDue: MinimapBakeObjects = {};
 
   /** The size button's picture of the size, and its name with the next size. */
   const showSize = (): void => {
@@ -335,8 +329,8 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     const from = baker;
     const pxW = canvas.width;
     const pxH = canvas.height;
-    const given: MinimapBakeObjects = objectsDue === null ? {} : { objects: objectsDue };
-    objectsDue = null;
+    const given = objectsDue;
+    objectsDue = {};
     void from.bake(pxW, pxH, filters.ground, given).then(
       (picture) => {
         if (!disposed && from === baker && canvas.width === pxW && canvas.height === pxH)
@@ -351,7 +345,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
         baker = createInlineMinimapBaker(minimapBakeScene(terrain, colourOfCell));
         inline = true;
         // The new baker holds no forest or ore yet.
-        objectsDue = objects;
+        objectsDue = objects === null ? {} : { objects };
         bake();
       },
     );
@@ -417,8 +411,16 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     },
     showWorld(world) {
       marks.showWorld(world.snapshot);
-      if (objects !== null && sameObjects(objects, world.objects)) return;
-      objects = objectsDue = world.objects;
+      const next = world.objects;
+      const changes = objects === null ? null : objectChanges(objects, next);
+      objects = next;
+      if (changes !== null && changes.changes.length === 0) return;
+      // A world built anew hands the baker what moved, as the game does, so it repaints only those tiles;
+      // changes it has yet to take, or types named anew, go as the whole set.
+      objectsDue =
+        changes === null || objectsDue.objects !== undefined || objectsDue.changes !== undefined
+          ? { objects: next }
+          : { changes };
       if (layout !== null) bake();
     },
     roadsChanged: (box) => marks.roadsChanged(box),

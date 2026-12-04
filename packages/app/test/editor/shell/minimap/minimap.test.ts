@@ -5,7 +5,11 @@ import { MINIMAP_GROUND_MODES } from '@open-northland/render/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EDITOR_MINIMAP_LAYERS } from '../../../../src/editor/shell/minimap/filters.js';
 import { createEditorMinimap } from '../../../../src/editor/shell/minimap/minimap.js';
-import type { MinimapBakeScene, MinimapPatchBaker } from '../../../../src/hud/minimap/bake.js';
+import type {
+  MinimapBakeObjects,
+  MinimapBakeScene,
+  MinimapPatchBaker,
+} from '../../../../src/hud/minimap/bake.js';
 import { EDITOR_MINIMAP_FILTERS, type MinimapFilters } from '../../../../src/hud/minimap/filters.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
@@ -15,19 +19,29 @@ interface MadeBaker {
   readonly thread: 'worker' | 'page';
   readonly scene: MinimapBakeScene;
   readonly pending: ((error: Error) => void)[];
-  /** The ground mode of each bake asked for. */
+  /** The ground mode of each bake asked for, and the forest and ore it was handed. */
   readonly modes: string[];
+  readonly objects: MinimapBakeObjects[];
   readonly patches: { readonly box: CellBox; readonly part: MinimapBakeScene }[];
   disposed: boolean;
 }
 const bakers: MadeBaker[] = [];
 
 function recordedBaker(thread: MadeBaker['thread'], scene: MinimapBakeScene): MinimapPatchBaker {
-  const made: MadeBaker = { thread, scene, pending: [], modes: [], patches: [], disposed: false };
+  const made: MadeBaker = {
+    thread,
+    scene,
+    pending: [],
+    modes: [],
+    objects: [],
+    patches: [],
+    disposed: false,
+  };
   bakers.push(made);
   return {
-    bake: (_width, _height, mode) => {
+    bake: (_width, _height, mode, objects = {}) => {
       made.modes.push(mode);
+      made.objects.push(objects);
       return new Promise((_resolve, reject) => made.pending.push(reject));
     },
     patch: (box, part) => made.patches.push({ box, part }),
@@ -99,6 +113,36 @@ describe("the editor's minimap", () => {
     const [patch] = baker?.patches ?? [];
     expect(patch?.box).toEqual({ minCol: 1, maxCol: 2, minRow: 1, maxRow: 2 });
     expect(patch?.part).toMatchObject({ width: 2, height: 2, typeIds: [5, 40, 9, 10] });
+    minimap.dispose();
+  });
+
+  it('hands its baker the forest and ore of a world built anew by what moved, and nothing for the same', async () => {
+    const view = document.body.appendChild(document.createElement('div'));
+    const minimap = createEditorMinimap({
+      words: (await loadEditorMessages('pol')).shell,
+      terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
+      cellColours: null,
+      view,
+      size: 's',
+      keepSize: () => {},
+      controls: document.createElement('div'),
+      onJump: () => {},
+      ...marking,
+    });
+    view.append(minimap.element);
+    resized();
+    const snapshot = { tick: 0, entities: [], events: [] };
+    const world = (...placements: number[]) => ({
+      snapshot,
+      objects: { types: ['tree'], placements: Int32Array.from(placements) },
+    });
+    minimap.showWorld(world(1, 1, 0));
+    minimap.showWorld(world(1, 1, 0, 3, 3, 0));
+    minimap.showWorld(world(1, 1, 0, 3, 3, 0));
+    expect(bakers[0]?.objects.slice(1)).toEqual([
+      { objects: { types: ['tree'], placements: Int32Array.from([1, 1, 0]) } },
+      { changes: { types: ['tree'], changes: Int32Array.from([3, 3, 0, 1]) } },
+    ]);
     minimap.dispose();
   });
 
