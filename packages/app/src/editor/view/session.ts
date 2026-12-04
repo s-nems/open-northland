@@ -17,6 +17,7 @@ import { desktopMaps, desktopMapsPort } from '../../view/platform/desktop-bridge
 import { attachEditorAgentHost, desktopEditorAgent } from '../../view/platform/editor-agent.js';
 import { holdDocument, replaceEntryUrl } from '../../view/platform/navigation-guard.js';
 import { savedAddress } from '../address.js';
+import type { OpenEditorAgentHost } from '../agent/host.js';
 import type { AgentViewSource } from '../agent/view.js';
 import { createMapProblems, type MapProblems } from '../check/problems.js';
 import { createGameStageCheck, workerCheckLink } from '../check/worker/link.js';
@@ -71,8 +72,9 @@ export interface EditorSession {
   /** The titles a copy keeps clear of: every map the game lists and every map in the editor's bin. */
   readonly takenTitles: () => Promise<readonly MetaDocument['title'][]>;
   /** `view` shows the map from now on; null while a new one is built. The first view to show the map
-   *  puts the editor's debug handle on the window and, in a desktop shell, serves an AI agent's tools
-   *  on the map (`agent/host.ts`) until the session ends; only there are the agent's modules loaded. */
+   *  puts the editor's debug handle on the window. In a desktop shell an AI agent's tools on the map
+   *  (`agent/host.ts`) are attached from the session's start and answer from the first view on, until
+   *  the session ends; only there are the agent's modules loaded. */
   show(view: SessionView | null): void;
   /** `shown` resolves once a view being built shows the map, which the probe's `idle` waits for. */
   waitFor(shown: Promise<void>): void;
@@ -112,8 +114,11 @@ export function openEditorSession(
     copyTitle(title, await listedTitles());
   /** Made by the first view, with the content it loaded. */
   let problems: MapProblems | null = null;
-  /** Ends the agent's host, from the first view that serves it on. */
-  let stopAgent: (() => void) | null = null;
+  /** Gives the agent's host the problems once a view shows the map, or null once the session ends. */
+  let shownFirst: (checked: MapProblems | null) => void = () => undefined;
+  const firstShown = new Promise<MapProblems | null>((resolve) => {
+    shownFirst = resolve;
+  });
   const saver = createMapSaver({
     model,
     stored,
@@ -180,20 +185,21 @@ export function openEditorSession(
   let viewEnded = new Promise<void>((resolve) => {
     viewEnd = resolve;
   });
-  /** Serves the agent's tools on the map from the first view on, in a desktop shell. */
-  const serveAgent = (): void => {
-    if (stopAgent !== null || problems === null || desktopEditorAgent() === null) return;
-    const checked = problems;
+  /** In a desktop shell, attaches the agent's host at once: a call while the map opens waits for the
+   *  first view to show it. Answers what ends the host. */
+  const serveAgent = (): (() => void) | null => {
+    if (desktopEditorAgent() === null) return null;
     let stopped = false;
-    let detach = (): void => undefined;
-    stopAgent = () => {
-      stopped = true;
-      detach();
-    };
-    Promise.all([import('../agent/host.js'), import('../agent/busy.js'), import('../agent/scope-worlds.js')])
-      .then(([{ openEditorAgentHost, sessionAgentSource }, { editorBusy }, { workerScopeWorlds }]) => {
-        if (stopped) return;
-        const host = openEditorAgentHost(
+    let opened: OpenEditorAgentHost | null = null;
+    const pending = Promise.all([
+      import('../agent/host.js'),
+      import('../agent/busy.js'),
+      import('../agent/scope-worlds.js'),
+      firstShown,
+    ]).then(
+      ([{ openEditorAgentHost, sessionAgentSource }, { editorBusy }, { workerScopeWorlds }, checked]) => {
+        if (stopped || checked === null) return null;
+        opened = openEditorAgentHost(
           sessionAgentSource({
             model,
             history,
@@ -209,14 +215,21 @@ export function openEditorSession(
             scopes: workerScopeWorlds(model),
           }),
         );
-        const release = attachEditorAgentHost(host);
-        detach = () => {
-          release();
-          host.close();
-        };
-      })
-      .catch((error: unknown) => diag.warn('content', `the editor agent is unavailable: ${String(error)}`));
+        return opened;
+      },
+    );
+    pending.catch((error: unknown) =>
+      diag.warn('content', `the editor agent is unavailable: ${String(error)}`),
+    );
+    const release = attachEditorAgentHost(pending);
+    return () => {
+      stopped = true;
+      shownFirst(null);
+      release();
+      opened?.close();
+    };
   };
+  const stopAgent = serveAgent();
   const debugHandle = () =>
     installEditorDebugHandle({
       model,
@@ -269,7 +282,7 @@ export function openEditorSession(
       });
       if (next === null) return;
       debug ??= debugHandle();
-      serveAgent();
+      if (problems !== null) shownFirst(problems);
       if (previewDue) {
         previewDue = false;
         void saver.storePreview();

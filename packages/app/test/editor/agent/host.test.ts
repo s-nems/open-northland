@@ -109,7 +109,7 @@ function attachedMap(
       return FIXTURE_LOADED;
     },
   });
-  const release = attachEditorAgentHost(host);
+  const release = attachEditorAgentHost(Promise.resolve(host));
   opened.push({
     problems,
     detach: () => {

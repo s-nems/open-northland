@@ -45,12 +45,21 @@ const NO_MAP: EditorAgentReply = {
   text: 'noMap  No map is open in the editor. Ask the player to open a map in the map editor, then call again.',
   isError: true,
 };
+const OPENING: EditorAgentReply = {
+  text: 'The editor is still opening a map. Call again in a moment.',
+  isError: true,
+};
 const FAILED: EditorAgentReply = {
   text: 'internal  The editor failed while answering. Ask the player to open the map again, then call again.',
   isError: true,
 };
+/** How long a call waits for the map being opened to take calls before it is told to call again; well
+ *  inside the shell's two minutes for one call. */
+export const HOST_OPENING_WAIT_MS = 20_000;
 
-let host: EditorAgentHost | null = null;
+/** The host of the map open in the editor, which resolves once it takes calls, or null when the map
+ *  closed first; null while no map is open. */
+let host: Promise<EditorAgentHost | null> | null = null;
 let served = false;
 const offListeners = new Set<() => void>();
 
@@ -58,9 +67,34 @@ export function desktopEditorAgent(): DesktopEditorAgent | null {
   return typeof window === 'undefined' ? null : (window.desktop?.editorAgent ?? null);
 }
 
-/** The answer to an agent's call: the attached host's, or that no map is open. */
-export function answerEditorAgent(name: string, args: unknown): Promise<EditorAgentReply> {
-  return host === null ? Promise.resolve(NO_MAP) : host.call(name, args).catch(() => FAILED);
+/** The host that takes calls, waiting up to {@link HOST_OPENING_WAIT_MS} for one being opened, the map
+ *  that opens next included when one closes first: 'opening' past that, null with no map open. */
+async function attachedHost(): Promise<EditorAgentHost | 'opening' | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<'opening'>((resolve) => {
+    timer = setTimeout(() => resolve('opening'), HOST_OPENING_WAIT_MS);
+  });
+  try {
+    for (let pending = host; pending !== null; pending = host) {
+      const attached = await Promise.race([pending, expired]);
+      if (attached !== null) return attached;
+      if (host === pending) return null;
+    }
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The answer to an agent's call: the attached host's, that a map is still opening, or that none is. */
+export async function answerEditorAgent(name: string, args: unknown): Promise<EditorAgentReply> {
+  try {
+    const attached = await attachedHost();
+    if (attached === 'opening') return OPENING;
+    return attached === null ? NO_MAP : await attached.call(name, args);
+  } catch {
+    return FAILED;
+  }
 }
 
 /** Serves the agent's calls from this page, once; a browser has no shell to serve. */
@@ -89,10 +123,11 @@ export function onEditorAgentOff(listener: () => void): () => void {
   };
 }
 
-/** `next` answers the agent's calls until the returned function detaches it. */
-export function attachEditorAgentHost(next: EditorAgentHost): () => void {
-  host = next;
+/** The host `pending` resolves to answers the agent's calls until the returned function detaches it;
+ *  a call meanwhile waits for it. `pending` resolves null when the map closes before its host is ready. */
+export function attachEditorAgentHost(pending: Promise<EditorAgentHost | null>): () => void {
+  host = pending;
   return () => {
-    if (host === next) host = null;
+    if (host === pending) host = null;
   };
 }
