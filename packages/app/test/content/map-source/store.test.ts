@@ -419,7 +419,7 @@ describe('an installed map store', () => {
     await store.list();
     expect(reads).toBe(0);
     await store.install('a', [install({ ...first, revision: '00000000-0000-0000-0000-000000000002' })]);
-    await expect(files('/maps/a.json')).rejects.toThrow('changed before loading');
+    await expect(files('/maps/a.json')).rejects.toBeInstanceOf(InstalledMapChangedError);
     expect(reads).toBe(1);
   });
 

@@ -456,7 +456,12 @@ describe('mapSourceItem', () => {
   const API = 'https://api.test';
   const entry = { id: 'wyspa-1', fingerprint: TINY_FINGERPRINT, picture: MENU_PICTURE, minimap: true };
   const fetchNone = () => Promise.reject(new Error('No map files in this test'));
-  const local = { entryId: 'wyspa', fingerprint: TINY_FINGERPRINT, irVersion: 1 };
+  const local = {
+    entryId: 'wyspa',
+    fingerprint: TINY_FINGERPRINT,
+    irVersion: 1,
+    revision: crypto.randomUUID(),
+  };
 
   it("shows an installed map's own picture as its store holds it, a WebP as a PNG", () => {
     const item = mapSourceItem(

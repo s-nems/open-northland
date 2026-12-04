@@ -40,6 +40,9 @@ export type SaveRequest =
       /** The revision of the meta document the library holds of the map, as the page knows it: the
        *  one it opened, then the one each save wrote. Null for a map the library holds nothing of. */
       readonly stored: number | null;
+      /** The store revision of the stored map as the page knows it, opened or written since; null
+       *  where it does not know one. A store at another, not the page's own write, was changed. */
+      readonly storedAt: string | null;
       /** The store revisions of saves a worker died without answering: a stored copy at one of them
        *  is the page's own write, not somebody else's. */
       readonly own: readonly string[];

@@ -61,6 +61,8 @@ export interface InstalledMapRef {
   readonly entryId: string;
   readonly fingerprint: string;
   readonly irVersion: number;
+  /** The store revision the source's fetch serves, and refuses any other. */
+  readonly revision: string;
 }
 
 /** One map the game knows of, and where its files load from. */
@@ -115,6 +117,7 @@ export function mergeMapSources(
         entryId: record.entryId,
         fingerprint: record.fingerprint,
         irVersion: record.irVersion,
+        revision: record.revision,
       },
       ...(record.source === 'editor' ? { editor: true } : {}),
       ...(holdsEditorDocument(record) ? { editorDocument: true } : {}),

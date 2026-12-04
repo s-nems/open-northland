@@ -13,7 +13,7 @@ import {
   mergeMapSources,
   storedMapFetch,
 } from '../../../src/content/map-source/index.js';
-import type { CheckedStage } from '../../../src/content/map-source/installed.js';
+import { type CheckedStage, InstalledMapChangedError } from '../../../src/content/map-source/installed.js';
 import type { RunningContent } from '../../../src/content/map-source/sources.js';
 import { subMissionPool } from '../../../src/entries/map/sub-missions.js';
 import {
@@ -271,8 +271,8 @@ describe('the map source layer', () => {
         files: new Map([['.terrain.json', new TextEncoder().encode(JSON.stringify(TINY_MAP))]]),
       },
     ]);
-    await expect(readMapFiles('cn-a', served.fetch, served.editorDocument)).rejects.toThrow(
-      /changed before loading/,
+    await expect(readMapFiles('cn-a', served.fetch, served.editorDocument)).rejects.toBeInstanceOf(
+      InstalledMapChangedError,
     );
     expect(await registry.served('wyspa', page)).toEqual({
       fetch: page,

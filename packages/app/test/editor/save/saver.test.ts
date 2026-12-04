@@ -951,6 +951,30 @@ describe('saving the open map into the desktop library', () => {
       desktop.close();
     }
   });
+  it('refuses every save of a map opened before somebody changed its folder by hand', async () => {
+    const desktop = shell();
+    try {
+      const model = copiedModel();
+      await saverOf(model, false, () => directLink(desktop.open)).save();
+      const listed = await createInstalledMapStore(desktop.storage, { budget: null }).list();
+      const opened = listed.find((record) => record.mapId === COPY_ID);
+      const reopened = openMapModel((await storedMap(desktop.storage, COPY_ID)).map);
+      const saver = saverOf(reopened, true, () => directLink(desktop.open), {
+        storeRevision: String(opened?.revision),
+      });
+      const [folder] = await readdir(join(root, 'Maps'));
+      const meta = join(root, 'Maps', String(folder), `${COPY_ID}.meta.json`);
+      const edited = (await readFile(meta, 'utf8')).replace('"Dolina"', '"Dolina ręczna"');
+      await writeFile(meta, edited);
+      raise(reopened, 77);
+      expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
+      expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
+      expect(await readFile(meta, 'utf8')).toBe(edited);
+    } finally {
+      desktop.close();
+    }
+  });
+
   it("refuses to save over a document somebody changed by hand in the map's folder, and leaves it", async () => {
     const desktop = shell();
     try {

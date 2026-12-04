@@ -367,8 +367,7 @@ export function createInstalledMapStore(
   const servedFiles = async (record: InstalledMapRecord): Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> => {
     const stored = await storage.readMap(record.mapId);
     // The revision names the stored files, whatever layout their record was lifted from.
-    if (storedRevision(stored.record) !== record.revision)
-      throw new Error('Installed map changed before loading');
+    if (storedRevision(stored.record) !== record.revision) throw new InstalledMapChangedError();
     return servedMapFiles(stored.files, record.suffixes, options.formatSteps);
   };
   /** A fetch that serves the map's documents as `fetchFor` does and none of its other files, read

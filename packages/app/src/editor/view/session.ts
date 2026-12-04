@@ -110,6 +110,7 @@ export function openEditorSession(
     model,
     stored,
     restored: opened.restored === true,
+    storeRevision: opened.storeRevision ?? null,
     content: loweringRows,
     names,
     connect: workerSaveLink,

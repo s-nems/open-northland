@@ -29,7 +29,12 @@ it('resolves installed catalogue pictures to owned blob URLs and releases them w
   );
   const files = mapFileSource({
     entry: map.index,
-    catalog: { entryId: entry.id, fingerprint: map.fingerprint, irVersion: entry.conversion.irVersion },
+    catalog: {
+      entryId: entry.id,
+      fingerprint: map.fingerprint,
+      irVersion: entry.conversion.irVersion,
+      revision: crypto.randomUUID(),
+    },
     stale: false,
     fetch: fetchFile,
   });

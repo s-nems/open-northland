@@ -139,8 +139,14 @@ export function saverOf(
     preview,
     names = CONTENT_NAMES,
     restored,
+    storeRevision: opened,
     stamp = () => SAVED,
-  }: Partial<Pick<MapSaverDeps, 'copyTitle' | 'keptMarks' | 'preview' | 'names' | 'restored' | 'stamp'>> & {
+  }: Partial<
+    Pick<
+      MapSaverDeps,
+      'copyTitle' | 'keptMarks' | 'preview' | 'names' | 'restored' | 'storeRevision' | 'stamp'
+    >
+  > & {
     readonly history?: History;
   } = {},
 ): MapSaver {
@@ -158,6 +164,7 @@ export function saverOf(
     ...(keptMarks === undefined ? {} : { keptMarks }),
     ...(preview === undefined ? {} : { preview }),
     ...(restored === undefined ? {} : { restored }),
+    ...(opened === undefined ? {} : { storeRevision: opened }),
   });
 }
 

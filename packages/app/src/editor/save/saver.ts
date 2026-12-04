@@ -36,6 +36,8 @@ export interface MapSaverDeps {
   /** The stored map is one a restore just wrote, which versions already keep: no save keeps the
    *  session's version of it. */
   readonly restored?: boolean;
+  /** The store revision the stored map opened at; null where the page does not know it. */
+  readonly storeRevision?: string | null;
   readonly content: LoweringRows;
   /** The content's names, which each save checks the map against as the game's loader does. */
   readonly names: MapContentNames;
@@ -168,6 +170,8 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   let savedGeneration = model.generation;
   let savedState = deps.history?.state;
   let storedRevision: number | null = deps.stored ? model.meta.identity.revision : null;
+  /** The store revision of the stored map as the page last knew it: opened or written by this saver. */
+  let storeAt: string | null = deps.stored ? (deps.storeRevision ?? null) : null;
   let savedAt = deps.stored ? (model.meta.identity.saved?.at ?? null) : null;
   const { version } = model.meta.identity;
   /** The version the stored meta document names, as the last save the store took left it. */
@@ -262,6 +266,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
         kind: 'open',
         map: postedMap(model),
         stored: storedRevision,
+        storedAt: storeAt,
         own: unanswered,
         versioned,
         content: deps.content,
@@ -291,12 +296,17 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       }
     });
   };
-  const ask = (order: Omit<Extract<SaveRequest, { kind: 'save' }>, 'kind' | 'id'>): Promise<SaveResponse> =>
-    post(
+  const ask = async (
+    order: Omit<Extract<SaveRequest, { kind: 'save' }>, 'kind' | 'id'>,
+  ): Promise<SaveResponse> => {
+    const response = await post(
       (id) => ({ kind: 'save', id, ...order }),
       order.copy === undefined ? order.revision : null,
       order.preview === undefined ? [] : [order.preview.rgba.buffer],
     );
+    if (response.kind === 'saved' && response.wrote && order.copy === undefined) storeAt = order.revision;
+    return response;
+  };
   /** The files of the listed assets the library is not known to hold; every listed one for a copy. */
   const assetsToSend = (all: boolean): Map<AssetId, MapAssetFile> => {
     const files = new Map<AssetId, MapAssetFile>();
