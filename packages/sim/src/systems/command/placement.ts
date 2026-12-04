@@ -119,18 +119,21 @@ export function placeBuilding(
     return;
   }
 
+  const underConstruction = paper === undefined && command.underConstruction === true;
+  // Original behavior: a finished vehicle house, a map's included, gives way at once to its vehicle with
+  // no mission id, as a finished vehicle site does. A vehicle is of a people; a shared set's house names
+  // none, so it stands nothing.
+  const vehicleType =
+    !underConstruction && type.kind === BUILDING_KIND.vehicle ? type.vehicleType : undefined;
+  if (vehicleType !== undefined && look.nation === undefined) return;
+
   // Spent only once every gate has passed, so a refused placement keeps the paper.
   if (paper !== undefined && command.owner !== undefined && !takePaper(world, command.owner, paper)) return;
 
-  const underConstruction = paper === undefined && command.underConstruction === true;
-  if (!underConstruction && type.kind === BUILDING_KIND.vehicle && type.vehicleType !== undefined) {
-    // Original behavior: a finished vehicle house, a map's included, gives way at once to its vehicle
-    // with no mission id, as a finished vehicle site does.
-    const tribe = look.nation;
-    if (tribe === undefined) return; // a vehicle is of a people; a shared set's house names none
+  if (vehicleType !== undefined && look.nation !== undefined) {
     createVehicle(world, ctx, {
-      vehicleType: type.vehicleType,
-      tribe,
+      vehicleType,
+      tribe: look.nation,
       ...(command.owner !== undefined ? { owner: command.owner } : {}),
       x: command.x,
       y: command.y,

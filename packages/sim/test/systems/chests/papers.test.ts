@@ -11,6 +11,7 @@ import {
   Stockpile,
   takePaper,
   UnderConstruction,
+  Vehicle,
 } from '../../../src/components/index.js';
 import { ONE } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -66,6 +67,28 @@ function contentWithHall(): ContentSet {
       ),
     }),
   );
+}
+
+/** A cart yard, which stands as its handcart once finished, beside the test content's houses. */
+const CART_YARD = 77;
+const HANDCART = 1;
+
+function contentWithCartYard(): ContentSet {
+  const base = testContent();
+  const hq = base.buildings.find((b) => b.typeId === HQ);
+  if (hq === undefined) throw new Error('the fixture has no headquarters');
+  const yard = { ...hq, typeId: CART_YARD, id: 'handcart_yard', kind: 'vehicle', vehicleType: HANDCART };
+  return parseContentSet(
+    withLooks({ ...base, buildings: [...base.buildings, { ...yard, workers: [], stock: [] }] }),
+  );
+}
+
+/** The look of `typeId` in the set every nation shares. */
+function sharedLook(content: ContentSet, typeId: number): number {
+  const shared = content.buildingSets.find((set) => set.nation === undefined)?.id;
+  const look = content.buildingLooks.findIndex((row) => row.set === shared && row.typeId === typeId);
+  if (look < 0) throw new Error(`no shared look of type ${typeId}`);
+  return look;
 }
 
 function fresh(content: ContentSet = testContent()): Simulation {
@@ -272,6 +295,18 @@ describe('placing with a paper', () => {
       placing(sim.content, SAWMILL, VIKING, SAWMILL_HALL).look,
     ]);
     expect(sim.papers(P0)).toEqual([sawmillPaper, sawmillPaper]);
+  });
+
+  it('keeps the paper of a vehicle house whose look names no nation, as no vehicle stands', () => {
+    const sim = fresh(contentWithCartYard());
+    const yardPaper: Paper = { kind: 'placeHouse', param: CART_YARD };
+    sim.enqueueSetup({ kind: 'grantPaper', player: P0, paper: yardPaper });
+    const look = sharedLook(sim.content, CART_YARD);
+    sim.enqueue(playerCommand(P0, { kind: 'placeBuilding', look, x: 8, y: 8, paper: yardPaper }));
+    sim.step();
+    expect(sim.world.canonicalQuery(Vehicle)).toEqual([]);
+    expect(buildings(sim)).toEqual([]);
+    expect(sim.papers(P0)).toEqual([yardPaper]);
   });
 });
 
