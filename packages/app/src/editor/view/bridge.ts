@@ -9,7 +9,7 @@ import type { GroundScene } from './ground.js';
 import { type GroundColours, joinedBox } from './ground-colours.js';
 import type { DrawnLandscape } from './landscape.js';
 import type { DrawnWaves } from './waves.js';
-import { WORLD_LANES } from './world/documents.js';
+import { builtFromCurrent, WORLD_LANES, type WorldDocuments } from './world/documents.js';
 import type { EditorWorldHost } from './world/index.js';
 
 /** What the bridge draws a model's changes on. */
@@ -56,6 +56,10 @@ export interface ModelBridge {
   idle(): Promise<void>;
   /** Resolves once everything told so far is drawn but what only a rebuilt world brings. */
   drawn(): Promise<void>;
+  /** Builds the world again and draws the units as the documents hold them when `shown`, the documents
+   *  the world shown was built from, are not the documents as they stand: an edit made before the
+   *  bridge listened, as while the view was built, reached no view. */
+  catchUp(shown: WorldDocuments): void;
   dispose(): void;
 }
 
@@ -253,13 +257,15 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     });
   };
 
+  const settleNow = (): void => {
+    drawUnits();
+    settling = settling.then(settle).catch((error: unknown) => {
+      diag.warn('content', `an edit's end was not drawn (${String(error)})`);
+    });
+  };
+
   return {
-    settle() {
-      drawUnits();
-      settling = settling.then(settle).catch((error: unknown) => {
-        diag.warn('content', `an edit's end was not drawn (${String(error)})`);
-      });
-    },
+    settle: settleNow,
     idle: async () => {
       await settling;
       await world.idle();
@@ -268,6 +274,12 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     drawn: async () => {
       await settling;
       await landscape.settled();
+    },
+    catchUp(shown) {
+      if (builtFromCurrent(model, deps.subMap, shown)) return;
+      lag();
+      if (shown.script.units !== script.units) unitsEdited = true;
+      settleNow();
     },
     dispose() {
       disposed = true;

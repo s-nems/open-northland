@@ -38,8 +38,8 @@ import { mountMapBootCard, REBUILT_VIEW_BOOT_PHASES } from '../boot-card.js';
 import { editorSeats } from '../check/sentence.js';
 import { createStartDialogs } from '../first-screen/start.js';
 import type { CellGrid } from '../layers/cells.js';
-import { shownMapsFolder } from '../library/maps-folder.js';
 import { type NodeRange, visibleNodes } from '../layers/range.js';
+import { shownMapsFolder } from '../library/maps-folder.js';
 import { openConvertedDialog, wholeConversionText } from '../map-file/converted-dialog.js';
 import { type ConvertedNote, takeConvertedNote } from '../map-file/converted-note.js';
 import { contentChoices } from '../reading/choices.js';
@@ -335,6 +335,8 @@ function mountMapView(
     if (rebuilt) shell.worldShown();
     else shell.unitsShown();
   });
+  // The scene read the documents before the bridge listened; an edit between reached no view.
+  bridge.catchUp(scene.newestWorld().documents);
   // Once the shell is up, the session's edits settle this view.
   session.show({
     settle: bridge.settle,

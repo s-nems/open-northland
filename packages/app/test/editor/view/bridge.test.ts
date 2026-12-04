@@ -8,14 +8,18 @@ import { GROUND_VIEW, openGround, uniformGround } from '../../../../editor/test/
 import { bindModelToView, settlingHistory } from '../../../src/editor/view/bridge.js';
 import { createGroundScene } from '../../../src/editor/view/ground.js';
 import type { GroundColours } from '../../../src/editor/view/ground-colours.js';
+import { worldDocumentsOf } from '../../../src/editor/view/world/documents.js';
 
 const WIDTH = 20;
 const HEIGHT = 16;
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 
-/** A bridge over a flat meadow whose renderer, landscape, colours and world tell what they were asked. */
-function bridged() {
+/** A bridge over a flat meadow whose renderer, landscape, colours and world tell what they were asked;
+ *  `beforeBinding` edits the map after the documents a world was built from were read (`read`). */
+function bridged(beforeBinding: (model: MapModel) => void = () => undefined) {
   const { model, terrain } = openGround(uniformGround(WIDTH, HEIGHT, 'meadow green', 'meadow 01'));
+  const read = worldDocumentsOf(model, null);
+  beforeBinding(model);
   const told: string[] = [];
   /** How much had been told each time the bridge said the world lags. */
   const lags: number[] = [];
@@ -71,6 +75,7 @@ function bridged() {
   return {
     model,
     bridge,
+    read,
     told,
     lags,
     /** Run `action` while the ground's colours are being settled, which waits for what it returns. */
@@ -333,6 +338,22 @@ describe('the bridge from the map model to the view', () => {
     bridge.settle();
     await bridge.idle();
     expect(told).toEqual(['waves 4..4 x 4..4', 'world', 'colours settled']);
+  });
+
+  it('builds the world again and draws the units after an edit made before it listened', async () => {
+    const { bridge, read, told, lags } = bridged((model) =>
+      model.setDocument(null, 'script', { ...model.main.script, units: [UNIT] }, ['units']),
+    );
+    bridge.catchUp(read);
+    await bridge.idle();
+    expect([told, lags]).toEqual([['units', 'world'], [0]]);
+  });
+
+  it('asks for nothing when the world shown was built from the documents as they stand', async () => {
+    const { bridge, read, told, lags } = bridged();
+    bridge.catchUp(read);
+    await bridge.idle();
+    expect([told, lags]).toEqual([[], []]);
   });
 
   it('hears nothing once disposed', async () => {
