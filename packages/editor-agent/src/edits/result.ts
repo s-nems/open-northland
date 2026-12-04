@@ -514,7 +514,7 @@ export function resultText(outcome: Outcome): string {
   const tried = checks === null;
   const ops = counted(opCount, 'op');
   const head = tried
-    ? `Dry run: nothing was applied. The ${ops} would apply${outcome.changed ? ` as one undo step: ${note}` : ' but change nothing'}. Ids and etags below are provisional; send the call without dry_run to apply it.`
+    ? `Dry run: nothing was applied. The ${ops} would apply${outcome.changed ? ` as one undo step: ${note}` : ' but change nothing'}. Ids and etags below are provisional; the last line applies it.`
     : outcome.changed
       ? `Applied ${ops} as one undo step: ${note}`
       : `Applied ${ops}; nothing changed, so no undo step was recorded.`;

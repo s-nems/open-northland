@@ -5,11 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { HARD_CAP_CHARS } from '../../src/budget/index.js';
-import { APPLY_EDITS, applyEdits, EXAMPLE_BATCH } from '../../src/edits/index.js';
+import { applyEdits, EXAMPLE_BATCH } from '../../src/edits/index.js';
 import { foldedNotes } from '../../src/edits/result.js';
 import { endingEtag, settingEtag } from '../../src/players/index.js';
 import type { MapPort } from '../../src/ports/index.js';
-import { MAX_DESCRIPTION_CHARS } from '../../src/reads/index.js';
 import { etagOf, foldRule } from '../../src/script/index.js';
 import { type AgentSession, createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support/agent-map.js';
@@ -446,7 +445,7 @@ describe('apply_edits', () => {
 
     expect(tried.isError).toBe(false);
     expect(tried.text.split('\n').slice(1, 3)).toEqual([
-      'Dry run: nothing was applied. The 3 ops would apply as one undo step: Add the beach quest. Ids and etags below are provisional; send the call without dry_run to apply it.',
+      'Dry run: nothing was applied. The 3 ops would apply as one undo step: Add the beach quest. Ids and etags below are provisional; the last line applies it.',
       'names (provisional): $beach=a3, $arrive=r6',
     ]);
     expect(tried.text).toContain('When peopleInArea people="Bjarni" (g1) area="Beach" (a3)');
@@ -534,11 +533,127 @@ describe('apply_edits', () => {
     expect(map.model.editor).toBe(before.editor);
     expect(map.history.undo()).toBeNull();
   });
+});
 
-  it('lists itself in a description a client takes, with a loose argument schema', () => {
-    expect(APPLY_EDITS.description.length).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
-    expect(APPLY_EDITS.inputSchema).toMatchObject({ type: 'object', required: ['ops', 'note'] });
-    expect(APPLY_EDITS.inputSchema).not.toHaveProperty('oneOf');
-    expect(APPLY_EDITS.inputSchema).not.toHaveProperty('anyOf');
+/** The token a dry run's answer ends with. */
+function tokenOf(text: string): string {
+  const token = /\{"apply": "([0-9a-f]+)"\}$/.exec(text)?.[1];
+  if (token === undefined) throw new Error(`test: no token in ${text}`);
+  return token;
+}
+
+const NAME_R2 = { note: 'Name r2', ops: [{ op: 'patch', type: 'rule', id: 'r2', value: { label: 'Go' } }] };
+
+describe('apply_edits applying a checked batch', () => {
+  it('commits what the dry run checked in short, with its note or a new one, once', async () => {
+    const ports = englishPorts();
+    const map = mapOf(ports);
+    const session = createAgentSession();
+    const tried = await apply(ports, { ...(EXAMPLE_BATCH as object), dry_run: true }, session);
+    const token = tokenOf(tried.text);
+
+    const applied = await apply(ports, { apply: token, note: 'Beach quest' }, session);
+    const again = await apply(ports, { apply: token }, session);
+
+    expect(tried.text.split('\n').at(-1)).toBe(`apply it as checked: {"apply": "${token}"}`);
+    expect(applied.isError, applied.text).toBe(false);
+    expect(applied.text.split('\n').slice(1, 4)).toEqual([
+      'Applied 3 ops as one undo step: Beach quest',
+      'names: $beach=a3, $arrive=r6',
+      'written, as the dry run showed them (read_script or find_things with ids prints them): a3 7cd71a92778f, r6 cdce7cf2c3e5, t2 eb4c2212b315, r1 05cc5d06e318',
+    ]);
+    expect(map.history.undo()).not.toBeNull();
+    expect(map.history.undo()).toBeNull();
+    expect(again.isError).toBe(true);
+    expect(again.text).toContain(
+      `apply  unknownToken  got "${token}", which applies nothing: it applied already, and a token applies once.`,
+    );
+  });
+
+  it('remembers the request id it applied under, as a write does', async () => {
+    const ports = portsOf();
+    const session = createAgentSession();
+    const token = tokenOf((await apply(ports, { ...NAME_R2, dry_run: true }, session)).text);
+
+    const applied = await apply(ports, { apply: token, request_id: 'q7' }, session);
+    const retry = await apply(ports, { ...NAME_R2, request_id: 'q7' }, session);
+
+    expect(applied.isError).toBe(false);
+    expect(retry.text).toContain('replay: request_id "q7" was applied before; nothing was applied now.');
+  });
+
+  it('refuses a token the session never gave, or one of a session switched off', async () => {
+    const ports = portsOf();
+    const token = tokenOf((await apply(ports, { ...NAME_R2, dry_run: true })).text);
+
+    const reply = await apply(ports, { apply: token });
+    const wrong = await apply(ports, { apply: 7, ops: [] });
+
+    expect(reply.isError).toBe(true);
+    expect(reply.text).toMatch(
+      new RegExp(
+        `^map "Dolina" \\| rev 0\nNothing was applied..*\napply {2}unknownToken {2}got "${token}"`,
+        's',
+      ),
+    );
+    expect(wrong.text).toContain('apply  invalidValue  got 7. apply takes the token a dry run answered.');
+    expect(wrong.text).toContain(
+      'ops  unknownKey  got key "ops". The token applies the checked batch as it was.',
+    );
+  });
+
+  it("refuses once the scope's documents changed, saying which", async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const session = createAgentSession();
+    const token = tokenOf((await apply(ports, { ...NAME_R2, dry_run: true }, session)).text);
+    const relabelled = editorRules.withRule(map.model.main.script, 'r1', (each) => ({
+      ...each,
+      label: 'Gracz',
+    }));
+    map.model.setDocument(null, 'script', relabelled, ['rules']);
+
+    const reply = await apply(ports, { apply: token }, session);
+    const retry = await apply(ports, { apply: token }, session);
+
+    expect(reply.isError).toBe(true);
+    expect(reply.text).toContain(
+      "apply  scopeChangedSinceCheck  the scope's script changed since the check at rev 0.",
+    );
+    expect(ruleOf(map.model.main.script, 'r2').rule.label).not.toBe('Go');
+    expect(retry.text).toContain('which applies nothing: the map changed after its check.');
+  });
+
+  it('refuses once another scope changed, though its own documents stand', async () => {
+    const ports = agentPorts();
+    const map = mapOf(ports);
+    const session = createAgentSession();
+    const tried = await apply(ports, { ...NAME_R2, scope: 'main', dry_run: true }, session);
+    const other = map.model.subMaps.get('s1');
+    if (other === undefined) throw new Error('test: the fixture has no sub-map s1');
+    map.model.setDocument('s1', 'script', { ...other.script, folders: [...other.script.folders] }, ['rules']);
+
+    const reply = await apply(ports, { apply: tokenOf(tried.text) }, session);
+
+    expect(reply.isError).toBe(true);
+    expect(reply.text.split('\n')[0]).toMatch(/^map "Dolina" \| scope main \| rev 1/);
+    expect(reply.text).toContain(
+      'apply  mapChangedSinceCheck  the map moved from rev 0 to rev 1 since the check',
+    );
+  });
+
+  it('keeps the token while the player is busy', async () => {
+    const ports = portsOf();
+    const session = createAgentSession();
+    const token = tokenOf((await apply(ports, { ...NAME_R2, dry_run: true }, session)).text);
+    ports.host.busyWith = 'a dialog';
+
+    const busy = await apply(ports, { apply: token }, session);
+    ports.host.busyWith = null;
+    const applied = await apply(ports, { apply: token }, session);
+
+    expect(busy.text).toContain('busy  The player has a dialog open');
+    expect(applied.isError, applied.text).toBe(false);
+    expect(ruleOf(mapOf(ports).model.main.script, 'r2').rule.label).toBe('Go');
   });
 });

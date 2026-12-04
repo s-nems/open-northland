@@ -1,6 +1,12 @@
 import { jsonFingerprint } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import { type AgentSession, type MapMemory, type StepStates, stepStands } from '../session/index.js';
+import {
+  type AgentSession,
+  type MapMemory,
+  type SeenDocuments,
+  type StepStates,
+  stepStands,
+} from '../session/index.js';
 import { isRecord } from './envelope.js';
 
 /** The most request ids a session remembers; the oldest is forgotten first. An agent design value:
@@ -34,6 +40,55 @@ export function followsDryRun(session: AgentSession, payload: string, rev: numbe
   const { last } = memory;
   memory.last = null;
   return last !== null && last.payload === payload && last.rev === rev;
+}
+
+/** The most checked batches a session keeps for `apply`; the oldest is forgotten first. An agent design
+ *  value: an agent applies the batch it has just checked. */
+export const MAX_CHECKED_BATCHES = 8;
+/** The hex digits of a batch's fingerprint its token keeps. An agent design value. */
+const TOKEN_CHARS = 8;
+
+/** A batch a dry run checked: its call's arguments but dry_run, the rev and the scope's documents it
+ *  was checked at. */
+export interface CheckedBatch {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly rev: number;
+  readonly documents: SeenDocuments;
+}
+
+/** What became of a spent token: its batch applied, or refused because the map changed after the check. */
+export type SpentCheck = 'applied' | 'stale';
+
+/** The checked batches by token, oldest first, and the tokens spent. */
+const CHECKED: MapMemory<Map<string, CheckedBatch | SpentCheck>> = { make: () => new Map() };
+
+/** `args` without dry_run: the call that commits what a dry run of `args` checked. */
+export function withoutDryRun(args: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  const { dry_run: _, ...rest } = args;
+  return rest;
+}
+
+/** Keeps `batch` for `apply` and gives its token, the same for the same arguments at the same rev. */
+export function rememberChecked(session: AgentSession, batch: CheckedBatch): string {
+  const memory = session.kept(CHECKED);
+  const token = jsonFingerprint({ args: batch.args, rev: batch.rev }).slice(0, TOKEN_CHARS);
+  memory.delete(token);
+  memory.set(token, batch);
+  for (const oldest of memory.keys()) {
+    if (memory.size <= MAX_CHECKED_BATCHES) break;
+    memory.delete(oldest);
+  }
+  return token;
+}
+
+/** The batch `token` names, what became of it once spent, or `unknown` for a token the session lacks. */
+export function checkedBatch(session: AgentSession, token: string): CheckedBatch | SpentCheck | 'unknown' {
+  return session.kept(CHECKED).get(token) ?? 'unknown';
+}
+
+/** Spends `token`, which applies once. */
+export function spendChecked(session: AgentSession, token: string, spent: SpentCheck): void {
+  session.kept(CHECKED).set(token, spent);
 }
 
 /** What a request id says about a call: new, a retry of a call whose step still stands, of one the

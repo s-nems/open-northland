@@ -18,7 +18,8 @@ import {
   type RecipeName,
 } from './table.js';
 
-const RECIPE_KEYS = ['op', 'recipe', 'params', 'folder', 'labels', 'as', 'expand'] as const;
+/** The keys a recipe op takes. */
+export const RECIPE_KEYS = ['op', 'recipe', 'params', 'folder', 'labels', 'as', 'expand'] as const;
 
 /** The plain ops one recipe op stands for, and whether it asked to be answered as them. */
 export interface Expansion {

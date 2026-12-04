@@ -23,8 +23,8 @@ export const EXAMPLE_BATCH: unknown = EXAMPLE;
 
 export const APPLY_EDITS_DESCRIPTION = [
   "Writes one scope's scripting, units and players as one undo step: every op is checked first, then all apply or none does.",
-  'Arguments: ops; note (names the undo step); scope; request_id (send one with every write: a retry with it gets the first answer); dry_run.',
-  'An op is {"op", "type", "id" | "as", "if_match"?, "value"?}; the fields of an entity go inside value. A create\'s "as": "$name" stands for its new id in the other ops. Line ops (add_lines, set_fields, remove_line) edit lines of one stored rule; plan row ops one row of a plan; recipe writes ready-made rules.',
+  'note names the undo step; send a request_id with every write: a retry with it gets the first answer. A dry_run answer ends with a token: {"apply": token} commits that batch while the map stands as checked.',
+  'An entity\'s fields go inside value; a create\'s "as": "$name" stands for its new id in the other ops.',
   `Example: ${JSON.stringify(EXAMPLE)}`,
-  'More: search_catalogue concepts "ops", "lineOps", "planOps", "ifMatch", "names", "answers"; each type\'s value in "entities", line kinds in "conditions" and "actions". A refusal applies nothing and names what would work.',
+  'More: search_catalogue concepts "ops", "lineOps", "planOps", "ifMatch", "names", "answers"; each type\'s value in "entities", line kinds in "conditions" and "actions".',
 ].join('\n');

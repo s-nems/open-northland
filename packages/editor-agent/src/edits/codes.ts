@@ -48,6 +48,11 @@ export const EDIT_CODES = {
   unknownLanguage: 'A text key that is no language the map is written in.',
   requestIdReused: 'A request_id already applied with another payload.',
   requestUndone: "A request_id whose call was applied, then undone by the player's undo.",
+  unknownToken:
+    'An apply token the session holds no batch for: never given, spent, or forgotten with a map change or the session.',
+  scopeChangedSinceCheck: "The call's scope changed after the dry run that gave the apply token.",
+  mapChangedSinceCheck:
+    'The map changed elsewhere after the dry run that gave the apply token: another scope, the terrain, an undo or a redo.',
   pacingNeedsAll: 'A paced repeat on a rule whose conditions need not all hold.',
   everyEndsOnTime: 'An interval on a rule whose last condition is a timePassed.',
   invalidSeconds: 'A repeat time that is no timePassed value.',

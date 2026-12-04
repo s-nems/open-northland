@@ -56,7 +56,11 @@ const OP_SCHEMAS = {
 } as const;
 
 export type OpName = keyof typeof OP_SCHEMAS;
-const OP_NAMES = Object.keys(OP_SCHEMAS) as OpName[];
+export const OP_NAMES = Object.keys(OP_SCHEMAS) as OpName[];
+/** Every key an op of {@link OP_NAMES} takes beside `op` and `type`, each once. */
+export const OP_KEYS: readonly string[] = [
+  ...new Set(Object.values(OP_SCHEMAS).flatMap((schema) => Object.keys(schema.shape))),
+];
 
 /** The ops that write lines of one rule. */
 export type LineOpName = 'add_lines' | 'set_fields' | 'remove_line';
@@ -85,6 +89,7 @@ export const isRowOp = (op: string): op is RowOpName => ROW_OPS.has(op);
 const PLAN_TYPE = 'plan';
 /** The types of which a map holds one entity, whose id may be left out, and that id. */
 const SINGLE_IDS: Readonly<Record<string, string>> = { ending: 'ending' };
+export const SINGLE_ID_TYPES: readonly string[] = Object.keys(SINGLE_IDS);
 /** The ops only a rule takes, whose `type` may be left out, and the type they write then. */
 const RULE_ONLY_OPS: ReadonlySet<string> = new Set<OpName>([
   'add_lines',

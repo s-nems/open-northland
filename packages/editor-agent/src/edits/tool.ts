@@ -5,23 +5,36 @@ import { ruleStep } from '@open-northland/editor/rules';
 import { recordsSwap } from '@open-northland/editor/texts';
 import { z } from 'zod';
 import { cappedReply } from '../budget/index.js';
-import { type Call, openCall, replied, type ToolReply } from '../call/index.js';
+import { type Call, openCall, refusedOnMap, replied, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { ruleReading } from '../script/index.js';
-import type { AgentSession, MapMemory } from '../session/index.js';
+import type { AgentSession, MapMemory, SeenDocuments } from '../session/index.js';
 import { type PlaceCheck, placeCheck } from '../spots/index.js';
 import { type ScopeLattice, scopeLattice } from '../terrain/index.js';
 import type { AgentTool } from '../tools/index.js';
 import type { BatchInput, PageChecker } from './batch.js';
+import type { EditCode } from './codes.js';
 import { APPLY_EDITS_DESCRIPTION } from './description.js';
 import { type Plan, planBatch } from './engine.js';
-import { isRecord, isRowOp, parseCall } from './envelope.js';
+import { isRecord, isRowOp, parseCall, unknownKeys } from './envelope.js';
 import { type Draft, draftContent } from './handler.js';
-import { type Problem, problem, refusalText } from './problems.js';
+import { type JsonPath, type Problem, problem, refusalText, sent } from './problems.js';
 import { isRecipeOp, plainOps } from './recipes/expand.js';
 import { brokenReferences } from './references.js';
-import { followsDryRun, payloadOf, recall, remember, rememberDryRun } from './requests.js';
+import {
+  checkedBatch,
+  followsDryRun,
+  payloadOf,
+  recall,
+  remember,
+  rememberChecked,
+  rememberDryRun,
+  type SpentCheck,
+  spendChecked,
+  withoutDryRun,
+} from './requests.js';
 import { type Outcome, resultText } from './result.js';
+import { jsonSchemaOf, OpSchema } from './schema.js';
 import { recordChanges } from './texts.js';
 import { type UnitPlacing, unitPlacing } from './units/ground.js';
 import { UNIT_TYPE } from './units/value.js';
@@ -33,29 +46,14 @@ const PLACE_TYPES: ReadonlySet<unknown> = new Set(['point', 'area', 'square']);
 /** The op type whose writes earn a note on the continents its places lie on. */
 const PLAN_TYPE = 'plan';
 
-/** The arguments as a client lists them: loose about ops, which the handler checks one by one. */
+/** The arguments as a client lists them; the handler checks each op whole. */
 const InputSchema = z.strictObject({
-  ops: z
-    .array(
-      z.looseObject({
-        op: z
-          .string()
-          .describe(
-            'create, replace, patch, delete, move, add_lines, set_fields, remove_line, recipe, add_condition, add_task, set_condition, set_task, remove_condition, remove_task',
-          ),
-        type: z
-          .string()
-          .optional()
-          .describe(
-            'rule, folder, point, area, square, group, unit, signal, tribute, text, page, check, stance, ending, module, start, plan',
-          ),
-      }),
-    )
-    .min(1),
-  note: z.string(),
-  scope: z.string().optional().describe('required with sub-maps'),
+  ops: z.array(OpSchema).min(1).optional(),
+  note: z.string().optional(),
+  scope: z.string().optional(),
   request_id: z.string().optional(),
   dry_run: z.boolean().optional().describe('check, apply nothing'),
+  apply: z.string().optional(),
 });
 
 /** The checks whose intended mark an answer of the session spelled out. */
@@ -151,16 +149,102 @@ function pageChecker(ports: AgentPorts, model: MapModel): PageChecker {
 }
 
 /** `apply_edits`: validates a batch whole, then applies it as one undo step or refuses every problem;
- *  a dry run answers what it would write and commits nothing. */
+ *  a dry run answers what it would write and a token that applies it as checked, committing nothing. */
 export async function applyEdits(
   ports: AgentPorts,
   session: AgentSession,
   args: unknown,
 ): Promise<ToolReply> {
+  if (isRecord(args) && args.apply !== undefined) return applyChecked(ports, session, args);
   const scope = isRecord(args) && typeof args.scope === 'string' ? args.scope : undefined;
   const opened = openCall(ports, session, scope, 'write');
   if (!opened.ok) return opened.reply;
+  return runBatch(opened.call, args, false);
+}
+
+/** The keys a call that applies a checked batch takes. */
+const APPLY_KEYS = ['apply', 'note', 'request_id'] as const;
+
+const spentText = (token: string, spent: SpentCheck | 'unknown'): string => {
+  const why =
+    spent === 'applied'
+      ? 'it applied already, and a token applies once'
+      : spent === 'stale'
+        ? 'the map changed after its check'
+        : 'a dry run of this session gives one, which a map change or the session ending forgets';
+  return `got "${token}", which applies nothing: ${why}. Send the batch again, with dry_run to check it first.`;
+};
+
+/** Which part of `before`, the documents a batch was checked on, `now` no longer holds. */
+function changedSince(before: SeenDocuments, now: SeenDocuments): string | null {
+  const parts = (['script', 'texts', 'briefing', 'editor', 'meta'] as const).filter(
+    (part) => before[part] !== now[part],
+  );
+  return parts.length === 0 ? null : parts.join(', ');
+}
+
+/** `{"apply": token}`: commits the batch a dry run checked, while the map stands as it did then. */
+async function applyChecked(
+  ports: AgentPorts,
+  session: AgentSession,
+  args: Readonly<Record<string, unknown>>,
+): Promise<ToolReply> {
+  const { apply: token } = args;
+  const problems = unknownKeys(args, APPLY_KEYS, [], () => 'The token applies the checked batch as it was. ');
+  if (typeof token !== 'string') {
+    const message = `got ${sent(token)}. apply takes the token a dry run answered.`;
+    problems.unshift(problem(['apply'], 'invalidValue', message));
+  }
+  if (typeof token !== 'string' || problems.length > 0)
+    return refusedOnMap(ports, session, refusalText(problems, 0));
+  const first = checkedBatch(session, token);
+  if (typeof first === 'string') {
+    const unknown = problem(['apply'], 'unknownToken', spentText(token, first));
+    return refusedOnMap(ports, session, refusalText([unknown], 0));
+  }
+  const scope = typeof first.args.scope === 'string' ? first.args.scope : undefined;
+  const opened = openCall(ports, session, scope, 'write');
+  if (!opened.ok) return opened.reply;
   const { call } = opened;
+  // Opening the call forgets the tokens of a map opened since.
+  const checked = checkedBatch(session, token);
+  const count = Array.isArray(first.args.ops) ? first.args.ops.length : 0;
+  const refuse = (path: JsonPath, code: EditCode, message: string) =>
+    answer(call, refusalText([problem(path, code, message)], count), true);
+  if (typeof checked === 'string') return refuse(['apply'], 'unknownToken', spentText(token, checked));
+  const batch = {
+    ...checked.args,
+    ...(args.note === undefined ? {} : { note: args.note }),
+    ...(args.request_id === undefined ? {} : { request_id: args.request_id }),
+  };
+  const parsed = parseCall(batch);
+  if (!parsed.ok) return answer(call, refusalText(parsed.problems, count), true);
+  const { model } = call.map;
+  const changed = changedSince(checked.documents, {
+    ...scopeOf(model, call.scope),
+    editor: model.editor,
+    meta: model.meta,
+  });
+  if (changed !== null || checked.rev !== call.start.rev) spendChecked(session, token, 'stale');
+  if (changed !== null) {
+    const message = `the scope's ${changed} changed since the check at rev ${checked.rev}. Read what changed, then send the batch again, with dry_run to check it first.`;
+    return refuse(['apply'], 'scopeChangedSinceCheck', message);
+  }
+  if (checked.rev !== call.start.rev) {
+    const message = `the map moved from rev ${checked.rev} to rev ${call.start.rev} since the check (another scope, the terrain, an undo or a redo), though this scope's documents stand. Send the batch again, with dry_run to check it first.`;
+    return refuse(['apply'], 'mapChangedSinceCheck', message);
+  }
+  const busy = ports.host.busy();
+  if (busy !== null) return answer(call, refusalText([busyProblem(busy)], count), true);
+  spendChecked(session, token, 'applied');
+  return runBatch(call, batch, true);
+}
+
+/** Runs the batch `args` names on `call`'s scope: a dry run, or a write, answered in short where it
+ *  follows a dry run of the same batch or applies a checked one (`checked`). */
+async function runBatch(call: Call, args: unknown, checked: boolean): Promise<ToolReply> {
+  const { ports, session } = call;
+  const scope = isRecord(args) && typeof args.scope === 'string' ? args.scope : undefined;
   const { model, history } = call.map;
   const refuse = (problems: readonly Problem[], ops: number) =>
     answer(call, refusalText(problems, ops), true);
@@ -228,13 +312,17 @@ export async function applyEdits(
             )}`;
       if (expandOnly) return answer(call, `Expanded: nothing was applied. ${plain}`);
       rememberDryRun(session, payloadOf(args), call.start.rev);
-      return answer(call, `${outcome(input, planned.plan, draft, null)}${plain}`);
+      const documents = { ...input.documents, editor: input.editor, meta: input.meta };
+      const checkedArgs = withoutDryRun(isRecord(args) ? args : {});
+      const token = rememberChecked(session, { args: checkedArgs, rev: call.start.rev, documents });
+      const applyLine = `\napply it as checked: {"apply": "${token}"}`;
+      return answer(call, `${outcome(input, planned.plan, draft, null)}${plain}${applyLine}`);
     } catch (error) {
       return refuse([problem(null, 'internal', `${errorText(error)}.`)], ops.length);
     }
   }
 
-  const short = followsDryRun(session, payloadOf(args), call.start.rev);
+  const short = followsDryRun(session, payloadOf(args), call.start.rev) || checked;
   const payload = requestId === undefined ? null : payloadOf(args);
   if (requestId !== undefined && payload !== null) {
     const recalled = recall(session, history, requestId, payload);
@@ -319,7 +407,7 @@ export async function applyEdits(
 export const APPLY_EDITS: AgentTool = {
   name: APPLY_EDITS_NAME,
   description: APPLY_EDITS_DESCRIPTION,
-  inputSchema: z.toJSONSchema(InputSchema, { io: 'input' }),
+  inputSchema: jsonSchemaOf(InputSchema),
   readOnly: false,
   handle: applyEdits,
 };
