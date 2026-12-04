@@ -1,7 +1,7 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { DEFAULT_AGENT_PORT, HIGHEST_PORT } from './switch.js';
 
-/** The editor agent switch as the player left it, kept in the profile so a relaunch starts it again. */
+/** The editor agent switch as the player left it, kept in the profile so a relaunch keeps it. */
 export const EDITOR_AGENT_SETTINGS_FILE = 'editor-agent.json';
 export const EDITOR_AGENT_SETTINGS_VERSION = 1;
 

@@ -36,6 +36,12 @@ export interface DesktopEditorAgent {
   saveClaudeExtension(): Promise<ClaudeExtensionSave>;
 }
 
+/** `window.desktop.editorAgent` whole: what the popover uses, and whether this page has a map open in
+ *  the editor, which the shell's server runs only for. */
+export interface ShellEditorAgent extends DesktopEditorAgent {
+  editorOpen(open: boolean): void;
+}
+
 /** What answers the agent's calls while a map is open in the editor. */
 export interface EditorAgentHost {
   call(name: string, args: unknown): Promise<EditorAgentReply>;
@@ -57,14 +63,33 @@ const FAILED: EditorAgentReply = {
  *  inside the shell's two minutes for one call. */
 export const HOST_OPENING_WAIT_MS = 20_000;
 
+/** How long the page waits after its last map closed before it tells the shell the editor closed. A map
+ *  switch tears the old session down just before the next map's opening attaches, so it keeps the server. */
+export const EDITOR_LEAVE_GRACE_MS = 1_000;
+
 /** The host of the map open in the editor, which resolves once it takes calls, or null when the map
  *  closed first; null while no map is open. */
 let host: Promise<EditorAgentHost | null> | null = null;
+/** The hosts attached and not yet detached: a map open or being opened while above zero. */
+let attached = 0;
+/** What the shell was last told: whether a map is open in the editor. */
+let toldOpen = false;
+let leaving: ReturnType<typeof setTimeout> | undefined;
 let served = false;
 const offListeners = new Set<() => void>();
 
-export function desktopEditorAgent(): DesktopEditorAgent | null {
+function shellEditorAgent(): ShellEditorAgent | null {
   return typeof window === 'undefined' ? null : (window.desktop?.editorAgent ?? null);
+}
+
+export function desktopEditorAgent(): DesktopEditorAgent | null {
+  return shellEditorAgent();
+}
+
+function tellEditorOpen(open: boolean): void {
+  if (toldOpen === open) return;
+  toldOpen = open;
+  shellEditorAgent()?.editorOpen(open);
 }
 
 /** The host that takes calls, waiting up to {@link HOST_OPENING_WAIT_MS} for one being opened, the map
@@ -124,10 +149,37 @@ export function onEditorAgentOff(listener: () => void): () => void {
 }
 
 /** The host `pending` resolves to answers the agent's calls until the returned function detaches it;
- *  a call meanwhile waits for it. `pending` resolves null when the map closes before its host is ready. */
+ *  a call meanwhile waits for it. `pending` resolves null when the map closes before its host is ready.
+ *  While any host is attached the shell is told a map is open in the editor. */
 export function attachEditorAgentHost(pending: Promise<EditorAgentHost | null>): () => void {
   host = pending;
+  attached += 1;
+  clearTimeout(leaving);
+  tellEditorOpen(true);
+  let detached = false;
   return () => {
+    if (detached) return;
+    detached = true;
     if (host === pending) host = null;
+    attached -= 1;
+    if (attached > 0) return;
+    clearTimeout(leaving);
+    leaving = setTimeout(() => {
+      if (attached === 0) tellEditorOpen(false);
+    }, EDITOR_LEAVE_GRACE_MS);
+  };
+}
+
+/** Holds the editor open while a map is being opened, before its session attaches the map's host: a
+ *  call meanwhile waits for that host. The answer lets go, once the session attached or the map failed. */
+export function holdOpeningMap(): () => void {
+  let done: () => void = () => undefined;
+  const placeholder = new Promise<null>((resolve) => {
+    done = () => resolve(null);
+  });
+  const detach = attachEditorAgentHost(placeholder);
+  return () => {
+    detach();
+    done();
   };
 }

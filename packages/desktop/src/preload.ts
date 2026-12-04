@@ -3,6 +3,7 @@ import { CURSOR_CONFINE_AVAILABLE_CHANNEL, SET_CURSOR_CONFINE_CHANNEL } from './
 import {
   EDITOR_AGENT_CALL_CHANNEL,
   EDITOR_AGENT_CHANGED_CHANNEL,
+  EDITOR_AGENT_EDITOR_OPEN_CHANNEL,
   EDITOR_AGENT_REPLY_CHANNEL,
   EDITOR_AGENT_SAVE_BUNDLE_CHANNEL,
   EDITOR_AGENT_SERVE_CHANNEL,
@@ -114,6 +115,9 @@ contextBridge.exposeInMainWorld('desktop', {
     serve: (handler: AgentHandler): void => {
       agentHandler = handler;
       ipcRenderer.send(EDITOR_AGENT_SERVE_CHANNEL);
+    },
+    editorOpen: (open: unknown): void => {
+      ipcRenderer.send(EDITOR_AGENT_EDITOR_OPEN_CHANNEL, open === true);
     },
     status: (): Promise<EditorAgentStatus> => ipcRenderer.invoke(EDITOR_AGENT_STATUS_CHANNEL),
     setEnabled: (on: unknown): Promise<EditorAgentStatus> =>

@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   answerEditorAgent,
   attachEditorAgentHost,
-  type DesktopEditorAgent,
+  EDITOR_LEAVE_GRACE_MS,
   type EditorAgentHost,
   type EditorAgentReply,
   type EditorAgentStatus,
   HOST_OPENING_WAIT_MS,
+  holdOpeningMap,
   onEditorAgentOff,
+  type ShellEditorAgent,
   serveEditorAgent,
 } from '../../../src/view/platform/editor-agent.js';
 
@@ -16,7 +18,12 @@ const PORT = 52847;
 const ON: EditorAgentStatus = { enabled: true, port: PORT, defaultPort: PORT };
 const OFF: EditorAgentStatus = { enabled: false, port: null, defaultPort: PORT };
 
+// Fake timers throughout, so the moment a closed map waits before the shell hears of it ends in its test.
+beforeEach(() => {
+  vi.useFakeTimers();
+});
 afterEach(() => {
+  vi.runOnlyPendingTimers();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -48,7 +55,6 @@ describe('answerEditorAgent', () => {
   });
 
   it('waits for a map being opened, and answers from its host once it takes calls', async () => {
-    vi.useFakeTimers();
     const map = opening();
     const release = attachEditorAgentHost(map.pending);
     const reply = answerEditorAgent('get_map_overview', {});
@@ -59,7 +65,6 @@ describe('answerEditorAgent', () => {
   });
 
   it('tells the agent to call again when the map takes longer to open than the wait', async () => {
-    vi.useFakeTimers();
     const map = opening();
     const release = attachEditorAgentHost(map.pending);
     const reply = answerEditorAgent('get_map_overview', {});
@@ -83,20 +88,67 @@ describe('answerEditorAgent', () => {
   });
 });
 
+/** A shell that records what the page tells it of the editor; `tell` sends it a status. */
+function stubShell(): { shell: ShellEditorAgent; told: boolean[]; tell(status: EditorAgentStatus): void } {
+  const told: boolean[] = [];
+  let listener: (status: EditorAgentStatus) => void = () => undefined;
+  const shell: ShellEditorAgent = {
+    serve: vi.fn(),
+    editorOpen: (open) => told.push(open),
+    status: async () => OFF,
+    setEnabled: async (on) => (on ? ON : OFF),
+    saveClaudeExtension: async () => ({ kind: 'cancelled' }),
+    subscribe(next) {
+      listener = next;
+      return () => undefined;
+    },
+  };
+  vi.stubGlobal('desktop', { editorAgent: shell });
+  return { shell, told, tell: (status) => listener(status) };
+}
+
+describe('the editor as the shell hears of it', () => {
+  it('is open while a map is open or being opened, and closed a moment after the last one closes', async () => {
+    const { told } = stubShell();
+    const releaseOpening = holdOpeningMap();
+    const releaseSession = attachEditorAgentHost(Promise.resolve(HOST));
+    releaseOpening();
+    expect(told).toEqual([true]);
+    releaseSession();
+    releaseSession();
+    await vi.advanceTimersByTimeAsync(EDITOR_LEAVE_GRACE_MS - 1);
+    expect(told).toEqual([true]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(told).toEqual([true, false]);
+  });
+
+  it('stays open across a map switch: the next map opens before the moment ends', async () => {
+    const { told } = stubShell();
+    const first = attachEditorAgentHost(Promise.resolve(HOST));
+    first();
+    const next = holdOpeningMap();
+    await vi.advanceTimersByTimeAsync(EDITOR_LEAVE_GRACE_MS);
+    expect(told).toEqual([true]);
+    next();
+    await vi.advanceTimersByTimeAsync(EDITOR_LEAVE_GRACE_MS);
+    expect(told).toEqual([true, false]);
+  });
+
+  it("hands a call made while the map opens to its session's host", async () => {
+    const held = holdOpeningMap();
+    const reply = answerEditorAgent('get_map_overview', {});
+    const session = opening();
+    const release = attachEditorAgentHost(session.pending);
+    held();
+    session.ready();
+    expect(await reply).toEqual(ANSWER);
+    release();
+  });
+});
+
 describe('serveEditorAgent', () => {
   it('tells the page each time the player switches the agent off, never while it stays off', async () => {
-    let tell: (status: EditorAgentStatus) => void = () => undefined;
-    const shell: DesktopEditorAgent = {
-      serve: vi.fn(),
-      status: async () => OFF,
-      setEnabled: async (on) => (on ? ON : OFF),
-      saveClaudeExtension: async () => ({ kind: 'cancelled' }),
-      subscribe(listener) {
-        tell = listener;
-        return () => undefined;
-      },
-    };
-    vi.stubGlobal('desktop', { editorAgent: shell });
+    const { shell, tell } = stubShell();
     const offs: number[] = [];
     const stop = onEditorAgentOff(() => offs.push(offs.length));
     serveEditorAgent();

@@ -7,6 +7,8 @@ export const EDITOR_AGENT_CALL_CHANNEL = 'editor-agent:call';
 export const EDITOR_AGENT_REPLY_CHANNEL = 'editor-agent:reply';
 /** The page switches the server on or off with a boolean and gets the new status back. */
 export const EDITOR_AGENT_SET_ENABLED_CHANNEL = 'editor-agent:set-enabled';
+/** The page says with a boolean whether a map is open in its editor, which the server runs only for. */
+export const EDITOR_AGENT_EDITOR_OPEN_CHANNEL = 'editor-agent:editor-open';
 /** The shell sends each new status to the page. */
 export const EDITOR_AGENT_CHANGED_CHANNEL = 'editor-agent:changed';
 /** The page asks the shell to save the Claude Desktop extension; it answers a `ClaudeBundleSave`. */

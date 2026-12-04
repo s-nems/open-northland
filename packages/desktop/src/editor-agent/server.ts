@@ -30,13 +30,14 @@ export interface EditorAgentSetup {
   readonly send: (call: AgentCall) => boolean;
 }
 
-/** What a call answers once the player switched the server off, or the game quit, while it waited or ran. */
+/** What a call answers once the server stopped while it waited or ran: the player switched it off, left
+ *  the map editor or quit the game. */
 export const SWITCHED_OFF: ToolAnswer = {
-  text: 'The player switched the AI connection off in the map editor, or the game quit. A call that was running may or may not have been applied. Ask the player to switch the connection on again before you call.',
+  text: 'The player switched the AI connection off, left the map editor or quit the game. A call that was running may or may not have been applied. Ask the player to open a map in the map editor and switch the connection on before you call again.',
   isError: true,
 };
 
-/** The editor agent of the shell; its server runs while the switch is on. */
+/** The editor agent of the shell; its server runs while the switch is on and a map is open in the editor. */
 export function createEditorAgent({
   settingsPath,
   env,

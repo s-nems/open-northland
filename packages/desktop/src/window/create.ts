@@ -13,6 +13,7 @@ import { CURSOR_CONFINE_AVAILABLE_CHANNEL, SET_CURSOR_CONFINE_CHANNEL } from '..
 import { type CursorHold, createCursorConfine, parseConfineMode, rectWithin } from '../cursor/confine.js';
 import {
   EDITOR_AGENT_CHANGED_CHANNEL,
+  EDITOR_AGENT_EDITOR_OPEN_CHANNEL,
   EDITOR_AGENT_REPLY_CHANNEL,
   EDITOR_AGENT_SAVE_BUNDLE_CHANNEL,
   EDITOR_AGENT_SERVE_CHANNEL,
@@ -334,6 +335,9 @@ export function createWindow({
   ipcMain.on(EDITOR_AGENT_SERVE_CHANNEL, (event) => {
     if (fromGame(event)) bridge.serve();
   });
+  ipcMain.on(EDITOR_AGENT_EDITOR_OPEN_CHANNEL, (event, open: unknown) => {
+    if (fromGame(event) && typeof open === 'boolean') void lifetime.setEditorOpen(open);
+  });
   const saveClaudeBundle = createClaudeBundleSaver(
     async () => {
       const chosen = await dialog.showSaveDialog(win, {
@@ -363,12 +367,17 @@ export function createWindow({
   ipcMain.on(EDITOR_AGENT_REPLY_CHANNEL, (event, message: unknown) => {
     if (fromGame(event)) bridge.reply(message);
   });
-  // The page that took a call is gone once another document loads, it crashes or the window closes.
+  // The page that took a call, and its editor, are gone once another document loads, it crashes or the
+  // window closes.
+  const pageGone = (): void => {
+    bridge.pageGone();
+    void lifetime.setEditorOpen(false);
+  };
   win.webContents.on('did-start-navigation', (details) => {
-    if (details.isMainFrame && !details.isSameDocument) bridge.pageGone();
+    if (details.isMainFrame && !details.isSameDocument) pageGone();
   });
-  win.webContents.on('render-process-gone', () => bridge.pageGone());
-  win.webContents.on('destroyed', () => bridge.pageGone());
+  win.webContents.on('render-process-gone', pageGone);
+  win.webContents.on('destroyed', pageGone);
   watchWindowFaults(win, { store: faults, startUrl, fromGame, run });
   win.on('enter-full-screen', () => win.webContents.send(FULLSCREEN_CHANGED_CHANNEL, true));
   win.on('leave-full-screen', () => win.webContents.send(FULLSCREEN_CHANGED_CHANNEL, false));

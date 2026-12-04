@@ -99,7 +99,6 @@ if (app.requestSingleInstanceLock()) {
         return true;
       },
     });
-    await editorAgent.lifetime.launch();
     // The quit waits for the server to answer its calls under way and let its port go. The other
     // `will-quit` listeners have run by then, and a second quit would not end the app, so it exits.
     app.on('will-quit', (event) => {

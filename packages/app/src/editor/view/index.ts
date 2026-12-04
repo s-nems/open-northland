@@ -12,6 +12,7 @@ import { carriedParams, formatSearch } from '../../view/address/params.js';
 import { type BootProgress, dismissBootProgress } from '../../view/boot/progress.js';
 import { webglAvailable } from '../../view/platform/browser-support.js';
 import { desktopMapsPort } from '../../view/platform/desktop-bridge.js';
+import { holdOpeningMap } from '../../view/platform/editor-agent.js';
 import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
 import { haltOnMissingContent, haltOnMissingGraphics } from '../../view/runtime/world/bootstrap.js';
 import { addressedSubMap, editsMap, opensRestored, withSubMap } from '../address.js';
@@ -53,6 +54,22 @@ export type MapViewTarget = { readonly mapId: string } | { readonly request: New
  * map's progress. A map the editor cannot open shows a notice with the way back to the menu.
  */
 export async function openMapView(
+  canvas: HTMLCanvasElement,
+  params: URLSearchParams,
+  target: MapViewTarget,
+  words: EditorMessages,
+  boot: BootProgress,
+): Promise<void> {
+  // Before the first wait: a map switch keeps the shell's AI server up, and a call meanwhile waits.
+  const opening = holdOpeningMap();
+  try {
+    await openHeldMapView(canvas, params, target, words, boot);
+  } finally {
+    opening();
+  }
+}
+
+async function openHeldMapView(
   canvas: HTMLCanvasElement,
   params: URLSearchParams,
   target: MapViewTarget,

@@ -16,8 +16,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   unpacking in the maps folder, an author's map closed; never a path to the page) and
   `window.desktop.faults` (pending faults, clear by id, build versions and machine facts, how the
   previous run ended) and `window.desktop.editorAgent` (serve the agent's tool calls, the server's
-  status, switch it on or off, subscribe to its status, save the Claude Desktop extension), which the
-  app feature-detects. A page's worker writes maps over the
+  status, switch it on or off, say whether a map is open in the editor, subscribe to its status, save
+  the Claude Desktop extension), which the app feature-detects. A page's worker writes maps over the
   `MessagePort` the preload forwards (`src/maps/port.ts`). Keep that bridge narrow, validate every
   IPC argument and sender, and keep sandbox and context isolation on.
   Saves live in the page's IndexedDB like in a browser. A page or mail link the game opens goes to
@@ -32,18 +32,23 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   packaged build holds the cursor; development and scripted runs do so only with
   `ON_DESKTOP_CURSOR_CONFINE=1`, so a test window never takes the cursor of whoever shares the machine.
 - `src/editor-agent/` is a local MCP server through which an AI agent calls the editor's tools
-  (`@open-northland/editor-agent`) on the map open in the page. The editor's AI switch starts and stops
-  it (`lifetime.ts`); the switch and the port it last bound live in the profile's `editor-agent.json`
-  (`{ version, enabled, port }`, exact version or it starts over off), so a remembered switch starts it
-  at launch. The switch starts or stops the server before the choice is written; a write that fails is
+  (`@open-northland/editor-agent`) on the map open in the page. It runs only while the editor's AI switch
+  is on and the page has a map open in the editor (`lifetime.ts`): the menu, the editor's first screen,
+  a match, another document, a renderer crash and the quit stop it, and the next map the editor opens
+  starts it again while the switch stays on. The page tells the shell when its first agent host attaches
+  and, a moment after its last one detaches, that the editor closed, so a map switch keeps the server.
+  The switch and the port it last bound live in the profile's `editor-agent.json`
+  (`{ version, enabled, port }`, exact version or it starts over off), so a relaunch keeps the switch
+  and starts nothing before a map opens. The switch starts or stops the server before the choice is written; a write that fails is
   logged and leaves the choice unremembered, never the server and its status apart. Stopping it, by the switch or on quit, answers the calls under way and waiting with a text
   saying so and sends no waiting call to the page.
   - It listens on `127.0.0.1` alone, at the remembered port (first `DEFAULT_AGENT_PORT`, 52847) or the
     first free of the ten after it, and remembers the port it bound; a start on another port reports
     the port it tried first, so the page says the address changed. A start that fails reports why to
     the page (`failed`) and keeps the switch on.
-  - `ON_EDITOR_AGENT=1` starts it at launch and `ON_EDITOR_AGENT_PORT` names the first port, `0` the
-    system's pick (tests); neither is ever written to `editor-agent.json`.
+  - `ON_EDITOR_AGENT=1` holds the switch on (it still serves only while a map is open in the editor) and
+    `ON_EDITOR_AGENT_PORT` names the first port, `0` the system's pick (tests); neither is ever written
+    to `editor-agent.json`.
   - It answers POST on `/mcp` with plain JSON, no stream and no session, in the protocol revisions
     `rpc.ts` names. A browser page never reaches it: any `Origin`, a `Sec-Fetch-Site` other than `none`
     (which Fetch Metadata gives no page's request) and any `Host` but `127.0.0.1:<port>` or
@@ -60,7 +65,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
     carries `{ id, name, args }`, the page answers `{ id, reply: { text, isError } }` on
     `editor-agent:reply` after it announced itself on `editor-agent:serve`; `editor-agent:status` gives
     `{ enabled, port, defaultPort, failed? }`, `editor-agent:set-enabled` takes a boolean and answers
-    the new status, `editor-agent:changed` sends each new status to the page. A page that has not served yet, loads another document or crashes, and a call
+    the new status, `editor-agent:editor-open` takes a boolean saying whether a map is open in the editor,
+    `editor-agent:changed` sends each new status to the page. A page that has not served yet, loads another document or crashes, and a call
     unanswered for two minutes, answer the agent an error text instead.
   - Claude Desktop runs local servers over stdio only, so `editor-agent:save-claude-bundle` saves an
     MCP Bundle (`.mcpb`, `src/editor-agent/claude-desktop/`) to the path the player picks in a save
@@ -72,7 +78,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
     `shellProfileRoot` names (or `ON_EDITOR_AGENT_PROFILE`), so a moved port or a later launch needs no
     reinstall. A port named by `ON_EDITOR_AGENT_PORT` is not remembered, so the proxy never finds it.
     While nothing answers, or the switch is off, it answers from the listing beside it and every tool
-    call with a text asking the player to start the game and switch the connection on. Its stdout
+    call with a text asking the player to start the game, open a map in the map editor and switch the
+    connection on. Its stdout
     carries protocol messages only; stderr says whether the game answers, never a message's content.
 - Serve the app and generated content through `app://` as read-only static files. Installed maps use
   the snapshot IPC: the app's map-source store serves their logical `/maps/` URLs from those bytes.

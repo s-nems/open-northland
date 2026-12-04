@@ -29,12 +29,13 @@ export interface EditorAgentLifetimeSetup {
   readonly report: (problem: LifetimeProblem, error: unknown) => void;
 }
 
-/** The server's switch: on at launch when remembered or forced, then as the player sets it. */
+/** The server's switch, on at launch when remembered or forced, then as the player sets it. The server
+ *  runs while the switch is on and the page has a map open in the editor. */
 export interface EditorAgentLifetime {
   status(): EditorAgentStatus;
-  /** Starts the server when the switch is on. */
-  launch(): Promise<EditorAgentStatus>;
   setEnabled(on: boolean): Promise<EditorAgentStatus>;
+  /** The page opened a map in the editor, or left the editor; a crash or another document leaves it. */
+  setEditorOpen(open: boolean): Promise<EditorAgentStatus>;
   /** Calls `listener` with each new status; the answer stops it. */
   subscribe(listener: (status: EditorAgentStatus) => void): () => void;
   /** Stops the server for good, on quit. */
@@ -45,6 +46,7 @@ export function createEditorAgentLifetime(setup: EditorAgentLifetimeSetup): Edit
   const { overrides } = setup;
   let remembered = setup.settings.read();
   let enabled = overrides.forcedOn || remembered.enabled;
+  let editorOpen = false;
   let listener: AgentListener | null = null;
   let failed: EditorAgentFailure | null = null;
   let closed = false;
@@ -105,6 +107,8 @@ export function createEditorAgentLifetime(setup: EditorAgentLifetimeSetup): Edit
     setup.stopCalls();
     await running.close();
   };
+  /** Starts or stops the server to match the switch and the editor. */
+  const follow = (): Promise<void> => (enabled && editorOpen ? start() : stop());
   /** Runs `step` after the steps before it, so quick switching never starts two servers. */
   const inTurn = (step: () => Promise<void>): Promise<EditorAgentStatus> => {
     const done = queue.then(step).then(changed);
@@ -114,13 +118,17 @@ export function createEditorAgentLifetime(setup: EditorAgentLifetimeSetup): Edit
 
   return {
     status,
-    launch: () => inTurn(async () => (enabled ? start() : undefined)),
     setEnabled: (on) =>
       inTurn(async () => {
         if (closed) return;
         enabled = on;
-        await (on ? start() : stop());
+        await follow();
         remember({ enabled: on });
+      }),
+    setEditorOpen: (open) =>
+      inTurn(async () => {
+        editorOpen = open;
+        await follow();
       }),
     subscribe(each) {
       listeners.add(each);

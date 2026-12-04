@@ -1,4 +1,5 @@
-/** `1` starts the editor agent's server at launch whatever the switch remembers, and is never remembered. */
+/** `1` holds the editor agent's switch on whatever it remembers, never remembered; the server still runs
+ *  only while a map is open in the editor. */
 export const EDITOR_AGENT_ENV = 'ON_EDITOR_AGENT';
 /** A port to listen on first in place of the remembered one, never remembered; `0` lets the system pick. */
 export const EDITOR_AGENT_PORT_ENV = 'ON_EDITOR_AGENT_PORT';

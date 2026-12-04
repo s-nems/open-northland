@@ -100,6 +100,16 @@ test('an agent reads and edits the map open in the editor over the shell server'
     });
     await page.goto(MENU);
     await page.locator('[data-nav-id="newGame"]').waitFor({ timeout: OPEN_TIMEOUT_MS });
+    // The environment holds the switch on, but nothing serves before the editor opens a map.
+    const inMenu = await page.evaluate(() => window.desktop?.editorAgent?.status());
+    assert.deepEqual({ enabled: inMenu?.enabled, port: inMenu?.port }, { enabled: true, port: null });
+
+    await page.goto(`${MENU}&editor=${MAP}&stage=rules`);
+    await page.waitForFunction(
+      () => document.querySelector('.boot-card') === null && window.__opennorthlandEditor !== undefined,
+      null,
+      { timeout: OPEN_TIMEOUT_MS },
+    );
     const status = await page.evaluate(() => window.desktop?.editorAgent?.status());
     assert.equal(status?.enabled, true);
     assert.ok(typeof status?.port === 'number' && status.port > 0, 'the server holds a port');
@@ -112,18 +122,6 @@ test('an agent reads and edits the map open in the editor over the shell server'
       { origin: 'https://example.com' },
     );
     assert.equal(fromPage.status, 403);
-    const noMap = await callTool(port, 'get_map_overview', {});
-    assert.deepEqual(noMap, {
-      text: 'noMap  No map is open in the editor. Ask the player to open a map in the map editor, then call again.',
-      isError: true,
-    });
-
-    await page.goto(`${MENU}&editor=${MAP}&stage=rules`);
-    await page.waitForFunction(
-      () => document.querySelector('.boot-card') === null && window.__opennorthlandEditor !== undefined,
-      null,
-      { timeout: OPEN_TIMEOUT_MS },
-    );
 
     const initialized = await post(port, {
       jsonrpc: '2.0',
