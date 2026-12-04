@@ -92,6 +92,7 @@ export const objects = {
   singles: '單一種類',
   heroes: '英雄',
   otherHeroes: '其他民族的英雄',
+  figures: { hero_ykol: 'Ykol', grizzu_small: 'Grizzu' },
   soldiers: '士兵',
   trades: '職業',
   stages: '兒童和無職業的成人',

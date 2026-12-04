@@ -98,6 +98,8 @@ export const objects = {
   singles: 'Pojedyncze rodzaje',
   heroes: 'Bohaterowie',
   otherHeroes: 'Bohaterowie innych plemion',
+  // A hero's name by the one look its figure wears, where the figure is another character than its trade.
+  figures: { hero_ykol: 'Ykol', grizzu_small: 'Grizzu' },
   soldiers: 'Żołnierze',
   trades: 'Zawody',
   stages: 'Dzieci i dorośli bez zawodu',

@@ -206,13 +206,22 @@ interface Typed {
   readonly id: string;
 }
 
+/**
+ * `figureNames`: a hero's name by the one look its people's figure wears, for a figure that is another
+ * character than the one its trade is named after (`hero_ykol` draws Ykol in Hatchie's trade).
+ */
 export function playerChoices(
   content: ContentSet,
   names: Pick<SentenceNames, 'content' | 'stance'>,
+  figureNames: Readonly<Record<string, string>> = {},
 ): PlayerChoices {
   const compare = compareLabels();
-  const named = (kind: NamedKind, rows: readonly Typed[]): NamedSlug[] => {
-    const listed = rows.map((row) => ({ slug: row.id, name: names.content(kind, row.id) }));
+  const named = (
+    kind: NamedKind,
+    rows: readonly Typed[],
+    ownName: (row: Typed) => string | undefined = () => undefined,
+  ): NamedSlug[] => {
+    const listed = rows.map((row) => ({ slug: row.id, name: ownName(row) ?? names.content(kind, row.id) }));
     const counts = new Map<string, number>();
     for (const { name } of listed) counts.set(name, (counts.get(name) ?? 0) + 1);
     return listed
@@ -245,7 +254,14 @@ export function playerChoices(
     const row = jobRows.get(job);
     if (row !== undefined) heroRows.set(tribe, [...(heroRows.get(tribe) ?? []), row]);
   }
-  const heroesOf = new Map([...heroRows].map(([tribe, rows]) => [tribe, named('job', rows)]));
+  const figureOf = (tribe: number, job: number): string | undefined => {
+    const looks = content.jobGraphics.find((row) => row.tribe === tribe && row.job === job)?.randomPalettes;
+    const [look, ...more] = looks ?? [];
+    return look === undefined || more.length > 0 ? undefined : figureNames[look];
+  };
+  const heroesOf = new Map(
+    [...heroRows].map(([tribe, rows]) => [tribe, named('job', rows, (row) => figureOf(tribe, row.typeId))]),
+  );
   const known: Readonly<Record<NamedKind, ReadonlySet<string>>> = {
     tribe: new Set(tribes.keys()),
     job: new Set(content.jobs.map((row) => row.id)),

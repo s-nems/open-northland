@@ -183,7 +183,7 @@ function mountMapView(
     ),
   );
   const ruleContent = contentNames(scene.content, scene.uiString, (graphic) => objectLabels.get(graphic));
-  const choices = playerChoices(scene.content, ruleContent);
+  const choices = playerChoices(scene.content, ruleContent, words.objects.figures);
   const worldOfShell = {
     scope,
     words,

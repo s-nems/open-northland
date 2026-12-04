@@ -64,14 +64,14 @@ describe('playerChoices', () => {
     ]);
   });
 
-  it('offers each people the heroes it draws with their own figure, never the Frankish heroine’s Santa', () => {
+  it('offers each people the heroes it draws with their own figure, never the Frankish heroine’s Santa, and names a figure by its look', () => {
     const base = sandboxContent();
-    const figure = (tribe: number, job: number): ContentSet['jobGraphics'][number] => ({
+    const figure = (tribe: number, job: number, look?: string): ContentSet['jobGraphics'][number] => ({
       tribe,
       job,
       body: 'data/engine2d/bin/bobs/cr_hum_body_00.bmd',
       heads: [],
-      randomPalettes: [],
+      randomPalettes: look === undefined ? [] : [look],
     });
     const [viking] = base.tribes;
     const [soldier] = base.jobs.filter((job) => job.id === 'soldier_sword');
@@ -93,13 +93,15 @@ describe('playerChoices', () => {
         figure(VIKING, JOB_HERO_SWORD),
         figure(BYZANTINE, JOB_HEROINE_BOW),
         figure(FRANK, JOB_HEROINE_BOW),
+        figure(FRANK, JOB_HERO_SWORD, 'hero_other'),
       ],
     };
-    const choices = playerChoices(content, names);
+    const choices = playerChoices(content, names, { hero_other: 'Other' });
     const heroes = (tribe: string) => choices.heroesOf(tribe).map((choice) => choice.slug);
     expect(heroes('viking')).toEqual(['hero_sword_bjarni']);
     expect(heroes('byzantine')).toEqual(['heroine_bow_xena']);
-    expect(heroes('frank')).toEqual([]);
+    expect(choices.heroesOf('frank')).toEqual([{ slug: 'hero_sword_bjarni', name: 'Other' }]);
+    expect(choices.heroesOf('viking')).toEqual([{ slug: 'hero_sword_bjarni', name: 'hero_sword_bjarni' }]);
     expect(heroes('martian')).toEqual([]);
   });
 

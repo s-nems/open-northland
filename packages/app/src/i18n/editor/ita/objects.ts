@@ -110,6 +110,7 @@ export const objects = {
   singles: 'Tipi singoli',
   heroes: 'Eroi',
   otherHeroes: 'Eroi di altre tribù',
+  figures: { hero_ykol: 'Ykol', grizzu_small: 'Grizzu' },
   soldiers: 'Soldati',
   trades: 'Professioni',
   stages: 'Bambini e adulti senza professione',

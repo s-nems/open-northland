@@ -106,6 +106,7 @@ export const objects = {
   singles: 'Einzelne Arten',
   heroes: 'Helden',
   otherHeroes: 'Helden anderer Völker',
+  figures: { hero_ykol: 'Ykol', grizzu_small: 'Grizzu' },
   soldiers: 'Soldaten',
   trades: 'Berufe',
   stages: 'Kinder und Erwachsene ohne Beruf',
