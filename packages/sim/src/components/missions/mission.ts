@@ -162,6 +162,11 @@ export function missionClock(world: World, tick: number): number {
   return tick - missionState.read(world).loadTick + MISSION_LOAD_CLOCK;
 }
 
+/** The tick the script clock reads `clock` on: {@link missionClock} the other way round. */
+export function missionTickOfClock(world: World, clock: number): number {
+  return clock + missionState.read(world).loadTick - MISSION_LOAD_CLOCK;
+}
+
 /** The one write seam for mission state: a whole evaluation pass mutates inside a single call, so the
  *  store logs one value write per pass rather than one per record. */
 export function writeMissionState(

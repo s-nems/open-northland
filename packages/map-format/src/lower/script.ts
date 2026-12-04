@@ -206,6 +206,9 @@ function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): 
     ...(rule.objectiveCounter === undefined
       ? {}
       : { descriptionCounter: named(scope.counters, rule.objectiveCounter, `${where}.objectiveCounter`) }),
+    ...(rule.objectiveCountdown === undefined
+      ? {}
+      : { descriptionCountdown: rule.objectiveCountdown.seconds }),
     active: rule.active === true,
     visible: rule.visible === true,
     successfullIf: RULE_REQUIREMENTS.indexOf(rule.require),

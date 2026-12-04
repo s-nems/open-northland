@@ -1,11 +1,11 @@
 import type { SimEvent } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
+  mapNoticesOf,
   NOTICE_SHOWN_MS,
   NoticeQueue,
   noticeText,
   sameNotice,
-  siegeNoticesOf,
 } from '../../../src/view/escalation/notices.js';
 
 const ATTACK = { title: 1 };
@@ -13,7 +13,7 @@ const REINFORCEMENTS = { title: 2, detail: 3 };
 const LANDING = { title: 4 };
 const LIGHT_ARMOR = { title: 5, detail: 6 };
 
-describe('siegeNoticesOf', () => {
+describe('mapNoticesOf', () => {
   it('announces each attack launch, landing and gear step with the notice it carries', () => {
     const events: SimEvent[] = [
       { kind: 'mapEscalationAttackLaunched', wave: 1, seats: [0], notice: ATTACK },
@@ -23,7 +23,17 @@ describe('siegeNoticesOf', () => {
       { kind: 'mapEscalationGearStep', step: 1, notice: LIGHT_ARMOR },
       { kind: 'mapEscalationGearStep', step: 2 },
     ];
-    expect(siegeNoticesOf(events)).toEqual([ATTACK, REINFORCEMENTS, LANDING, LIGHT_ARMOR]);
+    expect(mapNoticesOf(events, 0)).toEqual([ATTACK, REINFORCEMENTS, LANDING, LIGHT_ARMOR]);
+  });
+
+  it("shows a rule's notice to its seat or every seat, and every one to a viewer of every seat", () => {
+    const events: SimEvent[] = [
+      { kind: 'missionNotice', seat: 0, notice: ATTACK },
+      { kind: 'missionNotice', seat: 1, notice: LANDING },
+      { kind: 'missionNotice', seat: null, notice: REINFORCEMENTS },
+    ];
+    expect(mapNoticesOf(events, 0)).toEqual([ATTACK, REINFORCEMENTS]);
+    expect(mapNoticesOf(events, null)).toEqual([ATTACK, LANDING, REINFORCEMENTS]);
   });
 });
 

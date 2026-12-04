@@ -390,6 +390,8 @@ const Rule = z.strictObject({
   objective: TextId.optional(),
   /** The counter whose live value the objective's first `%d` prints. */
   objectiveCounter: CounterId.optional(),
+  /** A time from the rule's activation whose time left the objective's first `%t` prints. */
+  objectiveCountdown: z.strictObject({ seconds: Amount }).optional(),
   /** How many conditions must hold; `never` is a rule that fires for none, which others may still probe. */
   require: z.enum(RULE_REQUIREMENTS),
   conditions: z.array(ConditionLine),
@@ -452,6 +454,7 @@ export type ScriptDocument = z.infer<typeof ScriptDocument>;
 export type Folder = z.infer<typeof Folder>;
 export type Counter = z.infer<typeof Counter>;
 export type Rule = z.infer<typeof Rule>;
+export type ObjectiveCountdown = NonNullable<Rule['objectiveCountdown']>;
 export type Place = z.infer<typeof Place>;
 export type Group = z.infer<typeof Group>;
 export type Unit = z.infer<typeof Unit>;

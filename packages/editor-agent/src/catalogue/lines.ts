@@ -116,6 +116,10 @@ const EXAMPLE_MISSION = 3;
 const EXAMPLE_COUNT = 8;
 /** An example chance: one judging in four. */
 const EXAMPLE_CHANCE_PCT = 25;
+/** An example health share: half the full hit points. */
+const EXAMPLE_HEALTH_PCT = 50;
+/** An example of fish: one full swarm. */
+const EXAMPLE_FISH = 30;
 const EXAMPLE_RANGE = 6;
 const EXAMPLE_SECONDS = 600;
 const EXAMPLE_DENSITY = 800;
@@ -207,7 +211,11 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     counterValue: EXAMPLE_COUNT,
     counterComparison: LINE_CHOICES.counterComparison[0],
     chance: EXAMPLE_CHANCE_PCT,
+    healthShare: EXAMPLE_HEALTH_PCT,
+    hitpointUnit: LINE_CHOICES.hitpointUnit[0],
+    fishCount: EXAMPLE_FISH,
     text: 't1',
+    textOrNone: 't1',
     page: 'pg1',
     tribute: 'tr1',
     signal: 'sg1',

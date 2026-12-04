@@ -1,0 +1,205 @@
+import { MISSION_BEHAVIOUR, NAMED_SEAT_PLAYER } from '@open-northland/data';
+import { describe, expect, it } from 'vitest';
+import {
+  Building,
+  Damaged,
+  Health,
+  Owner,
+  playerTally,
+  stampMissionId,
+} from '../../../../src/components/index.js';
+import type { Entity } from '../../../../src/ecs/world.js';
+import type { Simulation } from '../../../../src/index.js';
+import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
+import type { MissionPass } from '../../../../src/systems/missions/pass.js';
+import { executeResult } from '../../../../src/systems/missions/results/index.js';
+import { createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { ctxOf } from '../../../fixtures/context.js';
+import {
+  HUT,
+  HUT_LARGE,
+  houseContent,
+  POINT,
+  SOLDIER,
+  scriptedSim,
+  spawn,
+  stamped,
+  VIKING,
+} from '../support.js';
+
+const OWNER = 0;
+const OTHER_SEAT = 1;
+const GROUP = 21;
+const SHIELDED = 22;
+const STRANGER = 23;
+const AREA = { point: POINT, range: 3 };
+const QUARTER_PCT = 25;
+/** A pool four quarter lines take whole only when each rounds up. */
+const ODD_POOL = 1001;
+/** One tick places the setup units. */
+const PLACED = 1;
+const HANDCART = 1;
+
+function passOf(sim: Simulation): MissionPass {
+  return {
+    world: sim.world,
+    ctx: ctxOf(sim),
+    script: { missions: [] },
+    records: [],
+    counters: [],
+    clock: 0,
+    report: () => {},
+    reportFailed: () => {},
+    checking: new Set(),
+    halted: false,
+  };
+}
+
+const run = (sim: Simulation, op: MissionResultOp): void => executeResult(passOf(sim), 0, op);
+const hitpoints = (sim: Simulation, e: Entity): number => sim.world.get(e, Health).hitpoints;
+
+/** Three soldiers on the point: one of the owner, one of another seat, one of the owner a script made
+ *  invulnerable. */
+function soldiers(): Simulation {
+  const sim = scriptedSim([], houseContent());
+  spawn(sim, { player: OWNER, job: SOLDIER, missionId: GROUP });
+  spawn(sim, { player: OTHER_SEAT, job: SOLDIER, missionId: STRANGER });
+  spawn(sim, {
+    player: OWNER,
+    job: SOLDIER,
+    missionId: SHIELDED,
+    behaviourFlags: MISSION_BEHAVIOUR.INVULNERABLE,
+  });
+  sim.run(PLACED);
+  return sim;
+}
+
+/** One house of the owner on the point, stamped with the group: finished, or a site still rising. */
+function house(type = HUT_LARGE, site = false): { readonly sim: Simulation; readonly house: Entity } {
+  const sim = scriptedSim([], houseContent());
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    buildingType: type,
+    tribe: VIKING,
+    x: POINT.hx,
+    y: POINT.hy,
+    owner: OWNER,
+    underConstruction: site,
+  });
+  sim.run(PLACED);
+  const [placed] = [...sim.world.query(Building, Health)];
+  if (placed === undefined) throw new Error('no house');
+  stampMissionId(sim.world, placed, GROUP);
+  return { sim, house: placed };
+}
+
+const damagePeople = (
+  player: number,
+  amount: number,
+  percent?: true,
+): Extract<MissionResultOp, { opcode: 'DamageHumansInArea' }> => ({
+  opcode: 'DamageHumansInArea',
+  player,
+  ...AREA,
+  amount,
+  ...(percent === undefined ? {} : { percent }),
+});
+
+describe('damagePeopleInArea', () => {
+  it("wounds the seat's people in points, every seat's by a share rounded up, and spares the invulnerable", () => {
+    const sim = soldiers();
+    const [mine, theirs, shielded] = [GROUP, STRANGER, SHIELDED].map((id) => stamped(sim, id));
+    if (mine === undefined || theirs === undefined || shielded === undefined) throw new Error('unplaced');
+    const full = hitpoints(sim, mine);
+    run(sim, damagePeople(OWNER, 10));
+    expect([hitpoints(sim, mine), hitpoints(sim, theirs), hitpoints(sim, shielded)]).toEqual([
+      full - 10,
+      full,
+      full,
+    ]);
+    run(sim, damagePeople(NAMED_SEAT_PLAYER, QUARTER_PCT, true));
+    const quarter = Math.ceil((full * QUARTER_PCT) / 100);
+    expect([hitpoints(sim, mine), hitpoints(sim, theirs), hitpoints(sim, shielded)]).toEqual([
+      full - 10 - quarter,
+      full - quarter,
+      full,
+    ]);
+  });
+
+  it('kills a person it drains, counted among his seat’s losses and nobody’s kills', () => {
+    const sim = soldiers();
+    run(sim, damagePeople(OWNER, 100, true));
+    sim.step();
+    expect(sim.world.isAlive(stamped(sim, SHIELDED))).toBe(true);
+    expect(playerTally(sim.world, OWNER)).toEqual({ humansDied: 1, soldiersDied: 1, humansKilled: 0 });
+    expect(playerTally(sim.world, OTHER_SEAT).humansKilled).toBe(0);
+  });
+});
+
+describe('damageBuildingsInArea in percent', () => {
+  it('takes a share of the full pool rounded up, so four quarters raze a house', () => {
+    const { sim, house: target } = house();
+    sim.world.mut(target, Health).max = ODD_POOL;
+    sim.world.mut(target, Health).hitpoints = ODD_POOL;
+    const quarter: MissionResultOp = {
+      opcode: 'RemoveHPsOfHousesInArea',
+      player: OWNER,
+      ...AREA,
+      amount: QUARTER_PCT,
+      percent: true,
+    };
+    run(sim, quarter);
+    expect(hitpoints(sim, target)).toBe(ODD_POOL - Math.ceil((ODD_POOL * QUARTER_PCT) / 100));
+    for (let hit = 1; hit < 4; hit++) run(sim, quarter);
+    sim.step();
+    expect([...sim.world.query(Building)].filter((e) => sim.world.has(e, Owner))).toHaveLength(0);
+  });
+});
+
+describe('repairBuildings', () => {
+  it('gives hit points up to full, in points or a share, and drops the repair mark once full', () => {
+    const { sim, house: target } = house();
+    const { max } = sim.world.get(target, Health);
+    run(sim, { opcode: 'SetHousesHitpoints', objectId: GROUP, amount: 10 });
+    expect(sim.world.has(target, Damaged)).toBe(true);
+    run(sim, { opcode: 'RepairHouses', objectId: GROUP, amount: 1, percent: true });
+    expect(hitpoints(sim, target)).toBe(10 + Math.ceil(max / 100));
+    run(sim, { opcode: 'RepairHouses', objectId: GROUP, amount: max * 2 });
+    expect(hitpoints(sim, target)).toBe(max);
+    expect(sim.world.has(target, Damaged)).toBe(false);
+  });
+
+  it('leaves a foundation still rising to its build', () => {
+    const { sim, house: site } = house(HUT, true);
+    const before = hitpoints(sim, site);
+    run(sim, { opcode: 'RepairHouses', objectId: GROUP, amount: 50 });
+    run(sim, { opcode: 'SetHousesHitpoints', objectId: GROUP, amount: 1 });
+    expect(hitpoints(sim, site)).toBe(before);
+  });
+});
+
+describe('setBuildingHitpoints and setVehicleHitpoints', () => {
+  it('set a value never above full nor below 1, a share rounded down', () => {
+    const { sim, house: target } = house();
+    const { max } = sim.world.get(target, Health);
+    run(sim, { opcode: 'SetHousesHitpoints', objectId: GROUP, amount: 0 });
+    expect(hitpoints(sim, target)).toBe(1);
+    run(sim, { opcode: 'SetHousesHitpoints', objectId: GROUP, amount: 75, percent: true });
+    expect(hitpoints(sim, target)).toBe(Math.floor((max * 75) / 100));
+    run(sim, { opcode: 'SetHousesHitpoints', objectId: GROUP, amount: max + 1 });
+    expect(hitpoints(sim, target)).toBe(max);
+
+    const cart = createVehicle(sim.world, ctxOf(sim), {
+      vehicleType: HANDCART,
+      tribe: VIKING,
+      owner: OWNER,
+      x: POINT.hx + 4,
+      y: POINT.hy,
+      missionId: GROUP,
+    });
+    if (cart === null) throw new Error('no cart');
+    const pool = sim.world.get(cart, Health).max;
+    run(sim, { opcode: 'SetVehiclesHitpoints', vehicleId: GROUP, amount: 50, percent: true });
+    expect(hitpoints(sim, cart)).toBe(Math.floor(pool / 2));
+  });
+});

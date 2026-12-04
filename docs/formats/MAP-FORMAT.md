@@ -578,6 +578,7 @@ A folder is `{ id, label?, rules }`, one level deep; run order concatenates the 
 | `visible` | none | listed among mission goals |
 | `objective` | none: lists nothing | text it is listed by |
 | `objectiveCounter` | none | counter whose live value the objective's first `%d` prints in the mission goals list |
+| `objectiveCountdown` | none | `{ seconds }`, 1..2147483647: the time left of it since the rule's activation, which the objective's first `%t` prints ("Rule semantics" 23) |
 | `require` | required | `'all' \| 'any' \| 'half' \| 'none'` ("Rule semantics" 6) |
 | `conditions`, `actions` | required | judged, run in list order |
 | `repeat` | none | switches itself on again as its last action |
@@ -605,8 +606,10 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   nulls the fields naming it, and a deleted counter leaves no `objectiveCounter`. A deleted rule leaves
   a list of rules that names it, which holds `null` once it names none.
 - Every kind except `never`, `equipPeople`, `setPeopleHitpoints`, `setPeopleScale`,
-  `setPeopleFightExperience`, `counterIs`, `chance`, `setCounter`, `addToCounter`, `showInfoCounter`
-  and `switchOnRandomRules` stands for an original goal or result (`groupPeopleInArea` for two).
+  `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `setCounter`, `addToCounter`,
+  `showInfoCounter`, `showInfoCountdown`, `showNotice`, `switchOnRandomRules`, `damagePeopleInArea`,
+  `repairBuildings`, `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish` and `removeFishInArea`
+  stands for an original goal or result (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -649,6 +652,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `newPeopleOrKeep`, `newVehiclesOrKeep`, `newBuildingsOrKeep` | as `newPeople`, `newVehicles`, `newBuildings`, or `'keep'`: count without regrouping | 12345 for `'keep'` |
 | `buildingsOrNone` | buildings group id, `'untaggedBuildings'`, or `'none'`: no building spared | group number; 0; `'none'` picks the result that spares none |
 | `rule`, `text`, `page`, `tribute`, `signal` | id | rule index in run order; the id's `n` |
+| `textOrNone` | text id, or `'none'`: no such text | the id's `n`; nothing for `'none'` |
 | `rules` | 1..4,096 rule ids, each once ("Validation" stage 5) | their indexes in run order, in the list's order |
 | `counter` | counter id | its place in `counters`, from 0 |
 | `counterValue` | 32-bit signed | |
@@ -679,6 +683,9 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `personHitpoints`; `personScale` | a person's own pool and drawn size, a placed person's `hitpoints` and `scalePct` bounds; `personScale` also takes 100, his look's own size | |
 | `fightPoints` | points of a person's one fight counter, 0..100 (`FIGHT_EXPERIENCE_FULL`); a placed person's `fight` experience counts the same points | |
 | `chance` | 1..100 (`CHANCE_MAX_PCT`), percent | |
+| `healthShare` | 1..100 (`HEALTH_SHARE_MAX_PCT`), percent of a unit's full hit points | |
+| `hitpointUnit` | `'points' \| 'percent'`: hit points, or a share in percent of each target's full hit points | `percent: true` for `'percent'`; nothing for `'points'` |
+| `fishCount` | 1..300 (`FISH_PER_LINE_MAX`, ten full swarms) | |
 
 Named forms (the untagged groups, `'none'`, `'keep'`, `'wholeMap'`, `'clear'`, `'anywhere'`) are never numbers or places
 with special coordinates: an `area` of range 0 or on the first row reveals that area, and a marker
@@ -697,7 +704,12 @@ Fields with a meaning their name does not give:
 | `switchOnRandomRules` | `count` | how many of `rules` it switches on ("Rule semantics" 22) |
 | `set*Behavior`, `setStorySign`, `setAreaMarkers` | `active`, `placed` | state after the line; false removes |
 | `setAreaMarkers` | `step`, `style` | every which ring step takes a marker; plain markers or a magic circle |
-| `damageBuildingsInArea` | `except` | buildings group the damage spares |
+| `damageBuildingsInArea` | `except`, `unit` | buildings group the damage spares; `hitpoints` in points or percent ("Rule semantics" 24) |
+| `damagePeopleInArea`, `repairBuildings` | `amount`, `unit` | hit points taken or given, in points or percent |
+| `setBuildingHitpoints`, `setVehicleHitpoints` | `value`, `unit` | hit points each member is set to, in points or percent of full |
+| `groupHealthAtMost` | `healthPct` | the share of full hit points the group's weakest living member is at most |
+| `showNotice` | `title`, `description` | the notice's first line; its second line, or `'none'` |
+| `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
 | `placeObject` | `size`, `force` | size, 0 clears the point; replace what stands there |
 | `placeChest` | `object`, `contents`, `force` | a closed chest's graphic; what it hands out; as `placeObject` |
@@ -709,7 +721,7 @@ Fields with a meaning their name does not give:
 
 **Adding to a kind.** A field a later version adds is optional, with a default reproducing the old
 behavior (`AddedField`, `ADDED_FIELDS` in `script/lines.ts`: `casualtyCount`'s `since`, default
-`'start'`). The writer omits it at its default; `null` still means unfilled. An older line is byte for
+`'start'`; `damageBuildingsInArea`'s `unit`, default `'points'`). The writer omits it at its default; `null` still means unfilled. An older line is byte for
 byte a line of the later version.
 
 ### Rule semantics
@@ -767,8 +779,8 @@ MISSIONS.md's goal and result tables give.
     (`teleportSeatFromArea`), 50 vehicles removed (`removeVehiclesCapped`), 500 people placed
     (`spawnPeople`, one run of a computer seat's `spawnPeople` task), 100 buildings damaged
     (`damageBuildingsInArea`), 10 levels changed (`setBuildingLevel`), 50 animals handed over
-    (`transferAnimalsInArea`, `limit: 'all'` = 50). A tribute demands at most 5 goods; a sixth does
-    nothing.
+    (`transferAnimalsInArea`, `limit: 'all'` = 50), 300 fish added (`spawnFish`, `fishCount`). A
+    tribute demands at most 5 goods; a sixth does nothing.
 15. **Counting conditions** hold when the tally reaches `count` or `amount`. `personCount`,
     `buildingCount`, `vehicleCount`, `inhabitantCount`, `soldierCount`, `housedCount`, `workerCount`,
     `animalCount` and `animalCountInArea` take `count` ≥ 1 (Original behavior: they
@@ -777,8 +789,10 @@ MISSIONS.md's goal and result tables give.
     can hold the good. Every other counting condition holds at once.
 16. **Info line texts.** In `showInfoText`, counting `showInfo*` and `showInfoCounter` texts, the first
     `%d` prints the live count, or the counter's live value, the second `secondNumber`; `showInfoText`
-    prints 0 for both. A rule's `objectiveCounter` prints the counter's live value at the first `%d` of
-    its objective in the mission goals list. Everything else prints as written.
+    and `showInfoCountdown` print 0 for both. A rule's `objectiveCounter` prints the counter's live value
+    at the first `%d` of its objective in the mission goals list. The first `%t` of a `showInfoCountdown`
+    text or of an objective with `objectiveCountdown` prints a countdown (clause 23). Everything else
+    prints as written.
 17. **Every kind runs** and is promised alike, including kinds no converted original uses.
 18. **`not`** turns a condition's known answer round. Its judging effects happen as without it: a
     count puts what it counts into its group, `randomTimePassed` and `chance` draw. A negated
@@ -795,6 +809,32 @@ MISSIONS.md's goal and result tables give.
     from the match's seeded generator among those not drawn yet; at least as many as it lists switches
     every one on without a draw. A rule already on restarts nothing (clause 7). Which rules a seed draws
     is free to change.
+23. **Countdowns** print the game time left as `mm:ss`, `h:mm:ss` from an hour on, a part second as a
+    whole one, and stay at `00:00` once it ran out. An objective's runs from its rule's activation
+    (clause 7), so it reaches `00:00` on the clock its `timePassed` of the same seconds holds from;
+    while the rule was never switched on it shows its whole time. A `showInfoCountdown` line's runs from
+    the pass that set it.
+24. **Hit points.** `percent` is of each target's full hit points: a line that takes or gives them
+    (`damageBuildingsInArea`, `damagePeopleInArea`, `repairBuildings`) rounds the share up, so `n` lines
+    of `100 / n` take or give a whole pool; one that sets them (`setBuildingHitpoints`,
+    `setVehicleHitpoints`) rounds it down. `damageBuildingsInArea` floors at 0 and a house at 0 is razed,
+    in either unit. `damagePeopleInArea` wounds as a blow does: a person at 0 dies as a fallen one,
+    counted among his seat's losses and nobody's kills; an invulnerable person and a child take nothing.
+    `repairBuildings` stops at full. A set line leaves each member between 1 and full, so it never
+    destroys; `setPeopleHitpoints` likewise takes no pool below 1. `repairBuildings`, the set lines and
+    `groupHealthAtMost` leave out a building still rising to its first level, whose hit points its build
+    gives; an upgrade site counts.
+25. **`groupHealthAtMost`** holds while some living member of its group has at most `healthPct` percent
+    of its full hit points, which is its weakest member having so. An empty or wholly dead group does
+    not hold (`groupGone` says that).
+26. **Fish.** `spawnFish` fills the swarms already within its area first, in the order they were made,
+    each up to 30, then lays new swarms of up to 30 on the area's water nodes that hold none, nearest
+    its node first; a land node takes none, and what finds no room is lost. No swarm is laid while the
+    world holds 500. Its swarms are fished, fed and grow as the terrain's own (`fish`).
+    `removeFishInArea` empties every swarm within its area, as fishing one out does. Which node a swarm
+    is laid on among nodes of one distance is free to change.
+27. **`showNotice`** shows its notice in the middle of the screen once, to its seat or every seat, as a
+    map module's notice; a save keeps no notice.
 
 ### Computer seats
 

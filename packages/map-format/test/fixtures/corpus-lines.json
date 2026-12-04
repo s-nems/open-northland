@@ -142,7 +142,16 @@
     {"id":"r174","label":"setCounter","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setCounter","counter":"ct1","value":5},{"kind":"setCounter","counter":"ct2","value":-7}]},
     {"id":"r175","label":"addToCounter","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"addToCounter","counter":"ct1","amount":1},{"kind":"addToCounter","counter":"ct2","amount":-3}]},
     {"id":"r176","label":"showInfoCounter","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"showInfoCounter","seat":0,"infoLine":2,"text":"t1","counter":"ct1","secondNumber":5},{"kind":"showInfoCounter","seat":"every","infoLine":3,"text":"t1","counter":"ct2","secondNumber":0}]},
-    {"id":"r177","label":"switchOnRandomRules","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"switchOnRandomRules","rules":["r0","r1","r6"],"count":2}]}
+    {"id":"r177","label":"switchOnRandomRules","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"switchOnRandomRules","rules":["r0","r1","r6"],"count":2}]},
+    {"id":"r179","label":"groupHealthAtMost","visible":true,"objective":"t1","objectiveCountdown":{"seconds":462},"require":"any","conditions":[{"kind":"groupHealthAtMost","group":"gp1","healthPct":50},{"kind":"groupHealthAtMost","group":"gv3","healthPct":100},{"kind":"groupHealthAtMost","group":"go2","healthPct":1},{"kind":"groupHealthAtMost","group":"untaggedBuildings","healthPct":25}],"actions":[]},
+    {"id":"r180","label":"showInfoCountdown","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"showInfoCountdown","seat":0,"infoLine":1,"text":"t1","seconds":600},{"kind":"showInfoCountdown","seat":"every","infoLine":4,"text":"t1","seconds":0}]},
+    {"id":"r181","label":"showNotice","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"showNotice","seat":0,"title":"t1","description":"t1"},{"kind":"showNotice","seat":"every","title":"t1","description":"none"}]},
+    {"id":"r182","label":"damagePeopleInArea","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"damagePeopleInArea","seat":0,"area":"a1","amount":40,"unit":"points"},{"kind":"damagePeopleInArea","seat":"every","area":"a1","amount":25,"unit":"percent"}]},
+    {"id":"r183","label":"repairBuildings","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"repairBuildings","buildings":"go2","amount":500,"unit":"points"},{"kind":"repairBuildings","buildings":"untaggedBuildings","amount":50,"unit":"percent"}]},
+    {"id":"r184","label":"setBuildingHitpoints","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setBuildingHitpoints","buildings":"go2","value":0,"unit":"points"},{"kind":"setBuildingHitpoints","buildings":"go2","value":75,"unit":"percent"}]},
+    {"id":"r185","label":"setVehicleHitpoints","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setVehicleHitpoints","vehicles":"gv3","value":300,"unit":"points"},{"kind":"setVehicleHitpoints","vehicles":"untaggedVehicles","value":100,"unit":"percent"}]},
+    {"id":"r186","label":"damageBuildingsInArea in percent","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"damageBuildingsInArea","seat":0,"area":"a1","hitpoints":25,"except":"none","unit":"percent"},{"kind":"damageBuildingsInArea","seat":0,"area":"a1","hitpoints":25,"except":"go2","unit":"percent"}]},
+    {"id":"r187","label":"spawnFish","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"spawnFish","area":"a1","amount":45},{"kind":"removeFishInArea","area":"a1"}]}
   ],
   "unfilled": {
     "conditions": [
@@ -174,6 +183,7 @@
       {"kind":"casualtyCount","seat":null,"count":null,"tally":null,"since":null},
       {"kind":"counterIs","counter":null,"comparison":null,"value":null},
       {"kind":"chance","chancePct":null},
+      {"kind":"groupHealthAtMost","group":null,"healthPct":null},
       {"kind":"seatAttacked","victim":null,"attacker":null},
       {"kind":"jobDiscovered","seat":null,"tribe":null,"job":null},
       {"kind":"goodProducible","seat":null,"tribe":null,"good":null},
@@ -267,7 +277,7 @@
       {"kind":"showInfoSoldierCountInArea","seat":null,"infoLine":null,"text":null,"area":null,"secondNumber":null},
       {"kind":"showInfoAnimalCountInArea","seat":null,"infoLine":null,"text":null,"species":null,"area":null,"secondNumber":null},
       {"kind":"transferAnimalsInArea","from":null,"species":null,"area":null,"limit":null,"to":null},
-      {"kind":"damageBuildingsInArea","seat":null,"area":null,"hitpoints":null,"except":null},
+      {"kind":"damageBuildingsInArea","seat":null,"area":null,"hitpoints":null,"except":null,"unit":null},
       {"kind":"moveCamera","point":null},
       {"kind":"spawnPeople","seat":null,"tribe":null,"job":null,"point":null,"into":null,"behavior":null,"count":null},
       {"kind":"setBuildingOverlay","buildings":null,"overlay":null,"shown":null},
@@ -290,7 +300,15 @@
       {"kind":"setCounter","counter":null,"value":null},
       {"kind":"addToCounter","counter":null,"amount":null},
       {"kind":"showInfoCounter","seat":null,"infoLine":null,"text":null,"counter":null,"secondNumber":null},
-      {"kind":"switchOnRandomRules","rules":null,"count":null}
+      {"kind":"switchOnRandomRules","rules":null,"count":null},
+      {"kind":"showInfoCountdown","seat":null,"infoLine":null,"text":null,"seconds":null},
+      {"kind":"showNotice","seat":null,"title":null,"description":null},
+      {"kind":"damagePeopleInArea","seat":null,"area":null,"amount":null,"unit":null},
+      {"kind":"repairBuildings","buildings":null,"amount":null,"unit":null},
+      {"kind":"setBuildingHitpoints","buildings":null,"value":null,"unit":null},
+      {"kind":"setVehicleHitpoints","vehicles":null,"value":null,"unit":null},
+      {"kind":"spawnFish","area":null,"amount":null},
+      {"kind":"removeFishInArea","area":null}
     ]
   }
 }

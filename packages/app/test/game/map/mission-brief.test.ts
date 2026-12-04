@@ -7,7 +7,7 @@ import {
   type PageSources,
   type PageText,
 } from '@open-northland/map-format';
-import type { MissionStatus } from '@open-northland/sim';
+import { type MissionStatus, TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   briefingPage,
@@ -27,8 +27,11 @@ const TEXTS: Readonly<Record<number, string>> = {
   301: '@Skolonizuj krainę!',
   302: 'Zbuduj świątynię',
   303: 'Odparte fale: %d z %d',
+  304: 'Wytrzymaj jeszcze %t',
 };
 const textOf = (id: number): string | undefined => TEXTS[id];
+/** The tick the goals are read on. */
+const NOW = 1200;
 
 function status(over: Partial<MissionStatus>, index = 0): MissionStatus {
   return {
@@ -56,6 +59,7 @@ describe('missionGoals', () => {
         status({ description: 999 }, 5),
       ],
       textOf,
+      NOW,
     );
     expect(goals.map(({ key, text, state }) => ({ key, text, state }))).toEqual([
       { key: '0', text: 'Pokonaj saracenów', state: 'done' },
@@ -66,7 +70,7 @@ describe('missionGoals', () => {
   });
 
   it('drops the emphasis mark the corpus prefixes some goals with and keeps it as emphasis', () => {
-    const [goal] = missionGoals([status({ description: 301 })], textOf);
+    const [goal] = missionGoals([status({ description: 301 })], textOf, NOW);
     expect(goal).toMatchObject({ text: 'Skolonizuj krainę!', emphasis: true });
   });
 
@@ -74,8 +78,22 @@ describe('missionGoals', () => {
     const [counted, plain] = missionGoals(
       [status({ description: 303, counter: 2 }), status({ description: 303 }, 1)],
       textOf,
+      NOW,
     );
     expect([counted?.text, plain?.text]).toEqual(['Odparte fale: 2 z %d', 'Odparte fale: %d z %d']);
+  });
+
+  it("prints a goal's countdown at the text's first %t, whole until its mission is switched on", () => {
+    const countdown = { seconds: 600 };
+    const [running, waiting] = missionGoals(
+      [
+        status({ description: 304, countdown: { ...countdown, endsAtTick: NOW + 462 * TICKS_PER_SECOND } }),
+        status({ description: 304, countdown }, 1),
+      ],
+      textOf,
+      NOW,
+    );
+    expect([running?.text, waiting?.text]).toEqual(['Wytrzymaj jeszcze 07:42', 'Wytrzymaj jeszcze 10:00']);
   });
 });
 
@@ -142,7 +160,7 @@ describe('briefingPage and missionBrief', () => {
   it('lists the authored goals, then the match rule unless the author wrote it, done on victory', () => {
     const goals = [status({})];
     const texts = (outcome: 'undecided' | 'victory', rule: string | null) =>
-      missionGoalList(source(rule), goals, textOf, outcome).map((g) => `${g.key}:${g.state}:${g.text}`);
+      missionGoalList(source(rule), goals, textOf, outcome, NOW).map((g) => `${g.key}:${g.state}:${g.text}`);
     expect(texts('undecided', null)).toEqual(['0:open:Pokonaj saracenów']);
     expect(texts('undecided', 'Pokonaj wszystkich.')).toEqual([
       '0:open:Pokonaj saracenów',

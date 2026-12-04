@@ -458,12 +458,14 @@ original script.
 | `False` | `never` | none | never; editor maps and the importer ([MAP-FOLDER.md](MAP-FOLDER.md#the-script)) write it | sim |
 | `CounterIs` | `counterIs` | counter, comparison, value | the script counter, by its index, is at least, at most or exactly the value; unknown for an index the script lacks | sim |
 | `Chance` | `chance` | percent | one draw of the match's generator per judging, holding below the percent of 100 | sim |
+| `HumansHealthAtMost`, `VehiclesHealthAtMost`, `HousesHealthAtMost` | `groupHealthAtMost` | 10, 12 or 14, percent | some living member with the id has at most the percent of its full hit points, read through the id index to the first; id 0 (the untagged units) of humans or houses walks that kind's store per check, as the other untagged-group goals do, and of vehicles the vehicle index's untagged list; an empty or dead group fails; a building still rising to its first level is no member | sim |
 
 Parameters of our own on any goal: `negated` turns a known answer round and leaves an unknown one
 unknown, after the goal ran with all its judging effects. On `NumberOfHumansDied`, `SoldiersDied` and
 `NumberOfHumansKilled`, `sinceActivation` subtracts the tally the goal's mission held at its last
 activation, recorded then for those missions alone (`tallyBaselines` of the mission record); a mission
-never activated counts from the start.
+never activated counts from the start. On `RemoveHPsOfHousesInArea` and `RemoveHPsOfHousesInAreaX`,
+`percent` takes that share of each house's full hit points, rounded up, instead of the points.
 
 | Result | Kind | Parameters | Effect | Layer |
 | --- | --- | --- | --- | --- |
@@ -475,9 +477,19 @@ never activated counts from the start.
 | `AddToCounter` | `addToCounter` | counter, amount | add the amount, of either sign, to the counter; a sum past the 32-bit range stops at its end | sim |
 | `ShowInfoCounter` | `showInfoCounter` | 1, index, string, counter, extra | set an info line as `InfoShowString` does whose first `%d` prints the counter's live value, the second `extra` | both |
 | `ActivateRandomMissions` | `switchOnRandomRules` | mission indexes, count | switch on `count` of the listed missions, each drawn once from the match's generator among those not drawn yet; a count of at least the list switches all on without a draw | sim |
+| `ShowInfoCountdown` | `showInfoCountdown` | 1, index, string, seconds | set an info line as `InfoShowString` does whose first `%t` prints the time left of the seconds from the tick it ran, as `mm:ss`; the line stores the tick it runs out on | both |
+| `ShowNotice` | `showNotice` | 1, string, string or none | the `missionNotice` event: the centre-screen notice a map module shows, title and optional second line, for the player or every player; nothing saved | app |
+| `DamageHumansInArea` | `damagePeopleInArea` | 1, 16, 17, 9, amount, percent | wound every living human of the player, of every player for 20, within `range` as a blow wounds: a healing draught he carries is drunk, and one at 0 dies through the reaper, counted in his player's deaths and nobody's kills. With `percent` the amount is that share of each one's full hit points, rounded up. Invulnerable humans and children are spared, as from a blow; one aboard a vehicle is not reached | sim |
+| `RepairHouses` | `repairBuildings` | 14, amount, percent | give each standing house with the id the hit points, or the share of its full ones rounded up, up to full | sim |
+| `SetHousesHitpoints`, `SetVehiclesHitpoints` | `setBuildingHitpoints`, `setVehicleHitpoints` | 14 or 12, amount, percent | set each living house or vehicle with the id to the hit points, or the share of its full ones rounded down, kept between 1 and full | sim |
+| `AddFishInArea` | `spawnFish` | 16, 17, 9, amount | fill the fish swarms within `range` up to 30 each, then lay new swarms of up to 30 on its water nodes without one, nearest the point first, while the world holds fewer than 500; land takes none | sim |
+| `RemoveFishInArea` | `removeFishInArea` | 16, 17, 9 | empty every fish swarm within `range`, as fishing it out does | sim |
 
-A counter or an index these name outside the script reports `missionResultFailed`. The counters are
-saved and hashed with the mission records.
+A counter write (`SetCounter`, `AddToCounter`) naming a counter outside the script reports
+`missionResultFailed`, as does a notice for a player outside the table, and a fish line on a world
+without terrain. `ShowInfoCounter` prints 0 for such a counter, and `ActivateRandomMissions` skips
+a listed index outside the script, still spending its draw. The counters are saved and
+hashed with the mission records.
 
 Chest categories for 51 and 100 are a bitmask (docs): 1 soldiers, 2 tower, 4 catapult, 8 goods,
 16 buildings, 32 empty (places nothing), 64 potions, 128 amulets, 256 wolves, 512 armours, 1024
@@ -956,8 +968,9 @@ A reading of the original's trade agreements and trader work, which the goal `Nu
 Five lines per player, twenty players, plus broadcast (player 20 or -1 writes every existing player).
 A line is cleared, a plain string, or a string with a live count (goods, houses, humans, soldiers,
 animals in an area) substituted into the string's `%d` (reading). Our `ShowInfoCounter` line prints a
-script counter's live value there instead. The lines are logic state, saved
-with the game.
+script counter's live value there instead, and our `ShowInfoCountdown` line the time left until the
+tick it stores at its `%t`, which the display counts on its own clock each second. The lines are logic
+state, saved with the game.
 
 The static window that draws them rebuilds its strings at most every two seconds, walks the local
 player's five slots in order and packs the set ones top-down with no gap for a cleared one, prints
@@ -1030,7 +1043,10 @@ is a UI approximation based on the readable opening-briefing pattern; it does no
 execution or `IsMissionDone`. Later activated chapters and conditional goals retain their script
 status. A visible overall objective replaces the generic skirmish goal text. A mission whose
 `descriptionCounter` names a script counter (ours, a map document's `objectiveCounter`) prints the
-counter's live value at the first `%d` of its description.
+counter's live value at the first `%d` of its description; one with `descriptionCountdown` (ours, a
+map document's `objectiveCountdown`) prints the time left of those seconds since its activation at the
+first `%t`. The status probe names the tick the countdown runs out on, so the list changes once a game
+second and costs nothing between.
 The app-side page format is documented with the `.briefing.json` briefing document schema in
 `packages/map-format/src/texts/briefing.ts`.
 

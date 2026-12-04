@@ -186,6 +186,21 @@ const EVERY_MARKER = 1;
 const NO_SECOND = 0;
 /** A new random switch-on draws one rule. */
 const ONE_RULE = 1;
+/** A hit point line counts in points until its author turns it to percent. */
+const IN_POINTS = 'points';
+/** A notice shows no second line at rest. */
+const NO_DESCRIPTION = 'none';
+
+/** A line of hit points reads by its unit; an unfilled or absent one reads in points. */
+const BY_UNIT = reads(
+  LINE_CHOICES.hitpointUnit,
+  (line: { readonly unit?: (typeof LINE_CHOICES.hitpointUnit)[number] | null }) => line.unit ?? IN_POINTS,
+);
+/** How a line of hit points of a seat or every seat reads, by the seat and the unit. */
+const SEAT_UNIT_READINGS = {
+  seat: { points: 'points', percent: 'percent' },
+  every: { points: 'everyPoints', percent: 'everyPercent' },
+} as const;
 
 /** How a casualty count reads by what it tallies and from when. */
 const CASUALTY_SINCE_READINGS = {
@@ -259,6 +274,11 @@ export const GOAL_ROWS = {
     category: 'people',
     readings: byGroup('group', EVERY_GROUP),
     aliases: ['died', 'dead', 'kill', 'die', 'animal', 'hunted', 'vehicle', 'ship', 'destroyed', 'house'],
+  },
+  groupHealthAtMost: {
+    category: 'people',
+    readings: byGroup('group', ['people', 'vehicles', 'buildings']),
+    aliases: ['health', 'hitpoints', 'hp', 'wounded', 'damaged', 'hurt', 'vehicle', 'house'],
   },
   casualtyCount: {
     category: 'people',
@@ -434,6 +454,17 @@ export const RESULT_ROWS = {
   },
   setSeatPeopleBehavior: { category: 'people', readings: byFlag('active'), aliases: ['behaviour', 'flags'] },
   healPeopleInArea: { category: 'people', aliases: ['heal', 'health'] },
+  damagePeopleInArea: {
+    category: 'people',
+    counted: 'amount',
+    readings: reads(
+      [...Object.values(SEAT_UNIT_READINGS.seat), ...Object.values(SEAT_UNIT_READINGS.every)],
+      (line: ResultOf<'damagePeopleInArea'>) =>
+        SEAT_UNIT_READINGS[line.seat === 'every' ? 'every' : 'seat'][line.unit ?? IN_POINTS],
+    ),
+    starts: { unit: IN_POINTS },
+    aliases: ['damage', 'hurt', 'wound', 'hp', 'health', 'plague', 'poison'],
+  },
   equipPeople: {
     category: 'people',
     aliases: ['equip', 'gear', 'arm', 'weapon', 'armour', 'armor', 'potion', 'amulet', 'mead'],
@@ -480,6 +511,13 @@ export const RESULT_ROWS = {
     aliases: [...SPAWN, 'vehicle', 'ship'],
   },
   dockVehicles: { category: 'vehicles', aliases: ['vehicle', 'ship', 'dock', 'landing'] },
+  setVehicleHitpoints: {
+    category: 'vehicles',
+    counted: 'value',
+    readings: BY_UNIT,
+    starts: { unit: IN_POINTS },
+    aliases: ['vehicle', 'ship', 'hitpoints', 'hp', 'health', 'damage', 'repair'],
+  },
   embarkPeople: { category: 'vehicles', aliases: ['vehicle', 'ship', 'board', 'embark'] },
   disembarkPeople: { category: 'vehicles', aliases: ['vehicle', 'ship', 'disembark', 'landing'] },
   removeVehiclesCapped: {
@@ -512,8 +550,23 @@ export const RESULT_ROWS = {
   damageBuildingsInArea: {
     category: 'buildings',
     counted: 'hitpoints',
+    readings: BY_UNIT,
     optional: { except: NO_GROUP },
-    aliases: ['house', 'damage', 'hp'],
+    aliases: ['house', 'damage', 'hp', 'percent'],
+  },
+  repairBuildings: {
+    category: 'buildings',
+    counted: 'amount',
+    readings: BY_UNIT,
+    starts: { unit: IN_POINTS },
+    aliases: ['house', 'repair', 'mend', 'hp', 'health'],
+  },
+  setBuildingHitpoints: {
+    category: 'buildings',
+    counted: 'value',
+    readings: BY_UNIT,
+    starts: { unit: IN_POINTS },
+    aliases: ['house', 'hitpoints', 'hp', 'health', 'damage', 'repair'],
   },
   setBuildingLevel: {
     category: 'buildings',
@@ -593,6 +646,12 @@ export const RESULT_ROWS = {
     aliases: ['object', 'object', 'plate'],
   },
   removeObject: { category: 'map', aliases: ['landscape', 'object', 'remove', 'path'] },
+  spawnFish: {
+    category: 'map',
+    counted: 'amount',
+    aliases: ['fish', 'shoal', 'swarm', 'water', 'food', 'fisher'],
+  },
+  removeFishInArea: { category: 'map', aliases: ['fish', 'shoal', 'swarm', 'water', 'remove'] },
   removeObjectsInArea: {
     category: 'map',
     readings: reads(
@@ -710,6 +769,17 @@ export const RESULT_ROWS = {
     readings: bySeat('seat', 'every'),
     optional: { secondNumber: NO_SECOND },
     aliases: [...INFO, 'counter', 'variable', 'score'],
+  },
+  showInfoCountdown: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    aliases: [...INFO, 'countdown', 'timer', 'time', 'clock'],
+  },
+  showNotice: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    optional: { description: NO_DESCRIPTION },
+    aliases: ['notice', 'banner', 'announce', 'title', 'message', 'screen'],
   },
 } as const satisfies { readonly [Op in ActionKind]: Row<ResultOf<Op>> };
 
@@ -844,6 +914,7 @@ export const RESULT_FAMILIES = {
     'showInfoAnimalCountInArea',
     'showInfoGoodsAmountInArea',
     'showInfoCounter',
+    'showInfoCountdown',
     'clearInfoLine',
   ],
   counter: ['addToCounter', 'setCounter'],

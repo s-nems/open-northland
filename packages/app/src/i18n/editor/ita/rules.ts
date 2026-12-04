@@ -73,6 +73,7 @@ export const rules = {
     counterLabel: 'rinomina di un contatore',
     counterStart: 'valore iniziale di un contatore',
     objectiveCounter: "contatore nel testo dell'obiettivo",
+    objectiveCountdown: "conto alla rovescia nel testo dell'obiettivo",
     negateCondition: 'inversione di una condizione',
     movePoint: 'spostamento di un punto',
     moveArea: "spostamento di un'area",
@@ -458,6 +459,9 @@ export const rules = {
     goalCounterNone: 'nessuno',
     goalCounterNote:
       'Il primo %d del testo mostra nel libro della missione il valore aggiornato di questo contatore.',
+    goalCountdown: 'Conto alla rovescia nel testo',
+    goalCountdownNote:
+      "Il primo %t del testo mostra nel libro della missione, come mm:ss, quanto resta di questo tempo dall'attivazione della regola. 00:00 vuol dire nessun conto alla rovescia.",
     goalEmptied:
       'Il giocatore non vede più alcun obiettivo da questa regola. Il testo con le sue traduzioni ora è in «Inutilizzati» in «Testi e file».',
     otherLanguages: 'Le altre lingue si scrivono in «Testi e file».',
@@ -560,6 +564,10 @@ export const rules = {
       value: 'valore',
       comparison: 'confronto',
       chancePct: 'probabilità in percentuale',
+      healthPct: 'quota dei punti di salute in percentuale',
+      unit: 'unità',
+      title: 'titolo',
+      description: 'seconda riga',
       rules: 'regole',
       since: 'contato da',
       into: 'gruppo',
@@ -708,6 +716,11 @@ export const rules = {
         equal: 'il contatore {counter} vale esattamente {value}',
       },
       chance: "un'estrazione a sorte riesce, con una probabilità del {chancePct}% a ogni controllo",
+      groupHealthAtMost: {
+        people: 'qualcuno del gruppo {group} ha al massimo il {healthPct}% dei suoi punti di salute',
+        vehicles: 'un veicolo del gruppo {group} ha al massimo il {healthPct}% dei suoi punti di salute',
+        buildings: 'un edificio del gruppo {group} ha al massimo il {healthPct}% dei suoi punti di salute',
+      },
       tributePaid: 'il tributo {tribute} è stato pagato',
       inhabitantCount: plural(
         'il giocatore {seat} ha almeno {count} abitante',
@@ -919,6 +932,53 @@ export const rules = {
         'nel punto {point} compare un animale: {species}[, proprietario: giocatore {seat}][, gruppo: {into}][, età: {age}][, comportamento: {behavior}]',
       equipPeople: 'equipaggia il gruppo {people} con: {good}',
       healPeopleInArea: "cura tutti nell'area {area}",
+      damagePeopleInArea: {
+        points: plural(
+          "ferisci le persone del giocatore {seat} nell'area {area} di {amount} punto di salute",
+          "ferisci le persone del giocatore {seat} nell'area {area} di {amount} punti di salute",
+        ),
+        percent: plural(
+          "ferisci le persone del giocatore {seat} nell'area {area} del {amount}% dei loro punti di salute",
+        ),
+        everyPoints: plural(
+          "ferisci tutti nell'area {area} di {amount} punto di salute",
+          "ferisci tutti nell'area {area} di {amount} punti di salute",
+        ),
+        everyPercent: plural("ferisci tutti nell'area {area} del {amount}% dei loro punti di salute"),
+      },
+      repairBuildings: {
+        points: plural(
+          'ripara gli edifici del gruppo {buildings} di {amount} punto di salute',
+          'ripara gli edifici del gruppo {buildings} di {amount} punti di salute',
+        ),
+        percent: plural('ripara gli edifici del gruppo {buildings} del {amount}% dei loro punti di salute'),
+      },
+      setBuildingHitpoints: {
+        points: plural('imposta i punti di salute degli edifici del gruppo {buildings} a {value}'),
+        percent: plural(
+          'imposta i punti di salute degli edifici del gruppo {buildings} al {value}% del massimo',
+        ),
+      },
+      setVehicleHitpoints: {
+        points: plural('imposta i punti di salute dei veicoli del gruppo {vehicles} a {value}'),
+        percent: plural(
+          'imposta i punti di salute dei veicoli del gruppo {vehicles} al {value}% del massimo',
+        ),
+      },
+      showInfoCountdown: {
+        seat: 'il giocatore {seat} vede nella riga informativa {infoLine}: {text}, dove %t conta alla rovescia {seconds} fino a 00:00',
+        every:
+          'ogni giocatore vede nella riga informativa {infoLine}: {text}, dove %t conta alla rovescia {seconds} fino a 00:00',
+      },
+      showNotice: {
+        seat: "il giocatore {seat} vede al centro dello schermo l'avviso: {title}[, e sotto: {description}]",
+        every: "ogni giocatore vede al centro dello schermo l'avviso: {title}[, e sotto: {description}]",
+      },
+      spawnFish: plural(
+        "aggiungi {amount} pesce all'acqua nell'area {area}",
+        "aggiungi {amount} pesci all'acqua nell'area {area}",
+      ),
+      removeFishInArea: "pesca tutti i pesci dall'acqua nell'area {area}",
       setPeopleHitpoints: 'imposta i punti di salute del gruppo {people} a {hitpoints} e curali del tutto',
       setPeopleScale: 'imposta la dimensione del gruppo {people} al {scalePct}%',
       setPeopleFightExperience:
@@ -1014,10 +1074,15 @@ export const rules = {
           "il giocatore {to} prende il controllo degli animali del giocatore {from} nell'area {area}: {limit} {species}",
         fromWild: "il giocatore {to} addomestica gli animali selvatici nell'area {area}: {limit} {species}",
       },
-      damageBuildingsInArea: plural(
-        "togli {hitpoints} punto di salute agli edifici del giocatore {seat} nell'area {area}[, tranne il gruppo {except}]",
-        "togli {hitpoints} punti di salute agli edifici del giocatore {seat} nell'area {area}[, tranne il gruppo {except}]",
-      ),
+      damageBuildingsInArea: {
+        points: plural(
+          "togli {hitpoints} punto di salute agli edifici del giocatore {seat} nell'area {area}[, tranne il gruppo {except}]",
+          "togli {hitpoints} punti di salute agli edifici del giocatore {seat} nell'area {area}[, tranne il gruppo {except}]",
+        ),
+        percent: plural(
+          "togli il {hitpoints}% dei punti di salute agli edifici del giocatore {seat} nell'area {area}[, tranne il gruppo {except}]",
+        ),
+      },
       moveCamera: 'sposta la telecamera sul punto {point}',
       spawnPeople:
         'il giocatore {seat} riceve: {count} × {job} nel punto {point}[, tribù: {tribe}][, gruppo: {into}][, comportamento: {behavior}]',
@@ -1227,6 +1292,7 @@ export const rules = {
         'condizione condizioni azione azioni effetto effetti obiettivo obiettivi risultato risultati',
       goals: {
         always: 'sempre subito immediatamente',
+        groupHealthAtMost: 'salute ferito danneggiato punti di salute hp',
         timePassed: 'dopo minuti minuto timer conto alla rovescia tempo trascorsi passati secondi attesa',
         seatDefeated: 'sconfitto eliminato distrutto perso muore fuori fine',
         stanceIs: 'alleanza alleato nemico ostile guerra pace diplomazia amico',
@@ -1249,6 +1315,14 @@ export const rules = {
       },
       results: {
         switchOnRule: 'attiva avvia',
+        damagePeopleInArea: 'danno ferisci peste veleno',
+        repairBuildings: 'ripara riparazione',
+        setBuildingHitpoints: 'danno riparazione salute edificio',
+        setVehicleHitpoints: 'danno riparazione nave veicolo salute',
+        showInfoCountdown: 'conto alla rovescia timer tempo rimasto',
+        showNotice: 'avviso annuncio titolo messaggio',
+        spawnFish: 'pesce pesci acqua cibo pescatore',
+        removeFishInArea: 'pesce pesca svuota',
         switchOffRule: 'disattiva ferma',
         equipPeople: 'equipaggia arma equipaggiamento armatura pozione amuleto idromele scarpe',
         setPeopleHitpoints: 'salute vita punti hp resistenza',

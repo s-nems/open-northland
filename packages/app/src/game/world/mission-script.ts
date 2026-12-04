@@ -92,6 +92,9 @@ export function resolveMissionScript(
         ...(mission.descriptionCounter === undefined
           ? {}
           : { descriptionCounter: mission.descriptionCounter }),
+        ...(mission.descriptionCountdown === undefined
+          ? {}
+          : { descriptionCountdown: mission.descriptionCountdown }),
         goals: mission.goals.map((goal) => resolveNames(goal, joins, dropped)),
         results: mission.results.map((result) => resolveNames(result, joins, dropped)),
       };

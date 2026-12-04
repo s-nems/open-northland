@@ -32,9 +32,10 @@ import {
   namesMask,
   type PageId,
   PERSON_TRAITS,
+  RESULT_FIELDS,
   type RuleId,
   storedIn,
-  type TextId,
+  TextId,
   type TributeId,
 } from '@open-northland/map-format';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
@@ -66,6 +67,8 @@ import './slots.css';
 const PEEK_DWELL_MS = 400;
 /** The keys that lead from the panel into its first control. */
 const INTO_KEYS: ReadonlySet<string> = new Set(['ArrowDown', 'Home']);
+/** The form of a field that may show no text holding none. */
+const NO_TEXT = 'none';
 
 export interface SlotMenuDeps {
   readonly words: EditorMessages;
@@ -157,6 +160,12 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     // The line stands in the list it was read from.
     return { list: target.list, line } as SlotLine;
   };
+  /** What field `field` of `slot` holds once its text is emptied: none where it takes none, else
+   *  unfilled. */
+  const emptiedText = (slot: SlotLine, field: string): string | null => {
+    const fields = slot.list === 'actions' ? RESULT_FIELDS[slot.line.kind] : [];
+    return fields.find((each) => each.name === field)?.value === 'textOrNone' ? NO_TEXT : null;
+  };
   /** The play buttons of the open sound list, whose sound stops when the popover goes. */
   let previews: PreviewButtons | null = null;
   const silence = (): void => {
@@ -239,7 +248,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       if (!leaving) target.refocus();
       return;
     }
-    const line = filledSlot(now, { [target.field]: written.id ?? null }, names);
+    const line = filledSlot(now, { [target.field]: written.id ?? emptiedText(now, target.field) }, names);
     const changed = setLine(scope.script, target.rule, target.index, line);
     deps.commitText({ ...changed, baseStrings: scope.texts, records: written.records });
     if (!leaving) target.refocus();
@@ -352,7 +361,8 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       case 'text': {
         const { language } = model.meta;
         // A copy of its own the slot takes while the popover is open becomes the text it writes.
-        let named = typeof value === 'string' ? (value as TextId) : null;
+        // A slot that may show no text holds `none` for none, no text of the map.
+        let named = TextId.safeParse(value).success ? (value as TextId) : null;
         const text = typedText({
           label: target.noun,
           text: named === null ? '' : (scope.texts.texts[named]?.[language] ?? ''),

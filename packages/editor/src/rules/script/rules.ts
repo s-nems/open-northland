@@ -26,7 +26,9 @@ export type RuleSetting =
   | { readonly setting: 'active' | 'visible' | 'skip'; readonly value: boolean }
   | { readonly setting: 'objective'; readonly value: TextId | undefined }
   /** The counter the goal text's first `%d` prints. */
-  | { readonly setting: 'objectiveCounter'; readonly value: CounterId | undefined };
+  | { readonly setting: 'objectiveCounter'; readonly value: CounterId | undefined }
+  /** The seconds from the rule's switch on whose time left the goal text's first `%t` prints. */
+  | { readonly setting: 'objectiveCountdown'; readonly value: number | undefined };
 
 /** A rule with nothing in it yet. Editor design values: it is on at start and
  *  fires once, when all of its conditions hold. */
@@ -180,6 +182,7 @@ function settingStep(change: RuleSetting): RuleStep {
     case 'label':
     case 'objective':
     case 'objectiveCounter':
+    case 'objectiveCountdown':
       return change.setting;
     case 'active':
       return change.value ? 'switchOn' : 'switchOff';
@@ -209,6 +212,13 @@ export function withSetting(rule: Rule, change: RuleSetting): Rule {
       return withField(rule, 'objective', change.value);
     case 'objectiveCounter':
       return withField(rule, 'objectiveCounter', change.value);
+    case 'objectiveCountdown':
+      if (rule.objectiveCountdown?.seconds === change.value) return rule;
+      return withField(
+        rule,
+        'objectiveCountdown',
+        change.value === undefined ? undefined : { seconds: change.value },
+      );
   }
 }
 

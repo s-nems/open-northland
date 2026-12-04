@@ -227,6 +227,11 @@
               "chancePct": null
             },
             {
+              "kind": "groupHealthAtMost",
+              "group": null,
+              "healthPct": null
+            },
+            {
               "kind": "seatAttacked",
               "victim": null,
               "attacker": null
@@ -749,7 +754,8 @@
               "seat": null,
               "area": null,
               "hitpoints": null,
-              "except": null
+              "except": null,
+              "unit": null
             },
             {
               "kind": "moveCamera",
@@ -877,6 +883,53 @@
               "kind": "switchOnRandomRules",
               "rules": null,
               "count": null
+            },
+            {
+              "kind": "showInfoCountdown",
+              "seat": null,
+              "infoLine": null,
+              "text": null,
+              "seconds": null
+            },
+            {
+              "kind": "showNotice",
+              "seat": null,
+              "title": null,
+              "description": null
+            },
+            {
+              "kind": "damagePeopleInArea",
+              "seat": null,
+              "area": null,
+              "amount": null,
+              "unit": null
+            },
+            {
+              "kind": "repairBuildings",
+              "buildings": null,
+              "amount": null,
+              "unit": null
+            },
+            {
+              "kind": "setBuildingHitpoints",
+              "buildings": null,
+              "value": null,
+              "unit": null
+            },
+            {
+              "kind": "setVehicleHitpoints",
+              "vehicles": null,
+              "value": null,
+              "unit": null
+            },
+            {
+              "kind": "spawnFish",
+              "area": null,
+              "amount": null
+            },
+            {
+              "kind": "removeFishInArea",
+              "area": null
             }
           ]
         }

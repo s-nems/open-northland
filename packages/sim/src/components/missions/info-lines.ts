@@ -9,15 +9,24 @@ const BROADCAST_PLAYERS = [20, -1];
 
 /** How a line's `%d` is filled: a plain string prints a zero, the counting kinds a live tally within
  *  `range` of `point`, a counter line the script counter `target` names, and every kind prints the
- *  line's `extra` into a second `%d`. */
-export type InfoLineKind = 'text' | 'goods' | 'houses' | 'humans' | 'soldiers' | 'animals' | 'counter';
+ *  line's `extra` into a second `%d`. A countdown line prints zeros there and the time left until tick
+ *  `target` at its `%t`. */
+export type InfoLineKind =
+  | 'text'
+  | 'goods'
+  | 'houses'
+  | 'humans'
+  | 'soldiers'
+  | 'animals'
+  | 'counter'
+  | 'countdown';
 
 export interface InfoLine {
   kind: InfoLineKind;
   /** The text's id in the map's own string table. */
   stringId: number;
-  /** The good, house type or animal tribe the counting kinds tally, the counter a counter line prints;
-   *  0 for the rest. */
+  /** The good, house type or animal tribe the counting kinds tally, the counter a counter line prints,
+   *  the tick a countdown reaches zero on; 0 for the rest. */
   target: number;
   point: HalfCellNode;
   range: number;

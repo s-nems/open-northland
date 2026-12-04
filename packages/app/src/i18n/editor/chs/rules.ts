@@ -70,6 +70,7 @@ export const rules = {
     counterLabel: '重命名计数器',
     counterStart: '计数器的初始值',
     objectiveCounter: '目标文本中的计数器',
+    objectiveCountdown: '目标文本中的倒计时',
     negateCondition: '反转条件',
     movePoint: '移动点',
     moveArea: '移动区域',
@@ -394,6 +395,9 @@ export const rules = {
     goalCounter: '文本中的计数器',
     goalCounterNone: '无',
     goalCounterNote: '文本中的第一个 %d 会在任务之书中显示该计数器的实时值。',
+    goalCountdown: '文本中的倒计时',
+    goalCountdownNote:
+      '文本中的第一个 %t 会在任务之书中以 mm:ss 显示从规则开启算起这段时间还剩多少。00:00 表示没有倒计时。',
     goalEmptied: '玩家将不再看到这条规则的目标。这段文本及其翻译现在位于“文本和文件”阶段的“未使用”中。',
     otherLanguages: '其他语言请在“文本和文件”阶段填写。',
     links: '关联',
@@ -489,6 +493,10 @@ export const rules = {
       value: '值',
       comparison: '比较方式',
       chancePct: '概率百分比',
+      healthPct: '生命值百分比',
+      unit: '单位',
+      title: '标题',
+      description: '第二行',
       rules: '规则',
       since: '计数起点',
       into: '群组',
@@ -602,6 +610,11 @@ export const rules = {
         equal: '计数器 {counter} 的值恰好为 {value}',
       },
       chance: '一次随机抽取成功，每次检查时的概率为 {chancePct}%',
+      groupHealthAtMost: {
+        people: '群组 {group}中有人的生命值最多剩 {healthPct}%',
+        vehicles: '群组 {group}中有载具的生命值最多剩 {healthPct}%',
+        buildings: '群组 {group}中有建筑的生命值最多剩 {healthPct}%',
+      },
       tributePaid: '贡品 {tribute}已支付',
       inhabitantCount: plural('玩家 {seat} 至少有 {count} 名居民'),
       seatMet: '玩家 {seer} 已遇到玩家 {seen}',
@@ -752,6 +765,34 @@ export const rules = {
         '在点 {point} 出现一只动物：{species}[，所有者：玩家 {seat}][，群组：{into}][，年龄：{age}][，行为：{behavior}]',
       equipPeople: '给群组 {people}装备：{good}',
       healPeopleInArea: '治疗区域 {area} 内的所有人',
+      damagePeopleInArea: {
+        points: plural('使玩家 {seat} 在区域 {area} 内的人失去 {amount} 点生命值'),
+        percent: plural('使玩家 {seat} 在区域 {area} 内的人失去 {amount}% 的生命值'),
+        everyPoints: plural('使区域 {area} 内的所有人失去 {amount} 点生命值'),
+        everyPercent: plural('使区域 {area} 内的所有人失去 {amount}% 的生命值'),
+      },
+      repairBuildings: {
+        points: plural('为群组 {buildings}的建筑修复 {amount} 点生命值'),
+        percent: plural('为群组 {buildings}的建筑修复 {amount}% 的生命值'),
+      },
+      setBuildingHitpoints: {
+        points: plural('将群组 {buildings}的建筑生命值设为 {value}'),
+        percent: plural('将群组 {buildings}的建筑生命值设为满值的 {value}%'),
+      },
+      setVehicleHitpoints: {
+        points: plural('将群组 {vehicles}的载具生命值设为 {value}'),
+        percent: plural('将群组 {vehicles}的载具生命值设为满值的 {value}%'),
+      },
+      showInfoCountdown: {
+        seat: '玩家 {seat} 在第 {infoLine} 行信息中看到：{text}，其中 %t 从 {seconds} 倒数到 00:00',
+        every: '每位玩家在第 {infoLine} 行信息中看到：{text}，其中 %t 从 {seconds} 倒数到 00:00',
+      },
+      showNotice: {
+        seat: '玩家 {seat} 在屏幕中央看到提示：{title}[，下方为：{description}]',
+        every: '每位玩家在屏幕中央看到提示：{title}[，下方为：{description}]',
+      },
+      spawnFish: plural('向区域 {area} 的水中加入 {amount} 条鱼'),
+      removeFishInArea: '捕光区域 {area} 水中的所有鱼',
       setPeopleHitpoints: '将群组 {people}的生命值设为 {hitpoints}，并完全治愈',
       setPeopleScale: '将群组 {people}的大小设为 {scalePct}%',
       setPeopleFightExperience: '将群组 {people}的战斗经验设为 {fightPoints} 点',
@@ -841,9 +882,14 @@ export const rules = {
         seats: '玩家 {to} 接管玩家 {from} 在区域 {area} 内的动物：{limit} {species}',
         fromWild: '玩家 {to} 收服区域 {area} 内的野生动物：{limit} {species}',
       },
-      damageBuildingsInArea: plural(
-        '使玩家 {seat} 在区域 {area} 内的建筑失去 {hitpoints} 点生命值[，群组 {except}的建筑除外]',
-      ),
+      damageBuildingsInArea: {
+        points: plural(
+          '使玩家 {seat} 在区域 {area} 内的建筑失去 {hitpoints} 点生命值[，群组 {except}的建筑除外]',
+        ),
+        percent: plural(
+          '使玩家 {seat} 在区域 {area} 内的建筑失去 {hitpoints}% 的生命值[，群组 {except}的建筑除外]',
+        ),
+      },
       moveCamera: '将视角移到点 {point}',
       spawnPeople:
         '玩家 {seat} 在点 {point} 获得：{count} × {job}[，民族：{tribe}][，群组：{into}][，行为：{behavior}]',
@@ -1041,6 +1087,7 @@ export const rules = {
       kindWords: '条件 动作 行动 目标 结果 效果',
       goals: {
         always: '总是 始终 立即 马上',
+        groupHealthAtMost: '生命值 受伤 损坏 血量',
         timePassed: '分钟 秒 计时 计时器 倒计时 稍后 延时 时间 过去',
         seatDefeated: '击败 战败 淘汰 消灭 出局 输了',
         stanceIs: '联盟 结盟 盟友 敌人 战争 和平 外交 朋友',
@@ -1063,6 +1110,14 @@ export const rules = {
       },
       results: {
         switchOnRule: '启用 开始',
+        damagePeopleInArea: '伤害 受伤 瘟疫 毒',
+        repairBuildings: '修复 修理',
+        setBuildingHitpoints: '伤害 修复 生命值 建筑',
+        setVehicleHitpoints: '伤害 修复 船 载具 生命值',
+        showInfoCountdown: '倒计时 计时器 时间 剩余',
+        showNotice: '提示 公告 标题 消息',
+        spawnFish: '鱼 水 食物 渔夫',
+        removeFishInArea: '鱼 捕光 清空',
         switchOffRule: '关闭 停止',
         equipPeople: '装备 武装 盔甲 护甲 武器 药水 护符 蜂蜜酒 鞋',
         setPeopleHitpoints: '生命值 生命 血量 hp',

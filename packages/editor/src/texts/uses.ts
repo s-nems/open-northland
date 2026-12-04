@@ -11,7 +11,7 @@ import {
 } from '@open-northland/map-format';
 import type { ScopeDocuments } from '../model/index.js';
 import type { ActionKind, ConditionKind } from '../rules/catalogue.js';
-import { forEachTypedLine } from '../rules/script/references.js';
+import { forEachTypedLine, referentIn } from '../rules/script/references.js';
 
 /** Where a scope names a text of its texts document. `skipped` marks a use in a rule „Pomiń w
  *  grze”, which the game plays as an empty rule. */
@@ -67,9 +67,9 @@ export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<Text
       const skipped = rule.skip === true;
       forEachTypedLine(rule, ({ list, index, line, fields }) => {
         for (const field of fields) {
-          const value = storedIn(line, field);
+          const value = referentIn(field, storedIn(line, field));
           if (LINE_TARGETS[field.value] !== 'text' || typeof value !== 'string') continue;
-          // A text field holds a text id, or null while unfilled.
+          // A text field holds a text id, none where it may show no text, or null while unfilled.
           add(value as TextId, { kind: 'line', rule: rule.id, skipped, list, index, lineKind: line.kind });
         }
       });

@@ -544,6 +544,8 @@ export type LoweredRule = Omit<MapMission, 'goals' | 'results'> & {
   /** The counter, by its place in the script's counters, whose live value the goal text's first `%d`
    *  prints. */
   readonly descriptionCounter?: number;
+  /** The seconds from the mission's activation whose time left the goal text's `%t` prints. */
+  readonly descriptionCountdown?: number;
 };
 /** A script as the world build reads it: the rows of a map's script document, its rules lowered, and
  *  the start value of each of its counters, absent for none. */

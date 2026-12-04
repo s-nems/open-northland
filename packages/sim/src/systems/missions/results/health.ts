@@ -1,11 +1,22 @@
-import { HOUSE_BEHAVIOUR } from '@open-northland/data';
-import { Building, Health, hasHouseBehaviour, ownerOf, Person, Position } from '../../../components/index.js';
+import { HOUSE_BEHAVIOUR, NAMED_SEAT_PLAYER } from '@open-northland/data';
+import {
+  Age,
+  Building,
+  Health,
+  hasHouseBehaviour,
+  ownerOf,
+  Person,
+  Position,
+} from '../../../components/index.js';
 import type { Entity } from '../../../ecs/world.js';
 import type { HalfCellNode } from '../../../nav/halfcell.js';
+import { isInvulnerableHuman } from '../../conflict/invulnerable.js';
 import { markStructureDamaged } from '../../economy/repair.js';
+import { woundBearer } from '../../equipment/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { missionIdOf, withinRange } from '../targets.js';
+import { missionIdOf, ownedBy, withinRange } from '../targets.js';
+import { hitpointsOf } from './hitpoints.js';
 
 /** How many houses one damage line may hit, whatever it addresses (reading: the original fills a
  *  100-entry buffer and stops). */
@@ -27,7 +38,8 @@ export function healHumansInArea(pass: MissionPass, point: HalfCellNode, range: 
  * Take `amount` hit points off the player's houses within `range` of the point, floored at zero; a
  * house drained to zero is razed by the reaper like any other. An indestructible house is skipped.
  * Original behavior: the excepting line spares every house whose id equals its exempt id, so id 0
- * spares every house never given one; the plain line spares none.
+ * spares every house never given one; the plain line spares none. Our `percent` takes that share of
+ * each house's full hit points instead, rounded up, so four lines of 25 raze a house.
  */
 export function damageHousesInArea(
   pass: MissionPass,
@@ -44,7 +56,30 @@ export function damageHousesInArea(
   for (const e of addressed.slice(0, HOUSE_DAMAGE_CAP)) {
     if (hasHouseBehaviour(world, e, HOUSE_BEHAVIOUR.INDESTRUCTIBLE)) continue;
     const health = world.mut(e, Health);
-    health.hitpoints = Math.max(0, health.hitpoints - op.amount);
+    health.hitpoints = Math.max(0, health.hitpoints - hitpointsOf(health.max, op.amount, op.percent));
     markStructureDamaged(world, pass.ctx, e);
+  }
+}
+
+/**
+ * Our line: wound every living person of the player within `range` of the point, of every player for
+ * {@link NAMED_SEAT_PLAYER}, by `amount` hit points, or with `percent` that share of his full ones
+ * rounded up. The wound lands as a blow's does: a healing draught he carries is drunk, and a person
+ * brought to zero dies as one felled in a fight, counted among his player's losses and nobody's kills.
+ * Whom no blow wounds is spared: an invulnerable person and a child. One aboard a vehicle stands nowhere
+ * and is not reached.
+ */
+export function damageHumansInArea(
+  pass: MissionPass,
+  op: Extract<MissionResultOp, { opcode: 'DamageHumansInArea' }>,
+): void {
+  const { world, ctx } = pass;
+  for (const e of world.canonicalQuery(Person, Health, Position)) {
+    if (op.player !== NAMED_SEAT_PLAYER && !ownedBy(world, e, op.player)) continue;
+    if (!withinRange(world, e, op.point, op.range)) continue;
+    const health = world.get(e, Health);
+    if (health.hitpoints <= 0) continue;
+    if (world.has(e, Age) || isInvulnerableHuman(world, ctx.content, e)) continue;
+    woundBearer(world, ctx, e, hitpointsOf(health.max, op.amount, op.percent));
   }
 }

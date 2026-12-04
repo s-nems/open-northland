@@ -62,6 +62,8 @@ export interface MissionDefinition {
   readonly description?: number;
   /** The counter whose live value the goal text's first `%d` prints. */
   readonly descriptionCounter?: number;
+  /** The seconds from the mission's activation whose time left the goal text's first `%t` prints. */
+  readonly descriptionCountdown?: number;
   readonly goals: readonly MissionGoalOp[];
   readonly results: readonly MissionResultOp[];
 }

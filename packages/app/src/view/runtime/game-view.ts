@@ -1101,6 +1101,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       setModeMark: (text) => toolPanel.controller.setModeMark(text),
       playAttackMusic: () => soundDriver?.playInterlude(ATTACK_MUSIC),
       now: () => performance.now(),
+      seat: () => (viewer.wholeMap() ? null : viewerPlayer()),
     });
     cleanup.push(() => siege.dispose());
     let presentation: ReturnType<typeof createScriptPresentation> | null = null;

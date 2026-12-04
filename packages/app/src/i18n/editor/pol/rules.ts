@@ -91,6 +91,7 @@ export const rules = {
     counterLabel: 'nazwa licznika',
     counterStart: 'wartość początkowa licznika',
     objectiveCounter: 'licznik w tekście celu',
+    objectiveCountdown: 'odliczanie w tekście celu',
     negateCondition: 'odwrócenie warunku',
     movePoint: 'przesunięcie punktu',
     moveArea: 'przesunięcie obszaru',
@@ -480,6 +481,9 @@ export const rules = {
     goalCounter: 'Licznik w tekście',
     goalCounterNone: 'brak',
     goalCounterNote: 'Pierwsze %d w tekście pokazuje w księdze misji bieżącą wartość tego licznika.',
+    goalCountdown: 'Odliczanie w tekście',
+    goalCountdownNote:
+      'Pierwsze %t w tekście pokazuje w księdze misji, jako mm:ss, ile zostało z tego czasu od włączenia reguły. 00:00 to brak odliczania.',
     goalEmptied:
       'Gracz nie zobaczy już celu z tej reguły. Tekst z tłumaczeniami jest teraz w „Nieużywane” w Tekstach.',
     otherLanguages: 'Inne języki wpiszesz w Tekstach.',
@@ -582,6 +586,10 @@ export const rules = {
       value: 'wartość',
       comparison: 'porównanie',
       chancePct: 'szansa w procentach',
+      healthPct: 'część punktów zdrowia w procentach',
+      unit: 'jednostka',
+      title: 'tytuł',
+      description: 'drugi wiersz',
       rules: 'reguły',
       since: 'od kiedy liczyć',
       into: 'grupa',
@@ -724,6 +732,11 @@ export const rules = {
         equal: 'licznik {counter} ma wartość dokładnie {value}',
       },
       chance: 'losowanie się udaje, z szansą {chancePct}% przy każdym sprawdzeniu',
+      groupHealthAtMost: {
+        people: 'ktoś z grupy {group} ma najwyżej {healthPct}% punktów zdrowia',
+        vehicles: 'wehikuł z grupy {group} ma najwyżej {healthPct}% punktów zdrowia',
+        buildings: 'budynek z grupy {group} ma najwyżej {healthPct}% punktów zdrowia',
+      },
       tributePaid: 'trybut {tribute} jest zapłacony',
       inhabitantCount: plural(
         'gracz {seat} ma co najmniej {count} mieszkańca',
@@ -934,6 +947,39 @@ export const rules = {
         'w punkcie {point} pojawia się zwierzę: {species}[, właściciel: gracz {seat}][, grupa: {into}][, wiek: {age}][, zachowanie: {behavior}]',
       equipPeople: 'wyposaż grupę {people} w przedmiot: {good}',
       healPeopleInArea: 'ulecz wszystkich w obszarze {area}',
+      damagePeopleInArea: {
+        points: plural('zrań ludzi gracza {seat} w obszarze {area} o {amount} pkt zdrowia'),
+        percent: plural('zrań ludzi gracza {seat} w obszarze {area} o {amount}% ich punktów zdrowia'),
+        everyPoints: plural('zrań wszystkich w obszarze {area} o {amount} pkt zdrowia'),
+        everyPercent: plural('zrań wszystkich w obszarze {area} o {amount}% ich punktów zdrowia'),
+      },
+      repairBuildings: {
+        points: plural('napraw budynki z grupy {buildings} o {amount} pkt zdrowia'),
+        percent: plural('napraw budynki z grupy {buildings} o {amount}% ich punktów zdrowia'),
+      },
+      setBuildingHitpoints: {
+        points: plural('ustaw budynkom z grupy {buildings} punkty zdrowia na {value}'),
+        percent: plural('ustaw budynkom z grupy {buildings} punkty zdrowia na {value}% pełnych'),
+      },
+      setVehicleHitpoints: {
+        points: plural('ustaw wehikułom z grupy {vehicles} punkty zdrowia na {value}'),
+        percent: plural('ustaw wehikułom z grupy {vehicles} punkty zdrowia na {value}% pełnych'),
+      },
+      showInfoCountdown: {
+        seat: 'gracz {seat} widzi w wierszu informacji {infoLine}: {text}, gdzie %t odlicza {seconds} do 00:00',
+        every:
+          'każdy gracz widzi w wierszu informacji {infoLine}: {text}, gdzie %t odlicza {seconds} do 00:00',
+      },
+      showNotice: {
+        seat: 'gracz {seat} widzi na środku ekranu napis: {title}[, a pod nim: {description}]',
+        every: 'każdy gracz widzi na środku ekranu napis: {title}[, a pod nim: {description}]',
+      },
+      spawnFish: plural(
+        'dodaj {amount} rybę do wody w obszarze {area}',
+        'dodaj {amount} ryby do wody w obszarze {area}',
+        'dodaj {amount} ryb do wody w obszarze {area}',
+      ),
+      removeFishInArea: 'wyłów wszystkie ryby z wody w obszarze {area}',
       setPeopleHitpoints: 'ustaw ludziom z grupy {people} punkty zdrowia na {hitpoints} i ulecz ich do pełna',
       setPeopleScale: 'ustaw ludziom z grupy {people} rozmiar na {scalePct}%',
       setPeopleFightExperience: 'ustaw ludziom z grupy {people} doświadczenie w walce na {fightPoints} pkt',
@@ -1028,11 +1074,16 @@ export const rules = {
         seats: 'gracz {to} przejmuje zwierzęta gracza {from} z obszaru {area}: {limit} {species}',
         fromWild: 'gracz {to} oswaja dzikie zwierzęta z obszaru {area}: {limit} {species}',
       },
-      damageBuildingsInArea: plural(
-        'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
-        'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
-        'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
-      ),
+      damageBuildingsInArea: {
+        points: plural(
+          'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
+          'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
+          'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
+        ),
+        percent: plural(
+          'odbierz {hitpoints}% punktów zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
+        ),
+      },
       moveCamera: 'przesuń kamerę do punktu {point}',
       spawnPeople:
         'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {into}][, zachowanie: {behavior}]',
@@ -1242,6 +1293,7 @@ export const rules = {
       kindWords: 'warunek warunki warunku skutek skutki skutku akcja akcje cel cele wynik',
       goals: {
         always: 'zawsze natychmiast od razu start',
+        groupHealthAtMost: 'zdrowie ranny ranni uszkodzony hp punkty',
         timePassed:
           'po czas minuta minuty minut minęło upłynęło upłyn odliczanie zegar później czekaj opóźnienie sekund',
         seatDefeated:
@@ -1266,6 +1318,14 @@ export const rules = {
       },
       results: {
         switchOnRule: 'włącz uruchom aktywuj',
+        damagePeopleInArea: 'obrażenia rań zranienie zaraza trucizna',
+        repairBuildings: 'napraw naprawa remont',
+        setBuildingHitpoints: 'zdrowie budynku uszkodzenie naprawa',
+        setVehicleHitpoints: 'zdrowie statku wehikułu uszkodzenie naprawa',
+        showInfoCountdown: 'odliczanie zegar czas zostało',
+        showNotice: 'napis ogłoszenie komunikat tytuł',
+        spawnFish: 'ryby łowisko woda jedzenie rybak',
+        removeFishInArea: 'ryby wyłów puste łowisko',
         switchOffRule: 'wyłącz zatrzymaj',
         equipPeople: 'wyposaż uzbrój ekwipunek wyposażenie zbroja broń mikstura amulet miód buty',
         setPeopleHitpoints: 'zdrowie życie punkty hp wytrzymałość',

@@ -92,6 +92,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'folders.rules.visible': 'none',
   'folders.rules.objective': 'none',
   'folders.rules.objectiveCounter': 'none',
+  'folders.rules.objectiveCountdown': 'none',
   ...absent('folders.rules.conditions', Object.keys(GOAL_FIELDS), ...Object.keys(CONDITION_MODIFIERS)),
   ...addedFields('folders.rules.conditions', GOAL_FIELDS),
   ...addedFields('folders.rules.actions', RESULT_FIELDS),

@@ -67,6 +67,19 @@ function concepts(checkSeconds: number): readonly Concept[] {
       terms: ['counter', 'variable', 'score', 'not', 'negate', 'chance', 'random', 'since', 'activation'],
     },
     {
+      name: 'hitpoints',
+      sentence:
+        'Lines of hit points take unit "points" or "percent", a share of each target\'s full hit points: damagePeopleInArea wounds as a blow does, damageBuildingsInArea takes from buildings (unit absent is points), repairBuildings fills up to full, setBuildingHitpoints and setVehicleHitpoints set a value; groupHealthAtMost holds while some living member of its group has at most healthPct percent of its full hit points.',
+      facts: [
+        "A person brought to zero by damagePeopleInArea dies and counts among his seat's losses; invulnerable people and children are spared. A building brought to zero is razed.",
+        'Percent damage and repair round up, so four lines of 25 take a whole pool; a set rounds down and never goes below 1, so it never destroys.',
+        'An empty or dead group does not hold groupHealthAtMost (groupGone says that); a foundation still rising is no member of it.',
+        "A rule's objectiveCountdown {seconds} prints the time left since the rule was switched on, as mm:ss, at the first %t of its objective; showInfoCountdown does the same on an info line from when it ran.",
+        'showNotice shows a title and an optional second line in the middle of the screen once; spawnFish adds fish to the water nodes of an area as fishable swarms, removeFishInArea empties them.',
+      ],
+      terms: ['hitpoints', 'health', 'damage', 'repair', 'percent', 'countdown', 'notice', 'fish'],
+    },
+    {
       name: 'repeat',
       sentence:
         'Without repeat a rule fires once, and again only when a rule switches it on; with repeat it is on again after each firing.',

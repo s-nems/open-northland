@@ -186,7 +186,7 @@ describe('read_script', () => {
     const refused = read({ scope: 'main', kinds: ['spawnPeeple'], where: { sat: 1 } });
     expect(refused.isError).toBe(true);
     expect(refused.text.split('\n').slice(2)).toEqual([
-      'unknownKind  "spawnPeeple" is no line kind. Nearest: spawnPeople, spawnVehicle, spawnAnimal.',
+      'unknownKind  "spawnPeeple" is no line kind. Nearest: spawnPeople, spawnVehicle, spawnFish.',
       'unknownField  where "sat" is no field of any line kind. Nearest: seat, vehicleType, count.',
     ]);
   });

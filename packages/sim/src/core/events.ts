@@ -658,6 +658,13 @@ export type SimEvent =
       readonly kind: 'missionSubMission';
       readonly transition: SubMissionTransition;
     }
+  | {
+      /** A `ShowNotice` result: the centre-screen notice a map module shows, for `seat`, or every seat
+       *  for null. */
+      readonly kind: 'missionNotice';
+      readonly seat: number | null;
+      readonly notice: MapNotice;
+    }
   // A map escalation's steps (`systems/map-escalation`); each later step adds a kind of its own here.
   | {
       /** An attack set out: its men stand at the keep, one band for each of `seats`. `notice` is the

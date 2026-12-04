@@ -2,9 +2,10 @@ import {
   MAP_WEATHER_DENSITY_FULL,
   MISSION_GUI_MARKERS,
   MISSION_WEATHER_DENSITY_SCALE,
+  NAMED_SEAT_PLAYER,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
-import { deliverMissionBriefing, nameHuman } from '../../../components/index.js';
+import { deliverMissionBriefing, isValidPlayer, nameHuman } from '../../../components/index.js';
 import { retainMissionPresentation } from '../../../components/missions/presentation.js';
 import type { SimEvent } from '../../../core/events.js';
 import { type HalfCellNode, hexagonRing } from '../../../nav/halfcell.js';
@@ -133,6 +134,25 @@ export function setScriptedWeather(
     max: { hx: op.point.hx + op.range, hy: op.point.hy + op.range },
     density,
   });
+}
+
+/** Our line: a centre-screen notice for one seat, or every seat for {@link NAMED_SEAT_PLAYER}, shown
+ *  once as a map module's is; a seat outside the table is the map's data being wrong. */
+export function showScriptedNotice(
+  pass: MissionPass,
+  mission: number,
+  op: Extract<MissionResultOp, { opcode: 'ShowNotice' }>,
+): void {
+  const every = op.player === NAMED_SEAT_PLAYER;
+  if (!every && !isValidPlayer(op.player)) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  const notice = {
+    title: op.titleStringId,
+    ...(op.detailStringId === undefined ? {} : { detail: op.detailStringId }),
+  };
+  pass.ctx.events.emit({ kind: 'missionNotice', seat: every ? null : op.player, notice });
 }
 
 export function startScriptedEarthquake(

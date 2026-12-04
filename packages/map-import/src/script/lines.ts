@@ -345,6 +345,9 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'casualtySince':
       // An original tally counts from the start.
       return value === true ? 'activation' : 'start';
+    case 'hitpointUnit':
+      // An original line takes hit points.
+      return value === true ? 'percent' : 'points';
     case 'density':
       // Original behavior: a line gives hundredths of the full density, clamped to it and below 0 to
       // none.
@@ -389,9 +392,12 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       return numberOf(value);
     case 'overlay':
     case 'tint':
-    // Only lines of our own hold a person's body or fight experience, a counter, a chance or a list of
-    // rules, which no original script spells.
+    // Only lines of our own hold a person's body or fight experience, a counter, a chance, a list of
+    // rules, a health share, an optional text or fish, which no original script spells.
     case 'personHitpoints':
+    case 'healthShare':
+    case 'textOrNone':
+    case 'fishCount':
     case 'personScale':
     case 'fightPoints':
     case 'counter':

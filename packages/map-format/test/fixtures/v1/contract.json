@@ -152,6 +152,9 @@
       "counters": "none",
       "counters.label": "none",
       "folders.label": "none",
+      "folders.rules.actions[kind=damageBuildingsInArea].unit": {
+        "value": "points"
+      },
       "folders.rules.active": "none",
       "folders.rules.conditions[kind=always].not": "none",
       "folders.rules.conditions[kind=animalCountInArea].not": "none",
@@ -175,6 +178,7 @@
       "folders.rules.conditions[kind=goodsAmountInVehiclesInArea].not": "none",
       "folders.rules.conditions[kind=goodsAmount].not": "none",
       "folders.rules.conditions[kind=groupGone].not": "none",
+      "folders.rules.conditions[kind=groupHealthAtMost].not": "none",
       "folders.rules.conditions[kind=groupInArea].not": "none",
       "folders.rules.conditions[kind=groupNear].not": "none",
       "folders.rules.conditions[kind=groupRevealed].not": "none",
@@ -209,6 +213,7 @@
       "folders.rules.conditions[kind=workerCount].not": "none",
       "folders.rules.label": "none",
       "folders.rules.objective": "none",
+      "folders.rules.objectiveCountdown": "none",
       "folders.rules.objectiveCounter": "none",
       "folders.rules.repeat": "none",
       "folders.rules.skip": "none",
@@ -419,7 +424,11 @@
       "allowHouseType": ["seat: seat", "tribe: tribe", "houseType: houseType"],
       "allowJob": ["seat: seat", "tribe: tribe", "job: job"],
       "clearInfoLine": ["seat: everySeat", "infoLine: infoLine"],
-      "damageBuildingsInArea": ["seat: seat", "area: area", "hitpoints: count", "except: buildingsOrNone"],
+      "damageBuildingsInArea": [
+        "seat: seat", "area: area", "hitpoints: count", "except: buildingsOrNone",
+        "unit: hitpointUnit = \"points\""
+      ],
+      "damagePeopleInArea": ["seat: everySeat", "area: area", "amount: atLeastOne", "unit: hitpointUnit"],
       "discoverGood": ["seat: seat", "tribe: tribe", "good: good"],
       "discoverHouseType": ["seat: seat", "tribe: tribe", "houseType: houseType"],
       "discoverJob": ["seat: seat", "tribe: tribe", "job: job"],
@@ -444,12 +453,14 @@
       "placeObject": ["point: point", "object: landscape", "size: landscapeSize", "force: flag"],
       "playSound": ["sound: sound", "point: point"],
       "regroupVehicles": ["vehicles: vehicles", "into: newVehicles"],
+      "removeFishInArea": ["area: area"],
       "removeGoodsInArea": ["good: good", "amount: count", "area: area", "housesFirst: flag", "seat: seat"],
       "removeGroup": ["group: group"],
       "removeObject": ["point: point"],
       "removeObjectsInArea": ["area: area", "objects: removalObjects"],
       "removePeopleInArea": ["area: area"],
       "removeVehiclesCapped": ["vehicles: vehicles", "withCrew: flag"],
+      "repairBuildings": ["buildings: buildings", "amount: atLeastOne", "unit: hitpointUnit"],
       "returnToMainMap": [],
       "revealArea": ["seat: seat", "area: areaOrWholeMap"],
       "selectPerson": ["people: people"],
@@ -457,6 +468,7 @@
       "setAreaMarkers": ["area: area", "placed: flag", "step: count", "style: markerStyle"],
       "setBuildBanInArea": ["area: area", "forbidden: flag"],
       "setBuildingBehavior": ["buildings: buildings", "trait: buildingTrait", "active: flag"],
+      "setBuildingHitpoints": ["buildings: buildings", "value: count", "unit: hitpointUnit"],
       "setBuildingLevel": ["buildings: buildings", "level: count"],
       "setBuildingOverlay": ["buildings: buildings", "overlay: overlay", "shown: flag"],
       "setCounter": ["counter: counter", "value: counterValue"],
@@ -472,6 +484,7 @@
       "setStance": ["from: seat", "to: seat", "stance: stance"],
       "setStanceLocked": ["a: seat", "b: seat", "locked: flag"],
       "setStorySign": ["point: point", "placed: flag"],
+      "setVehicleHitpoints": ["vehicles: vehicles", "value: count", "unit: hitpointUnit"],
       "setWeather": ["square: square", "weather: weather", "density: density"],
       "showInfoAnimalCountInArea": [
         "seat: everySeat", "infoLine: infoLine", "text: text", "species: tribe", "area: area",
@@ -481,6 +494,7 @@
         "seat: everySeat", "infoLine: infoLine", "text: text", "houseType: houseType", "area: area",
         "secondNumber: integer"
       ],
+      "showInfoCountdown": ["seat: everySeat", "infoLine: infoLine", "text: text", "seconds: seconds"],
       "showInfoCounter": [
         "seat: everySeat", "infoLine: infoLine", "text: text", "counter: counter",
         "secondNumber: integer"
@@ -492,6 +506,7 @@
       "showInfoPersonCountInArea": ["seat: everySeat", "infoLine: infoLine", "text: text", "area: area", "secondNumber: integer"],
       "showInfoSoldierCountInArea": ["seat: everySeat", "infoLine: infoLine", "text: text", "area: area", "secondNumber: integer"],
       "showInfoText": ["seat: everySeat", "infoLine: infoLine", "text: text"],
+      "showNotice": ["seat: everySeat", "title: text", "description: textOrNone"],
       "showPage": ["page: page", "current: flag"],
       "spawnAnimal": [
         "seat: wildSeat", "species: tribe", "age: animalAge", "point: point", "into: newAnimals",
@@ -501,6 +516,7 @@
         "seat: seat", "house: house", "level: count", "built: flag", "point: point",
         "into: newBuildings"
       ],
+      "spawnFish": ["area: area", "amount: fishCount"],
       "spawnPeople": [
         "seat: seat", "tribe: tribe", "job: job", "point: point", "into: newPeople",
         "behavior: personTraits", "count: count"
@@ -548,6 +564,7 @@
       "goodsAmountInGroup": ["group: group", "good: good", "amount: count"],
       "goodsAmountInVehiclesInArea": ["seat: seat", "vehicleType: vehicleType", "good: good", "amount: count", "area: area"],
       "groupGone": ["group: group"],
+      "groupHealthAtMost": ["group: group", "healthPct: healthShare"],
       "groupInArea": ["group: group", "area: area"],
       "groupNear": ["group: group", "otherGroup: group", "range: range"],
       "groupRevealed": ["seat: seat", "group: group"],

@@ -2,8 +2,9 @@ import type { MapNotice } from '@open-northland/data';
 import type { SimEvent } from '@open-northland/sim';
 import type { CentreNoticeText } from '../../hud/dom/centre-notice.js';
 
-/** The centre-screen notices a batch of sim events raises, in order. */
-export function siegeNoticesOf(events: readonly SimEvent[]): MapNotice[] {
+/** The centre-screen notices a batch of sim events raises for a viewer of `seat`, in order: a map
+ *  module's, and a rule's for that seat or every seat. A viewer of every seat (null) sees each. */
+export function mapNoticesOf(events: readonly SimEvent[], seat: number | null): MapNotice[] {
   const out: MapNotice[] = [];
   for (const event of events) {
     switch (event.kind) {
@@ -11,6 +12,9 @@ export function siegeNoticesOf(events: readonly SimEvent[]): MapNotice[] {
       case 'mapEscalationGearStep':
       case 'mapEscalationLanding':
         if (event.notice !== undefined) out.push(event.notice);
+        break;
+      case 'missionNotice':
+        if (seat === null || event.seat === null || event.seat === seat) out.push(event.notice);
         break;
       default:
         break;

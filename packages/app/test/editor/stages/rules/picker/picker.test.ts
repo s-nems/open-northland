@@ -128,7 +128,7 @@ describe('the picker', () => {
     click(addButton('conditions'));
     findIn('spawn');
     expect(entries()).toEqual([]);
-    click(buttonNamed('Szukaj w skutkach (4)'));
+    click(buttonNamed('Szukaj w skutkach (5)'));
     expect(picker()?.getAttribute('aria-label')).toBe(words.rules.picker.actions);
     expect(field().value).toBe('spawn');
     expect(chosen()).toContain('dostaje');

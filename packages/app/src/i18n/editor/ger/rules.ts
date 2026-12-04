@@ -73,6 +73,7 @@ export const rules = {
     counterLabel: 'Zähler umbenennen',
     counterStart: 'Startwert eines Zählers',
     objectiveCounter: 'Zähler im Zieltext',
+    objectiveCountdown: 'Countdown im Zieltext',
     negateCondition: 'Bedingung umkehren',
     movePoint: 'Punkt verschieben',
     moveArea: 'Gebiet verschieben',
@@ -453,6 +454,9 @@ export const rules = {
     goalCounter: 'Zähler im Text',
     goalCounterNone: 'keiner',
     goalCounterNote: 'Das erste %d im Text zeigt im Missionsbuch den aktuellen Wert dieses Zählers.',
+    goalCountdown: 'Countdown im Text',
+    goalCountdownNote:
+      'Das erste %t im Text zeigt im Missionsbuch als mm:ss, wie viel von dieser Zeit seit dem Einschalten der Regel noch bleibt. 00:00 heißt kein Countdown.',
     goalEmptied:
       'Der Spieler sieht kein Ziel dieser Regel mehr. Der Text steht mit seinen Übersetzungen jetzt unter „Unbenutzt“ in „Texte und Dateien“.',
     otherLanguages: 'Andere Sprachen schreibst du in „Texte und Dateien“.',
@@ -555,6 +559,10 @@ export const rules = {
       value: 'Wert',
       comparison: 'Vergleich',
       chancePct: 'Chance in Prozent',
+      healthPct: 'Anteil der Lebenspunkte in Prozent',
+      unit: 'Einheit',
+      title: 'Titel',
+      description: 'zweite Zeile',
       rules: 'Regeln',
       since: 'gezählt seit',
       into: 'Gruppe',
@@ -704,6 +712,11 @@ export const rules = {
         equal: 'Zähler {counter} steht auf genau {value}',
       },
       chance: 'ein Zufallswurf gelingt, mit einer Chance von {chancePct} % bei jeder Prüfung',
+      groupHealthAtMost: {
+        people: 'jemand aus Gruppe {group} hat höchstens {healthPct} % seiner Lebenspunkte',
+        vehicles: 'ein Fahrzeug aus Gruppe {group} hat höchstens {healthPct} % seiner Lebenspunkte',
+        buildings: 'ein Gebäude aus Gruppe {group} hat höchstens {healthPct} % seiner Lebenspunkte',
+      },
       tributePaid: 'Tribut {tribute} ist bezahlt',
       inhabitantCount: plural(
         'Spieler {seat} hat mindestens {count} Einwohner',
@@ -911,6 +924,51 @@ export const rules = {
         'am Punkt {point} erscheint ein Tier: {species}[, Besitzer: Spieler {seat}][, Gruppe: {into}][, Alter: {age}][, Verhalten: {behavior}]',
       equipPeople: 'statte Gruppe {people} aus mit: {good}',
       healPeopleInArea: 'heile alle im Gebiet {area}',
+      damagePeopleInArea: {
+        points: plural(
+          'verwunde die Leute von Spieler {seat} im Gebiet {area} um {amount} Lebenspunkt',
+          'verwunde die Leute von Spieler {seat} im Gebiet {area} um {amount} Lebenspunkte',
+        ),
+        percent: plural(
+          'verwunde die Leute von Spieler {seat} im Gebiet {area} um {amount} % ihrer Lebenspunkte',
+        ),
+        everyPoints: plural(
+          'verwunde alle im Gebiet {area} um {amount} Lebenspunkt',
+          'verwunde alle im Gebiet {area} um {amount} Lebenspunkte',
+        ),
+        everyPercent: plural('verwunde alle im Gebiet {area} um {amount} % ihrer Lebenspunkte'),
+      },
+      repairBuildings: {
+        points: plural(
+          'repariere die Gebäude aus Gruppe {buildings} um {amount} Lebenspunkt',
+          'repariere die Gebäude aus Gruppe {buildings} um {amount} Lebenspunkte',
+        ),
+        percent: plural('repariere die Gebäude aus Gruppe {buildings} um {amount} % ihrer Lebenspunkte'),
+      },
+      setBuildingHitpoints: {
+        points: plural('setze die Lebenspunkte der Gebäude aus Gruppe {buildings} auf {value}'),
+        percent: plural('setze die Lebenspunkte der Gebäude aus Gruppe {buildings} auf {value} % der vollen'),
+      },
+      setVehicleHitpoints: {
+        points: plural('setze die Lebenspunkte der Fahrzeuge aus Gruppe {vehicles} auf {value}'),
+        percent: plural(
+          'setze die Lebenspunkte der Fahrzeuge aus Gruppe {vehicles} auf {value} % der vollen',
+        ),
+      },
+      showInfoCountdown: {
+        seat: 'Spieler {seat} sieht in Infozeile {infoLine}: {text}, wobei %t {seconds} bis 00:00 herunterzählt',
+        every:
+          'jeder Spieler sieht in Infozeile {infoLine}: {text}, wobei %t {seconds} bis 00:00 herunterzählt',
+      },
+      showNotice: {
+        seat: 'Spieler {seat} sieht in der Bildschirmmitte die Meldung: {title}[, darunter: {description}]',
+        every: 'jeder Spieler sieht in der Bildschirmmitte die Meldung: {title}[, darunter: {description}]',
+      },
+      spawnFish: plural(
+        'setze {amount} Fisch ins Wasser im Gebiet {area}',
+        'setze {amount} Fische ins Wasser im Gebiet {area}',
+      ),
+      removeFishInArea: 'fische das Wasser im Gebiet {area} ganz leer',
       setPeopleHitpoints: 'setze die Lebenspunkte der Gruppe {people} auf {hitpoints} und heile sie ganz',
       setPeopleScale: 'setze die Größe der Gruppe {people} auf {scalePct} %',
       setPeopleFightExperience: 'setze die Kampferfahrung der Gruppe {people} auf {fightPoints} Punkte',
@@ -1004,10 +1062,15 @@ export const rules = {
         seats: 'Spieler {to} übernimmt die Tiere von Spieler {from} im Gebiet {area}: {limit} {species}',
         fromWild: 'Spieler {to} zähmt die wilden Tiere im Gebiet {area}: {limit} {species}',
       },
-      damageBuildingsInArea: plural(
-        'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {hitpoints} Lebenspunkt ab[, außer Gruppe {except}]',
-        'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {hitpoints} Lebenspunkte ab[, außer Gruppe {except}]',
-      ),
+      damageBuildingsInArea: {
+        points: plural(
+          'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {hitpoints} Lebenspunkt ab[, außer Gruppe {except}]',
+          'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {hitpoints} Lebenspunkte ab[, außer Gruppe {except}]',
+        ),
+        percent: plural(
+          'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {hitpoints} % ihrer Lebenspunkte ab[, außer Gruppe {except}]',
+        ),
+      },
       moveCamera: 'bewege die Kamera zum Punkt {point}',
       spawnPeople:
         'Spieler {seat} erhält: {count} × {job} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {into}][, Verhalten: {behavior}]',
@@ -1216,6 +1279,7 @@ export const rules = {
       kindWords: 'Bedingung Bedingungen Aktion Aktionen Ziel Ziele Ergebnis Ergebnisse',
       goals: {
         always: 'immer sofort gleich',
+        groupHealthAtMost: 'Lebenspunkte verwundet beschädigt Gesundheit hp',
         timePassed: 'nach Minuten Minute Zeit Timer Countdown später Zeitlimit vergangen Sekunden warten',
         seatDefeated: 'besiegt vernichtet eliminiert verloren ausgeschieden stirbt Ende',
         stanceIs: 'Bündnis Verbündeter Feind feindlich Krieg Frieden Diplomatie Freund',
@@ -1238,6 +1302,14 @@ export const rules = {
       },
       results: {
         switchOnRule: 'einschalten starten',
+        damagePeopleInArea: 'Schaden verwunden Seuche Gift',
+        repairBuildings: 'reparieren ausbessern',
+        setBuildingHitpoints: 'Schaden Reparatur Lebenspunkte',
+        setVehicleHitpoints: 'Schaden Reparatur Schiff Lebenspunkte',
+        showInfoCountdown: 'Countdown Zeit Uhr verbleibend',
+        showNotice: 'Meldung Banner Ankündigung Titel',
+        spawnFish: 'Fisch Fische Fischgrund Wasser Nahrung',
+        removeFishInArea: 'Fisch leerfischen',
         switchOffRule: 'ausschalten stoppen',
         equipPeople: 'ausstatten ausrüsten bewaffnen ausrüstung rüstung waffe trank amulett met schuhe',
         setPeopleHitpoints: 'Lebenspunkte Gesundheit Leben hp Zähigkeit',

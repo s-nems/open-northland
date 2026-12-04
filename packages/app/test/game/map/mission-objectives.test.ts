@@ -111,7 +111,13 @@ describe('opening briefing objectives', () => {
         ['2', 'done'],
         ['4', 'idle'],
       ]);
-      const defeated = missionGoalList(source(script), sim.missionStatus(), (id) => String(id), 'defeat');
+      const defeated = missionGoalList(
+        source(script),
+        sim.missionStatus(),
+        (id) => String(id),
+        'defeat',
+        sim.tick,
+      );
       expect(defeated.find((goal) => goal.key === '0')?.state).toBe('open');
     }
   });

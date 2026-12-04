@@ -1,4 +1,5 @@
 import type { InfoLineView, MatchGoalProgress } from '@open-northland/sim';
+import { secondsLeft, withCountdown } from './countdown.js';
 
 /** The `%d` a map's info string prints its tally into; a second one prints the line's `extra`. */
 const COUNT_PLACEHOLDER = '%d';
@@ -45,13 +46,20 @@ export function goalProgressRows(
 }
 
 /** Presentation convention: an authored trailing `%d/target` becomes a counter. Other templates
- * retain their complete formatted text; numbers in prose never imply a victory condition. */
+ * retain their complete formatted text; numbers in prose never imply a victory condition. A countdown
+ * line prints its time left at `tick` at its first `%t`. */
 export function infoLineRows(
   lines: readonly InfoLineView[],
   textOf: (stringId: number) => string | undefined,
+  tick: number,
 ): MissionInfoRow[] {
   return lines.map((line) => {
-    const template = textOf(line.stringId);
+    const authored = textOf(line.stringId);
+    if (line.endsAtTick !== undefined) {
+      const timed = withCountdown(authored ?? `#${line.stringId}`, secondsLeft(line.endsAtTick, tick));
+      return { kind: 'text', text: formatInfoLine(timed, line) };
+    }
+    const template = authored;
     const ratio = template?.match(/^([^%]+?)\s*%d\s*\/\s*(\d+|%d)\s*$/u);
     if (ratio !== undefined && ratio !== null) {
       const label = ratio[1]
@@ -65,4 +73,31 @@ export function infoLineRows(
     }
     return { kind: 'text', text: formatInfoLine(template, line) };
   });
+}
+
+/** A player's info lines as the goal panel's rows, then `after`: the same array while neither input
+ *  changed nor a countdown among the lines passed a second, so the panel keeps its list. */
+export function createInfoRows(
+  textOf: (stringId: number) => string | undefined,
+): (
+  lines: readonly InfoLineView[],
+  after: readonly MissionInfoRow[],
+  tick: number,
+) => readonly MissionInfoRow[] {
+  let lastLines: readonly InfoLineView[] | null = null;
+  let lastAfter: readonly MissionInfoRow[] | null = null;
+  let lastSeconds = '';
+  let rows: readonly MissionInfoRow[] = [];
+  return (lines, after, tick) => {
+    const seconds = lines
+      .flatMap((line) => (line.endsAtTick === undefined ? [] : [secondsLeft(line.endsAtTick, tick)]))
+      .join();
+    if (lines !== lastLines || after !== lastAfter || seconds !== lastSeconds) {
+      lastLines = lines;
+      lastAfter = after;
+      lastSeconds = seconds;
+      rows = [...infoLineRows(lines, textOf, tick), ...after];
+    }
+    return rows;
+  };
 }

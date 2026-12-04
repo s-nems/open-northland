@@ -10,7 +10,7 @@ import {
   ScriptedName,
 } from '../../../../src/components/index.js';
 import type { SimEvent } from '../../../../src/core/events.js';
-import type { Simulation } from '../../../../src/index.js';
+import { type Simulation, TICKS_PER_SECOND } from '../../../../src/index.js';
 import { hexDistance } from '../../../../src/nav/halfcell.js';
 import type { MissionDefinition, MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
@@ -105,6 +105,20 @@ describe('the one-shot display results', () => {
       { kind: 'missionCamera', point: FAR },
       { kind: 'missionEarthquake', seconds: 3 },
       { kind: 'missionImportMarker', point: POINT, placed: true },
+    ]);
+  });
+
+  it('show a notice to one seat or every seat, with its second line where it has one', () => {
+    expect(
+      eventsAtLoadPass([
+        { opcode: 'ShowNotice', player: OWNER, titleStringId: STRING, detailStringId: STRING + 1 },
+        { opcode: 'ShowNotice', player: 20, titleStringId: STRING },
+        { opcode: 'ShowNotice', player: 17, titleStringId: STRING },
+      ]),
+    ).toEqual([
+      { kind: 'missionNotice', seat: OWNER, notice: { title: STRING, detail: STRING + 1 } },
+      { kind: 'missionNotice', seat: null, notice: { title: STRING } },
+      { kind: 'missionResultFailed', mission: 0, opcode: 'ShowNotice' },
     ]);
   });
 
@@ -304,6 +318,23 @@ describe('the info lines', () => {
     expect(sim.infoLines(OWNER + 1)).toEqual([{ index: LINE, stringId: STRING, count: 1, extra: 4 }]);
     expect(roundTrip(sim).infoLines(OWNER)).toEqual(owners);
   });
+
+  it('a countdown line names the tick its time runs out on, counted from when it ran, kept by a save', () => {
+    const seconds = 600;
+    const sim = firingSim([
+      { opcode: 'ShowInfoCountdown', player: OWNER, index: LINE, stringId: STRING, seconds },
+    ]);
+    sim.run(LOAD_PASS);
+    const line = {
+      index: LINE,
+      stringId: STRING,
+      count: 0,
+      extra: 0,
+      endsAtTick: LOAD_PASS + seconds * TICKS_PER_SECOND,
+    };
+    expect(sim.infoLines(OWNER)).toEqual([line]);
+    expect(roundTrip(sim).infoLines(OWNER)).toEqual([line]);
+  });
 });
 
 describe('the mission status probe', () => {
@@ -333,6 +364,23 @@ describe('the mission status probe', () => {
       [true, false],
       [false, true],
     ]);
+  });
+
+  it("counts a goal's countdown from its mission's switch on, whole while it was never on, across a save", () => {
+    const seconds = 462;
+    const sim = missionSim([
+      mission({
+        description: STRING,
+        descriptionCountdown: seconds,
+        goals: [{ opcode: 'TimeGone', seconds: 3600 }],
+      }),
+      mission({ active: false, description: STRING, descriptionCountdown: seconds }),
+    ]);
+    expect(sim.missionStatus()[0]?.countdown).toEqual({ seconds });
+    sim.run(PASS_TICKS);
+    const running = { seconds, endsAtTick: LOAD_PASS + seconds * TICKS_PER_SECOND };
+    expect(sim.missionStatus().map((m) => m.countdown)).toEqual([running, { seconds }]);
+    expect(roundTrip(sim).missionStatus()[0]?.countdown).toEqual(running);
   });
 
   it('keeps a fired goal marked done after a repeatable trigger becomes false', () => {

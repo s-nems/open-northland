@@ -1,4 +1,10 @@
-import type { CounterComparison, MissionArgs, MissionNameRef, MissionParamKind } from './params.js';
+import type {
+  CounterComparison,
+  MissionArgs,
+  MissionNameRef,
+  MissionParamKind,
+  MissionPoint,
+} from './params.js';
 
 /** One opcode: its name, then its parameter kinds in the order the original reads them. */
 export type OpcodeRow = readonly [name: string, ...params: readonly MissionParamKind[]];
@@ -211,6 +217,16 @@ export interface OwnGoalArgs {
   };
   /** Met at a judging with a chance of `chancePct` in a hundred. */
   readonly Chance: { readonly chancePct: number };
+  /** Some living member of the group has at most `healthPct` percent of its full hit points. */
+  readonly HumansHealthAtMost: { readonly humanId: number; readonly healthPct: number };
+  readonly VehiclesHealthAtMost: { readonly vehicleId: number; readonly healthPct: number };
+  readonly HousesHealthAtMost: { readonly objectId: number; readonly healthPct: number };
+}
+
+/** A hit point amount of a line of ours: points, or with `percent` that share of each target's full
+ *  hit points. */
+interface InPercent {
+  readonly percent?: true;
 }
 export interface OwnResultArgs {
   readonly EquipHumans: { readonly humanId: number; readonly good: MissionNameRef };
@@ -229,11 +245,38 @@ export interface OwnResultArgs {
   };
   /** Switches on `count` missions drawn among `missionIndexes`, each at most once. */
   readonly ActivateRandomMissions: { readonly missionIndexes: readonly number[]; readonly count: number };
+  /** An info line whose `%t` prints the time left of `seconds` from when the result ran. */
+  readonly ShowInfoCountdown: {
+    readonly player: number;
+    readonly index: number;
+    readonly stringId: number;
+    readonly seconds: number;
+  };
+  /** A centre-screen notice for `player`: a title and an optional second line. */
+  readonly ShowNotice: {
+    readonly player: number;
+    readonly titleStringId: number;
+    readonly detailStringId?: number;
+  };
+  readonly DamageHumansInArea: {
+    readonly player: number;
+    readonly point: MissionPoint;
+    readonly range: number;
+    readonly amount: number;
+  } & InPercent;
+  readonly RepairHouses: { readonly objectId: number; readonly amount: number } & InPercent;
+  readonly SetHousesHitpoints: { readonly objectId: number; readonly amount: number } & InPercent;
+  readonly SetVehiclesHitpoints: { readonly vehicleId: number; readonly amount: number } & InPercent;
+  readonly AddFishInArea: { readonly point: MissionPoint; readonly range: number; readonly amount: number };
+  readonly RemoveFishInArea: { readonly point: MissionPoint; readonly range: number };
 }
 export const OWN_GOAL_NAMES = [
   'False',
   'CounterIs',
   'Chance',
+  'HumansHealthAtMost',
+  'VehiclesHealthAtMost',
+  'HousesHealthAtMost',
 ] as const satisfies readonly (keyof OwnGoalArgs)[];
 export const OWN_RESULT_NAMES = [
   'EquipHumans',
@@ -244,6 +287,14 @@ export const OWN_RESULT_NAMES = [
   'AddToCounter',
   'ShowInfoCounter',
   'ActivateRandomMissions',
+  'ShowInfoCountdown',
+  'ShowNotice',
+  'DamageHumansInArea',
+  'RepairHouses',
+  'SetHousesHitpoints',
+  'SetVehiclesHitpoints',
+  'AddFishInArea',
+  'RemoveFishInArea',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only
@@ -271,6 +322,13 @@ export interface GoalModifiers {
 export interface OwnResultParams {
   readonly ExploreArea: { readonly wholeMap: boolean };
   readonly SetGuiMarker: { readonly clear: boolean };
+}
+
+/** Parameters of our own on the original's results that no original line holds: with `percent` a house
+ *  damage line takes that share of each house's full hit points. */
+interface AddedResultParams {
+  readonly RemoveHPsOfHousesInArea: InPercent;
+  readonly RemoveHPsOfHousesInAreaX: InPercent;
 }
 
 /** An unmatched opcode name resolves to index 0: goal `True`, result `None`. */
@@ -304,6 +362,8 @@ export type OriginalGoal = Decoded<typeof MISSION_GOALS>;
 export type OriginalResult = WithOwnParams<Decoded<typeof MISSION_RESULTS>, OwnResultParams>;
 /** A goal or result the game runs: the original's, but {@link RESULTS_NOT_RUN}, or one of ours. */
 export type MissionGoal = (WithOwnParams<OriginalGoal, OwnGoalParams> | Own<OwnGoalArgs>) & GoalModifiers;
-export type MissionResult = Exclude<OriginalResult, { readonly opcode: ResultNotRun }> | Own<OwnResultArgs>;
+export type MissionResult =
+  | Exclude<WithOwnParams<OriginalResult, AddedResultParams>, { readonly opcode: ResultNotRun }>
+  | Own<OwnResultArgs>;
 export type MissionGoalName = MissionGoal['opcode'];
 export type MissionResultName = MissionResult['opcode'];

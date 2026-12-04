@@ -1,9 +1,15 @@
 import type { Camera, ElevationField } from '@open-northland/render';
 import { halfCellToScreen } from '@open-northland/render';
-import type { HalfCellNode, MissionPresentationView, SimEvent, WorldSnapshot } from '@open-northland/sim';
+import type {
+  HalfCellNode,
+  InfoLineView,
+  MissionPresentationView,
+  SimEvent,
+  WorldSnapshot,
+} from '@open-northland/sim';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
-import { goalProgressRows, infoLineRows, type MissionInfoRow } from '../../game/map/info-lines.js';
+import { createInfoRows, goalProgressRows, type MissionInfoRow } from '../../game/map/info-lines.js';
 import { messages } from '../../i18n/index.js';
 import { createLastAnswerCache, type SessionHost } from '../../session/index.js';
 import type { GameToolPanelHandle } from '../game-tool-panel.js';
@@ -22,6 +28,12 @@ const DIAG_CHANNEL = 'missions';
 const INFO_LINE_REFRESH_SECONDS = 2;
 const INFO_LINE_REFRESH_TICKS = INFO_LINE_REFRESH_SECONDS * TICKS_PER_SECOND;
 const NO_LINES: readonly MissionInfoRow[] = [];
+
+/** A seat's info lines as the sim answered them, and the rows of its match goals' progress. */
+interface InfoLineAnswer {
+  readonly lines: readonly InfoLineView[];
+  readonly progress: readonly MissionInfoRow[];
+}
 
 export interface ScriptPresentationDeps {
   readonly host: Pick<
@@ -82,7 +94,8 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
   const trace = deps.missionTrace === true ? mountMissionTrace(host) : null;
   let linesTick = Number.NEGATIVE_INFINITY;
   let linesSeat: number | null = null;
-  const lineAnswers = createLastAnswerCache<readonly MissionInfoRow[]>({ tick: () => host.tick });
+  const lineAnswers = createLastAnswerCache<InfoLineAnswer>({ tick: () => host.tick });
+  const infoRows = createInfoRows(deps.mapText);
   let disposed = false;
   const scriptCamera = createScriptCamera(deps);
 
@@ -175,24 +188,26 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
         linesTick = snapshot.tick;
         linesSeat = seat;
       }
-      const lines =
+      const answer =
         seat === null
-          ? NO_LINES
+          ? null
           : (lineAnswers.read(
               `${seat}`,
               () =>
                 Promise.all([host.infoLines(seat), host.matchGoalProgress(seat)]).then(
-                  ([views, progress]) => [
-                    ...infoLineRows(views, deps.mapText),
-                    ...goalProgressRows(progress, {
+                  ([lines, progress]) => ({
+                    lines,
+                    progress: goalProgressRows(progress, {
                       good: deps.goodLabel,
                       inhabitants: messages().hud.matchGoalInhabitants,
                       soldiers: messages().hud.matchGoalSoldiers,
                     }),
-                  ],
+                  }),
                 ),
               `${linesTick}`,
-            ) ?? NO_LINES);
+            ) ?? null);
+      // A countdown line counts its time left on the frame's tick, between the answers.
+      const lines = answer === null ? NO_LINES : infoRows(answer.lines, answer.progress, snapshot.tick);
       // Pushed every frame; the book keeps an unchanged list as it is.
       toolPanel.controller.setInfoLines(deps.siegeRows?.(lines, snapshot.tick) ?? lines);
       const screen = deps.screen();

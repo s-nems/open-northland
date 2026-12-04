@@ -17,7 +17,9 @@ import {
   type ActionLine,
   CHANCE_MAX_PCT,
   type ConditionLine,
+  FISH_PER_LINE_MAX,
   GOAL_FIELDS,
+  HEALTH_SHARE_MAX_PCT,
   LANDSCAPE_SIZE_MAX,
   LINE_CHOICES,
   LINE_TARGETS,
@@ -245,6 +247,8 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: 'group', ...GROUP_PICKS[field.value] };
     case 'group':
       return { kind: 'group', groups: field.groups ?? [], keep: false, noGroup: null, untagged: true };
+    case 'textOrNone':
+      return { kind: 'text' };
     case 'rule':
     case 'text':
     case 'page':
@@ -257,6 +261,10 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return number(INT32_MIN, INT32_MAX);
     case 'chance':
       return number(FIRST_COUNT, CHANCE_MAX_PCT);
+    case 'healthShare':
+      return number(FIRST_COUNT, HEALTH_SHARE_MAX_PCT);
+    case 'fishCount':
+      return number(FIRST_COUNT, FISH_PER_LINE_MAX);
     case 'stance':
       return { kind: 'stance', stances: Stance.options };
     case 'map':
@@ -306,6 +314,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'weather':
     case 'markerStyle':
     case 'casualtySince':
+    case 'hitpointUnit':
       throw new Error(`rules: ${slot.line.kind} reads its ${field.value} ${name} in its words`);
   }
 }

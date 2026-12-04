@@ -1,25 +1,11 @@
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { MissionInfoRow } from '../../../src/game/map/info-lines.js';
-import {
-  createSiegeRows,
-  formatCountdown,
-  siegeCountdownLines,
-} from '../../../src/view/escalation/countdown.js';
+import { createSiegeRows, siegeCountdownLines } from '../../../src/view/escalation/countdown.js';
 
 const COPY = { nextAttack: 'Next attack in {time}', attackRunning: 'Attack under way' };
 const between = (nextAttackTick: number) =>
   ({ wave: 1, attackRunning: false, attackEndsByTick: null, nextAttackTick, scheduleLive: true }) as const;
-
-describe('formatCountdown', () => {
-  it('prints minutes and seconds, rounding a part second up, and hours past an hour', () => {
-    expect(formatCountdown(0)).toBe('00:00');
-    expect(formatCountdown(-3)).toBe('00:00');
-    expect(formatCountdown(64.2)).toBe('01:05');
-    expect(formatCountdown(40 * 60)).toBe('40:00');
-    expect(formatCountdown(3600 + 61)).toBe('1:01:01');
-  });
-});
 
 describe('siegeCountdownLines', () => {
   it('counts down to the next launch on game ticks, under the running line while an attack runs', () => {

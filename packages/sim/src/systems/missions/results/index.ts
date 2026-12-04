@@ -13,6 +13,7 @@ import { setRandomChest } from './chests.js';
 import { writeScriptCounter } from './counters.js';
 import { equipScriptedHumans } from './equipment.js';
 import { setScriptedHumansFightExperience } from './experience.js';
+import { addFishInArea, removeFishInArea } from './fish.js';
 import {
   addGoodsToAnyStock,
   addGoodsToArea,
@@ -20,7 +21,8 @@ import {
   addGoodsToVehicles,
   removeGoodsFromArea,
 } from './goods.js';
-import { damageHousesInArea, healHumansInArea } from './health.js';
+import { damageHousesInArea, damageHumansInArea, healHumansInArea } from './health.js';
+import { repairScriptedHouses, setScriptedHitpoints } from './hitpoints.js';
 import { placeScriptedHouse, setHouseLandscapeOverlay, setScriptedHouseLevel } from './houses.js';
 import { scriptInfoLine } from './info.js';
 import { editScriptedLandscape } from './landscape.js';
@@ -49,6 +51,7 @@ import {
   setScriptedGuiMarker,
   setScriptedImportMarker,
   setScriptedWeather,
+  showScriptedNotice,
   startScriptedEarthquake,
 } from './presentation.js';
 import { switchOnRandomMissions } from './random-rules.js';
@@ -269,6 +272,25 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
     case 'RemoveHPsOfHousesInAreaX':
       damageHousesInArea(pass, result);
       return;
+    case 'DamageHumansInArea':
+      damageHumansInArea(pass, result);
+      return;
+    case 'RepairHouses':
+      repairScriptedHouses(pass, result);
+      return;
+    case 'SetHousesHitpoints':
+    case 'SetVehiclesHitpoints':
+      setScriptedHitpoints(pass, result);
+      return;
+    case 'AddFishInArea':
+      addFishInArea(pass, index, result);
+      return;
+    case 'RemoveFishInArea':
+      removeFishInArea(pass, index, result);
+      return;
+    case 'ShowNotice':
+      showScriptedNotice(pass, index, result);
+      return;
     case 'SetHumanBehaviourFlag':
       setHumansBehaviour(pass, result.humanId, result.amount, result.flag);
       return;
@@ -368,6 +390,7 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
     case 'InfoCountSoldiersInArea':
     case 'InfoCountAnimalsInArea':
     case 'ShowInfoCounter':
+    case 'ShowInfoCountdown':
       scriptInfoLine(pass, index, result);
       return;
     default:

@@ -13,6 +13,7 @@ import {
   type MissionStatus,
   SUCCESSFUL_IF,
 } from '@open-northland/sim';
+import { secondsLeft, withCountdown } from './countdown.js';
 import { localizedMapTextWithLang } from './strings.js';
 
 /**
@@ -137,21 +138,33 @@ function withCounter(text: string, counter: number): string {
   return at < 0 ? text : `${text.slice(0, at)}${counter}${text.slice(at + COUNTER_PLACEHOLDER.length)}`;
 }
 
+/** The seconds `countdown` has left at `tick`: all of them while its mission was never switched on. */
+function countdownLeft(countdown: NonNullable<MissionStatus['countdown']>, tick: number): number {
+  return countdown.endsAtTick === undefined ? countdown.seconds : secondsLeft(countdown.endsAtTick, tick);
+}
+
 /**
- * The goals the book lists: every mission the script currently marks visible that names a goal text,
- * in script order, with its state from the live flags (reading). A hidden mission stays out, and with
- * it any count of what is still to come. A text the map's table lacks prints its id, the way the
- * original prints a placeholder there.
+ * The goals the book lists at `tick`: every mission the script currently marks visible that names a
+ * goal text, in script order, with its state from the live flags (reading). A hidden mission stays out,
+ * and with it any count of what is still to come. A text the map's table lacks prints its id, the way
+ * the original prints a placeholder there. A counter prints at the text's first `%d`, a countdown's
+ * time left at its first `%t`.
  */
 export function missionGoals(
   status: readonly MissionStatus[],
   textOf: (stringId: number) => string | undefined,
+  tick: number,
 ): MissionGoal[] {
   const goals: MissionGoal[] = [];
   for (const mission of status) {
     if (!mission.visible || mission.description === undefined) continue;
     const text = textOf(mission.description) ?? `#${mission.description}`;
-    const raw = (mission.counter === undefined ? text : withCounter(text, mission.counter)).trim();
+    const counted = mission.counter === undefined ? text : withCounter(text, mission.counter);
+    const timed =
+      mission.countdown === undefined
+        ? counted
+        : withCountdown(counted, countdownLeft(mission.countdown, tick));
+    const raw = timed.trim();
     const emphasis = raw.startsWith(GOAL_EMPHASIS_MARK);
     goals.push({
       key: String(mission.index),
@@ -171,8 +184,9 @@ export function missionGoalList(
   status: readonly MissionStatus[],
   textOf: (stringId: number) => string | undefined,
   outcome: MatchOutcome,
+  tick: number,
 ): MissionGoal[] {
-  const goals = missionGoals(status, textOf).map(
+  const goals = missionGoals(status, textOf, tick).map(
     (goal): MissionGoal =>
       source.matchObjectives?.has(goal.key)
         ? { ...goal, state: outcome === 'victory' ? 'done' : 'open' }
@@ -258,7 +272,7 @@ export function missionReader(
         goals = {
           tick,
           revision: rev,
-          list: missionGoalList(source, world.status(), textOf, world.outcome()),
+          list: missionGoalList(source, world.status(), textOf, world.outcome(), tick),
         };
       }
       return goals.list;

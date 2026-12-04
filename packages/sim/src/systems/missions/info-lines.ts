@@ -10,12 +10,14 @@ import {
 } from './goals/proximity.js';
 
 /** One of a player's set info lines as the display prints it: the string, the live count its first
- *  `%d` takes (zero for a plain string) and the `extra` its second one takes. */
+ *  `%d` takes (zero for a plain string) and the `extra` its second one takes. A countdown line names the
+ *  tick its `%t` reaches zero on, so the display counts the time left on its own clock. */
 export interface InfoLineView {
   readonly index: number;
   readonly stringId: number;
   readonly count: number;
   readonly extra: number;
+  readonly endsAtTick?: number;
 }
 
 /** The player's set info lines, ascending by line, each with its tally as of now. A read over the
@@ -45,6 +47,8 @@ export function infoLines(world: World, ctx: ContentContext, player: number): In
       case 'counter':
         count = missionCounters(world)[line.target] ?? 0;
         break;
+      case 'countdown':
+        return { index, stringId: line.stringId, count, extra: line.extra, endsAtTick: line.target };
     }
     return { index, stringId: line.stringId, count, extra: line.extra };
   });

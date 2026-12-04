@@ -344,7 +344,8 @@ export function slotText(
       return numberedText(names.signal(value), value, context);
     case 'counter':
       return numberedText(names.counter(value), value, context);
-    case 'text': {
+    case 'text':
+    case 'textOrNone': {
       const text = names.text(value);
       return text === undefined ? context.vocabulary.values.noText : quoted(text, context);
     }

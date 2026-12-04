@@ -48,6 +48,7 @@ import {
   TextId,
   TributeId,
 } from '../ids.js';
+import { MAX_FISH_PER_SWARM } from '../terrain/document.js';
 import type { Group } from './document.js';
 import { ACTION_KINDS, CONDITION_KINDS } from './line-kinds.js';
 import {
@@ -76,6 +77,16 @@ const CASUALTY_TALLIES = ['peopleLost', 'soldiersLost', 'peopleKilled'] as const
 const CASUALTY_SINCE = ['start', 'activation'] as const;
 /** The most a chance condition holds with, in percent. */
 export const CHANCE_MAX_PCT = 100;
+/** The whole of a unit's hit points, in percent: the most a health condition asks for. */
+export const HEALTH_SHARE_MAX_PCT = 100;
+/** How a line counts the hit points it takes, gives or sets: in points, or in percent of each target's
+ *  full hit points. */
+export const HITPOINT_UNITS = ['points', 'percent'] as const;
+export type HitpointUnit = (typeof HITPOINT_UNITS)[number];
+/** Full swarms one fish line adds at most. Format design value. */
+const FISH_LINE_SWARMS = 10;
+/** The most fish one line adds. */
+export const FISH_PER_LINE_MAX = FISH_LINE_SWARMS * MAX_FISH_PER_SWARM;
 /** How a ring of markers looks. */
 const MARKER_STYLES = ['plain', 'magicCircle'] as const;
 export type MarkerStyle = (typeof MARKER_STYLES)[number];
@@ -179,6 +190,8 @@ export const LINE_VALUES = {
   counterValue: Int32,
   counterComparison: z.enum(COUNTER_COMPARISONS),
   text: TextId,
+  /** A text, or `none`: the line shows no such text. */
+  textOrNone: z.union([TextId, z.literal('none')]),
   page: PageId,
   tribute: TributeId,
   signal: SignalId,
@@ -255,6 +268,11 @@ export const LINE_VALUES = {
   fightPoints: FightExperiencePoints,
   /** A chance in percent that something happens, from some to certain. */
   chance: z.number().int().min(1).max(CHANCE_MAX_PCT),
+  /** A share of a unit's full hit points, in percent. */
+  healthShare: z.number().int().min(1).max(HEALTH_SHARE_MAX_PCT),
+  hitpointUnit: z.enum(HITPOINT_UNITS),
+  /** Fish a line adds to the water of an area. */
+  fishCount: z.number().int().min(1).max(FISH_PER_LINE_MAX),
 } satisfies Record<string, z.ZodType>;
 export type LineValue = keyof typeof LINE_VALUES;
 
@@ -264,6 +282,7 @@ export const LINE_CHOICES = {
   casualtyTally: CASUALTY_TALLIES,
   casualtySince: CASUALTY_SINCE,
   counterComparison: COUNTER_COMPARISONS,
+  hitpointUnit: HITPOINT_UNITS,
   markerStyle: MARKER_STYLES,
   removalObjects: REMOVAL_OBJECTS,
 } as const satisfies Partial<Record<LineValue, readonly string[]>>;
@@ -310,6 +329,7 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   rules: 'rule',
   counter: 'counter',
   text: 'text',
+  textOrNone: 'text',
   page: 'page',
   tribute: 'tribute',
   signal: 'signal',
@@ -609,9 +629,10 @@ const LINE_OVERRIDES = {
 const KIND_NAMES = { ...CONDITION_KINDS, ...ACTION_KINDS } as const;
 type FormatKind = (typeof KIND_NAMES)[keyof typeof KIND_NAMES];
 
-/** A field of a line of our own, or one we add to a kind: it names the parameter the game reads it as. */
+/** A field of a line of our own, or one we add to a kind: it names the parameter the game reads it as,
+ *  or the two an area's node and range are read as. */
 interface OwnField extends FieldSpec {
-  readonly into: string;
+  readonly into: string | readonly [string, string];
 }
 /** A field added to a kind that maps already hold: absent, it reads as `default`, which reproduces
  *  what the kind did before the field. */
@@ -621,6 +642,13 @@ interface AddedField extends OwnField {
 
 /** The fields of the goals and results of our own, which no row of the original's tables gives. */
 const COUNTER = { field: 'counter', value: 'counter', into: 'counter' } as const;
+const HEALTH_SHARE = { field: 'healthPct', value: 'healthShare', into: 'healthPct' } as const;
+const OWN_EVERY_SEAT = { field: 'seat', value: 'everySeat', into: 'player' } as const;
+const OWN_AREA = { field: 'area', value: 'area', into: ['point', 'range'] } as const;
+/** Percent picks the share of each target's full hit points; points lowers as nothing. */
+const HITPOINT_UNIT = { field: 'unit', value: 'hitpointUnit', into: 'percent' } as const;
+const HITPOINT_AMOUNT = { field: 'amount', value: 'atLeastOne', into: 'amount' } as const;
+const HITPOINT_VALUE = { field: 'value', value: 'count', into: 'amount' } as const;
 const OWN_GOAL_FIELDS = {
   False: [],
   CounterIs: [
@@ -629,6 +657,9 @@ const OWN_GOAL_FIELDS = {
     { field: 'value', value: 'counterValue', into: 'value' },
   ],
   Chance: [{ field: 'chancePct', value: 'chance', into: 'chancePct' }],
+  HumansHealthAtMost: [{ field: 'group', value: 'people', into: 'humanId' }, HEALTH_SHARE],
+  VehiclesHealthAtMost: [{ field: 'group', value: 'vehicles', into: 'vehicleId' }, HEALTH_SHARE],
+  HousesHealthAtMost: [{ field: 'group', value: 'buildings', into: 'objectId' }, HEALTH_SHARE],
 } as const satisfies Readonly<
   Record<Exclude<MissionGoalName, NameOf<typeof MISSION_GOALS>>, readonly OwnField[]>
 >;
@@ -662,6 +693,35 @@ const OWN_RESULT_FIELDS = {
     { field: 'rules', value: 'rules', into: 'missionIndexes' },
     { field: 'count', value: 'atLeastOne', into: 'count' },
   ],
+  ShowInfoCountdown: [
+    OWN_EVERY_SEAT,
+    { field: 'infoLine', value: 'infoLine', into: 'index' },
+    { field: 'text', value: 'text', into: 'stringId' },
+    { field: 'seconds', value: 'seconds', into: 'seconds' },
+  ],
+  ShowNotice: [
+    OWN_EVERY_SEAT,
+    { field: 'title', value: 'text', into: 'titleStringId' },
+    { field: 'description', value: 'textOrNone', into: 'detailStringId' },
+  ],
+  DamageHumansInArea: [OWN_EVERY_SEAT, OWN_AREA, HITPOINT_AMOUNT, HITPOINT_UNIT],
+  RepairHouses: [
+    { field: 'buildings', value: 'buildings', into: 'objectId' },
+    HITPOINT_AMOUNT,
+    HITPOINT_UNIT,
+  ],
+  SetHousesHitpoints: [
+    { field: 'buildings', value: 'buildings', into: 'objectId' },
+    HITPOINT_VALUE,
+    HITPOINT_UNIT,
+  ],
+  SetVehiclesHitpoints: [
+    { field: 'vehicles', value: 'vehicles', into: 'vehicleId' },
+    HITPOINT_VALUE,
+    HITPOINT_UNIT,
+  ],
+  AddFishInArea: [OWN_AREA, { field: 'amount', value: 'fishCount', into: 'amount' }],
+  RemoveFishInArea: [OWN_AREA],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;
@@ -695,6 +755,8 @@ const SHARED_RESULT_KINDS = {
 const ADDED_FIELDS = {
   /** From the start: the tally as the original keeps it. */
   casualtyCount: [{ field: 'since', value: 'casualtySince', into: 'sinceActivation', default: 'start' }],
+  /** In points: the hit points as the original takes them. */
+  damageBuildingsInArea: [{ ...HITPOINT_UNIT, default: 'points' }],
 } as const satisfies Readonly<Record<string, readonly AddedField[]>>;
 
 /** An opcode a kind may run as, tried in its order: what the stored fields it does not read must
@@ -802,6 +864,7 @@ const LINE_PICKS = {
   },
   /** A kind of several kinds of group runs the opcode that reads the kinds its groups are. */
   groupGone: { stores: 'HumansDied' },
+  groupHealthAtMost: { stores: 'HumansHealthAtMost' },
   groupRevealed: { stores: 'FindHumans' },
   groupInArea: { stores: 'FindPosByHumans' },
   /** A people group near a vehicles group is a vehicles group near a people group. */
@@ -874,7 +937,12 @@ export interface LineTableParts {
 }
 
 function ownField({ field, value, into, ...rest }: OwnField & { readonly default?: unknown }): LineField {
-  return { name: field, value, into: [into], ...('default' in rest ? { default: rest.default } : {}) };
+  return {
+    name: field,
+    value,
+    into: typeof into === 'string' ? [into] : [...into],
+    ...('default' in rest ? { default: rest.default } : {}),
+  };
 }
 
 /** The fields an opcode's row stores, and the parameters it does not read with what each lowers as. */

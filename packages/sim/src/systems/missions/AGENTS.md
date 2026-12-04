@@ -40,6 +40,8 @@ format and the execution semantics live in [`docs/formats/MISSIONS.md`](../../..
   `placeBuilding`. It never assembles an entity of its own, so a scripted unit and a placed one carry
   the same components in the same order.
 - A script removal is not a death: only a drained life pool reaches the reaper and the player tallies.
+  Script damage to people drains it through the wound seam a landed blow uses (`woundBearer`), sparing
+  whom a blow spares, so its deaths are ordinary deaths.
 - Three goals write as well as read: `BuildHumans`, `BuildHouses` and `BuildVehicles` stamp the object
   id on what they counted, which is why they collect and sort where the other counting goals do not.
 
@@ -79,12 +81,15 @@ hands `payTribute` to it. The window's read of the table is the `Simulation` pro
 
 ## The display
 
-One-shot presentation effects emit events: cutscenes, sound, camera, selection and earthquakes.
+One-shot presentation effects emit events: cutscenes, sound, camera, selection, earthquakes and
+centre-screen notices.
 The replayable briefing page, bounded delivered-page history, info lines, scripted human names, marker slots and weather regions
 are saved and hashed state. `Simulation.missionPresentation()` returns detached marker and weather
 snapshots for initial display and restore; live events still carry their deltas. Weather regions retain
 write order, including zero-density clears, so overlapping regions survive save/load identically.
-An info line stores what to tally, never the tally; its probe shares the area-goal counting helpers.
+An info line stores what to tally, never the tally; its probe shares the area-goal counting helpers. A
+countdown, on an info line or a goal text, is the tick it runs out on, which the display counts down
+on its own clock, so the state does not change every second.
 A cutscene halts the pass after its mission.
 
 Landscape placements and type footprints are immutable numeric map input. Scripted replacements,
@@ -120,7 +125,12 @@ several `CheckMission` goals is evaluated once per probe, which also redraws its
 spans and its `Chance` draws; the original does the same for its spans, so do not add a per-pass memo
 without saying what it does to the RNG stream. Script counters live in `MissionState` beside the
 records; a `sinceActivation` casualty goal's baseline is recorded on activation, only for a mission
-that holds one, so neither costs a pass anything.
+that holds one, so neither costs a pass anything. A group health goal goes through `someMissionMember`
+and stops at the first member at or below its share; for id 0 that is the walk of the kind's store
+above, as for the other untagged-group goals. The area lines of ours walk what they act on
+once per firing, as `HealHumansInArea` does: people through the person store, fish through the swarm
+region index and the area's rings, the rings only until every fish has a place and only those that
+cross the map, so a firing costs at most the map's node count however far off its point lies.
 
 A landscape result costs the placements within its area and their cells, never the map: the live
 placements are looked up by node, the collision layer and the placement grid take each edit as a

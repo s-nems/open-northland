@@ -1,4 +1,5 @@
-import { missionCounters, missionRecords } from '../../components/index.js';
+import { missionCounters, missionRecords, missionTickOfClock } from '../../components/index.js';
+import { TICKS_PER_SECOND } from '../../core/loop.js';
 import type { World } from '../../ecs/world.js';
 import type { MissionScript } from './script.js';
 
@@ -9,6 +10,10 @@ export interface MissionStatus {
   readonly description: number | undefined;
   /** The live value of the counter the goal text's first `%d` prints; absent for a text of none. */
   readonly counter?: number;
+  /** The goal text's countdown, which its first `%t` prints: its length, and the tick it reaches zero
+   *  on, absent while the mission was never switched on and the whole length is left. Absent for a
+   *  text without one. */
+  readonly countdown?: { readonly seconds: number; readonly endsAtTick?: number };
   readonly visible: boolean;
   readonly active: boolean;
   /** Whether the mission has fired or its last check satisfied its rule. */
@@ -30,10 +35,23 @@ export function missionStatus(world: World, script: MissionScript | undefined): 
     // Before the script loads its counters read their start values.
     const counter =
       counted === undefined ? undefined : (counters[counted] ?? script.counters?.[counted] ?? 0);
+    const seconds = definition.descriptionCountdown;
+    // A countdown runs from the last switch on, as `TimeGone` counts (activation clock 0: never on).
+    const activated = record !== undefined && record.activationClock > 0;
+    const countdown =
+      seconds === undefined
+        ? undefined
+        : activated
+          ? {
+              seconds,
+              endsAtTick: missionTickOfClock(world, record.activationClock) + seconds * TICKS_PER_SECOND,
+            }
+          : { seconds };
     return {
       index,
       description: definition.description,
       ...(counter === undefined ? {} : { counter }),
+      ...(countdown === undefined ? {} : { countdown }),
       visible: record?.visible ?? definition.visible,
       active: record?.active ?? definition.active,
       done: record !== undefined && (record.evaluated || (record.fireCount ?? 0) > 0),

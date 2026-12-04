@@ -5568,6 +5568,277 @@
             },
             {
               "active": false,
+              "debugName": "groupHealthAtMost",
+              "descriptionCountdown": 462,
+              "descriptionStringId": 1,
+              "goals": [
+                {
+                  "healthPct": 50,
+                  "humanId": 1,
+                  "opcode": "HumansHealthAtMost"
+                },
+                {
+                  "healthPct": 100,
+                  "opcode": "VehiclesHealthAtMost",
+                  "vehicleId": 3
+                },
+                {
+                  "healthPct": 1,
+                  "objectId": 2,
+                  "opcode": "HousesHealthAtMost"
+                },
+                {
+                  "healthPct": 25,
+                  "objectId": 0,
+                  "opcode": "HousesHealthAtMost"
+                }
+              ],
+              "other": [],
+              "results": [],
+              "successfullIf": 1,
+              "visible": true
+            },
+            {
+              "active": false,
+              "debugName": "showInfoCountdown",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "index": 1,
+                  "opcode": "ShowInfoCountdown",
+                  "player": 0,
+                  "seconds": 600,
+                  "stringId": 1
+                },
+                {
+                  "index": 4,
+                  "opcode": "ShowInfoCountdown",
+                  "player": 20,
+                  "seconds": 0,
+                  "stringId": 1
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "showNotice",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "detailStringId": 1,
+                  "opcode": "ShowNotice",
+                  "player": 0,
+                  "titleStringId": 1
+                },
+                {
+                  "opcode": "ShowNotice",
+                  "player": 20,
+                  "titleStringId": 1
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "damagePeopleInArea",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amount": 40,
+                  "opcode": "DamageHumansInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "amount": 25,
+                  "opcode": "DamageHumansInArea",
+                  "percent": true,
+                  "player": 20,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "repairBuildings",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amount": 500,
+                  "objectId": 2,
+                  "opcode": "RepairHouses"
+                },
+                {
+                  "amount": 50,
+                  "objectId": 0,
+                  "opcode": "RepairHouses",
+                  "percent": true
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "setBuildingHitpoints",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amount": 0,
+                  "objectId": 2,
+                  "opcode": "SetHousesHitpoints"
+                },
+                {
+                  "amount": 75,
+                  "objectId": 2,
+                  "opcode": "SetHousesHitpoints",
+                  "percent": true
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "setVehicleHitpoints",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amount": 300,
+                  "opcode": "SetVehiclesHitpoints",
+                  "vehicleId": 3
+                },
+                {
+                  "amount": 100,
+                  "opcode": "SetVehiclesHitpoints",
+                  "percent": true,
+                  "vehicleId": 0
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "damageBuildingsInArea in percent",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amount": 25,
+                  "opcode": "RemoveHPsOfHousesInArea",
+                  "percent": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "amount": 25,
+                  "objectId": 2,
+                  "opcode": "RemoveHPsOfHousesInAreaX",
+                  "percent": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "spawnFish",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amount": 45,
+                  "opcode": "AddFishInArea",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "opcode": "RemoveFishInArea",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -8044,6 +8315,62 @@
                   "opcode": "NumberOfHumansKilled",
                   "player": 0,
                   "sinceActivation": true
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "healthPct": 50,
+                  "humanId": 1,
+                  "negated": true,
+                  "opcode": "HumansHealthAtMost"
+                },
+                {
+                  "healthPct": 100,
+                  "negated": true,
+                  "opcode": "VehiclesHealthAtMost",
+                  "vehicleId": 3
+                },
+                {
+                  "healthPct": 1,
+                  "negated": true,
+                  "objectId": 2,
+                  "opcode": "HousesHealthAtMost"
+                },
+                {
+                  "healthPct": 25,
+                  "negated": true,
+                  "objectId": 0,
+                  "opcode": "HousesHealthAtMost"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 },
                 {
                   "negated": true,

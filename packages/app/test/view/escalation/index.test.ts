@@ -20,6 +20,7 @@ describe('mountSiegePresentation', () => {
       setModeMark: () => {},
       playAttackMusic: () => {},
       now: () => nowMs,
+      seat: () => 0,
     });
     const landing: SimEvent[] = [{ kind: 'mapEscalationLanding', wave: 1, seats: [0], notice: { title: 1 } }];
     siege.onEvents(landing);

@@ -5,6 +5,7 @@ import {
   isInfoLineIndex,
   setInfoLine,
 } from '../../../components/index.js';
+import { TICKS_PER_SECOND } from '../../../core/loop.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 
@@ -19,7 +20,8 @@ type InfoOp = Extract<
       | 'InfoCountHumenInArea'
       | 'InfoCountSoldiersInArea'
       | 'InfoCountAnimalsInArea'
-      | 'ShowInfoCounter';
+      | 'ShowInfoCounter'
+      | 'ShowInfoCountdown';
   }
 >;
 
@@ -35,11 +37,12 @@ export function scriptInfoLine(pass: MissionPass, mission: number, op: InfoOp): 
     for (const player of players) clearInfoLine(pass.world, player, op.index);
     return;
   }
-  const line = infoLineOf(op);
+  const line = infoLineOf(op, pass.ctx.tick);
   for (const player of players) setInfoLine(pass.world, player, op.index, line);
 }
 
-function infoLineOf(op: Exclude<InfoOp, { opcode: 'InfoClear' }>): InfoLine {
+/** The line `op` sets on `tick`. */
+function infoLineOf(op: Exclude<InfoOp, { opcode: 'InfoClear' }>, tick: number): InfoLine {
   switch (op.opcode) {
     case 'InfoShowString':
       return { kind: 'text', stringId: op.stringId, target: 0, point: { hx: 0, hy: 0 }, range: 0, extra: 0 };
@@ -63,11 +66,21 @@ function infoLineOf(op: Exclude<InfoOp, { opcode: 'InfoClear' }>): InfoLine {
         range: 0,
         extra: op.extra,
       };
+    case 'ShowInfoCountdown':
+      // The tick it reaches zero on, so the app reads the time left off its own clock.
+      return {
+        kind: 'countdown',
+        stringId: op.stringId,
+        target: tick + op.seconds * TICKS_PER_SECOND,
+        point: { hx: 0, hy: 0 },
+        range: 0,
+        extra: 0,
+      };
   }
 }
 
 function counting(
-  kind: Exclude<InfoLine['kind'], 'text' | 'counter'>,
+  kind: Exclude<InfoLine['kind'], 'text' | 'counter' | 'countdown'>,
   op: { stringId: number; point: { hx: number; hy: number }; range: number; extra: number },
   target: number,
 ): InfoLine {

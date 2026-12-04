@@ -6,12 +6,12 @@ import { formatMessage, messages } from '../../i18n/index.js';
 import type { SessionHost } from '../../session/index.js';
 import { createSiegeRows, siegeCountdownLines } from './countdown.js';
 import {
+  mapNoticesOf,
   NOTICE_SHOWN_MS,
   NoticeQueue,
   type NoticeShowing,
   noticeText,
   sameNotice,
-  siegeNoticesOf,
 } from './notices.js';
 
 export interface SiegePresentationDeps {
@@ -28,10 +28,13 @@ export interface SiegePresentationDeps {
   /** Plays the attack's music once, unless it is still playing. */
   readonly playAttackMusic: () => void;
   readonly now: () => number;
+  /** The seat whose rules' notices show; null for a viewer of every seat. */
+  readonly seat: () => number | null;
 }
 
 /** How a map's siege shows: the mode mark on the goal slip, its centre-screen notices, the music and the night of an
- *  attack, and the countdown lines at the head of the goal panel's rows. */
+ *  attack, and the countdown lines at the head of the goal panel's rows. A rule's notices queue with the
+ *  siege's. */
 export interface SiegePresentation {
   onEvents(events: readonly SimEvent[]): void;
   /** Once a frame. */
@@ -51,7 +54,7 @@ export function mountSiegePresentation(deps: SiegePresentationDeps): SiegePresen
   return {
     onEvents(events) {
       // A notice the map has no words for takes no turn on screen.
-      for (const notice of siegeNoticesOf(events))
+      for (const notice of mapNoticesOf(events, deps.seat()))
         if (noticeText(notice, deps.mapText) !== null) queue.push(notice);
       if (events.some((event) => event.kind === 'mapEscalationAttackLaunched')) deps.playAttackMusic();
     },

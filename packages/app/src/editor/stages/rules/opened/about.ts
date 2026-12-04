@@ -1,4 +1,4 @@
-import type { Language } from '@open-northland/data';
+import { INT32_MAX, type Language } from '@open-northland/data';
 import {
   groupText,
   hiddenBy,
@@ -33,7 +33,8 @@ import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import { shownLabel } from '../../../reading/names.js';
 import type { RuleReading } from '../../../reading/reading.js';
-import { field, selectControl, textControl } from '../form/fields.js';
+import { field, numberControl, selectControl, textControl } from '../form/fields.js';
+import { typedTexts } from '../form/parts.js';
 import { createSharedTextLine } from './shared-text.js';
 
 /** The focus keys of „Pokaż w celach misji”, of the objective's text and of the way to its row in
@@ -42,6 +43,11 @@ export const VISIBLE_KEY = 'visible';
 export const GOAL_KEY = 'objective';
 const TEXTS_KEY = 'goalTexts';
 const COUNTER_KEY = 'objectiveCounter';
+const COUNTDOWN_KEY = 'objectiveCountdown';
+/** The countdown field's value of no countdown: none runs for no time. */
+const NO_COUNTDOWN = 0;
+/** The countdowns the field takes: none, or up to the format's whole seconds. */
+const COUNTDOWN_BOUNDS = { min: NO_COUNTDOWN, max: INT32_MAX } as const;
 /** The chooser's entry of no counter. */
 const NO_COUNTER = '';
 
@@ -201,9 +207,31 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   });
   const counterField = field(opened.goalCounter, counter.element, null, counterNote).element;
   counterField.append(noteLine(opened.goalCounterNote));
+
+  // The time from the rule's switch on whose time left the text's first %t prints; 00:00 for none.
+  const form = deps.words.rules.addons.form;
+  const countdownNote = createNote();
+  const countdown = numberControl<Rule>({
+    key: COUNTDOWN_KEY,
+    label: opened.goalCountdown,
+    read: (rule) => rule.objectiveCountdown?.seconds ?? NO_COUNTDOWN,
+    bounds: () => COUNTDOWN_BOUNDS,
+    tip: form.timeTip,
+    note: countdownNote,
+    texts: typedTexts(form, 'time'),
+    clock: true,
+    write(seconds) {
+      const rule = current();
+      if (rule === undefined) return;
+      const value = seconds === NO_COUNTDOWN ? undefined : seconds;
+      deps.commit(setRule(deps.script(), rule.id, { setting: 'objectiveCountdown', value }));
+    },
+  });
+  const countdownField = field(opened.goalCountdown, countdown.element, null, countdownNote).element;
+  countdownField.append(noteLine(opened.goalCountdownNote));
   let shownRule: RuleId | null = null;
   return {
-    elements: [sectionHeading(opened.objectives), row, goalField, translations, counterField],
+    elements: [sectionHeading(opened.objectives), row, goalField, translations, counterField, countdownField],
     update(rule) {
       visible.update(rule.visible === true, true);
       // A note belongs to the rule it was said for.
@@ -233,6 +261,8 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
         counterField,
         !asked || ((deps.script().counters ?? []).length === 0 && rule.objectiveCounter === undefined),
       );
+      countdown.show(rule, true);
+      setHidden(countdownField, !asked);
     },
   };
 }

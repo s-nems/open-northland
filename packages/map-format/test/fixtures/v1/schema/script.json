@@ -766,6 +766,16 @@
                 "objectiveCounter": {
                   "$ref": "#/$defs/CounterId"
                 },
+                "objectiveCountdown": {
+                  "type": "object",
+                  "properties": {
+                    "seconds": {
+                      "$ref": "#/$defs/Amount"
+                    }
+                  },
+                  "required": ["seconds"],
+                  "additionalProperties": false
+                },
                 "require": {
                   "type": "string",
                   "enum": ["all", "any", "half", "none"]
@@ -2747,6 +2757,41 @@
                           }
                         },
                         "required": ["kind", "chancePct"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "groupHealthAtMost"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "group": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "healthPct": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.chance"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "group", "healthPct"],
                         "additionalProperties": false
                       }
                     ]
@@ -5311,6 +5356,16 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "unit": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.hitpointUnit"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": ["kind", "seat", "area", "hitpoints", "except"],
@@ -5993,6 +6048,324 @@
                           }
                         },
                         "required": ["kind", "rules", "count"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "showInfoCountdown"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "infoLine": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.infoLine"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "text": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/TextId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seconds": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Count"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "infoLine", "text", "seconds"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "showNotice"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "title": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/TextId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "description": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.textOrNone"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "title", "description"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "damagePeopleInArea"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "area": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/AreaId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Amount"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "unit": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.hitpointUnit"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "area", "amount", "unit"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "repairBuildings"
+                          },
+                          "buildings": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Amount"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "unit": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.hitpointUnit"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "buildings", "amount", "unit"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "setBuildingHitpoints"
+                          },
+                          "buildings": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Count"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "unit": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.hitpointUnit"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "buildings", "value", "unit"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "setVehicleHitpoints"
+                          },
+                          "vehicles": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Count"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "unit": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.hitpointUnit"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "vehicles", "value", "unit"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "spawnFish"
+                          },
+                          "area": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/AreaId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.fishCount"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "area", "amount"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "removeFishInArea"
+                          },
+                          "area": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/AreaId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "area"],
                         "additionalProperties": false
                       },
                       {
@@ -8156,6 +8529,15 @@
       "minimum": 0,
       "maximum": 100
     },
+    "line.fishCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300
+    },
+    "line.hitpointUnit": {
+      "type": "string",
+      "enum": ["points", "percent"]
+    },
     "line.infoLine": {
       "type": "integer",
       "minimum": 0,
@@ -8327,6 +8709,17 @@
         "lionGetHit", "evilrabbitAttack", "evilrabbitHit", "evilrabbitGetHit", "talkVikingMale",
         "talkVikingFemale", "talkFranksMale", "talkByzanzMale", "talkByzanzFemale", "talkArabsMale",
         "werewolfAttack"
+      ]
+    },
+    "line.textOrNone": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TextId"
+        },
+        {
+          "type": "string",
+          "const": "none"
+        }
       ]
     },
     "line.weather": {

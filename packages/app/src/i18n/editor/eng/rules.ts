@@ -73,6 +73,7 @@ export const rules = {
     counterLabel: 'renaming a counter',
     counterStart: 'start value of a counter',
     objectiveCounter: 'counter in an objective text',
+    objectiveCountdown: 'countdown in an objective text',
     negateCondition: 'turning a condition round',
     movePoint: 'moving a point',
     moveArea: 'moving an area',
@@ -451,6 +452,9 @@ export const rules = {
     goalCounter: 'Counter in the text',
     goalCounterNone: 'none',
     goalCounterNote: 'The first %d of the text shows the live value of this counter in the mission book.',
+    goalCountdown: 'Countdown in the text',
+    goalCountdownNote:
+      'The first %t of the text shows in the mission book, as mm:ss, how much of this time is left since the rule was switched on. 00:00 means no countdown.',
     goalEmptied:
       'The player sees no objective from this rule any more. The text and its translations are now under “Unused” in Texts.',
     otherLanguages: 'Other languages are written in Texts.',
@@ -552,6 +556,10 @@ export const rules = {
       value: 'value',
       comparison: 'comparison',
       chancePct: 'chance in percent',
+      healthPct: 'share of hit points in percent',
+      unit: 'unit',
+      title: 'title',
+      description: 'second line',
       rules: 'rules',
       since: 'counted since',
       into: 'group',
@@ -692,6 +700,11 @@ export const rules = {
         equal: 'counter {counter} is exactly {value}',
       },
       chance: 'a random draw comes up, with a chance of {chancePct}% at each check',
+      groupHealthAtMost: {
+        people: 'someone of group {group} has at most {healthPct}% of their hit points left',
+        vehicles: 'a vehicle of group {group} has at most {healthPct}% of its hit points left',
+        buildings: 'a building of group {group} has at most {healthPct}% of its hit points left',
+      },
       tributePaid: 'tribute {tribute} is paid',
       inhabitantCount: plural(
         'player {seat} has at least {count} inhabitant',
@@ -894,6 +907,43 @@ export const rules = {
         'an animal appears at point {point}: {species}[, owner: player {seat}][, group: {into}][, age: {age}][, behaviour: {behavior}]',
       equipPeople: 'equip group {people} with: {good}',
       healPeopleInArea: 'heal everyone in area {area}',
+      damagePeopleInArea: {
+        points: plural(
+          'wound the people of player {seat} in area {area} by {amount} hit point',
+          'wound the people of player {seat} in area {area} by {amount} hit points',
+        ),
+        percent: plural('wound the people of player {seat} in area {area} by {amount}% of their hit points'),
+        everyPoints: plural(
+          'wound everyone in area {area} by {amount} hit point',
+          'wound everyone in area {area} by {amount} hit points',
+        ),
+        everyPercent: plural('wound everyone in area {area} by {amount}% of their hit points'),
+      },
+      repairBuildings: {
+        points: plural(
+          'repair the buildings of group {buildings} by {amount} hit point',
+          'repair the buildings of group {buildings} by {amount} hit points',
+        ),
+        percent: plural('repair the buildings of group {buildings} by {amount}% of their hit points'),
+      },
+      setBuildingHitpoints: {
+        points: plural('set the hit points of the buildings of group {buildings} to {value}'),
+        percent: plural('set the hit points of the buildings of group {buildings} to {value}% of full'),
+      },
+      setVehicleHitpoints: {
+        points: plural('set the hit points of the vehicles of group {vehicles} to {value}'),
+        percent: plural('set the hit points of the vehicles of group {vehicles} to {value}% of full'),
+      },
+      showInfoCountdown: {
+        seat: 'player {seat} sees on info line {infoLine}: {text}, where %t counts down {seconds} to 00:00',
+        every: 'every player sees on info line {infoLine}: {text}, where %t counts down {seconds} to 00:00',
+      },
+      showNotice: {
+        seat: 'player {seat} sees a notice in the middle of the screen: {title}[, below it: {description}]',
+        every: 'every player sees a notice in the middle of the screen: {title}[, below it: {description}]',
+      },
+      spawnFish: plural('add {amount} fish to the water in area {area}'),
+      removeFishInArea: 'fish out all the water in area {area}',
       setPeopleHitpoints: 'set the hit points of group {people} to {hitpoints} and heal them in full',
       setPeopleScale: 'set the size of group {people} to {scalePct}%',
       setPeopleFightExperience: 'set the combat experience of group {people} to {fightPoints} points',
@@ -993,10 +1043,15 @@ export const rules = {
         seats: 'player {to} takes over the animals of player {from} in area {area}: {limit} {species}',
         fromWild: 'player {to} tames the wild animals in area {area}: {limit} {species}',
       },
-      damageBuildingsInArea: plural(
-        'take {hitpoints} hit point from the buildings of player {seat} in area {area}[, except group {except}]',
-        'take {hitpoints} hit points from the buildings of player {seat} in area {area}[, except group {except}]',
-      ),
+      damageBuildingsInArea: {
+        points: plural(
+          'take {hitpoints} hit point from the buildings of player {seat} in area {area}[, except group {except}]',
+          'take {hitpoints} hit points from the buildings of player {seat} in area {area}[, except group {except}]',
+        ),
+        percent: plural(
+          'take {hitpoints}% of their hit points from the buildings of player {seat} in area {area}[, except group {except}]',
+        ),
+      },
       moveCamera: 'move the camera to point {point}',
       spawnPeople:
         'player {seat} gets: {count} × {job} at point {point}[, tribe: {tribe}][, group: {into}][, behaviour: {behavior}]',
@@ -1203,6 +1258,7 @@ export const rules = {
       kindWords: 'condition conditions action actions goal goals result results',
       goals: {
         always: 'always immediately start',
+        groupHealthAtMost: 'health wounded damaged hurt hp hitpoints',
         timePassed: 'after minutes minute time timer countdown later passed elapsed wait delay seconds',
         seatDefeated: 'defeated eliminated destroyed dies died lost loses out end',
         stanceIs: 'alliance ally enemy hostile war peace diplomacy friend friendly',
@@ -1225,6 +1281,14 @@ export const rules = {
       },
       results: {
         switchOnRule: 'start enable launch',
+        damagePeopleInArea: 'damage hurt wound plague poison volcano',
+        repairBuildings: 'repair mend fix',
+        setBuildingHitpoints: 'damage repair health',
+        setVehicleHitpoints: 'damage repair ship health',
+        showInfoCountdown: 'countdown timer clock time left',
+        showNotice: 'notice banner announcement title',
+        spawnFish: 'fish fishing shoal water food',
+        removeFishInArea: 'fish overfishing empty',
         switchOffRule: 'stop disable',
         equipPeople: 'equip arm gear equipment armour weapon potion amulet mead shoes',
         setPeopleHitpoints: 'health life hp toughness',

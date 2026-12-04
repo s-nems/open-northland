@@ -92,6 +92,7 @@ export const rules = {
     counterLabel: 'переименование счётчика',
     counterStart: 'начальное значение счётчика',
     objectiveCounter: 'счётчик в тексте цели',
+    objectiveCountdown: 'обратный отсчёт в тексте цели',
     negateCondition: 'обращение условия',
     movePoint: 'перемещение точки',
     moveArea: 'перемещение области',
@@ -484,6 +485,9 @@ export const rules = {
     goalCounter: 'Счётчик в тексте',
     goalCounterNone: 'нет',
     goalCounterNote: 'Первое %d в тексте показывает в книге миссии текущее значение этого счётчика.',
+    goalCountdown: 'Обратный отсчёт в тексте',
+    goalCountdownNote:
+      'Первое %t в тексте показывает в книге миссии в виде мм:сс, сколько осталось от этого времени с включения правила. 00:00 означает, что отсчёта нет.',
     goalEmptied:
       'Игрок больше не увидит цель этого правила. Текст с переводами теперь в фильтре «Неиспользуемые» на этапе «Тексты и файлы».',
     otherLanguages: 'Другие языки вводятся на этапе «Тексты и файлы».',
@@ -586,6 +590,10 @@ export const rules = {
       value: 'значение',
       comparison: 'сравнение',
       chancePct: 'шанс в процентах',
+      healthPct: 'доля очков здоровья в процентах',
+      unit: 'единица',
+      title: 'заголовок',
+      description: 'вторая строка',
       rules: 'правила',
       since: 'считать с',
       into: 'группа',
@@ -740,6 +748,11 @@ export const rules = {
         equal: 'значение счётчика {counter} ровно {value}',
       },
       chance: 'случайный бросок удаётся с шансом {chancePct}% при каждой проверке',
+      groupHealthAtMost: {
+        people: 'у кого-то из группы {group} осталось не больше {healthPct}% очков здоровья',
+        vehicles: 'у машины из группы {group} осталось не больше {healthPct}% очков здоровья',
+        buildings: 'у здания из группы {group} осталось не больше {healthPct}% очков здоровья',
+      },
       tributePaid: 'дань {tribute} уплачена',
       inhabitantCount: plural(
         'у игрока {seat} не менее {count} жителя',
@@ -954,6 +967,51 @@ export const rules = {
         'в точке {point} появляется животное: {species}[, владелец: игрок {seat}][, группа: {into}][, возраст: {age}][, поведение: {behavior}]',
       equipPeople: 'выдай группе {people} снаряжение: {good}',
       healPeopleInArea: 'вылечи всех в области {area}',
+      damagePeopleInArea: {
+        points: plural(
+          'рань людей игрока {seat} в области {area} на {amount} очко здоровья',
+          'рань людей игрока {seat} в области {area} на {amount} очка здоровья',
+          'рань людей игрока {seat} в области {area} на {amount} очков здоровья',
+        ),
+        percent: plural('рань людей игрока {seat} в области {area} на {amount}% их очков здоровья'),
+        everyPoints: plural(
+          'рань всех в области {area} на {amount} очко здоровья',
+          'рань всех в области {area} на {amount} очка здоровья',
+          'рань всех в области {area} на {amount} очков здоровья',
+        ),
+        everyPercent: plural('рань всех в области {area} на {amount}% их очков здоровья'),
+      },
+      repairBuildings: {
+        points: plural(
+          'почини здания из группы {buildings} на {amount} очко здоровья',
+          'почини здания из группы {buildings} на {amount} очка здоровья',
+          'почини здания из группы {buildings} на {amount} очков здоровья',
+        ),
+        percent: plural('почини здания из группы {buildings} на {amount}% их очков здоровья'),
+      },
+      setBuildingHitpoints: {
+        points: plural('установи очки здоровья зданий из группы {buildings} на {value}'),
+        percent: plural('установи очки здоровья зданий из группы {buildings} на {value}% от полных'),
+      },
+      setVehicleHitpoints: {
+        points: plural('установи очки здоровья машин из группы {vehicles} на {value}'),
+        percent: plural('установи очки здоровья машин из группы {vehicles} на {value}% от полных'),
+      },
+      showInfoCountdown: {
+        seat: 'игрок {seat} видит в информационной строке {infoLine}: {text}, где %t отсчитывает {seconds} до 00:00',
+        every:
+          'каждый игрок видит в информационной строке {infoLine}: {text}, где %t отсчитывает {seconds} до 00:00',
+      },
+      showNotice: {
+        seat: 'игрок {seat} видит в центре экрана надпись: {title}[, а под ней: {description}]',
+        every: 'каждый игрок видит в центре экрана надпись: {title}[, а под ней: {description}]',
+      },
+      spawnFish: plural(
+        'добавь {amount} рыбу в воду в области {area}',
+        'добавь {amount} рыбы в воду в области {area}',
+        'добавь {amount} рыб в воду в области {area}',
+      ),
+      removeFishInArea: 'вылови всю рыбу из воды в области {area}',
       setPeopleHitpoints: 'установи людям из группы {people} очки здоровья {hitpoints} и вылечи их полностью',
       setPeopleScale: 'установи людям из группы {people} размер {scalePct}%',
       setPeopleFightExperience: 'установи людям из группы {people} боевой опыт {fightPoints} очк.',
@@ -1048,11 +1106,16 @@ export const rules = {
         seats: 'игрок {to} забирает себе животных игрока {from} из области {area}: {limit} {species}',
         fromWild: 'игрок {to} приручает диких животных в области {area}: {limit} {species}',
       },
-      damageBuildingsInArea: plural(
-        'отними {hitpoints} очко здоровья у зданий игрока {seat} в области {area}[, кроме зданий из группы {except}]',
-        'отними {hitpoints} очка здоровья у зданий игрока {seat} в области {area}[, кроме зданий из группы {except}]',
-        'отними {hitpoints} очков здоровья у зданий игрока {seat} в области {area}[, кроме зданий из группы {except}]',
-      ),
+      damageBuildingsInArea: {
+        points: plural(
+          'отними {hitpoints} очко здоровья у зданий игрока {seat} в области {area}[, кроме зданий из группы {except}]',
+          'отними {hitpoints} очка здоровья у зданий игрока {seat} в области {area}[, кроме зданий из группы {except}]',
+          'отними {hitpoints} очков здоровья у зданий игрока {seat} в области {area}[, кроме зданий из группы {except}]',
+        ),
+        percent: plural(
+          'отними {hitpoints}% очков здоровья у зданий игрока {seat} в области {area}[, кроме зданий из группы {except}]',
+        ),
+      },
       moveCamera: 'наведи камеру на точку {point}',
       spawnPeople:
         'игрок {seat} получает: {count} × {job} в точке {point}[, племя: {tribe}][, группа: {into}][, поведение: {behavior}]',
@@ -1262,6 +1325,7 @@ export const rules = {
       kindWords: 'условие условия условий действие действия действий цель цели результат результаты',
       goals: {
         always: 'всегда сразу немедленно',
+        groupHealthAtMost: 'здоровье ранен повреждён очки hp',
         timePassed: 'через минута минуты минут время таймер отсчёт позже прошло секунд ждать',
         seatDefeated: 'побеждён уничтожен выбыл проиграл погиб конец',
         stanceIs: 'союз союзник враг вражда война мир дипломатия друг',
@@ -1284,6 +1348,14 @@ export const rules = {
       },
       results: {
         switchOnRule: 'включи включить запусти запустить',
+        damagePeopleInArea: 'урон рана ранить чума яд',
+        repairBuildings: 'починить ремонт',
+        setBuildingHitpoints: 'урон ремонт здоровье здания',
+        setVehicleHitpoints: 'урон ремонт корабль машина здоровье',
+        showInfoCountdown: 'обратный отсчёт таймер время осталось',
+        showNotice: 'надпись объявление заголовок сообщение',
+        spawnFish: 'рыба рыбы вода еда рыбак',
+        removeFishInArea: 'рыба выловить пусто',
         switchOffRule: 'выключить остановить',
         equipPeople: 'снарядить вооружить снаряжение экипировка доспех оружие зелье амулет мёд обувь',
         setPeopleHitpoints: 'здоровье жизнь очки hp живучесть',

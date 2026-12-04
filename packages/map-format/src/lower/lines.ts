@@ -174,6 +174,13 @@ function lowerField(
       // From the start is the original's tally, which says nothing of its own.
       if (value === 'activation') params[first] = true;
       return;
+    case 'hitpointUnit':
+      // Points are the original's hit points, which say nothing of their own.
+      if (value === 'percent') params[first] = true;
+      return;
+    case 'textOrNone':
+      if (value !== 'none') params[first] = idNumber(String(value));
+      return;
     case 'text':
     case 'page':
       params[first] = idNumber(String(value));
@@ -252,6 +259,8 @@ function lowerField(
     case 'counterValue':
     case 'counterComparison':
     case 'chance':
+    case 'healthShare':
+    case 'fishCount':
       params[first] = value;
       return;
     case 'casualtyTally':

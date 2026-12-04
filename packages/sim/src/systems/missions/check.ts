@@ -19,6 +19,7 @@ import {
   goodsInHousesInAreaHolds,
   jobEnabledHolds,
 } from './goals/goods.js';
+import { groupHealthAtMost } from './goals/health.js';
 import { landscapeOnPoint } from './goals/landscape.js';
 import {
   attachedToWorkHouseHolds,
@@ -172,6 +173,12 @@ function goalHolds(
       return counterHolds(pass.counters[op.counter], op.comparison, op.value);
     case 'Chance':
       return chanceHolds(pass.ctx.rng, op.chancePct);
+    case 'HumansHealthAtMost':
+      return groupHealthAtMost(pass.world, 'human', op.humanId, op.healthPct);
+    case 'VehiclesHealthAtMost':
+      return groupHealthAtMost(pass.world, 'vehicle', op.vehicleId, op.healthPct);
+    case 'HousesHealthAtMost':
+      return groupHealthAtMost(pass.world, 'house', op.objectId, op.healthPct);
     case 'Population':
       return populationHolds(pass.world, op.player, op.amount);
     case 'NumberOfSoldiers':

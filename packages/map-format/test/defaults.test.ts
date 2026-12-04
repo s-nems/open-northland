@@ -128,15 +128,16 @@ describe('format defaults', () => {
       { seat: 1, conditions: [], tasks: [] },
       { seat: 2, civilians: { cap: 50 }, conditions: [], tasks: [] },
     ];
-    // A casualty count, so the field added to its kind is written.
+    // A casualty count and a house damage, so the fields added to their kinds are written.
     const casualties = {
       id: 'r1',
       require: 'all',
       conditions: [{ kind: 'casualtyCount', seat: 0, count: 1, tally: 'peopleLost' }],
-      actions: [],
+      actions: [{ kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 100, except: 'none' }],
     };
     const folders = [{ id: 'f1', rules: [casualties] }];
-    const base = script({ computer, folders, modules: { siege, gearSchedule } });
+    const places = [{ id: 'a1', kind: 'area', hx: 2, hy: 2, range: 3 }];
+    const base = script({ computer, places, folders, modules: { siege, gearSchedule } });
     let absent: unknown = base;
     let written: unknown = base;
     for (const [path, named] of Object.entries(SCRIPT_DEFAULTS)) {
