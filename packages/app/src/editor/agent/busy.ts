@@ -11,13 +11,15 @@ export const BUSY_POLL_MS = 100;
  *  tools say "the player has ... open", else null. */
 export type BusySource = () => string | null;
 
-/** What each thing the player holds is called after "the player has". */
+/** What each thing the player holds is called after "the player has"; `view` is a map view being built
+ *  (after a resize, a switch of scope or a settings change), under which a write would reach no view. */
 export const BUSY_WORDS = {
   group: 'an edit',
   dialog: 'a dialog',
   pointer: 'a stroke or a drag',
   hold: 'a window that holds the editor',
   typing: 'typing in a field',
+  view: 'a map view still loading',
 } as const;
 
 /** What the player holds open in an editor session beside its view: a group of the history (a stroke

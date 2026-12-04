@@ -35,9 +35,10 @@ export interface AgentViewSource<C extends object = AgentViewContent> {
   newestWorld(): PlacedWorld;
 }
 
-/** What the player holds the view with, as the tools name it. */
+/** What the player holds the view with, as the tools name it, or that no view shows while one is built. */
 export function viewBusy(view: Pick<AgentViewSource<object>, 'held'> | null): string | null {
-  const held = view?.held() ?? null;
+  if (view === null) return BUSY_WORDS.view;
+  const held = view.held();
   return held === null ? null : BUSY_WORDS[held];
 }
 

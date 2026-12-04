@@ -297,6 +297,21 @@ describe('the editor agent host of the page', () => {
     expect(await refusedWhileBusy(model)).toMatch(/busy {2}The player has an edit open/);
   });
 
+  it('holds a write while a view is built and writes once one shows, a read answering meanwhile', async () => {
+    const { model, shown } = attachedMap();
+    await answerEditorAgent('read_script', {});
+    shown.building = true;
+    expect((await answerEditorAgent('read_script', {})).isError).toBe(false);
+    expect(await refusedWhileBusy(model)).toMatch(/busy {2}The player has a map view still loading open/);
+    const rules = ruleCount(model);
+    const written = answerEditorAgent('apply_edits', PROBE_RULE);
+    await vi.advanceTimersByTimeAsync(BUSY_WAIT_MS / 2);
+    shown.building = false;
+    await vi.advanceTimersByTimeAsync(BUSY_POLL_MS);
+    expect((await written).isError).toBe(false);
+    expect(ruleCount(model)).toBe(rules + 1);
+  });
+
   it('waits on a stroke, a drag or a held editor in the view', async () => {
     const { model, shown } = attachedMap();
     shown.held = 'pointer';

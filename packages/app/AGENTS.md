@@ -157,7 +157,8 @@ Paths below are under `editor/`.
 - An AI agent's tools (`agent/`) place on the view's newest world only once it is of the documents
   as they stand (`view/world/documents.ts`), and on a scope the view does not show on a world built
   for it in a worker of its own, one scope at a time. Its writes wait for what the player holds open
-  (a history group, an editor dialog, typing, a pressed pointer, a held editor) and are then refused.
+  (a history group, an editor dialog, typing, a pressed pointer, a held editor) and for a view being
+  built, and are then refused.
 - The agent's writes are ordinary steps of the map's one history. The page holds its newest calls
   and an anchor, the state before its first step since the switch went on, the map opened, the last
   rollback or the player undid all its steps (`agent/activity.ts`, `agent/anchor.ts`), in memory

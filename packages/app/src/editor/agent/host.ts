@@ -41,7 +41,7 @@ export interface EditorAgentSource<C extends object = AgentViewContent> {
   readonly problems: Pick<MapProblems, 'settled'>;
   /** What the player holds open beside the view, asked in order before the view. */
   readonly busy: readonly BusySource[];
-  /** The view the player looks at; null while one is built. */
+  /** The view the player looks at; null while one is built, when a write waits for it. */
   readonly view: () => AgentViewSource<C> | null;
   /** Resolves once a view shows the map and drew every edit told so far, its newest world included,
    *  or once another view replaces it. */
@@ -109,6 +109,7 @@ export function createEditorAgentHosts(
         if (shown === null) throw new Error('the editor agent was asked before a view showed the map');
         return shown.content;
       };
+      /** What a write waits for: what the player holds open, or a view being built. */
       const busy = (): string | null => busyNow(source.busy) ?? viewBusy(source.view());
       /** The ports of the content a view loaded, built once for that content. */
       let ports: { readonly content: C; readonly ports: Promise<AgentPorts> } | null = null;
