@@ -17,6 +17,21 @@ const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
 const HTTP_UNSUPPORTED_MEDIA_TYPE = 415;
 const HTTP_INTERNAL_ERROR = 500;
+/** The most connections held at once; the clients of one player need a few. A connection past it is
+ *  dropped as it opens. */
+export const MAX_CONNECTIONS = 16;
+/** How long a client may take to send a whole request, shorter than Node's 300 s. It ends once the
+ *  request is read: answering may wait on the page up to the bridge's own timeout. The server looks
+ *  for overdue requests once per this time, so one is cut after one to two of it. */
+export const REQUEST_TIMEOUT_MS = 30_000;
+
+/** The limits a server holds its connections to; tests shorten them. */
+export interface McpLimits {
+  readonly connections: number;
+  readonly requestMs: number;
+}
+const MCP_LIMITS: McpLimits = { connections: MAX_CONNECTIONS, requestMs: REQUEST_TIMEOUT_MS };
+
 /** How long a closing server waits for the answers it still writes before it drops their connections. */
 export const CLOSE_GRACE_MS = 1000;
 
@@ -43,14 +58,25 @@ function headerOf(request: IncomingMessage, name: string): string | undefined {
 }
 
 /**
+ * The one `Sec-Fetch-Site` value let through, and only without `Origin`. Fetch Metadata gives a browser
+ * page's requests `same-origin`, `same-site` or `cross-site`, and `none` only to a navigation "explicitly
+ * caused by a user's interaction with the user agent", "as no specific site is actually responsible for
+ * the request" (a navigation is a GET, refused anyway). A client on Chromium's network stack (Electron's
+ * `net`) may send `none` on a request its own program made.
+ */
+const USER_INITIATED_FETCH = 'none';
+
+/**
  * Why a request is refused before its body is read, as an HTTP status, else null. A browser page must
  * never reach the server, whatever site it is on: browsers send `Origin` (`null` from a sandboxed or
- * file page) with every POST and `Sec-Fetch-Site` with every request, and a `Host` other than the
- * loopback names is a DNS rebinding attack. No answer carries a CORS header, so a preflight fails too.
+ * file page) with every POST and a `Sec-Fetch-Site` naming the page with every request a page makes,
+ * and a `Host` other than the loopback names is a DNS rebinding attack. No answer carries a CORS
+ * header, so a preflight fails too.
  */
 function refusal(request: IncomingMessage, port: number): number | null {
-  if (request.headers.origin !== undefined || request.headers['sec-fetch-site'] !== undefined)
-    return HTTP_FORBIDDEN;
+  if (request.headers.origin !== undefined) return HTTP_FORBIDDEN;
+  const fetchSite = request.headers['sec-fetch-site'];
+  if (fetchSite !== undefined && fetchSite !== USER_INITIATED_FETCH) return HTTP_FORBIDDEN;
   const host = request.headers.host?.toLowerCase();
   if (!LOCAL_HOSTS.some((name) => host === `${name}:${port}`)) return HTTP_FORBIDDEN;
   const path = request.url?.split('?')[0];
@@ -133,12 +159,21 @@ function listenOn(server: Server, port: number): Promise<boolean> {
 }
 
 /** Serves `handle` on the loopback address at the first of `ports` that is free; 0 lets the system pick. */
-export async function listenMcp(handle: McpHandler, ports: readonly number[]): Promise<McpHttpServer> {
+export async function listenMcp(
+  handle: McpHandler,
+  ports: readonly number[],
+  limits: McpLimits = MCP_LIMITS,
+): Promise<McpHttpServer> {
   let port = 0;
   /** Requests whose answer is not written yet. */
   let answering = 0;
   let closing = false;
-  const server = createServer((request, response) => {
+  const timeouts = {
+    requestTimeout: limits.requestMs,
+    headersTimeout: limits.requestMs,
+    connectionsCheckingInterval: limits.requestMs,
+  };
+  const server = createServer(timeouts, (request, response) => {
     answering += 1;
     response.once('close', () => {
       answering -= 1;
@@ -149,6 +184,7 @@ export async function listenMcp(handle: McpHandler, ports: readonly number[]): P
       else refuse(response, HTTP_INTERNAL_ERROR);
     });
   });
+  server.maxConnections = limits.connections;
   for (const tried of ports) {
     if (!(await listenOn(server, tried))) continue;
     port = (server.address() as AddressInfo).port;

@@ -35,7 +35,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   (`@open-northland/editor-agent`) on the map open in the page. The editor's AI switch starts and stops
   it (`lifetime.ts`); the switch and the port it last bound live in the profile's `editor-agent.json`
   (`{ version, enabled, port }`, exact version or it starts over off), so a remembered switch starts it
-  at launch. Stopping it, by the switch or on quit, answers the calls under way and waiting with a text
+  at launch. The switch starts or stops the server before the choice is written; a write that fails is
+  logged and leaves the choice unremembered, never the server and its status apart. Stopping it, by the switch or on quit, answers the calls under way and waiting with a text
   saying so and sends no waiting call to the page.
   - It listens on `127.0.0.1` alone, at the remembered port (first `DEFAULT_AGENT_PORT`, 52847) or the
     first free of the ten after it, and remembers the port it bound; a start on another port reports
@@ -44,9 +45,14 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   - `ON_EDITOR_AGENT=1` starts it at launch and `ON_EDITOR_AGENT_PORT` names the first port, `0` the
     system's pick (tests); neither is ever written to `editor-agent.json`.
   - It answers POST on `/mcp` with plain JSON, no stream and no session, in the protocol revisions
-    `rpc.ts` names. A browser page never reaches it: any `Origin` or `Sec-Fetch-Site` header and any
-    `Host` but `127.0.0.1:<port>` or `localhost:<port>` answer 403, another content type 415, a body over
-    1 MiB 413, another method 405, and no answer carries a CORS header.
+    `rpc.ts` names. A browser page never reaches it: any `Origin`, a `Sec-Fetch-Site` other than `none`
+    (which Fetch Metadata gives no page's request) and any `Host` but `127.0.0.1:<port>` or
+    `localhost:<port>` answer 403, another content type 415, a body over 1 MiB 413, another method 405,
+    and no answer carries a CORS header. It holds at most `MAX_CONNECTIONS` connections and cuts a
+    request not received within `REQUEST_TIMEOUT_MS`; answering is not bounded by it.
+  - Residual risks: while the switch is on, any local process can call the tools, as any client of the
+    player's can. A process that holds the port before the game starts receives the calls the player's
+    clients send there.
   - It never logs a call's arguments, its answer or the request headers.
   - `tools/list`, `initialize` and `server/discover` come from `editor-agent-listing.json`, which
     `scripts/bundle.mjs` evaluates beside `main.cjs` at build time, so the main bundle never holds the

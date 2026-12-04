@@ -1,6 +1,8 @@
 import { request } from 'node:http';
+import { connect, type Socket } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  LOOPBACK_ADDRESS,
   listenMcp,
   MAX_BODY_BYTES,
   MCP_PATH,
@@ -26,6 +28,8 @@ interface Sent {
 const servers: McpHttpServer[] = [];
 /** Long enough for a request to reach its handler. */
 const ARRIVAL_MS = 50;
+/** A request timeout short enough for a test to outlast. */
+const SHORT_REQUEST_MS = 200;
 
 afterEach(async () => {
   for (const server of servers.splice(0)) await server.close();
@@ -79,6 +83,13 @@ function send(port: number, { method = 'POST', path = MCP_PATH, headers = {}, bo
   });
 }
 
+/** A raw connection to the server, once it is open. */
+const opened = (port: number): Promise<Socket> =>
+  new Promise((resolve, reject) => {
+    const socket = connect(port, LOOPBACK_ADDRESS, () => resolve(socket));
+    socket.on('error', reject);
+  });
+
 const corsFree = (reply: Reply): boolean =>
   Object.keys(reply.headers).every((name) => !name.startsWith('access-control-'));
 
@@ -101,7 +112,7 @@ describe('the editor agent HTTP server', () => {
     expect([accepted.status, accepted.body, accepted.headers['content-type']]).toEqual([202, '', undefined]);
   });
 
-  it('refuses any Origin, null included, and any Sec-Fetch-Site with 403 before reading', async () => {
+  it('refuses any Origin, null included, and a Sec-Fetch-Site naming a page with 403 before reading', async () => {
     const seen: McpRequest[] = [];
     const server = await echoServer(seen);
     for (const headers of [
@@ -109,13 +120,57 @@ describe('the editor agent HTTP server', () => {
       { origin: `http://127.0.0.1:${server.port}` },
       { origin: 'null' },
       { 'sec-fetch-site': 'same-origin' },
-      { 'sec-fetch-site': 'none' },
+      { 'sec-fetch-site': 'same-site' },
+      { 'sec-fetch-site': 'cross-site' },
+      { 'sec-fetch-site': 'None' },
+      { 'sec-fetch-site': 'none', origin: 'null' },
     ]) {
       const reply = await send(server.port, { body: '{}', headers });
       expect(reply.status).toBe(403);
       expect(corsFree(reply)).toBe(true);
     }
     expect(seen).toEqual([]);
+  });
+
+  it('serves a Sec-Fetch-Site of none without Origin, as a user-initiated request of a client program', async () => {
+    const server = await echoServer();
+    const reply = await send(server.port, { body: '{}', headers: { 'sec-fetch-site': 'none' } });
+    expect(reply.status).toBe(200);
+  });
+
+  it('drops a connection past the cap and cuts a request still arriving after its timeout', async () => {
+    const limits = { connections: 2, requestMs: SHORT_REQUEST_MS };
+    const server = await listenMcp(async () => ({ status: 202, body: null }), [0], limits);
+    servers.push(server);
+    const held = await Promise.all(Array.from({ length: limits.connections }, () => opened(server.port)));
+    await expect(send(server.port, { body: '{}' })).rejects.toThrow();
+    for (const socket of held) socket.destroy();
+    await new Promise((resolve) => setTimeout(resolve, ARRIVAL_MS));
+    expect((await send(server.port, { body: '{}' })).status).toBe(202);
+
+    const stalled = await opened(server.port);
+    stalled.write(`POST ${MCP_PATH} HTTP/1.1\r\nHost: ${LOOPBACK_ADDRESS}:${server.port}\r\n`);
+    const cut = await new Promise<string>((resolve) => {
+      let said = '';
+      stalled.on('data', (chunk: Buffer) => {
+        said += chunk.toString('utf8');
+      });
+      stalled.on('close', () => resolve(said));
+    });
+    expect(cut).toMatch(/^HTTP\/1\.1 408/);
+  });
+
+  it('answers a call that waits on the page longer than the request timeout', async () => {
+    const server = await listenMcp(
+      async () => {
+        await new Promise((resolve) => setTimeout(resolve, SHORT_REQUEST_MS * 3));
+        return { status: 200, body: { done: true } };
+      },
+      [0],
+      { connections: 2, requestMs: SHORT_REQUEST_MS },
+    );
+    servers.push(server);
+    expect((await send(server.port, { body: '{}' })).body).toBe('{"done":true}');
   });
 
   it('refuses a Host other than the loopback names at its port with 403', async () => {
