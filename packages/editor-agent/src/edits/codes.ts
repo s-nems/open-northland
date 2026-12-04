@@ -80,5 +80,26 @@ export const EDIT_CODES = {
 
 export type EditCode = keyof typeof EDIT_CODES;
 
+/** The catalogue concept that explains what would work for each code a misuse of an op's form earns. */
+export const CODE_CONCEPTS: Readonly<Partial<Record<EditCode, string>>> = {
+  unknownOp: 'ops',
+  unknownType: 'ops',
+  unsupportedOp: 'ops',
+  sameTarget: 'ops',
+  newInBatch: 'ops',
+  useMove: 'ops',
+  requestIdReused: 'ops',
+  badName: 'names',
+  duplicateName: 'names',
+  unknownName: 'names',
+  stale: 'ifMatch',
+  noLine: 'lineOps',
+  lineMismatch: 'lineOps',
+  continuationLine: 'lineOps',
+  paceOrder: 'lineOps',
+  slotTaken: 'planOps',
+  unknownSlot: 'planOps',
+};
+
 /** The codes a retry of the same call cannot fix. */
 export const UNFIXABLE: ReadonlySet<EditCode> = new Set(['internal', 'noFreeId']);

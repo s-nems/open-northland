@@ -1,10 +1,11 @@
 import { SEAT_MAX } from '@open-northland/data';
 import type { CatalogueEntry } from './entry.js';
+import { toolConcepts } from './tool-concepts.js';
 
 /** The most soldiers of one seat its plan's tasks share: the game lists no more. */
 const PLAN_SOLDIER_LIST = 200;
 
-interface Concept {
+export interface Concept {
   readonly name: string;
   readonly sentence: string;
   readonly facts: readonly string[];
@@ -262,7 +263,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
 }
 
 export function conceptEntries(checkSeconds: number): readonly CatalogueEntry[] {
-  return concepts(checkSeconds).map(({ name, sentence, facts, terms }) => ({
+  return [...concepts(checkSeconds), ...toolConcepts()].map(({ name, sentence, facts, terms }) => ({
     section: 'concepts',
     name,
     signature: null,

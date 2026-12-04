@@ -156,6 +156,7 @@ describe('apply_edits plan', () => {
     expect(reply.text.split('\n').slice(2)).toEqual([
       'ops[0].index  inUse  slot 3 is named by tasks [0] defend. Point them at another condition with set_task or set_condition, or remove them, earlier in the batch.',
       'ops[1].expect.kind  lineMismatch  tasks[0] has kind "defend", not "attack". It is {"kind":"defend","weight":1,"condition":3,"area":"a2","soldiers":{"min":2,"max":10}}.',
+      'Read search_catalogue concept "lineOps" (lineMismatch).',
     ]);
   });
 

@@ -103,6 +103,7 @@ describe('apply_edits patching units', () => {
         "ops[0].value.tribe  unknownKey  got key "tribe". A unit keeps its kind, people and type; delete it and create another. Keys: at, seat, group, level, job, label.",
         "ops[0].value  missingField  A unit's patch writes at, seat, group, level, job, label.",
         "ops[1].value.at  invalidValue  u4 is an animal; the editor places animals as herds, and a patch writes only its group and label.",
+        "Read search_catalogue concept "ops" (missingField).",
       ]
     `);
   });

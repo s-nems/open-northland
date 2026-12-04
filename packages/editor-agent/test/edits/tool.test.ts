@@ -1,6 +1,6 @@
 import { openMapModel } from '@open-northland/editor/model';
 import * as editorRules from '@open-northland/editor/rules';
-import type { MapContentNames, ScriptDocument } from '@open-northland/map-format';
+import { type MapContentNames, type ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
@@ -84,7 +84,7 @@ describe('apply_edits', () => {
 
     expect(reply.isError).toBe(false);
     expect(reply.text).toMatchInlineSnapshot(`
-      "map "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b" | scope main | rev 1
+      "map "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b" | scope main | rev 1 | map texts in eng
       Applied 3 ops as one undo step: Add the beach quest
       names: $beach=a3, $arrive=r6
       a3 area "Beach" at 4,2 range 2 | new | etag 7cd71a92778f
@@ -149,6 +149,44 @@ describe('apply_edits', () => {
     expect(map.model.main.script).toBe(before.script);
     expect(map.model.editor).toBe(before.editor);
     expect(map.history.undo()).toBeNull();
+  });
+
+  it('folds the warnings of one check about one subject after the first', async () => {
+    const model = agentModel(rulesScript(), { subMaps: false });
+    const { texts } = model.main;
+    const complete = (text: object) => ({ pol: 'a', ...text, eng: 'a', ger: 'a', rus: 'a' });
+    const others = Object.fromEntries(Object.entries(texts.texts).map(([id, text]) => [id, complete(text)]));
+    model.setDocument(null, 'texts', TextsDocument.parse({ ...texts, texts: others }), ['texts']);
+    const shown = { kind: 'showInfoText', seat: 0, infoLine: 0, text: { pol: 'Raz' } };
+    const create = { op: 'create', type: 'rule', value: { label: 'Hi', actions: [shown] } };
+    const reply = await apply(agentPorts(agentMapPort(model)), { note: 'Hi', ops: [create] });
+    expect(reply.text).toMatch(
+      /\n[+~] texts\.missingTranslations: [^\n]+\n[+~] and 2 more texts\.missingTranslations$/m,
+    );
+  });
+
+  it('spells out how to mark a new warning intended once a session', async () => {
+    const ports = portsOf();
+    const session = createAgentSession();
+    const create = { op: 'create', type: 'rule', as: '$later', value: { label: 'Later', active: false } };
+    const first = (await apply(ports, { note: 'Later', ops: [create] }, session)).text;
+    expect(first).toContain('hint: where the player wants a new warning as it is, mark it intended:');
+    const id = /names: \$later=(r\d+)/.exec(first)?.[1] ?? '';
+    await apply(ports, { note: 'Drop', ops: [{ op: 'delete', type: 'rule', id }] }, session);
+    const again = (await apply(ports, { note: 'Later', ops: [create] }, session)).text;
+    expect(again).toContain(
+      'hint: to keep the new rules.neverSwitchedOn warning, mark it intended as shown before (type check).',
+    );
+  });
+
+  it('refuses a field written beside value with where it goes', async () => {
+    const reply = await apply(portsOf(), {
+      note: 'Add a rule',
+      ops: [{ op: 'create', type: 'rule', folder: 'f1', value: { label: 'New' } }],
+    });
+    expect(reply.text).toContain(
+      'ops[0].folder  unknownKey  got key "folder". A field of the entity goes inside value: {"value": {"folder": ...}}. Keys: op, type, as, value.',
+    );
   });
 
   it.each([

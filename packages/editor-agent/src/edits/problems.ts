@@ -1,5 +1,5 @@
 import { refusalLine } from '../call/index.js';
-import { type EditCode, UNFIXABLE } from './codes.js';
+import { CODE_CONCEPTS, type EditCode, UNFIXABLE } from './codes.js';
 
 /** A place in the agent's own JSON: keys and list indexes from the call's arguments. */
 export type JsonPath = readonly (string | number)[];
@@ -120,6 +120,28 @@ function groupedRows(problems: readonly Problem[]): string[] {
   });
 }
 
+/** The path of a key of an op itself, beside `op` and `type`: `ops[2].folder`. */
+const OP_KEY_DEPTH = 3;
+const OP_FORM_CODES: ReadonlySet<EditCode> = new Set(['unknownKey', 'missingField']);
+
+/** The concept explaining `each`'s mistake: by its code, or the op form for a key of the op itself. */
+function conceptOf({ code, path }: Problem): string | undefined {
+  if (OP_FORM_CODES.has(code) && path?.length === OP_KEY_DEPTH) return 'ops';
+  return CODE_CONCEPTS[code];
+}
+
+/** `Read search_catalogue concepts "lineOps" (lineMismatch), "ifMatch" (stale).`: once per refusal. */
+function conceptLine(problems: readonly Problem[]): string[] {
+  const codes = new Map<string, Set<EditCode>>();
+  for (const each of problems) {
+    const concept = conceptOf(each);
+    if (concept !== undefined) codes.set(concept, (codes.get(concept) ?? new Set()).add(each.code));
+  }
+  if (codes.size === 0) return [];
+  const named = [...codes].map(([concept, found]) => `${JSON.stringify(concept)} (${[...found].join(', ')})`);
+  return [`Read search_catalogue ${codes.size === 1 ? 'concept' : 'concepts'} ${named.join(', ')}.`];
+}
+
 /** The body of a refusal: `Nothing was applied. 2 problems in 4 ops.`, then a row per problem, alike
  *  ones folded. */
 export function refusalText(problems: readonly Problem[], ops: number): string {
@@ -128,5 +150,5 @@ export function refusalText(problems: readonly Problem[], ops: number): string {
   const shown = rows.slice(0, MAX_PROBLEM_ROWS);
   const rest = rows.length - shown.length;
   const more = rest > 0 ? [`${counted(rest, 'more row', 'more rows')} not shown; fix these first.`] : [];
-  return [head, ...shown, ...more].join('\n');
+  return [head, ...shown, ...more, ...conceptLine(problems)].join('\n');
 }

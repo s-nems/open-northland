@@ -56,7 +56,7 @@ const ENTITIES: readonly EntityText[] = [
     name: 'square',
     value: '{node: "hx,hy", range, label?}',
     sentence: 'a place of the nodes up to range hexes to each side of node',
-    example: { op: 'patch', type: 'square', id: 'q2', value: { range: 6 } },
+    example: { op: 'patch', type: 'square', id: 'sq2', value: { range: 6 } },
     notes: [PLACE_NOTE],
   },
   {

@@ -7,7 +7,7 @@ import type { AgentSession } from '../session/index.js';
 import type { AgentTool } from '../tools/index.js';
 import { ANCHOR_FORMS, AnchorArg, resolveAnchor } from './anchors.js';
 import { areaText, aroundRegion, boxRegion, onMapBox, type Region } from './area.js';
-import { GRID_COLUMNS, GRID_LABEL_EVERY, GRID_ROWS, gridText } from './grid.js';
+import { gridText } from './grid.js';
 import { pointText } from './point.js';
 import { nodeText, terrainView } from './view.js';
 
@@ -25,11 +25,9 @@ export const ReadTerrainArgs = z.strictObject({
 });
 
 export const READ_TERRAIN_DESCRIPTION = [
-  "Shows one scope's ground, read-only: a node or an area, who and what stands there, and where a person, a building or a ship may stand. Look at a place before writing near it, or see why a node is refused.",
-  `Pass one of at, box or around (distance in hexes up to ${MAX_AROUND}; near takes the anchors find_spots takes).`,
-  "at: the node's neighbours, ground, material, height, continent, road, landscape object, units, building walls or door, whether a person, a building's walls, a cart and a ship may stand (else why, naming what blocks it), and the places covering it.",
-  `box, around: node count, shares a person may stand on, blocked, steep and water, height range, continents, objects by kind, units by seat and kind, buildings and places with ids. grid true adds a character map up to ${GRID_COLUMNS} x ${GRID_ROWS} with hy labels per row, hx labels every ${GRID_LABEL_EVERY} columns and a legend.`,
+  "Shows one scope's ground, read-only: a node or an area, who stands there and where a person, building or ship may stand. Look before writing near a place, or see why a node is refused. Pass one of at, box or around.",
   'Example: {"around": {"near": {"seat": 0}, "distance": 12}, "grid": true}',
+  'What each prints: search_catalogue concept "terrain"; near is an anchor (concept "anchors").',
 ].join('\n');
 
 const WHERE = 'pass exactly one of at, box or around.';
@@ -40,7 +38,7 @@ export async function readTerrain(
   session: AgentSession,
   args: unknown,
 ): Promise<ToolReply> {
-  const parsed = parseArgs(ReadTerrainArgs, args);
+  const parsed = parseArgs(ReadTerrainArgs, args, ['terrain', 'anchors']);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
   const { scope, at, box, around, grid } = parsed.args;
   const opened = openCall(ports, session, scope, 'read');

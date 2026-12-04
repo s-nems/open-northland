@@ -12,13 +12,14 @@ import {
   SERVER_INSTRUCTIONS,
   SERVER_NAME,
   toolListing,
+  WORKING_RULES,
 } from '../../src/tools/index.js';
 import { agentPorts } from '../support/agent-map.js';
 
 /** What every agent session pays before its first call, the server's instructions and each tool's
- *  name, description and schema as a client lists them, in characters: about 5,000 tokens. A test
- *  design value. */
-const UP_FRONT_BUDGET_CHARS = 20_000;
+ *  name, description and schema as a client lists them, in characters: about 3,000 tokens, the fine
+ *  print living in the catalogue. A test design value. */
+const UP_FRONT_BUDGET_CHARS = 12_000;
 
 const listed = ({ name, description, inputSchema }: AgentTool) =>
   name.length + description.length + JSON.stringify(inputSchema).length;
@@ -94,7 +95,17 @@ describe('the tool registry', () => {
   it('names the server and gives instructions within what a client takes, with every working rule', () => {
     expect(SERVER_NAME).toBe('northland-editor');
     expect(SERVER_INSTRUCTIONS.length).toBeLessThan(MAX_INSTRUCTIONS_CHARS);
-    expect(SERVER_INSTRUCTIONS).toContain('6. You cannot save');
+    for (const [at, rule] of WORKING_RULES.entries())
+      expect(SERVER_INSTRUCTIONS).toContain(`${at + 1}. ${rule}`);
+  });
+
+  it('points every description at search_catalogue entries that exist', () => {
+    const names = new Set(catalogueIndex(agentPorts()).entries.map(({ entry }) => entry.name));
+    for (const { name, description } of AGENT_TOOLS) {
+      const pointed = description.match(/(?<=concepts? )"[A-Za-z]+"(?:, "[A-Za-z]+")*/g) ?? [];
+      for (const each of pointed.flatMap((list) => list.match(/[A-Za-z]+/g) ?? []))
+        expect(names, `${name} points at ${each}`).toContain(each);
+    }
   });
 });
 
@@ -207,10 +218,28 @@ describe('callTool', () => {
     expect((await call(false)).text).not.toContain('Legend:');
   });
 
+  it('gives each legend line once per session unless asked for all', async () => {
+    const session = createAgentSession();
+    const call = (query: string, legend?: boolean) =>
+      callTool(agentPorts(), session, 'search_catalogue', {
+        query,
+        ...(legend === undefined ? {} : { legend }),
+      });
+    const first = (await call('spawnPeople')).text;
+    expect(first).toContain('\nLegend:\nfields: ');
+    const again = (await call('spawnPerson')).text;
+    expect(again).not.toContain('\nfields: ');
+    expect((await call('spawnPerson', true)).text).toContain('\nLegend:\nfields: ');
+    const other = (await call('buildingCount')).text;
+    expect(other).toMatch(
+      /\nLegend, besides \d+ lines given before \(legend true repeats them\):\nhouseType: /,
+    );
+  });
+
   it('refuses an unknown argument of the catalogue with the keys it takes', async () => {
     const reply = await callTool(agentPorts(), createAgentSession(), 'search_catalogue', { q: 'wood' });
     expect(reply).toEqual({
-      text: 'Nothing was read.\nunknownKey  unknown key "q". Accepted keys: query, in, limit, legend.',
+      text: 'Nothing was read.\nunknownKey  unknown key "q". Accepted keys: query, in, limit, legend.\nRead search_catalogue concept "catalogue" for what each argument takes.',
       isError: true,
     });
   });

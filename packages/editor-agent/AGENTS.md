@@ -17,7 +17,12 @@ apply.
 
 - Everything the agent reads is English and lives here: tool text, keys, refusals, the response
   header. The rule vocabulary and catalogue texts come in English through the words port. Map labels
-  and texts stay in the author's languages.
+  and texts stay in the author's languages; on a map with several, the header names the main language
+  once and a text read in another says so where it is quoted.
+- A tool description says its purpose, the first-call arguments, one example and the catalogue
+  concepts holding the rest; the fine print lives in those concepts, and a refusal names the concept
+  to read. A line every answer would repeat is said once: in the server instructions, or once a
+  session (`session.kept`).
 - A refusal has a stable `code` and a message saying what would work.
 
 ## Session
@@ -37,8 +42,8 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
   the paged list renderer.
 - `call/`: how a tool call starts and answers: the open map, its scope, the header, refusals.
 - `catalogue/`: what the agent looks up to write a line, a plan row or a recipe: every kind with its
-  signature, template and a schema-valid example, the data pack's names, traits, concepts, and the
-  search over them.
+  signature, template and a schema-valid example, the data pack's names, traits, concepts (how rules
+  run, and in `tool-concepts.ts` the fine print of each tool's arguments), and the search over them.
 - `edits/`: the `apply_edits` tool: a batch of ops validated whole and committed as one undo step,
   one handler per entity type (`rule`, `folder`, the script things rules name, `text`, briefing
   `page`s in `pages/`, `check` for the warnings the author marks intended, and in `players/` the
@@ -59,10 +64,10 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
   editor's placement reads it (`StartGround`, the walking ground, the bare ground); it is async, null
   while the host has not built it, and the host keeps it per the documents it was built from.
 - `reads/`: the read tools (`get_map_overview`, `read_script`, `find_things`, `search_catalogue`,
-  `get_problems`) with their argument schemas and descriptions, and the continents the overview
-  derives from the terrain.
+  `get_problems`) with their argument schemas and descriptions, read_script's flow of rules
+  (`flow.ts`), and the continents the overview derives from the terrain.
 - `script/`: a rule as the agent reads and writes it (pacing folded into `repeat`, and back), etags,
-  and rule sentences with ids.
+  rule sentences with ids, and the stored sizes that mean the whole map (`whole-map.ts`).
 - `spots/`: `find_spots`, the source of every node a write takes: the nodes nearest an anchor where a
   person, a building, a vehicle, a point or an area fits by the editor's own placement, with the walk
   flood for `reachable_from`, and why none fits.

@@ -18,6 +18,28 @@ describe('searchCatalogue', () => {
     expect(names({ query: 'buildingInArea' })[0]).toBe('buildingInArea');
   });
 
+  it.each([
+    ['if_match', 'ifMatch'],
+    ['line ops', 'lineOps'],
+    ['set_fields', 'lineOps'],
+    ['add_condition', 'planOps'],
+    ['$name', 'names'],
+    ['reachable_from', 'anchors'],
+    ['label_like', 'filters'],
+    ['detail flow', 'details'],
+    ['dry_run', 'ops'],
+  ])('finds the concept a tool description points to by %s', (query, concept) => {
+    expect(names({ query, in: 'concepts' })[0]).toBe(concept);
+  });
+
+  it('prints the entries a query names whole in full and the others by name', () => {
+    const text = renderCatalogueHits(searchCatalogue(ports, { query: 'spawnPeople' }));
+    expect(text).toMatch(
+      /\nAlso with its words: action spawnPerson, [^\n]+ and \d+ more; ask one by name\.\n/,
+    );
+    expect(text).not.toContain('more not shown');
+  });
+
   it('answers every kind the query names whole first, in its order, past the limit', () => {
     const query = 'showInfoText clearInfoLine timePassed spawnPeople setStance winMatch';
     const hits = searchCatalogue(ports, { query }).hits;

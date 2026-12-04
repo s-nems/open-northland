@@ -22,12 +22,13 @@ describe('a refusal', () => {
       'ops[0].expect  lineMismatch  actions[0] of r2 is {"kind":"openTribute","tribute":"tr1","from":0,"to":1,"text":"t1"}, not the line expect describes.',
       'ops[1].expect  lineMismatch  actions[0] of r2 is {"kind":"openTribute","tribute":"tr1","from":0,"to":1,"text":"t1"}, not the line expect describes.',
       `... and ${count - 2} more with the same problem at ops[2..${count - 1}].expect`,
+      'Read search_catalogue concept "lineOps" (lineMismatch).',
     ]);
   });
 
   it('prints every row of a shape that only three problems share, and lists scattered paths', () => {
     const three = [0, 1, 2].map((at) => problem(['ops', at, 'value'], 'missingField', 'value is needed.'));
-    expect(refusalText(three, 3).split('\n')).toHaveLength(1 + three.length);
+    expect(refusalText(three, 3).split('\n')).toHaveLength(1 + three.length + 1);
 
     const scattered = [0, 2, 3, 4, 7, 9].map((at) =>
       problem(['ops', at, 'value', 'label'], 'tooLong', `got ${300 + at} characters.`),

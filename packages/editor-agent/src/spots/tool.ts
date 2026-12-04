@@ -38,18 +38,27 @@ export const MAX_AVOIDED = 20;
 
 const Seated = z.number().int().min(0).max(SEAT_MAX);
 
+/** What a spot must take: a person, any node, a building, a vehicle or an area. */
+const SpotFor = z.union([
+  z.enum(['person', 'point']),
+  z.strictObject({
+    building: z.string(),
+    level: z.number().int().min(0).optional(),
+    seat: Seated.optional(),
+  }),
+  z.strictObject({ vehicle: z.string(), seat: Seated.optional() }),
+  z.strictObject({ area: z.number().int().min(0).max(MAX_AREA_RANGE) }),
+]);
+
+/** How a client lists the arguments whose union the description's forms say shorter. */
+const SPOT_FORMS: ReadonlyMap<z.ZodType, Record<string, unknown>> = new Map([
+  ...ANCHOR_FORMS,
+  [SpotFor, { description: 'what fits: "person", "point" or an object' }],
+]);
+
 export const FindSpotsArgs = z.strictObject({
   scope: z.string().optional(),
-  for: z.union([
-    z.enum(['person', 'point']),
-    z.strictObject({
-      building: z.string(),
-      level: z.number().int().min(0).optional(),
-      seat: Seated.optional(),
-    }),
-    z.strictObject({ vehicle: z.string(), seat: Seated.optional() }),
-    z.strictObject({ area: z.number().int().min(0).max(MAX_AREA_RANGE) }),
-  ]),
+  for: SpotFor,
   near: AnchorArg,
   max_distance: z.number().int().min(0).max(MAX_DISTANCE).optional(),
   count: z.number().int().min(1).max(MAX_SPOT_COUNT).optional(),
@@ -68,11 +77,10 @@ export const FindSpotsArgs = z.strictObject({
 type Args = z.infer<typeof FindSpotsArgs>;
 
 export const FIND_SPOTS_DESCRIPTION = [
-  "The only source of nodes to write: call it for every node a place, unit, spawn or target takes instead of guessing. Legal nodes nearest first, by the editor's own placement; the same call gives the same nodes.",
-  `for: "person"; "point" (any node; on: land or water); {"building": a houseType or house record, "level"?, "seat"? (who builds, default near's)}; {"vehicle": a vehicleType} (a ship on water, a cart on land); {"area": range} (all nodes within range on land, or water with on; its centre fits a person).`,
-  'An anchor (near, reachable_from, same_continent_as, avoid[].near): a node, place id, body id (c3: its centre), {"seat": n} (headquarters, else first unit) or {"between": [a, b], "at"?: 0..1, "along"?: "line"} (on the walk joining them, else the straight line). reachable_from: on foot. avoid: more than distance hexes off (default an area\'s range, else 0). min_spacing: hexes between spots. min_body_nodes: least nodes of the spot\'s continent or water body.',
-  `Defaults: max_distance ${DEFAULT_MAX_DISTANCE} (at most ${MAX_DISTANCE}), count ${DEFAULT_SPOT_COUNT} (at most ${MAX_SPOT_COUNT}). A spot gives its node, hexes from near, steps from reachable_from, its body and size, and a building's door; building spots never overlap. With none it counts rejections per requirement and names the nearest node failing only one.`,
+  "The only source of nodes to write: call it for every node a place, unit, spawn or target takes. It gives legal nodes nearest an anchor, by the editor's own placement.",
+  'for: "person", "point", {"building": type}, {"vehicle": type} or {"area": range}; near: a node, place or body id, {"seat": n} or {"between": [a, b]}.',
   'Example: {"for": {"building": "headquarters", "seat": 1}, "near": {"seat": 1}, "count": 3, "reachable_from": {"seat": 0}}',
+  'More: search_catalogue concepts "spots" and "anchors".',
 ].join('\n');
 
 type Answer<Value> =
@@ -231,7 +239,7 @@ function spotRows(view: TerrainView, search: SpotSearch): string[] {
 
 /** `find_spots`: the legal nodes nearest an anchor for what must fit there, or why there are none. */
 export async function findSpots(ports: AgentPorts, session: AgentSession, args: unknown): Promise<ToolReply> {
-  const parsed = parseArgs(FindSpotsArgs, args);
+  const parsed = parseArgs(FindSpotsArgs, args, ['spots', 'anchors']);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
   const opened = openCall(ports, session, parsed.args.scope, 'read');
   if (!opened.ok) return opened.reply;
@@ -338,7 +346,7 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
 export const FIND_SPOTS: AgentTool = {
   name: FIND_SPOTS_NAME,
   description: FIND_SPOTS_DESCRIPTION,
-  inputSchema: listedSchema(FindSpotsArgs, ANCHOR_FORMS),
+  inputSchema: listedSchema(FindSpotsArgs, SPOT_FORMS),
   readOnly: true,
   handle: findSpots,
 };

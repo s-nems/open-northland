@@ -237,6 +237,14 @@ const isOpName = (word: string): word is OpName => (OP_NAMES as readonly string[
 
 /** Why `create` refuses an `id`: ids are the server's. */
 const ID_ON_CREATE = 'Ids are assigned by the server; name the new entity with "as": "$name". ';
+/** The ops whose entity fields go inside `value`. */
+const VALUE_OPS: ReadonlySet<string> = new Set<OpName>(['create', 'replace', 'patch']);
+const insideValue = (key: string): string =>
+  `A field of the entity goes inside value: {"value": {${JSON.stringify(key)}: ...}}. `;
+
+/** What an unknown key of `op` is likely meant as. */
+const keyHint = (op: OpName, key: string): string =>
+  op === 'create' && key === 'id' ? ID_ON_CREATE : VALUE_OPS.has(op) ? insideValue(key) : '';
 
 /** `raw` with a seat's number as id written as a string, and the id of a type the map holds one of
  *  where it is left out. */
@@ -281,9 +289,7 @@ export function parseOp(raw: unknown, index: number): OpParse {
   }
   const schema = OP_SCHEMAS[op];
   const takes = ['op', 'type', ...Object.keys(schema.shape)];
-  problems.push(
-    ...unknownKeys(raw, takes, path, (key) => (op === 'create' && key === 'id' ? ID_ON_CREATE : '')),
-  );
+  problems.push(...unknownKeys(raw, takes, path, (key) => keyHint(op, key)));
   const parsed = schema.safeParse(withId(raw, type));
   if (!parsed.success) {
     const keys = new Set(parsed.error.issues.map((issue) => String(issue.path[0])));
