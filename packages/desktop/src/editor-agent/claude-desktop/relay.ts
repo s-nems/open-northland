@@ -19,9 +19,10 @@ import {
  * listing, and every tool call says how to bring the game up.
  */
 
-/** What a tool call answers while the game is not running or its AI connection is off. */
+/** What a tool call answers while nothing serves: the game is not running, no map is open in its editor
+ *  or its AI connection is off. */
 export const GAME_UNREACHABLE: ToolAnswer = {
-  text: "gameNotRunning  The map editor is not reachable: Open Northland is not running, or its AI connection is switched off. Ask the player to start the game, open a map in the map editor and switch the AI connection on with the AI button in the editor's top bar, then call again.",
+  text: "gameNotRunning  The map editor is not reachable: Open Northland is not running, no map is open in its map editor, or its AI connection is switched off. Ask the player to start the game, open a map in the map editor and switch the AI connection on with the AI button in the editor's top bar, then call again.",
   isError: true,
 };
 

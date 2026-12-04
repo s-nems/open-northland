@@ -189,7 +189,9 @@ describe('runProxy', () => {
       content: [{ type: 'text', text: GAME_UNREACHABLE.text }],
       isError: true,
     });
-    expect(logs).toEqual([`nothing answers at port ${port}; answering from the tool listing`]);
+    expect(logs).toEqual([
+      `nothing answers at port ${port} (the game or its map editor is closed); answering from the tool listing`,
+    ]);
   });
 
   it('with the switch off posts nothing and answers from the listing', async () => {

@@ -51,7 +51,7 @@ function describeReach(reach: Reach): string {
     case 'unreachable':
       return reach.port === null
         ? "the game's AI connection is off; answering from the tool listing"
-        : `nothing answers at port ${reach.port}; answering from the tool listing`;
+        : `nothing answers at port ${reach.port} (the game or its map editor is closed); answering from the tool listing`;
   }
 }
 

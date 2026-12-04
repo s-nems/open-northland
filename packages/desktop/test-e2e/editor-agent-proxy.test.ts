@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
+import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
@@ -95,6 +95,8 @@ test('the Claude Desktop extension the editor saves runs a proxy that reaches th
     await page.locator(SAVE).click();
     await page.locator('.editor-agent__saved', { hasText: CLAUDE_BUNDLE_NAME }).waitFor();
 
+    // The system's unzip reads every entry back whole (Windows ships none).
+    if (process.platform !== 'win32') execFileSync('unzip', ['-tq', saved]);
     const files = unzip(await readFile(saved));
     const manifest = JSON.parse(files.get('manifest.json')?.toString('utf8') ?? '{}');
     for (const [name, bytes] of files) {
@@ -118,8 +120,9 @@ test('the Claude Desktop extension the editor saves runs a proxy that reaches th
     assert.equal((overview.result as Json).isError, false);
     assert.match(callText(overview), /^map ".+" \| scope main/);
 
-    await desktop.close();
-    desktop = undefined;
+    // Leaving the editor stops the server, and the proxy says how to bring it back.
+    await page.goto(MENU);
+    await page.locator('[data-nav-id="newGame"]').waitFor({ timeout: OPEN_TIMEOUT_MS });
     const stopped = await proxy.ask({
       jsonrpc: '2.0',
       id: 3,
