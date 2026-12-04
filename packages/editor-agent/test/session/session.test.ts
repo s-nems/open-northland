@@ -257,7 +257,7 @@ describe('the agent session', () => {
     });
   });
 
-  it("names the layer's steps the player undid, newest first, once", () => {
+  it("names the layer's steps the player undid, newest first, once, and not their changes as player edits", () => {
     const model = agentModel(undefined, { subMaps: false });
     const { history } = at(model);
     const session = createAgentSession();
@@ -274,12 +274,11 @@ describe('the agent session', () => {
     history.undo();
     history.undo();
 
+    editScript(model, null, relabelRule('r1', 'Gracz'));
+
     expect(session.begin(at(model), null)).toMatchObject({
       undone: ['Third', 'Second'],
-      playerEdits: [
-        { id: 'r2', kind: 'changed' },
-        { id: 'r3', kind: 'changed' },
-      ],
+      playerEdits: [{ id: 'r1', kind: 'changed' }],
     });
     expect(session.begin(at(model), null).undone).toEqual([]);
   });

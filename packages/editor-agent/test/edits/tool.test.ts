@@ -5,11 +5,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { APPLY_EDITS, applyEdits, EXAMPLE_BATCH } from '../../src/edits/index.js';
+import { endingEtag, settingEtag } from '../../src/players/index.js';
 import type { MapPort } from '../../src/ports/index.js';
 import { MAX_DESCRIPTION_CHARS } from '../../src/reads/index.js';
 import { etagOf, foldRule } from '../../src/script/index.js';
 import { type AgentSession, createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support/agent-map.js';
+import { terrainPorts } from '../support/terrain-map.js';
+
+/** A gear schedule the module write switches on. */
+const GEAR = { seats: [1], steps: [{ atSeconds: 600, grants: [{ goods: ['sword'] }] }] };
+
+/** The fixture's ports with the good the gear schedule hands out; the fixture's pack lists none. */
+function gearPorts(): TestPorts {
+  const ports = portsOf();
+  return { ...ports, content: { ...ports.content, names: { ...ports.content.names, goods: ['sword'] } } };
+}
+
+const endingEtagOf = (map: MapPort) =>
+  endingEtag({ editor: map.model.editor, script: map.model.main.script });
 
 const portsOf = (script: ScriptDocument = rulesScript()) =>
   agentPorts(agentMapPort(agentModel(script, { subMaps: false })));
@@ -307,9 +321,68 @@ describe('apply_edits', () => {
     const next = await apply(ports, patch('r3', 'Wait'), session);
 
     expect(next.text.split('\n')[0]).toBe(
-      'map "Dolina" | scope main | rev 3 | the player undid your step "Name r2" | 1 player edit since your last call: r2',
+      'map "Dolina" | scope main | rev 3 | the player undid your step "Name r2"',
     );
   });
+
+  it.each([
+    ['a rule', portsOf, () => [{ op: 'patch', type: 'rule', id: 'r2', value: { label: 'Go' } }]],
+    ['a thing', portsOf, () => [{ op: 'create', type: 'point', value: { node: '4,2' } }]],
+    [
+      'a page with its text',
+      portsOf,
+      () => [
+        {
+          op: 'create',
+          type: 'page',
+          value: { label: 'Wieści', layout: [{ kind: 'body', text: { pol: 'Wróg' } }] },
+        },
+      ],
+    ],
+    [
+      'a unit',
+      terrainPorts,
+      () => [{ op: 'create', type: 'unit', value: { kind: 'person', seat: 0, job: 'carrier', at: '6,10' } }],
+    ],
+    ['a stance', portsOf, () => [{ op: 'patch', type: 'stance', id: '2->0', value: { stance: 'enemy' } }]],
+    [
+      'the ending',
+      portsOf,
+      (map: MapPort) => [
+        { op: 'replace', type: 'ending', if_match: endingEtagOf(map), value: { choice: 'eliminate' } },
+      ],
+    ],
+    [
+      'a module',
+      gearPorts,
+      () => [
+        { op: 'replace', type: 'module', id: 'gearSchedule', if_match: settingEtag(undefined), value: GEAR },
+      ],
+    ],
+    [
+      'a plan',
+      portsOf,
+      () => [
+        {
+          op: 'add_task',
+          id: 2,
+          value: { kind: 'defend', condition: 'always', area: 'a1', soldiers: { min: 0 } },
+        },
+      ],
+    ],
+  ] as const)(
+    "tells the player's undo of %s as an undo, not also as a player edit",
+    async (_, make, opsOf) => {
+      const ports = make();
+      const map = mapOf(ports);
+      const session = createAgentSession();
+      const written = await apply(ports, { note: 'Agent step', ops: opsOf(map) }, session);
+      expect(written.isError, written.text).toBe(false);
+      map.history.undo();
+
+      expect(session.begin(map, null)).toMatchObject({ undone: ['Agent step'], playerEdits: [] });
+    },
+  );
 
   it('answers a dry run with what the batch would write, committing nothing and keeping no request id', async () => {
     const ports = englishPorts();

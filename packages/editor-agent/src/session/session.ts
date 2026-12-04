@@ -195,12 +195,37 @@ function withLayerFolders(
   return order;
 }
 
+/** What a layer step changed in its scope as the layer saw it, so an undo of it can be told from a
+ *  player's edit: each thing it wrote with its value before (`undefined` for one it added), and its
+ *  scope's folder order on either side. */
+interface StepWrite {
+  readonly scope: SubMapId | null;
+  readonly before: ReadonlyMap<string, unknown>;
+  readonly folders: { readonly before: readonly FolderId[]; readonly after: readonly FolderId[] };
+}
+
+interface HeldStep {
+  readonly step: LayerStep;
+  readonly write: StepWrite;
+}
+
+/** `held` as it stood before the layer's step `write`: what an undo of the step gives back. */
+function rewound(held: Seen, write: StepWrite): Seen {
+  const things = new Map(held.things);
+  for (const [id, value] of write.before) {
+    if (value === undefined) things.delete(id);
+    else things.set(id, value);
+  }
+  const { before, after } = write.folders;
+  return { things, folders: withLayerFolders(held.folders, after, before) };
+}
+
 export function createAgentSession(): AgentSession {
   let open: { readonly model: MapModel; readonly map: string } | null = null;
   const seen = new Map<SubMapId | null, Seen>();
   const memories = new Map<MapMemory<unknown>, unknown>();
   /** The layer's steps on the open map, oldest first. */
-  const steps: LayerStep[] = [];
+  const steps: HeldStep[] = [];
   let rev = 0;
   let observed: readonly object[] | null = null;
 
@@ -211,14 +236,17 @@ export function createAgentSession(): AgentSession {
     return rev;
   };
 
-  /** The notes of the newest steps of the layer the player undid, newest first, forgotten once told.
-   *  An older step counts only below an undone one: the player undoes the newest first. */
+  /** The notes of the newest steps of the layer the player undid, newest first, forgotten once told;
+   *  what each held of its scope is rewound, so the undo itself is no player edit. An older step counts
+   *  only below an undone one: the player undoes the newest first. */
   const undoneSteps = (history: History): string[] => {
     const notes: string[] = [];
     while (steps.length > 0) {
       const newest = steps.at(-1);
-      if (newest === undefined || stepStands(history, newest.states) !== false) break;
-      notes.push(newest.note);
+      if (newest === undefined || stepStands(history, newest.step.states) !== false) break;
+      notes.push(newest.step.note);
+      const held = seen.get(newest.write.scope);
+      if (held !== undefined) seen.set(newest.write.scope, rewound(held, newest.write));
       steps.pop();
     }
     return notes;
@@ -235,10 +263,11 @@ export function createAgentSession(): AgentSession {
         steps.length = 0;
         open = { model, map: name };
       }
+      const undone = undoneSteps(map.history);
       const now = seenOf(seenDocuments(model, scope), scope === null);
       const before = seen.get(scope);
       seen.set(scope, now);
-      const start = { mapChanged, rev: revOf(map), undone: undoneSteps(map.history) };
+      const start = { mapChanged, rev: revOf(map), undone };
       if (before === undefined) return { ...start, playerEdits: [] };
       const edits = editsBetween(before.things, now.things);
       const noted = new Set(edits.map((edit) => edit.id));
@@ -249,15 +278,18 @@ export function createAgentSession(): AgentSession {
     },
     wrote({ model }, scope, before, step) {
       if (open?.model !== model) return;
+      const was = seenOf(before, scope === null);
+      const after = seenOf(seenDocuments(model, scope), scope === null);
+      const written = editsBetween(was.things, after.things);
       if (step !== null) {
-        steps.push(step);
+        const prior = new Map(written.map(({ id }) => [id, was.things.get(id)]));
+        const folders = { before: was.folders, after: after.folders };
+        steps.push({ step, write: { scope, before: prior, folders } });
         if (steps.length > MAX_REMEMBERED_STEPS) steps.shift();
       }
       const held = seen.get(scope);
       if (held === undefined) return;
-      const was = seenOf(before, scope === null);
-      const after = seenOf(seenDocuments(model, scope), scope === null);
-      for (const { id, kind } of editsBetween(was.things, after.things)) {
+      for (const { id, kind } of written) {
         if (kind === 'deleted' || !after.things.has(id)) held.things.delete(id);
         else held.things.set(id, after.things.get(id));
       }
