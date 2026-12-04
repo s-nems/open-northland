@@ -28,6 +28,7 @@ import {
 } from '../terrain/index.js';
 import type { AgentTool } from '../tools/index.js';
 import { nearestWords } from '../words/index.js';
+import { coveringText, type WatchedPlace, watchedPlaces } from './covering.js';
 import { type SpotSearch, searchSpots } from './search.js';
 
 export const FIND_SPOTS_NAME = 'find_spots';
@@ -60,10 +61,25 @@ const SpotFor = z.union([
   z.strictObject({ area: z.number().int().min(0).max(MAX_AREA_RANGE) }),
 ]);
 
+/** A place to keep spots away from: round an anchor, or the areas some plan defends. */
+const Avoided = z.union([
+  z.strictObject({ near: AnchorArg, distance: z.number().int().min(0).max(MAX_DISTANCE).optional() }),
+  z.strictObject({ defended_by: z.union([Seated, z.literal('others')]) }),
+]);
+
+/** The objects spots stand among, as for a forest. */
+const Among = z.strictObject({
+  objects: z.enum(OBJECT_KINDS),
+  min_density: z.number().min(0).max(1).optional(),
+  within: z.number().int().min(1).max(MAX_DENSITY_HEXES).optional(),
+});
+
 /** How a client lists the arguments whose union the description's forms say shorter. */
 const SPOT_FORMS: ReadonlyMap<z.ZodType, Record<string, unknown>> = new Map([
   ...ANCHOR_FORMS,
   [SpotFor, { description: 'what fits: "person", "point" or an object' }],
+  [Avoided, { type: 'object', description: '{"near", "distance"?} or {"defended_by": seat | "others"}' }],
+  [Among, { type: 'object', description: '{"objects": "tree" or another kind, "min_density"?, "within"?}' }],
 ]);
 
 export const FindSpotsArgs = z.strictObject({
@@ -76,20 +92,9 @@ export const FindSpotsArgs = z.strictObject({
   reachable_from: AnchorArg.optional(),
   same_continent_as: AnchorArg.optional(),
   min_body_nodes: z.number().int().min(0).optional(),
-  avoid: z
-    .array(
-      z.strictObject({ near: AnchorArg, distance: z.number().int().min(0).max(MAX_DISTANCE).optional() }),
-    )
-    .max(MAX_AVOIDED)
-    .optional(),
+  avoid: z.array(Avoided).max(MAX_AVOIDED).optional(),
   on: z.enum(['land', 'water']).optional(),
-  among: z
-    .strictObject({
-      objects: z.enum(OBJECT_KINDS),
-      min_density: z.number().min(0).max(1).optional(),
-      within: z.number().int().min(1).max(MAX_DENSITY_HEXES).optional(),
-    })
-    .optional(),
+  among: Among.optional(),
 });
 type Args = z.infer<typeof FindSpotsArgs>;
 
@@ -250,7 +255,7 @@ function footprintText(view: TerrainView, wanted: Wanted, near: MapNode): string
 }
 
 /** What `among` asks of each spot: its density field, the fewest objects, and its words. */
-interface Among {
+interface AmongSearch {
   readonly field: DensityField;
   readonly min: number;
   readonly words: string;
@@ -263,7 +268,7 @@ function amongOf(
   among: NonNullable<Args['among']>,
   near: MapNode,
   maxDistance: number,
-): Among {
+): AmongSearch {
   const within = among.within ?? DEFAULT_DENSITY_HEXES;
   const share = among.min_density ?? DEFAULT_MIN_DENSITY;
   const box = {
@@ -291,7 +296,12 @@ function bodyText(view: TerrainView, label: number): string {
   return `${view.qualified(`c${label}`)} (${body.kind}, ${body.nodes} nodes)`;
 }
 
-function spotRows(view: TerrainView, search: SpotSearch, among: Among | null): string[] {
+function spotRows(
+  view: TerrainView,
+  search: SpotSearch,
+  among: AmongSearch | null,
+  watched: readonly WatchedPlace[],
+): string[] {
   return search.spots.map((spot, at) => {
     const parts = [hexesWord(spot.hexes)];
     if (among !== null && spot.among !== null)
@@ -299,6 +309,8 @@ function spotRows(view: TerrainView, search: SpotSearch, among: Among | null): s
     if (spot.walk !== null) parts.push(`${spot.walk} ${spot.walk === 1 ? 'step' : 'steps'} on foot`);
     parts.push(bodyText(view, spot.continent));
     if (spot.door !== null) parts.push(`door ${nodeText(spot.door)}`);
+    const covering = coveringText(watched, spot.hx, spot.hy);
+    if (covering !== null) parts.push(covering);
     return `${at + 1}. ${nodeText(spot)}  ${parts.join(', ')}`;
   });
 }
@@ -327,7 +339,17 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
   const continent = given.same_continent_as === undefined ? null : continentOf(view, given.same_continent_as);
   if (continent !== null && !continent.ok) refusals.push(continent.refusal);
   const avoid: { readonly node: MapNode; readonly distance: number; readonly text: string }[] = [];
+  const watched = watchedPlaces(view);
+  const defended: { seats: Seat[] | 'others'; text: string }[] = [];
   for (const [at, each] of (given.avoid ?? []).entries()) {
+    if ('defended_by' in each) {
+      defended.push(
+        each.defended_by === 'others'
+          ? { seats: 'others', text: 'areas a plan of another seat defends' }
+          : { seats: [each.defended_by], text: `areas seat ${each.defended_by}'s plan defends` },
+      );
+      continue;
+    }
     const anchor = resolveAnchor(view, each.near, `avoid[${at}].near`);
     if (!anchor.ok) {
       refusals.push(anchor.refusal);
@@ -352,6 +374,12 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
   const kindOf = ports.content.objectKind;
   if (given.among !== undefined && kindOf === undefined)
     return refuse([refusalLine('unavailable', 'among: this host does not tell what kind each object is.')]);
+  const ownSeat = 'seat' in wanted.value.fitting ? wanted.value.fitting.seat : (nearSeat ?? ANY_SEAT);
+  const defends = (seats: Seat[] | 'others', { defendedBy }: WatchedPlace) =>
+    defendedBy.some((seat) => (seats === 'others' ? seat !== ownSeat : seats.includes(seat)));
+  const avoidPlaces = watched
+    .filter((each) => defended.some(({ seats }) => defends(seats, each)))
+    .map(({ place }) => place);
   const maxDistance = given.max_distance ?? DEFAULT_MAX_DISTANCE;
   const count = given.count ?? DEFAULT_SPOT_COUNT;
   const minSpacing = given.min_spacing ?? 0;
@@ -374,13 +402,21 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
       ? { minBody: { nodes: minBodyNodes, bodyNodes: (label: number) => bodies.get(label)?.nodes ?? 0 } }
       : {}),
     avoid,
+    ...(defended.length === 0 ? {} : { avoidPlaces }),
     ...(among === null ? {} : { among: { field: among.field, min: among.min } }),
   });
   const asks = [`within ${hexesWord(maxDistance)}`];
   if (from !== null) asks.push(`reachable on foot from ${from.anchor.text}`);
   if (continent !== null) asks.push(`on ${continent.value.text}`);
   if (minBodyNodes > 0) asks.push(`on a continent or water body of at least ${minBodyNodes} nodes`);
-  if (avoid.length > 0) asks.push(`avoiding ${avoid.map((each) => each.text).join(', ')}`);
+  const avoided = [
+    ...avoid.map((each) => each.text),
+    ...defended.map(({ seats, text }) => {
+      const count = watched.filter((each) => defends(seats, each)).length;
+      return `${text} (${count === 1 ? '1 place' : `${count} places`})`;
+    }),
+  ];
+  if (avoided.length > 0) asks.push(`avoiding ${avoided.join(', ')}`);
   if (minSpacing > 0) asks.push(`at least ${hexesWord(minSpacing)} apart`);
   if (among !== null) asks.push(among.text);
   const lines = [`Spots for ${wanted.value.text} near ${near.anchor.text}, ${asks.join(', ')}.`];
@@ -391,7 +427,10 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
     ? [`The search stopped after ${search.checked} nodes; narrow max_distance or move near.`]
     : [];
   if (search.spots.length > 0) {
-    lines.push(`${search.spots.length} of ${count} asked, nearest first:`, ...spotRows(view, search, among));
+    lines.push(
+      `${search.spots.length} of ${count} asked, nearest first:`,
+      ...spotRows(view, search, among, watched),
+    );
     lines.push(
       `Looked at ${search.checked} nodes nearest first; rejected: ${missCounts(search)}.`,
       ...why,

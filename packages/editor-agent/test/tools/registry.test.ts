@@ -142,8 +142,9 @@ function schemaWords(schema: unknown, into = new Set<string>()): Set<string> {
 const SNAKE_CASE = /\b[a-z]+(?:_[a-z]+)+\b/g;
 /** A quoted word is a value to write, such as a content name, never a tool. */
 const QUOTED_WORD = /"[a-z_]+"/g;
-/** Words that name no tool and that no schema lists: the header's flag when another map opened, and
- *  the op names and op fields of apply_edits, whose schema leaves an op open. */
+/** Words that name no tool and that no schema lists: the header's flag when another map opened, the
+ *  op names and op fields of apply_edits, whose schema leaves an op open, and the fields of find_spots'
+ *  avoid and among, which its listing says in short. */
 const OTHER_WORDS: ReadonlySet<string> = new Set([
   'map_changed',
   'if_match',
@@ -158,6 +159,8 @@ const OTHER_WORDS: ReadonlySet<string> = new Set([
   'set_task',
   'remove_condition',
   'remove_task',
+  'defended_by',
+  'min_density',
 ]);
 
 describe('the texts an agent reads', () => {

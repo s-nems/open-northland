@@ -1,8 +1,9 @@
 import { hexDistanceBetween } from '@open-northland/data';
+import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createAgentSession } from '../../src/session/index.js';
 import { callTool } from '../../src/tools/index.js';
-import { terrainPorts } from '../support/terrain-map.js';
+import { terrainModel, terrainPorts, terrainScript } from '../support/terrain-map.js';
 
 const find = (args: unknown) => callTool(terrainPorts(), createAgentSession(), 'find_spots', args);
 
@@ -107,6 +108,22 @@ describe('find_spots', () => {
     expect(nodes(grove.text)).toEqual(['11,8']);
     expect(grove.text).toContain('trees 12 of 19 nodes round it');
     expect(rejected(grove.text)).toMatch(/^too few of the objects round it \d+$/);
+  });
+
+  it('names the places a plan defends round each spot, and keeps spots out of them on request', async () => {
+    const defend = { kind: 'defend', weight: 1, condition: 'always', area: 'a1', soldiers: { min: 1 } };
+    const script = ScriptDocument.parse({
+      ...terrainScript(),
+      computer: [{ seat: 1, conditions: [], tasks: [defend] }],
+    });
+    const call = (args: unknown) =>
+      callTool(terrainPorts(terrainModel(script)), createAgentSession(), 'find_spots', args);
+    const inside = await call({ for: 'person', near: 'a1', count: 1 });
+    expect(inside.text).toContain('in a1 "Camp" (defended by seat 1)');
+    const outside = await call({ for: 'person', near: 'a1', count: 1, avoid: [{ defended_by: 'others' }] });
+    expect(outside.text).toContain('avoiding areas a plan of another seat defends (1 place)');
+    expect(outside.text).not.toContain('in a1');
+    expect(rejected(outside.text)).toMatch(/^avoided \d+/);
   });
 
   it('finds no spot across the water on foot, and names the nearest node failing only that', async () => {

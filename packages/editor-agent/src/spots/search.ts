@@ -1,4 +1,5 @@
 import { hexDistanceBetween, type MapNode } from '@open-northland/data';
+import type { ScriptDocument } from '@open-northland/map-format';
 import {
   type Block,
   buildingFit,
@@ -11,8 +12,11 @@ import {
   type NamedBlock,
   nodeBlock,
   nodeMiss,
+  placeCovers,
   type Reach,
 } from '../terrain/index.js';
+
+type Place = ScriptDocument['places'][number];
 
 /** A node of a search, with its hexes from where the search starts. */
 export interface Candidate extends MapNode {
@@ -56,6 +60,8 @@ export interface SpotQuery {
    *  body holds fewer than any. */
   readonly minBody?: { readonly nodes: number; bodyNodes(label: number): number };
   readonly avoid: readonly { readonly node: MapNode; readonly distance: number }[];
+  /** Places a spot must lie outside, counted as avoided; left out for none. */
+  readonly avoidPlaces?: readonly Place[];
   /** The fewest objects of a kind round a spot, counted by `field`; left out for any. */
   readonly among?: { readonly field: DensityField; readonly min: number };
 }
@@ -129,7 +135,10 @@ export function searchSpots(context: FitContext, query: SpotQuery): SpotSearch {
     // Past the first miss a node is looked at further only while no spot and no near miss is known.
     const enough = () => found.length >= (spots.length > 0 || nearestMiss !== null ? 1 : ENOUGH_MISSES);
     const { hx, hy } = candidate;
-    if (query.avoid.some(({ node, distance }) => hexDistanceBetween(node.hx, node.hy, hx, hy) <= distance))
+    if (
+      query.avoid.some(({ node, distance }) => hexDistanceBetween(node.hx, node.hy, hx, hy) <= distance) ||
+      query.avoidPlaces?.some((place) => placeCovers(place, hx, hy))
+    )
       found.push('avoided');
     const continent = lattice.continent(hx, hy);
     if (!enough() && query.continent !== null && continent !== query.continent) found.push('otherContinent');
