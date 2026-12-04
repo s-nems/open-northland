@@ -37,7 +37,7 @@ export const APPLY_EDITS_DESCRIPTION = [
   '- {"op": "add_lines", "id", "conditions"?, "actions"?, "at"?} appends, or inserts in front of line at of one list.',
   '- {"op": "set_fields", "id", "list", "index", "expect": {"kind", fields}, "set": {fields}} changes fields of the line expect matches.',
   '- {"op": "remove_line", "id", "list", "index", "expect"} removes it, or the action row it starts.',
-  'Indexes count as read_script prints the lists. A rule takes one replace or delete, or a patch then line ops, each on the rule the ones before left.',
+  'index: as in read_script detail "full" JSON arrays. A rule takes one replace or delete, or a patch then line ops, each on what earlier ops left.',
   'Plan row ops (type plan, id the seat) work alike: add_condition (with "as": "$name"), add_task, set_condition, set_task, remove_condition, remove_task.',
   'A line is {"kind", fields}; search_catalogue gives each kind\'s fields, and an optional field left out takes the neutral value its signature shows. A text field or objective takes a text id, a $name, or the words ({"eng": "..."}): a new text, or its old one rewritten where nothing else names it.',
   "Every node written comes from find_spots or another answer; a unit stands only where the editor's placement takes it, and a refusal names the nearest node that does.",
