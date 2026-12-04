@@ -11,15 +11,21 @@ import { pageUsers } from '../groups.js';
 import type { OpHandler } from '../handler.js';
 import { type JsonPath, type Problem, problem } from '../problems.js';
 import { scriptUsers } from '../users.js';
-import { createsHeadquarters, membersAfter } from './left.js';
+import { createsHeadquarters, leavingUnits, membersAfter } from './left.js';
 
 type Unit = Batch['documents']['script']['units'][number];
 
-const LEAVE_EMPTY = '"uses": "leave_empty"';
+export const LEAVE_EMPTY = '"uses": "leave_empty"';
 
-/** The unit ids the batch deletes. */
-const deletedUnits = (batch: Batch): ReadonlySet<string> =>
-  new Set(batch.documents.script.units.filter((unit) => batch.deleted.has(unit.id)).map((unit) => unit.id));
+/** Whether `unit` is its seat's last headquarters once the batch is applied, its start: the seat
+ *  starts without it with the units it owns, as the editor warns its author before. */
+export function lastHeadquarters(unit: Unit, batch: Batch): boolean {
+  const { isHeadquarters } = batch.ports.content.checks;
+  if (unit.kind !== 'building' || !isHeadquarters(unit.house, unit.level)) return false;
+  if (createsHeadquarters(batch, unit.seat)) return false;
+  const lost = startsLost(batch.documents.script, leavingUnits(batch), isHeadquarters);
+  return lost.some((start) => start.seat === unit.seat);
+}
 
 /**
  * Why deleting `unit` waits for consent, as the editor asks its author before: it is the last member of
@@ -38,17 +44,9 @@ function lossProblems(unit: Unit, batch: Batch, path: JsonPath): Problem[] {
       problems.push(problem(path, 'inUse', message));
     }
   }
-  const { isHeadquarters } = batch.ports.content.checks;
-  if (
-    unit.kind === 'building' &&
-    isHeadquarters(unit.house, unit.level) &&
-    !createsHeadquarters(batch, unit.seat)
-  ) {
-    const lost = startsLost(batch.documents.script, deletedUnits(batch), isHeadquarters);
-    if (lost.some((start) => start.seat === unit.seat)) {
-      const message = `${qualified(unit.id)} is the last headquarters of seat ${unit.seat}, its start; without one the seat starts with the units it owns. Create its new headquarters in this batch, or write ${LEAVE_EMPTY} to delete it all the same.`;
-      problems.push(problem(path, 'inUse', message));
-    }
+  if (lastHeadquarters(unit, batch)) {
+    const message = `${qualified(unit.id)} is the last headquarters of seat ${unit.seat}, its start; without one the seat starts with the units it owns. Create its new headquarters in this batch, or write ${LEAVE_EMPTY} to delete it all the same.`;
+    problems.push(problem(path, 'inUse', message));
   }
   return problems;
 }

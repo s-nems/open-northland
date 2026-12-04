@@ -33,6 +33,7 @@ import { SIGNAL_HANDLER, TRIBUTE_HANDLER } from './slotted.js';
 import { TEXT_HANDLER } from './texts.js';
 import { labelStep } from './things.js';
 import { UNIT_HANDLER } from './units/units.js';
+import { UNIT_TYPE } from './units/value.js';
 
 /** The entity types `apply_edits` writes, in the order their creates apply: a folder and the things
  *  rules name are in place before a rule goes in. A new type registers here. */
@@ -139,7 +140,8 @@ function validateOp(handler: EntityHandler, op: ParsedOp, id: string, batch: Bat
 
 /** What `uses` a delete of each type takes: a unit consents to the losses its deletion leaves, every
  *  other type removes the rule lines naming it. */
-const usesOf = (type: EntityType): DeleteUses => (type === 'unit' ? 'leave_empty' : 'remove_lines');
+const LEAVE_EMPTY: DeleteUses = 'leave_empty';
+const usesOf = (type: EntityType): DeleteUses => (type === UNIT_TYPE ? LEAVE_EMPTY : 'remove_lines');
 
 /** The op's type and op word checked against the registry, and a delete's `uses` against its type. */
 function typeProblem(op: ParsedOp): Problem | null {
@@ -155,6 +157,10 @@ function typeProblem(op: ParsedOp): Problem | null {
       'unsupportedOp',
       `got "${op.op}". A ${op.type} takes the ops ${takes.join(', ')}.`,
     );
+  if (op.op === 'patch' && op.uses !== undefined && (op.type !== UNIT_TYPE || op.uses !== LEAVE_EMPTY)) {
+    const message = `got "${op.uses}". Only a unit's patch takes "uses": "${LEAVE_EMPTY}", which gives a seat's last headquarters to another seat.`;
+    return problem([...at, 'uses'], 'invalidValue', message);
+  }
   if (op.op !== 'delete' || op.uses === undefined || op.uses === usesOf(op.type)) return null;
   const message = `got "${op.uses}". A ${op.type}'s delete takes "uses": "${usesOf(op.type)}".`;
   return problem([...at, 'uses'], 'invalidValue', message);

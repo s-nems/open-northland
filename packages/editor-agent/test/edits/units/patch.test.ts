@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { rulesScript } from '../../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../../src/edits/index.js';
 import { createAgentSession } from '../../../src/session/index.js';
-import { agentMapPort, agentPorts, type TestPorts } from '../../support/agent-map.js';
+import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../../support/agent-map.js';
 import { handGround, handPlacement, terrainModel, terrainPorts } from '../../support/terrain-map.js';
 
 const apply = (ops: readonly unknown[], ports: TestPorts = terrainPorts()) =>
@@ -106,6 +107,31 @@ describe('apply_edits patching units', () => {
         "Read search_catalogue concept "ops" (missingField).",
       ]
     `);
+  });
+
+  it("gives a seat's last headquarters away only with the consent its deletion asks", async () => {
+    const ports = () => agentPorts(agentMapPort(agentModel(rulesScript(), { subMaps: false })));
+    const give = patch('u2', { seat: 2 });
+
+    const asked = await apply([give], ports());
+    const given = await apply([{ ...give, uses: 'leave_empty' }], ports());
+    const swapped = await apply([give, { op: 'delete', type: 'unit', id: 'u2' }], ports());
+    const other = await apply([{ ...patch('u3', { label: 'Bjorn' }), uses: 'remove_lines' }], ports());
+
+    expect(body(asked.text)).toEqual([
+      'ops[0].value.seat  inUse  u2 is the last headquarters of seat 1, its start; given to seat 2, seat 1 starts with the units it owns. Create its new headquarters in this batch, or write "uses": "leave_empty" to give it all the same.',
+    ]);
+    expect(given.isError, given.text).toBe(false);
+    expect(swapped.text).toContain('ops[1].id  sameTarget');
+    const headquarters = { kind: 'building', seat: 0, building: 'headquarters', at: { near: { seat: 0 } } };
+    const replaced = await apply([
+      patch('u1', { seat: 1 }),
+      { op: 'create', type: 'unit', value: headquarters },
+    ]);
+    expect(replaced.isError, replaced.text).toBe(false);
+    expect(body(other.text)).toEqual([
+      'ops[0].uses  invalidValue  got "remove_lines". Only a unit\'s patch takes "uses": "leave_empty", which gives a seat\'s last headquarters to another seat.',
+    ]);
   });
 
   it("heads the next answer with the player's move of a unit", async () => {

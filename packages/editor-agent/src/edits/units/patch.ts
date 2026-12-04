@@ -8,11 +8,12 @@ import { qualifiedId } from '../../session/index.js';
 import { nodeText } from '../../terrain/index.js';
 import type { Batch } from '../batch.js';
 import { unknownKeys } from '../envelope.js';
-import type { Draft, OpHandler, Validation } from '../handler.js';
+import type { Draft, OpHandler, OpOf, Validation } from '../handler.js';
 import { type JsonPath, type Problem, problem, sent } from '../problems.js';
 import { LABEL, type LabelWrite, labelOf, valuePath } from '../things.js';
+import { LEAVE_EMPTY, lastHeadquarters } from './delete.js';
 import { type ReadyPlacing, standingOf, standNear, standOn } from './layout.js';
-import { groupWritten, writeGroup } from './left.js';
+import { groupWritten, writeGroup, writeHeadquarters, writeReseated } from './left.js';
 import {
   AT,
   BUILDING,
@@ -166,6 +167,22 @@ export function regroup(draft: Draft, id: UnitId, group: GroupId | undefined, ba
   return `group ${was === undefined ? 'none' : qualified(was)} -> ${group === undefined ? 'none' : qualified(group)}`;
 }
 
+/** Registers that the patch `op` gives `unit` to seat `seat`; a seat's last headquarters goes only with
+ *  the consent its deletion asks, its seat left without a start. */
+function reseat(unit: Unit, seat: Seat, op: OpOf<'patch'>, batch: Batch): void {
+  writeReseated(batch, unit.id);
+  const { isHeadquarters } = batch.ports.content.checks;
+  if (unit.kind !== 'building' || !isHeadquarters(unit.house, unit.level)) return;
+  writeHeadquarters(batch, seat);
+  if (op.uses === 'leave_empty') return;
+  batch.deferred.push(() => {
+    if (!lastHeadquarters(unit, batch)) return [];
+    const name = qualifiedId(batch.map, batch.scope, unit.id);
+    const message = `${name} is the last headquarters of seat ${unit.seat}, its start; given to seat ${seat}, seat ${unit.seat} starts with the units it owns. Create its new headquarters in this batch, or write ${LEAVE_EMPTY} to give it all the same.`;
+    return [problem(['ops', op.index, 'value', SEAT], 'inUse', message)];
+  });
+}
+
 /** Moves a unit, raises a building to another level, gives a unit to another seat, a person another
  *  job, and writes a unit's group and label; a move stands where the editor's placement takes it. */
 export const UNIT_PATCH: OpHandler<'patch'> = {
@@ -229,6 +246,8 @@ export const UNIT_PATCH: OpHandler<'patch'> = {
       node = position === null ? null : stood.value;
     }
     if (group.value.written) writeGroup(batch, id, group.value.group);
+    const given = seat === null || 'code' in seat || !seat.ok ? null : seat.value.seat;
+    if (given !== null && given !== unit.seat) reseat(unit, given, op, batch);
     const write: UnitWrite = {
       node,
       level: raised,

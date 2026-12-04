@@ -33,7 +33,7 @@ const OP_SCHEMAS = {
   create: z.object({ as: Key.optional(), value: record.optional() }),
   // A replace without if_match is refused by the engine, which knows the etag to print.
   replace: z.object({ id: Key, if_match: Key.optional(), value: record }),
-  patch: z.object({ id: Key, if_match: Key.optional(), value: record }),
+  patch: z.object({ id: Key, if_match: Key.optional(), value: record, uses: z.enum(DELETE_USES).optional() }),
   delete: z.object({
     id: Key,
     if_match: Key.optional(),
@@ -133,7 +133,7 @@ const KEY_TEXTS: Readonly<Record<string, string>> = {
   id: 'the id of the entity, or the $name of one this batch creates where the op allows it',
   if_match: 'the etag the entity was read with',
   value: 'an object',
-  uses: '"remove_lines": the rule lines naming the deleted entity go with it; "leave_empty" (a unit): delete it though it leaves a named group without members or its seat without headquarters',
+  uses: '"remove_lines": the rule lines naming the deleted entity go with it; "leave_empty" (a unit): delete it, or patch its seat, though it leaves a named group without members or its seat without headquarters',
   folder: 'a folder id "f<n>", or the $name of a folder this batch creates',
   before: 'a rule id "r<n>", a $name of a rule this batch creates, or null for the end of the folder',
   after: 'a rule id "r<n>" or a $name of a rule this batch creates: the moved rule goes right after it',
