@@ -49,7 +49,10 @@ const FIRST_SECTION_NODE = 1;
 const MAP_NODES = 40;
 const FELLED = { hx: 20, hy: 20 } as const;
 
-function simAt(factor: number, options: Omit<ConstructorParameters<typeof Simulation>[0], 'seed'> = {}) {
+function simAt(
+  factor: number,
+  options: Partial<Omit<ConstructorParameters<typeof Simulation>[0], 'seed'>> = {},
+) {
   const sim = new Simulation({ seed: 7, content: testContent(), ...options });
   setCustomRules(sim.world, { workSlowdownFactor: factor });
   return sim;
