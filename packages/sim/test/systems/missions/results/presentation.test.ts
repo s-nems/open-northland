@@ -190,14 +190,14 @@ describe('SelectHuman and SetHumanName', () => {
     return sim;
   }
 
-  it('select the first human carrying the id, and report an id nobody carries', () => {
+  it('follow the first human carrying a nonzero id without selecting it, whatever the flag, and report an id nobody carries', () => {
     const sim = withHuman([
       { opcode: 'SelectHuman', humanId: HUMAN, flag: false },
       { opcode: 'SelectHuman', humanId: HUMAN + 1, flag: true },
     ]);
     sim.run(LOAD_PASS);
     const humans = sim.events.current().filter((e) => e.kind === 'missionSelectHuman');
-    expect(humans).toEqual([{ kind: 'missionSelectHuman', entity: expect.any(Number), select: true }]);
+    expect(humans).toEqual([{ kind: 'missionSelectHuman', entity: expect.any(Number), select: false }]);
     expect(sim.events.current()).toContainEqual({
       kind: 'missionResultFailed',
       mission: 0,
@@ -205,8 +205,8 @@ describe('SelectHuman and SetHumanName', () => {
     });
   });
 
-  it('id 0 selects the lowest unnumbered human of any player', () => {
-    const sim = firingSim([{ opcode: 'SelectHuman', humanId: UNTAGGED_GROUP_NUMBER, flag: false }]);
+  it('id 0 selects and follows the lowest unnumbered human of any player, whatever the flag', () => {
+    const sim = firingSim([{ opcode: 'SelectHuman', humanId: UNTAGGED_GROUP_NUMBER, flag: true }]);
     spawn(sim, { player: OWNER, missionId: HUMAN });
     spawn(sim, { player: OTHER_PLAYER, at: FAR });
     spawn(sim, { player: OWNER });

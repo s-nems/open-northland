@@ -603,7 +603,9 @@ export const RESULT_ROWS = {
   moveCamera: { category: 'messages', aliases: ['camera', 'view'] },
   selectPerson: {
     category: 'messages',
-    readings: byFlag('followOnly'),
+    readings: reads(['untagged', 'group'] as const, (line: ResultOf<'selectPerson'>) =>
+      untaggedKind(line.people) === 'people' ? 'untagged' : 'group',
+    ),
     aliases: ['camera', 'select', 'follow'],
   },
   startEarthquake: { category: 'messages', aliases: ['earthquake', 'quake', 'shake'] },

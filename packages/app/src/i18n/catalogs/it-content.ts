@@ -734,7 +734,7 @@ export const itContent = {
     presentation: {
       title: 'Presentazione da script',
       summary:
-        "Ciò che uno script della mappa mostra invece di cambiare: la pagina di briefing che apre, due righe informative nell'angolo in alto a destra (una con un conteggio aggiornato), l'eroe che nomina e seleziona, la telecamera che sposta, il segnale che pianta, la pioggia che fa cadere e il terreno che fa tremare. Pochi secondi dopo, una seconda pagina si aggiunge alla prima, che la finestra sfoglia con i pulsanti precedente e successivo, un anello magico circonda il guado e la prima riga informativa scompare.",
+        "Ciò che uno script della mappa mostra invece di cambiare: la pagina di briefing che apre, due righe informative nell'angolo in alto a destra (una con un conteggio aggiornato), l'eroe che nomina, la telecamera che sposta e che poi segue l'eroe, il segnale che pianta, la pioggia che fa cadere e il terreno che fa tremare. Pochi secondi dopo, una seconda pagina si aggiunge alla prima, che la finestra sfoglia con i pulsanti precedente e successivo, un anello magico circonda il guado e la prima riga informativa scompare.",
       strings: {
         '1': 'Leggi il briefing inviato dagli anziani.',
         '2': 'Tieni il guado fino al disgelo.',

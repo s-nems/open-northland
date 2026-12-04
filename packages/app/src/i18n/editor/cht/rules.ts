@@ -732,8 +732,8 @@ export const rules = {
       },
       startEarthquake: '引發持續 {seconds} 的地震',
       selectPerson: {
-        on: '讓視角跟隨群組 {people}的第一個人，但不選取此人',
-        off: '選取群組 {people}的第一個人，並讓視角跟隨此人',
+        untagged: '選取群組 {people}的第一個人，並讓視角跟隨此人',
+        group: '讓視角跟隨群組 {people}的第一個人，但不選取此人',
       },
       addGoodsInArea: {
         on: '在區域 {area} 放下：{amount} × {good}，放在地上和玩家 {seat} 的建築中',

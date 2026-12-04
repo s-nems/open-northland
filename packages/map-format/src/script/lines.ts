@@ -305,6 +305,11 @@ interface FieldSpec {
   readonly field: string;
   readonly value: LineValue;
 }
+/** A parameter of the original's row the game does not read: no field stores it, and a line lowers it
+ *  as `lowered`. */
+interface UnreadSpec {
+  readonly lowered: unknown;
+}
 
 /** The parameter kinds without a field of their own: the two that only ever come as a pair, and a
  *  line's second seat, which every opcode names by its role. */
@@ -370,7 +375,7 @@ type Slot<P extends ParamKinds> = P extends readonly [
 
 type Overrides = {
   readonly [Op in OpcodeName]?: {
-    readonly [S in Slot<ParamsOf<RowOf<OpcodeTables, Op>>>]?: FieldSpec;
+    readonly [S in Slot<ParamsOf<RowOf<OpcodeTables, Op>>>]?: FieldSpec | UnreadSpec;
   };
 };
 
@@ -527,8 +532,8 @@ const LINE_OVERRIDES = {
     flag: { field: 'weather', value: 'weather' },
     amount: { field: 'density', value: 'density' },
   },
-  /** True follows the person with the camera without selecting them. */
-  SelectHuman: { flag: { field: 'followOnly', value: 'flag' } },
+  /** The game reads no flag: the group alone decides whether the person is selected too. */
+  SelectHuman: { flag: { lowered: false } },
   AddGoodsToMapArea: { flag: HOUSES_FIRST },
   RemoveGoodsFromMapArea: { flag: HOUSES_FIRST },
   ChangeMissionIdOfHumanInRange: { humanId: INTO_PEOPLE },
@@ -773,6 +778,8 @@ export interface LinePick<Opcode extends string = string> {
   /** The rings the opcode falls short of its range by: its one area field stores the circle it acts
    *  on, and the range it runs with is that many hexes larger. */
   readonly ringsShort?: number;
+  /** The parameters the game does not read, which no field stores, with what a line lowers each as. */
+  readonly unreadParams?: Readonly<Record<string, unknown>>;
 }
 
 /** The stored fields of each kind of one list, the opcodes each kind runs as, the kind every opcode is
@@ -789,7 +796,7 @@ export interface LineTable<Name extends string, Opcode extends string> {
 export interface LineTableParts {
   /** By opcode name, then by parameter kind or `first+second` pair. */
   readonly overrides: {
-    readonly [op: string]: { readonly [slot: string]: FieldSpec | undefined } | undefined;
+    readonly [op: string]: { readonly [slot: string]: FieldSpec | UnreadSpec | undefined } | undefined;
   };
   /** The kind each opcode is stored as; an opcode without one keeps its name. */
   readonly names: { readonly [op: string]: string | undefined };
@@ -804,20 +811,28 @@ function ownField({ field, value, into, ...rest }: OwnField & { readonly default
   return { name: field, value, into: [into], ...('default' in rest ? { default: rest.default } : {}) };
 }
 
+/** The fields an opcode's row stores, and the parameters it does not read with what each lowers as. */
+interface RowFields {
+  readonly fields: readonly LineField[];
+  readonly unread: Readonly<Record<string, unknown>>;
+}
+
 /**
  * The fields of the opcode `op` of parameters `params` in their order: a pair the opcode's overrides
  * `own` or {@link PAIR_FIELDS} name becomes one field, every other parameter takes its override or its
- * kind's field. Throws when a paired parameter stands alone or a second seat has no role.
+ * kind's field; an override the game does not read stores none. Throws when a paired parameter stands
+ * alone or a second seat has no role.
  */
 function rowFields(
   op: string,
   params: readonly string[],
-  own: { readonly [slot: string]: FieldSpec | undefined },
-): LineField[] {
+  own: { readonly [slot: string]: FieldSpec | UnreadSpec | undefined },
+): RowFields {
   const pairs: Readonly<Record<string, FieldSpec | undefined>> = PAIR_FIELDS;
   const kinds: Readonly<Record<string, FieldSpec | undefined>> = KIND_FIELDS;
   const names: Readonly<Record<string, { readonly field: string } | undefined>> = MISSION_PARAMS;
-  const list: LineField[] = [];
+  const fields: LineField[] = [];
+  const unread: Record<string, unknown> = {};
   for (let at = 0; at < params.length; ) {
     const kind = params[at];
     const next = params[at + 1];
@@ -827,10 +842,12 @@ function rowFields(
     const spec = paired ?? own[kind] ?? kinds[kind];
     if (spec === undefined) throw new Error(`${op}: ${kind} stands without its pair or its role`);
     const taken = paired === undefined || next === undefined ? [kind] : [kind, next];
-    list.push({ name: spec.field, value: spec.value, into: taken.map((each) => names[each]?.field ?? each) });
+    const into = taken.map((each) => names[each]?.field ?? each);
+    if ('lowered' in spec) for (const param of into) unread[param] = spec.lowered;
+    else fields.push({ name: spec.field, value: spec.value, into });
     at += taken.length;
   }
-  return list;
+  return { fields, unread };
 }
 
 /** The named group a line that gives a group writes for none. */
@@ -1045,12 +1062,21 @@ export function lineTable<Name extends string, Opcode extends string>(
   parts: LineTableParts,
 ): LineTable<Name, Opcode> {
   const opcodeFields = new Map<string, readonly LineField[]>();
+  const unreadOf = new Map<string, Readonly<Record<string, unknown>>>();
   const define = (op: string, list: readonly LineField[]): void => {
     if (opcodeFields.has(op)) throw new Error(`two opcodes are named ${op}`);
     opcodeFields.set(op, list);
   };
-  for (const [op, ...params] of rows) define(op, rowFields(op, params, parts.overrides[op] ?? {}));
+  for (const [op, ...params] of rows) {
+    const { fields: list, unread } = rowFields(op, params, parts.overrides[op] ?? {});
+    define(op, list);
+    if (Object.keys(unread).length > 0) unreadOf.set(op, unread);
+  }
   for (const [op, list] of Object.entries(parts.own)) define(op, list.map(ownField));
+  const withUnread = (pick: LinePick): LinePick => {
+    const unread = unreadOf.get(pick.opcode);
+    return unread === undefined ? pick : { ...pick, unreadParams: unread };
+  };
   const byKind = new Map<string, string[]>();
   for (const op of opcodeFields.keys()) {
     const name = parts.names[op] ?? op;
@@ -1064,10 +1090,10 @@ export function lineTable<Name extends string, Opcode extends string>(
     const added = (parts.added[name] ?? []).map(ownField);
     const built = kindTable(name, ops, (op) => opcodeFields.get(op) ?? [], parts.picks[name], added);
     fields[name] = built.stored;
-    picks[name] = built.picks;
+    picks[name] = built.picks.map(withUnread);
     for (const [op, pick] of built.imports) {
       kinds[op] = name;
-      imports[op] = pick;
+      imports[op] = withUnread(pick);
     }
   }
   for (const [name, shared] of Object.entries(parts.shared ?? {})) {

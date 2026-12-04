@@ -610,7 +610,7 @@ export type SimEvent =
       readonly point: HalfCellNode;
     }
   | {
-      /** A `SelectHuman` result: the view follows `entity`, and with `select` also selects it. */
+      /** A `SelectHuman` result: the view follows `entity`, and with `select` (id 0) also selects it. */
       readonly kind: 'missionSelectHuman';
       readonly entity: Entity;
       readonly select: boolean;

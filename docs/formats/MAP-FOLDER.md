@@ -66,6 +66,7 @@ change form as the game reads them; only `roundedTime`, `keptGroups` and `filmle
 | too few or too many tokens | 0 per missing token, surplus dropped, as the mission decoder |
 | `ExploreArea` with a zero in point or range | `'wholeMap'` |
 | `SetGuiMarker` to (0, 0) | `'clear'` |
+| `SelectHuman` flag | dropped: the game does not read it, so `selectPerson` stores none and lowers it as 0 |
 | `ChangeAnimalPlayerIdInArea` amount below 1 | `'all'` |
 | `SetAnimal` of a job neither `adult_animal` nor `baby_animal` | `'adult'` (`grownAnimal`): the game spawns it grown |
 | group number 0 | `'none'` where the line gives a group to what it makes, counts or renumbers; where it reads a group, the untagged group of the field's kind (`'untaggedPeople'`, `'untaggedVehicles'`, `'untaggedBuildings'`, `'untaggedAnimals'`), every unit of that kind never given a group |

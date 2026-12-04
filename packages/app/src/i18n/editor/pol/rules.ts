@@ -901,8 +901,8 @@ export const rules = {
       },
       startEarthquake: 'wywołaj trzęsienie ziemi na {seconds}',
       selectPerson: {
-        on: 'śledź kamerą pierwszą osobę z grupy {people}, bez zaznaczania',
-        off: 'zaznacz pierwszą osobę z grupy {people} i śledź ją kamerą',
+        untagged: 'zaznacz pierwszą osobę z grupy {people} i śledź ją kamerą',
+        group: 'śledź kamerą pierwszą osobę z grupy {people}, nie zaznaczając jej',
       },
       addGoodsInArea: {
         on: 'połóż w obszarze {area}: {amount} × {good}, na ziemi i w budynkach gracza {seat}',

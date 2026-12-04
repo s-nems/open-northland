@@ -4247,12 +4247,9 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "followOnly": {
-                            "type": ["boolean", "null"]
                           }
                         },
-                        "required": ["kind", "people", "followOnly"],
+                        "required": ["kind", "people"],
                         "additionalProperties": false
                       },
                       {

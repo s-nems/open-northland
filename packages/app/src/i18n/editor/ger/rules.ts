@@ -882,8 +882,8 @@ export const rules = {
       },
       startEarthquake: 'löse ein Erdbeben aus, das {seconds} dauert',
       selectPerson: {
-        on: 'folge der ersten Person aus Gruppe {people} mit der Kamera, ohne sie auszuwählen',
-        off: 'wähle die erste Person aus Gruppe {people} aus und folge ihr mit der Kamera',
+        untagged: 'wähle die erste Person aus Gruppe {people} aus und folge ihr mit der Kamera',
+        group: 'folge der ersten Person aus Gruppe {people} mit der Kamera, ohne sie auszuwählen',
       },
       addGoodsInArea: {
         on: 'verteile im Gebiet {area}: {amount} × {good}, auf den Boden und in die Gebäude von Spieler {seat}',

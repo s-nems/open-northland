@@ -732,7 +732,7 @@ export const deContent = {
     presentation: {
       title: 'Darstellung per Skript',
       summary:
-        'Was ein Kartenskript anzeigt, statt Spielzustände zu ändern: Es öffnet eine Auftragsseite, zeigt oben rechts zwei Infozeilen an, eine davon mit aktueller Personenzahl, benennt und wählt einen Helden aus, bewegt die Kamera, setzt eine Markierung, lässt Regen einsetzen und den Boden beben. Einige Sekunden später kommt eine zweite Seite hinzu; mit den Schaltflächen für die vorherige und nächste Seite lässt sich im Fenster blättern. Ein magischer Ring umgibt die Furt, und die erste Infozeile wird gelöscht.',
+        'Was ein Kartenskript anzeigt, statt Spielzustände zu ändern: Es öffnet eine Auftragsseite, zeigt oben rechts zwei Infozeilen an, eine davon mit aktueller Personenzahl, benennt einen Helden, bewegt die Kamera und lässt sie dann dem Helden folgen, setzt eine Markierung, lässt Regen einsetzen und den Boden beben. Einige Sekunden später kommt eine zweite Seite hinzu; mit den Schaltflächen für die vorherige und nächste Seite lässt sich im Fenster blättern. Ein magischer Ring umgibt die Furt, und die erste Infozeile wird gelöscht.',
       strings: {
         '1': 'Lies die Nachricht der Ältesten.',
         '2': 'Halte die Furt bis zum Tauwetter.',

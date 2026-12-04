@@ -2,6 +2,7 @@ import {
   MAP_WEATHER_DENSITY_FULL,
   MISSION_GUI_MARKERS,
   MISSION_WEATHER_DENSITY_SCALE,
+  UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import { deliverMissionBriefing, nameHuman } from '../../../components/index.js';
 import { retainMissionPresentation } from '../../../components/missions/presentation.js';
@@ -37,8 +38,9 @@ export function moveScriptedCamera(
   pass.ctx.events.emit({ kind: 'missionCamera', point: { ...op.point } });
 }
 
-/** Follow the first human carrying the id, and select it too unless the flag says follow only. A
- *  missing human is the map's own data and reported as such. */
+/** Follow the first human carrying the id, and select it too where the id is 0, the humans never given
+ *  one; the flag is not read (original behavior, a reading). A missing human is the map's own data and
+ *  reported as such. */
 export function selectScriptedHuman(
   pass: MissionPass,
   mission: number,
@@ -49,7 +51,11 @@ export function selectScriptedHuman(
     pass.reportFailed(mission, op.opcode);
     return;
   }
-  pass.ctx.events.emit({ kind: 'missionSelectHuman', entity: first, select: !op.flag });
+  pass.ctx.events.emit({
+    kind: 'missionSelectHuman',
+    entity: first,
+    select: op.humanId === UNTAGGED_GROUP_NUMBER,
+  });
 }
 
 /** Name the first human carrying the id after the map's own string. */

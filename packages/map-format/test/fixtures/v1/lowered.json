@@ -4386,7 +4386,7 @@
               "other": [],
               "results": [
                 {
-                  "flag": true,
+                  "flag": false,
                   "humanId": 1,
                   "opcode": "SelectHuman"
                 }

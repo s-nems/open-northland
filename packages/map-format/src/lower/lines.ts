@@ -293,8 +293,8 @@ function refusedPick(
 /**
  * A typed line of a table of `fields` and `picks` as the line the game runs: the opcode it picks
  * (`linePick`) with the parameters its fields stand for, the range of an opcode that falls short of it
- * widened. Throws `ScriptNotLowered` where no pick runs it, for an empty field or an id that names
- * nothing.
+ * widened, and the parameters the game does not read as the pick lowers them. Throws `ScriptNotLowered`
+ * where no pick runs it, for an empty field or an id that names nothing.
  */
 export function lowerLine(
   scope: LineScope,
@@ -312,7 +312,7 @@ export function lowerLine(
   const range = area?.into[1];
   if (pick.ringsShort !== undefined && range !== undefined)
     params[range] = Math.min(Number(params[range]) + pick.ringsShort, INT32_MAX);
-  return { opcode: pick.opcode, ...params };
+  return { opcode: pick.opcode, ...params, ...pick.unreadParams };
 }
 
 // The field tables drive the shapes, so each built line is asserted into the union they describe.

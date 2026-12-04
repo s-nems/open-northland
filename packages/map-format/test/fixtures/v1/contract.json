@@ -388,7 +388,7 @@
       "removeVehiclesCapped": ["vehicles: vehicles", "withCrew: flag"],
       "returnToMainMap": [],
       "revealArea": ["seat: seat", "area: areaOrWholeMap"],
-      "selectPerson": ["people: people", "followOnly: flag"],
+      "selectPerson": ["people: people"],
       "sendGroup": ["group: group", "point: point"],
       "setAreaMarkers": ["area: area", "placed: flag", "step: count", "style: markerStyle"],
       "setBuildBanInArea": ["area: area", "forbidden: flag"],

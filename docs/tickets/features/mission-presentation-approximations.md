@@ -10,8 +10,8 @@ snow and sand still needs a running-game comparison and a reliable visible-secto
 
 `SelectHuman` follows a human, including a rider's vehicle, until the target disappears, another
 script camera result runs, or the player moves or zooms the view. Confirm interruption and attachment
-behavior in the running original, and resolve the edition difference in the selection flag described
-in `docs/formats/MISSIONS.md` before changing that flag's semantics.
+behavior in the running original, and that the owned build too selects for id 0 only and ignores the
+flag (`docs/formats/MISSIONS.md` result 63).
 
 ## Verify
 

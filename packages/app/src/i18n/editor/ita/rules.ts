@@ -888,8 +888,8 @@ export const rules = {
       },
       startEarthquake: 'avvia un terremoto per {seconds}',
       selectPerson: {
-        on: 'segui con la telecamera la prima persona del gruppo {people}, senza selezionarla',
-        off: 'seleziona la prima persona del gruppo {people} e seguila con la telecamera',
+        untagged: 'seleziona la prima persona del gruppo {people} e seguila con la telecamera',
+        group: 'segui con la telecamera la prima persona del gruppo {people}, senza selezionarla',
       },
       addGoodsInArea: {
         on: "distribuisci nell'area {area}: {amount} × {good}, a terra e negli edifici del giocatore {seat}",

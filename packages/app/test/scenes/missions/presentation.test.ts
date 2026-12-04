@@ -32,12 +32,13 @@ it('fires every display event on the load pass, the briefing last', () => {
   ]);
   const cutscene = sim.events.current().find((e) => e.kind === 'missionCutscene');
   expect(cutscene).toEqual({ kind: 'missionCutscene', mission: 0, page: BRIEFING_PAGE, replay: true });
-  const selected = sim.events.current().find((e) => e.kind === 'missionSelectHuman');
-  if (selected?.kind !== 'missionSelectHuman') throw new Error('no selection');
-  expect(selected.select).toBe(true);
-  // The one selected is the hero, the only settler carrying the script's id.
+  const followed = sim.events.current().find((e) => e.kind === 'missionSelectHuman');
+  if (followed?.kind !== 'missionSelectHuman') throw new Error('no follow');
+  // A nonzero id is followed, never selected.
+  expect(followed.select).toBe(false);
+  // The one followed is the hero, the only settler carrying the script's id.
   const [hero] = systems.missionObjects(sim.world, HERO_ID);
-  expect(hero).toBe(selected.entity);
+  expect(hero).toBe(followed.entity);
   // The follow-up timer elapses on the second cadence pass; its page keeps the replayable one where
   // it was.
   sim.run(2 * systems.MISSION_EVALUATION_TICKS - LOAD_PASS);

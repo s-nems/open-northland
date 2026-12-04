@@ -10,6 +10,7 @@ import {
   MISSION_GOALS,
   MISSION_RESULTS,
   RESULTS_NOT_RUN,
+  UNTAGGED_GROUP_NUMBER,
   VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import { describe, expect, expectTypeOf, it } from 'vitest';
@@ -95,6 +96,20 @@ describe('typed-line table', () => {
     });
     expect(table.imports.Praise?.fields).toEqual(table.fields.praisePeople);
     expect(table.kinds).toEqual({ None: 'None', Praise: 'praisePeople' });
+  });
+
+  it('stores no field for a parameter the game does not read, and lowers it as the override names', () => {
+    const table = lineTable([['Follow', 'humanId', 'flag']], {
+      ...NO_PARTS,
+      overrides: { Follow: { flag: { lowered: false } } },
+    });
+    expect(table.fields).toEqual({ Follow: [{ name: 'people', value: 'people', into: ['humanId'] }] });
+    const line = { kind: 'Follow', people: 'untaggedPeople' };
+    expect(lowerLine(NOTHING, table.fields, table.picks, line, 'line')).toEqual({
+      opcode: 'Follow',
+      humanId: UNTAGGED_GROUP_NUMBER,
+      flag: false,
+    });
   });
 
   it('refuses a table it cannot store: two parameters under one name, half of a pair, a second seat without a role, a name twice', () => {
@@ -674,9 +689,10 @@ describe('lowering a typed line', () => {
   /** The line of kind `kind` a line of sevens is imported as by `pick`: the fields it reads as
    *  {@link lineOf} fills them, the fields that pick its opcode holding their values. */
   const importedOf = (kind: string, pick: LinePick) => ({ ...lineOf(kind, pick.fields), ...pick.values });
-  /** What the original decodes of a line of sevens of `row`, the range widened by the rings the pick of
-   *  its opcode falls short of it by. */
-  const decodedOf = (decoded: Readonly<Record<string, unknown>>, pick: LinePick) => {
+  /** What the original decodes of a line of sevens of `row`, a parameter the game does not read as
+   *  the pick lowers it, the range widened by the rings the pick of its opcode falls short of it by. */
+  const decodedOf = (source: Readonly<Record<string, unknown>>, pick: LinePick) => {
+    const decoded = { ...source, ...pick.unreadParams };
     const range = pick.fields.find((field) => field.value === 'area')?.into[1];
     if (pick.ringsShort === undefined || range === undefined) return decoded;
     return { ...decoded, [range]: Number(decoded[range]) + pick.ringsShort };

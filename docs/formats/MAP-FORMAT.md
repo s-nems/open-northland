@@ -605,6 +605,9 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   clears the circle its area draws ([MISSIONS.md](MISSIONS.md) result 69). An alias is only imported:
   `groupPeopleInArea` lowers as `ChangeHumanObjectIdInArea` and is imported from
   `ChangeMissionIdOfHumanInRange` too.
+- A parameter the game does not read has no field and lowers as 0 (`unreadParams`): `selectPerson`
+  stores no flag, and its group alone decides what it does ([MISSIONS.md](MISSIONS.md) result 63):
+  the first of the untagged people is selected and followed, a group's first person only followed.
 - A condition is a statement, subject first; counting ones end in `Count` (heads, things) or `Amount`
   (goods), then `InArea`. An action is an order, verb first; set and clear is `set<Thing><State>` with
   a boolean named as the state. No kind is both.
@@ -668,7 +671,6 @@ Fields with a meaning their name does not give:
 | `set*Behavior`, `setStorySign`, `setAreaMarkers` | `active`, `placed` | state after the line; false removes |
 | `setAreaMarkers` | `step`, `style` | every which ring step takes a marker; plain markers or a magic circle |
 | `damageBuildingsInArea` | `except` | buildings group the damage spares |
-| `selectPerson` | `followOnly` | camera follows without selecting |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
 | `placeObject` | `size`, `force` | size, 0 clears the point; replace what stands there |
 | `placeChest` | `object`, `contents`, `force` | a closed chest's graphic; what it hands out; as `placeObject` |

@@ -729,7 +729,7 @@ export const plContent = {
     presentation: {
       title: 'Prezentacja skryptu',
       summary:
-        'To, co skrypt mapy pokazuje, a nie zmienia: otwiera stronę odprawy, wypisuje dwa wiersze informacji w prawym górnym rogu (jeden z bieżącą liczbą osadników), nadaje imię bohaterowi i go zaznacza, przesuwa kamerę, stawia znacznik, sprowadza deszcz i trzęsie ziemią. Po kilku sekundach do pierwszej strony dochodzi druga, a okno przechodzi między nimi przyciskami wstecz i dalej, wokół brodu staje magiczny krąg, a pierwszy wiersz znika.',
+        'To, co skrypt mapy pokazuje, a nie zmienia: otwiera stronę odprawy, wypisuje dwa wiersze informacji w prawym górnym rogu (jeden z bieżącą liczbą osadników), nadaje imię bohaterowi, przesuwa kamerę, która potem podąża za bohaterem, stawia znacznik, sprowadza deszcz i trzęsie ziemią. Po kilku sekundach do pierwszej strony dochodzi druga, a okno przechodzi między nimi przyciskami wstecz i dalej, wokół brodu staje magiczny krąg, a pierwszy wiersz znika.',
       strings: {
         '1': 'Przeczytaj odprawę od starszyzny.',
         '2': 'Utrzymaj bród do odwilży.',

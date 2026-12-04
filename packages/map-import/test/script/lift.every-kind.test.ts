@@ -8,7 +8,7 @@ import {
   type MissionParamKind,
   RESULTS_NOT_RUN,
 } from '@open-northland/data';
-import { lowerScript } from '@open-northland/map-format';
+import { type LinePick, lowerScript, RESULT_IMPORTS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { CONVERSION_VIEW } from '../support/maps.js';
 import { liftIni, ruleOf } from '../support/script.js';
@@ -101,15 +101,17 @@ describe('every kind of the original, lifted and lowered', () => {
     }
   });
 
-  it('gives the result the original reads of its own line, of every result the game runs', () => {
+  it('gives the result the original reads of its own line, of every result the game runs, a parameter it does not read as the format lowers it', () => {
     const notRun: readonly string[] = RESULTS_NOT_RUN;
+    const imports: Readonly<Partial<Record<string, LinePick>>> = RESULT_IMPORTS;
     for (const row of MISSION_RESULTS) {
       const tokens = lineOf(row);
       const line = written('result', tokens);
       const decoded = decodeOriginalResult({ key: 'result', values: tokens });
       if (notRun.includes(decoded.opcode)) continue;
       const opcode = LOWERED_AS[decoded.opcode] ?? decoded.opcode;
-      expect(throughTheFormat(line)?.results, line).toEqual([{ ...decoded, opcode }]);
+      const unread = imports[decoded.opcode]?.unreadParams;
+      expect(throughTheFormat(line)?.results, line).toEqual([{ ...decoded, ...unread, opcode }]);
     }
   });
 });

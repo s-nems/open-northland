@@ -730,7 +730,7 @@ export const enContent = {
     presentation: {
       title: 'Script presentation',
       summary:
-        'What a map script shows rather than changes: the briefing page it opens, two info lines in the top-right corner (one with a live head-count), the hero it names and selects, the camera it moves, the marker it plants, the rain it starts and the ground it shakes. A few seconds on, a second page joins the first, which the window walks with its prev and next buttons, a magic ring surrounds the ford and the first info line clears.',
+        'What a map script shows rather than changes: the briefing page it opens, two info lines in the top-right corner (one with a live head-count), the hero it names, the camera it moves and then sets to follow the hero, the marker it plants, the rain it starts and the ground it shakes. A few seconds on, a second page joins the first, which the window walks with its prev and next buttons, a magic ring surrounds the ford and the first info line clears.',
       strings: {
         '1': 'Read the briefing the elders sent.',
         '2': 'Hold the ford until the thaw.',

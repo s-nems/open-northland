@@ -8,9 +8,9 @@ import type { SceneDefinition } from '../types.js';
  * What a map script shows rather than changes. On its first pass the script opens briefing page 500,
  * writes two info lines for the seat (a plain one and a live head-count of the settlers at the ford),
  * names the hero after the scene's string table, plants a GUI marker, moves the camera to the ford,
- * plays a sound there, starts rain over it, shakes the ground and selects the hero. On the second a
- * follow-up mission opens page 501 without the replay flag, so the window's prev and next buttons
- * appear, rings the ford with magic markers and clears the first info line. The goal list shows the
+ * plays a sound there, starts rain over it, shakes the ground and has the camera follow the hero. On
+ * the second a follow-up mission opens page 501 without the replay flag, so the window's prev and next
+ * buttons appear, rings the ford with magic markers and clears the first info line. The goal list shows the
  * three visible missions with their marks: the opening one done, the ford one open, the hall one
  * idle. The browser view pairs this with the mission window and the top-right info lines.
  */

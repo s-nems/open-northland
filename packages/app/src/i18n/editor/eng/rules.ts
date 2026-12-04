@@ -864,8 +864,8 @@ export const rules = {
       },
       startEarthquake: 'start an earthquake for {seconds}',
       selectPerson: {
-        on: 'follow the first person of group {people} with the camera, without selecting them',
-        off: 'select the first person of group {people} and follow them with the camera',
+        untagged: 'select the first person of group {people} and follow them with the camera',
+        group: 'follow the first person of group {people} with the camera, without selecting them',
       },
       addGoodsInArea: {
         on: 'drop in area {area}: {amount} × {good}, on the ground and into the buildings of player {seat}',
