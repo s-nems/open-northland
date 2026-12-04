@@ -12,7 +12,7 @@ describe('get_map_overview', () => {
     const ports = agentPorts();
     ports.host.shown = {
       scope: null,
-      selected: ['u1', 'g1'],
+      selected: ['u1', 'gp200'],
       visible: { minHx: 0, maxHx: 40, minHy: 0, maxHy: 30 },
     };
     const reply = await overview(ports);
@@ -38,7 +38,7 @@ describe('get_map_overview', () => {
       main:f2 "Koniec": 2 rules
       Things: 4 places (point 1, area 2, square 1), 2 groups (people 1, buildings 1), 3 units (person 2, building 1), 1 signal, 1 tribute, 1 text, 1 page. find_things lists them.
       Problems on the whole map: 5 block play, 3 warnings, 1 to do. get_problems lists them.
-      Player: looking at scope main, nodes 0,0 to 40,30; selected main:u1, main:g1."
+      Player: looking at scope main, nodes 0,0 to 40,30; selected main:u1, main:gp200."
     `);
   });
 

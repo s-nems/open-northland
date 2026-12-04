@@ -40,7 +40,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
       facts: [
         'Without conditions, "all", "half" and "none" hold and "any" does not.',
         'Every condition is judged on each check, in order. A condition of kind never holds on no check: a rule that requires all of its conditions, never among them, never fires.',
-        'A rule off at the start, labelled by a run of hyphens ("--- Act 2 ---"), with no action and no condition but never, is a divider: the editor draws it as a line between rules and no check calls it never switched on.',
+        'A divider is a rule labelled by a run of hyphens ("--- Act 2 ---"), off at the start, not visible, without objective, action or repeat, with no condition but never, and named by no line: the editor draws it as a line between rules and no check calls it never switched on.',
       ],
       terms: ['all', 'any', 'half', 'none', 'never', 'conditions', 'and', 'or', 'divider', 'separator'],
     },

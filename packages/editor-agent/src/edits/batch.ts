@@ -167,6 +167,9 @@ const takesGroup = (target: RefTarget): boolean => target === 'group' || isGroup
 const fits = (named: RefTarget, target: RefTarget): boolean =>
   named === target || (target === 'group' && isGroupKind(named));
 
+/** The indefinite article before `word`. */
+const article = (word: string): string => (/^[aeiou]/.test(word) ? 'an' : 'a');
+
 /** `people` or `vehicles or buildings`: the kinds a field takes. */
 const kindsText = (kinds: readonly string[]): string =>
   kinds.length <= 1 ? (kinds[0] ?? '') : `${kinds.slice(0, -1).join(', ')} or ${kinds.at(-1)}`;
@@ -336,7 +339,8 @@ export function createBatch(
     if (found !== undefined && takes(found)) return null;
     if (found !== undefined) {
       const noun = takesGroup(target) ? 'group' : targetNoun(target);
-      const message = `got "${id}", a ${found.kind} ${noun}; this takes a ${kindsText(kinds ?? [])} ${noun}.`;
+      const taken = kindsText(kinds ?? []);
+      const message = `got "${id}", ${article(found.kind ?? '')} ${found.kind} ${noun}; this takes ${article(taken)} ${taken} ${noun}.`;
       return problem(path, 'wrongKind', message);
     }
     const fitting = [...list.values()].filter(takes);

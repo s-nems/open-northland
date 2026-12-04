@@ -310,7 +310,7 @@ describe('a recipe op', () => {
       { op: 'recipe', recipe: 'chestReward', params: { at: '2,2', player: 0 } },
     ]);
     expect(refusal(reply.text)).toEqual([
-      `ops[0].params.at  invalidValue  got "2,2", where no object stands there. The op lays no chest and empties none, which writes the terrain: it takes the node of a chest of contents "empty". Lay or empty the chest with the editor's objects first.`,
+      `ops[0].params.at  invalidValue  got "2,2", where no object stands there. The op lays no chest and empties none, which writes the terrain: it takes the node of a chest of contents "empty" or "nothing", which hand out nothing. Lay or empty the chest with the editor's objects first.`,
     ]);
     const { terrain } = mapOf(ports).model.main;
     terrain.lanes.objectChest[CHEST_NODE.hy * terrain.width * HALF_CELLS_PER_CELL + CHEST_NODE.hx] =
@@ -319,6 +319,12 @@ describe('a recipe op', () => {
       { op: 'recipe', recipe: 'chestReward', params: { at: `${CHEST_NODE.hx},${CHEST_NODE.hy}`, player: 0 } },
     ]);
     expect(refusal(full.text)[0]).toContain('where the chest there holds "food".');
+    terrain.lanes.objectChest[CHEST_NODE.hy * terrain.width * HALF_CELLS_PER_CELL + CHEST_NODE.hx] =
+      CHEST_TYPES.nothing;
+    const nothing = await applyOps(ports, [
+      { op: 'recipe', recipe: 'chestReward', params: { at: `${CHEST_NODE.hx},${CHEST_NODE.hy}`, player: 0 } },
+    ]);
+    expect(nothing.isError, nothing.text).toBe(false);
   });
 
   it('refuses a bad parameter at its path, saying what would work', async () => {
