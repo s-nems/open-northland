@@ -58,7 +58,7 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
   would not run as written, and the rules and units a batch writes notes on a mission that cannot
   work (`mission-notes.ts`). Before committing, the format's reference check runs on the draft.
 - `players/`: `read_players` (seats, stances, the ending in the editor's terms, modules, start lists,
-  a seat's plan with each row's index, slot and sentence), and the texts and etags the player
+  a seat's plan with each row's index, id and sentence), and the texts and etags the player
   writes in `edits/players/` share with it.
 - `ports/`: what the host gives the layer. The placement port gives each scope's ground as the
   editor's placement reads it (`StartGround`, the walking ground, the bare ground); it is async, null
