@@ -1,11 +1,5 @@
 import { type ElevationField, isIndoorSettler, ONE, projectTile } from '@open-northland/render';
-import {
-  entityById,
-  indexesOf,
-  type SnapshotIndexSpec,
-  TileBuckets,
-  type WorldSnapshot,
-} from '@open-northland/sim';
+import { entityById, indexesOf, type WorldSnapshot } from '@open-northland/sim';
 import { BitmapText, Container, Graphics, TextStyle } from 'pixi.js';
 import { positionOf, type SnapshotEntity } from '../../game/snapshot/index.js';
 import {
@@ -17,31 +11,16 @@ import {
   type ThingLabel,
 } from './label-layout.js';
 import { drawLabelPlate, LABEL_BACK, LABEL_FONT, LABEL_PX, LIGHT } from './map-label.js';
+import { placedThings, tilesOf } from './placed-things.js';
 import type { NodeRange } from './range.js';
 
 /** The components a labelled thing carries one of: what „Podpisy” reads its things from. */
 const LABELLED_COMPONENTS = ['Building', 'Settler', 'Vehicle', 'Signpost', 'Chest', 'Stockpile'] as const;
 
-/** The labelled things by where they stand, as ids, so a draw reads only the buckets of its range. */
-const LABELLED_THINGS: SnapshotIndexSpec<TileBuckets<number>> = {
-  name: 'editor labels',
-  reads: { values: ['Position'], presence: LABELLED_COMPONENTS },
-  empty: () => new TileBuckets(),
-  differs: (held, fresh) => held.differenceFrom(fresh),
-  add: (buckets, e) => {
-    const at = positionOf(e);
-    if (at !== undefined && LABELLED_COMPONENTS.some((name) => e.components[name] !== undefined))
-      buckets.set(e.id, e.id, at.x / ONE, at.y / ONE);
-  },
-  remove: (buckets, e) => {
-    buckets.delete(e.id);
-  },
-};
-
-/** A node's tile coordinates: two nodes a cell either way. */
-const NODES_PER_TILE = 2;
-/** The plate's edge round an owned thing's label, in screen px. */
-const OWNER_EDGE_PX = 1.5;
+/** The labelled things by where they stand. */
+const LABELLED_THINGS = placedThings('editor labels', { presence: LABELLED_COMPONENTS }, (thing) =>
+  LABELLED_COMPONENTS.some((name) => thing.components[name] !== undefined),
+);
 /** The most label texts whose size is kept; past it the sizes are measured anew. */
 const SIZES_KEPT = 2000;
 
@@ -101,14 +80,7 @@ export function createLabelsLayer(deps: LabelsDeps): LabelsLayer {
   /** The things of `range` with their labels, at their feet. */
   const thingsOf = (range: NodeRange): LabelledThing[] => {
     const snapshot = deps.world();
-    // A tile reaches a node past the range's own either way.
-    const box = {
-      minX: range.x0 / NODES_PER_TILE - 1,
-      maxX: range.x1 / NODES_PER_TILE + 1,
-      minY: range.y0 / NODES_PER_TILE - 1,
-      maxY: range.y1 / NODES_PER_TILE + 1,
-    };
-    const count = indexesOf(snapshot).get(LABELLED_THINGS).collect(box, found);
+    const count = indexesOf(snapshot).get(LABELLED_THINGS).collect(tilesOf(range), found);
     const things: LabelledThing[] = [];
     for (let i = 0; i < count; i++) {
       const thing = entityById(snapshot, found[i] ?? -1);
@@ -170,10 +142,8 @@ export function createLabelsLayer(deps: LabelsDeps): LabelsLayer {
           drawn.plate,
           { left: -width * CENTRED, top: DROP_PX, width, height },
           LABEL_BACK,
-          null,
+          label.owner === null ? null : deps.ownerColour(label.owner),
         );
-        if (label.owner !== null)
-          drawn.plate.stroke({ color: deps.ownerColour(label.owner), width: OWNER_EDGE_PX });
         drawn.container.scale.set(1 / scale);
         drawn.container.position.set(placed.x, placed.y);
         drawn.container.visible = true;

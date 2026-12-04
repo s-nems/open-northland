@@ -1,15 +1,10 @@
 import { type ElevationField, isIndoorSettler, ONE, projectTile } from '@open-northland/render';
-import {
-  entityById,
-  indexesOf,
-  type SnapshotIndexSpec,
-  TileBuckets,
-  type WorldSnapshot,
-} from '@open-northland/sim';
+import { entityById, indexesOf, type WorldSnapshot } from '@open-northland/sim';
 import { BitmapText, Container, Graphics, GraphicsContext } from 'pixi.js';
 import { ownerPlayerOf, positionOf } from '../../game/snapshot/index.js';
 import { seatInk } from '../shell/seat-ink.js';
 import { LABEL_FONT } from './map-label.js';
+import { placedThings, tilesOf } from './placed-things.js';
 import type { NodeRange } from './range.js';
 
 /** A pennant in screen px at every zoom: a flag on a short pole, filled with the
@@ -24,23 +19,13 @@ const SMALL_SCALE = 0.55;
 const WHITE = 0xffffff;
 const NUMBER_PX = 10;
 const HALF = 0.5;
-/** A node's tile coordinates: two nodes a cell either way. */
-const NODES_PER_TILE = 2;
 
-/** The owned things by where they stand, as ids, so a draw reads only the buckets of the range. */
-const OWNED_THINGS: SnapshotIndexSpec<TileBuckets<number>> = {
-  name: 'editor owner pennants',
-  reads: { values: ['Owner', 'Position'] },
-  empty: () => new TileBuckets(),
-  differs: (held, fresh) => held.differenceFrom(fresh),
-  add: (buckets, e) => {
-    const at = positionOf(e);
-    if (at !== undefined && ownerPlayerOf(e) !== undefined) buckets.set(e.id, e.id, at.x / ONE, at.y / ONE);
-  },
-  remove: (buckets, e) => {
-    buckets.delete(e.id);
-  },
-};
+/** The owned things by where they stand. */
+const OWNED_THINGS = placedThings(
+  'editor owner pennants',
+  { values: ['Owner'] },
+  (thing) => ownerPlayerOf(thing) !== undefined,
+);
 
 /** A pennant's pole and flag in screen px, its pole's foot at the origin. */
 function pennantShape(colour: number): GraphicsContext {
@@ -113,15 +98,8 @@ export function createOwnersLayer(
   return {
     container,
     draw(range) {
-      // A tile reaches a node past the range's own either way.
-      const box = {
-        minX: range.x0 / NODES_PER_TILE - 1,
-        maxX: range.x1 / NODES_PER_TILE + 1,
-        minY: range.y0 / NODES_PER_TILE - 1,
-        maxY: range.y1 / NODES_PER_TILE + 1,
-      };
       const snapshot = snapshotNow();
-      const count = indexesOf(snapshot).get(OWNED_THINGS).collect(box, found);
+      const count = indexesOf(snapshot).get(OWNED_THINGS).collect(tilesOf(range), found);
       const wanted = new Set<number>();
       for (let i = 0; i < count; i++) {
         const id = found[i] ?? -1;
