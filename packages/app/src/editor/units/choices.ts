@@ -16,6 +16,7 @@ import {
   peopleIndex,
   peopleTable,
   SOLDIER_PROFESSION,
+  variantLook,
 } from '@open-northland/data';
 import type { HouseWaterOf } from '@open-northland/editor/check';
 import {
@@ -423,10 +424,7 @@ export function playerChoices(
     if (from.nation === undefined) return houseOf(house);
     const set = setOf(tribe);
     if (set === undefined) return undefined;
-    const sameVariant = looks
-      .looksOf(set)
-      .find((look) => look.typeId === from.typeId && look.variant === house.variant);
-    const look = sameVariant ?? looks.buildDefault(set, from.typeId);
+    const look = variantLook(pairLooks(set, from.typeId), house.variant);
     const stage = houseStage(house);
     return look === undefined || stage >= look.stageLevels.length ? undefined : lookHouse(look, stage);
   };
@@ -513,8 +511,7 @@ export function playerChoices(
       const typeId = buildingBySlug.get(house.houseType)?.typeId;
       if (typeId === undefined) return undefined;
       const pair = pairLooks(set, typeId);
-      const look =
-        pair.find((each) => each.variant === house.variant) ?? looks.buildDefault(set, typeId) ?? pair[0];
+      const look = variantLook(pair, house.variant) ?? pair[0];
       return look === undefined
         ? undefined
         : lookHouse(look, Math.min(houseStage(house), look.stageLevels.length - 1));
