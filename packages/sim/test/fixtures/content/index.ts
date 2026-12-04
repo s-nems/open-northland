@@ -1,6 +1,7 @@
 import { type ContentSet, IR_VERSION, parseContentSet } from '@open-northland/data';
 import { combatContent } from './combat.js';
 import { economyContent } from './economy.js';
+import { withLooks } from './looks.js';
 import { societyContent } from './societies.js';
 
 /**
@@ -18,10 +19,12 @@ export const TEST_MANIFEST = {
  * game assets; real extracted content stays outside the repository.
  */
 export function testContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    ...economyContent,
-    ...combatContent,
-    ...societyContent,
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      ...economyContent,
+      ...combatContent,
+      ...societyContent,
+    }),
+  );
 }

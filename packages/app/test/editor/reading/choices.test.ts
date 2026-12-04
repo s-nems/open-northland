@@ -47,6 +47,7 @@ describe('content choices of the add-on forms', () => {
     const content = parseContentSet({
       ...testContent(),
       jobs: [...testContent().jobs, { typeId: 48, id: 'baby_animal' }, { typeId: 49, id: 'adult_animal' }],
+      tribes: testContent().tribes.map(({ buildingSet: _derived, ...tribe }) => tribe),
       buildingBobs: [
         { ...HOUSE_BODY, editName: 'viking hq', level: 0, bobId: 1 },
         { ...HOUSE_BODY, editName: 'viking hq', level: 1, bobId: 2 },
