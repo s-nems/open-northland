@@ -240,6 +240,18 @@ describe('validateCrossReferences', () => {
       error: /building look viking\/1: record "viking hut" of tribe 1 does not draw it at level 1/,
     },
     {
+      name: 'a set without a look of the tier its look upgrades to',
+      overrides: {
+        ...BUILDING_LOOK_ROWS,
+        buildings: [
+          { typeId: 1, id: 'hut', kind: 'home', upgradeTarget: 2 },
+          { typeId: 2, id: 'hall', kind: 'home' },
+        ],
+        buildingLooks: [BUILDING_LOOK],
+      },
+      error: /building set "viking" upgrades type 1 to 2 but has no look of it/,
+    },
+    {
       name: 'a tribe building with an unknown set',
       overrides: { ...BUILDING_LOOK_ROWS, tribes: [{ typeId: 1, id: 'viking', buildingSet: 'atlantis' }] },
       error: /tribe "viking" builds with unknown set "atlantis"/,

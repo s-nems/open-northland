@@ -208,19 +208,21 @@ function finishBuilding(
   if (upgrading !== undefined) {
     const index = contentIndex(ctx.content);
     const target = index.buildings.get(upgrading.target);
-    // Malformed content only: the site then finishes as its old tier, reported as a plain finish.
-    if (target !== undefined) {
+    const look = houseLookOf(ctx.content, building);
+    const raisedLook =
+      target === undefined || look === undefined ? undefined : upgradedLook(index.looks, look, target.typeId);
+    // Malformed content only (the upgrade command refuses a tier with no look): the site then finishes as
+    // its old tier, reported as a plain finish.
+    if (target !== undefined && raisedLook !== undefined) {
       adoptedTier = true;
       preserveProductionChoices(world, ctx, e, building.buildingType, target.typeId);
       // The type swap changes every buildingType-derived answer, so it goes through the mut seam and
       // version-keyed caches re-scan.
       const raised = buildingLevelOf(index, target.typeId) - buildingLevelOf(index, building.buildingType);
-      const look = houseLookOf(ctx.content, building);
-      const raisedLook = look === undefined ? undefined : upgradedLook(index.looks, look, target.typeId);
       // The upgrade ground is cleared for the body the house takes, so the type and look swap first.
       const b = world.mut(e, Building);
       b.buildingType = target.typeId;
-      if (raisedLook !== undefined) b.look = raisedLook.id;
+      b.look = raisedLook.id;
       b.level += raised;
       clearUpgradeGround(world, ctx, e, target.typeId);
       const health = world.tryMut(e, Health);

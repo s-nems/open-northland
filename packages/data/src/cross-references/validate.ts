@@ -415,7 +415,26 @@ function checkBuildingLooks(set: ContentSet, { buildingIds, tribeIds }: IdSets):
     if (t.buildingSet !== undefined && !setIds.has(t.buildingSet))
       errors.push(`tribe "${t.id}" builds with unknown set "${t.buildingSet}"`);
   }
+  errors.push(...upgradeTiersWithoutLook(set));
   return errors;
+}
+
+/** An upgrade raises a house to a look of the next tier in its own set, so every tier a look's type
+ *  upgrades to needs a look there that is not map-only. */
+function upgradeTiersWithoutLook(set: ContentSet): string[] {
+  const upgradeOf = new Map(set.buildings.map((b) => [b.typeId, b.upgradeTarget]));
+  const startable = new Set(
+    set.buildingLooks
+      .filter((look) => look.mapOnly !== true)
+      .map((look) => `${look.set}\u0000${look.typeId}`),
+  );
+  const errors = new Set<string>();
+  for (const look of set.buildingLooks) {
+    const tier = upgradeOf.get(look.typeId);
+    if (tier !== undefined && !startable.has(`${look.set}\u0000${tier}`))
+      errors.add(`building set "${look.set}" upgrades type ${look.typeId} to ${tier} but has no look of it`);
+  }
+  return [...errors];
 }
 
 function checkAttackAlerts(set: ContentSet): string[] {

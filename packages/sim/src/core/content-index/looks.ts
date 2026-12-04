@@ -81,19 +81,18 @@ export function lookTables(content: ContentSet): LookTables {
   }
   const sharedSets = content.buildingSets.filter((set) => set.nation === undefined).map((set) => set.id);
   const upgradeTargetOf = new Map(content.buildings.map((type) => [type.typeId, type.upgradeTarget]));
-  const upgradeLines = byId.map((look) => upgradeLine(look, pairs, sharedSets, upgradeTargetOf));
+  const upgradeLines = byId.map((look) => upgradeLine(look, pairs, upgradeTargetOf));
   return { byId, pairs, currentSetOfTribe, sharedSets, byRecord, upgradeLines };
 }
 
 const NO_UPGRADES: ReadonlyMap<number, LookEntry> = new Map();
 
 /** The looks `look` takes up its type's upgrade chain, one tier at a time: at each tier the look of the
- *  same variant in the set it stands in ({@link variantLook}), else the first shared set's default look
- *  of the tier. Stops at a tier neither holds and at a chain that loops. */
+ *  same variant in its own set ({@link variantLook}). Content validation gives every tier a look there;
+ *  the line stops at a tier the set lacks and at a chain that loops. */
 function upgradeLine(
   look: LookEntry,
   pairs: LookTables['pairs'],
-  sharedSets: readonly string[],
   upgradeTargetOf: ReadonlyMap<number, number | undefined>,
 ): ReadonlyMap<number, LookEntry> {
   let line: Map<number, LookEntry> | undefined;
@@ -101,7 +100,7 @@ function upgradeLine(
   for (let tier = upgradeTargetOf.get(look.typeId); tier !== undefined; tier = upgradeTargetOf.get(tier)) {
     if (tier === look.typeId || line?.has(tier) === true) break;
     const pair = pairs.get(at.set)?.get(tier);
-    const next = pair !== undefined ? variantLook(pair, at.variant) : sharedLookIn(pairs, sharedSets, tier);
+    const next = pair === undefined ? undefined : variantLook(pair, at.variant);
     if (next === undefined) break;
     line ??= new Map();
     line.set(tier, next);
@@ -115,20 +114,12 @@ export function lookById(tables: LookTables, id: number): LookEntry | undefined 
   return Number.isInteger(id) ? tables.byId[id] : undefined;
 }
 
-function sharedLookIn(
-  pairs: LookTables['pairs'],
-  sharedSets: readonly string[],
-  typeId: number,
-): LookEntry | undefined {
-  for (const set of sharedSets) {
-    const pair = pairs.get(set)?.get(typeId);
+function sharedLook(tables: LookTables, typeId: number): LookEntry | undefined {
+  for (const set of tables.sharedSets) {
+    const pair = tables.pairs.get(set)?.get(typeId);
     if (pair !== undefined) return defaultLook(pair);
   }
   return undefined;
-}
-
-function sharedLook(tables: LookTables, typeId: number): LookEntry | undefined {
-  return sharedLookIn(tables.pairs, tables.sharedSets, typeId);
 }
 
 /** The look `tribe` builds `typeId` as: the default look of the tribe's current set, else of the first

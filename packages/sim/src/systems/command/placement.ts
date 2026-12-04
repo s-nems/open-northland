@@ -19,7 +19,7 @@ import {
   Upgrading,
 } from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
-import { type LookEntry, lookById } from '../../core/content-index/looks.js';
+import { type LookEntry, lookById, upgradedLook } from '../../core/content-index/looks.js';
 import { buildingLevelOf, contentIndex } from '../../core/content-index.js';
 import { fx, ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -320,7 +320,8 @@ export function upgradeBuilding(
   if (target === undefined || bill === undefined) return;
   const owner = ownerOf(world, command.building);
   const look = houseLookOf(ctx.content, building);
-  if (look === undefined) return;
+  // Content validation gives every tier a look in the house's set; a tier without one is never started.
+  if (look === undefined || upgradedLook(index.looks, look, target) === undefined) return;
   for (let tier = index.buildings.get(building.buildingType)?.upgradeTarget; tier !== undefined; ) {
     if (!houseBuildEnabled(world, ctx, owner, look.nation, tier)) return;
     tier = tier === target ? undefined : index.buildings.get(tier)?.upgradeTarget;
