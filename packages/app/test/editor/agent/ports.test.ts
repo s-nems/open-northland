@@ -33,7 +33,12 @@ function englishAgent() {
   const mapPort = agentMapPort(model, history, problems);
   const ports = agentPortsOf({
     english: editorMessages,
-    content: { names: CONTENT_NAMES, checks: FIXTURE_EDITOR_CHECKS, ground: groundTable(GROUND_VIEW) },
+    content: {
+      names: CONTENT_NAMES,
+      checks: FIXTURE_EDITOR_CHECKS,
+      ground: groundTable(GROUND_VIEW),
+      trade: { holds: () => true, takesBody: () => true },
+    },
     map: () => mapPort,
     host: { busy: () => null, view: () => null },
   });

@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { ContentSet, SubMapId } from '@open-northland/data';
 import { type CheckContent, headquartersKeys, housesInWater, mapChecks } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
@@ -9,10 +11,12 @@ import type { ToolReply } from '@open-northland/editor-agent/tools';
 import { callTool } from '@open-northland/editor-agent/tools';
 import { groundTable, type LoweredScript, type MapContentNames } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
+import type { GuiStrings } from '../../../src/content/gui/gfx.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
 import { mapGroundRows } from '../../../src/content/map/ground.js';
 import { lowerMapScript, MapScriptUnreadable } from '../../../src/content/map/loader.js';
+import { englishNames } from '../../../src/editor/agent/english-names.js';
 import { placementGround, type WorldPlacementGround } from '../../../src/editor/agent/placement.js';
 import { agentMapPort, agentPortsOf } from '../../../src/editor/agent/ports.js';
 import { createMapProblems } from '../../../src/editor/check/problems.js';
@@ -23,7 +27,10 @@ import type { EditorWorld } from '../../../src/editor/view/world/build.js';
 import { createEditorWorldBuilder, type EditorWorldRequest } from '../../../src/editor/view/world/rebuild.js';
 import { editorMessages } from '../../../src/i18n/editor/eng/index.js';
 import { inThreadCheck } from '../../editor/support/map-check.js';
-import { loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
+import { contentDir, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
+
+/** Where the served content keeps the game's English string tables. */
+const ENGLISH_STRINGS = 'gui/strings/eng.json';
 
 /** A map of the content under test open for an agent, as the editor's page would serve it. */
 export interface AgentHost {
@@ -47,6 +54,8 @@ interface HostContent {
   readonly ground: ReturnType<typeof mapGroundRows>;
   readonly checks: CheckContent;
   readonly choices: PlayerChoices;
+  /** The game's English string tables, null for content without them. */
+  readonly english: GuiStrings | null;
 }
 
 /** An editor world of one scope and the agent's ground on it. */
@@ -56,6 +65,12 @@ export interface PlacedScope {
 }
 
 let hostContent: Promise<HostContent> | null = null;
+
+/** The served English string tables of the content under test, as the page fetches them. */
+function englishStrings(): GuiStrings | null {
+  const file = resolve(contentDir(), ENGLISH_STRINGS);
+  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as GuiStrings) : null;
+}
 
 /** What the checks and the agent read of the content under test, once per run. */
 function contentUnderTest(): Promise<HostContent> {
@@ -77,6 +92,7 @@ function contentUnderTest(): Promise<HostContent> {
         isMonster: choices.isMonster,
       },
       choices,
+      english: englishStrings(),
     };
   })();
   return hostContent;
@@ -164,7 +180,7 @@ export const HEADQUARTERS_TYPE = systems.HEADQUARTERS_BUILDING_ID;
  */
 export async function openAgentHost(mapId: string): Promise<AgentHost> {
   const content = await contentUnderTest();
-  const { names, ground, checks, choices } = content;
+  const { names, ground, checks, choices, english } = content;
   const served = await loadMapDocuments(mapId, names, servedContentFile, false);
   if (served.map === null) throw new Error(`map ${mapId} does not open`);
   const model = openMapModel(served.map, served.assets);
@@ -185,7 +201,13 @@ export async function openAgentHost(mapId: string): Promise<AgentHost> {
   const placement = hostPlacement(model, content);
   const ports = agentPortsOf({
     english: editorMessages,
-    content: { names, checks, ground: groundTable(ground) },
+    content: {
+      names,
+      checks,
+      ground: groundTable(ground),
+      trade: { holds: choices.equipment.holds, takesBody: choices.body.takes },
+      ...(english === null ? {} : { displayName: englishNames(content.content, english) }),
+    },
     map: () => mapPort,
     host: { busy: () => null, view: () => null },
     placement: placement.port,

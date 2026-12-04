@@ -64,7 +64,7 @@ function noteGround(
 }
 
 /** The node `written` names on the map of the batch's scope, or why it names none there. */
-function nodeIn(written: unknown, path: JsonPath, batch: Batch): Node | Problem {
+export function nodeIn(written: unknown, path: JsonPath, batch: Batch): Node | Problem {
   const parsed = NodeArg.safeParse(written);
   if (!parsed.success)
     return problem(path, 'invalidValue', `got ${sent(written)}. ${NODE} takes ${NODE_TEXT}.`);

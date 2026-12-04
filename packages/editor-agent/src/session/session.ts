@@ -66,7 +66,7 @@ export interface AgentSession {
  *  player undoes the newest steps. */
 export const MAX_REMEMBERED_STEPS = 16;
 
-/** A scope's rules, things, texts and pages by id as the layer saw them, and its folders' order. A
+/** A scope's rules, things, units, texts and pages by id as the layer saw them, and its folders' order. A
  *  folder object changes with every rule in it, so a folder is held by its label. */
 interface Seen {
   readonly things: Map<string, unknown>;
@@ -81,7 +81,14 @@ function seenOf({ script, texts, briefing }: ScopeDocuments): Seen {
     things.set(folder.id, folder.label ?? NO_LABEL);
     for (const rule of folder.rules) things.set(rule.id, rule);
   }
-  for (const list of [script.places, script.groups, script.signals, script.tributes, briefing.pages]) {
+  for (const list of [
+    script.places,
+    script.groups,
+    script.units,
+    script.signals,
+    script.tributes,
+    briefing.pages,
+  ]) {
     for (const thing of list) things.set(thing.id, thing);
   }
   for (const [id, text] of Object.entries(texts.texts)) things.set(id, text);

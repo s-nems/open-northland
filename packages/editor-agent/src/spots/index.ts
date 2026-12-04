@@ -11,4 +11,5 @@ export {
   MAX_AVOIDED,
   MAX_DISTANCE,
   MAX_SPOT_COUNT,
+  missCounts,
 } from './tool.js';

@@ -37,6 +37,7 @@ import {
 import type { ParsedOp } from './envelope.js';
 import type { EntityType, RefTarget } from './handler.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
+import type { UnitPlacing } from './units/ground.js';
 
 /** A `$name` of the batch: the entity a create gives it. */
 export interface BatchName {
@@ -69,6 +70,8 @@ export interface BatchInput {
   readonly ports: Pick<AgentPorts, 'words' | 'content'>;
   /** What notes on written places read; null while the host gives no placement ground. */
   readonly placing: PlaceCheck | null;
+  /** What units stand on, read where an op writes a unit. */
+  readonly units?: UnitPlacing;
   /** The map's findings, read where an op marks a check's warnings intended. */
   readonly findings?: readonly Finding[];
 }
@@ -81,6 +84,8 @@ export type Resolved =
 export interface Batch extends BatchInput {
   /** The batch's ops by index, null where the envelope was refused. */
   readonly ops: readonly (ParsedOp | null)[];
+  /** The ids past the first a create of several alike units makes, by op index. */
+  readonly moreIds: ReadonlyMap<number, readonly string[]>;
   readonly batchNames: ReadonlyMap<string, BatchName>;
   /** Stored entities the batch deletes, and stored rules it moves. */
   readonly deleted: ReadonlySet<string>;
@@ -204,6 +209,7 @@ export function createBatch(
   deleted: ReadonlySet<string>,
   moved: ReadonlySet<string>,
   created: ReadonlyMap<number, string> = new Map(),
+  moreIds: ReadonlyMap<number, readonly string[]> = new Map(),
 ): Batch {
   const { map, scope, documents } = input;
   const { script, texts, briefing } = documents;
@@ -317,6 +323,7 @@ export function createBatch(
   return {
     ...input,
     ops,
+    moreIds,
     batchNames,
     deleted,
     moved,

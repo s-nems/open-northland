@@ -2,6 +2,7 @@ export type {
   AgentPorts,
   BareGround,
   ContentPort,
+  DisplayedContent,
   HostPort,
   HostView,
   HouseLevel,

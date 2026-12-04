@@ -163,7 +163,8 @@ const footprint = (house: string, _level: number, at: MapNode): BuildingGround |
 /**
  * The ground a host's world would give `model`'s main map, made by hand: the lattice's kinds and edges,
  * the trees' ring blocked, the steep nodes and those no edge opens taking nothing, the buildings' walls
- * blocked and their kept ring kept, and every other unit holding its node.
+ * blocked and their kept ring kept, and every other unit holding its node; `without` waives what the
+ * units given take.
  */
 export function handGround(model: MapModel): PlacementGround {
   const { terrain, script } = model.main;
@@ -172,46 +173,53 @@ export function handGround(model: MapModel): PlacementGround {
   const kindAt = (hx: number, hy: number) => lattice.kinds[node(hx, hy)];
   const steep = (hx: number, hy: number) =>
     hx >= STEEP.minHx && hx <= STEEP.maxHx && hy >= STEEP.minHy && hy <= STEEP.maxHy;
-  const blocked = new Set<number>();
-  const kept = new Set<number>();
-  const held = new Set<number>();
+  const trees = new Set<number>();
   for (let at = 0; at < terrain.lanes.objectType.length; at++)
-    if (terrain.lanes.objectType[at] === 0) blocked.add(at);
-  for (const unit of script.units) {
-    if (unit.kind !== 'building') {
-      held.add(node(unit.hx, unit.hy));
-      continue;
-    }
-    const taken = footprint(unit.house, unit.level, unit);
-    for (const wall of taken?.walls ?? [unit]) blocked.add(node(wall.hx, wall.hy));
-    for (const each of taken?.kept ?? []) kept.add(node(each.hx, each.hy));
-  }
+    if (terrain.lanes.objectType[at] === 0) trees.add(at);
   // A node no lattice edge opens, as in the map's frame, takes nobody.
   const bareWalks = (hx: number, hy: number) =>
     kindAt(hx, hy) === GROUND_LAND && !steep(hx, hy) && lattice.edges[node(hx, hy)] !== 0;
-  const walks = (hx: number, hy: number) => bareWalks(hx, hy) && !blocked.has(node(hx, hy));
-  const keeps = (hx: number, hy: number) =>
-    walks(hx, hy) && !kept.has(node(hx, hy)) && !held.has(node(hx, hy));
-  const start: StartGround = {
-    width: NODE_WIDTH,
-    height: NODE_HEIGHT,
-    footprint,
-    keeps,
-    walls: keeps,
-    stands: (hx, hy) => walks(hx, hy) && !held.has(node(hx, hy)),
-    walks,
-    water: (hx, hy) => kindAt(hx, hy) === GROUND_WATER,
-    plants: bareWalks,
+  const startOf = (leaving: ReadonlySet<string>) => {
+    const blocked = new Set(trees);
+    const kept = new Set<number>();
+    const held = new Set<number>();
+    for (const unit of script.units) {
+      if (leaving.has(unit.id)) continue;
+      if (unit.kind !== 'building') {
+        held.add(node(unit.hx, unit.hy));
+        continue;
+      }
+      const taken = footprint(unit.house, unit.level, unit);
+      for (const wall of taken?.walls ?? [unit]) blocked.add(node(wall.hx, wall.hy));
+      for (const each of taken?.kept ?? []) kept.add(node(each.hx, each.hy));
+    }
+    const walks = (hx: number, hy: number) => bareWalks(hx, hy) && !blocked.has(node(hx, hy));
+    const keeps = (hx: number, hy: number) =>
+      walks(hx, hy) && !kept.has(node(hx, hy)) && !held.has(node(hx, hy));
+    const start: StartGround = {
+      width: NODE_WIDTH,
+      height: NODE_HEIGHT,
+      footprint,
+      keeps,
+      walls: keeps,
+      stands: (hx, hy) => walks(hx, hy) && !held.has(node(hx, hy)),
+      walks,
+      water: (hx, hy) => kindAt(hx, hy) === GROUND_WATER,
+      plants: bareWalks,
+    };
+    return start;
   };
+  const start = startOf(new Set());
   return {
     start,
     walking: {
       width: NODE_WIDTH,
       height: NODE_HEIGHT,
       edges: lattice.edges,
-      enters: (at) => walks(at % NODE_WIDTH, Math.floor(at / NODE_WIDTH)),
+      enters: (at) => start.walks(at % NODE_WIDTH, Math.floor(at / NODE_WIDTH)),
     },
     bare: { walks: bareWalks, builds: bareWalks },
+    without: (units) => startOf(new Set(units.map((unit) => unit.id))),
   };
 }
 

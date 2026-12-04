@@ -21,6 +21,8 @@ import { type Problem, problem, refusalText } from './problems.js';
 import { payloadOf, recall, remember } from './requests.js';
 import { type Outcome, resultText } from './result.js';
 import { recordChanges } from './texts.js';
+import { type UnitPlacing, unitPlacing } from './units/ground.js';
+import { UNIT_TYPE } from './units/value.js';
 
 export const APPLY_EDITS_NAME = 'apply_edits';
 
@@ -37,7 +39,7 @@ const InputSchema = z.strictObject({
           .string()
           .optional()
           .describe(
-            'rule, folder, point, area, square, group, signal, tribute, text, page or check; line ops and move leave it out',
+            'rule, folder, point, area, square, group, unit, signal, tribute, text, page or check; line ops and move leave it out',
           ),
       }),
     )
@@ -69,6 +71,7 @@ function inputOf(
   model: MapModel,
   call: Call,
   placing: PlaceCheck | null,
+  units: UnitPlacing | undefined,
   findings: readonly Finding[] | undefined,
 ): BatchInput {
   const { script, texts, briefing } = scopeOf(model, call.scope);
@@ -79,6 +82,7 @@ function inputOf(
     editor: model.editor,
     ports,
     placing,
+    ...(units === undefined ? {} : { units }),
     ...(findings === undefined ? {} : { findings }),
   };
 }
@@ -147,6 +151,8 @@ export async function applyEdits(
   if (busy !== null) return refuse([busyProblem(busy)], opCount);
   const writesPlaces = ops.some((op) => isRecord(op) && PLACE_TYPES.has(op.type));
   const placing = writesPlaces ? await placeCheck(ports, model, call.scope) : null;
+  const writesUnits = ops.some((op) => isRecord(op) && op.type === UNIT_TYPE);
+  const units = writesUnits ? await unitPlacing(call) : undefined;
   const marksChecks = ops.some((op) => isRecord(op) && op.type === 'check');
   const findings = marksChecks ? await call.map.problems() : undefined;
 
@@ -168,7 +174,7 @@ export async function applyEdits(
   };
 
   if (dryRun) {
-    const input = inputOf(ports, model, call, placing, findings);
+    const input = inputOf(ports, model, call, placing, units, findings);
     const planned = planBatch(input, ops);
     if (!planned.ok) return refuse(planned.problems, ops.length);
     try {
@@ -205,14 +211,14 @@ export async function applyEdits(
     }
   }
 
-  let input = inputOf(ports, model, call, placing, findings);
+  let input = inputOf(ports, model, call, placing, units, findings);
   let planned = planBatch(input, ops);
   if (!planned.ok) return refuse(planned.problems, ops.length);
   const before = await call.map.problems();
   if (ports.map() !== call.map) return refuse([problem(null, 'mapChanged', MAP_CHANGED)], ops.length);
   const busyNow = ports.host.busy();
   if (busyNow !== null) return refuse([busyProblem(busyNow)], ops.length);
-  const now = inputOf(ports, model, call, placing, findings);
+  const now = inputOf(ports, model, call, placing, units, findings);
   if (!sameInput(input, now)) {
     input = now;
     planned = planBatch(input, ops);

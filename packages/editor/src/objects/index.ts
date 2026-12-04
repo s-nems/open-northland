@@ -115,6 +115,7 @@ export {
   setJob,
   setOwner,
   startReach,
+  type TradeRules,
   type UnitsNear,
   unitsNear,
 } from './owned.js';

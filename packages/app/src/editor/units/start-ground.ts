@@ -43,6 +43,20 @@ export interface Leaving {
   readonly clears?: (hx: number, hy: number) => boolean;
 }
 
+/** The unit that takes node `(hx, hy)` of `world`: the node it stands on and its seat, null for player
+ *  20's; null where no unit takes the node. */
+export function takerOn(
+  world: StartWorld,
+  hx: number,
+  hy: number,
+): { readonly node: MapNode; readonly owner: Seat | null } | null {
+  const taker = hexAt(world.hexes, hx, hy)?.taker;
+  const thing = taker?.kind === 'entity' ? entityById(world.snapshot, taker.id) : undefined;
+  const position = thing === undefined ? undefined : positionOf(thing);
+  if (thing === undefined || position === undefined) return null;
+  return { node: nodeOfPosition(position.x, position.y), owner: ownerPlayerOf(thing) ?? null };
+}
+
 /**
  * The ground of `world` for an edit, each node as the world answers it, as the game's placement rule
  * reads it: a building keeps a node of the facts' margin and stands its walls where they let building,
@@ -51,7 +65,7 @@ export interface Leaving {
  * take is waived, never what the ground itself allows.
  */
 export function startGround(world: StartWorld, footprint: FootprintOf, leaving: Leaving | null): WorldGround {
-  const { hexes, snapshot } = world;
+  const { hexes } = world;
   const at = (hx: number, hy: number) => hy * hexes.width + hx;
   const factsAt = (hx: number, hy: number): number => hexes.facts[at(hx, hy)] ?? 0;
   const groundAt = (hx: number, hy: number): number => hexes.ground[at(hx, hy)] ?? 0;
@@ -60,13 +74,9 @@ export function startGround(world: StartWorld, footprint: FootprintOf, leaving: 
   const waived = (hx: number, hy: number): boolean => {
     if (leaving === null || (factsAt(hx, hy) & TAKEN) === 0) return false;
     if (leaving.clears?.(hx, hy) === true) return true;
-    const taker = hexAt(hexes, hx, hy)?.taker;
-    const thing = taker?.kind === 'entity' ? entityById(snapshot, taker.id) : undefined;
-    const position = thing === undefined ? undefined : positionOf(thing);
-    if (thing === undefined || position === undefined || (ownerPlayerOf(thing) ?? null) !== leaving.seat)
-      return false;
-    const node = nodeOfPosition(position.x, position.y);
-    return left.has(at(node.hx, node.hy));
+    const taker = takerOn(world, hx, hy);
+    if (taker === null || taker.owner !== leaving.seat) return false;
+    return left.has(at(taker.node.hx, taker.node.hy));
   };
   const allows = (fact: number, ground: number) => (hx: number, hy: number) =>
     waived(hx, hy) ? (groundAt(hx, hy) & ground) !== 0 : (factsAt(hx, hy) & fact) !== 0;

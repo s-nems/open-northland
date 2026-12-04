@@ -2,9 +2,10 @@ import type { NodeBox, SubMapId } from '@open-northland/data';
 import type { CheckContent, Finding } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
+import type { TradeRules } from '@open-northland/editor/objects';
 import type { StartGround, WalkingGround } from '@open-northland/editor/players';
 import type { RuleVocabulary } from '@open-northland/editor/rules';
-import type { GroundTable, MapContentNames } from '@open-northland/map-format';
+import type { GroundTable, MapContentNames, ScriptDocument } from '@open-northland/map-format';
 
 /** The English words the layer writes with; the host owns every translated catalogue. */
 export interface WordsPort {
@@ -12,6 +13,9 @@ export interface WordsPort {
   /** An editor catalogue entry (a step name, a problem) in English. */
   text(message: CatalogueText): string;
 }
+
+/** The content names that have an English name in the game's own string tables. */
+export type DisplayedContent = 'tribe' | 'job' | 'vehicleType' | 'good' | 'houseType';
 
 /** What the layer reads of the data pack. */
 export interface ContentPort {
@@ -21,6 +25,11 @@ export interface ContentPort {
   readonly ground: GroundTable;
   /** Seconds of game time between two passes over the rules. */
   readonly checkSeconds: number;
+  /** What each trade lets its person hold and be, which a change of a person's job keeps to. */
+  readonly trade: TradeRules;
+  /** The English name the game shows for content name `slug` of `kind`; undefined for one it names
+   *  not. Left out, answers print the slugs alone. */
+  displayName?(kind: DisplayedContent, slug: string): string | undefined;
 }
 
 /** The map open in the editor, with the history its edits are recorded in. */
@@ -62,6 +71,9 @@ export interface PlacementGround {
   /** The lattice's walking edges and the nodes a settler may step onto. */
   readonly walking: WalkingGround;
   readonly bare: BareGround;
+  /** {@link start} with what `units` take waived, as if they had left their nodes: the units a write
+   *  moves or deletes. Left out, they keep their ground until the write is applied. */
+  without?(units: readonly ScriptDocument['units'][number][]): StartGround;
 }
 
 /** A house record and the level a building of it stands at. */

@@ -72,6 +72,24 @@ describe('the agent session', () => {
     expect(session.begin(at(model), null).playerEdits).toEqual([]);
   });
 
+  it("reports the player's moved and new units", () => {
+    const model = agentModel(undefined, { subMaps: false });
+    const session = createAgentSession();
+    session.begin(at(model), null);
+    const [first, ...rest] = model.main.script.units;
+    if (first === undefined) throw new Error('the rules fixture places units');
+    const placed = { ...first, id: 'u99' as const, hx: first.hx + 1 };
+    editScript(model, null, (script) => ({
+      ...script,
+      units: [...rest, { ...first, hx: first.hx + 2 }, placed],
+    }));
+
+    expect(session.begin(at(model), null).playerEdits).toEqual([
+      { id: first.id, kind: 'changed' },
+      { id: 'u99', kind: 'added' },
+    ]);
+  });
+
   it("reports the player's edit of a briefing page", () => {
     const model = agentModel(undefined, { subMaps: false });
     const session = createAgentSession();

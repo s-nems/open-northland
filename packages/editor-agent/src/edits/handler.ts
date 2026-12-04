@@ -22,6 +22,7 @@ export type EntityType =
   | 'area'
   | 'square'
   | 'group'
+  | 'unit'
   | 'signal'
   | 'tribute'
   | 'text'
@@ -69,6 +70,8 @@ export interface Touch {
   readonly lines?: readonly LineChange[];
   /** For a patch that names each change itself: one row per change, after the entity's id. */
   readonly rows?: readonly string[];
+  /** For a create of several alike units: the ids it made after `id`. */
+  readonly alike?: readonly string[];
 }
 
 /** The scope's documents as the batch rewrites them, op by op, and what the ops report. */
@@ -106,11 +109,11 @@ export interface EntityHandler {
    *  a place's shape. Without it a $name stands for `target`. */
   named?(op: ParsedOp): { readonly target: RefTarget; readonly kind?: string };
   /** The prefix of a new id and the ids of that prefix the scope holds, read from `op`'s value where
-   *  the kind decides the prefix. */
+   *  the kind decides the prefix, and how many ids the create makes where it makes more than one. */
   newId(
     op: ParsedOp,
     documents: ScopeDocuments,
-  ): { readonly prefix: string; readonly taken: Iterable<string> };
+  ): { readonly prefix: string; readonly taken: Iterable<string>; readonly count?: number };
   /** The stored entities of the type, by id; a check's are the warnings in `findings`. */
   stored(documents: ScopeDocuments, findings: readonly Finding[]): ReadonlyMap<string, NamedThing>;
   /** The etag `if_match` is compared with, and the entity's JSON a stale refusal prints to retry with. */

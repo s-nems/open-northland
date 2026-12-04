@@ -15,6 +15,10 @@ const lines = z.array(z.unknown()).max(MAX_LIST_ENTRIES);
 export const LINE_LISTS = ['conditions', 'actions'] as const;
 const lineAt = { id: z.string(), list: z.enum(LINE_LISTS), index: z.number().int().min(0), expect: record };
 
+/** What a delete takes with it: the rule lines naming the entity, or (a unit) consent to leave its group
+ *  without members or its seat without headquarters. */
+export const DELETE_USES = ['remove_lines', 'leave_empty'] as const;
+
 /** The keys of each op beside `op` and `type`. */
 const OP_SCHEMAS = {
   create: z.object({ as: z.string().optional(), value: record.optional() }),
@@ -24,7 +28,7 @@ const OP_SCHEMAS = {
   delete: z.object({
     id: z.string(),
     if_match: z.string().optional(),
-    uses: z.literal('remove_lines').optional(),
+    uses: z.enum(DELETE_USES).optional(),
   }),
   move: z.object({
     id: z.string(),
@@ -86,7 +90,7 @@ const KEY_TEXTS: Readonly<Record<string, string>> = {
   id: 'the id of the entity, or the $name of one this batch creates where the op allows it',
   if_match: 'the etag the entity was read with',
   value: 'an object',
-  uses: '"remove_lines": the lines of other rules that name the rule go with it',
+  uses: '"remove_lines": the rule lines naming the deleted entity go with it; "leave_empty" (a unit): delete it though it leaves a named group without members or its seat without headquarters',
   folder: 'a folder id "f<n>", or the $name of a folder this batch creates',
   before: 'a rule id "r<n>", a $name of a rule this batch creates, or null for the end of the folder',
   after: 'a rule id "r<n>" or a $name of a rule this batch creates: the moved rule goes right after it',

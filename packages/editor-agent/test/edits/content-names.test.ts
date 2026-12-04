@@ -50,6 +50,15 @@ describe('the nearest content names', () => {
   });
 
   it('puts the current spelling of a renamed name first', () => {
-    expect(nearestContent('cart', ['handcart', 'oxcart', 'cart_no_ox'], 'oxcart')[0]).toBe('oxcart');
+    expect(nearestContent('cart', ['handcart', 'oxcart', 'cart_no_ox'], { renamed: 'oxcart' })[0]).toBe(
+      'oxcart',
+    );
+  });
+
+  it('finds a name by the English name the game shows for it', () => {
+    const english: Readonly<Record<string, string>> = { soldier_sword_short: 'Shortsword Fighter' };
+    expect(nearestContent('fighter', JOBS, { display: (name) => english[name] })[0]).toBe(
+      'soldier_sword_short',
+    );
   });
 });

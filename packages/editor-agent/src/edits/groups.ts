@@ -76,7 +76,7 @@ const patch: OpHandler<'patch'> = {
 };
 
 /** The briefing pages that show a person of group `id`, which its deletion would change. */
-function pageUsers(id: string, batch: Batch): User[] {
+export function pageUsers(id: string, batch: Batch): User[] {
   const group = batch.documents.script.groups.find((each) => each.id === id);
   if (group === undefined) return [];
   const gone = groupViewsGone(batch.map, batch.scope, group);

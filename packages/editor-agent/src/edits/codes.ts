@@ -36,6 +36,13 @@ export const EDIT_CODES = {
   listFull: 'A list that holds as many entries as the format takes.',
   serverAssigned: 'A group number or a signal or tribute slot, which the server assigns.',
   offMap: 'A node outside the map.',
+  terrainUnavailable:
+    "The host has not built the scope's ground yet; a unit is not created or moved before it is.",
+  cannotStand:
+    "A node the editor's placement does not take the unit on; the refusal names why and the nearest node that does.",
+  noSpot: 'Fewer nodes within max_distance of the anchor take the unit than asked.',
+  noStart: 'A seat named as an anchor owns no unit in the scope, so it has no start.',
+  noHouse: "The seat's people raise no building of that type.",
   labelTaken:
     'A label another place of the same shape, group of the same kind, signal or tribute already has; rules, folders and pages may share one.',
   unknownLanguage: 'A text key that is no language the map is written in.',

@@ -25,9 +25,10 @@ import {
 } from '@open-northland/map-format';
 import { optionalFields, templateContext } from '../catalogue/template.js';
 import { VALUE_TEXTS } from '../catalogue/values.js';
+import type { DisplayedContent } from '../ports/index.js';
 import { nearestWords } from '../words/index.js';
 import { type Batch, isGroupKind } from './batch.js';
-import { nearestContent } from './content-names.js';
+import { nearestNames } from './content-names.js';
 import { isRecord } from './envelope.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
 import { TEXT_SHORTCUT } from './rule-value.js';
@@ -63,13 +64,15 @@ const CONTENT: {
   readonly [V in LineValue]?: {
     readonly names: (names: MapContentNames) => readonly string[];
     readonly space: ContentNameSpace;
+    /** The kind the game's own English names are read under, where it names them. */
+    readonly shown?: DisplayedContent;
   };
 } = {
-  tribe: { names: (names) => names.tribes, space: 'tribes' },
-  job: { names: (names) => names.jobs, space: 'jobs' },
-  vehicleType: { names: (names) => names.vehicles, space: 'vehicles' },
-  good: { names: (names) => names.goods, space: 'goods' },
-  houseType: { names: (names) => names.buildings, space: 'buildings' },
+  tribe: { names: (names) => names.tribes, space: 'tribes', shown: 'tribe' },
+  job: { names: (names) => names.jobs, space: 'jobs', shown: 'job' },
+  vehicleType: { names: (names) => names.vehicles, space: 'vehicles', shown: 'vehicleType' },
+  good: { names: (names) => names.goods, space: 'goods', shown: 'good' },
+  houseType: { names: (names) => names.buildings, space: 'buildings', shown: 'houseType' },
   house: { names: (names) => names.houses.map((house) => house.name), space: 'houses' },
   landscape: { names: (names) => names.landscape, space: 'landscape' },
 };
@@ -229,10 +232,13 @@ function contentProblem(
   } else if (content.names(names).includes(value)) return null;
   const pool = field.name === SPECIES_FIELD ? names.species : content.names(names);
   const renamed = currentName(names.aliases, content.space, value);
-  const hint =
-    pool.length === 0
-      ? 'The data pack has none.'
-      : `Nearest: ${nearestContent(value, pool, renamed === value ? undefined : renamed).join(', ')}.`;
+  const hint = nearestNames(
+    batch.ports.content,
+    content.shown,
+    value,
+    pool,
+    renamed === value ? undefined : renamed,
+  );
   return problem(path, 'contentNames.missing', `got "${value}". ${hint}`);
 }
 

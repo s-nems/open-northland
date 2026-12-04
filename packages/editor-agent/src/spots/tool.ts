@@ -69,7 +69,7 @@ export const FindSpotsArgs = z.strictObject({
 type Args = z.infer<typeof FindSpotsArgs>;
 
 export const FIND_SPOTS_DESCRIPTION = [
-  "The only source of nodes to write: call it for every node a place, a spawn or a target takes instead of guessing one. Legal nodes nearest first, by the editor's own placement on the ground as it stands; the same call gives the same nodes.",
+  "The only source of nodes to write: call it for every node a place, a unit, a spawn or a target takes instead of guessing one. Legal nodes nearest first, by the editor's own placement on the ground as it stands; the same call gives the same nodes.",
   `for: "person"; "point" (any node; on: land or water); {"building": a houseType or house record, "level"?, "seat"? (whose people raise it, default near's)}; {"vehicle": a vehicleType} (a ship on water, a cart on land); {"area": range} (every node within range on one side, land unless on says water, its centre fit for a person).`,
   'An anchor (near, reachable_from, same_continent_as, avoid[].near) is a seat\'s headquarters, else its first unit, for {"seat": n}; same_continent_as also takes a continent id (c3). reachable_from: reachable on foot. avoid: more than distance hexes off each (default an area\'s range, else 0). min_spacing: hexes between spots.',
   `Defaults: max_distance ${DEFAULT_MAX_DISTANCE} (at most ${MAX_DISTANCE}), count ${DEFAULT_SPOT_COUNT} (at most ${MAX_SPOT_COUNT}). A spot gives its node, hexes from near, steps on foot with reachable_from, continent and a building's door; a building's spots never overlap. With none it counts the nodes each requirement rejected and names the nearest node failing only one.`,
@@ -255,7 +255,7 @@ function reachOf(view: TerrainView, anchor: Anchor, session: AgentSession): Reac
 
 const hexesWord = (count: number): string => `${count} ${count === 1 ? 'hex' : 'hexes'}`;
 
-function missCounts(search: SpotSearch): string {
+export function missCounts(search: SpotSearch): string {
   const rows = MISSES.filter((miss) => search.misses[miss] > 0).map(
     (miss) => `${MISS_WORDS[miss]} ${search.misses[miss]}`,
   );

@@ -10,6 +10,8 @@ import { CHECK_SECONDS, testVocabulary } from '../../../editor/test/support/rule
 import type { AgentPorts, HostPort, HostView, MapPort, PlacementPort } from '../../src/ports/index.js';
 
 const CHECKS = checkContent();
+/** Trades that let a person hold every good and keep his own body. */
+const HOLDS_ANYTHING = { holds: () => true, takesBody: () => true };
 
 /** The editor's fixture map with `script` as its main script; with `subMaps` false its sub-map `s1`
  *  is left out. */
@@ -73,6 +75,7 @@ export function agentPorts(open: MapPort | null = agentMapPort(), placement = NO
       checks: CHECKS,
       ground: groundTable(GROUND_VIEW),
       checkSeconds: CHECK_SECONDS,
+      trade: HOLDS_ANYTHING,
     },
     open,
     map: () => ports.open,

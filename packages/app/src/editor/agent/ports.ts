@@ -1,8 +1,10 @@
 import type { CheckContent } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
+import type { TradeRules } from '@open-northland/editor/objects';
 import type {
   AgentPorts,
+  ContentPort,
   HostPort,
   MapPort,
   PlacementPort,
@@ -25,6 +27,10 @@ export interface AgentPortsSource {
     readonly names: MapContentNames;
     readonly checks: CheckContent;
     readonly ground: GroundTable;
+    /** What each trade lets its person hold: the player choices' equipment holds and body takes. */
+    readonly trade: TradeRules;
+    /** The game's English names of content names (`englishNames`); left out, answers print slugs. */
+    readonly displayName?: NonNullable<ContentPort['displayName']>;
   };
   /** The map open in the editor; null while none is. */
   readonly map: () => MapPort | null;

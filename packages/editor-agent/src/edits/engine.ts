@@ -1,9 +1,9 @@
-import { freeId } from '@open-northland/editor/model';
+import { freeIds } from '@open-northland/editor/model';
 import { bareId } from '../session/index.js';
 import { nearestThings, nearestWords } from '../words/index.js';
 import { type Batch, type BatchInput, type BatchName, createBatch, scopeProblem } from './batch.js';
 import { CHECK_HANDLER } from './checks.js';
-import { isLineOp, type OpName, type ParsedOp, parseOp } from './envelope.js';
+import { type DELETE_USES, isLineOp, type OpName, type ParsedOp, parseOp } from './envelope.js';
 import { FOLDER_HANDLER } from './folders.js';
 import { GROUP_HANDLER } from './groups.js';
 import type { Draft, EntityHandler, EntityType, Validation } from './handler.js';
@@ -14,6 +14,7 @@ import { RULE_HANDLER } from './rules.js';
 import { SIGNAL_HANDLER, TRIBUTE_HANDLER } from './slotted.js';
 import { TEXT_HANDLER } from './texts.js';
 import { labelStep } from './things.js';
+import { UNIT_HANDLER } from './units/units.js';
 
 /** The entity types `apply_edits` writes, in the order their creates apply: a folder and the things
  *  rules name are in place before a rule goes in. A new type registers here. */
@@ -23,6 +24,7 @@ export const HANDLERS: { readonly [Type in EntityType]: EntityHandler } = {
   area: AREA_HANDLER,
   square: SQUARE_HANDLER,
   group: GROUP_HANDLER,
+  unit: UNIT_HANDLER,
   signal: SIGNAL_HANDLER,
   tribute: TRIBUTE_HANDLER,
   text: TEXT_HANDLER,
@@ -33,6 +35,7 @@ export const HANDLERS: { readonly [Type in EntityType]: EntityHandler } = {
 export const ENTITY_TYPES = Object.keys(HANDLERS) as EntityType[];
 
 const isEntityType = (type: string): type is EntityType => type in HANDLERS;
+type DeleteUses = (typeof DELETE_USES)[number];
 
 /** What a batch name is written as: `$` and a letter or `_`, then letters, digits or `_`. */
 const BATCH_NAME = /^\$[A-Za-z_][A-Za-z0-9_]*$/;
@@ -94,7 +97,11 @@ function validateOp(handler: EntityHandler, op: ParsedOp, id: string, batch: Bat
   }
 }
 
-/** The op's type and op word checked against the registry. */
+/** What `uses` a delete of each type takes: a unit consents to the losses its deletion leaves, every
+ *  other type removes the rule lines naming it. */
+const usesOf = (type: EntityType): DeleteUses => (type === 'unit' ? 'leave_empty' : 'remove_lines');
+
+/** The op's type and op word checked against the registry, and a delete's `uses` against its type. */
 function typeProblem(op: ParsedOp): Problem | null {
   const at: JsonPath = ['ops', op.index];
   if (!isEntityType(op.type)) {
@@ -102,21 +109,30 @@ function typeProblem(op: ParsedOp): Problem | null {
     return problem([...at, 'type'], 'unknownType', message);
   }
   const takes = Object.keys(HANDLERS[op.type].ops);
-  if (takes.includes(op.op)) return null;
-  return problem(
-    [...at, 'op'],
-    'unsupportedOp',
-    `got "${op.op}". A ${op.type} takes the ops ${takes.join(', ')}.`,
-  );
+  if (!takes.includes(op.op))
+    return problem(
+      [...at, 'op'],
+      'unsupportedOp',
+      `got "${op.op}". A ${op.type} takes the ops ${takes.join(', ')}.`,
+    );
+  if (op.op !== 'delete' || op.uses === undefined || op.uses === usesOf(op.type)) return null;
+  const message = `got "${op.uses}". A ${op.type}'s delete takes "uses": "${usesOf(op.type)}".`;
+  return problem([...at, 'uses'], 'invalidValue', message);
 }
 
 /** Every create's new id, allocated as the editor will give them, and the batch's `$name`s. */
 function allocate(
   input: BatchInput,
   creates: readonly ParsedOp[],
-): { names: Map<string, BatchName>; created: Map<number, string>; problems: Problem[] } {
+): {
+  names: Map<string, BatchName>;
+  created: Map<number, string>;
+  more: Map<number, readonly string[]>;
+  problems: Problem[];
+} {
   const names = new Map<string, BatchName>();
   const created = new Map<number, string>();
+  const more = new Map<number, readonly string[]>();
   const problems: Problem[] = [];
   const taken = new Map<string, string[]>();
   for (const op of creates) {
@@ -133,21 +149,22 @@ function allocate(
       problems.push(problem(at, 'duplicateName', `got "${op.as}", which ops[${earlier.op}] already gives.`));
       continue;
     }
-    const { prefix, taken: stored } = handler.newId(op, input.documents);
+    const { prefix, taken: stored, count = 1 } = handler.newId(op, input.documents);
     const own = taken.get(prefix) ?? [...stored];
     taken.set(prefix, own);
-    const id = freeId(prefix, own);
-    if (id === null) {
+    const [id, ...rest] = freeIds(prefix, own, count) ?? [];
+    if (id === undefined) {
       problems.push(problem(['ops', op.index], 'noFreeId', `The ${op.type} ids of the scope ran out.`));
       continue;
     }
-    own.push(id);
+    own.push(id, ...rest);
     created.set(op.index, id);
+    if (rest.length > 0) more.set(op.index, rest);
     const named = handler.named?.(op) ?? (handler.target === undefined ? null : { target: handler.target });
     if (op.as !== undefined && named !== null)
       names.set(op.as, { name: op.as, type: op.type, id, op: op.index, ...named });
   }
-  return { names, created, problems };
+  return { names, created, more, problems };
 }
 
 /** The stored entity a non-create op writes, or why it names none. */
@@ -312,7 +329,7 @@ export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanRe
 
   const deleted = new Set(targets.filter(({ op }) => op.op === 'delete').map(({ id }) => id));
   const moved = new Set(targets.filter(({ op }) => op.op === 'move').map(({ id }) => id));
-  const batch = createBatch(input, ops, allocated.names, deleted, moved, allocated.created);
+  const batch = createBatch(input, ops, allocated.names, deleted, moved, allocated.created, allocated.more);
   const edits: { readonly op: ParsedOp; readonly type: EntityType; readonly edit: (draft: Draft) => void }[] =
     [];
   // Line ops validate last, each on the rule a patch and the line ops before it leave.
