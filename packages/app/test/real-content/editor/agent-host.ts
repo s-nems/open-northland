@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { ContentSet, SubMapId } from '@open-northland/data';
+import { type ContentSet, LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
 import { type CheckContent, headquartersKeys, housesInWater, mapChecks } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel, scopeOf } from '@open-northland/editor/model';
 import { drawnScript } from '@open-northland/editor/rules';
-import type { AgentPorts, PlacementPort } from '@open-northland/editor-agent/ports';
+import type { AgentPorts, ContentPort, PlacementPort } from '@open-northland/editor-agent/ports';
 import { type AgentSession, createAgentSession } from '@open-northland/editor-agent/session';
 import type { ToolReply } from '@open-northland/editor-agent/tools';
 import { callTool } from '@open-northland/editor-agent/tools';
@@ -30,8 +30,9 @@ import { editorMessages } from '../../../src/i18n/editor/eng/index.js';
 import { inThreadCheck } from '../../editor/support/map-check.js';
 import { contentDir, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
-/** Where the served content keeps the game's English string tables. */
-const ENGLISH_STRINGS = 'gui/strings/eng.json';
+/** Where the served content keeps the game's string tables, one file per language. */
+const stringsFile = (language: Language): string => `gui/strings/${language}.json`;
+const ENGLISH: Language = 'eng';
 
 /** A map of the content under test open for an agent, as the editor's page would serve it. */
 export interface AgentHost {
@@ -67,10 +68,20 @@ export interface PlacedScope {
 
 let hostContent: Promise<HostContent> | null = null;
 
-/** The served English string tables of the content under test, as the page fetches them. */
-function englishStrings(): GuiStrings | null {
-  const file = resolve(contentDir(), ENGLISH_STRINGS);
+/** The served string tables of `language` in the content under test, as the page fetches them. */
+function servedStrings(language: Language): GuiStrings | null {
+  const file = resolve(contentDir(), stringsFile(language));
   return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as GuiStrings) : null;
+}
+
+/** The names the game shows for a content name in each language besides English, read as the English
+ *  ones are, which the agent's search finds content by. */
+function otherNamesOf(content: ContentSet): NonNullable<ContentPort['otherNames']> {
+  const lookups = LANGUAGES.filter((language) => language !== ENGLISH).flatMap((language) => {
+    const strings = servedStrings(language);
+    return strings === null ? [] : [englishNames(content, strings)];
+  });
+  return (kind, slug) => [...new Set(lookups.flatMap((lookup) => lookup(kind, slug) ?? []))];
 }
 
 /** What the checks and the agent read of the content under test, once per run. */
@@ -93,7 +104,7 @@ function contentUnderTest(): Promise<HostContent> {
         isMonster: choices.isMonster,
       },
       choices,
-      english: englishStrings(),
+      english: servedStrings(ENGLISH),
     };
   })();
   return hostContent;
@@ -200,7 +211,7 @@ export async function openAgentHost(mapId: string): Promise<AgentHost> {
   });
   const mapPort = agentMapPort(model, history, problems);
   const placement = hostPlacement(model, content);
-  const ports = agentPortsOf({
+  const appPorts = agentPortsOf({
     english: editorMessages,
     content: {
       names,
@@ -214,13 +225,18 @@ export async function openAgentHost(mapId: string): Promise<AgentHost> {
     host: { busy: () => null, view: () => null },
     placement: placement.port,
   });
+  // The app's ports take no names in other languages yet; the content port gives them for search.
+  const withNames = {
+    ...appPorts,
+    content: { ...appPorts.content, otherNames: otherNamesOf(content.content) },
+  };
   const session = createAgentSession();
   return {
     model,
     history,
-    ports,
+    ports: withNames,
     session,
-    call: (name, args) => callTool(ports, session, name, args),
+    call: (name, args) => callTool(withNames, session, name, args),
     placed: placement.placed,
     dispose: () => problems.dispose(),
   };

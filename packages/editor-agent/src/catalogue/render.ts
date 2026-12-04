@@ -80,6 +80,8 @@ function header(answer: CatalogueAnswer): string {
       return `${exact} for "${answer.query}"${where(answer)}; ${mention} its words.`;
     }
     case 'nearest':
+      if (answer.whole !== undefined)
+        return `Nothing matches "${answer.query}"${where(answer)}: the game has no such ${answer.in ?? 'name'}. Every ${answer.in ?? 'name'} it has (${answer.whole.length}):`;
       return `Nothing matches "${answer.query}"${where(answer)}. The nearest entries by spelling only, which may be unrelated:`;
     case 'listing':
       return `${answer.in} (${total}):`;
@@ -101,9 +103,11 @@ function moreLine(answer: CatalogueAnswer): string[] {
  *  more there are, and the legend of the value types the hits name, once. */
 export function renderCatalogueHits(answer: CatalogueAnswer): string {
   const body =
-    answer.match === 'listing' || answer.match === 'sections'
-      ? listingLines(answer)
-      : answer.hits.flatMap(hitLines);
+    answer.whole !== undefined
+      ? [answer.whole.join(', ')]
+      : answer.match === 'listing' || answer.match === 'sections'
+        ? listingLines(answer)
+        : answer.hits.flatMap(hitLines);
   const legend = answer.legend.length === 0 ? [] : ['Legend:', ...answer.legend];
   return [header(answer), ...body, ...moreLine(answer), ...legend].join('\n');
 }

@@ -16,6 +16,18 @@ export const DEFAULT_CATALOGUE_LIMIT = 5;
  *  kind of either list fits. */
 export const DEFAULT_LISTING_LIMIT = 120;
 
+/** The sections of names the game holds a short, fixed list of: a query none of them matches lists them
+ *  all, so the agent learns the game has no such thing. */
+export const CLOSED_SECTIONS: ReadonlySet<CatalogueSection> = new Set([
+  'good',
+  'tribe',
+  'job',
+  'vehicleType',
+]);
+/** The most characters a closed section's names take in an answer that found none of them. An agent
+ *  design value: every good, tribe, job or vehicle type of the data pack fits. */
+export const CLOSED_LISTING_CHARS = 4000;
+
 /** What a query word found weighs: in the name, among the terms, in the sentence. */
 const NAME_WEIGHT = 3;
 const TERM_WEIGHT = 2;
@@ -42,6 +54,9 @@ export interface CatalogueAnswer {
   readonly exact: number;
   /** The legend lines the hits' signatures use, each once. */
   readonly legend: readonly string[];
+  /** Every name of a closed section none of whose names the query matched, where they fit; then no hit
+   *  is listed. */
+  readonly whole?: readonly string[];
 }
 
 interface Indexed {
@@ -214,6 +229,18 @@ export function searchCatalogue(
       exact,
     );
   }
+  const names = pool.map((item) => item.entry.name);
+  if (within !== null && CLOSED_SECTIONS.has(within) && names.join(', ').length <= CLOSED_LISTING_CHARS)
+    return {
+      query: request.query,
+      in: within,
+      match: 'nearest',
+      hits: [],
+      more: 0,
+      exact: 0,
+      legend: [],
+      whole: names,
+    };
   const limit = request.limit ?? DEFAULT_CATALOGUE_LIMIT;
   const nearest = pool
     .map((item) => ({ item, near: nearness(query, item) }))

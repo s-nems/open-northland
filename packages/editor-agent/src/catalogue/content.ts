@@ -38,9 +38,9 @@ function productionText(production: NonNullable<ReturnType<NonNullable<ContentPo
  *  English name the game shows and what a building type makes where the content port knows them. */
 export function contentEntries(
   names: MapContentNames,
-  content: Pick<ContentPort, 'displayName' | 'production'> = {},
+  content: Pick<ContentPort, 'displayName' | 'production' | 'otherNames'> = {},
 ): readonly CatalogueEntry[] {
-  const { displayName, production } = content;
+  const { displayName, production, otherNames } = content;
   const species = new Set(names.species);
   const shown = (
     kind: DisplayedContent,
@@ -49,8 +49,9 @@ export function contentEntries(
     terms: readonly string[] = [],
   ): CatalogueEntry => {
     const english = displayName?.(kind, slug);
-    if (english === undefined || english === '') return named(kind, slug, sentence, terms);
-    return named(kind, slug, sentence === '' ? english : `${english}, ${sentence}`, [english, ...terms]);
+    const found = [...terms, ...(otherNames?.(kind, slug) ?? [])];
+    if (english === undefined || english === '') return named(kind, slug, sentence, found);
+    return named(kind, slug, sentence === '' ? english : `${english}, ${sentence}`, [english, ...found]);
   };
   const makers = new Map<string, string[]>();
   const made = new Map<string, readonly string[]>();

@@ -45,6 +45,9 @@ export interface ContentPort {
   /** The English name the game shows for content name `slug` of `kind`; undefined for one it names
    *  not. Left out, answers print the slugs alone. */
   displayName?(kind: DisplayedContent, slug: string): string | undefined;
+  /** The names the game shows for content name `slug` of `kind` in its other languages, which a search
+   *  finds it by. Left out, a search finds content by its slug and English name only. */
+  otherNames?(kind: DisplayedContent, slug: string): readonly string[];
   /** What building type `houseType` makes and from what, and who works it; undefined for one that makes
    *  nothing. Left out, the catalogue prints no production. */
   production?(houseType: string): Production | undefined;

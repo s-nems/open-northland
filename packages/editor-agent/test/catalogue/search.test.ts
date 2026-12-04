@@ -121,6 +121,27 @@ describe('searchCatalogue', () => {
     );
   });
 
+  it('lists a whole closed section where nothing matches, saying the game has no such thing', () => {
+    const goods = {
+      ...ports,
+      content: { ...ports.content, names: { ...ports.content.names, goods: ['wood', 'stone'] } },
+    };
+    expect(renderCatalogueHits(searchCatalogue(goods, { query: 'plank', in: 'good' }))).toBe(
+      'Nothing matches "plank" in good: the game has no such good. Every good it has (2):\nwood, stone',
+    );
+  });
+
+  it("finds content by the game's names in its other languages", () => {
+    const other: Readonly<Record<string, readonly string[]>> = { carrier: ['Tragarz', 'Träger'] };
+    const named = {
+      ...ports,
+      content: { ...ports.content, otherNames: (_: string, slug: string) => other[slug] ?? [] },
+    };
+    expect(searchCatalogue(named, { query: 'tragarz', in: 'job' }).hits.map((hit) => hit.name)).toEqual([
+      'carrier',
+    ]);
+  });
+
   it('lists every type apply_edits writes in entities, whole, with its value and an example op', () => {
     const listing = searchCatalogue(ports, { query: '', in: 'entities' });
     expect(listing.hits.map((hit) => hit.name).sort()).toEqual([...ENTITY_TYPES].sort());
