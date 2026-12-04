@@ -2801,7 +2801,7 @@ describe('a building’s set, look and stage', () => {
       slug === PYRAMID ? 'Piramida' : slug === HQ ? 'Kwatera' : CHOICES.name(kind, slug),
     houseType: (house) =>
       house.houseType === PYRAMID
-        ? { building: PYRAMID, typeId: 2, tribe: 1, record: PYRAMID }
+        ? { building: PYRAMID, look: 2, typeId: 2, tribe: 1, record: PYRAMID }
         : CHOICES.houseType(house),
     houseNation: (house) => SETS.find(({ id }) => id === house.set)?.nation,
     buildingSets: SETS,

@@ -14,7 +14,6 @@ import type { Application } from 'pixi.js';
 import { localizedBuildingName } from '../catalog/building-i18n.js';
 import { vikingBuildingByTypeId } from '../catalog/buildings.js';
 import type { MissionBriefingAnswer, MissionReader } from '../game/map/mission-brief.js';
-import { lookArts } from '../game/snapshot/house.js';
 import type { SnapshotEntity } from '../game/snapshot/index.js';
 import type { ViewerSeat } from '../game/viewer-seat.js';
 import type { AssistantSource } from '../hud/dom/assistant-window/index.js';
@@ -277,12 +276,10 @@ export function buildingLabelsFromContent(
 
 /** The looks a seat's placements stand over `content`, each type and nation read once. */
 export function houseLooksFromContent(content: ContentSet): HouseLookSource {
-  const arts = lookArts(content.buildingLooks);
   const houseLook = (look: number): HouseLook | undefined => {
     const row = content.buildingLooks[look];
-    const art = arts[look];
-    if (row === undefined || art === undefined) return undefined;
-    return { look, typeId: row.typeId, art, topStage: row.stageLevels.length - 1 };
+    if (row === undefined) return undefined;
+    return { look, typeId: row.typeId, topStage: row.stageLevels.length - 1 };
   };
   const offeredByKey = new Map<string, readonly HouseLook[]>();
   const offered = (typeId: number, nation: number): readonly HouseLook[] => {

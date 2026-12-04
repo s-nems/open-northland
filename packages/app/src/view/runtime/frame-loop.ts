@@ -283,6 +283,8 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     population: hudModelFor(snap).population,
     stance: harshestStance(host, musicRoster),
   });
+  /** The look the placement tool held last frame, whose art was asked for when it was picked. */
+  let heldLook: number | undefined;
   // Bound once, so a frame never mints a fresh pair of closures.
   const buildingOverlay = (pick: BuildingPick) =>
     overlayFrame(
@@ -435,8 +437,11 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     diplomacyMap.refresh();
     // Decided here from the host's placement probe and handed over as plain data: the renderer stays a
     // pure projection and never calls back into the host.
+    const held = toolPanel.controller.placementBuilding();
+    if (held !== null && held.look !== heldLook) deps.showLook?.(held.look);
+    heldLook = held?.look;
     const cursor = placementCursor({
-      building: toolPanel.controller.placementBuilding(),
+      building: held,
       palisadeGfxIndex: toolPanel.controller.palisadeGfxIndex(),
       roadActive: toolPanel.controller.roadActive(),
       signpostActive: controls.signpostPlacementActive(),

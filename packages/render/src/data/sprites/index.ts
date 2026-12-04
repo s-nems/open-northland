@@ -12,7 +12,7 @@ export type { FishBinding, SpriteBindings, SpriteKind } from './bindings.js';
 export { DECOR_BINDING_KEY } from './bindings.js';
 export {
   bobKey,
-  buildingBodiesRebound,
+  buildingArtGrew,
   buildTimeThreshold,
   type ConstructionDraw,
   finishedBuildingBobKeys,
@@ -32,18 +32,17 @@ export {
   resolveUpgradeTargetDraw,
 } from './layered.js';
 export type {
-  AuthoredBuildingDraw,
   BuildingBobRef,
   BuildingDraw,
   BuildingLandscapeOverlayRef,
+  BuildingLookBinding,
   BuildingOverlayRef,
-  BuildingSkinTables,
-  BuildingTribeTables,
-  BuildingTypeBinding,
   ConstructionLayerRef,
   CraftFxBinding,
   CraftFxLoopRef,
   LayeredBobRef,
+  LookArt,
+  LookStageArt,
   PalisadeBinding,
   ResourceLevelRef,
   ResourceLoopRef,
@@ -51,7 +50,6 @@ export type {
   SignpostBinding,
   StockpileBinding,
 } from './layered-bindings.js';
-export { houseRecordKey } from './layered-bindings.js';
 export {
   type FamilyEffectsBinding,
   type FootfallBinding,

@@ -5,7 +5,6 @@ import type { ElevationField } from '../terrain/index.js';
 import { collectSpriteScene } from './build/sprite-scene.js';
 import { UNDER_EVERY_PASS } from './depth.js';
 import type { DrawItem } from './draw-item.js';
-import type { BuildingArtOf } from './snapshot-readers/index.js';
 
 /** A map's 1:1 per-triangle ground: pattern `EditName`s plus each cell's two triangle picks as
  *  indices into them. */
@@ -137,7 +136,6 @@ export function buildScene(
   snapshot: WorldSnapshot,
   terrain: SceneTerrain,
   elevation?: ElevationField,
-  buildingArt?: BuildingArtOf,
 ): DrawItem[] {
   const tiles: DrawItem[] = [];
   const typeIds = terrain.typeIds ?? [];
@@ -160,5 +158,5 @@ export function buildScene(
   }
 
   // Tiles all carry negative depth, so they precede every sprite.
-  return [...tiles, ...collectSpriteScene(snapshot, { elevation, buildingArt }).items];
+  return [...tiles, ...collectSpriteScene(snapshot, { elevation }).items];
 }

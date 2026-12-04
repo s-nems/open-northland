@@ -15,8 +15,8 @@ import { walkFootprintReach } from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';
 import { playerColour } from '../../game/map/roster.js';
 import { sandboxContent, sandboxGoods } from '../../game/sandbox/index.js';
-import { lookArts } from '../../game/snapshot/index.js';
-import { worldTribes } from '../../game/world-tribes.js';
+import { worldLooks } from '../../game/world-looks.js';
+import { authoredLooks, worldTribes } from '../../game/world-tribes.js';
 import { localeParam } from '../../i18n/index.js';
 import { presentationPack } from '../../presentation/pack.js';
 import { teamSwatch } from '../../view/accessibility/team-colour.js';
@@ -29,7 +29,7 @@ import {
   haltOnMissingContent,
   loadLocalizedRealContentOrHalt,
 } from '../../view/runtime/world/bootstrap.js';
-import { loadGrowingWorldSpriteSheet, worldBodySheet } from '../../view/runtime/world/sheet.js';
+import { loadWorldSpriteSheet } from '../../view/runtime/world/sheet.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import type { MinimapRoles } from '../shell/minimap/marks.js';
 import { type GroundPlay, groundPlays } from '../stages/terrain/ground-play.js';
@@ -123,9 +123,10 @@ export async function buildMapScene(
   // A world with a people whose art the sheet lacks waits for it, so no unit of it shows in the base
   // people's look; the units it placed show as their marks meanwhile. Before the art, no world draws.
   let gate: WorldGate<BuiltWorld> | null = null;
-  const started = startWorld(model, subMap, ir, content, (later) =>
-    gate?.arrive(later, worldTribes(later.request.script, later.request.entities ?? undefined, ir)),
-  );
+  const started = startWorld(model, subMap, ir, content, (later) => {
+    const entities = later.request.entities ?? undefined;
+    gate?.arrive(later, worldTribes(later.request.script, entities, ir), authoredLooks(entities, ir));
+  });
   const { first } = started;
   const host: EditorWorldHost = {
     ...started.host,
@@ -140,7 +141,12 @@ export async function buildMapScene(
     const opened = loweredScript(model, subMap, ir);
     const goods = content?.goods ?? sandboxGoods();
     const tribes = worldTribes(opened?.script ?? null, opened?.entities, ir);
-    const growing = await loadGrowingWorldSpriteSheet(pack, ir, goods, params, tribes);
+    // The art indexes the real content's looks; a sandbox-built world draws its houses as the default.
+    const looks =
+      content === null
+        ? undefined
+        : { content, load: worldLooks(content, tribes, authoredLooks(opened?.entities, ir)) };
+    const growing = await loadWorldSpriteSheet(pack, ir, goods, params, tribes, looks);
     let renderer: WorldRenderer | null = null;
     const art = createTribeArt(
       {
@@ -148,13 +154,14 @@ export async function buildMapScene(
           await growing.grow(tribe);
           renderer?.sheetGrew();
         },
+        growLooks: (wanted) => growing.growLooks(wanted),
       },
       tribes,
+      () => renderer?.sheetGrew(),
     );
     gate = createWorldGate(art, ({ world, request, documents }) =>
       drawn?.show(world, request, documents.script),
     );
-    const bodies = worldBodySheet(growing.sheet, pack, terrain, ir);
     await boot.begin('terrain');
     let textures: TerrainTextureSet;
     try {
@@ -170,14 +177,8 @@ export async function buildMapScene(
       loadGuiStrings(localeParam(params)),
     ]);
     const scriptNow = () => (drawn === null ? request.script : drawn.shown().script);
-    // The looks of the world shown, which a sandbox-built world carries itself.
-    const looksNow = () => (drawn === null ? (content?.buildingLooks ?? []) : drawn.shown().looks);
-    renderer = await createWorldRenderer(
-      app,
-      params,
-      bodies.sheet,
-      (look) => lookArts(looksNow())[look],
-      (player) => playerColour(scriptNow(), player),
+    renderer = await createWorldRenderer(app, params, growing.sheet, (player) =>
+      playerColour(scriptNow(), player),
     );
     const ground = createGroundScene(terrain, mapGroundTable(ir));
     renderer.setTerrain(ground.drawn, textures);
@@ -228,13 +229,12 @@ export async function buildMapScene(
         terrain,
         elevation,
         landscape,
-        bodies,
+        showLooks: (wanted) => void art.ready([], wanted),
         ir,
         content,
         pack,
         params,
         placed: () => scopeOf(model, subMap).script,
-        lowered: () => loweredScript(model, subMap, ir)?.entities ?? null,
       },
       world,
       request,
@@ -292,7 +292,8 @@ export async function buildMapScene(
         playerSlot: (player) => playerColour(scriptNow(), player),
       },
       prepareTribe(tribe) {
-        void art.ready([tribe]);
+        // A people chosen for placing brings its own houses, as a map fielding it would.
+        void art.ready([tribe], content === null ? [] : worldLooks(content, [tribe], []));
       },
     };
   } finally {

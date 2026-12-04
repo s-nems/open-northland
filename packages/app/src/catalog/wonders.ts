@@ -1,11 +1,8 @@
 /**
- * The wonders, transcribed from `ir.json`'s `buildings` (kind `wonder`) and `buildingBobs`. Each wonder's
- * `[GfxHouse]` record draws all its stages on one `typeId`, so `levels` counts the distinct size levels
- * its rows draw; `wonder-levels.test.ts` in the real-content suite holds this table to the IR.
+ * The wonders, transcribed from `ir.json`'s `buildings` (kind `wonder`) and `buildingLooks`. Each wonder's
+ * look draws all its stages on one `typeId`, so `levels` counts the stages of its type's default look;
+ * `wonder-levels.test.ts` in the real-content suite holds this table to the IR.
  */
-
-/** The `[GfxHouse]` `LogicTribeType` every wonder record is drawn under. */
-export const WONDER_TRIBE = 5;
 
 export interface Wonder {
   readonly typeId: number;

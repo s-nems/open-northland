@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  landscapeOverlayFamilies,
-  landscapeOverlayRefs,
-} from '../../../src/content/building-gfx/landscape-overlays.js';
+import { landscapeOverlayRefs } from '../../../src/content/building-gfx/landscape-overlays.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 
 const ir: ContentIr = {
@@ -29,7 +26,6 @@ describe('landscape overlay bindings', () => {
     });
     expect(landscapeOverlayRefs(ir, 1)).toEqual({});
     expect(landscapeOverlayRefs(ir, 2, 'other')).toEqual({});
-    expect(landscapeOverlayFamilies(ir)).toEqual([{ tribeId: 2, bmd: 'art/flame.bmd', paletteName: 'fire' }]);
   });
 
   it('keys each slot by the level its record lists it at, so another level draws none of them', () => {

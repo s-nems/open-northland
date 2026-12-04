@@ -207,19 +207,17 @@ describe('resolveVehicleYardSiteDraw', () => {
     vehicleYards: { vehicleByHouse: { [SHIP_YARD]: SHIP }, facing: LAUNCH_FACING },
   };
   const site = (fields: Parameters<typeof drawItem>[1]) =>
-    drawItem('building', { tribe: VIKING, typeId: SHIP_YARD, builtPct: 40, ...fields });
+    drawItem('building', { typeId: SHIP_YARD, builtPct: 40, ...fields });
 
   it('raises a yard site as its tribe’s moored ship at the launch facing, the fallback tribe’s when unbound', () => {
     const own = { bob: 7000 + LAUNCH_FACING, layer: ship.layer, sway: 'none', indexed: false };
-    expect(resolveVehicleYardSiteDraw(yards, site({}))).toEqual(own);
-    expect(resolveVehicleYardSiteDraw(yards, site({ tribe: EGYPT }))).toEqual(own);
+    expect(resolveVehicleYardSiteDraw(yards, site({}), VIKING)).toEqual(own);
+    expect(resolveVehicleYardSiteDraw(yards, site({}), EGYPT)).toEqual(own);
   });
 
   it('leaves a finished yard, another house and a binding without yards to the building draw', () => {
-    expect(
-      resolveVehicleYardSiteDraw(yards, drawItem('building', { tribe: VIKING, typeId: SHIP_YARD })),
-    ).toBeNull();
-    expect(resolveVehicleYardSiteDraw(yards, site({ typeId: OTHER_HOUSE }))).toBeNull();
-    expect(resolveVehicleYardSiteDraw(binding, site({}))).toBeNull();
+    expect(resolveVehicleYardSiteDraw(yards, drawItem('building', { typeId: SHIP_YARD }), VIKING)).toBeNull();
+    expect(resolveVehicleYardSiteDraw(yards, site({ typeId: OTHER_HOUSE }), VIKING)).toBeNull();
+    expect(resolveVehicleYardSiteDraw(binding, site({}), VIKING)).toBeNull();
   });
 });

@@ -16,7 +16,7 @@ import { markPixelArtSource } from '../../../src/gpu/pixel-art/registry.js';
 import * as drawable from '../../../src/gpu/textures/drawable-resource.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import type { SpriteAtlas, SpriteSheet } from '../../../src/index.js';
-import { TRIBE_LOOKS } from '../../support/fixtures.js';
+import { lookBinding } from '../../support/fixtures.js';
 
 const FLAT: ElevationField = { maxLift: 0, liftAt: () => 0, liftAtNode: () => 0 };
 const VIEW_ALL: Viewport = { minX: -1e6, maxX: 1e6, minY: -1e6, maxY: 1e6 };
@@ -50,6 +50,7 @@ const atlas: SpriteAtlas = {
     [STAGE_BOB, bodyFrame(20)],
   ]),
 };
+/** A razed building's look shares its type's id here. */
 const HOUSE = 13;
 /** Rises by the bottom-up crop: its family has no time sheet. */
 const CROPPED_SITE = 14;
@@ -62,11 +63,14 @@ const sheet: SpriteSheet = {
   bindings: {
     settler: 1,
     resource: 1,
-    building: {
-      byType: { [HOUSE]: { layer: 'houses', bob: BODY_BOB } },
-      default: BODY_BOB,
-      constructionByType: { [CROPPED_SITE]: stage('houses'), [TIMED_SITE]: stage('timed') },
-    },
+    building: lookBinding(
+      {
+        [HOUSE]: { body: { layer: 'houses', bob: BODY_BOB } },
+        [CROPPED_SITE]: { construction: [stage('houses')] },
+        [TIMED_SITE]: { construction: [stage('timed')] },
+      },
+      { default: BODY_BOB },
+    ),
   },
   families: {
     houses: { source, atlas },
@@ -84,7 +88,8 @@ const razed = (
   buildingType = HOUSE,
   at: { hx: number; hy: number } = { hx: 4, hy: 6 },
   built = SIM_ONE,
-) => ({ kind: 'buildingDestroyed', entity, player: 2, buildingType, built, at }) as SimEvent;
+) =>
+  ({ kind: 'buildingDestroyed', entity, player: 2, buildingType, look: buildingType, built, at }) as SimEvent;
 const AT = { hx: 4, hy: 6 };
 const wrecked = (entity: number, cause: 'destroyed' | 'script', ruins: readonly unknown[]) =>
   ({
@@ -100,22 +105,22 @@ const wrecked = (entity: number, cause: 'destroyed' | 'script', ruins: readonly 
 
 describe('foldBuildingCollapses', () => {
   it('keeps the body falling when salvage lands underneath it', () => {
-    const [collapse] = foldBuildingCollapses([], [razed(9)], 100, TRIBE_LOOKS);
+    const [collapse] = foldBuildingCollapses([], [razed(9)], 100);
     if (collapse === undefined) throw new Error('expected a collapse');
     expect(collapseProgress(collapse, 100 + RUIN_COLLAPSE_TICKS)).toBeGreaterThan(0);
     expect(collapseProgress(collapse, 100 + RUIN_COLLAPSE_TICKS)).toBeLessThan(1);
-    expect(foldBuildingCollapses([collapse], [], 100 + RUIN_COLLAPSE_TICKS, TRIBE_LOOKS)).toHaveLength(1);
+    expect(foldBuildingCollapses([collapse], [], 100 + RUIN_COLLAPSE_TICKS)).toHaveLength(1);
   });
 
   it('falls a land wreck apart, and neither a sunk ship nor a scripted removal', () => {
     const events = [wrecked(1, 'destroyed', [AT]), wrecked(2, 'destroyed', []), wrecked(3, 'script', [AT])];
-    expect(foldBuildingCollapses([], events, 100, TRIBE_LOOKS)).toEqual([
-      { entity: 1, typeId: 5, tribe: 1, hx: 4, hy: 6, spawnTick: 100, vehicle: true },
+    expect(foldBuildingCollapses([], events, 100)).toEqual([
+      { entity: 1, typeId: 5, hx: 4, hy: 6, spawnTick: 100, vehicle: true },
     ]);
   });
 
   it('spawns a collapse per positioned buildingDestroyed and expires it once the dust settles', () => {
-    const live = foldBuildingCollapses([], [razed(9)], 100, TRIBE_LOOKS);
+    const live = foldBuildingCollapses([], [razed(9)], 100);
     expect(live).toHaveLength(1);
     const collapse = live[0];
     if (collapse === undefined) throw new Error('expected one live collapse');
@@ -127,10 +132,8 @@ describe('foldBuildingCollapses', () => {
     );
     expect(collapseProgress(collapse, 100 + COLLAPSE_SMOKE_LEAD_TICKS + COLLAPSE_TICKS)).toBe(1);
     // Dust remains after the body has cleared.
-    expect(
-      foldBuildingCollapses(live, [], 101 + COLLAPSE_SMOKE_LEAD_TICKS + COLLAPSE_TICKS, TRIBE_LOOKS),
-    ).toHaveLength(1);
-    expect(foldBuildingCollapses(live, [], 100 + COLLAPSE_LIFETIME_TICKS, TRIBE_LOOKS)).toHaveLength(0);
+    expect(foldBuildingCollapses(live, [], 101 + COLLAPSE_SMOKE_LEAD_TICKS + COLLAPSE_TICKS)).toHaveLength(1);
+    expect(foldBuildingCollapses(live, [], 100 + COLLAPSE_LIFETIME_TICKS)).toHaveLength(0);
   });
 
   it('collapses an unfinished site as its construction stage, never the finished body', () => {
@@ -142,9 +145,9 @@ describe('foldBuildingCollapses', () => {
       built: SIM_ONE / 2,
       at: { hx: 4, hy: 6 },
     } as SimEvent;
-    const live = foldBuildingCollapses([], [halfBuilt], 0, TRIBE_LOOKS);
+    const live = foldBuildingCollapses([], [halfBuilt], 0);
     expect(live[0]?.builtPct).toBe(50); // the same whole-percent scale the live construction reveal uses
-    expect(foldBuildingCollapses([], [razed(9)], 0, TRIBE_LOOKS)[0]?.builtPct).toBeUndefined(); // finished → the body
+    expect(foldBuildingCollapses([], [razed(9)], 0)[0]?.builtPct).toBeUndefined(); // finished → the body
   });
 
   it('drops an event with no position, and caps the live list oldest-first', () => {
@@ -162,11 +165,10 @@ describe('foldBuildingCollapses', () => {
           } as SimEvent,
         ],
         0,
-        TRIBE_LOOKS,
       ),
     ).toHaveLength(0);
     const flood = Array.from({ length: MAX_ACTIVE_COLLAPSES + 5 }, (_, i) => razed(100 + i));
-    const capped = foldBuildingCollapses([], flood, 0, TRIBE_LOOKS);
+    const capped = foldBuildingCollapses([], flood, 0);
     expect(capped).toHaveLength(MAX_ACTIVE_COLLAPSES);
     expect(capped[0]).toMatchObject({ entity: 105 }); // the 5 oldest dropped off the front
   });
@@ -189,7 +191,6 @@ describe('CollapseLayer', () => {
         { texture: accessory, x: 0, y: -40, scale: 0.5, alpha: 0.7, release: releaseAccessory },
       ],
       undefined,
-      TRIBE_LOOKS,
     );
     layer.ingest([razed(9)], 0);
     layer.draw(FLAT, VIEW_ALL, 0);
@@ -231,7 +232,6 @@ describe('CollapseLayer', () => {
       sheet,
       () => [{ texture: body, x: -10, y: -20, scale: 1, alpha: 1, release: vi.fn() }],
       undefined,
-      TRIBE_LOOKS,
     );
     layer.ingest([razed(9)], 0);
     layer.draw(FLAT, VIEW_ALL, 0);
@@ -256,7 +256,6 @@ describe('CollapseLayer', () => {
       sheet,
       () => [{ texture: body, x: -10, y: -20, scale: 1, alpha: 1, release }],
       (ref) => (drawn.has(ref) ? { x: 300, y: 200, zIndex: 77 } : undefined),
-      TRIBE_LOOKS,
     );
     layer.ingest([wrecked(1, 'destroyed', [AT]), wrecked(2, 'destroyed', [AT])], 0);
     layer.draw(FLAT, VIEW_ALL, 0);
@@ -274,14 +273,7 @@ describe('CollapseLayer', () => {
 
   it('dismantles each body in place without moving geometry or cropping its texture, then retires it', () => {
     const spriteLayer = new Container();
-    const layer = new CollapseLayer(
-      spriteLayer,
-      new TextureCache(),
-      sheet,
-      undefined,
-      undefined,
-      TRIBE_LOOKS,
-    );
+    const layer = new CollapseLayer(spriteLayer, new TextureCache(), sheet, undefined, undefined);
     layer.ingest([razed(9)], 0);
 
     layer.draw(FLAT, VIEW_ALL, 0);
@@ -319,7 +311,6 @@ describe('CollapseLayer', () => {
       sheet,
       () => [{ texture, x: -5, y: -10, scale: 1, alpha: 0.3, release }],
       undefined,
-      TRIBE_LOOKS,
     );
     layer.ingest([razed(9)], 0);
     layer.draw(FLAT, VIEW_ALL, 0);
@@ -339,14 +330,7 @@ describe('CollapseLayer', () => {
 
   it('breaks only the rows a cropped site had revealed, keeping its feet anchor', () => {
     const spriteLayer = new Container();
-    const layer = new CollapseLayer(
-      spriteLayer,
-      new TextureCache(),
-      sheet,
-      undefined,
-      undefined,
-      TRIBE_LOOKS,
-    );
+    const layer = new CollapseLayer(spriteLayer, new TextureCache(), sheet, undefined, undefined);
     layer.ingest([razed(9, CROPPED_SITE, AT, (SIM_ONE * 3) / 10)], 0);
 
     layer.draw(FLAT, VIEW_ALL, 0);
@@ -365,14 +349,7 @@ describe('CollapseLayer', () => {
 
   it('draws nothing for a site that had revealed nothing yet', () => {
     const spriteLayer = new Container();
-    const layer = new CollapseLayer(
-      spriteLayer,
-      new TextureCache(),
-      sheet,
-      undefined,
-      undefined,
-      TRIBE_LOOKS,
-    );
+    const layer = new CollapseLayer(spriteLayer, new TextureCache(), sheet, undefined, undefined);
     layer.ingest([razed(9, CROPPED_SITE, AT, 0)], 0);
     layer.draw(FLAT, VIEW_ALL, 0);
     expect(spriteLayer.children).toHaveLength(0);
@@ -383,7 +360,7 @@ describe('CollapseLayer', () => {
     const textures = new TextureCache();
     const bake = new Texture({ source: new TextureSource({ width: 10, height: BODY_H }) });
     const bakeReveal = vi.spyOn(textures, 'bakeReveal').mockReturnValue(bake);
-    const layer = new CollapseLayer(spriteLayer, textures, sheet, undefined, undefined, TRIBE_LOOKS);
+    const layer = new CollapseLayer(spriteLayer, textures, sheet, undefined, undefined);
     layer.ingest([razed(9, TIMED_SITE, AT, SIM_ONE / 4)], 0);
 
     layer.draw(FLAT, VIEW_ALL, 0);
@@ -403,14 +380,7 @@ describe('CollapseLayer', () => {
 
   it('draws nothing without a sheet (headless content-less checkout) and never throws', () => {
     const spriteLayer = new Container();
-    const layer = new CollapseLayer(
-      spriteLayer,
-      new TextureCache(),
-      undefined,
-      undefined,
-      undefined,
-      TRIBE_LOOKS,
-    );
+    const layer = new CollapseLayer(spriteLayer, new TextureCache(), undefined, undefined, undefined);
     layer.ingest([razed(9)], 0);
     layer.draw(FLAT, VIEW_ALL, 0);
     expect(spriteLayer.children).toHaveLength(0);

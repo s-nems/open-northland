@@ -1,5 +1,11 @@
 import type { ContentSet } from '@open-northland/data';
-import { type LookEntry, lookById, lookOfHouse, startableLooks } from '../../core/content-index/looks.js';
+import {
+  type LookEntry,
+  lookById,
+  lookOfHouse,
+  startableLooks,
+  upgradedLook,
+} from '../../core/content-index/looks.js';
 import { contentIndex } from '../../core/content-index.js';
 
 /** A house as the identity accessors read it: a {@link Building} component, or a look a placement names.
@@ -62,6 +68,18 @@ export function houseNationOf(content: ContentSet, house: HouseKey): number | un
 /** The last stage `house`'s look draws its type at; 0 for a look of one stage or none. */
 export function houseTopStage(content: ContentSet, house: HouseKey): number {
   return Math.max(0, (houseLookOf(content, house)?.stages ?? 0) - 1);
+}
+
+/** The look `house` stands as once upgraded to `targetType`, a tier above its type in its upgrade chain;
+ *  undefined where its line has no such tier. */
+export function houseUpgradedLook(
+  content: ContentSet,
+  house: HouseKey,
+  targetType: number,
+): number | undefined {
+  const look = houseLookOf(content, house);
+  if (look === undefined || look.typeId === targetType) return undefined;
+  return upgradedLook(contentIndex(content).looks, look, targetType)?.id;
 }
 
 /** The house's max hit points, or undefined for a look that carries none. */

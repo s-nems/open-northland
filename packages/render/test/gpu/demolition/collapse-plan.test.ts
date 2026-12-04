@@ -6,7 +6,10 @@ import { markIndexedSource } from '../../../src/gpu/pixel-art/registry.js';
 import { resolveLayers } from '../../../src/gpu/sprite-pool/layers/resolve.js';
 import type { ResolvedLayer } from '../../../src/gpu/sprite-pool/layers/resolved-layer.js';
 import type { SpriteSheet } from '../../../src/gpu/textures/sprite-sheet.js';
+import { lookBinding } from '../../support/fixtures.js';
 
+const HOUSE_LOOK = 0;
+const VIKING = 1;
 const sources: TextureSource[] = [];
 afterEach(() => {
   for (const source of sources.splice(0)) source.destroy();
@@ -22,17 +25,22 @@ function fixture() {
     bindings: {
       settler: 1,
       resource: 1,
-      building: {
-        default: 1,
-        byType: { 1: { layer: 'house', bob: 3 } },
-        constructionByType: {
-          1: [
-            { layer: 'house', bob: 1, fromPct: 0, toPct: 70 },
-            { layer: 'house', bob: 2, fromPct: 0, toPct: 100 },
-            { layer: 'house', bob: 3, fromPct: 20, toPct: 100 },
-          ],
+      building: lookBinding(
+        {
+          [HOUSE_LOOK]: {
+            tribe: VIKING,
+            body: { layer: 'house', bob: 3 },
+            construction: [
+              [
+                { layer: 'house', bob: 1, fromPct: 0, toPct: 70 },
+                { layer: 'house', bob: 2, fromPct: 0, toPct: 100 },
+                { layer: 'house', bob: 3, fromPct: 20, toPct: 100 },
+              ],
+            ],
+          },
         },
-      },
+        { default: 1 },
+      ),
     },
     families: {
       house: {
@@ -50,7 +58,7 @@ function fixture() {
       },
     },
   };
-  const item: DrawItem = { kind: 'building', typeId: 1, ref: 1, tribe: 1, x: 0, y: 0, depth: 0 };
+  const item: DrawItem = { kind: 'building', typeId: 1, ref: 1, look: HOUSE_LOOK, x: 0, y: 0, depth: 0 };
   const body = resolveLayers(sheet, item, 0)?.find(
     (layer) => layer.shadow !== true && layer.groundFoot !== 'cover',
   );
@@ -122,7 +130,12 @@ it('does not mix construction frames into replacement art without a matching fin
     families: { ...sheet.families, replacement: { ...family, source: replacement } },
     bindings: {
       ...sheet.bindings,
-      building: { ...binding, byType: { 1: { layer: 'replacement', bob: 3 } } },
+      building: {
+        ...binding,
+        byLook: binding.byLook.map((art) =>
+          art === undefined ? art : { ...art, stages: [{ bodies: [{ layer: 'replacement', bob: 3 }] }] },
+        ),
+      },
     },
   };
   const plan = collapsePlan(different, item, undefined);
@@ -141,7 +154,7 @@ it('exposes the same backing as damage cavities, excluding another finished tier
       ...sheet.bindings,
       building: {
         ...binding,
-        byType: { ...binding.byType, 2: { layer: 'house', bob: 2 } },
+        byLook: [...binding.byLook, { level: 0, stages: [{ bodies: [{ layer: 'house', bob: 2 }] }] }],
       },
     },
   };
@@ -175,8 +188,8 @@ it('leaves a ship yard site no body to unwind, as its hull reads through a LUT t
     bindings: {
       ...sheet.bindings,
       vehicle: {
-        byTribe: { 1: { [SHIP]: hull } },
-        fallbackTribe: 1,
+        byTribe: { [VIKING]: { [SHIP]: hull } },
+        fallbackTribe: VIKING,
         vehicleYards: { vehicleByHouse: { [SHIP_YARD]: SHIP }, facing: 0 },
       },
     },
@@ -186,7 +199,7 @@ it('leaves a ship yard site no body to unwind, as its hull reads through a LUT t
     typeId: SHIP_YARD,
     builtPct: 35,
     ref: 2,
-    tribe: 1,
+    look: HOUSE_LOOK,
     x: 0,
     y: 0,
     depth: 0,

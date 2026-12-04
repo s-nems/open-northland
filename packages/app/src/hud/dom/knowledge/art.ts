@@ -351,8 +351,9 @@ export function createKnowledgeArt({ ir, goodIcon, thumbs }: KnowledgeArtInputs)
       }
       if (layers === null) return false;
       // A wonder's parts are not one sheet frame, so only a plain body can come from the map's sheet.
-      const plain = layers.length === 1 && thumbs?.holds(typeId, tribe) === true;
-      if (plain && thumbs?.paint(image, typeId, boxPx, tribe) === true) return true;
+      const look = thumbs?.lookOf(typeId, tribe);
+      const plain = layers.length === 1 && look !== undefined && thumbs?.holds(look) === true;
+      if (plain && thumbs?.paint(image, look, boxPx) === true) return true;
       paint(image, `building:${typeId}:${tribe}`, layers, boxPx);
       return true;
     },

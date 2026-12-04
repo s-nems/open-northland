@@ -133,15 +133,14 @@ export function placementCursor(input: PlacementCursorInput): PlacementCursor {
   }
   if (tile === null) return { overlay, ghost: null };
   if (building !== null) {
-    const { look, typeId, art } = building;
+    const { look, typeId } = building;
     const plot = input.plotAt?.(input.footprintOf?.(look), tile.col, tile.row);
     const held = {
       kind: 'building',
       col: tile.col,
       row: tile.row,
       buildingType: typeId,
-      tribe: art.tribe,
-      ...(art.record === undefined ? {} : { record: art.record }),
+      look,
       ...(plot === undefined ? {} : { plot }),
     } as const;
     const waived = techWaived(building);

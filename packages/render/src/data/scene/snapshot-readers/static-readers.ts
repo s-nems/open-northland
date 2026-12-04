@@ -13,24 +13,9 @@ function readBuildingLevel(components: Readonly<Record<string, unknown>>): numbe
   return readNumField(components, 'Building', 'level');
 }
 
-/** What the building art tables key a house on: the tribe whose skins draw it and, where it stands as a
- *  house record of its own, that record. */
-export interface BuildingArtKey {
-  readonly tribe: number;
-  readonly record?: string | undefined;
-}
-
-/** The art key of a `Building.look`, which the content's looks answer; undefined for a look it lacks. */
-export type BuildingArtOf = (look: number) => BuildingArtKey | undefined;
-
-/** The building art reads a house through this reader alone: its look's art key, or undefined for a
- *  snapshot entity without a look or a renderer given no {@link BuildingArtOf}. */
-export function readBuildingArt(
-  components: Readonly<Record<string, unknown>>,
-  artOf: BuildingArtOf | undefined,
-): BuildingArtKey | undefined {
-  const look = readNumField(components, 'Building', 'look');
-  return look === undefined ? undefined : artOf?.(look);
+/** The look a building stands as, the key of its art; undefined for a snapshot entity without one. */
+export function readBuildingLook(components: Readonly<Record<string, unknown>>): number | undefined {
+  return readNumField(components, 'Building', 'look');
 }
 
 function readPalisadeGfxIndex(components: Readonly<Record<string, unknown>>): number | undefined {
@@ -248,7 +233,7 @@ const STATIC_DRAW_KEYS = [
   'level',
   'levels',
   'gfxIndex',
-  'record',
+  'look',
   'tribe',
   'palisadePosts',
   'palisadeSite',
@@ -287,7 +272,6 @@ export function assignStaticFields(
   target: StaticDrawFields,
   kind: 'building' | 'palisade' | 'resource' | 'stump' | 'chest' | 'stockpile' | 'vehicle',
   components: Readonly<Record<string, unknown>>,
-  buildingArt?: BuildingArtOf,
 ): void {
   switch (kind) {
     case 'vehicle':
@@ -299,11 +283,8 @@ export function assignStaticFields(
       if (hpFrac !== undefined) target.hpFrac = hpFrac;
       const typeId = readBuildingType(components);
       if (typeId !== undefined) target.typeId = typeId;
-      const art = readBuildingArt(components, buildingArt);
-      if (art !== undefined) {
-        target.tribe = art.tribe;
-        if (art.record !== undefined) target.record = art.record;
-      }
+      const look = readBuildingLook(components);
+      if (look !== undefined) target.look = look;
       const level = readBuildingLevel(components);
       if (level !== undefined) target.level = level;
       const builtPct = readBuiltPct(components);

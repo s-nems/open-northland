@@ -7,7 +7,7 @@ import type { ElevationField } from '../../../src/data/terrain/index.js';
 import { SpritePool } from '../../../src/gpu/sprite-pool/index.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import type { SpriteSheet } from '../../../src/index.js';
-import { entity, snapshotOf, TRIBE_LOOKS } from '../../support/fixtures.js';
+import { entity, snapshotOf } from '../../support/fixtures.js';
 
 const LIFT = 40;
 const HILL: ElevationField = { maxLift: LIFT, liftAt: () => LIFT, liftAtNode: () => LIFT };
@@ -31,15 +31,7 @@ const sheet: SpriteSheet = {
 describe('SpritePool - a staged effect on lifted ground', () => {
   it("sorts at its building's row, so the hill moves the two together", () => {
     const layer = new Container();
-    const pool = new SpritePool(
-      layer,
-      new TextureCache(),
-      sheet,
-      undefined,
-      undefined,
-      undefined,
-      TRIBE_LOOKS,
-    );
+    const pool = new SpritePool(layer, new TextureCache(), sheet, undefined, undefined, undefined);
     const temple = entity(TEMPLE, COL, ROW, {
       Building: { buildingType: TEMPLE_TYPE, look: 1, level: 0, built: ONE },
       Owner: { player: 0 },

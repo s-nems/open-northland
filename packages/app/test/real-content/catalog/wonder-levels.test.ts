@@ -1,24 +1,25 @@
+import { defaultLook } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { WONDER_TRIBE, WONDERS } from '../../../src/catalog/wonders.js';
+import { WONDERS } from '../../../src/catalog/wonders.js';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 interface WonderIr {
   readonly buildings: readonly { readonly typeId: number; readonly id: string; readonly kind: string }[];
-  readonly buildingBobs: readonly {
-    readonly tribeId: number;
+  readonly buildingLooks: readonly {
     readonly typeId: number;
-    readonly level: number;
+    readonly stageLevels: readonly number[];
+    readonly mapOnly?: true;
   }[];
 }
 
 describe.runIf(hasRealIr())('the committed wonder table', () => {
-  it('names every wonder the IR defines with the levels its records draw', () => {
+  it('names every wonder the IR defines with the stages its default look draws', () => {
     const ir = rawIrUnderTest() as WonderIr;
     const fromIr = ir.buildings
       .filter((b) => b.kind === 'wonder')
       .map(({ typeId, id }) => {
-        const rows = ir.buildingBobs.filter((r) => r.typeId === typeId && r.tribeId === WONDER_TRIBE);
-        return { typeId, id, levels: new Set(rows.map((r) => r.level)).size };
+        const look = defaultLook(ir.buildingLooks.filter((row) => row.typeId === typeId));
+        return { typeId, id, levels: look?.stageLevels.length ?? 0 };
       });
     expect(fromIr).toEqual(WONDERS);
   });

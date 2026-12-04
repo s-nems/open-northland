@@ -8,6 +8,7 @@ import {
 } from '../../../../src/gpu/sprite-pool/presentation/present-item.js';
 import type { DrawItem, SpriteAtlas, SpriteLayer, SpriteSheet } from '../../../../src/index.js';
 import { resolveLayers } from '../../../../src/index.js';
+import { lookBinding } from '../../../support/fixtures.js';
 
 /** The pool resolves every drawn entity every frame, so a refill must reuse its list and records. */
 
@@ -178,7 +179,7 @@ describe('layer reuse across frames', () => {
       bindings: {
         settler: 1,
         resource: 1,
-        building: { byType: { 13: { layer: 'houses', bob: WALK_BOB } }, default: WALK_BOB },
+        building: lookBinding({}, { default: { layer: 'houses', bob: WALK_BOB } }),
       },
       families: {
         houses: {
@@ -214,7 +215,7 @@ describe('layer reuse across frames', () => {
       bindings: {
         settler: 1,
         resource: 1,
-        building: { byType: { 13: { layer: 'houses', bob: WALK_BOB } }, default: WALK_BOB },
+        building: lookBinding({}, { default: { layer: 'houses', bob: WALK_BOB } }),
       },
       families: { houses: { source, atlas: bodyAtlas, ...(times !== undefined ? { times } : {}) } },
     });

@@ -13,6 +13,7 @@ import { runDemoWorld, terrainSceneFor } from '../game/world/index.js';
 import { floatParam, intParam } from '../view/address/params.js';
 import { cameraFor } from '../view/camera/index.js';
 import { hudLabels } from '../view/projections/index.js';
+import { standingLooks } from '../view/runtime/world/sheet.js';
 
 /**
  * The deterministic headless render entry the screenshot harness waits on: advance N ticks at seed S,
@@ -50,7 +51,7 @@ export async function renderShot(canvas: HTMLCanvasElement): Promise<void> {
   // byte-reproducible default the committed shot PNG depends on.
   const sheet =
     params.get('atlas') === 'real'
-      ? await loadHumanSpriteSheet()
+      ? await loadHumanSpriteSheet([], undefined, [], { content: sim.content, load: standingLooks(snap) })
       : wantsSyntheticAtlas(params)
         ? syntheticSpriteSheet()
         : undefined;

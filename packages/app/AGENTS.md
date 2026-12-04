@@ -39,6 +39,10 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   (`view/game-tool-panel.ts`, over `systems.startableHouses`), and the command, the probe, the ghost and
   the admin tool's finished building all take the picked look. Only the world build
   (`game/world/build.ts`) writes a map's placements as they come, after the lobby's nation remap.
+- A building's art, sign anchors, holy fire and firing post are found by its look, never by its tribe
+  or entity: `content/building-gfx/look-art.ts` names each look's `[GfxHouse]` record, and the world's
+  sheet binds the looks it stands, offers or gains (`game/world-looks.ts`,
+  `view/runtime/world/sheet.ts`) with the looks their upgrades rise into.
 - `Simulation` is constructed and typed only by hosts: the entries' world builders, scenes,
   `game/sandbox/`, `game/world/`, the inline host, and in `session/worker/` the served session, its
   facts and the network worker's world port; the `biome.json` override lists them. The inline host

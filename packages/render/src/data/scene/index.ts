@@ -59,8 +59,6 @@ export {
   siegeShotsOf,
 } from './snapshot-index.js';
 export {
-  type BuildingArtKey,
-  type BuildingArtOf,
   depositVisualLevel,
   vehicleDrawTile,
 } from './snapshot-readers/index.js';

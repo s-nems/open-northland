@@ -54,10 +54,12 @@ export interface UnitPreviewDeps {
   readonly jobOf: (unit: Person | Monster) => string | undefined;
   readonly cells: CellGrid;
   readonly elevation: ElevationField;
-  /** A house's building type and the house record it draws as with the record's tribe. */
+  /** A house's look and building type, and the house record it stands on with the record's tribe. */
   readonly houseType: (
     house: BuildingHouse,
-  ) => { readonly typeId: number; readonly tribe: number; readonly record: string } | undefined;
+  ) =>
+    | { readonly look: number; readonly typeId: number; readonly tribe: number; readonly record: string }
+    | undefined;
   /** The footprint a house of `typeId` stands on as `tribe`'s `record`. */
   readonly footprintOf: (typeId: number, tribe: number, record: string) => BuildingFootprint | undefined;
   readonly plotAt: GhostPlotAt;
@@ -119,8 +121,7 @@ export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
       col: unit.hx,
       row: unit.hy,
       buildingType: type.typeId,
-      tribe: type.tribe,
-      record: type.record,
+      look: type.look,
       ...(plot === undefined ? {} : { plot }),
       ...(red ? { refused: true } : {}),
     };

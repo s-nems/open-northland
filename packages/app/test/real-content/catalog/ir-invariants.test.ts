@@ -1,4 +1,4 @@
-import { hasFieldFarmAtomics } from '@open-northland/data';
+import { defaultLook, hasFieldFarmAtomics } from '@open-northland/data';
 import { cadaverGoodCycle, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { HARVEST_CADAVER_ATOMIC } from '../../../src/catalog/atomics.js';
@@ -8,12 +8,7 @@ import {
   TOWER_FIRING_POSTS,
 } from '../../../src/catalog/building-tweaks.js';
 import { NAV_LANDSCAPE_TYPES } from '../../../src/catalog/terrain.js';
-import {
-  firingPostLookup,
-  flagPointByType,
-  soldierFlagPointByType,
-  VIKING_TRIBE,
-} from '../../../src/content/building-gfx/index.js';
+import { firingPostLookup, lookSignAnchors, lookSources } from '../../../src/content/building-gfx/index.js';
 import { resolveBuildingSignRefs } from '../../../src/content/building-gfx/signs.js';
 import { playsOnceThenRests } from '../../../src/content/ir/joins.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -435,35 +430,38 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
     });
   });
 
-  it('resolves a viking GfxFlagPoint sign-post anchor for most viking-skinned building types', () => {
+  it('resolves a GfxFlagPoint sign-post anchor for most viking looks', async () => {
     // The sign chain anchors on the extracted `GfxFlagPoint`; if the lane goes missing the badge
     // projection silently falls back to the derived door-side node for EVERY building (visibly wrong
     // on the tower). The viking tower's own values are byte-verified against the mod source.
-    const ir = rawIrUnderTest() as ContentIr;
-    const points = flagPointByType(ir, VIKING_TRIBE);
-    expect(points.get(BUILDING_WATCHTOWER)).toEqual({ x: -6, y: 29 });
-    const vikingBobTypes = new Set(
-      (ir.buildingBobs ?? []).filter((b) => b.tribeId === VIKING_TRIBE).map((b) => b.typeId),
+    const { content, anchorsOf, lookOf } = await lookAnchors();
+    const tower = lookOf('viking', BUILDING_WATCHTOWER);
+    expect(anchorsOf(tower, undefined).flagPoint).toEqual({ x: -6, y: 29 });
+    const viking = [...content.buildingLooks.keys()].filter(
+      (id) => content.buildingLooks[id]?.set === 'viking',
     );
-    const anchored = [...vikingBobTypes].filter((t) => points.has(t));
+    const anchored = viking.filter((id) => anchorsOf(id, undefined).flagPoint !== undefined);
     // Not every record carries the key (the source misses a handful), but a near-empty join means the
-    // lane or the tribe filter broke.
-    expect(anchored.length).toBeGreaterThan(vikingBobTypes.size / 2);
+    // lane or the record filter broke.
+    expect(anchored.length).toBeGreaterThan(viking.length / 2);
   });
 
-  it('resolves the viking garrison mast, and only for the towers that declare one', () => {
+  it('resolves the viking garrison mast, and only for the towers that declare one', async () => {
     // `gfxsoldierflagpoint` is the source's own answer to where a manned post flies its flag; without
     // the lane the projection falls back to the sign post and the flag lands on the tower's doorstep.
-    const masts = soldierFlagPointByType(rawIrUnderTest() as ContentIr, VIKING_TRIBE);
-    expect(masts.get(BUILDING_WATCHTOWER)).toEqual({ x: -6, y: -239 }); // high above the anchor
-    // The key is the tower's alone - the frank tower shares the typeIds with a different height, so a
-    // broken tribe filter shows up as a wrong value, and a broken lane as an empty map.
-    expect(masts.size).toBeGreaterThan(0);
-    expect(masts.size).toBeLessThan(flagPointByType(rawIrUnderTest() as ContentIr, VIKING_TRIBE).size);
+    const { content, anchorsOf, lookOf } = await lookAnchors();
+    expect(anchorsOf(lookOf('viking', BUILDING_WATCHTOWER), undefined).mastPoint).toEqual({ x: -6, y: -239 });
+    const viking = [...content.buildingLooks.keys()].filter(
+      (id) => content.buildingLooks[id]?.set === 'viking',
+    );
+    const masted = viking.filter((id) => anchorsOf(id, undefined).mastPoint !== undefined);
+    expect(masted.length).toBeGreaterThan(0);
+    expect(masted.length).toBeLessThan(viking.length);
   });
 
-  it('gives every civilization tower a garrison mast, placing one only where the record authors none', () => {
+  it('gives every civilization tower a garrison mast, placing one only where the record authors none', async () => {
     const ir = rawIrUnderTest() as ContentIr;
+    const { content, anchorsOf } = await lookAnchors();
     const authored = ir.buildingSoldierFlagPoints ?? [];
     const mastedTypes = new Set(authored.map((row) => row.typeId));
     // A mod release that adds the key to a placed record, or renames it, fails here.
@@ -477,15 +475,16 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
         name,
       ).toBe(true);
     }
-    for (const row of ir.buildingBobs ?? []) {
-      if (!mastedTypes.has(row.typeId)) continue;
-      expect(soldierFlagPointByType(ir, row.tribeId).has(row.typeId), row.editName).toBe(true);
+    for (const [id, look] of content.buildingLooks.entries()) {
+      if (!mastedTypes.has(look.typeId)) continue;
+      expect(anchorsOf(id, undefined).mastPoint, look.record.editName).toBeDefined();
     }
   });
 
-  it('measures a firing post on every civilization tower', () => {
+  it('measures a firing post on every civilization tower', async () => {
     const ir = rawIrUnderTest() as ContentIr;
-    const posts = firingPostLookup(ir);
+    const { content, sources } = await lookAnchors();
+    const posts = firingPostLookup(sources);
     const towers = new Set((ir.buildingSoldierFlagPoints ?? []).map((row) => row.typeId));
     // A renamed record would loose its garrison's arrows from the default post, low on most towers.
     for (const name of TOWER_FIRING_POSTS.keys()) {
@@ -494,8 +493,8 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
         name,
       ).toBe(true);
     }
-    for (const row of ir.buildingBobs ?? []) {
-      if (towers.has(row.typeId)) expect(posts(row.tribeId, row.typeId), row.editName).toBeDefined();
+    for (const [id, look] of content.buildingLooks.entries()) {
+      if (towers.has(look.typeId)) expect(posts(id), look.record.editName).toBeDefined();
     }
   });
 
@@ -508,14 +507,13 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
       expect(drawn.has(`${row.bmd}:${row.bobId}`), `${row.bmd} ${row.bobId}`).toBe(true);
   });
 
-  it('replaces a finial only on a tower record that flies a garrison flag', () => {
-    const ir = rawIrUnderTest() as ContentIr;
+  it('replaces a finial only on a tower look that flies a garrison flag', async () => {
+    const { content, anchorsOf } = await lookAnchors();
     // A renamed record would silently leave its finial standing under the flag.
     for (const [name, region] of GARRISON_FINIALS) {
-      const row = ir.buildingBobs?.find((bob) => bob.editName === name);
-      expect(row, name).toBeDefined();
-      if (row === undefined) continue;
-      expect(soldierFlagPointByType(ir, row.tribeId).get(row.typeId)?.replaces, name).toBe(region);
+      const id = content.buildingLooks.findIndex((look) => look.record.editName === name);
+      expect(id, name).toBeGreaterThanOrEqual(0);
+      expect(anchorsOf(id, undefined).mastPoint?.replaces, name).toBe(region);
     }
   });
 
@@ -547,3 +545,19 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
     }
   });
 });
+
+/** The real content's looks with the sign anchors of their records, and the default look of a set's type. */
+async function lookAnchors() {
+  const ir = rawIrUnderTest() as ContentIr;
+  const { content } = (await loadContentUnderTest()).merge;
+  const sources = lookSources(content, ir);
+  const lookOf = (set: string, typeId: number): number => {
+    const pair = [...content.buildingLooks.entries()]
+      .filter(([, look]) => look.set === set && look.typeId === typeId)
+      .map(([id, look]) => ({ id, mapOnly: look.mapOnly }));
+    const id = defaultLook(pair)?.id;
+    if (id === undefined) throw new Error(`no ${set} look of type ${typeId}`);
+    return id;
+  };
+  return { content, sources, anchorsOf: lookSignAnchors(ir, sources), lookOf };
+}

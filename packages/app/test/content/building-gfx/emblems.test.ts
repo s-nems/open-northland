@@ -30,8 +30,29 @@ const buildings = [
   { typeId: STORE, id: 'store' },
 ];
 
+const look = (set: string, tribeId: number, editName: string, mapOnly = false) => ({
+  set,
+  typeId: HEADQUARTERS,
+  record: { tribeId, editName },
+  stageLevels: [0],
+  footprint: { blocked: [], familyBody: [], reserved: [], workArea: [] },
+  hitpoints: 1,
+  ...(mapOnly ? { mapOnly: true as const } : {}),
+});
+
+const tribes = [
+  { typeId: VIKING, buildingSet: 'viking' },
+  { typeId: FRANK, buildingSet: 'frank' },
+  { typeId: BYZANTINE, buildingSet: 'byzantine' },
+];
+
 describe('tribeEmblemRows', () => {
-  it("takes each tribe's canonical headquarters in its first listed skin", () => {
+  it("takes the first skin of the headquarters its set's default look draws", () => {
+    const buildingLooks = [
+      look('viking', VIKING, 'viking headquarters house', true),
+      look('viking', VIKING, 'viking headquarters'),
+      look('frank', FRANK, 'frank headquarters'),
+    ];
     const bobs = [
       row(VIKING, HEADQUARTERS, 'house02', VIKING_HQ_BOB, 'viking headquarters'),
       row(VIKING, HEADQUARTERS, 'house01', VIKING_HQ_HOUSE_BOB, 'viking headquarters house'),
@@ -44,16 +65,21 @@ describe('tribeEmblemRows', () => {
       [bobs, 'house02'],
       [[...bobs].reverse(), 'house01'],
     ] as const) {
-      const emblems = tribeEmblemRows({ buildings, buildingBobs }, [VIKING, FRANK, BYZANTINE]);
+      const emblems = tribeEmblemRows({ buildings, buildingBobs, buildingLooks, tribes }, [
+        VIKING,
+        FRANK,
+        BYZANTINE,
+      ]);
       expect(emblems.get(VIKING)).toMatchObject({ paletteName: skin, bobId: VIKING_HQ_BOB });
       expect(emblems.get(FRANK)).toMatchObject({ typeId: HEADQUARTERS, bobId: FRANK_HQ_BOB });
-      // No headquarters row, no emblem.
+      // No headquarters look in the set, no emblem.
       expect(emblems.has(BYZANTINE)).toBe(false);
     }
   });
 
   it('draws none when the content names no headquarters building', () => {
     const buildingBobs = [row(FRANK, HEADQUARTERS, 'caves', FRANK_HQ_BOB, 'frank headquarters')];
-    expect(tribeEmblemRows({ buildings: [], buildingBobs }, [FRANK]).size).toBe(0);
+    const buildingLooks = [look('frank', FRANK, 'frank headquarters')];
+    expect(tribeEmblemRows({ buildings: [], buildingBobs, buildingLooks, tribes }, [FRANK]).size).toBe(0);
   });
 });

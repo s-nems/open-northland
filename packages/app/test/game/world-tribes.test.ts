@@ -14,6 +14,7 @@ const VIKING = 1;
 const FRANK = 2;
 const SARACEN = 4;
 const EGYPT = 7;
+const WONDER = 53;
 
 const rows: AuthoredWorldRows = {
   tribes: [
@@ -28,11 +29,14 @@ const rows: AuthoredWorldRows = {
   buildings: [
     { typeId: 6, id: 'home' },
     { typeId: 40, id: 'tower' },
+    { typeId: WONDER, id: 'wonder' },
   ],
-  buildingSets: [{ id: 'viking', nation: VIKING }, { id: 'egypt' }],
+  buildingSets: [{ id: 'viking', nation: VIKING }, { id: 'egypt', nation: EGYPT }, { id: 'wonders' }],
   buildingLooks: [
     { set: 'viking', typeId: 6, record: { tribeId: VIKING, editName: 'viking home' }, stageLevels: [0] },
     { set: 'egypt', typeId: 40, record: { tribeId: EGYPT, editName: 'Egypt Tower' }, stageLevels: [0] },
+    // A wonder's record is a monster's, whose people no house of a set every nation shares brings.
+    { set: 'wonders', typeId: WONDER, record: { tribeId: 5, editName: 'wonder pyramid' }, stageLevels: [0] },
   ],
 };
 
@@ -59,10 +63,13 @@ describe('worldTribes', () => {
     expect(worldTribes(seats(SARACEN, FRANK, SARACEN), undefined, rows)).toEqual([VIKING, FRANK, SARACEN]);
   });
 
-  it('collects the tribes of the authored settlers and houses', () => {
+  it("collects the tribes of the authored settlers and the nations of the houses' sets", () => {
     const map = entities({
       humans: [{ tribe: 'frank', role: 'civilian', player: 0, hx: 2, hy: 2 }],
-      buildings: [{ houseType: 'tower', set: 'egypt', stage: 0, player: 0, hx: 4, hy: 4 }],
+      buildings: [
+        { houseType: 'tower', set: 'egypt', stage: 0, player: 0, hx: 4, hy: 4 },
+        { houseType: 'wonder', set: 'wonders', stage: 0, player: 0, hx: 8, hy: 8 },
+      ],
     });
     expect(worldTribes(null, map, rows)).toEqual([VIKING, FRANK, EGYPT]);
   });

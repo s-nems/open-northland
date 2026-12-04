@@ -20,17 +20,28 @@ function slot(): { image: HTMLImageElement; attributes: Map<string, string> } {
 }
 
 const FRAME = { x: 0, y: 0, width: 40, height: 30 };
-const VIKING = 1;
 const FRANK = 2;
 const BEAR_PEOPLE = 9;
 const MILL = 5;
 const HEADQUARTERS = 6;
+const [MILL_LOOK, HEADQUARTERS_LOOK, FRANK_MILL_LOOK] = [0, 1, 2];
 
-/** A sheet with a mill and a headquarters bound for every tribe, the mill drawn differently for Franks. */
+/** The look each tribe raises a type as: a mill and a headquarters for every tribe, the mill its own for
+ *  Franks. */
+const lookOf = (typeId: number, tribe: number): number | undefined =>
+  typeId === MILL
+    ? tribe === FRANK
+      ? FRANK_MILL_LOOK
+      : MILL_LOOK
+    : typeId === HEADQUARTERS
+      ? HEADQUARTERS_LOOK
+      : undefined;
+
 function sheet(): SpriteSheet {
+  const look = (bob: number) => ({ level: 0, stages: [{ bodies: [bob] }] });
   return {
     bindings: {
-      building: { byType: { [MILL]: 1, [HEADQUARTERS]: 2 }, byTribe: { [FRANK]: { byType: { [MILL]: 3 } } } },
+      building: { byLook: [look(1), look(2), look(3)], default: 1 },
     },
     kindLayers: {
       building: {
@@ -72,21 +83,20 @@ describe('still pictures', () => {
     vi.doUnmock('../../../src/hud/figures/vehicle-fit.js');
   });
 
-  it('draws a building once per type, tribe and size, and shows the kept picture after', async () => {
+  it('draws a building once per look and size, and shows the kept picture after', async () => {
     const { createBuildingThumbs } = await import('../../../src/hud/dom/building-thumb.js');
-    const thumbs = createBuildingThumbs(sheet(), VIKING);
-    const shown = (typeId: number, box: number, tribe?: number): string | undefined => {
+    const thumbs = createBuildingThumbs(sheet(), lookOf);
+    const shown = (look: number, box: number): string | undefined => {
       const { image, attributes } = slot();
-      expect(thumbs.paint(image, typeId, box, tribe)).toBe(true);
+      expect(thumbs.paint(image, look, box)).toBe(true);
       return attributes.get('src');
     };
-    const mill = shown(MILL, 72);
-    expect(shown(MILL, 72)).toBe(mill);
-    expect(shown(MILL, 72, VIKING)).toBe(mill);
+    const mill = shown(MILL_LOOK, 72);
+    expect(shown(MILL_LOOK, 72)).toBe(mill);
     expect(drawn).toBe(1);
-    expect(shown(MILL, 72, FRANK)).not.toBe(mill);
-    expect(shown(MILL, 36)).not.toBe(mill);
-    expect(shown(HEADQUARTERS, 72)).not.toBe(mill);
+    expect(shown(FRANK_MILL_LOOK, 72)).not.toBe(mill);
+    expect(shown(MILL_LOOK, 36)).not.toBe(mill);
+    expect(shown(HEADQUARTERS_LOOK, 72)).not.toBe(mill);
     expect(drawn).toBe(4);
   });
 
@@ -102,7 +112,7 @@ describe('still pictures', () => {
     const { createBuildingThumbs } = await import('../../../src/hud/dom/building-thumb.js');
     const { createNationEmblems } = await import('../../../src/hud/dom/diplomacy-window/emblems.js');
     const frames = { draw: () => drawn++ };
-    const thumbs = createBuildingThumbs(sheet(), VIKING);
+    const thumbs = createBuildingThumbs(sheet(), lookOf);
     const emblems = createNationEmblems(
       sheet(),
       thumbs,

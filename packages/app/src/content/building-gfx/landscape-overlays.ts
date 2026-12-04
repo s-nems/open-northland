@@ -32,16 +32,3 @@ export function landscapeOverlayRefs(
   }
   return output;
 }
-
-export function landscapeOverlayFamilies(
-  ir: ContentIr | null,
-): { tribeId: number; bmd: string; paletteName: string }[] {
-  if (ir === null) return [];
-  const landscapes = landscapeRecordsByName(ir);
-  return (ir.buildingLandscapeOverlays ?? []).flatMap((overlay) => {
-    const row = landscapes.get(overlay.landscape);
-    return row?.bmd === undefined || row.paletteName === undefined
-      ? []
-      : [{ tribeId: overlay.tribeId, bmd: row.bmd, paletteName: row.paletteName }];
-  });
-}

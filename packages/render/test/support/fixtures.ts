@@ -8,8 +8,14 @@ import {
 } from '@open-northland/sim';
 import type { FogGhost, GhostSource } from '../../src/data/fog/index.js';
 import { ONE } from '../../src/data/projection/index.js';
-import type { BuildingArtOf, SpriteState } from '../../src/data/scene/index.js';
-import { lookupFrame, resolveSpriteBobId } from '../../src/data/sprites/index.js';
+import type { SpriteState } from '../../src/data/scene/index.js';
+import {
+  type BuildingBobRef,
+  type BuildingLookBinding,
+  type LookArt,
+  lookupFrame,
+  resolveSpriteBobId,
+} from '../../src/data/sprites/index.js';
 import type { DrawnGeometry } from '../../src/gpu/sprite-pool/index.js';
 import type { AtlasFrame, DrawItem, SceneTerrain, SpriteAtlas, SpriteBindings } from '../../src/index.js';
 
@@ -18,9 +24,21 @@ import type { AtlasFrame, DrawItem, SceneTerrain, SpriteAtlas, SpriteBindings } 
  * instances or live Maps, so the tests hand-build one instead of spinning up a Simulation.
  */
 
-/** The building art the render tests draw by: a snapshot building's `look` is the tribe whose tables draw
- *  it. */
-export const TRIBE_LOOKS: BuildingArtOf = (look) => ({ tribe: look });
+/** One look's art for {@link lookBinding}: `body` is shorthand for a single stage of one skin, and an
+ *  absent `level` puts the first stage at level 0. */
+export type LookFixture = Partial<LookArt> & { readonly body?: BuildingBobRef };
+
+/** A {@link BuildingLookBinding} holding the art of the listed looks, every other look drawing `default`. */
+export function lookBinding(
+  looks: Readonly<Record<number, LookFixture>>,
+  rest: Omit<BuildingLookBinding, 'byLook'>,
+): BuildingLookBinding {
+  const byLook: (LookArt | undefined)[] = [];
+  for (const [look, { body, ...art }] of Object.entries(looks)) {
+    byLook[Number(look)] = { level: 0, stages: body === undefined ? [] : [{ bodies: [body] }], ...art };
+  }
+  return { byLook, ...rest };
+}
 
 /** A {@link DrawItem} of the given kind at the origin (`ref 1`, depth 0), plus any extra fields a
  *  resolver test reads. */

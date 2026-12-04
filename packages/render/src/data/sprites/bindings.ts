@@ -1,6 +1,6 @@
 import type { SpriteKind } from '../scene/index.js';
 import type {
-  BuildingTypeBinding,
+  BuildingLookBinding,
   CraftFxBinding,
   PalisadeBinding,
   ResourceTypeBinding,
@@ -27,7 +27,7 @@ export interface FishBinding {
  */
 export type SpriteBindings = Readonly<{
   settler: number | SettlerStateBinding;
-  building: number | BuildingTypeBinding;
+  building: number | BuildingLookBinding;
   resource: number | ResourceTypeBinding;
   palisade?: number | PalisadeBinding;
   fish?: FishBinding;

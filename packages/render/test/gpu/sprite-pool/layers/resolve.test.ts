@@ -11,6 +11,7 @@ import {
   type SpriteLayer,
   type SpriteSheet,
 } from '../../../../src/index.js';
+import { lookBinding } from '../../../support/fixtures.js';
 
 /** `resolveLayers` is a pure layer decision, so these fake sources are never touched. */
 const source = {} as TextureSource;
@@ -105,6 +106,7 @@ describe('resolveLayers - an arrow drawn at its shot shape', () => {
 });
 
 describe('resolveLayers - the animated building overlay is bounds-exempt', () => {
+  const MILL_LOOK = 5;
   // The `miller` family atlas carries the bladeless body (70), the still blade (76) and one spin
   // frame (85).
   const atlas: SpriteAtlas = { width: 100, height: 10, frames: new Map([frame(70), frame(76), frame(85)]) };
@@ -114,15 +116,19 @@ describe('resolveLayers - the animated building overlay is bounds-exempt', () =>
     bindings: {
       settler: 1,
       resource: 1,
-      building: {
-        byType: { 13: { layer: 'miller', bob: 70 } },
-        default: 70,
-        overlayByType: { 13: { layer: 'miller', idle: 76, working: [85] } },
-      },
+      building: lookBinding(
+        {
+          [MILL_LOOK]: {
+            body: { layer: 'miller', bob: 70 },
+            overlay: [{ layer: 'miller', idle: 76, working: [85] }],
+          },
+        },
+        { default: 70 },
+      ),
     },
     families: { miller: { source, atlas } },
   };
-  const mill: DrawItem = { kind: 'building', ref: 1, x: 0, y: 0, depth: 0, typeId: 13 };
+  const mill: DrawItem = { kind: 'building', ref: 1, x: 0, y: 0, depth: 0, typeId: 13, look: MILL_LOOK };
 
   it('keeps only the body in the entity box: the rotor and the ground overlays are bounds-exempt', () => {
     const layers = resolveLayers(sheet, mill, 0) ?? [];
@@ -308,17 +314,27 @@ describe('resolveLayers - construction reveal: per-pixel with time data, crop fa
   const times = { width: 100, height: 10, values: new Uint8Array(100 * 10).fill(1) };
   const zeroTimes = { width: 100, height: 10, values: new Uint8Array(100 * 10) };
   // The stack reuses the finished body bob (70) as its top stage, as the house family does.
-  const building = {
-    byType: { 13: { layer: 'houses', bob: 70 } },
-    default: 70,
-    constructionByType: {
-      13: [
-        { layer: 'houses', bob: 85, fromPct: 0, toPct: 60 },
-        { layer: 'houses', bob: 70, fromPct: 20, toPct: 100 },
-      ],
-    },
+  const HOUSE_LOOK = 2;
+  const NEXT_LOOK = 3;
+  const NEXT_TIER = 14;
+  const stack = [
+    { layer: 'houses', bob: 85, fromPct: 0, toPct: 60 },
+    { layer: 'houses', bob: 70, fromPct: 20, toPct: 100 },
+  ];
+  const building = lookBinding(
+    { [HOUSE_LOOK]: { body: { layer: 'houses', bob: 70 }, construction: [stack] } },
+    { default: 70 },
+  );
+  const site: DrawItem = {
+    kind: 'building',
+    ref: 1,
+    x: 0,
+    y: 0,
+    depth: 0,
+    typeId: 13,
+    look: HOUSE_LOOK,
+    builtPct: 30,
   };
-  const site: DrawItem = { kind: 'building', ref: 1, x: 0, y: 0, depth: 0, typeId: 13, builtPct: 30 };
   const sheetWith = (sheetTimes: BuildTimeSheet | undefined): SpriteSheet => ({
     source,
     atlas: { width: 0, height: 0, frames: new Map() },
@@ -353,13 +369,22 @@ describe('resolveLayers - construction reveal: per-pixel with time data, crop fa
   });
 
   it("carries an upgrade's next-tier body for the outline alone, over the old body it keeps", () => {
-    const NEXT_TIER = 14;
     const upgrading: SpriteSheet = {
       ...sheetWith(undefined),
       bindings: {
         settler: 1,
         resource: 1,
-        building: { ...building, byType: { ...building.byType, [NEXT_TIER]: { layer: 'houses', bob: 85 } } },
+        building: lookBinding(
+          {
+            [HOUSE_LOOK]: {
+              body: { layer: 'houses', bob: 70 },
+              construction: [stack],
+              upgrades: { [NEXT_TIER]: NEXT_LOOK },
+            },
+            [NEXT_LOOK]: { body: { layer: 'houses', bob: 85 } },
+          },
+          { default: 70 },
+        ),
       },
     };
     const { builtPct: _, ...built } = site;
@@ -699,19 +724,26 @@ describe('resolveLayers - cast shadows draw under the body from the atlas shadow
   // The shadow twin holds a silhouette at the finished bob (70) only, so bob 85 casts none.
   const shadowAtlas: SpriteAtlas = { width: 100, height: 10, frames: new Map([frame(70)]) };
   const shadow = { source: shadowSource, atlas: shadowAtlas };
-  const building = {
-    byType: { 13: { layer: 'houses', bob: 70 }, 14: { layer: 'houses', bob: 85 } },
-    default: 70,
-    // The scaffold stage (60) is not any type's finished bob, so the timeless crop-reveal draws it.
-    constructionByType: { 13: [{ layer: 'houses', bob: 60, fromPct: 0, toPct: 60 }] },
-  };
+  const HOUSE_LOOK = 13;
+  const OTHER_LOOK = 14;
+  const building = lookBinding(
+    {
+      // The scaffold stage (60) is not any look's finished bob, so the timeless crop-reveal draws it.
+      [HOUSE_LOOK]: {
+        body: { layer: 'houses', bob: 70 },
+        construction: [[{ layer: 'houses', bob: 60, fromPct: 0, toPct: 60 }]],
+      },
+      [OTHER_LOOK]: { body: { layer: 'houses', bob: 85 } },
+    },
+    { default: 70 },
+  );
   const sheet: SpriteSheet = {
     source,
     atlas: { width: 0, height: 0, frames: new Map() },
     bindings: { settler: 1, resource: 1, building },
     families: { houses: { source, atlas, shadow } },
   };
-  const finished: DrawItem = { kind: 'building', ref: 1, x: 0, y: 0, depth: 0, typeId: 13 };
+  const finished: DrawItem = { kind: 'building', ref: 1, x: 0, y: 0, depth: 0, typeId: 13, look: HOUSE_LOOK };
 
   it('prepends the same-id shadow frame, bounds-exempt, under a finished building body', () => {
     const layers = oneStripEach(resolveLayers(sheet, finished, 0));
@@ -732,7 +764,7 @@ describe('resolveLayers - cast shadows draw under the body from the atlas shadow
   });
 
   it('draws only the body when the shadow twin has no frame at the bob id', () => {
-    const noShadowBob: DrawItem = { ...finished, typeId: 14 };
+    const noShadowBob: DrawItem = { ...finished, typeId: 14, look: OTHER_LOOK };
     const layers = withoutGroundOverlays(resolveLayers(sheet, noShadowBob, 0));
     expect(layers.map((l) => [l.frame.x, l.source === shadowSource])).toEqual([[85, false]]);
   });

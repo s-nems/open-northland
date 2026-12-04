@@ -206,6 +206,8 @@ export type NamedKind = 'tribe' | 'job' | 'houseType' | 'good';
  *  tribe by type. */
 export interface HouseType {
   readonly building: string;
+  /** The look's row in `buildingLooks`, which its art is drawn by. */
+  readonly look: number;
   readonly typeId: number;
   readonly tribe: number;
   readonly record: string;
@@ -383,7 +385,13 @@ export function playerChoices(
     const look = looks.resolve(house);
     return 'miss' in look
       ? undefined
-      : { building: house.houseType, typeId: look.typeId, tribe: look.tribeId, record: look.editName };
+      : {
+          building: house.houseType,
+          look: look.look,
+          typeId: look.typeId,
+          tribe: look.tribeId,
+          record: look.editName,
+        };
   };
   /** `look` at `stage`, as a unit names it. */
   const lookHouse = (look: BuildingLookEntry, stage: number): BuildingHouse =>

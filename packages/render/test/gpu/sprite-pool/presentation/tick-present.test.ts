@@ -12,7 +12,7 @@ import {
 } from '../../../../src/gpu/sprite-pool/presentation/present-item.js';
 import type { SettlerCharacter, SpriteSheet } from '../../../../src/gpu/textures/sprite-sheet.js';
 import { TextureCache } from '../../../../src/gpu/textures/texture-cache.js';
-import { entity, snapshotOf } from '../../../support/fixtures.js';
+import { entity, lookBinding, snapshotOf } from '../../../support/fixtures.js';
 
 /** A settler presented again in the same tick repeats its last resolve while nothing it reads moved. */
 
@@ -170,6 +170,7 @@ describe('presentItem - a repeat within one tick', () => {
 
 describe('presentItem - a standing building within one tick', () => {
   const MILL = 13;
+  const MILL_LOOK = 6;
   const [BODY, STILL_BLADE, SPIN_A, SPIN_B] = [0, 1, 2, 3];
   function millSheet(ticksPerFrame?: number): SpriteSheet {
     return {
@@ -177,23 +178,36 @@ describe('presentItem - a standing building within one tick', () => {
       bindings: {
         settler: 0,
         resource: 0,
-        building: {
-          byType: { [MILL]: { layer: 'mill', bob: BODY } },
-          default: BODY,
-          overlayByType: {
-            [MILL]: {
-              layer: 'mill',
-              idle: STILL_BLADE,
-              working: [SPIN_A, SPIN_B],
-              ...(ticksPerFrame === undefined ? {} : { ticksPerFrame }),
+        building: lookBinding(
+          {
+            [MILL_LOOK]: {
+              body: { layer: 'mill', bob: BODY },
+              overlay: [
+                {
+                  layer: 'mill',
+                  idle: STILL_BLADE,
+                  working: [SPIN_A, SPIN_B],
+                  ...(ticksPerFrame === undefined ? {} : { ticksPerFrame }),
+                },
+              ],
             },
           },
-        },
+          { default: BODY },
+        ),
       },
       families: { mill: body },
     };
   }
-  const mill: DrawItem = { kind: 'building', ref: 2, x: 0, y: 20, depth: 0, typeId: MILL, working: true };
+  const mill: DrawItem = {
+    kind: 'building',
+    ref: 2,
+    x: 0,
+    y: 20,
+    depth: 0,
+    typeId: MILL,
+    look: MILL_LOOK,
+    working: true,
+  };
   function building() {
     const track = createPresentationTrack('building');
     return { track, resolves: vi.spyOn(track.layers, 'reset') };

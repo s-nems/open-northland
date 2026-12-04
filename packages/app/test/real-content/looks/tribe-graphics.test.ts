@@ -1,12 +1,8 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { defaultLook } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import {
-  buildingBinding,
-  candidateFamilies,
-  referencedFamilyLayers,
-  VIKING_HOUSE01_BOBS,
-} from '../../../src/content/building-gfx/index.js';
+import { bindLookArt, lookPages, lookRows, lookSources } from '../../../src/content/building-gfx/index.js';
 import { humanSequences, playableSequences, servedShadowStem } from '../../../src/content/ir/joins.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import {
@@ -16,7 +12,13 @@ import {
   tribeLooks,
 } from '../../../src/content/settler-gfx/index.js';
 import type { WorldTribes } from '../../../src/game/world-tribes.js';
-import { contentDir, hasRealIr, rawIrUnderTest, servedAtlasExists } from '../helpers.js';
+import {
+  contentDir,
+  hasRealIr,
+  loadContentUnderTest,
+  rawIrUnderTest,
+  servedAtlasExists,
+} from '../helpers.js';
 
 /**
  * Pins that every civilization the content describes can actually be drawn: each one resolves a body and
@@ -31,6 +33,14 @@ const CIVILIZATIONS: WorldTribes = [1, 2, 3, 4, 7];
 /** The viking home and farm `[GfxHouse]` `LogicType`s. */
 const VIKING_HOME = 6;
 const VIKING_FARM = 12;
+
+/** The byzantine homes of the first three tiers, which the terracotta variant draws as its own line. */
+const HOME_TIER_1 = 3;
+const HOME_TIER_2 = 4;
+const HOME_TIER_3 = 5;
+
+/** The building sets of the civilizations, by their content ids. */
+const NATION_SETS = ['viking', 'frank', 'byzantine', 'saracen', 'egypt'];
 
 /** The recolourable atlas variant the human palette LUT is read through - what the game loads. */
 const INDEXED = 'indexed';
@@ -152,47 +162,71 @@ describe.runIf(hasRealIr())('every civilization is drawable', () => {
     expect(playableSequences(all, short).size).toBeLessThan(all.size);
   });
 
-  it('decodes every building page the fielded civilizations draw from', () => {
+  it('decodes every building page a look draws from', async () => {
     const ir = rawIrUnderTest() as ContentIr;
     if (!existsSync(bobsDir())) return;
-    const families = candidateFamilies(ir, CIVILIZATIONS);
-    const layers = referencedFamilyLayers(buildingBinding(ir, CIVILIZATIONS, families));
-    expect(layers.size).toBeGreaterThan(0);
-    for (const layer of layers) expect(servedAtlasExists(layer), `building page ${layer}`).toBe(true);
+    const { content } = (await loadContentUnderTest()).merge;
+    const pages = new Set<string>();
+    for (const source of lookSources(content, ir)) {
+      if (source !== undefined) for (const page of lookPages(lookRows(ir, source))) pages.add(page);
+    }
+    expect(pages.size).toBeGreaterThan(0);
+    for (const page of pages) expect(servedAtlasExists(page), `building page ${page}`).toBe(true);
   });
 
-  it('draws a building listing two palettes in either skin, by slot', () => {
+  it("binds every look of a civilization's set a body of its own record", async () => {
+    const ir = rawIrUnderTest() as ContentIr;
+    const { content } = (await loadContentUnderTest()).merge;
+    const sources = lookSources(content, ir);
+    for (const [id, look] of content.buildingLooks.entries()) {
+      if (!NATION_SETS.includes(look.set)) continue;
+      const source = sources[id];
+      expect(source?.record, `look ${id}`).toEqual(look.record);
+      if (source === undefined) continue;
+      const rows = lookRows(ir, source);
+      const art = bindLookArt(rows, source, lookPages(rows));
+      const bodies = art.stages.flatMap((stage) => stage.bodies);
+      expect(bodies.length, `look ${id} (${look.record.editName}) binds no body`).toBeGreaterThan(0);
+    }
+  });
+
+  it('draws a look listing two palettes in either skin', async () => {
     // The viking farm lists `GfxPalette "house01" "house02"`; the viking home lists only `house01`.
     const ir = rawIrUnderTest() as ContentIr;
-    const binding = buildingBinding(ir, CIVILIZATIONS, candidateFamilies(ir, CIVILIZATIONS));
-    const viking = binding.byTribe?.[1];
-    expect(viking?.altSkins?.length).toBe(1);
-    expect(viking?.byType[VIKING_FARM]).toBe(VIKING_HOUSE01_BOBS[VIKING_FARM]);
-    expect(viking?.altSkins?.[0]?.byType[VIKING_FARM]).toEqual({
-      layer: 'ls_houses_viking.house02',
-      bob: VIKING_HOUSE01_BOBS[VIKING_FARM],
-    });
-    expect(viking?.altSkins?.[0]?.byType[VIKING_HOME]).toBe(viking?.byType[VIKING_HOME]);
+    const { content } = (await loadContentUnderTest()).merge;
+    const sources = lookSources(content, ir);
+    const skinsOf = (typeId: number) => {
+      const pair = [...content.buildingLooks.entries()]
+        .filter(([, look]) => look.set === 'viking' && look.typeId === typeId)
+        .map(([id, look]) => ({ id, mapOnly: look.mapOnly }));
+      const id = defaultLook(pair)?.id;
+      const source = id === undefined ? undefined : sources[id];
+      if (source === undefined) throw new Error(`no viking look of type ${typeId}`);
+      const rows = lookRows(ir, source);
+      return bindLookArt(rows, source, lookPages(rows)).stages.at(-1)?.bodies ?? [];
+    };
+    const [house01, house02] = skinsOf(VIKING_FARM);
+    expect(typeof house01).toBe('number');
+    expect(house02).toEqual({ layer: 'ls_houses_viking.house02', bob: house01 });
+    expect(skinsOf(VIKING_HOME)).toHaveLength(1);
   });
 
-  it('binds each civilization its own body for the types it skins', () => {
+  it('rises the byzantine terracotta house through its own line, not the default homes', async () => {
     const ir = rawIrUnderTest() as ContentIr;
-    const binding = buildingBinding(ir, CIVILIZATIONS, candidateFamilies(ir, CIVILIZATIONS));
-    for (const tribe of CIVILIZATIONS) {
-      const own = binding.byTribe?.[tribe]?.byType ?? {};
-      expect(Object.keys(own).length, `tribe ${tribe} binds no building`).toBeGreaterThan(20);
-    }
-    // The same typeId must not resolve to the same bob for two civilizations that both skin it: a
-    // saracen mill and a viking mill share the type and would otherwise draw one Norse body.
-    const viking = binding.byTribe?.[1]?.byType ?? {};
-    const saracen = binding.byTribe?.[4]?.byType ?? {};
-    const shared = Object.keys(viking).filter((t) => saracen[Number(t)] !== undefined);
-    const distinct = shared.filter(
-      (t) => JSON.stringify(viking[Number(t)]) !== JSON.stringify(saracen[Number(t)]),
-    );
-    expect(distinct.length, 'no shared type draws a different body per tribe').toBeGreaterThan(
-      shared.length / 2,
-    );
+    const { content } = (await loadContentUnderTest()).merge;
+    const sources = lookSources(content, ir);
+    const terracotta = (typeId: number): number => {
+      const id = content.buildingLooks.findIndex(
+        (look) => look.set === 'byzantine' && look.typeId === typeId && look.variant === 'terracotta',
+      );
+      if (id < 0) throw new Error(`no terracotta look of type ${typeId}`);
+      return id;
+    };
+    // Past its own tiers the line joins the set's default homes.
+    expect(sources[terracotta(HOME_TIER_1)]?.upgrades).toMatchObject({
+      [HOME_TIER_2]: terracotta(HOME_TIER_2),
+      [HOME_TIER_3]: terracotta(HOME_TIER_3),
+    });
   });
 });
 

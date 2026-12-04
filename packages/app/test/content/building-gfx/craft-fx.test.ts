@@ -4,7 +4,7 @@ import {
   craftFxAtlasStems,
   resolveCraftFxRefs,
 } from '../../../src/content/building-gfx/craft-fx.js';
-import { HOLY_FIRE_EFFECT_NAME, holyFireLookup } from '../../../src/content/ir/joins.js';
+import { HOLY_FIRE_EFFECT_NAME } from '../../../src/content/ir/joins.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 
 /**
@@ -111,63 +111,10 @@ describe('the staged craft effects', () => {
     expect(buildCraftFxBinding(refs, new Set())).toBeUndefined();
   });
 
-  it('loads the engine-pinned incense loop and preserves every authored home anchor', () => {
+  it('loads the engine-pinned incense loop', () => {
     expect(resolveCraftFxRefs(fixtureIr(), [HOLY_FIRE_EFFECT_NAME])).toContainEqual({
       name: HOLY_FIRE_EFFECT_NAME,
       loop: { layer: 'ls_smoke.fire_incense', frames: [66, 67, 68] },
     });
-    const lookup = holyFireLookup(fixtureIr());
-    expect(lookup(VIKING, 4, 2)).toEqual({
-      name: HOLY_FIRE_EFFECT_NAME,
-      points: [{ x: -80, y: 24 }],
-      perpetual: false,
-    });
-    expect(lookup(VIKING, 5, 3)?.points).toEqual([
-      { x: -79, y: 25 },
-      { x: -3, y: 45 },
-    ]);
-    expect(lookup(VIKING, 3, 1)).toBeUndefined();
-  });
-
-  it('keeps flames on the bound authored body and falls back after a tribe or type change', () => {
-    const lookup = holyFireLookup(
-      fixtureIr(),
-      new Map([[9, { tribe: VIKING, typeId: HQ, editName: 'viking headquarters house', level: 0 }]]),
-    );
-    expect(lookup(VIKING, HQ, 0, 9)?.points).toEqual([
-      { x: 19, y: 66 },
-      { x: -63, y: 44 },
-    ]);
-    expect(lookup(VIKING, HQ, 0, 10)?.points).toEqual([
-      { x: 17, y: 38 },
-      { x: -63, y: 16 },
-    ]);
-    expect(lookup(VIKING, TEMPLE, 0, 9)?.points).toEqual([{ x: 5, y: 20 }]);
-    expect(lookup(2, HQ, 0, 9)).toBeUndefined();
-  });
-
-  it('burns on the house record a building stands as', () => {
-    const lookup = holyFireLookup(fixtureIr());
-    expect(lookup(VIKING, HQ, 0, 10, 'viking headquarters house')?.points).toEqual([
-      { x: 19, y: 66 },
-      { x: -63, y: 44 },
-    ]);
-    // A record with no points of its own burns where the type's canonical body does.
-    expect(lookup(VIKING, HQ, 0, 10, 'viking headquarters ruin')?.points).toEqual([
-      { x: 17, y: 38 },
-      { x: -63, y: 16 },
-    ]);
-  });
-
-  it('keeps the fire of a prayer site burning without oil, and only there', () => {
-    const lookup = holyFireLookup(fixtureIr());
-    expect(lookup(VIKING, TEMPLE, 0)?.perpetual).toBe(true);
-    expect(lookup(VIKING, HQ, 0)?.perpetual).toBe(true);
-    expect(lookup(VIKING, HQ, 0)?.points).toEqual([
-      { x: 17, y: 38 },
-      { x: -63, y: 16 },
-    ]);
-    expect(lookup(VIKING, 4, 2)?.perpetual).toBe(false);
-    expect(lookup(VIKING, TOWER, 1)?.perpetual).toBe(false);
   });
 });

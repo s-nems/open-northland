@@ -1,7 +1,13 @@
 import { BUILDING_KIND, type BuildingType } from '@open-northland/data';
 import type { PlacementOverlayCell } from '@open-northland/render';
 import { nodeOfPosition, type TileBox, type WorldSnapshot } from '@open-northland/sim';
-import { buildingTypeOf, houseOf, ownerPlayerOf, positionOf } from '../../game/snapshot/index.js';
+import {
+  buildingLevelOf,
+  buildingTypeOf,
+  houseOf,
+  ownerPlayerOf,
+  positionOf,
+} from '../../game/snapshot/index.js';
 import { nodeBounds } from '../picking.js';
 import { buildingsIn } from './building-buckets.js';
 import { doorNode } from './building-points.js';
@@ -38,7 +44,7 @@ export function computeRoadEntrances(
     if (ownerPlayerOf(e) !== owner) continue;
     const pos = positionOf(e);
     if (pos === undefined) continue;
-    const info = buildingInfoOf(buildingTypeOf(e), houseOf(e), e.id);
+    const info = buildingInfoOf(buildingTypeOf(e), houseOf(e), buildingLevelOf(e));
     if (info?.entered !== true || info.footprint?.door === undefined) continue;
     const door = doorNode(info.footprint, nodeOfPosition(pos.x, pos.y));
     if (door.hx < 0 || door.hy < 0 || door.hx >= nodes.width || door.hy >= nodes.height) continue;

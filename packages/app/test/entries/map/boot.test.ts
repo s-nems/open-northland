@@ -39,7 +39,9 @@ vi.mock('../../../src/view/settings/store.js', async (original) => {
   };
 });
 vi.mock('../../../src/content/ir/load.js', () => ({ loadIr: mocks.ir }));
-vi.mock('../../../src/content/sprite-sheet/index.js', () => ({ resolveSpriteSheet: mocks.sprites }));
+/** A world sheet that grows no art. */
+const GROWING = { sheet: {}, grow: async () => {}, growLooks: async () => false };
+vi.mock('../../../src/content/sprite-sheet/index.js', () => ({ resolveGrowingSpriteSheet: mocks.sprites }));
 vi.mock('../../../src/content/map/terrain.js', async (original) => ({
   ...(await original<typeof import('../../../src/content/map/terrain.js')>()),
   loadRealTerrain: mocks.terrain,
@@ -156,7 +158,7 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     mocks.sprites.mockReturnValue(sprites.promise);
     const assembled = assemble(plan(() => Promise.reject(new Error('restore failed'))));
     await vi.waitFor(() => expect(mocks.sprites).toHaveBeenCalled());
-    sprites.resolve({});
+    sprites.resolve(GROWING);
     expect(await assembled).toBeNull();
     expect(mocks.haltOnFailedRestore).toHaveBeenCalledTimes(1);
     expect(mocks.terrain).not.toHaveBeenCalled();
@@ -164,7 +166,7 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
   });
 
   it('halts the same way on a staged recording the world builder refused', async () => {
-    mocks.sprites.mockResolvedValue({});
+    mocks.sprites.mockResolvedValue(GROWING);
     const refused = {
       ...plan(() => Promise.reject(new Error('recorded on another build')), false),
       stagedReplay: true,
@@ -184,7 +186,7 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
   });
 
   it('halts on missing terrain after the worker is ready, without a restore notice', async () => {
-    mocks.sprites.mockResolvedValue({});
+    mocks.sprites.mockResolvedValue(GROWING);
     mocks.terrain.mockRejectedValue(new MissingTerrainError('no terrain'));
     expect(await assemble(plan(async () => HOSTED))).toBeNull();
     expect(mocks.haltOnMissingContent).toHaveBeenCalledTimes(1);
@@ -194,7 +196,7 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
 
   it('keeps the missing-terrain notice the only one when the restore fails afterwards', async () => {
     const hosting = deferred<HostedMapWorld>();
-    mocks.sprites.mockResolvedValue({});
+    mocks.sprites.mockResolvedValue(GROWING);
     mocks.terrain.mockRejectedValue(new MissingTerrainError('no terrain'));
     let settled = false;
     const assembled = assemble(plan(() => hosting.promise)).then((world) => {

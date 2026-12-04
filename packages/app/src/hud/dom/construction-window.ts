@@ -1,7 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import type { HudModel } from '@open-northland/render';
 import type { Paper } from '@open-northland/sim';
-import type { HouseArt } from '../../game/snapshot/house.js';
 import { formatMessage, messages, tribeName } from '../../i18n/index.js';
 import type { PresentationPack } from '../../presentation/pack.js';
 import {
@@ -268,16 +267,23 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     const tribe = shown();
     for (const [id, control] of nationButtons) control.setAttribute('aria-pressed', String(id === tribe));
   };
+  /** Paint the look `tribe` raises `typeId` as; false where it has none drawn. */
+  const paintType = (
+    image: HTMLImageElement,
+    typeId: number | undefined,
+    px: number,
+    tribe: number,
+  ): boolean => {
+    const look = typeId === undefined ? undefined : deps.thumbs.lookOf(typeId, tribe);
+    return look !== undefined && deps.thumbs.paint(image, look, px);
+  };
   const nationButton = (tribe: number): HTMLButtonElement => {
     const name = tribeName(tribe);
     const control = button('on-view__button on-nation', PICTURE_SLOT);
     control.setAttribute('aria-label', name);
     control.title = formatMessage(copy.nationHint, { tribe: name });
     const emblem = control.querySelector('img');
-    if (
-      emblem !== null &&
-      (deps.emblemType === undefined || !deps.thumbs.paint(emblem, deps.emblemType, NATION_ART_PX, tribe))
-    ) {
+    if (emblem !== null && !paintType(emblem, deps.emblemType, NATION_ART_PX, tribe)) {
       emblem.outerHTML = `<span class="on-nation__initial" aria-hidden="true"></span>`;
       const initial = control.querySelector('.on-nation__initial');
       if (initial !== null) initial.textContent = name.slice(0, 1);
@@ -465,7 +471,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     if (!(pick instanceof HTMLButtonElement) || thumb === null || !(help instanceof HTMLButtonElement)) {
       throw new Error('construction: card markup');
     }
-    if (!deps.thumbs.paint(thumb, entry.typeId, THUMB_BOX_PX, tribe)) thumb.outerHTML = GLYPH.house;
+    if (!paintType(thumb, entry.typeId, THUMB_BOX_PX, tribe)) thumb.outerHTML = GLYPH.house;
     help.title = copy.helpHint;
     const slots = [...element.querySelectorAll('.on-cost__slot')].flatMap((slot, index) => {
       const line = entry.cost[index];
@@ -509,8 +515,8 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     readonly effect: string;
     readonly tally: string;
     readonly house: number | null;
-    /** The art of the look the card pictures; absent, the house glyph stands in. */
-    readonly art: HouseArt | undefined;
+    /** The look the card pictures; absent, the house glyph stands in. */
+    readonly look: number | undefined;
     readonly onPick: () => void;
   }): HTMLElement => {
     const { house } = card;
@@ -528,9 +534,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     const thumb = element.querySelector('img');
     if (
       thumb !== null &&
-      (house === null ||
-        card.art === undefined ||
-        !deps.thumbs.paint(thumb, house, THUMB_BOX_PX, card.art.tribe, card.art.record))
+      (house === null || card.look === undefined || !deps.thumbs.paint(thumb, card.look, THUMB_BOX_PX))
     ) {
       thumb.outerHTML = GLYPH.house;
     }
@@ -560,7 +564,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
       effect: copy.paperEffect[card.paper.kind],
       tally: card.count > 1 ? formatMessage(copy.tally, { count: card.count }) : '',
       house,
-      art: offered[0]?.art,
+      look: offered[0]?.look,
       onPick: () => {
         if (offered.length > 1) {
           chooseHouse(card);
@@ -589,7 +593,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
       effect: '',
       tally: '',
       house: look.typeId,
-      art: look.art,
+      look: look.look,
       onPick: () => {
         suspend();
         deps.onPickPaper(card.paper, look);

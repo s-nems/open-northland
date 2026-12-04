@@ -13,79 +13,52 @@ export interface BuildingDraw {
   readonly layer?: string;
 }
 
-/** The per-type building tables of one palette skin. */
-export interface BuildingSkinTables {
-  readonly byType: Readonly<Record<number, BuildingBobRef>>;
-  /** The body per `Building.level` of a type whose `[GfxHouse]` record draws several levels on the one
-   *  typeId, such as a wonder's stages. A level absent here draws {@link byType}. */
-  readonly byTypeLevel?: Readonly<Record<number, Readonly<Record<number, BuildingBobRef>>>>;
-  /**
-   * The `[GfxHouse]` `GfxBobConstructionLayer` from-scratch rows, in the source's stacking (file)
-   * order. A type absent here keeps its finished-body draw at every progress.
-   */
-  readonly constructionByType?: Readonly<Record<number, readonly ConstructionLayerRef[]>>;
-  /**
-   * The `GfxBobConstructionLayer` `upgrade === 1` rows, keyed by the tier being upgraded while the
-   * row's bob is the next tier's finished body. A type absent here, even when the base tribe has rows
-   * for it, rises its next tier's construction stack around the old body instead.
-   */
-  readonly upgradeByType?: Readonly<Record<number, readonly ConstructionLayerRef[]>>;
-  /** The `[GfxHouse]` `GfxLandscapeOverlay` slots a script switches, per type and then per level: a
-   *  record lists them for one level, such as the lighthouse fire on its finished top stage. */
-  readonly landscapeOverlaysByType?: Readonly<
-    Record<number, Readonly<Record<number, readonly BuildingLandscapeOverlayRef[]>>>
-  >;
-  /** The `[GfxHouse]` type-4 `GfxOverlay` table. The original lists overlays only for the finished body,
-   *  so a building under construction draws none. */
-  readonly overlayByType?: Readonly<Record<number, BuildingOverlayRef>>;
+/**
+ * One stage of a building look: its finished body in each palette skin, in its house record's palette
+ * order, and the landscape overlay slots the stage's record level lists. Original behavior: a building
+ * draws `skins[id % count]` by its creation-order id.
+ */
+export interface LookStageArt {
+  readonly bodies: readonly BuildingBobRef[];
+  readonly landscapeOverlays?: readonly BuildingLandscapeOverlayRef[];
 }
 
-/**
- * One tribe's building tables. A `[GfxHouse]` record can list several `GfxPalette` skins; original
- * behavior: a building draws `skins[id % count]` by its creation-order id. Skin slot 0 is these tables,
- * slot `k` is `altSkins[k - 1]`, and a building draws slot `ref % (1 + altSkins.length)`.
- */
-export interface BuildingTribeTables extends BuildingSkinTables {
-  readonly altSkins?: readonly BuildingSkinTables[];
+/** How one building look draws: the art of the house record it stands as. A lane listed per palette skin
+ *  draws the skin a building's id picks, as {@link LookStageArt.bodies} does. */
+export interface LookArt {
+  /** The `Building.level` of the look's first stage: its type's rung in its upgrade chain. */
+  readonly level: number;
+  /** The tribe of the `[GfxHouse]` record the look draws, whose vehicle a yard site of it rises as. */
+  readonly tribe?: number;
+  readonly stages: readonly LookStageArt[];
+  /**
+   * The `[GfxHouse]` `GfxBobConstructionLayer` from-scratch rows per skin, in the source's stacking (file)
+   * order. Absent, a site keeps its finished-body draw at every progress.
+   */
+  readonly construction?: readonly (readonly ConstructionLayerRef[])[];
+  /**
+   * The `GfxBobConstructionLayer` `upgrade === 1` rows per skin, whose bobs are the body of the next tier
+   * `typeId`: an upgrade to any other tier rises its target's construction stack around the old body.
+   */
+  readonly upgrade?: {
+    readonly typeId: number;
+    readonly skins: readonly (readonly ConstructionLayerRef[])[];
+  };
+  /** The `[GfxHouse]` type-4 `GfxOverlay` per skin. The original lists overlays only for the finished
+   *  body, so a building under construction draws none. */
+  readonly overlay?: readonly BuildingOverlayRef[];
+  /** The look a house of this look stands as once upgraded, by the type of each tier above it. */
+  readonly upgrades?: Readonly<Record<number, number>>;
 }
 
-/**
- * The building binding: the base tribe's tables plus the other loaded tribes' under `byTribe`, keyed by
- * the drawing item's `tribe`. A tribe absent from `byTribe`, and a type absent from a tribe's own table,
- * resolves through the base tables, and a type absent everywhere draws `default`.
- */
-export interface BuildingTypeBinding extends BuildingTribeTables {
-  /** Authored body choices bound once at map boot. Type and tribe guards retire a choice on upgrade, and
-   *  a level the tables draw apart from the authored `level` retires it after a scripted level change. */
-  readonly byEntity?: ReadonlyMap<number, AuthoredBuildingDraw>;
-  /** The house records a building stands as by its own `record`, keyed by {@link houseRecordKey}: the
-   *  same choice an authored body makes, for a house placed after boot. */
-  readonly byRecord?: ReadonlyMap<string, AuthoredBuildingDraw>;
+/** The building binding: each look's art by its row in the content's `buildingLooks`. A look without art
+ *  draws `default`. */
+export interface BuildingLookBinding {
+  readonly byLook: readonly (LookArt | undefined)[];
   readonly default: BuildingBobRef;
-  readonly byTribe?: Readonly<Record<number, BuildingTribeTables>>;
   /** The open-door bob of each finished body that has one (`Gfxdoorbobid`), keyed by the body's
    *  `bobKey` and drawn from the body's own layer. */
   readonly doorByBody?: Readonly<Record<string, number>>;
-  /** Each upgradable type's next tier (`upgradeTarget`), shared by every tribe like the typeId space. */
-  readonly upgradeTargetByType?: Readonly<Record<number, number>>;
-}
-
-/** The {@link BuildingTypeBinding.byRecord} key of `tribe`'s house record `record` of a type. */
-export function houseRecordKey(tribe: number, typeId: number, record: string): string {
-  return `${tribe}:${typeId}:${record}`;
-}
-
-/** One building's own `[GfxHouse]` record: a map-placed one's joined by its map name and level, or the
- *  record a building stands as. */
-export interface AuthoredBuildingDraw {
-  readonly typeId: number;
-  readonly tribe: number;
-  /** The record level the authored body draws. */
-  readonly level: number;
-  readonly body: BuildingBobRef;
-  /** The record's landscape overlay slots at its `level`. */
-  readonly landscapeOverlays?: readonly BuildingLandscapeOverlayRef[];
-  readonly flagPoint?: { readonly x: number; readonly y: number };
 }
 
 export interface BuildingOverlayRef {

@@ -1,20 +1,12 @@
 import { type FootprintCell, lastByTypeId } from '@open-northland/data';
-import { type BuildingTypeBinding, type HouseBodyOf, houseRecordKey } from '@open-northland/render';
+import type { HouseBodyOf } from '@open-northland/render';
 import type { SignpostReachView } from '@open-northland/sim';
 import { systems } from '@open-northland/sim';
-import { buildingSignAnchorsFor } from '../../content/building-gfx/index.js';
+import { type LookSignAnchors, lookSignAnchors, lookSources } from '../../content/building-gfx/index.js';
 import { loadIr } from '../../content/ir/load.js';
-import type { ContentIr } from '../../content/ir/rows.js';
 import { workerRoleOf } from '../../game/sandbox/index.js';
-import {
-  buildingTypeOf,
-  type HouseLooks,
-  houseArtOf,
-  houseFootprintIn,
-  houseOf,
-} from '../../game/snapshot/index.js';
+import { buildingTypeOf, type HouseLooks, houseFootprintIn, houseOf } from '../../game/snapshot/index.js';
 import type { ViewerSeat } from '../../game/viewer-seat.js';
-import type { WorldTribes } from '../../game/world-tribes.js';
 import { goodName } from '../../i18n/index.js';
 import type { SessionHost } from '../../session/index.js';
 import type { PlacementProbeViews } from '../placement/gates.js';
@@ -37,9 +29,6 @@ import {
 } from '../projections/index.js';
 
 export interface ViewReadModelDeps {
-  readonly authoredBuildings?: BuildingTypeBinding['byEntity'];
-  /** The house records a building may stand as, whose own flag points its signs take. */
-  readonly recordBuildings?: BuildingTypeBinding['byRecord'];
   readonly signpostReach?: (player: number) => SignpostReachView | null;
   readonly inventoryVersion?: () => number;
   /** The placement answers the overlays walk, shared with the click gates. */
@@ -50,27 +39,21 @@ export interface ViewReadModelDeps {
   readonly localPlayer: number;
   readonly viewer: ViewerSeat;
   readonly fogGates: FogGates;
-  /** The civilizations this world fields: the tribes whose building anchors are indexed. */
-  readonly tribes: WorldTribes;
   /** Owner slot → team-colour slot for the life hearts; absent = identity. */
   readonly playerColourOf?: ((player: number) => number) | undefined;
   /** The selection the life-heart projection reads; absent = nothing selected. */
   readonly selection?: HeartSelection | undefined;
 }
 
-/** The building read models by type and house: the footprint the house stands on, plus the per-skin
- *  sign-post and garrison-mast anchors. */
+/** The building read models by type, house and level: the footprint the house stands on, plus the
+ *  sign-post and garrison-mast anchors its look's record authors at that stage. */
 export function buildingModels(
   buildings: SessionHost['content']['buildings'],
   looks: HouseLooks,
-  ir: ContentIr | null,
-  tribes: WorldTribes,
-  authored?: BuildingTypeBinding['byEntity'],
-  byRecord?: BuildingTypeBinding['byRecord'],
+  anchorsOf: LookSignAnchors,
 ): { readonly geometryOf: GeometryBuildingInfoOf; readonly infoOf: BuildingDoorInfoOf } {
   const byType = lastByTypeId(buildings);
-  const anchorsOf = buildingSignAnchorsFor(ir, tribes);
-  // Memoized per type and house: the door-badge and sign projections ask for every building on every new
+  // Memoized per type, look and level: the door-badge and sign projections ask for every building on every new
   // snapshot, and the answer only changes when the content does.
   const geometryCache = new Map<string, GeometryBuildingInfo | undefined>();
   const geometryOf: GeometryBuildingInfoOf = (typeId, house) => {
@@ -84,46 +67,19 @@ export function buildingModels(
     return geometry;
   };
   const cache = new Map<string, BuildingDoorInfo | undefined>();
-  const canonicalInfoOf: BuildingDoorInfoOf = (typeId, house) => {
+  const infoOf: BuildingDoorInfoOf = (typeId, house, level) => {
     if (typeId === undefined || house === undefined) return undefined;
-    const key = `${typeId}:${house.look}`;
+    const key = `${typeId}:${house.look}:${level}`;
     const held = cache.get(key);
     if (held !== undefined || cache.has(key)) return held;
     const type = byType.get(typeId);
     const geometry = geometryOf(typeId, house);
-    const art = houseArtOf(looks, house);
-    // A house record the building stands as carries its own flag point, as an authored one does.
-    const own =
-      art?.record === undefined ? undefined : byRecord?.get(houseRecordKey(art.tribe, typeId, art.record));
     const info =
-      type === undefined || geometry === undefined || art === undefined
+      type === undefined || geometry === undefined || looks[house.look] === undefined
         ? undefined
-        : {
-            ...geometry,
-            ...anchorsOf(typeId, art.tribe),
-            ...(own === undefined ? {} : { flagPoint: own.flagPoint }),
-            entered: takesSettlersIn(type),
-          };
+        : { ...geometry, ...anchorsOf(house.look, level), entered: takesSettlersIn(type) };
     cache.set(key, info);
     return info;
-  };
-  const authoredInfo = new Map<number, BuildingDoorInfo | undefined>();
-  const infoOf: BuildingDoorInfoOf = (typeId, house, entity) => {
-    const row = entity === undefined ? undefined : authored?.get(entity);
-    if (
-      entity === undefined ||
-      row === undefined ||
-      house === undefined ||
-      row.typeId !== typeId ||
-      row.tribe !== houseArtOf(looks, house)?.tribe
-    ) {
-      return canonicalInfoOf(typeId, house);
-    }
-    if (!authoredInfo.has(entity)) {
-      const info = canonicalInfoOf(typeId, house);
-      authoredInfo.set(entity, info === undefined ? undefined : { ...info, flagPoint: row.flagPoint });
-    }
-    return authoredInfo.get(entity);
   };
   return { geometryOf, infoOf };
 }
@@ -143,7 +99,7 @@ function houseBodies(geometryOf: GeometryBuildingInfoOf): HouseBodyOf {
 export interface ViewReadModels extends ReturnType<typeof createSnapshotProjections> {
   /** A good's display name by sim goodType, falling back to its id. */
   readonly goodLabel: (typeId: number) => string | undefined;
-  /** Per-type, per-tribe geometry for the debug overlay; the anchors travel with the projections. */
+  /** Per-type, per-look geometry for the debug overlay; the anchors travel with the projections. */
   readonly buildingGeometry: GeometryBuildingInfoOf;
   /** The body cells a placed house stands on, which the temple aura spreads from. */
   readonly houseBodyOf: HouseBodyOf;
@@ -162,10 +118,7 @@ export async function createViewReadModels(deps: ViewReadModelDeps): Promise<Vie
   const buildings = buildingModels(
     host.content.buildings,
     host.content.buildingLooks,
-    ir,
-    deps.tribes,
-    deps.authoredBuildings,
-    deps.recordBuildings,
+    lookSignAnchors(ir, lookSources(host.content, ir)),
   );
   return {
     goodLabel: (typeId) => goodLabelByType.get(typeId),

@@ -344,6 +344,7 @@ export {
   type HouseKey,
   houseNationOf,
   houseTopStage,
+  houseUpgradedLook,
   placingHouse,
   standingHouse,
   startableHouses,

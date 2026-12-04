@@ -1,10 +1,9 @@
 import { type BuildingFootprint, type GfxInHouseProgram, UNLOADED_GOOD_TYPE } from '@open-northland/data';
-import type { HolyFireLookup, InHouseProgramLookup, SpriteAtlas } from '@open-northland/render';
+import type { InHouseProgramLookup, SpriteAtlas } from '@open-northland/render';
 import { ATTACK_ATOMIC } from '../../catalog/atomics.js';
 import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
 import { canonicalJobType } from '../../game/sandbox/ids/index.js';
-import { CANONICAL_EDIT_NAME } from '../building-gfx/families.js';
 import { playerWallRows } from '../map/palisade-rows.js';
 import type { GoodRef } from '../settler-gfx/index.js';
 import type { BobSeqRow, ContentIr, LandscapeGfxRow } from './rows.js';
@@ -394,57 +393,6 @@ export function inHouseProgramLookup(ir: ContentIr | null, goods: readonly GoodR
 /** The original selects this one landscape loop for every tribe's holy-fire table entry. The house
  * records own only the repeated anchor points; the effect name is the original's shared one. */
 export const HOLY_FIRE_EFFECT_NAME = 'fx fire incense';
-
-/** The authored record of a body that successfully bound to an entity. */
-export interface AuthoredHolyFireVariant {
-  readonly tribe: number;
-  readonly typeId: number;
-  readonly editName: string;
-  readonly level: number;
-}
-
-export function holyFireLookup(
-  ir: ContentIr | null,
-  authored?: ReadonlyMap<number, AuthoredHolyFireVariant>,
-): HolyFireLookup {
-  const prayerSites = new Set<number>();
-  for (const b of ir?.buildings ?? []) {
-    if (b.prayerSite !== undefined && b.typeId !== undefined) prayerSites.add(b.typeId);
-  }
-  const byKey = new Map<
-    string,
-    Map<string, { name: string; points: { x: number; y: number }[]; perpetual: boolean }>
-  >();
-  for (const row of ir?.buildingHolyFirePoints ?? []) {
-    const key = `${row.tribeId}/${row.typeId}/${row.level}`;
-    let variants = byKey.get(key);
-    if (variants === undefined) {
-      variants = new Map();
-      byKey.set(key, variants);
-    }
-    const binding = variants.get(row.editName);
-    if (binding !== undefined) binding.points.push({ x: row.x, y: row.y });
-    else {
-      variants.set(row.editName, {
-        name: HOLY_FIRE_EFFECT_NAME,
-        points: [{ x: row.x, y: row.y }],
-        perpetual: prayerSites.has(row.typeId),
-      });
-    }
-  }
-  return (tribe, buildingType, level, entity, record) => {
-    const row = entity === undefined ? undefined : authored?.get(entity);
-    if (row !== undefined && row.tribe === tribe && row.typeId === buildingType) {
-      return byKey.get(`${tribe}/${buildingType}/${row.level}`)?.get(row.editName);
-    }
-    const variants = byKey.get(`${tribe}/${buildingType}/${level}`);
-    if (variants === undefined) return undefined;
-    const own = record === undefined ? undefined : variants.get(record);
-    if (own !== undefined) return own;
-    const canonical = CANONICAL_EDIT_NAME[buildingType];
-    return (canonical === undefined ? undefined : variants.get(canonical)) ?? variants.values().next().value;
-  };
-}
 
 /** One `[gfxanimatomic]` record as a clip candidate: the body bobseq it names and its own frame lists. */
 export interface TribeClip {

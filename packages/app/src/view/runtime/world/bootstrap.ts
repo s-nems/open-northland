@@ -1,5 +1,5 @@
 import { StaleContentError } from '@open-northland/data';
-import type { BuildingArtOf, SpriteSheet, TerrainTextureSet } from '@open-northland/render';
+import type { SpriteSheet, TerrainTextureSet } from '@open-northland/render';
 import { WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadBerthPostArt } from '../../../content/gui/berth-post-art.js';
@@ -67,14 +67,12 @@ async function loadLocalizedRealContent(params: URLSearchParams): Promise<RealCo
 /**
  * The retained world renderer both playable entries draw through; the caller still sets the terrain.
  * Post-fx follows the stored graphics setting; an explicit `?postfx` wins for the session, so
- * captures and diagnostics stay reproducible whatever the machine's stored choice. `buildingArt` keys
- * a building's look to the art tables (`lookArts` over the world's content).
+ * captures and diagnostics stay reproducible whatever the machine's stored choice.
  */
 export async function createWorldRenderer(
   app: Application,
   params: URLSearchParams,
   sheet: SpriteSheet | undefined,
-  buildingArt: BuildingArtOf,
   playerColourOf?: (player: number) => number,
 ): Promise<WorldRenderer> {
   const [planStakes, planRoads, berthPost, mapPingPin, siteEarth, rallyBanner] = await Promise.all([
@@ -93,7 +91,6 @@ export async function createWorldRenderer(
     bonesFade: stored.bonesFade,
     equipmentEffects: stored.equipmentEffects,
     sheet,
-    buildingArt,
     viewSmoothing: true,
     spriteSmoothing: stored.spriteSmoothing,
     postFx: postFxParam(params) ?? stored.postFxEnabled,

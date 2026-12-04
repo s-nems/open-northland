@@ -2,7 +2,7 @@ import { FOG_MODE, FOG_STATE, type FogView, systems } from '@open-northland/sim'
 import { describe, expect, it } from 'vitest';
 import { FogMemories } from '../../../src/data/fog/memories.js';
 import { ONE } from '../../../src/index.js';
-import { drawableGhosts, entity, fogViewOf, snapshotOf, TRIBE_LOOKS } from '../../support/fixtures.js';
+import { drawableGhosts, entity, fogViewOf, snapshotOf } from '../../support/fixtures.js';
 
 const NODE_WIDTH = 64;
 const node = (hx: number, hy: number): number => hy * NODE_WIDTH + hx;
@@ -33,7 +33,7 @@ function watchingNodes(
 
 describe('FogMemories', () => {
   it("keeps each seat's road memory apart and swaps the ground to the drawn one's", () => {
-    const memories = new FogMemories(NODE_WIDTH, TRIBE_LOOKS);
+    const memories = new FogMemories(NODE_WIDTH);
     const own = watchingNodes(OWN, [NEAR], 1);
     const ally = watchingNodes(ALLY, [], 1);
     memories.setViews(own, [own, ally]);
@@ -51,7 +51,7 @@ describe('FogMemories', () => {
   });
 
   it('starts a memory begun mid-game from the network as it stands', () => {
-    const memories = new FogMemories(NODE_WIDTH, TRIBE_LOOKS);
+    const memories = new FogMemories(NODE_WIDTH);
     const own = watchingNodes(OWN, [], 1);
     memories.setViews(own, [own]);
     memories.syncRoads({ added: [START], removed: [] });
@@ -65,7 +65,7 @@ describe('FogMemories', () => {
     const building = { buildingType: 7, tribe: 1, built: ONE, level: 0 };
     const house = entity(1, 5, 4, { Building: building });
     const razed = entity(2, 9, 4, { Building: building });
-    const memories = new FogMemories(NODE_WIDTH, TRIBE_LOOKS);
+    const memories = new FogMemories(NODE_WIDTH);
     memories.knowStartBuildings();
     const own = watchingNodes(OWN, [], 1);
     memories.setViews(own, [own]);
@@ -86,7 +86,7 @@ describe('FogMemories', () => {
 
   it("restores a save into its own seat's memory alone, its roads waiting for that seat's sight", () => {
     const house = entity(1, 5, 4, { Building: { buildingType: 7, look: 1, built: ONE, level: 0 } });
-    const memories = new FogMemories(NODE_WIDTH, TRIBE_LOOKS);
+    const memories = new FogMemories(NODE_WIDTH);
     const ghost = { ref: house.id, kind: 'building', tileX: 5, tileY: 4 } as const;
     const statics = { player: OWN, ghosts: [ghost], reconSeeded: false };
     memories.restore({ memories: [{ statics, roads: [START] }] });
@@ -110,7 +110,7 @@ describe('FogMemories', () => {
     const house = entity(1, HOUSE_TILE.x, HOUSE_TILE.y, {
       Building: { buildingType: 7, look: 1, built: ONE, level: 0 },
     });
-    const before = new FogMemories(NODE_WIDTH, TRIBE_LOOKS);
+    const before = new FogMemories(NODE_WIDTH);
     const ally = watchingNodes(ALLY, [], 1);
     const seeing = watchingNodes(OWN, [NEAR], 1, [HOUSE_CELL]);
     before.setViews(seeing, [seeing, ally]);
@@ -121,7 +121,7 @@ describe('FogMemories', () => {
     before.setViews(left, [left, ally]);
     before.updateGhosts(snapshotOf([house]), undefined, undefined);
 
-    const after = new FogMemories(NODE_WIDTH, TRIBE_LOOKS);
+    const after = new FogMemories(NODE_WIDTH);
     after.restore(before.saved());
     const own = watchingNodes(OWN, [], 1);
     after.setViews(ally, [own, ally]);
@@ -147,11 +147,11 @@ describe('FogMemories', () => {
       memories.updateGhosts(snapshotOf([]), new Set(), undefined);
       return memories.drawnGhosts?.has(tree.id) === true;
     };
-    const played = new FogMemories(NODE_WIDTH, TRIBE_LOOKS);
+    const played = new FogMemories(NODE_WIDTH);
     played.setViews(seeing, []);
     expect(fellUnseen(played, [])).toBe(false);
     // Begun as a played seat's, the memory records the layer once other seats are remembered.
-    const watched = new FogMemories(NODE_WIDTH, TRIBE_LOOKS);
+    const watched = new FogMemories(NODE_WIDTH);
     watched.setViews(seeing, []);
     expect(fellUnseen(watched, [left, ally])).toBe(true);
     const own = watched.saved().memories.find((memory) => memory.statics.player === OWN);
@@ -159,7 +159,7 @@ describe('FogMemories', () => {
   });
 
   it('keeps a restored memory whose seat was not viewed since in the next save', () => {
-    const memories = new FogMemories(NODE_WIDTH, TRIBE_LOOKS);
+    const memories = new FogMemories(NODE_WIDTH);
     const unviewed = { statics: { player: ALLY, ghosts: [], reconSeeded: true }, roads: [START] };
     memories.restore({ memories: [unviewed] });
     const own = watchingNodes(OWN, [], 1);
@@ -172,7 +172,7 @@ describe('FogMemories', () => {
   });
 
   it('starts every memory over when no view is given, the fog turned off', () => {
-    const memories = new FogMemories(NODE_WIDTH, TRIBE_LOOKS);
+    const memories = new FogMemories(NODE_WIDTH);
     const house = entity(1, 5, 4, { Building: { buildingType: 7, look: 1, built: ONE, level: 0 } });
     const seen = { ...fogViewOf(new Map([['5,4', FOG_STATE.VISIBLE]]), 1), player: ALLY };
     const left = { ...fogViewOf(new Map([['5,4', FOG_STATE.EXPLORED]]), 2), player: ALLY };

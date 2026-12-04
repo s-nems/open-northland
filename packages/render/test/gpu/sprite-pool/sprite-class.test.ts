@@ -14,7 +14,7 @@ import { HUMAN_HEAD_ROW_OFFSET } from '../../../src/gpu/textures/human-palette-l
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { DEFAULT_SHADOW_STYLE, type ShadowStyle } from '../../../src/gpu/world-batch/shadow-style.js';
 import type { DrawItem, SpriteAtlas, SpriteSheet } from '../../../src/index.js';
-import { entity, snapshotOf } from '../../support/fixtures.js';
+import { entity, lookBinding, snapshotOf } from '../../support/fixtures.js';
 import { syntheticHumanLut } from '../../support/human-palettes.js';
 
 /**
@@ -514,7 +514,7 @@ describe('SpritePool - an id that comes to name an entity of another kind', () =
     ...sheet,
     bindings: {
       ...sheet.bindings,
-      building: { byType: { [HOUSE_TYPE]: { layer: 'houses', bob: BODY_BOB } }, default: BODY_BOB },
+      building: lookBinding({}, { default: { layer: 'houses', bob: BODY_BOB } }),
     },
     families: { houses: { source: houses, atlas } },
     palette: syntheticHumanLut(),

@@ -140,7 +140,6 @@ describe('the looks a seat places', () => {
     const hq = looks.offered(HEADQUARTERS, VIKING);
     expect(hq.map((house) => rowOf(house.look)?.variant)).toEqual([undefined, 'hall']);
     expect(hq.every((house) => house.typeId === HEADQUARTERS)).toBe(true);
-    expect(hq[1]?.art.record).toBe(rowOf(hq[1]?.look ?? -1)?.record.editName);
     const sawmill = looks.offered(SAWMILL, VIKING);
     const sharedSets = new Set(
       content.buildingSets.filter((set) => set.nation === undefined).map((set) => set.id),

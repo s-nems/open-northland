@@ -9,6 +9,7 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import {
+  buildingLevelOf,
   buildingTypeOf,
   houseOf,
   isSettler,
@@ -69,7 +70,7 @@ export function computeOpenDoors(
     const owner = ownerPlayerOf(house);
     const pos = positionOf(house);
     if (owner === undefined || pos === undefined) continue;
-    const info = buildingInfoOf(buildingTypeOf(house), houseOf(house), house.id);
+    const info = buildingInfoOf(buildingTypeOf(house), houseOf(house), buildingLevelOf(house));
     if (info?.footprint?.door === undefined) continue;
     const door = doorNode(info.footprint, nodeOfPosition(pos.x, pos.y));
     if (

@@ -13,7 +13,6 @@ import {
   entity,
   ghostSourceOf,
   snapshotOf,
-  TRIBE_LOOKS,
   fogViewOf as viewOf,
 } from '../../support/fixtures.js';
 
@@ -25,7 +24,7 @@ const TREE_CELL = '9,4';
 
 describe('FogGhostStore', () => {
   it('captures a static seen on VISIBLE ground and draws it once the cell regresses to EXPLORED', () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     // While the house is watched nothing is emitted: the live entity draws.
     store.update(snapshotOf([HOUSE]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.VISIBLE]]), 1));
     expect(drawn(store)).toEqual([]);
@@ -37,7 +36,7 @@ describe('FogGhostStore', () => {
   });
 
   it('projects last-seen damage through the ghost scene without observing hidden repair', () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     const house = (hp: number) =>
       entity(1, 5, 4, {
         Building: { buildingType: 7, look: 1, built: ONE, level: 0 },
@@ -53,7 +52,7 @@ describe('FogGhostStore', () => {
   });
 
   it('keeps a DEAD static ghosted until re-sight, then forgets it', () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(snapshotOf([TREE]), viewOf(new Map([[TREE_CELL, FOG_STATE.VISIBLE]]), 1));
     store.update(snapshotOf([TREE]), viewOf(new Map([[TREE_CELL, FOG_STATE.EXPLORED]]), 2));
     // Felled out of sight: the memory still shows the tree.
@@ -66,7 +65,7 @@ describe('FogGhostStore', () => {
   });
 
   it('freezes the memory at the update that loses sight, never a static that died in sight', () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(snapshotOf([TREE]), viewOf(new Map([[TREE_CELL, FOG_STATE.VISIBLE]]), 1));
     store.update(snapshotOf([]), viewOf(new Map([[TREE_CELL, FOG_STATE.EXPLORED]]), 2));
     expect(drawn(store)).toEqual([]);
@@ -75,7 +74,7 @@ describe('FogGhostStore', () => {
   it('refreshes a LIVE static on re-sight (the ghost is the LAST-seen state, not the first)', () => {
     const site = (built: number) =>
       entity(1, 5, 4, { Building: { buildingType: 7, look: 1, built, level: 0 }, UnderConstruction: {} });
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(snapshotOf([site(0)]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.VISIBLE]]), 1));
     store.update(snapshotOf([site(0)]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.EXPLORED]]), 2));
     expect(drawn(store)[0]?.builtPct).toBe(0);
@@ -109,7 +108,7 @@ describe('FogGhostStore', () => {
         ]),
         generation,
       );
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(world, both(FOG_STATE.VISIBLE, 1), undefined, undefined, sites);
     expect(store.sites([])).toEqual([]);
     store.update(world, both(FOG_STATE.EXPLORED, 2), undefined, undefined, sites);
@@ -126,7 +125,7 @@ describe('FogGhostStore', () => {
   });
 
   it('never draws a memory into UNEXPLORED black, and skips staticRefs (map-object-drawn) entities', () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     const bothVisible = new Map([
       [HOUSE_CELL, FOG_STATE.VISIBLE],
       [TREE_CELL, FOG_STATE.VISIBLE],
@@ -146,7 +145,7 @@ describe('FogGhostStore', () => {
   });
 
   it('kept beside other seats, remembers a map-layer node and draws it once the layer lets it go', () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.recordStatics();
     const layer = new Set([TREE.id]);
     store.update(snapshotOf([TREE]), viewOf(new Map([[TREE_CELL, FOG_STATE.VISIBLE]]), 1), layer);
@@ -162,7 +161,7 @@ describe('FogGhostStore', () => {
   it('a RECON map seeds natural resources and chests (never buildings) sight-unseen, once per known-terrain stretch', () => {
     const stump = entity(3, 11, 4, { Stump: { goodType: 3 } });
     const chest = entity(5, 15, 4, { Chest: { kind: 'wooden', contents: 20, gfxIndex: 845 } });
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     // Nothing is visible, but the known-terrain view still knows where nature is.
     store.update(snapshotOf([HOUSE, TREE, stump, chest]), viewOf(new Map(), 1, FOG_MODE.RECON));
     const seeded = drawn(store);
@@ -198,8 +197,8 @@ describe('FogGhostStore', () => {
       Owner: { player: 2 },
     });
     const start = snapshotOf([foeHouse, TREE, wall]);
-    const store = new FogGhostStore(TRIBE_LOOKS);
-    store.knowStartBuildings(startBuildingGhosts(start, undefined, TRIBE_LOOKS));
+    const store = new FogGhostStore();
+    store.knowStartBuildings(startBuildingGhosts(start, undefined));
     store.update(start, viewOf(new Map(), 1, FOG_MODE.RECON));
     expect(drawn(store).map((g) => g.ref)).toEqual([1, 2, 6]);
     expect(drawn(store).find((g) => g.ref === 1)).toMatchObject({ kind: 'building', owner: 2 });
@@ -213,15 +212,15 @@ describe('FogGhostStore', () => {
   });
 
   it('spends the start knowledge on a black map without remembering a building', () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
-    store.knowStartBuildings(startBuildingGhosts(snapshotOf([HOUSE]), undefined, TRIBE_LOOKS));
+    const store = new FogGhostStore();
+    store.knowStartBuildings(startBuildingGhosts(snapshotOf([HOUSE]), undefined));
     store.update(snapshotOf([HOUSE]), viewOf(new Map(), 1, FOG_MODE.CLASSIC));
     store.update(snapshotOf([HOUSE]), viewOf(new Map(), 2, FOG_MODE.RECON));
     expect(drawn(store)).toEqual([]);
   });
 
   it("restores a saved memory into its own seat's first view, and nothing into another seat's", () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(snapshotOf([HOUSE]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.VISIBLE]]), 1));
     store.update(snapshotOf([HOUSE]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.EXPLORED]]), 2));
     const saved = store.memory();
@@ -229,12 +228,12 @@ describe('FogGhostStore', () => {
     expect(saved.ghosts.map((g) => g.ref)).toEqual([HOUSE.id]);
 
     // The house burnt down out of sight before the save: the loaded memory still shows it.
-    const restored = new FogGhostStore(TRIBE_LOOKS);
+    const restored = new FogGhostStore();
     restored.restore(saved);
     restored.update(snapshotOf([]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.EXPLORED]]), 1));
     expect(drawn(restored).map((g) => g.ref)).toEqual([HOUSE.id]);
 
-    const otherSeat = new FogGhostStore(TRIBE_LOOKS);
+    const otherSeat = new FogGhostStore();
     otherSeat.restore(saved);
     otherSeat.update(snapshotOf([]), {
       ...viewOf(new Map([[HOUSE_CELL, FOG_STATE.EXPLORED]]), 1),
@@ -244,7 +243,7 @@ describe('FogGhostStore', () => {
   });
 
   it('seeds nothing on watched ground: the live entity draws there', () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(snapshotOf([TREE]), viewOf(new Map([[TREE_CELL, FOG_STATE.VISIBLE]]), 1, FOG_MODE.RECON));
     expect(store.has(TREE.id)).toBe(false);
     // Losing sight captures it like any other static.
@@ -266,7 +265,7 @@ describe('FogGhostStore', () => {
       ['19,4', FOG_STATE.EXPLORED],
       ['21,4', FOG_STATE.EXPLORED],
     ]);
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(snapshotOf([heap(3), flag, empty]), viewOf(cells, 1));
     store.update(snapshotOf([heap(3), flag, empty]), viewOf(exploredCells, 2));
     store.update(snapshotOf([heap(1), flag, empty]), viewOf(exploredCells, 3));
@@ -276,7 +275,7 @@ describe('FogGhostStore', () => {
     const scene = collectSpriteScene(snapshotOf([]), { ghosts: store });
     expect(scene.items[0]).toMatchObject({ ref: 6, kind: 'stockpile', ghost: true, goodType: 30, fill: 3 });
     // A RECON map seeds its heaps like its chests.
-    const seeded = new FogGhostStore(TRIBE_LOOKS);
+    const seeded = new FogGhostStore();
     seeded.update(snapshotOf([heap(2), flag]), viewOf(new Map(), 1, FOG_MODE.RECON_FOG_OF_WAR));
     expect(drawn(seeded).map((g) => g.ref)).toEqual([6]);
   });
@@ -320,7 +319,7 @@ describe('FogGhostStore', () => {
       UnderConstruction: {},
     });
     const snapshot = snapshotOf([wall(1, 6), wall(2, 7), wall(3, 8), gate, wall(5, 12), site, ...column]);
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(snapshot, viewOf(cellsIn(FOG_STATE.VISIBLE), 1));
     store.update(snapshot, viewOf(cellsIn(FOG_STATE.EXPLORED), 2));
     expect(drawn(store).map((g) => g.kind)).toEqual(Array(10).fill('palisade'));
@@ -352,7 +351,7 @@ describe('FogGhostStore', () => {
   });
 
   it('forgets one seat’s memory when the view changes seat', () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(snapshotOf([HOUSE]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.VISIBLE]]), 1));
     const explored = viewOf(new Map([[HOUSE_CELL, FOG_STATE.EXPLORED]]), 2);
     store.update(snapshotOf([HOUSE]), explored);
@@ -362,7 +361,7 @@ describe('FogGhostStore', () => {
   });
 
   it('captures for the new seat under one generation even when the last seat remembered nothing', () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(snapshotOf([HOUSE]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.UNEXPLORED]]), 1));
     expect(drawn(store)).toEqual([]);
     store.update(snapshotOf([HOUSE]), {
@@ -376,7 +375,7 @@ describe('FogGhostStore', () => {
   });
 
   it('bumps its version only when what it draws changed', () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     const view = viewOf(new Map([[HOUSE_CELL, FOG_STATE.VISIBLE]]), 1);
     store.update(snapshotOf([HOUSE]), view);
     const steady = store.version;
@@ -406,8 +405,8 @@ describe('FogGhostStore', () => {
       ),
     );
     const snapshot = snapshotOf(statics);
-    const byBytes = new FogGhostStore(TRIBE_LOOKS);
-    const byCells = new FogGhostStore(TRIBE_LOOKS);
+    const byBytes = new FogGhostStore();
+    const byCells = new FogGhostStore();
     const states = [FOG_STATE.UNEXPLORED, FOG_STATE.EXPLORED, FOG_STATE.VISIBLE];
     let seed = 7;
     for (let generation = 1; generation <= 12; generation++) {
@@ -439,7 +438,7 @@ describe('FogGhostStore', () => {
       ['6,4', FOG_STATE.VISIBLE],
       ['6,5', FOG_STATE.VISIBLE],
     ]);
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(world, viewOf(watched, 1));
     // Only the house's cell loses sight; the settler shares it but is no static.
     store.update(world, viewOf(new Map([...watched, [HOUSE_CELL, FOG_STATE.EXPLORED]]), 2));
@@ -463,7 +462,7 @@ describe('FogGhostStore', () => {
     const ship = (tileX: number) => entity(3, tileX, 6, { Vehicle: { vehicleType: 0, tribe: 1 } });
     const lastSeen = '5,6';
     const elsewhere = '20,6';
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(snapshotOf([ship(5)]), viewOf(new Map([[lastSeen, FOG_STATE.VISIBLE]]), 1));
     store.update(snapshotOf([ship(5)]), viewOf(new Map([[lastSeen, FOG_STATE.EXPLORED]]), 2));
     expect(drawn(store).map((g) => g.ref)).toEqual([3]);
@@ -505,7 +504,7 @@ describe('FogGhostStore', () => {
         ['40,40', state],
         ['3,2', state === FOG_STATE.VISIBLE ? state : FOG_STATE.UNEXPLORED],
       ]);
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(world, viewOf(cells(FOG_STATE.VISIBLE), 1));
     store.update(world, viewOf(cells(FOG_STATE.EXPLORED), 2));
     const box = { minX: 0, minY: 0, maxX: 4, maxY: 4 };
@@ -521,7 +520,7 @@ describe('SpriteSceneCache - ghost key', () => {
   const FLAT: ElevationField = { maxLift: 0, liftAt: () => 0, liftAtNode: () => 0 };
 
   it('reuses a build while the ghost source holds its version, and rebuilds once it moves', () => {
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     const snapshot = snapshotOf([HOUSE]);
     const frame = {
       snapshot,
@@ -595,7 +594,7 @@ describe('collectSpriteScene - ghost emission', () => {
           return [`${cx},${cy}`, state] as const;
         }),
       );
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     store.update(world, viewOf(cells(FOG_STATE.VISIBLE), 1));
     store.update(world, viewOf(cells(FOG_STATE.EXPLORED), 2));
     // The scenes below build over an empty world: the statics died after sight was lost.
@@ -625,7 +624,7 @@ describe('collectSpriteScene - ghost emission', () => {
     });
     const visible = new Map([[TREE_CELL, FOG_STATE.VISIBLE]]);
 
-    const store = new FogGhostStore(TRIBE_LOOKS);
+    const store = new FogGhostStore();
     const live = collectSpriteScene(snapshotOf([deposit]), {}).items[0];
     store.update(snapshotOf([deposit]), viewOf(visible, 1));
     store.update(snapshotOf([deposit]), viewOf(new Map([[TREE_CELL, FOG_STATE.EXPLORED]]), 2));

@@ -9,7 +9,7 @@ import {
   ShotLaunches,
 } from '../../../../src/data/scene/projectiles/launch.js';
 import { ONE } from '../../../../src/index.js';
-import { entity, snapshotOf, TRIBE_LOOKS } from '../../../support/fixtures.js';
+import { entity, snapshotOf } from '../../../support/fixtures.js';
 
 /** Render facings in the `CR_Hum_Body` order: 4 is east, 7 north. */
 const EAST = 4;
@@ -17,6 +17,8 @@ const NORTH = 7;
 /** `Vehicle.facing` in the source's `<dir>` ring: 0 is east, 6 north. */
 const GFX_EAST = 0;
 const GFX_NORTH = 6;
+
+const TOWER_LOOK = 2;
 
 describe('shot launch', () => {
   it('leaves a garrison shot from the half of its firing level that faces the mark', () => {
@@ -32,7 +34,7 @@ describe('shot launch', () => {
   });
 
   it("leaves a garrison shot from its building's measured post, else from the default height", () => {
-    const tower = entity(20, 1, 1, { Building: { buildingType: 40, look: 2 } });
+    const tower = entity(20, 1, 1, { Building: { buildingType: 40, look: TOWER_LOOK } });
     const shot = entity(21, 1, 1, {
       Projectile: {
         source: 20,
@@ -50,8 +52,7 @@ describe('shot launch', () => {
     const post: FiringPost = { x: 0, y: -210, halfWidth: 40 };
     const liftWith = (found: FiringPost | undefined) =>
       collectSpriteScene(snapshotOf([tower, shot]), {
-        firingPosts: (tribe, type) => (tribe === 2 && type === 40 ? found : undefined),
-        buildingArt: TRIBE_LOOKS,
+        firingPosts: (look) => (look === TOWER_LOOK ? found : undefined),
       }).items.find((d) => d.ref === 21)?.lift;
     expect(liftWith(post)).toBeCloseTo(-post.y);
     expect(liftWith(undefined)).toBeCloseTo(COVER_LAUNCH_HEIGHT_PX);

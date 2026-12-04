@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { ElevationField } from '../../../src/data/terrain/index.js';
 import { PlacementGhostLayer } from '../../../src/gpu/placement/ghost.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
-import type { SpriteAtlas, SpriteSheet } from '../../../src/index.js';
+import type { LookArt, SpriteAtlas, SpriteSheet } from '../../../src/index.js';
+import { lookBinding } from '../../support/fixtures.js';
 
 /**
  * The build cursor ghost mints its stack through the same resolver a placed building uses, so it previews
@@ -13,8 +14,8 @@ const FLAT: ElevationField = { maxLift: 0, liftAt: () => 0, liftAtNode: () => 0 
 const source = {} as TextureSource;
 const BODY_BOB = 70;
 const HOUSE_TYPE = 13;
-const VIKING = 1;
-const SARACEN = 4;
+const VIKING_HOUSE = 1;
+const SARACEN_HOUSE = 4;
 const SARACEN_BOB = 12;
 const atlas: SpriteAtlas = {
   width: 100,
@@ -30,14 +31,13 @@ const sheet: SpriteSheet = {
   bindings: {
     settler: 1,
     resource: 1,
-    building: {
-      byType: { [HOUSE_TYPE]: { layer: 'houses', bob: BODY_BOB } },
-      default: BODY_BOB,
-      byTribe: {
-        [VIKING]: { byType: { [HOUSE_TYPE]: { layer: 'houses', bob: BODY_BOB } } },
-        [SARACEN]: { byType: { [HOUSE_TYPE]: { layer: 'houses', bob: SARACEN_BOB } } },
+    building: lookBinding(
+      {
+        [VIKING_HOUSE]: { body: { layer: 'houses', bob: BODY_BOB } },
+        [SARACEN_HOUSE]: { body: { layer: 'houses', bob: SARACEN_BOB } },
       },
-    },
+      { default: BODY_BOB },
+    ),
   },
   families: { houses: { source, atlas } },
   familyScales: { houses: 2 }, // a non-unit scale so the offset*scale / scale.set steps are pinned
@@ -72,11 +72,18 @@ describe('PlacementGhostLayer', () => {
 
   it("draws a held building's defence range on the ground under its anchor, and drops it with the ghost", () => {
     const layer = new PlacementGhostLayer(sheet, new TextureCache());
-    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, tribe: VIKING }, FLAT);
+    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: VIKING_HOUSE }, FLAT);
     expect(layer.rangeContainer.visible).toBe(false);
 
     layer.set(
-      { kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, tribe: VIKING, defenceRangeNodes: 10 },
+      {
+        kind: 'building',
+        col: 4,
+        row: 6,
+        buildingType: HOUSE_TYPE,
+        look: VIKING_HOUSE,
+        defenceRangeNodes: 10,
+      },
       FLAT,
     );
     expect(layer.rangeContainer.visible).toBe(true);
@@ -84,7 +91,14 @@ describe('PlacementGhostLayer', () => {
     expect(layer.rangeContainer.children).toHaveLength(1);
 
     layer.set(
-      { kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, tribe: VIKING, blessingRangeNodes: 10 },
+      {
+        kind: 'building',
+        col: 4,
+        row: 6,
+        buildingType: HOUSE_TYPE,
+        look: VIKING_HOUSE,
+        blessingRangeNodes: 10,
+      },
       FLAT,
     );
     const aura = layer.rangeContainer.children[0];
@@ -98,7 +112,7 @@ describe('PlacementGhostLayer', () => {
 
   it("marks the held building's plot on the ground, rebuilds it per anchor and turns both red when refused", () => {
     const layer = new PlacementGhostLayer(sheet, new TextureCache());
-    const held = { kind: 'building', buildingType: HOUSE_TYPE, tribe: VIKING } as const;
+    const held = { kind: 'building', buildingType: HOUSE_TYPE, look: VIKING_HOUSE } as const;
     const plotAt = (col: number, row: number) => ({
       cells: [{ col, row }],
       grown: [
@@ -131,7 +145,7 @@ describe('PlacementGhostLayer', () => {
 
   it('mints the building body sprite at its resolved layer offset and scale', () => {
     const layer = new PlacementGhostLayer(sheet, new TextureCache());
-    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, tribe: VIKING }, FLAT);
+    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: VIKING_HOUSE }, FLAT);
     expect(layer.container.visible).toBe(true);
     expect(layer.container.children).toHaveLength(1);
     const spr = layer.container.children[0];
@@ -142,22 +156,46 @@ describe('PlacementGhostLayer', () => {
     expect(spr.scale.x).toBe(2);
   });
 
-  it('previews the holder civilization body, so the cursor matches what the placement puts down', () => {
+  it('previews the look the placement puts down', () => {
     const layer = new PlacementGhostLayer(sheet, new TextureCache());
-    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, tribe: SARACEN }, FLAT);
+    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: SARACEN_HOUSE }, FLAT);
     const spr = layer.container.children[0];
     if (!(spr instanceof Sprite)) throw new Error('expected a sprite');
     expect(spr.texture.frame.x).toBe(20); // the saracen bob, not the viking one at x 0
-    // The cached stack is keyed by tribe too, so switching seats rebuilds rather than reusing the body.
-    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, tribe: VIKING }, FLAT);
+    // The cached stack is keyed by look, so switching looks rebuilds rather than reusing the body.
+    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: VIKING_HOUSE }, FLAT);
     const viking = layer.container.children[0];
     if (!(viking instanceof Sprite)) throw new Error('expected a sprite');
     expect(viking.texture.frame.x).toBe(0);
   });
 
+  it('draws a look whose art loads after it was picked once the sheet says it grew', () => {
+    const WONDER_HOUSE = 9;
+    const binding = lookBinding({}, { default: { layer: 'houses', bob: BODY_BOB } });
+    const layer = new PlacementGhostLayer(
+      { ...sheet, bindings: { ...sheet.bindings, building: binding } },
+      new TextureCache(),
+    );
+    const ghost = { kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: WONDER_HOUSE } as const;
+    const frameX = (): number => {
+      const spr = layer.container.children[0];
+      if (!(spr instanceof Sprite)) throw new Error('expected a sprite');
+      return spr.texture.frame.x;
+    };
+    layer.set(ghost, FLAT);
+    expect(frameX()).toBe(0); // the default house
+    const art: LookArt = { level: 0, stages: [{ bodies: [{ layer: 'houses', bob: SARACEN_BOB }] }] };
+    (binding.byLook as (LookArt | undefined)[])[WONDER_HOUSE] = art;
+    layer.set(ghost, FLAT);
+    expect(frameX()).toBe(0); // the stack is cached until the sheet grows
+    layer.sheetGrew();
+    layer.set(ghost, FLAT);
+    expect(frameX()).toBe(20);
+  });
+
   it('falls back to a placeholder diamond when no sheet resolves a frame', () => {
     const layer = new PlacementGhostLayer(undefined, new TextureCache());
-    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, tribe: VIKING }, FLAT);
+    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: VIKING_HOUSE }, FLAT);
     expect(layer.container.children).toHaveLength(1);
     expect(layer.container.children[0]).toBeInstanceOf(Graphics);
   });
@@ -191,7 +229,7 @@ describe('PlacementGhostLayer', () => {
   it("tints a warned building's body and rebuilds the plain one without the warning", () => {
     const layer = new PlacementGhostLayer(sheet, new TextureCache());
     layer.set(
-      { kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, tribe: VIKING, warn: true },
+      { kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: VIKING_HOUSE, warn: true },
       FLAT,
     );
     const warned = layer.container.children[0];
@@ -199,7 +237,7 @@ describe('PlacementGhostLayer', () => {
     expect(warned.tint).not.toBe(0xffffff);
 
     // Back on a coast that builds ships, the same body draws untinted anew.
-    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, tribe: VIKING }, FLAT);
+    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: VIKING_HOUSE }, FLAT);
     const plain = layer.container.children[0];
     if (!(plain instanceof Sprite)) throw new Error('expected a sprite');
     expect(plain.tint).toBe(0xffffff);

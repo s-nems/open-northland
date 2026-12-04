@@ -27,9 +27,9 @@ src under `test/data/` and `test/gpu/`; shared helpers live in `test/support/`.
 | `gpu/blood/`, `gpu/frost/`, `gpu/building-damage/`, `gpu/demolition/` | blood stains; the frost coat, ice blocks and their shards; damage paint, rubble, fire, also on vehicles; collapse, dismantle and a ship's sinking |
 | `gpu/sway/`, `gpu/weather/`, `gpu/lighting/`, `gpu/ground-foot/`, `gpu/ground-waves/`, `gpu/gallery/` | cloth, vegetation and ship motion; weather; scene light; grounded feet; shore waves; animation gallery |
 
-A building's art reads which tribe's skins draw it and the house record it stands as through
-`readBuildingArt` (`data/scene/snapshot-readers/static-readers.ts`) alone, from the look-to-art map the
-app hands the renderer (`WorldRendererOptions.buildingArt`).
+A building's art is found by its look alone: `readBuildingLook` (`data/scene/snapshot-readers/static-readers.ts`)
+reads `Building.look`, and the sheet's `BuildingLookBinding.byLook` holds each look's stages, construction,
+overlays and the looks its upgrades rise into. A look without art draws the binding's `default`.
 
 ## Screen-bounded cost
 

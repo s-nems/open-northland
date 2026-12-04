@@ -455,6 +455,12 @@ export function buildingTypeOf(e: SnapshotEntity): number | undefined {
   return num(b?.buildingType);
 }
 
+/** The rung plus stage a house stands at in its type's upgrade line. */
+export function buildingLevelOf(e: SnapshotEntity): number | undefined {
+  const b = e.components.Building as { level?: unknown } | undefined;
+  return num(b?.level);
+}
+
 /** Fixed-point construction progress, where `ONE` is finished. */
 export function builtFractionOf(e: SnapshotEntity): number | undefined {
   const b = e.components.Building as { built?: unknown } | undefined;

@@ -8,7 +8,6 @@ import type { LaunchContext } from '../projectiles/launch.js';
 import type { SettlerPose } from '../settler-pose.js';
 import {
   assignStaticFields,
-  type BuildingArtOf,
   readHaulingCartDriver,
   readOwnerPlayer,
   readRoadSiteClaimed,
@@ -33,7 +32,6 @@ export interface SceneBuild {
   readonly elevation: ElevationField | undefined;
   readonly playerColourOf: ((player: number) => number) | undefined;
   readonly palisades: PalisadeLayout;
-  readonly buildingArt: BuildingArtOf | undefined;
   readonly launch: LaunchContext;
 }
 
@@ -62,7 +60,7 @@ export function assembleItem(
       readVehicleDriver(item, components, build.snapshot);
       break;
     case 'building':
-      assignBuildingFields(item, components, build.buildingArt);
+      assignBuildingFields(item, components);
       break;
     case 'palisade':
       item.x += assignPalisadeFields(item, entity.id, components, build.palisades);

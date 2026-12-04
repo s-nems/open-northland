@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { TILE_HALF_H, TILE_HALF_W } from '../../../src/data/projection/index.js';
 import { WeatherReach } from '../../../src/gpu/weather/weather-reach.js';
 import { WorldFog } from '../../../src/gpu/world-renderer/world-fog.js';
-import { fogViewOf, snapshotOf, TRIBE_LOOKS } from '../../support/fixtures.js';
+import { fogViewOf, snapshotOf } from '../../support/fixtures.js';
 
 const VIEWPORT = { minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 };
 const WORLD = snapshotOf([]);
 
 describe('WeatherReach', () => {
   it('follows the fog wash band and asks for a rebind only when its texture changes', () => {
-    const fog = new WorldFog(TRIBE_LOOKS);
+    const fog = new WorldFog();
     const reach = new WeatherReach();
     reach.watchFog(fog.washMask);
     fog.update(WORLD, VIEWPORT);

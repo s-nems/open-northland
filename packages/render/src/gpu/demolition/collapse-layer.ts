@@ -10,7 +10,6 @@ import {
 } from '../../data/effects/index.js';
 import { isVisible, type Viewport } from '../../data/projection/index.js';
 import { type DrawItem, screenDepth } from '../../data/scene/index.js';
-import type { BuildingArtOf } from '../../data/scene/snapshot-readers/index.js';
 import { buildTimeThreshold } from '../../data/sprites/index.js';
 import { type ElevationField, projectNode } from '../../data/terrain/index.js';
 import { DamageAtlas } from '../building-damage/atlas.js';
@@ -61,11 +60,10 @@ export class CollapseLayer {
     private readonly sheet: SpriteSheet | undefined,
     private readonly captureDamage?: (ref: number) => readonly FallenBody[] | undefined,
     private readonly wreckAnchor?: (ref: number) => WreckAnchor | undefined,
-    private readonly buildingArt?: BuildingArtOf,
   ) {}
 
   ingest(events: readonly SimEvent[], tick: number): void {
-    this.collapses = foldBuildingCollapses(this.collapses, events, tick, this.buildingArt);
+    this.collapses = foldBuildingCollapses(this.collapses, events, tick);
     for (const c of this.collapses) {
       const key = collapseKey(c);
       if (c.spawnTick !== tick || this.fallen.has(key)) continue;
@@ -145,7 +143,7 @@ export class CollapseLayer {
       y: 0,
       depth: 0,
       typeId: c.typeId,
-      tribe: c.tribe,
+      ...(c.look !== undefined ? { look: c.look } : {}),
       ...(c.builtPct !== undefined ? { builtPct: c.builtPct } : {}),
     };
     const fallen = this.fallen.get(collapseKey(c));

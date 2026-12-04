@@ -7,7 +7,7 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain, VIKING } from '../../catalog/buildings.js';
-import { WONDER_TRIBE, WONDERS } from '../../catalog/wonders.js';
+import { WONDERS } from '../../catalog/wonders.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import type { SceneDefinition, SceneStage } from '../types.js';
 
@@ -46,7 +46,8 @@ function placeWonder(sim: Simulation, typeId: number, level: number, x: number, 
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(node.hx, node.hy));
   sim.world.add(e, Building, {
-    ...systems.standingHouse(sim.content, typeId, WONDER_TRIBE),
+    // Every people raises a wonder from the shared wonder set.
+    ...systems.standingHouse(sim.content, typeId, VIKING),
     built: ONE,
     level,
   });
@@ -95,7 +96,7 @@ export const wonderLevelsScene: SceneDefinition = {
   terrain: grassTerrain(MAP_W, MAP_H),
   build,
   contentExtras: { buildings: WONDERS.map(({ typeId, id }) => ({ typeId, id, kind: 'wonder' })) },
-  graphicTribes: [VIKING, WONDER_TRIBE],
+  graphicTribes: [VIKING],
   initialZoom: OVERVIEW_ZOOM,
   runTicks: 20,
   stages: STAGES,

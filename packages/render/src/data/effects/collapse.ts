@@ -1,7 +1,6 @@
 import type { SimEvent } from '@open-northland/sim';
 import { clamp01 } from '../math.js';
 import { ONE } from '../projection/index.js';
-import type { BuildingArtOf } from '../scene/snapshot-readers/index.js';
 
 /**
  * The pure half of the collapse transient: `buildingDestroyed` events fold into a list of collapsing
@@ -16,9 +15,8 @@ export interface BuildingCollapse {
   /** The content building type - the entity leaves the snapshot the tick it dies, so the body sprite
    *  is re-resolved from this. */
   readonly typeId: number;
-  /** The key of the per-tribe building look tables: the record tribe of a building's look, a wreck's
-   *  vehicle tribe. */
-  readonly tribe: number;
+  /** A building's look, its art as it stood when destroyed; a wreck draws from its fallen layers. */
+  readonly look?: number;
   /** Construction progress at destruction, whole percent 0..99; undefined for a finished building. */
   readonly builtPct?: number;
   /** Half-cell node of the building's anchor. */
@@ -60,14 +58,12 @@ export function collapseKey(c: BuildingCollapse): string {
 
 /**
  * Fold this frame's `buildingDestroyed` events into the live collapse list, dropping settled
- * collapses and capping the result at {@link MAX_ACTIVE_COLLAPSES} (oldest dropped first). A building
- * whose look `buildingArt` cannot key leaves no collapse.
+ * collapses and capping the result at {@link MAX_ACTIVE_COLLAPSES} (oldest dropped first).
  */
 export function foldBuildingCollapses(
   active: readonly BuildingCollapse[],
   events: readonly SimEvent[],
   tick: number,
-  buildingArt: BuildingArtOf | undefined,
 ): readonly BuildingCollapse[] {
   // A frame with no event and no collapse settling hands the list back as it stands.
   if (events.length === 0 && !active.some((c) => tick - c.spawnTick >= COLLAPSE_LIFETIME_TICKS))
@@ -84,7 +80,6 @@ export function foldBuildingCollapses(
       next.push({
         entity: ev.entity,
         typeId: ev.vehicleType,
-        tribe: ev.tribe,
         hx: ev.at.hx,
         hy: ev.at.hy,
         spawnTick: tick,
@@ -93,8 +88,6 @@ export function foldBuildingCollapses(
       continue;
     }
     if (ev.kind !== 'buildingDestroyed' || ev.at === undefined) continue;
-    const art = buildingArt?.(ev.look);
-    if (art === undefined) continue;
     // An unfinished site collapses as its construction stage, on the same whole-percent scale the
     // live construction reveal uses.
     const builtPct =
@@ -102,7 +95,7 @@ export function foldBuildingCollapses(
     next.push({
       entity: ev.entity,
       typeId: ev.buildingType,
-      tribe: art.tribe,
+      look: ev.look,
       ...(builtPct !== undefined ? { builtPct } : {}),
       hx: ev.at.hx,
       hy: ev.at.hy,

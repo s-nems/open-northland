@@ -17,9 +17,24 @@ const row = (level: number, bobId: number) => ({
   editName: 'wonder',
 });
 
+/** The wonders' building set, holding a Colossus look of `record` at `stageLevels` per look. */
+const looks = (...records: { editName: string; stageLevels: number[]; variant?: string }[]) => ({
+  buildingSets: [{ id: 'wonders' }],
+  buildingLooks: records.map(({ editName, stageLevels, variant }) => ({
+    set: 'wonders',
+    typeId: COLOSSUS,
+    record: { tribeId: WONDER_TRIBE, editName },
+    stageLevels,
+    ...(variant === undefined ? {} : { variant }),
+  })),
+});
+
 describe('buildingPicture', () => {
   it('draws a wonder at its last stage, under any tribe', () => {
-    const ir = { buildingBobs: [row(0, 3), row(1, 2), row(3, 0)] } as unknown as ContentIr;
+    const ir = {
+      ...looks({ editName: 'wonder', stageLevels: [0, 1, 3] }),
+      buildingBobs: [row(0, 3), row(1, 2), row(3, 0)],
+    } as unknown as ContentIr;
     expect(buildingPicture(ir, COLOSSUS, VIKING)).toEqual([
       { stem: 'ls_wonders3.oxcart', bob: 0, x: 0, y: 0 },
     ]);
@@ -27,6 +42,7 @@ describe('buildingPicture', () => {
 
   it("adds the landscape parts its body's record names", () => {
     const ir = {
+      ...looks({ editName: 'wonder', stageLevels: [1] }),
       buildingBobs: [row(1, 2)],
       buildingLandscapeOverlays: [
         {
@@ -69,8 +85,12 @@ describe('buildingPicture', () => {
     expect(buildingPicture(ir, COLOSSUS, VIKING)).toHaveLength(2);
   });
 
-  it('takes the view of a level whose parts resolve', () => {
+  it('takes the look of the pair whose parts resolve', () => {
     const ir = {
+      ...looks(
+        { editName: 'wonder', stageLevels: [1] },
+        { editName: 'front', stageLevels: [1], variant: 'front' },
+      ),
       buildingBobs: [row(1, 2), { ...row(1, 4), editName: 'front' }],
       buildingLandscapeOverlays: [
         {

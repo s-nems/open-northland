@@ -47,6 +47,7 @@ import { type GameViewDeps, type GameViewHandle, startGameView } from '../../vie
 import { decodeClientMemory, encodeClientMemory } from '../../view/runtime/save-load/client-memory.js';
 import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
 import { terrainColourOption } from '../../view/runtime/world/bootstrap.js';
+import { bindLookGrowth, showLooks } from '../../view/runtime/world/sheet.js';
 import { bindScriptLandscapes } from '../../view/script/landscapes.js';
 import { worldCanShowNight } from '../../view/script/tints.js';
 import { readStoredSettings } from '../../view/settings/store.js';
@@ -268,6 +269,12 @@ export async function presentMapWorld(
   const missionVoices = mapBriefingVoices(world.briefing, mapFiles);
   const campaign =
     runtime.sharedClock === true || mapId === null ? undefined : campaignForMap(await loadCampaigns(), mapId);
+  // A house raised as a look the boot did not load (a wonder a seat starts) brings its art then.
+  const lookGrowth = bindLookGrowth(
+    world.sheet,
+    () => host.snapshot(),
+    () => renderer.sheetGrew(),
+  );
   const view = await startGameView({
     ...(campaign === undefined ? {} : { campaign }),
     missionPictureUrl: pictures.url,
@@ -277,7 +284,8 @@ export async function presentMapWorld(
     params,
     initialViewport,
     renderer,
-    sheet: world.sheet,
+    sheet: world.sheet.sheet,
+    showLook: (look) => showLooks(world.sheet, [look], () => renderer.sheetGrew()),
     // A presentation pack's trees have no falling clips of their own.
     ...(pack === null && ir !== null ? { fellingClips: await loadFellingClips(ir, host.content.goods) } : {}),
     ...(loadObjects !== undefined ? { loadMarkerObjects: loadObjects } : {}),
@@ -351,6 +359,7 @@ export async function presentMapWorld(
     dayNightMode: session.rules.dayNight ?? DEFAULT_DAY_NIGHT_MODE,
     elevation: world.elevation, // a placement/order click on a lifted hill resolves to the tile drawn there
     onEvents: (events) => {
+      lookGrowth(events);
       staticLayer?.onEvents(events);
       landscapes?.onEvents(events);
       runtime.onEvents?.(events);

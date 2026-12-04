@@ -2,7 +2,7 @@ import { FOG_MODE, FOG_STATE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { ONE } from '../../../src/data/projection/index.js';
 import { type FogPoolFrame, WorldFog } from '../../../src/gpu/world-renderer/world-fog.js';
-import { drawableGhosts, entity, fogViewOf, snapshotOf, TRIBE_LOOKS } from '../../support/fixtures.js';
+import { drawableGhosts, entity, fogViewOf, snapshotOf } from '../../support/fixtures.js';
 
 const VIEWPORT = { minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 };
 // Both fixtures sit on even rows, where the stagger is 0 and cell (cx, cy) = (⌊tileX⌋, tileY).
@@ -20,7 +20,7 @@ const ghostsOf = (frame: FogPoolFrame) => (frame.ghosts === undefined ? [] : dra
 
 describe('WorldFog', () => {
   it('omits the fog cull and gates nothing while the view is off', () => {
-    const fog = new WorldFog(TRIBE_LOOKS);
+    const fog = new WorldFog();
     const frame = fog.update(WORLD, VIEWPORT);
     expect(frame.fogVisible).toBeUndefined();
     expect(frame.ghosts).toBeUndefined();
@@ -28,7 +28,7 @@ describe('WorldFog', () => {
   });
 
   it('gates the tall map objects on the same view the wash composited', () => {
-    const fog = new WorldFog(TRIBE_LOOKS);
+    const fog = new WorldFog();
     const view = watching(HOUSE_CELL, 1);
     fog.setView(view);
     fog.update(WORLD, VIEWPORT);
@@ -36,7 +36,7 @@ describe('WorldFog', () => {
   });
 
   it('passes the statically-drawn refs through with or without a view', () => {
-    const fog = new WorldFog(TRIBE_LOOKS);
+    const fog = new WorldFog();
     const refs = new Set([TREE.id]);
     fog.setStaticallyDrawnRefs(refs);
     expect(fog.update(WORLD, VIEWPORT).staticRefs).toBe(refs);
@@ -45,7 +45,7 @@ describe('WorldFog', () => {
   });
 
   it('culls by the view the frame was drawn with, not the one the predicate was built with', () => {
-    const fog = new WorldFog(TRIBE_LOOKS);
+    const fog = new WorldFog();
     fog.setView(watching(HOUSE_CELL, 1));
     const first = fog.update(WORLD, VIEWPORT).fogVisible;
     expect(first?.(5, 4)).toBe(true);
@@ -58,7 +58,7 @@ describe('WorldFog', () => {
   });
 
   it('emits a remembered static once its cell regresses to EXPLORED, and forgets it when fog goes off', () => {
-    const fog = new WorldFog(TRIBE_LOOKS);
+    const fog = new WorldFog();
     fog.setView(watching(HOUSE_CELL, 1));
     expect(ghostsOf(fog.update(WORLD, VIEWPORT))).toEqual([]); // watched: the live entity draws
     fog.setView(explored(HOUSE_CELL, 2));
@@ -71,7 +71,7 @@ describe('WorldFog', () => {
   });
 
   it('holds the fog epoch on a steady mask and bumps it on a generation or mode change', () => {
-    const fog = new WorldFog(TRIBE_LOOKS);
+    const fog = new WorldFog();
     expect(fog.update(WORLD, VIEWPORT).fogEpoch).toBeUndefined(); // fog off: no cull, no key
     fog.setView(watching(HOUSE_CELL, 1));
     const first = fog.update(WORLD, VIEWPORT).fogEpoch;
@@ -87,7 +87,7 @@ describe('WorldFog', () => {
   });
 
   it("bumps the epoch on a seat switch under one mask and draws the new seat's own memory", () => {
-    const fog = new WorldFog(TRIBE_LOOKS);
+    const fog = new WorldFog();
     fog.setView(explored(HOUSE_CELL, 1));
     fog.update(WORLD, VIEWPORT);
     fog.setView(watching(HOUSE_CELL, 2));
@@ -108,7 +108,7 @@ describe('WorldFog', () => {
   });
 
   it("advances a remembered seat's memory while another seat or the whole map is drawn", () => {
-    const fog = new WorldFog(TRIBE_LOOKS);
+    const fog = new WorldFog();
     const ally = (view: ReturnType<typeof watching>) => ({ ...view, player: 1 });
     fog.setView(explored(TREE_CELL, 1), [ally(watching(HOUSE_CELL, 1))]);
     fog.update(WORLD, VIEWPORT);
@@ -120,7 +120,7 @@ describe('WorldFog', () => {
   });
 
   it('reads the mask once per generation, not once per frame', () => {
-    const fog = new WorldFog(TRIBE_LOOKS);
+    const fog = new WorldFog();
     const base = watching(HOUSE_CELL, 1);
     let reads = 0;
     fog.setView({

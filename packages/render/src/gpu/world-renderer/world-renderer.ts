@@ -209,7 +209,7 @@ export class WorldRenderer {
     // Recoloured frames share the characters' LUT, the one a world batch binds.
     if (opts?.sheet?.palette !== undefined) this.textureCache.setRecolourLut(opts.sheet.palette);
     this.viewSmoothing = opts?.viewSmoothing === true;
-    this.fog = new WorldFog(opts?.buildingArt);
+    this.fog = new WorldFog();
     this.playerColourOf = opts?.playerColourOf;
     // Own Pixi render group over its depth bands' groups: a band appearing or retiring rebuilds only
     // this layer's short instruction list, not the whole stage's.
@@ -234,7 +234,6 @@ export class WorldRenderer {
       opts?.playerColourOf,
       opts?.planStakes,
       opts?.planRoads,
-      opts?.buildingArt,
     );
     const pool = this.pool;
     this.spriteLayer.stills = new StillSpriteMesh((child) => pool.meshable(child));
@@ -247,7 +246,6 @@ export class WorldRenderer {
       (ref) => pool.wreckAnchor(ref),
       opts?.mapPingPin,
       opts?.rallyBanner,
-      opts?.buildingArt,
     );
     this.portrait = new PortraitInsetLayer(app, this.worldLayer, this.pool);
     this.mapViews = new MapViewLayer(app, this.worldLayer, this.pool);
@@ -460,6 +458,7 @@ export class WorldRenderer {
    *  from their anchors than the ones it measured. */
   sheetGrew(): void {
     this.pool.sheetGrew();
+    this.placementGhost.sheetGrew();
   }
 
   /** Hand the terrain the roads the viewer saw change since the last frame: one compare per frame, a

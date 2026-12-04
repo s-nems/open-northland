@@ -19,7 +19,8 @@ import type { MissionBriefSource } from '../../game/map/mission-brief.js';
 import { matchIsContested } from '../../game/match/participants.js';
 import { applySessionRuleOverrides, customRulesSetup } from '../../game/match/session-rules.js';
 import { sceneSession } from '../../game/match/session-url.js';
-import { lookArts, ownerPlayerOf } from '../../game/snapshot/index.js';
+import { ownerPlayerOf } from '../../game/snapshot/index.js';
+import { worldLooks } from '../../game/world-looks.js';
 import { messages, sceneCopy, scenePages, sceneStrings } from '../../i18n/index.js';
 import { presentationPack } from '../../presentation/pack.js';
 import { routeFor } from '../../routes.js';
@@ -55,7 +56,12 @@ import {
   loadLocalizedRealContentOrHalt,
   terrainColourOption,
 } from '../../view/runtime/world/bootstrap.js';
-import { loadWorldSpriteSheet } from '../../view/runtime/world/sheet.js';
+import {
+  bindLookGrowth,
+  loadWorldSpriteSheet,
+  showLooks,
+  standingLooks,
+} from '../../view/runtime/world/sheet.js';
 import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
 import { mountUnknownSceneOverlay } from './overlay.js';
 import { mountSceneStages } from './stages.js';
@@ -163,7 +169,12 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
   await boot.begin('sprites');
   // Goods are global sandbox content, not scene-local data.
   const pack = presentationPack(params);
-  const sheet = await loadWorldSpriteSheet(pack, ir, sim.content.goods, params, scene.graphicTribes);
+  const looks = {
+    content: sim.content,
+    load: worldLooks(sim.content, scene.graphicTribes ?? [], standingLooks(sim.snapshot())),
+  };
+  const art = await loadWorldSpriteSheet(pack, ir, sim.content.goods, params, scene.graphicTribes, looks);
+  const { sheet } = art;
   await boot.begin('terrain');
   let terrain: TerrainTextureSet;
   try {
@@ -178,13 +189,11 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
   const { playerColours } = scene;
   const playerColourOf =
     playerColours === undefined ? undefined : (player: number) => playerColours[player] ?? player;
-  const looks = sim.content.buildingLooks;
-  const renderer = await createWorldRenderer(
-    app,
-    params,
-    sheet,
-    (look) => lookArts(looks)[look],
-    playerColourOf,
+  const renderer = await createWorldRenderer(app, params, sheet, playerColourOf);
+  const lookGrowth = bindLookGrowth(
+    art,
+    () => host.snapshot(),
+    () => renderer.sheetGrew(),
   );
   renderer.setTerrain(terrainGrid, terrain);
   // A presentation pack's own ground has no per-cell colours for a building's foot to take on.
@@ -250,6 +259,8 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
     initialViewport,
     renderer,
     sheet,
+    showLook: (look) => showLooks(art, [look], () => renderer.sheetGrew()),
+    onEvents: lookGrowth,
     // A presentation pack's trees have no falling clips of their own.
     ...(pack === null && ir !== null ? { fellingClips: await loadFellingClips(ir, sim.content.goods) } : {}),
     // A presentation pack loads map objects onto a map's elevation, which a scene does not build.

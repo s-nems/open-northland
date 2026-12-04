@@ -13,6 +13,7 @@ import {
   craftFxAtlasStems,
   firingPostLookup,
   HOUSE_ATLAS,
+  holyFireLookup,
   resolveCraftFxRefs,
   TREE_ATLAS,
   VIKING_TRIBE,
@@ -27,7 +28,6 @@ import {
 } from '../guidepost-gfx.js';
 import {
   HOLY_FIRE_EFFECT_NAME,
-  holyFireLookup,
   inHouseProgramLookup,
   sequencesFor,
   shadowStemsByAtlasStem,
@@ -60,7 +60,7 @@ import {
 } from '../resource-gfx/index.js';
 import { buildHumanBindings, type GoodRef } from '../settler-gfx/index.js';
 import { loadVehicleSheet } from '../vehicle-gfx/index.js';
-import { loadBuildingSheet } from './buildings.js';
+import { loadBuildingSheet, type WorldLooks } from './buildings.js';
 import { loadCharacters } from './characters.js';
 import { humanPaletteLut, recolourRows } from './human-palettes.js';
 
@@ -121,18 +121,23 @@ export async function loadHumanSpriteSheet(
   /** The civilizations this world fields; each brings its own building and settler pages, so only the
    *  ones actually placed are loaded. */
   tribes: WorldTribes = [VIKING_TRIBE],
-  /** Tribes that need settler looks but no building pages: the admin panel's spawnable monsters. */
+  /** Tribes that need settler looks only: the admin panel's spawnable monsters. */
   extraCharacterTribes: readonly number[] = [],
+  /** The building looks the world draws; absent, every house draws the default body. */
+  looks?: WorldLooks,
 ): Promise<SpriteSheet> {
-  return (await loadGrowingHumanSpriteSheet(goods, tribes, extraCharacterTribes)).sheet;
+  return (await loadGrowingHumanSpriteSheet(goods, tribes, extraCharacterTribes, looks)).sheet;
 }
 
-/** A sheet a civilization can join while it draws, as the editor's, where a people placed after the
- *  map opened brings its art then. */
+/** A sheet a people or a building look can join while it draws: a people placed after the map opened,
+ *  a house a seat raises as a look whose art was not loaded, bring their art then. */
 export interface GrowingSpriteSheet {
   readonly sheet: SpriteSheet;
-  /** Load `tribe`'s settler looks and building pages into {@link sheet}; resolves once they draw. */
+  /** Load `tribe`'s settler looks into {@link sheet}; resolves once they draw. */
   grow(tribe: number): Promise<void>;
+  /** Load the art of the `looks` {@link sheet} does not draw yet; resolves once they draw, with whether
+   *  it took any it lacked. */
+  growLooks(looks: Iterable<number>): Promise<boolean>;
 }
 
 /** {@link loadHumanSpriteSheet} with the tables of its characters and buildings kept open to
@@ -141,6 +146,7 @@ export async function loadGrowingHumanSpriteSheet(
   goods: readonly GoodRef[] = [],
   tribes: WorldTribes = [VIKING_TRIBE],
   extraCharacterTribes: readonly number[] = [],
+  looks?: WorldLooks,
 ): Promise<GrowingSpriteSheet> {
   // The tree/house/family loads wait for the IR's body-stem → shadow-stem join to attach each atlas's
   // twin. An absent tree or house atlas is the sign `content/` is not populated.
@@ -149,7 +155,7 @@ export async function loadGrowingHumanSpriteSheet(
   const [tree, house, buildings] = await Promise.all([
     loadLayer(TREE_ATLAS, shadowStems.get(TREE_ATLAS)),
     loadLayer(HOUSE_ATLAS, shadowStems.get(HOUSE_ATLAS)),
-    loadBuildingSheet(ir, tribes, shadowStems),
+    loadBuildingSheet(ir, looks, shadowStems),
   ]);
   // With human palette data every human body loads as the one recolourable atlas, drawn through a palette
   // composed per human; without it each keeps its own authored skin, which for several tribe bodies is the
@@ -289,8 +295,10 @@ export async function loadGrowingHumanSpriteSheet(
     kindScales: { building: BUILDING_SCALE },
     // What a worker performs inside its workplace; an unchoreographed trade stays hidden in there.
     inHousePrograms: inHouseProgramLookup(ir, goods),
-    ...(craftFxBinding?.byName[HOLY_FIRE_EFFECT_NAME] !== undefined ? { holyFire: holyFireLookup(ir) } : {}),
-    firingPosts: firingPostLookup(ir),
+    ...(craftFxBinding?.byName[HOLY_FIRE_EFFECT_NAME] !== undefined
+      ? { holyFire: holyFireLookup(ir, buildings.sources) }
+      : {}),
+    firingPosts: firingPostLookup(buildings.sources),
     shotShapes: shotShapeLookup(ir),
     chimneys: chimneyLookup(ir),
     ...(characters !== undefined ? { characters } : {}),
@@ -304,8 +312,12 @@ export async function loadGrowingHumanSpriteSheet(
   return {
     sheet,
     async grow(tribe) {
-      const [pages] = await Promise.all([buildings.grow(tribe), humanCharacters?.grow(tribe)]);
+      await humanCharacters?.grow(tribe);
+    },
+    async growLooks(looks) {
+      const { pages, bound } = await buildings.grow(looks);
       Object.assign(families, pages);
+      return bound;
     },
   };
 }

@@ -35,11 +35,8 @@ export type PlacementGhost =
       readonly col: number;
       readonly row: number;
       readonly buildingType: number;
-      /** The civilization raising it, so the cursor previews the body the placement will actually put
-       *  down rather than the base tribe's. */
-      readonly tribe: number;
-      /** The house record it stands as, for a type with several; absent, the type's default house. */
-      readonly record?: string;
+      /** The look the placement puts down, so the cursor previews the body it will raise. */
+      readonly look: number;
       /** How far the building would shoot in defence mode from this anchor, in map points; absent for a
        *  type with no defence mode. */
       readonly defenceRangeNodes?: number;
@@ -108,7 +105,7 @@ type SpriteGhost = Exclude<PlacementGhost, { readonly kind: 'line' | 'berths' }>
 function ghostKey(ghost: SpriteGhost): string {
   switch (ghost.kind) {
     case 'building':
-      return `b:${ghost.tribe}:${ghost.buildingType}:${ghost.record ?? ''}${ghost.warn === true ? ':warn' : ''}${ghost.refused === true ? ':refused' : ''}`;
+      return `b:${ghost.look}${ghost.warn === true ? ':warn' : ''}${ghost.refused === true ? ':refused' : ''}`;
     case 'signpost':
       return `s:${ghost.player}`;
     case 'gate':
@@ -134,8 +131,7 @@ function ghostItem(ghost: SpriteGhost): DrawItem {
         y: 0,
         depth: 0,
         typeId: ghost.buildingType,
-        tribe: ghost.tribe,
-        ...(ghost.record === undefined ? {} : { record: ghost.record }),
+        look: ghost.look,
       };
     case 'signpost':
       return { kind: 'signpost', ref: -1, x: 0, y: 0, depth: 0, player: ghost.player };
@@ -231,6 +227,11 @@ export class PlacementGhostLayer {
     this.container.visible = false;
     this.container.alpha = GHOST_ALPHA;
     this.groundContainer.addChild(this.plotContainer, this.rangeContainer);
+  }
+
+  /** The sheet took more art: the next {@link set} draws its ghost again, which may now have its look's. */
+  sheetGrew(): void {
+    this.builtForKey = null;
   }
 
   /** `walls` is the scene's palisade layout, which a line plan staggers with. */
@@ -344,7 +345,7 @@ export class PlacementGhostLayer {
       return;
     }
     const refused = ghost.refused === true;
-    const key = `${ghost.tribe}:${ghost.buildingType}:${ghost.record ?? ''}:${ghost.col},${ghost.row}:${refused}`;
+    const key = `${ghost.look}:${ghost.col},${ghost.row}:${refused}`;
     if (this.plot?.key === key && this.plot.elevation === elevation) return;
     this.dropPlot();
     const ground = mintGhostPlot(plot, elevation, refused);

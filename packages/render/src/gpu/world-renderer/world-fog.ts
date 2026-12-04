@@ -14,7 +14,6 @@ import {
 } from '../../data/fog/index.js';
 import type { Viewport } from '../../data/projection/index.js';
 import type { RoadChanges } from '../../data/scene/road-shards.js';
-import type { BuildingArtOf } from '../../data/scene/snapshot-readers/index.js';
 import type { ElevationField } from '../../data/terrain/index.js';
 import { FogLayer, type FogWashMask } from '../overlays/index.js';
 import type { PoolFrame } from '../sprite-pool/index.js';
@@ -46,8 +45,8 @@ export class WorldFog implements SiteFog {
 
   readonly seesTile = this.visibleAt;
 
-  constructor(buildingArt?: BuildingArtOf) {
-    this.memories = new FogMemories(0, buildingArt);
+  constructor() {
+    this.memories = new FogMemories(0);
   }
 
   private readonly exploredAt = (tileX: number, tileY: number): boolean =>

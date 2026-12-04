@@ -18,15 +18,14 @@ import { messages } from '../../../src/i18n/index.js';
 const VIKING = 1;
 const FARM = 12;
 const HEADQUARTERS = 1;
-const HQ_HALL = 'viking headquarters house';
 /** The headquarters' two viking looks, its default ship and its hall, and the farm's one. */
 const HQ_SHIP_LOOK = 3;
 const HQ_HALL_LOOK = 4;
 const FARM_LOOK = 5;
 const FORBIDDEN: BuildingAvailability = { kind: 'forbidden' };
 
-function houseLook(look: number, typeId: number, record?: string): HouseLook {
-  return { look, typeId, art: { tribe: VIKING, record }, topStage: 0 };
+function houseLook(look: number, typeId: number): HouseLook {
+  return { look, typeId, topStage: 0 };
 }
 
 /** One look of every type, its id the type's. */
@@ -41,7 +40,7 @@ function windowDeps(plane: HTMLElement, entries: readonly MenuBuildingEntry[]): 
   return {
     plane,
     entries,
-    thumbs: { paint: () => false, holds: () => false },
+    thumbs: { paint: () => false, holds: () => false, lookOf: () => undefined },
     pack: null,
     goodIdOf: () => undefined,
     goodLabel: (goodType) => `#${goodType}`,
@@ -135,7 +134,7 @@ it("lists a paper's house in each of its looks and spends the plan on the one pi
     papers: () => [hqPaper, farmPaper],
     houseLooks: (typeId) =>
       typeId === HEADQUARTERS
-        ? [houseLook(HQ_SHIP_LOOK, HEADQUARTERS), houseLook(HQ_HALL_LOOK, HEADQUARTERS, HQ_HALL)]
+        ? [houseLook(HQ_SHIP_LOOK, HEADQUARTERS), houseLook(HQ_HALL_LOOK, HEADQUARTERS)]
         : [houseLook(FARM_LOOK, FARM)],
     onPickPaper: (paper, house) => picked.push([paper, house?.look]),
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildScene } from '../../../src/index.js';
-import { entity, FLAT_3x2, snapshotOf, TRIBE_LOOKS } from '../../support/fixtures.js';
+import { entity, FLAT_3x2, snapshotOf } from '../../support/fixtures.js';
 
 describe('buildScene - projection, depth order & classification', () => {
   it('emits one tile per cell, in row-major order, carrying its landscape typeId', () => {
@@ -95,21 +95,20 @@ describe('buildScene - projection, depth order & classification', () => {
     expect(kinds.sort()).toEqual(['building', 'resource']);
   });
 
-  it('stamps a building draw item with its buildingType and tribe (the per-tribe bob join)', () => {
-    const SARACEN = 4;
+  it('stamps a building draw item with its buildingType and look, which its art is found by', () => {
+    const SARACEN_HOUSE = 4;
     const scene = buildScene(
       snapshotOf([
-        entity(1, 0, 0, { Building: { buildingType: 6, look: SARACEN } }),
+        entity(1, 0, 0, { Building: { buildingType: 6, look: SARACEN_HOUSE } }),
         entity(2, 1, 1, { Resource: { goodType: 1 } }),
       ]),
       FLAT_3x2,
       undefined,
-      TRIBE_LOOKS,
     );
     const house = scene.find((d) => d.kind === 'building');
     expect(house?.typeId).toBe(6);
-    // The civilizations share the type space, so the tribe is what picks between their bodies.
-    expect(house?.tribe).toBe(SARACEN);
+    expect(house?.look).toBe(SARACEN_HOUSE);
+    expect(house?.tribe).toBeUndefined();
     // Only tiles and buildings carry a typeId.
     expect(scene.find((d) => d.kind === 'resource')?.typeId).toBeUndefined();
   });

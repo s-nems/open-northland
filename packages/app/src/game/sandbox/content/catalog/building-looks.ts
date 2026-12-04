@@ -1,6 +1,6 @@
 import { BUILDING_KIND, type BuildingFootprint } from '@open-northland/data';
 import { SANDBOX_MONSTER_TRIBES } from '../../../../catalog/creatures.js';
-import { WONDER_TRIBE, WONDERS } from '../../../../catalog/wonders.js';
+import { WONDERS } from '../../../../catalog/wonders.js';
 import { SANDBOX_ANIMAL_TRIBES } from './animals.js';
 
 /** The bob fields of a sandbox house record: the sandbox ships no house art. */
@@ -8,6 +8,9 @@ const UNDRAWN_BODY = { bmd: 'sandbox', paletteName: 'sandbox', bobId: 0 } as con
 
 /** The set every people builds its wonders from, as the pack names it. */
 const WONDER_SET = 'wonders';
+
+/** The `LogicTribeType` the pack's wonder records carry. */
+const WONDER_RECORD_TRIBE = 5;
 
 const CREATURE_TRIBES: ReadonlySet<number> = new Set(
   [...SANDBOX_ANIMAL_TRIBES, ...SANDBOX_MONSTER_TRIBES].map((tribe) => tribe.typeId),
@@ -74,7 +77,8 @@ export function buildSandboxBuildingLooks(
       if (building.kind !== BUILDING_KIND.wonder) addLook(tribe.id, tribe.typeId, building);
   }
   const wonderStages = new Map(WONDERS.map((wonder) => [wonder.typeId, wonder.levels]));
-  for (const wonder of wonders) addLook(WONDER_SET, WONDER_TRIBE, wonder, wonderStages.get(wonder.typeId));
+  for (const wonder of wonders)
+    addLook(WONDER_SET, WONDER_RECORD_TRIBE, wonder, wonderStages.get(wonder.typeId));
   return {
     buildingSets: [
       ...peoples.map((tribe) => ({ id: tribe.id, nation: tribe.typeId })),

@@ -18,7 +18,7 @@ import type { SessionHost } from '../../session/index.js';
 import { tintParam, weatherParam } from '../../view/address/params.js';
 import { forEachBareNode } from '../../view/map-objects/footprint-clearing.js';
 import { ambientCreatureSprites } from '../../view/map-objects/landscape.js';
-import type { WorldBodySheet } from '../../view/runtime/world/sheet.js';
+import { standingLooks } from '../../view/runtime/world/sheet.js';
 import { mountScriptTints, type ScriptTints, worldCanShowNight } from '../../view/script/tints.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import { createWeatherFeed } from '../../view/weather-feed.js';
@@ -45,8 +45,8 @@ export interface ShownWorld {
 }
 
 /**
- * The editor world on the renderer. Each world the view is given replaces the one before: the authored
- * building bodies are joined to its entity ids, the landscape objects it draws itself or builds over
+ * The editor world on the renderer. Each world the view is given replaces the one before: the art of the
+ * building looks it stands loads, the landscape objects it draws itself or builds over
  * leave the static layer and the ones it frees come back, and the map's weather areas, tints and
  * ambient swarms are laid again from its script. Until the next world is built, the units the documents
  * edit are drawn over the one shown where they now stand, and the road they lay or lift, so an edit
@@ -79,15 +79,14 @@ export interface DrawnWorldDeps {
   readonly terrain: EditorTerrain;
   readonly elevation: ElevationField;
   readonly landscape: DrawnLandscape;
-  readonly bodies: WorldBodySheet;
+  /** Load the art of the building looks a world shows, which the sheet may not draw yet. */
+  readonly showLooks: (looks: Iterable<number>) => void;
   readonly ir: ContentIr;
   readonly content: ContentSet | null;
   readonly pack: PresentationPack | null;
   readonly params: URLSearchParams;
   /** The documents' units of the scope the view draws with its seats, as they stand. */
   readonly placed: () => PlacedUnits;
-  /** Those units lowered as a world is built from them, null where the content cannot lower them. */
-  readonly lowered: () => TerrainEntities | null;
 }
 
 type Light = Pick<SessionHost, 'missions' | 'landscapeEdits' | 'mapEscalation'>;
@@ -209,19 +208,15 @@ export function createDrawnWorld(
     };
   };
 
-  /** Join the authored building bodies to the buildings `shown` draws. A building the documents edited
-   *  since the build stands where they now place it, so their units are lowered for it. */
-  const bindBodies = (shown: ShownWorld): void => {
-    const edited = deps.placed().units.some((unit) => unit.kind === 'building' && shown.edited.has(unit.id));
-    const entities = edited ? deps.lowered() : shown.entities;
-    deps.bodies.bind(entities ?? undefined, shown.snapshot);
-  };
+  /** Load the art of the looks the buildings of `shown` stand as: a walk per edit or world, never per
+   *  frame. */
+  const showLooks = (shown: ShownWorld): void => deps.showLooks(standingLooks(shown.snapshot));
 
   const showUnits = (): void => {
     const next = withUnits();
     if (next.snapshot === current.snapshot) return;
     current = next;
-    bindBodies(current);
+    showLooks(current);
     landscape.setBare(bareNodes(current));
     for (const listener of listeners) listener(current, false);
   };
@@ -244,7 +239,7 @@ export function createDrawnWorld(
     current = withUnits();
     // Each world is built anew, so its road counters and entity ids say nothing of the world drawn before.
     renderer.worldReplaced();
-    bindBodies(current);
+    showLooks(current);
     landscape.setBare(bareNodes(current));
     // The map's own weather areas, as the match lays them at load; no script runs to write more. A
     // script that lost its last area lays none, so the areas of the world before go first.

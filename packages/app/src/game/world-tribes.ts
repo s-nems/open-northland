@@ -11,11 +11,28 @@ import { type AuthoredWorldRows, authoredHouses } from './world/authored-houses.
  */
 export type WorldTribes = readonly [number, ...number[]];
 
+/** The looks of the map's authored buildings, as the session's seat choices move them. */
+export function authoredLooks(
+  entities: TerrainEntities | undefined,
+  rows: AuthoredWorldRows,
+  seatTribes: SeatTribeRemap = MAP_TRIBES,
+): Set<number> {
+  const houses = authoredHouses(rows);
+  const looks = new Set<number>();
+  for (const building of entities?.buildings ?? []) {
+    const house = houses(building);
+    const placed = { owner: building.player, missionId: building.missionId, at: building };
+    const look = house === undefined ? undefined : seatTribes.building(placed, house.look);
+    if (look !== undefined) looks.add(look);
+  }
+  return looks;
+}
+
 /**
- * The civilizations a world fields: the seats' roster tribes plus the tribes of every authored building
- * and settler, including later mission reinforcements, as the session's seat tribes restamp them. Each
- * one costs its own atlas pages, so the loaders take this set rather than every tribe the content
- * describes.
+ * The civilizations a world fields: the seats' roster tribes plus the nations of every authored building
+ * and the tribes of every authored settler, including later mission reinforcements, as the session's
+ * seat tribes restamp them. Each one costs its own atlas pages, so the loaders take this set rather than
+ * every tribe the content describes.
  */
 export function worldTribes(
   script: (Pick<LoweredMapScript, 'players'> & Partial<Pick<LoweredMapScript, 'missions' | 'ai'>>) | null,
@@ -37,7 +54,6 @@ export function worldTribes(
   // The same joins the placements themselves resolve through, so the art loaded and the tribe the sim
   // stamps can never disagree.
   const joins = contentJoins(rows);
-  const houses = authoredHouses(rows);
   // A settler's tribe as the sim stamps it: its seat's people choice over the tribe it was made as.
   const settlerTribe = (thing: FlowingThing, tribe: number | undefined, job: number | undefined) =>
     tribe === undefined ? undefined : seatTribes.human(thing, job, tribe);
@@ -67,12 +83,11 @@ export function worldTribes(
     const placed = { owner: human.player, missionId: human.missionId, at: human };
     add(settlerTribe(placed, joins.tribe(human.tribe), joins.job(human.role)));
   }
-  for (const building of entities?.buildings ?? []) {
-    const house = houses(building);
-    const placed = { owner: building.player, missionId: building.missionId, at: building };
-    // The art of the look the house stands as once its seat's people choice moved it.
-    const look = house === undefined ? undefined : seatTribes.building(placed, house.look);
-    add(look === undefined ? undefined : rows.buildingLooks?.[look]?.record.tribeId);
+  // A house of a nation's set brings that nation's people, as a building it raises staffs them.
+  const nationOf = new Map((rows.buildingSets ?? []).map((set) => [set.id, set.nation]));
+  for (const look of authoredLooks(entities, rows, seatTribes)) {
+    const set = rows.buildingLooks?.[look]?.set;
+    add(set === undefined ? undefined : nationOf.get(set));
   }
   return [PRIMARY_TRIBE, ...[...tribes].filter((t) => t !== PRIMARY_TRIBE).sort((a, b) => a - b)];
 }

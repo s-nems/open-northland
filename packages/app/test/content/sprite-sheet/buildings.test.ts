@@ -3,15 +3,16 @@ import { describe, expect, it, vi } from 'vitest';
 import type { BuildingBobRow, ContentIr } from '../../../src/content/ir/rows.js';
 
 /**
- * The building sheet's two-pass load. The first reduction says which family pages the winning rows draw
- * from; the pages are fetched; the second reduction runs over only the ones that arrived, so a type whose
- * page is missing falls back to the base tribe's bob instead of indexing a stranger's frame id.
+ * The building sheet loads the pages of the looks a world draws, binds each look over the pages that
+ * arrived, and grows by look, so a look whose page is missing draws the default house rather than a
+ * stranger's frame id.
  */
 
-const VIKING = 1;
 const SARACEN = 4;
 const SARACEN_BMD = 'data/engine2d/bin/bobs/ls_houses_saracen.bmd';
 const SARACEN_LAYER = 'ls_houses_saracen.house_saracen01';
+const HOME_00 = 2;
+const HOME_01 = 3;
 
 /** Which layers the stub serves; anything else 404s the way an undecoded page does. */
 const served = vi.hoisted(() => ({ layers: new Set<string>() }));
@@ -34,48 +35,58 @@ vi.mock('../../../src/content/ir/load.js', async () => {
 // module is imported into a registry cleared of the real IR loader.
 vi.resetModules();
 const { loadBuildingSheet } = await import('../../../src/content/sprite-sheet/buildings.js');
+const { sandboxContent } = await import('../../../src/game/sandbox/index.js');
 
-function bob(tribeId: number, typeId: number, bobId: number, over: Partial<BuildingBobRow> = {}) {
+const content = sandboxContent();
+const lookOf = (typeId: number): number => {
+  const id = content.buildingLooks.findIndex((look) => look.set === 'saracen' && look.typeId === typeId);
+  if (id < 0) throw new Error(`no saracen look of type ${typeId}`);
+  return id;
+};
+const [HOME, NEXT_HOME] = [lookOf(HOME_00), lookOf(HOME_01)];
+
+/** The saracen record of `look` drawing bob `bobId` on the saracen page. */
+function body(look: number, bobId: number): BuildingBobRow {
+  const row = content.buildingLooks[look];
+  if (row === undefined) throw new Error(`no look ${look}`);
   return {
-    tribeId,
-    typeId,
-    level: 0,
-    bmd: 'data/engine2d/bin/bobs/ls_houses_viking.bmd',
-    paletteName: 'house01',
+    tribeId: SARACEN,
+    typeId: row.typeId,
+    level: row.stageLevels[0] ?? 0,
+    bmd: SARACEN_BMD,
+    paletteName: 'house_saracen01',
     bobId,
-    ...over,
+    editName: row.record.editName,
   };
 }
 
-const ir: ContentIr = {
-  buildingBobs: [
-    bob(VIKING, 13, 70),
-    bob(SARACEN, 13, 12, { bmd: SARACEN_BMD, paletteName: 'house_saracen01' }),
-  ],
-};
+const ir: ContentIr = { buildingBobs: [body(HOME, 12), body(NEXT_HOME, 13)] };
 
 describe('loadBuildingSheet', () => {
-  it('binds a tribe its own bob when its family page loads', async () => {
+  it("binds a look its own record's body when its page loads", async () => {
     served.layers = new Set([SARACEN_LAYER]);
-    const sheet = await loadBuildingSheet(ir, [VIKING, SARACEN], new Map());
+    const sheet = await loadBuildingSheet(ir, { content, load: [HOME] }, new Map());
     expect(sheet.families[SARACEN_LAYER]).toBeDefined();
-    expect(sheet.binding.byTribe?.[SARACEN]?.byType[13]).toEqual({ layer: SARACEN_LAYER, bob: 12 });
+    expect(sheet.binding.byLook[HOME]?.stages[0]?.bodies).toEqual([{ layer: SARACEN_LAYER, bob: 12 }]);
   });
 
-  it('rebuilds the binding without a page that 404s, so the type falls back to the base bob', async () => {
+  it('binds no body from a page that 404s, so the look draws the default house', async () => {
     served.layers = new Set();
-    const sheet = await loadBuildingSheet(ir, [VIKING, SARACEN], new Map());
+    const sheet = await loadBuildingSheet(ir, { content, load: [HOME] }, new Map());
     expect(sheet.families[SARACEN_LAYER]).toBeUndefined();
-    // The saracen row is gone rather than pointing into a page nobody loaded; the resolver then reads
-    // the base tribe's table for the same type.
-    expect(sheet.binding.byTribe?.[SARACEN]?.byType[13]).toBeUndefined();
-    expect(sheet.binding.byTribe?.[VIKING]?.byType[13]).toBe(70);
+    expect(sheet.binding.byLook[HOME]?.stages[0]?.bodies).toEqual([]);
   });
 
-  it('fetches only the pages the winning rows draw from', async () => {
+  it('fetches only the pages of the looks it loads, and grows by look with its upgrade line', async () => {
     served.layers = new Set([SARACEN_LAYER]);
-    const sheet = await loadBuildingSheet(ir, [VIKING], new Map());
-    // A viking-only world must not pay for the saracen family at all.
+    const sheet = await loadBuildingSheet(ir, { content, load: [] }, new Map());
     expect(Object.keys(sheet.families)).toEqual([]);
+    expect(sheet.binding.byLook[HOME]).toBeUndefined();
+    const grown = await sheet.grow([HOME]);
+    expect(grown.bound).toBe(true);
+    expect(Object.keys(grown.pages)).toEqual([SARACEN_LAYER]);
+    // An upgrading house draws the look it rises into, so that look's art comes along.
+    expect(sheet.binding.byLook[NEXT_HOME]?.stages[0]?.bodies).toEqual([{ layer: SARACEN_LAYER, bob: 13 }]);
+    expect((await sheet.grow([HOME])).bound).toBe(false);
   });
 });

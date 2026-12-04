@@ -1,5 +1,5 @@
 import type {
-  BuildingTypeBinding,
+  BuildingLookBinding,
   DirectionalAnim,
   FishBinding,
   ResourceTypeBinding,
@@ -7,7 +7,7 @@ import type {
   StockpileBinding,
 } from '@open-northland/render';
 import { HARVEST_ATOMIC } from '../../catalog/atomics.js';
-import { HOUSE_BOB, TREE_BOB, VIKING_HOUSE01_BOBS } from '../building-gfx/index.js';
+import { HOUSE_BOB, TREE_BOB } from '../building-gfx/index.js';
 import type { BobSeqRow } from '../ir/rows.js';
 import { directionalAnimFromSeq, singleDirAnim } from './seq-anim.js';
 import {
@@ -25,12 +25,12 @@ import {
 /**
  * The demo binding into the human atlases. `building` and `resource` resolve in their own per-kind layers,
  * so their ids index the house and tree bobs rather than the body's. Every layered binding is optional: an
- * absent one degrades to the transcribed viking constant or the kind's own placeholder.
+ * absent one degrades to the kind's default bob or its own placeholder.
  */
 export function buildHumanBindings(
   seqByName: ReadonlyMap<string, BobSeqRow>,
   layered: {
-    readonly building?: BuildingTypeBinding;
+    readonly building?: BuildingLookBinding;
     readonly resource?: ResourceTypeBinding;
     readonly stockpile?: StockpileBinding;
     readonly stump?: ResourceTypeBinding;
@@ -60,9 +60,8 @@ export function buildHumanBindings(
       // The data has no loaded wait loop, so loaded-idle holds a still standing pose.
       carrying: { idle: standWood, moving: walkWood },
     },
-    // Each building type draws its own house bob (the `[GfxHouse]` `LogicType` → `GfxBobId` join), per
-    // tribe; without one the transcribed viking constant backs the types it covers.
-    building: layered.building ?? { byType: VIKING_HOUSE01_BOBS, default: HOUSE_BOB },
+    // Each building look draws its own house record's bobs; without a binding every house is the default.
+    building: layered.building ?? HOUSE_BOB,
     // Each gathered good draws its own standing node (the `landscapeToHarvest` join), over the yew fallback.
     resource: layered.resource ?? TREE_BOB,
     // Dropped ground piles draw their good's own `ls_goods` heap, growing with the pile's contents; a bare

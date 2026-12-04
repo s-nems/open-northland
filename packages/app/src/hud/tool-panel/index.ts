@@ -578,7 +578,10 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
     const shellCopy = messages().hud.shell;
     const goodIdByType = new Map(opts.goods.map((g) => [g.typeId, g.id]));
     const goodTypeById = new Map(opts.goods.map((g) => [g.id, g.typeId]));
-    const thumbs = createBuildingThumbs(opts.sheet, opts.tribe);
+    const thumbs = createBuildingThumbs(
+      opts.sheet,
+      (typeId, tribe) => opts.houseLooks.standing(typeId, tribe)?.look,
+    );
     const figureFrames = new FigureFrames(opts.sheet);
     const paintNationEmblem = createNationEmblems(
       opts.sheet,

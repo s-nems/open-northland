@@ -78,6 +78,9 @@ export function pushVehicleYardSiteLayers(out: LayerBuffer, sheet: SpriteSheet, 
  *  and its pool class go by. */
 export function vehicleYardSiteDraw(sheet: SpriteSheet | undefined, item: DrawItem): VehicleDraw | null {
   if (sheet === undefined) return null;
-  const draw = resolveVehicleYardSiteDraw(sheet.bindings.vehicle, item);
+  const building = sheet.bindings.building;
+  const tribe =
+    typeof building === 'object' && item.look !== undefined ? building.byLook[item.look]?.tribe : undefined;
+  const draw = resolveVehicleYardSiteDraw(sheet.bindings.vehicle, item, tribe);
   return draw !== null && hasLoadedFamily(sheet, draw) ? draw : null;
 }

@@ -1,23 +1,20 @@
 import { screenToHalfCellSum } from '../projection/index.js';
 import type { DrawItem } from '../scene/index.js';
 import type {
-  AuthoredBuildingDraw,
-  BuildingBobRef,
   BuildingDraw,
   BuildingLandscapeOverlayRef,
-  BuildingSkinTables,
-  BuildingTribeTables,
-  BuildingTypeBinding,
+  BuildingLookBinding,
   ConstructionLayerRef,
   CraftFxBinding,
   LayeredBobRef,
+  LookArt,
+  LookStageArt,
   PalisadeBinding,
   ResourceLoopRef,
   ResourceTypeBinding,
   SignpostBinding,
   StockpileBinding,
 } from './layered-bindings.js';
-import { houseRecordKey } from './layered-bindings.js';
 import { waveFrameAt } from './wave-loop.js';
 
 function unwrapBobRef(ref: LayeredBobRef): BuildingDraw {
@@ -33,25 +30,22 @@ function fillFrameIndex(fillOneBased: number, frameCount: number): number {
   return Math.min(frameCount, Math.max(1, fillOneBased)) - 1;
 }
 
-const finishedKeyCache = new WeakMap<BuildingTypeBinding, ReadonlySet<string>>();
+const finishedKeyCache = new WeakMap<BuildingLookBinding, ReadonlySet<string>>();
 
 /**
- * Every finished-building sprite a binding can draw, across every tribe skin, so the crop-path
- * construction rise can drop a stage that reuses another tier's finished-home bob. Memoized per
- * binding, which stays as it is for the sheet's life unless {@link buildingBodiesRebound} says its
- * authored bodies were joined anew.
+ * Every finished-building sprite a binding can draw, across every look, stage and skin, so the crop-path
+ * construction rise can drop a stage that reuses another tier's finished-home bob. Memoized per binding
+ * until {@link buildingArtGrew} says it took more looks.
  */
-export function finishedBuildingBobKeys(binding: BuildingTypeBinding): ReadonlySet<string> {
+export function finishedBuildingBobKeys(binding: BuildingLookBinding): ReadonlySet<string> {
   let keys = finishedKeyCache.get(binding);
   if (keys === undefined) {
     const set = new Set<string>();
-    for (const tribe of [binding, ...Object.values(binding.byTribe ?? {})]) {
-      for (const tables of [tribe, ...(tribe.altSkins ?? [])]) {
-        for (const ref of Object.values(tables.byType)) set.add(bobKey(unwrapBobRef(ref)));
+    for (const art of binding.byLook) {
+      for (const stage of art?.stages ?? []) {
+        for (const body of stage.bodies) set.add(bobKey(unwrapBobRef(body)));
       }
     }
-    for (const { body } of binding.byEntity?.values() ?? []) set.add(bobKey(unwrapBobRef(body)));
-    for (const { body } of binding.byRecord?.values() ?? []) set.add(bobKey(unwrapBobRef(body)));
     set.add(bobKey(unwrapBobRef(binding.default)));
     keys = set;
     finishedKeyCache.set(binding, keys);
@@ -59,78 +53,43 @@ export function finishedBuildingBobKeys(binding: BuildingTypeBinding): ReadonlyS
   return keys;
 }
 
-/** `binding`'s `byEntity` bodies were replaced in place, as a view does that draws one world of a map
- *  after another: its finished sprites are gathered again on the next ask. */
-export function buildingBodiesRebound(binding: BuildingTypeBinding): void {
+/** `binding` took the art of more looks in place: its finished sprites are gathered again on the next
+ *  ask. */
+export function buildingArtGrew(binding: BuildingLookBinding): void {
   finishedKeyCache.delete(binding);
 }
 
-/** The palette skin a building draws from its tribe's tables, picked by its entity id. An id-less item
- *  (a negative placeholder ref) draws slot 0. */
-function skinFor(tribe: BuildingTribeTables, ref: number): BuildingSkinTables {
-  const alts = tribe.altSkins;
-  if (alts === undefined || alts.length === 0) return tribe;
-  const slot = Math.max(0, ref) % (alts.length + 1);
-  return slot === 0 ? tribe : (alts[slot - 1] ?? tribe);
+/** The palette skin a building draws from a lane listed per skin, picked by its entity id. An id-less
+ *  item (a negative placeholder ref) draws the first. */
+function skinOf<T>(skins: readonly T[] | undefined, ref: number): T | undefined {
+  if (skins === undefined || skins.length === 0) return undefined;
+  return skins[Math.max(0, ref) % skins.length];
 }
 
-/** The item's tribe skin, or the base tables for an item of no or an unloaded tribe. */
-function tablesFor(binding: BuildingTypeBinding, item: DrawItem): BuildingSkinTables {
-  return skinFor((item.tribe !== undefined ? binding.byTribe?.[item.tribe] : undefined) ?? binding, item.ref);
+function lookArtOf(binding: BuildingLookBinding, look: number | undefined): LookArt | undefined {
+  return look === undefined ? undefined : binding.byLook[look];
 }
 
-/** The per-type table read: the tribe's own row, else the base tribe's, else `undefined`. */
-function byTypeFor<T>(
-  binding: BuildingTypeBinding,
-  item: DrawItem,
-  table: (tables: BuildingSkinTables) => Readonly<Record<number, T>> | undefined,
-  typeId: number | undefined = item.typeId,
-): T | undefined {
-  if (typeId === undefined) return undefined;
-  return table(tablesFor(binding, item))?.[typeId] ?? table(skinFor(binding, item.ref))?.[typeId];
+/** The stage a building of `art` draws at `level`: its own, else the look's last, which a level-less item
+ *  (a ghost, a collapse) shows as the finished house. */
+function stageAt(art: LookArt, level: number | undefined): LookStageArt | undefined {
+  const last = art.stages.length - 1;
+  const stage = level === undefined ? last : level - art.level;
+  return art.stages[stage >= 0 && stage <= last ? stage : last];
 }
 
-/** An unmapped or type-less item falls back to `default`, so a sparse table is always total. */
-export function resolveBuildingDraw(binding: number | BuildingTypeBinding, item: DrawItem): BuildingDraw {
+/** The look an upgrading building rises into: its own look's line at the target tier. */
+function upgradeArtOf(binding: BuildingLookBinding, item: DrawItem): LookArt | undefined {
+  if (item.upgradeTypeId === undefined) return undefined;
+  return lookArtOf(binding, lookArtOf(binding, item.look)?.upgrades?.[item.upgradeTypeId]);
+}
+
+/** A look-less item, and a look without a body, falls back to `default`, so the binding is always total. */
+export function resolveBuildingDraw(binding: number | BuildingLookBinding, item: DrawItem): BuildingDraw {
   if (typeof binding === 'number') return { bob: binding };
-  const authored = authoredDrawOf(binding, item);
-  if (authored !== undefined) return unwrapBobRef(authored.body);
-  return unwrapBobRef(
-    bodyAtLevel(tablesFor(binding, item), item) ??
-      bodyAtLevel(skinFor(binding, item.ref), item) ??
-      binding.default,
-  );
-}
-
-/** The item's own record, the one authored for it or the one it stands as, while it still applies: the
- *  same type and tribe, and no level its tables draw apart from the record's, as a wonder stands at
- *  after a scripted level change. */
-function authoredDrawOf(binding: BuildingTypeBinding, item: DrawItem): AuthoredBuildingDraw | undefined {
-  const authored = binding.byEntity?.get(item.ref) ?? recordDrawOf(binding, item);
-  if (authored === undefined || authored.typeId !== item.typeId || authored.tribe !== item.tribe) {
-    return undefined;
-  }
-  const { typeId, level } = item;
-  if (typeId === undefined || level === undefined || level === authored.level) return authored;
-  const own = tablesFor(binding, item).byTypeLevel?.[typeId]?.[level];
-  return (own ?? skinFor(binding, item.ref).byTypeLevel?.[typeId]?.[level]) === undefined
-    ? authored
-    : undefined;
-}
-
-function recordDrawOf(binding: BuildingTypeBinding, item: DrawItem): AuthoredBuildingDraw | undefined {
-  const { record, tribe, typeId } = item;
-  if (record === undefined || tribe === undefined || typeId === undefined) return undefined;
-  return binding.byRecord?.get(houseRecordKey(tribe, typeId, record));
-}
-
-/** One table set's body for the item's type, at its level when the set draws that level apart; the level
- *  table is read only beside the set's own `byType` row, so a tribe never borrows another's stage art. */
-function bodyAtLevel(tables: BuildingSkinTables, item: DrawItem): BuildingBobRef | undefined {
-  if (item.typeId === undefined) return undefined;
-  const body = tables.byType[item.typeId];
-  if (body === undefined || item.level === undefined) return body;
-  return tables.byTypeLevel?.[item.typeId]?.[item.level] ?? body;
+  const art = lookArtOf(binding, item.look);
+  const body = art === undefined ? undefined : skinOf(stageAt(art, item.level)?.bodies, item.ref);
+  return unwrapBobRef(body ?? binding.default);
 }
 
 export interface ConstructionDraw extends BuildingDraw {
@@ -145,61 +104,50 @@ export interface ConstructionDraw extends BuildingDraw {
  * persist-until-covered handoff is a named approximation of the original's scaffold teardown.
  */
 export function resolveConstructionDraws(
-  binding: number | BuildingTypeBinding,
+  binding: number | BuildingLookBinding,
   item: DrawItem,
 ): ConstructionDraw[] | null {
   if (typeof binding === 'number' || item.builtPct === undefined) return null;
-  return constructionStack(binding, item, item.typeId, item.builtPct);
+  return constructionStack(lookArtOf(binding, item.look), item.ref, item.builtPct);
 }
 
 /**
- * The target tier's from-scratch construction stack at an upgrading building's progress, or `null` when it
+ * The target look's from-scratch construction stack at an upgrading building's progress, or `null` when it
  * is not upgrading or the target has no stack. Its foundation and timber stages rise in front of the old
  * body, so an upgrade reads as building work; its body stage stands in for the next tier's body only where
  * {@link resolveUpgradeDraws} has no row. Raising the target's stages over the old body is a named
  * approximation, as the original's upgrade-pass compositing is unknown.
  */
 export function resolveUpgradeConstructionDraws(
-  binding: number | BuildingTypeBinding,
+  binding: number | BuildingLookBinding,
   item: DrawItem,
 ): ConstructionDraw[] | null {
-  if (typeof binding === 'number' || item.upgradePct === undefined || item.upgradeTypeId === undefined)
-    return null;
-  return constructionStack(binding, item, item.upgradeTypeId, item.upgradePct);
+  if (typeof binding === 'number' || item.upgradePct === undefined) return null;
+  return constructionStack(upgradeArtOf(binding, item), item.ref, item.upgradePct);
 }
 
-/** The finished body an upgrading building becomes: its target type's body in its own tribe skin, or
- *  `null` when it is not upgrading or the target draws no body there. */
+/** The finished body an upgrading building becomes: the body of the look its line reaches at the target,
+ *  or `null` when it is not upgrading or that look draws no body. */
 export function resolveUpgradeTargetDraw(
-  binding: number | BuildingTypeBinding,
+  binding: number | BuildingLookBinding,
   item: DrawItem,
 ): BuildingDraw | null {
-  if (typeof binding === 'number' || item.upgradePct === undefined || item.upgradeTypeId === undefined)
-    return null;
-  const body = byTypeFor(binding, item, (t) => t.byType, item.upgradeTypeId);
+  if (typeof binding === 'number' || item.upgradePct === undefined) return null;
+  const target = upgradeArtOf(binding, item);
+  const body = target === undefined ? undefined : skinOf(stageAt(target, undefined)?.bodies, item.ref);
   return body === undefined ? null : unwrapBobRef(body);
 }
 
-/** Whether the drawing tribe's upgrade rows show this upgrade: they hold only the next tier's body, so
- *  a site skipping tiers rises as its target's construction stack instead. */
-export function raisesUpgradeRows(binding: number | BuildingTypeBinding, item: DrawItem): boolean {
-  if (
-    typeof binding === 'number' ||
-    item.upgradePct === undefined ||
-    item.typeId === undefined ||
-    tablesFor(binding, item).upgradeByType?.[item.typeId] === undefined
-  )
-    return false;
-  return item.upgradeTypeId === binding.upgradeTargetByType?.[item.typeId];
+/** Whether the look's upgrade rows show this upgrade: they hold only the next tier's body, so a site
+ *  skipping tiers rises as its target's construction stack instead. */
+export function raisesUpgradeRows(binding: number | BuildingLookBinding, item: DrawItem): boolean {
+  if (typeof binding === 'number' || item.upgradePct === undefined) return false;
+  const upgrade = lookArtOf(binding, item.look)?.upgrade;
+  return upgrade !== undefined && item.upgradeTypeId === upgrade.typeId;
 }
 
-function constructionStack(
-  binding: BuildingTypeBinding,
-  item: DrawItem,
-  typeId: number | undefined,
-  pct: number,
-): ConstructionDraw[] | null {
-  const layers = byTypeFor(binding, item, (t) => t.constructionByType, typeId);
+function constructionStack(art: LookArt | undefined, ref: number, pct: number): ConstructionDraw[] | null {
+  const layers = skinOf(art?.construction, ref);
   if (layers === undefined || layers.length === 0) return null;
   // Descending index is drawn-on-top first, so `coverTo` accumulates the max `toPct` above each layer.
   const active: ConstructionLayerRef[] = [];
@@ -225,22 +173,21 @@ function stageDraw(l: ConstructionLayerRef): ConstructionDraw {
 }
 
 /**
- * The overlays an upgrading building reveals on top of its still-drawn old-tier body: the type's
+ * The overlays an upgrading building reveals on top of its still-drawn old-tier body: its look's
  * `upgrade === 1` rows, revealed across their window like a construction stage. Unlike
  * {@link resolveConstructionDraws} there is no lowest-stage fallback, since outside every window the
- * old body alone is the correct draw. The rows are the drawing tribe's own and never the base tribe's,
- * since each row is that tribe's next-tier body. The mod authors them almost only for the viking skin and
- * only for the next tier; every other upgrade takes its body from {@link resolveUpgradeConstructionDraws}.
+ * old body alone is the correct draw. The rows are the look's own, each its next tier's body. The mod
+ * authors them almost only for the viking houses and only for the next tier; every other upgrade takes its
+ * body from {@link resolveUpgradeConstructionDraws}.
  * The rows are extracted; composing them over the old body is a named approximation.
  */
 export function resolveUpgradeDraws(
-  binding: number | BuildingTypeBinding,
+  binding: number | BuildingLookBinding,
   item: DrawItem,
 ): ConstructionDraw[] | null {
-  if (typeof binding === 'number' || item.upgradePct === undefined || item.typeId === undefined) return null;
-  if (!raisesUpgradeRows(binding, item)) return null;
-  const layers = tablesFor(binding, item).upgradeByType?.[item.typeId];
-  if (layers === undefined || layers.length === 0) return null;
+  if (typeof binding === 'number' || !raisesUpgradeRows(binding, item)) return null;
+  const layers = skinOf(lookArtOf(binding, item.look)?.upgrade?.skins, item.ref);
+  if (layers === undefined || layers.length === 0 || item.upgradePct === undefined) return null;
   const pct = item.upgradePct;
   const active = layers.filter((l) => pct >= l.fromPct && pct <= l.toPct);
   if (active.length === 0) return null;
@@ -265,13 +212,13 @@ export function buildTimeThreshold(progress: number, fromPct: number, toPct: num
  * no overlay rather than borrowing the other state's.
  */
 export function resolveBuildingOverlayDraw(
-  binding: number | BuildingTypeBinding,
+  binding: number | BuildingLookBinding,
   item: DrawItem,
   tick: number,
 ): BuildingDraw | null {
-  if (typeof binding === 'number' || item.typeId === undefined || item.builtPct !== undefined) return null;
-  if (item.upgradePct !== undefined) return null;
-  const overlay = byTypeFor(binding, item, (t) => t.overlayByType);
+  if (typeof binding === 'number' || item.builtPct !== undefined || item.upgradePct !== undefined)
+    return null;
+  const overlay = skinOf(lookArtOf(binding, item.look)?.overlay, item.ref);
   if (overlay === undefined) return null;
   const spin = item.working === true ? overlay.working : undefined;
   if (spin !== undefined && spin.length > 0) {
@@ -287,7 +234,7 @@ export function resolveBuildingOverlayDraw(
 /** A finished building's open door, drawn from its body's layer, or `null` while the door is shut, the
  *  building rises or upgrades, or its body has no door bob. */
 export function resolveBuildingDoorDraw(
-  binding: number | BuildingTypeBinding,
+  binding: number | BuildingLookBinding,
   item: DrawItem,
 ): BuildingDraw | null {
   if (typeof binding === 'number' || item.doorOpen !== true) return null;
@@ -422,13 +369,9 @@ export function resolveCraftFxDraw(
 
 const NO_LANDSCAPE_OVERLAYS: readonly BuildingLandscapeOverlayRef[] = [];
 
-/** The level a building item without a `Building.level` stands at: its type's first tier. */
-const FIRST_LEVEL = 0;
-
-/** The landscape overlay slots the item's body draws at its level: the authored record's while its body
- *  applies, else its type's. */
+/** The landscape overlay slots the item's body draws at its stage. */
 export function buildingLandscapeOverlays(
-  binding: number | BuildingTypeBinding,
+  binding: number | BuildingLookBinding,
   item: DrawItem,
 ): readonly BuildingLandscapeOverlayRef[] {
   if (
@@ -438,8 +381,8 @@ export function buildingLandscapeOverlays(
     !item.landscapeOverlayMask
   )
     return NO_LANDSCAPE_OVERLAYS;
-  const authored = authoredDrawOf(binding, item)?.landscapeOverlays;
-  if (authored !== undefined) return authored;
-  const byLevel = byTypeFor(binding, item, (tables) => tables.landscapeOverlaysByType);
-  return byLevel?.[item.level ?? FIRST_LEVEL] ?? NO_LANDSCAPE_OVERLAYS;
+  const art = lookArtOf(binding, item.look);
+  return (
+    (art === undefined ? undefined : stageAt(art, item.level)?.landscapeOverlays) ?? NO_LANDSCAPE_OVERLAYS
+  );
 }

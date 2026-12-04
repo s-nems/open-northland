@@ -8,6 +8,7 @@ import { diag } from '../../diag/index.js';
 import type { WorldTribes } from '../../game/world-tribes.js';
 import { MissingAtlasError } from '../ir/load.js';
 import type { GoodRef } from '../settler-gfx/index.js';
+import type { WorldLooks } from './buildings.js';
 import { type GrowingSpriteSheet, loadGrowingHumanSpriteSheet } from './human-sheet.js';
 
 /** The reproducible synthetic atlas used when a checkout has no decoded graphics. */
@@ -29,10 +30,12 @@ export async function resolveSpriteSheet(
   goods: readonly GoodRef[] = [],
   /** The civilizations this world fields; each brings its own building and settler pages. */
   tribes?: WorldTribes,
-  /** Tribes that need settler looks but no building pages. */
+  /** Tribes that need settler looks only. */
   extraCharacterTribes?: readonly number[],
+  /** The building looks the world draws. */
+  looks?: WorldLooks,
 ): Promise<SpriteSheet> {
-  return (await resolveGrowingSpriteSheet(goods, tribes, extraCharacterTribes)).sheet;
+  return (await resolveGrowingSpriteSheet(goods, tribes, extraCharacterTribes, looks)).sheet;
 }
 
 /** {@link resolveSpriteSheet} a civilization can join while it draws; the synthetic markers take none. */
@@ -40,9 +43,10 @@ export async function resolveGrowingSpriteSheet(
   goods: readonly GoodRef[] = [],
   tribes?: WorldTribes,
   extraCharacterTribes?: readonly number[],
+  looks?: WorldLooks,
 ): Promise<GrowingSpriteSheet> {
   try {
-    return await loadGrowingHumanSpriteSheet(goods, tribes, extraCharacterTribes);
+    return await loadGrowingHumanSpriteSheet(goods, tribes, extraCharacterTribes, looks);
   } catch (err) {
     if (!(err instanceof MissingAtlasError)) throw err;
     diag.warn(
@@ -50,6 +54,6 @@ export async function resolveGrowingSpriteSheet(
       'real atlas unavailable (is content/ populated?) - falling back to synthetic markers',
       err,
     );
-    return { sheet: syntheticSpriteSheet(), grow: async () => {} };
+    return { sheet: syntheticSpriteSheet(), grow: async () => {}, growLooks: async () => false };
   }
 }

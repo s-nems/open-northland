@@ -351,6 +351,8 @@ export interface GameViewDeps {
   readonly onFirstFrameShown?: () => void;
   /** Sim events from the frame's step(s), delivered before the renderer draws. Skipped on frames that did not step. */
   readonly onEvents?: (events: readonly SimEvent[]) => void;
+  /** Load the art of a building look the placement tool holds, which the sheet may not draw yet. */
+  readonly showLook?: (look: number) => void;
   /** The entry's world identity for save headers: the decoded map id, or `scene:<id>`. Omitted, saves
    *  carry no world token and only load back into another tokenless world. */
   readonly worldToken?: string | null;
@@ -1429,10 +1431,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       openDoorsFor,
       roadEntrancesFor,
     } = await createViewReadModels({
-      authoredBuildings:
-        typeof deps.sheet?.bindings.building === 'object' ? deps.sheet.bindings.building.byEntity : undefined,
-      recordBuildings:
-        typeof deps.sheet?.bindings.building === 'object' ? deps.sheet.bindings.building.byRecord : undefined,
       signpostReach: answers.signpostReach,
       inventoryVersion: answers.versions.unitPanel,
       probes: placementGates.probes,
@@ -1441,7 +1439,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       localPlayer,
       viewer,
       fogGates,
-      tribes: deps.tribes ?? [PRIMARY_TRIBE],
       ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
       selection: { ids: controls.selectedIds, version: controls.selectionVersion },
     });

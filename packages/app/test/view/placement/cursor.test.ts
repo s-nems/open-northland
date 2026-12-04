@@ -42,13 +42,11 @@ const SHIP = 31;
 const HOUSE = 7;
 const HOUSE_LOOK = 12;
 const LOCAL_PLAYER = 2;
-const SARACEN = 4;
 const TILE = { col: 4, row: 9 };
-/** A Saracen look held by the seat, which the probes take and whose art the ghost draws. */
+/** A look held by the seat, which the probes take and whose art the ghost draws. */
 const HELD: BuildingPick = {
   look: HOUSE_LOOK,
   typeId: HOUSE,
-  art: { tribe: SARACEN, record: undefined },
   topStage: 0,
   paper: null,
 };
@@ -103,7 +101,7 @@ describe('placement cursor', () => {
 
     expect(f.cursor()).toEqual({
       overlay: BUILDING_WASH,
-      ghost: { kind: 'building', col: TILE.col, row: TILE.row, buildingType: HOUSE, tribe: SARACEN },
+      ghost: { kind: 'building', col: TILE.col, row: TILE.row, buildingType: HOUSE, look: HOUSE_LOOK },
     });
   });
 
@@ -137,7 +135,7 @@ describe('placement cursor', () => {
       col: TILE.col,
       row: TILE.row,
       buildingType: HOUSE,
-      tribe: SARACEN,
+      look: HOUSE_LOOK,
       warn: true,
     });
     expect(asks).toEqual([[HOUSE_LOOK, TILE.col, TILE.row]]);
@@ -149,7 +147,7 @@ describe('placement cursor', () => {
         col: TILE.col,
         row: TILE.row,
         buildingType: HOUSE,
-        tribe: SARACEN,
+        look: HOUSE_LOOK,
       });
     }
   });
@@ -185,7 +183,7 @@ describe('placement cursor', () => {
         col: TILE.col,
         row: TILE.row,
         buildingType: HOUSE,
-        tribe: SARACEN,
+        look: HOUSE_LOOK,
         plot,
         refused: true,
       },
@@ -207,7 +205,7 @@ describe('placement cursor', () => {
       col: TILE.col,
       row: TILE.row,
       buildingType: HOUSE,
-      tribe: SARACEN,
+      look: HOUSE_LOOK,
       plot,
     });
   });
@@ -231,7 +229,7 @@ describe('placement cursor', () => {
           return techWaived === true;
         },
       });
-      expect(f.cursor().ghost).toMatchObject({ kind: 'building', tribe: SARACEN });
+      expect(f.cursor().ghost).toMatchObject({ kind: 'building', look: HOUSE_LOOK });
     }
     expect(gateAsks).toEqual([
       [HOUSE_LOOK, true],
@@ -243,13 +241,12 @@ describe('placement cursor', () => {
     ]);
   });
 
-  it("draws the ghost as the held look's art and plots the look's own footprint", () => {
-    const record = 'saracen palace hall';
+  it("draws the ghost as the held look and plots the look's own footprint", () => {
     const footprint = { blocked: [], familyBody: [], reserved: [], workArea: [] };
     const looked: number[] = [];
     const plotted: unknown[] = [];
     const f = frame({
-      building: { ...HELD, art: { tribe: SARACEN, record } },
+      building: HELD,
       footprintOf: (look) => {
         looked.push(look);
         return footprint;
@@ -259,7 +256,7 @@ describe('placement cursor', () => {
         return undefined;
       },
     });
-    expect(f.cursor().ghost).toMatchObject({ kind: 'building', tribe: SARACEN, record });
+    expect(f.cursor().ghost).toMatchObject({ kind: 'building', look: HOUSE_LOOK });
     expect(looked).toEqual([HOUSE_LOOK]);
     expect(plotted).toEqual([footprint]);
   });
@@ -290,7 +287,7 @@ describe('placement cursor', () => {
 
     expect(f.cursor()).toEqual({
       overlay: BUILDING_WASH,
-      ghost: { kind: 'building', col: TILE.col, row: TILE.row, buildingType: HOUSE, tribe: SARACEN },
+      ghost: { kind: 'building', col: TILE.col, row: TILE.row, buildingType: HOUSE, look: HOUSE_LOOK },
     });
     expect(f.signpostProbes()).toBe(0);
   });
@@ -300,7 +297,7 @@ describe('placement cursor', () => {
 
     expect(f.cursor()).toEqual({
       overlay: null,
-      ghost: { kind: 'building', col: TILE.col, row: TILE.row, buildingType: HOUSE, tribe: SARACEN },
+      ghost: { kind: 'building', col: TILE.col, row: TILE.row, buildingType: HOUSE, look: HOUSE_LOOK },
     });
   });
 

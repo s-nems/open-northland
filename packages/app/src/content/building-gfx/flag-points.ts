@@ -1,13 +1,12 @@
-import type { ErasedRegion, FiringPost, FiringPostLookup } from '@open-northland/render';
+import type { ErasedRegion, FiringPostLookup } from '@open-northland/render';
 import {
   GARRISON_FINIALS,
   PLACED_GARRISON_MASTS,
   type PlacedGarrisonMast,
   TOWER_FIRING_POSTS,
 } from '../../catalog/building-tweaks.js';
-import type { WorldTribes } from '../../game/world-tribes.js';
-import type { BuildingBobRow, BuildingFlagPointRow, ContentIr } from '../ir/rows.js';
-import { CANONICAL_EDIT_NAME, perTypeHouseRows, rowsByType } from './families.js';
+import type { BuildingFlagPointRow, ContentIr } from '../ir/rows.js';
+import type { LookSource } from './look-art.js';
 
 /** A building's marker anchor in screen px from its bob draw anchor, +y down. */
 export interface FlagPoint {
@@ -22,144 +21,81 @@ export interface MastPoint extends FlagPoint {
   readonly replaces?: ErasedRegion;
 }
 
-/** A flag-point row, or a garrison mast the catalog places where no record authors one. */
-type MastRow = BuildingFlagPointRow & Pick<PlacedGarrisonMast, 'behindFrom'>;
-
-/**
- * The per-typeId sign-post anchor from the IR's `buildingFlagPoints` lane (`GfxFlagPoint`), for one tribe's
- * skin: the point is a per-skin pixel offset, so another tribe's value would misplace the chain. A typeId
- * with no row keeps the caller's derived fallback anchor.
- */
-export function flagPointByType(ir: ContentIr | null, tribeId: number): ReadonlyMap<number, FlagPoint> {
-  return pointsByType(perTypeHouseRows(ir)?.buildingFlagPoints, tribeId);
-}
-
-/**
- * The per-typeId garrison mast from the IR's `buildingSoldierFlagPoints` lane (`gfxsoldierflagpoint`),
- * resolved like {@link flagPointByType}. The tribe key earns its keep here: the frank tower authors a
- * different height from the viking one on the same typeId. Only the viking and frank tower records
- * author the key; the other towers take `PLACED_GARRISON_MASTS`.
- */
-export function soldierFlagPointByType(
-  ir: ContentIr | null,
-  tribeId: number,
-): ReadonlyMap<number, MastPoint> {
-  const perType = perTypeHouseRows(ir);
-  const authored = perType?.buildingSoldierFlagPoints ?? [];
-  const rows = [...authored, ...placedMastRows(perType?.buildingBobs ?? [], authored)];
-  return pointsByType(rows, tribeId, GARRISON_FINIALS);
-}
-
-/** The firing post of each `(tribe, typeId)` whose house rows name a record `TOWER_FIRING_POSTS` measures;
- *  any other building keeps the renderer's default post. */
-export function firingPostLookup(ir: ContentIr | null): FiringPostLookup {
-  const posts = new Map<string, FiringPost>();
-  for (const { tribeId, typeId, editName } of perTypeHouseRows(ir)?.buildingBobs ?? []) {
-    const post = editName === undefined ? undefined : TOWER_FIRING_POSTS.get(editName);
-    if (post !== undefined) posts.set(`${tribeId}:${typeId}`, post);
-  }
-  return (tribe, buildingType) => posts.get(`${tribe}:${buildingType}`);
-}
-
-/** A mast row per level of each tower record the catalog places a mast on, unless the record's
- *  `(tribe, type)` authors its own. */
-function placedMastRows(
-  bobs: readonly BuildingBobRow[],
-  authored: readonly BuildingFlagPointRow[],
-): MastRow[] {
-  const masted = new Set(authored.map((row) => `${row.tribeId}:${row.typeId}`));
-  const out: MastRow[] = [];
-  for (const { tribeId, typeId, level, editName } of bobs) {
-    if (editName === undefined) continue;
-    const mast = PLACED_GARRISON_MASTS.get(editName);
-    if (mast === undefined || masted.has(`${tribeId}:${typeId}`)) continue;
-    out.push({ tribeId, typeId, level, editName, ...mast });
-  }
-  return out;
-}
-
-/** The typeIds a tribe draws with a body of its own. A tribe that skins a type but authors no anchor for
- *  it must not borrow another tribe's, whose offsets belong to a differently shaped building. */
-export function skinnedTypesOf(ir: ContentIr | null, tribeId: number): ReadonlySet<number> {
-  const out = new Set<number>();
-  for (const row of ir?.buildingBobs ?? []) if (row.tribeId === tribeId) out.add(row.typeId);
-  return out;
-}
-
-/** A building type's sign post and garrison mast, as one tribe's skin authors them. */
+/** A look's sign post and garrison mast, as its house record authors them. */
 export interface BuildingSignAnchors {
   readonly flagPoint?: FlagPoint | undefined;
   readonly mastPoint?: MastPoint | undefined;
 }
 
+/** A flag-point row, or a garrison mast the catalog places where the record authors none. */
+type MastRow = Pick<BuildingFlagPointRow, 'x' | 'y' | 'level'> & Pick<PlacedGarrisonMast, 'behindFrom'>;
+
+/** A look's sign anchors at a house's `Building.level`; an undefined or out-of-range level takes the last
+ *  stage, as the body does. */
+export type LookSignAnchors = (look: number, level: number | undefined) => BuildingSignAnchors;
+
 /**
- * The per-`(typeId, tribe)` sign anchors of a world fielding `tribes`, the first of which is the base.
- * A tribe resolves through its own rows and borrows the base tribe's only for a type it does not skin:
- * the offsets are measured against one body, so on a tribe's own differently shaped body they would
- * plant the post or the mast off the roof. Such a type keeps the caller's derived anchor instead.
+ * Each look's sign anchors, by look row and stage: its record's `GfxFlagPoint` (`buildingFlagPoints`) and
+ * `gfxsoldierflagpoint` (`buildingSoldierFlagPoints`) at the stage's record level, else the record's top
+ * level's, else the mast `PLACED_GARRISON_MASTS` places on the record. The points are pixel offsets on
+ * that record's body at that level, so a look whose record authors none keeps the caller's derived
+ * anchor rather than borrowing another body's.
  */
-export function buildingSignAnchorsFor(
+export function lookSignAnchors(
   ir: ContentIr | null,
-  tribes: WorldTribes,
-): (typeId: number, tribe: number | undefined) => BuildingSignAnchors {
-  const base = tribes[0];
-  const byTribe = new Map(
-    tribes.map((tribe) => [
-      tribe,
-      {
-        flag: flagPointByType(ir, tribe),
-        mast: soldierFlagPointByType(ir, tribe),
-        skinned: skinnedTypesOf(ir, tribe),
-      },
-    ]),
-  );
-  return (typeId, tribe) => {
-    const own = tribe !== undefined ? byTribe.get(tribe) : undefined;
-    const fallback = own?.skinned.has(typeId) === true ? undefined : byTribe.get(base);
-    const flagPoint = own?.flag.get(typeId) ?? fallback?.flag.get(typeId);
-    const mastPoint = own?.mast.get(typeId) ?? fallback?.mast.get(typeId);
-    return {
-      ...(flagPoint !== undefined ? { flagPoint } : {}),
-      ...(mastPoint !== undefined ? { mastPoint } : {}),
-    };
+  sources: readonly (LookSource | undefined)[],
+): LookSignAnchors {
+  const anchors = sources.map((source): readonly BuildingSignAnchors[] => {
+    if (source === undefined) return [];
+    const ofRecord = (rows: readonly BuildingFlagPointRow[] | undefined): BuildingFlagPointRow[] =>
+      (rows ?? []).filter(
+        (row) =>
+          row.tribeId === source.record.tribeId &&
+          row.typeId === source.typeId &&
+          row.editName === source.record.editName,
+      );
+    const flags = ofRecord(ir?.buildingFlagPoints);
+    const masts = ofRecord(ir?.buildingSoldierFlagPoints);
+    const placed = PLACED_GARRISON_MASTS.get(source.record.editName);
+    const replaces = GARRISON_FINIALS.get(source.record.editName);
+    return source.stageLevels.map((level): BuildingSignAnchors => {
+      const flagPoint = pointAt(flags, level);
+      const mast: MastRow | undefined =
+        pointAt(masts, level) ?? (placed === undefined ? undefined : { ...placed, level });
+      return {
+        ...(flagPoint !== undefined ? { flagPoint: { x: flagPoint.x, y: flagPoint.y } } : {}),
+        ...(mast !== undefined
+          ? {
+              mastPoint: {
+                x: mast.x,
+                y: mast.y,
+                ...(mast.behindFrom !== undefined ? { behindFrom: mast.behindFrom } : {}),
+                ...(replaces !== undefined ? { replaces } : {}),
+              },
+            }
+          : {}),
+      };
+    });
+  });
+  return (look, level) => {
+    const stages = anchors[look];
+    const source = sources[look];
+    if (stages === undefined || source === undefined) return {};
+    const last = stages.length - 1;
+    const stage = level === undefined ? last : level - source.level;
+    return stages[stage >= 0 && stage <= last ? stage : last] ?? {};
   };
 }
 
-function pointsByType(
-  rows: readonly MastRow[] | undefined,
-  tribeId: number,
-  finials?: ReadonlyMap<string, ErasedRegion>,
-): ReadonlyMap<number, MastPoint> {
-  const out = new Map<number, MastPoint>();
-  for (const [typeId, group] of rowsByType(rows ?? [], tribeId)) {
-    const row = pickFlagPointRow(typeId, group);
-    if (row === undefined) continue;
-    const { x, y, behindFrom } = row;
-    const replaces = row.editName !== undefined ? finials?.get(row.editName) : undefined;
-    out.set(typeId, {
-      x,
-      y,
-      ...(behindFrom !== undefined ? { behindFrom } : {}),
-      ...(replaces !== undefined ? { replaces } : {}),
-    });
-  }
-  return out;
+/** The record's point at `level`, else at its top level. */
+function pointAt<T extends MastRow>(rows: readonly T[], level: number): T | undefined {
+  return topPoint(rows.filter((row) => row.level === level)) ?? topPoint(rows);
 }
 
-/** The {@link CANONICAL_EDIT_NAME} row when named, else highest level, then the lowest offset - mirroring
- *  `pickCanonicalBuildingRow`'s ladder with a value tiebreak, since a flag-point row carries no bobId.
- *  Accepted divergence: a multi-variant typeId without a canonical name may take its point from a different
- *  variant record than the drawn bob; in the extracted data no such collision differs in value, on either
- *  lane, for any of the five civilizations. */
-function pickFlagPointRow<T extends BuildingFlagPointRow>(typeId: number, rows: readonly T[]): T | undefined {
-  let candidates = rows;
-  const canonName = CANONICAL_EDIT_NAME[typeId];
-  if (canonName !== undefined) {
-    const named = rows.filter((r) => r.editName === canonName);
-    if (named.length > 0) candidates = named;
-  }
+/** The record's point at its highest level, the lowest offset breaking a tie. */
+function topPoint<T extends MastRow>(rows: readonly T[]): T | undefined {
   let best: T | undefined;
-  for (const r of candidates) {
+  for (const r of rows) {
     if (
       best === undefined ||
       r.level > best.level ||
@@ -169,4 +105,13 @@ function pickFlagPointRow<T extends BuildingFlagPointRow>(typeId: number, rows: 
     }
   }
   return best;
+}
+
+/** The firing post of each look whose record `TOWER_FIRING_POSTS` measures; any other building keeps
+ *  the renderer's default post. */
+export function firingPostLookup(sources: readonly (LookSource | undefined)[]): FiringPostLookup {
+  const posts = sources.map((source) =>
+    source === undefined ? undefined : TOWER_FIRING_POSTS.get(source.record.editName),
+  );
+  return (look) => posts[look];
 }

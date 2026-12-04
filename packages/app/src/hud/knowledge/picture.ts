@@ -1,5 +1,4 @@
-import { WONDER_TRIBE } from '../../catalog/wonders.js';
-import { canonicalBuildingRow, perTypeHouseRows, VIKING_TRIBE } from '../../content/building-gfx/index.js';
+import { defaultLook } from '@open-northland/data';
 import { landscapeOverlayRefs } from '../../content/building-gfx/landscape-overlays.js';
 import { servedAtlasStem } from '../../content/ir/joins.js';
 import type { BuildingBobRow, ContentIr } from '../../content/ir/rows.js';
@@ -25,34 +24,35 @@ function layersOf(ir: ContentIr | null, owner: number, row: BuildingBobRow): rea
   ];
 }
 
+/** The sets a tribe's picture of a type looks in: its own building set first, then the rest in pack order. */
+function setsFor(ir: ContentIr, tribe: number): string[] {
+  const own = ir.tribes?.find((row) => row.typeId === tribe)?.buildingSet;
+  const sets = (ir.buildingSets ?? []).map((set) => set.id).filter((id) => id !== own);
+  return own === undefined ? sets : [own, ...sets];
+}
+
 /**
- * A building's finished picture: its highest level's body (a wonder's lower rows are its scaffold stages,
- * the Colossus's a plank, Zeus a pair of legs) with every landscape part that level's record names, as a
- * wonder stands finished on the map. Of two views of one level the fuller wins: the Gardens' oblique record
- * names its plants by a name no landscape record carries, and the frontal one keeps them. A type its tribe
- * does not draw takes the base tribe's look, then that of the tribe that draws it. Null when no record
- * draws it.
+ * A building's finished picture: its pair's default look at its last stage (a wonder's earlier stages are
+ * its scaffold, the Colossus's a plank, Zeus a pair of legs) with every landscape part that stage's record
+ * names, as a wonder stands finished on the map. Of two looks of the pair at one level the fuller wins: the
+ * Gardens' oblique record names its plants by a name no landscape record carries, and the frontal one keeps
+ * them. A type the tribe's set does not hold takes the first other set's. Null when no record draws it.
  */
 export function buildingPicture(
   ir: ContentIr,
   typeId: number,
   tribe: number,
 ): readonly PictureLayer[] | null {
-  const houses = perTypeHouseRows(ir);
-  const rows = houses?.buildingBobs ?? [];
-  for (const owner of [tribe, VIKING_TRIBE, WONDER_TRIBE]) {
-    const row = canonicalBuildingRow(rows, owner, typeId);
-    if (row === undefined) continue;
-    const views = rows.filter(
-      (other) =>
-        other.tribeId === owner &&
-        other.typeId === typeId &&
-        other.level === row.level &&
-        other.editName !== row.editName,
-    );
-    let fullest = layersOf(houses, owner, row);
-    for (const view of views) {
-      const layers = layersOf(houses, owner, view);
+  for (const set of setsFor(ir, tribe)) {
+    const pair = (ir.buildingLooks ?? []).filter((look) => look.set === set && look.typeId === typeId);
+    const main = defaultLook(pair);
+    const level = main?.stageLevels.at(-1);
+    if (main === undefined || level === undefined) continue;
+    let fullest: readonly PictureLayer[] | null = null;
+    for (const look of [main, ...pair.filter((other) => other !== main)]) {
+      if (look.stageLevels.at(-1) !== level) continue;
+      const house = { typeId, tribe: look.record.tribeId, editName: look.record.editName, level };
+      const layers = houseRecordPicture(ir, house);
       if (layers !== null && layers.length > (fullest?.length ?? 0)) fullest = layers;
     }
     if (fullest !== null) return fullest;

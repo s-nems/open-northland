@@ -50,7 +50,7 @@ function previewed(documents: { units: readonly Unit[] }) {
     jobOf: (unit) => (unit.kind === 'person' ? JOB_OF(unit) : undefined),
     cells: { width: SIZE, height: SIZE, liftAt: () => 0 },
     elevation: makeElevationField(new Array(SIZE * SIZE).fill(0), SIZE, SIZE),
-    houseType: ({ houseType }) => ({ typeId: 1, tribe: 1, record: houseType }),
+    houseType: ({ houseType }) => ({ look: 1, typeId: 1, tribe: 1, record: houseType }),
     footprintOf: () => undefined,
     plotAt: () => undefined,
     ownerColour: () => 0xff0000,
@@ -67,7 +67,7 @@ describe('the units shown before the world has them', () => {
     const documents = { units: [HQ, WOMAN] };
     const { preview, ghosts, show } = previewed(documents);
     preview.hold([HQ, WOMAN]);
-    expect(ghosts.at(-1)).toMatchObject({ kind: 'building', col: 4, row: 4, record: 'hq' });
+    expect(ghosts.at(-1)).toMatchObject({ kind: 'building', col: 4, row: 4, look: 1 });
     // A world built before the edit holds none of them.
     show(NONE);
     expect(ghosts.at(-1)).toMatchObject({ kind: 'building', col: 4, row: 4 });

@@ -1,6 +1,5 @@
 import type { TargetMark } from '@open-northland/render';
 import type { Command, Entity, Paper, PlayerCommand } from '@open-northland/sim';
-import type { HouseArt } from '../../game/snapshot/house.js';
 import { formatMessage, messages } from '../../i18n/index.js';
 import {
   type ActiveLine,
@@ -55,8 +54,6 @@ export interface HouseLook {
   /** The look's row in `content.buildingLooks`, which the placement command, probe and ghost all name. */
   readonly look: number;
   readonly typeId: number;
-  /** The art the look's picture and ghost draw. */
-  readonly art: HouseArt;
   /** The last stage the look draws, which a standing building is raised to. */
   readonly topStage: number;
 }

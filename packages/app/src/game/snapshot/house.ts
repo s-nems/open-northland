@@ -1,4 +1,4 @@
-import { type BuildingFootprint, type ContentSet, defaultLook } from '@open-northland/data';
+import type { BuildingFootprint, ContentSet } from '@open-northland/data';
 import type { systems } from '@open-northland/sim';
 import { num, type SnapshotEntity } from './base.js';
 
@@ -29,39 +29,6 @@ export function houseOf(e: SnapshotEntity): HouseKey | undefined {
   const house = look === undefined ? null : { look };
   houses.set(building, house);
   return house ?? undefined;
-}
-
-/** What the building art tables key a house on: the tribe whose skins draw it and, where its look is
- *  not its pair's default, the house record it stands as. */
-export interface HouseArt {
-  readonly tribe: number;
-  readonly record: string | undefined;
-}
-
-const artTables = new WeakMap<HouseLooks, readonly HouseArt[]>();
-
-/** The art key of every look of `looks`, by row, built once per look list. */
-export function lookArts(looks: HouseLooks): readonly HouseArt[] {
-  const held = artTables.get(looks);
-  if (held !== undefined) return held;
-  const pairs = new Map<string, (typeof looks)[number][]>();
-  for (const look of looks) {
-    const key = `${look.set}\u0000${look.typeId}`;
-    const pair = pairs.get(key);
-    if (pair === undefined) pairs.set(key, [look]);
-    else pair.push(look);
-  }
-  const arts = looks.map((look) => {
-    const isDefault = defaultLook(pairs.get(`${look.set}\u0000${look.typeId}`) ?? []) === look;
-    return { tribe: look.record.tribeId, record: isDefault ? undefined : look.record.editName };
-  });
-  artTables.set(looks, arts);
-  return arts;
-}
-
-/** The art key of `house`; undefined for a look `looks` has no row for. */
-export function houseArtOf(looks: HouseLooks, house: HouseKey): HouseArt | undefined {
-  return lookArts(looks)[house.look];
 }
 
 /** The footprint `house` stands on, read off `looks`, for a caller holding rows rather than a whole

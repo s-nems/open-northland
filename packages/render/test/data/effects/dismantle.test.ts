@@ -82,7 +82,7 @@ describe('demolition debris', () => {
       expect(chip.colour).toBe(0x8c643c);
       expect(chip.birth).toBeCloseTo(collapseRemovalAge(128 / 255));
       expect(
-        collapseProgress({ entity: 1, typeId: 1, tribe: 1, hx: 0, hy: 0, spawnTick: 0 }, chip.birth),
+        collapseProgress({ entity: 1, typeId: 1, look: 1, hx: 0, hy: 0, spawnTick: 0 }, chip.birth),
       ).toBeCloseTo(128 / 255);
       poseDismantleChip(pose, chip, 0, 40);
       expect(pose.alpha).toBe(0);

@@ -4,7 +4,6 @@ import type { FootfallGround } from '../../data/effects/index.js';
 import type { Viewport } from '../../data/projection/index.js';
 import { type ImportMarker, importMarkersOf } from '../../data/scene/import-markers.js';
 import { OverheadColumn } from '../../data/scene/overhead-column.js';
-import type { BuildingArtOf } from '../../data/scene/snapshot-readers/index.js';
 import type { HouseBodyOf } from '../../data/scene/temple-glow.js';
 import type { ElevationField, WaterField } from '../../data/terrain/index.js';
 import type { ViewDetail } from '../../data/view-detail.js';
@@ -179,7 +178,6 @@ export class WorldMarks {
     wreckAnchor?: (ref: number) => WreckAnchor | undefined,
     mapPingPin?: Texture,
     rallyBanner?: Texture,
-    buildingArt?: BuildingArtOf,
   ) {
     this.mapPings = new MapPingLayer(mapPingPin);
     this.rallyBanners = new RallyBannerLayer(rallyBanner);
@@ -188,7 +186,7 @@ export class WorldMarks {
       this.blood.surfaces.restore(sprite, id, groundY, lift),
     );
     this.blood.groundSurfaces = this.effects.groundContainer;
-    this.collapses = new CollapseLayer(spriteLayer, textures, sheet, captureDamage, wreckAnchor, buildingArt);
+    this.collapses = new CollapseLayer(spriteLayer, textures, sheet, captureDamage, wreckAnchor);
     this.shots = new ShotLayer(spriteLayer, textures, sheet);
     this.deflections = new DeflectionLayer(spriteLayer, textures, sheet);
     this.familyEffects = new FamilyEffectsLayer(spriteLayer, textures, sheet);

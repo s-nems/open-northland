@@ -18,6 +18,7 @@ import {
 } from '@open-northland/sim';
 import type { WorkerRole } from '../../game/sandbox/index.js';
 import {
+  buildingLevelOf,
   buildingTypeOf,
   type HomeFamily,
   homeFamiliesOf,
@@ -61,12 +62,11 @@ export interface BuildingDoorInfo {
     | undefined;
 }
 
-/** Body-relative anchors by a building's type and the house it stands as, with the entity's authored
- *  variant when present. */
+/** Body-relative anchors by a building's type, the house it stands as and its `Building.level`. */
 export type BuildingDoorInfoOf = (
   typeId: number | undefined,
   house: systems.HouseKey | undefined,
-  entity?: number,
+  level: number | undefined,
 ) => BuildingDoorInfo | undefined;
 
 /** The building components a badge reads; a write to any other, such as its stock, keeps the badge. */
@@ -159,7 +159,7 @@ function doorBadgeOf(
   const garrison = e.components.UnderConstruction === undefined ? (counts?.garrison ?? 0) : 0;
   const pos = positionOf(e);
   if (pos === undefined) return null;
-  const info = buildingInfoOf(buildingTypeOf(e), houseOf(e), e.id);
+  const info = buildingInfoOf(buildingTypeOf(e), houseOf(e), buildingLevelOf(e));
   const player = ownerPlayerOf(e);
 
   // Bottom to top: family banners, then worker discs, then the carrier pennants.

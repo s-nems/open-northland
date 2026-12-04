@@ -6,7 +6,7 @@ import {
   copyStaticFields,
 } from '../../../src/data/scene/snapshot-readers/static-readers.js';
 import { buildingLandscapeOverlays } from '../../../src/data/sprites/layered.js';
-import type { BuildingTypeBinding } from '../../../src/data/sprites/layered-bindings.js';
+import { lookBinding } from '../../support/fixtures.js';
 
 function newDrawItemWith(ref: number, fields: Partial<DrawItem>): DrawItem {
   return { ...newDrawItem('building', ref, 0, 0, 0, undefined), ...fields };
@@ -30,37 +30,32 @@ describe('scripted house layers', () => {
     copyStaticFields(ghost, item);
     expect(ghost.landscapeOverlayMask).toBe(65);
     const overlays = [{ slot: 0, layer: 'flame', frames: [4], x: 0, y: 0, animated: false }];
-    const binding: BuildingTypeBinding = {
-      byType: { 42: 1 },
-      default: 1,
-      landscapeOverlaysByType: { 42: { 0: overlays } },
-    };
+    const binding = lookBinding(
+      { 2: { stages: [{ bodies: [1], landscapeOverlays: overlays }] } },
+      { default: 1 },
+    );
     expect(buildingLandscapeOverlays(binding, item)).toBe(overlays);
     expect(buildingLandscapeOverlays(binding, { ...item, builtPct: 50 })).toEqual([]);
     expect(buildingLandscapeOverlays(binding, { ...item, landscapeOverlayMask: 0 })).toEqual([]);
   });
 
-  it('draws only the slots its record lists at the building level', () => {
+  it("draws only the slots its look lists at the building's stage", () => {
     const LIGHTHOUSE = 47;
+    const LIGHTHOUSE_LOOK = 4;
     const TOP_STAGE = 2;
-    const AUTHORED_REF = 3;
     const fire = [{ slot: 0, layer: 'fire', frames: [4], x: 0, y: 0, animated: true }];
-    const binding: BuildingTypeBinding = {
-      byType: { [LIGHTHOUSE]: 1 },
-      byTypeLevel: { [LIGHTHOUSE]: { 0: 1, 1: 2, [TOP_STAGE]: 3 } },
-      default: 1,
-      landscapeOverlaysByType: { [LIGHTHOUSE]: { [TOP_STAGE]: fire } },
-      byEntity: new Map([
-        [AUTHORED_REF, { typeId: LIGHTHOUSE, tribe: 5, level: TOP_STAGE, body: 3, landscapeOverlays: fire }],
-      ]),
-    };
-    const lit = (ref: number, level: number) =>
-      newDrawItemWith(ref, { typeId: LIGHTHOUSE, tribe: 5, level, landscapeOverlayMask: 1 });
-    expect(buildingLandscapeOverlays(binding, lit(1, TOP_STAGE))).toBe(fire);
-    expect(buildingLandscapeOverlays(binding, lit(1, 0))).toEqual([]);
-    expect(buildingLandscapeOverlays(binding, lit(AUTHORED_REF, TOP_STAGE))).toBe(fire);
-    // Rebuilt at level 0 by a script: the authored top stage's fire goes with its body.
-    expect(buildingLandscapeOverlays(binding, lit(AUTHORED_REF, 0))).toEqual([]);
+    const binding = lookBinding(
+      {
+        [LIGHTHOUSE_LOOK]: {
+          stages: [{ bodies: [1] }, { bodies: [2] }, { bodies: [3], landscapeOverlays: fire }],
+        },
+      },
+      { default: 1 },
+    );
+    const lit = (level: number) =>
+      newDrawItemWith(1, { typeId: LIGHTHOUSE, look: LIGHTHOUSE_LOOK, level, landscapeOverlayMask: 1 });
+    expect(buildingLandscapeOverlays(binding, lit(TOP_STAGE))).toBe(fire);
+    expect(buildingLandscapeOverlays(binding, lit(0))).toEqual([]);
   });
 
   it('reads the slots a sim write sends through a snapshot and the worker mirror', () => {

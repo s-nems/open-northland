@@ -22,14 +22,12 @@ import {
   makeElevationField,
   type SceneTerrain,
   type ShaderWarmup,
-  type SpriteSheet,
   type TerrainTextureSet,
   type WorldRenderer,
 } from '@open-northland/render';
 import type { MatchRulesView, SaveGame, SaveGameHeader } from '@open-northland/sim';
 import type { Application } from 'pixi.js';
 import { MONSTER_TRIBES } from '../../catalog/creatures.js';
-import { WONDER_TRIBE } from '../../catalog/wonders.js';
 import { loadIr } from '../../content/ir/load.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../content/map/content-names.js';
@@ -40,6 +38,7 @@ import { refusalNamingOf, refusalText } from '../../content/map/refusal-text.js'
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { findMapSource, type ServedMap } from '../../content/map-source/index.js';
 import type { LoadedMapObjects } from '../../content/object-gfx/objects.js';
+import type { GrowingSpriteSheet } from '../../content/sprite-sheet/index.js';
 import { readVerifiedMapDocuments, type VerifiedMapDocuments } from '../../content/transfer/index.js';
 import { type DiagEntry, diag, hashTraceFor, setDiagGameSession } from '../../diag/index.js';
 import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
@@ -47,9 +46,9 @@ import { sessionSeating } from '../../game/match/seat-tribes.js';
 import { onOffParam } from '../../game/match/session-rules.js';
 import type { SessionRosterSlot } from '../../game/match/session-url.js';
 import { sandboxGoods } from '../../game/sandbox/index.js';
-import { lookArts } from '../../game/snapshot/index.js';
 import { terrainSceneFor } from '../../game/world/index.js';
-import { type WorldTribes, worldTribes } from '../../game/world-tribes.js';
+import { worldLooks } from '../../game/world-looks.js';
+import { authoredLooks, type WorldTribes, worldTribes } from '../../game/world-tribes.js';
 import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
 import { type PresentationPack, presentationPack } from '../../presentation/pack.js';
 import type { SessionHost } from '../../session/index.js';
@@ -70,7 +69,7 @@ import {
   haltOnUnreadableScript,
   loadLocalizedRealContentOrHalt,
 } from '../../view/runtime/world/bootstrap.js';
-import { loadWorldSpriteSheet, withAuthoredBuildingBodies } from '../../view/runtime/world/sheet.js';
+import { loadWorldSpriteSheet, standingLooks } from '../../view/runtime/world/sheet.js';
 import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
 import { haltOnRefusedMap } from './refused.js';
 import type { MapWorldDocuments, MapWorldPlacements } from './world-inputs.js';
@@ -153,7 +152,8 @@ export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
   readonly renderer: WorldRenderer;
   /** Links the programs the world draws with while the rest loads; awaited before the first frame. */
   readonly shaders: ShaderWarmup;
-  readonly sheet: SpriteSheet;
+  /** The world's art, which takes the looks of the houses raised later as they are raised. */
+  readonly sheet: GrowingSpriteSheet;
   readonly pack: PresentationPack | null;
   readonly terrainGrid: SceneTerrain;
   readonly terrain: TerrainTextureSet;
@@ -360,7 +360,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     // Every civilization the map fields brings its own building and settler pages, so the sheet loads
     // exactly the seats' and the authored entities' tribes.
     const seating = sessionSeating(session, script, ir ?? {});
-    const fielded = worldTribes(
+    const tribes = worldTribes(
       script === null ? null : { players: seating.players, missions: script.missions, ai: script.ai },
       entities,
       ir ?? {},
@@ -369,8 +369,6 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     // The admin panel's monster and hero presets and wonders draw only with their art loaded; those pages
     // are large, so they load when the admin tools were on at game start. A relayed game never mounts the panel.
     const adminTools = readStoredSettings().debugToolsEnabled && plan.multiplayer !== true;
-    const tribes: WorldTribes =
-      adminTools && !fielded.includes(WONDER_TRIBE) ? [...fielded, WONDER_TRIBE] : fielded;
     const documents: MapWorldDocuments = {
       map: loaded,
       ir,
@@ -391,10 +389,18 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const adminCharacterTribes = adminTools
       ? [...MONSTER_TRIBES, ...HERO_PRESETS.map((preset) => preset.tribe)]
       : [];
-    let sheet: SpriteSheet;
+    const content = realContent?.content ?? null;
+    const looks =
+      content === null
+        ? undefined
+        : {
+            content,
+            load: worldLooks(content, tribes, authoredLooks(entities, ir ?? {}, seating.remap), adminTools),
+          };
+    let sheet: GrowingSpriteSheet;
     let terrain: TerrainTextureSet;
     try {
-      sheet = await loadWorldSpriteSheet(pack, ir, goods, params, tribes, adminCharacterTribes);
+      sheet = await loadWorldSpriteSheet(pack, ir, goods, params, tribes, looks, adminCharacterTribes);
       if (early?.failed) return early.stop();
       await boot.begin('terrain');
       terrain = pack !== null ? await pack.terrain(app.renderer, ir) : await loadRealTerrain(ir);
@@ -412,15 +418,9 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const hosted = await (early?.world() ?? hostMapWorld(plan, documents));
     if (hosted === null) return null;
     const { host } = hosted;
-    sheet = withAuthoredBuildingBodies(sheet, pack, loaded, entities, ir, host.snapshot());
-    const looks = host.content.buildingLooks;
-    const renderer = await createWorldRenderer(
-      app,
-      params,
-      sheet,
-      (look) => lookArts(looks)[look],
-      playerColourOf,
-    );
+    // A restored world may stand houses its map does not, raised in the game it was saved from.
+    await sheet.growLooks(standingLooks(host.snapshot()));
+    const renderer = await createWorldRenderer(app, params, sheet.sheet, playerColourOf);
     renderer.setTerrain(terrainGrid, terrain);
     await boot.begin('objects');
     const { staticObjects, groundWaves } = await drawMapLandscape(
