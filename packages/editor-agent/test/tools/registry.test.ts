@@ -73,13 +73,20 @@ describe('the tool registry', () => {
     expect(AGENT_TOOLS.filter((tool) => !tool.readOnly).map((tool) => tool.name)).toEqual(['apply_edits']);
     const listing = toolListing();
     expect(listing.map((tool) => tool.name)).toEqual(AGENT_TOOLS.map((tool) => tool.name));
-    expect(listing.find((tool) => tool.name === 'apply_edits')?.annotations).toEqual({ readOnlyHint: false });
+    expect(listing.find((tool) => tool.name === 'apply_edits')?.annotations).toEqual({
+      title: 'Apply edits',
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
+    });
     expect(listing.find((tool) => tool.name === 'read_script')).toEqual({
       name: 'read_script',
       description: expect.any(String),
       inputSchema: expect.objectContaining({ type: 'object' }),
-      annotations: { readOnlyHint: true },
+      annotations: { title: 'Read rules', readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     });
+    for (const { name, annotations } of listing) expect(annotations.title, name).not.toBe(name);
   });
 
   it('opens the instructions with a lead that stands alone within what some clients show', () => {

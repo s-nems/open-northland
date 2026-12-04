@@ -18,10 +18,21 @@ export interface AgentTool {
   readonly handle: ToolHandler;
 }
 
+/** The MCP tool annotations a listing gives, each a hint for the client. */
+export interface ToolAnnotations {
+  readonly title: string;
+  readonly readOnlyHint: boolean;
+  /** Meaningful for a write only: whether it may change or delete what stands, not only add. */
+  readonly destructiveHint?: boolean;
+  readonly idempotentHint: boolean;
+  /** False: every tool works on the map open in the editor and nothing outside it. */
+  readonly openWorldHint: false;
+}
+
 /** A tool as MCP `tools/list` answers it. */
 export interface ListedTool {
   readonly name: string;
   readonly description: string;
   readonly inputSchema: Readonly<Record<string, unknown>>;
-  readonly annotations: { readonly readOnlyHint: boolean };
+  readonly annotations: ToolAnnotations;
 }

@@ -8,7 +8,7 @@ import type { AgentSession } from '../session/index.js';
 import { FIND_SPOTS } from '../spots/index.js';
 import { READ_TERRAIN } from '../terrain/index.js';
 import { nearestWords } from '../words/index.js';
-import type { AgentTool, ListedTool } from './tool.js';
+import type { AgentTool, ListedTool, ToolAnnotations } from './tool.js';
 
 /** A tool as a client lists it, its schema trimmed of what tells an agent nothing. */
 const listed = (tool: AgentTool): AgentTool => ({ ...tool, inputSchema: trimmedSchema(tool.inputSchema) });
@@ -23,13 +23,36 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   APPLY_EDITS,
 ].map(listed);
 
+/** The human title a client shows for each tool. */
+const TITLES: Readonly<Record<string, string>> = {
+  get_map_overview: 'Map overview',
+  read_script: 'Read rules',
+  find_things: 'Find things',
+  search_catalogue: 'Search catalogue',
+  get_problems: 'Map problems',
+  read_players: 'Read players',
+  read_terrain: 'Read terrain',
+  find_spots: 'Find spots',
+  apply_edits: 'Apply edits',
+};
+
+/** A read changes nothing, so repeating it changes nothing either. The write may replace and delete,
+ *  each call one undo step, and a repeat applies again unless it carries the same request_id. */
+const annotationsOf = (name: string, readOnly: boolean): ToolAnnotations => ({
+  title: TITLES[name] ?? name,
+  readOnlyHint: readOnly,
+  ...(readOnly ? {} : { destructiveHint: true }),
+  idempotentHint: readOnly,
+  openWorldHint: false,
+});
+
 /** The MCP `tools/list` payload of every tool, pure so a build can evaluate it once. */
 export function toolListing(): readonly ListedTool[] {
   return AGENT_TOOLS.map(({ name, description, inputSchema, readOnly }) => ({
     name,
     description,
     inputSchema,
-    annotations: { readOnlyHint: readOnly },
+    annotations: annotationsOf(name, readOnly),
   }));
 }
 

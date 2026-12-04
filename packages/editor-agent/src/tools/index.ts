@@ -8,4 +8,4 @@ export {
   WORKING_RULES,
 } from './instructions.js';
 export { AGENT_TOOLS, type CallRefusalCode, callTool, toolListing } from './registry.js';
-export type { AgentTool, ListedTool, ToolHandler } from './tool.js';
+export type { AgentTool, ListedTool, ToolAnnotations, ToolHandler } from './tool.js';
