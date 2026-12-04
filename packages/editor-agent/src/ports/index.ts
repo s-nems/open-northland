@@ -3,11 +3,13 @@ export type {
   BareGround,
   ContentPort,
   DisplayedContent,
+  GoodAmount,
   HostPort,
   HostView,
   HouseLevel,
   MapPort,
   PlacementGround,
   PlacementPort,
+  Production,
   WordsPort,
 } from './ports.js';

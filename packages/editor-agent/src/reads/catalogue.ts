@@ -26,6 +26,10 @@ export const SearchCatalogueArgs = z.strictObject({
     .max(MAX_CATALOGUE_LIMIT)
     .optional()
     .describe(`Default ${DEFAULT_CATALOGUE_LIMIT}, ${DEFAULT_LISTING_LIMIT} for a listing.`),
+  legend: z
+    .boolean()
+    .optional()
+    .describe('false: leave out the legend of value types once you have read it.'),
 });
 
 /**
@@ -36,11 +40,12 @@ export const SearchCatalogueArgs = z.strictObject({
 export function searchCatalogueTool(ports: AgentPorts, _session: AgentSession, args: unknown): ToolReply {
   const parsed = parseArgs(SearchCatalogueArgs, args);
   if (!parsed.ok) return parsed.reply;
-  const { query = '', in: within, limit } = parsed.args;
+  const { query = '', in: within, limit, legend } = parsed.args;
   const answer = searchCatalogue(ports, {
     query,
     ...(within === undefined ? {} : { in: within }),
     ...(limit === undefined ? {} : { limit }),
   });
-  return cappedReply({ text: renderCatalogueHits(answer), isError: false });
+  const shown = legend === false ? { ...answer, legend: [] } : answer;
+  return cappedReply({ text: renderCatalogueHits(shown), isError: false });
 }

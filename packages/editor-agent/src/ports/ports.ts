@@ -17,6 +17,21 @@ export interface WordsPort {
 /** The content names that have an English name in the game's own string tables. */
 export type DisplayedContent = 'tribe' | 'job' | 'vehicleType' | 'good' | 'houseType';
 
+/** A good and how many of it one production cycle gives or takes. */
+export interface GoodAmount {
+  readonly good: string;
+  readonly amount: number;
+}
+
+/** What a building type makes, one recipe per product, and the jobs that work in it. */
+export interface Production {
+  readonly recipes: readonly {
+    readonly makes: readonly GoodAmount[];
+    readonly needs: readonly GoodAmount[];
+  }[];
+  readonly jobs: readonly string[];
+}
+
 /** What the layer reads of the data pack. */
 export interface ContentPort {
   readonly names: MapContentNames;
@@ -30,6 +45,9 @@ export interface ContentPort {
   /** The English name the game shows for content name `slug` of `kind`; undefined for one it names
    *  not. Left out, answers print the slugs alone. */
   displayName?(kind: DisplayedContent, slug: string): string | undefined;
+  /** What building type `houseType` makes and from what, and who works it; undefined for one that makes
+   *  nothing. Left out, the catalogue prints no production. */
+  production?(houseType: string): Production | undefined;
 }
 
 /** The map open in the editor, with the history its edits are recorded in. */

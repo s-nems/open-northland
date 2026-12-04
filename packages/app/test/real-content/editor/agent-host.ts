@@ -19,6 +19,7 @@ import { lowerMapScript, MapScriptUnreadable } from '../../../src/content/map/lo
 import { englishNames } from '../../../src/editor/agent/english-names.js';
 import { placementGround, type WorldPlacementGround } from '../../../src/editor/agent/placement.js';
 import { agentMapPort, agentPortsOf } from '../../../src/editor/agent/ports.js';
+import { buildingProduction } from '../../../src/editor/agent/production.js';
 import { createMapProblems } from '../../../src/editor/check/problems.js';
 import { createGameStageCheck } from '../../../src/editor/check/worker/link.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
@@ -207,6 +208,7 @@ export async function openAgentHost(mapId: string): Promise<AgentHost> {
       ground: groundTable(ground),
       trade: { holds: choices.equipment.holds, takesBody: choices.body.takes },
       ...(english === null ? {} : { displayName: englishNames(content.content, english) }),
+      production: buildingProduction(content.content),
     },
     map: () => mapPort,
     host: { busy: () => null, view: () => null },

@@ -6,7 +6,7 @@ import {
   type MapContentNames,
   PERSON_TRAITS,
 } from '@open-northland/map-format';
-import type { DisplayedContent } from '../ports/index.js';
+import type { ContentPort, DisplayedContent, GoodAmount } from '../ports/index.js';
 import type { CatalogueEntry, CatalogueSection } from './entry.js';
 
 function named(
@@ -18,17 +18,67 @@ function named(
   return { section, name, signature: null, sentence, example: null, notes: [], terms, legend: [] };
 }
 
+/** How many building types a good's entry names as making it; the rest are counted. */
+const MAX_MAKERS = 4;
+
+/** `2 wood`, `flour`. */
+const amountText = ({ good, amount }: GoodAmount): string => (amount === 1 ? good : `${amount} ${good}`);
+
+/** `makes flour from wheat; bread from water and flour; worked by miller, carrier`. */
+function productionText(production: NonNullable<ReturnType<NonNullable<ContentPort['production']>>>) {
+  const recipes = production.recipes.map(({ makes, needs }) => {
+    const made = makes.map(amountText).join(' and ');
+    return needs.length === 0 ? made : `${made} from ${needs.map(amountText).join(' and ')}`;
+  });
+  const jobs = production.jobs.length === 0 ? '' : `; worked by ${production.jobs.join(', ')}`;
+  return `makes ${recipes.join('; ')}${jobs}`;
+}
+
 /** The data pack's names a line field takes, each section after the value type that names it, with the
- *  English name the game shows where the content port knows it. */
+ *  English name the game shows and what a building type makes where the content port knows them. */
 export function contentEntries(
   names: MapContentNames,
-  displayName?: (kind: DisplayedContent, slug: string) => string | undefined,
+  content: Pick<ContentPort, 'displayName' | 'production'> = {},
 ): readonly CatalogueEntry[] {
+  const { displayName, production } = content;
   const species = new Set(names.species);
-  const shown = (kind: DisplayedContent, slug: string, sentence = ''): CatalogueEntry => {
+  const shown = (
+    kind: DisplayedContent,
+    slug: string,
+    sentence = '',
+    terms: readonly string[] = [],
+  ): CatalogueEntry => {
     const english = displayName?.(kind, slug);
-    if (english === undefined || english === '') return named(kind, slug, sentence);
-    return named(kind, slug, sentence === '' ? english : `${english}, ${sentence}`, [english]);
+    if (english === undefined || english === '') return named(kind, slug, sentence, terms);
+    return named(kind, slug, sentence === '' ? english : `${english}, ${sentence}`, [english, ...terms]);
+  };
+  const makers = new Map<string, string[]>();
+  const made = new Map<string, readonly string[]>();
+  for (const houseType of names.buildings) {
+    const goods = [
+      ...new Set(
+        production?.(houseType)?.recipes.flatMap((recipe) => recipe.makes.map((each) => each.good)) ?? [],
+      ),
+    ];
+    made.set(houseType, goods);
+    for (const good of goods) makers.set(good, [...(makers.get(good) ?? []), houseType]);
+  }
+  const houseType = (slug: string): CatalogueEntry => {
+    const makes = production?.(slug);
+    if (makes === undefined || makes.recipes.length === 0) return shown('houseType', slug);
+    const goods = made.get(slug) ?? [];
+    const terms = [...goods, ...goods.flatMap((good) => displayName?.('good', good) ?? [])];
+    return shown('houseType', slug, productionText(makes), terms);
+  };
+  const good = (slug: string): CatalogueEntry => {
+    const by = makers.get(slug) ?? [];
+    if (by.length === 0) return shown('good', slug);
+    const rest = by.length - MAX_MAKERS;
+    return shown(
+      'good',
+      slug,
+      `made in ${by.slice(0, MAX_MAKERS).join(', ')}${rest > 0 ? ` and ${rest} more` : ''}`,
+    );
   };
   return [
     ...names.tribes.map((tribe) =>
@@ -36,8 +86,8 @@ export function contentEntries(
     ),
     ...names.jobs.map((job) => shown('job', job)),
     ...names.vehicles.map((vehicle) => shown('vehicleType', vehicle)),
-    ...names.goods.map((good) => shown('good', good)),
-    ...names.buildings.map((houseType) => shown('houseType', houseType)),
+    ...names.goods.map(good),
+    ...names.buildings.map(houseType),
     ...names.houses.map(({ name, levels }) => named('house', name, `levels ${levels.join(', ')}`)),
   ];
 }

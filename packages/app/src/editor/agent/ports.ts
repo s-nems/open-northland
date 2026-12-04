@@ -31,6 +31,8 @@ export interface AgentPortsSource {
     readonly trade: TradeRules;
     /** The game's English names of content names (`englishNames`); left out, answers print slugs. */
     readonly displayName?: NonNullable<ContentPort['displayName']>;
+    /** What each building type makes (`buildingProduction`); left out, the catalogue prints none. */
+    readonly production?: NonNullable<ContentPort['production']>;
   };
   /** The map open in the editor; null while none is. */
   readonly map: () => MapPort | null;

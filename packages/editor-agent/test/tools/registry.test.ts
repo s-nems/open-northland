@@ -154,10 +154,22 @@ describe('callTool', () => {
     expect(reply.text).toContain('action spawnPeople');
   });
 
+  it('answers several kinds named whole with one legend, or none when asked', async () => {
+    const call = (legend?: boolean) =>
+      callTool(agentPorts(), createAgentSession(), 'search_catalogue', {
+        query: 'buildingCount goodsAmount spawnPeople',
+        ...(legend === undefined ? {} : { legend }),
+      });
+    const reply = await call();
+    expect(reply.text).toMatch(/^4 exact matches for "buildingCount goodsAmount spawnPeople"/);
+    expect(reply.text.split('\n').filter((line) => line === 'Legend:')).toHaveLength(1);
+    expect((await call(false)).text).not.toContain('Legend:');
+  });
+
   it('refuses an unknown argument of the catalogue with the keys it takes', async () => {
     const reply = await callTool(agentPorts(), createAgentSession(), 'search_catalogue', { q: 'wood' });
     expect(reply).toEqual({
-      text: 'Nothing was read.\nunknownKey  unknown key "q". Accepted keys: query, in, limit.',
+      text: 'Nothing was read.\nunknownKey  unknown key "q". Accepted keys: query, in, limit, legend.',
       isError: true,
     });
   });

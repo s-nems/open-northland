@@ -78,7 +78,7 @@ function header(answer: CatalogueAnswer): string {
       return `${exact} for "${answer.query}"${where(answer)}; ${mention} its words.`;
     }
     case 'nearest':
-      return `Nothing matches "${answer.query}"${where(answer)}. The nearest entries by spelling:`;
+      return `Nothing matches "${answer.query}"${where(answer)}. The nearest entries by spelling only, which may be unrelated:`;
     case 'listing':
       return `${answer.in} (${total}):`;
     case 'sections':
