@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { spotAcceptor } from '../../../src/systems/ai-shared/building-spot.js';
 import type { EnemyFire } from '../../../src/systems/ai-shared/military/defence/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import {
   aiSim,
   ctxOf,
@@ -27,7 +28,14 @@ describe('spot acceptor', () => {
     const ctx = ctxOf(sim, sim.tick);
     const centre = { hx: STONE_AT.x, hy: STONE_AT.y };
     const acceptorFor = (keepsDeposits: boolean) =>
-      spotAcceptor(sim.world, ctx, terrain, SEAT, HOME_TYPE, { tribe: VIKING }, () => keepsDeposits);
+      spotAcceptor(
+        sim.world,
+        ctx,
+        terrain,
+        SEAT,
+        placing(sim.content, HOME_TYPE, VIKING),
+        () => keepsDeposits,
+      );
     const keeping = acceptorFor(true);
     const covering = acceptorFor(false);
     const keeps = keeping.around(NO_ENEMY_FIRE, centre, 0);

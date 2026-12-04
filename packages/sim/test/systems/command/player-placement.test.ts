@@ -22,16 +22,10 @@ import { TEST_MANIFEST } from '../../fixtures/content.js';
 const VIKING = 1;
 const FRANK = 2;
 
-/** The test content with a second nation, so a seat has a foreign nation's house to be refused. */
+/** The test content, whose second nation gives a seat a foreign nation's house to be refused. */
 function twoNations(): ContentSet {
   return parseContentSet(
-    withLooks({
-      manifest: TEST_MANIFEST,
-      ...economyContent,
-      ...combatContent,
-      ...societyContent,
-      tribes: [...societyContent.tribes, { typeId: FRANK, id: 'frank' }],
-    }),
+    withLooks({ manifest: TEST_MANIFEST, ...economyContent, ...combatContent, ...societyContent }),
   );
 }
 

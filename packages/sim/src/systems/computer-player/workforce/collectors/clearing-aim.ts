@@ -11,9 +11,10 @@ import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import { buildingTypeByContentId, goodTypeByContentId } from '../../../ai-shared/content-lookup.js';
 import { anchorNodeOf } from '../../../ai-shared/node-geometry.js';
 import type { SystemContext } from '../../../context.js';
-import { buildingFootprintOf } from '../../../footprint/geometry.js';
+import { houseFootprintOf } from '../../../footprint/geometry.js';
 import { placementBlockerGrid } from '../../../footprint/placement/blocker-grid.js';
 import { OBSTACLE, resourceBlockerCells } from '../../../footprint/placement/blockers.js';
+import { placingHouse } from '../../../readviews/index.js';
 import { forEachResourceNear } from '../../../spatial/resources.js';
 import { plottedNodes } from '../../build-order/ground/plots.js';
 import {
@@ -95,7 +96,7 @@ export function clearingPatch(
   tribe: number,
   baseNode: HalfCellNode,
 ): ClearingPatch | null {
-  const zone = buildingFootprintOf(ctx.content, typeId, tribe)?.reserved;
+  const zone = houseFootprintOf(ctx.content, placingHouse(ctx.content, typeId, tribe))?.reserved;
   if (zone === undefined || zone.length === 0) return null;
   const tuning = seatTuning(world, player);
   const reach = tuning.homeLandOnly ? overflowBuildReachNodes(tuning.reachNodes) : tuning.reachNodes;

@@ -1,8 +1,6 @@
 import {
   BUILDING_KIND,
   type BuildingLookEntry,
-  buildingFootprintFor,
-  buildingHitpointsFor,
   buildingLooks,
   CIVILIAN_PROFESSION,
   type ContentSet,
@@ -527,22 +525,19 @@ export function playerChoices(
     stockSlots,
     hitpoints(house) {
       const type = houseType(house);
-      const building = type === undefined ? undefined : buildings.get(type.typeId);
-      return building === undefined || type === undefined
-        ? undefined
-        : buildingHitpointsFor(building, type.tribe);
+      return type === undefined ? undefined : content.buildingLooks[type.look]?.hitpoints;
     },
     houseWater(house) {
       const type = houseType(house);
       const building = type === undefined ? undefined : buildings.get(type.typeId);
       if (type === undefined || building === undefined || building.ignoreContinents) return null;
-      return { door: buildingFootprintFor(building, type.tribe, type.record)?.door ?? null };
+      return { door: content.buildingLooks[type.look]?.footprint?.door ?? null };
     },
     footprint(house, at) {
       const type = houseType(house);
       const building = type === undefined ? undefined : buildings.get(type.typeId);
       if (building === undefined || type === undefined) return null;
-      const footprint = buildingFootprintFor(building, type.tribe, type.record);
+      const footprint = content.buildingLooks[type.look]?.footprint;
       const placed = (cells: readonly FootprintCell[]) => cells.map((cell) => offsetNode(at, cell));
       // The game's rule: a well or a hive needs grass under its walls, or under its anchor without them.
       const grass =

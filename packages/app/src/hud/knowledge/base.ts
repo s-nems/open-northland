@@ -1,6 +1,5 @@
 import {
   type BuildingType,
-  buildingHitpointsFor,
   type ContentSet,
   cadaverStageGoods,
   type GoodQuantity,
@@ -32,6 +31,7 @@ import type {
   KnowledgeBase,
   KnowledgeBuilding,
   KnowledgeGood,
+  KnowledgeHouse,
   KnowledgeJob,
   KnowledgeMeal,
   KnowledgeNamedId,
@@ -46,10 +46,29 @@ import type {
 /** Seconds one sim tick lasts at normal speed. */
 export const SECONDS_PER_TICK = 1 / TICKS_PER_SECOND;
 
-/** A building's durability for a tribe; null for a type with no life pool. */
+/** A building's durability as the look `tribe` builds it; null for a type with no life pool or one the
+ *  tribe builds no look of. */
 export function buildingHitpoints(building: KnowledgeBuilding, tribe: number): number | null {
-  return buildingHitpointsFor(building.row, tribe) ?? null;
+  return building.houses.get(tribe)?.hitpoints ?? null;
 }
+
+/** The look each nation builds each building type as, by type, then nation. */
+function nationHouses(content: ContentSet): ReadonlyMap<number, ReadonlyMap<number, KnowledgeHouse>> {
+  const out = new Map<number, Map<number, KnowledgeHouse>>();
+  for (const tribe of content.tribes) {
+    if (tribe.buildingSet === undefined) continue;
+    for (const building of content.buildings) {
+      const look = content.buildingLooks[systems.placingHouse(content, building.typeId, tribe.typeId).look];
+      if (look === undefined) continue;
+      const houses = out.get(building.typeId) ?? new Map<number, KnowledgeHouse>();
+      houses.set(tribe.typeId, { footprint: look.footprint, hitpoints: look.hitpoints ?? null });
+      out.set(building.typeId, houses);
+    }
+  }
+  return out;
+}
+
+const NO_HOUSES: ReadonlyMap<number, KnowledgeHouse> = new Map();
 
 const PERCENT = 100;
 const NON_GOODS: ReadonlySet<string> = new Set(['anything', 'chest']);
@@ -206,6 +225,10 @@ function buildBuildings(joins: Joins): KnowledgeBuilding[] {
           goods: row.goods.map((id) => ({ id: shownType(id), name: goodNameOf(id) })),
         };
   };
+  const houses = nationHouses(content);
+  const canFall = new Set(
+    content.buildingLooks.filter((l) => l.hitpoints !== undefined).map((l) => l.typeId),
+  );
   return content.buildings.map(withShelterCapacity).map((b) => ({
     typeId: b.typeId,
     id: b.id,
@@ -217,7 +240,8 @@ function buildBuildings(joins: Joins): KnowledgeBuilding[] {
     furnishedFamilies: b.furnishedFamilies,
     schoolSize: b.schoolSize ?? 0,
     shelterCapacity: b.shelterCapacity,
-    hitpoints: b.hitpoints ?? null,
+    canFall: canFall.has(b.typeId),
+    houses: houses.get(b.typeId) ?? NO_HOUSES,
     upgradeTarget: b.upgradeTarget ?? null,
     workers: b.workers.map((w) => ({
       jobType: w.jobType,

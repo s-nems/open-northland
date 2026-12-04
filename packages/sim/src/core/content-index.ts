@@ -66,9 +66,6 @@ export interface ContentIndex {
   readonly commandBuildings: ReadonlyMap<number, BuildingType>;
   /** The building type one level below each chained type - `upgradeTarget` inverted. */
   readonly buildingLevelBelow: ReadonlyMap<number, number>;
-  /** The highest `[GfxHouse]` size level any tribe's record draws on a typeId. A wonder's record maps
-   *  every level to its one typeId, so its levels show here and nowhere in the chain. */
-  readonly buildingTopLevel: ReadonlyMap<number, number>;
   /** Command-boundary job lookup - last-wins on a duplicate typeId, unlike {@link jobs}. */
   readonly commandJobs: ReadonlyMap<number, JobType>;
   /** Armor types by their armor-class `typeId`. */
@@ -225,7 +222,6 @@ function buildIndex(content: ContentSet): ContentIndex {
     vehicles: byKey(content.vehicles, (v) => v.typeId),
     commandBuildings: lastByTypeId(content.buildings),
     buildingLevelBelow: levelBelowTypes(content),
-    buildingTopLevel: topLevelByType(content),
     commandJobs: lastByTypeId(content.jobs),
     armor: byKey(content.armor, (a) => a.typeId),
     armorByGoodType: byOptionalKey(content.armor, (a) => a.goodType),
@@ -377,14 +373,6 @@ export function stockSlotsForType(content: ContentSet, typeId: number): Readonly
 }
 
 const NO_SLOTS: ReadonlyMap<number, number> = new Map();
-
-function topLevelByType(content: ContentSet): ReadonlyMap<number, number> {
-  const out = new Map<number, number>();
-  for (const row of content.buildingBobs) {
-    out.set(row.typeId, Math.max(out.get(row.typeId) ?? row.level, row.level));
-  }
-  return out;
-}
 
 function levelBelowTypes(content: ContentSet): ReadonlyMap<number, number> {
   const out = new Map<number, number>();

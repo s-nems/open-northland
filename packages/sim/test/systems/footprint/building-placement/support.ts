@@ -1,3 +1,5 @@
+import { typeHouse } from '../../../fixtures/buildings.js';
+
 export { ctxOf } from '../../../fixtures/context.js';
 
 import { grassCellMap as grassMap } from '../../../fixtures/terrain.js';
@@ -9,7 +11,7 @@ import { Building } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation, type TerrainMap } from '../../../../src/index.js';
 import type { TerrainGraph } from '../../../../src/nav/terrain/index.js';
-import { buildingFootprintOf } from '../../../../src/systems/footprint/geometry.js';
+import { houseFootprintOf } from '../../../../src/systems/footprint/geometry.js';
 import {
   BUILDING_ZONE,
   EXCLUSION,
@@ -142,7 +144,7 @@ export function referenceCanPlace(
   x: number,
   y: number,
 ): boolean {
-  const footprint = buildingFootprintOf(sim.content, buildingType, undefined);
+  const footprint = houseFootprintOf(sim.content, typeHouse(sim.content, buildingType));
   const building = sim.content.buildings.find((b) => b.typeId === buildingType);
   if (footprint === undefined) {
     return (

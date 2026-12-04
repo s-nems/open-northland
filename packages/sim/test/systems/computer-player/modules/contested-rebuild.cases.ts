@@ -33,11 +33,11 @@ import {
 import { SIGHT_RADIUS_NODES } from '../../../../src/systems/conflict/targeting.js';
 import { standsAtPost, TOWER_RANGE_BONUS_NODES } from '../../../../src/systems/conflict/tower-post.js';
 import { attackerWeapon } from '../../../../src/systems/conflict/weapons.js';
-import { buildingFootprintOf } from '../../../../src/systems/footprint/geometry.js';
+import { houseFootprintOf } from '../../../../src/systems/footprint/geometry.js';
 import { razeBuilding } from '../../../../src/systems/lifecycle/cleanup.js';
 import { entityNode } from '../../../../src/systems/spatial/nodes.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
-import { placedType, placing } from '../../../fixtures/buildings.js';
+import { placedType, placing, typeHouse } from '../../../fixtures/buildings.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
 import { distanceFromWalls } from '../../../fixtures/walls.js';
 import {
@@ -105,7 +105,7 @@ function bowReach(sim: Simulation): number {
 
 /** The nearest map-point distance from `at` to any wall cell of a `buildingType` site anchored on `site`. */
 function wallDistance(sim: Simulation, buildingType: number, site: Spot, at: Spot): number {
-  const cells = buildingFootprintOf(sim.content, buildingType, undefined)?.blocked ?? [];
+  const cells = houseFootprintOf(sim.content, typeHouse(sim.content, buildingType))?.blocked ?? [];
   let nearest = hexDistanceBetween(site.x, site.y, at.x, at.y);
   for (const c of cells) {
     const x = site.x + footprintCellDx(site.y, c);

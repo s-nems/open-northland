@@ -16,7 +16,7 @@ import {
 import { ONE } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { adminCommand, playerCommand, Simulation } from '../../../src/index.js';
-import { placing } from '../../fixtures/buildings.js';
+import { namedHouse, placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
@@ -41,13 +41,13 @@ const SAWMILL_CAPACITY = 20;
 const anyHouse: Paper = { kind: 'placeAny', param: 0 };
 const sawmillPaper: Paper = { kind: 'placeHouse', param: SAWMILL };
 
-/** The sawmill's second house, on a body of its own, as the viking headquarters' hall stands beside its
+/** The sawmill's second look, on a body of its own, as the viking headquarters' hall stands beside its
  *  ship. */
-const SAWMILL_HALL = 'viking sawmill hall';
-/** A sawmill record only the base house table defines, which a map may place by name. */
-const SAWMILL_RUIN = 'viking sawmill ruin';
+const SAWMILL_HALL = 'hall';
+/** A sawmill look only maps place. */
+const SAWMILL_RUIN = 'ruin';
 
-/** The test content with {@link SAWMILL_HALL} and {@link SAWMILL_RUIN} as viking sawmill records. */
+/** The test content with {@link SAWMILL_HALL} and {@link SAWMILL_RUIN} as viking sawmill looks. */
 function contentWithHall(): ContentSet {
   const base = testContent();
   const body = { blocked: [{ dx: 0, dy: 0 }], familyBody: [{ dx: 0, dy: 0 }], reserved: [{ dx: 0, dy: 0 }] };
@@ -58,9 +58,9 @@ function contentWithHall(): ContentSet {
         b.typeId === SAWMILL
           ? {
               ...b,
-              recordFootprints: [
-                { tribe: VIKING, editName: SAWMILL_HALL, footprint: body },
-                { tribe: VIKING, editName: SAWMILL_RUIN, footprint: body, mapOnly: true },
+              looks: [
+                { nation: VIKING, variant: SAWMILL_HALL, footprint: body },
+                { nation: VIKING, variant: SAWMILL_RUIN, footprint: body, mapOnly: true },
               ],
             }
           : b,
@@ -79,7 +79,10 @@ function contentWithCartYard(): ContentSet {
   if (hq === undefined) throw new Error('the fixture has no headquarters');
   const yard = { ...hq, typeId: CART_YARD, id: 'handcart_yard', kind: 'vehicle', vehicleType: HANDCART };
   return parseContentSet(
-    withLooks({ ...base, buildings: [...base.buildings, { ...yard, workers: [], stock: [] }] }),
+    withLooks({
+      ...base,
+      buildings: [...base.buildings, { ...yard, workers: [], stock: [], shared: true } as const],
+    }),
   );
 }
 
@@ -277,11 +280,11 @@ describe('placing with a paper', () => {
     sim.enqueueSetup({ kind: 'grantPaper', player: P0, paper: sawmillPaper });
     sim.enqueueSetup({ kind: 'grantPaper', player: P0, paper: sawmillPaper });
     sim.enqueueSetup({ kind: 'grantPaper', player: P0, paper: sawmillPaper });
-    const place = (x: number, record: string): void =>
+    const place = (x: number, variant: string): void =>
       sim.enqueue(
         playerCommand(P0, {
           kind: 'placeBuilding',
-          ...placing(sim.content, SAWMILL, VIKING, record),
+          ...namedHouse(sim.content, SAWMILL, VIKING, variant),
           x,
           y: 8,
           paper: sawmillPaper,
@@ -292,7 +295,7 @@ describe('placing with a paper', () => {
     place(12, SAWMILL_RUIN);
     sim.step();
     expect(buildings(sim).map((e) => sim.world.get(e, Building).look)).toEqual([
-      placing(sim.content, SAWMILL, VIKING, SAWMILL_HALL).look,
+      namedHouse(sim.content, SAWMILL, VIKING, SAWMILL_HALL).look,
     ]);
     expect(sim.papers(P0)).toEqual([sawmillPaper, sawmillPaper]);
   });

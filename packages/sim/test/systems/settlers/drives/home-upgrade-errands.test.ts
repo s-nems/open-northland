@@ -78,7 +78,7 @@ function scenario(tribe = 1, unchangedDoor = false) {
           homeSize: 1,
           upgradeTarget: 98,
           footprint: footprint(-2, false),
-          tribeVariants: [{ tribe: 7, footprint: footprint(2, false) }],
+          looks: [{ nation: 7, footprint: footprint(2, false) }],
         },
         {
           typeId: 98,
@@ -87,7 +87,7 @@ function scenario(tribe = 1, unchangedDoor = false) {
           homeSize: 2,
           construction: [{ goodType: 1, amount: 1 }],
           footprint: footprint(unchangedDoor ? -2 : 2, true),
-          tribeVariants: [{ tribe: 7, footprint: footprint(unchangedDoor ? 2 : -2, true) }],
+          looks: [{ nation: 7, footprint: footprint(unchangedDoor ? 2 : -2, true) }],
         },
       ],
     }),

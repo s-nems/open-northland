@@ -1,7 +1,6 @@
 import {
   type BuildingFootprint,
   type BuildingType,
-  buildingFootprintFor,
   type ContentSet,
   type FootprintCell,
   footprintCellDx,
@@ -13,6 +12,7 @@ import { contentIndex } from '../../../core/content-index.js';
 import type { World } from '../../../ecs/world.js';
 import type { TerrainGraph } from '../../../nav/terrain/index.js';
 import type { SystemContext } from '../../context.js';
+import { type HouseKey, houseLookOf } from '../../readviews/house.js';
 import { type PlacementGrid, placementBlockerGrid } from './blocker-grid.js';
 
 // Building placement evaluates the blocker channels of ./blockers.ts over the one incrementally maintained
@@ -130,31 +130,20 @@ export function canPlacePalisadeAnchor(
 }
 
 /**
- * Whether `tribe`'s building of `buildingType` may be placed with its anchor at integer tile `(x, y)`,
- * per the rule on {@link canPlaceAnchor}. A type without a footprint has no collision model; a bio-pattern
- * type still checks its anchor ground. Settlers, vehicles and signposts never block placement: placing
- * the foundation displaces them from its body.
+ * Whether `house` may be placed with its anchor at integer tile `(x, y)`, per the rule on
+ * {@link canPlaceAnchor}. A look without a footprint has no collision model; a bio-pattern type still
+ * checks its anchor ground, and a look the content has no row for fits nowhere. Settlers, vehicles and
+ * signposts never block placement: placing the foundation displaces them from its body.
  */
 export function canPlaceBuilding(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
-  buildingType: number,
-  tribe: number | undefined,
+  house: HouseKey,
   x: number,
   y: number,
 ): boolean {
-  const building = contentIndex(ctx.content).buildings.get(buildingType);
-  const footprint = building === undefined ? undefined : buildingFootprintFor(building, tribe);
-  const buildOnBioPattern = needsBioGround(world, building?.buildOnBioPattern);
-  if (footprint === undefined) return canPlaceWithoutFootprint(world, terrain, buildOnBioPattern, x, y);
-  return canPlaceAnchor(
-    placementBlockerGrid(world, ctx.content, terrain),
-    footprint,
-    buildOnBioPattern,
-    x,
-    y,
-  );
+  return placementProbe(world, ctx.content, terrain, house).canPlace(x, y);
 }
 
 /** Whether a type's `buildOnBioPattern` ground demand applies, which the `BioGroundRules` debug rule
@@ -183,24 +172,24 @@ export interface PlacementProbe {
   canPlace(x: number, y: number): boolean;
 }
 
+/** The probe of a look the content has no row for: a placement drops such a look. */
+const NO_GROUND: PlacementProbe = { canPlace: () => false };
+
 /**
- * A {@link PlacementProbe} for `tribe`'s `buildingType` with its footprint resolved once, so a caller can
- * probe a whole band against the same rule the `placeBuilding` command gates on without re-resolving
- * content per cell. A footprint-less type has no collision rule but retains any bio-pattern ground restriction. The
- * probe reads the live shared count arrays, which the next blocker change updates in place, so drain a
- * probe's band before the world can change again.
+ * A {@link PlacementProbe} for `house` with its footprint resolved once, so a caller can probe a whole band
+ * against the same rule the `placeBuilding` command gates on without re-resolving content per cell. A
+ * footprint-less look has no collision rule but retains any bio-pattern ground restriction. The probe reads
+ * the live shared count arrays, which the next blocker change updates in place, so drain a probe's band
+ * before the world can change again.
  */
 export function placementProbe(
   world: World,
   content: ContentSet,
   terrain: TerrainGraph,
-  buildingType: number,
-  tribe: number | undefined,
-  record?: string,
+  house: HouseKey,
 ): PlacementProbe {
-  const building = contentIndex(content).buildings.get(buildingType);
-  const footprint = building === undefined ? undefined : buildingFootprintFor(building, tribe, record);
-  return footprintProbe(world, content, terrain, building, footprint);
+  const look = houseLookOf(content, house);
+  return look === undefined ? NO_GROUND : lookPlacementProbe(world, content, terrain, look);
 }
 
 /** {@link placementProbe} for a house standing as `look`, on the look's footprint. */

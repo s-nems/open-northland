@@ -6,7 +6,7 @@ import { positionOfNode, type Simulation } from '../../../src/index.js';
 import { placementGridRebuilds } from '../../../src/systems/footprint/placement/blocker-grid.js';
 import { canPlaceBuilding, stampResourceFootprintData } from '../../../src/systems/index.js';
 import { setBuildForbidden } from '../../../src/systems/landscape/edits.js';
-import { placing, retypeHouse, standingHouse } from '../../fixtures/buildings.js';
+import { placing, retypeHouse, standingHouse, typeHouse } from '../../fixtures/buildings.js';
 import {
   ctxOf,
   HQ,
@@ -46,7 +46,7 @@ function tree(sim: Simulation, hx: number, hy: number): Entity {
 }
 
 function canPlaceHut(sim: Simulation, x: number, y: number): boolean {
-  return canPlaceBuilding(sim.world, ctxOf(sim), terrainOf(sim), HUT, undefined, x, y);
+  return canPlaceBuilding(sim.world, ctxOf(sim), terrainOf(sim), typeHouse(sim.content, HUT), x, y);
 }
 
 /** Every anchor answers what a from-scratch derive answers, and the grid verifier agrees with a full

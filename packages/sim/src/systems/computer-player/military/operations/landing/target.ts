@@ -1,4 +1,3 @@
-import { buildingHitpointsFor } from '@open-northland/data';
 import { Building, diplomacyStance, Health, ownerOf } from '../../../../../components/index.js';
 import { contentIndex } from '../../../../../core/content-index.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
@@ -84,8 +83,7 @@ function believedTargets(env: BeliefEnv, only: number | null): Map<number, Belie
   }
   for (const b of remembered) {
     if (!enemy(b.owner)) continue;
-    const type = contentIndex(ctx.content).buildings.get(b.buildingType);
-    if (type === undefined || buildingHitpointsFor(type, undefined) === undefined) continue;
+    if (!contentIndex(ctx.content).looks.typesWithHitpoints.has(b.buildingType)) continue;
     const approach = terrain.nodeAtClamped(b.hx, b.hy);
     add(terrain.componentOf(approach), {
       entity: b.entity,

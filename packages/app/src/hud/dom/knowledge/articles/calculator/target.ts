@@ -105,7 +105,7 @@ export function targetPanel(
       pair.append(
         list(
           copy.targetKinds.building,
-          base.buildings.filter((b) => b.hitpoints !== null).map((b) => ({ id: b.id, label: b.name })),
+          base.buildings.filter((b) => b.canFall).map((b) => ({ id: b.id, label: b.name })),
           target.building,
           (building) => setTarget({ building, health: null }),
         ),

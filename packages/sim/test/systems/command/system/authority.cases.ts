@@ -27,6 +27,7 @@ import {
 } from '../../../../src/index.js';
 import { authorizedCommand } from '../../../../src/systems/command/authority.js';
 import { placing } from '../../../fixtures/buildings.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
@@ -50,14 +51,27 @@ const THEIRS = 1;
 /** The fixture content with the headquarters drawn by the set every nation shares alone. */
 function headquartersSharedOnly(): ContentSet {
   const content = testContent();
-  const nationSets = new Set(
-    content.buildingSets.filter((set) => set.nation !== undefined).map((set) => set.id),
+  return parseContentSet(
+    withLooks({
+      ...content,
+      buildings: content.buildings.map((b) =>
+        b.typeId === HEADQUARTERS ? { ...b, shared: true as const } : b,
+      ),
+    }),
   );
+}
+
+/** The fixture content with the headquarters also drawn by a set every nation shares, beside each nation's
+ *  own look of it. */
+function headquartersAlsoShared(): ContentSet {
+  const content = testContent();
+  const own = content.buildingLooks.find((look) => look.typeId === HEADQUARTERS);
+  if (own === undefined) throw new Error('the fixture has no headquarters look');
+  const SHARED = 'also_shared';
   return parseContentSet({
     ...content,
-    buildingLooks: content.buildingLooks.filter(
-      (look) => look.typeId !== HEADQUARTERS || !nationSets.has(look.set),
-    ),
+    buildingSets: [...content.buildingSets, { id: SHARED }],
+    buildingLooks: [...content.buildingLooks, { ...own, set: SHARED }],
   });
 }
 
@@ -240,7 +254,7 @@ describe('CommandSystem - command authority', () => {
   });
 
   it('refuses a seat a shared look of a type its nation builds from its own set, which no menu offers', () => {
-    const sim = fresh();
+    const sim = new Simulation({ seed: 1, content: headquartersAlsoShared() });
     setPlayerPlacementTribes(sim.world, sim.content, MINE, [VIKING]);
     sim.enqueue(
       playerCommand(MINE, {

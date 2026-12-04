@@ -13,6 +13,7 @@ import { anchorNodeOf } from '../../../ai-shared/node-geometry.js';
 import { ANIMAL_ACQUIRE_RANGE_NODES } from '../../../conflict/targeting.js';
 import type { SystemContext } from '../../../context.js';
 import { placementProbe } from '../../../footprint/placement/building.js';
+import { placingHouse } from '../../../readviews/index.js';
 import { believedBuildings } from '../../knowledge/intel/index.js';
 import { colonyStoreType } from '../store-type.js';
 import { homesFitNear } from './room.js';
@@ -371,7 +372,7 @@ function storeFits(
   storeType: number,
   tribe: number,
 ): boolean {
-  const probe = placementProbe(world, ctx.content, terrain, storeType, tribe);
+  const probe = placementProbe(world, ctx.content, terrain, placingHouse(ctx.content, storeType, tribe));
   let spots = 0;
   for (const zone of blockZones(brief, site.zone)) {
     const left = (zone % brief.zonesWide) * brief.zoneNodes;

@@ -28,29 +28,18 @@ export interface LookTables {
   readonly currentSetOfTribe: ReadonlyMap<number, string>;
   /** The sets every nation shares, in pack order. */
   readonly sharedSets: readonly string[];
-  /** The first look naming each `(record tribe, record name, typeId)`. */
-  readonly byRecord: ReadonlyMap<string, LookEntry>;
   /** By look id: the look the house takes at each tier above its type in its upgrade chain, by tier. */
   readonly upgradeLines: readonly ReadonlyMap<number, LookEntry>[];
-}
-
-/** A house as a pre-placement caller still names one: a type, the tribe placing it, and the house record
- *  it stands as where it has one of its own. */
-export interface TribeHouse {
-  readonly buildingType: number;
-  readonly tribe: number;
-  readonly record?: string | undefined;
-}
-
-function recordKey(tribeId: number, editName: string, typeId: number): string {
-  return `${tribeId}\u0000${editName}\u0000${typeId}`;
+  /** The types whose looks carry hit points; content validation gives them to every look of a type or to
+   *  none. */
+  readonly typesWithHitpoints: ReadonlySet<number>;
 }
 
 export function lookTables(content: ContentSet): LookTables {
   const nationOf = new Map(content.buildingSets.map((set) => [set.id, set.nation]));
   const byId: LookEntry[] = [];
   const pairs = new Map<string, Map<number, LookEntry[]>>();
-  const byRecord = new Map<string, LookEntry>();
+  const typesWithHitpoints = new Set<number>();
   for (const [id, row] of content.buildingLooks.entries()) {
     const look: LookEntry = {
       id,
@@ -64,6 +53,7 @@ export function lookTables(content: ContentSet): LookTables {
       hitpoints: row.hitpoints,
     };
     byId.push(look);
+    if (row.hitpoints !== undefined) typesWithHitpoints.add(row.typeId);
     let ofSet = pairs.get(row.set);
     if (ofSet === undefined) {
       ofSet = new Map();
@@ -72,8 +62,6 @@ export function lookTables(content: ContentSet): LookTables {
     const pair = ofSet.get(row.typeId);
     if (pair === undefined) ofSet.set(row.typeId, [look]);
     else pair.push(look);
-    const key = recordKey(row.record.tribeId, row.record.editName, row.typeId);
-    if (!byRecord.has(key)) byRecord.set(key, look);
   }
   const currentSetOfTribe = new Map<number, string>();
   for (const tribe of content.tribes) {
@@ -82,7 +70,7 @@ export function lookTables(content: ContentSet): LookTables {
   const sharedSets = content.buildingSets.filter((set) => set.nation === undefined).map((set) => set.id);
   const upgradeTargetOf = new Map(content.buildings.map((type) => [type.typeId, type.upgradeTarget]));
   const upgradeLines = byId.map((look) => upgradeLine(look, pairs, upgradeTargetOf));
-  return { byId, pairs, currentSetOfTribe, sharedSets, byRecord, upgradeLines };
+  return { byId, pairs, currentSetOfTribe, sharedSets, upgradeLines, typesWithHitpoints };
 }
 
 const NO_UPGRADES: ReadonlyMap<number, LookEntry> = new Map();
@@ -141,6 +129,14 @@ export function buildLook(tables: LookTables, tribe: number, typeId: number): Lo
   return pair === undefined ? undefined : defaultLook(pair);
 }
 
+/** The look a house of `look` takes once its nation becomes `nation`: the default look of `nation`'s current
+ *  set for its type; undefined where that set has no look of the type, so the house keeps its own. */
+export function retribedLook(tables: LookTables, look: LookEntry, nation: number): LookEntry | undefined {
+  const set = tables.currentSetOfTribe.get(nation);
+  const pair = set === undefined ? undefined : tables.pairs.get(set)?.get(look.typeId);
+  return pair === undefined ? undefined : defaultLook(pair);
+}
+
 /** Whether a seat building with `nation` may start a house as `look`: a look that is not map-only, of the
  *  pair `nation` builds its type from. The build menu offers exactly these. */
 export function nationStartsLook(tables: LookTables, nation: number, look: LookEntry): boolean {
@@ -156,16 +152,6 @@ export function startableLooks(tables: LookTables, nation: number, typeId: numbe
 }
 
 const NO_LOOKS: readonly LookEntry[] = [];
-
-/** The look a pre-placement key names: the look of its record where it names one, else the look its
- *  tribe builds its type as. */
-export function lookOfHouse(tables: LookTables, house: TribeHouse): LookEntry | undefined {
-  const named =
-    house.record === undefined
-      ? undefined
-      : tables.byRecord.get(recordKey(house.tribe, house.record, house.buildingType));
-  return named ?? buildLook(tables, house.tribe, house.buildingType);
-}
 
 /** The look a house of `look` stands as once upgraded to `targetType`: the look itself for its own type,
  *  the look its variant line reaches for a tier above it in its upgrade chain, else undefined. */

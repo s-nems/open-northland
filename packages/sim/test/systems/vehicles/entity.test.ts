@@ -45,6 +45,7 @@ import {
   vehicleIndex,
   vehicleStockGood,
 } from '../../../src/systems/vehicles/index.js';
+import { typeHouse } from '../../fixtures/buildings.js';
 import { economyContent } from '../../fixtures/content/economy.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
@@ -359,11 +360,11 @@ describe('footprint', () => {
       }),
     );
     const ctx = { ...ctxOf(s), content };
-    expect(canPlaceBuilding(s.world, ctx, terrain, HUT, undefined, 4, 4)).toBe(true);
-    expect(canPlaceBuilding(s.world, ctx, terrain, HUT, undefined, 13, 12)).toBe(true);
-    expect(canPlaceBuilding(s.world, ctx, terrain, HUT, undefined, 8, 8)).toBe(true);
+    expect(canPlaceBuilding(s.world, ctx, terrain, typeHouse(ctx.content, HUT), 4, 4)).toBe(true);
+    expect(canPlaceBuilding(s.world, ctx, terrain, typeHouse(ctx.content, HUT), 13, 12)).toBe(true);
+    expect(canPlaceBuilding(s.world, ctx, terrain, typeHouse(ctx.content, HUT), 8, 8)).toBe(true);
     removeVehicle(s.world, ctxOf(s), cart, 'script');
-    expect(canPlaceBuilding(s.world, ctx, terrain, HUT, undefined, 4, 4)).toBe(true);
+    expect(canPlaceBuilding(s.world, ctx, terrain, typeHouse(ctx.content, HUT), 4, 4)).toBe(true);
   });
 
   it("puts a cart's door on the first open ring node beside it and a catapult's just outside its disc", () => {

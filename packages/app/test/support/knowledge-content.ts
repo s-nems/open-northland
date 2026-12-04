@@ -127,8 +127,6 @@ export function knowledgeContent(): ContentSet {
         typeId: HOUSE.smithy,
         id: 'work_smithy_00',
         kind: 'workplace',
-        hitpoints: SMITHY_HITPOINTS,
-        tribeVariants: [{ tribe: FRANK, hitpoints: FRANK_SMITHY_HITPOINTS }],
         workers: [
           { jobType: CARRIER_JOB, count: 1 },
           { jobType: SMITH_JOB, count: 2 },
@@ -183,10 +181,32 @@ export function knowledgeContent(): ContentSet {
       { typeId: 1, id: 'handcart', jobId: 50, stockSlots: 15, hitpoints: 800, commanderJob: CARRIER_JOB },
       { typeId: 6, id: 'cart_no_ox', jobId: 55, hitpoints: 800 },
     ],
+    // Each nation's smithy stands on its own life pool.
+    buildingSets: [
+      { id: 'viking', nation: VIKING },
+      { id: 'frank', nation: FRANK },
+    ],
+    buildingLooks: [
+      {
+        set: 'viking',
+        typeId: HOUSE.smithy,
+        record: { tribeId: VIKING, editName: 'viking smithy' },
+        stageLevels: [0],
+        hitpoints: SMITHY_HITPOINTS,
+      },
+      {
+        set: 'frank',
+        typeId: HOUSE.smithy,
+        record: { tribeId: FRANK, editName: 'frank smithy' },
+        stageLevels: [0],
+        hitpoints: FRANK_SMITHY_HITPOINTS,
+      },
+    ],
     tribes: [
       {
         typeId: VIKING,
         id: 'viking',
+        buildingSet: 'viking',
         atomicBindings: [
           { jobType: CIVILIST_JOB, atomicId: systems.EAT_ATOMIC_ID, animation: EAT_CLIP },
           { jobType: CIVILIST_JOB, atomicId: systems.EAT_CANDY_ATOMIC_ID, animation: CANDY_CLIP },
@@ -221,6 +241,7 @@ export function knowledgeContent(): ContentSet {
       {
         typeId: FRANK,
         id: 'frank',
+        buildingSet: 'frank',
         jobEnables: [{ jobType: CIVILIST_JOB, kind: 'job', targetId: SMITH_JOB }],
       },
       { typeId: WOLF_TRIBE, id: 'wolves' },

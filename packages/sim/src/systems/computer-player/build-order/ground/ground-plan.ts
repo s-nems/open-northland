@@ -14,9 +14,10 @@ import { COMPUTER_DECISION_INTERVAL_TICKS } from '../../../ai-shared/cadence.js'
 import { buildingTypeByContentId, countedTiers, upgradesInto } from '../../../ai-shared/content-lookup.js';
 import type { EnemyFire } from '../../../ai-shared/military/defence/index.js';
 import type { SystemContext } from '../../../context.js';
-import { ANCHOR_ONLY, buildingFootprintOf } from '../../../footprint/geometry.js';
+import { ANCHOR_ONLY, houseFootprintOf } from '../../../footprint/geometry.js';
 import { placementBlockerGrid } from '../../../footprint/placement/blocker-grid.js';
 import { placementProbe } from '../../../footprint/placement/building.js';
+import { placingHouse } from '../../../readviews/index.js';
 import { seatBaseLand } from '../../base.js';
 import { minutesToTicks } from '../../game-phase.js';
 import { clearingPatch } from '../../workforce/collectors/clearing-aim.js';
@@ -151,7 +152,10 @@ function drawGroundPlan(seat: Seat, carrier: Entity, order: BuildOrder, statuses
 }
 
 function zoneOf(seat: Seat, typeId: number): readonly FootprintCell[] {
-  return buildingFootprintOf(seat.ctx.content, typeId, seat.tribe)?.reserved ?? ANCHOR_ONLY;
+  return (
+    houseFootprintOf(seat.ctx.content, placingHouse(seat.ctx.content, typeId, seat.tribe))?.reserved ??
+    ANCHOR_ONLY
+  );
 }
 
 /** A step of a line: the one a plot waits on. */
@@ -253,7 +257,9 @@ function packedOn(seat: Seat, type: BuildingType, spareGrass: boolean): HalfCell
   const walkable = baseWalkTest(world, ctx, terrain, player);
   const grid = placementBlockerGrid(world, ctx.content, terrain);
   const plotted = plottedNodes(world, ctx, terrain, player);
-  const rim = rimOf(buildingFootprintOf(ctx.content, type.typeId, tribe)?.reserved ?? ANCHOR_ONLY);
+  const rim = rimOf(
+    houseFootprintOf(ctx.content, placingHouse(ctx.content, type.typeId, tribe))?.reserved ?? ANCHOR_ONLY,
+  );
   const looseEdge = (x: number, y: number): number => {
     let loose = 0;
     for (const c of rim) {
@@ -348,7 +354,7 @@ function reviewPlots(seat: Seat, carrier: Entity, order: BuildOrder, statuses: L
       changed = true;
       continue;
     }
-    const probe = placementProbe(world, ctx.content, terrain, type.typeId, tribe);
+    const probe = placementProbe(world, ctx.content, terrain, placingHouse(ctx.content, type.typeId, tribe));
     if (plot.clearing || probe.canPlace(plot.hx, plot.hy)) {
       kept.push({ ...plot });
       continue;

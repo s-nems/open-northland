@@ -4,8 +4,9 @@ import type { HalfCellNode } from '../../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../../nav/terrain/index.js';
 import { buildingTypeByContentId } from '../../../ai-shared/content-lookup.js';
 import type { SystemContext } from '../../../context.js';
-import { buildingFootprintOf } from '../../../footprint/geometry.js';
+import { houseFootprintOf } from '../../../footprint/geometry.js';
 import { placementProbe } from '../../../footprint/placement/building.js';
+import { placingHouse } from '../../../readviews/index.js';
 import { ROOM_HOME_BUILDING } from '../../build-order/ground/room.js';
 
 /** The step between the anchors tried, in half-cell nodes on each axis (authored, a cost trade): a home's
@@ -32,9 +33,10 @@ export function homesFitNear(
   // The base tier's reserved zone already spans the top tier's body, so a colony's room is counted in these
   // whatever tier it raises.
   const home = buildingTypeByContentId(ctx.content, ROOM_HOME_BUILDING);
-  const footprint = home === undefined ? undefined : buildingFootprintOf(ctx.content, home.typeId, tribe);
-  if (home === undefined || footprint === undefined) return 0;
-  const probe = placementProbe(world, ctx.content, terrain, home.typeId, tribe);
+  const house = home === undefined ? undefined : placingHouse(ctx.content, home.typeId, tribe);
+  const footprint = house === undefined ? undefined : houseFootprintOf(ctx.content, house);
+  if (house === undefined || footprint === undefined) return 0;
+  const probe = placementProbe(world, ctx.content, terrain, house);
   const taken = new Set<number>();
   let homes = 0;
   const tryAt = (x: number, y: number): void => {

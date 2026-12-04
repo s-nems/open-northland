@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Position, Resource, type ResourceFootprintData } from '../../../src/components/index.js';
 import { positionOfNode, type ScriptLandscapeType, type Simulation } from '../../../src/index.js';
 import { canPlaceBuilding, stampResourceFootprintData } from '../../../src/systems/index.js';
-import { placing } from '../../fixtures/buildings.js';
+import { placing, typeHouse } from '../../fixtures/buildings.js';
 import {
   ctxOf,
   grassMap,
@@ -88,8 +88,8 @@ describe('palisade placement', () => {
     sim.step();
     const ctx = ctxOf(sim);
     const terrain = terrainOf(sim);
-    expect(canPlaceBuilding(sim.world, ctx, terrain, HUT, undefined, 20, 20)).toBe(true);
-    expect(canPlaceBuilding(sim.world, ctx, terrain, HUT, undefined, 22, 20)).toBe(false);
+    expect(canPlaceBuilding(sim.world, ctx, terrain, typeHouse(ctx.content, HUT), 20, 20)).toBe(true);
+    expect(canPlaceBuilding(sim.world, ctx, terrain, typeHouse(ctx.content, HUT), 22, 20)).toBe(false);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 });

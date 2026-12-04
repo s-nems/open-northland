@@ -100,7 +100,7 @@ describe('build-order module (houseBuild)', () => {
   );
 
   function nextPlacement(sim: Simulation): Command | undefined {
-    return [...module.run(sim.world, ctxOf(sim), SEAT)][0];
+    return [...module.run(sim.world, { ...ctxOf(sim), content: sim.content }, SEAT)][0];
   }
 
   function applyAndFinish(sim: Simulation, command: Command): void {
@@ -110,22 +110,31 @@ describe('build-order module (houseBuild)', () => {
   }
 
   it('uses the roster tribe for expansion and base replacement in an authored mixed-tribe town', () => {
-    const sim = aiSim();
+    // The town stands as another nation's, which the seat's roster does not build, as a map authors it.
+    const OTHER_NATION = 7;
+    const sim = aiSim(
+      1,
+      parseContentSet(
+        withLooks({ ...AI_CONTENT, tribes: [...AI_CONTENT.tribes, { typeId: OTHER_NATION, id: 'other' }] }),
+      ),
+    );
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      ...placing(sim.content, HQ_TYPE, 13),
+      ...placing(sim.content, HQ_TYPE, OTHER_NATION),
       x: HQ_X,
       y: HQ_Y,
       owner: SEAT,
       force: true,
+      ignoreTechnology: true,
     });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      ...placing(sim.content, HOME_TYPE, 13),
+      ...placing(sim.content, HOME_TYPE, OTHER_NATION),
       x: 20,
       y: 8,
       owner: SEAT,
       force: true,
+      ignoreTechnology: true,
     });
     sim.step();
     const expansion = nextPlacement(sim);

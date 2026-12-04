@@ -1215,8 +1215,8 @@ authored people the script will hand it. Things of another people stay that peop
 gives a viking seat saracen allies keeps them saracen, and a seat's own authored franks stay franks.
 A hero keeps his people, a monster or an animal its kind; a vehicle takes the chosen people. A house
 of the authored people's building set takes the default look of the chosen people's set for its type;
-a house of a set no nation owns (walls, wonders) and a type the chosen people have no graphics for keep
-their look. A soldier moved to the chosen people becomes that people's soldier of the same class. The
+a house of a set no nation owns (walls, wonders) and a house of a type the chosen people's set has no
+look of keep their look. A soldier moved to the chosen people becomes that people's soldier of the same class. The
 dragon a map places or a script gives as a byzantine wooden spearman joins as the dragon tribe, a
 monster, so it stays a dragon. A house a handover delivers also keeps its look when the two looks stand
 on different footprint cells, since its placement stands; the seat's own houses and spawns are placed

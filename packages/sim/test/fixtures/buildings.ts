@@ -16,6 +16,34 @@ export function nationOf(content: ContentSet, building: HouseKey): number | unde
   return houseNationOf(content, building);
 }
 
+/** The first look of `buildingType` in pack order, for a test whose content stands the type on one
+ *  footprint whichever nation builds it. */
+export function typeHouse(content: ContentSet, buildingType: number): HouseKey {
+  const look = contentIndex(content).looks.byId.find((each) => each.typeId === buildingType);
+  if (look === undefined) throw new Error(`no look of type ${buildingType}`);
+  return { look: look.id };
+}
+
+/** The look `variant` of `buildingType` in `tribe`'s current set. */
+export function namedHouse(
+  content: ContentSet,
+  buildingType: number,
+  tribe: number,
+  variant: string,
+): HouseKey {
+  const tables = contentIndex(content).looks;
+  const set = tables.currentSetOfTribe.get(tribe);
+  const look =
+    set === undefined
+      ? undefined
+      : tables.pairs
+          .get(set)
+          ?.get(buildingType)
+          ?.find((each) => each.variant === variant);
+  if (look === undefined) throw new Error(`tribe ${tribe} has no look "${variant}" of type ${buildingType}`);
+  return { look: look.id };
+}
+
 /** The look `tribe` builds `buildingType` as, for a caller assembling a building directly. */
 export function lookBuiltBy(content: ContentSet, buildingType: number, tribe: number): LookEntry {
   const look = buildLook(contentIndex(content).looks, tribe, buildingType);

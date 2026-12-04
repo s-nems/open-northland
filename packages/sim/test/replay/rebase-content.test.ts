@@ -92,7 +92,7 @@ describe('rebaseContent', () => {
   });
 
   it('rebasing onto CHANGED content reaches a state the new data dictates, not the old', () => {
-    // A finished HQ takes its life pool from content (`hitpoints`, read at placeBuilding time). Setting it
+    // A finished HQ takes its life pool from its look (`hitpoints`, read at placeBuilding time). Setting it
     // is a balance edit whose effect is directly observable: the rebased run's placed HQ carries the NEW
     // pool, so its state at the same tick must DIFFER from the original.
     const schedule = new Map<number, Command[]>([
@@ -104,8 +104,8 @@ describe('rebaseContent', () => {
 
     const tweaked = rebaseContent(
       rawContent((c) => {
-        const hq = c.buildings.find((b) => b.id === 'headquarters');
-        if (hq) hq.hitpoints = HQ_HITPOINTS; // a balance edit: a sturdier HQ
+        // A balance edit: a sturdier HQ.
+        for (const look of c.buildingLooks) if (look.typeId === HEADQUARTERS) look.hitpoints = HQ_HITPOINTS;
       }),
       { seed: 7, map: grassMap(6, 1), log, untilTick: 60 },
     );
@@ -116,7 +116,9 @@ describe('rebaseContent', () => {
     // Different rules ⇒ a different reachable state at the same tick: the rebase actually applied.
     expect(tweaked.sim.hashState()).not.toBe(originalFinal);
     // And the new content is what the rebased sim now carries.
-    expect(tweaked.content.buildings.find((b) => b.id === 'headquarters')?.hitpoints).toBe(HQ_HITPOINTS);
+    expect(
+      tweaked.content.buildingLooks[placing(tweaked.content, HEADQUARTERS, VIKING).look]?.hitpoints,
+    ).toBe(HQ_HITPOINTS);
   });
 
   it('rebasing the CHANGED content back to the ORIGINAL content restores the original state', () => {

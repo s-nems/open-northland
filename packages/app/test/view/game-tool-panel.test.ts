@@ -1,6 +1,7 @@
 import { type BuildingType, parseContentSet } from '@open-northland/data';
 import { components, constructionBillForType } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { withLooks } from '../../../sim/test/fixtures/content/looks.js';
 import { testContent } from '../../../sim/test/fixtures/content.js';
 import { CATALOGUE_KINDS } from '../../src/hud/tool-panel/building-menu.js';
 import { bcp47Tag, compareLabels, LOCALE_CODES } from '../../src/i18n/index.js';
@@ -94,43 +95,27 @@ describe('the looks a seat places', () => {
 
   /** The fixture content with a second, named look of the viking headquarters, a map-only third, the
    *  sawmill drawn by the shared set alone and the smithy by the viking set alone. */
+  /** The fixture content with a named and a map-only viking headquarters, a sawmill only the set every
+   *  nation shares holds, and a smithy only the viking set holds. */
   function lookedContent() {
     const base = testContent();
-    const vikingSet = base.tribes.find((tribe) => tribe.typeId === VIKING)?.buildingSet;
-    const hq = base.buildingLooks.find((look) => look.set === vikingSet && look.typeId === HEADQUARTERS);
-    if (hq === undefined) throw new Error('the fixture has no viking headquarters');
-    const named = (variant: string, mapOnly: boolean) => ({
-      ...hq,
-      variant,
-      record: { ...hq.record, editName: `${hq.record.editName} ${variant}` },
-      ...(mapOnly ? { mapOnly: true as const } : {}),
-    });
-    const sharedSets = new Set(
-      base.buildingSets.filter((set) => set.nation === undefined).map((set) => set.id),
+    return parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((b) => {
+          if (b.typeId === HEADQUARTERS)
+            return {
+              ...b,
+              looks: [
+                { nation: VIKING, variant: 'hall' },
+                { nation: VIKING, variant: 'ruin', mapOnly: true as const },
+              ],
+            };
+          if (b.typeId === SAWMILL) return { ...b, shared: true as const };
+          return b.typeId === SMITHY ? { ...b, nations: [VIKING] } : b;
+        }),
+      }),
     );
-    return parseContentSet({
-      ...base,
-      buildingLooks: [
-        ...base.buildingLooks.filter(
-          (look) =>
-            (look.typeId !== SAWMILL || sharedSets.has(look.set)) &&
-            (look.typeId !== SMITHY || look.set === vikingSet),
-        ),
-        named('hall', false),
-        named('ruin', true),
-      ],
-      buildingBobs: [
-        ...base.buildingBobs,
-        ...['hall', 'ruin'].map((variant) => ({
-          ...(base.buildingBobs.find((bob) => bob.editName === hq.record.editName) ?? never()),
-          editName: `${hq.record.editName} ${variant}`,
-        })),
-      ],
-    });
-  }
-
-  function never(): never {
-    throw new Error('the fixture has no headquarters body');
   }
 
   it("offers a nation its own set's looks but the map-only one, its default first, and the shared set's where its own lacks the type", () => {

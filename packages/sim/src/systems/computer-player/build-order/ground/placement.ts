@@ -10,7 +10,7 @@ import { buildingTypeByContentId } from '../../../ai-shared/content-lookup.js';
 import type { EnemyFire } from '../../../ai-shared/military/defence/index.js';
 import { anchorCentroid, anchorNodeOf, bestRingNode, towardNode } from '../../../ai-shared/node-geometry.js';
 import type { SystemContext } from '../../../context.js';
-import { buildingFootprintOf } from '../../../footprint/geometry.js';
+import { houseFootprintOf } from '../../../footprint/geometry.js';
 import { placementBlockerGrid } from '../../../footprint/placement/blocker-grid.js';
 import { placingHouse } from '../../../readviews/index.js';
 import { seatBaseLand } from '../../base.js';
@@ -133,7 +133,10 @@ export const FARM_ROOM_RESOURCE_PENALTY_RINGS = 6;
 
 /** The reserved nodes of the type's footprint, the anchor alone for a type with none. */
 function reservedNodes(ctx: SystemContext, typeId: number, tribe: number): number {
-  return Math.max(1, buildingFootprintOf(ctx.content, typeId, tribe)?.reserved.length ?? 0);
+  return Math.max(
+    1,
+    houseFootprintOf(ctx.content, placingHouse(ctx.content, typeId, tribe))?.reserved.length ?? 0,
+  );
 }
 
 /**
@@ -211,7 +214,7 @@ export function footprintOnGrass(
   x: number,
   y: number,
 ): boolean {
-  const footprint = buildingFootprintOf(ctx.content, type.typeId, tribe);
+  const footprint = houseFootprintOf(ctx.content, placingHouse(ctx.content, type.typeId, tribe));
   if (footprint === undefined) return terrain.isPlantable(terrain.nodeAt(x, y));
   for (const c of footprint.reserved) {
     const cx = x + footprintCellDx(y, c);

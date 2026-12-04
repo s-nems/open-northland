@@ -1,4 +1,4 @@
-import { buildingFootprintFor, type MapText, type NodeBox } from '@open-northland/data';
+import type { MapText, NodeBox } from '@open-northland/data';
 import { scopeOf } from '@open-northland/editor/model';
 import { createWindowPixiApp } from '@open-northland/render';
 import type { Application } from 'pixi.js';
@@ -199,7 +199,6 @@ function mountMapView(
     isHeadquarters: choices.isHeadquarters,
     ownerColour: scene.ownerColour,
   };
-  const buildings = new Map(scene.content.buildings.map((row) => [row.typeId, row]));
   const cells: CellGrid = {
     width: terrainGrid.width,
     height: terrainGrid.height,
@@ -213,10 +212,7 @@ function mountMapView(
     cells,
     elevation,
     houseType: choices.houseType,
-    footprintOf: (typeId, tribe, record) => {
-      const building = buildings.get(typeId);
-      return building === undefined ? undefined : buildingFootprintFor(building, tribe, record);
-    },
+    footprintOf: (look) => scene.content.buildingLooks[look]?.footprint,
     plotAt: makeGhostPlotAt(),
     ownerColour: scene.ownerColour,
   });

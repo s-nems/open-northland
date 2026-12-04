@@ -30,7 +30,7 @@ function fixture() {
           id: 'meal_store',
           kind: 'storage',
           footprint: footprint(-4),
-          tribeVariants: [{ tribe: 7, footprint: footprint(4) }],
+          looks: [{ nation: 7, footprint: footprint(4) }],
         },
         { typeId: OTHER_STORE, id: 'other_meal_store', kind: 'storage', footprint: footprint(6) },
       ],

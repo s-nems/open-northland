@@ -1,4 +1,4 @@
-import { buildingFootprintFor, footprintCellDx, hexDistanceBetween } from '@open-northland/data';
+import { footprintCellDx, hexDistanceBetween } from '@open-northland/data';
 import {
   adminCommand,
   cellAnchorNode,
@@ -34,9 +34,8 @@ const BODY = [
 ];
 
 function build(sim: Simulation): void {
-  const house = sim.content.buildings.find((b) => b.typeId === BUILDING_HOME_00);
-  const footprint = house === undefined ? undefined : buildingFootprintFor(house, PRIMARY_TRIBE);
-  const cell = footprint?.blocked[0];
+  const house = systems.placingHouse(sim.content, BUILDING_HOME_00, PRIMARY_TRIBE);
+  const cell = systems.houseFootprintOf(sim.content, house)?.blocked[0];
   if (cell === undefined) throw new Error('the clearance scene needs a house body');
   for (const [i, plot] of PLOTS.entries()) {
     const at = cellAnchorNode(plot.x, plot.y);
@@ -48,7 +47,7 @@ function build(sim: Simulation): void {
     sim.enqueueAt(
       adminCommand({
         kind: 'placeBuilding',
-        ...systems.placingHouse(sim.content, BUILDING_HOME_00, PRIMARY_TRIBE),
+        ...house,
         owner: HUMAN_PLAYER,
         x: at.hx,
         y: at.hy,

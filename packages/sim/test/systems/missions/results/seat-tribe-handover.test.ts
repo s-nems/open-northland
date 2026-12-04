@@ -13,6 +13,7 @@ import {
   FRANK,
   firingMission,
   HUT,
+  HUT_FOOTPRINT,
   houseContent,
   LOAD_PASS,
   MAP_NODES,
@@ -39,7 +40,6 @@ const SEAT: MissionSeatTribe = {
   player: PERSON_SEAT,
   authored: VIKING,
   chosen: SARACEN,
-  drawnBuildings: [HUT],
 };
 
 const spawnHuman = (tribe: number, job: number, humanId: number, player = STAGING_SEAT): MissionResultOp => ({
@@ -57,31 +57,37 @@ const SARACEN_HUT_HITPOINTS = 200;
 /** A quarter of the viking hut's hit points, a fraction both pools divide evenly. */
 const DAMAGED_HUT_HITPOINTS = VIKING_HUT_HITPOINTS / 4;
 
-/** The hut as real content carries it: each people's own variant with its own footprint object and hit
- *  points, the saracen one shifted by `shift` cells. */
-function variantContent(shift: number): ContentSet {
+/** The hut as real content carries it: each people's own look with its own footprint object and hit
+ *  points, the saracen one shifted by `shift` cells. With `vikingOnly` the hut stands in the viking set
+ *  alone, a building only one nation has. */
+function variantContent(shift: number, vikingOnly = false): ContentSet {
   const base = houseContent();
   const viking = base.tribes.find((tribe) => tribe.typeId === VIKING);
+  const moved = {
+    ...HUT_FOOTPRINT,
+    blocked: HUT_FOOTPRINT.blocked.map((c) => ({ dx: c.dx + shift, dy: c.dy })),
+  };
   return parseContentSet(
     withLooks({
       ...base,
       tribes:
         viking === undefined ? base.tribes : [...base.tribes, { ...viking, typeId: SARACEN, id: 'saracen' }],
-      buildings: base.buildings.map((type) => {
-        const footprint = type.footprint;
-        if (type.typeId !== HUT || footprint === undefined) return type;
-        const moved = {
-          ...footprint,
-          blocked: footprint.blocked.map((c) => ({ dx: c.dx + shift, dy: c.dy })),
-        };
-        return {
-          ...type,
-          tribeVariants: [
-            { tribe: VIKING, footprint: structuredClone(footprint), hitpoints: VIKING_HUT_HITPOINTS },
-            { tribe: SARACEN, footprint: moved, hitpoints: SARACEN_HUT_HITPOINTS },
-          ],
-        };
-      }),
+      buildings: base.buildings.map((type) =>
+        type.typeId !== HUT
+          ? type
+          : {
+              ...type,
+              ...(vikingOnly ? { nations: [VIKING] } : {}),
+              looks: [
+                {
+                  nation: VIKING,
+                  footprint: structuredClone(HUT_FOOTPRINT),
+                  hitpoints: VIKING_HUT_HITPOINTS,
+                },
+                { nation: SARACEN, footprint: moved, hitpoints: SARACEN_HUT_HITPOINTS },
+              ],
+            },
+      ),
     }),
   );
 }
@@ -166,16 +172,22 @@ describe('the handover safety net', () => {
     ]);
   });
 
-  it('moves a human handed by id, and keeps a house the chosen people do not draw without reporting it', () => {
+  it("moves a human handed by id, and keeps a house only the authored nation's set has without reporting it", () => {
+    const content = variantContent(0, true);
     const sim = handoverSim(
       [
         { opcode: 'ChangeHumanPlayerId', humanId: VIKING_ID, player: PERSON_SEAT },
         { opcode: 'ChangeHousesPlayerId', objectId: HOUSE_ID, player: PERSON_SEAT },
       ],
-      [{ ...SEAT, drawnBuildings: [] }],
+      [SEAT],
+      content,
     );
     expect(tribeOf(sim, VIKING_ID)).toBe(SARACEN);
     expect(tribeOf(sim, HOUSE_ID)).toBe(VIKING);
+    const house = missionObjects(sim.world, HOUSE_ID)[0];
+    expect(house === undefined ? undefined : sim.world.get(house, Building).look).toBe(
+      placing(content, HUT, VIKING).look,
+    );
     expect(corrections(sim).map((event) => event.opcode)).toEqual(['ChangeHumanPlayerId']);
   });
 
@@ -273,8 +285,8 @@ describe('the handover safety net', () => {
           ]),
         ],
         seatTribes: [
-          { player: PERSON_SEAT, authored: VIKING, chosen: FRANK, drawnBuildings: [HUT] },
-          { player: COMPUTER_SEAT, authored: FRANK, chosen: VIKING, drawnBuildings: [HUT] },
+          { player: PERSON_SEAT, authored: VIKING, chosen: FRANK },
+          { player: COMPUTER_SEAT, authored: FRANK, chosen: VIKING },
         ],
       },
     });
@@ -305,8 +317,8 @@ describe('the handover safety net', () => {
           ]),
         ],
         seatTribes: [
-          { player: PERSON_SEAT, authored: VIKING, chosen: FRANK, drawnBuildings: [HUT] },
-          { player: COMPUTER_SEAT, authored: FRANK, chosen: VIKING, drawnBuildings: [HUT] },
+          { player: PERSON_SEAT, authored: VIKING, chosen: FRANK },
+          { player: COMPUTER_SEAT, authored: FRANK, chosen: VIKING },
         ],
       },
     });

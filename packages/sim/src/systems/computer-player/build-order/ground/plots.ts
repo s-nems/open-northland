@@ -5,7 +5,8 @@ import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import { type SpotAcceptor, spotAcceptor } from '../../../ai-shared/building-spot.js';
 import { buildingTypeByContentId, countedTiers } from '../../../ai-shared/content-lookup.js';
 import type { SystemContext } from '../../../context.js';
-import { ANCHOR_ONLY, buildingFootprintOf, translatedCells } from '../../../footprint/geometry.js';
+import { ANCHOR_ONLY, houseFootprintOf, translatedCells } from '../../../footprint/geometry.js';
+import { placingHouse } from '../../../readviews/index.js';
 import { seatDepositKept } from './deposit-keep.js';
 
 /**
@@ -28,7 +29,7 @@ export function plottedNodes(
     const type = buildingTypeByContentId(ctx.content, building);
     if (type === undefined) continue;
     if (forType !== undefined && countedTiers(ctx.content, type, undefined).has(forType)) continue;
-    const zone = buildingFootprintOf(ctx.content, type.typeId, tribe)?.reserved;
+    const zone = houseFootprintOf(ctx.content, placingHouse(ctx.content, type.typeId, tribe))?.reserved;
     for (const node of translatedCells(terrain, zone ?? ANCHOR_ONLY, hx, hy)) nodes.add(node);
   }
   return nodes.size === 0 ? null : nodes;
@@ -46,19 +47,19 @@ export function seatSpotAcceptor(
   tribe: number,
   withinReach = true,
 ): SpotAcceptor {
+  const house = placingHouse(ctx.content, buildingTypeId, tribe);
   const acceptor = spotAcceptor(
     world,
     ctx,
     terrain,
     player,
-    buildingTypeId,
-    { tribe },
+    house,
     seatDepositKept(world, ctx, player),
     withinReach,
   );
   const plotted = plottedNodes(world, ctx, terrain, player, buildingTypeId);
   if (plotted === null) return acceptor;
-  const reserved = buildingFootprintOf(ctx.content, buildingTypeId, tribe)?.reserved;
+  const reserved = houseFootprintOf(ctx.content, house)?.reserved;
   const zone = reserved !== undefined && reserved.length > 0 ? reserved : ANCHOR_ONLY;
   const offPlots = (x: number, y: number): boolean => {
     for (const c of zone) {

@@ -1,4 +1,4 @@
-import type { MapAiSeat } from '@open-northland/data';
+import { type MapAiSeat, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -51,7 +51,8 @@ import {
 } from '../../../src/systems/map-ai/town.js';
 import { wallList, wallRebuildOrders } from '../../../src/systems/map-ai/walls.js';
 import { aiContent } from '../../fixtures/ai-content.js';
-import { placedType, placing, typedPlacement } from '../../fixtures/buildings.js';
+import { nationOf, placedType, placing, typedPlacement } from '../../fixtures/buildings.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -60,9 +61,6 @@ import { grassNodeMap } from '../../fixtures/terrain.js';
  */
 
 const VIKING = 1;
-/** A tribe without a building set of its own, so its houses stand as the shared set's, as a wonder's record
- *  tribe does. */
-const SETLESS_TRIBE = 5;
 const SEAT = 2;
 const FOE = 3;
 const HQ_TYPE = 1;
@@ -610,11 +608,21 @@ describe('ai program town - rebuilding', () => {
   });
 
   it('raises a lost house of a set every nation shares again in that set, as a seat nation may', () => {
-    const sim = townSim();
+    const base = aiContent();
+    const sharedHomes = parseContentSet(
+      withLooks({
+        ...base,
+        // The whole home chain, since an upgrade stays in its house's set.
+        buildings: base.buildings.map((b) =>
+          b.id.startsWith('home_level') ? { ...b, shared: true as const } : b,
+        ),
+      }),
+    );
+    const sim = townSim({}, [], sharedHomes);
     sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      ...placing(sim.content, HOME_TYPE, SETLESS_TRIBE),
+      ...placing(sim.content, HOME_TYPE, VIKING),
       x: HOME.x,
       y: HOME.y,
       owner: SEAT,
@@ -623,11 +631,12 @@ describe('ai program town - rebuilding', () => {
     sim.step();
     const [home] = sim.world.query(Building);
     if (home === undefined) throw new Error('setup: the house was refused');
+    expect(nationOf(sim.content, sim.world.get(home, Building))).toBeUndefined();
     spawn(sim, 1, { x: HOME.x, y: HOME.y + 8 }, CIVILIST);
     const houses = rebuildList(sim.world, ctxOf(sim), SEAT);
     sim.world.destroy(home);
     expect(rebuilds(sim, houses)).toMatchObject([
-      { kind: 'placeBuilding', ...placing(sim.content, HOME_TYPE, SETLESS_TRIBE), owner: SEAT },
+      { kind: 'placeBuilding', ...placing(sim.content, HOME_TYPE, VIKING), owner: SEAT },
     ]);
   });
 

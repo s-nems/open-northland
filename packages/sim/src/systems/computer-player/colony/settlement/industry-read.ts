@@ -1,4 +1,4 @@
-import { BUILDING_KIND, type BuildingType, buildingFootprintFor } from '@open-northland/data';
+import { BUILDING_KIND, type BuildingType } from '@open-northland/data';
 import { Building, mapBriefOf, playerPlacementTribes, Settler } from '../../../../components/index.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import type { DeepReadonly, Entity, World } from '../../../../ecs/world.js';
@@ -12,7 +12,9 @@ import {
 import { homeBuildings } from '../../../ai-shared/home-roster.js';
 import { isBuilt } from '../../../ai-shared/seat-roster.js';
 import { isAllocatableMan } from '../../../ai-shared/workforce/pool.js';
+import { houseFootprintOf } from '../../../footprint/geometry.js';
 import { buildingEnabled, jobEnabled, needSubjectOf, settlerMeetsNeed } from '../../../progression/index.js';
+import { placingHouse } from '../../../readviews/index.js';
 import { isCarrierJob } from '../../../stores/index.js';
 import { ROOM_HOME_BUILDING } from '../../build-order/ground/room.js';
 import { homeStockOf } from '../../home-stock.js';
@@ -114,12 +116,12 @@ export function stepTop(env: ColonyEnv, step: ChainStep): BuildingType | undefin
   return (upTo < 0 ? tiers.at(-1) : tiers[upTo]) ?? base;
 }
 
-/** The nodes of the colony's block `type` takes ({@link ROOM_PER_FOOTPRINT_NODE}). */
+/** The nodes of the colony's block `type` takes as the look its tribe builds ({@link ROOM_PER_FOOTPRINT_NODE}). */
 function roomOfType(env: ColonyEnv, type: BuildingType | undefined): number {
   const tribe = playerPlacementTribes(env.world, env.seat)?.[0];
-  return type === undefined
-    ? 0
-    : ROOM_PER_FOOTPRINT_NODE * (buildingFootprintFor(type, tribe)?.blocked.length ?? 0);
+  if (type === undefined || tribe === undefined) return 0;
+  const footprint = houseFootprintOf(env.ctx.content, placingHouse(env.ctx.content, type.typeId, tribe));
+  return ROOM_PER_FOOTPRINT_NODE * (footprint?.blocked.length ?? 0);
 }
 
 /** The nodes of the colony's block its buildings take. */

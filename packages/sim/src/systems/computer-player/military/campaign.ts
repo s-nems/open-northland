@@ -1,4 +1,3 @@
-import { buildingHitpointsFor } from '@open-northland/data';
 import { Building, fightsPlayer, Health, MAX_PLAYERS, ownerOf, Position } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
@@ -160,6 +159,5 @@ function standsToFall(world: World, e: Entity): boolean {
 /** Whether a building of `buildingType` carries hitpoints, a static content fact a remembered building is
  *  judged by. */
 function typeCanFall(ctx: SystemContext, buildingType: number): boolean {
-  const type = contentIndex(ctx.content).buildings.get(buildingType);
-  return type !== undefined && buildingHitpointsFor(type, undefined) !== undefined;
+  return contentIndex(ctx.content).looks.typesWithHitpoints.has(buildingType);
 }

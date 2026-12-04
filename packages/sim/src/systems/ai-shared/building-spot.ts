@@ -5,16 +5,15 @@ import {
   footprintCellMaxAbsDx,
 } from '@open-northland/data';
 import { Building, Resource } from '../../components/index.js';
-import { lookById } from '../../core/content-index/looks.js';
-import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { seatPlacementProbe } from '../conflict/contested-ground.js';
 import type { SystemContext } from '../context.js';
-import { ANCHOR_ONLY, buildingFootprintOf, houseFootprintOf } from '../footprint/geometry.js';
+import { ANCHOR_ONLY, houseFootprintOf } from '../footprint/geometry.js';
 import { placementBlockerGrid } from '../footprint/placement/blocker-grid.js';
-import { lookPlacementProbe, placementProbe } from '../footprint/placement/building.js';
+import { placementProbe } from '../footprint/placement/building.js';
+import type { HouseKey } from '../readviews/house.js';
 import { roadSitesByNode } from '../roads/site-index.js';
 import { resourcesAtNode } from '../spatial/resources.js';
 import { goodTypeByContentId } from './content-lookup.js';
@@ -109,9 +108,6 @@ export type DepositKept = (goodType: number, remaining: number) => boolean;
 
 const EVERY_DEPOSIT_KEPT: DepositKept = () => true;
 
-/** The house a spot search places: the look it stands as, or the type as a tribe builds it. */
-export type SpotHouse = { readonly look: number } | { readonly tribe: number };
-
 /** `withinReach` off judges a spot without the seat's site reach, for ground none of its people stand on
  *  yet: a placement there is refused until they do. */
 export function spotAcceptor(
@@ -119,32 +115,18 @@ export function spotAcceptor(
   ctx: SystemContext,
   terrain: TerrainGraph,
   player: number,
-  buildingTypeId: number,
-  house: SpotHouse,
+  house: HouseKey,
   depositKept: DepositKept = EVERY_DEPOSIT_KEPT,
   withinReach = true,
 ): SpotAcceptor {
-  const footprint =
-    'look' in house
-      ? houseFootprintOf(ctx.content, house)
-      : buildingFootprintOf(ctx.content, buildingTypeId, house.tribe);
+  const footprint = houseFootprintOf(ctx.content, house);
   const span = wallSpan(footprint);
   const occupied = new Set<NodeId>(); // an off-grid anchor can never match a candidate, so it is left out
   for (const e of world.query(Building)) {
     const node = anchorNodeOf(world, e);
     if (node !== null && terrain.inBounds(node.hx, node.hy)) occupied.add(terrain.nodeAt(node.hx, node.hy));
   }
-  const look = 'look' in house ? lookById(contentIndex(ctx.content).looks, house.look) : undefined;
-  const ground =
-    look !== undefined
-      ? lookPlacementProbe(world, ctx.content, terrain, look)
-      : placementProbe(
-          world,
-          ctx.content,
-          terrain,
-          buildingTypeId,
-          'tribe' in house ? house.tribe : undefined,
-        );
+  const ground = placementProbe(world, ctx.content, terrain, house);
   const probe = seatPlacementProbe(world, ctx.content, ctx.fog, ground, { player, withinReach });
   const reserved = footprint?.reserved;
   const zone = reserved !== undefined && reserved.length > 0 ? reserved : ANCHOR_ONLY;

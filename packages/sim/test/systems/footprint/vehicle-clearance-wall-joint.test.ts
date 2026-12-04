@@ -2,7 +2,7 @@ import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { type ScriptLandscapeType, Simulation, type TerrainMap } from '../../../src/index.js';
 import { walkBodyOf } from '../../../src/systems/footprint/building-blocked-cache.js';
-import { buildingFootprintOf } from '../../../src/systems/footprint/geometry.js';
+import { houseFootprintOf } from '../../../src/systems/footprint/geometry.js';
 import { vehicleClearance } from '../../../src/systems/footprint/vehicle-clearance.js';
 import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
@@ -127,7 +127,7 @@ describe('vehicleClearance - a door passage beside a wall joint', () => {
     sim.step();
     vehicleClearance(sim.world, ctxOf(sim), terrain);
 
-    const footprint = buildingFootprintOf(sim.content, DEEP_HALL, VIKING);
+    const footprint = houseFootprintOf(sim.content, placing(sim.content, DEEP_HALL, VIKING));
     if (footprint === undefined) throw new Error('deep hall fixture lost its footprint');
     const { passage } = walkBodyOf(terrain, footprint, DEEP_HALL_ANCHOR.x, DEEP_HALL_ANCHOR.y);
     expect(passage.length).toBeGreaterThan(1);

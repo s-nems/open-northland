@@ -1,4 +1,5 @@
 import type {
+  BuildingFootprint,
   BuildingType,
   ContentSet,
   EquipClass,
@@ -78,6 +79,12 @@ export interface KnowledgeRecipe {
   readonly fallbackTicks: number;
 }
 
+/** What a nation's look of a building type stands on and holds. */
+export interface KnowledgeHouse {
+  readonly footprint: BuildingFootprint | undefined;
+  readonly hitpoints: number | null;
+}
+
 export interface KnowledgeBuilding {
   readonly typeId: number;
   readonly id: string;
@@ -90,7 +97,10 @@ export interface KnowledgeBuilding {
   readonly furnishedFamilies: number;
   readonly schoolSize: number;
   readonly shelterCapacity: number;
-  readonly hitpoints: number | null;
+  /** Whether the type's looks carry hit points, so a blow can bring it down. */
+  readonly canFall: boolean;
+  /** The look each nation builds the type as, by tribe type id. */
+  readonly houses: ReadonlyMap<number, KnowledgeHouse>;
   readonly upgradeTarget: number | null;
   readonly workers: readonly KnowledgeWorkerSlot[];
   readonly cost: readonly GoodQuantity[];

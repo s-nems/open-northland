@@ -1,6 +1,5 @@
 import {
   type BuildingFootprint,
-  buildingFootprintFor,
   type ContentSet,
   type FootprintCell,
   footprintCellDx,
@@ -27,19 +26,6 @@ export function countsMatchCells(counts: Uint16Array, cells: ReadonlySet<NodeId>
   if (positive !== cells.size) return false;
   for (const cell of cells) if ((counts[cell] ?? 0) === 0) return false;
   return true;
-}
-
-/** The footprint `tribe` builds a building type with, or undefined when the type is unknown or carries
- *  none; an undefined tribe reads the lowest tribe's, and a map-placed house `record` its own. Keyed by
- *  content (not a full SystemContext) so the placement-overlay probe can resolve footprints without a tick. */
-export function buildingFootprintOf(
-  content: ContentSet,
-  buildingType: number,
-  tribe: number | undefined,
-  record?: string,
-): BuildingFootprint | undefined {
-  const type = contentIndex(content).buildings.get(buildingType);
-  return type === undefined ? undefined : buildingFootprintFor(type, tribe, record);
 }
 
 /** The footprint `house` stands on: its look's. */

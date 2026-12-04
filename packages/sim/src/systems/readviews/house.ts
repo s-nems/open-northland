@@ -1,8 +1,8 @@
 import type { ContentSet } from '@open-northland/data';
 import {
+  buildLook,
   type LookEntry,
   lookById,
-  lookOfHouse,
   startableLooks,
   upgradedLook,
 } from '../../core/content-index/looks.js';
@@ -29,33 +29,20 @@ export function houseLookOf(content: ContentSet, house: HouseKey): LookEntry | u
   return lookById(contentIndex(content).looks, house.look);
 }
 
-/** The look a pre-placement key names, or {@link NO_LOOK}: `buildingType` as `tribe` builds it, or as
- *  the map `record` names it. */
-function placingLook(content: ContentSet, buildingType: number, tribe: number, record?: string): number {
-  const house = { buildingType, tribe, ...(record === undefined ? {} : { record }) };
-  return lookOfHouse(contentIndex(content).looks, house)?.id ?? NO_LOOK;
+/** The look `tribe` builds `buildingType` as ({@link buildLook}), or {@link NO_LOOK} where it builds none. */
+function builtLook(content: ContentSet, buildingType: number, tribe: number): number {
+  return buildLook(contentIndex(content).looks, tribe, buildingType)?.id ?? NO_LOOK;
 }
 
-/** The look a `placeBuilding` command names its house by: `buildingType` as `tribe` builds it, or as
- *  the map `record` names it. */
-export function placingHouse(
-  content: ContentSet,
-  buildingType: number,
-  tribe: number,
-  record?: string,
-): HouseKey {
-  return { look: placingLook(content, buildingType, tribe, record) };
+/** The look a `placeBuilding` command names its house by: `buildingType` as `tribe` builds it. */
+export function placingHouse(content: ContentSet, buildingType: number, tribe: number): HouseKey {
+  return { look: builtLook(content, buildingType, tribe) };
 }
 
 /** The identity fields of a `Building` component an authored setup stands directly, named as
  *  {@link placingHouse} names them. */
-export function standingHouse(
-  content: ContentSet,
-  buildingType: number,
-  tribe: number,
-  record?: string,
-): StandingHouseFields {
-  return { buildingType, look: placingLook(content, buildingType, tribe, record) };
+export function standingHouse(content: ContentSet, buildingType: number, tribe: number): StandingHouseFields {
+  return { buildingType, look: builtLook(content, buildingType, tribe) };
 }
 
 /** The nation whose rules the house body follows: its bow and watch band, its in-house programs, its

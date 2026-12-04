@@ -998,7 +998,14 @@ describe('build-order placement - affinity and ground rules', () => {
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('mapped sim');
     expect(
-      canPlaceBuilding(sim.world, { ...ctxOf(sim), content }, terrain, PIT_HOUSE, VIKING, ironX, ironY),
+      canPlaceBuilding(
+        sim.world,
+        { ...ctxOf(sim), content },
+        terrain,
+        placing(content, PIT_HOUSE, VIKING),
+        ironX,
+        ironY,
+      ),
     ).toBe(true);
 
     const [spot] = buildOrderModule(
@@ -1013,9 +1020,13 @@ describe('build-order placement - affinity and ground rules', () => {
       DEPOSIT_NEIGHBOURHOOD_NODES,
     );
 
-    const accept = spotAcceptor(sim.world, { ...ctxOf(sim), content }, terrain, SEAT, PIT_HOUSE, {
-      tribe: VIKING,
-    }).around(enemyFire([]), { hx: ironX, hy: ironY }, 0);
+    const accept = spotAcceptor(
+      sim.world,
+      { ...ctxOf(sim), content },
+      terrain,
+      SEAT,
+      placing(content, PIT_HOUSE, VIKING),
+    ).around(enemyFire([]), { hx: ironX, hy: ironY }, 0);
     expect(accept(ironX, ironY)).toBe(false);
     expect(accept(clayX, clayY)).toBe(true);
     expect(accept(MUSHROOM_SPOT.x, MUSHROOM_SPOT.y)).toBe(true);

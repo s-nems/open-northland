@@ -5,7 +5,7 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { halfCellMapFromCells, Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { canPlaceBuilding, createSignpost, signpostNetwork } from '../../../src/systems/index.js';
-import { lookBuiltBy, placing } from '../../fixtures/buildings.js';
+import { lookBuiltBy, placing, typeHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import {
   buildingsPlaced,
@@ -102,9 +102,16 @@ describe('building over signposts', () => {
         .placementProbe(lookBuiltBy(sim.content, HUT, VIKING).id, { player: P1 })
         ?.canPlace(ANCHOR.x, ANCHOR.y),
     ).toBe(true);
-    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrainOf(sim), HUT, undefined, ANCHOR.x, ANCHOR.y)).toBe(
-      true,
-    );
+    expect(
+      canPlaceBuilding(
+        sim.world,
+        ctxOf(sim),
+        terrainOf(sim),
+        typeHouse(sim.content, HUT),
+        ANCHOR.x,
+        ANCHOR.y,
+      ),
+    ).toBe(true);
   });
 
   it("pushes a rival's post aside and keeps it in the rival's network", () => {
@@ -203,7 +210,7 @@ describe('building over signposts', () => {
         ...base,
         tribes: [...base.tribes, { typeId: tribe, id: 'winged' }],
         buildings: base.buildings.map((b) =>
-          b.typeId === HUT ? { ...b, tribeVariants: [{ tribe, footprint }] } : b,
+          b.typeId === HUT ? { ...b, looks: [{ nation: tribe, footprint }] } : b,
         ),
       }),
     );

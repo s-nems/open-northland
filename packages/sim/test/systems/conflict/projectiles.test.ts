@@ -71,7 +71,7 @@ import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
  */
 
 const VIKING = 1; // a civilization tribe (carries a jobEnables tech edge)
-const FRANK = 2; // a different tribe with NO record - a valid civ enemy (not an animal), the target
+const FRANK = 2; // a different tribe with no animal record - a valid civ enemy, the target
 const ARCHER = 40; // the short-bow soldier job (real jobtypes id) - binds the bow by (tribe, job)
 const HERO = 70; // a hero trade, by its `hero` id prefix, carrying the same bow
 const HERO_BOW = 21;

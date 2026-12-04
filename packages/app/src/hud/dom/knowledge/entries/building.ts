@@ -1,4 +1,4 @@
-import { buildingFootprintFor, PRAYER_SITE } from '@open-northland/data';
+import { PRAYER_SITE } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import { JOB_SOLDIER_UNARMED } from '../../../../catalog/jobs.js';
 import { countText, formatMessage, messages } from '../../../../i18n/index.js';
@@ -239,9 +239,9 @@ function levelsBlock(context: KnowledgeContext, building: KnowledgeBuilding): En
   return { node: section(copy().building.levels, row), side: true };
 }
 
-/** A footprint's width and height in steps; null for a type with none. */
+/** The width and height in steps of the footprint `tribe`'s look stands on; null for a look with none. */
 export function footprintSize(building: KnowledgeBuilding, tribe: number): string | null {
-  const blocked = buildingFootprintFor(building.row, tribe)?.blocked ?? [];
+  const blocked = building.houses.get(tribe)?.footprint?.blocked ?? [];
   if (blocked.length === 0) return null;
   const across = blocked.map((cell) => cell.dx);
   const down = blocked.map((cell) => cell.dy);

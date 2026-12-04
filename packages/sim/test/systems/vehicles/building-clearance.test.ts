@@ -95,10 +95,15 @@ describe('buildings displace vehicles', () => {
     const e = cart(sim);
     const terrain = terrainOf(sim);
     const ctx = ctxOf(sim);
-    expect(canPlaceBuilding(sim.world, ctx, terrain, HUT, VIKING, PLOT.hx, PLOT.hy)).toBe(true);
-    expect(placementProbe(sim.world, sim.content, terrain, HUT, VIKING).canPlace(PLOT.hx, PLOT.hy)).toBe(
-      true,
-    );
+    expect(
+      canPlaceBuilding(sim.world, ctx, terrain, placing(ctx.content, HUT, VIKING), PLOT.hx, PLOT.hy),
+    ).toBe(true);
+    expect(
+      placementProbe(sim.world, sim.content, terrain, placing(sim.content, HUT, VIKING)).canPlace(
+        PLOT.hx,
+        PLOT.hy,
+      ),
+    ).toBe(true);
     expect(canPlaceWorkFlag(sim.world, ctx, terrain, terrain.nodeAt(PLOT.hx, PLOT.hy))).toBe(false);
     expect(
       canPlacePalisadeAnchor(
@@ -131,9 +136,16 @@ describe('buildings displace vehicles', () => {
     const sim = mappedSim();
     place(sim);
     cart(sim);
-    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrainOf(sim), HUT, VIKING, PLOT.hx, PLOT.hy)).toBe(
-      false,
-    );
+    expect(
+      canPlaceBuilding(
+        sim.world,
+        ctxOf(sim),
+        terrainOf(sim),
+        placing(sim.content, HUT, VIKING),
+        PLOT.hx,
+        PLOT.hy,
+      ),
+    ).toBe(false);
     place(sim);
     expect([...sim.world.query(Building)]).toHaveLength(1);
   });
@@ -195,7 +207,9 @@ describe('buildings displace vehicles', () => {
       });
       sim.world.add(wall, PalisadeBlocking, {});
     }
-    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, HUT, VIKING, PLOT.hx, PLOT.hy)).toBe(true);
+    expect(
+      canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HUT, VIKING), PLOT.hx, PLOT.hy),
+    ).toBe(true);
     place(sim);
     expect([...sim.world.query(Building)]).toHaveLength(1);
     expect(anchor(sim, e)).not.toEqual(before);

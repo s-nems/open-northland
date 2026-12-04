@@ -60,8 +60,8 @@ export interface UnitPreviewDeps {
   ) =>
     | { readonly look: number; readonly typeId: number; readonly tribe: number; readonly record: string }
     | undefined;
-  /** The footprint a house of `typeId` stands on as `tribe`'s `record`. */
-  readonly footprintOf: (typeId: number, tribe: number, record: string) => BuildingFootprint | undefined;
+  /** The footprint a house standing as `look`, its row in `buildingLooks`, stands on. */
+  readonly footprintOf: (look: number) => BuildingFootprint | undefined;
   readonly plotAt: GhostPlotAt;
   readonly ownerColour: (player: number) => number;
 }
@@ -115,7 +115,7 @@ export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
     if (unit.kind !== 'building') return null;
     const type = deps.houseType(unit);
     if (type === undefined) return null;
-    const plot = deps.plotAt(deps.footprintOf(type.typeId, type.tribe, type.record), unit.hx, unit.hy);
+    const plot = deps.plotAt(deps.footprintOf(type.look), unit.hx, unit.hy);
     return {
       kind: 'building',
       col: unit.hx,

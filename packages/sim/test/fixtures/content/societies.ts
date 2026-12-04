@@ -79,6 +79,8 @@ export const societyContent = {
         { requirement: 'train', target: 'good', targetId: 2, amount: 999, experienceTypes: [77] },
       ],
     },
+    // A second nation with no rules of its own, whose building set gives a test another nation's houses.
+    { typeId: 2, id: 'frank' },
     {
       // A PASSIVE animal tribe (typeId 9): its `animaltypes` record below leaves every behaviour flag
       // at its default, which is what makes it wildlife (`isAnimalTribe`) without making it hostile.

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Building, Health } from '../../../../src/components/index.js';
 import { Simulation } from '../../../../src/index.js';
 import { buildingBlockedCells, canPlaceBuilding } from '../../../../src/systems/index.js';
-import { lookBuiltBy, placing } from '../../../fixtures/buildings.js';
+import { lookBuiltBy, namedHouse, placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { ctxOf, grassMap, HUT, placedBuilding, placementContent, terrainOf, VIKING } from './support.js';
 
@@ -30,8 +30,8 @@ function tribeVariantSim(): Simulation {
           ? {
               ...b,
               hitpoints: HUT_HITPOINTS,
-              tribeVariants: [
-                { tribe: SARACEN, footprint: SARACEN_HUT_FOOTPRINT, hitpoints: SARACEN_HUT_HITPOINTS },
+              looks: [
+                { nation: SARACEN, footprint: SARACEN_HUT_FOOTPRINT, hitpoints: SARACEN_HUT_HITPOINTS },
               ],
             }
           : b,
@@ -47,8 +47,12 @@ describe("a building type's per-tribe footprint and life pool", () => {
     const terrain = terrainOf(sim);
     // Four nodes from the east edge the viking reserve (to dx 2) fits; the saracen one (to dx 5) runs off.
     const nearEdge = terrain.width - 4;
-    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, HUT, VIKING, nearEdge, 6)).toBe(true);
-    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, HUT, SARACEN, nearEdge, 6)).toBe(false);
+    expect(
+      canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HUT, VIKING), nearEdge, 6),
+    ).toBe(true);
+    expect(
+      canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HUT, SARACEN), nearEdge, 6),
+    ).toBe(false);
 
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, SARACEN), x: 2, y: 2 });
     sim.step();
@@ -57,8 +61,12 @@ describe("a building type's per-tribe footprint and life pool", () => {
     expect(blocked.has(terrain.nodeAt(3, 3))).toBe(false); // the viking body's growth cell
     // The saracen reserve runs to x = 7, so a viking hut whose own reserve starts there is refused and one
     // a node further east is not.
-    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, HUT, VIKING, 8, 2)).toBe(false);
-    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, HUT, VIKING, 9, 2)).toBe(true);
+    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HUT, VIKING), 8, 2)).toBe(
+      false,
+    );
+    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HUT, VIKING), 9, 2)).toBe(
+      true,
+    );
   });
 
   it("answers the placement grid with each tribe's footprint, a paper waiving only the technology gate", () => {
@@ -84,8 +92,8 @@ describe("a building type's per-tribe footprint and life pool", () => {
   });
 });
 
-describe("a house record's own footprint", () => {
-  const HALL = 'viking hall';
+describe("a named look's own footprint", () => {
+  const HALL = 'hall';
 
   function recordSim(): Simulation {
     const base = placementContent();
@@ -96,7 +104,7 @@ describe("a house record's own footprint", () => {
           b.typeId === HUT
             ? {
                 ...b,
-                recordFootprints: [{ tribe: VIKING, editName: HALL, footprint: SARACEN_HUT_FOOTPRINT }],
+                looks: [{ nation: VIKING, variant: HALL, footprint: SARACEN_HUT_FOOTPRINT }],
               }
             : b,
         ),
@@ -105,22 +113,16 @@ describe("a house record's own footprint", () => {
     return new Simulation({ seed: 1, content, map: grassMap(16, 16) });
   }
 
-  it("blocks the named record's body and keeps the default for a record without one", () => {
+  it("blocks the named look's body and keeps the default look's", () => {
     const sim = recordSim();
     const terrain = terrainOf(sim);
-    const place = (y: number, record: string): void =>
-      sim.enqueueSetup({
-        kind: 'placeBuilding',
-        ...placing(sim.content, HUT, VIKING, record),
-        x: 2,
-        y,
-        force: true,
-      });
-    place(2, HALL);
-    place(10, 'viking hut');
+    const place = (y: number, house: { readonly look: number }): void =>
+      sim.enqueueSetup({ kind: 'placeBuilding', ...house, x: 2, y, force: true });
+    place(2, namedHouse(sim.content, HUT, VIKING, HALL));
+    place(10, placing(sim.content, HUT, VIKING));
     sim.step();
     expect(sim.world.get(placedBuilding(sim, 0), Building).look).toBe(
-      placing(sim.content, HUT, VIKING, HALL).look,
+      namedHouse(sim.content, HUT, VIKING, HALL).look,
     );
     expect(sim.world.get(placedBuilding(sim, 1), Building).look).toBe(placing(sim.content, HUT, VIKING).look);
     const blocked = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
@@ -134,10 +136,9 @@ describe("a house record's own footprint", () => {
     // Four nodes from the east edge the default hut's reserve fits and the longer hall's runs off.
     const nearEdge = terrain.width - 4;
     const area = { minHx: nearEdge, minHy: 6, maxHx: nearEdge, maxHy: 6 };
-    const accepts = (record?: string): number | undefined =>
-      sim.placementAnswer(placing(sim.content, HUT, VIKING, record).look, area)?.accepted[0];
-    expect(accepts()).toBe(1);
-    expect(accepts(HALL)).toBe(0);
-    expect(accepts('viking hut')).toBe(1);
+    const accepts = (house: { readonly look: number }): number | undefined =>
+      sim.placementAnswer(house.look, area)?.accepted[0];
+    expect(accepts(placing(sim.content, HUT, VIKING))).toBe(1);
+    expect(accepts(namedHouse(sim.content, HUT, VIKING, HALL))).toBe(0);
   });
 });

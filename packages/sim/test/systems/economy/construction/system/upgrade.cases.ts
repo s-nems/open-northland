@@ -19,7 +19,7 @@ import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../../src/index.js';
 import { assembleBuilding } from '../../../../../src/systems/command/placement.js';
 import { constructionSystem, stockCapacity } from '../../../../../src/systems/index.js';
-import { lookBuiltBy, retribeHouse, standingHouse } from '../../../../fixtures/buildings.js';
+import { lookBuiltBy, namedHouse, retribeHouse, standingHouse } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import { housingCapacity } from '../../../../fixtures/housing.js';
 import {
@@ -351,7 +351,7 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
             ? {
                 ...b,
                 hitpoints: L1_HITPOINTS,
-                tribeVariants: [{ tribe: SARACEN, hitpoints: SARACEN_L1_HITPOINTS }],
+                looks: [{ nation: SARACEN, hitpoints: SARACEN_L1_HITPOINTS }],
               }
             : b,
         ),
@@ -372,19 +372,24 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
 
   it("keeps the house's variant where the next tier has it, else takes that tier's default look", () => {
     const PATRICIAN = 'patrician';
-    const patrician = { tribe: VIKING, editName: PATRICIAN, footprint: { blocked: [] }, mapOnly: true };
+    const patrician = {
+      nation: VIKING,
+      variant: PATRICIAN,
+      footprint: { blocked: [] },
+      mapOnly: true,
+    } as const;
     const base = levelChainContent();
     const content = parseContentSet(
       withLooks({
         ...base,
         buildings: base.buildings.map((b) =>
-          b.typeId === HOME_L0 || b.typeId === HOME_L1 ? { ...b, recordFootprints: [patrician] } : b,
+          b.typeId === HOME_L0 || b.typeId === HOME_L1 ? { ...b, looks: [patrician] } : b,
         ),
       }),
     );
     const sim = new Simulation({ seed: 1, content });
     const e = placeBuiltHome(sim, HOME_L0, 0);
-    sim.world.mut(e, Building).look = standingHouse(sim.content, HOME_L0, VIKING, PATRICIAN).look;
+    sim.world.mut(e, Building).look = namedHouse(sim.content, HOME_L0, VIKING, PATRICIAN).look;
     const finishUpgrade = (bill: Map<number, number>): number => {
       sim.enqueueSetup({ kind: 'upgradeBuilding', building: e });
       sim.step();
@@ -395,7 +400,7 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     };
 
     expect(finishUpgrade(new Map([[STONE, 2]]))).toBe(
-      standingHouse(sim.content, HOME_L1, VIKING, PATRICIAN).look,
+      namedHouse(sim.content, HOME_L1, VIKING, PATRICIAN).look,
     );
     expect(finishUpgrade(new Map([[WOOD, 1]]))).toBe(lookBuiltBy(sim.content, HOME_L2, VIKING).id);
   });

@@ -62,7 +62,10 @@ export function constructionContent(): ContentSet {
   return parseContentSet(
     withLooks({
       manifest: TEST_MANIFEST,
-      tribes: [{ typeId: VIKING, id: 'viking' }],
+      tribes: [
+        { typeId: VIKING, id: 'viking' },
+        { typeId: FRANK, id: 'frank' },
+      ],
       goods: [
         { typeId: 0, id: 'none' },
         { typeId: STONE, id: 'stone' },

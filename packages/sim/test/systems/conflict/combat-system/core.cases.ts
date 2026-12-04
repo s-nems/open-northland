@@ -146,10 +146,10 @@ describe('combatSystem - target selection + issuing the attack atomic', () => {
     expect(sim.world.has(wolf, CurrentAtomic)).toBe(false);
   });
 
-  it('still targets a different-tribe combatant that has NO record (not reclassified as an animal)', () => {
+  it('still targets a different-tribe combatant that has no animal record (not reclassified as an animal)', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
     const viking = fighterAt(sim, 0, 0, VIKING, WOODCUTTER);
-    const frank = fighterAt(sim, 1, 0, FRANK, WOODCUTTER); // tribe 2 - no record in the fixture
+    const frank = fighterAt(sim, 1, 0, FRANK, WOODCUTTER); // tribe 2 - no animal record in the fixture
 
     combatSystem(sim.world, ctxOf(sim));
 

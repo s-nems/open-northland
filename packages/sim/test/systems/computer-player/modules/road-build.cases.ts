@@ -261,11 +261,13 @@ describe('road build module (roadBuild)', () => {
     const sim = roadSim(1, 0);
     const terrain = terrainOf(sim);
     const accept = () =>
-      spotAcceptor(sim.world, ctxOf(sim, sim.tick), terrain, SEAT, HOME_TYPE, { tribe: VIKING }).around(
-        enemyFire([]),
-        { hx: MIDWAY.x, hy: MIDWAY.y },
-        0,
-      );
+      spotAcceptor(
+        sim.world,
+        ctxOf(sim, sim.tick),
+        terrain,
+        SEAT,
+        placing(sim.content, HOME_TYPE, VIKING),
+      ).around(enemyFire([]), { hx: MIDWAY.x, hy: MIDWAY.y }, 0);
     const road = { x: MIDWAY.x, y: MIDWAY.y };
     const site = { x: MIDWAY.x + SITE_SPACING, y: MIDWAY.y };
     expect(accept()(road.x, road.y)).toBe(true);

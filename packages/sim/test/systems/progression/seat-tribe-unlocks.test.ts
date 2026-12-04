@@ -66,7 +66,7 @@ function twoTribeContent(technology = false): ContentSet {
     withLooks({
       ...base,
       tribes: [
-        ...base.tribes.filter((tribe) => tribe.typeId !== VIKING),
+        ...base.tribes.filter((tribe) => tribe.typeId !== VIKING && tribe.typeId !== FRANK),
         tabled,
         { ...tabled, typeId: FRANK, id: 'frank' },
       ],

@@ -89,8 +89,6 @@ export interface MissionSeatTribe {
   readonly player: number;
   readonly authored: number;
   readonly chosen: number;
-  /** The building types the chosen civilization draws; a house of any other type keeps its people. */
-  readonly drawnBuildings: readonly number[];
 }
 
 /** Whether `held` of `total` goals satisfies the rule (`MISSIONS.md`, "Execution model"). A mission

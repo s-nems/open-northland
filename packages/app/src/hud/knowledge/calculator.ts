@@ -123,7 +123,7 @@ export function weaponFor(base: KnowledgeBase, tribe: number, id: string): Knowl
 }
 
 function firstBuilding(base: KnowledgeBase): KnowledgeBuilding | undefined {
-  return base.buildings.find((b) => b.hitpoints !== null);
+  return base.buildings.find((b) => b.canFall);
 }
 
 export function initialCalculator(base: KnowledgeBase, tribe: number): CalculatorState {

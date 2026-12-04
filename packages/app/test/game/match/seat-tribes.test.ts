@@ -261,9 +261,7 @@ describe('seatTribeRemap', () => {
         SARACEN,
       ],
     );
-    expect(seated.seatTribes).toEqual([
-      { player: 0, authored: VIKING, chosen: SARACEN, drawnBuildings: [BARRACKS] },
-    ]);
+    expect(seated.seatTribes).toEqual([{ player: 0, authored: VIKING, chosen: SARACEN }]);
   });
 });
 

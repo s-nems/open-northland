@@ -1,4 +1,4 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AiControl,
@@ -66,6 +66,7 @@ import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { placing, retribeHouse } from '../../fixtures/buildings.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import { distanceFromWalls } from '../../fixtures/walls.js';
 
@@ -122,8 +123,8 @@ function splitNodeMap(width: number, height: number, waterX: number): TerrainMap
   return { resolution: 'half-cell', width, height, typeIds };
 }
 
-function aiSim(map: TerrainMap = grassNodeMap(128, 96)): Simulation {
-  return new Simulation({ seed: 1, content: aiContent(), map });
+function aiSim(map: TerrainMap = grassNodeMap(128, 96), content = aiContent()): Simulation {
+  return new Simulation({ seed: 1, content, map });
 }
 
 function ctxOf(sim: Simulation, seed = EAGER_SEED): SystemContext {
@@ -513,7 +514,11 @@ describe('ai defence - the tower garrison', () => {
   });
 
   it('walls its archers into its own tower of another tribe', () => {
-    const sim = aiSim();
+    const base = aiContent();
+    const sim = aiSim(
+      grassNodeMap(128, 96),
+      parseContentSet(withLooks({ ...base, tribes: [...base.tribes, { typeId: FRANK, id: 'frank' }] })),
+    );
     const tower = place(sim, TOWER_TYPE, SEAT_TOWER);
     retribeHouse(sim.content, sim.world.mut(tower, Building), FRANK);
     spawn(sim, TOWER_GARRISON_ARCHERS, { x: SEAT_TOWER.x + 6, y: SEAT_TOWER.y }, BOWMAN);

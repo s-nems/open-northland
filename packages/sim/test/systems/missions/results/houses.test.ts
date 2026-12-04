@@ -73,16 +73,18 @@ function wonderContent(): ContentSet {
   );
 }
 
-/** {@link wonderContent} with the viking set's wonder drawn at its first stage alone, while the other sets'
- *  draw all three. */
+/** {@link wonderContent} with the wonder's default look drawn at its first stage alone, beside a second
+ *  look of the wonder that draws all three. */
 function oneStageWonderContent(): ContentSet {
   const base = wonderContent();
-  const vikingSet = base.tribes.find((tribe) => tribe.typeId === VIKING)?.buildingSet;
+  const wonder = base.buildingLooks.find((look) => look.typeId === WONDER);
+  if (wonder === undefined) throw new Error('the fixture has no wonder look');
   return parseContentSet({
     ...base,
-    buildingLooks: base.buildingLooks.map((look) =>
-      look.set === vikingSet && look.typeId === WONDER ? { ...look, stageLevels: [0] } : look,
-    ),
+    buildingLooks: [
+      ...base.buildingLooks.map((look) => (look === wonder ? { ...look, stageLevels: [0] } : look)),
+      { ...wonder, variant: 'full' },
+    ],
   });
 }
 

@@ -298,7 +298,7 @@ describe('the openChest order', () => {
         withLooks({
           ...base,
           tribes: [
-            ...base.tribes,
+            ...base.tribes.filter((tribe) => tribe.typeId !== 2),
             { ...home, typeId: 2, id: 'frank' },
             { ...home, typeId: 3, id: 'byzantine' },
           ],

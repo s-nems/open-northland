@@ -140,7 +140,7 @@ export function rebuildOrders(
     if (site === null) continue;
     let acceptor = acceptors.get(site.id);
     if (acceptor === undefined) {
-      acceptor = spotAcceptor(world, ctx, terrain, seat, site.typeId, { look: site.id });
+      acceptor = spotAcceptor(world, ctx, terrain, seat, { look: site.id });
       acceptors.set(site.id, acceptor);
     }
     const centre = { hx: house.hx, hy: house.hy };

@@ -5,7 +5,7 @@ import { assembleBuilding } from '../../../src/systems/command/placement.js';
 import { placeCarcass } from '../../../src/systems/economy/carcasses.js';
 import { canPlaceBuilding } from '../../../src/systems/index.js';
 import { resourcesAtNode } from '../../../src/systems/spatial/resources.js';
-import { lookBuiltBy } from '../../fixtures/buildings.js';
+import { lookBuiltBy, placing } from '../../fixtures/buildings.js';
 import { CADAVER_ATOMIC, MEAT, TEST_HUT, VIKING } from './resource-footprint/content.js';
 import { ctxOf, mappedSim, placeResource, placeSettler, terrainOf } from './resource-footprint/support.js';
 
@@ -18,7 +18,9 @@ describe('a carcass under a building site', () => {
     const sim = mappedSim();
     const terrain = terrainOf(sim);
     placeResource(sim, MEAT, CADAVER_ATOMIC, AT.hx, AT.hy);
-    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, TEST_HUT, VIKING, AT.hx, AT.hy)).toBe(false);
+    expect(
+      canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, TEST_HUT, VIKING), AT.hx, AT.hy),
+    ).toBe(false);
 
     const hunted = mappedSim();
     const hunter = placeSettler(hunted, IDLE, 0, 0);
@@ -28,7 +30,14 @@ describe('a carcass under a building site', () => {
       killedBy: hunter,
     });
     expect(
-      canPlaceBuilding(hunted.world, ctxOf(hunted), terrainOf(hunted), TEST_HUT, VIKING, AT.hx, AT.hy),
+      canPlaceBuilding(
+        hunted.world,
+        ctxOf(hunted),
+        terrainOf(hunted),
+        placing(hunted.content, TEST_HUT, VIKING),
+        AT.hx,
+        AT.hy,
+      ),
     ).toBe(true);
   });
 

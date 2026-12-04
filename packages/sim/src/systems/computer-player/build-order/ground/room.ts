@@ -18,7 +18,8 @@ import { buildingTypeByContentId, countedTiers } from '../../../ai-shared/conten
 import type { EnemyFire } from '../../../ai-shared/military/defence/index.js';
 import { firstRingNode } from '../../../ai-shared/node-geometry.js';
 import type { SystemContext } from '../../../context.js';
-import { ANCHOR_ONLY, buildingFootprintOf, translatedCells } from '../../../footprint/geometry.js';
+import { ANCHOR_ONLY, houseFootprintOf, translatedCells } from '../../../footprint/geometry.js';
+import { placingHouse } from '../../../readviews/index.js';
 import { seatBaseLand } from '../../base.js';
 import { HOUSING_HOMES_CAP } from '../order/default-order.js';
 import { overflowBuildReachNodes, STALLED_PLACEMENT_RETRY_DECISIONS } from '../order/limits.js';
@@ -102,7 +103,8 @@ export function freeHomeZones(
   if (max <= 0) return 0;
   const home = buildingTypeByContentId(ctx.content, ROOM_HOME_BUILDING);
   if (home === undefined) return 0;
-  const zone = buildingFootprintOf(ctx.content, home.typeId, tribe)?.reserved ?? ANCHOR_ONLY;
+  const zone =
+    houseFootprintOf(ctx.content, placingHouse(ctx.content, home.typeId, tribe))?.reserved ?? ANCHOR_ONLY;
   const fan = area.radius;
   const within = area.contains;
   const accept = seatSpotAcceptor(world, ctx, terrain, player, home.typeId, tribe).around(

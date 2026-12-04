@@ -292,10 +292,10 @@ describe('CommandSystem - buildings and demolition', () => {
     expect([...sim.world.query(Building)]).toHaveLength(1);
   });
 
-  it('gates nothing for a tribe absent from the tribe table (no tech-graph data)', () => {
+  it('gates nothing for a nation without tech-graph data', () => {
     const sim = fresh();
-    // The FRANK tribe has no TribeType in the fixture, so its tech-graph gates nothing - even the
-    // otherwise-locked smithy places (a map with no tribe data still gets its start buildings).
+    // The fixture's FRANK nation carries no tech graph, so it gates nothing - even the otherwise-locked
+    // smithy places (a map with no tribe data still gets its start buildings).
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, SMITHY, FRANK), x: 0, y: 0 });
     sim.step();
     expect([...sim.world.query(Building)]).toHaveLength(1);

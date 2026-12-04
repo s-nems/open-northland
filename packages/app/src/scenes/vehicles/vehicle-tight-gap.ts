@@ -1,4 +1,4 @@
-import { buildingFootprintFor, footprintCellDx, hexDistanceBetween } from '@open-northland/data';
+import { footprintCellDx, hexDistanceBetween } from '@open-northland/data';
 import {
   cellAnchorNode,
   components,
@@ -99,9 +99,8 @@ export interface TightGapLane extends LaneSpec {
 /** The walk-blocked nodes of a house anchored at `(hx, BARRIER_HY)`, or its anchor alone under a
  *  footprint that blocks nothing. */
 function houseBody(sim: Simulation, hx: number): HalfCellNode[] {
-  const typeId = resolveVikingBuilding(HOUSE).typeId;
-  const def = sim.content.buildings.find((b) => b.typeId === typeId);
-  const cells = def === undefined ? [] : (buildingFootprintFor(def, PRIMARY_TRIBE)?.blocked ?? []);
+  const house = systems.placingHouse(sim.content, resolveVikingBuilding(HOUSE).typeId, PRIMARY_TRIBE);
+  const cells = systems.houseFootprintOf(sim.content, house)?.blocked ?? [];
   if (cells.length === 0) return [{ hx, hy: BARRIER_HY }];
   return cells.map((c) => ({ hx: hx + footprintCellDx(BARRIER_HY, c), hy: BARRIER_HY + c.dy }));
 }

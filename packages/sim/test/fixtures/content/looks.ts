@@ -1,28 +1,36 @@
+import { BUILDING_KIND } from '@open-northland/data';
+
 /** The bob fields of a synthetic record: no atlas draws it. */
 const SYNTHETIC_BODY = { bmd: 'synthetic', paletteName: 'synthetic', bobId: 0 } as const;
-/** The set every nation shares; it holds every type at the values a tribe without a set stands it on. */
+/** The set every nation shares, as the pack's walls and wonders sets. */
 const SHARED_SET = 'shared';
-/** The record tribe of a shared look: a shared set belongs to no nation. */
-const SHARED_RECORD_TRIBE = 0;
+/** The record tribe of a shared look in a literal without a nation tribe. */
+const NO_NATION_RECORD_TRIBE = 0;
 const LOOK_ID = /^[a-z][a-z0-9_]*$/;
+
+/** A look a building literal states for one nation: without a `variant` it replaces that nation's
+ *  default look's values, with one it is a further look of the pair, after the default. */
+export interface SourceLook {
+  readonly nation: number;
+  readonly variant?: string | undefined;
+  readonly footprint?: unknown;
+  readonly hitpoints?: number | undefined;
+  readonly mapOnly?: true | undefined;
+}
 
 interface SourceBuilding {
   readonly typeId: number;
   readonly id: string;
+  readonly kind?: string | undefined;
+  readonly upgradeTarget?: number | undefined;
+  /** Every look's footprint and hit points, where a {@link SourceLook} states none of its own. */
   readonly footprint?: unknown;
   readonly hitpoints?: number | undefined;
-  readonly upgradeTarget?: number | undefined;
-  readonly tribeVariants?: readonly {
-    readonly tribe: number;
-    readonly footprint?: unknown;
-    readonly hitpoints?: number | undefined;
-  }[];
-  readonly recordFootprints?: readonly {
-    readonly tribe: number;
-    readonly editName: string;
-    readonly footprint: unknown;
-    readonly mapOnly?: boolean | undefined;
-  }[];
+  readonly looks?: readonly SourceLook[] | undefined;
+  /** The nations whose sets hold the type; every nation's when absent. */
+  readonly nations?: readonly number[] | undefined;
+  /** The type stands only in the set every nation shares, as the pack's walls do; a wonder always does. */
+  readonly shared?: true | undefined;
 }
 
 interface SourceTribe {
@@ -40,12 +48,24 @@ interface SourceBob {
   readonly editName?: string | undefined;
 }
 
-/** The lanes a content literal derives its looks from. */
+/** The lanes a content literal derives its looks from: an earlier call's sets and looks state the values
+ *  of a building that states none of its own. */
 export interface LookSource {
   readonly buildings?: readonly SourceBuilding[];
   readonly tribes?: readonly SourceTribe[];
   readonly animals?: readonly { readonly tribeType: number }[];
   readonly buildingBobs?: readonly SourceBob[];
+  readonly buildingSets?: readonly { readonly id: string; readonly nation?: number | undefined }[];
+  readonly buildingLooks?: readonly EarlierLook[];
+}
+
+interface EarlierLook {
+  readonly set: string;
+  readonly typeId: number;
+  readonly variant?: string | undefined;
+  readonly mapOnly?: true | undefined;
+  readonly footprint?: unknown;
+  readonly hitpoints?: number | undefined;
 }
 
 interface LookRow {
@@ -60,19 +80,31 @@ interface LookRow {
 }
 
 type LookLane = 'buildingSets' | 'buildingLooks' | 'buildingBobs' | 'tribes';
+/** The fields a building literal states its looks by, which the building row itself does not keep. */
+type LookFields = 'footprint' | 'hitpoints' | 'looks' | 'nations' | 'shared';
+
+type Derived<T extends LookSource> = Omit<T, LookLane | 'buildings'> &
+  Record<LookLane, unknown[]> & {
+    buildings: Omit<NonNullable<T['buildings']>[number], LookFields>[];
+  };
 
 /**
- * `raw` with its building sets and looks rebuilt: a set per nation tribe (no animal record, no monster
- * rules) and a {@link SHARED_SET}, each holding every type at the values `buildingFootprintFor` and
- * `buildingHitpointsFor` give that tribe (a record footprint adds a named look), staged from the type's
- * chain rung to the highest level an authored bob row draws. Rows an earlier call derived are replaced.
+ * `raw` with its building sets and looks rebuilt the way the pack groups them: a set per nation tribe (no
+ * animal record, no monster rules) holding each type the building states no `nations` for or names that
+ * nation in, and one {@link SHARED_SET} holding the wonders and the types marked `shared`, drawn by one
+ * record tribe for every nation (the lowest nation, as the pack draws every nation's wall with the viking
+ * record). A literal without a nation tribe stands every type in the shared set. Each look stands on its
+ * building's `footprint` and `hitpoints` unless a stated {@link SourceLook} gives its own, staged from the
+ * type's chain rung to the highest level an authored bob row draws. Rows an earlier call derived are
+ * replaced, and state the looks of a building that states none of its own ({@link earlierSource}).
  */
-export function withLooks<T extends LookSource>(raw: T): Omit<T, LookLane> & Record<LookLane, unknown[]> {
-  const buildings = raw.buildings ?? [];
+export function withLooks<T extends LookSource>(raw: T): Derived<T> {
+  const sources = (raw.buildings ?? []).map(earlierSource(raw));
+  const buildings: Derived<T>['buildings'] = (raw.buildings ?? []).map(bareRow);
   const authoredBobs = (raw.buildingBobs ?? []).filter((row) => row.bmd !== SYNTHETIC_BODY.bmd);
   const tribes = (raw.tribes ?? []).map(({ buildingSet: _derived, ...tribe }) => tribe);
-  if (buildings.length === 0) {
-    return { ...raw, buildingSets: [], buildingLooks: [], buildingBobs: authoredBobs, tribes };
+  if (sources.length === 0) {
+    return { ...raw, buildings, buildingSets: [], buildingLooks: [], buildingBobs: authoredBobs, tribes };
   }
   const animalTribes = new Set((raw.animals ?? []).map((animal) => animal.tribeType));
   const setOfTribe = new Map<number, string>();
@@ -84,53 +116,64 @@ export function withLooks<T extends LookSource>(raw: T): Omit<T, LookLane> & Rec
       LOOK_ID.test(tribe.id) && !taken.has(tribe.id) ? tribe.id : `tribe_${tribe.typeId}`,
     );
   }
-  const stageLevelsOf = stageLevels(buildings, authoredBobs);
+  const nations = [...setOfTribe.keys()];
+  const sharedRecordTribe = nations.length === 0 ? NO_NATION_RECORD_TRIBE : Math.min(...nations);
+  const isShared = (building: SourceBuilding): boolean =>
+    nations.length === 0 || building.shared === true || building.kind === BUILDING_KIND.wonder;
+  const stageLevelsOf = stageLevels(sources, authoredBobs);
   const looks: LookRow[] = [];
-  for (const [nation, set] of setOfTribe) {
-    for (const building of buildings) {
-      const stages = stageLevelsOf(building.typeId);
-      const variant = building.tribeVariants?.find((each) => each.tribe === nation);
-      const footprint = variant?.footprint ?? building.footprint;
-      const hitpoints = variant?.hitpoints ?? building.hitpoints;
-      const values = {
+  const pairLooks = (
+    set: string,
+    recordTribe: number,
+    nation: number | undefined,
+    building: SourceBuilding,
+  ) => {
+    const stated = (building.looks ?? []).filter((look) => look.nation === nation);
+    const own = stated.find((look) => look.variant === undefined);
+    const look = (
+      variant: string | undefined,
+      values: Pick<SourceLook, 'footprint' | 'hitpoints'> | undefined,
+    ) => {
+      const footprint = values?.footprint ?? building.footprint;
+      const hitpoints = values?.hitpoints ?? building.hitpoints;
+      return {
+        set,
+        typeId: building.typeId,
+        ...(variant === undefined ? {} : { variant }),
+        record: {
+          tribeId: recordTribe,
+          editName: `${set} ${building.id}${variant === undefined ? '' : ` ${variant}`}`,
+        },
+        stageLevels: stageLevelsOf(building.typeId),
         ...(footprint === undefined ? {} : { footprint }),
         ...(hitpoints === undefined ? {} : { hitpoints }),
       };
+    };
+    looks.push(look(undefined, own));
+    for (const named of stated) {
+      if (named.variant === undefined) continue;
       looks.push({
-        set,
-        typeId: building.typeId,
-        record: { tribeId: nation, editName: `${set} ${building.id}` },
-        stageLevels: stages,
-        ...values,
+        ...look(named.variant, named),
+        ...(named.mapOnly === true ? { mapOnly: true as const } : {}),
       });
-      for (const record of building.recordFootprints ?? []) {
-        if (record.tribe !== nation) continue;
-        looks.push({
-          set,
-          typeId: building.typeId,
-          variant: variantId(record.editName),
-          record: { tribeId: nation, editName: record.editName },
-          stageLevels: stages,
-          ...(record.mapOnly === true ? { mapOnly: true as const } : {}),
-          ...values,
-          footprint: record.footprint,
-        });
-      }
+    }
+  };
+  for (const [nation, set] of setOfTribe) {
+    for (const building of sources) {
+      if (isShared(building) || (building.nations !== undefined && !building.nations.includes(nation)))
+        continue;
+      pairLooks(set, nation, nation, building);
     }
   }
-  for (const building of buildings) {
-    looks.push({
-      set: SHARED_SET,
-      typeId: building.typeId,
-      record: { tribeId: SHARED_RECORD_TRIBE, editName: `${SHARED_SET} ${building.id}` },
-      stageLevels: stageLevelsOf(building.typeId),
-      ...(building.footprint === undefined ? {} : { footprint: building.footprint }),
-      ...(building.hitpoints === undefined ? {} : { hitpoints: building.hitpoints }),
-    });
-  }
+  const shared = sources.filter(isShared);
+  for (const building of shared) pairLooks(SHARED_SET, sharedRecordTribe, undefined, building);
   return {
     ...raw,
-    buildingSets: [...[...setOfTribe].map(([nation, id]) => ({ id, nation })), { id: SHARED_SET }],
+    buildings,
+    buildingSets: [
+      ...[...setOfTribe].map(([nation, id]) => ({ id, nation })),
+      ...(shared.length === 0 ? [] : [{ id: SHARED_SET }]),
+    ],
     buildingLooks: looks,
     buildingBobs: [...authoredBobs, ...syntheticBobs(looks, authoredBobs)],
     tribes: tribes.map((tribe) => {
@@ -140,13 +183,59 @@ export function withLooks<T extends LookSource>(raw: T): Omit<T, LookLane> & Rec
   };
 }
 
-/** A record name as a variant id: lower case, runs of other characters as one underscore. */
-function variantId(editName: string): string {
-  const slug = editName
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return LOOK_ID.test(slug) ? slug : `record_${slug}`;
+/** `building` without the fields it states its looks by. */
+function bareRow<B extends SourceBuilding>(building: B): Omit<B, LookFields> {
+  const { footprint: _f, hitpoints: _h, looks: _l, nations: _n, shared: _s, ...row } = building;
+  return row;
+}
+
+/** The source of a building as an earlier call derived its looks, for each look field the building does
+ *  not state itself: a parsed content set keeps its looks, not the fields they came from. */
+function earlierSource(raw: LookSource): (building: SourceBuilding) => SourceBuilding {
+  const nationOf = new Map((raw.buildingSets ?? []).map((set) => [set.id, set.nation]));
+  const nationSets = (raw.buildingSets ?? []).filter((set) => set.nation !== undefined).length;
+  const byType = new Map<number, EarlierLook[]>();
+  for (const look of raw.buildingLooks ?? [])
+    byType.set(look.typeId, [...(byType.get(look.typeId) ?? []), look]);
+  const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+  return (building) => {
+    const earlier = byType.get(building.typeId);
+    if (earlier === undefined) return building;
+    const defaults = earlier.filter((look) => look.variant === undefined);
+    const base = defaults.find((look) => nationOf.get(look.set) !== undefined) ?? defaults[0];
+    const footprint = building.footprint ?? base?.footprint;
+    const hitpoints = building.hitpoints ?? base?.hitpoints;
+    const stated: SourceLook[] = [];
+    const nations: number[] = [];
+    for (const look of earlier) {
+      const nation = nationOf.get(look.set);
+      if (nation === undefined) continue;
+      if (look.variant === undefined) nations.push(nation);
+      if (
+        look.variant === undefined &&
+        same(look.footprint, base?.footprint) &&
+        look.hitpoints === base?.hitpoints
+      )
+        continue;
+      stated.push({
+        nation,
+        ...(look.variant === undefined ? {} : { variant: look.variant }),
+        ...(look.footprint === undefined ? {} : { footprint: look.footprint }),
+        ...(look.hitpoints === undefined ? {} : { hitpoints: look.hitpoints }),
+        ...(look.mapOnly === true ? { mapOnly: true as const } : {}),
+      });
+    }
+    return {
+      ...building,
+      ...(footprint === undefined ? {} : { footprint }),
+      ...(hitpoints === undefined ? {} : { hitpoints }),
+      ...(building.looks !== undefined || stated.length === 0 ? {} : { looks: stated }),
+      ...(building.nations !== undefined || nations.length === nationSets ? {} : { nations }),
+      ...(building.shared !== undefined || nations.length > 0 || nationSets === 0
+        ? {}
+        : { shared: true as const }),
+    };
+  };
 }
 
 /** A type's levels, from its rung on the upgrade chain to the highest level an authored record draws it

@@ -34,8 +34,8 @@ import {
  * "Seats played as another civilization"). Whatever reaches a re-tribed seat - its own placements,
  * a seat handed to it whole, a handed id or area, a spawn for any of these - takes the chosen people
  * when it is of the seat's authored people; a thing of another people stays that people, as do a hero
- * (Bjarni stays a viking), a monster, an animal, a building type the chosen civilization has no
- * graphics for and a house of a set every nation shares (walls, wonders).
+ * (Bjarni stays a viking), a monster, an animal, a house of a type the chosen civilization's set has no
+ * look of and a house of a set every nation shares (walls, wonders).
  */
 export interface SeatTribeRemap {
   readonly changed: boolean;
@@ -64,8 +64,8 @@ type SeatLookRow = NonNullable<BuildingLookRows['buildingLooks']>[number] & {
   readonly footprint?: BuildingFootprint | undefined;
 };
 
-/** The content rows the remap reads: the drawn house types, the hero jobs and the building looks. */
-export type SeatTribeRows = Pick<AuthoredJoinRows, 'buildingBobs' | 'jobs'> &
+/** The content rows the remap reads: the hero jobs and the building looks. */
+export type SeatTribeRows = Pick<AuthoredJoinRows, 'jobs'> &
   Pick<BuildingLookRows, 'buildings' | 'buildingSets' | 'tribes'> & {
     readonly buildingLooks?: readonly SeatLookRow[];
   };
@@ -80,13 +80,6 @@ export function seatTribeRemap(flows: SeatFlows, rows: SeatTribeRows): SeatTribe
   const looks = buildingLooks(rows);
   const lookRows = rows.buildingLooks ?? [];
   const nationOfSet = new Map(looks.sets.map((set) => [set.id, set.nation]));
-  const drawn = new Map<number, Set<number>>();
-  for (const bob of rows.buildingBobs ?? []) {
-    if (bob.typeId === undefined || bob.tribeId === undefined) continue;
-    const types = drawn.get(bob.tribeId) ?? new Set<number>();
-    types.add(bob.typeId);
-    drawn.set(bob.tribeId, types);
-  }
   const heroJobs = new Set<number>();
   for (const job of rows.jobs ?? []) {
     if (job.typeId !== undefined && job.id !== undefined && systems.isHeroJobRow({ id: job.id })) {
@@ -108,7 +101,7 @@ export function seatTribeRemap(flows: SeatFlows, rows: SeatTribeRows): SeatTribe
       const nation = row === undefined ? undefined : nationOfSet.get(row.set);
       if (row === undefined || nation === undefined) return look;
       const change = flowOf(flows, 'house', thing, nation);
-      if (change === undefined || drawn.get(change.chosen)?.has(row.typeId) !== true) return look;
+      if (change === undefined) return look;
       const set = looks.setOfTribe(change.chosen);
       const chosen = set === undefined ? undefined : looks.buildDefault(set, row.typeId);
       if (chosen === undefined) return look;
@@ -121,7 +114,6 @@ export function seatTribeRemap(flows: SeatFlows, rows: SeatTribeRows): SeatTribe
       player: change.seat,
       authored: change.authored,
       chosen: change.chosen,
-      drawnBuildings: [...(drawn.get(change.chosen) ?? [])].sort((a, b) => a - b),
     })),
   };
 }

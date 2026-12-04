@@ -21,7 +21,7 @@ export const CARPENTER = 2; // the job that unlocks the SMITHY for the viking tr
 export const WOOD = 1;
 export const PLANK = 2; // the sawmill recipe's output - an HQ stock slot whose `initial` is 0
 export const VIKING = 1;
-export const FRANK = 2; // a tribe absent from the fixture's tribe table - its tech-graph gates nothing
+export const FRANK = 2; // the fixture's second nation, with no tech graph: it gates nothing
 
 /** The map catalog's wall rows these cases place: a one-post wall and a five-wide gate, closed and open. */
 export const WALL_ROW = 691;

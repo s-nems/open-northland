@@ -1,6 +1,6 @@
 import { type BuildingFootprint, sameFootprintCells as sameCellsOf } from '@open-northland/data';
 import { Building, ownerOf, Person, Settler, setSettlerTribe, Vehicle } from '../../../components/index.js';
-import { buildLook, lookById } from '../../../core/content-index/looks.js';
+import { lookById, retribedLook } from '../../../core/content-index/looks.js';
 import { contentIndex, levelOfStage, stageOfLevel } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { resizeUnitHealth } from '../../lifecycle/unit-health.js';
@@ -26,9 +26,9 @@ export function withOwners(world: World, entities: readonly Entity[]): readonly 
  * moved it. A hero keeps his people, and so does a thing that came from another re-tribed seat
  * carrying that seat's choice. A thing the seat already held was not handed: a repeated handover
  * leaves it as the build or the handover that delivered it settled it. A house of the seat's authored
- * nation takes the look the chosen nation builds its type as; it keeps its look when the chosen people
- * do not draw the type or the two looks stand on different footprint cells, as the build keeps it, so it
- * is no correction. A house of a set every nation shares never moves. A converted house keeps its health
+ * nation takes the look the chosen nation's set gives its type ({@link retribedLook}); it keeps its look
+ * when that set has no look of the type or the two looks stand on different footprint cells, as the build
+ * keeps it, so it is no correction. A house of a set every nation shares never moves. A converted house keeps its health
  * fraction of the chosen look's hit points, and its stage where the chosen look draws it, else stands at
  * its type's rung.
  */
@@ -89,10 +89,8 @@ function retribe(
   const tables = index.looks;
   const look = lookById(tables, building.look);
   // A house of a set every nation shares is no people's, so it never moves.
-  if (look?.nation === undefined || !ours(look.nation) || !seat.drawnBuildings.includes(look.typeId)) {
-    return false;
-  }
-  const chosen = buildLook(tables, seat.chosen, look.typeId);
+  if (look?.nation === undefined || !ours(look.nation)) return false;
+  const chosen = retribedLook(tables, look, seat.chosen);
   if (chosen === undefined || !sameFootprintCells(look.footprint, chosen.footprint)) return false;
   const house = world.mut(e, Building);
   const stage = stageOfLevel(index, look, house.level);

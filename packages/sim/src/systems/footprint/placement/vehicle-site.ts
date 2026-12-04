@@ -1,12 +1,12 @@
 import {
   type BuildingFootprint,
   type BuildingType,
-  buildingFootprintFor,
   footprintCellDx,
   type VehicleType,
 } from '@open-northland/data';
 import { Building, Owner, Position, UnderConstruction } from '../../../components/index.js';
 import { landscapeEditState } from '../../../components/landscape.js';
+import { buildLook, type LookEntry } from '../../../core/content-index/looks.js';
 import { type ContentIndex, contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { BlockOverlay } from '../../../nav/block-overlay.js';
@@ -236,11 +236,17 @@ export function isShipHouse(ctx: MapContext, buildingType: number): boolean {
 
 type Objection = 'none' | 'blocked' | 'occupied';
 
-/** The house a site is sought for, with the footprint its builder's tribe gives it. */
+/** The house a site is sought for, as the look its builder's tribe builds it. */
 interface SiteHouse {
   readonly house: BuildingType;
-  readonly tribe: number;
+  readonly look: LookEntry;
   readonly footprint: BuildingFootprint | undefined;
+}
+
+/** The {@link SiteHouse} `tribe` raises `house` as; undefined where it builds no look of the type. */
+function siteHouse(index: ContentIndex, house: BuildingType, tribe: number): SiteHouse | undefined {
+  const look = buildLook(index.looks, tribe, house.typeId);
+  return look === undefined ? undefined : { house, look, footprint: look.footprint };
 }
 
 /**
@@ -265,7 +271,7 @@ function landObjection(
     const node = body[i] as NodeId;
     if (parked.has(node)) return 'occupied';
   }
-  if (!canPlaceBuilding(world, ctx, terrain, site.house.typeId, site.tribe, hx, hy)) return 'blocked';
+  if (!canPlaceBuilding(world, ctx, terrain, { look: site.look.id }, hx, hy)) return 'blocked';
   const point = workPoint(terrain, site.footprint, hx, hy);
   if (point === null || terrain.componentOf(point) !== workerContinent) return 'blocked';
   const clearance = vehicleClearance(world, ctx, terrain);
@@ -400,12 +406,12 @@ export interface ShipYardSites {
   /** Whether a fresh site's body may go at `(hx, hy)`, whoever builds it ({@link waterBodyObjection}). */
   fits(hx: number, hy: number): boolean;
   /** Calls `visit` with each continent a builder could work a site anchored at `(hx, hy)` from: a fresh
-   *  one with this tribe's footprint, or a standing `site` with its own. */
+   *  one on the look this tribe builds, or a standing `site` on its own. */
   workContinents(hx: number, hy: number, visit: (continent: number) => void, site?: Entity): void;
 }
 
-/** {@link ShipYardSites} for `tribe`'s `houseType`, with no ship parked anywhere; null for a type that is not
- *  a ship house. */
+/** {@link ShipYardSites} for the look `tribe` builds `houseType` as, with no ship parked anywhere; null for a
+ *  type that is not a ship house or that `tribe` builds no look of. */
 export function shipYardSites(
   world: World,
   ctx: MapContext,
@@ -417,7 +423,8 @@ export function shipYardSites(
   const house = index.buildings.get(houseType);
   const vehicle = house?.vehicleType === undefined ? undefined : index.vehicles.get(house.vehicleType);
   if (house === undefined || vehicle === undefined || !house.ignoreContinents) return null;
-  const site: SiteHouse = { house, tribe, footprint: buildingFootprintFor(house, tribe) };
+  const site = siteHouse(index, house, tribe);
+  if (site === undefined) return null;
   const blocks = walkBlockMask(world, ctx, terrain);
   return {
     fits: (hx, hy) => waterBodyObjection(world, ctx, terrain, site, vehicle, NO_PARKED, hx, hy) === 'none',
@@ -435,7 +442,8 @@ export function shipYardSites(
 /**
  * Whether a fresh site of the ship house `houseType` fits anchored at a node for a worker on
  * `workerContinent`, by the water rule {@link findVehicleSite} applies with no ship parked there, so a
- * placement can pick ground whose yard search will succeed. Null for a type that is not a ship house.
+ * placement can pick ground whose yard search will succeed. Null for a type that is not a ship house or
+ * that `tribe` builds no look of.
  */
 export function shipYardProbe(
   world: World,
@@ -449,7 +457,8 @@ export function shipYardProbe(
   const house = index.buildings.get(houseType);
   const vehicle = house?.vehicleType === undefined ? undefined : index.vehicles.get(house.vehicleType);
   if (house === undefined || vehicle === undefined || !house.ignoreContinents) return null;
-  const site: SiteHouse = { house, tribe, footprint: buildingFootprintFor(house, tribe) };
+  const site = siteHouse(index, house, tribe);
+  if (site === undefined) return null;
   const blocks = walkBlockMask(world, ctx, terrain);
   return (hx, hy) =>
     waterObjection(world, ctx, terrain, site, vehicle, workerContinent, NO_PARKED, blocks, hx, hy) === 'none';
@@ -474,8 +483,8 @@ export function findVehicleSite(
   const index = contentIndex(ctx.content);
   const house = index.buildings.get(houseType);
   const vehicle = house?.vehicleType === undefined ? undefined : index.vehicles.get(house.vehicleType);
-  if (house === undefined || vehicle === undefined) return { kind: 'notFound' };
-  const site: SiteHouse = { house, tribe, footprint: buildingFootprintFor(house, tribe) };
+  const site = house === undefined || vehicle === undefined ? undefined : siteHouse(index, house, tribe);
+  if (house === undefined || vehicle === undefined || site === undefined) return { kind: 'notFound' };
   const workerContinent = terrain.componentOf(workerNode);
   const parked = parkedVehicleNodes(world, ctx, terrain);
   const blocks = walkBlockMask(world, ctx, terrain);

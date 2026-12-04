@@ -52,7 +52,7 @@ export const POINT = { hx: 20, hy: 20 };
 export const HUT = 30;
 export const HUT_LARGE = 31;
 
-const HUT_FOOTPRINT = {
+export const HUT_FOOTPRINT = {
   blocked: [{ dx: 0, dy: 0 }],
   familyBody: [{ dx: 0, dy: 0 }],
   reserved: [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ dx, dy }))),
@@ -63,7 +63,7 @@ export function houseContent(): ContentSet {
   return parseContentSet(
     withLooks({
       ...base,
-      tribes: [...base.tribes, { typeId: FRANK, id: 'frank' }],
+      tribes: [...base.tribes.filter((tribe) => tribe.typeId !== FRANK), { typeId: FRANK, id: 'frank' }],
       buildings: [
         ...base.buildings,
         {
