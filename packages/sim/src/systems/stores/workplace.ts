@@ -8,18 +8,20 @@ import type { ContentContext, SystemContext } from '../context.js';
 import { isTempleFuel } from '../readviews/buildings.js';
 import { exportedGoodForm, isFoodKeptAtHome } from '../readviews/food.js';
 import { livestockTribeOfGood } from '../readviews/tribes/livestock.js';
+import { recipeTablesOf } from './recipe-cost.js';
 
 // What a building type declares: its products, job slots, and stored goods. Which slots run the craft
 // and who fills them is ./operators.ts.
 
 /**
- * The union of a building type's per-product recipes: inputs summed, one output line per product. An
- * operator fetches against its own rotation's narrower `operatorRecipes` instead.
+ * The union of a building type's per-product recipes at the match's production cost: inputs summed, one
+ * output line per product. An operator fetches against its own rotation's narrower `operatorRecipes`
+ * instead.
  */
 export function mergedRecipeOf(world: World, ctx: ContentContext, building: Entity): Recipe | undefined {
   const b = world.tryGet(building, Building);
   if (b === undefined) return undefined;
-  return contentIndex(ctx.content).mergedRecipeByBuilding.get(b.buildingType);
+  return recipeTablesOf(world, ctx.content).mergedRecipeByBuilding.get(b.buildingType);
 }
 
 /**
@@ -56,8 +58,8 @@ export function recipeConsumes(inputs: readonly GoodQuantity[] | undefined, good
 }
 
 /**
- * A building's per-product recipe table keyed by product good type. Iteration follows the type's
- * `recipes` content order, so map order is deterministic.
+ * A building's per-product recipe table keyed by product good type, at the match's production cost.
+ * Iteration follows the type's `recipes` content order, so map order is deterministic.
  */
 export function recipesByProductOf(
   world: World,
@@ -66,7 +68,7 @@ export function recipesByProductOf(
 ): ReadonlyMap<number, Recipe> | undefined {
   const b = world.tryGet(building, Building);
   if (b === undefined) return undefined;
-  return contentIndex(ctx.content).recipeByProductByBuilding.get(b.buildingType);
+  return recipeTablesOf(world, ctx.content).recipeByProductByBuilding.get(b.buildingType);
 }
 
 /**

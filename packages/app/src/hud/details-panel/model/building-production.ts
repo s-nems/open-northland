@@ -9,6 +9,7 @@ import {
 } from '@open-northland/sim';
 import { entitiesUnder, idsGroupedBy } from '../../../game/snapshot/id-index.js';
 import {
+  customRulesIn,
   num,
   positionOf,
   type SnapshotEntity,
@@ -180,7 +181,7 @@ export function productionModel(
     };
   }
   const bestPct = cycleFrontRunners(ent, snapshot.tick);
-  const herdRows = livestockHerdRows(ctx, def, ent, bestPct);
+  const herdRows = livestockHerdRows(ctx, def, ent, bestPct, customRulesIn(snapshot).productionCostFactor);
   if (herdRows.length > 0) return { kind: 'recipe', rows: herdRows };
   // A self-filling house (the well, the hive) runs no craft cycle, so a production bar would never move.
   if (def?.refillsOwnStock === true) return null;
@@ -189,11 +190,12 @@ export function productionModel(
   const outputs = recipeOutputs(ctx, def).filter((o) => goodDef(ctx, o.goodType)?.vehicleHouse === undefined);
   if (outputs.length === 0) return null; // not a producer - no Production window
   const held = liveAmounts(ent.components.Stockpile);
+  const costFactor = customRulesIn(snapshot).productionCostFactor;
   const inputsByProduct = new Map<number, RecipeInputModel[]>();
   for (const recipe of def?.recipes ?? []) {
     const product = recipe.outputs[0]?.goodType;
     if (product === undefined || inputsByProduct.has(product)) continue;
-    inputsByProduct.set(product, recipeInputs(ctx, recipe.inputs, held));
+    inputsByProduct.set(product, recipeInputs(ctx, recipe.inputs, held, costFactor));
   }
   const rows = outputs.map((o) => {
     const good = goodDef(ctx, o.goodType);
@@ -245,6 +247,7 @@ function livestockHerdRows(
   def: BuildingDef | undefined,
   ent: SnapshotEntity,
   bestPct: ReadonlyMap<number, number>,
+  costFactor: number,
 ): ProductionRow[] {
   if (def === undefined || ctx.isLivestockWorkplace?.(def.typeId) !== true) return [];
   const held = liveAmounts(ent.components.Stockpile);
@@ -262,17 +265,20 @@ function livestockHerdRows(
       pct: bestPct.get(species) ?? 0,
       running: bestPct.has(species),
       // What one breeding costs.
-      inputs: recipeInputs(ctx, recipe.inputs, held),
+      inputs: recipeInputs(ctx, recipe.inputs, held, costFactor),
       ...(goodId !== undefined ? { goodId } : {}),
     });
   }
   return rows;
 }
 
+/** A batch's inputs against the shelf, each amount times the match's production cost `costFactor`, as
+ *  the sim runs every recipe but a yard-built vehicle's, which has no row here. */
 function recipeInputs(
   ctx: UnitPanelModelContext,
   inputs: readonly { goodType: number; amount: number }[],
   held: ReadonlyMap<number, number>,
+  costFactor: number,
 ): RecipeInputModel[] {
   return inputs.map((input) => {
     const goodId = goodDef(ctx, input.goodType)?.id;
@@ -280,7 +286,7 @@ function recipeInputs(
       goodType: input.goodType,
       label: goodLabel(ctx, input.goodType),
       have: held.get(input.goodType) ?? 0,
-      need: input.amount,
+      need: input.amount * costFactor,
       ...(goodId !== undefined ? { goodId } : {}),
     };
   });

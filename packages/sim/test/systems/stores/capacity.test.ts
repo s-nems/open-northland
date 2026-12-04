@@ -1,5 +1,12 @@
+import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Building, MAX_STORAGE_CAPACITY_FACTOR, Stockpile } from '../../../src/components/index.js';
+import {
+  Building,
+  MAX_PRODUCTION_COST_FACTOR,
+  MAX_STORAGE_CAPACITY_FACTOR,
+  Stockpile,
+  setCustomRules,
+} from '../../../src/components/index.js';
 import { Simulation } from '../../../src/index.js';
 import { StoreSinks } from '../../../src/systems/settlers/targets/stores/sinks.js';
 import { stockCapacity } from '../../../src/systems/stores/index.js';
@@ -9,6 +16,7 @@ import {
   ctxOf,
   grassMap,
   HEADQUARTERS,
+  PLANK,
   SAWMILL,
   VIKING,
   WOOD,
@@ -16,7 +24,31 @@ import {
 
 const HEADQUARTERS_WOOD_SLOT = 150;
 const SAWMILL_WOOD_SLOT = 20;
+const SAWMILL_PLANK_SLOT = 20;
 const FACTOR = 3;
+/** A sawmill batch's wood that its shelf holds once but not at the dearest production cost. */
+const BATCH_WOOD = 10;
+
+/** {@link testContent} with the sawmill's batch taking {@link BATCH_WOOD} wood. */
+function dearSawmillContent(): ContentSet {
+  const base = testContent();
+  return {
+    ...base,
+    buildings: base.buildings.map((building) =>
+      building.typeId !== SAWMILL
+        ? building
+        : {
+            ...building,
+            recipes: building.recipes.map((recipe) => ({
+              ...recipe,
+              inputs: recipe.inputs.map((input) =>
+                input.goodType === WOOD ? { ...input, amount: BATCH_WOOD } : input,
+              ),
+            })),
+          },
+    ),
+  };
+}
 
 describe('the storage capacity rule', () => {
   it('multiplies the storage buildings and leaves every other shelf as declared', () => {
@@ -64,5 +96,18 @@ describe('the storage capacity rule', () => {
     );
     if (hq === undefined) throw new Error('the headquarters stands');
     expect(sim.world.get(hq, Stockpile).amounts.get(WOOD)).toBe(FACTOR * HEADQUARTERS_WOOD_SLOT);
+  });
+});
+
+describe('a workshop shelf under the production cost rule', () => {
+  it('holds at least one batch of each input, and stays as declared below that', () => {
+    const sim = new Simulation({ seed: 1, content: dearSawmillContent(), map: grassMap(8, 1) });
+    const sawmill = buildingAt(sim, SAWMILL, 6, 0);
+    const ctx = ctxOf(sim);
+    expect(stockCapacity(sim.world, ctx, sawmill, WOOD)).toBe(SAWMILL_WOOD_SLOT);
+    setCustomRules(sim.world, { productionCostFactor: MAX_PRODUCTION_COST_FACTOR });
+    expect(stockCapacity(sim.world, ctx, sawmill, WOOD)).toBe(MAX_PRODUCTION_COST_FACTOR * BATCH_WOOD);
+    // The plank is no input, so its shelf keeps its size.
+    expect(stockCapacity(sim.world, ctx, sawmill, PLANK)).toBe(SAWMILL_PLANK_SLOT);
   });
 });

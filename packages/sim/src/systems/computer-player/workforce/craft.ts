@@ -31,7 +31,7 @@ import { liveWorkFlag } from '../../economy/work-flag.js';
 import { ownedFightersOf } from '../../movement/collision/owned-fighters.js';
 import { goodEnabled } from '../../progression/index.js';
 import { vehicleHouseOfGood } from '../../readviews/index.js';
-import { billTablesOf, isCarrierJob } from '../../stores/index.js';
+import { billTablesOf, isCarrierJob, recipeTablesOf } from '../../stores/index.js';
 import { vehicleIndex } from '../../vehicles/registry.js';
 import { militaryWaits, seatArchetype, seatHasSide } from '../build-order/order/seat-order.js';
 import { colonyFleetShips, colonySmallShips, colonyTradeShips } from '../colony/sea/fleet.js';
@@ -908,7 +908,7 @@ export function tuneCraftCounters(
     const counters = crew.map((e) => world.tryGet(e, ProductionCounters));
     const current = counters.map((selection) => selectedGoods(selection, recipeProducts));
     const fed = (good: number, selected: boolean): boolean =>
-      inputsInStock(ctx, supply, reserve, type, good, selected);
+      inputsInStock(world, ctx, supply, reserve, type, good, selected);
     const stock = 'wants' in plan ? stockSeats(plan, reads, products, current) : null;
     const seatPlan = 'wants' in plan ? null : plan;
     const seats = stock?.seats ?? seatPlan?.seats ?? [];
@@ -998,7 +998,8 @@ export function tuneCraftCounters(
     if (reserve.size > 0) {
       for (let i = 0; i < free.length; i++) {
         const seat = free[i] as number;
-        const kept = listed[seat]?.filter((good) => !heldBack(ctx, supply, reserve, type, good)) ?? null;
+        const kept =
+          listed[seat]?.filter((good) => !heldBack(world, ctx, supply, reserve, type, good)) ?? null;
         listed[seat] = kept === null || kept.length === 0 ? null : kept;
       }
     }
@@ -1027,6 +1028,7 @@ export function tuneCraftCounters(
  * inputs, as a vehicle built on its yard.
  */
 function inputsInStock(
+  world: World,
   ctx: SystemContext,
   supply: SeatSupply,
   reserve: ReadonlyMap<number, number>,
@@ -1034,7 +1036,7 @@ function inputsInStock(
   good: number,
   selected: boolean,
 ): boolean {
-  const recipe = contentIndex(ctx.content).recipeByProductByBuilding.get(type.typeId)?.get(good);
+  const recipe = recipeTablesOf(world, ctx.content).recipeByProductByBuilding.get(type.typeId)?.get(good);
   if (recipe === undefined) return true;
   return recipe.inputs.every(
     (input) =>
@@ -1045,13 +1047,14 @@ function inputsInStock(
 /** Whether a cycle of `good` at `type` would take an input below what the {@link fleetReserve} holds
  *  back. */
 function heldBack(
+  world: World,
   ctx: SystemContext,
   supply: SeatSupply,
   reserve: ReadonlyMap<number, number>,
   type: BuildingType,
   good: number,
 ): boolean {
-  const recipe = contentIndex(ctx.content).recipeByProductByBuilding.get(type.typeId)?.get(good);
+  const recipe = recipeTablesOf(world, ctx.content).recipeByProductByBuilding.get(type.typeId)?.get(good);
   return (
     recipe?.inputs.some((input) => {
       const held = reserve.get(input.goodType) ?? 0;

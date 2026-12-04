@@ -4,6 +4,7 @@ import {
   GroundDrop,
   Palisade,
   Position,
+  productionCostFactor,
   RoadSite,
   Stockpile,
   storageCapacityFactor,
@@ -42,12 +43,15 @@ export class StoreSinks {
   /** The storage factor the captures were taken under: a store's acceptance turns on its slot size, and
    *  the rules singleton that scales it is journaled on no store. */
   private readonly storageFactor: number;
+  /** The production cost the captures were taken under: it raises a workshop's input shelf to a batch. */
+  private readonly costFactor: number;
 
   private constructor(
     private readonly world: World,
     readonly content: ContentContext,
   ) {
     this.storageFactor = storageCapacityFactor(world);
+    this.costFactor = productionCostFactor(world);
     this.captures = new JournaledCaptures(
       world,
       {
@@ -102,7 +106,8 @@ export class StoreSinks {
     if (
       ledger === undefined ||
       ledger.content.content !== ctx.content ||
-      ledger.storageFactor !== storageCapacityFactor(world)
+      ledger.storageFactor !== storageCapacityFactor(world) ||
+      ledger.costFactor !== productionCostFactor(world)
     ) {
       if (ledger === undefined) {
         world.registerCacheVerifier('storeSinks', () => ledgers.get(world)?.verify() ?? []);

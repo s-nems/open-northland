@@ -15,6 +15,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import type { ContentContext } from '../context.js';
 import { exportedGoodForm } from '../readviews/food.js';
 import { constructionBillOf } from './construction.js';
+import { batchInputFloor } from './recipe-cost.js';
 
 /** What a position-less fixture store advertises, so a mapless fixture still accepts deposits. */
 const UNCAPPED_CAPACITY = Number.MAX_SAFE_INTEGER;
@@ -44,7 +45,9 @@ export function stockCapacity(world: World, ctx: ContentContext, store: Entity, 
       return 0;
     }
     const slot = contentIndex(ctx.content).stockSlotCapacityByBuilding.get(type.typeId)?.get(goodType) ?? 0;
-    return slot * slotCapacityFactor(type, storageCapacityFactor(world));
+    const room = slot * slotCapacityFactor(type, storageCapacityFactor(world));
+    // A slot holds at least one batch however dear the production cost makes it.
+    return slot > 0 ? Math.max(room, batchInputFloor(world, ctx.content, type.typeId, goodType)) : room;
   }
   const stock = world.tryGet(store, Stockpile);
   if (stock !== undefined && world.has(store, Position)) {

@@ -1,4 +1,5 @@
 import {
+  components,
   fx,
   ONE,
   PRODUCTION_UNLIMITED,
@@ -99,6 +100,14 @@ function equipmentWorld(): { snapshot: WorldSnapshot; ctx: UnitPanelModelContext
   const sim = createSceneSim(equipmentScene);
   sim.step();
   return { snapshot: sim.snapshot(), ctx: ctxOf(sim) };
+}
+
+/** A production cost the lobby offers. */
+const TRIPLE_PRODUCTION_COST = 3;
+
+/** The match rules' carrier, the standard game but for `changed`. */
+function rulesEntity(id: number, changed: Partial<components.CustomRuleValues>) {
+  return { id, components: { CustomRules: { ...components.standardCustomRules(), ...changed } } };
 }
 
 describe('selection details panel model', () => {
@@ -232,6 +241,19 @@ describe('selection details panel model', () => {
     const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
     if (model.kind !== 'building' || model.production?.kind !== 'recipe') throw new Error('a workshop');
     expect(model.production.rows[0]?.pct).toBe(77);
+  });
+
+  it('asks for the inputs the production cost multiplies', () => {
+    const snapshot = snapshotOf([
+      buildingEntity(1, BUILDING_JOINERY, { components: { Stockpile: { amounts: [[GOOD_WOOD, 3]] } } }),
+      rulesEntity(2, { productionCostFactor: TRIPLE_PRODUCTION_COST }),
+    ]);
+    const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
+    if (model.kind !== 'building' || model.production?.kind !== 'recipe') throw new Error('a workshop');
+    // One wood a plank in the standard game.
+    expect(model.production.rows[0]?.inputs).toEqual([
+      expect.objectContaining({ goodType: GOOD_WOOD, have: 3, need: TRIPLE_PRODUCTION_COST }),
+    ]);
   });
 
   it('shows a producing building stock, production progress, and assigned workers', () => {

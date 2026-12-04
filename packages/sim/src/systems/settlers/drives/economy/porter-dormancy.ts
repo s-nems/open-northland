@@ -2,6 +2,7 @@ import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Building,
   CARRIER_WALK_ROUTE_STEPS,
+  CustomRules,
   DeliveryFlag,
   GroundDrop,
   HaulFlag,
@@ -159,6 +160,8 @@ function porterScanVersion(world: World, ctx: SystemContext): number {
     world.componentValueGeneration(StorePriority) +
     world.componentGeneration(StorageRules) + // the storage factor sizes every store's room
     world.componentValueGeneration(StorageRules) +
+    world.componentGeneration(CustomRules) + // the production cost sizes every recipe and input shelf
+    world.componentValueGeneration(CustomRules) +
     world.componentGeneration(Owner) +
     landscapeTopologyRevision(world) +
     roadRevision(world) + // the goods search reach floods over road resistance

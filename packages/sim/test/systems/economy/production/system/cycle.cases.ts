@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { CompletedCycles, Production, Stockpile } from '../../../../../src/components/index.js';
+import {
+  CompletedCycles,
+  Production,
+  Stockpile,
+  setCustomRules,
+} from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { Simulation } from '../../../../../src/index.js';
 import { productionSystem } from '../../../../../src/systems/index.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { batchTicks, nextTickCtxOf } from '../../../../fixtures/context.js';
 import { CYCLE_TICKS, PLANK, sawmill, WOOD } from './support.js';
+
+/** A production cost and a work slowdown the lobby offers. */
+const TRIPLE_COST = 3;
+const DOUBLE_PLAYS = 2;
 
 describe('productionSystem - cycle lifecycle', () => {
   it('consumes the input at cycle start and produces the output on the duration-th tick', () => {
@@ -32,6 +41,26 @@ describe('productionSystem - cycle lifecycle', () => {
     expect(sim.world.get(mill, Stockpile).amounts.get(PLANK)).toBe(1);
     expect(sim.world.get(mill, Stockpile).amounts.get(WOOD)).toBe(1); // 2nd cycle consumed another
     expect(sim.world.has(mill, Production)).toBe(true); // new cycle running
+  });
+
+  it('takes the production cost times each input once a batch, however often the slowdown replays it', () => {
+    const sim = new Simulation({ seed: 1, content: testContent() });
+    setCustomRules(sim.world, { productionCostFactor: TRIPLE_COST, workSlowdownFactor: DOUBLE_PLAYS });
+    const { mill } = sawmill(sim, [
+      [WOOD, 2 * TRIPLE_COST],
+      [PLANK, 0],
+    ]);
+    const held = (good: number): number => sim.world.get(mill, Stockpile).amounts.get(good) ?? 0;
+    productionSystem(sim.world, nextTickCtxOf(sim));
+    expect(held(WOOD)).toBe(TRIPLE_COST);
+    // Both plays of the first batch run on the wood it took at its start.
+    for (let t = 0; held(PLANK) === 0 && t <= CYCLE_TICKS * DOUBLE_PLAYS; t++) {
+      expect(held(WOOD)).toBe(TRIPLE_COST);
+      productionSystem(sim.world, nextTickCtxOf(sim));
+    }
+    // One plank a batch, and the next batch takes the rest.
+    expect(held(PLANK)).toBe(1);
+    expect(held(WOOD)).toBe(0);
   });
 
   it('writes a running batch when its clock starts, and not again while it runs', () => {

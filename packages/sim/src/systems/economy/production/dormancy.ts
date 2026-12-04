@@ -4,6 +4,7 @@ import {
   Building,
   Carrying,
   CurrentAtomic,
+  CustomRules,
   FarmAnimal,
   JobAssignment,
   MoveGoal,
@@ -38,17 +39,20 @@ const INITIAL_ENTITY_CAPACITY = 1024;
 /**
  * Which workshops the production pass visits on a tick. A visit that found nothing to do files the
  * workshop under the tick its batches next complete or pay a need event, or asleep; a change to the
- * workshop, to a settler or herd animal bound to it, to the technology unlocks or to the storage factor
- * ends the wait. Derived from the stores alone: a fresh one, as after a load or a content swap, visits
+ * workshop, to a settler or herd animal bound to it, to the technology unlocks, to the storage factor or
+ * to the match rules ends the wait. Derived from the stores alone: a fresh one, as after a load or a content swap, visits
  * every workshop once and files it from there.
  */
-/** Moves whenever a world-wide input of a start gate does: the technology unlocks, and the storage factor
- *  that sizes a storage building's output room. */
+/** Moves whenever a world-wide input of a start gate does: the technology unlocks, the storage factor
+ *  that sizes a storage building's output room, and the match rules, whose production cost sizes every
+ *  recipe. */
 function startRulesGeneration(world: World): number {
   return (
     technologyUnlockGeneration(world) +
     world.componentGeneration(StorageRules) +
-    world.componentValueGeneration(StorageRules)
+    world.componentValueGeneration(StorageRules) +
+    world.componentGeneration(CustomRules) +
+    world.componentValueGeneration(CustomRules)
   );
 }
 
@@ -109,8 +113,8 @@ export class ProductionDormancy {
     if (this.changes.drain(this.changed) || this.moves.drain(this.moved) || lost) this.reset();
   }
 
-  /** Wake every workshop a technology unlock or a new storage factor since the last call may let start a
-   *  batch. */
+  /** Wake every workshop a technology unlock, a new storage factor or a match rule change since the last
+   *  call may let start a batch. */
   catchUpUnlocks(): void {
     const unlocks = startRulesGeneration(this.world);
     if (unlocks === this.unlocks) return;

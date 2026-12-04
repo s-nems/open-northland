@@ -2,16 +2,22 @@ import type { ContentSet, Recipe } from '@open-northland/data';
 import { harvestCapableJobs } from './atomics.js';
 import { isCarrierJobId } from './jobs.js';
 
+const asAuthored = (recipe: Recipe): Recipe => recipe;
+
 /** The per-building-type `product → recipe` tables, first-wins per typeId and per product; a recipe's
- *  product key is its first output's goodType. Types without recipes are absent. */
-export function recipeProductTables(content: ContentSet): ReadonlyMap<number, ReadonlyMap<number, Recipe>> {
+ *  product key is its first output's goodType. Types without recipes are absent. `cost` gives the recipe
+ *  a world runs in place of the authored one. */
+export function recipeProductTables(
+  content: ContentSet,
+  cost: (recipe: Recipe) => Recipe = asAuthored,
+): ReadonlyMap<number, ReadonlyMap<number, Recipe>> {
   const map = new Map<number, ReadonlyMap<number, Recipe>>();
   for (const b of content.buildings) {
     if (map.has(b.typeId) || b.recipes.length === 0) continue;
     const byProduct = new Map<number, Recipe>();
     for (const recipe of b.recipes) {
       const product = recipe.outputs[0]?.goodType;
-      if (product !== undefined && !byProduct.has(product)) byProduct.set(product, recipe);
+      if (product !== undefined && !byProduct.has(product)) byProduct.set(product, cost(recipe));
     }
     if (byProduct.size > 0) map.set(b.typeId, byProduct);
   }
@@ -35,12 +41,15 @@ export function mergeRecipes(recipes: readonly Recipe[]): Recipe {
 }
 
 /** The per-building-type union recipes, the single-recipe view the supply AI plans against. First-wins
- *  per typeId. */
-export function mergedRecipes(content: ContentSet): ReadonlyMap<number, Recipe> {
+ *  per typeId; `cost` as {@link recipeProductTables} takes it. */
+export function mergedRecipes(
+  content: ContentSet,
+  cost: (recipe: Recipe) => Recipe = asAuthored,
+): ReadonlyMap<number, Recipe> {
   const map = new Map<number, Recipe>();
   for (const b of content.buildings) {
     if (map.has(b.typeId) || b.recipes.length === 0) continue;
-    map.set(b.typeId, mergeRecipes(b.recipes));
+    map.set(b.typeId, mergeRecipes(b.recipes.map(cost)));
   }
   return map;
 }

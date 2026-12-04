@@ -1,11 +1,12 @@
 import type { Recipe } from '@open-northland/data';
-import { Building, Owner, Production, Settler, Stockpile } from '../../../components/index.js';
+import { Building, CustomRules, Owner, Production, Settler, Stockpile } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { SystemContext } from '../../context.js';
 import { technologyUnlockGeneration } from '../../progression/index.js';
 import { livestockTribeOfGood } from '../../readviews/index.js';
 import { assignedWorkers } from '../../stores/assigned-workers.js';
+import { recipeTablesOf } from '../../stores/recipe-cost.js';
 import { anyCycleStartable } from './cycles.js';
 
 /**
@@ -32,11 +33,21 @@ interface GateMemo {
 }
 
 const memos = new WeakMap<World, GateMemo>();
+
+/** Moves whenever a world-wide input of the gate does: the technology unlocks, and the match rules, whose
+ *  production cost sizes every recipe. */
+function startRulesGeneration(world: World): number {
+  return (
+    technologyUnlockGeneration(world) +
+    world.componentGeneration(CustomRules) +
+    world.componentValueGeneration(CustomRules)
+  );
+}
 const NO_CYCLES: readonly { readonly goodType: number }[] = [];
 
 /**
  * {@link anyCycleStartable}, answered from memory while a workshop keeps the stock, batches, building,
- * owner, crew tribes and unlocks its last answer read. A tribe without a technology table and a breeding
+ * owner, crew tribes, unlocks and match rules its last answer read. A tribe without a technology table and a breeding
  * recipe read state outside those (the alive trades, the herd), so they are always asked.
  */
 export function cycleStartable(
@@ -46,7 +57,7 @@ export function cycleStartable(
   recipes: ReadonlyMap<number, Recipe>,
 ): boolean {
   const memo = memoOf(world, ctx);
-  const unlocks = technologyUnlockGeneration(world);
+  const unlocks = startRulesGeneration(world);
   const held = memo.answers.get(building);
   // Only a keyable gate is remembered, and its answer keys on everything keyability reads (the crew
   // tribes, the house through its revision, and the recipes through its type).
@@ -187,10 +198,10 @@ function memoOf(world: World, ctx: SystemContext): GateMemo {
 function verifyMemo(world: World): string[] {
   const memo = memos.get(world);
   if (memo === undefined) return [];
-  const unlocks = technologyUnlockGeneration(world);
+  const unlocks = startRulesGeneration(world);
   for (const [building, answer] of memo.answers) {
     if (!answerCurrent(world, building, answer, unlocks)) continue;
-    const recipes = contentIndex(memo.ctx.content).recipeByProductByBuilding.get(
+    const recipes = recipeTablesOf(world, memo.ctx.content).recipeByProductByBuilding.get(
       world.get(building, Building).buildingType,
     );
     if (recipes !== undefined && anyCycleStartable(world, memo.ctx, building, recipes) !== answer.open) {
