@@ -18,6 +18,7 @@ import { type Plan, planBatch } from './engine.js';
 import { isRecord, isRowOp, parseCall } from './envelope.js';
 import { type Draft, draftContent } from './handler.js';
 import { type Problem, problem, refusalText } from './problems.js';
+import { brokenReferences } from './references.js';
 import { payloadOf, recall, remember } from './requests.js';
 import { type Outcome, resultText } from './result.js';
 import { recordChanges } from './texts.js';
@@ -198,7 +199,10 @@ export async function applyEdits(
     const planned = planBatch(input, ops);
     if (!planned.ok) return refuse(planned.problems, ops.length);
     try {
-      return answer(call, outcome(input, planned.plan, draftOf(planned.plan, input), null));
+      const draft = draftOf(planned.plan, input);
+      const broken = brokenReferences(model, call.scope, draft);
+      if (broken.length > 0) return refuse(broken, ops.length);
+      return answer(call, outcome(input, planned.plan, draft, null));
     } catch (error) {
       return refuse([problem(null, 'internal', `${errorText(error)}.`)], ops.length);
     }
@@ -251,6 +255,8 @@ export async function applyEdits(
   let draft: Draft;
   try {
     draft = draftOf(plan, input);
+    const broken = brokenReferences(model, call.scope, draft);
+    if (broken.length > 0) return refuse(broken, ops.length);
     const parts = [...draft.parts];
     commitDocumentEdit(model, history, {
       stage: 'rules',

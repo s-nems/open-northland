@@ -66,6 +66,10 @@ export const EDIT_CODES = {
     'An ending the editor does not offer on this kind of map, such as a time limit in a skirmish.',
   endingEdited:
     'An ending replace over rules the author changed since the editor wrote them, without "edited": "keep" or "remove".',
+  danglingReference:
+    'A reference the batch leaves to something the scope does not hold once it is applied, which the game refuses the map for.',
+  endingFolder:
+    'An op beside an ending replace on the folder the editor wrote for the ending, or on its rules, which the replace rewrites.',
   notMarkable:
     "A check this op cannot mark: a step rather than a warning, or a warning the game's checks find that does not fire yet.",
   continuationLine: 'An index inside a multi-line action row; a row is addressed by its first line.',

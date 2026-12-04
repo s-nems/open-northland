@@ -292,7 +292,8 @@ export {
   type ValidationStage,
   type WarningId,
 } from './validate/findings.js';
-export { assetReferences } from './validate/references.js';
+export { assetReferences, referenceRefusals } from './validate/references.js';
+export { scopesOf as validatedScopes } from './validate/scope.js';
 export { subMapReach } from './validate/sub-map-loops.js';
 export {
   type MapValidation,
