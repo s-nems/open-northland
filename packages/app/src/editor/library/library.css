@@ -103,6 +103,6 @@
 .editor-library .on-hud .editor-toasts {
   bottom: 14px;
 }
-.on-hud :is(.editor-library__binhead, .editor-library__note)[hidden] {
+.on-hud :is(.editor-library__binhead, .editor-library__note, .editor-library__bin)[hidden] {
   display: none;
 }
