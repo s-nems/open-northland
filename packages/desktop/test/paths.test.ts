@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveShellRoots } from '../src/paths.js';
+import { PROFILE_NAME, resolveShellRoots, shellProfileRoot } from '../src/paths.js';
 
 // Expectations go through `join`/`resolve` too: Windows adds a drive letter and backslashes.
 describe('resolveShellRoots', () => {
@@ -39,6 +40,31 @@ describe('resolveShellRoots', () => {
     expect(resolveShellRoots({ ...base, contentDirOverride: absolute }).contentRoot).toBe(absolute);
     expect(resolveShellRoots({ ...base, contentDirOverride: 'out/fresh' }).contentRoot).toBe(
       join(repoRoot, 'out', 'fresh'),
+    );
+  });
+});
+
+describe('shellProfileRoot', () => {
+  it("is named as Electron names the profile: package.json's productName, else its name", () => {
+    const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    expect(PROFILE_NAME).toBe(manifest.productName ?? manifest.name);
+  });
+
+  it("lies in each platform's application data folder", () => {
+    expect(shellProfileRoot('darwin', {}, '/Users/viking')).toBe(
+      '/Users/viking/Library/Application Support/@open-northland/desktop',
+    );
+    expect(
+      shellProfileRoot('win32', { APPDATA: 'C:\\Users\\viking\\AppData\\Roaming' }, 'C:\\Users\\viking'),
+    ).toBe('C:\\Users\\viking\\AppData\\Roaming\\@open-northland\\desktop');
+    expect(shellProfileRoot('win32', {}, 'C:\\Users\\viking')).toBe(
+      'C:\\Users\\viking\\AppData\\Roaming\\@open-northland\\desktop',
+    );
+    expect(shellProfileRoot('linux', {}, '/home/viking')).toBe(
+      '/home/viking/.config/@open-northland/desktop',
+    );
+    expect(shellProfileRoot('linux', { XDG_CONFIG_HOME: '/data/config' }, '/home/viking')).toBe(
+      '/data/config/@open-northland/desktop',
     );
   });
 });

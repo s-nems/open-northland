@@ -1,4 +1,4 @@
-import { join, resolve } from 'node:path';
+import { join, posix, resolve, win32 } from 'node:path';
 
 /** The `to:` names of the two `extraResources` entries in `electron-builder.yml`. */
 const APP_RESOURCE_DIR = 'app';
@@ -73,4 +73,25 @@ export function authorMapsCache(userDataPath: string): string {
 /** Where recorded shell faults wait for the page: `<userData>/faults/<id>.json`. */
 export function faultsRoot(userDataPath: string): string {
   return join(userDataPath, FAULTS_DIR);
+}
+
+/** The folder Electron names the profile after: `package.json`'s `productName`, else its `name`, in
+ *  packaged and development runs alike, since electron-builder adds no `productName` to it. */
+export const PROFILE_NAME = '@open-northland/desktop';
+
+/** The shell's profile (Electron's `userData`) as a process outside the shell finds it: Electron's
+ *  `appData` for the platform plus {@link PROFILE_NAME}. A `--user-data-dir` run is not found. */
+export function shellProfileRoot(
+  platform: NodeJS.Platform,
+  env: Readonly<Record<string, string | undefined>>,
+  home: string,
+): string {
+  if (platform === 'win32')
+    return win32.join(env.APPDATA ?? win32.join(home, 'AppData', 'Roaming'), PROFILE_NAME);
+  if (platform === 'darwin') return posix.join(home, 'Library', 'Application Support', PROFILE_NAME);
+  const config = env.XDG_CONFIG_HOME;
+  return posix.join(
+    config === undefined || config === '' ? posix.join(home, '.config') : config,
+    PROFILE_NAME,
+  );
 }

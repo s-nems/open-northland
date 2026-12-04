@@ -12,6 +12,8 @@ import { build } from 'esbuild';
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 /** `EDITOR_AGENT_LISTING_FILE` of `src/editor-agent/listing.ts`, which main reads at start. */
 const EDITOR_AGENT_LISTING_FILE = 'editor-agent-listing.json';
+/** `PROXY_FILE` of `src/editor-agent/claude-desktop/manifest.ts`, which main packs into the extension. */
+const EDITOR_AGENT_PROXY_FILE = 'editor-agent-proxy.cjs';
 
 await build({
   bundle: true,
@@ -27,6 +29,18 @@ await build({
   entryPoints: [join(packageRoot, 'src/main.ts'), join(packageRoot, 'src/preload.ts')],
   outdir: join(packageRoot, 'dist'),
   outExtension: { '.js': '.cjs' },
+});
+
+// The stdio proxy of the Claude Desktop extension, which Claude Desktop runs with the Node.js it ships:
+// one file with no dependency, for the oldest Node.js the extension's manifest admits.
+await build({
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node18',
+  logLevel: 'warning',
+  entryPoints: [join(packageRoot, 'src/editor-agent-proxy.ts')],
+  outfile: join(packageRoot, 'dist', EDITOR_AGENT_PROXY_FILE),
 });
 
 // The editor agent's listing, evaluated here so the main bundle answers it without the editor and the sim.

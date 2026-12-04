@@ -1,0 +1,194 @@
+import { request } from 'node:http';
+import { AGENT_CALL_TIMEOUT_MS } from '../bridge.js';
+import { LOOPBACK_ADDRESS, MCP_PATH } from '../http.js';
+import type { AgentListing } from '../listing.js';
+import {
+  answerMcp,
+  type McpServer,
+  METHOD_HEADER,
+  NAME_HEADER,
+  PROTOCOL_VERSION_HEADER,
+  PROTOCOL_VERSION_META,
+  type ToolAnswer,
+} from '../rpc.js';
+
+/*
+ * One stdio message of a client that cannot reach a local HTTP server (Claude Desktop), sent on to the
+ * shell's server as the Streamable HTTP transport wants it: one POST per message with the headers that
+ * mirror its body. While nothing answers there, the same protocol handler answers from the build-time
+ * listing, and every tool call says how to bring the game up.
+ */
+
+/** What a tool call answers while the game is not running or its AI connection is off. */
+export const GAME_UNREACHABLE: ToolAnswer = {
+  text: "gameNotRunning  The map editor is not reachable: Open Northland is not running, or its AI connection is switched off. Ask the player to start the game, open a map in the map editor and switch the AI connection on with the AI button in the editor's top bar, then call again.",
+  isError: true,
+};
+
+/** How long a POST may wait: past the shell's own limit for a call, which answers before it. */
+const POST_TIMEOUT_MS = AGENT_CALL_TIMEOUT_MS * 2;
+/** The largest answer read; the shell's answers stay under a hundred kilobytes. */
+const MAX_ANSWER_BYTES = 16 * 1024 * 1024;
+const HTTP_ACCEPTED = 202;
+/** A header value that is no plain printable ASCII travels as the transport's Base64 sentinel. */
+const PLAIN_HEADER = /^[\x20-\x7e]*$/;
+
+type Json = Readonly<Record<string, unknown>>;
+export type Headers = Readonly<Record<string, string>>;
+
+/** What the shell's server answered one POST with. */
+export interface PostAnswer {
+  readonly status: number;
+  readonly contentType: string | undefined;
+  readonly body: string;
+}
+
+/** Posts one message to the server at `port`; null when nothing answered, or the call was cancelled. */
+export type Post = (
+  port: number,
+  body: string,
+  headers: Headers,
+  signal: AbortSignal,
+) => Promise<PostAnswer | null>;
+
+const isObject = (value: unknown): value is Json =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const headerValue = (value: string): string =>
+  PLAIN_HEADER.test(value) ? value : `=?base64?${Buffer.from(value, 'utf8').toString('base64')}?=`;
+
+/**
+ * The headers a message travels with: a message carrying its revision in `_meta` mirrors it, its method
+ * and a tool call's name; any other speaks the revision `initialize` agreed on, when there was one.
+ */
+export function headersFor(message: unknown, agreed: string | null): Headers {
+  if (!isObject(message) || typeof message.method !== 'string')
+    return agreed === null ? {} : { [PROTOCOL_VERSION_HEADER]: agreed };
+  const params = isObject(message.params) ? message.params : {};
+  const meta = isObject(params._meta) ? params._meta : {};
+  const version = meta[PROTOCOL_VERSION_META];
+  if (typeof version !== 'string')
+    return agreed === null || message.method === 'initialize' ? {} : { [PROTOCOL_VERSION_HEADER]: agreed };
+  const name = message.method === 'tools/call' && typeof params.name === 'string' ? params.name : null;
+  return {
+    [PROTOCOL_VERSION_HEADER]: version,
+    [METHOD_HEADER]: message.method,
+    ...(name === null ? {} : { [NAME_HEADER]: headerValue(name) }),
+  };
+}
+
+/** The revision an answer to `initialize` agreed on, else null. */
+export function agreedVersion(answer: unknown): string | null {
+  if (!isObject(answer) || !isObject(answer.result)) return null;
+  const { protocolVersion } = answer.result;
+  return typeof protocolVersion === 'string' ? protocolVersion : null;
+}
+
+/** Posts to the shell's server over the loopback; refuses nothing itself and never follows a redirect. */
+export const postToShell: Post = (port, body, headers, signal) =>
+  new Promise((resolve) => {
+    const sent = request(
+      {
+        host: LOOPBACK_ADDRESS,
+        port,
+        path: MCP_PATH,
+        method: 'POST',
+        headers: {
+          ...headers,
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          'content-length': Buffer.byteLength(body),
+        },
+        signal,
+        timeout: POST_TIMEOUT_MS,
+      },
+      (response) => {
+        const chunks: Buffer[] = [];
+        let bytes = 0;
+        response.on('data', (chunk: Buffer) => {
+          bytes += chunk.length;
+          if (bytes > MAX_ANSWER_BYTES) response.destroy();
+          else chunks.push(chunk);
+        });
+        response.on('end', () =>
+          resolve({
+            status: response.statusCode ?? 0,
+            contentType: response.headers['content-type'],
+            body: Buffer.concat(chunks).toString('utf8'),
+          }),
+        );
+        // After `end` this changes nothing; before it, the answer was cut off.
+        response.on('close', () => resolve(null));
+      },
+    );
+    sent.on('timeout', () => sent.destroy());
+    sent.on('error', () => resolve(null));
+    sent.end(body);
+  });
+
+/** The JSON-RPC message or batch in an answer of the shell's server; null for anything else, such as
+ *  another program that took the port. */
+function rpcAnswerOf(answer: PostAnswer): Json | readonly Json[] | null {
+  if (!answer.contentType?.toLowerCase().startsWith('application/json')) return null;
+  try {
+    const value: unknown = JSON.parse(answer.body);
+    if (Array.isArray(value)) return value.every(isObject) ? value : null;
+    return isObject(value) && value.jsonrpc === '2.0' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** How the relay found the shell for one message: answering, or not, at which port; a line that is
+ *  no JSON is answered without asking it. */
+export type Reach =
+  | { readonly kind: 'answered' }
+  | { readonly kind: 'unreachable'; readonly port: number | null }
+  | { readonly kind: 'notJson' };
+
+export interface RelaySetup {
+  readonly listing: AgentListing;
+  /** The version the listing's answers report while the shell is unreachable. */
+  readonly version: string;
+  readonly post: Post;
+}
+
+/** What one message is answered with: a body to write, or none, and how the shell was reached. */
+export interface Relayed {
+  readonly body: Json | readonly Json[] | null;
+  readonly reach: Reach;
+}
+
+/** The relay of one client: forwards each message, or answers it from the listing. */
+export function createRelay({ listing, version, post }: RelaySetup): {
+  relay(text: string, port: number | null, signal: AbortSignal): Promise<Relayed>;
+} {
+  const offline: McpServer = { ...listing, version, call: async () => GAME_UNREACHABLE };
+  let agreed: string | null = null;
+  return {
+    async relay(text, port, signal) {
+      let message: unknown = null;
+      let parsed = true;
+      try {
+        message = JSON.parse(text);
+      } catch {
+        parsed = false;
+      }
+      const headers = headersFor(message, agreed);
+      const initialize = isObject(message) && message.method === 'initialize';
+      // A line that is no JSON is answered here with the parse error the server would give.
+      const answered = !parsed || port === null ? null : await post(port, text, headers, signal);
+      const forwarded =
+        answered === null ? null : answered.status === HTTP_ACCEPTED ? 'accepted' : rpcAnswerOf(answered);
+      let relayed: Relayed;
+      if (forwarded !== null) {
+        relayed = { body: forwarded === 'accepted' ? null : forwarded, reach: { kind: 'answered' } };
+      } else {
+        const local = await answerMcp(offline, { body: text, header: (name) => headers[name], signal });
+        relayed = { body: local.body, reach: parsed ? { kind: 'unreachable', port } : { kind: 'notJson' } };
+      }
+      if (initialize) agreed = agreedVersion(relayed.body) ?? agreed;
+      return relayed;
+    },
+  };
+}
