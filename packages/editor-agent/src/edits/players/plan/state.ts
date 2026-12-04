@@ -1,6 +1,13 @@
 import type { Seat } from '@open-northland/data';
 import { planOf, seatControl, seatPlan } from '@open-northland/editor/players';
-import type { ComputerSeat, ScriptDocument } from '@open-northland/map-format';
+import { addSignal } from '@open-northland/editor/rules';
+import {
+  type ComputerSeat,
+  type ScriptDocument,
+  type SignalId,
+  type SignalSlots,
+  signalSlots,
+} from '@open-northland/map-format';
 import type { Batch } from '../../batch.js';
 import { type JsonPath, type Problem, problem } from '../../problems.js';
 
@@ -18,6 +25,33 @@ export interface NamedSlot {
 }
 
 const drafts = new WeakMap<Batch, Map<Seat, SeatDraft>>();
+const slots = new WeakMap<Batch, SignalSlots>();
+
+/** The slot of every signal the scope holds once the batch's creates are in, the new ones at the slots
+ *  the editor will give them: the batch's signal creates apply in op order before any plan op. */
+export function batchSignalSlots(batch: Batch): SignalSlots {
+  const known = slots.get(batch);
+  if (known !== undefined) return known;
+  let script = batch.documents.script;
+  for (const op of batch.ops)
+    if (op?.op === 'create' && op.type === 'signal') {
+      const edit = addSignal(script, undefined);
+      if (edit.id !== null) script = edit.script;
+    }
+  const made = signalSlots(script.signals);
+  slots.set(batch, made);
+  return made;
+}
+
+/** The signal `written` names that the scope holds once the batch is applied: a stored one the batch
+ *  keeps, or a $name or id of one it creates; null for anything else. */
+export function batchSignal(batch: Batch, written: unknown): SignalId | null {
+  if (typeof written !== 'string') return null;
+  const resolved = batch.resolve(written, 'signal', []);
+  if (!resolved.ok || batch.missing(resolved.id, 'signal', []) !== null) return null;
+  // A signal the batch keeps or creates carries the signal prefix.
+  return batchSignalSlots(batch).has(resolved.id) ? (resolved.id as SignalId) : null;
+}
 const names = new WeakMap<Batch, Map<string, NamedSlot>>();
 
 export function seatDraft(batch: Batch, seat: Seat): SeatDraft {

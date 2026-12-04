@@ -7,7 +7,7 @@ import type { JsonPath, Problem } from '../../problems.js';
 import { problem, sent } from '../../problems.js';
 import { contentIn } from '../../units/value.js';
 import { seatProblem } from '../seats.js';
-import { conditionNames } from './state.js';
+import { batchSignal, batchSignalSlots, conditionNames } from './state.js';
 
 /** The fixed answers a reference to a condition may give instead of a slot. */
 const FIXED_REFS: ReadonlySet<unknown> = new Set(['always', 'never']);
@@ -85,10 +85,11 @@ export function resolveRow(
   // Of the rows only a combined condition holds a list of conditions.
   if (Array.isArray(raw.conditions))
     row.conditions = raw.conditions.map((each: unknown, at) => ref(each, [...path, 'conditions', at]));
-  for (const key of [...Object.keys(PLACE_FIELDS), GROUP_FIELD]) {
+  for (const key of [...Object.keys(PLACE_FIELDS), GROUP_FIELD, SIGNAL_FIELD]) {
     const written = raw[key];
     if (typeof written !== 'string') continue;
-    const resolved = scope.batch.resolve(written, key === GROUP_FIELD ? 'people' : 'place', [...path, key]);
+    const target = key === GROUP_FIELD ? 'people' : key === SIGNAL_FIELD ? 'signal' : 'place';
+    const resolved = scope.batch.resolve(written, target, [...path, key]);
     if (resolved.ok) row[key] = resolved.id;
     else problems.push(resolved.problem);
   }
@@ -142,12 +143,10 @@ export function rowProblems(row: PlanCondition | PlanTask, path: JsonPath, batch
     if (found !== null) problems.push(found);
   }
   const signal = fields[SIGNAL_FIELD];
-  if (
-    typeof signal === 'string' &&
-    (batch.deleted.has(signal) || !script.signals.some((each) => each.id === signal))
-  ) {
-    const stored = script.signals.map((each) => `${each.id} (slot ${each.slot})`).join(', ') || 'none';
-    const message = `got "${signal}". A signal condition waits for a stored signal and takes its slot; create a new signal in an earlier call. Signals: ${stored}.`;
+  if (typeof signal === 'string' && batchSignal(batch, signal) === null) {
+    const held =
+      [...batchSignalSlots(batch)].map(([id, slot]) => `${id} (slot ${slot})`).join(', ') || 'none';
+    const message = `got "${signal}". A signal condition waits for a signal of the scope, or one a create of this batch gives by its $name, and takes its slot. Signals: ${held}.`;
     problems.push(problem([...path, SIGNAL_FIELD], 'unknownId', message));
   }
   for (const key of SEAT_FIELDS) {

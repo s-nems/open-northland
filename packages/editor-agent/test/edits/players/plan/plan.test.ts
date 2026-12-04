@@ -3,7 +3,7 @@ import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../../../src/edits/index.js';
-import { readPlayers } from '../../../../src/players/index.js';
+import { readPlayers, settingEtag } from '../../../../src/players/index.js';
 import type { MapPort } from '../../../../src/ports/index.js';
 import { type AgentSession, createAgentSession } from '../../../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../../../support/agent-map.js';
@@ -101,6 +101,39 @@ describe('apply_edits plan', () => {
     expect(reply.text).toContain(
       'note: tasks[1] attacks a3, where seats 1 have buildings, but seat 2 holds no seat as enemy and no stance, plan task or rule makes one',
     );
+  });
+
+  it('waits for a signal the same batch creates, by its $name, in a row op and in a replace', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const rows = await apply(ports, [
+      { op: 'create', type: 'signal', as: '$alarm', value: { label: 'Alarm' } },
+      { op: 'add_condition', id: 2, as: '$raised', value: { kind: 'signalRaised', signal: '$alarm' } },
+      { op: 'add_task', id: 2, value: { kind: 'disband', condition: '$raised' } },
+    ]);
+    expect(rows.isError, rows.text).toBe(false);
+    const signal = map.model.main.script.signals.find((each) => each.label === 'Alarm');
+    if (signal === undefined) throw new Error('test: the signal was not created');
+    expect(planOf(map.model.main.script, 2)?.conditions).toEqual([
+      { kind: 'signalRaised', signal: signal.id },
+    ]);
+    expect(planOf(map.model.main.script, 2)?.tasks.at(-1)).toMatchObject({ condition: signal.slot });
+
+    map.history.undo();
+    const replaced = await apply(ports, [
+      { op: 'create', type: 'signal', as: '$alarm', value: { label: 'Alarm' } },
+      {
+        op: 'replace',
+        type: 'plan',
+        id: 2,
+        if_match: settingEtag(undefined),
+        value: { conditions: [{ kind: 'signalRaised', signal: '$alarm' }], tasks: [] },
+      },
+    ]);
+    expect(replaced.isError, replaced.text).toBe(false);
+    expect(planOf(map.model.main.script, 2)?.conditions).toEqual([
+      { kind: 'signalRaised', signal: signal.id },
+    ]);
   });
 
   it('refuses a plan for a seat the computer does not run, as the editor offers it none', async () => {

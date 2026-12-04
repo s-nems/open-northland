@@ -21,7 +21,7 @@ import { type JsonPath, type Problem, problem, sent } from '../../problems.js';
 import { valuePath } from '../../things.js';
 import { unknownSeatsRefusal } from '../seats.js';
 import { ROW_OPS } from './ops.js';
-import { notOfferedProblem, seatDraft, seatOf } from './state.js';
+import { batchSignalSlots, notOfferedProblem, seatDraft, seatOf } from './state.js';
 import { type RefScope, resolveRow, rowProblems } from './values.js';
 import { planWrite } from './write.js';
 
@@ -32,7 +32,7 @@ function slotsOf(
   plan: ComputerSeat,
   batch: Batch,
 ): { readonly held: Set<number>; readonly twice: Map<number, number> } {
-  const signals = signalSlots(batch.documents.script.signals);
+  const signals = batchSignalSlots(batch);
   const held = new Set<number>();
   const twice = new Map<number, number>();
   for (const [index, row] of plan.conditions.entries()) {
@@ -108,7 +108,7 @@ function replacedPlan(
       return typeof slot === 'number' ? [slot] : [];
     }),
   );
-  for (const signal of batch.documents.script.signals) slots.add(signal.slot);
+  for (const slot of batchSignalSlots(batch).values()) slots.add(slot);
   const scope: RefScope = { seat, slots, batch };
   const problems: Problem[] = [];
   const rows = (list: 'conditions' | 'tasks') =>

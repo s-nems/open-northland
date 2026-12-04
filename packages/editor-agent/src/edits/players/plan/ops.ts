@@ -28,7 +28,15 @@ import { BATCH_NAME, type RowOpName } from '../../envelope.js';
 import type { OpHandler, OpOf, Validation } from '../../handler.js';
 import { type JsonPath, type Problem, problem, sent } from '../../problems.js';
 import { valuePath } from '../../things.js';
-import { conditionNames, notOfferedProblem, type SeatDraft, seatDraft, seatOf } from './state.js';
+import {
+  batchSignal,
+  batchSignalSlots,
+  conditionNames,
+  notOfferedProblem,
+  type SeatDraft,
+  seatDraft,
+  seatOf,
+} from './state.js';
 import { parseCondition, parseTask, type RefScope, resolveRow, rowProblems } from './values.js';
 import { planWrite } from './write.js';
 
@@ -164,15 +172,9 @@ const scopeOf = (seat: Seat, plan: ComputerSeat, signals: SignalSlots, batch: Ba
 const refused = (problems: readonly Problem[]): Validation => ({ ok: false, problems });
 
 function signalProblem(batch: Batch, written: unknown, path: JsonPath): Problem {
-  const signals = batch.documents.script.signals.map((each) => `${each.id} (slot ${each.slot})`).join(', ');
-  const message = `got ${sent(written)}. A signal condition waits for a stored signal and takes its slot; create a new signal in an earlier call. Signals: ${signals || 'none'}.`;
+  const signals = [...batchSignalSlots(batch)].map(([id, slot]) => `${id} (slot ${slot})`).join(', ');
+  const message = `got ${sent(written)}. A signal condition waits for a signal of the scope, or one a create of this batch gives by its $name, and takes its slot. Signals: ${signals || 'none'}.`;
   return problem(path, 'unknownId', message);
-}
-
-/** The stored signal `written` names, which the batch keeps; null for anything else. */
-function storedSignal(batch: Batch, written: unknown): SignalId | null {
-  const signal = batch.documents.script.signals.find((each) => each.id === written);
-  return signal === undefined || batch.deleted.has(signal.id) ? null : signal.id;
 }
 
 /** The `as` of an add_condition, or why it is refused. */
@@ -210,8 +212,8 @@ const add_condition: OpHandler<'add_condition'> = {
         ),
       );
     if (problems.length > 0 || kind === undefined) return refused(problems);
-    const signals = signalSlots(batch.documents.script.signals);
-    const signal = storedSignal(batch, op.value[SIGNAL]);
+    const signals = batchSignalSlots(batch);
+    const signal = batchSignal(batch, op.value[SIGNAL]);
     const taken = signal === null ? undefined : signals.get(signal);
     if (kind === 'signalRaised' && taken !== undefined && heldSlots(plan, signals).has(taken)) {
       const holder = plan.conditions.findIndex((row) => conditionSlot(row, signals) === taken);
@@ -257,7 +259,7 @@ const add_task: OpHandler<'add_task'> = {
     if (!('plan' in change)) return refused([refusalProblem(change, path)]);
     const blank = change.plan.tasks.at(-1);
     if (blank === undefined) throw new Error('apply_edits: addTask added no row');
-    const signals = signalSlots(batch.documents.script.signals);
+    const signals = batchSignalSlots(batch);
     const resolved = resolveRow(op.value, path, scopeOf(seat, plan, signals, batch));
     if (resolved.problems.length > 0) return refused(resolved.problems);
     const parsed = parseTask(merged(blank, resolved.row), path);
@@ -308,11 +310,11 @@ const set_condition: OpHandler<'set_condition'> = {
     const path = setPath(op.index);
     const fixed = fixedKeyProblems(op.set, path, false);
     if (fixed.length > 0) return refused(fixed);
-    const signals = signalSlots(batch.documents.script.signals);
+    const signals = batchSignalSlots(batch);
     let { plan } = held;
     const { [SIGNAL]: signal, ...rest } = op.set;
     if (signal !== undefined && at.row.kind === 'signalRaised') {
-      const stored = storedSignal(batch, signal);
+      const stored = batchSignal(batch, signal);
       if (stored === null) return refused([signalProblem(batch, signal, [...path, SIGNAL])]);
       const moved = setSignal(plan, op.line, stored, signals);
       if (!('plan' in moved)) return refused([refusalProblem(moved, path)]);
@@ -347,7 +349,7 @@ const set_task: OpHandler<'set_task'> = {
     const path = setPath(op.index);
     const fixed = fixedKeyProblems(op.set, path, false);
     if (fixed.length > 0) return refused(fixed);
-    const signals = signalSlots(batch.documents.script.signals);
+    const signals = batchSignalSlots(batch);
     const resolved = resolveRow(op.set, path, scopeOf(seat, plan, signals, batch));
     if (resolved.problems.length > 0) return refused(resolved.problems);
     const parsed = parseTask(merged(at.row, resolved.row), path);
@@ -371,7 +373,7 @@ const remove_condition: OpHandler<'remove_condition'> = {
     const { plan } = held;
     const at = rowAt(plan.conditions, 'conditions', op);
     if ('problem' in at) return refused([at.problem]);
-    const signals = signalSlots(batch.documents.script.signals);
+    const signals = batchSignalSlots(batch);
     const slot = conditionSlot(at.row, signals);
     if (slot !== undefined) {
       const users = slotUsers(plan, slot);
