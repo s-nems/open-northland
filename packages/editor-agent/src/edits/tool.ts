@@ -20,7 +20,7 @@ import { isRecord, isRowOp, parseCall, unknownKeys } from './envelope.js';
 import { type Draft, draftContent } from './handler.js';
 import { type JsonPath, type Problem, problem, refusalText, sent } from './problems.js';
 import { isRecipeOp, plainOps } from './recipes/expand.js';
-import { brokenReferences } from './references.js';
+import { newRefusals } from './references.js';
 import {
   checkedBatch,
   followsDryRun,
@@ -297,7 +297,7 @@ async function runBatch(call: Call, args: unknown, checked: boolean): Promise<To
     if (!planned.ok) return refuse(planned.problems, ops.length);
     try {
       const draft = draftOf(planned.plan, input);
-      const broken = brokenReferences(model, call.scope, draft);
+      const broken = newRefusals(ports, model, call.scope, draft);
       if (broken.length > 0) return refuse(broken, ops.length);
       const { expansions } = planned.plan;
       const plain =
@@ -370,7 +370,7 @@ async function runBatch(call: Call, args: unknown, checked: boolean): Promise<To
   let draft: Draft;
   try {
     draft = draftOf(plan, input);
-    const broken = brokenReferences(model, call.scope, draft);
+    const broken = newRefusals(ports, model, call.scope, draft);
     if (broken.length > 0) return refuse(broken, ops.length);
     const parts = [...draft.parts];
     commitDocumentEdit(model, history, {
