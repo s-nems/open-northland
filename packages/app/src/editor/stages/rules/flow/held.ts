@@ -3,7 +3,13 @@ import type { RuleId } from '@open-northland/map-format';
 import { planTargetAt } from './lighting.js';
 
 /** The kinds of line of a plan card that take the keyboard. */
-const PLAN_LINES = ['editor-flow__plan-head', 'editor-flow__plan-row', 'editor-flow__plan-fold'] as const;
+const PLAN_LINES = [
+  'editor-flow__plan-head',
+  'editor-flow__plan-row',
+  'editor-flow__plan-task',
+  'editor-flow__plan-more',
+  'editor-flow__plan-fold',
+] as const;
 
 export interface HeldCards {
   readonly canvas: HTMLElement;
@@ -26,10 +32,13 @@ export function heldFinder(cards: HeldCards): (() => HTMLElement | undefined) | 
   return () => {
     const card = cards.plan(plan.seat);
     if (card === undefined) return undefined;
-    return [card, ...card.querySelectorAll<HTMLElement>('button')].find(
-      (each) =>
-        planTargetAt(each)?.ref === plan.ref &&
-        (line === undefined ? each === card : each.classList.contains(line)),
-    );
+    return [card, ...card.querySelectorAll<HTMLElement>('button')].find((each) => {
+      const at = planTargetAt(each);
+      return (
+        at?.ref === plan.ref &&
+        at.task === plan.task &&
+        (line === undefined ? each === card : each.classList.contains(line))
+      );
+    });
   };
 }

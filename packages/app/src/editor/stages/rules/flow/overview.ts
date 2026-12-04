@@ -8,13 +8,15 @@ import type { PlanLink } from './plans/links.js';
 import type { ShapedLink } from './shapes.js';
 import { curvePath } from './shapes.js';
 
-/** Editor design values of the overview's strokes, in design px. */
+/** Editor design values of the overview's strokes, in design px on screen at every zoom. */
 const LINE_WIDTH = 1;
 const LIT_LINE_WIDTH = 1.8;
 const RING_WIDTH = 1;
 /** How far a ring stands off its bar. */
 const RING_OFF = 1.5;
-/** The dash of a kind's line, as its arrow's in `flow.css`. */
+/** The least gap a bar leaves under it, so bars far out stay apart. */
+const BAR_GAP = 1;
+/** The dash of a kind's line, as its arrow's in `flow.css`, in design px on screen. */
 const DASHES: Readonly<Partial<Record<ArrowKind, readonly number[]>>> = {
   waits: [4, 3],
   tribute: [1, 3],
@@ -87,6 +89,7 @@ export interface OverviewLayer {
   readonly canvas: HTMLCanvasElement;
   /** The view's size in design px and the device px one of them holds. */
   resize(width: number, height: number, ratio: number): void;
+  /** Draw what `box` shows of `grid`, the board drawn at `scale`. */
   draw(
     grid: FlowGrid,
     box: ScrollBox,
@@ -94,6 +97,7 @@ export interface OverviewLayer {
     links: readonly ShapedLink[],
     look: OverviewLook,
     plans: OverviewPlans,
+    scale: number,
   ): void;
   clear(): void;
   /** The colour a custom property of the flow's stylesheet holds. */
@@ -121,12 +125,14 @@ export function createOverviewLayer(): OverviewLayer {
     return read;
   };
   const colourOf = (kind: ArrowKind): string => tone(`--editor-flow-${kind}`);
+  /** Board px per design px on screen at the scale drawn last. */
+  let unscale = 1;
 
   /** One path of the SVG paths `paths`, in the colour and dash of `kind`. */
   function stroke(context: CanvasRenderingContext2D, paths: readonly string[], kind: ArrowKind): void {
     if (paths.length === 0) return;
     context.strokeStyle = colourOf(kind);
-    context.setLineDash(DASHES[kind] ?? []);
+    context.setLineDash((DASHES[kind] ?? []).map((length) => length * unscale));
     context.stroke(new Path2D(paths.join('')));
   }
   /** `lines` of `kind`, the lit ones over the rest, wider and whole. */
@@ -137,14 +143,14 @@ export function createOverviewLayer(): OverviewLayer {
     look: OverviewLook,
   ): void {
     context.globalAlpha = look.lineAlpha;
-    context.lineWidth = LINE_WIDTH;
+    context.lineWidth = LINE_WIDTH * unscale;
     stroke(
       context,
       lines.flatMap(({ link, path }) => (look.lit?.has(link) === true ? [] : [path])),
       kind,
     );
     context.globalAlpha = 1;
-    context.lineWidth = LIT_LINE_WIDTH;
+    context.lineWidth = LIT_LINE_WIDTH * unscale;
     stroke(
       context,
       lines.flatMap(({ link, path }) => (look.lit?.has(link) === true ? [path] : [])),
@@ -161,12 +167,16 @@ export function createOverviewLayer(): OverviewLayer {
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
     },
-    draw(grid, box, rules, links, look, plans) {
+    draw(grid, box, rules, links, look, plans, scale) {
       const context = contextOf();
       if (context === null) return;
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.clearRect(0, 0, canvas.width, canvas.height);
-      context.setTransform(ratio, 0, 0, ratio, -box.left * ratio, -box.top * ratio);
+      const drawn = ratio * scale;
+      context.setTransform(drawn, 0, 0, drawn, -box.left * drawn, -box.top * drawn);
+      unscale = 1 / scale;
+      const { cardHeight, rowGap } = grid.metrics;
+      const barHeight = Math.min(cardHeight, cardHeight + rowGap - BAR_GAP * unscale);
       for (const kind of FLOW_LINK_KINDS) {
         const ofKind = links.flatMap(({ link, shape }) =>
           link.kind === kind ? [{ link, path: shape.path }] : [],
@@ -185,24 +195,20 @@ export function createOverviewLayer(): OverviewLayer {
         context.fillRect(bar.rect.x, bar.rect.y, bar.rect.w, bar.rect.h);
       }
       context.setLineDash([]);
-      context.lineWidth = RING_WIDTH;
+      context.lineWidth = RING_WIDTH * unscale;
+      const ringOff = RING_OFF * unscale;
       for (const id of rules) {
         const place = grid.places.get(id);
         if (place === undefined) continue;
         const rect = cardRect(grid, place);
         context.globalAlpha = look.alpha(id);
         context.fillStyle = look.fill(id);
-        context.fillRect(rect.x, rect.y, rect.w, rect.h);
+        context.fillRect(rect.x, rect.y, rect.w, barHeight);
         const ring = look.ring(id);
         if (ring === null) continue;
         context.globalAlpha = 1;
         context.strokeStyle = ring;
-        context.strokeRect(
-          rect.x - RING_OFF,
-          rect.y - RING_OFF,
-          rect.w + 2 * RING_OFF,
-          rect.h + 2 * RING_OFF,
-        );
+        context.strokeRect(rect.x - ringOff, rect.y - ringOff, rect.w + 2 * ringOff, barHeight + 2 * ringOff);
       }
       context.globalAlpha = 1;
     },

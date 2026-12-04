@@ -3,6 +3,8 @@ import {
   GAP,
   type PlanNames,
   planConditionSentence,
+  planTaskDeed,
+  planTaskSentence,
   type SentenceContext,
   sentenceText,
 } from '@open-northland/editor/rules';
@@ -64,4 +66,32 @@ export function conditionReading(
     },
   };
   return held.has(ref) ? joined.condition(ref) : undefined;
+}
+
+/** What leads a named line of a plan before its sentence, as the Players stage reads it. */
+const NAME_LEAD = ': ';
+
+/** How a task reads on a plan card: `line` what it does, led by its name, without when it runs, which
+ *  its heading says; `sentence` the whole of it as the Players stage reads it. */
+export interface TaskReading {
+  readonly line: string;
+  readonly sentence: string;
+}
+
+/** Task `at` of `plan`, a computer seat's plan of `script`, on a plan card; undefined for one the plan
+ *  lacks. */
+export function taskReading(
+  script: Pick<ScriptDocument, 'signals'>,
+  plan: ComputerSeat,
+  at: number,
+  context: SentenceContext,
+): TaskReading | undefined {
+  const task = plan.tasks[at];
+  if (task === undefined) return undefined;
+  const names = planNames(script, plan, context);
+  const lead = task.label === undefined ? '' : `${task.label}${NAME_LEAD}`;
+  return {
+    line: lead + sentenceText(planTaskDeed(task, plan.seat, context, names), GAP),
+    sentence: lead + sentenceText(planTaskSentence(task, plan.seat, context, names), GAP),
+  };
 }

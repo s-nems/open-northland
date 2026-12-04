@@ -8,7 +8,7 @@ const STEP_PX = 14;
 /** Client px over the design px of `node`, a part of the scaled editor plane. */
 const scaleOf = (node: HTMLElement): number => node.getBoundingClientRect().width / node.offsetWidth || 1;
 
-/** The point of `canvas`, the flow's grid, under the pointer at (`clientX`, `clientY`), in design px. */
+/** The point of `canvas`, the flow's grid, under the pointer at (`clientX`, `clientY`), in board px. */
 export function canvasPoint(canvas: HTMLElement, clientX: number, clientY: number): ViewPoint {
   const rect = canvas.getBoundingClientRect();
   const scale = scaleOf(canvas);

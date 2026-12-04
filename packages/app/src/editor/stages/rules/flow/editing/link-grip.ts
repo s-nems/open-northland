@@ -13,6 +13,8 @@ import type { FlowEdits } from './editing.js';
 export interface LinkGripDeps {
   readonly words: EditorMessages['rules']['flow'];
   readonly canvas: HTMLElement;
+  /** The layer over the cards for the controls that keep their size on screen at every zoom. */
+  readonly controls: HTMLElement;
   readonly scroll: HTMLElement;
   readonly grid: () => FlowGrid | null;
   readonly edits: FlowEdits;
@@ -40,7 +42,7 @@ export function createLinkGrip(deps: LinkGripDeps): LinkGrip {
   grip.setAttribute('aria-hidden', 'true');
   setTip(grip, deps.words.relinkTip);
   grip.hidden = true;
-  canvas.append(grip);
+  deps.controls.append(grip);
   const band = createRubberBand();
   let shown: { readonly link: RuleLinkEnds; readonly shape: LinkShape } | null = null;
   let drag: { readonly link: RuleLinkEnds; readonly fixed: ViewPoint; readonly head: boolean } | null = null;

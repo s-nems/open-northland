@@ -7,11 +7,9 @@ import {
   capMarks,
   cardRect,
   FLOW_METRICS,
-  FLOW_ZOOMS,
   flowGrid,
   linkColumns,
   linksIn,
-  overviewMetrics,
   placeAt,
   revealScroll,
   rulesIn,
@@ -56,40 +54,13 @@ describe('the flow grid', () => {
     expect(flowGrid(flowOf(), 'full', false).columns[0]?.kind).toBe('step');
   });
 
-  it('shrinks with each level, the overview to a few px a rule', () => {
-    const [full, compact, overview] = FLOW_ZOOMS.map((zoom) => flowGrid(flowOf(), zoom));
+  it('shrinks from full cards to rows, and lays the overview bars where the rows stand', () => {
+    const [full, compact, overview] = (['full', 'compact', 'overview'] as const).map((zoom) =>
+      flowGrid(flowOf(), zoom),
+    );
     expect(compact?.height).toBeLessThan(full?.height ?? 0);
-    expect(overview?.height).toBeLessThan(compact?.height ?? 0);
-    expect(overview?.width).toBeLessThan(compact?.width ?? 0);
-  });
-
-  it('fits the overview to its view each way, between its least and its largest bars', () => {
-    const step = (metrics: ReturnType<typeof overviewMetrics>) => ({
-      across: metrics.cardWidth + metrics.columnGap,
-      down: metrics.cardHeight + metrics.rowGap,
-    });
-    const sizeOf = (columns: number, rows: number, width: number, height: number) => {
-      const metrics = overviewMetrics(columns, rows, width, height);
-      const { across, down } = step(metrics);
-      return {
-        width: 2 * metrics.pad + columns * across - metrics.columnGap,
-        height: 2 * metrics.pad + rows * down - metrics.rowGap,
-      };
-    };
-    // 150 rules in one column and 30 columns fill a window of ordinary size without a scroll.
-    const big = sizeOf(30, 150, 1500, 860);
-    expect(big.width).toBeLessThanOrEqual(1500);
-    expect(big.height).toBeLessThanOrEqual(860);
-    expect(big.height).toBeGreaterThan(860 / 2);
-    // A small script grows no further than the largest bars.
-    expect(step(overviewMetrics(3, 5, 1500, 860))).toEqual({
-      across: FLOW_METRICS.overview.cardWidth + FLOW_METRICS.overview.columnGap,
-      down: FLOW_METRICS.overview.cardHeight + FLOW_METRICS.overview.rowGap,
-    });
-    // Past the least bars it scrolls, only the way that overflows.
-    const tall = sizeOf(4, 2000, 1500, 860);
-    expect(tall.height).toBeGreaterThan(860);
-    expect(tall.width).toBeLessThanOrEqual(1500);
+    expect(overview?.width).toBe(compact?.width);
+    expect(overview?.height).toBe(compact?.height);
   });
 
   it('builds only the columns and rows a scroll box shows, with its margin', () => {
@@ -168,19 +139,19 @@ describe('the flow grid', () => {
 
   it('keeps the card under the pointer under it as the level changes', () => {
     const full = flowGrid(flowOf(), 'full');
-    const box = { left: 300, top: 900, width: 800, height: 500 };
-    const overview = flowGrid(flowOf(), 'overview', true, overviewMetrics(4, 40, box.width, box.height));
-    const anchor = { x: 250, y: 120 };
-    const under = placeAt(full, box.left + anchor.x, box.top + anchor.y);
+    const size = { width: 800, height: 500 };
+    const point = { x: 550, y: 1020 };
+    const at = { x: 250, y: 120 };
+    const under = placeAt(full, point.x, point.y);
     expect(under).not.toBeNull();
-    const to = zoomScroll(full, overview, box, anchor);
-    // The overview fits the view, so it stands unscrolled; back at full the same card is under the pointer.
-    expect(to).toEqual({ left: 0, top: 0 });
-    const back = zoomScroll(full, full, box, anchor);
-    expect(back).toEqual({ left: box.left, top: box.top });
+    // The same grid scrolls back to where the point stood under `at`.
+    const back = zoomScroll(full, full, point, at, size);
+    expect([back.left, back.top].map(Math.round)).toEqual([point.x - at.x, point.y - at.y]);
     const compact = flowGrid(flowOf(), 'compact');
-    const there = zoomScroll(full, compact, box, anchor);
-    expect(placeAt(compact, there.left + anchor.x, there.top + anchor.y)).toEqual(under);
+    const there = zoomScroll(full, compact, point, at, size);
+    expect(placeAt(compact, there.left + at.x, there.top + at.y)).toEqual(under);
+    // A grid smaller than the view stands unscrolled.
+    expect(zoomScroll(full, compact, point, at, { width: 5000, height: 5000 })).toEqual({ left: 0, top: 0 });
   });
 
   it('stacks stubs above and below the arrow port, nearest it first, never over it, and folds the rest', () => {

@@ -217,6 +217,26 @@ export function planTaskSentence(
   return render({ row, seat, context, names, words: context.vocabulary.plan });
 }
 
+/** The field that opens a task's sentence with when it runs, and the marks that part it from the rest. */
+const WHEN_FIELD = 'condition';
+const AFTER_WHEN = /^[\s:：,，]+/u;
+
+/** What a task of `seat`'s plan does: its sentence without the opening when it runs, for a place that
+ *  already says when. A template that does not open with when it runs reads whole. */
+export function planTaskDeed(
+  row: AiTask,
+  seat: number,
+  context: SentenceContext,
+  names: PlanNames,
+): Sentence {
+  const sentence = planTaskSentence(row, seat, context, names);
+  const [first, next, ...rest] = sentence;
+  if (first?.kind !== 'slot' || first.field !== WHEN_FIELD) return sentence;
+  if (next?.kind !== 'text') return sentence.slice(1);
+  const text = next.text.replace(AFTER_WHEN, '');
+  return text === '' ? rest : [{ kind: 'text', text }, ...rest];
+}
+
 /** A condition without a name is numbered from one by its slot, which no reorder or removal of
  *  another condition changes. */
 const FIRST_NUMBER = 1;

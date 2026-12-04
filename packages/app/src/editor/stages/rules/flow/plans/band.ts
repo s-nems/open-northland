@@ -34,11 +34,18 @@ export const PLAN_METRICS: Readonly<Record<FlowZoom, PlanMetrics>> = {
 /** The condition rows a full card lists before it folds the rest behind „+N”, an editor design value. */
 export const PLAN_ROWS_SHOWN = 6;
 
+/** The most lines a full card gives the tasks under one heading, its standing tasks or a row, an editor
+ *  design value: past it the last of them is „+N”, which reaches the tasks it hides. */
+export const PLAN_TASK_LINES = 4;
+
+/** Of `count` tasks under one heading, those listed on lines of their own; the rest share „+N”. */
+export const tasksListed = (count: number): number => (count > PLAN_TASK_LINES ? PLAN_TASK_LINES - 1 : count);
+
 /** Where one seat's plan card stands and what it lists. */
 export interface PlanPlace {
   readonly seat: Seat;
   readonly rect: Rect;
-  /** The full card lists its standing tasks on a line of their own. */
+  /** The full card lists its standing tasks under a heading of their own. */
   readonly standing: boolean;
   /** The rows the card lists, from its first. */
   readonly listed: number;
@@ -46,6 +53,9 @@ export interface PlanPlace {
   readonly folds: boolean;
   /** Per row, the height its arrows reach: its line's middle, or the fold's for a row it folds. */
   readonly rowY: ReadonlyMap<ConditionRef, number>;
+  /** Per task of the full card, by its place in the plan's list, the middle of its line: its own, the
+   *  „+N” it shares or the fold of its row. */
+  readonly taskY: ReadonlyMap<number, number>;
 }
 
 /** The plan cards to the right of the last rule column, one under the other. */
@@ -63,7 +73,7 @@ export function planBand(
   unfolded: ReadonlySet<Seat>,
 ): PlanBand | null {
   if (cards.length === 0) return null;
-  // The overview's bars are as wide as its fitted rule bars.
+  // The overview's bars are as wide as its rule bars.
   const metrics =
     grid.zoom === 'overview'
       ? { ...PLAN_METRICS.overview, width: grid.metrics.cardWidth }
@@ -92,30 +102,43 @@ function placeCard(
   unfolded: boolean,
 ): PlanPlace {
   const rowY = new Map<ConditionRef, number>();
+  const taskY = new Map<number, number>();
   const middleOf = (lineAt: number): number => at.y + inset + (lineAt + 1 / 2) * line;
+  const unlisted = { standing: false, listed: 0, folds: false, rowY, taskY };
   if (zoom === 'compact') {
     for (const { ref } of card.rows) rowY.set(ref, middleOf(0));
-    return {
-      seat: card.seat,
-      rect: { ...at, w: width, h: line },
-      standing: false,
-      listed: 0,
-      folds: false,
-      rowY,
-    };
+    return { seat: card.seat, rect: { ...at, w: width, h: line }, ...unlisted };
   }
   if (zoom === 'overview') {
     // The bar's first line stands for the seat, each next one for a row.
     for (const [row, { ref }] of card.rows.entries()) rowY.set(ref, middleOf(1 + row));
     const h = (1 + card.rows.length) * line;
-    return { seat: card.seat, rect: { ...at, w: width, h }, standing: false, listed: 0, folds: false, rowY };
+    return { seat: card.seat, rect: { ...at, w: width, h }, ...unlisted };
   }
-  const standing = Object.keys(card.standing).length > 0;
+  const standing = card.standingAt.length > 0;
   const folds = card.rows.length > PLAN_ROWS_SHOWN;
   const listed = folds && !unfolded ? PLAN_ROWS_SHOWN : card.rows.length;
-  const first = 1 + Number(standing);
-  for (const [row, { ref }] of card.rows.entries()) rowY.set(ref, middleOf(first + Math.min(row, listed)));
-  const lines = first + listed + Number(folds);
+  // The seat's line first.
+  let next = 1;
+  const listTasks = (tasks: readonly number[]): void => {
+    const own = tasksListed(tasks.length);
+    for (const [shown, task] of tasks.entries()) taskY.set(task, middleOf(next + Math.min(shown, own)));
+    next += Math.min(tasks.length, PLAN_TASK_LINES);
+  };
+  if (standing) {
+    next += 1;
+    listTasks(card.standingAt);
+  }
+  for (const { ref, taskAt } of card.rows.slice(0, listed)) {
+    rowY.set(ref, middleOf(next));
+    next += 1;
+    listTasks(taskAt);
+  }
+  for (const { ref, taskAt } of card.rows.slice(listed)) {
+    rowY.set(ref, middleOf(next));
+    for (const task of taskAt) taskY.set(task, middleOf(next));
+  }
+  const lines = next + Number(folds);
   return {
     seat: card.seat,
     rect: { ...at, w: width, h: 2 * inset + lines * line },
@@ -123,6 +146,7 @@ function placeCard(
     listed,
     folds,
     rowY,
+    taskY,
   };
 }
 

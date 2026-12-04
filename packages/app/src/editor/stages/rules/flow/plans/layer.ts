@@ -16,12 +16,12 @@ import {
 } from './band.js';
 import { type PlanCardSource, planCardView } from './card.js';
 import { type PlanLinks, planLinks, rowKey } from './links.js';
-import { type PlanSpot, spotKey } from './search.js';
+import { type PlanSpot, spotKey, taskKey } from './search.js';
 
-/** How the cards stand apart from their lighting: the seat whose plan the pane holds, the spot the
- *  search stepped to, and the keys of what the search found, null while none is typed. */
+/** How the cards stand apart from their lighting: the plan the pane holds, at the line that opened it,
+ *  the spot the search stepped to, and the keys of what the search found, null while none is typed. */
 export interface PlanMarks {
-  readonly open: Seat | null;
+  readonly open: PlanSpot | null;
   readonly found: PlanSpot | null;
   readonly matched: ReadonlySet<string> | null;
 }
@@ -61,10 +61,16 @@ export interface PlanLayer {
   forget(): void;
   /** Fold or open the rows of `seat`'s card. */
   fold(seat: Seat): void;
-  /** The place in its plan's list of the condition of row `ref` of `seat`'s plan; null for none. */
-  conditionOf(seat: Seat, ref: ConditionRef | null): number | null;
+  /** The field of its plan the pane opens `spot` on: its task, else its row's condition; null for the
+   *  plan's start. */
+  pathOf(spot: PlanSpot): readonly (string | number)[] | null;
   /** The mounted card of `seat`. */
   mounted(seat: Seat): HTMLElement | undefined;
+}
+
+function current(node: HTMLElement, held: boolean): void {
+  if (held) node.setAttribute('aria-current', 'true');
+  else node.removeAttribute('aria-current');
 }
 
 export function createPlanLayer(source: PlanCardSource, canvas: HTMLElement): PlanLayer {
@@ -90,24 +96,34 @@ export function createPlanLayer(source: PlanCardSource, canvas: HTMLElement): Pl
     return node;
   }
   const dress = (seat: Seat, node: HTMLElement): void => {
-    const { matched, found } = marks;
+    const { matched, found, open } = marks;
     const foundKey = found === null ? null : spotKey(found);
-    let rowFound = false;
-    for (const row of node.querySelectorAll<HTMLElement>('[data-condition]')) {
+    const openKey = open?.seat === seat ? spotKey(open) : null;
+    let lineFound = false;
+    /** Mark `line`, keyed `key`, as the search and the pane hold it. */
+    const markLine = (line: HTMLElement, key: string): void => {
+      line.classList.toggle('is-dim', matched !== null && !matched.has(key));
+      line.classList.toggle('is-found', key === foundKey);
+      lineFound ||= key === foundKey;
+      current(line, key === openKey);
+    };
+    for (const row of node.querySelectorAll<HTMLElement>('.editor-flow__plan-row')) {
       const ref = ConditionRef.safeParse(row.dataset.condition);
       if (!ref.success) continue;
       const key = rowKey(seat, ref.data);
       row.classList.toggle('is-lit', lit?.rows.has(key) === true);
-      row.classList.toggle('is-dim', matched !== null && !matched.has(key));
-      row.classList.toggle('is-found', key === foundKey);
-      rowFound ||= key === foundKey;
+      markLine(row, key);
     }
+    for (const task of node.querySelectorAll<HTMLElement>('.editor-flow__plan-task'))
+      markLine(task, taskKey(seat, Number(task.dataset.task)));
+    // „+N” opens the first task it hides, as its own.
+    for (const more of node.querySelectorAll<HTMLElement>('.editor-flow__plan-more'))
+      current(more, taskKey(seat, Number(more.dataset.task)) === openKey);
     node.classList.toggle('is-lit', lit?.seats.has(seat) === true);
     node.classList.toggle('is-dim', matched !== null && !matched.has(String(seat)));
-    // A row the card does not list, folded or at the compact level, is found on its card.
-    node.classList.toggle('is-found', found?.seat === seat && !rowFound);
-    if (marks.open === seat) node.setAttribute('aria-current', 'true');
-    else node.removeAttribute('aria-current');
+    // A line the card does not list, folded, behind „+N” or at the compact level, is found on its card.
+    node.classList.toggle('is-found', found?.seat === seat && !lineFound);
+    current(node, open?.seat === seat);
   };
   const forget = (): void => {
     built.clear();
@@ -177,9 +193,11 @@ export function createPlanLayer(source: PlanCardSource, canvas: HTMLElement): Pl
       if (unfolded.has(seat)) unfolded.delete(seat);
       else unfolded.add(seat);
     },
-    conditionOf(seat, ref) {
-      if (ref === null) return null;
-      return bySeat.get(seat)?.rows.find((row) => row.ref === ref)?.condition ?? null;
+    pathOf({ seat, ref, task }) {
+      if (task !== null) return ['tasks', task];
+      const condition =
+        ref === null ? undefined : bySeat.get(seat)?.rows.find((row) => row.ref === ref)?.condition;
+      return condition === undefined || condition === null ? null : ['conditions', condition];
     },
     mounted: (seat) => mounted.get(seat),
   };

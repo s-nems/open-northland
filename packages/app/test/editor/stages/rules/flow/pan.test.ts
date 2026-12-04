@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  LEFT_BUTTON,
+  LEFT_HELD,
+  MIDDLE_BUTTON,
+  MIDDLE_HELD,
+} from '../../../../../src/editor/controls/pointer-buttons.js';
+import { pans, watchPan } from '../../../../../src/editor/stages/rules/flow/pan.js';
+
+/** The view's size in px, where jsdom lays out nothing. */
+const VIEW = 600;
+/** Client px a press travels: under the threshold, and past it. */
+const NUDGE = 2;
+const DRAG = 40;
+const START = { x: 100, y: 100 };
+
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(VIEW);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(VIEW);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
+
+/** A board in its view with one card on it, watched for drags; the view scrolled to (`START`). */
+function board() {
+  const root = document.createElement('div');
+  const scroll = document.createElement('div');
+  const canvas = document.createElement('div');
+  const card = document.createElement('button');
+  card.className = 'editor-flow__card';
+  canvas.append(card);
+  scroll.append(canvas);
+  root.append(scroll);
+  document.body.append(root);
+  scroll.scrollLeft = START.x;
+  scroll.scrollTop = START.y;
+  const began = vi.fn();
+  watchPan({ scroll, holder: root, root, began });
+  const clicks = vi.fn();
+  root.addEventListener('click', clicks);
+  return { root, scroll, canvas, card, began, clicks };
+}
+
+const pointer = (type: string, target: Element, x: number, button: number, buttons: number) =>
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      pointerId: 1,
+      pointerType: 'mouse',
+      clientX: x,
+      clientY: START.y,
+      button,
+      buttons,
+    }),
+  );
+
+/** A press on `target` with `button` moved `by` client px left and let go, the page following it. */
+function drag(target: Element, by: number, button: number, held: number): void {
+  pointer('pointerdown', target, START.x, button, held);
+  pointer('pointermove', document.body, START.x - by, button, held);
+  pointer('pointerup', document.body, START.x - by, button, 0);
+  target.dispatchEvent(new MouseEvent('click', { bubbles: true, button }));
+}
+
+describe('dragging the flow board', () => {
+  it('pans only past its threshold', () => {
+    expect(pans(NUDGE, NUDGE)).toBe(false);
+    expect(pans(DRAG, 0)).toBe(true);
+  });
+
+  it('drags the empty board with the left button, a nudge staying a click', () => {
+    const { scroll, canvas, began, clicks } = board();
+    drag(canvas, NUDGE, LEFT_BUTTON, LEFT_HELD);
+    expect(scroll.scrollLeft).toBe(START.x);
+    expect([began.mock.calls.length, clicks.mock.calls.length]).toEqual([0, 1]);
+    drag(canvas, DRAG, LEFT_BUTTON, LEFT_HELD);
+    expect(scroll.scrollLeft).toBe(START.x + DRAG);
+    // The release of a drag is no click on the board.
+    expect([began.mock.calls.length, clicks.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it('leaves a left press on a card to the card, and drags anywhere with the middle button', () => {
+    const { scroll, card, began } = board();
+    drag(card, DRAG, LEFT_BUTTON, LEFT_HELD);
+    expect([scroll.scrollLeft, began.mock.calls.length]).toEqual([START.x, 0]);
+    drag(card, DRAG, MIDDLE_BUTTON, MIDDLE_HELD);
+    expect([scroll.scrollLeft, began.mock.calls.length]).toEqual([START.x + DRAG, 1]);
+  });
+});

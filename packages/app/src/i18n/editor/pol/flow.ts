@@ -16,6 +16,8 @@ export const flow = {
   paidTribute: 'Czeka na zapłatę trybutu {name}',
   zoomLabel: 'Powiększenie',
   zooms: { full: 'Karty', compact: 'Wiersze', overview: 'Przegląd' },
+  zoomIn: 'Przybliż',
+  zoomOut: 'Oddal',
   search: 'Szukaj, #41',
   searchLabel: 'Szukaj w przebiegu',
   searchTip:
@@ -61,6 +63,7 @@ export const flow = {
     },
     more: '+{count}',
     moreTip: 'Pokaż resztę',
+    moreTasks: 'Otwórz pozostałe zadania w planie',
     rows: plural('{count} warunek', '{count} warunki', '{count} warunków'),
     raisers: plural(
       'Sygnał ustawia {count} reguła',

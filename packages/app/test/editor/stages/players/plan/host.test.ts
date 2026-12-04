@@ -2,8 +2,16 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlanGuest } from '../../../../../src/editor/stages/rules/flow/editing/form-pane.js';
+import { FLOW_SCALE } from '../../../../../src/editor/stages/rules/flow/scale.js';
 import { DETAIL_TAB, openDetailTab, openPlayersStage } from '../../../support/players-stage.js';
-import { buttonNamed, click, key, openRulesStage, stubRulesLayout } from '../../../support/rules-stage.js';
+import {
+  click,
+  key,
+  openRulesStage,
+  stubRulesLayout,
+  unzoomFlow,
+  zoomFlow,
+} from '../../../support/rules-stage.js';
 
 /** Wide enough for the fixture's every column. */
 const VIEW_WIDTH = 1200;
@@ -89,7 +97,7 @@ describe('the plan editor in „Przebieg”', () => {
   it("edits a plan row's condition there as the stage's own step, and gives both editors back", async () => {
     const { rules } = await openBoth();
     rules.stage.openFlowPlan(1, document.body);
-    click(buttonNamed('Karty'));
+    zoomFlow(FLOW_SCALE.most);
     click(planCard(1)?.querySelector('.editor-flow__plan-row') as HTMLElement);
     // The row's condition, the plan's first, is lit and holds the keyboard.
     const line = detail?.querySelector<HTMLElement>('[data-line="conditions:0:line"]');
@@ -103,6 +111,7 @@ describe('the plan editor in „Przebieg”', () => {
     // The plan again, then the window's close: each editor back in its stage.
     click(planCard(1)?.querySelector('.editor-flow__plan-head') as HTMLElement);
     expect(inPane()).toBe(true);
+    unzoomFlow();
     click(flowWindow()?.querySelector('.on-window__close') as HTMLElement);
     expect(flowWindow()?.hidden).toBe(true);
     expect(atHome()).toBe(true);

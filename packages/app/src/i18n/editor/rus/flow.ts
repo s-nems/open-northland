@@ -16,6 +16,8 @@ export const flow = {
   paidTribute: 'Ждёт уплаты дани {name}',
   zoomLabel: 'Масштаб',
   zooms: { full: 'Карточки', compact: 'Строки', overview: 'Обзор' },
+  zoomIn: 'Приблизить',
+  zoomOut: 'Отдалить',
   search: 'Поиск, #41',
   searchLabel: 'Поиск в ходе',
   searchTip:
@@ -61,6 +63,7 @@ export const flow = {
     },
     more: '+{count}',
     moreTip: 'Показать остальное',
+    moreTasks: 'Открыть остальные задачи в плане',
     rows: plural('{count} условие', '{count} условия', '{count} условий'),
     raisers: plural(
       'Сигнал ставит {count} правило',

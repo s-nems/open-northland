@@ -322,7 +322,13 @@ export { vocabularyProblems } from './sentences/check.js';
 export { entryExample } from './sentences/example.js';
 export { entrySentence, goalSentence, resultSentence } from './sentences/line.js';
 export { changedWords, type Flip, lineFlips, pageFields, unshownFields } from './sentences/line-fields.js';
-export { conditionNames, type PlanNames, planConditionSentence, planTaskSentence } from './sentences/plan.js';
+export {
+  conditionNames,
+  type PlanNames,
+  planConditionSentence,
+  planTaskDeed,
+  planTaskSentence,
+} from './sentences/plan.js';
 export {
   actionRowSentence,
   firesAtStart,

@@ -29,7 +29,7 @@ const full = flowGrid(flow, 'full');
 const rows = flowGrid(flow, 'compact');
 const box: ScrollBox = { left: 200, top: 1200, width: 800, height: 500 };
 
-/** Where rule `rule`'s middle stands in the view of `grid` scrolled to `left`, `top`. */
+/** Where rule `rule`'s middle stands in the view of `grid` scrolled to `left`, `top`, all in board px. */
 function onScreen(grid: FlowGrid, rule: RuleId, left: number, top: number) {
   const place = grid.places.get(rule);
   if (place === undefined) throw new Error(`no card of ${rule}`);
@@ -68,6 +68,24 @@ describe("keeping the author's place on the board", () => {
     expect(anchoredScroll(full, full, box, box, gone)).toEqual({ left: box.left, top: box.top });
   });
 
+  it('keeps the point under the pointer on screen as the board zooms', () => {
+    // Twice as near, a board px before stands for half a board px of the view: the view holds half as
+    // much of the board, and the point stands half as far into it.
+    const ratio = 1 / 2;
+    const pointer = { x: 300, y: 100 };
+    const zoomedIn = { width: box.width * ratio, height: box.height * ratio };
+    const to = anchoredScroll(full, full, box, zoomedIn, { kind: 'point', at: pointer }, ratio);
+    expect([to.left + pointer.x * ratio, to.top + pointer.y * ratio].map(Math.round)).toEqual([
+      box.left + pointer.x,
+      box.top + pointer.y,
+    ]);
+    // A card anchor keeps the card's middle on the same screen point.
+    const anchor = boardAnchor(full, box, ['r76']);
+    const kept = anchoredScroll(full, full, box, zoomedIn, anchor, ratio);
+    const stood = onScreen(full, 'r76', kept.left, kept.top);
+    expect([stood.x / ratio, stood.y / ratio]).toEqual([anchor.at.x, anchor.at.y]);
+  });
+
   it('keeps the share of the view of a card a shrinking view would leave out', () => {
     const anchor = { kind: 'card', rule: 'r76', at: { x: 700, y: 250 } } as const;
     const narrow = { width: 400, height: 500 };
@@ -79,8 +97,9 @@ describe("keeping the author's place on the board", () => {
     expect(onScreen(full, 'r76', kept.left, kept.top)).toEqual({ x: 200, y: 250 });
   });
 
-  it('scrolls the view back to the anchored card after a change that reset it', () => {
+  it('scrolls the view back to the anchored card after a change that reset it, in scroll px', () => {
     const scroll = document.createElement('div');
+    let scale = 1;
     scroll.scrollLeft = box.left;
     scroll.scrollTop = box.top;
     let grid = full;
@@ -88,7 +107,13 @@ describe("keeping the author's place on the board", () => {
     const place = createBoardPlace({
       scroll,
       grid: () => grid,
-      box: () => ({ left: scroll.scrollLeft, top: scroll.scrollTop, width: box.width, height: box.height }),
+      box: () => ({
+        left: scroll.scrollLeft / scale,
+        top: scroll.scrollTop / scale,
+        width: box.width / scale,
+        height: box.height / scale,
+      }),
+      scale: () => scale,
       scrolled: () => {
         scrolled += 1;
       },
@@ -107,5 +132,14 @@ describe("keeping the author's place on the board", () => {
     // A change that moves nothing scrolls nothing.
     place.keep(() => {});
     expect(scrolled).toBe(1);
+    // Zoomed in, the card stays on the same screen point: its board px times the scale.
+    place.keep(
+      () => {
+        scale = 2;
+      },
+      { prefer: ['r76'] },
+    );
+    const zoomed = onScreen(rows, 'r76', scroll.scrollLeft / scale, scroll.scrollTop / scale);
+    expect([zoomed.x * scale, zoomed.y * scale]).toEqual([before.x, before.y]);
   });
 });

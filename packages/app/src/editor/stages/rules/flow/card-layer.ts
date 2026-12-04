@@ -14,7 +14,7 @@ export interface CardMarks {
   readonly flashing: (id: RuleId) => number | null;
 }
 
-/** The rule cards of a flow view in the DOM: built once for the flow, documents and zoom shown, kept
+/** The rule cards of a flow view in the DOM: built once for the flow, documents and level shown, kept
  *  while scrolled away, mounted only while in view. */
 export interface CardLayer {
   /** Mount the cards of `wanted` and take away the rest, building those `facts` gives. */

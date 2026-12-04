@@ -23,17 +23,19 @@ export interface LinkMenu {
   close(): void;
 }
 
-/** Design px the menu stands up and left of the drop, an editor design value: the pointer rests on its
- *  first entry, not on the row under it, whose tooltip would cover the menu. */
+/** Design px on screen the menu stands up and left of the drop, an editor design value: the pointer
+ *  rests on its first entry, not on the row under it, whose tooltip would cover the menu. */
 const UNDER_POINTER_PX = 8;
 
-/** The menu at `at` of the grid, the keyboard on its first offered entry. */
+/** The menu at `at` of the grid, at its size on screen whatever the board's zoom, the keyboard on its
+ *  first offered entry. */
 export function openLinkMenu(host: HTMLElement, at: ViewPoint, deps: LinkMenuDeps): LinkMenu {
   const menu = element('div', 'editor-flow__link-menu');
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', deps.words.linksLabel);
-  menu.style.left = `${at.x - UNDER_POINTER_PX}px`;
-  menu.style.top = `${at.y - UNDER_POINTER_PX}px`;
+  menu.style.left = `${at.x}px`;
+  menu.style.top = `${at.y}px`;
+  menu.style.transform = `scale(var(--editor-flow-unscale, 1)) translate(${-UNDER_POINTER_PX}px, ${-UNDER_POINTER_PX}px)`;
   const entries = deps.kinds.map((kind) => {
     const entry = button('editor-flow__link-entry');
     entry.setAttribute('role', 'menuitem');

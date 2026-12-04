@@ -15,7 +15,8 @@
 }
 
 /* ---------- the tools over a card: the link handle on its right edge, „Potem…” on its bottom edge at
-   the right, clear of the handle and of the arrows and arcs that leave the card ---------- */
+   the right, clear of the handle and of the arrows and arcs that leave the card. The handle, the pill,
+   a selected arrow's marks and the link menu keep their size on screen at every zoom. ---------- */
 .on-hud .editor-flow__card-tools {
   position: absolute;
   z-index: 3;
@@ -35,6 +36,7 @@
   border-radius: 50%;
   background: #121a17;
   cursor: crosshair;
+  transform: scale(var(--editor-flow-unscale, 1));
   pointer-events: auto;
   touch-action: none;
 }
@@ -55,6 +57,8 @@
   font-size: 11.5px;
   line-height: 16px;
   white-space: nowrap;
+  transform: scale(var(--editor-flow-unscale, 1));
+  transform-origin: 100% 50%;
   pointer-events: auto;
 }
 .on-hud .editor-flow__follow:is(:hover, :focus-visible) {
@@ -77,6 +81,7 @@
   border-radius: 7px;
   font-size: 10.5px;
   line-height: 12px;
+  transform-origin: 0 0;
 }
 .on-hud :is(.editor-flow__link-handle, .editor-flow__grip)::before {
   position: absolute;
@@ -109,6 +114,7 @@
 .on-hud .editor-flow__link-menu {
   position: absolute;
   z-index: 5;
+  transform-origin: 0 0;
   display: flex;
   flex-direction: column;
   min-width: 150px;
@@ -152,6 +158,7 @@
   fill: none;
   stroke: transparent;
   stroke-width: 12;
+  vector-effect: non-scaling-stroke;
   cursor: pointer;
   pointer-events: stroke;
 }
@@ -175,7 +182,7 @@
   border-radius: 50%;
   background: #121a17;
   color: var(--editor-flow-off);
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--editor-flow-unscale, 1));
 }
 .on-hud .editor-flow__unlink[hidden] {
   display: none;
@@ -195,7 +202,7 @@
   border-radius: 50%;
   background: #121a17;
   cursor: grab;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--editor-flow-unscale, 1));
   touch-action: none;
 }
 .on-hud .editor-flow__grip[hidden] {

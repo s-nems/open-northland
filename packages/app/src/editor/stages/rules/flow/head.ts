@@ -1,23 +1,28 @@
 import type { Neighbourhood } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { GLYPH } from '../../../../hud/dom/icons.js';
+import {
+  button,
+  element,
+  setAttribute,
+  setDisabled,
+  setHidden,
+  setTip,
+  setValue,
+  write,
+} from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { countText, formatMessage } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { createSearchField } from '../../../controls/search-field.js';
 import { lineGlyph } from '../../../shell/glyphs.js';
-import { FLOW_ZOOMS, type FlowZoom } from './layout.js';
 import type { FlowTarget } from './lighting.js';
 import { spotKey } from './plans/search.js';
+import { FLOW_SCALE, levelAt, SLIDER_STEPS, sliderPosition, sliderScale, steppedScale } from './scale.js';
 import type { RuleFlowView } from './view.js';
 
-const ZOOM_GLYPH: Readonly<Record<FlowZoom, string>> = {
-  /* Two cards one over the other. */
-  full: lineGlyph('<path d="M4 4h16v7H4zM4 14h16v7H4z"/>'),
-  /* Four lines. */
-  compact: lineGlyph('<path d="M4 5h16M4 10h16M4 15h16M4 20h16"/>'),
-  /* Short bars in three columns. */
-  overview: lineGlyph('<path d="M3 5h4M3 9h4M3 13h4M10 5h4M10 9h4M17 5h4M17 9h4M17 13h4M17 17h4"/>'),
-};
+/** The keys that step the zoom slider in, and out, as the − and + beside it do. */
+const SLIDER_IN_KEYS: ReadonlySet<string> = new Set(['ArrowRight', 'ArrowUp']);
+const SLIDER_OUT_KEYS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowDown']);
 /* A cross. */
 const LEAVE_GLYPH = lineGlyph('<path d="M6 6l12 12M18 6 6 18"/>');
 /* An arrow to a column at the right edge. */
@@ -70,8 +75,8 @@ export interface FlowHeadDeps {
   readonly place: (id: string) => { readonly rules: ReadonlySet<RuleId>; readonly name: string } | null;
   /** „#12 „Fala 2”” */
   readonly title: (id: RuleId) => string;
-  /** The zoom shown first. */
-  readonly zoom: FlowZoom;
+  /** The zoom shown first (`scale.ts`). */
+  readonly scale: number;
   /** Where the keyboard goes when Esc leaves an empty search field. */
   readonly leave: () => void;
 }
@@ -82,7 +87,7 @@ export interface FlowHead {
   readonly element: HTMLElement;
   /** Read the search again over a changed script or list. */
   update(): void;
-  zoomed(zoom: FlowZoom): void;
+  zoomed(scale: number): void;
   focused(neighbourhood: Neighbourhood | null): void;
   /** Dim every rule that does not name place `id`, chosen on the map; false for a place the script lacks. */
   filterPlace(id: string): boolean;
@@ -240,23 +245,51 @@ export function createFlowHead(deps: FlowHeadDeps): FlowHead {
     write(count, formatMessage(words.matchAt, { at: stepped + 1, count: order.length }));
   });
 
-  // ---------- the zoom ----------
+  // ---------- the zoom: the level it shows by name, out, the slider, in ----------
   const zooms = element('span', 'editor-flow__zooms');
   zooms.setAttribute('role', 'group');
   zooms.setAttribute('aria-label', words.zoomLabel);
-  const zoomButtons = FLOW_ZOOMS.map((zoom) => {
-    const press = button('editor-flow__icon', ZOOM_GLYPH[zoom]);
-    setAttribute(press, 'aria-label', words.zooms[zoom]);
-    setTip(press, words.zooms[zoom]);
-    press.addEventListener('click', () => view.zoom(zoom));
-    zooms.append(press);
-    return { zoom, press };
-  });
-  const zoomed = (zoom: FlowZoom): void => {
-    for (const { zoom: each, press } of zoomButtons)
-      setAttribute(press, 'aria-pressed', String(each === zoom));
+  const level = element('span', 'editor-flow__zoom-level');
+  /** The zoom shown. */
+  let shown = deps.scale;
+  const zoomButton = (glyph: string, label: string, direction: 1 | -1): HTMLButtonElement => {
+    const press = button('editor-flow__icon', glyph);
+    setAttribute(press, 'aria-label', label);
+    setTip(press, label);
+    press.addEventListener('click', () => view.zoom(steppedScale(shown, direction)));
+    return press;
   };
-  zoomed(deps.zoom);
+  const zoomOut = zoomButton(GLYPH.minus, words.zoomOut, -1);
+  const zoomIn = zoomButton(GLYPH.plus, words.zoomIn, 1);
+  const slider = element('input', 'editor-flow__zoom-slider');
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = String(SLIDER_STEPS);
+  slider.step = 'any';
+  setAttribute(slider, 'aria-label', words.zoomLabel);
+  slider.addEventListener('input', () => view.zoom(sliderScale(Number(slider.value))));
+  // An arrow key steps as − and + do; the slider's own step is a drag's.
+  slider.addEventListener('keydown', (event) => {
+    const direction = SLIDER_IN_KEYS.has(event.key) ? 1 : SLIDER_OUT_KEYS.has(event.key) ? -1 : 0;
+    if (direction === 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    view.zoom(steppedScale(shown, direction));
+  });
+  zooms.append(level, zoomOut, slider, zoomIn);
+  const percent = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
+  const zoomed = (scale: number): void => {
+    shown = scale;
+    const name = words.zooms[levelAt(scale)];
+    const text = percent.format(scale);
+    write(level, name);
+    setTip(level, text);
+    setTip(slider, text);
+    setValue(slider, String(sliderPosition(scale)));
+    setAttribute(slider, 'aria-valuetext', `${name} ${text}`);
+    setDisabled(zoomOut, scale <= FLOW_SCALE.least);
+    setDisabled(zoomIn, scale >= FLOW_SCALE.most);
+  };
+  zoomed(deps.scale);
 
   root.append(focusBar, placeBar, listBar, field.element, count, band, zooms);
   update();

@@ -16,6 +16,8 @@ export const flow = {
   paidTribute: 'Attende il pagamento del tributo {name}',
   zoomLabel: 'Zoom',
   zooms: { full: 'Schede', compact: 'Righe', overview: 'Panoramica' },
+  zoomIn: 'Ingrandisci',
+  zoomOut: 'Rimpicciolisci',
   search: 'Cerca, #41',
   searchLabel: 'Cerca nello svolgimento',
   searchTip:
@@ -57,6 +59,7 @@ export const flow = {
     },
     more: '+{count}',
     moreTip: 'Mostra il resto',
+    moreTasks: 'Apri gli altri compiti nel piano',
     rows: plural('{count} condizione', '{count} condizioni'),
     raisers: plural('{count} regola imposta il suo segnale', '{count} regole impostano il suo segnale'),
   },

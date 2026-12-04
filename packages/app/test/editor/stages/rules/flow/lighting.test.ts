@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FLOW_SCALE } from '../../../../../src/editor/stages/rules/flow/scale.js';
 import {
   buttonNamed,
   click,
@@ -8,6 +9,8 @@ import {
   movePointer,
   openRulesStage as open,
   stubRulesLayout,
+  unzoomFlow,
+  zoomFlow,
 } from '../../../support/rules-stage.js';
 
 /** Wide enough for the fixture's every column. */
@@ -44,7 +47,7 @@ describe('the lighting of the „Przebieg” board', () => {
   it("keeps the open card's links lit, a hover showing its own until the pointer leaves", async () => {
     await open();
     click(buttonNamed('Przebieg'));
-    click(buttonNamed('Karty'));
+    zoomFlow(FLOW_SCALE.most);
     expect(flow().dataset.lit).toBeUndefined();
 
     click(card('r2'));
@@ -66,8 +69,8 @@ describe('the lighting of the „Przebieg” board', () => {
     expect(litRules()).toEqual(['r3', 'r4']);
     for (const rule of ['r3', 'r4'])
       expect(card(rule).querySelector('[data-stub]')?.classList.contains('is-lit')).toBe(true);
-    // The window's level outlives the stage: back at rows for the next test.
-    click(buttonNamed('Wiersze'));
+    // The window's zoom outlives the stage: back at 100 % for the next test.
+    unzoomFlow();
     click(buttonNamed('Przebieg'));
   });
 

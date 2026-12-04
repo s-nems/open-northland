@@ -1,22 +1,15 @@
-import {
-  ARC_LANES,
-  type CurveLimits,
-  type FlowLink,
-  type FlowRoutes,
-  type RuleFlow,
-} from '@open-northland/editor/rules';
+import type { CurveLimits, FlowLink, FlowRoutes, RuleFlow } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
 import type { Rect } from '../../../../hud/geometry.js';
 
-/** How near the flow is seen: full cards, one-line cards, or bars without text. */
-export const FLOW_ZOOMS = ['full', 'compact', 'overview'] as const;
-export type FlowZoom = (typeof FLOW_ZOOMS)[number];
+/** How near the flow is seen, its level of detail: full cards, one-line cards, or bars without text. */
+export type FlowZoom = 'full' | 'compact' | 'overview';
 
 /** Whether the board takes editing gestures at `zoom`: full cards and rows do, the overview is read only. */
 export const editable = (zoom: FlowZoom): boolean => zoom !== 'overview';
 
-/** One zoom level's grid in design px. Every card of a level has one size, so where a card, an arrow
- *  or the scrolled view stands is arithmetic. */
+/** One level's grid in board px, which the board's scale (`scale.ts`) draws larger or smaller. Every
+ *  card of a level has one size, so where a card, an arrow or the scrolled view stands is arithmetic. */
 export interface FlowMetrics {
   readonly cardWidth: number;
   readonly cardHeight: number;
@@ -54,10 +47,24 @@ const INLINE_MARKS = { height: 0, step: 0, inset: 0, clear: 0 } as const;
 /** Every link an overview holds draws as a curve or an arc: it has no stubs. */
 const ALL_CURVES: CurveLimits = { columns: Number.POSITIVE_INFINITY, rows: Number.POSITIVE_INFINITY };
 
+/** The rows level's grid. */
+const ROWS: FlowMetrics = {
+  cardWidth: 200,
+  cardHeight: 22,
+  columnGap: 56,
+  rowGap: 4,
+  pad: 16,
+  margin: 160,
+  mark: INLINE_MARKS,
+  curve: { columns: 1, rows: 24 },
+  arc: { first: 6, step: 6, inset: 4, split: 3 },
+};
+
 /** Editor design values of each level. A full card's pad holds the stubs on its left edge clear of the
  *  window's frame; a level curves a link only between neighbouring columns, so no curve runs under the
  *  cards of a column between, and over about the rows its window shows, so a curve's two ends show
- *  together. The overview's numbers are its largest bars, which `overviewMetrics` fits to the window. */
+ *  together. The overview lays its bars where the rows stand, so a bar takes a row's place as the zoom
+ *  passes from one level to the other, and draws every link as a line. */
 export const FLOW_METRICS: Readonly<Record<FlowZoom, FlowMetrics>> = {
   full: {
     cardWidth: 240,
@@ -70,66 +77,9 @@ export const FLOW_METRICS: Readonly<Record<FlowZoom, FlowMetrics>> = {
     curve: { columns: 1, rows: 8 },
     arc: { first: 20, step: 7, inset: 10, split: 7 },
   },
-  compact: {
-    cardWidth: 200,
-    cardHeight: 22,
-    columnGap: 56,
-    rowGap: 4,
-    pad: 16,
-    margin: 160,
-    mark: INLINE_MARKS,
-    curve: { columns: 1, rows: 24 },
-    arc: { first: 6, step: 6, inset: 4, split: 3 },
-  },
-  overview: {
-    cardWidth: 108,
-    cardHeight: 13,
-    columnGap: 72,
-    rowGap: 3,
-    pad: 8,
-    margin: 16,
-    mark: INLINE_MARKS,
-    curve: ALL_CURVES,
-    arc: { first: 4, step: 4, inset: 0, split: 0 },
-  },
+  compact: ROWS,
+  overview: { ...ROWS, margin: 16, curve: ALL_CURVES },
 };
-
-/** Editor design values of the fitted overview: the least room a column and a row take, in design px,
- *  below which it scrolls that way instead; the share of a column its bars take; the share of a row
- *  left as the gap under its bar. */
-const OVERVIEW_LEAST = { column: 12, row: 3 } as const;
-const OVERVIEW_BAR_SHARE = 0.6;
-const OVERVIEW_ROW_GAP_SHARE = 0.2;
-
-/** The overview's metrics for `columns` columns of at most `rows` rows in a view of `width` by `height`
- *  design px: as large as fits each way, between `OVERVIEW_LEAST` and the bars of `FLOW_METRICS`. */
-export function overviewMetrics(columns: number, rows: number, width: number, height: number): FlowMetrics {
-  const most = FLOW_METRICS.overview;
-  const { pad } = most;
-  const fit = (room: number, count: number, least: number, largest: number): number =>
-    Math.max(least, Math.min(largest, Math.floor(room / Math.max(1, count))));
-  // A grid of n columns is n steps less one gap wide.
-  const across = fit(
-    width - 2 * pad,
-    columns - (1 - OVERVIEW_BAR_SHARE),
-    OVERVIEW_LEAST.column,
-    most.cardWidth + most.columnGap,
-  );
-  const down = fit(height - 2 * pad, rows, OVERVIEW_LEAST.row, most.cardHeight + most.rowGap);
-  const cardWidth = Math.round(across * OVERVIEW_BAR_SHARE);
-  const rowGap = Math.max(1, Math.round(down * OVERVIEW_ROW_GAP_SHARE));
-  const columnGap = across - cardWidth;
-  // The lanes of a column's arcs and the room past the outermost share its gap.
-  const lane = Math.max(1, Math.floor(columnGap / (ARC_LANES + 1)));
-  return {
-    ...most,
-    cardWidth,
-    cardHeight: down - rowGap,
-    columnGap,
-    rowGap,
-    arc: { first: lane, step: lane, inset: 0, split: 0 },
-  };
-}
 
 /** The first step column, a later one, or the rules that never come into play. */
 export type FlowColumnKind = 'start' | 'step' | 'never';
@@ -158,28 +108,10 @@ export interface FlowGrid {
 const columnStep = (metrics: FlowMetrics): number => metrics.cardWidth + metrics.columnGap;
 const rowStep = (metrics: FlowMetrics): number => metrics.cardHeight + metrics.rowGap;
 
-/** Whether two levels' grids lay their cards out alike. */
-export const sameMetrics = (a: FlowMetrics, b: FlowMetrics): boolean =>
-  a.cardWidth === b.cardWidth &&
-  a.cardHeight === b.cardHeight &&
-  a.columnGap === b.columnGap &&
-  a.rowGap === b.rowGap;
-
-/** The columns `flowGrid` lays out for `flow` and the longest one's length. */
-export const flowSize = (flow: RuleFlow): { readonly columns: number; readonly rows: number } => ({
-  columns: flow.steps.length + Number(flow.never.length > 0),
-  rows: Math.max(0, flow.never.length, ...flow.steps.map((column) => column.length)),
-});
-
 /** The step columns of `flow` at `zoom`, then its never-switched-on column while it holds a rule.
- *  `startKept`: its first step column is the script's first, as a part of a flow may not be;
- *  `metrics`: the level's own, or the overview's fitted to its view. */
-export function flowGrid(
-  flow: RuleFlow,
-  zoom: FlowZoom,
-  startKept = true,
-  metrics: FlowMetrics = FLOW_METRICS[zoom],
-): FlowGrid {
+ *  `startKept`: its first step column is the script's first, as a part of a flow may not be. */
+export function flowGrid(flow: RuleFlow, zoom: FlowZoom, startKept = true): FlowGrid {
+  const metrics = FLOW_METRICS[zoom];
   const columns: FlowColumn[] = flow.steps.map((rules, at) => ({
     kind: at === 0 && startKept ? 'start' : 'step',
     rules,
@@ -222,7 +154,7 @@ export function placeAt(grid: FlowGrid, x: number, y: number): GridPlace | null 
   return x - columnLeft(grid, column) < metrics.cardWidth ? { column, row } : null;
 }
 
-/** The scrolled part of the grid: its scroll offsets and its size, in design px. */
+/** The scrolled part of the grid: its scroll offsets and its size, in board px. */
 export interface ScrollBox {
   readonly left: number;
   readonly top: number;
@@ -238,7 +170,7 @@ export interface VisibleRange {
   readonly lastRow: number;
 }
 
-/** The columns and rows `box` shows of `grid`, `margin` design px wider on every side. */
+/** The columns and rows `box` shows of `grid`, `margin` board px wider on every side. */
 export function visibleRange(grid: FlowGrid, box: ScrollBox, margin = grid.metrics.margin): VisibleRange {
   const { pad } = grid.metrics;
   const first = (from: number, step: number): number => Math.max(0, Math.floor((from - pad) / step));
@@ -359,21 +291,22 @@ export function revealScroll(
   return inside ? null : centreScroll(rect, box);
 }
 
-/** The scroll offsets of `to` that keep under `anchor`, a point of the scrolled view, the same column
- *  and row and the same share of them that it stood over in `from` scrolled to `box`, as far as `to`
- *  scrolls. */
+/** The scroll offsets of `to`, seen in a view of `size`, that put under `at` of the view the same
+ *  column and row, and the same share of them, as grid point `point` of `from`, as far as `to` scrolls;
+ *  `size` and `at` in board px of `to`. */
 export function zoomScroll(
   from: FlowGrid,
   to: FlowGrid,
-  box: ScrollBox,
-  anchor: { readonly x: number; readonly y: number },
+  point: { readonly x: number; readonly y: number },
+  at: { readonly x: number; readonly y: number },
+  size: { readonly width: number; readonly height: number },
 ): { readonly left: number; readonly top: number } {
-  const across = (box.left + anchor.x - from.metrics.pad) / columnStep(from.metrics);
-  const down = (box.top + anchor.y - from.metrics.pad) / rowStep(from.metrics);
-  const within = (at: number, most: number): number => Math.max(0, Math.min(at, most));
+  const across = (point.x - from.metrics.pad) / columnStep(from.metrics);
+  const down = (point.y - from.metrics.pad) / rowStep(from.metrics);
+  const within = (offset: number, most: number): number => Math.max(0, Math.min(offset, most));
   return {
-    left: within(to.metrics.pad + across * columnStep(to.metrics) - anchor.x, to.width - box.width),
-    top: within(to.metrics.pad + down * rowStep(to.metrics) - anchor.y, to.height - box.height),
+    left: within(to.metrics.pad + across * columnStep(to.metrics) - at.x, to.width - size.width),
+    top: within(to.metrics.pad + down * rowStep(to.metrics) - at.y, to.height - size.height),
   };
 }
 

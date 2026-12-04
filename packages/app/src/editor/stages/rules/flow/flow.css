@@ -113,10 +113,26 @@
 .on-hud .editor-flow:not([data-zoom="overview"]) .editor-flow__overview {
   display: none;
 }
+/* The empty board is grabbed to drag it (`pan.ts`); what stands on it keeps its own cursor, but for a
+   card dragged, which the whole board shows. */
 .on-hud .editor-flow__scroll {
   position: absolute;
   inset: 0;
   overflow: auto;
+  cursor: grab;
+}
+.on-hud .editor-flow[data-dragging] .editor-flow__scroll {
+  cursor: grabbing;
+}
+/* The cover over the view while a drag moves the board. */
+.on-hud .editor-flow__pan-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: grabbing;
+}
+.on-hud .editor-flow__pan-cover[hidden] {
+  display: none;
 }
 /* The board holds the keyboard after an arrow is taken out: a quiet ring inside its edge, in place of
    the editor's ring, whose outer edge the board's own clipping cuts to a line under the headings. */
@@ -132,12 +148,30 @@
   position: absolute;
   padding: 0;
   border: 0;
-  outline: 1px solid #ffffffcc;
-  outline-offset: 1px;
+  outline: calc(1px * var(--editor-flow-unscale, 1)) solid #ffffffcc;
+  outline-offset: calc(1px * var(--editor-flow-unscale, 1));
   background: none;
 }
+/* The board, drawn at its zoom (`scale.ts`). Out of the flow, it gives the scroll its drawn size, not
+   its laid out one. */
 .on-hud .editor-flow__canvas {
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+/* Its controls' layer, where `--editor-flow-unscale` keeps a control at its size on screen. */
+.on-hud .editor-flow__controls {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.on-hud .editor-flow:not([data-dragging]) .editor-flow__canvas > * {
+  cursor: auto;
+}
+/* A drag of the board selects no text on its way. */
+.on-hud .editor-flow[data-panning] {
+  user-select: none;
 }
 .on-hud .editor-flow__separator {
   position: absolute;
@@ -492,6 +526,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* A task stands indented under its heading, the standing tasks or its condition's row. */
+.on-hud .editor-flow__plan-task,
+.on-hud .editor-flow__plan-more {
+  padding-left: 22px;
+}
+.on-hud .editor-flow__plan-deed {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.on-hud .editor-flow__plan-more {
+  color: var(--muted);
+}
+/* The line whose plan the pane holds, as the open rule's card stands out. */
+.on-hud .editor-flow__plan-line[aria-current="true"] {
+  background: #2c3326;
+  box-shadow: inset 2px 0 0 var(--bronze-hi);
+}
 .on-hud .editor-flow__plan--compact {
   flex-direction: row;
   align-items: center;
@@ -525,11 +577,13 @@
   box-shadow: 0 0 0 2px var(--editor-flow-open);
 }
 .on-hud .editor-flow .editor-flow__plan.is-dim,
-.on-hud .editor-flow .editor-flow__plan-row.is-dim {
+.on-hud .editor-flow .editor-flow__plan-row.is-dim,
+.on-hud .editor-flow .editor-flow__plan-task.is-dim {
   opacity: 0.35;
 }
 .on-hud .editor-flow .editor-flow__plan.is-found,
-.on-hud .editor-flow .editor-flow__plan-row.is-found {
+.on-hud .editor-flow .editor-flow__plan-row.is-found,
+.on-hud .editor-flow .editor-flow__plan-task.is-found {
   box-shadow: inset 0 0 0 1px var(--editor-flow-found);
   opacity: 1;
 }
@@ -569,7 +623,8 @@
   display: block;
 }
 /* Below this window width, `ICON_TOGGLES`, the head's toggles show their glyphs alone, named by their
-   tips; below `NO_TITLE` the title leaves its room to the controls. */
+   tips, and the zoom its slider without the level's name; below `NO_TITLE` the title leaves its room
+   to the controls. */
 @container editor-flow-window (max-width: 720px) {
   .on-hud .editor-flow__toggle:has(> .editor-flow__toggle-label) {
     padding: 2px 7px;
@@ -577,7 +632,7 @@
   .on-hud .editor-flow__toggle > .on-glyph {
     display: block;
   }
-  .on-hud .editor-flow__toggle-label {
+  .on-hud :is(.editor-flow__toggle-label, .editor-flow__zoom-level) {
     display: none;
   }
 }
@@ -597,13 +652,69 @@
   font-size: 12.5px;
   white-space: nowrap;
 }
+/* The zoom: the level it shows by name, out, the slider, in. The name stands left of the slider, so a
+   longer one never moves the slider under a drag. */
 .on-hud .editor-flow__zooms {
   display: flex;
   flex: none;
-  gap: 2px;
-  padding: 1px;
-  border: 1px solid #fff3;
-  border-radius: 13px;
+  align-items: center;
+  gap: 1px;
+}
+.on-hud .editor-flow__zoom-level {
+  min-width: 4.5em;
+  padding-right: 3px;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: right;
+  white-space: nowrap;
+}
+/* The slider's track, its thumb, and the marks where rows and full cards take over, a third and two
+   thirds along it (`scale.ts`), standing out of the track above and below. */
+.on-hud .editor-flow__zoom-slider {
+  --editor-flow-thumb: 12px;
+  --editor-flow-rows-at: calc(var(--editor-flow-thumb) / 2 + (100% - var(--editor-flow-thumb)) / 3);
+  --editor-flow-cards-at: calc(var(--editor-flow-thumb) / 2 + (100% - var(--editor-flow-thumb)) * 2 / 3);
+  width: 92px;
+  height: 22px;
+  margin: 0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(var(--editor-flow-rows-at) - 0.5px),
+      #ffffff80 0 calc(var(--editor-flow-rows-at) + 0.5px),
+      transparent 0 calc(var(--editor-flow-cards-at) - 0.5px),
+      #ffffff80 0 calc(var(--editor-flow-cards-at) + 0.5px),
+      transparent 0
+    )
+    center / 100% 10px no-repeat;
+  appearance: none;
+  cursor: pointer;
+}
+.on-hud .editor-flow__zoom-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #ffffff33;
+}
+.on-hud .editor-flow__zoom-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #ffffff33;
+}
+.on-hud .editor-flow__zoom-slider::-webkit-slider-thumb {
+  width: var(--editor-flow-thumb);
+  height: var(--editor-flow-thumb);
+  margin-top: calc((4px - var(--editor-flow-thumb)) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: var(--bronze-hi);
+  appearance: none;
+}
+.on-hud .editor-flow__zoom-slider::-moz-range-thumb {
+  width: var(--editor-flow-thumb);
+  height: var(--editor-flow-thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--bronze-hi);
 }
 .on-hud .editor-flow__icon {
   display: grid;
@@ -623,9 +734,8 @@
 .on-hud .editor-flow__icon:hover {
   color: var(--text-hi);
 }
-.on-hud .editor-flow__icon[aria-pressed="true"] {
-  background: #ffffff26;
-  color: var(--text-hi);
+.on-hud .editor-flow__icon[aria-disabled="true"] {
+  opacity: 0.4;
 }
 /* The head's controls set their own display, which a hidden one gives up. */
 .on-hud .editor-flow__tools [hidden] {

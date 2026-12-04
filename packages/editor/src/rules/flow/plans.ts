@@ -32,6 +32,8 @@ export interface PlanRow {
   /** The place in the plan's list of the condition `ref` names, null while none is there. */
   readonly condition: number | null;
   readonly tasks: TaskCounts;
+  /** The places of those tasks in the plan's list of tasks, in list order. */
+  readonly taskAt: readonly number[];
   /** In run order, each rule once. */
   readonly raisedBy: readonly PlanRaiser[];
 }
@@ -40,6 +42,8 @@ export interface PlanRow {
 export interface PlanCard {
   readonly seat: Seat;
   readonly standing: TaskCounts;
+  /** The places of the standing tasks in the plan's list of tasks, in list order. */
+  readonly standingAt: readonly number[];
   /** In the order of the slots the game addresses the conditions by. */
   readonly rows: readonly PlanRow[];
 }
@@ -57,18 +61,18 @@ export function planFlow(script: ScriptDocument, index: ScriptIndex): readonly P
 }
 
 function planCard(plan: ComputerSeat, index: ScriptIndex): PlanCard | null {
-  const standing: Partial<Record<TaskKind, number>> = {};
-  const byRef = new Map<ConditionRef, Partial<Record<TaskKind, number>>>();
-  for (const task of plan.tasks) {
+  const standing = taskGroup();
+  const byRef = new Map<ConditionRef, TaskGroup>();
+  for (const [at, task] of plan.tasks.entries()) {
     const hold = holdOf(task);
-    if (hold.kind === 'standing') tally(standing, task.kind);
+    if (hold.kind === 'standing') add(standing, task.kind, at);
     // An unfilled condition keeps the map from loading, so its task runs no more than an inactive one.
     if (hold.kind !== 'conditional' || hold.condition === null) continue;
-    const counts = byRef.get(hold.condition) ?? {};
-    byRef.set(hold.condition, counts);
-    tally(counts, task.kind);
+    const group = byRef.get(hold.condition) ?? taskGroup();
+    byRef.set(hold.condition, group);
+    add(group, task.kind, at);
   }
-  if (Object.keys(standing).length === 0 && byRef.size === 0) return null;
+  if (standing.at.length === 0 && byRef.size === 0) return null;
 
   const holders = new Map<ConditionRef, AiCondition>();
   const holderAt = new Map<ConditionRef, number>();
@@ -81,18 +85,28 @@ function planCard(plan: ComputerSeat, index: ScriptIndex): PlanCard | null {
   const rows = [...byRef.entries()]
     .sort(([a], [b]) => idNumber(a) - idNumber(b))
     .map(
-      ([ref, tasks]): PlanRow => ({
+      ([ref, group]): PlanRow => ({
         ref,
         condition: holderAt.get(ref) ?? null,
-        tasks,
+        tasks: group.counts,
+        taskAt: group.at,
         raisedBy: raisers(readSignals(ref, holders), plan.seat, index),
       }),
     );
-  return { seat: plan.seat, standing, rows };
+  return { seat: plan.seat, standing: standing.counts, standingAt: standing.at, rows };
 }
 
-function tally(counts: Partial<Record<TaskKind, number>>, kind: TaskKind): void {
-  counts[kind] = (counts[kind] ?? 0) + 1;
+/** Tasks gathered under one heading: how many of each kind, and their places in the plan's list. */
+interface TaskGroup {
+  readonly counts: Partial<Record<TaskKind, number>>;
+  readonly at: number[];
+}
+
+const taskGroup = (): TaskGroup => ({ counts: {}, at: [] });
+
+function add(group: TaskGroup, kind: TaskKind, at: number): void {
+  group.counts[kind] = (group.counts[kind] ?? 0) + 1;
+  group.at.push(at);
 }
 
 /** The signals the condition `ref` names reads, directly or through the conditions it joins or counts

@@ -5,14 +5,15 @@ import { hubKey, linksOfStub } from './card.js';
 import type { FlowGrid } from './layout.js';
 import type { PlanBand } from './plans/band.js';
 import { type PlanLink, type PlanLinks, rowKey } from './plans/links.js';
+import type { PlanSpot } from './plans/search.js';
 import { flowRelations } from './relations.js';
 import type { OverviewSpot } from './spot.js';
 
-/** What the pointer rests on: a rule's card or one of its marks, or a row of a seat's plan; a null
+/** What the pointer rests on: a rule's card or one of its marks, or a line of a seat's plan; a null
  *  `ref` stands for the whole plan. */
 export type FlowTarget =
   | { readonly kind: 'rule'; readonly rule: RuleId }
-  | { readonly kind: 'plan'; readonly seat: Seat; readonly ref: ConditionRef | null };
+  | ({ readonly kind: 'plan' } & PlanSpot);
 
 export type DrawnLink = FlowLink | PlanLink;
 
@@ -91,7 +92,7 @@ export function planLit(plans: PlanLinks, seat: Seat, ref: ConditionRef | null):
   if (ref !== null) rows.add(rowKey(seat, ref));
   return {
     key: ref === null ? `plan ${seat}` : `plan ${rowKey(seat, ref)}`,
-    target: { kind: 'plan', seat, ref },
+    target: { kind: 'plan', seat, ref, task: null },
     rules: new Set(links.map((link) => link.from)),
     links: new Set(links.filter((link) => !link.bundled)),
     rows,
@@ -99,14 +100,18 @@ export function planLit(plans: PlanLinks, seat: Seat, ref: ConditionRef | null):
   };
 }
 
-/** The plan target under `node`, an element of a plan card: its row, or the whole plan elsewhere on it. */
-export function planTargetAt(
-  node: Element,
-): { readonly seat: Seat; readonly ref: ConditionRef | null } | null {
+/** The plan target under `node`, an element of a plan card: its task, its row, or the whole plan
+ *  elsewhere on it. */
+export function planTargetAt(node: Element): PlanSpot | null {
   const plan = node.closest<HTMLElement>('[data-plan]')?.dataset.plan;
   if (plan === undefined) return null;
   const row = ConditionRef.safeParse(node.closest<HTMLElement>('[data-condition]')?.dataset.condition);
-  return { seat: Number(plan), ref: row.success ? row.data : null };
+  const task = node.closest<HTMLElement>('[data-task]')?.dataset.task;
+  return {
+    seat: Number(plan),
+    ref: row.success ? row.data : null,
+    task: task === undefined ? null : Number(task),
+  };
 }
 
 /** What lights the board: the pointer's rest, or the open card or plan, which lights more quietly. */

@@ -59,7 +59,7 @@ function scriptWith(conditions: readonly object[], tasks: readonly object[]): Sc
 const planOf = (script: ScriptDocument) => planFlow(script, scriptIndex({ script }));
 
 describe('the plan cards of a script', () => {
-  it('counts standing tasks apart from conditional ones and leaves out tasks and seats that never run', () => {
+  it('counts and lists standing tasks apart from conditional ones and leaves out tasks and seats that never run', () => {
     const script = scriptWith(
       [{ kind: 'signalRaised', signal: 'sg1' }],
       [
@@ -77,11 +77,13 @@ describe('the plan cards of a script', () => {
       {
         seat: PLAN_SEAT,
         standing: { defend: 2, disband: 1 },
+        standingAt: [0, 1, 2],
         rows: [
           {
             ref: SIGNAL,
             condition: 0,
             tasks: { attack: 1 },
+            taskAt: [3],
             raisedBy: [
               { rule: 'r2', skipped: false },
               { rule: 'r7', skipped: false },
@@ -106,9 +108,9 @@ describe('the plan cards of a script', () => {
     );
     const lowersSg2 = [{ rule: 'r6', skipped: true }];
     expect(planOf(script)[0]?.rows).toEqual([
-      { ref: COMBINED, condition: 2, tasks: { attack: 1 }, raisedBy: lowersSg2 },
-      { ref: TIMER, condition: 4, tasks: { defend: 1 }, raisedBy: [] },
-      { ref: LOOP, condition: 5, tasks: { attack: 1, defend: 1 }, raisedBy: lowersSg2 },
+      { ref: COMBINED, condition: 2, tasks: { attack: 1 }, taskAt: [0], raisedBy: lowersSg2 },
+      { ref: TIMER, condition: 4, tasks: { defend: 1 }, taskAt: [1], raisedBy: [] },
+      { ref: LOOP, condition: 5, tasks: { attack: 1, defend: 1 }, taskAt: [2, 3], raisedBy: lowersSg2 },
     ]);
   });
 

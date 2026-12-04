@@ -1,10 +1,12 @@
 import type { Seat } from '@open-northland/data';
-import type { ConditionRef, RuleId } from '@open-northland/map-format';
+import type { RuleId } from '@open-northland/map-format';
 import { LEFT_BUTTON } from '../../../controls/pointer-buttons.js';
 import type { ScrollOffsets } from './board-place.js';
 import { cardRect, centreScroll, type FlowGrid, type FlowZoom, type ScrollBox } from './layout.js';
 import { planTargetAt } from './lighting.js';
 import type { PlanBand } from './plans/band.js';
+import type { PlanSpot } from './plans/search.js';
+import { NATURAL_SCALE } from './scale.js';
 import type { OverviewSpot } from './spot.js';
 
 export interface FlowGestureDeps {
@@ -16,7 +18,8 @@ export interface FlowGestureDeps {
   readonly box: () => ScrollBox;
   /** The rule whose card or overview bar holds `target`. */
   readonly cardAt: (target: EventTarget | null) => RuleId | undefined;
-  readonly setZoom: (zoom: FlowZoom) => void;
+  /** Zoom the board to `scale` (`scale.ts`). */
+  readonly zoomTo: (scale: number) => void;
   /** Show rule `id`'s neighbourhood alone. */
   readonly focus: (id: RuleId) => void;
   /** Open rule `id` from its card, `clicked` for a click on it. */
@@ -24,8 +27,8 @@ export interface FlowGestureDeps {
   /** Open rule `id` as a click on its row in the list does. */
   readonly open: (id: RuleId) => void;
   readonly toggleFold: (seat: Seat) => void;
-  /** Open `seat`'s plan on its row `ref`, or at its start. */
-  readonly openPlanAt: (seat: Seat, ref: ConditionRef | null) => void;
+  /** Open a plan at the line `spot` names, or at its start for a spot on the card alone. */
+  readonly openPlanAt: (spot: PlanSpot) => void;
   /** A double click on rule `id`'s card showed its neighbourhood. */
   readonly doubled: (id: RuleId) => void;
   /** Scroll the board to `offsets`. */
@@ -76,9 +79,10 @@ export function watchFlowGestures(deps: FlowGestureDeps): void {
   const { canvas, spot } = deps;
   replayLostClicks(canvas);
 
-  /** From the overview, the rows level centred on rule `id`'s card or on `seat`'s plan card. */
+  /** From the overview, the rows at their natural size centred on rule `id`'s card or on `seat`'s plan
+   *  card. */
   function zoomInOn(target: { readonly rule: RuleId } | { readonly seat: Seat }): void {
-    deps.setZoom('compact');
+    deps.zoomTo(NATURAL_SCALE);
     const grid = deps.grid();
     const rect =
       'rule' in target
@@ -101,7 +105,8 @@ export function watchFlowGestures(deps: FlowGestureDeps): void {
     const plan = planTargetAt(event.target);
     const spotted = event.target.closest('.editor-flow__spot') === null ? null : spot.target();
     if (fold !== null && plan !== null) deps.toggleFold(plan.seat);
-    else if (plan !== null) deps.openPlanAt(plan.seat, zoom === 'compact' ? null : plan.ref);
+    else if (plan !== null)
+      deps.openPlanAt(zoom === 'compact' ? { seat: plan.seat, ref: null, task: null } : plan);
     else if (spotted?.kind === 'plan') zoomInOn({ seat: spotted.seat });
     else if (spotted?.kind === 'rule') {
       deps.open(spotted.rule);

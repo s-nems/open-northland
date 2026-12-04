@@ -2,6 +2,7 @@ import type { Seat } from '@open-northland/data';
 import type { RuleId } from '@open-northland/map-format';
 import { button, setTip } from '../../../../hud/dom/parts/dom.js';
 import type { Rect } from '../../../../hud/geometry.js';
+import { canvasPoint } from './editing/drag.js';
 import { cardRect, type FlowGrid, placeAt } from './layout.js';
 import type { PlanBand } from './plans/band.js';
 
@@ -23,7 +24,8 @@ const sameTarget = (a: SpotTarget | null, b: SpotTarget): boolean =>
   a !== null &&
   (a.kind === 'rule' ? b.kind === 'rule' && a.rule === b.rule : b.kind === 'plan' && a.seat === b.seat);
 
-export function createOverviewSpot(scroll: HTMLElement, name: (target: SpotTarget) => string): OverviewSpot {
+/** The spot over the bars of `canvas`, the scaled grid, its tip and label `name`d by its target. */
+export function createOverviewSpot(canvas: HTMLElement, name: (target: SpotTarget) => string): OverviewSpot {
   const spot = button('editor-flow__spot');
   spot.tabIndex = -1;
   spot.hidden = true;
@@ -56,10 +58,7 @@ export function createOverviewSpot(scroll: HTMLElement, name: (target: SpotTarge
     element: spot,
     target: () => current,
     follow(event, grid, band) {
-      const rect = scroll.getBoundingClientRect();
-      const scale = rect.width / scroll.offsetWidth || 1;
-      const x = (event.clientX - rect.left) / scale + scroll.scrollLeft;
-      const y = (event.clientY - rect.top) / scale + scroll.scrollTop;
+      const { x, y } = canvasPoint(canvas, event.clientX, event.clientY);
       const found = barAt(grid, band, x, y);
       if (found === null) {
         hide();

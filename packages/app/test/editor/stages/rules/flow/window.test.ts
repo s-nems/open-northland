@@ -5,10 +5,12 @@ import { ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { FLOW_METRICS } from '../../../../../src/editor/stages/rules/flow/layout.js';
+import { FLOW_SCALE, NATURAL_SCALE } from '../../../../../src/editor/stages/rules/flow/scale.js';
 import {
   buttonNamed,
   click,
   fakePlanGuest,
+  flowScale,
   key,
   movePointer,
   openRulesStage as open,
@@ -16,7 +18,9 @@ import {
   rulesOf,
   searchRules,
   stubRulesLayout,
+  unzoomFlow,
   VIEW_HEIGHT,
+  zoomFlow,
 } from '../../../support/rules-stage.js';
 
 /** Wide enough for the fixture's every column. */
@@ -47,11 +51,13 @@ const dimRules = () =>
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 const backMarks = (kind: string) =>
   document.querySelectorAll(`.editor-flow__back[data-kind="${kind}"]`).length;
+/** Full cards at their natural size. */
+const CARDS_SCALE = FLOW_METRICS.full.cardWidth / FLOW_METRICS.compact.cardWidth;
 /** „Przebieg” opened at the cards level, which most of these tests read. */
 function openCards(): HTMLButtonElement {
   const press = buttonNamed('Przebieg');
   click(press);
-  click(buttonNamed('Karty'));
+  zoomFlow(CARDS_SCALE);
   return press;
 }
 
@@ -64,7 +70,7 @@ describe('the „Przebieg” window', () => {
     expect(press.getAttribute('aria-pressed')).toBe('true');
     // The window first opens at the rows level, names alone.
     expect(document.querySelector('.editor-flow')?.getAttribute('data-zoom')).toBe('compact');
-    click(buttonNamed('Karty'));
+    zoomFlow(CARDS_SCALE);
     // Every step column between the named ones is headed by its step's number alone.
     expect([...document.querySelectorAll('.editor-flow__heading')].map((head) => head.textContent)).toEqual([
       'Od początku',
@@ -168,6 +174,16 @@ describe('the „Przebieg” window', () => {
     expect(planRow.querySelector('.editor-flow__plan-tasks')?.textContent).toBe('1 × obrona');
     // The row reads what its condition tests: the signal r2 raises.
     expect(planRow.querySelector('.editor-flow__plan-when')?.textContent).toContain('„Atak”');
+    // Each task has a line under its heading, read without when it runs, which its tip adds.
+    const tasks = [...(plan?.querySelectorAll<HTMLElement>('.editor-flow__plan-task') ?? [])];
+    expect(tasks.map((line) => [line.dataset.task, line.previousElementSibling?.className])).toEqual([
+      ['1', 'editor-flow__plan-line editor-flow__plan-standing'],
+      ['0', 'editor-flow__plan-line editor-flow__plan-row'],
+    ]);
+    const defend = tasks[1]?.textContent ?? '';
+    expect(defend.startsWith('broń obszaru')).toBe(true);
+    expect(tasks[1]?.dataset.tip?.endsWith(defend)).toBe(true);
+    expect(tasks[1]?.dataset.tip).not.toBe(defend);
     expect(document.querySelectorAll('.editor-flow__arrow[data-kind="plan"]')).toHaveLength(1);
     movePointer(planRow);
     planRow.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
@@ -188,11 +204,18 @@ describe('the „Przebieg” window', () => {
     expect(guest.shows).toEqual([{ seat: 1, path: ['conditions', 0] }]);
     expect(plan()?.getAttribute('aria-current')).toBe('true');
     expect(presences.at(-1)).toBe('plan');
+    // A task's line opens the plan on that task, the line shown open in place of the row.
+    const taskLine = () => plan()?.querySelector<HTMLElement>('.editor-flow__plan-task[data-task="0"]');
+    click(taskLine() as HTMLElement);
+    expect(guest.shows.at(-1)).toEqual({ seat: 1, path: ['tasks', 0] });
+    expect(taskLine()?.getAttribute('aria-current')).toBe('true');
+    expect(plan()?.querySelector('.editor-flow__plan-row')?.hasAttribute('aria-current')).toBe(false);
     // A rule's card swaps the pane back to the rule form; the plan editor goes home.
     click(card('r1') as HTMLElement);
     expect(guest.homeBox.contains(guest.element)).toBe(true);
     expect(pane.querySelector('.editor-rules__opened')).not.toBeNull();
     expect([plan()?.hasAttribute('aria-current'), presences.at(-1)]).toEqual([false, 'open']);
+    expect(taskLine()?.hasAttribute('aria-current')).toBe(false);
     // The card's head opens the plan on the tab it shows; closing the window sends it home.
     click(plan()?.querySelector('.editor-flow__plan-head') as HTMLElement);
     expect(guest.shows.at(-1)).toEqual({ seat: 1, path: null });
@@ -254,23 +277,36 @@ describe('the „Przebieg” window', () => {
     click(buttonNamed('Przebieg'));
   });
 
-  it('zooms to one-line cards and to bars, the level kept for the session', async () => {
+  it('zooms through the levels by its slider, − and + and the keys, the zoom kept for the session', async () => {
     await open();
     const press = buttonNamed('Przebieg');
     click(press);
+    unzoomFlow();
     const flow = () => document.querySelector('.editor-flow');
-    click(buttonNamed('Wiersze'));
-    expect(flow()?.getAttribute('data-zoom')).toBe('compact');
+    const level = () => document.querySelector('.editor-flow__zoom-level')?.textContent;
+    // At 100 % the rows show at their size, names alone.
+    expect([flow()?.getAttribute('data-zoom'), level(), flowScale()]).toEqual(['compact', 'Wiersze', 1]);
     expect(card('r1')?.querySelector('.editor-rules__short')).toBeNull();
-    click(buttonNamed('Przegląd'));
+    zoomFlow(FLOW_SCALE.least);
     // The overview draws its bars on a canvas, not as cards.
+    expect([flow()?.getAttribute('data-zoom'), level()]).toEqual(['overview', 'Przegląd']);
     expect(document.querySelectorAll('.editor-flow__card')).toHaveLength(0);
+    expect(buttonNamed('Oddal').getAttribute('aria-disabled')).toBe('true');
     click(press);
     click(press);
     expect(flow()?.getAttribute('data-zoom')).toBe('overview');
-    expect(buttonNamed('Przegląd').getAttribute('aria-pressed')).toBe('true');
-    click(buttonNamed('Karty'));
+    // Ctrl + 0 goes back to 100 %, Ctrl + = a step nearer, to full cards, and − a step back.
+    unzoomFlow();
+    key(flowWindow() as HTMLElement, { key: '=', ctrlKey: true });
+    expect([flow()?.getAttribute('data-zoom'), level()]).toEqual(['full', 'Karty']);
     expect(shownRules()).toHaveLength(5);
+    click(buttonNamed('Oddal'));
+    expect(flowScale()).toBe(NATURAL_SCALE);
+    // An arrow key on the slider steps as + does.
+    const slider = document.querySelector('.editor-flow__zoom-slider') as HTMLElement;
+    key(slider, { key: 'ArrowRight' });
+    expect(flow()?.getAttribute('data-zoom')).toBe('full');
+    unzoomFlow();
     click(press);
   });
 
@@ -341,7 +377,7 @@ describe('the „Przebieg” window', () => {
 
   it("dims what its search does not find, steps through the rest and takes the list's filter", async () => {
     await open();
-    click(buttonNamed('Przebieg'));
+    openCards();
     const input = document.querySelector<HTMLInputElement>('.editor-flow__search input') as HTMLInputElement;
     const count = () => document.querySelector('.editor-flow__count')?.textContent;
     input.value = '#3';
@@ -366,6 +402,20 @@ describe('the „Przebieg” window', () => {
     input.value = 'obrona zzz';
     input.dispatchEvent(new Event('input'));
     expect(planRow()?.classList.contains('is-dim')).toBe(true);
+    // A task is found by what it does; its row stays undimmed beside it.
+    input.value = 'broń obszaru';
+    input.dispatchEvent(new Event('input'));
+    const defendLine = () => document.querySelector<HTMLElement>('.editor-flow__plan-task[data-task="0"]');
+    expect([planRow()?.classList.contains('is-dim'), defendLine()?.classList.contains('is-dim')]).toEqual([
+      false,
+      false,
+    ]);
+    expect(
+      document.querySelector('.editor-flow__plan-task[data-task="1"]')?.classList.contains('is-dim'),
+    ).toBe(true);
+    for (let step = 0; step <= shownRules().length - dimRules().length; step += 1)
+      key(input, { key: 'Enter' });
+    expect(defendLine()?.classList.contains('is-found')).toBe(true);
     input.value = '';
     input.dispatchEvent(new Event('input'));
 
@@ -390,7 +440,7 @@ describe('the „Przebieg” window', () => {
 
   it("follows a briefing page's new name in the card of a rule that shows it", async () => {
     const { model, history } = await open();
-    click(buttonNamed('Przebieg'));
+    openCards();
     // r1 shows page pg1, „Strona 1”.
     expect(card('r1')?.textContent).toContain('Strona 1');
     commitTextEdit(model, history, renamePage(model, null, 'pg1', 'Wstęp'));
@@ -449,16 +499,19 @@ describe('the „Przebieg” window', () => {
       actions: [],
     }));
     await open(ScriptSchema.parse({ ...rulesScript(), folders: [{ id: 'f1', rules }] }));
-    click(buttonNamed('Przebieg'));
+    openCards();
+    // Zoomed out, the view holds more of the board.
+    zoomFlow((FLOW_SCALE.cards + CARDS_SCALE) / 2);
+    const drawn = flowScale();
     const { cardHeight, rowGap, margin } = FLOW_METRICS.full;
     // The rows the view shows and its margin on both sides, one more each way for a row cut by an edge.
-    const budget = Math.ceil((VIEW_HEIGHT + 2 * margin) / (cardHeight + rowGap)) + 2;
+    const budget = Math.ceil((VIEW_HEIGHT / drawn + 2 * margin) / (cardHeight + rowGap)) + 2;
     const mounted = () => document.querySelectorAll('.editor-flow__card').length;
     expect(mounted()).toBeGreaterThan(0);
     expect(mounted()).toBeLessThanOrEqual(budget);
 
     const scroll = document.querySelector<HTMLElement>('.editor-flow__scroll') as HTMLElement;
-    scroll.scrollTop = (LONG_COLUMN / 2) * (cardHeight + rowGap);
+    scroll.scrollTop = (LONG_COLUMN / 2) * (cardHeight + rowGap) * drawn;
     scroll.dispatchEvent(new Event('scroll'));
     await nextFrame();
     expect(card('r1')).toBeNull();
@@ -481,23 +534,29 @@ describe('the „Przebieg” window', () => {
     const scroll = document.querySelector<HTMLElement>('.editor-flow__scroll') as HTMLElement;
     const { pad, cardHeight, rowGap } = FLOW_METRICS.full;
     const step = cardHeight + rowGap;
-    const scrolledTo = (LONG_COLUMN / 2) * step;
+    const scrolledTo = (LONG_COLUMN / 2) * step * flowScale();
     scroll.scrollTop = scrolledTo;
     scroll.dispatchEvent(new Event('scroll'));
     await nextFrame();
     // The card nearest the middle of the view, and where its middle stands on screen.
-    const middle = `r${Math.floor((scrolledTo + VIEW_HEIGHT / 2 - pad + rowGap / 2) / step) + 1}`;
+    const middle = `r${Math.floor(((scrolledTo + VIEW_HEIGHT / 2) / flowScale() - pad + rowGap / 2) / step) + 1}`;
     const onScreen = () => {
       const node = card(middle) as HTMLElement;
-      return Number.parseFloat(node.style.top) + Number.parseFloat(node.style.height) / 2 - scroll.scrollTop;
+      const board = Number.parseFloat(node.style.top) + Number.parseFloat(node.style.height) / 2;
+      return board * flowScale() - scroll.scrollTop;
     };
     const stood = onScreen();
 
     click(buttonNamed('wyłączenia'));
     expect([scroll.scrollTop, onScreen()]).toEqual([scrolledTo, stood]);
-    click(buttonNamed('Wiersze'));
+    zoomFlow(NATURAL_SCALE);
     expect(scroll.scrollTop).toBeLessThan(scrolledTo);
-    expect(onScreen()).toBe(stood);
+    expect(onScreen()).toBeCloseTo(stood);
+    // Within a level the open card keeps its place.
+    click(card(middle) as HTMLElement);
+    zoomFlow((NATURAL_SCALE + FLOW_SCALE.rows) / 2);
+    expect(onScreen()).toBeCloseTo(stood);
+    unzoomFlow();
     // The window's toggles outlive the stage: off again for the next test.
     click(buttonNamed('wyłączenia'));
     click(buttonNamed('Przebieg'));

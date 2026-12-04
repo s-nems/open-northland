@@ -17,6 +17,8 @@ import { type LinkMenu, openLinkMenu } from './link-menu.js';
 export interface LinkDragDeps {
   readonly words: EditorMessages['rules']['flow'];
   readonly canvas: HTMLElement;
+  /** The layer over the cards for the controls that keep their size on screen at every zoom. */
+  readonly controls: HTMLElement;
   readonly scroll: HTMLElement;
   readonly grid: () => FlowGrid | null;
   readonly edits: FlowEdits;
@@ -112,7 +114,7 @@ export function createLinkDrag(deps: LinkDragDeps): LinkDrag {
       const [a, b] = link.from === drawer ? [source, endOn(to)] : [endOn(to), source];
       drawBand(a, b, kind);
     };
-    menu = openLinkMenu(canvas, pointer, {
+    menu = openLinkMenu(deps.controls, pointer, {
       words: deps.words,
       kinds: listedKinds(drawer, to),
       offered: drawableKinds(deps.edits.index, drawer, to),

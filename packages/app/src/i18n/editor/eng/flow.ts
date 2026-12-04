@@ -16,6 +16,8 @@ export const flow = {
   paidTribute: 'Waits for tribute {name} to be paid',
   zoomLabel: 'Zoom',
   zooms: { full: 'Cards', compact: 'Lines', overview: 'Overview' },
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
   search: 'Search, #41',
   searchLabel: 'Search the flow',
   searchTip:
@@ -57,6 +59,7 @@ export const flow = {
     },
     more: '+{count}',
     moreTip: 'Show the rest',
+    moreTasks: 'Open the other tasks in the plan',
     rows: plural('{count} condition', '{count} conditions'),
     raisers: plural('{count} rule sets its signal', '{count} rules set its signal'),
   },

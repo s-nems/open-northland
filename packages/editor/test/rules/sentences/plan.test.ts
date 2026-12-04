@@ -4,6 +4,7 @@ import {
   conditionNames,
   type PlanNames,
   planConditionSentence,
+  planTaskDeed,
   planTaskSentence,
 } from '../../../src/rules/sentences/plan.js';
 import { sentenceText } from '../../../src/rules/sentences/sentence.js';
@@ -65,6 +66,21 @@ describe('plan sentences', () => {
     expect(task({ kind: 'disband', condition: 'c7' })).toBe('when condition 8: let go');
     expect(task({ kind: 'disband', condition: 'always' })).toBe('at once: let go');
     expect(task({ kind: 'disband', condition: null })).toBe('…: let go');
+  });
+
+  it('read what a task does without when it runs', () => {
+    const deed = (row: ComputerSeat['tasks'][number]) =>
+      sentenceText(planTaskDeed(row, plan.seat, context, names));
+    expect(deed({ kind: 'disband', condition: 'c7' })).toBe('let go');
+    expect(deed({ kind: 'disband', condition: null })).toBe('let go');
+    const defend = {
+      kind: 'defend',
+      weight: 5,
+      condition: 'always',
+      area: null,
+      soldiers: { min: 1 },
+    } as const;
+    expect(deed({ ...defend, inactive: true })).toBe('defend area=… min=1 max=any weight=5 +off');
   });
 
   it("read times in minutes and seconds, a seat the roster lacks and the soldiers stance in the game's words", () => {

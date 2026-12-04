@@ -20,6 +20,8 @@ const REMOVE_KEYS: ReadonlySet<string> = new Set(['Delete', 'Backspace']);
 export interface ArrowPickDeps {
   readonly words: EditorMessages['rules']['flow'];
   readonly canvas: HTMLElement;
+  /** The layer over the cards for the controls that keep their size on screen at every zoom. */
+  readonly controls: HTMLElement;
   /** The scrolled view, which holds the keyboard while an arrow is selected. */
   readonly scroll: HTMLElement;
   readonly arrows: ArrowLayer;
@@ -50,7 +52,7 @@ export function createArrowPick(deps: ArrowPickDeps): ArrowPick {
   setAttribute(remove, 'aria-label', words.removeLink);
   setTip(remove, words.removeLink);
   remove.hidden = true;
-  canvas.append(remove);
+  deps.controls.append(remove);
   let selected: RuleLinkEnds | null = null;
   const grip = createLinkGrip({
     ...deps,

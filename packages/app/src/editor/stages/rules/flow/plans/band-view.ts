@@ -41,11 +41,16 @@ export interface BandViewDeps {
 export interface BandView extends FlowPlans {
   /** Fold or open the rows of `seat`'s card, the keyboard kept on its fold. */
   toggleFold(seat: Seat): void;
+  /** A click on a card's line at `spot` opens its plan: the line shows as open while the pane holds the
+   *  plan. The field of the plan the pane opens on, null for its start. */
+  openAt(spot: PlanSpot): readonly (string | number)[] | null;
 }
 
 export function createBandView(deps: BandViewDeps): BandView {
   const { layer, scrollTo } = deps;
   let marks: PlanMarks = { open: null, found: null, matched: null };
+  /** The line a click opened its plan at last. */
+  let clicked: PlanSpot | null = null;
   const mark = (next: Partial<PlanMarks>): void => {
     marks = { ...marks, ...next };
     layer.mark(marks);
@@ -55,7 +60,12 @@ export function createBandView(deps: BandViewDeps): BandView {
     const band = layer.band();
     const place = band?.bySeat.get(spot.seat);
     if (band === null || place === undefined) return null;
-    const y = spot.ref === null || place.listed === 0 ? undefined : place.rowY.get(spot.ref);
+    const y =
+      spot.task !== null
+        ? place.taskY.get(spot.task)
+        : spot.ref === null || place.listed === 0
+          ? undefined
+          : place.rowY.get(spot.ref);
     const { line } = band.metrics;
     return y === undefined ? place.rect : { x: place.rect.x, y: y - line / 2, w: place.rect.w, h: line };
   }
@@ -73,9 +83,10 @@ export function createBandView(deps: BandViewDeps): BandView {
       if (found !== null) reveal(found);
     },
     markOpen(open, revealIt) {
-      mark({ open });
+      if (clicked?.seat !== open) clicked = null;
+      mark({ open: open === null ? null : (clicked ?? { seat: open, ref: null, task: null }) });
       deps.opened(open);
-      if (open !== null && revealIt) reveal({ seat: open, ref: null });
+      if (open !== null && revealIt) reveal({ seat: open, ref: null, task: null });
     },
     revealBand() {
       const band = layer.band();
@@ -91,6 +102,12 @@ export function createBandView(deps: BandViewDeps): BandView {
         deps.placeBand();
         deps.rebuild();
       });
+    },
+    openAt(spot) {
+      clicked = spot;
+      // The pane may hold the plan already, so no new open marks the line.
+      if (marks.open?.seat === spot.seat) mark({ open: spot });
+      return layer.pathOf(spot);
     },
   };
 }

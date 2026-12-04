@@ -14,6 +14,7 @@ import type { BannerPick } from '../../../src/editor/shell/map/armed.js';
 import type { MapPlace } from '../../../src/editor/shell/map/show-on-map.js';
 import type { EquipmentContent } from '../../../src/editor/stages/objects/owned/equipment.js';
 import type { PlanGuest } from '../../../src/editor/stages/rules/flow/editing/form-pane.js';
+import { sliderPosition } from '../../../src/editor/stages/rules/flow/scale.js';
 import type { FlowPresence } from '../../../src/editor/stages/rules/flow/window.js';
 import { createRulesStage, type RulesStage } from '../../../src/editor/stages/rules/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
@@ -357,6 +358,27 @@ export function movePointer(node: Element): void {
 }
 export const key = (target: Element, init: KeyboardEventInit) =>
   target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+/** Zoom the open „Przebieg” window to `scale` (`scale.ts`) with its slider, as a drag on it does. */
+export function zoomFlow(scale: number): void {
+  const slider = document.querySelector<HTMLInputElement>('.editor-flow__zoom-slider');
+  if (slider === null) throw new Error('no zoom slider in the flow window');
+  slider.value = String(sliderPosition(scale));
+  slider.dispatchEvent(new Event('input'));
+}
+/** The open „Przebieg” window back at 100 % with Ctrl + 0, for the tests after: the zoom outlives a
+ *  stage. */
+export function unzoomFlow(): void {
+  const flowWindow = document.querySelector('.editor-flow-window');
+  if (flowWindow === null) throw new Error('no flow window');
+  key(flowWindow, { key: '0', ctrlKey: true });
+}
+/** The factor the open flow draws its board at. */
+export function flowScale(): number {
+  const transform = document.querySelector<HTMLElement>('.editor-flow__canvas')?.style.transform ?? '';
+  const scale = /scale\(([\d.e-]+)\)/.exec(transform)?.[1];
+  if (scale === undefined) throw new Error('the flow draws no board');
+  return Number(scale);
+}
 /** Type `text` into the rule list's search. */
 export function searchRules(text: string): void {
   const input = document.querySelector<HTMLInputElement>('.editor-rules__search input');

@@ -7,12 +7,13 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { messages } from '../../../../i18n/index.js';
 import { lineGlyph } from '../../../shell/glyphs.js';
 import { keyboardBackTo } from '../../../shell/navigation/links.js';
+import { zoomKeyOf } from '../../../view/camera.js';
 import { createFormHolder, type FormHolder, type PaneGuest, type PlanGuest } from './editing/form-pane.js';
 import { flowEscape } from './escape.js';
 import { createFloatingWindow, type FloatingWindow } from './floating-window.js';
 import { createFlowHead, flipToggle } from './head.js';
-import type { FlowZoom } from './layout.js';
 import { createFlowLegend, type FlowLegend } from './legend.js';
+import { NATURAL_SCALE, steppedScale } from './scale.js';
 import type { RuleFlowView } from './view.js';
 import { createPlaceToggles, firstPlaces, maximisedBox, type WindowPlaces } from './window-place.js';
 import './flow.css';
@@ -25,11 +26,11 @@ const LEAST = { width: 520, height: 300 } as const;
 const OFF_GLYPH = lineGlyph('<path d="M3 12h15M14 8l4 4-4 4M6 5l12 14"/>');
 
 /** Session view state, kept while the page lives across the editor's rebuilds and never saved. */
-const session: { places: WindowPlaces; open: boolean; offShown: boolean; zoom: FlowZoom } = {
+const session: { places: WindowPlaces; open: boolean; offShown: boolean; scale: number } = {
   places: firstPlaces(),
   open: false,
   offShown: false,
-  zoom: 'compact',
+  scale: NATURAL_SCALE,
 };
 
 /** What the window shows, which the map's layers follow: closed, open, or open with a plan in its pane. */
@@ -122,7 +123,7 @@ export function createFlowWindow(deps: FlowWindowDeps): FlowWindow {
       view.showOff(on);
     });
     view.showOff(session.offShown);
-    view.zoom(session.zoom);
+    view.zoom(session.scale);
     const placing = createPlaceToggles({
       words,
       frame: deps.frame,
@@ -155,8 +156,16 @@ export function createFlowWindow(deps: FlowWindowDeps): FlowWindow {
       escape: (event) => answerEscape(event, made),
     });
     made.element.tabIndex = -1;
-    // The plan editor's keys are its own, never the rule list's.
     made.element.addEventListener('keydown', (event) => {
+      // The zoom keys zoom the flow here, never the map behind the window.
+      const zoomKey = zoomKeyOf(event);
+      if (zoomKey !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        view.zoom(zoomKey === 'actualSize' ? NATURAL_SCALE : steppedScale(session.scale, zoomKey));
+        return;
+      }
+      // The plan editor's keys are its own, never the rule list's.
       const inPane = event.target instanceof Node && formHolder.pane.element.contains(event.target);
       if (event.key !== 'Escape' && !(inPane && holder?.plan() !== null)) deps.stageKey(event);
     });
@@ -169,21 +178,20 @@ export function createFlowWindow(deps: FlowWindowDeps): FlowWindow {
       listShown: deps.listShown,
       place: deps.place,
       title: deps.title,
-      zoom: session.zoom,
+      scale: session.scale,
       leave: () => made.element.focus(),
     });
     view.listen({
-      zoomed(zoom) {
-        session.zoom = zoom;
-        tools.zoomed(zoom);
+      zoomed(scale) {
+        session.scale = scale;
+        tools.zoomed(scale);
       },
       focused(neighbourhood) {
         focusedOn = neighbourhood?.rule ?? null;
         tools.focused(neighbourhood);
       },
       opened: (_id, clicked) => formHolder.opened(clicked),
-      planOpened: (seat, condition) =>
-        formHolder.openPlan(seat, condition === null ? null : ['conditions', condition]),
+      planOpened: (seat, path) => formHolder.openPlan(seat, path),
       // A double click shows the neighbourhood alone, the pane out of its way.
       doubled: () => formHolder.close(),
       offShown() {

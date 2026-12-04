@@ -1,7 +1,7 @@
 import type { ComputerSeat, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { testContext } from '../../../../editor/test/support/rule-vocabulary.js';
-import { conditionReading } from '../../../src/editor/reading/plan-names.js';
+import { conditionReading, taskReading } from '../../../src/editor/reading/plan-names.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 
 const SIGNAL = 'sg3';
@@ -32,5 +32,25 @@ describe('conditionReading', () => {
     expect(combined).toContain(String(timer));
     expect(combined).not.toMatch(/warunek \d/);
     expect(conditionReading(script, plan, UNHELD, context)).toBeUndefined();
+  });
+});
+
+describe('taskReading', () => {
+  it('reads a task on its line without when it runs, led by its name, and whole in its sentence', async () => {
+    const words = await loadEditorMessages('pol');
+    const context = testContext(words.rules.vocabulary);
+    const named: ComputerSeat = {
+      ...plan,
+      tasks: [
+        { kind: 'disband', condition: TIMER },
+        { kind: 'disband', label: 'Koniec', condition: TIMER },
+      ],
+    };
+    const unnamed = taskReading(script, named, 0, context);
+    const deed = 'ten gracz puszcza wolno wszystkich swoich ludzi, raz';
+    expect(unnamed?.line).toBe(deed);
+    expect(unnamed?.sentence).toBe(`gdy warunek 3: ${deed}`);
+    expect(taskReading(script, named, 1, context)?.line).toBe(`Koniec: ${deed}`);
+    expect(taskReading(script, named, 2, context)).toBeUndefined();
   });
 });

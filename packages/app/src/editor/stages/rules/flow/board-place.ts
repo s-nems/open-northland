@@ -2,13 +2,14 @@ import type { RuleId } from '@open-northland/map-format';
 import { cardRect, type FlowGrid, type ScrollBox, zoomScroll } from './layout.js';
 import type { ViewPoint } from './view.js';
 
+/** Scroll offsets in board px. */
 export interface ScrollOffsets {
   readonly left: number;
   readonly top: number;
 }
 
-/** What holds the author's place across a relayout: a card's middle at a point of the scrolled view,
- *  or the grid under a point of it. */
+/** What holds the author's place across a relayout or a zoom: a card's middle at a point of the
+ *  scrolled view, or the grid under a point of it, in board px from the view's top left corner. */
 export type BoardAnchor =
   | { readonly kind: 'card'; readonly rule: RuleId; readonly at: ViewPoint }
   | { readonly kind: 'point'; readonly at: ViewPoint };
@@ -51,24 +52,29 @@ export function boardAnchor(
   return { kind: 'point', at: centre };
 }
 
-/** The scroll offsets of `after` that keep `anchor`, taken on `before` scrolled to `was`, where it
- *  stood in the view, now `size`: a point of a view that shrank past it keeps its share of the view.
- *  A card gone from `after` holds the grid under its point instead. */
+/** The scroll offsets of `after`, now seen in a view of `size`, that keep `anchor`, taken on `before`
+ *  scrolled to `was`, where it stood on screen: a point of a view that shrank past it keeps its share of
+ *  the view. `ratio` is the board px of `after` one board px of `before` stands for on screen, so a zoom
+ *  keeps the anchor under the same screen point. A card gone from `after` holds the grid under its
+ *  point instead. */
 export function anchoredScroll(
   before: FlowGrid,
   after: FlowGrid,
   was: ScrollBox,
   size: { readonly width: number; readonly height: number },
   anchor: BoardAnchor,
+  ratio = 1,
 ): ScrollOffsets {
   const kept = (at: number, wasSize: number, nowSize: number): number =>
     at <= nowSize || wasSize <= 0 ? at : (at * nowSize) / wasSize;
-  const at = { x: kept(anchor.at.x, was.width, size.width), y: kept(anchor.at.y, was.height, size.height) };
+  const at = {
+    x: kept(anchor.at.x * ratio, was.width * ratio, size.width),
+    y: kept(anchor.at.y * ratio, was.height * ratio, size.height),
+  };
   const middle = anchor.kind === 'card' ? middleOf(after, anchor.rule) : null;
   if (middle === null) {
-    // `zoomScroll` reads the grid under the anchor as it stood, then keeps it under `at` in a view of `size`.
-    const shifted = { ...was, left: was.left + anchor.at.x - at.x, top: was.top + anchor.at.y - at.y };
-    return zoomScroll(before, after, { ...shifted, ...size }, at);
+    const point = { x: was.left + anchor.at.x, y: was.top + anchor.at.y };
+    return zoomScroll(before, after, point, at, size);
   }
   const within = (value: number, most: number): number => Math.max(0, Math.min(value, most));
   return {
@@ -80,16 +86,21 @@ export function anchoredScroll(
 export interface BoardPlaceDeps {
   readonly scroll: HTMLElement;
   readonly grid: () => FlowGrid | null;
+  /** The scrolled part of the grid in board px. */
   readonly box: () => ScrollBox;
+  /** The scroll px of one board px: the board's scale. */
+  readonly scale: () => number;
   /** The board scrolled: what it shows is built and its heads follow. */
   readonly scrolled: () => void;
 }
 
-/** The one way the board scrolls by itself. Whatever lays it out anew or resizes its view keeps the
- *  author's place (`keep`); only a reveal, a jump to a find or an edit's spotlight moves it (`to`). */
+/** The one way the board scrolls by itself. Whatever lays it out anew, zooms it or resizes its view
+ *  keeps the author's place (`keep`); only a reveal, a jump to a find or an edit's spotlight moves it
+ *  (`to`). */
 export interface BoardPlace {
-  /** Run `change`, which may lay the board out anew or resize its view, the author's place kept: the
-   *  grid under `point`, else the first card of `prefer` in view, else the card or grid at the middle. */
+  /** Run `change`, which may lay the board out anew, zoom it or resize its view, the author's place
+   *  kept: the grid under `point`, a point of the view in scroll px, else the first card of `prefer` in
+   *  view, else the card or grid at the middle. */
   keep(
     change: () => void,
     how?: { readonly prefer?: readonly (RuleId | null)[]; readonly point?: ViewPoint | undefined },
@@ -102,23 +113,30 @@ export function createBoardPlace(deps: BoardPlaceDeps): BoardPlace {
   const { scroll } = deps;
   function to(offsets: ScrollOffsets | null): void {
     if (offsets === null) return;
+    const scale = deps.scale();
+    const left = offsets.left * scale;
+    const top = offsets.top * scale;
     // Less than a px apart is the same place, whatever the arithmetic left over.
     const same = (now: number, next: number): boolean => Math.round(now) === Math.round(next);
-    if (same(scroll.scrollLeft, offsets.left) && same(scroll.scrollTop, offsets.top)) return;
-    scroll.scrollLeft = offsets.left;
-    scroll.scrollTop = offsets.top;
+    if (same(scroll.scrollLeft, left) && same(scroll.scrollTop, top)) return;
+    scroll.scrollLeft = left;
+    scroll.scrollTop = top;
     deps.scrolled();
   }
   return {
     keep(change, how) {
       const before = deps.grid();
       const was = deps.box();
-      const anchor = before === null ? null : boardAnchor(before, was, how?.prefer ?? [], how?.point);
+      const wasScale = deps.scale();
+      const point =
+        how?.point === undefined ? undefined : { x: how.point.x / wasScale, y: how.point.y / wasScale };
+      const anchor = before === null ? null : boardAnchor(before, was, how?.prefer ?? [], point);
       change();
       const after = deps.grid();
       if (before === null || after === null || anchor === null) return;
       const now = deps.box();
-      to(anchoredScroll(before, after, was, { width: now.width, height: now.height }, anchor));
+      const size = { width: now.width, height: now.height };
+      to(anchoredScroll(before, after, was, size, anchor, wasScale / deps.scale()));
     },
     to,
   };

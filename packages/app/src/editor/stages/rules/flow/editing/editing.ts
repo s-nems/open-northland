@@ -23,6 +23,8 @@ export interface FlowEditingDeps {
   readonly edits: FlowEdits;
   readonly root: HTMLElement;
   readonly canvas: HTMLElement;
+  /** The layer over the cards for the controls that keep their size on screen at every zoom. */
+  readonly controls: HTMLElement;
   readonly scroll: HTMLElement;
   readonly arrows: ArrowLayer;
   readonly grid: () => FlowGrid | null;
@@ -59,7 +61,7 @@ export interface FlowEditing {
 }
 
 export function createFlowEditing(deps: FlowEditingDeps): FlowEditing {
-  const { edits, canvas, scroll } = deps;
+  const { edits, scroll } = deps;
   // The view takes the keyboard while an arrow is selected or a menu closed.
   scroll.tabIndex = -1;
   let hovered: RuleId | null = null;
@@ -86,7 +88,7 @@ export function createFlowEditing(deps: FlowEditingDeps): FlowEditing {
   // The open card keeps its tools, so its link handle shows without a hover; a hovered card has its own.
   const openTools = createCardTools(toolsDeps);
   const hoverTools = createCardTools(toolsDeps);
-  canvas.append(hoverTools.element, openTools.element);
+  deps.controls.append(hoverTools.element, openTools.element);
   const links = createLinkDrag({ ...deps, busy: setBusy });
   const arrows = createArrowPick({ ...deps, busy: setBusy });
   const drags = watchCardDrag({ ...deps, busy: setBusy });

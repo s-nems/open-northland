@@ -48,7 +48,7 @@ import type { ContentChoices } from '../../reading/choices.js';
 import type { ContentNames } from '../../reading/content-names.js';
 import type { MapChoice } from '../../reading/map-choices.js';
 import { shownLabel } from '../../reading/names.js';
-import { conditionReading } from '../../reading/plan-names.js';
+import { conditionReading, taskReading } from '../../reading/plan-names.js';
 import { ruleReading } from '../../reading/reading.js';
 import { placeWhere } from '../../rule-lines/entries.js';
 import type { LineList } from '../../rule-lines/lines.js';
@@ -485,6 +485,11 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       condition(seat, row) {
         const plan = script().computer.find((each) => each.seat === seat);
         return plan === undefined ? GAP : (conditionReading(script(), plan, row.ref, reading.context) ?? GAP);
+      },
+      task(seat, at) {
+        const plan = script().computer.find((each) => each.seat === seat);
+        const read = plan === undefined ? undefined : taskReading(script(), plan, at, reading.context);
+        return read ?? { line: GAP, sentence: GAP };
       },
       title: (id) => reading.title(id),
       tribute(id) {
