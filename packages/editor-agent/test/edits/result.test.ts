@@ -55,7 +55,9 @@ describe('the answer of a write', () => {
     const [, head, names] = reply.text.split('\n');
     expect(head).toBe(`Applied ${count} ops as one undo step: Write`);
     expect(names).toMatch(/^names: \$r0=r6, .*\$r119=r125$/);
-    expect(reply.text).toMatch(/\n\d+ more written, read them with read_script or find_things ids: r\d+, /);
+    expect(reply.text).toMatch(
+      /\n\d+ more written, each with its etag \(read_script or find_things ids reads them\): r\d+ [0-9a-f]{12}, /,
+    );
     expect(reply.text.length).toBeLessThan(DEFAULT_RESPONSE_CHARS);
     expect(reply.text).not.toContain('narrow');
   });
@@ -83,7 +85,7 @@ describe('the answer of a write', () => {
         },
       },
     ]);
-    expect(reply.text).toContain('| 1 action changed (raised)');
+    expect(reply.text).toMatch(/\nr2 actions\[1\] setSignal raised true -> false \| etag [0-9a-f]{12}\n/);
     expect(reply.text).not.toContain('identical to r3');
     const twin = await apply(ports, [
       {

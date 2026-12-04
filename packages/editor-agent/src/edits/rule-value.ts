@@ -112,6 +112,9 @@ const NEW_RULE = {
 export const foldedFirst = (rule: Pick<AgentRule, 'repeat'>): number =>
   typeof rule.repeat === 'object' && 'every' in rule.repeat ? 1 : 0;
 
+/** The note on a rule left with conditions and no actions, which no check flags. */
+export const noActionsNote = (id: RuleId): string => `${id} has no actions yet: it does nothing.`;
+
 /** Why `label` cannot be stored: longer than a label holds. An empty label is no label. */
 export function labelProblem(label: string, path: JsonPath): Problem | null {
   if (label.length <= MAX_LABEL_CHARS) return null;

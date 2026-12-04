@@ -129,10 +129,30 @@ describe('rule ops', () => {
     });
 
     expect(reply.isError).toBe(false);
-    expect(reply.text).toMatch(/\n {2}etag [0-9a-f]{12} \| changed: label, repeat\n/);
+    expect(reply.text).toMatch(
+      /\nr4 label unset -> "End", repeat false -> \{"pause":60\} \| etag [0-9a-f]{12}\n/,
+    );
     expect(reply.text).toContain(
       'note: r4: A repeating rule whose every condition must hold gets the default pause',
     );
+  });
+
+  it('notes a rule written with conditions and no actions, which does nothing', async () => {
+    const ports = portsOf();
+    const created = await apply(ports, {
+      op: 'create',
+      type: 'rule',
+      value: { conditions: [{ kind: 'seatDefeated', seat: 2 }] },
+    });
+    const emptied = await apply(
+      ports,
+      { op: 'remove_line', id: 'r5', list: 'actions', index: 0, expect: { kind: 'setWeather' } },
+      { op: 'remove_line', id: 'r5', list: 'actions', index: 0, expect: { kind: 'switchOnRule' } },
+      { op: 'remove_line', id: 'r5', list: 'actions', index: 0, expect: { kind: 'sendPeople' } },
+    );
+
+    expect(created.text).toMatch(/\nnote: r\d+ has no actions yet: it does nothing\.\n/);
+    expect(emptied.text).toContain('note: r5 has no actions yet: it does nothing.');
   });
 
   it('refuses two ops that write one rule', async () => {

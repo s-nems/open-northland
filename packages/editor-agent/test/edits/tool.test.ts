@@ -69,8 +69,7 @@ describe('apply_edits', () => {
       r6 [off] "Bjarni reaches the beach": When peopleInArea people="Bjarni" (g1) area="Beach" (a3): showInfoText seat=0 infoLine=1 ("infoLine": 0) text="Bjarni is at the beach" (t2) (seat). Once.
         etag cdce7cf2c3e5 | new
       t2 text eng "Bjarni is at the beach" | new | etag eb4c2212b315
-      r1 [on] "Odprawa": At start: showPage page="Strona 1" (pg1) (off), then revealArea seat=0 area=wholeMap (wholeMap), then switchOnRule rule=r2, then switchOnRule rule="Bjarni reaches the beach" (r6). Once.
-        etag 05cc5d06e318 | +1 action
+      r1 + actions[3] switchOnRule rule="Bjarni reaches the beach" (r6) | etag 05cc5d06e318
       note: ops[1].value.actions[0].text: new text t2.
       note: t2 missing pol.
       checks after the write: 1 new

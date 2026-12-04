@@ -7,7 +7,7 @@ import { type Batch, storedRules } from './batch.js';
 import type { Draft, EntityHandler, OpHandler, OpOf, Touch, Validation } from './handler.js';
 import { ADD_LINES, REMOVE_LINE, SET_FIELDS } from './line-ops.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
-import { type RuleBase, type RuleWrite, writtenRule } from './rule-value.js';
+import { noActionsNote, type RuleBase, type RuleWrite, writtenRule } from './rule-value.js';
 import { writeText } from './texts.js';
 import { inUseProblem, scriptUsers } from './users.js';
 
@@ -28,8 +28,13 @@ function record(
   draft.notes.push(...notes);
 }
 
-const readBackNotes = (id: RuleId, write: RuleWrite): string[] =>
-  write.readBack === null ? [] : [`${id}: ${write.readBack.message}`];
+/** The notes on rule `id` as `write` stores it: how it reads back, and, for a rule whose lines it
+ *  writes, a rule left with conditions and no actions. */
+function writeNotes(id: RuleId, write: RuleWrite, linesWritten: boolean): string[] {
+  const { rule, readBack } = write;
+  const idle = linesWritten && rule.actions.length === 0 && rule.conditions.length > 0;
+  return [...(readBack === null ? [] : [`${id}: ${readBack.message}`]), ...(idle ? [noActionsNote(id)] : [])];
+}
 
 /** The folder a create without `folder` puts its rule in: the script's last folder the batch keeps,
  *  else the first one it creates. */
@@ -77,7 +82,7 @@ const create: OpHandler<'create'> = {
           draft,
           edit.parts,
           { type: 'rule', id: ruleId, change: 'created' },
-          readBackNotes(ruleId, write),
+          writeNotes(ruleId, write, true),
         );
         for (const text of write.texts) writeText(draft, text);
       },
@@ -114,7 +119,12 @@ function rewrite<Op extends 'replace' | 'patch'>(mode: Op): OpHandler<Op> {
         apply(draft) {
           draft.script = withRule(draft.script, ruleId, () => rule);
           const touch = { type: 'rule', id: ruleId, change, before: stored.rule } as const;
-          record(draft, same ? [] : RULES_PARTS, touch, readBackNotes(ruleId, write));
+          record(
+            draft,
+            same ? [] : RULES_PARTS,
+            touch,
+            writeNotes(ruleId, write, mode === 'replace' && !same),
+          );
           for (const text of write.texts) writeText(draft, text);
         },
       };

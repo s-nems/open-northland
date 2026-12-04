@@ -1,4 +1,5 @@
 import type { EditorDocument, ModelPart, ScopeDocuments } from '@open-northland/editor/model';
+import type { ListedLine } from '@open-northland/editor/rules';
 import type {
   LINE_TARGETS,
   LineValue,
@@ -40,6 +41,18 @@ export type TouchChange =
   | 'linesRemoved'
   | 'unchanged';
 
+/** What a line op did to one line, as the result names it: the agent's index in the list as the op
+ *  left it (where it was, for a removal). */
+export type LineChange =
+  | { readonly kind: 'set'; readonly index: number; readonly before: ListedLine; readonly after: ListedLine }
+  | {
+      readonly kind: 'add' | 'remove';
+      readonly index: number;
+      readonly line: ListedLine;
+      /** For a removal: the lines of its action row that went with it, itself counted. */
+      readonly count: number;
+    };
+
 export interface Touch {
   readonly type: EntityType;
   readonly id: string;
@@ -48,6 +61,8 @@ export interface Touch {
   readonly before?: Rule;
   /** For `linesRemoved`: the deleted entity the removed lines named. */
   readonly naming?: string;
+  /** For a line op: the lines it wrote, in order. */
+  readonly lines?: readonly LineChange[];
 }
 
 /** The scope's documents as the batch rewrites them, op by op, and what the ops report. */

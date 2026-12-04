@@ -162,6 +162,10 @@ describe('apply_edits line ops', () => {
     ]);
 
     expect(reply.isError).toBe(false);
+    const [removed, set, added] = reply.text.split('\n').slice(2, 5);
+    expect(removed).toBe('r2 - actions[0] openTribute tribute=no. 0 (tr1) from=0 to=1 text="Witaj" (t1)');
+    expect(set).toBe('r2 actions[0] setSignal raised true -> false');
+    expect(added).toMatch(/^r2 \+ actions\[0\] switchOffRule rule=r5 \| etag [0-9a-f]{12}$/);
     expect(ruleOf(map, 'r2').actions).toEqual([
       { kind: 'switchOffRule', rule: 'r5' },
       { kind: 'setSignal', seat: 1, signal: 'sg1', raised: false },

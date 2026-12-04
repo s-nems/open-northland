@@ -12,11 +12,11 @@ import type {
 } from '@open-northland/map-format';
 import { DEFAULT_RESPONSE_CHARS, HARD_CAP_CHARS } from '../budget/index.js';
 import type { AgentPorts } from '../ports/index.js';
-import { etagOf, foldedRepeat, type RuleReading, ruleSummary } from '../script/index.js';
+import { etagOf, foldedRepeat, lineSentenceText, type RuleReading, ruleSummary } from '../script/index.js';
 import { qualifiedId } from '../session/index.js';
 import { storedRules } from './batch.js';
 import { HANDLERS } from './engine.js';
-import type { Draft, Touch, TouchChange } from './handler.js';
+import type { Draft, LineChange, Touch, TouchChange } from './handler.js';
 
 /** The most written entities a result shows with their sentence or line; the rest are listed by id.
  *  An agent design value. */
@@ -146,22 +146,100 @@ function touchesById(touched: readonly Touch[]): Map<string, Touch[]> {
 const has = (touches: readonly Touch[], change: TouchChange): boolean =>
   touches.some((touch) => touch.change === change);
 
-function ruleText(
-  id: string,
-  touches: readonly Touch[],
-  script: ScriptDocument,
-  reading: RuleReading,
-): string {
-  const rule = storedRules(script).get(id)?.rule;
+/** `50`, `"p2"`, or `unset` for a field a line or rule leaves out. */
+const valueText = (value: unknown): string => (value === undefined ? 'unset' : JSON.stringify(value));
+
+/** `amount 50 -> 25, point "p1" -> "p2"`: the fields that differ between two lines, or `as it was`. */
+function fieldChanges(before: Line, after: Line): string {
+  const a: Readonly<Record<string, unknown>> = before;
+  const b: Readonly<Record<string, unknown>> = after;
+  const changes = [...new Set([...Object.keys(a), ...Object.keys(b)])]
+    .filter((key) => JSON.stringify(a[key]) !== JSON.stringify(b[key]))
+    .map((key) => `${key} ${valueText(a[key])} -> ${valueText(b[key])}`);
+  return changes.length === 0 ? 'as it was' : changes.join(', ');
+}
+
+/** `r56 actions[17] addTributeGoods amount 50 -> 25`, `r56 + conditions[2] <sentence>`: one line op's
+ *  row, a set by its fields, an added or removed line by its sentence. */
+function lineRow(id: string, rule: Rule, change: LineChange, reading: RuleReading): string {
+  switch (change.kind) {
+    case 'set': {
+      const { list, line } = change.after;
+      return `${id} ${list}[${change.index}] ${line.kind} ${fieldChanges(change.before.line, line)}`;
+    }
+    case 'add':
+    case 'remove': {
+      const sign = change.kind === 'add' ? '+' : '-';
+      const sentence = lineSentenceText(rule, change.line, reading);
+      return `${id} ${sign} ${change.line.list}[${change.index}] ${sentence}`;
+    }
+  }
+}
+
+/** The header fields of a rule as the agent writes them, the pacing folded into `repeat`. */
+function headerOf(rule: Rule): Readonly<Record<string, unknown>> {
+  const { repeat } = foldedRepeat(rule);
+  return {
+    label: rule.label,
+    active: rule.active === true,
+    visible: rule.visible === true,
+    objective: rule.objective,
+    skip: rule.skip === true,
+    require: rule.require,
+    repeat,
+  };
+}
+
+/** `label "Old" -> "New", repeat false -> {"every":300}`: what a patch changed of a rule's header, or
+ *  what it did to the rule where its header stayed. */
+function headerChanges(before: Rule, after: Rule): string {
+  const was = headerOf(before);
+  const now = headerOf(after);
+  const changes = Object.keys(now)
+    .filter((key) => JSON.stringify(was[key]) !== JSON.stringify(now[key]))
+    .map((key) => `${key} ${valueText(was[key])} -> ${valueText(now[key])}`);
+  return changes.length === 0 ? ruleDelta(before, after) : changes.join(', ');
+}
+
+/** One row per op that edited rule `id` in place: its line ops, its patch, the lines a deletion took and
+ *  its move. */
+function editRows(id: string, rule: Rule, touches: readonly Touch[], outcome: Outcome): string[] {
+  const { reading, draft } = outcome;
+  const name = reading.qualified(id);
+  const rows: string[] = [];
+  const naming = new Set<string>();
+  let patched = false;
+  for (const touch of touches) {
+    if (touch.lines !== undefined) {
+      const context = touch.before ?? rule;
+      rows.push(...touch.lines.map((change) => lineRow(name, context, change, reading)));
+    } else if (touch.change === 'patched' && touch.before !== undefined && !patched) {
+      patched = true;
+      rows.push(`${name} ${headerChanges(touch.before, rule)}`);
+    } else if (touch.change === 'linesRemoved' && touch.naming !== undefined) naming.add(touch.naming);
+  }
+  if (naming.size > 0)
+    rows.push(`${name} lines naming ${[...naming].map(reading.qualified).join(', ')} removed`);
+  if (has(touches, 'moved')) rows.push(`${name} ${placeText(draft.script, id, reading)}`);
+  return rows;
+}
+
+/** A created or replaced rule in full, with what the write did; a rule edited in place as one row per
+ *  op, the last carrying its etag. */
+function ruleText(id: string, touches: readonly Touch[], outcome: Outcome): string {
+  const { draft, reading } = outcome;
+  const rule = storedRules(draft.script).get(id)?.rule;
   if (rule === undefined || has(touches, 'deleted')) return `${reading.qualified(id)} deleted`;
-  const what: string[] = [];
+  const rows =
+    has(touches, 'created') || has(touches, 'replaced') ? [] : editRows(id, rule, touches, outcome);
+  if (rows.length > 0) return `${rows.join('\n')} | etag ${etagOf(rule)}`;
   const before = touches.find((touch) => touch.before !== undefined)?.before;
-  if (has(touches, 'created')) what.push('new');
-  else if (before !== undefined) what.push(ruleDelta(before, rule));
+  const what = [has(touches, 'created') ? 'new' : before === undefined ? '' : ruleDelta(before, rule)];
   const naming = [...new Set(touches.flatMap((touch) => (touch.naming === undefined ? [] : [touch.naming])))];
   if (naming.length > 0) what.push(`lines naming ${naming.map(reading.qualified).join(', ')} removed`);
-  if (has(touches, 'moved')) what.push(placeText(script, id, reading));
-  return `${ruleSummary(rule, reading)}\n  etag ${etagOf(rule)} | ${what.join('; ')}`;
+  if (has(touches, 'moved')) what.push(placeText(draft.script, id, reading));
+  const done = what.filter((part) => part !== '').join('; ');
+  return `${ruleSummary(rule, reading)}\n  etag ${etagOf(rule)}${done === '' ? '' : ` | ${done}`}`;
 }
 
 function folderText(folder: Folder | undefined, id: string, touches: readonly Touch[], reading: RuleReading) {
@@ -276,7 +354,8 @@ function deltaText(outcome: Outcome): string[] {
 /** Each written entity's line, in the order the ops first touched it, the ones left unchanged apart. */
 function entityLines(outcome: Outcome) {
   const { draft, reading } = outcome;
-  const written: { readonly id: string; readonly text: string }[] = [];
+  const documents = { script: draft.script, texts: draft.texts, briefing: outcome.base.briefing };
+  const written: { readonly id: string; readonly text: string; readonly etag: string }[] = [];
   const unchanged: string[] = [];
   const created: string[] = [];
   const folders = new Map<string, Folder>(draft.script.folders.map((folder) => [folder.id, folder]));
@@ -284,15 +363,33 @@ function entityLines(outcome: Outcome) {
     const [first] = touches;
     if (first === undefined) continue;
     const id = reading.qualified(first.id);
-    const summary = HANDLERS[first.type].summary;
+    const { summary, etag: etagIn } = HANDLERS[first.type];
+    const etag = etagIn(documents, first.id);
     if (touches.every((touch) => touch.change === 'unchanged')) unchanged.push(id);
     else if (first.type === 'folder')
-      written.push({ id, text: folderText(folders.get(first.id), first.id, touches, reading) });
-    else if (summary !== undefined) written.push({ id, text: summary(first.id, touches, draft, reading) });
-    else written.push({ id, text: ruleText(first.id, touches, draft.script, reading) });
+      written.push({ id, etag, text: folderText(folders.get(first.id), first.id, touches, reading) });
+    else if (summary !== undefined)
+      written.push({ id, etag, text: summary(first.id, touches, draft, reading) });
+    else written.push({ id, etag, text: ruleText(first.id, touches, outcome) });
     if (first.type === 'rule' && has(touches, 'created')) created.push(first.id);
   }
   return { written, unchanged, created };
+}
+
+/** The written entities past the budget by id and etag, while `room` lasts; the rest by count. */
+function moreText(more: readonly { readonly id: string; readonly etag: string }[], room: number): string {
+  const head = `${more.length} more written, each with its etag (read_script or find_things ids reads them):`;
+  const pairs: string[] = [];
+  let left = room - head.length;
+  for (const { id, etag } of more) {
+    const pair = etag === '' ? id : `${id} ${etag}`;
+    if (pair.length + 2 > left) break;
+    pairs.push(pair);
+    left -= pair.length + 2;
+  }
+  const rest = more.length - pairs.length;
+  const tail = rest > 0 ? ` and ${rest} more, whose etags read_script with ids and detail "full" prints` : '';
+  return `${head} ${pairs.join(', ')}${tail}`;
 }
 
 const lineChars = (lines: readonly string[]): number => lines.reduce((sum, line) => sum + line.length + 1, 0);
@@ -338,10 +435,8 @@ export function resultText(outcome: Outcome): string {
     shown.push(entity.text);
     room -= entity.text.length + 1;
   }
-  const more = written.slice(shown.length).map((entity) => entity.id);
-  if (more.length > 0) {
-    shown.push(`${more.length} more written, read them with read_script or find_things ids: ${listed(more)}`);
-  }
+  const more = written.slice(shown.length);
+  if (more.length > 0) shown.push(moreText(more, room));
   const text = [...essentials, ...shown, ...tail].join('\n');
   const cap = HARD_CAP_CHARS - HEADER_ROOM;
   if (text.length <= cap) return text;

@@ -29,10 +29,10 @@ import { foldedRepeat } from '../script/index.js';
 import { bareId } from '../session/index.js';
 import { type Batch, ruleIn } from './batch.js';
 import { unknownKeys } from './envelope.js';
-import type { OpHandler, OpOf, Validation } from './handler.js';
+import type { LineChange, OpHandler, OpOf, Validation } from './handler.js';
 import { checkLine, type LineList } from './lines.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
-import { foldedFirst } from './rule-value.js';
+import { foldedFirst, noActionsNote } from './rule-value.js';
 import { type TextWrite, writeText } from './texts.js';
 
 type TypedLine = ConditionLine | ActionLine;
@@ -95,6 +95,7 @@ interface LineOutcome {
   readonly rule: Rule;
   readonly notes: readonly string[];
   readonly texts: readonly TextWrite[];
+  readonly lines: readonly LineChange[];
 }
 
 /** Takes the rule a line op leaves into the batch's line draft, and the edit that writes it. */
@@ -116,7 +117,8 @@ function settled(
     apply(draft) {
       draft.script = withRule(draft.script, id, () => (same ? stored : rule));
       if (!same) draft.parts.add('rules');
-      draft.touched.push({ type: 'rule', id, change: same ? 'unchanged' : 'patched', before: stored });
+      const change = same ? 'unchanged' : 'patched';
+      draft.touched.push({ type: 'rule', id, change, before: stored, lines: outcome.lines });
       draft.notes.push(...outcome.notes);
       for (const text of outcome.texts) writeText(draft, text);
     },
@@ -266,9 +268,16 @@ export const SET_FIELDS: OpHandler<'set_fields'> = {
     if (checked.line === null) return refused(...checked.problems);
     const edit = setLine(batch.lineDraft.script, ruleId, stored, listed(op.list, checked.line));
     const after = ruleIn(edit.script, ruleId) ?? rule;
+    const change: LineChange = {
+      kind: 'set',
+      index: op.line,
+      before: listed(op.list, line),
+      after: listed(op.list, checked.line),
+    };
     return settled(batch, ruleId, edit.script, {
       notes: paceNotes(ruleId, rule, after, []),
       texts: checked.texts,
+      lines: [change],
     });
   },
 };
@@ -279,7 +288,7 @@ export const REMOVE_LINE: OpHandler<'remove_line'> = {
     const ruleId = id as RuleId;
     const found = guardedLine(op, ruleId, batch);
     if ('problems' in found) return refused(...found.problems);
-    const { rule, stored } = found;
+    const { rule, line, stored } = found;
     const edit = deleteLine(batch.lineDraft.script, ruleId, op.list, stored);
     const after = ruleIn(edit.script, ruleId) ?? rule;
     const gone = rule[op.list].length - after[op.list].length;
@@ -287,9 +296,39 @@ export const REMOVE_LINE: OpHandler<'remove_line'> = {
     const rest = gone - 1;
     const continuing = rest === 1 ? 'the line that continues' : `the ${rest} lines that continue`;
     if (rest > 0) notes.unshift(`${ruleId}: ${at(op.list, op.line)} went with ${continuing} its row.`);
-    return settled(batch, ruleId, edit.script, { notes, texts: [] });
+    if (op.list === 'actions' && after.actions.length === 0 && after.conditions.length > 0)
+      notes.push(noActionsNote(ruleId));
+    const change: LineChange = { kind: 'remove', index: op.line, line: listed(op.list, line), count: gone };
+    return settled(batch, ruleId, edit.script, { notes, texts: [], lines: [change] });
   },
 };
+
+/** Each line `wrote` added to `before`, at its agent index in `after`: a line equal to one already
+ *  there takes the first index of its kind no earlier line took. */
+function addedChanges(before: Rule, after: Rule, wrote: readonly ListedLine[]): LineChange[] {
+  const fresh = new Map<LineList, number[]>();
+  for (const list of ['conditions', 'actions'] as const) {
+    const held = new Map<string, number>();
+    for (const line of agentLines(before, list).lines) {
+      held.set(jsonFingerprint(line), (held.get(jsonFingerprint(line)) ?? 0) + 1);
+    }
+    fresh.set(
+      list,
+      agentLines(after, list).lines.flatMap((line, index) => {
+        const count = held.get(jsonFingerprint(line)) ?? 0;
+        held.set(jsonFingerprint(line), count - 1);
+        return count > 0 ? [] : [index];
+      }),
+    );
+  }
+  return wrote.map((line) => {
+    const indexes = fresh.get(line.list) ?? [];
+    const lines = agentLines(after, line.list).lines;
+    const at = indexes.findIndex((index) => jsonFingerprint(lines[index]) === jsonFingerprint(line.line));
+    const [index = -1] = at < 0 ? [] : indexes.splice(at, 1);
+    return { kind: 'add', index, line, count: 1 };
+  });
+}
 
 /** Where `add_lines` with `at` puts its lines: the stored index the next one goes to. */
 interface Placing {
@@ -391,6 +430,7 @@ export const ADD_LINES: OpHandler<'add_lines'> = {
     const problems: Problem[] = [];
     const texts: TextWrite[] = [];
     const pauses: PacedEdit['pause'][] = [];
+    const wrote: ListedLine[] = [];
     let script = batch.lineDraft.script;
     for (const { list, raw } of lists) {
       for (const [index, written] of raw.entries()) {
@@ -422,6 +462,7 @@ export const ADD_LINES: OpHandler<'add_lines'> = {
         const after = ruleIn(added.script, ruleId) ?? before;
         pauses.push(added.pause);
         texts.push(...checked.texts);
+        wrote.push(listed(list, checked.line));
         script = added.script;
         if (placing === null) continue;
         const from = (after[list] as readonly TypedLine[]).indexOf(checked.line);
@@ -431,7 +472,9 @@ export const ADD_LINES: OpHandler<'add_lines'> = {
       }
     }
     if (problems.length > 0) return refused(...problems);
-    const notes = paceNotes(ruleId, rule, ruleIn(script, ruleId) ?? rule, pauses);
-    return settled(batch, ruleId, script, { notes, texts });
+    const after = ruleIn(script, ruleId) ?? rule;
+    const notes = paceNotes(ruleId, rule, after, pauses);
+    const lines = addedChanges(rule, after, wrote);
+    return settled(batch, ruleId, script, { notes, texts, lines });
   },
 };
