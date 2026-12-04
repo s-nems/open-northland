@@ -1,5 +1,6 @@
-/** `1` holds the editor agent's switch on whatever it remembers, never remembered; the server still runs
- *  only while a map is open in the editor. */
+/** `1` turns the editor agent's switch on at launch, whatever the profile remembers; the player can
+ *  switch it off, and neither is remembered. The server still runs only while a map is open in the
+ *  editor. */
 export const EDITOR_AGENT_ENV = 'ON_EDITOR_AGENT';
 /** A port to listen on first in place of the remembered one, never remembered; `0` lets the system pick. */
 export const EDITOR_AGENT_PORT_ENV = 'ON_EDITOR_AGENT_PORT';
