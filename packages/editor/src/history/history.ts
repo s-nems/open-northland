@@ -44,7 +44,8 @@ export interface History {
   /** Closes the open group as one step, under `name` where given in place of the name `begin` gave, as
    *  a stroke is named by what it came to. */
   end(name?: CatalogueText): void;
-  /** Closes the open group taking back every change it recorded, newest first: no step is left. */
+  /** Closes the open group taking back every change it recorded, newest first: no step is left, and the
+   *  redo steps stand as before it. */
   cancel(): void;
   /** Reverts the newest step and returns it, or null when nothing is left to undo. */
   undo(): StepInfo | null;
@@ -74,6 +75,8 @@ interface OpenGroup {
   readonly name: CatalogueText;
   readonly changes: Change[];
   bytes: number;
+  /** The redo steps as the group began, which its first change drops and a cancel gives back. */
+  readonly redos: readonly Step[];
 }
 
 /**
@@ -131,7 +134,7 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
     },
     begin(name) {
       assertClosed('begin');
-      open = { name, changes: [], bytes: 0 };
+      open = { name, changes: [], bytes: 0, redos: [...undone] };
     },
     end(name) {
       if (open === null) throw new Error('history: end without begin');
@@ -144,6 +147,7 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
       const group = open;
       open = null;
       replay([...group.changes].reverse(), 'revert');
+      undone.splice(0, undone.length, ...group.redos);
     },
     undo() {
       assertClosed('undo');

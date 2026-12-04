@@ -8,6 +8,7 @@ import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
+import { LEFT_HELD } from '../../../controls/pointer-buttons.js';
 import { ESC_NAME, ESCAPE_KEY } from '../../../shell/keys.js';
 import type { MapPress } from '../../../shell/map/armed.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
@@ -159,21 +160,27 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const squadKey: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.squad };
   const runKey: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.run };
   const heldKey: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.repeats };
+  const cancelKey: ToolHint = {
+    inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_NAME }],
+    does: words.mouse.cancelsStroke,
+  };
   const runKeys: readonly ToolHint[] = [
     { inputs: [{ key: SHIFT_KEY }], does: words.mouse.straight },
-    { inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_NAME }], does: words.mouse.cancelsStroke },
+    cancelKey,
   ];
   // While Alt is held the left button's hint says what Alt + click does already; a person's kind says
   // that a drag lays a squad and a palisade's that it lays a run, whose drag says how to keep it straight
-  // and how to take it back.
+  // and how to take it back; a held press says how to take its copies back.
   const tellMouse = (left: string, drag: ToolHint | null = null): void =>
     map.setMouse({
       left,
-      right: words.mouse.putsDownOrErases,
+      right: held === null ? words.mouse.putsDownOrErases : words.mouse.cancelsStroke,
       keys:
-        run === null
-          ? [...(altHeld ? [] : [takeKey]), ...(drag === null ? [] : [drag]), ...deps.keys()]
-          : runKeys,
+        run !== null
+          ? runKeys
+          : held !== null
+            ? [cancelKey]
+            : [...(altHeld ? [] : [takeKey]), ...(drag === null ? [] : [drag]), ...deps.keys()],
     });
   /** The hint of what a drag of `entry` lays. */
   const dragKeyOf = (entry: CatalogueEntry): ToolHint =>
@@ -406,17 +413,39 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     },
     options,
   );
-  // Esc takes a run back and keeps the tool, before the shell hears it and puts the tool down; in the
+  // A held press whose button came up unseen, as the window or the pointer's capture was lost, keeps
+  // what it placed; in the capture phase, before the move hovers the map.
+  const endUnheld = (event: PointerEvent): void => {
+    if (held === null || (event.buttons & LEFT_HELD) !== 0) return;
+    endHeld(false);
+    draw();
+  };
+  window.addEventListener('pointermove', endUnheld, { ...options, capture: true });
+  map.canvas.addEventListener('lostpointercapture', endUnheld, options);
+  window.addEventListener(
+    'blur',
+    () => {
+      if (held === null) return;
+      endHeld(false);
+      draw();
+    },
+    options,
+  );
+  // Esc takes a run or a held press back and keeps the tool, before the shell hears it and puts the tool down; in the
   // capture phase, as the brush's stroke hears it.
   window.addEventListener(
     'keydown',
     (event) => {
-      if (event.key !== ESCAPE_KEY || run === null || event.ctrlKey || event.metaKey || event.altKey) return;
+      const stroking = run !== null || held !== null;
+      if (event.key !== ESCAPE_KEY || !stroking || event.ctrlKey || event.metaKey || event.altKey) return;
       if (isFieldKey(event)) return;
       event.preventDefault();
       event.stopPropagation();
-      dropRun();
-      runDropped = true;
+      if (held !== null) endHeld(true);
+      else {
+        dropRun();
+        runDropped = true;
+      }
       draw();
     },
     { ...options, capture: true },

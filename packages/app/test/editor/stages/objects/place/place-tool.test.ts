@@ -721,6 +721,33 @@ describe('the place tool', () => {
     expect([history.nextUndo, seen.toasts]).toEqual([null, ['Nic tu nie stanęło: zajęte: Drzewo 1.']]);
   });
 
+  it('takes a held press back on Esc and stays armed, naming the keys that take it back meanwhile', async () => {
+    const { model, history, pick, seen } = await armedTool();
+    pick.dragging?.(FREE_NODE, 0);
+    expect(seen.keys).toEqual(['przerywa pociągnięcie']);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect([model.main.terrain.lanes.objectType[0], history.nextUndo, seen.putDowns]).toEqual([
+      NO_OBJECT,
+      null,
+      0,
+    ]);
+    expect(seen.keys).toContain(HELD_KEY);
+  });
+
+  it('ends a held press whose button came up unseen, keeping what it placed, and places no more', async () => {
+    const { model, history, pick } = await armedTool();
+    pick.dragging?.(FREE_NODE, 0);
+    window.dispatchEvent(new MouseEvent('pointermove', { buttons: 0 }));
+    pick.hovering?.({ col: 2, row: 2 }, false);
+    const { objectType } = model.main.terrain.lanes;
+    const width = model.main.terrain.width * 2;
+    expect([objectType[0] !== NO_OBJECT, objectType[2 * width + 2], history.nextUndo?.name.key]).toEqual([
+      true,
+      NO_OBJECT,
+      'objects.steps.place',
+    ]);
+  });
+
   it('names its keys and the choice’s on the mouse line, says it takes the kind while Alt is held, and says nothing once put down', async () => {
     const { pick, seen } = await armedTool();
     pick.hovering?.(FREE_NODE, false);

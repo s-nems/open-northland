@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { apartNodes, heldSpacingCells, placeOver } from '@open-northland/editor/objects';
 import { components } from '@open-northland/sim';
 import { nodeBounds, type Tile } from '../../../../view/picking.js';
@@ -56,7 +56,11 @@ export function pressPlacing(deps: HeldPlacingDeps, at: Tile): HeldPlacing {
   const apart = apartNodes(spacingOf(entry));
   const bounds = nodeBounds(deps.scope.terrain);
   let open = false;
+  /** Set once the press ended, or a try threw and closed its step: nothing more is placed. */
+  let ended = false;
   let placed = 0;
+  /** The step name of the first copy placed, which a press of one copy keeps. */
+  let firstName: CatalogueText | undefined;
   let pointer = at;
   /** Place a copy on `node`, where it stands clear of the copies before it and, for a herd of the drag,
    *  with every animal of it. What „Zastępuj” takes off goes in the same step, but never a unit, which
@@ -90,29 +94,43 @@ export function pressPlacing(deps: HeldPlacingDeps, at: Tile): HeldPlacing {
     if (missed !== null) return { refusal: missed };
     apart.add(spot);
     placed++;
+    firstName ??= name;
     return 'placed';
   };
-  const pressed = tryAt(at, true);
   const close = (): void => {
+    ended = true;
     if (!open) return;
     open = false;
     history.end(
-      placed > 1 ? { key: 'objects.steps.places', params: { kind: entry.label, count: placed } } : undefined,
+      placed > 1 ? { key: 'objects.steps.places', params: { kind: entry.label, count: placed } } : firstName,
     );
   };
+  /** Run tries of the press; one that throws ends the press with what it placed, so no step stays open. */
+  const guarded = <T>(tries: () => T): T => {
+    try {
+      return tries();
+    } catch (error) {
+      close();
+      throw error;
+    }
+  };
+  const pressed = guarded(() => tryAt(at, true));
   return {
     reach(to) {
       let last: Tile | null = null;
+      if (ended) return last;
       const way = nodesAlong(
         { column: pointer.col, row: pointer.row },
         { column: to.col, row: to.row },
         bounds,
       );
       pointer = to;
-      for (const { column, row } of way) {
-        const node = { col: column, row };
-        if (tryAt(node, false) === 'placed') last = node;
-      }
+      guarded(() => {
+        for (const { column, row } of way) {
+          const node = { col: column, row };
+          if (tryAt(node, false) === 'placed') last = node;
+        }
+      });
       return last;
     },
     get placed() {
@@ -121,6 +139,7 @@ export function pressPlacing(deps: HeldPlacingDeps, at: Tile): HeldPlacing {
     pressRefusal: typeof pressed === 'object' ? pressed.refusal : null,
     end: close,
     cancel() {
+      ended = true;
       if (!open) return;
       open = false;
       history.cancel();
