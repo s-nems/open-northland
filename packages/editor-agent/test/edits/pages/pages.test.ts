@@ -188,6 +188,28 @@ describe('apply_edits pages', () => {
     expect(pageOf(map, 'pg3')).toBeUndefined();
   });
 
+  it('refuses a block naming a text the scope lacks, or words not written per language', async () => {
+    const reply = await apply(pagePorts(), [
+      {
+        op: 'create',
+        type: 'page',
+        value: {
+          label: 'Kronika',
+          layout: [
+            { kind: 'title', text: 't99' },
+            { kind: 'body', text: 'Wąż czeka.' },
+          ],
+        },
+      },
+    ]);
+    expect(reply.text.split('\n').slice(2)).toEqual([
+      expect.stringMatching(
+        /^ops\[0\]\.value\.layout\[0\]\.text {2}unknownId {2}got "t99"\. Nearest texts: /,
+      ),
+      'ops[0].value.layout[1].text  invalidValue  got "Wąż czeka.". text takes a text id "t<n>", or its words inline: {"<language>": "..."} in the map\'s languages, or a $name.',
+    ]);
+  });
+
   it('replaces a page in its own form only, with if_match', async () => {
     const ports = pagePorts();
     const map = mapOf(ports);

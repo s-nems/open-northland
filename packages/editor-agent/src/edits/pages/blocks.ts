@@ -1,6 +1,7 @@
 import { isLanguage, type Language } from '@open-northland/data';
-import { ConvertedBlock, MAX_TEXT_CHARS, PageBlock } from '@open-northland/map-format';
+import { ConvertedBlock, MAX_TEXT_CHARS, PageBlock, TextId } from '@open-northland/map-format';
 import type { z } from 'zod';
+import { VALUE_TEXTS } from '../../catalogue/values.js';
 import type { Batch } from '../batch.js';
 import { isRecord } from '../envelope.js';
 import { type JsonPath, type Problem, problem, sent } from '../problems.js';
@@ -54,6 +55,31 @@ type BlocksCheck<Block> =
   | { readonly ok: true; readonly blocks: readonly Block[]; readonly texts: readonly TextWrite[] }
   | { readonly ok: false; readonly problems: readonly Problem[] };
 
+/** The text a block's text field names: a text id or $name of the scope, or the words of a new text. */
+function textIn(
+  value: unknown,
+  path: JsonPath,
+  batch: Batch,
+):
+  | { readonly ok: true; readonly id: unknown; readonly write?: TextWrite }
+  | { readonly ok: false; readonly problems: readonly Problem[] } {
+  if (isRecord(value)) {
+    const inline = inlineText(value, path, batch);
+    return inline.ok ? { ok: true, id: inline.write.id, write: inline.write } : inline;
+  }
+  if (typeof value !== 'string') return { ok: true, id: value };
+  const named = batch.resolve(value, 'text', path);
+  if (!named.ok) return { ok: false, problems: [named.problem] };
+  const found = TextId.safeParse(named.id).success
+    ? batch.missing(named.id, 'text', path)
+    : problem(
+        path,
+        'invalidValue',
+        `got ${sent(value)}. ${path.at(-1)} takes ${VALUE_TEXTS.text}, or a $name.`,
+      );
+  return found === null ? { ok: true, id: named.id } : { ok: false, problems: [found] };
+}
+
 /** The blocks of a layout page as written, each text field a text id, a $name or the words of a new
  *  text in the map's languages. */
 export function layoutBlocks(raw: unknown, path: JsonPath, batch: Batch): BlocksCheck<PageBlock> {
@@ -77,24 +103,25 @@ export function layoutBlocks(raw: unknown, path: JsonPath, batch: Batch): Blocks
       continue;
     }
     const block: Record<string, unknown> = { ...written };
+    const refused = new Set<string>();
     for (const field of TEXT_FIELDS) {
       const value = written[field];
-      if (typeof value === 'string') {
-        const named = batch.resolve(value, 'text', [...at, field]);
-        if (named.ok) block[field] = named.id;
-        else problems.push(named.problem);
-      } else if (isRecord(value)) {
-        const inline = inlineText(value, [...at, field], batch);
-        if (!inline.ok) problems.push(...inline.problems);
-        else {
-          block[field] = inline.write.id;
-          texts.push(inline.write);
-        }
+      if (value === undefined) continue;
+      const filled = textIn(value, [...at, field], batch);
+      if (!filled.ok) {
+        problems.push(...filled.problems);
+        refused.add(field);
+        continue;
       }
+      block[field] = filled.id;
+      if (filled.write !== undefined) texts.push(filled.write);
     }
     const parsed = PageBlock.safeParse(block);
     if (parsed.success) blocks.push(parsed.data);
-    else problems.push(...schemaProblems(parsed.error, written, at));
+    else {
+      const own = schemaProblems(parsed.error, written, at);
+      problems.push(...own.filter((found) => !refused.has(String(found.path?.[at.length]))));
+    }
   }
   return problems.length > 0 ? { ok: false, problems } : { ok: true, blocks, texts };
 }
