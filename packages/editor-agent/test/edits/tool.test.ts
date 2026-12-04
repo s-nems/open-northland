@@ -6,6 +6,7 @@ import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { HARD_CAP_CHARS } from '../../src/budget/index.js';
 import { APPLY_EDITS, applyEdits, EXAMPLE_BATCH } from '../../src/edits/index.js';
+import { foldedNotes } from '../../src/edits/result.js';
 import { endingEtag, settingEtag } from '../../src/players/index.js';
 import type { MapPort } from '../../src/ports/index.js';
 import { MAX_DESCRIPTION_CHARS } from '../../src/reads/index.js';
@@ -391,7 +392,7 @@ describe('apply_edits', () => {
     },
   );
 
-  it('answers a dry run with what the batch would write, committing nothing and keeping no request id', async () => {
+  it('answers a dry run with what the batch would write, committing nothing, and the write after it in short', async () => {
     const ports = englishPorts();
     const map = mapOf(ports);
     const before = held(map);
@@ -417,7 +418,25 @@ describe('apply_edits', () => {
     expect(map.history.undo()).toBeNull();
 
     const applied = await apply(ports, batch, session);
-    expect(applied.text).toContain('Applied 3 ops as one undo step: Add the beach quest');
+    expect(applied.text.split('\n').slice(1, 4)).toEqual([
+      'Applied 3 ops as one undo step: Add the beach quest',
+      'names: $beach=a3, $arrive=r6',
+      'written, as the dry run showed them (read_script or find_things with ids prints them): a3 7cd71a92778f, r6 cdce7cf2c3e5, t2 eb4c2212b315, r1 05cc5d06e318',
+    ]);
+    expect(applied.text).not.toContain('When peopleInArea');
+    const again = await apply(englishPorts(), batch, createAgentSession());
+    expect(again.text).toContain('When peopleInArea people="Bjarni" (g1) area="Beach" (a3)');
+  });
+
+  it('folds notes that differ only by the ids they name into the first', () => {
+    expect(
+      foldedNotes([
+        'r6 has no actions yet.',
+        'r7 has no actions yet.',
+        't2 missing pol.',
+        'r8 has no actions yet.',
+      ]),
+    ).toEqual(['r6 has no actions yet. (likewise r7, r8)', 't2 missing pol.']);
   });
 
   it('keeps the header and the line saying the batch was applied when a long header pushes the answer past the cap', async () => {

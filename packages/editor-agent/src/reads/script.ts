@@ -99,7 +99,7 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
   const { scope, ids, query, uses_of: usesOf, folder, kinds, where, state, cursor, fields } = parsed.args;
   const similarTo = parsed.args.similar_to;
-  const opened = openCall(ports, session, scope);
+  const opened = openCall(ports, session, scope, 'read');
   if (!opened.ok) return opened.reply;
   const { call } = opened;
   const { model } = call.map;

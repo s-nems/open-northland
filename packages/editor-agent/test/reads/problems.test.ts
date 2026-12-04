@@ -57,9 +57,8 @@ describe('get_problems', () => {
     });
     model.setDocument(null, 'texts', texts, ['texts']);
     const lines = (await problems({}, agentPorts(agentMapPort(model)))).text.split('\n');
-    expect(lines[2]).toBe(
-      'Indexes in fix paths count from 0, as in the JSON you write; a sentence that numbers a task or a line counts from 1.',
-    );
+    expect(lines[2]).toBe('Indexes count from 0, as in the JSON you write.');
+    expect(lines.find((line) => line.includes('players.defendWithoutCap:'))).toContain('"task":"tasks[0]"');
     expect(lines).toContain(
       "  - the map in main; fix: write eng for the map's title, subMapTitle of s1, main:t1, s1:t1 (only texts the player sees count: search_catalogue concept texts)",
     );

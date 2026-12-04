@@ -53,4 +53,38 @@ describe.runIf(hasRealIr())('read_players and plan writes on a converted map', (
       host.dispose();
     }
   });
+
+  it(`says on ${MAP} what each attacked area holds at the start, whom an eliminate ending waits for, and finds goods by other names`, async () => {
+    const host = await openAgentHost(MAP);
+    try {
+      const { script } = scopeOf(host.model, null);
+      const attackers = script.computer.filter((plan) => plan.tasks.some((task) => task.kind === 'attack'));
+      expect(attackers.length).toBeGreaterThan(0);
+      for (const { seat } of attackers) {
+        const read = await host.call('read_players', { scope: 'main', seat });
+        const rows = read.text.split('\n').filter((line) => / attack[ :]/.test(line));
+        expect(rows.length).toBeGreaterThan(0);
+        for (const row of rows) expect(row).toMatch(/; its area holds (no unit )?at the start/);
+      }
+      const players = await host.call('read_players', { scope: 'main' });
+      const etag = /^Ending .*\| etag (\w+)/m.exec(players.text)?.[1];
+      const ending = await host.call('apply_edits', {
+        scope: 'main',
+        dry_run: true,
+        note: 'Eliminate',
+        ops: [{ op: 'replace', type: 'ending', if_match: etag, value: { choice: 'eliminate' } }],
+      });
+      expect(ending.text).toMatch(
+        /ending: Player \d+ wins once players? [\d, ]+ (is|are) defeated \(out of people/,
+      );
+      const plank = await host.call('search_catalogue', { query: 'plank', in: 'good' });
+      expect(plank.text).toMatch(
+        /^Nothing matches "plank" in good: the game has no such good\. Every good it has \(\d+\):\n/,
+      );
+      const polish = await host.call('search_catalogue', { query: 'drewno', in: 'good' });
+      expect(polish.text).toContain('good wood');
+    } finally {
+      host.dispose();
+    }
+  });
 });

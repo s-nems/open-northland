@@ -204,7 +204,7 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
     cursor,
     blocks,
   } = parsed.args;
-  const opened = openCall(ports, session, scope);
+  const opened = openCall(ports, session, scope, 'read');
   if (!opened.ok) return opened.reply;
   const { call } = opened;
   const { model } = call.map;

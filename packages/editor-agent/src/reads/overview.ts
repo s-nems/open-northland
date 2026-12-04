@@ -11,7 +11,7 @@ import {
 } from '@open-northland/map-format';
 import { z } from 'zod';
 import { type Call, openCall, refusedOnMap, type ToolReply } from '../call/index.js';
-import { controlsText, PLAN_NEEDS_CONTROL, stancesText } from '../players/index.js';
+import { controlsText, PLAN_NEEDS_CONTROL, roomSeatsText, seatTitle, stancesText } from '../players/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { type AgentSession, MAIN_SCOPE, qualifiedId } from '../session/index.js';
 import { mapLanguages, readText } from '../words/index.js';
@@ -98,7 +98,7 @@ function seatLines(
     }
     const control = shownControl(script, model.editor.kind, entry);
     const plan = planOf(script, entry.seat) === undefined ? 'no plan' : 'has plan';
-    return `seat ${entry.seat}: ${control}, ${entry.tribe}, ${entry.color}, ${where}, ${plan}`;
+    return `${seatTitle(model, entry.seat)}: ${control}, ${entry.tribe}, ${entry.color}, ${where}, ${plan}`;
   });
   return { lines, onContinent };
 }
@@ -252,7 +252,7 @@ export async function getMapOverview(
 ): Promise<ToolReply> {
   const parsed = parseArgs(OverviewArgs, args);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
-  const opened = openCall(ports, session, parsed.args.scope ?? MAIN_SCOPE);
+  const opened = openCall(ports, session, parsed.args.scope, 'read');
   if (!opened.ok) return opened.reply;
   const { call } = opened;
   const { model } = call.map;
@@ -261,6 +261,7 @@ export async function getMapOverview(
   const rows = buildProblemReport(await call.map.problems(), model.editor.intended);
   const problems = countProblems(rows);
   const seats = seatLines(call, scope, lattice);
+  const room = roomSeatsText(scope.script, model.editor.kind);
   const { width, height } = scope.terrain;
   const lines = [
     `Map kind: ${model.editor.kind}. Main language: ${model.meta.language}. Languages: ${mapLanguages(model).join(', ')}.`,
@@ -269,6 +270,7 @@ export async function getMapOverview(
     '"player N" in sentences and "seat": N in JSON are the same number.',
     `Seats (${scope.script.seats.length}; ${PLAN_NEEDS_CONTROL}). Controls here: ${controlsText(scope.script, model.editor.kind)}.`,
     ...seats.lines,
+    ...(room === null ? [] : [room]),
     stanceLines(scope),
     ...continentLines(call, lattice, seats.onContinent),
     ...folderLines(call, scope),

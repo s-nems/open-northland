@@ -1,6 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import {
   emptyPlanFields,
+  type HeadquartersTest,
   isPlanCondition,
   type PlanCondition,
   type PlanTask,
@@ -21,6 +22,7 @@ import {
   signalSlots,
 } from '@open-northland/map-format';
 import { etagOf, type RuleReading } from '../script/index.js';
+import { areaHoldsText, attackStanceText } from './areas.js';
 
 /** `slot 3`, or `"Gate" (slot 3)` for a named condition: a condition as the agent writes its slot. */
 function slotName(row: PlanCondition, slot: number): string {
@@ -88,11 +90,24 @@ export function conditionRow(
   return `[${index}] ${held} ${row.kind}: ${rowSentence(row, plan.seat, names, reading)}`;
 }
 
-/** `[0] defend: <sentence>`: a task row with its index. */
-export function taskRow(plan: ComputerSeat, index: number, names: PlanNames, reading: RuleReading): string {
+/** `[0] defend "Home guard": <sentence>`: a task row with its index and label. With `script` and
+ *  `isHeadquarters`, an attack or defence adds what its area holds at the start, and an attack the
+ *  seats there its seat does not fight yet. */
+export function taskRow(
+  plan: ComputerSeat,
+  index: number,
+  names: PlanNames,
+  reading: RuleReading,
+  areas?: { readonly script: ScriptDocument; readonly isHeadquarters: HeadquartersTest },
+): string {
   const row = plan.tasks[index];
   if (row === undefined) return `[${index}] none`;
-  return `[${index}] ${row.kind}: ${rowSentence(row, plan.seat, names, reading)}`;
+  const label = row.label === undefined ? '' : ` ${JSON.stringify(row.label)}`;
+  const text = `[${index}] ${row.kind}${label}: ${rowSentence(row, plan.seat, names, reading)}`;
+  if (areas === undefined || (row.kind !== 'attack' && row.kind !== 'defend')) return text;
+  const holds = areaHoldsText(areas.script, row.area, areas.isHeadquarters);
+  const stance = row.kind === 'attack' ? attackStanceText(areas.script, plan, row) : null;
+  return [text, holds, stance].filter((part) => part !== null).join('; ');
 }
 
 /** `planOnly, switched off: military, civilians target 40, idle soldiers at a2`: the seat-wide fields
@@ -124,7 +139,9 @@ export function planLines(
   script: ScriptDocument,
   reading: RuleReading,
   json: boolean,
+  isHeadquarters?: HeadquartersTest,
 ): string[] {
+  const areas = isHeadquarters === undefined ? undefined : { script, isHeadquarters };
   const signals = signalSlots(script.signals);
   const names = planNames(plan, script);
   const lines = [
@@ -132,7 +149,7 @@ export function planLines(
     `conditions (${plan.conditions.length}):`,
     ...plan.conditions.map((_, at) => `  ${conditionRow(plan, at, signals, names, reading)}`),
     `tasks (${plan.tasks.length}):`,
-    ...plan.tasks.map((_, at) => `  ${taskRow(plan, at, names, reading)}`),
+    ...plan.tasks.map((_, at) => `  ${taskRow(plan, at, names, reading, areas)}`),
   ];
   const empty = emptyPlanFields(plan).map((path) => path.join('.'));
   if (empty.length > 0) lines.push(`unfilled (the game refuses the map until filled): ${empty.join(', ')}`);

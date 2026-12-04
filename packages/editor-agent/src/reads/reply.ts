@@ -11,6 +11,6 @@ export const answered = (call: Call, body: string, isError = false): ToolReply =
 
 /** The characters a list may take after the header and `before`, the lines above it. */
 export function listRoom(call: Call, before: readonly string[]): number {
-  const header = headerLine(call.map.model, call.scope, call.start).length + 1;
+  const header = headerLine(call.map.model, call.scope, call.start, call.defaulted).length + 1;
   return DEFAULT_RESPONSE_CHARS - header - before.reduce((sum, line) => sum + line.length + 1, 0);
 }

@@ -25,7 +25,7 @@ export const READ_TOOLS: readonly AgentTool[] = [
   {
     name: 'get_map_overview',
     description: [
-      'Call it first, and again after an answer says map_changed. The open map: kind, languages (main first), size in cells and nodes, sub-maps with the rules that enter them, run on entry and return, seats (control, tribe, colour, start node and its continent, plan), stances, continents and water bodies (ids find_spots takes), folders with rule counts, counts of things, problem counts, what the player looks at, and the working rules.',
+      'The open map: kind, languages (main first), size in cells and nodes, sub-maps with the rules that enter them, run on entry and return, seats (control, tribe, colour, start node and its continent, plan), stances, continents and water bodies (ids find_spots takes), folders with rule counts, counts of things, problem counts, what the player looks at, and the working rules.',
       'scope (default "main") picks whose seats, continents, folders and things it lists.',
     ].join('\n'),
     inputSchema: listedSchema(OverviewArgs),
@@ -57,7 +57,7 @@ export const READ_TOOLS: readonly AgentTool[] = [
   {
     name: 'search_catalogue',
     description: [
-      "Looks up what you can write: line kinds of rules, plan rows, recipes, the data pack's names (jobs, goods, tribes, buildings) with their English names, traits, concepts, and in entities each type apply_edits writes. Call it before writing a line kind or a type you have not seen this session and to check a content name. It needs no open map.",
+      "Looks up what you can write: line kinds of rules, plan rows, recipes, the data pack's names (jobs, goods, tribes, buildings) with their English names, traits, concepts, and in entities each type apply_edits writes. Call it before writing a line kind or type new to you, and to check a content name.",
       `Concepts: ${CONCEPTS}.`,
       'A line kind prints its signature ("?" marks an optional field and its neutral value), its sentence, a JSON example and notes; one legend of value types follows. Exact names come first, each one the query holds, then entries by words matched; no match gives the nearest names by spelling. An empty query lists the section "in", or the sections.',
     ].join('\n'),

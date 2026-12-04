@@ -1,6 +1,6 @@
 import type { SubMapId } from '@open-northland/data';
 import type { MapModel } from '@open-northland/editor/model';
-import { qualifiedId, scopeName } from './scope.js';
+import { qualifiedId, scopeName, scopeNames } from './scope.js';
 import type { CallStart, EditKind, PlayerEdit } from './session.js';
 
 /** The most player edits a header names; the rest are counted. An agent design value. */
@@ -34,9 +34,18 @@ const titlePart = ({ meta }: MapModel): string =>
 export const briefHeader = (model: MapModel, rev: number): string => `${titlePart(model)} | rev ${rev}`;
 
 /** The first line of a response: `map "Title" | scope main | rev 41 | the player undid your step
- *  "Add the quest" | 2 player edits since your last call: r12, p3`. */
-export function headerLine(model: MapModel, scope: SubMapId | null, start: CallStart): string {
-  const parts = [titlePart(model), `scope ${scopeName(scope)}`, `rev ${start.rev}`];
+ *  "Add the quest" | 2 player edits since your last call: r12, p3`; a read that named no scope on a map
+ *  with sub-maps (`defaulted`) says it read the main map. */
+export function headerLine(
+  model: MapModel,
+  scope: SubMapId | null,
+  start: CallStart,
+  defaulted = false,
+): string {
+  const named = defaulted
+    ? `scope ${scopeName(scope)} (by default; pass scope, one of ${scopeNames(model)}, to read another)`
+    : `scope ${scopeName(scope)}`;
+  const parts = [titlePart(model), named, `rev ${start.rev}`];
   if (start.mapChanged) parts.push('map_changed: another map is open, ids from earlier calls are void');
   if (start.undone.length > 0) parts.push(undoneText(start.undone));
   if (start.playerEdits.length > 0) parts.push(editsText(model, scope, start.playerEdits));

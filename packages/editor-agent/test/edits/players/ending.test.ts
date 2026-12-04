@@ -1,3 +1,4 @@
+import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../../src/edits/index.js';
@@ -33,6 +34,31 @@ describe('apply_edits ending', () => {
     );
     expect(map.model.editor.ending).toEqual({ choice: 'soldiers', folder: 'f3' });
     expect(map.model.main.script.folders).toHaveLength(folders + 1);
+  });
+
+  it('says why the eliminate ending leaves each seat out, and why a neutral seat still counts', async () => {
+    const script = rulesScript();
+    const seats = [
+      { seat: 0, control: 'human', tribe: 'viking', color: 'blue' },
+      { seat: 1, control: 'computer', tribe: 'viking', color: 'red', neverDies: true },
+      { seat: 2, control: 'none', tribe: 'frank', color: 'yellow' },
+      { seat: 3, control: 'computer', tribe: 'frank', color: 'green' },
+      { seat: 4, control: 'computer', tribe: 'frank', color: 'white' },
+    ] as const;
+    const relations = [
+      { from: 0, to: 3, stance: 'friend' },
+      { from: 3, to: 0, stance: 'friend' },
+    ] as const;
+    const model = agentModel(ScriptDocument.parse({ ...script, seats, relations }), { subMaps: false });
+    const ports = agentPorts(agentMapPort(model));
+    const map = mapOf(ports);
+    const reply = await apply(ports, [
+      { op: 'replace', type: 'ending', if_match: etagOf(map), value: { choice: 'eliminate' } },
+    ]);
+    expect(reply.isError, reply.text).toBe(false);
+    expect(reply.text).toContain(
+      'ending: Player 0 wins once player 4 is defeated (out of people: search_catalogue concept seats). Not waited for: seat 2 out of the match (closed); seat 1 never dies (neverDies), so the game never counts it defeated; seat 3 friends with player 0 both ways at the start. Seat 4 counts though not at enmity both ways with player 0: only friendship both ways exempts a seat.',
+    );
   });
 
   it('refuses a stale etag with the ending as it stands, and a choice the kind of map does not offer', async () => {

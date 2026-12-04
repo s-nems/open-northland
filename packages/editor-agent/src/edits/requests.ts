@@ -14,6 +14,28 @@ interface Remembered {
   readonly step: StepStates | null;
 }
 
+/** The last dry run's arguments and the rev it was answered at; a write of the same arguments at that
+ *  rev answers in short. */
+interface DryRun {
+  readonly payload: string;
+  readonly rev: number;
+}
+
+const DRY_RUN: MapMemory<{ last: DryRun | null }> = { make: () => ({ last: null }) };
+
+/** Keeps that a dry run of `payload` was answered at `rev`. */
+export function rememberDryRun(session: AgentSession, payload: string, rev: number): void {
+  session.kept(DRY_RUN).last = { payload, rev };
+}
+
+/** Whether the last dry run had `payload` and the map stands at its rev; forgotten either way. */
+export function followsDryRun(session: AgentSession, payload: string, rev: number): boolean {
+  const memory = session.kept(DRY_RUN);
+  const { last } = memory;
+  memory.last = null;
+  return last !== null && last.payload === payload && last.rev === rev;
+}
+
 /** What a request id says about a call: new, a retry of a call whose step still stands, of one the
  *  player undid, of one the history no longer tells about, or reused for another call. */
 export type Recall =

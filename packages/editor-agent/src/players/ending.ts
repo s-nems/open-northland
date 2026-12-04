@@ -1,5 +1,6 @@
-import { jsonFingerprint } from '@open-northland/data';
+import { jsonFingerprint, type Seat } from '@open-northland/data';
 import type { EditorDocument } from '@open-northland/editor/model';
+import { stanceOf } from '@open-northland/editor/players';
 import {
   declaresVerdict,
   type EndingReading,
@@ -44,6 +45,45 @@ function winner(documents: EndingDocuments): string {
   return seats === null ? 'The human seat' : `Player ${seats.human}`;
 }
 
+/** `seats 4, 9`, `seat 4`. */
+const seatsText = (seats: readonly Seat[]): string =>
+  `${seats.length === 1 ? 'seat' : 'seats'} ${seats.join(', ')}`;
+
+/** Why the eliminate ending leaves out each seat it does not wait for, and why a rival that is no
+ *  enemy counts, as the editor's ending picks its rivals: every seat in use that can die and is not
+ *  friends with the winner both ways. */
+function eliminateReasons(script: ScriptDocument, human: Seat, rivals: readonly Seat[]): string {
+  const others = script.seats.filter((entry) => entry.seat !== human);
+  const closed = others.filter((entry) => entry.control === 'none').map((entry) => entry.seat);
+  const undying = others
+    .filter((entry) => entry.control !== 'none' && entry.neverDies === true)
+    .map((entry) => entry.seat);
+  const named = new Set([...rivals, ...closed, ...undying]);
+  const allied = others.map((entry) => entry.seat).filter((seat) => !named.has(seat));
+  const reasons = [
+    ...(closed.length === 0 ? [] : [`${seatsText(closed)} out of the match (closed)`]),
+    ...(undying.length === 0
+      ? []
+      : [
+          undying.length === 1
+            ? `${seatsText(undying)} never dies (neverDies), so the game never counts it defeated`
+            : `${seatsText(undying)} never die (neverDies), so the game never counts them defeated`,
+        ]),
+    ...(allied.length === 0
+      ? []
+      : [`${seatsText(allied)} friends with player ${human} both ways at the start`]),
+  ];
+  const peaceful = rivals.filter(
+    (seat) => stanceOf(script, human, seat) !== 'enemy' || stanceOf(script, seat, human) !== 'enemy',
+  );
+  const left = reasons.length === 0 ? '' : ` Not waited for: ${reasons.join('; ')}.`;
+  const neutral =
+    peaceful.length === 0
+      ? ''
+      : ` ${peaceful.length === 1 ? 'Seat' : 'Seats'} ${peaceful.join(', ')} ${peaceful.length === 1 ? 'counts' : 'count'} though not at enmity both ways with player ${human}: only friendship both ways exempts a seat.`;
+  return `${left}${neutral}`;
+}
+
 /** What `setting` does, in one English sentence. */
 function settingSentence(setting: EndingSetting, documents: EndingDocuments): string {
   const { script, editor } = documents;
@@ -54,8 +94,13 @@ function settingSentence(setting: EndingSetting, documents: EndingDocuments): st
         return 'Last one standing: once a rival is out, the seats left win if every pair of them is friends both ways (the game decides it, no rule is written).';
       const seats = endingSeats(script);
       if (seats === null) return 'The human seat wins once every rival is defeated.';
-      const rivals = seats.rivals.length === 0 ? 'its rivals' : `players ${seats.rivals.join(', ')}`;
-      return `Player ${seats.human} wins once ${rivals} are defeated; seats friends with it both ways at the start need not fall.`;
+      const one = seats.rivals.length === 1;
+      const rivals =
+        seats.rivals.length === 0
+          ? 'its rivals are'
+          : `${one ? 'player' : 'players'} ${seats.rivals.join(', ')} ${one ? 'is' : 'are'}`;
+      const why = eliminateReasons(script, seats.human, seats.rivals);
+      return `Player ${seats.human} wins once ${rivals} defeated (out of people: search_catalogue concept seats).${why}`;
     }
     case 'goods': {
       const goods = setting.goods.map(({ good, amount }) => `${amount} ${good}`).join(', ');

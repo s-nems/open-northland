@@ -19,6 +19,7 @@ import type {
 } from '@open-northland/map-format';
 import { DEFAULT_RESPONSE_CHARS, HARD_CAP_CHARS } from '../budget/index.js';
 import type { AgentPorts } from '../ports/index.js';
+import { checkText } from '../reads/problems.js';
 import { etagOf, foldedRepeat, lineSentenceText, type RuleReading, ruleSummary } from '../script/index.js';
 import { qualifiedId } from '../session/index.js';
 import { storedRules } from './batch.js';
@@ -55,6 +56,8 @@ export interface Outcome {
   readonly changed: boolean;
   /** The map's findings before and after the commit; null on a dry run, which commits nothing. */
   readonly checks: { readonly before: readonly Finding[]; readonly after: readonly Finding[] } | null;
+  /** The written entities by id and etag alone: a dry run of the same call printed them in full. */
+  readonly compact?: boolean;
 }
 
 const HEADER_FIELDS = ['label', 'active', 'visible', 'objective', 'skip', 'require'] as const;
@@ -348,7 +351,7 @@ function deltaText(outcome: Outcome): string[] {
   const said = counts.filter(([count]) => count > 0).map(([count, word]) => `${count} ${word}`);
   if (said.length === 0) return ['checks after the write: no change'];
   const row = (sign: string, finding: Finding): string =>
-    `${sign} ${finding.check}${subjectText(map, finding.subject)}: ${ports.words.text(finding.message)}`;
+    `${sign} ${finding.check}${subjectText(map, finding.subject)}: ${checkText(ports, finding.message)}`;
   const rows = (sign: string, findings: readonly Finding[]) => {
     const shown = findings.slice(0, MAX_DELTA_ROWS).map((finding) => row(sign, finding));
     const rest = findings.length - shown.length;
@@ -440,6 +443,34 @@ function moreText(more: readonly { readonly id: string; readonly etag: string }[
   return `${head} ${pairs.join(', ')}${tail}`;
 }
 
+/** An id as answers print it, bare or qualified: `r12`, `g3`, `s1:u40`. */
+const ID_IN_NOTE = /\b(?:[a-z]\w*:)?[a-z]{1,2}\d+\b/g;
+
+/** `notes` with those alike but for the ids they name folded into the first, followed by `(likewise
+ *  r7, r8)` naming the ids that told the others apart, as refusal rows fold. */
+export function foldedNotes(notes: readonly string[]): string[] {
+  const byShape = new Map<string, { readonly first: string; readonly ids: string[][] }>();
+  for (const note of notes) {
+    const shape = note.replace(ID_IN_NOTE, '#');
+    const ids = note.match(ID_IN_NOTE) ?? [];
+    const held = byShape.get(shape);
+    if (held === undefined) byShape.set(shape, { first: note, ids: [ids] });
+    else held.ids.push(ids);
+  }
+  return [...byShape.values()].map(({ first, ids }) => {
+    const [own = [], ...others] = ids;
+    if (others.length === 0) return first;
+    const told = others.map((each) => [...new Set(each.filter((id, at) => id !== own[at]))].join(' '));
+    return `${first} (likewise ${[...new Set(told)].join(', ')})`;
+  });
+}
+
+/** The written entities by id and etag on one line. */
+function compactText(written: readonly { readonly id: string; readonly etag: string }[]): string {
+  const pairs = written.map(({ id, etag }) => (etag === '' ? id : `${id} ${etag}`));
+  return `written, as the dry run showed them (read_script or find_things with ids prints them): ${pairs.join(', ')}`;
+}
+
 const lineChars = (lines: readonly string[]): number => lines.reduce((sum, line) => sum + line.length + 1, 0);
 
 /**
@@ -469,21 +500,22 @@ export function resultText(outcome: Outcome): string {
       `nothing names ${listed(unused)} any more; delete them with {"op": "delete", "type": "text", "id": ...} unless you will name them again.`,
     );
   }
-  const noteLines = notes.slice(0, MAX_NOTES).map((each) => `note: ${each}`);
-  if (notes.length > MAX_NOTES) noteLines.push(`and ${notes.length - MAX_NOTES} more notes`);
+  const folded = foldedNotes(notes);
+  const noteLines = folded.slice(0, MAX_NOTES).map((each) => `note: ${each}`);
+  if (folded.length > MAX_NOTES) noteLines.push(`and ${folded.length - MAX_NOTES} more notes`);
   const tail = [
     ...(unchanged.length > 0 ? [`unchanged, etags stand: ${listed(unchanged)}`] : []),
     ...noteLines,
     ...deltaText(outcome),
   ];
   let room = DEFAULT_RESPONSE_CHARS - lineChars(essentials) - lineChars(tail);
-  const shown: string[] = [];
-  for (const entity of written) {
+  const shown: string[] = outcome.compact === true && written.length > 0 ? [compactText(written)] : [];
+  for (const entity of outcome.compact === true ? [] : written) {
     if (shown.length >= MAX_SUMMARIES || entity.text.length + 1 > room) break;
     shown.push(entity.text);
     room -= entity.text.length + 1;
   }
-  const more = written.slice(shown.length);
+  const more = outcome.compact === true ? [] : written.slice(shown.length);
   if (more.length > 0) shown.push(moreText(more, room));
   const text = [...essentials, ...shown, ...tail].join('\n');
   const cap = HARD_CAP_CHARS - HEADER_ROOM;

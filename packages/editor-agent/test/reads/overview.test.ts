@@ -18,7 +18,7 @@ describe('get_map_overview', () => {
     const reply = await overview(ports);
     expect(reply.isError).toBe(false);
     expect(reply.text).toMatchInlineSnapshot(`
-      "map "Dolina" | scope main | rev 0
+      "map "Dolina" | scope main (by default; pass scope, one of "main", "s1", to read another) | rev 0
       Map kind: scenario. Main language: pol. Languages: pol.
       Size: 3 x 2 cells, 6 x 4 nodes (hx 0-5, hy 0-3). Positions are nodes "hx,hy", hy growing southward; distances are hexes.
       Sub-maps (1):

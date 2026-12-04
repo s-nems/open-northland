@@ -296,8 +296,10 @@ describe('read_script', () => {
     });
   });
 
-  it('needs a scope on a map with sub-maps and prints bare ids on one without', () => {
-    expect(read({}).text).toMatch(/^map "Dolina" \| rev 0\nscopeRequired {2}/);
+  it('reads the main map where a map with sub-maps names no scope, and prints bare ids on one without', () => {
+    expect(read({}).text).toMatch(
+      /^map "Dolina" \| scope main \(by default; pass scope, one of "main", "s1", to read another\) \| rev 0\n/,
+    );
     const ports = agentPorts(agentMapPort(agentModel(undefined, { subMaps: false })));
     expect(read({ ids: ['r4'] }, ports).text.split('\n')[3]).toMatch(
       /^r4 \[on, visible, objective t1 "Witaj"\]/,

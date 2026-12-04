@@ -25,6 +25,7 @@ export {
   ReadPlayersArgs,
   readPlayers,
 } from './read.js';
+export { roomSeatsText, seatTitle } from './seats.js';
 export {
   isStartList,
   isWrittenModule,

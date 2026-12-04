@@ -44,6 +44,6 @@ export const APPLY_EDITS_DESCRIPTION = [
   "A unit stands only where the editor's placement takes it; a refusal names the nearest node that does.",
   'if_match is the etag a read or answer printed: replace needs it, patch, delete and move check it when given; a stale one is refused with the entity as it stands.',
   'A refusal starts "Nothing was applied." and lists every problem (path, code, what you sent, what would work); alike rows fold after two.',
-  'The answer: the undo step, the $name map, each created or replaced entity whole, a row per op that edited a rule, page or unit in place ("old -> new" fields, "+" or "-" lines) with the new etag, notes, and the check problems the batch changed.',
+  'The answer: the undo step, the $name map, each created or replaced entity whole, a row per op that edited a rule, page or unit in place ("old -> new" fields, "+" or "-" lines) with the new etag, notes, and the check problems the batch changed. Sent right after its dry run, a call lists ids and etags instead of entities; read_script or find_things with ids prints them.',
   `Example: ${JSON.stringify(EXAMPLE)}`,
 ].join('\n');

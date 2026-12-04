@@ -9,7 +9,7 @@ import {
   type ProblemSubject,
   subjectKey,
 } from '@open-northland/editor/check';
-import { type MapModel, scopeOf } from '@open-northland/editor/model';
+import { type CatalogueText, type MapModel, scopeOf } from '@open-northland/editor/model';
 import { isMissing, type MapTexts, mapTexts, type TextPlace } from '@open-northland/editor/texts';
 import { z } from 'zod';
 import { cursorKey, type ListRow, listPage, readCursor, rowsOf } from '../budget/index.js';
@@ -29,8 +29,7 @@ export const MAX_FINDINGS_PER_ROW = 10;
 /** How many texts a missing-translation fix names; the rest are counted. An agent design value. */
 export const MAX_NAMED_TEXTS = 10;
 const NARROW = 'narrow with scope';
-const INDEX_NOTE =
-  'Indexes in fix paths count from 0, as in the JSON you write; a sentence that numbers a task or a line counts from 1.';
+const INDEX_NOTE = 'Indexes count from 0, as in the JSON you write.';
 
 const SECTION_WORDS: Readonly<Record<ProblemSection, string>> = {
   blocks: 'blocks play',
@@ -139,11 +138,39 @@ function findingText(model: MapModel, texts: () => MapTexts, finding: Finding): 
   return `  - ${subjectText(model, finding.subject)}${at}${fix}`;
 }
 
+/** The parameters of a check's message that number a row of a list from one, by the list's JSON name:
+ *  the agent reads `tasks[8]` for the editor's „task 9”, as read_players and the JSON count. */
+const NUMBERED_PARAMS: Readonly<Record<string, string>> = { task: 'tasks' };
+/** Stands in a numbered parameter's place while the catalogue writes the sentence; no catalogue text
+ *  holds it. */
+const MARK = '§';
+
+/** A check's message in the words port's English, with `extra` parameters; a row of a list it
+ *  numbers is named by its index from 0. */
+export function checkText(
+  ports: Pick<AgentPorts, 'words'>,
+  message: CatalogueText,
+  extra: Readonly<Record<string, string | number>> = {},
+): string {
+  const params: Record<string, string | number> = { ...message.params, ...extra };
+  const indexes: { readonly param: string; readonly mark: string; readonly index: string }[] = [];
+  for (const [param, list] of Object.entries(NUMBERED_PARAMS)) {
+    const number = message.params[param];
+    if (typeof number !== 'number') continue;
+    const mark = `${MARK}${param}${MARK}`;
+    params[param] = mark;
+    indexes.push({ param, mark, index: `${list}[${number - 1}]` });
+  }
+  let text = ports.words.text({ key: message.key, params });
+  for (const { param, mark, index } of indexes)
+    text = text.replaceAll(`${param} ${mark}`, index).replaceAll(mark, index);
+  return text;
+}
+
 /** A row's sentence counts its findings and the things they are about, as the editor's list reads it. */
 function rowSentence(ports: AgentPorts, { message, findings }: ProblemRow): string {
   const subjects = new Set(findings.map((finding) => subjectKey(finding.subject))).size;
-  const params = { ...message.params, count: message.params.count ?? findings.length, subjects };
-  return ports.words.text({ key: message.key, params });
+  return checkText(ports, message, { count: message.params.count ?? findings.length, subjects });
 }
 
 function rowText(ports: AgentPorts, model: MapModel, texts: () => MapTexts, row: ProblemRow): string {
@@ -164,7 +191,7 @@ export async function getProblems(
   const parsed = parseArgs(GetProblemsArgs, args);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
   const { scope, cursor } = parsed.args;
-  const opened = openCall(ports, session, scope ?? MAIN_SCOPE);
+  const opened = openCall(ports, session, scope ?? MAIN_SCOPE, 'read');
   if (!opened.ok) return opened.reply;
   const { call } = opened;
   const { model } = call.map;

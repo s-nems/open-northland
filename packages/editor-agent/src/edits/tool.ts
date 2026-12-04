@@ -20,7 +20,7 @@ import { type Draft, draftContent } from './handler.js';
 import { type Problem, problem, refusalText } from './problems.js';
 import { isRecipeOp, plainOps } from './recipes/expand.js';
 import { brokenReferences } from './references.js';
-import { payloadOf, recall, remember } from './requests.js';
+import { followsDryRun, payloadOf, recall, remember, rememberDryRun } from './requests.js';
 import { type Outcome, resultText } from './result.js';
 import { recordChanges } from './texts.js';
 import { type UnitPlacing, unitPlacing } from './units/ground.js';
@@ -52,9 +52,9 @@ const InputSchema = z.strictObject({
       }),
     )
     .min(1),
-  note: z.string().describe('One line naming the change; the undo step takes it.'),
+  note: z.string(),
   scope: z.string().optional().describe('"main" or a sub-map id; required on a map with sub-maps.'),
-  request_id: z.string().optional().describe('An id a retry repeats to get the first answer back.'),
+  request_id: z.string().optional(),
   dry_run: z
     .boolean()
     .optional()
@@ -158,7 +158,7 @@ export async function applyEdits(
   args: unknown,
 ): Promise<ToolReply> {
   const scope = isRecord(args) && typeof args.scope === 'string' ? args.scope : undefined;
-  const opened = openCall(ports, session, scope);
+  const opened = openCall(ports, session, scope, 'write');
   if (!opened.ok) return opened.reply;
   const { call } = opened;
   const { model, history } = call.map;
@@ -181,7 +181,13 @@ export async function applyEdits(
   const writesPlans = ops.some((op) => isRecord(op) && (op.type === PLAN_TYPE || isRowOpWord(op.op)));
   const lattice = writesPlans ? scopeLattice(call, scopeOf(model, call.scope).terrain) : undefined;
 
-  const outcome = (input: BatchInput, plan: Plan, draft: Draft, checks: Outcome['checks']): string => {
+  const outcome = (
+    input: BatchInput,
+    plan: Plan,
+    draft: Draft,
+    checks: Outcome['checks'],
+    compact = false,
+  ): string => {
     const map = checks === null ? draftContent(model, call.scope, draft) : model;
     return resultText({
       ports,
@@ -195,6 +201,7 @@ export async function applyEdits(
       draft,
       changed: changes(input, draft),
       checks,
+      compact,
     });
   };
 
@@ -219,12 +226,14 @@ export async function applyEdits(
               },
             )}`;
       if (expandOnly) return answer(call, `Expanded: nothing was applied. ${plain}`);
+      rememberDryRun(session, payloadOf(args), call.start.rev);
       return answer(call, `${outcome(input, planned.plan, draft, null)}${plain}`);
     } catch (error) {
       return refuse([problem(null, 'internal', `${errorText(error)}.`)], ops.length);
     }
   }
 
+  const short = followsDryRun(session, payloadOf(args), call.start.rev);
   const payload = requestId === undefined ? null : payloadOf(args);
   if (requestId !== undefined && payload !== null) {
     const recalled = recall(session, history, requestId, payload);
@@ -300,7 +309,7 @@ export async function applyEdits(
   const seen = { ...base, editor: input.editor, meta: input.meta };
   session.wrote(call.map, call.scope, seen, step === null ? null : { states: step, note });
   const after = await call.map.problems();
-  const body = outcome(input, plan, draft, { before, after });
+  const body = outcome(input, plan, draft, { before, after }, short);
   if (requestId !== undefined && payload !== null) remember(session, requestId, payload, body, step);
   return answer(call, body);
 }

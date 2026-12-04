@@ -43,7 +43,7 @@ export async function readTerrain(
   const parsed = parseArgs(ReadTerrainArgs, args);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
   const { scope, at, box, around, grid } = parsed.args;
-  const opened = openCall(ports, session, scope);
+  const opened = openCall(ports, session, scope, 'read');
   if (!opened.ok) return opened.reply;
   const { call } = opened;
   const refuse = (rows: string) => answered(call, `Nothing was read.\n${rows}`, true);

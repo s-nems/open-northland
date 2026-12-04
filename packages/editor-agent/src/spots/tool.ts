@@ -233,7 +233,7 @@ function spotRows(view: TerrainView, search: SpotSearch): string[] {
 export async function findSpots(ports: AgentPorts, session: AgentSession, args: unknown): Promise<ToolReply> {
   const parsed = parseArgs(FindSpotsArgs, args);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
-  const opened = openCall(ports, session, parsed.args.scope);
+  const opened = openCall(ports, session, parsed.args.scope, 'read');
   if (!opened.ok) return opened.reply;
   const { call } = opened;
   const refuse = (rows: readonly string[]) => answered(call, ['Nothing was read.', ...rows].join('\n'), true);

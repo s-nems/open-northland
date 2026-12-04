@@ -20,6 +20,7 @@ import { seatStart } from '../terrain/index.js';
 import type { AgentTool } from '../tools/index.js';
 import { counted, endingLine } from './ending.js';
 import { planLines } from './plan.js';
+import { roomSeatsText, seatTitle } from './seats.js';
 import { moduleLines, startLines } from './settings.js';
 import { flagsText, pairText, stancesText } from './stances.js';
 
@@ -72,7 +73,7 @@ function seatLine(call: Call, script: ScriptDocument, entry: SeatEntry): string 
       ? 'no plan'
       : `plan (${counted(plan.conditions.length, 'condition')}, ${counted(plan.tasks.length, 'task')})${PLANNED_CONTROLS.has(control) ? '' : ', kept but not run'}`;
   const flags = entry.neverDies === true ? ', never dies' : '';
-  return `seat ${entry.seat}: ${control}, ${entry.tribe}, ${entry.color}, ${startText(call, script, entry.seat)}, ${planned}${flags}`;
+  return `${seatTitle(call.map.model, entry.seat)}: ${control}, ${entry.tribe}, ${entry.color}, ${startText(call, script, entry.seat)}, ${planned}${flags}`;
 }
 
 /** The map-wide part of the answer: seats, stances, the ending, modules and the start's lists. */
@@ -81,9 +82,11 @@ function overviewLines(call: Call, scope: MapScopeModel): string[] {
   const { model } = call.map;
   const main = call.scope === null;
   const flags = flagsText(script);
+  const room = roomSeatsText(script, model.editor.kind);
   return [
     `Seats (${script.seats.length}; ${PLAN_NEEDS_CONTROL}). Controls here: ${controlsText(script, model.editor.kind)}.`,
     ...script.seats.map((entry) => seatLine(call, script, entry)),
+    ...(room === null ? [] : [room]),
     `Stances (from->to, neutral unless written; the format has no teams; write with type "stance", id "from->to"): ${stancesText(script)}.`,
     ...(flags === null ? [] : [`Relation flags (read only): ${flags}.`]),
     main
@@ -130,7 +133,15 @@ function seatLines(call: Call, scope: MapScopeModel, entry: SeatEntry, json: boo
       `no plan: the computer plays seat ${seat} alone. A plan op writes one, and the seat reads as mapAi from then on.`,
     );
   if (plan !== undefined)
-    lines.push(...planLines(plan, script, ruleReading(call.ports, call.map.model, call.scope), json));
+    lines.push(
+      ...planLines(
+        plan,
+        script,
+        ruleReading(call.ports, call.map.model, call.scope),
+        json,
+        call.ports.content.checks.isHeadquarters,
+      ),
+    );
   return lines;
 }
 
@@ -143,7 +154,7 @@ export async function readPlayers(
 ): Promise<ToolReply> {
   const parsed = parseArgs(ReadPlayersArgs, args);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
-  const opened = openCall(ports, session, parsed.args.scope);
+  const opened = openCall(ports, session, parsed.args.scope, 'read');
   if (!opened.ok) return opened.reply;
   const { call } = opened;
   const scope = scopeOf(call.map.model, call.scope);
