@@ -27,7 +27,7 @@ function namesThing(field: LineField | undefined, value: unknown): value is stri
 
 /** A value as a difference names it: an id qualified (a sub-map's id is the whole map's), anything
  *  else as its JSON. */
-function valueText(value: unknown, field: LineField | undefined, reading: RuleReading): string {
+export function valueText(value: unknown, field: LineField | undefined, reading: RuleReading): string {
   if (value === undefined) return 'none';
   if (!namesThing(field, value)) return JSON.stringify(value);
   return field !== undefined && LINE_TARGETS[field.value] === 'subMap' ? value : reading.qualified(value);

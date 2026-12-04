@@ -12,7 +12,7 @@ import type {
   TextId,
   Unit,
 } from '@open-northland/map-format';
-import type { RuleReading } from '../script/index.js';
+import { etagOf, type RuleReading } from '../script/index.js';
 import { oneLine, readText, writtenIn } from '../words/index.js';
 import type { Node } from './args.js';
 import { tributeRules, tributeText, tributeWords } from './tributes.js';
@@ -51,6 +51,8 @@ export interface Found {
   readonly users: readonly User[] | null;
   readonly members: number;
   row(): string;
+  /** The JSON a replace of it takes and its etag, for a page; null for other kinds. */
+  json(): string | null;
   /** The row and what it leaves out, as rows a page may part between: a text, a page's content, every
    *  rule of a tribute, a group's members. */
   full(): FullThing;
@@ -58,11 +60,13 @@ export interface Found {
   bodies(): readonly Body[];
 }
 
-/** Words of a thing in one language, and the text holding them where that is not the thing itself. */
+/** Words of a thing in one language, the text holding them where that is not the thing itself, and
+ *  the page block they are, whose exact words a match prints. */
 export interface Body {
   readonly language: Language;
   readonly words: string;
   readonly text?: TextId;
+  readonly block?: number;
 }
 
 const NO_BODIES = (): readonly Body[] => [];
@@ -84,6 +88,8 @@ export interface ThingContext {
   readonly language: Language | 'all';
   /** The map's own texts by what they are (`title`), main language, which a text record may repeat. */
   readonly metaTexts: ReadonlyMap<string, string>;
+  /** The page blocks a full read prints, by index; null for all. */
+  readonly blocks: ReadonlySet<number> | null;
 }
 
 /** The language a row reads texts in: the one asked, the main one for every language. */
@@ -144,6 +150,7 @@ export function places(context: ThingContext, list: readonly Place[]): Found[] {
       row,
       bodies: NO_BODIES,
       full: () => alone(row()),
+      json: () => null,
     };
   });
 }
@@ -172,6 +179,7 @@ export function groups(context: ThingContext, list: readonly Group[]): Found[] {
       members: held.length,
       row,
       bodies: NO_BODIES,
+      json: () => null,
       full: () => ({
         head: row(),
         rows:
@@ -202,6 +210,7 @@ export function units({ reading }: ThingContext, list: readonly Unit[]): Found[]
       row,
       bodies: NO_BODIES,
       full: () => alone(row()),
+      json: () => null,
     };
   });
 }
@@ -224,6 +233,7 @@ export function signals({ reading, scope }: ThingContext): Found[] {
       row,
       bodies: NO_BODIES,
       full: () => alone(row()),
+      json: () => null,
     };
   });
 }
@@ -248,6 +258,7 @@ export function tributes(context: ThingContext): Found[] {
       members: 0,
       row: () => `${head} ${tributeText(context, tribute.id, false)}${named}`,
       full: () => alone(`${head} ${tributeText(context, tribute.id, true)}${named}`),
+      json: () => null,
       bodies: NO_BODIES,
     };
   });
@@ -300,6 +311,7 @@ export function texts(context: ThingContext): Found[] {
         };
       },
       bodies: () => written.map((each) => ({ language: each, words: text[each] ?? '' })),
+      json: () => null,
     };
   });
 }
@@ -402,12 +414,15 @@ function printedLanguages(page: Page, context: ThingContext): readonly Language[
  *  language asked; a converted page's blocks in the one language printed, a row each, which the head
  *  names, or with every language a row per language. */
 function pageContent(page: Page, context: ThingContext): readonly string[] {
+  const shown = (index: number) => context.blocks === null || context.blocks.has(index);
   if ('layout' in page)
-    return page.layout.map((block, index) => `${INDENT}[${index}] ${blockText(block, context)}`);
+    return page.layout.flatMap((block, index) =>
+      shown(index) ? [`${INDENT}[${index}] ${blockText(block, context)}`] : [],
+    );
   const printed = printedLanguages(page, context);
   const blocksOf = (language: Language) =>
-    (page.converted[language] ?? []).map(
-      (block, index) => `[${index}] ${convertedText(block, context.reading)}`,
+    (page.converted[language] ?? []).flatMap((block, index) =>
+      shown(index) ? [`[${index}] ${convertedText(block, context.reading)}`] : [],
     );
   const [only] = printed;
   if (printed.length === 1 && only !== undefined) return blocksOf(only).map((block) => `${INDENT}${block}`);
@@ -416,23 +431,28 @@ function pageContent(page: Page, context: ThingContext): readonly string[] {
   );
 }
 
-/** What `text_like` searches in `page`: a converted page's paragraphs per language, an editor page's
- *  texts per language with their ids. */
+/** What `text_like` searches in `page`, block by block: a converted page's paragraphs per language, an
+ *  editor page's texts per language with their ids. */
 function pageBodies(page: Page, scope: MapScopeModel): readonly Body[] {
   if ('layout' in page)
-    return page.layout.flatMap(blockTexts).flatMap((id) => {
-      const text = scope.texts.texts[id] ?? {};
-      return writtenIn(text).map((language) => ({ language, words: text[language] ?? '', text: id }));
-    });
+    return page.layout.flatMap((block, index) =>
+      blockTexts(block).flatMap((id) => {
+        const text = scope.texts.texts[id] ?? {};
+        return writtenIn(text).map((language) => ({
+          language,
+          words: text[language] ?? '',
+          text: id,
+          block: index,
+        }));
+      }),
+    );
   return Object.keys(page.converted)
     .filter(isLanguage)
-    .map((language) => ({
-      language,
-      words: (page.converted[language] ?? [])
-        .map((block) => (block.kind === 'paragraph' ? block.words : ''))
-        .filter((words) => words !== '')
-        .join(' '),
-    }));
+    .flatMap((language) =>
+      (page.converted[language] ?? []).flatMap((block, index) =>
+        block.kind === 'paragraph' ? [{ language, words: block.words, block: index }] : [],
+      ),
+    );
 }
 
 /** The words of a page's titles in every language, for `label_like`. */
@@ -482,6 +502,10 @@ export function pages(context: ThingContext): Found[] {
         };
       },
       bodies: () => pageBodies(page, scope),
+      json: () => {
+        const { id: _id, ...value } = page;
+        return `${INDENT}etag ${etagOf(page)}\n${INDENT}json ${JSON.stringify(value)}`;
+      },
     };
   });
 }

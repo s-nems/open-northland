@@ -18,7 +18,7 @@ import { scriptUsers } from './uses.js';
 const Scalar = z.union([z.string(), z.number(), z.boolean()]);
 
 export const WhereArg = z.record(z.string(), z.union([Scalar, z.strictObject({ not: Scalar })]));
-type Where = z.infer<typeof WhereArg>;
+export type Where = z.infer<typeof WhereArg>;
 
 export const StateArg = z.strictObject({
   active: z.boolean().optional(),
@@ -62,7 +62,11 @@ function fieldHolds(stored: unknown, wanted: Where[string]): boolean {
 }
 
 /** Whether `line` is of `kinds` (any kind where null) and holds every field `where` asks. */
-function lineMatches(line: TypedLine, kinds: ReadonlySet<string> | null, where: Where | null): boolean {
+export function lineMatches(
+  line: TypedLine,
+  kinds: ReadonlySet<string> | null,
+  where: Where | null,
+): boolean {
   if (kinds !== null && !kinds.has(line.kind)) return false;
   if (where === null) return true;
   const fields: Readonly<Record<string, unknown>> = line;

@@ -85,6 +85,19 @@ describe('find_things', () => {
       '  [0] title "Kronika"',
       '  [1] body "Dawno temu."',
     ]);
+    const ports = agentPorts(agentMapPort(model));
+    expect(rowsOf({ scope: 'main', ids: ['pg2'], blocks: [1] }, ports).slice(1)).toEqual([
+      '  [1] body "Dawno temu."',
+    ]);
+    expect(rowsOf({ scope: 'main', ids: ['pg2'], blocks: { from: 0, to: 0 } }, ports).slice(1)).toEqual([
+      '  [0] title "Kronika"',
+    ]);
+    expect(find({ scope: 'main', text_like: 'temu' }, ports).text.split('\n').slice(2)).toEqual([
+      'main:pg2 block 1 pol: "Dawno temu."',
+    ]);
+    const json = rowsOf({ scope: 'main', ids: ['pg2'], detail: 'json' }, ports);
+    expect(json[1]).toMatch(/^ {2}etag \S+$/);
+    expect(json[2]).toBe(`  json ${JSON.stringify({ label: 'Kronika', converted: converted.converted })}`);
   });
 
   it('finds a phrase in texts and page bodies in any language, with an excerpt around it', () => {
@@ -99,7 +112,7 @@ describe('find_things', () => {
     expect(find({ scope: 'main', text_like: 'VALLEY' }, ports).text.split('\n').slice(1)).toEqual([
       '2 texts and pages hold "VALLEY". Read one whole with ids and detail "full".',
       'main:t1 text: eng "Welcome to the valley"',
-      'main:pg1 page: eng in main:t1 "Welcome to the valley"',
+      'main:pg1 block 0 (text main:t1) eng: "Welcome to the valley"',
     ]);
   });
 

@@ -112,9 +112,11 @@ interface LineShape {
   readonly template: string;
   readonly fields: readonly string[];
   readonly values: readonly string[];
+  /** Its index in the rule's actions, as the JSON of read_script detail "full" holds them. */
+  readonly index: number;
 }
 
-function shapeOf(part: SentencePart, kind: string): LineShape {
+function shapeOf(part: SentencePart, kind: string, index: number): LineShape {
   let template = `${kind}:`;
   const fields: string[] = [];
   const values: string[] = [];
@@ -139,7 +141,7 @@ function shapeOf(part: SentencePart, kind: string): LineShape {
     }
   };
   walk(part);
-  return { part, template, fields, values };
+  return { part, template, fields, values, index };
 }
 
 /** A run of identical lines shorter than this reads in full; one of lines differing in some slots too.
@@ -157,7 +159,8 @@ function runText(shapes: readonly LineShape[]): string | null {
   const varying = first.values.flatMap((value, at) =>
     shapes.some((shape) => shape.values[at] !== value) ? [at] : [],
   );
-  const count = `${shapes.length} × `;
+  const last = shapes[shapes.length - 1]?.index ?? first.index;
+  const count = `actions[${first.index}..${last}]: ${shapes.length} × `;
   if (varying.length === 0) return `${count}${sentenceText([first.part])}`;
   if (shapes.length < MIN_VARIED_RUN || varying.length > MAX_VARYING_FIELDS) return null;
   let slot = 0;
@@ -202,7 +205,7 @@ function collapsedRuns(sentence: Sentence, rule: Rule, joiner: string): Sentence
   for (const [at, part] of sentence.entries()) {
     if (part.kind === 'line' && part.list === 'actions') {
       const kind = rule.actions[part.index]?.kind ?? '';
-      run.push(shapeOf(part, kind));
+      run.push(shapeOf(part, kind, part.index));
       continue;
     }
     const joins = part.kind === 'text' && part.text === joiner;

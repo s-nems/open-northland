@@ -8,6 +8,7 @@ import type { AgentPorts } from '../ports/index.js';
 import { etagOf, foldRule, type RuleReading, ruleLabels, ruleReading, ruleSummary } from '../script/index.js';
 import type { AgentSession } from '../session/index.js';
 import { parseArgs } from './args.js';
+import { fieldRefusals, fieldsText } from './fields.js';
 import { knownIds, scopeIds, type ThingKind } from './ids.js';
 import { readQuery } from './query.js';
 import { answered, listRoom } from './reply.js';
@@ -44,7 +45,11 @@ export const ReadScriptArgs = z.strictObject({
   similar_to: z
     .string()
     .optional()
-    .describe('A rule id: rules of the same line kinds in order, each with the values it sets otherwise.'),
+    .describe('A rule id: rules of the same line kinds, each with the values it sets otherwise.'),
+  fields: z
+    .array(z.string())
+    .optional()
+    .describe('["point", "seat"]: only these fields of the lines (of kinds and where).'),
   uses_of: z.string().optional().describe('An id: the rules naming it.'),
   query: z.string().optional().describe('Line kinds, ids or words, all required.'),
   detail: z
@@ -92,7 +97,7 @@ function fullText(held: Held, reading: RuleReading, own: ReturnType<typeof ownGr
 export function readScript(ports: AgentPorts, session: AgentSession, args: unknown): ToolReply {
   const parsed = parseArgs(ReadScriptArgs, args);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
-  const { scope, ids, query, uses_of: usesOf, folder, kinds, where, state, cursor } = parsed.args;
+  const { scope, ids, query, uses_of: usesOf, folder, kinds, where, state, cursor, fields } = parsed.args;
   const similarTo = parsed.args.similar_to;
   const opened = openCall(ports, session, scope);
   if (!opened.ok) return opened.reply;
@@ -116,6 +121,7 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
   const refusals = [
     ...Object.values(picked).flatMap((answer) => (answer === null || answer.ok ? [] : answer.refusals)),
     ...lineFilterRefusals(kinds, where),
+    ...fieldRefusals(kinds, fields),
     ...(queried === null || queried.ok ? [] : [queried.refusal]),
     ...(page.ok ? [] : [page.refusal]),
   ];
@@ -185,10 +191,19 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
     const label = entry.rule.label === undefined ? '' : ` ${JSON.stringify(entry.rule.label)}`;
     return `${reading.qualified(entry.rule.id)}${label}: ${differs}`;
   };
+  /** A rule as its id and label and the fields asked of its lines, after its text where the call asks
+   *  a detail. */
+  const fieldText = (entry: Held, asked: readonly string[]): string => {
+    const values = fieldsText(entry.rule, asked, filters.kinds, filters.where, reading);
+    if (parsed.args.detail !== undefined) return `${textOf(entry)}\n  fields: ${values}`;
+    const label = entry.rule.label === undefined ? '' : ` ${JSON.stringify(entry.rule.label)}`;
+    return `${reading.qualified(entry.rule.id)}${label}: ${values}`;
+  };
   const rows = held.map(
     (entry): ListRow => ({
       heading: heading(entry.folder),
       get text() {
+        if (fields !== undefined && fields.length > 0) return fieldText(entry, fields);
         return like === undefined ? textOf(entry) : likeText(entry, like);
       },
     }),
@@ -196,7 +211,11 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
   const count = held.length === 1 ? '1 rule' : `${held.length} rules`;
   const matched = held.length === 1 ? 'matches' : 'match';
   const before = [filtered ? `${count} ${matched}.` : `${count}.`, ...notes];
-  if (like !== undefined)
+  if (fields !== undefined && fields.length > 0)
+    before.push(
+      `Each rule with the ${fields.join(', ')} of its lines${kinds === undefined ? '' : ` of ${kinds.join(' or ')}`}, by index in its JSON.`,
+    );
+  else if (like !== undefined)
     before.push(
       `Rules with the line kinds of ${reading.qualified(like.rule.id)} in order; each row names the values it sets otherwise than ${reading.qualified(like.rule.id)} (ids by their own prefix, other fields by name).`,
     );

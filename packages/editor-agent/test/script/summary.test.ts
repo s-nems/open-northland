@@ -115,9 +115,9 @@ describe('the rule summary', () => {
     };
     const model = agentModel(goldenScript(), { subMaps: false });
     const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
-    expect(summary).toContain(': 3 × spawnPeople seat=1 job=carrier');
+    expect(summary).toContain(': actions[0..2]: 3 × spawnPeople seat=1 job=carrier');
     expect(summary).toContain(
-      '3 × showInfoText seat={seat} infoLine={infoLine} text="Witaj" (t1) (seat) ({seat} | {infoLine}: 0 | 1 ("infoLine": 0); 1 | 2 ("infoLine": 1); 2 | 3 ("infoLine": 2))',
+      'actions[3..5]: 3 × showInfoText seat={seat} infoLine={infoLine} text="Witaj" (t1) (seat) ({seat} | {infoLine}: 0 | 1 ("infoLine": 0); 1 | 2 ("infoLine": 1); 2 | 3 ("infoLine": 2))',
     );
     expect(summary).toContain('then setStance from=0 to=1 stance=enemy. Once.');
   });

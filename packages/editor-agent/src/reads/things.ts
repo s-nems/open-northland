@@ -43,14 +43,21 @@ export const FindThingsArgs = z.strictObject({
   label_like: z
     .string()
     .optional()
-    .describe("Part of a label, name, page title, tribute's text or unit's content name; any language."),
-  text_like: z
-    .string()
-    .optional()
-    .describe('Part of the words of a text or a page body, any language: the texts and pages holding it.'),
+    .describe("Part of a label, name, page title, tribute's text or unit's content name."),
+  text_like: z.string().optional().describe('Part of the words of a text or a page block, any language.'),
   unused: z.boolean().optional().describe('true: things nothing names; a group also without members.'),
   uses_of: z.string().optional().describe('A rule id: the things it names.'),
-  detail: z.enum(['row', 'full']).optional().describe('"full": what a row leaves out.'),
+  detail: z
+    .enum(['row', 'full', 'json'])
+    .optional()
+    .describe('"json": a page as a replace takes it, with its etag.'),
+  blocks: z
+    .union([
+      z.array(z.number().int().min(0)),
+      z.strictObject({ from: z.number().int().min(0), to: z.number().int().min(0) }),
+    ])
+    .optional()
+    .describe('A page\'s blocks to print: [145] or {"from": 140, "to": 150}.'),
   language: z.string().optional().describe('Texts and pages in this language, default the main one; "all".'),
   cursor: z.string().optional(),
 });
@@ -130,6 +137,18 @@ function metaTexts(model: MapModel): ReadonlyMap<string, string> {
   );
 }
 
+type BlocksWritten = z.infer<typeof FindThingsArgs>['blocks'];
+
+/** The block indexes `written` names: a list, or every index of a range both ends included. */
+function blocksOf(written: BlocksWritten): ReadonlySet<number> | null {
+  if (written === undefined) return null;
+  if (Array.isArray(written)) return new Set(written);
+  const indexes = new Set<number>();
+  for (let index = Math.min(written.from, written.to); index <= Math.max(written.from, written.to); index++)
+    indexes.add(index);
+  return indexes;
+}
+
 /** `…the gods of Walhalla…`: `words` around the match at `at`, of `length` characters. */
 function excerpt(words: string, at: number, length: number): string {
   const from = Math.max(0, at - EXCERPT_SIDE_CHARS);
@@ -141,6 +160,7 @@ function excerpt(words: string, at: number, length: number): string {
 /** The row of a thing whose words hold `part` (lower case): each language it is found in with an
  *  excerpt, and the text holding it where that is not the thing itself; null where none holds it. */
 function matchRow(thing: Found, part: string, reading: RuleReading): string | null {
+  if (thing.kind === 'page') return blockMatches(thing, part, reading);
   const found = thing.bodies().flatMap((body) => {
     const at = body.words.toLowerCase().indexOf(part);
     if (at < 0) return [];
@@ -151,6 +171,19 @@ function matchRow(thing: Found, part: string, reading: RuleReading): string | nu
   const rest = found.length - MAX_EXCERPTS;
   const more = rest > 0 ? ` (+${rest} more)` : '';
   return `${reading.qualified(thing.id)} ${thing.kind}: ${found.slice(0, MAX_EXCERPTS).join('; ')}${more}`;
+}
+
+/** A page's blocks whose words hold `part`, a row each: the block's index, language, text and its exact
+ *  words as JSON, which a page patch takes as its expect. */
+function blockMatches(page: Found, part: string, reading: RuleReading): string | null {
+  const rows = page.bodies().flatMap((body) => {
+    if (!body.words.toLowerCase().includes(part)) return [];
+    const inText = body.text === undefined ? '' : ` (text ${reading.qualified(body.text)})`;
+    return [
+      `${reading.qualified(page.id)} block ${body.block ?? 0}${inText} ${body.language}: ${JSON.stringify(body.words)}`,
+    ];
+  });
+  return rows.length === 0 ? null : rows.join('\n');
 }
 
 /** `find_things`: places, groups, units, signals, tributes, texts and pages, filtered and paged. */
@@ -169,6 +202,7 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
     uses_of: usesOf,
     language,
     cursor,
+    blocks,
   } = parsed.args;
   const opened = openCall(ports, session, scope);
   if (!opened.ok) return opened.reply;
@@ -207,6 +241,7 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
     languages,
     language: language === ALL_LANGUAGES ? ALL_LANGUAGES : (shown ?? model.meta.language),
     metaTexts: metaTexts(model),
+    blocks: blocksOf(blocks),
   };
   const wantedKinds = (kinds ?? FOUND_KINDS).filter((kind) => textLike === undefined || BODY_KINDS.has(kind));
   let found = allThings(context, new Set(wantedKinds));
@@ -264,7 +299,8 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
     return answered(call, [...before, list.text].join('\n'));
   }
 
-  const full = parsed.args.detail === 'full';
+  const detail = parsed.args.detail ?? (blocks === undefined ? 'row' : 'full');
+  const full = detail !== 'row';
   const unitCount = found.filter((thing) => thing.kind === 'unit').length;
   const counting = unitCount > MAX_UNIT_ROWS;
   const before = [`${found.length} ${found.length === 1 ? 'thing matches' : 'things match'}.`, ...notes];
@@ -285,6 +321,8 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
           ),
         );
       counted = true;
+    } else if (detail === 'json' && thing.json() !== null) {
+      rows.push({ text: `${thing.row()}\n${thing.json() ?? ''}` });
     } else if (full) {
       const { head, rows: under } = thing.full();
       if (under.length === 0) rows.push({ text: head });

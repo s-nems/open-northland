@@ -232,6 +232,23 @@ describe('read_script', () => {
       'f2 "Koniec" (1 of 3 rules match)',
       'r7 "Kopia": label none->"Kopia", seat 2->1, r2->r1',
     ]);
+    expect(
+      read({ similar_to: 'r3', fields: ['point', 'seat'] }, ports)
+        .text.split('\n')
+        .slice(2),
+    ).toEqual([
+      'Each rule with the point, seat of its lines, by index in its JSON.',
+      'f1 "Start" (1 of 3 rules match)',
+      'r3: conditions[0] seatDefeated seat 2; actions[0] sendPeople point p1',
+      'f2 "Koniec" (1 of 3 rules match)',
+      'r7 "Kopia": conditions[0] seatDefeated seat 1; actions[0] sendPeople point p1',
+    ]);
+    expect(read({ similar_to: 'r3', kinds: ['sendPeople'], fields: ['point'] }, ports).text).toContain(
+      'r7 "Kopia": actions[0] sendPeople point p1',
+    );
+    expect(read({ fields: ['pont'] }, ports).text).toContain(
+      'unknownField  fields "pont" is no field of any line kind. Nearest: point',
+    );
   });
 
   it('refuses a cursor of another call', () => {
@@ -275,7 +292,7 @@ describe('read_script', () => {
     const reply = read({ scope: 'main', rules: ['r1'] });
     expect(reply).toEqual({
       isError: true,
-      text: 'map "Dolina" | rev 0\nNothing was read.\nunknownKey  unknown key "rules". Accepted keys: scope, ids, folder, kinds, where, state, similar_to, uses_of, query, detail, cursor.',
+      text: 'map "Dolina" | rev 0\nNothing was read.\nunknownKey  unknown key "rules". Accepted keys: scope, ids, folder, kinds, where, state, similar_to, fields, uses_of, query, detail, cursor.',
     });
   });
 
