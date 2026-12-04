@@ -42,8 +42,8 @@ profession-general and product-specific experience tracks. `DataCnmd/types/house
   nation only. A seat or scene without a roster keeps every nation unlocked.
 - A product is enabled per worker, by the seat and that worker's own tribe, never by the house's
   tribe (original behavior, same reading). A gate that reads a whole workplace opens when the product is enabled
-  for any worker bound to it, or while nobody is for the nation of the house's building set, or for any
-  nation its owner builds when the set is one every nation shares.
+  for any worker bound to it, or while nobody is for the nation of the house's building set. A set every
+  nation shares holds no workplace, so its houses have no recipe gate.
 - Catalogs without the optional technology table persist discoveries from their profession edges. The
   committed fallback catalog is a smaller approximation of the extracted prerequisites.
 - Map Allow grants permission; Enable grants availability and never lifts a ban. Shared gates serve
