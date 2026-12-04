@@ -60,6 +60,9 @@ import { grassNodeMap } from '../../fixtures/terrain.js';
  */
 
 const VIKING = 1;
+/** A tribe without a building set of its own, so its houses stand as the shared set's, as a wonder's record
+ *  tribe does. */
+const SETLESS_TRIBE = 5;
 const SEAT = 2;
 const FOE = 3;
 const HQ_TYPE = 1;
@@ -598,6 +601,28 @@ describe('ai program town - rebuilding', () => {
     // Boarding takes the rider's position away; the fixture content has no vehicle to board.
     sim.world.remove(aboard, Position);
     expect(rebuilds(sim, houses)).toMatchObject([{ kind: 'placeBuilding', buildingType: HOME_TYPE }]);
+  });
+
+  it('raises a lost house of a set every nation shares as the first of the seat nations', () => {
+    const sim = townSim();
+    sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HOME_TYPE, SETLESS_TRIBE),
+      x: HOME.x,
+      y: HOME.y,
+      owner: SEAT,
+      force: true,
+    });
+    sim.step();
+    const [home] = sim.world.query(Building);
+    if (home === undefined) throw new Error('setup: the house was refused');
+    spawn(sim, 1, { x: HOME.x, y: HOME.y + 8 }, CIVILIST);
+    const houses = rebuildList(sim.world, ctxOf(sim), SEAT);
+    sim.world.destroy(home);
+    expect(rebuilds(sim, houses)).toMatchObject([
+      { kind: 'placeBuilding', ...placing(sim.content, HOME_TYPE, VIKING), owner: SEAT },
+    ]);
   });
 
   /** A wall and an open gate of the seat, remembered and then razed, with a civilian beside them. */

@@ -25,6 +25,7 @@ import { constructionBills, upgradeBills } from './content-index/construction.js
 import { jobRoleSets } from './content-index/jobs.js';
 import { type LandscapeGrowth, landscapeGrowthByGfx } from './content-index/landscape-growth.js';
 import { livestockTables } from './content-index/livestock.js';
+import { type LookTables, lookTables } from './content-index/looks.js';
 import {
   mergedRecipes,
   operatorJobSets,
@@ -178,6 +179,8 @@ export interface ContentIndex {
   readonly constructionBillByBuilding: ReadonlyMap<number, readonly GoodsLine[]>;
   /** Per chained type, per tier above it: the bill of upgrading straight to that tier. */
   readonly upgradeBillByTarget: ReadonlyMap<number, ReadonlyMap<number, readonly GoodsLine[]>>;
+  /** The building looks by set and type, and the set each tribe builds from. */
+  readonly looks: LookTables;
   /**
    * The largest Manhattan node-offset any resource's work cell can sit from its anchor, floored at the
    * lattice's widest single step ({@link maxWorkCellOffset}). A radius-bounded candidate query widened by
@@ -248,6 +251,7 @@ function buildIndex(content: ContentSet): ContentIndex {
     atomicsByJob: resolveJobAtomics(content.jobs),
     constructionBillByBuilding: constructionBills(content),
     upgradeBillByTarget: upgradeBills(content.buildings),
+    looks: lookTables(content),
     harvestJobs: harvestCapableJobs(content),
     harvestAtomicByGood: harvestAtomicsByGood(content),
     soldierJobs: roles.soldier,

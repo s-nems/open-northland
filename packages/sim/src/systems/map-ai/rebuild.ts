@@ -1,6 +1,7 @@
 import { BUILDING_KIND, hexDistanceBetween, type MapAiTask } from '@open-northland/data';
 import {
   Building,
+  buildTribes,
   MAP_AI_REBUILD_LIST_LIMIT,
   type MapAiHouseRecord,
   type MapAiTaskRecord,
@@ -8,6 +9,7 @@ import {
   Settler,
 } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
+import { lookOfHouse } from '../../core/content-index/looks.js';
 import { buildingLevelOf, type ContentIndex, contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
@@ -101,6 +103,9 @@ export function rebuildList(world: World, ctx: SystemContext, seat: number): Map
  *   the remembered tier directly, past the tech gates.
  * - A remembered building inside the area of a holding build task of its line (`buildAreas`) is that
  *   task's to keep, and is never raised here.
+ *
+ * A house of a set every nation shares (a wall, a wonder) goes up as the first of the seat's nations that
+ * may place it; any other as the nation it stood as.
  */
 export function rebuildOrders(
   world: World,
@@ -137,12 +142,13 @@ export function rebuildOrders(
     if (!crewWithin(house.hx, house.hy, REBUILD_NEAR_POINTS + REBUILD_RADIUS_POINTS)) continue;
     const nearAnywhere = REBUILD_NEAR_POINTS - REBUILD_RADIUS_POINTS;
     if (nearestRaiderWithin(raiders, house.hx, house.hy, nearAnywhere, null) !== null) continue;
-    const buildingType = placeableTier(world, ctx, index, seat, house);
-    if (buildingType === null) continue;
-    const key = `${buildingType}:${house.tribe}`;
+    const site = placeableTier(world, ctx, index, seat, house);
+    if (site === null) continue;
+    const { buildingType, tribe } = site;
+    const key = `${buildingType}:${tribe}`;
     let acceptor = acceptors.get(key);
     if (acceptor === undefined) {
-      acceptor = spotAcceptor(world, ctx, terrain, seat, buildingType, house.tribe);
+      acceptor = spotAcceptor(world, ctx, terrain, seat, buildingType, tribe);
       acceptors.set(key, acceptor);
     }
     const centre = { hx: house.hx, hy: house.hy };
@@ -156,7 +162,7 @@ export function rebuildOrders(
       buildingType,
       x: spot.hx,
       y: spot.hy,
-      tribe: house.tribe,
+      tribe,
       owner: seat,
       underConstruction: true,
     });
@@ -219,25 +225,36 @@ export function lineOf(index: ContentIndex, typeId: number): number {
   return at;
 }
 
+/** The nations a remembered house may go up as: each the seat builds, in roster order, for a house of a
+ *  set every nation shares; else the one it stood as. */
+function raisingTribes(
+  world: World,
+  index: ContentIndex,
+  seat: number,
+  house: MapAiHouseRecord,
+): readonly number[] {
+  const look = lookOfHouse(index.looks, house);
+  return look !== undefined && look.nation === undefined ? buildTribes(world, seat) : [house.tribe];
+}
+
 /** The highest tier at or below the remembered one that has a construction cost and the seat may place,
- *  or null. */
+ *  with the first of its {@link raisingTribes} that may place it, or null. */
 function placeableTier(
   world: World,
   ctx: SystemContext,
   index: ContentIndex,
   seat: number,
   house: MapAiHouseRecord,
-): number | null {
+): { readonly buildingType: number; readonly tribe: number } | null {
+  const tribes = raisingTribes(world, index, seat, house);
   let at: number | undefined = house.buildingType;
   // Bounded by the line's own length, so a looping chain cannot hang it.
   for (let tiers = buildingLevelOf(index, house.buildingType); at !== undefined && tiers >= 0; tiers--) {
     const type = index.buildings.get(at);
-    if (
-      type !== undefined &&
-      type.construction.length > 0 &&
-      buildingEnabled(world, ctx, seat, house.tribe, at)
-    ) {
-      return at;
+    if (type !== undefined && type.construction.length > 0) {
+      const buildingType: number = at;
+      const tribe = tribes.find((each) => buildingEnabled(world, ctx, seat, each, buildingType));
+      if (tribe !== undefined) return { buildingType, tribe };
     }
     at = index.buildingLevelBelow.get(at);
   }
