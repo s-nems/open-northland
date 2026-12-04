@@ -91,7 +91,7 @@ describe('a recipe op', () => {
   );
 
   it('refuses more recipe ops than a call takes, and recipes that expand past the ops a call takes', async () => {
-    const op = recipeExample(RECIPE_NAMES[0] ?? '');
+    const op = recipeExample('defeatOnDeath');
     const many = await applyOps(
       recipePorts(),
       Array.from({ length: MAX_RECIPE_OPS + 1 }, () => op),
