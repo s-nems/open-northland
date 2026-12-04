@@ -87,7 +87,7 @@ function missingText(model: MapModel, texts: MapTexts, language: FixLanguage): s
   const missing = texts.entries().filter((entry) => isMissing(entry, language, required));
   const named = missing.slice(0, MAX_NAMED_TEXTS).map((entry) => placeText(model, entry.place));
   const rest = missing.length - named.length;
-  return `write ${language} for ${named.join(', ')}${rest > 0 ? ` and ${rest} more` : ''}`;
+  return `write ${language} for ${named.join(', ')}${rest > 0 ? ` and ${rest} more` : ''} (only texts the player sees count: search_catalogue concept texts)`;
 }
 
 /** A path into a seat's plan as JSON reads it: `tasks[8].soldiers.max`. */

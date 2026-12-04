@@ -61,7 +61,7 @@ describe('get_problems', () => {
       'Indexes in fix paths count from 0, as in the JSON you write; a sentence that numbers a task or a line counts from 1.',
     );
     expect(lines).toContain(
-      "  - the map in main; fix: write eng for the map's title, subMapTitle of s1, main:t1, s1:t1",
+      "  - the map in main; fix: write eng for the map's title, subMapTitle of s1, main:t1, s1:t1 (only texts the player sees count: search_catalogue concept texts)",
     );
     expect(lines).toContain('  - seat 1 in main; fix: seat 1 plan at tasks[0].soldiers.max');
   });

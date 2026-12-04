@@ -96,8 +96,13 @@ function concepts(checkSeconds: number): readonly Concept[] {
     {
       name: 'seats',
       sentence: `Seats are 0..${SEAT_MAX}. "wild" in a seat field reads as no seat and in a wildSeat field is the owner of wild animals; "every" in an everySeat field is every existing player.`,
-      facts: ['"any" is taken only by the seat field of some plan conditions: any seat but the plan\'s own.'],
-      terms: ['seat', 'player', 'wild', 'every', 'any'],
+      facts: [
+        '"any" is taken only by the seat field of some plan conditions: any seat but the plan\'s own.',
+        'A seat out of the match (closed, or left empty in the lobby) has none of its start units or buildings placed. Its rules still run, but a line that places a unit for it or hands it something does nothing; other lines naming it (setStance, equipPeople) still run. An idle seat of a multiplayer map nobody took keeps its start units and receives nothing either.',
+        'So buildingsGone and peopleGone of its groups hold at once (a goal "destroy the buildings of g2" is won at the start), and seatDefeated never holds for it. Guard such a goal with a rule that checks the seat\'s units first.',
+        'In single player a room seat nobody takes is played by the computer, a human seat stands idle. read_players prints what each control means.',
+      ],
+      terms: ['seat', 'player', 'wild', 'every', 'any', 'room', 'lobby', 'closed', 'empty', 'control'],
     },
     {
       name: 'scopes',
@@ -167,8 +172,40 @@ function concepts(checkSeconds: number): readonly Concept[] {
         "Soldiers sent by sendPeople march as on an attack order, and a plan's attack task marches its soldiers to a node; toward a neutral or friendly seat they fight nobody.",
         'Write setStance {"from": their seat, "to": the target seat, "stance": "enemy"} first; a plan has a setStance task too. Stances are one way: each seat fights by its own stance.',
         'The stances at the start are apply_edits type stance, id "from->to", with mutual for both ways. The format has no teams: allies are friend both ways, enemies enemy.',
+        "Seat 0's soldiers start no fight against seat 1 while 0 -> 1 is not enemy; the first blow seat 1 strikes makes 0 -> 1 enemy for good, and from then on 0 fights back. A computer seat neutral toward a seat that holds it enemy turns enemy on its own turn.",
+        'A lobby peace stops fighting between the seats it binds until it ends and leaves the stances as written; it never binds a mapAi seat.',
       ],
       terms: ['fight', 'attack', 'war', 'enemy', 'stance', 'neutral', 'hostile', 'sendPeople', 'setStance'],
+    },
+    {
+      name: 'spawns',
+      sentence:
+        'spawnPerson and spawnPeople give a soldier its class weapon and no armour, a hero his own weapon, armour and shoes, any other person nothing.',
+      facts: [
+        "equipPeople gives a good to every living member of a group: write it after the spawn, naming the spawn's group.",
+        "The attackWaves recipe's arming gives a troop its own group and writes an equipPeople line per good after its spawn; equipping a group arms the survivors of earlier waves again.",
+      ],
+      terms: ['spawn', 'arm', 'armour', 'armor', 'weapon', 'equip', 'equipPeople', 'soldier', 'hero'],
+    },
+    {
+      name: 'buildings',
+      sentence:
+        "Each level of a building chain is its own houseType; an upgraded building turns into the next level's type, so buildingCount of the base type no longer counts it.",
+      facts: [
+        'buildingCount and buildingCountInArea take a houseType and count finished buildings of exactly that type: to count every level, write one condition per level under require "any", or count the highest level asked for.',
+        'house names a look with its levels (search_catalogue in "house") and only spawnBuilding takes it; houseType is what a building is.',
+      ],
+      terms: ['upgrade', 'level', 'tier', 'buildingCount', 'houseType', 'house', 'chain'],
+    },
+    {
+      name: 'texts',
+      sentence:
+        'The check texts.missingTranslations counts, per language any text of the map is written in, the texts written in the main language that miss it and that the player can see.',
+      facts: [
+        'A text the player sees: one a line, an objective, a group name or a page shows. A text nothing names, or named only by a skipped rule or a seat\'s short name, is not counted; find_things still prints "missing" on its row.',
+        'The player sees a missing language in the main language instead.',
+      ],
+      terms: ['translation', 'language', 'missing', 'missingTranslations', 'text'],
     },
     {
       name: 'plan',

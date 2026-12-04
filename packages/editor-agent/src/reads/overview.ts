@@ -11,7 +11,7 @@ import {
 } from '@open-northland/map-format';
 import { z } from 'zod';
 import { type Call, openCall, refusedOnMap, type ToolReply } from '../call/index.js';
-import { stancesText } from '../players/index.js';
+import { controlsText, PLAN_NEEDS_CONTROL, stancesText } from '../players/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { type AgentSession, MAIN_SCOPE, qualifiedId } from '../session/index.js';
 import { mapLanguages, readText } from '../words/index.js';
@@ -267,7 +267,7 @@ export async function getMapOverview(
     `Size: ${width} x ${height} cells, ${lattice.nodeWidth} x ${lattice.nodeHeight} nodes (hx 0-${lattice.nodeWidth - 1}, hy 0-${lattice.nodeHeight - 1}). Positions are nodes "hx,hy", hy growing southward; distances are hexes.`,
     ...subMapLines(model, call.scope),
     '"player N" in sentences and "seat": N in JSON are the same number.',
-    `Seats (${scope.script.seats.length}; control is human, room (the lobby decides), computer (the engine's own player), mapAi (the computer playing this map's plan), closed or idle):`,
+    `Seats (${scope.script.seats.length}; ${PLAN_NEEDS_CONTROL}). Controls here: ${controlsText(scope.script, model.editor.kind)}.`,
     ...seats.lines,
     stanceLines(scope),
     ...continentLines(call, lattice, seats.onContinent),

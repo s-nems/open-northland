@@ -1,6 +1,13 @@
 import { SEAT_MAX, type Seat } from '@open-northland/data';
 import { type MapScopeModel, scopeOf } from '@open-northland/editor/model';
-import { bannedName, bansOf, papersOf, planOf, shownControl } from '@open-northland/editor/players';
+import {
+  bannedName,
+  bansOf,
+  papersOf,
+  planOf,
+  type SeatControl,
+  shownControl,
+} from '@open-northland/editor/players';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { z } from 'zod';
 import { type Call, openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/index.js';
@@ -29,6 +36,26 @@ type SeatEntry = ScriptDocument['seats'][number];
 /** The controls whose seat the computer runs, the only ones the editor offers a plan for. */
 const PLANNED_CONTROLS: ReadonlySet<string> = new Set(['computer', 'mapAi']);
 
+/** What each control means when the match starts; search_catalogue concept seats tells the rest. */
+export const CONTROL_MEANINGS: Readonly<Record<SeatControl, string>> = {
+  human: 'a person plays it, and left untaken it stands idle',
+  room: 'the lobby decides: a person, the computer (its default in single player), or nobody (out of the match)',
+  computer: "the game's computer player plays it",
+  mapAi: "the computer plays it with the map's plan, and a lobby peace does not hold it back",
+  closed: 'out of the match: none of its units are placed',
+  idle: 'nobody plays it, not even the computer, and its units stand',
+};
+
+/** `room: the lobby decides ...; mapAi: ...`: the meaning of each control the seats hold. */
+export function controlsText(script: ScriptDocument, kind: Parameters<typeof shownControl>[1]): string {
+  const held = new Set(script.seats.map((entry) => shownControl(script, kind, entry)));
+  return [...held].map((control) => `${control}: ${CONTROL_MEANINGS[control]}`).join('; ');
+}
+
+/** What the player changes so the agent may write a seat's plan. */
+export const PLAN_NEEDS_CONTROL =
+  "a plan runs only on a computer or mapAi seat; for any other seat the player first sets its control to Computer or Map AI in the editor's Players stage";
+
 function startText(call: Call, script: ScriptDocument, seat: Seat): string {
   const start = seatStart(script.units, seat, call.ports.content.checks.isHeadquarters);
   return start === null
@@ -55,7 +82,7 @@ function overviewLines(call: Call, scope: MapScopeModel): string[] {
   const main = call.scope === null;
   const flags = flagsText(script);
   return [
-    `Seats (${script.seats.length}; control human, room, computer, mapAi, closed or idle; a plan runs only on a computer or mapAi seat):`,
+    `Seats (${script.seats.length}; ${PLAN_NEEDS_CONTROL}). Controls here: ${controlsText(script, model.editor.kind)}.`,
     ...script.seats.map((entry) => seatLine(call, script, entry)),
     `Stances (from->to, neutral unless written; the format has no teams; write with type "stance", id "from->to"): ${stancesText(script)}.`,
     ...(flags === null ? [] : [`Relation flags (read only): ${flags}.`]),
@@ -90,6 +117,7 @@ function seatLines(call: Call, scope: MapScopeModel, entry: SeatEntry, json: boo
   );
   const lines = [
     seatLine(call, script, entry),
+    `control ${control}: ${CONTROL_MEANINGS[control]}.`,
     `stances: ${pairs.length === 0 ? 'no other seat' : pairs.join('; ')}`,
     `papers (index in start papers): ${papers.length === 0 ? 'none' : papers.join(', ')}`,
     `bans (index in start bans): ${bans.length === 0 ? 'none' : bans.join(', ')}`,
@@ -134,8 +162,8 @@ export async function readPlayers(
 }
 
 export const READ_PLAYERS_DESCRIPTION = [
-  "Reads one scope's players: each seat (control, tribe, colour, start, plan), the stances between seats, the ending as the editor chooses it (a sentence, its etag and the value a replace writes), the modules and the start's papers, bans and weather with their etags.",
-  'seat: that seat in full: its stance toward every other seat, its papers and bans, and its plan with the etag a replace needs, each condition with its index and slot, each task with its index, each read as a sentence with ids. detail "full" adds the plan\'s JSON as a replace writes it.',
+  "Reads one scope's players: each seat (control, tribe, colour, start, plan), the stances between seats, the ending as the editor chooses it (sentence, etag, value), the modules and the start's papers, bans and weather with their etags.",
+  'seat: that seat in full: its stance toward every other seat, its papers and bans, and its plan with its etag, each condition with its index and slot and each task with its index, as sentences with ids. detail "full" adds the plan\'s JSON as a replace writes it.',
   'Write what it prints with apply_edits: types stance, ending, module, start and plan; search_catalogue in "entities" gives each value, in "plan" each row kind.',
 ].join('\n');
 

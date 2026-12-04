@@ -12,7 +12,7 @@ describe('read_players', () => {
     expect(reply.isError).toBe(false);
     expect(reply.text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
-      Seats (3; control human, room, computer, mapAi, closed or idle; a plan runs only on a computer or mapAi seat):
+      Seats (3; a plan runs only on a computer or mapAi seat; for any other seat the player first sets its control to Computer or Map AI in the editor's Players stage). Controls here: human: a person plays it, and left untaken it stands idle; mapAi: the computer plays it with the map's plan, and a lobby peace does not hold it back; computer: the game's computer player plays it.
       seat 0: human, viking, blue, start 2,2 (first unit u1), no plan
       seat 1: mapAi, viking, red, start 4,4 (headquarters u2), plan (1 condition, 2 tasks)
       seat 2: computer, frank, yellow, no start (owns no unit), no plan
@@ -36,6 +36,7 @@ describe('read_players', () => {
     expect(reply.text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
       seat 1: mapAi, viking, red, start 4,4 (headquarters u2), plan (1 condition, 2 tasks)
+      control mapAi: the computer plays it with the map's plan, and a lobby peace does not hold it back.
       stances: 1<->0 neutral; 1<->2 neutral
       papers (index in start papers): none
       bans (index in start bans): none
