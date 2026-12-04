@@ -4,9 +4,8 @@ const HELD_PRESSES = ['pointerdown', 'pointerup', 'click', 'dblclick', 'auxclick
 
 export interface CleanViewDeps {
   readonly canvas: HTMLCanvasElement;
-  /** Hides the editor's parts over the map and shows `hint` a moment; null shows them again. */
-  readonly showHint: (hint: string | null) => void;
-  readonly hint: string;
+  /** Hides the editor's parts over the map (true) or shows them again (false). */
+  readonly setClean: (clean: boolean) => void;
   /** The open stage's tool lets go of the map (true) or takes it up again (false). */
   readonly holdTools: (held: boolean) => void;
   /** The marks and the layers the editor draws over the world. */
@@ -40,7 +39,7 @@ export function createCleanView(deps: CleanViewDeps, signal: AbortSignal): Clean
     }
     deps.holdTools(on);
     deps.showAids(!on);
-    deps.showHint(on ? deps.hint : null);
+    deps.setClean(on);
   };
   for (const type of HELD_PRESSES)
     window.addEventListener(

@@ -205,19 +205,16 @@ describe('the shell frame', () => {
     expect(folds).toEqual(['folded from inside', 'shown', 'folded', 'shown']);
   });
 
-  it('hides everything but the map for the clean view and shows its way back, the layout kept', async () => {
+  it('hides everything but the map for the clean view, with nothing over it, the layout kept', async () => {
     const { shell, width } = await frame();
     shell.setStage('terrain', false);
     shell.setCollapsed(true);
-    const hint = shell.view.querySelector<HTMLElement>('.editor-clean-hint');
-    expect(hint?.hidden).toBe(true);
-    shell.setClean('F8 or Esc: back to the editor');
+    const over = shell.view.childElementCount;
+    shell.setClean(true);
     expect(shell.element.dataset.clean).toBe('');
-    expect(hint?.hidden).toBe(false);
-    expect(hint?.textContent).toBe('F8 or Esc: back to the editor');
-    shell.setClean(null);
+    expect(shell.view.childElementCount).toBe(over);
+    shell.setClean(false);
     expect(shell.element.dataset.clean).toBeUndefined();
-    expect(hint?.hidden).toBe(true);
     expect(shell.collapsed()).toBe(true);
     expect(width()).toBe(`${PANEL_DEFAULT_PX}px`);
   });

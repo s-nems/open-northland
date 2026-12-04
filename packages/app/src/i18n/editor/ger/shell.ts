@@ -61,7 +61,6 @@ export const shell = {
   stageTipCount: '{stage} ({key}): {state} ({count})',
   stageTipOpen: '{tip}. Erneut klicken, um das Panel einzuklappen',
   stageTipFolded: '{tip}. Panel eingeklappt: Klicken, um es zu zeigen',
-  cleanHint: '{key} oder Esc: zurück zum Editor',
   mapName: 'Name der Karte',
   mapNameEmpty: 'Eine Karte braucht einen Namen: Der alte bleibt.',
   mapNameLimit: 'Ein Kartenname hat höchstens {count} Zeichen.',

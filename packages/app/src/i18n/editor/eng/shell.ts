@@ -61,7 +61,6 @@ export const shell = {
   stageTipCount: '{stage} ({key}): {state} ({count})',
   stageTipOpen: '{tip}. Click again to fold the panel away',
   stageTipFolded: '{tip}. Panel folded away: click to show it',
-  cleanHint: '{key} or Esc: back to the editor',
   mapName: 'Map name',
   mapNameEmpty: 'A map needs a name: the old one stays.',
   mapNameLimit: 'A map name holds at most {count} characters.',

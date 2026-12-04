@@ -58,7 +58,6 @@ export const shell = {
   stageTipCount: '{stage}（{key}）：{state}（{count}）',
   stageTipOpen: '{tip}。再次點擊可收起面板',
   stageTipFolded: '{tip}。面板已收起：點擊可顯示',
-  cleanHint: '{key} 或 Esc：返回編輯器',
   mapName: '地圖名稱',
   mapNameEmpty: '地圖必須有名稱：保留原來的名稱。',
   mapNameLimit: '地圖名稱最多 {count} 個字元。',

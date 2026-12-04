@@ -59,7 +59,6 @@ export const shell = {
   stageTipCount: '{stage} ({key}): {state} ({count})',
   stageTipOpen: '{tip}. Щёлкните ещё раз, чтобы скрыть панель',
   stageTipFolded: '{tip}. Панель скрыта: щёлкните, чтобы показать её',
-  cleanHint: '{key} или Esc: назад в редактор',
   mapName: 'Название карты',
   mapNameEmpty: 'У карты должно быть название: остаётся прежнее.',
   mapNameLimit: 'Название карты: не больше {count} знаков.',

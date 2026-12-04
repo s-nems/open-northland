@@ -1,13 +1,5 @@
 import type { StageId } from '@open-northland/editor/model';
-import {
-  button,
-  element,
-  setAttribute,
-  setHidden,
-  setStyleVar,
-  setTip,
-  write,
-} from '../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setHidden, setStyleVar, setTip } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { ViewInsets } from '../../../view/camera/index.js';
 import { keyboardFocusWithin } from '../../controls/walk.js';
@@ -21,10 +13,6 @@ import {
   PANEL_KEY_STEP_PX,
   panelMinimum,
 } from './layout.js';
-
-/** How long the clean view's way back shows before it fades out of a screenshot, in ms. An editor
- *  design value. */
-const CLEAN_HINT_MS = 2000;
 
 const WIDER_KEY = 'ArrowRight';
 const NARROWER_KEY = 'ArrowLeft';
@@ -53,9 +41,9 @@ export interface ShellFrame {
   /** Folds the panel away, the map taking its width, or shows it again at its width and stretch. */
   setCollapsed(collapsed: boolean): void;
   collapsed(): boolean;
-  /** Hides every part of the frame over the map, the map's own controls too, and shows `hint` a moment;
-   *  null brings them back. */
-  setClean(hint: string | null): void;
+  /** Hides every part of the frame over the map, the map's own controls too (true), or brings them back
+   *  (false). */
+  setClean(clean: boolean): void;
   /** Whether the author drags the panel's edge now. */
   dragging(): boolean;
   dispose(): void;
@@ -96,11 +84,6 @@ export function createShellFrame(
   setTip(splitter, words.splitterTip);
   const stretch = button('editor-stretch');
   const view = element('main', 'editor-view');
-  const cleanHint = element('p', 'editor-clean-hint');
-  cleanHint.setAttribute('role', 'status');
-  setHidden(cleanHint, true);
-  setStyleVar(frame, '--editor-clean-hint-ms', `${CLEAN_HINT_MS}ms`);
-  view.append(cleanHint);
   frame.append(parts.top, parts.panel, splitter, stretch, view, parts.status);
 
   /** The open stage lets the panel stretch over the map, and it does now: the width the author set stays
@@ -244,12 +227,9 @@ export function createShellFrame(
     },
     setCollapsed: fold,
     collapsed: () => folded,
-    setClean(hint) {
-      if (hint === null) delete frame.dataset.clean;
-      else frame.dataset.clean = '';
-      // Shown anew, the hint fades out again from the start.
-      write(cleanHint, hint ?? '');
-      setHidden(cleanHint, hint === null);
+    setClean(clean) {
+      if (clean) frame.dataset.clean = '';
+      else delete frame.dataset.clean;
     },
     dragging: () => dragging,
     dispose() {

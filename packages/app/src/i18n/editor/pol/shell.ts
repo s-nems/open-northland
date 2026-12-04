@@ -60,7 +60,6 @@ export const shell = {
   stageTipCount: '{stage} ({key}): {state} ({count})',
   stageTipOpen: '{tip}. Kliknij jeszcze raz, aby schować panel',
   stageTipFolded: '{tip}. Panel schowany: kliknij, aby go pokazać',
-  cleanHint: '{key} lub Esc: wróć do edytora',
   mapName: 'Nazwa mapy',
   mapNameEmpty: 'Mapa musi mieć nazwę: zostaje poprzednia.',
   mapNameLimit: 'Nazwa mapy ma najwyżej {count} znaków.',

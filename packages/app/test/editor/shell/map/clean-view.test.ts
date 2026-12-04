@@ -11,8 +11,7 @@ function cleanView() {
   const view = createCleanView(
     {
       canvas,
-      hint: 'F8 or Esc: back to the editor',
-      showHint: (hint) => done.push(hint ?? 'chrome'),
+      setClean: (clean) => done.push(clean ? 'clean' : 'chrome'),
       holdTools: (held) => done.push(held ? 'tools held' : 'tools back'),
       showAids: (shown) => done.push(shown ? 'aids' : 'no aids'),
     },
@@ -39,14 +38,7 @@ describe('the clean view', () => {
     expect(document.activeElement).toBe(document.body);
     view.toggle();
     expect(document.activeElement).toBe(field);
-    expect(done).toEqual([
-      'tools held',
-      'no aids',
-      'F8 or Esc: back to the editor',
-      'tools back',
-      'aids',
-      'chrome',
-    ]);
+    expect(done).toEqual(['tools held', 'no aids', 'clean', 'tools back', 'aids', 'chrome']);
   });
 
   it('lets no press of the map reach a tool, a release of a press begun before it excepted', () => {

@@ -1122,8 +1122,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const cleanView = createCleanView(
     {
       canvas: deps.canvas,
-      showHint: (hint) => frame.setClean(hint),
-      hint: formatMessage(shell.cleanHint, { key: cleanKey }),
+      setClean: (clean) => frame.setClean(clean),
       holdTools(held) {
         terrain.shown(!held && stage === 'terrain');
         if (stage !== 'objects') return;

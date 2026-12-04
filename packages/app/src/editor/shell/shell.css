@@ -606,35 +606,12 @@
 /* The clean view: the map over the whole frame and nothing on it. The hidden parts keep their layout,
    so each comes back as it was. */
 .on-hud .editor-frame[data-clean] > :not(.editor-view),
-.on-hud .editor-frame[data-clean] > .editor-view > :not(.editor-clean-hint) {
+.on-hud .editor-frame[data-clean] > .editor-view > * {
   visibility: hidden;
 }
 .on-hud .editor-frame[data-clean] > .editor-view {
   grid-area: 1 / 1 / -1 / -1;
   box-shadow: none;
-}
-.on-hud .editor-clean-hint {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  translate: -50% 0;
-  margin: 0;
-  padding: 4px 12px;
-  border-radius: 3px;
-  background: #121c19cc;
-  color: var(--text-hi);
-  font-size: 13px;
-  pointer-events: none;
-  animation: editor-clean-hint var(--editor-clean-hint-ms) ease-in forwards;
-}
-@keyframes editor-clean-hint {
-  0%,
-  60% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
 }
 /* The legend flush in the view's top right corner, under the top bar, a hairline on its open sides. */
 .on-hud .editor-legend {
