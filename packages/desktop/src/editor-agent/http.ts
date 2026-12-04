@@ -1,0 +1,147 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import type { McpAnswer, McpRequest } from './rpc.js';
+
+/** The one path the server answers. */
+export const MCP_PATH = '/mcp';
+/** Loopback only: nothing on the network reaches the server. */
+export const LOOPBACK_ADDRESS = '127.0.0.1';
+/** The largest body read; the agent's largest batches are tens of kilobytes. */
+export const MAX_BODY_BYTES = 1024 * 1024;
+/** The host names a local client calls the server by. */
+const LOCAL_HOSTS: readonly string[] = [LOOPBACK_ADDRESS, 'localhost'];
+
+const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
+const HTTP_METHOD_NOT_ALLOWED = 405;
+const HTTP_PAYLOAD_TOO_LARGE = 413;
+const HTTP_UNSUPPORTED_MEDIA_TYPE = 415;
+const HTTP_INTERNAL_ERROR = 500;
+
+export type McpHandler = (request: McpRequest) => Promise<McpAnswer>;
+
+export interface McpHttpServer {
+  readonly port: number;
+  /** Stops listening and drops every open connection. */
+  close(): Promise<void>;
+}
+
+/** The first value of header `name`. */
+function headerOf(request: IncomingMessage, name: string): string | undefined {
+  const value = request.headers[name];
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/**
+ * Why a request is refused before its body is read, as an HTTP status, else null. A browser page must
+ * never reach the server, whatever site it is on: browsers send `Origin` (`null` from a sandboxed or
+ * file page) with every POST and `Sec-Fetch-Site` with every request, and a `Host` other than the
+ * loopback names is a DNS rebinding attack. No answer carries a CORS header, so a preflight fails too.
+ */
+function refusal(request: IncomingMessage, port: number): number | null {
+  if (request.headers.origin !== undefined || request.headers['sec-fetch-site'] !== undefined)
+    return HTTP_FORBIDDEN;
+  const host = request.headers.host?.toLowerCase();
+  if (!LOCAL_HOSTS.some((name) => host === `${name}:${port}`)) return HTTP_FORBIDDEN;
+  const path = request.url?.split('?')[0];
+  if (path !== MCP_PATH) return HTTP_NOT_FOUND;
+  if (request.method !== 'POST') return HTTP_METHOD_NOT_ALLOWED;
+  const mediaType = headerOf(request, 'content-type')?.split(';')[0]?.trim().toLowerCase();
+  if (mediaType !== 'application/json') return HTTP_UNSUPPORTED_MEDIA_TYPE;
+  if (Number(headerOf(request, 'content-length') ?? 0) > MAX_BODY_BYTES) return HTTP_PAYLOAD_TOO_LARGE;
+  return null;
+}
+
+/** The body as text, or null as soon as it passes {@link MAX_BODY_BYTES}; the rest is read and dropped,
+ *  so the refusal still reaches a client that is sending. */
+function bodyOf(request: IncomingMessage): Promise<string | null> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let bytes = 0;
+    request.on('data', (chunk: Buffer) => {
+      bytes += chunk.length;
+      if (bytes <= MAX_BODY_BYTES) chunks.push(chunk);
+      else resolve(null);
+    });
+    request.on('end', () => resolve(bytes > MAX_BODY_BYTES ? null : Buffer.concat(chunks).toString('utf8')));
+    request.on('error', reject);
+  });
+}
+
+function refuse(response: ServerResponse, status: number): void {
+  response.writeHead(status, status === HTTP_METHOD_NOT_ALLOWED ? { Allow: 'POST' } : {});
+  response.end();
+}
+
+// Never logs a request: its arguments, the answers and the headers stay between the client and the page.
+async function serveRequest(
+  handle: McpHandler,
+  port: number,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const refused = refusal(request, port);
+  if (refused !== null) {
+    refuse(response, refused);
+    return;
+  }
+  const body = await bodyOf(request);
+  if (body === null) {
+    refuse(response, HTTP_PAYLOAD_TOO_LARGE);
+    return;
+  }
+  // A client that closes its connection before the answer cancels the call.
+  const gone = new AbortController();
+  response.on('close', () => {
+    if (!response.writableFinished) gone.abort();
+  });
+  const answer = await handle({ body, header: (name) => headerOf(request, name), signal: gone.signal });
+  if (answer.body === null) {
+    response.writeHead(answer.status);
+    response.end();
+    return;
+  }
+  response.writeHead(answer.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  response.end(JSON.stringify(answer.body));
+}
+
+function listenOn(server: Server, port: number): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const failed = (error: NodeJS.ErrnoException): void => {
+      server.off('listening', listened);
+      if (error.code === 'EADDRINUSE') resolve(false);
+      else reject(error);
+    };
+    const listened = (): void => {
+      server.off('error', failed);
+      resolve(true);
+    };
+    server.once('error', failed);
+    server.once('listening', listened);
+    server.listen(port, LOOPBACK_ADDRESS);
+  });
+}
+
+/** Serves `handle` on the loopback address at the first of `ports` that is free; 0 lets the system pick. */
+export async function listenMcp(handle: McpHandler, ports: readonly number[]): Promise<McpHttpServer> {
+  let port = 0;
+  const server = createServer((request, response) => {
+    serveRequest(handle, port, request, response).catch(() => {
+      if (response.headersSent) response.destroy();
+      else refuse(response, HTTP_INTERNAL_ERROR);
+    });
+  });
+  for (const tried of ports) {
+    if (!(await listenOn(server, tried))) continue;
+    port = (server.address() as AddressInfo).port;
+    return {
+      port,
+      close: () =>
+        new Promise((resolve) => {
+          server.close(() => resolve());
+          server.closeAllConnections();
+        }),
+    };
+  }
+  throw new Error(`ports ${ports.join(', ')} are all taken`);
+}

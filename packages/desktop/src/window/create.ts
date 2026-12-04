@@ -11,6 +11,13 @@ import {
 } from 'electron';
 import { CURSOR_CONFINE_AVAILABLE_CHANNEL, SET_CURSOR_CONFINE_CHANNEL } from '../cursor/channels.js';
 import { type CursorHold, createCursorConfine, parseConfineMode, rectWithin } from '../cursor/confine.js';
+import {
+  EDITOR_AGENT_REPLY_CHANNEL,
+  EDITOR_AGENT_SERVE_CHANNEL,
+  EDITOR_AGENT_STATUS_CHANNEL,
+} from '../editor-agent/channels.js';
+import type { EditorAgent } from '../editor-agent/server.js';
+import { EDITOR_AGENT_OFF } from '../editor-agent/switch.js';
 import type { ShellRun } from '../faults/shell-run.js';
 import type { FaultStore } from '../faults/store.js';
 import { watchWindowFaults } from '../faults/watch.js';
@@ -79,6 +86,8 @@ export interface WindowSetup {
   readonly run: ShellRun;
   /** Null where the shell cannot or should not hold the cursor inside the window. */
   readonly cursorHold: CursorHold | null;
+  /** The editor agent's server, whose calls the page serves; null while it is off. */
+  readonly editorAgent: EditorAgent | null;
 }
 
 export function createWindow({
@@ -89,6 +98,7 @@ export function createWindow({
   faults,
   run,
   cursorHold,
+  editorAgent,
 }: WindowSetup): BrowserWindow {
   const state = startupWindowState(
     readWindowState(statePath),
@@ -304,6 +314,24 @@ export function createWindow({
     const [port] = event.ports;
     if (fromGame(event) && port !== undefined) serveMapPort(port, { maps, versions });
   });
+  ipcMain.handle(EDITOR_AGENT_STATUS_CHANNEL, (event) =>
+    fromGame(event) ? (editorAgent?.status ?? EDITOR_AGENT_OFF) : undefined,
+  );
+  if (editorAgent !== null) {
+    const { bridge } = editorAgent;
+    ipcMain.on(EDITOR_AGENT_SERVE_CHANNEL, (event) => {
+      if (fromGame(event)) bridge.serve();
+    });
+    ipcMain.on(EDITOR_AGENT_REPLY_CHANNEL, (event, message: unknown) => {
+      if (fromGame(event)) bridge.reply(message);
+    });
+    // The page that took a call is gone once another document loads, it crashes or the window closes.
+    win.webContents.on('did-start-navigation', (details) => {
+      if (details.isMainFrame && !details.isSameDocument) bridge.pageGone();
+    });
+    win.webContents.on('render-process-gone', () => bridge.pageGone());
+    win.webContents.on('destroyed', () => bridge.pageGone());
+  }
   watchWindowFaults(win, { store: faults, startUrl, fromGame, run });
   win.on('enter-full-screen', () => win.webContents.send(FULLSCREEN_CHANGED_CHANNEL, true));
   win.on('leave-full-screen', () => win.webContents.send(FULLSCREEN_CHANGED_CHANNEL, false));

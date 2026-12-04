@@ -14,6 +14,7 @@
   },
   "devDependencies": {
     "@open-northland/data": "*",
+    "@open-northland/editor-agent": "*",
     "@open-northland/map-format": "*",
     "@open-northland/map-import": "*",
     "@open-northland/ownership": "*",

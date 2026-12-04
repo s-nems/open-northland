@@ -4,6 +4,9 @@ import { app, type BrowserWindow, crashReporter, Menu, screen } from 'electron';
 import { applicationMenuTemplate } from './application-menu.js';
 import { cursorConfineWanted } from './cursor/confine.js';
 import { loadCursorHold } from './cursor/hold.js';
+import { EDITOR_AGENT_CALL_CHANNEL } from './editor-agent/channels.js';
+import { startEditorAgent } from './editor-agent/server.js';
+import { editorAgentPorts } from './editor-agent/switch.js';
 import { SHELL_RUN_FILE, startShellRun } from './faults/shell-run.js';
 import { createFaultStore } from './faults/store.js';
 import { recordProcessFaults } from './faults/watch.js';
@@ -80,6 +83,22 @@ if (app.requestSingleInstanceLock()) {
     await rememberDetectedInstall(originalGame, () =>
       detectInstall(process.env[ORIGINAL_GAME_DIR_ENV], () => installCandidates(hostCandidateEnvironment())),
     );
+    const agentPorts = editorAgentPorts(process.env);
+    const editorAgent =
+      agentPorts === null
+        ? null
+        : await startEditorAgent({
+            ports: agentPorts,
+            bundleDir: __dirname,
+            version: app.getVersion(),
+            send: (call) => {
+              const page = mainWindow?.webContents;
+              if (page === undefined || page.isDestroyed()) return false;
+              page.send(EDITOR_AGENT_CALL_CHANNEL, call);
+              return true;
+            },
+          });
+    if (editorAgent !== null) app.on('will-quit', () => void editorAgent.close());
     mainWindow = createWindow({
       statePath: join(userData, WINDOW_STATE_FILE),
       userData,
@@ -90,6 +109,7 @@ if (app.requestSingleInstanceLock()) {
         ? await loadCursorHold(process.platform, () => screen.getCursorScreenPoint())
         : null,
       run,
+      editorAgent,
     });
     app.getGPUInfo('basic').then(
       (info) => console.info(describeGpuInfo(info)),

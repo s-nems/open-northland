@@ -3,11 +3,15 @@
  * workspace-symlinked dependency must be inlined here; `tsc` emits declarations only.
  */
 
+import { writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SERVER_INSTRUCTIONS, SERVER_NAME, toolListing } from '@open-northland/editor-agent/tools';
 import { build } from 'esbuild';
 
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+/** `EDITOR_AGENT_LISTING_FILE` of `src/editor-agent/listing.ts`, which main reads at start. */
+const EDITOR_AGENT_LISTING_FILE = 'editor-agent-listing.json';
 
 await build({
   bundle: true,
@@ -24,3 +28,7 @@ await build({
   outdir: join(packageRoot, 'dist'),
   outExtension: { '.js': '.cjs' },
 });
+
+// The editor agent's listing, evaluated here so the main bundle answers it without the editor and the sim.
+const listing = { name: SERVER_NAME, instructions: SERVER_INSTRUCTIONS, tools: toolListing() };
+await writeFile(join(packageRoot, 'dist', EDITOR_AGENT_LISTING_FILE), `${JSON.stringify(listing)}\n`);

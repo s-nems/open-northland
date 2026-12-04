@@ -15,7 +15,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   snapshots, commits, a map's file, the folders kept unread, a map's versions, showing, scanning and
   unpacking in the maps folder, an author's map closed; never a path to the page) and
   `window.desktop.faults` (pending faults, clear by id, build versions and machine facts, how the
-  previous run ended), which the app feature-detects. A page's worker writes maps over the
+  previous run ended) and `window.desktop.editorAgent` (serve the agent's tool calls, the server's
+  status), which the app feature-detects. A page's worker writes maps over the
   `MessagePort` the preload forwards (`src/maps/port.ts`). Keep that bridge narrow, validate every
   IPC argument and sender, and keep sandbox and context isolation on.
   Saves live in the page's IndexedDB like in a browser. A page or mail link the game opens goes to
@@ -29,6 +30,23 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   platform's from the tarball `package-lock.json` pins. A
   packaged build holds the cursor; development and scripted runs do so only with
   `ON_DESKTOP_CURSOR_CONFINE=1`, so a test window never takes the cursor of whoever shares the machine.
+- `src/editor-agent/` is a local MCP server through which an AI agent calls the editor's tools
+  (`@open-northland/editor-agent`) on the map open in the page. It starts only with `ON_EDITOR_AGENT=1`
+  and closes on quit.
+  - It listens on `127.0.0.1` alone, at `DEFAULT_AGENT_PORT` (52847) or the first free of the ten after
+    it; `ON_EDITOR_AGENT_PORT` names another first port, `0` lets the system pick (tests).
+  - It answers POST on `/mcp` with plain JSON, no stream and no session, in the protocol revisions
+    `rpc.ts` names. A browser page never reaches it: any `Origin` or `Sec-Fetch-Site` header and any
+    `Host` but `127.0.0.1:<port>` or `localhost:<port>` answer 403, another content type 415, a body over
+    1 MiB 413, another method 405, and no answer carries a CORS header.
+  - It never logs a call's arguments, its answer or the request headers.
+  - `tools/list`, `initialize` and `server/discover` come from `editor-agent-listing.json`, which
+    `scripts/bundle.mjs` evaluates beside `main.cjs` at build time, so the main bundle never holds the
+    editor or the sim. Every tool call crosses to the page (`bridge.ts`), one at a time: `editor-agent:call`
+    carries `{ id, name, args }`, the page answers `{ id, reply: { text, isError } }` on
+    `editor-agent:reply` after it announced itself on `editor-agent:serve`; `editor-agent:status` gives
+    `{ enabled, port }`. A page that has not served yet, loads another document or crashes, and a call
+    unanswered for two minutes, answer the agent an error text instead.
 - Serve the app and generated content through `app://` as read-only static files. Installed maps use
   the snapshot IPC: the app's map-source store serves their logical `/maps/` URLs from those bytes.
 - The shell owns installed records and immutable file generations in the profile's `installed-maps/`
@@ -158,6 +176,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
 - `src/cursor/`: holding the cursor inside the game window, its native calls and IPC channels.
 - `src/original-game/`: original-game detection, its record and IPC channels.
 - `src/faults/`: fault recording, its store and IPC channels.
+- `src/editor-agent/`: the editor agent's MCP server: its switch, HTTP guard, protocol handler,
+  build-time listing, the bridge to the page and IPC channels.
 
 Unit tests mirror `src/` under `test/`; `test-e2e/` drives the built shell.
 
