@@ -1,3 +1,4 @@
+import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { describe, expect, it } from 'vitest';
 import { openedFixture, SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
@@ -38,5 +39,20 @@ describe('whether a world was built from the documents as they stand', () => {
       edited(model, change);
       expect(builtFromCurrent(model, null, documents)).toBe(false);
     }
+  });
+
+  it('ends with a shoal edit that another lane changed beside, and holds when an undo puts it back', () => {
+    const model = openMapModel(openedFixture().map);
+    const history = createHistory();
+    const documents = worldDocumentsOf(model, null);
+    const sown = model.editTerrain(null);
+    sown.addFish({ hx: 1, hy: 1, count: 3 });
+    const step = sown.finish(STEP);
+    edited(model, (edit) => edit.set('shade', CELL, 1));
+    expect(builtFromCurrent(model, null, documents)).toBe(false);
+    if (step === null) throw new Error('the shoal was not added');
+    history.record(step);
+    history.undo();
+    expect(builtFromCurrent(model, null, documents)).toBe(true);
   });
 });
