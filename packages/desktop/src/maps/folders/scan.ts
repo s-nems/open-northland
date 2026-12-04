@@ -4,6 +4,7 @@ import type { MapDocuments } from '@open-northland/map-format';
 import { compareMapCopies, type MapCopyVerdict } from '@open-northland/map-import/map-compare';
 import { mapZipVersion, VERSION_EXTENSION } from '@open-northland/map-import/map-versions';
 import { type MapDisk, presentEntry } from '../disk.js';
+import { GENERATIONS, MANIFEST } from '../manifest.js';
 import type { FolderEntry, MapsEntry } from './cache.js';
 import { documentSuffixes, readMapOf } from './documents.js';
 import {
@@ -254,8 +255,12 @@ export async function scanMapsFolder(root: string, disk: MapDisk, memory: ScanMe
     return { maps: new Map(), entries, problems: [{ ...listedRoot, name: basename(root) }] };
   const names = listedRoot.sort();
   const present = new Set(names);
+  const olderStore =
+    present.has(MANIFEST) && (await presentEntry(join(root, MANIFEST)).catch(() => null))?.isFile();
   for (const name of names) {
     if (name.startsWith('.') || SYSTEM_FILES.has(name.toLowerCase())) continue;
+    // An older build's installed store that could not be moved away (`store-move.ts`) is no map.
+    if (olderStore && (name === MANIFEST || name === GENERATIONS)) continue;
     let read: FoundEntry | null;
     try {
       read = await readEntry(root, name, memory, disk, present);

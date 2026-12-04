@@ -7,6 +7,8 @@ const CONTENT_RESOURCE_DIR = 'content';
 /** The folder under Electron's `userData` that holds downloaded and converted maps. Not `maps`: Windows
  *  and macOS take that for the `Maps` folder of the author's maps. */
 const INSTALLED_MAPS_DIR = 'installed-maps';
+/** Where an older build kept the installed store, moved to `INSTALLED_MAPS_DIR` at start. */
+const OLDER_INSTALLED_MAPS_DIR = 'maps';
 /** The folder under Electron's `userData` that holds the author's maps, one folder per map; and the
  *  cache of what the shell read there, which it may lose. */
 const AUTHOR_MAPS_DIR = 'Maps';
@@ -50,6 +52,11 @@ export function resolveShellRoots(inputs: ShellRootInputs): ShellRoots {
  *  files per write, `files/<uuid>/<mapId><suffix>`, which the page serves under `/maps/`. */
 export function installedMapsRoot(userDataPath: string): string {
   return join(userDataPath, INSTALLED_MAPS_DIR);
+}
+
+/** Where an older build kept the installed store, which may be the author's `Maps/` folder too. */
+export function olderInstalledMapsRoot(userDataPath: string): string {
+  return join(userDataPath, OLDER_INSTALLED_MAPS_DIR);
 }
 
 /** Where the author's maps lie as loose files, a folder per map named after its title:

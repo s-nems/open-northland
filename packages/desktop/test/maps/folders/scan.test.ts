@@ -180,6 +180,21 @@ describe('what a person puts into the maps folder', () => {
     expect(await idsOf(store)).toEqual([LAKE]);
   });
 
+  it('passes over an older installed store left in the folder, and names a lone manifest folder', async () => {
+    await mkdir(join(root, 'files', 'generation'), { recursive: true });
+    await writeFile(join(root, 'installed.json'), '{}');
+    await putFolder(join(root, 'Jezioro'), mapFiles(LAKE, 'Jezioro'), LAKE);
+    const store = storeOf();
+    expect((await store.rescan()).problems).toEqual([]);
+    expect(await idsOf(store)).toEqual([LAKE]);
+    await rm(join(root, 'installed.json'));
+    await mkdir(join(root, 'installed.json'));
+    expect((await store.rescan()).problems).toEqual([
+      { name: 'files', reason: 'notMap' },
+      { name: 'installed.json', reason: 'notMap' },
+    ]);
+  });
+
   it('takes a hand edit at the next scan, lists a broken one with its line, and takes the map back once fixed', async () => {
     await putFolder(join(root, 'Jezioro'), mapFiles(LAKE, 'Jezioro'), LAKE);
     const store = storeOf();

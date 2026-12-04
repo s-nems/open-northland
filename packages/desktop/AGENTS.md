@@ -35,6 +35,9 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   (`src/maps/store.ts`) for downloaded and converted maps; the app owns the record schema. There is no
   aggregate storage budget. `src/maps/combined.ts` is the one store the page sees: a write of an
   author's map (`source: 'editor'`) goes to the maps folder, any other to `installed-maps/`.
+  - At start, before any store reads, an older build's `maps/` holding a regular `installed.json`
+    is renamed to `installed-maps/` while that is absent (`src/maps/store-move.ts`). One that cannot
+    move stays as it is, and the maps-folder scan passes over its `installed.json` and `files`.
   - The shell validates IPC shapes, paths, revisions and per-request sizes. Native picks enforce the
     shared import limits before reading and refuse symlinks.
   - One atomic manifest replacement publishes a pack, after its files and folders are flushed. Tests

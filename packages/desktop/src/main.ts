@@ -8,6 +8,7 @@ import { SHELL_RUN_FILE, startShellRun } from './faults/shell-run.js';
 import { createFaultStore } from './faults/store.js';
 import { recordProcessFaults } from './faults/watch.js';
 import { describeGpuInfo } from './gpu-info.js';
+import { moveOlderInstalledStore } from './maps/store-move.js';
 import { installCandidates } from './original-game/candidates.js';
 import {
   detectInstall,
@@ -67,6 +68,7 @@ if (app.requestSingleInstanceLock()) {
     const menu = applicationMenuTemplate(process.platform, app.isPackaged);
     Menu.setApplicationMenu(menu === null ? null : Menu.buildFromTemplate([...menu]));
     const userData = app.getPath('userData');
+    await moveOlderInstalledStore(userData);
     handleAppProtocol(roots);
     const originalGamePath = join(userData, ORIGINAL_GAME_STATE_FILE);
     const originalGame: OriginalGameRecord = {
