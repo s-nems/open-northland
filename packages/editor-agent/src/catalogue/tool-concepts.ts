@@ -89,8 +89,8 @@ export function toolConcepts(): readonly Concept[] {
       sentence:
         'Plan row ops edit one row of a seat\'s plan at a time; "type": "plan" may be left out and id is the seat\'s number.',
       facts: [
-        'add_condition {id, as?: "$name", value: a row without slot}; add_task {id, value}; set_condition and set_task {id, index, expect, set}; remove_condition and remove_task {id, index, expect}.',
-        "Each row's index and each condition's slot come from read_players with seat; an add_condition's $name works only in ops after it.",
+        'add_condition {id, as?: "$name", value: a row without its id}; add_task {id, value}; set_condition and set_task {id, index, expect, set}; remove_condition and remove_task {id, index, expect}.',
+        "Each row's index and each condition's id (c<n>, or sg<n> for a signal condition) come from read_players with seat; the server assigns a new condition's id; an add_condition's $name works only in ops after it.",
         'A replace writes the whole plan with if_match. search_catalogue in "plan" gives each row kind, entity plan the rest.',
         'Example: {"op": "set_task", "id": 2, "index": 0, "expect": {"kind": "attack"}, "set": {"weight": 20}}',
       ],

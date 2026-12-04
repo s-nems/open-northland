@@ -96,9 +96,9 @@ const MASK_VALUES: ReadonlySet<string> = new Set([
 
 /** A slot's text with the id of what its field names after it, and the stored value after a text that
  *  does not hold it as written: an info line or a level counted from one, a density as a percent, a
- *  sound by its name, traits by their words, a named form ("wild", "untagged") by the number the game keeps for it. Seconds
- *  read as minutes keep their unit. A sub-map's id belongs to the whole map; a seat reads as its number,
- *  and a thing named by its id alone as that id qualified. */
+ *  sound by its name, traits by their words, a named form ("wild", "untaggedPeople") by the number the
+ *  game keeps for it. Seconds read as minutes keep their unit. A sub-map's id belongs to the whole map;
+ *  a seat reads as its number, and a thing named by its id alone as that id qualified. */
 function withId(text: string, name: string, held: HeldLine, reading: RuleReading): string {
   const field = held.fields.find((candidate) => candidate.name === name);
   if (field === undefined) return text;

@@ -62,7 +62,8 @@ const ENTITIES: readonly EntityText[] = [
   {
     name: 'group',
     value: '{kind: "people" | "vehicles" | "buildings" | "animals", label?, members?: [placed unit ids]}',
-    sentence: 'a group of units, which lines name; its kind stays for good',
+    sentence:
+      'a group of units, which lines name; its kind stays for good and its id carries it: gp, gv, go or ga and a number the server assigns',
     example: {
       op: 'create',
       type: 'group',
@@ -80,7 +81,7 @@ const ENTITIES: readonly EntityText[] = [
     example: {
       op: 'create',
       type: 'unit',
-      value: { kind: 'person', seat: 1, job: 'carrier', at: { near: { seat: 1 } }, count: 5, group: 'g2' },
+      value: { kind: 'person', seat: 1, job: 'carrier', at: { near: { seat: 1 } }, count: 5, group: 'gp2' },
     },
     notes: [
       'An exact at is refused where the unit may not stand, naming why and the nearest node that takes it; near takes the nearest legal node to the anchor, count that many distinct ones. Units of one batch never stand on each other; what the batch deletes or moves away frees its ground.',
@@ -93,13 +94,14 @@ const ENTITIES: readonly EntityText[] = [
   {
     name: 'signal',
     value: '{label?}',
-    sentence: 'a signal slot that lines send to a seat and read',
+    sentence: "a signal that lines send to a seat's plan; its id sg<n> is its slot of the game's",
     example: { op: 'create', type: 'signal', as: '$attack', value: { label: 'Attack' } },
   },
   {
     name: 'tribute',
     value: '{label?}',
-    sentence: 'a tribute slot: an offer lines open, price and read the payment of',
+    sentence:
+      "a tribute: an offer lines open, price and read the payment of; its id tr<n> is its slot of the game's",
     example: { op: 'create', type: 'tribute', as: '$toll', value: { label: 'Toll' } },
   },
   {
@@ -112,7 +114,7 @@ const ENTITIES: readonly EntityText[] = [
   {
     name: 'page',
     value:
-      '{label, layout: [blocks]}, blocks from index 0 as find_things detail "json" prints a page: title and body {text, align?: "justify" | "center" | "right", color?: "dark" | "red" | "white" | "dimmed"}, signature {text}, speech {speaker, text}, picture {asset}, voice {assets: {"<language>": asset}}, blank {lines}, view {shows: {kind: "node", hx, hy} | {kind: "person" | "portrait", group}}; a text field takes a text id, $name or {"<language>": "words"}',
+      '{label, layout: [blocks]}, blocks from index 0 as find_things detail "json" prints a page: title and body {text, align?: "justify" | "center" | "right", color?: "dark" | "red" | "white" | "dimmed"}, signature {text}, speech {speaker, text}, picture {asset}, voice {assets: {"<language>": asset}}, blank {lines}, view {shows: {kind: "node", hx, hy} | {kind: "person" | "portrait", group: a people group}}; a text field takes a text id, $name or {"<language>": "words"}',
     sentence: 'a briefing page',
     example: {
       op: 'create',
@@ -126,7 +128,7 @@ const ENTITIES: readonly EntityText[] = [
           { kind: 'speech', speaker: { eng: 'Bjarni' }, text: { eng: 'Ready the boats.' } },
           { kind: 'blank', lines: 1 },
           { kind: 'view', shows: { kind: 'node', hx: 40, hy: 22 } },
-          { kind: 'view', shows: { kind: 'portrait', group: 'g1' } },
+          { kind: 'view', shows: { kind: 'portrait', group: 'gp1' } },
           { kind: 'picture', asset: '<asset id>' },
           { kind: 'voice', assets: { eng: '<asset id>' } },
           { kind: 'signature', text: { eng: 'Your jarl' } },
@@ -196,13 +198,13 @@ const ENTITIES: readonly EntityText[] = [
   {
     name: 'plan',
     value:
-      'id: the seat\'s number. replace: the whole plan {disabled?, planOnly?, switchedOff?, civilians?, idleArea?, conditions, tasks} as read_players detail "full" prints it, with if_match. Row ops: add_condition {id, as?: "$name", value: a row without slot}, add_task {id, value}, set_condition and set_task {id, index, expect, set}, remove_condition and remove_task {id, index, expect}',
-    sentence: "a computer seat's plan: conditions by slot and the tasks they switch on",
+      'id: the seat\'s number. replace: the whole plan {disabled?, planOnly?, switchedOff?, civilians?, idleArea?, conditions, tasks} as read_players detail "full" prints it, with if_match. Row ops: add_condition {id, as?: "$name", value: a row without its id}, add_task {id, value}, set_condition and set_task {id, index, expect, set}, remove_condition and remove_task {id, index, expect}',
+    sentence: "a computer seat's plan: conditions by id and the tasks they switch on",
     example: { op: 'add_condition', id: 2, as: '$t20', value: { kind: 'timeSinceStart', seconds: 1200 } },
     notes: [
-      'search_catalogue in "plan" gives each row kind. A task\'s condition and a combined condition\'s conditions take a slot, a $name of an earlier add_condition, "always" or "never". The server assigns a new condition\'s slot and prints it; a signalRaised takes its stored signal\'s slot.',
+      'search_catalogue in "plan" gives each row kind. A task\'s condition, a combined condition\'s conditions and a delay\'s of take a condition\'s id ("c3"), the signal of a signal condition ("sg1"), or a $name of an earlier add_condition; all but of also "always" or "never". The server assigns a new condition\'s id, its lowest free slot, and prints it; a signalRaised is named by its signal and takes its slot. A replace writes each condition\'s id.',
       "A new row starts from the editor's defaults (soldiers min 1 max 10, weight 10); set fields override them. A soldiers max of 0 writes no cap, a flag of false takes it off. An index reads the plan as earlier ops of the batch leave it.",
-      'Only a computer or mapAi seat takes a plan; the first plan of a computer seat makes it mapAi. remove_condition is refused while a task or condition names it.',
+      'Only a computer or mapAi seat takes a plan; the first plan of a computer seat makes it mapAi. remove_condition is refused while a task, a combined condition or a delay names it.',
       "A spawnPeople task written without tribe takes its seat's tribe, in add_task and in a replace.",
     ],
     terms: ['computer', 'ai', 'attack', 'defend', 'condition', 'task'],

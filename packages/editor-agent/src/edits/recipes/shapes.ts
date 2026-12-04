@@ -19,6 +19,7 @@ import {
   type Unlockable,
 } from '@open-northland/editor/rules';
 import {
+  GROUP_ID_PREFIXES,
   type GroupId,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
@@ -103,7 +104,7 @@ export const revealed = (named: string): Reader<RevealedArea> => orWord(place('a
 
 /** A group of `kind` the scope holds, or a new one under `named` that takes in placed units. */
 export function group(kind: MadeGroupKind, named: string): Reader<GroupChoice> {
-  const takes = `a ${kind} group id "g<n>" or $name, or a new group {"label"?, "members"?: [unit ids]}`;
+  const takes = `a ${kind} group id "${GROUP_ID_PREFIXES[kind]}<n>" or $name, or a new group {"label"?, "members"?: [unit ids]}`;
   const held = ref(kind, takes, kind);
   return reader(takes, (raw, path, context) => {
     if (typeof raw === 'string') {

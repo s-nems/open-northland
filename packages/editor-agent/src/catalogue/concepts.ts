@@ -36,12 +36,13 @@ function concepts(checkSeconds: number): readonly Concept[] {
     {
       name: 'require',
       sentence:
-        'require says how many conditions must hold: "all", "any", "half" (at least half, rounded up), "none", or "never" (the rule never fires).',
+        'require says how many conditions must hold: "all", "any", "half" (at least half, rounded up) or "none".',
       facts: [
         'Without conditions, "all", "half" and "none" hold and "any" does not.',
-        'Every condition is judged on each check, in order. A "never" rule is still judged, so other rules may read it.',
+        'Every condition is judged on each check, in order. A condition of kind never holds on no check: a rule that requires all of its conditions, never among them, never fires.',
+        'A rule off at the start, labelled by a run of hyphens ("--- Act 2 ---"), with no action and no condition but never, is a divider: the editor draws it as a line between rules and no check calls it never switched on.',
       ],
-      terms: ['all', 'any', 'half', 'none', 'never', 'conditions', 'and', 'or'],
+      terms: ['all', 'any', 'half', 'none', 'never', 'conditions', 'and', 'or', 'divider', 'separator'],
     },
     {
       name: 'active',
@@ -97,21 +98,23 @@ function concepts(checkSeconds: number): readonly Concept[] {
     {
       name: 'groups',
       sentence:
-        '"untagged" in a group field is every unit of that kind in no group, of every seat; "none" in a field that gives a group gives none and takes the units out of any.',
+        'A group id names its kind and number: gp people, gv vehicles, go buildings, ga animals; each kind numbers apart, so gp3 and gv3 are two groups.',
       facts: [
+        '"untaggedPeople", "untaggedVehicles", "untaggedBuildings" and "untaggedAnimals" in a group field stand for every unit of that kind never given a group, of every seat; "none" in a field that gives a group gives none and takes the units out of any; "keep" in a count leaves what it counts in the groups it has.',
+        'A field of several kinds, group(people|vehicles) in a signature, takes a group or untagged form of any kind it lists; that kind picks what the line does.',
         'An action on a group without living members does nothing.',
-        'peopleGone, vehiclesGone, buildingsGone and animalsGone hold while the group has no living member, also before anyone joined it.',
+        'groupGone holds while nothing of the group is left, also before anything joined it.',
         'Placing for, or handing to, a seat nobody plays does nothing.',
       ],
-      terms: ['group', 'untagged', 'none', 'keep', 'tag'],
+      terms: ['group', 'untagged', 'none', 'keep', 'tag', 'gp', 'gv', 'go', 'ga'],
     },
     {
       name: 'seats',
-      sentence: `Seats are 0..${SEAT_MAX}. "wild" in a seat field reads as no seat and in a wildSeat field is the owner of wild animals; "every" in an everySeat field is every existing player.`,
+      sentence: `Seats are 0..${SEAT_MAX}. A seat field takes a seat; "wild" in a wildSeat field is the owner of wild animals, "every" in an everySeat field every existing player.`,
       facts: [
-        '"any" is taken only by the seat field of some plan conditions: any seat but the plan\'s own.',
+        '"others" is taken only by the seat field of the plan conditions someoneInArea and buildingInArea: any seat but the plan\'s own.',
         'A seat out of the match (closed, or left empty in the lobby) has none of its start units or buildings placed. Its rules still run, but a line that places a unit for it or hands it something does nothing; other lines naming it (setStance, equipPeople) still run. An idle seat of a multiplayer map nobody took keeps its start units and receives nothing either.',
-        'So buildingsGone and peopleGone of its groups hold at once (a goal "destroy the buildings of g2" is won at the start), and seatDefeated never holds for it. Guard such a goal with a rule that checks the seat\'s units first.',
+        'So groupGone of its groups holds at once (a goal "destroy the buildings of go2" is won at the start), and seatDefeated never holds for it. Guard such a goal with a rule that checks the seat\'s units first.',
         `A seat is defeated (out) when the game finds it without a living grown man: a soldier counts, women, children and buildings do not, so destroying a headquarters defeats nobody. The check starts after the first minute and repeats about every ten seconds; a seat that gives up is out too. A seat that never dies (neverDies) is never out, and the eliminate ending does not wait for it.`,
         'In single player a room seat nobody takes is played by the computer, a human seat stands idle. read_players prints what each control means.',
       ],
@@ -120,7 +123,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'player',
         'wild',
         'every',
-        'any',
+        'others',
         'room',
         'lobby',
         'closed',
@@ -161,9 +164,9 @@ function concepts(checkSeconds: number): readonly Concept[] {
         "goodsAmount counts the goods a seat's buildings hold as their own: everything in a storage, home or tower, and of a workplace only what it makes, not the inputs delivered to it; built or not.",
       facts: [
         'Goods on the ground or carried by people count for none of the building conditions.',
-        "goodsAmountInBuildingGroup counts every slot of the group's buildings.",
+        "goodsAmountInGroup of a buildings group counts every slot of the group's buildings.",
         "goodsAmountInBuildingsInArea counts the own goods of the seat's finished buildings in range; goodsAmountInArea adds the piles on the ground in range, whoever's.",
-        'goodsAmountInVehicleGroup and goodsAmountInVehiclesInArea count the goods aboard the vehicles.',
+        'goodsAmountInGroup of a vehicles group and goodsAmountInVehiclesInArea count the goods aboard the vehicles.',
       ],
       terms: ['goods', 'stock', 'storage', 'store', 'warehouse', 'have', 'own', 'count', 'goodsAmount'],
     },
@@ -210,7 +213,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
       sentence:
         'Units attack only units and buildings of a seat their own seat holds "enemy" toward, and not while a lobby peace binds the two.',
       facts: [
-        "Soldiers sent by sendPeople march as on an attack order, and a plan's attack task marches its soldiers to a node; toward a neutral or friendly seat they fight nobody.",
+        "Soldiers sendGroup sends march as on an attack order, and a plan's attack task marches its soldiers to a node; toward a neutral or friendly seat they fight nobody.",
         'Write setStance {"from": their seat, "to": the target seat, "stance": "enemy"} first; a plan has a setStance task too. Stances are one way: each seat fights by its own stance.',
         'The stances at the start are apply_edits type stance, id "from->to", with mutual for both ways. The format has no teams: allies are friend both ways, enemies enemy.',
         "Seat 0's soldiers start no fight against seat 1 while 0 -> 1 is not enemy; the first blow seat 1 strikes makes 0 -> 1 enemy for good, and from then on 0 fights back. A computer seat neutral toward a seat that holds it enemy turns enemy on its own turn.",
@@ -226,7 +229,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'stance',
         'neutral',
         'hostile',
-        'sendPeople',
+        'sendGroup',
         'setStance',
         'locked',
         'hidden',
@@ -237,7 +240,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
     {
       name: 'spawns',
       sentence:
-        'spawnPerson and spawnPeople give a soldier its class weapon and no armour, a hero his own weapon, armour and shoes, any other person nothing.',
+        'spawnPeople gives a soldier its class weapon and no armour, a hero his own weapon, armour and shoes, any other person nothing.',
       facts: [
         "equipPeople gives a good to every living member of a group: write it after the spawn, naming the spawn's group.",
         "The attackWaves recipe's arming gives a troop its own group and writes an equipPeople line per good after its spawn; equipping a group arms the survivors of earlier waves again.",
@@ -252,7 +255,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'A herd roams by itself: its leader grazes in legs round a stay point that starts on its node, within the distances its species sets, and moves its range away from buildings unless the species ignores houses.',
         `The species wolves, lions, lionesses, ibexes and "evil_hares" attack unprovoked; bears and elephants fight back for a while after a blow; the others never fight. Only a grown herd leader looks for a victim, within ${ANIMAL_AGGRO_NODES} nodes of its stay point, and lets go past ${ANIMAL_LEASH_NODES}; the herd takes its leader's target.`,
         "It strikes the nearest of the first kind it finds: soldiers and heroes, then angry animals, then other people, then a seat's animals while angry. It never attacks buildings or vehicles, nor a person with the trait hiddenFromAnimals or invulnerable. A young animal of an attacking species attacks nobody.",
-        'Fields: seat "wild" for a wild animal (a seat owns a tame one, which does not keep the wild range); age "baby_animal" gives the young hit points; group names it for rules; behavior: fixedPlace keeps its range where it is, staysClose narrows it, neverBreeds, takesNoDamage (hunters leave it).',
+        'Fields: seat "wild" for a wild animal (a seat owns a tame one, which does not keep the wild range); age "young" gives the young hit points; into names its animals group for rules; behavior: fixedPlace keeps its range where it is, staysClose narrows it, neverBreeds, takesNoDamage (hunters leave it).',
         'No field sets a count, a territory or hit points: write one line per animal, at the node its territory starts from.',
       ],
       terms: [
@@ -291,12 +294,12 @@ function concepts(checkSeconds: number): readonly Concept[] {
     {
       name: 'plan',
       sentence:
-        "A computer seat's plan runs beside the game's computer player: conditions held by slot, and tasks that wait for one of them.",
+        "A computer seat's plan runs beside the game's computer player: conditions, each named by its id c<n> (a signal condition by its signal sg<n>), and tasks that wait for one of them.",
       facts: [
-        'A task names its condition by slot, or "always" or "never". defend and attack run while it holds; spawnPeople, setStance and disband run once it holds.',
+        'A task names its condition by that id or signal, or "always" or "never". defend and attack run while it holds; spawnPeople, setStance and disband run once it holds.',
         `The game checks a seat's plan every ${PLAN_CHECK_SECONDS} s of game time (someoneInArea and buildingInArea every ${PLAN_CHECK_SECONDS * SELDOM_CHECKS} s). It judges the tasks again only at the first check and at a check where some condition of the plan turned on or off, never at a check where nothing changed.`,
         'At such a check a spawnPeople task whose condition holds spawns its count; once: true lets it do so only the first time ever. setStance and disband run the first time and never again. A held defend or attack keeps its soldiers between checks, and each change gathers the attack bands anew.',
-        `Example: a timerCycle active 10 s, nothing else changing: the check it turns on is the only change in its window, so a spawnPeople task on it spawns its count once per window (2 swordsmen and 2 archers per cycle with two tasks of count 2); each other condition of the plan that turns on or off inside the window adds one more spawn. The active window spans about activeSeconds / ${PLAN_CHECK_SECONDS} checks.`,
+        `Example: a timerCycle on for 10 s, nothing else changing: the check it turns on is the only change in its window, so a spawnPeople task on it spawns its count once per window (2 swordsmen and 2 archers per cycle with two tasks of count 2); each other condition of the plan that turns on or off inside the window adds one more spawn. The window spans about onSeconds / ${PLAN_CHECK_SECONDS} checks.`,
         `The soldiers a plan shares: the seat's fighters and heroes who work in no building and ride nothing, the first ${PLAN_SOLDIER_LIST} of them.`,
         "Each pass the tasks whose condition holds share them by weight. First every attack task, and every defend task with min above 0 and a max, takes its weight's share of the soldiers still free, rounded, at most its max; a task whose share is below its min gets none this pass, and the others share again. Then the defend tasks with min 0 or no max share what is left.",
         'A share is counted from the soldiers alive at that pass, so no tool can tell it ahead: keep a min the seat can field, or it waits until enough soldiers are free.',
