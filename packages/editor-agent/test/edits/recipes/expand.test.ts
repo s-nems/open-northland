@@ -291,15 +291,38 @@ describe('a recipe op', () => {
     expect(documents(mapOf(ports).model)).toBe(before);
   });
 
-  it('tells a problem of the ops it expands into at the recipe op', async () => {
+  it('runs two recipes of one call as one undo step, each part under a label of its own', async () => {
+    const goal = {
+      op: 'recipe',
+      recipe: 'objective',
+      params: {
+        player: 0,
+        ask: { kind: 'goods', good: 'wood', amount: 20, area: { node: '4,2', range: 3 } },
+        reward: { kind: 'units', job: 'carrier', amount: 3, point: { node: '2,2' } },
+      },
+    };
+    const ports = recipePorts();
+    const { model, history } = mapOf(ports);
+    const before = documents(model);
+    const reply = await applyOps(ports, [goal, goal]);
+    expect(reply.isError, reply.text).toBe(false);
+    expect(reply.text).toContain('Applied 2 ops as one undo step: Recipe');
+    const labels = (kind: string) =>
+      model.main.script.places.filter((place) => place.kind === kind).map((place) => place.label);
+    expect(labels('area')).toEqual(expect.arrayContaining(['Objective', 'Objective (2)']));
+    expect(labels('point')).toEqual(expect.arrayContaining(['Objective', 'Objective (2)']));
+    history.undo();
+    expect(documents(model)).toBe(before);
+  });
+
+  it('labels a part apart from a place an earlier plain op of the call creates', async () => {
     const ports = recipePorts();
     const reply = await applyOps(ports, [
       { op: 'create', type: 'point', value: { node: '2,2', label: 'Gate' } },
       recipeExample('objective'),
     ]);
-    expect(reply.isError).toBe(true);
-    expect(refusal(reply.text)[1]).toMatch(
-      /^ops\[1\]\.expanded\[2\]\.value\.label {2}labelTaken {2}got "Gate"/,
-    );
+    expect(reply.isError, reply.text).toBe(false);
+    const points = mapOf(ports).model.main.script.places.filter((place) => place.kind === 'point');
+    expect(points.map((place) => place.label)).toEqual(expect.arrayContaining(['Gate', 'Gate (2)']));
   });
 });

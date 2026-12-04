@@ -97,6 +97,8 @@ export type Resolved =
 export interface Batch extends BatchInput {
   /** The batch's ops by index, null where the envelope was refused. */
   readonly ops: readonly (ParsedOp | null)[];
+  /** The id each create was allocated, by op index. */
+  readonly created: ReadonlyMap<number, string>;
   /** The ids past the first a create of several alike units makes, by op index. */
   readonly moreIds: ReadonlyMap<number, readonly string[]>;
   readonly batchNames: ReadonlyMap<string, BatchName>;
@@ -336,6 +338,7 @@ export function createBatch(
   return {
     ...input,
     ops,
+    created,
     moreIds,
     batchNames,
     deleted,

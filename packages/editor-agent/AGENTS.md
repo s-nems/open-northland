@@ -45,8 +45,8 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
   `stance`, `ending`, `module`, `start` and a seat's `plan`, whose row ops in `players/plan/` edit one
   row at a time through the editor's plan functions), the line ops that edit one rule's lines in
   place, every refusal code with its meaning in `codes.ts`. A recipe op (`recipes/`) runs the editor's
-  recipe on the scope, a stand-in for each thing of the batch it names by $name, and turns what it
-  wrote into plain ops appended to the batch, so names, refusals, the safety net and the one undo step
+  recipe on the scope with a stand-in for each thing the batch creates before it (`stub.ts`), and
+  turns what it wrote into plain ops appended to the batch (`plain-ops.ts`), so names, refusals, the safety net and the one undo step
   are the batch's own; `recipes/table.ts` holds each recipe's params, readers and catalogue text, and
   refuses by name the recipes that write the terrain or two scopes. A point or area written where nobody may
   stand earns a note naming the nearest node that takes a person; a plan earns notes on rows the game
