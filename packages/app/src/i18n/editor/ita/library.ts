@@ -33,6 +33,7 @@ export const library = {
     exportFile: 'Salva su file',
     remove: 'Elimina',
     restore: 'Ripristina',
+    showFolder: 'Apri la cartella delle mappe',
   },
   playTip: 'Apre la mappa e chiede se avviare la partita',
   playOpenTip: 'Chiede se avviare la partita sulla mappa aperta',
@@ -54,6 +55,8 @@ export const library = {
     keptChanged: "Le mappe cambiate nel frattempo in un'altra finestra sono rimaste dove sono ora.",
     failed:
       "Non è stato possibile cambiare l'elenco delle mappe. L'elenco mostra le mappe come sono salvate.",
+    trashed: 'La mappa «{name}» è nel cestino del sistema.',
+    notTrashed: "Il cestino del sistema non ha accettato la mappa, che è rimasta dov'era.",
   },
   copyFailed: {
     unreadable: 'Questa mappa non si può aprire, quindi non si può duplicare.',
@@ -75,6 +78,11 @@ export const library = {
     },
     confirm: 'Elimina per sempre',
     cancel: 'Annulla',
+  },
+  removeToTrash: {
+    title: 'Eliminare la mappa «{name}»?',
+    body: 'La mappa finisce nel cestino del sistema.',
+    confirm: 'Elimina',
   },
   removeMissing: {
     title: 'Eliminare per sempre la mappa «{name}»?',

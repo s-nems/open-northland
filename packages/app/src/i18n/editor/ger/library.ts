@@ -33,6 +33,7 @@ export const library = {
     exportFile: 'In Datei speichern',
     remove: 'Entfernen',
     restore: 'Wiederherstellen',
+    showFolder: 'Kartenordner öffnen',
   },
   playTip: 'Öffnet die Karte und fragt nach dem Spielstart',
   playOpenTip: 'Fragt nach dem Spielstart auf der geöffneten Karte',
@@ -55,6 +56,8 @@ export const library = {
       'Karten, die inzwischen in einem anderen Fenster geändert wurden, blieben, wo sie jetzt sind.',
     failed:
       'Die Kartenliste ließ sich nicht ändern. Die Liste zeigt die Karten so, wie sie gespeichert sind.',
+    trashed: 'Die Karte „{name}“ liegt im Papierkorb des Systems.',
+    notTrashed: 'Der Papierkorb des Systems hat die Karte nicht angenommen, sie bleibt, wo sie war.',
   },
   copyFailed: {
     unreadable: 'Diese Karte lässt sich nicht öffnen, deshalb lässt sie sich nicht duplizieren.',
@@ -76,6 +79,11 @@ export const library = {
     },
     confirm: 'Endgültig entfernen',
     cancel: 'Abbrechen',
+  },
+  removeToTrash: {
+    title: 'Karte „{name}“ entfernen?',
+    body: 'Die Karte kommt in den Papierkorb des Systems.',
+    confirm: 'Entfernen',
   },
   removeMissing: {
     title: 'Karte „{name}“ endgültig entfernen?',

@@ -58,6 +58,9 @@ export interface LibraryDeps {
   /** Whether the browser promised to keep the library: false when it may evict it, null where nobody
    *  asks it. */
   readonly kept: () => Promise<boolean | null>;
+  /** The desktop's folder of the author's maps, which the system's file manager shows; a map removed
+   *  goes to the system's trash in place of the library's bin. Null in a browser. */
+  readonly mapsFolder: { readonly show: () => Promise<void> } | null;
   /** Opens map `mapId` in place of the open one, after asking where the open one is not saved. */
   readonly open: (mapId: string) => void;
   /** „Zagraj” on map `mapId`: on the open map at once, on another once it opened in its place. */
@@ -91,7 +94,8 @@ export interface Library {
 /**
  * „Moje mapy”: a card for each of the author's maps, with
  * search and two orders, „Otwórz”, „Powiel” and „Usuń” into the bin, which keeps a map
- * `BIN_KEEPS_DAYS` days and gives it back with „Przywróć”. It reads the records alone, so hundreds of
+ * `BIN_KEEPS_DAYS` days and gives it back with „Przywróć”; on the desktop „Usuń” sends it to the
+ * system's trash, and no bin shows. It reads the records alone, so hundreds of
  * maps open at once. Every write is made against the map as the list showed it, so a map another
  * window changed since is left alone and the list shows it again as it is.
  */
@@ -197,6 +201,9 @@ export function createLibrary(deps: LibraryDeps): Library {
     action(first.newMap.title, true, () => deps.start.newMap());
     action(first.gameMaps.title, false, () => deps.start.copyGameMap());
     actions.append(load.fileButton, load.folderButton);
+    const { mapsFolder } = deps;
+    if (mapsFolder !== null)
+      action(own.action.showFolder, false, () => void mapsFolder.show().catch(() => toast(own.toast.failed)));
     // A file dropped beside the window is taken too, so the browser never opens it in the editor's place.
     load.watchDrops(host.element, host.window);
     const bar = element('div', 'editor-library__bar');
@@ -219,6 +226,7 @@ export function createLibrary(deps: LibraryDeps): Library {
       return { each, press };
     });
     const binToggle = button('on-button editor-library__bin');
+    setHidden(binToggle, deps.mapsFolder !== null);
     setTip(binToggle, formatMessage(own.binTip, { days: BIN_KEEPS_DAYS }));
     binToggle.addEventListener('click', () => {
       binShown = !binShown;

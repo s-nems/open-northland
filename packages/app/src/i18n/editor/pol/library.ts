@@ -33,6 +33,7 @@ export const library = {
     exportFile: 'Zapisz do pliku',
     remove: 'Usuń',
     restore: 'Przywróć',
+    showFolder: 'Otwórz folder map',
   },
   playTip: 'Otwiera mapę i pyta o start gry',
   playOpenTip: 'Pyta o start gry na otwartej mapie',
@@ -53,6 +54,8 @@ export const library = {
       'Tę mapę zmieniono w międzyczasie w innym oknie, więc zostawiłem ją w spokoju. Lista pokazuje ją taką, jaka jest teraz.',
     keptChanged: 'Mapy zmienione w międzyczasie w innym oknie zostały tam, gdzie są teraz.',
     failed: 'Nie udało się zmienić listy map. Lista pokazuje mapy tak, jak są zapisane.',
+    trashed: 'Mapa „{name}” jest w koszu systemowym.',
+    notTrashed: 'Kosz systemowy nie przyjął mapy, więc została na miejscu.',
   },
   copyFailed: {
     unreadable: 'Tej mapy nie da się otworzyć, więc nie da się jej powielić.',
@@ -73,6 +76,11 @@ export const library = {
     },
     confirm: 'Usuń na zawsze',
     cancel: 'Anuluj',
+  },
+  removeToTrash: {
+    title: 'Usunąć mapę „{name}”?',
+    body: 'Mapa trafi do kosza systemowego.',
+    confirm: 'Usuń',
   },
   removeMissing: {
     title: 'Usunąć mapę „{name}” na zawsze?',

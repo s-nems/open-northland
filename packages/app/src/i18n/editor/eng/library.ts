@@ -33,6 +33,7 @@ export const library = {
     exportFile: 'Save to file',
     remove: 'Remove',
     restore: 'Restore',
+    showFolder: 'Open maps folder',
   },
   playTip: 'Opens the map and asks about the game start',
   playOpenTip: 'Asks about the game start on the open map',
@@ -53,6 +54,8 @@ export const library = {
       'This map was changed in another window in the meantime, so it was left alone. The list shows it as it is now.',
     keptChanged: 'Maps changed in another window in the meantime stayed where they are now.',
     failed: 'The map list could not be changed. The list shows the maps as they are saved.',
+    trashed: 'The map "{name}" is in the system trash.',
+    notTrashed: 'The system trash did not take the map, so it stayed where it was.',
   },
   copyFailed: {
     unreadable: 'This map cannot be opened, so it cannot be duplicated.',
@@ -73,6 +76,11 @@ export const library = {
     },
     confirm: 'Remove for good',
     cancel: 'Cancel',
+  },
+  removeToTrash: {
+    title: 'Remove the map "{name}"?',
+    body: 'The map goes to the system trash.',
+    confirm: 'Remove',
   },
   removeMissing: {
     title: 'Remove the map "{name}" for good?',

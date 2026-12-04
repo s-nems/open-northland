@@ -9,6 +9,7 @@ import { createEntryExit } from '../../view/runtime/entry-exit.js';
 import { haltOnMissingContent } from '../../view/runtime/world/bootstrap.js';
 import { newMapSearch, openingSearch } from '../address.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
+import { shownMapsFolder } from '../library/maps-folder.js';
 import { listedTitles } from '../save/copy-name.js';
 import { copyStamp } from '../save/open.js';
 import { libraryKept } from '../save/persist.js';
@@ -49,6 +50,7 @@ export async function openFirstScreen(canvas: HTMLCanvasElement, words: EditorMe
       revision,
       now: () => Date.now(),
       kept: () => libraryKept(),
+      mapsFolder: shownMapsFolder(),
     },
     open: (id, play = false) => leave(openingSearch(id, play, carriedParams())),
     create: (request) => leave(newMapSearch(request, carriedParams())),

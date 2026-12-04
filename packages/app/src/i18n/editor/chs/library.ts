@@ -31,6 +31,7 @@ export const library = {
     exportFile: '保存到文件',
     remove: '删除',
     restore: '恢复',
+    showFolder: '打开地图文件夹',
   },
   playTip: '打开地图并询问是否开始游戏',
   playOpenTip: '询问是否在已打开的地图上开始游戏',
@@ -50,6 +51,8 @@ export const library = {
     changed: '这张地图在此期间已在另一个窗口中更改，因此没有改动它。列表显示的是它现在的样子。',
     keptChanged: '在此期间于另一个窗口中更改的地图保持现状。',
     failed: '无法更改地图列表。列表显示的是已保存的地图。',
+    trashed: '地图“{name}”已移到系统回收站。',
+    notTrashed: '系统回收站没有接收这张地图，它留在了原处。',
   },
   copyFailed: {
     unreadable: '这张地图无法打开，因此无法复制。',
@@ -70,6 +73,11 @@ export const library = {
     },
     confirm: '永久删除',
     cancel: '取消',
+  },
+  removeToTrash: {
+    title: '删除地图“{name}”？',
+    body: '该地图会移到系统回收站。',
+    confirm: '删除',
   },
   removeMissing: {
     title: '永久删除地图“{name}”？',

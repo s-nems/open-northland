@@ -220,7 +220,7 @@ export interface EditorShellDeps {
   /** What „Moje mapy” reads and writes through. */
   readonly library: Pick<
     LibraryDeps,
-    'store' | 'gameMapName' | 'worker' | 'kept' | 'revision' | 'now' | 'takenTitles'
+    'store' | 'gameMapName' | 'worker' | 'kept' | 'mapsFolder' | 'revision' | 'now' | 'takenTitles'
   >;
   /** What the shell says as it opens, as a toast: why the view was built anew; null for nothing. */
   readonly notice: ShellNotice | null;

@@ -31,6 +31,7 @@ export const library = {
     exportFile: '儲存到檔案',
     remove: '刪除',
     restore: '還原',
+    showFolder: '開啟地圖資料夾',
   },
   playTip: '開啟地圖並詢問是否開始遊戲',
   playOpenTip: '詢問是否在已開啟的地圖上開始遊戲',
@@ -50,6 +51,8 @@ export const library = {
     changed: '這張地圖在此期間已在另一個視窗中變更，因此沒有改動它。清單顯示的是它現在的樣子。',
     keptChanged: '在此期間於另一個視窗中變更的地圖保持現狀。',
     failed: '無法變更地圖清單。清單顯示的是已儲存的地圖。',
+    trashed: '地圖「{name}」已移到系統資源回收筒。',
+    notTrashed: '系統資源回收筒沒有接收這張地圖，它留在了原處。',
   },
   copyFailed: {
     unreadable: '這張地圖無法開啟，因此無法複製。',
@@ -70,6 +73,11 @@ export const library = {
     },
     confirm: '永久刪除',
     cancel: '取消',
+  },
+  removeToTrash: {
+    title: '刪除地圖「{name}」？',
+    body: '該地圖會移到系統資源回收筒。',
+    confirm: '刪除',
   },
   removeMissing: {
     title: '永久刪除地圖「{name}」？',

@@ -1,6 +1,11 @@
 import type { MapTextLanguage } from '@open-northland/data';
 import { refusalText } from '../../content/map/refusal-text.js';
-import { InstalledMapChangedError, type InstalledMapRecord } from '../../content/map-source/installed.js';
+import {
+  InstalledMapChangedError,
+  type InstalledMapRecord,
+  MapNotTrashedError,
+} from '../../content/map-source/installed.js';
+import type { InstalledMapStore } from '../../content/map-source/store.js';
 import { localizedMapText } from '../../game/map/strings.js';
 import { joinSentences } from '../../i18n/editor/index.js';
 import { countText, formatMessage, messages } from '../../i18n/index.js';
@@ -34,6 +39,7 @@ export interface CardActionsDeps
     | 'now'
     | 'open'
     | 'play'
+    | 'mapsFolder'
   > {
   readonly tag: string;
   /** The language a map's title shows in. */
@@ -110,13 +116,14 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
     else told(ended);
     await refresh();
   }
-  /** Asks before a step that removes for good, opening on „Anuluj”; `choices` stand between „Anuluj”
-   *  and the step. */
+  /** Asks before a step that removes a map, opening on „Anuluj”; `choices` stand between „Anuluj” and
+   *  the step, which `confirm` names. */
   function ask(
     title: string,
     body: string,
     run: () => Promise<void>,
     choices: readonly DialogAction[] = [],
+    confirm: string = own.bin.confirm,
   ): void {
     const question = openEditorDialog({
       title,
@@ -126,13 +133,24 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
       actions: {
         cancel: own.bin.cancel,
         choices,
-        primary: { label: own.bin.confirm, run: () => void run() },
+        primary: { label: confirm, run: () => void run() },
         startOn: 'cancel',
         danger: true,
       },
     });
     const text = noteLine(body);
     question.body.append(text);
+  }
+
+  async function removeToTrash(store: InstalledMapStore, card: MapCard): Promise<void> {
+    try {
+      await store.remove(card.record.entryId, card.record.revision);
+      toast(formatMessage(own.toast.trashed, { name: nameOf(card.name) }));
+    } catch (error) {
+      if (error instanceof MapNotTrashedError) toast(own.toast.notTrashed);
+      else told(error instanceof InstalledMapChangedError ? 'changed' : 'failed');
+    }
+    await refresh();
   }
 
   return {
@@ -224,6 +242,13 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
     async remove(card) {
       const store = deps.store();
       if (store === null) return;
+      // On the desktop a map leaves through the system's trash, its folder and versions with it.
+      if (deps.mapsFolder !== null) {
+        const words = own.removeToTrash;
+        const title = formatMessage(words.title, { name: nameOf(card.name) });
+        ask(title, words.body, () => removeToTrash(store, card), [], words.confirm);
+        return;
+      }
       // A map whose files are gone cannot be kept whole in the bin: it leaves for good, after a question.
       if (card.missing !== null && card.missing.length > 0) {
         ask(

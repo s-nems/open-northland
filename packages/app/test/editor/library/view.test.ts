@@ -111,6 +111,7 @@ async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> 
     revision: storeRevision,
     now: () => NOW,
     kept: async () => false,
+    mapsFolder: null,
     open: (mapId) => opened.push(mapId),
     play: (mapId) => played.push(mapId),
     start: { newMap: () => started.push('newMap'), copyGameMap: () => started.push('copyGameMap') },
@@ -190,6 +191,25 @@ describe('„Moje mapy”', () => {
     // The toast's button left with the toast: the keyboard is on the map brought back.
     await vi.waitFor(() => expect(cardOf(OTHER_ID)?.contains(document.activeElement)).toBe(true));
     expect((await store.list()).every((record) => record.editor?.binnedAt === null)).toBe(true);
+  });
+
+  it('on the desktop sends a map to the system trash after asking, offers its folder and no bin', async () => {
+    let shown = 0;
+    const { library, store } = await twoMaps(() => ({ mapsFolder: { show: async () => void shown++ } }));
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    expect(document.querySelector('.editor-library__bin')?.hasAttribute('hidden')).toBe(true);
+    press(document.querySelector('.editor-library__actions') ?? undefined, 'Otwórz folder map');
+    expect(shown).toBe(1);
+    press(cardOf(OTHER_ID), 'Usuń');
+    const question = [...document.querySelectorAll('dialog')].at(-1);
+    expect(question?.textContent).toContain('Mapa trafi do kosza systemowego.');
+    press(question, 'Usuń');
+    await vi.waitFor(() => expect(cards()).toHaveLength(1));
+    expect((await store.list()).map((record) => record.mapId)).toEqual([COPY_ID]);
+    expect(document.querySelector('.editor-library .editor-toast')?.textContent).toContain(
+      'w koszu systemowym',
+    );
   });
 
   it('empties the bin only after asking, and lets a map go once its time there ran out', async () => {
@@ -505,6 +525,7 @@ describe('„Moje mapy”', () => {
       revision: storeRevision,
       now: () => NOW,
       kept: async () => null,
+      mapsFolder: null,
       open: () => undefined,
       play: () => undefined,
       start: { newMap: () => undefined, copyGameMap: () => undefined },
