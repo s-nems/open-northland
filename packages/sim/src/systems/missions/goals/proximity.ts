@@ -1,3 +1,4 @@
+import { UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import {
   Building,
   isAboardVehicle,
@@ -16,13 +17,12 @@ import { type HalfCellNode, hexDistance } from '../../../nav/halfcell.js';
 import type { ContentContext } from '../../context.js';
 import { isHeroJob, isSoldierJob } from '../../readviews/index.js';
 import { vehicleIndex } from '../../vehicles/registry.js';
-import { groupsWithinRange } from '../nearby.js';
+import { missionGroupsNear, nearAny } from '../nearby.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
 import {
   carriedPoint,
   isMissionAnimal,
-  missionHouses,
   missionHumans,
   ownedBy,
   someMissionMember,
@@ -34,7 +34,8 @@ import { neededMatches } from './count.js';
  * The range goals: every one measures in map points through `hexDistance`, and every one holds on the
  * first match rather than counting, except the four that carry an `amount`.
  *
- * A goal keyed on an object id reads the id index, id 0 the kind's store (`missionMembers`). One keyed
+ * A goal keyed on an object id reads the id index, id 0 the kind's store (`missionMembers`); a goal
+ * between two groups indexes the named one and walks the untagged one to its first match. One keyed
  * on a player walks the population once:
  * the region index maintains itself against a store generation on the promise that a member never
  * moves, which a walking human breaks, so these goals scan rather than index.
@@ -78,9 +79,12 @@ export function humansNearHumans(
   world: World,
   op: Extract<MissionGoalOp, { opcode: 'FindHumansByHumans' }>,
 ): boolean {
-  const others = missionHumans(world, op.otherHumanId);
-  if (others.length === 0) return false;
-  return groupsWithinRange(world, missionHumans(world, op.humanId), others, op.range);
+  return missionGroupsNear(
+    world,
+    { kind: 'human', id: op.humanId },
+    { kind: 'human', id: op.otherHumanId },
+    op.range,
+  );
 }
 
 /** Any human with the id stands within `range` of any house with the object id. */
@@ -88,21 +92,29 @@ export function humansNearHouses(
   world: World,
   op: Extract<MissionGoalOp, { opcode: 'FindHousesByHumans' }>,
 ): boolean {
-  const houses = missionHouses(world, op.objectId);
-  if (houses.length === 0) return false;
-  return groupsWithinRange(world, missionHumans(world, op.humanId), houses, op.range);
+  return missionGroupsNear(
+    world,
+    { kind: 'human', id: op.humanId },
+    { kind: 'house', id: op.objectId },
+    op.range,
+  );
 }
 
 /** Any human with the id has a human or vehicle of the player within `range` of it. The metric is
- *  symmetric, so the few marked humans are indexed and the population walked once, allocating nothing
- *  for it. */
+ *  symmetric, so the marked humans are indexed and the player's units walked once; the untagged humans,
+ *  nearly all of them, are walked against an index of the player's units instead. */
 export function playerNearHumans(
   world: World,
   op: Extract<MissionGoalOp, { opcode: 'FindHumansByPlayersMM' }>,
 ): boolean {
-  const marked = missionHumans(world, op.humanId);
-  if (marked.length === 0) return false;
-  return groupsWithinRange(world, playerMoveables(world, op.player), marked, op.range);
+  if (op.humanId === UNTAGGED_GROUP_NUMBER) {
+    const near = nearAny(world, playerMoveables(world, op.player), op.range);
+    return near !== undefined && someMissionMember(world, 'human', op.humanId, near);
+  }
+  const near = nearAny(world, missionHumans(world, op.humanId), op.range);
+  if (near === undefined) return false;
+  for (const e of playerMoveables(world, op.player)) if (near(e)) return true;
+  return false;
 }
 
 function* playerMoveables(world: World, player: number): Generator<Entity> {

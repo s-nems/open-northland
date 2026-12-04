@@ -9,7 +9,6 @@ import {
   Person,
   Position,
   Rider,
-  Settler,
   Vehicle,
 } from '../../components/index.js';
 import type { Component, Entity, World } from '../../ecs/world.js';
@@ -17,6 +16,7 @@ import { type HalfCellNode, hexDistance, nodeOfPosition } from '../../nav/halfce
 import { vehicleStandNode } from '../footprint/index.js';
 import { vehicleIndex } from '../vehicles/registry.js';
 import { missionObjects } from './object-index.js';
+import { untaggedAnimals } from './untagged-animals.js';
 
 /** The map point an entity stands on; an entity with no position is nowhere. */
 export function entityPoint(world: World, e: Entity): HalfCellNode | undefined {
@@ -41,13 +41,11 @@ const IS_KIND: Readonly<Record<MissionKind, (world: World, e: Entity) => boolean
   house: (world, e) => world.has(e, Building),
   animal: isMissionAnimal,
 };
-/** The store every unit of a kind carries, which the untagged ones are walked from. An animal is a
- *  settler that is no person. */
-const KIND_STORES: Readonly<Record<MissionKind, Component<unknown>>> = {
+/** The store every untagged human or house is walked from; an untagged vehicle or animal has its own
+ *  list. */
+const KIND_STORES: Readonly<Record<Exclude<MissionKind, 'vehicle' | 'animal'>, Component<unknown>>> = {
   human: Person,
-  vehicle: Vehicle,
   house: Building,
-  animal: Settler,
 };
 
 /** The mission object id `e` carries: {@link UNTAGGED_GROUP_NUMBER} for a unit never given one, which
@@ -56,27 +54,26 @@ export function missionIdOf(world: World, e: Entity): number {
   return world.tryGet(e, MissionObjectId)?.id ?? UNTAGGED_GROUP_NUMBER;
 }
 
-function untaggedOf(world: World, kind: MissionKind, e: Entity): boolean {
-  return !world.has(e, MissionObjectId) && IS_KIND[kind](world, e);
-}
+const untagged = (world: World, e: Entity): boolean => !world.has(e, MissionObjectId);
 
 /**
  * The units of `kind` a script line's id names, ascending by entity id; a fresh array, so a caller may
  * remove or re-stamp what it got back. Original behavior: every lookup compares the unit's own id with
  * the line's by equality, with no exception for 0 and no player filter, so id 0 names every unit of the
- * kind never given an id, of every player. The id index holds no such unit, so id 0 walks the kind's
- * store: the vehicle index keys its untagged vehicles, every other kind is walked once per lookup.
+ * kind never given an id, of every player. The id index holds no such unit: the vehicle index keys its
+ * untagged vehicles, the untagged animals keep a list of their own, and a human or house store is
+ * walked once per lookup.
  */
 export function missionMembers(world: World, kind: MissionKind, id: number): Entity[] {
   if (kind === 'vehicle') return [...vehicleIndex(world).withMissionId(id)];
   if (id !== UNTAGGED_GROUP_NUMBER) return missionObjects(world, id).filter((e) => IS_KIND[kind](world, e));
-  return world.canonicalQuery(KIND_STORES[kind]).filter((e) => untaggedOf(world, kind, e));
+  if (kind === 'animal') return [...untaggedAnimals(world)];
+  return world.canonicalQuery(KIND_STORES[kind]).filter((e) => untagged(world, e));
 }
 
 /**
  * Whether some unit of `kind` the id names passes `test`, stopping at the first that does; in no
- * particular order, so only for a test whose answer no order changes. Id 0 walks the kind's store and
- * allocates nothing for it.
+ * particular order, so only for a test whose answer no order changes. Id 0 allocates nothing.
  */
 export function someMissionMember(
   world: World,
@@ -89,7 +86,8 @@ export function someMissionMember(
     for (const e of missionObjects(world, id)) if (IS_KIND[kind](world, e) && test(e)) return true;
     return false;
   }
-  for (const e of world.query(KIND_STORES[kind])) if (untaggedOf(world, kind, e) && test(e)) return true;
+  if (kind === 'animal') return untaggedAnimals(world).some(test);
+  for (const e of world.query(KIND_STORES[kind])) if (untagged(world, e) && test(e)) return true;
   return false;
 }
 

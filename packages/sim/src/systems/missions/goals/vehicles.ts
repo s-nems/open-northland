@@ -4,17 +4,10 @@ import type { Entity, World } from '../../../ecs/world.js';
 import type { HalfCellNode } from '../../../nav/halfcell.js';
 import { vehicleIndex } from '../../vehicles/registry.js';
 import { vehicleStockGood } from '../../vehicles/stock.js';
-import { groupsWithinRange } from '../nearby.js';
+import { missionGroupsNear } from '../nearby.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
-import {
-  missionHouses,
-  missionHumans,
-  missionIdOf,
-  missionVehicles,
-  someMissionMember,
-  withinRange,
-} from '../targets.js';
+import { missionIdOf, someMissionMember, withinRange } from '../targets.js';
 import { groupOnExploredPoint } from './explored.js';
 
 // The vehicle goals of docs/formats/MISSIONS.md: each reads the vehicle index or the id index and
@@ -63,9 +56,12 @@ export function vehiclesNearHumans(
   world: World,
   op: Extract<MissionGoalOp, { opcode: 'FindHumansByVehicles' }>,
 ): boolean {
-  const humans = missionHumans(world, op.humanId);
-  if (humans.length === 0) return false;
-  return groupsWithinRange(world, missionVehicles(world, op.vehicleId), humans, op.range);
+  return missionGroupsNear(
+    world,
+    { kind: 'vehicle', id: op.vehicleId },
+    { kind: 'human', id: op.humanId },
+    op.range,
+  );
 }
 
 /** Any vehicle with id A stands within `range` of any vehicle with id B. */
@@ -73,9 +69,12 @@ export function vehiclesNearVehicles(
   world: World,
   op: Extract<MissionGoalOp, { opcode: 'FindVehiclesByVehicles' }>,
 ): boolean {
-  const others = missionVehicles(world, op.otherVehicleId);
-  if (others.length === 0) return false;
-  return groupsWithinRange(world, missionVehicles(world, op.vehicleId), others, op.range);
+  return missionGroupsNear(
+    world,
+    { kind: 'vehicle', id: op.vehicleId },
+    { kind: 'vehicle', id: op.otherVehicleId },
+    op.range,
+  );
 }
 
 /** Any vehicle with id A stands within `range` of any house with the object id. */
@@ -83,9 +82,12 @@ export function vehiclesNearHouses(
   world: World,
   op: Extract<MissionGoalOp, { opcode: 'FindHousesByVehicles' }>,
 ): boolean {
-  const houses = missionHouses(world, op.objectId);
-  if (houses.length === 0) return false;
-  return groupsWithinRange(world, missionVehicles(world, op.vehicleId), houses, op.range);
+  return missionGroupsNear(
+    world,
+    { kind: 'vehicle', id: op.vehicleId },
+    { kind: 'house', id: op.objectId },
+    op.range,
+  );
 }
 
 /** Every human with the id is aboard a vehicle carrying the vehicle id; nobody with the id holds

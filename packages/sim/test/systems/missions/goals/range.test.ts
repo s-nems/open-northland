@@ -1,3 +1,4 @@
+import { UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   missionRecords,
@@ -250,6 +251,32 @@ describe('FindHumansByHumans', () => {
   });
 });
 
+describe('FindHumansByHumans with the untagged on either side', () => {
+  const sides = [
+    { humanId: HERE, otherHumanId: UNTAGGED_GROUP_NUMBER },
+    { humanId: UNTAGGED_GROUP_NUMBER, otherHumanId: HERE },
+  ];
+
+  it('holds for any human of any player without an id near the group, whichever side it is', () => {
+    for (const side of sides) {
+      const sim = goalSim({ opcode: 'FindHumansByHumans', ...side, range: AREA });
+      spawn(sim, { player: OWNER, missionId: HERE });
+      spawn(sim, { player: OWNER + 1, at: FAR });
+      spawn(sim, { player: OWNER + 1, at: NEAR_POINT });
+      expect(judged(sim)).toBe(true);
+    }
+  });
+
+  it('does not hold while every human without an id stands apart', () => {
+    for (const side of sides) {
+      const sim = goalSim({ opcode: 'FindHumansByHumans', ...side, range: AREA });
+      spawn(sim, { player: OWNER, missionId: HERE });
+      spawn(sim, { player: OWNER + 1, at: FAR });
+      expect(judged(sim)).toBe(false);
+    }
+  });
+});
+
 describe('FindHumansByPlayersMM', () => {
   const goal: Extract<MissionGoalOp, { opcode: 'FindHumansByPlayersMM' }> = {
     opcode: 'FindHumansByPlayersMM',
@@ -270,6 +297,21 @@ describe('FindHumansByPlayersMM', () => {
     spawn(sim, { player: OWNER, missionId: HERE });
     spawn(sim, { player: OWNER + 1, at: FAR });
     expect(judged(sim)).toBe(false);
+  });
+
+  it('with id 0 holds for the player reaching any human without an id', () => {
+    const untagged = { ...goal, humanId: UNTAGGED_GROUP_NUMBER };
+    const near = goalSim(untagged);
+    spawn(near, { player: OWNER, missionId: HERE, at: FAR });
+    spawn(near, { player: OWNER, at: NEAR_POINT });
+    // The player's own human carries an id, or it would be one of the untagged it has to reach.
+    spawn(near, { player: OWNER + 1, missionId: THERE });
+    expect(judged(near)).toBe(true);
+    const apart = goalSim(untagged);
+    spawn(apart, { player: OWNER, missionId: HERE });
+    spawn(apart, { player: OWNER, at: FAR });
+    spawn(apart, { player: OWNER + 1, missionId: THERE });
+    expect(judged(apart)).toBe(false);
   });
 });
 

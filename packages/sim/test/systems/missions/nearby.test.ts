@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Position } from '../../../src/components/index.js';
+import type { Entity } from '../../../src/ecs/world.js';
 import { World } from '../../../src/ecs/world.js';
 import { hexDistance, positionOfNode } from '../../../src/nav/halfcell.js';
-import { groupsWithinRange } from '../../../src/systems/missions/nearby.js';
+import { nearAny } from '../../../src/systems/missions/nearby.js';
+
+/** Whether some source stands within `range` of some target, through the targets' index. */
+function groupsWithinRange(world: World, sources: Entity[], targets: Entity[], range: number): boolean {
+  const near = nearAny(world, targets, range);
+  return near !== undefined && sources.some(near);
+}
 
 function placed(world: World, hx: number, hy: number) {
   const e = world.create();
