@@ -1,6 +1,5 @@
 import {
   ATTACH_ROLE,
-  type AuthoredBuildingGraphics,
   contentJoins,
   type MapHumanName,
   type MapHumanPalette,
@@ -28,8 +27,6 @@ export type AuthoredPlacement =
   | { kind: 'signpost'; x: number; y: number; owner: number }
   | {
       kind: 'building';
-      /** The decoded body choices, which the sim never sees. */
-      graphics?: readonly AuthoredBuildingGraphics[];
       /** The look's row in `buildingLooks`, the house the sim places. */
       look: number;
       /** The look's stage the house stands at. */
@@ -176,7 +173,6 @@ export function resolveAuthoredPlacements(
     });
     placements.push({
       kind: 'building',
-      ...(house.graphics !== undefined ? { graphics: house.graphics } : {}),
       look: house.look,
       stage: house.stage,
       typeId: house.typeId,

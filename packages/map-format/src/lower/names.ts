@@ -17,7 +17,7 @@ import { ScriptNotLowered } from './refusal.js';
 /** The content rows a script document's names are lowered through: the rows the content joins, the
  *  building looks and the people table read, and the experience tracks. */
 export type LoweringRows = JoinedLanes<AuthoredJoinRows, PeopleRows> &
-  Pick<BuildingLookRows, 'buildingBobs' | 'buildingFlagPoints' | 'buildingSets' | 'buildingLooks'> & {
+  Pick<BuildingLookRows, 'buildingSets' | 'buildingLooks'> & {
     readonly jobExperience?: readonly { readonly typeId?: number; readonly id?: string }[];
   };
 
@@ -34,7 +34,6 @@ type RowOf<Rows, Lane> = Lane extends keyof Rows
 /** Every table the lowering reads, so a table it gains is a compile error here. */
 const LOWERING_TABLES: Readonly<Record<keyof LoweringRows, true>> = {
   buildingBobs: true,
-  buildingFlagPoints: true,
   buildingSets: true,
   buildingLooks: true,
   buildings: true,

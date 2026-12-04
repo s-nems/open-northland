@@ -10,11 +10,6 @@ const TEMPLE = 30;
 const WALL = 56;
 /** The frank church's row in {@link ROWS}' `buildingLooks`. */
 const CHURCH_LOOK = 6;
-const CHURCH_FLAG = { x: 4, y: -20 };
-
-function bob(tribeId: number, editName: string, level: number, typeId: number, paletteName = 'house01') {
-  return { tribeId, editName, level, typeId, bmd: `${editName}.bmd`, paletteName, bobId: level };
-}
 
 const ROWS: BuildingLookRows = {
   buildings: [
@@ -69,27 +64,12 @@ const ROWS: BuildingLookRows = {
     },
     { set: 'walls', typeId: WALL, record: { tribeId: VIKING, editName: 'Mur h' }, stageLevels: [0] },
   ],
-  buildingBobs: [
-    bob(VIKING, 'viking home', 0, HOME_0),
-    bob(VIKING, 'viking home', 1, HOME_1),
-    bob(VIKING, 'viking headquarters', 0, HEADQUARTERS),
-    bob(VIKING, 'viking hall', 0, HEADQUARTERS),
-    bob(FRANK, 'frank palace', 0, HEADQUARTERS),
-    bob(FRANK, 'frank castle', 0, HEADQUARTERS),
-    bob(FRANK, 'frank church', 0, TEMPLE),
-    bob(FRANK, 'frank church', 1, TEMPLE),
-    bob(FRANK, 'frank church', 1, TEMPLE, 'house02'),
-    bob(VIKING, 'Mur h', 0, WALL),
-  ],
-  buildingFlagPoints: [
-    { tribeId: FRANK, editName: 'frank church', typeId: TEMPLE, level: 1, ...CHURCH_FLAG },
-  ],
 };
 
 describe('building looks', () => {
   const looks = buildingLooks(ROWS);
 
-  it("resolves an identity to its record, its stage's record level, the bodies and the set's nation", () => {
+  it("resolves an identity to its record, its stage's record level and the set's nation", () => {
     expect(looks.resolve({ houseType: 'work_temple', set: 'frank', stage: 1 })).toEqual({
       look: CHURCH_LOOK,
       typeId: TEMPLE,
@@ -99,24 +79,6 @@ describe('building looks', () => {
       stages: 2,
       nation: FRANK,
       mapOnly: false,
-      graphics: [
-        {
-          editName: 'frank church',
-          level: 1,
-          bmd: 'frank church.bmd',
-          paletteName: 'house01',
-          bobId: 1,
-          flagPoint: CHURCH_FLAG,
-        },
-        {
-          editName: 'frank church',
-          level: 1,
-          bmd: 'frank church.bmd',
-          paletteName: 'house02',
-          bobId: 1,
-          flagPoint: CHURCH_FLAG,
-        },
-      ],
     });
     expect(looks.resolve({ houseType: 'home_level_01', set: 'viking' })).toMatchObject({
       editName: 'viking home',

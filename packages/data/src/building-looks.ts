@@ -1,13 +1,3 @@
-/** The decoded body choices of one authored house, in palette order. */
-export interface AuthoredBuildingGraphics {
-  readonly editName: string;
-  readonly level: number;
-  readonly bmd: string;
-  readonly paletteName: string;
-  readonly bobId: number;
-  readonly flagPoint?: { readonly x: number; readonly y: number };
-}
-
 /** A building as a map names it: a type, a set, a variant where the pair has several looks, a stage. */
 export interface BuildingIdentity {
   readonly houseType: string;
@@ -51,7 +41,7 @@ export interface BuildingSetEntry {
   readonly nation?: number;
 }
 
-/** What an identity stands as: the house record, the record level of its stage and the decoded bodies. */
+/** What an identity stands as: the house record and the record level of its stage. */
 export interface ResolvedBuilding {
   /** The look's row in `buildingLooks`. */
   readonly look: number;
@@ -62,29 +52,11 @@ export interface ResolvedBuilding {
   readonly stages: number;
   readonly nation?: number;
   readonly mapOnly: boolean;
-  readonly graphics?: readonly AuthoredBuildingGraphics[];
 }
 
 /** The IR rows the resolver reads, as structural picks so the raw fetched JSON, a parsed content set
  *  and a conversion view all qualify. */
 export interface BuildingLookRows {
-  readonly buildingBobs?: readonly {
-    readonly editName?: string | undefined;
-    readonly level?: number | undefined;
-    readonly typeId?: number | undefined;
-    readonly tribeId?: number | undefined;
-    readonly bmd?: string | undefined;
-    readonly paletteName?: string | undefined;
-    readonly bobId?: number | undefined;
-  }[];
-  readonly buildingFlagPoints?: readonly {
-    readonly editName?: string | undefined;
-    readonly tribeId: number;
-    readonly typeId: number;
-    readonly level: number;
-    readonly x: number;
-    readonly y: number;
-  }[];
   readonly buildings?: readonly { readonly typeId?: number | undefined; readonly id?: string | undefined }[];
   readonly buildingSets?: readonly { readonly id: string; readonly nation?: number | undefined }[];
   readonly buildingLooks?: readonly {
@@ -179,26 +151,6 @@ export function buildingLooks(rows: BuildingLookRows): BuildingLookResolver {
     }
   }
 
-  const flagPoints = new Map(
-    (rows.buildingFlagPoints ?? []).map((p) => [
-      key(p.tribeId, p.editName ?? '', p.level),
-      { x: p.x, y: p.y },
-    ]),
-  );
-  const graphicsOf = new Map<string, AuthoredBuildingGraphics[]>();
-  for (const b of rows.buildingBobs ?? []) {
-    const { editName, typeId, tribeId, level, bmd, paletteName, bobId } = b;
-    if (editName === undefined || typeId === undefined || tribeId === undefined || level === undefined)
-      continue;
-    if (bmd === undefined || paletteName === undefined || bobId === undefined) continue;
-    const flagPoint = flagPoints.get(key(tribeId, editName, level));
-    const bodies = key(tribeId, editName, level, typeId);
-    graphicsOf.set(bodies, [
-      ...(graphicsOf.get(bodies) ?? []),
-      { editName, level, bmd, paletteName, bobId, ...(flagPoint === undefined ? {} : { flagPoint }) },
-    ]);
-  }
-
   const setOfTribe = new Map<number, string>();
   for (const { typeId, buildingSet } of rows.tribes ?? []) {
     if (typeId !== undefined && buildingSet !== undefined) setOfTribe.set(typeId, buildingSet);
@@ -222,7 +174,6 @@ export function buildingLooks(rows: BuildingLookRows): BuildingLookResolver {
           ? { miss: 'stageOnUnstagedLook' }
           : { miss: 'stageOutOfRange', stages: look.stageLevels.length };
       const { tribeId, editName } = look.record;
-      const graphics = graphicsOf.get(key(tribeId, editName, level, typeId));
       return {
         look: look.index,
         typeId,
@@ -232,7 +183,6 @@ export function buildingLooks(rows: BuildingLookRows): BuildingLookResolver {
         stages: look.stageLevels.length,
         ...(set.nation === undefined ? {} : { nation: set.nation }),
         mapOnly: look.mapOnly,
-        ...(graphics === undefined ? {} : { graphics }),
       };
     },
     ofRecord(tribeId, editName, level) {

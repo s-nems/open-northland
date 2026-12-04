@@ -1,5 +1,4 @@
 import {
-  type AuthoredBuildingGraphics,
   type AuthoredJoinRows,
   type BuildingIdentity,
   type BuildingLookRows,
@@ -7,8 +6,7 @@ import {
 } from '@open-northland/data';
 
 /** The content rows a world is built from: the name joins and the building looks. */
-export type AuthoredWorldRows = AuthoredJoinRows &
-  Pick<BuildingLookRows, 'buildingBobs' | 'buildingFlagPoints' | 'buildingSets' | 'buildingLooks'>;
+export type AuthoredWorldRows = AuthoredJoinRows & Pick<BuildingLookRows, 'buildingSets' | 'buildingLooks'>;
 
 /** What an authored house stands as in the sim. */
 export interface AuthoredHouse {
@@ -19,8 +17,6 @@ export interface AuthoredHouse {
   readonly typeId: number;
   /** The house record's tribe, whose art tables draw it. */
   readonly tribe: number;
-  /** The decoded body choices, in palette order. */
-  readonly graphics?: readonly AuthoredBuildingGraphics[];
 }
 
 /** The house `identity` names; undefined for one the content has no look for. */
@@ -33,13 +29,12 @@ export function authoredHouses(rows: BuildingLookRows): AuthoredHouses {
   return (identity) => {
     const look = looks.resolve(identity);
     if ('miss' in look) return undefined;
-    const { typeId, tribeId, graphics } = look;
+    const { typeId, tribeId } = look;
     return {
       look: look.look,
       stage: identity.stage ?? 0,
       typeId,
       tribe: tribeId,
-      ...(graphics === undefined ? {} : { graphics }),
     };
   };
 }
