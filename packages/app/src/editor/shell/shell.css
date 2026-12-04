@@ -69,7 +69,11 @@
   padding: 8px 12px 0;
   border-bottom: 1px solid #8d7549;
 }
+/* A flex box, so the name's ellipsis can take the room and the count never spills onto the next tab. */
 .on-hud .editor-tabs .on-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: var(--editor-min-target);
   min-width: 0;
   padding: 7px 8px;

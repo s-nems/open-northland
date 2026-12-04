@@ -5,9 +5,10 @@ import { button, element, setAttribute, setStyleVar, setTip } from '../../../../
 import { LEFT_BUTTON } from '../../../../controls/pointer-buttons.js';
 
 /** Editor design values in design px: the pane's width when it first opens, its least width, and the
- *  least width it leaves the flow beside it. */
-const PANE_WIDTH = 420;
-const PANE_LEAST = 320;
+ *  least width it leaves the flow beside it. The least fits the plan editor's tabs, counts and a
+ *  warning dot whole in the widest language (Italian, about 412). */
+const PANE_WIDTH = 480;
+const PANE_LEAST = 440;
 const FLOW_LEAST = 240;
 
 /** How long after a click on a card its second click makes a double click, in ms: the longest wait the
