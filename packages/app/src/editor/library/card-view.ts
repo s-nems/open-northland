@@ -1,4 +1,5 @@
 import { mapVersionText } from '../../content/map/version-text.js';
+import type { MapsFolderProblem } from '../../content/map-source/maps-folder.js';
 import { button, element, isDisabled, setDisabled, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../i18n/index.js';
@@ -6,6 +7,7 @@ import { SHELL_GLYPH } from '../shell/glyphs.js';
 import { shownMapText } from '../shell/map-text.js';
 import { mibText } from '../shell/top/save-view.js';
 import type { BinCard, MapCard, UnreadableCard } from './cards.js';
+import { folderProblemText } from './folder-problem.js';
 
 type LibraryWords = EditorMessages['library'];
 
@@ -21,6 +23,8 @@ export interface CardWords {
 /** What a card's buttons do. */
 export interface MapCardActions {
   open(card: MapCard): void;
+  /** Unpacks a map played from a zip into a folder of its own and opens it. */
+  edit(card: MapCard): void;
   play(card: MapCard): void;
   duplicate(card: MapCard): void;
   exportFile(card: MapCard): void;
@@ -83,7 +87,8 @@ function action(
 }
 
 /** A map's card: its name, what it is, its size and last save, what it copies, what is wrong with it,
- *  and „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do pliku” and „Usuń”. */
+ *  and „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do pliku” and „Usuń”; a map played from a zip says so
+ *  and offers „Edytuj” and „Zagraj” alone. */
 export function mapCardElement(
   card: MapCard,
   text: CardWords,
@@ -115,14 +120,23 @@ export function mapCardElement(
   const broken = card.missing !== null && card.missing.length > 0;
   if (broken) root.append(line('editor-card__problem', words.missing));
   else if (card.draft) root.append(line('editor-card__problem', words.draftLine));
+  if (card.zip !== null)
+    root.append(line('editor-card__line', formatMessage(words.zipLine, { file: card.zip })));
   const first = element('div', 'editor-card__actions');
-  const open = action(words.action.open, true, () => actions.open(card), broken ? words.missing : null);
+  const open =
+    card.zip === null
+      ? action(words.action.open, true, () => actions.open(card), broken ? words.missing : null)
+      : action(words.action.edit, true, () => actions.edit(card));
   // The game refuses a draft; a map that does not open cannot be played either.
   const playRefused = card.draft ? words.playDraft : broken ? words.missing : null;
   const play = action(words.action.play, false, () => actions.play(card), playRefused);
   if (playRefused === null) setTip(play, card.open ? words.playOpenTip : words.playTip);
   play.prepend(element('span', 'editor-card__glyph', SHELL_GLYPH.play));
   first.append(open, play);
+  if (card.zip !== null) {
+    root.append(first);
+    return root;
+  }
   const second = element('div', 'editor-card__actions');
   const duplicate = action(
     copying ? words.duplicating : words.action.duplicate,
@@ -175,6 +189,29 @@ export function unreadableCardElement(
     );
     root.append(row);
   }
+  return root;
+}
+
+/** An entry of the desktop's maps folder the game cannot use: its file or folder name, why, and
+ *  „Otwórz folder map”, where a person can fix or remove it; the game does neither. */
+export function folderProblemCardElement(
+  problem: MapsFolderProblem,
+  editorWords: EditorMessages,
+  showFolder: () => void,
+): HTMLElement {
+  const words = editorWords.library;
+  const root = element('article', 'editor-card editor-card--unreadable');
+  root.dataset.entry = problem.name;
+  const name = element('h3', 'editor-card__name');
+  write(name, problem.name);
+  const row = element('div', 'editor-card__actions');
+  row.append(action(words.action.showFolder, false, showFolder));
+  root.append(
+    name,
+    line('editor-card__problem', folderProblemText(problem, editorWords)),
+    line('editor-card__line', words.folder.untouched),
+    row,
+  );
   return root;
 }
 

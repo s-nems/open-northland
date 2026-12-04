@@ -95,6 +95,8 @@ export const help = {
     firstSave: 'A new map or a copy of a game map gets there on its first {save}.',
     versions:
       'In the save state on the top bar, "{versions}" keeps named copies of the whole map that you can return to; the editor also keeps the last {kept} automatic versions on its own.',
+    mapsFolder:
+      'The maps of "{library}" lie in the maps folder, which "{showFolder}" in "{library}" opens. The game also loads the ZIP files and map folders you put there, and you can change a map\'s JSON files in a text editor. Changes show the next time a map list opens.',
     play: '"{play}" checks the map first and saves it only once you press "{confirm}".',
     check: '"{check}" lists what blocks play. Click a line to go to the fix.',
     jump: 'A click on an object of the map opens it in "{objects}": from a stage without tools, and in "{terrain}" with the tool "{pointer}".',

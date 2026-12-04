@@ -13,6 +13,7 @@ import {
   type InstalledMapRecord,
   inBin,
 } from './installed.js';
+import { scannedMapsFolder } from './maps-folder.js';
 import { type InstalledMapStore, installedMapStore } from './store.js';
 
 /** What a running build checks a map with: its own stages, and the data pack and content version
@@ -233,8 +234,10 @@ export const mapFetch = (mapId: string, fallback?: ContentFetch): Promise<Conten
 export const servedMap = (mapId: string, fallback?: ContentFetch): Promise<ServedMap> =>
   registry.served(mapId, fallback);
 
-/** The maps a list shows: every source this build reads as stored, those it will not play included. */
+/** The maps a list shows: every source this build reads as stored, those it will not play included.
+ *  The desktop's maps folder is read again first, so what a person put there or changed shows. */
 export async function listedMapSources(): Promise<readonly MapSource[]> {
+  await scannedMapsFolder();
   return (await loadMapSources()).filter((source) => !source.stale);
 }
 

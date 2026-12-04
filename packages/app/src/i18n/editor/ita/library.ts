@@ -19,6 +19,34 @@ export const library = {
   copyOfGone: 'Copia di una mappa che non esiste più',
   unnamed: 'Mappa senza nome',
   missing: 'Mancano alcuni file di questa mappa, quindi non si può aprire.',
+  zipLine:
+    'File ZIP «{file}» nella cartella delle mappe. Il gioco lo legge senza estrarlo; «Modifica» lo estrae in una cartella della mappa.',
+  folder: {
+    notMap: 'Questa non è una mappa.',
+    severalMaps: "Qui c'è più di una mappa. Il gioco legge una mappa per cartella o file ZIP.",
+    damaged: 'Il file ZIP è danneggiato o il gioco non riesce a leggerlo.',
+    newer: 'Una mappa di una versione più recente del gioco. Aggiorna il gioco per leggerla.',
+    foreignId:
+      "L'identificativo di questa mappa appartiene a un altro tipo di mappe. Caricala nell'editor con «Carica da file» per farne una copia.",
+    unreadable: 'Non è stato possibile leggerlo dal disco.',
+    link: 'I collegamenti simbolici non sono supportati.',
+    linkFile: 'Il file {file} è un collegamento simbolico, che il gioco non supporta.',
+    tooLarge: 'Il file è troppo grande.',
+    tooLargeFile: 'Il file {file} è troppo grande.',
+    json: 'Errore nel file {file}.',
+    jsonLine: 'Errore nel file {file}, riga {line}.',
+    jsonAt: 'Errore nel file {file}, riga {line}, colonna {column}.',
+    documentAt: 'Errore nel file {file}, in {path}.',
+    missingFile: 'Manca il file {file}.',
+    sameMap: 'La stessa mappa di «{name}», che il gioco usa.',
+    copy: {
+      newer: 'Questa copia è più recente.',
+      older: 'Questa copia è più vecchia.',
+      identical: 'Le due copie sono uguali.',
+      diverged: "È un'altra copia della stessa versione.",
+    },
+    untouched: 'Il gioco qui non cambia né elimina nulla.',
+  },
   unreadable: {
     newer: 'Salvata con una versione più recente del gioco. Aggiorna il gioco per aprirla.',
     older:
@@ -34,6 +62,7 @@ export const library = {
     remove: 'Elimina',
     restore: 'Ripristina',
     showFolder: 'Apri la cartella delle mappe',
+    edit: 'Modifica',
   },
   playTip: 'Apre la mappa e chiede se avviare la partita',
   playOpenTip: 'Chiede se avviare la partita sulla mappa aperta',
@@ -57,6 +86,8 @@ export const library = {
       "Non è stato possibile cambiare l'elenco delle mappe. L'elenco mostra le mappe come sono salvate.",
     trashed: 'La mappa «{name}» è nel cestino del sistema.',
     notTrashed: "Il cestino del sistema non ha accettato la mappa, che è rimasta dov'era.",
+    unpackFull: "Spazio su disco insufficiente per estrarre il file ZIP. Il file è rimasto dov'era.",
+    unpackFailed: "Non è stato possibile estrarre il file ZIP. Il file è rimasto dov'era.",
   },
   copyFailed: {
     unreadable: 'Questa mappa non si può aprire, quindi non si può duplicare.',

@@ -6,6 +6,7 @@ import { CONTENT_NAMES } from '../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../editor/test/io/support.js';
 import type { LocalImportOptions } from '../../../src/content/local-import/client.js';
 import type { LocalImportRequest } from '../../../src/content/local-import/protocol.js';
+import { type MapsFolderListing, NO_MAPS_FOLDER } from '../../../src/content/map-source/maps-folder.js';
 import { createInstalledMapStore, type InstalledMapStore } from '../../../src/content/map-source/store.js';
 import { BIN_KEEPS_DAYS } from '../../../src/editor/library/cards.js';
 import { createLibraryClient } from '../../../src/editor/library/client.js';
@@ -195,7 +196,13 @@ describe('„Moje mapy”', () => {
 
   it('on the desktop sends a map to the system trash after asking, offers its folder and no bin', async () => {
     let shown = 0;
-    const { library, store } = await twoMaps(() => ({ mapsFolder: { show: async () => void shown++ } }));
+    const { library, store } = await twoMaps(() => ({
+      mapsFolder: {
+        show: async () => void shown++,
+        scan: async () => NO_MAPS_FOLDER,
+        unpack: async () => 'changed',
+      },
+    }));
     library.show();
     await vi.waitFor(() => expect(cards()).toHaveLength(2));
     expect(document.querySelector('.editor-library__bin')?.hasAttribute('hidden')).toBe(true);
@@ -210,6 +217,48 @@ describe('„Moje mapy”', () => {
     expect(document.querySelector('.editor-library .editor-toast')?.textContent).toContain(
       'w koszu systemowym',
     );
+  });
+
+  it('offers „Edytuj” for a map played from a zip, unpacks it and opens it, and lists the folder entries it cannot use', async () => {
+    const unpacked: string[] = [];
+    let answer: 'unpacked' | 'changed' = 'changed';
+    const folder: MapsFolderListing = {
+      zips: new Map([[OTHER_ID, 'od kolegi.zip']]),
+      problems: [
+        { name: 'Zepsuta', reason: 'json', file: 'x.texts.json', line: 4, column: 5 },
+        { name: 'Jezioro.zip', reason: 'sameMap', sameAs: 'Jezioro', comparison: 'older' },
+      ],
+    };
+    const { library, opened } = await twoMaps(() => ({
+      mapsFolder: {
+        show: async () => undefined,
+        scan: async () => folder,
+        unpack: async (mapId) => {
+          unpacked.push(mapId);
+          return answer;
+        },
+      },
+    }));
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(4));
+    const zip = cardOf(OTHER_ID);
+    expect(zip?.textContent).toContain('Plik ZIP „od kolegi.zip” w folderze map.');
+    expect([...(zip?.querySelectorAll('button') ?? [])].map((node) => node.textContent)).toEqual([
+      'Edytuj',
+      'Zagraj',
+    ]);
+    const entries = cards().filter((card) => card.dataset.entry !== undefined);
+    expect(entries.map((card) => card.querySelector('.editor-card__problem')?.textContent)).toEqual([
+      'Błąd w pliku x.texts.json, wiersz 4, kolumna 5.',
+      'Ta sama mapa co „Jezioro”, której używa gra. Ta kopia jest starsza.',
+    ]);
+    press(zip, 'Edytuj');
+    await vi.waitFor(() => expect(document.querySelector('.editor-library .editor-toast')).not.toBeNull());
+    expect(opened).toEqual([]);
+    answer = 'unpacked';
+    press(cardOf(OTHER_ID), 'Edytuj');
+    await vi.waitFor(() => expect(opened).toEqual([OTHER_ID]));
+    expect(unpacked).toEqual([OTHER_ID, OTHER_ID]);
   });
 
   it('empties the bin only after asking, and lets a map go once its time there ran out', async () => {

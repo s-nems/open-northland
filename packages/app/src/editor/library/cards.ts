@@ -7,6 +7,11 @@ import {
 import type { MapKind } from '@open-northland/editor/players';
 import { LISTING_TYPE_CODES, type MapFileSuffix } from '@open-northland/map-format';
 import { type InstalledMapRecord, inBin } from '../../content/map-source/installed.js';
+import {
+  type MapsFolderListing,
+  type MapsFolderProblem,
+  NO_MAPS_FOLDER,
+} from '../../content/map-source/maps-folder.js';
 import { listedRefusal, type RunningContent } from '../../content/map-source/sources.js';
 import type { StoredInventory, UnreadableRecord } from '../../content/map-source/store.js';
 import { localizedMapText } from '../../game/map/strings.js';
@@ -41,6 +46,9 @@ export interface MapCard {
   readonly open: boolean;
   /** Whether its last save found the game refusing it, a draft „Zagraj” cannot start. */
   readonly draft: boolean;
+  /** The desktop zip it is played from in place, read-only, by its file name; null for a map the
+   *  library writes. */
+  readonly zip: string | null;
   /** What a search reads: its name in every language. */
   readonly words: string;
 }
@@ -67,6 +75,8 @@ export interface LibraryShelf {
   /** The records the store keeps unread, an author's own above all: no download or kept import brings
    *  their maps back. */
   readonly unreadable: readonly UnreadableCard[];
+  /** What the desktop's maps folder holds that the game cannot use, by entry name. */
+  readonly folder: readonly MapsFolderProblem[];
   readonly bin: readonly BinCard[];
   /** Maps whose time in the bin ran out, which the library removes for good; never the open one. */
   readonly expired: readonly InstalledMapRecord[];
@@ -81,6 +91,8 @@ export interface ShelfDeps {
   readonly gameMapName: (mapId: string) => MapText | undefined;
   /** The build and content a record's verdict is read against, as the game's lists read it. */
   readonly running: RunningContent;
+  /** What the desktop's maps folder holds beyond the records; nothing in a browser. */
+  readonly folder?: MapsFolderListing;
 }
 
 /** Every language of a name, which a search reads. */
@@ -109,6 +121,7 @@ export function libraryShelf(inventory: StoredInventory, deps: ShelfDeps): Libra
     return localizedMapText(names.get(mapId) ?? deps.gameMapName(mapId), deps.language) ?? '';
   };
   const multiplayer = LISTING_TYPE_CODES.userMultiplayer;
+  const folder = deps.folder ?? NO_MAPS_FOLDER;
   const maps: MapCard[] = [];
   const bin: BinCard[] = [];
   const expired: InstalledMapRecord[] = [];
@@ -143,13 +156,14 @@ export function libraryShelf(inventory: StoredInventory, deps: ShelfDeps): Libra
       missing: inventory.missing === null ? null : (inventory.missing.get(record.mapId) ?? []),
       open: record.mapId === deps.openMapId,
       draft: listedRefusal(record, deps.running)?.kind === 'draft',
+      zip: folder.zips.get(record.mapId) ?? null,
       words: searchText(record.index.name),
     });
   }
   const unreadable = inventory.unreadable
     .filter((item) => !item.reproducible)
     .map((item) => ({ mapId: item.mapId, name: unreadableName(item.raw, deps.language), why: item.why }));
-  return { maps, unreadable, bin, expired };
+  return { maps, unreadable, folder: folder.problems, bin, expired };
 }
 
 /** The two orders of the list. */

@@ -1,10 +1,12 @@
 import type { MapText } from '@open-northland/data';
 import type { CopyStamp } from '@open-northland/editor/io';
+import { type MapsFolderListing, NO_MAPS_FOLDER } from '../../content/map-source/maps-folder.js';
 import { RUNNING_CONTENT } from '../../content/map-source/sources.js';
 import type { InstalledMapStore } from '../../content/map-source/store.js';
 import { button, element, setHidden, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../i18n/index.js';
+import type { DesktopZipUnpack } from '../../view/platform/desktop-bridge.js';
 import { type EditorDialog, openEditorDialog } from '../controls/dialog.js';
 import { menuButton } from '../controls/menu-button.js';
 import { noteLine } from '../controls/note.js';
@@ -13,7 +15,13 @@ import { createToasts, type Toasts } from '../controls/toast.js';
 import { createMapFileLoad } from '../map-file/load.js';
 import { removeForGood } from './bin.js';
 import { createCardActions } from './card-actions.js';
-import { binCardElement, type CardWords, mapCardElement, unreadableCardElement } from './card-view.js';
+import {
+  binCardElement,
+  type CardWords,
+  folderProblemCardElement,
+  mapCardElement,
+  unreadableCardElement,
+} from './card-view.js';
 import {
   BIN_KEEPS_DAYS,
   type BinCard,
@@ -58,9 +66,14 @@ export interface LibraryDeps {
   /** Whether the browser promised to keep the library: false when it may evict it, null where nobody
    *  asks it. */
   readonly kept: () => Promise<boolean | null>;
-  /** The desktop's folder of the author's maps, which the system's file manager shows; a map removed
+  /** The desktop's folder of the author's maps, which the system's file manager shows, read again
+   *  whenever the library lists, and the zips there unpacked into folders of their own; a map removed
    *  goes to the system's trash in place of the library's bin. Null in a browser. */
-  readonly mapsFolder: { readonly show: () => Promise<void> } | null;
+  readonly mapsFolder: {
+    readonly show: () => Promise<void>;
+    readonly scan: () => Promise<MapsFolderListing>;
+    readonly unpack: (mapId: string) => Promise<DesktopZipUnpack>;
+  } | null;
   /** Opens map `mapId` in place of the open one, after asking where the open one is not saved. */
   readonly open: (mapId: string) => void;
   /** „Zagraj” on map `mapId`: on the open map at once, on another once it opened in its place. */
@@ -118,6 +131,7 @@ export function createLibrary(deps: LibraryDeps): Library {
   const toast = (text: string, action?: { readonly label: string; readonly run: () => void }): void => {
     toasts?.show(text, action);
   };
+  const showFolder = (): void => void deps.mapsFolder?.show().catch(() => toast(own.toast.failed));
   const cardActions = createCardActions({
     ...deps,
     tag,
@@ -135,10 +149,11 @@ export function createLibrary(deps: LibraryDeps): Library {
     const store = deps.store();
     try {
       if (store === null) throw new Error('no map store');
-      let read = libraryShelf(await store.inventory(), shelfDeps());
+      const folder = (await deps.mapsFolder?.scan()) ?? NO_MAPS_FOLDER;
+      let read = libraryShelf(await store.inventory(), { ...shelfDeps(), folder });
       if (read.expired.length > 0) {
         await removeForGood(store, read.expired);
-        read = libraryShelf(await store.inventory(), shelfDeps());
+        read = libraryShelf(await store.inventory(), { ...shelfDeps(), folder });
       }
       shelf = read;
       unreadable = false;
@@ -201,9 +216,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     action(first.newMap.title, true, () => deps.start.newMap());
     action(first.gameMaps.title, false, () => deps.start.copyGameMap());
     actions.append(load.fileButton, load.folderButton);
-    const { mapsFolder } = deps;
-    if (mapsFolder !== null)
-      action(own.action.showFolder, false, () => void mapsFolder.show().catch(() => toast(own.toast.failed)));
+    if (deps.mapsFolder !== null) action(own.action.showFolder, false, showFolder);
     // A file dropped beside the window is taken too, so the browser never opens it in the editor's place.
     load.watchDrops(host.element, host.window);
     const bar = element('div', 'editor-library__bar');
@@ -284,6 +297,7 @@ export function createLibrary(deps: LibraryDeps): Library {
               },
               {
                 open: cardActions.openCard,
+                edit: (chosen) => void cardActions.editZip(chosen),
                 play: cardActions.playCard,
                 duplicate: (chosen) => void cardActions.duplicate(chosen),
                 exportFile: (chosen) => void cardActions.exportFile(chosen),
@@ -300,11 +314,13 @@ export function createLibrary(deps: LibraryDeps): Library {
             exporting: cardActions.exporting.has(card.mapId) ? fileWords.saving : null,
           }),
         ),
+        ...shelf.folder.map((problem) => folderProblemCardElement(problem, deps.words, showFolder)),
       );
       // Without a map open, as on the first screen, the way to a first map is to start one. A library
       // holding only maps kept unread is not empty: their cards stand alone.
       const none = deps.openMapId() === '' ? own.noneWithoutMap : own.none;
-      const empty = shelf.maps.length > 0 ? own.noMatch : shelf.unreadable.length === 0 ? none : null;
+      const kept = shelf.unreadable.length + shelf.folder.length;
+      const empty = shelf.maps.length > 0 ? own.noMatch : kept === 0 ? none : null;
       if (shown.length === 0 && empty !== null) cards.push(emptyLine(empty));
     }
     grid.replaceChildren(...cards);

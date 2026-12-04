@@ -31,9 +31,9 @@ afterEach(() => document.body.replaceChildren());
 
 const ctrl = (letter: string) => `Ctrl + ${letter.toUpperCase()}`;
 
-function help() {
+function help(desktop = false) {
   const body = document.body.appendChild(document.createElement('div'));
-  fillHelp(body, words);
+  fillHelp(body, words, undefined, undefined, desktop);
   const rowsOf = (root: Element) =>
     new Map(
       [...root.querySelectorAll('.editor-keys tr')].map((row) => [
@@ -135,5 +135,15 @@ describe('the help popover', () => {
     const seconds = systems.MISSION_EVALUATION_TICKS / TICKS_PER_SECOND;
     expect(notes.some((note) => note.includes(` ${seconds} s`))).toBe(true);
     expect(notes.filter((note) => /[{}]/.test(note))).toEqual([]);
+  });
+
+  it('tells where the maps folder opens and that its files take hand edits on the desktop alone', () => {
+    const folderNote = (desktop: boolean) =>
+      [...help(desktop).body.querySelectorAll('.editor-help__notes li')]
+        .map((point) => point.textContent ?? '')
+        .find((note) => note.includes('pliki JSON'));
+    expect(folderNote(false)).toBeUndefined();
+    document.body.replaceChildren();
+    expect(folderNote(true)).toContain('przycisk „Otwórz folder map”');
   });
 });

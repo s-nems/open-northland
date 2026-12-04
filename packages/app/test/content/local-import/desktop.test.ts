@@ -28,6 +28,8 @@ it('round-trips the web source contract through desktop storage and rebuilds wit
       saveFile: async () => ({ kind: 'cancelled' }),
       showUnreadableCopies: async () => {},
       showFolder: async () => {},
+      scanFolder: async () => ({ zips: [], problems: [] }),
+      unpack: async () => 'changed',
       closed: async () => {},
     };
     const store = createInstalledMapStore(desktopInstalledMapStorage(bridge), { budget: null });

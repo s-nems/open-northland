@@ -62,6 +62,8 @@ export interface CardActions {
   readonly copying: ReadonlySet<string>;
   readonly exporting: ReadonlySet<string>;
   openCard(card: MapCard): void;
+  /** Unpacks a map played from a zip into a folder of its own, then opens it. */
+  editZip(card: MapCard): Promise<void>;
   playCard(card: MapCard): void;
   duplicate(card: MapCard): Promise<void>;
   /** Writes a card's map to a file as the library holds it; the open map saves first what is unsaved. */
@@ -159,6 +161,24 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
     openCard(card) {
       if (card.open) deps.close();
       else deps.open(card.record.mapId);
+    },
+    async editZip(card) {
+      const unpack = deps.mapsFolder?.unpack;
+      if (unpack === undefined) return;
+      const ended = await unpack(card.record.mapId).catch(() => 'failed' as const);
+      if (ended === 'unpacked') {
+        if (card.open) deps.close();
+        else deps.open(card.record.mapId);
+        return;
+      }
+      toast(
+        ended === 'changed'
+          ? own.toast.changed
+          : ended === 'full'
+            ? own.toast.unpackFull
+            : own.toast.unpackFailed,
+      );
+      await refresh();
     },
     playCard(card) {
       // The open map plays from under the library, which the dialog of „Zagraj” takes the place of.

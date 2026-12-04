@@ -93,6 +93,8 @@ export const help = {
     firstSave: '新地圖或遊戲地圖的副本在第一次 {save} 時進入那裡。',
     versions:
       '在頂欄的儲存狀態中，「{versions}」保留整張地圖的命名副本，你可以隨時回到它們；編輯器還會自動保留最近 {kept} 個自動版本。',
+    mapsFolder:
+      '「{library}」中的地圖存放在地圖資料夾中，可在「{library}」裡用「{showFolder}」開啟。遊戲也會載入你放在那裡的 ZIP 檔案和地圖資料夾，地圖的 JSON 檔案可以用文字編輯器修改。下次開啟地圖清單時即可看到變更。',
     play: '「{play}」會先檢查地圖，只有在你按下「{confirm}」後才儲存。',
     check: '「{check}」列出阻止遊戲的問題。點擊一行即可前往修正。',
     jump: '點擊地圖上的物件會在「{objects}」中開啟它：在沒有工具的階段中，以及在「{terrain}」中使用「{pointer}」工具時。',

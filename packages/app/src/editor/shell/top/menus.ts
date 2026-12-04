@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
 import { createPopover, type Popover } from '../../controls/popover.js';
 import { fillHelp } from '../../menu/help.js';
 import { createEditorMenu, type EditorMenuDeps } from '../../menu/menu.js';
@@ -42,7 +43,7 @@ export function createTopMenus(deps: TopMenusDeps): TopMenus {
   const shell = words.shell;
   const popovers: Popover[] = [deps.save];
   const help = createPopover(deps.frame, top.help, 'editor-help', shell.help);
-  fillHelp(help.body, words, deps.keys.clean, deps.keys.seeThrough);
+  fillHelp(help.body, words, deps.keys.clean, deps.keys.seeThrough, desktopMaps() !== null);
   popovers.push(help);
   const toggle = (popover: Popover): void => {
     for (const other of popovers) if (other !== popover) other.close();

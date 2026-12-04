@@ -65,6 +65,7 @@ const NOTES = [
   'saved',
   'firstSave',
   'versions',
+  'mapsFolder',
   'play',
   'check',
   'jump',
@@ -77,6 +78,8 @@ const NOTES = [
   'clipboard',
   'mac',
 ] as const;
+/** The points only the desktop game makes true: a browser keeps its maps in no folder. */
+const DESKTOP_NOTES: ReadonlySet<(typeof NOTES)[number]> = new Set(['mapsFolder']);
 
 interface Shortcut {
   readonly keys: string;
@@ -265,12 +268,14 @@ function groupTable({ title, rows }: ShortcutGroup): HTMLElement {
 }
 
 /** Fill the help popover (F1): the shortcuts, then the few facts an author cannot see on the screen.
- *  `clean` and `seeThrough` are the clean and the see-through view's keys as the player bound them. */
+ *  `clean` and `seeThrough` are the clean and the see-through view's keys as the player bound them;
+ *  `desktop` adds what holds only in the desktop game. */
 export function fillHelp(
   body: HTMLElement,
   words: EditorMessages,
   clean = CLEAN_VIEW_BINDING,
   seeThrough = SEE_THROUGH_BINDING,
+  desktop = false,
 ): void {
   const own = words.help;
   const shortcuts = element('div', 'editor-help__shortcuts');
@@ -291,8 +296,10 @@ export function fillHelp(
     paste: ctrlName(CLIPBOARD_LETTERS.paste),
     versions: words.versions.open,
     kept: KEPT_AUTO_VERSIONS,
+    showFolder: words.library.action.showFolder,
   };
   for (const note of NOTES) {
+    if (!desktop && DESKTOP_NOTES.has(note)) continue;
     const point = element('li', '');
     write(point, formatMessage(own.notes[note], tokens));
     notes.append(point);

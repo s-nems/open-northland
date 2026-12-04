@@ -811,6 +811,8 @@ describe('an installed map store over the desktop shell', () => {
       saveFile: async () => ({ kind: 'cancelled' }),
       showUnreadableCopies: async () => {},
       showFolder: async () => {},
+      scanFolder: async () => ({ zips: [], problems: [] }),
+      unpack: async () => 'changed',
       closed: async () => {},
     };
   };

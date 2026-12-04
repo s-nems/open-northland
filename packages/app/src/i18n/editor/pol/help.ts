@@ -96,6 +96,8 @@ export const help = {
     firstSave: 'Nowa mapa i kopia mapy z gry trafiają tam przy pierwszym {save}.',
     versions:
       'W stanie zapisu na górnym pasku „{versions}” zachowuje nazwane kopie całej mapy, do których możesz wrócić; edytor sam trzyma też {kept} ostatnich wersji automatycznych.',
+    mapsFolder:
+      'Mapy z listy „{library}” leżą w folderze map. Otwiera go przycisk „{showFolder}” na tej liście. Gra wczytuje też pliki ZIP i foldery map, które tam położysz, a pliki JSON mapy możesz zmieniać w edytorze tekstu. Zmiany widać przy następnym otwarciu listy map.',
     play: '„{play}” najpierw sprawdza mapę, a zapisuje ją dopiero po „{confirm}”.',
     check: '„{check}” wymienia, co blokuje grę. Klik w wiersz prowadzi do poprawki.',
     jump: 'Klik w obiekt na mapie otwiera go na etapie „{objects}”: z etapu bez narzędzi, a na etapie „{terrain}” przy narzędziu „{pointer}”.',

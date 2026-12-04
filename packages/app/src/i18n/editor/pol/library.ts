@@ -19,6 +19,34 @@ export const library = {
   copyOfGone: 'Kopia mapy, której już nie ma',
   unnamed: 'Mapa bez nazwy',
   missing: 'Brakuje części plików tej mapy, więc nie da się jej otworzyć.',
+  zipLine:
+    'Plik ZIP „{file}” w folderze map. Gra czyta go bez rozpakowania, a „Edytuj” rozpakuje go do folderu mapy.',
+  folder: {
+    notMap: 'To nie jest mapa.',
+    severalMaps: 'Tu jest więcej niż jedna mapa. Gra czyta jedną mapę z folderu albo pliku ZIP.',
+    damaged: 'Plik ZIP jest uszkodzony albo gra go nie odczyta.',
+    newer: 'Mapa z nowszej wersji gry. Zaktualizuj grę, żeby ją odczytać.',
+    foreignId:
+      'Identyfikator tej mapy należy do innego rodzaju map. Wczytaj ją w edytorze przyciskiem „Wczytaj z pliku”, a powstanie jej kopia.',
+    unreadable: 'Nie udało się tego odczytać z dysku.',
+    link: 'Dowiązania symboliczne nie są obsługiwane.',
+    linkFile: 'Plik {file} jest dowiązaniem symbolicznym, a tych gra nie obsługuje.',
+    tooLarge: 'Plik jest za duży.',
+    tooLargeFile: 'Plik {file} jest za duży.',
+    json: 'Błąd w pliku {file}.',
+    jsonLine: 'Błąd w pliku {file}, wiersz {line}.',
+    jsonAt: 'Błąd w pliku {file}, wiersz {line}, kolumna {column}.',
+    documentAt: 'Błąd w pliku {file}, w miejscu {path}.',
+    missingFile: 'Brakuje pliku {file}.',
+    sameMap: 'Ta sama mapa co „{name}”, której używa gra.',
+    copy: {
+      newer: 'Ta kopia jest nowsza.',
+      older: 'Ta kopia jest starsza.',
+      identical: 'Obie kopie są takie same.',
+      diverged: 'To inna kopia tej samej wersji.',
+    },
+    untouched: 'Gra niczego tu nie zmienia ani nie usuwa.',
+  },
   unreadable: {
     newer: 'Zapisana nowszą wersją gry. Zaktualizuj grę, żeby ją otworzyć.',
     older:
@@ -34,6 +62,7 @@ export const library = {
     remove: 'Usuń',
     restore: 'Przywróć',
     showFolder: 'Otwórz folder map',
+    edit: 'Edytuj',
   },
   playTip: 'Otwiera mapę i pyta o start gry',
   playOpenTip: 'Pyta o start gry na otwartej mapie',
@@ -56,6 +85,8 @@ export const library = {
     failed: 'Nie udało się zmienić listy map. Lista pokazuje mapy tak, jak są zapisane.',
     trashed: 'Mapa „{name}” jest w koszu systemowym.',
     notTrashed: 'Kosz systemowy nie przyjął mapy, więc została na miejscu.',
+    unpackFull: 'Za mało miejsca na dysku, żeby rozpakować plik ZIP. Plik został na miejscu.',
+    unpackFailed: 'Nie udało się rozpakować pliku ZIP. Plik został na miejscu.',
   },
   copyFailed: {
     unreadable: 'Tej mapy nie da się otworzyć, więc nie da się jej powielić.',

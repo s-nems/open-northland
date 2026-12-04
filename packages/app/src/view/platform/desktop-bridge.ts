@@ -32,6 +32,8 @@ export interface DesktopMapWrite {
  *  page. */
 export type DesktopMapCommit = 'committed' | 'full' | 'changed' | 'notTrashed';
 
+export type DesktopZipUnpack = 'unpacked' | 'changed' | 'full';
+
 /** The shell's versions of the author's maps: zips on disk by map id, never a path to the page. The
  *  shell checks every argument; a full disk is an answer, any other failure a rejection. */
 export interface DesktopMapVersions {
@@ -85,6 +87,12 @@ export interface DesktopMaps extends DesktopMapStore {
   showUnreadableCopies(): Promise<void>;
   /** Opens the folder of the author's maps in the system's file manager. */
   showFolder(): Promise<void>;
+  /** Reads the folder of the author's maps again and answers the maps it serves from a zip and the
+   *  entries it cannot use (`mapsFolderListing` reads the answer). */
+  scanFolder(): Promise<unknown>;
+  /** Unpacks author's map `mapId`, served from a zip, into a folder of its own, the zip kept as one of
+   *  its versions: `unpacked`, or `changed` and `full`, which leave the zip where it lay. */
+  unpack(mapId: string): Promise<DesktopZipUnpack>;
   /** Tells the shell the editor closed author's map `mapId`, whose folder then takes its title. */
   closed(mapId: string): Promise<void>;
 }

@@ -100,6 +100,8 @@ export const help = {
     firstSave: 'Eine neue Karte oder die Kopie einer Spielkarte kommt dort beim ersten {save} hin.',
     versions:
       'Im Speicherstand der oberen Leiste behält „{versions}” benannte Kopien der ganzen Karte, zu denen du zurückkehren kannst; der Editor behält außerdem selbst die letzten {kept} automatischen Versionen.',
+    mapsFolder:
+      'Die Karten aus „{library}“ liegen im Kartenordner, den „{showFolder}“ in „{library}“ öffnet. Das Spiel lädt auch ZIP-Dateien und Kartenordner, die du dort ablegst, und die JSON-Dateien einer Karte kannst du in einem Texteditor ändern. Änderungen erscheinen, wenn sich eine Kartenliste das nächste Mal öffnet.',
     play: '„{play}“ prüft zuerst die Karte und speichert sie erst, wenn du „{confirm}“ drückst.',
     check: '„{check}“ zeigt, was das Spiel blockiert. Ein Klick auf eine Zeile führt zur Korrektur.',
     jump: 'Ein Klick auf ein Objekt der Karte öffnet es in „{objects}“: aus einem Arbeitsschritt ohne Werkzeuge und in „{terrain}“ mit dem Werkzeug „{pointer}“.',

@@ -92,6 +92,8 @@ export const help = {
     firstSave: '新地图或游戏地图的副本在第一次 {save} 时进入那里。',
     versions:
       '在顶栏的保存状态中，“{versions}”保留整张地图的命名副本，你可以随时回到它们；编辑器还会自动保留最近 {kept} 个自动版本。',
+    mapsFolder:
+      '“{library}”中的地图存放在地图文件夹中，可在“{library}”里用“{showFolder}”打开。游戏也会载入你放在那里的 ZIP 文件和地图文件夹，地图的 JSON 文件可以用文本编辑器修改。下次打开地图列表时即可看到改动。',
     play: '“{play}”会先检查地图，只有在你按下“{confirm}”后才保存。',
     check: '“{check}”列出阻止游戏的问题。点击一行即可前往修正。',
     jump: '点击地图上的物体会在“{objects}”中打开它：在没有工具的阶段中，以及在“{terrain}”中使用“{pointer}”工具时。',

@@ -98,6 +98,8 @@ export const help = {
     firstSave: 'Una mappa nuova o la copia di una mappa del gioco ci arriva al primo {save}.',
     versions:
       "Nello stato di salvataggio della barra in alto, «{versions}» conserva copie con nome dell'intera mappa a cui puoi tornare; l'editor conserva anche da solo le ultime {kept} versioni automatiche.",
+    mapsFolder:
+      'Le mappe di «{library}» stanno nella cartella delle mappe, che si apre con «{showFolder}» in «{library}». Il gioco carica anche i file ZIP e le cartelle di mappe che metti lì, e puoi modificare i file JSON di una mappa con un editor di testo. Le modifiche compaiono alla successiva apertura di un elenco di mappe.',
     play: '«{play}» prima controlla la mappa e la salva solo quando premi «{confirm}».',
     check: '"{check}" elenca cosa blocca il gioco. Un clic su una riga porta alla correzione.',
     jump: 'Un clic su un oggetto della mappa lo apre in «{objects}»: da una fase senza strumenti, e in «{terrain}» con lo strumento «{pointer}».',

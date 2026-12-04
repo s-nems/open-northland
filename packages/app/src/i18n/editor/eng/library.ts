@@ -19,6 +19,34 @@ export const library = {
   copyOfGone: 'Copy of a map that is gone',
   unnamed: 'Map without a name',
   missing: 'Some files of this map are missing, so it cannot be opened.',
+  zipLine:
+    'ZIP file "{file}" in the maps folder. The game reads it without unpacking; "Edit" unpacks it into a map folder.',
+  folder: {
+    notMap: 'This is not a map.',
+    severalMaps: 'There is more than one map here. The game reads one map per folder or ZIP file.',
+    damaged: 'The ZIP file is damaged or the game cannot read it.',
+    newer: 'A map from a newer version of the game. Update the game to read it.',
+    foreignId:
+      'This map\'s id belongs to another kind of map. Load it in the editor with "Load from file" to make a copy.',
+    unreadable: 'This could not be read from the disk.',
+    link: 'Symbolic links are not supported.',
+    linkFile: 'The file {file} is a symbolic link, which the game does not support.',
+    tooLarge: 'The file is too large.',
+    tooLargeFile: 'The file {file} is too large.',
+    json: 'Error in the file {file}.',
+    jsonLine: 'Error in the file {file}, line {line}.',
+    jsonAt: 'Error in the file {file}, line {line}, column {column}.',
+    documentAt: 'Error in the file {file}, at {path}.',
+    missingFile: 'The file {file} is missing.',
+    sameMap: 'The same map as "{name}", which the game uses.',
+    copy: {
+      newer: 'This copy is newer.',
+      older: 'This copy is older.',
+      identical: 'Both copies are the same.',
+      diverged: 'This is another copy of the same version.',
+    },
+    untouched: 'The game changes and removes nothing here.',
+  },
   unreadable: {
     newer: 'Saved by a newer version of the game. Update the game to open it.',
     older:
@@ -34,6 +62,7 @@ export const library = {
     remove: 'Remove',
     restore: 'Restore',
     showFolder: 'Open maps folder',
+    edit: 'Edit',
   },
   playTip: 'Opens the map and asks about the game start',
   playOpenTip: 'Asks about the game start on the open map',
@@ -56,6 +85,8 @@ export const library = {
     failed: 'The map list could not be changed. The list shows the maps as they are saved.',
     trashed: 'The map "{name}" is in the system trash.',
     notTrashed: 'The system trash did not take the map, so it stayed where it was.',
+    unpackFull: 'Not enough disk space to unpack the ZIP file. The file stayed where it was.',
+    unpackFailed: 'Could not unpack the ZIP file. The file stayed where it was.',
   },
   copyFailed: {
     unreadable: 'This map cannot be opened, so it cannot be duplicated.',
