@@ -61,6 +61,21 @@ describe('apply_edits creating units over the ground', () => {
     `);
   });
 
+  it('refuses a count past the cap or on a kind that takes none before it gives ids', async () => {
+    const huge = 200_000;
+    const building = {
+      op: 'create',
+      type: 'unit',
+      value: { kind: 'building', seat: 1, building: 'headquarters', at: '2,2', count: huge },
+    };
+    const reply = await apply([building, person('6,10', { count: huge })]);
+    expect(reply.isError).toBe(true);
+    expect(body(reply.text)).toEqual([
+      'ops[0].value.count  invalidValue  A building takes no count; it takes kind, seat, at, group, label, building, level.',
+      `ops[1].value.count  invalidValue  got ${huge}. count takes 1 to 50 people.`,
+    ]);
+  });
+
   it('stands a person halfway along the walk between two anchors, as find_spots starts there', async () => {
     const reply = await apply([person({ near: { between: ['p1', '10,16'] } })]);
     expect(body(reply.text)).toMatchInlineSnapshot(`

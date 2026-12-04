@@ -6,7 +6,7 @@ import { labelText } from '../things.js';
 import { UNIT_CREATE } from './create.js';
 import { UNIT_DELETE } from './delete.js';
 import { UNIT_PATCH } from './patch.js';
-import { COUNT, isPlacedKind, KIND } from './value.js';
+import { COUNT, countIn, KIND } from './value.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -61,12 +61,12 @@ function unitRow(
   return `${ids}${labelText(first.label)} ${unitWords(first, script)} at ${nodes}${groupText(first, qualified)} | ${what}`;
 }
 
-/** The count a create's value asks for, where it is one a create takes; else one. */
+/** The count a create's value asks for, where it is one a create takes; else one, whose create the
+ *  count's own check refuses before anything stands. */
 function countOf(value: Readonly<Record<string, unknown>> | undefined): number {
-  const count = value?.[COUNT];
-  return isPlacedKind(value?.[KIND]) && typeof count === 'number' && Number.isInteger(count) && count > 1
-    ? count
-    : 1;
+  if (value?.[KIND] !== 'person') return 1;
+  const count = countIn(value[COUNT], []);
+  return count.ok ? count.value : 1;
 }
 
 /** Units: people, buildings, vehicles and signposts stood where the editor's placement takes them,

@@ -120,11 +120,10 @@ export function positionIn(written: unknown, path: JsonPath, batch: Batch): Pars
   return { ok: true, value: { kind: 'node', node } };
 }
 
-/** How many people one create stands, 1 where left out. */
-export function countIn(written: unknown, kind: PlacedKind, path: JsonPath): Parsed<number> {
+/** How many people one create stands, 1 where left out; another kind's count is refused as a key it
+ *  does not take. */
+export function countIn(written: unknown, path: JsonPath): Parsed<number> {
   if (written === undefined) return { ok: true, value: 1 };
-  if (kind !== 'person')
-    return fail(problem(path, 'invalidValue', `got ${sent(written)}. Only a person's create takes a count.`));
   const parsed = z.number().int().min(1).max(MAX_UNIT_COUNT).safeParse(written);
   if (parsed.success) return { ok: true, value: parsed.data };
   return fail(

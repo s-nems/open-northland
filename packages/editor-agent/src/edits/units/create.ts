@@ -267,7 +267,7 @@ export const UNIT_CREATE: OpHandler<'create'> = {
             problems: [problem([...path, AT], 'missingField', 'at is needed: "hx,hy" or {"near": ...}.')],
           }
         : positionIn(value[AT], [...path, AT], batch);
-    const count = countIn(value[COUNT], kind.value, [...path, COUNT]);
+    const count = countIn(kind.value === 'person' ? value[COUNT] : undefined, [...path, COUNT]);
     const label = labelOf(value, path, false);
     const group = groupIn(value[GROUP], kind.value, [...path, GROUP], batch, false);
     for (const each of [seat, position, count, label, group]) if (!each.ok) problems.push(...each.problems);
