@@ -38,6 +38,9 @@ export interface MapSaverDeps {
   readonly restored?: boolean;
   /** The store revision the stored map opened at; null where the page does not know it. */
   readonly storeRevision?: string | null;
+  /** The `documentsKey` of the stored map's documents as it opened; null where the page does not know
+   *  it. */
+  readonly storeKey?: string | null;
   readonly content: LoweringRows;
   /** The content's names, which each save checks the map against as the game's loader does. */
   readonly names: MapContentNames;
@@ -172,6 +175,8 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   let storedRevision: number | null = deps.stored ? model.meta.identity.revision : null;
   /** The store revision of the stored map as the page last knew it: opened or written by this saver. */
   let storeAt: string | null = deps.stored ? (deps.storeRevision ?? null) : null;
+  /** The documents' key at `storeAt` while that is still the revision the map opened at. */
+  let storeKey: string | null = storeAt === null ? null : (deps.storeKey ?? null);
   let savedAt = deps.stored ? (model.meta.identity.saved?.at ?? null) : null;
   const { version } = model.meta.identity;
   /** The version the stored meta document names, as the last save the store took left it. */
@@ -267,6 +272,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
         map: postedMap(model),
         stored: storedRevision,
         storedAt: storeAt,
+        storedKey: storeKey,
         own: unanswered,
         versioned,
         content: deps.content,
@@ -304,7 +310,10 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       order.copy === undefined ? order.revision : null,
       order.preview === undefined ? [] : [order.preview.rgba.buffer],
     );
-    if (response.kind === 'saved' && response.wrote && order.copy === undefined) storeAt = order.revision;
+    if (response.kind === 'saved' && response.wrote && order.copy === undefined) {
+      storeAt = order.revision;
+      storeKey = null;
+    }
     return response;
   };
   /** The files of the listed assets the library is not known to hold; every listed one for a copy. */

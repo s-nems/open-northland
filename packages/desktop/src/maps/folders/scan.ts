@@ -81,12 +81,14 @@ async function settled(disk: MapDisk, path: string): Promise<EntryProblem | null
 /**
  * The folder `name` of `root` as a map, its journal finished: `cached` while its map files keep their
  * sizes and times, with only the changed files hashed again while the content is the same, else read
- * and checked whole.
+ * and checked whole. A folder renamed by hand keeps the record of the place `movedFrom` gives for its
+ * map id while it holds the same files, a name its person gave.
  */
 async function readFolderEntry(
   root: string,
   name: string,
   cached: FolderEntry | undefined,
+  movedFrom: (mapId: string) => FolderEntry | undefined,
 ): Promise<FoundEntry> {
   const path = join(root, name);
   let listed: Awaited<ReturnType<typeof mapFilesIn>>;
@@ -99,11 +101,12 @@ async function readFolderEntry(
   const { mapId, stats } = listed;
   const same = cached?.record.mapId === mapId ? cached : undefined;
   if (same !== undefined && sameStats(same.files, stats)) return { kind: 'map', entry: { ...same, name } };
+  const prior = same ?? movedFrom(mapId);
   const read = new Map<Parameters<typeof stats.get>[0], Uint8Array>();
-  const files = await factsOf(path, mapId, stats, same?.files, read);
+  const files = await factsOf(path, mapId, stats, prior?.files, read);
   const digest = folderDigest(files);
-  if (same !== undefined && digest === folderDigest(same.files))
-    return { kind: 'map', entry: { ...same, name, files } };
+  if (prior !== undefined && digest === folderDigest(prior.files))
+    return { kind: 'map', entry: { ...prior, name, named: same?.named ?? false, files } };
   const unread = documentSuffixes(files.keys()).filter((suffix) => !read.has(suffix));
   const map = readMapOf(mapId, new Map([...read, ...(await filesOf(path, mapId, unread))]));
   if (map.kind === 'problem') return map;
@@ -118,6 +121,7 @@ async function readEntry(
   name: string,
   memory: ScanMemory,
   disk: MapDisk,
+  present: ReadonlySet<string>,
 ): Promise<FoundEntry | null> {
   const path = join(root, name);
   const stat = await presentEntry(path);
@@ -135,7 +139,12 @@ async function readEntry(
   if (blocked !== null) return problem(blocked);
   if (before !== undefined && (await folderSignature(path)) === before.signature)
     return problem(before.problem);
-  return readFolderEntry(root, name, known?.kind === 'folder' ? known : undefined);
+  const movedFrom = (mapId: string): FolderEntry | undefined =>
+    [...memory.known.values()].find(
+      (entry): entry is FolderEntry =>
+        entry.kind === 'folder' && String(entry.record.mapId) === mapId && !present.has(entry.name),
+    );
+  return readFolderEntry(root, name, known?.kind === 'folder' ? known : undefined, movedFrom);
 }
 
 const fileSignature = (stat: { readonly size: number; readonly mtimeMs: number }): string =>
@@ -244,11 +253,12 @@ export async function scanMapsFolder(root: string, disk: MapDisk, memory: ScanMe
   if (!Array.isArray(listedRoot))
     return { maps: new Map(), entries, problems: [{ ...listedRoot, name: basename(root) }] };
   const names = listedRoot.sort();
+  const present = new Set(names);
   for (const name of names) {
     if (name.startsWith('.') || SYSTEM_FILES.has(name.toLowerCase())) continue;
     let read: FoundEntry | null;
     try {
-      read = await readEntry(root, name, memory, disk);
+      read = await readEntry(root, name, memory, disk, present);
     } catch {
       read = problem({ reason: 'unreadable' });
     }

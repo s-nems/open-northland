@@ -43,6 +43,9 @@ export type SaveRequest =
       /** The store revision of the stored map as the page knows it, opened or written since; null
        *  where it does not know one. A store at another, not the page's own write, was changed. */
       readonly storedAt: string | null;
+      /** The `documentsKey` of the stored map's documents at `storedAt`; null where the page does not
+       *  know it. A store at another revision that holds those documents was not changed. */
+      readonly storedKey: string | null;
       /** The store revisions of saves a worker died without answering: a stored copy at one of them
        *  is the page's own write, not somebody else's. */
       readonly own: readonly string[];

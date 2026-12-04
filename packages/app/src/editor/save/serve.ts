@@ -40,6 +40,7 @@ import { diag } from '../../diag/index.js';
 import type { MissingFile } from '../map-file/refusal.js';
 import { makeVersion } from '../versions/make.js';
 import type { MapVersionStore, VersionPut } from '../versions/store.js';
+import { documentsKey } from './documents-key.js';
 import { storedPreview } from './preview.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';
 import { editorRecord, savedFiles } from './record.js';
@@ -91,6 +92,8 @@ interface Session {
   readonly own: ReadonlySet<string>;
   /** The store revision the page knows the stored map at, which the first read checks; null for none. */
   readonly storedAt: string | null;
+  /** The key of the documents the page knows at `storedAt`; null for none. */
+  readonly storedKey: string | null;
   stored: Stored | null;
   /** Whether the stored map as the editing session found it is kept as a version, or no longer due:
    *  a save of the session wrote over it. */
@@ -127,6 +130,7 @@ export function serveSaves(port: SavePort, deps: SaveServerDeps): void {
         unread: data.stored,
         own: new Set(data.own),
         storedAt: data.storedAt,
+        storedKey: data.storedKey,
         stored: null,
         versioned: data.versioned,
         versionLost: false,
@@ -170,7 +174,7 @@ async function exported(
     return { type: lacking.type, use: assetUses(session.map).get(lacking.id)?.[0] ?? null };
   if (session.unread !== null) {
     try {
-      session.stored = await readStored(session, session.unread, false, session.storedAt);
+      session.stored = await readStored(session, session.unread, false, session.storedAt, session.storedKey);
       session.unread = null;
     } catch {
       // The next save reads the store again and says why it may not write.
@@ -216,7 +220,7 @@ async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): P
   }
   const restore = order.restore === true;
   if (session.unread !== null) {
-    session.stored = await readStored(session, session.unread, restore, session.storedAt);
+    session.stored = await readStored(session, session.unread, restore, session.storedAt, session.storedKey);
     session.unread = null;
   }
   const edited = editedRefs(order.changes);
@@ -230,7 +234,7 @@ async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): P
     // The record moved under the save: the map is gone, in the bin, written by somebody else, or
     // written again with the documents it had, as a move into the bin and back writes it. Only in
     // that last case the same save goes on over it.
-    const again = await readStored(session, known, restore, null);
+    const again = await readStored(session, known, restore, null, null);
     if (textsKey(again.saved.stored) !== textsKey(last.saved.stored)) throw new InstalledMapChangedError();
     session.stored = again;
     written = await write(session, session.map, edited, session.stored, order, preview, deps);
@@ -333,13 +337,15 @@ const metaRevision = (saved: SavedMap): number | null => metaIdentity(saved)?.re
 /** The store's copy of the session's map. Refuses with `removed` when the store holds none and with
  *  `binned` for one in the bin unless the save `restore`s it, and throws `InstalledMapChangedError`
  *  for one at another meta revision than `expected`, or another store revision than `at` where that
- *  is given, that is not the page's own write: somebody else wrote the map since, or changed its
- *  files by hand. */
+ *  is given with documents other than those of `key`, that is not the page's own write: somebody else
+ *  wrote the map since, or changed its files by hand. A move into the bin and back, or a renamed
+ *  folder, changes the store revision alone. */
 async function readStored(
   session: Session,
   expected: number,
   restore: boolean,
   at: string | null,
+  key: string | null,
 ): Promise<Stored> {
   const { store } = session.save;
   const mapId = session.map.meta.header.map;
@@ -379,8 +385,11 @@ async function readStored(
     fingerprint: record.fingerprint,
     ...(preview === null ? {} : { preview: preview.suffix }),
   };
-  const moved = metaRevision(saved) !== expected || (at !== null && record.revision !== at);
-  if (!session.own.has(record.revision) && moved) throw new InstalledMapChangedError();
+  if (!session.own.has(record.revision)) {
+    const storeMoved = at !== null && record.revision !== at;
+    const same = !storeMoved || (key !== null && (await documentsKey(stored)) === key);
+    if (metaRevision(saved) !== expected || !same) throw new InstalledMapChangedError();
+  }
   return { record, saved, sizes };
 }
 

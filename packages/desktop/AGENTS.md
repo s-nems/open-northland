@@ -85,9 +85,9 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
     a JSON error with file, line and column, a document error with file and path, the same map as
     another entry, a journal the game did not write, or unreadable from the disk. A `Maps/` that is a
     link, or that the disk refuses to list, is one such entry and serves no map.
-  - A record keeps the page's revision while the folder holds the files that write left; otherwise its
-    revision is named by the digest of the files, so a write over a folder somebody changed answers
-    `changed`.
+  - A record keeps the page's revision while the folder holds the files that write left, under a new
+    folder name too; otherwise its revision is named by the digest of the files, so a write over a
+    folder somebody changed answers `changed`.
   - A save stages each changed file and then its journal under hidden names, flushes them and the
     folder, gives the journal its name `.saving.json` in one rename, renames the files (the meta document
     first), deletes the map files the map no longer has and deletes the journal. It writes and deletes

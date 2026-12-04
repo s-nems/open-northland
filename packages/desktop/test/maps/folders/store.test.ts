@@ -218,6 +218,18 @@ describe("the author's maps as folders", () => {
     expect((await readdir(root)).sort()).toEqual(['Jezioro Bodeńskie', 'Moja kampania']);
   });
 
+  it('keeps the record of a map whose folder somebody renamed by hand, and that name', async () => {
+    const store = storeOf();
+    const lake = wholeMap(LAKE, 'Jezioro');
+    await store.commit([], [lake]);
+    await rename(join(root, 'Jezioro'), join(root, 'Moje jezioro'));
+    await store.rescan();
+    expect(await store.list()).toEqual([lake.record]);
+    await store.commit([], [metaWrite(LAKE, 'Jezioro Bodeńskie', lake.record.revision)]);
+    await store.renameAfterTitle(LAKE);
+    expect(await readdir(root)).toEqual(['Moje jezioro']);
+  });
+
   it('sends a removed map to the system trash with its versions, and keeps one the trash refuses', async () => {
     const lake = wholeMap(LAKE, 'Jezioro');
     const refused = storeOf(nodeMapDisk, () => Promise.reject(new Error('no trash here')));

@@ -18,6 +18,7 @@ import { CONTENT_NAMES, openedFixture } from '../../../../editor/test/fixtures/m
 import { LOWERING } from '../../../../editor/test/io/support.js';
 import { browserInstalledMapStorage } from '../../../src/content/map-source/storage.js';
 import { createInstalledMapStore, type InstalledMapStorage } from '../../../src/content/map-source/store.js';
+import { documentsKey } from '../../../src/editor/save/documents-key.js';
 import type { SaveResponse } from '../../../src/editor/save/protocol.js';
 import {
   createMapSaver,
@@ -140,11 +141,12 @@ export function saverOf(
     names = CONTENT_NAMES,
     restored,
     storeRevision: opened,
+    storeKey,
     stamp = () => SAVED,
   }: Partial<
     Pick<
       MapSaverDeps,
-      'copyTitle' | 'keptMarks' | 'preview' | 'names' | 'restored' | 'storeRevision' | 'stamp'
+      'copyTitle' | 'keptMarks' | 'preview' | 'names' | 'restored' | 'storeRevision' | 'storeKey' | 'stamp'
     >
   > & {
     readonly history?: History;
@@ -165,7 +167,20 @@ export function saverOf(
     ...(preview === undefined ? {} : { preview }),
     ...(restored === undefined ? {} : { restored }),
     ...(opened === undefined ? {} : { storeRevision: opened }),
+    ...(storeKey === undefined ? {} : { storeKey }),
   });
+}
+
+/** The documents' key of map `mapId` as `storage` holds it, as a page opening it reads them. */
+export async function storedKey(storage: InstalledMapStorage, mapId: string): Promise<string> {
+  const { files } = await storage.readMap(mapId);
+  const decoder = new TextDecoder();
+  const texts = new Map(
+    [...files].flatMap(([suffix, bytes]) =>
+      suffix.startsWith('.asset-') ? [] : [[suffix, decoder.decode(bytes)] as const],
+    ),
+  );
+  return documentsKey(storedMapOf(texts));
 }
 
 /** What a storage holds of a map: its files, its documents as the validator reads them, and the

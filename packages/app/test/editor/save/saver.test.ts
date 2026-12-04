@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { SubMapId } from '@open-northland/data';
@@ -43,6 +43,7 @@ import {
   PACK,
   SAVED,
   saverOf,
+  storedKey,
   storedMap,
   storeRevision,
   watchedStorage,
@@ -651,6 +652,32 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Z kosza' });
   });
 
+  it('saves a map another window binned, or binned and restored, since this window opened it', async () => {
+    const { storage, open } = watchedStorage();
+    await saverOf(copiedModel(), false, () => directLink(open)).save();
+    const library = createInstalledMapStore(storage, { budget: null });
+    const reopen = async (title: string) => {
+      const [opened] = await library.list();
+      if (opened?.editor === undefined) throw new Error('the copy is not an editor map');
+      const model = openMapModel((await storedMap(storage, COPY_ID)).map);
+      const saver = saverOf(model, true, () => directLink(open), {
+        storeRevision: opened.revision,
+        storeKey: await storedKey(storage, COPY_ID),
+      });
+      const binned = { ...opened, revision: storeRevision(), editor: { ...opened.editor, binnedAt: 1 } };
+      await library.update(binned, new Map(), opened.revision);
+      retitle(model, title);
+      return { saver, binned };
+    };
+    const { saver: restoring } = await reopen('Z kosza');
+    expect(await restoring.restoreAndSave()).toMatchObject({ saved: true, mapId: COPY_ID });
+    const { saver, binned } = await reopen('Wróciła');
+    const restored = { ...binned, revision: storeRevision(), editor: { ...binned.editor, binnedAt: null } };
+    await library.update(restored, new Map(), binned.revision);
+    expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Wróciła' });
+  });
+
   it('refuses a map somebody else wrote since it went into the bin and back', async () => {
     const { storage, open } = watchedStorage();
     const model = copiedModel();
@@ -895,6 +922,7 @@ describe('saving the open map into the desktop library', () => {
         };
       },
       storage: storage(),
+      authors: stores.authors,
       close() {
         for (const port of ports) port.close();
       },
@@ -961,6 +989,7 @@ describe('saving the open map into the desktop library', () => {
       const reopened = openMapModel((await storedMap(desktop.storage, COPY_ID)).map);
       const saver = saverOf(reopened, true, () => directLink(desktop.open), {
         storeRevision: String(opened?.revision),
+        storeKey: await storedKey(desktop.storage, COPY_ID),
       });
       const [folder] = await readdir(join(root, 'Maps'));
       const meta = join(root, 'Maps', String(folder), `${COPY_ID}.meta.json`);
@@ -970,6 +999,29 @@ describe('saving the open map into the desktop library', () => {
       expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
       expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
       expect(await readFile(meta, 'utf8')).toBe(edited);
+    } finally {
+      desktop.close();
+    }
+  });
+
+  it('saves at the first save of a map whose folder the author renamed by hand since it opened', async () => {
+    const desktop = shell();
+    try {
+      await saverOf(copiedModel(), false, () => directLink(desktop.open)).save();
+      const listed = await createInstalledMapStore(desktop.storage, { budget: null }).list();
+      const opened = listed.find((record) => record.mapId === COPY_ID);
+      const reopened = openMapModel((await storedMap(desktop.storage, COPY_ID)).map);
+      const saver = saverOf(reopened, true, () => directLink(desktop.open), {
+        storeRevision: String(opened?.revision),
+        storeKey: await storedKey(desktop.storage, COPY_ID),
+      });
+      const [folder] = await readdir(join(root, 'Maps'));
+      await rename(join(root, 'Maps', String(folder)), join(root, 'Maps', 'Moja dolina'));
+      await desktop.authors.rescan();
+      retitle(reopened, 'Wąwóz');
+      expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
+      expect(await readdir(join(root, 'Maps'))).toEqual(['Moja dolina']);
+      expect((await storedMap(desktop.storage, COPY_ID)).meta.title).toEqual({ pol: 'Wąwóz' });
     } finally {
       desktop.close();
     }

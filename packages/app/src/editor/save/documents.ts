@@ -18,6 +18,7 @@ import { assetFileSuffix, mapFilePath } from '../../content/map-source/files.js'
 import { readBodyCapped } from '../../content/net.js';
 import type { ContentFetch } from '../../content/url.js';
 import { diag } from '../../diag/index.js';
+import { documentsKey } from './documents-key.js';
 
 /** A map's documents as its store serves them with the files of the assets it lists by id and the
  *  editor's document as the editor reads it, null where the store holds none; or null with the files of
@@ -28,6 +29,8 @@ export type MapLoad =
       readonly map: MapDocuments & { readonly meta: EditableMeta };
       readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
       readonly editor: ReadEditorDocument | null;
+      /** The `documentsKey` of the documents as the store served them. */
+      readonly key: string;
     }
   | { readonly map: null; readonly missing: readonly string[]; readonly language?: string };
 
@@ -60,7 +63,12 @@ export async function loadMapDocuments(
     }),
   );
   const editor = files.editor === undefined ? null : readEditorDocument(files.editor, mapId);
-  return { map: { ...read.map, meta }, assets: new Map(assets.filter((entry) => entry !== null)), editor };
+  return {
+    map: { ...read.map, meta },
+    assets: new Map(assets.filter((entry) => entry !== null)),
+    editor,
+    key: await documentsKey(files),
+  };
 }
 
 /**

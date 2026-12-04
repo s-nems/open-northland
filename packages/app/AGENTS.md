@@ -118,8 +118,10 @@ Paths below are under `editor/`.
   with its reason (`library/folder-problem.ts`); it never touches those entries. It draws once more
   when the records it listed were made again behind it (`relisted`), and the first screen opens it
   over such entries too.
-- A save retried after `changed` goes on only over the documents it last read; on the desktop a
-  record's revision follows the folder's files, so a hand edit there answers `changed`. The
+- A save retried after `changed` goes on only over the documents it last read, and a session's first
+  save over a store revision other than the one it opened at only over the documents it opened
+  (`documentsKey`), as a move into the bin and back leaves them; on the desktop a record's revision
+  follows the folder's files, so a hand edit there answers `changed`. The
   editor's session tells the shell when it closes a stored map, which renames its folder.
 - A version (`versions/`) is the export zip of its map, immutable, with a free-text label and no
   branches, merges, diffs or notes; it is kept by map id outside the map store: the

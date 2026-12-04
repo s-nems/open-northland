@@ -54,8 +54,10 @@ export interface OpenedMap {
    *  hold it, so its session keeps no version of its own. */
   readonly restored?: true;
   /** The store revision a stored map opened at: a store holding another the page did not write was
-   *  changed by somebody else. */
+   *  changed by somebody else, unless it holds the documents of `storeKey`. */
   readonly storeRevision?: string;
+  /** The `documentsKey` of the stored map's documents as it opened. */
+  readonly storeKey?: string;
 }
 
 /** Why a map did not open: its documents are missing or are not a map's, with the files the store
@@ -95,7 +97,7 @@ export async function openMapForEditing(
       model: openMapModel(map, loaded.assets),
       stored: true,
       copyOf: 'map',
-      ...(opened === undefined ? {} : { storeRevision: opened.revision }),
+      ...(opened === undefined ? {} : { storeRevision: opened.revision, storeKey: loaded.key }),
       ...dropped,
       ...(missing ? { previewMissing: true as const } : {}),
     };
