@@ -5,6 +5,7 @@ import {
   renderCatalogueHits,
   searchCatalogue,
 } from '../../src/catalogue/index.js';
+import { ENTITY_TYPES } from '../../src/edits/engine.js';
 import { agentPorts } from '../support/agent-map.js';
 
 const ports = agentPorts();
@@ -97,6 +98,39 @@ describe('searchCatalogue', () => {
     const sections = searchCatalogue(ports, { query: ' ' });
     expect(sections.match).toBe('sections');
     expect(sections.hits.map((hit) => hit.name)).toEqual([...CATALOGUE_SECTIONS]);
+  });
+
+  it("names content in the game's English beside each slug, and finds it by that name", () => {
+    const english: Readonly<Record<string, string>> = { carrier: 'Porter', viking: 'Vikings' };
+    const named = {
+      ...ports,
+      content: { ...ports.content, displayName: (_: string, slug: string) => english[slug] },
+    };
+    expect(renderCatalogueHits(searchCatalogue(named, { query: '', in: 'job' }))).toBe(
+      'job (1):\ncarrier (Porter)',
+    );
+    expect(searchCatalogue(ports, { query: 'porter', in: 'job' }).match).toBe('nearest');
+    const found = searchCatalogue(named, { query: 'porter', in: 'job' });
+    expect([found.match, ...found.hits.map((hit) => hit.name)]).toEqual(['matched', 'carrier']);
+    expect(renderCatalogueHits(searchCatalogue(named, { query: 'viking', in: 'tribe' }))).toContain(
+      'tribe viking: Vikings, a civilization or monster',
+    );
+  });
+
+  it('lists every type apply_edits writes in entities, whole, with its value and an example op', () => {
+    const listing = searchCatalogue(ports, { query: '', in: 'entities' });
+    expect(listing.hits.map((hit) => hit.name).sort()).toEqual([...ENTITY_TYPES].sort());
+    const unit = renderCatalogueHits(searchCatalogue(ports, { query: 'unit', in: 'entities' })).split('\n');
+    expect(unit.slice(1, 4).map((line) => line.split(':')[0])).toEqual([
+      'entity unit',
+      '  value',
+      '  example',
+    ]);
+    expect(
+      renderCatalogueHits(listing)
+        .split('\n')
+        .filter((line) => line.startsWith('  example: ')),
+    ).toHaveLength(ENTITY_TYPES.length);
   });
 
   it('answers the same twice', () => {

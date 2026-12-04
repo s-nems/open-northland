@@ -12,14 +12,15 @@ export const CATALOGUE_SECTIONS = [
   'house',
   'traits',
   'concepts',
+  'entities',
 ] as const;
 export type CatalogueSection = (typeof CATALOGUE_SECTIONS)[number];
 
 const SECTIONS: ReadonlySet<string> = new Set(CATALOGUE_SECTIONS);
 export const isCatalogueSection = (name: string): name is CatalogueSection => SECTIONS.has(name);
 
-/** One thing the agent can look up: a line kind, a plan row, a recipe, a content name, a trait or a
- *  concept. */
+/** One thing the agent can look up: a line kind, a plan row, a recipe, a content name, a trait, a
+ *  concept or a type apply_edits writes. */
 export interface CatalogueEntry {
   readonly section: CatalogueSection;
   readonly name: string;
@@ -52,4 +53,5 @@ export const SECTION_TEXTS: { readonly [S in CatalogueSection]: string } = {
   traits: 'person traits, animal traits, chest contents, building traits and named presets',
   concepts:
     'how rules and plans run: passes, require, repeat, timePassed, chaining, endings, scopes, stock, objectives, fighting, headquarters, the plan playbook',
+  entities: 'each type apply_edits writes: its value, what its other ops take and an example op',
 };

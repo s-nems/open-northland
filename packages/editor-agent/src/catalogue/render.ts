@@ -15,6 +15,7 @@ const LABELS: { readonly [S in CatalogueSection]: string } = {
   house: 'house',
   traits: 'trait',
   concepts: 'concept',
+  entities: 'entity',
 };
 /** Sections whose entries are names alone, listed on one line. */
 const NAME_LISTS: ReadonlySet<CatalogueSection> = new Set([
@@ -25,6 +26,9 @@ const NAME_LISTS: ReadonlySet<CatalogueSection> = new Set([
   'houseType',
   'house',
 ]);
+
+/** Sections a listing prints whole: few entries, each read for its shape. */
+const WHOLE_LISTINGS: ReadonlySet<CatalogueSection> = new Set(['entities']);
 
 /** Sections no tool of this server writes: a seat's plan and the recipes. */
 const REFERENCE_ONLY: ReadonlySet<CatalogueSection> = new Set(['plan', 'recipes']);
@@ -37,6 +41,13 @@ function hitLines(hit: CatalogueEntry): string[] {
   const example = hit.example === null ? [] : [`${INDENT}example: ${hit.example}`];
   if (hit.section === 'recipes')
     return [`${label} ${hit.name}: ${hit.sentence}`, `${INDENT}params: ${hit.signature ?? '{}'}`, ...notes];
+  if (hit.section === 'entities')
+    return [
+      `${label} ${hit.name}: ${hit.sentence}`,
+      `${INDENT}value: ${hit.signature ?? '{}'}`,
+      ...example,
+      ...notes,
+    ];
   if (hit.signature === null) {
     const head = hit.sentence === '' ? `${label} ${hit.name}` : `${label} ${hit.name}: ${hit.sentence}`;
     return [head, ...(hit.notes.length === 0 ? [] : [`${INDENT}${hit.notes.join(' ')}`])];
@@ -49,6 +60,7 @@ const named = (hit: CatalogueEntry) => (hit.sentence === '' ? hit.name : `${hit.
 function listingLines(answer: CatalogueAnswer): string[] {
   const section = answer.in;
   if (section !== null && NAME_LISTS.has(section)) return [answer.hits.map(named).join('; ')];
+  if (section !== null && WHOLE_LISTINGS.has(section)) return answer.hits.flatMap(hitLines);
   return answer.hits.map((hit) => `${hit.name}: ${hit.sentence}`);
 }
 

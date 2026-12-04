@@ -2,6 +2,7 @@ import type { AgentPorts, ContentPort, WordsPort } from '../ports/index.js';
 import { compactWords, findsWord, isKeyword, similarity, splitWords, wordsOf } from '../words/index.js';
 import { conceptEntries } from './concepts.js';
 import { contentEntries, traitEntries } from './content.js';
+import { entityEntries } from './entities.js';
 import { CATALOGUE_SECTIONS, type CatalogueEntry, type CatalogueSection, SECTION_TEXTS } from './entry.js';
 import { FIELDS_KEY, FIELDS_LEGEND, lineEntries } from './lines.js';
 import { PLAN_LEGEND, planEntries } from './plan.js';
@@ -78,15 +79,16 @@ export function catalogueIndex(ports: Pick<AgentPorts, 'words' | 'content'>): Ca
   const known = byContent.get(ports.content);
   if (known !== undefined) return known;
   const { vocabulary } = ports.words;
-  const { names, checkSeconds } = ports.content;
+  const { names, checkSeconds, displayName } = ports.content;
   const context = templateContext(vocabulary, checkSeconds);
   const entries = [
     ...lineEntries(context, names),
     ...planEntries(context, names),
     ...recipeEntries(),
-    ...contentEntries(names),
+    ...contentEntries(names, displayName),
     ...traitEntries(vocabulary),
     ...conceptEntries(checkSeconds),
+    ...entityEntries(),
   ];
   const sectionOrder = (entry: CatalogueEntry) => CATALOGUE_SECTIONS.indexOf(entry.section);
   const sorted = entries

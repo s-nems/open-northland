@@ -155,6 +155,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'find_spots near {"seat": n} searches from the seat\'s headquarters, else its first unit, and says which; get_map_overview prints each start.',
         'Place fields take only a point, area or square id.',
         'A seat without a headquarters ("first unit" in get_map_overview) starts at that unit. A place stays on the node it was written at: nothing in the format follows a building, so a point at the start stays there if the player builds elsewhere.',
+        'apply_edits writes a headquarters as a unit of kind building, {"building": "headquarters"} at {"near": {"seat": n}} for the nearest spot that fits; a seat\'s last one goes only with another created in the batch or "uses": "leave_empty".',
       ],
       terms: ['headquarters', 'hq', 'base', 'home', 'castle', 'start', 'village', 'point', 'find_spots'],
     },

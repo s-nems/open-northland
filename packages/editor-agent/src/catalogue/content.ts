@@ -6,6 +6,7 @@ import {
   type MapContentNames,
   PERSON_TRAITS,
 } from '@open-northland/map-format';
+import type { DisplayedContent } from '../ports/index.js';
 import type { CatalogueEntry, CatalogueSection } from './entry.js';
 
 function named(
@@ -17,17 +18,26 @@ function named(
   return { section, name, signature: null, sentence, example: null, notes: [], terms, legend: [] };
 }
 
-/** The data pack's names a line field takes, each section after the value type that names it. */
-export function contentEntries(names: MapContentNames): readonly CatalogueEntry[] {
+/** The data pack's names a line field takes, each section after the value type that names it, with the
+ *  English name the game shows where the content port knows it. */
+export function contentEntries(
+  names: MapContentNames,
+  displayName?: (kind: DisplayedContent, slug: string) => string | undefined,
+): readonly CatalogueEntry[] {
   const species = new Set(names.species);
+  const shown = (kind: DisplayedContent, slug: string, sentence = ''): CatalogueEntry => {
+    const english = displayName?.(kind, slug);
+    if (english === undefined || english === '') return named(kind, slug, sentence);
+    return named(kind, slug, sentence === '' ? english : `${english}, ${sentence}`, [english]);
+  };
   return [
     ...names.tribes.map((tribe) =>
-      named('tribe', tribe, species.has(tribe) ? 'an animal species' : 'a civilization or monster'),
+      shown('tribe', tribe, species.has(tribe) ? 'an animal species' : 'a civilization or monster'),
     ),
-    ...names.jobs.map((job) => named('job', job)),
-    ...names.vehicles.map((vehicle) => named('vehicleType', vehicle)),
-    ...names.goods.map((good) => named('good', good)),
-    ...names.buildings.map((houseType) => named('houseType', houseType)),
+    ...names.jobs.map((job) => shown('job', job)),
+    ...names.vehicles.map((vehicle) => shown('vehicleType', vehicle)),
+    ...names.goods.map((good) => shown('good', good)),
+    ...names.buildings.map((houseType) => shown('houseType', houseType)),
     ...names.houses.map(({ name, levels }) => named('house', name, `levels ${levels.join(', ')}`)),
   ];
 }

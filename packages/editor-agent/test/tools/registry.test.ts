@@ -91,6 +91,7 @@ const OTHER_WORDS: ReadonlySet<string> = new Set([
   'set_fields',
   'remove_line',
   'remove_lines',
+  'leave_empty',
 ]);
 
 describe('the texts an agent reads', () => {
