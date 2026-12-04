@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type DialogActions, openEditorDialog } from '../../../src/editor/controls/dialog.js';
+import {
+  type DialogActions,
+  openEditorDialog,
+  openEditorDialogs,
+} from '../../../src/editor/controls/dialog.js';
 import { setDisabled, setTip } from '../../../src/hud/dom/parts/dom.js';
 import { TIP_DELAY_MS } from '../../../src/hud/dom/parts/tip-layer.js';
 
@@ -68,6 +72,18 @@ describe('a dialog closing', () => {
     dialog.close();
     expect(closed).toHaveBeenCalledOnce();
     expect(document.querySelector('dialog')).toBeNull();
+  });
+
+  it('counts among the open dialogs from its opening to its end', () => {
+    const before = openEditorDialogs();
+    const first = asking().dialog;
+    const second = asking().dialog;
+    expect(openEditorDialogs()).toBe(before + 2);
+    first.element.dispatchEvent(new Event('close'));
+    first.close();
+    expect(openEditorDialogs()).toBe(before + 1);
+    second.close();
+    expect(openEditorDialogs()).toBe(before);
   });
 });
 

@@ -1,4 +1,4 @@
-import { buildingFootprintFor, type MapText } from '@open-northland/data';
+import { buildingFootprintFor, type MapText, type NodeBox } from '@open-northland/data';
 import { scopeOf } from '@open-northland/editor/model';
 import { createWindowPixiApp } from '@open-northland/render';
 import type { Application } from 'pixi.js';
@@ -16,6 +16,7 @@ import { carriedParams, menuSearch } from '../../view/address/params.js';
 import type { BootProgress } from '../../view/boot/progress.js';
 import { linkWorldPrograms } from '../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
+import { nodeBounds } from '../../view/picking.js';
 import { makeGhostPlotAt } from '../../view/placement/ghost-plot.js';
 import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
 import { createEntryExit } from '../../view/runtime/entry-exit.js';
@@ -38,6 +39,7 @@ import { editorSeats } from '../check/sentence.js';
 import { createStartDialogs } from '../first-screen/start.js';
 import type { CellGrid } from '../layers/cells.js';
 import { shownMapsFolder } from '../library/maps-folder.js';
+import { type NodeRange, visibleNodes } from '../layers/range.js';
 import { openConvertedDialog, wholeConversionText } from '../map-file/converted-dialog.js';
 import { type ConvertedNote, takeConvertedNote } from '../map-file/converted-note.js';
 import { contentChoices } from '../reading/choices.js';
@@ -62,6 +64,10 @@ import { shellWorldOf } from './shell-world.js';
 import { createSignpostAids } from './signposts.js';
 import { createUnitPreview } from './unit-preview.js';
 import { unitEntitiesAt } from './world-units.js';
+
+/** `range` as a box of nodes; null for none. */
+const nodeBoxOf = (range: NodeRange | null): NodeBox | null =>
+  range === null ? null : { minHx: range.x0, maxHx: range.x1, minHy: range.y0, maxHy: range.y1 };
 
 /** What every view of one open map is made from. */
 export interface MapViewSetup {
@@ -228,7 +234,6 @@ function mountMapView(
     },
     converted?.notes ?? null,
   );
-  session.serveAgent({ content: scene.content, choices, problems });
   const bridge = bindModelToView({
     model,
     subMap,
@@ -343,6 +348,15 @@ function mountMapView(
       if (subMap !== null) return null;
       await bridge.drawn();
       return shell.preview();
+    },
+    agent: {
+      scope: subMap,
+      content: { content: scene.content, choices, world: scene.worldContent },
+      visible: () =>
+        nodeBoxOf(visibleNodes(camera.uncoveredView(), elevation.maxLift, nodeBounds(terrainGrid))),
+      selected: () => shell.selected(),
+      held: () => shell.held(),
+      newestWorld: () => scene.newestWorld(),
     },
   });
   const rebuilds = followViewRebuilds({

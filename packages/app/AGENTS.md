@@ -154,6 +154,10 @@ Paths below are under `editor/`.
   module.
 - Every stage edits the view's scope (main map or sub-map, `?submap=`); a link or undo into another
   scope opens it (`ShellLanding`).
+- An AI agent's tools (`agent/`) place on the view's newest world only once it is of the documents
+  as they stand (`view/world/documents.ts`), and on a scope the view does not show on a world built
+  for it in a worker of its own, one scope at a time. Its writes wait for what the player holds open
+  (a history group, an editor dialog, typing, a pressed pointer, a held editor) and are then refused.
 - A new map's address (`?editor&new=…`) is read as a forged link may carry it; the map is stored only
   at its first save. A picture map's address does not survive a reload.
 - First-screen pictures are drawn at run time from content, never shipped.

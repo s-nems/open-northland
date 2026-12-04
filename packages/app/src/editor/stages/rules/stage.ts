@@ -139,6 +139,8 @@ export interface RulesStage {
   travelled(): void;
   /** Open group `id` of the main map in „Grupy”, the keyboard in its form; any other id is left alone. */
   openGroup(id: string): void;
+  /** The rule open on the Reguły tab; null while another tab shows or no rule is open. */
+  openedRule(): RuleId | null;
   /** Open add-on `addon` in „Mechaniki”, the keyboard in its form. */
   openAddon(addon: Addon): void;
   /** The stage's popover or dialog that is open, which takes the keys. */
@@ -579,6 +581,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   return {
     element: root,
     head: opened.head,
+    openedRule: () => (tab === 'rules' ? selection.open() : null),
     showProblems(rows) {
       listPanel.warn(rows);
       opened.showProblems(rows);

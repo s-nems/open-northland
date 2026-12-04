@@ -1,17 +1,34 @@
+// @vitest-environment jsdom
+import type { NodeBox, SubMapId } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import { openMapModel } from '@open-northland/editor/model';
+import { commitScriptEdit, ruleStep } from '@open-northland/editor/rules';
 import { groundTable } from '@open-northland/map-format';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CONTENT_NAMES, openedFixture } from '../../../../editor/test/fixtures/map.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CONTENT_NAMES, openedFixture, SUB_MAP } from '../../../../editor/test/fixtures/map.js';
 import { rulesScript } from '../../../../editor/test/fixtures/rules.js';
 import { GROUND_VIEW } from '../../../../editor/test/support/ground.js';
-import { BUSY_WAIT_MS, type BusySource, createEditorAgentHosts } from '../../../src/editor/agent/host.js';
+import { BUSY_WAIT_MS, type BusySource, editorBusy } from '../../../src/editor/agent/busy.js';
+import { createEditorAgentHosts, type LoadedContent } from '../../../src/editor/agent/host.js';
+import type { AgentViewSource } from '../../../src/editor/agent/view.js';
 import type { MapProblems } from '../../../src/editor/check/problems.js';
+import { openEditorDialog } from '../../../src/editor/controls/dialog.js';
+import type { EditorHeld } from '../../../src/editor/shell/index.js';
 import { editorMessages } from '../../../src/i18n/editor/eng/index.js';
 import { answerEditorAgent, attachEditorAgentHost } from '../../../src/view/platform/editor-agent.js';
 import { FIXTURE_EDITOR_CHECKS, fixtureProblems } from '../support/map-check.js';
 
 const opened: { problems: MapProblems; detach(): void }[] = [];
+
+beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -19,33 +36,76 @@ afterEach(() => {
     detach();
     problems.dispose();
   }
+  document.body.replaceChildren();
 });
 
-/** The editor's rules fixture without its sub-map, served to the page as an open map would be. */
-function attachedMap(busy: BusySource = () => null) {
+const VISIBLE: NodeBox = { minHx: 4, maxHx: 30, minHy: 2, maxHy: 18 };
+
+/** A view the player looks at, which tests change between calls. */
+interface FixtureView {
+  scope: SubMapId | null;
+  content: object;
+  selected: readonly string[];
+  held: EditorHeld | null;
+}
+
+const FIXTURE_LOADED: LoadedContent = {
+  english: editorMessages,
+  content: {
+    names: CONTENT_NAMES,
+    checks: FIXTURE_EDITOR_CHECKS,
+    ground: groundTable(GROUND_VIEW),
+    trade: { holds: () => true, takesBody: () => true },
+  },
+  placing: { footprint: () => null, houseOf: () => undefined, sails: () => false },
+};
+
+/** The editor's rules fixture, with its sub-map when `subMaps`, served to the page as an open map would
+ *  be, through a view of the main map. */
+function attachedMap(
+  options: {
+    readonly busy?: readonly BusySource[];
+    readonly subMaps?: boolean;
+    readonly onOff?: (listener: () => void) => () => void;
+  } = {},
+) {
   const { map } = openedFixture();
-  const model = openMapModel({
-    ...map,
-    meta: { ...map.meta, subMaps: [] },
-    main: { ...map.main, script: rulesScript() },
-    subMaps: new Map(),
-  });
+  const model = openMapModel(
+    options.subMaps === true
+      ? map
+      : {
+          ...map,
+          meta: { ...map.meta, subMaps: [] },
+          main: { ...map.main, script: rulesScript() },
+          subMaps: new Map(),
+        },
+  );
   const history = createHistory();
   const problems = fixtureProblems(model, history);
-  const host = createEditorAgentHosts().open({
+  const shown: FixtureView = { scope: null, content: {}, selected: [], held: null };
+  const loads: object[] = [];
+  const view = (): AgentViewSource<object> => ({
+    scope: shown.scope,
+    content: shown.content,
+    visible: () => VISIBLE,
+    selected: () => shown.selected,
+    held: () => shown.held,
+    newestWorld: () => {
+      throw new Error('the fixture builds no world');
+    },
+  });
+  const host = createEditorAgentHosts(options.onOff).open({
     model,
     history,
     problems,
-    busy: [busy],
-    load: async () => ({
-      english: editorMessages,
-      content: {
-        names: CONTENT_NAMES,
-        checks: FIXTURE_EDITOR_CHECKS,
-        ground: groundTable(GROUND_VIEW),
-        trade: { holds: () => true, takesBody: () => true },
-      },
-    }),
+    busy: options.busy ?? [],
+    view,
+    settled: async () => undefined,
+    scopes: { current: async () => null, release: () => undefined, dispose: () => undefined },
+    load: async (content) => {
+      loads.push(content);
+      return FIXTURE_LOADED;
+    },
   });
   const release = attachEditorAgentHost(host);
   opened.push({
@@ -55,7 +115,7 @@ function attachedMap(busy: BusySource = () => null) {
       host.close();
     },
   });
-  return { model, history };
+  return { model, history, shown, loads };
 }
 
 const PROBE_RULE = {
@@ -71,6 +131,24 @@ const PROBE_RULE = {
 
 const ruleCount = (model: ReturnType<typeof attachedMap>['model']): number =>
   model.main.script.folders.reduce((sum, folder) => sum + folder.rules.length, 0);
+
+/** The overview's line on what the player looks at. */
+async function playerLine(args: Record<string, unknown> = {}): Promise<string | undefined> {
+  const { text } = await answerEditorAgent('get_map_overview', args);
+  return text.split('\n').find((line) => line.startsWith('Player:'));
+}
+
+/** A write while `busy` holds through the whole wait: it is refused and lands nothing. */
+async function refusedWhileBusy(model: ReturnType<typeof attachedMap>['model']): Promise<string> {
+  vi.useFakeTimers();
+  const rules = ruleCount(model);
+  const written = answerEditorAgent('apply_edits', PROBE_RULE);
+  await vi.advanceTimersByTimeAsync(BUSY_WAIT_MS);
+  const reply = await written;
+  expect(reply.isError).toBe(true);
+  expect(ruleCount(model)).toBe(rules);
+  return reply.text;
+}
 
 describe('the editor agent host of the page', () => {
   it('answers that no map is open while none is attached', async () => {
@@ -106,11 +184,73 @@ describe('the editor agent host of the page', () => {
     expect(history.nextUndo).toBeNull();
   });
 
+  it('tells the agent the scope, the nodes and the selection the player looks at', async () => {
+    const { shown } = attachedMap({ subMaps: true });
+    shown.selected = ['r1'];
+    expect(await playerLine({ scope: 'main' })).toBe(
+      'Player: looking at scope main, nodes 4,2 to 30,18; selected main:r1.',
+    );
+    shown.scope = SUB_MAP;
+    shown.selected = ['u1', 'u2'];
+    expect(await playerLine({ scope: 'main' })).toBe(
+      'Player: looking at scope s1, nodes 4,2 to 30,18; selected s1:u1, s1:u2.',
+    );
+  });
+
+  it('builds the ports anew for the content a view loaded anew, in the same session', async () => {
+    const { shown, loads, model } = attachedMap();
+    const first = shown.content;
+    await answerEditorAgent('read_script', {});
+    await answerEditorAgent('read_script', {});
+    expect(loads).toEqual([first]);
+    shown.content = {};
+    await answerEditorAgent('apply_edits', PROBE_RULE);
+    expect(loads).toEqual([first, shown.content]);
+    // The layer's own write is not reported back as the player's after the ports were built anew.
+    const read = await answerEditorAgent('read_script', {});
+    expect(read.text.split('\n')[0]).toBe(`map "Dolina" | scope main | rev ${model.generation}`);
+  });
+
+  it('forgets what the agent saw once the player switches the server off', async () => {
+    let switchedOff = (): void => undefined;
+    const { model, history } = attachedMap({
+      onOff: (listener) => {
+        switchedOff = listener;
+        return () => undefined;
+      },
+    });
+    const relabel = (label: string): void => {
+      const base = model.main.script;
+      const folders = base.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) => ({ ...rule, label })),
+      }));
+      commitScriptEdit(model, history, {
+        base,
+        script: { ...base, folders },
+        step: ruleStep('agent', {}),
+        parts: ['rules'],
+      });
+    };
+    const header = async (): Promise<string | undefined> =>
+      (await answerEditorAgent('read_script', {})).text.split('\n')[0];
+    await header();
+    relabel('Renamed');
+    expect(await header()).toMatch(/player edits? since your last call/);
+    relabel('Renamed again');
+    switchedOff();
+    expect(await header()).not.toMatch(/player edit/);
+  });
+
   it('holds a write while the player is busy, then writes once nothing is open', async () => {
     let looks = 0;
-    const { model } = attachedMap(() => {
-      looks += 1;
-      return looks <= 3 ? 'an edit' : null;
+    const { model } = attachedMap({
+      busy: [
+        () => {
+          looks += 1;
+          return looks <= 3 ? 'an edit' : null;
+        },
+      ],
     });
     const rules = ruleCount(model);
     expect((await answerEditorAgent('apply_edits', PROBE_RULE)).isError).toBe(false);
@@ -119,15 +259,32 @@ describe('the editor agent host of the page', () => {
   });
 
   it('answers a read at once and refuses a write the player stays busy through', async () => {
-    const { model } = attachedMap(() => 'an edit');
+    const { model } = attachedMap({ busy: [() => 'an edit'] });
     expect((await answerEditorAgent('read_script', {})).isError).toBe(false);
-    vi.useFakeTimers();
-    const rules = ruleCount(model);
-    const written = answerEditorAgent('apply_edits', PROBE_RULE);
-    await vi.advanceTimersByTimeAsync(BUSY_WAIT_MS);
-    const reply = await written;
-    expect(reply.isError).toBe(true);
-    expect(reply.text).toMatch(/busy {2}The player has an edit open/);
-    expect(ruleCount(model)).toBe(rules);
+    expect(await refusedWhileBusy(model)).toMatch(/busy {2}The player has an edit open/);
+  });
+
+  it('waits on an open dialog, whose input a write would drop, then answers busy', async () => {
+    const history = { grouped: false };
+    const saver = { typing: false };
+    const { model } = attachedMap({ busy: editorBusy(history, saver) });
+    const dialog = openEditorDialog({ title: 'Grupa', width: 400, scale: 1, closed: () => undefined });
+    expect(await refusedWhileBusy(model)).toMatch(/busy {2}The player has a dialog open/);
+    dialog.close();
+    saver.typing = true;
+    expect(await refusedWhileBusy(model)).toMatch(/busy {2}The player has typing in a field open/);
+    saver.typing = false;
+    history.grouped = true;
+    expect(await refusedWhileBusy(model)).toMatch(/busy {2}The player has an edit open/);
+  });
+
+  it('waits on a stroke, a drag or a held editor in the view', async () => {
+    const { model, shown } = attachedMap();
+    shown.held = 'pointer';
+    expect(await refusedWhileBusy(model)).toMatch(/busy {2}The player has a stroke or a drag open/);
+    shown.held = 'hold';
+    expect(await refusedWhileBusy(model)).toMatch(
+      /busy {2}The player has a window that holds the editor open/,
+    );
   });
 });

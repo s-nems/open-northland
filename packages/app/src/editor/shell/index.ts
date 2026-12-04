@@ -292,8 +292,17 @@ export interface EditorShell {
   /** The shown terrain as the game's lists show a map without a picture of its own; null once the
    *  shell is gone. */
   preview(): Promise<RgbaImage | null>;
+  /** What the player holds the editor with: a pressed pointer, as a stroke or a drag is, or a window
+   *  that holds the editor still; null for neither. */
+  held(): EditorHeld | null;
+  /** The ids the open stage has selected: the rule open in Reguły, the units the pointer of Obiekty
+   *  holds. */
+  selected(): readonly string[];
   dispose(): void;
 }
+
+/** What holds the editor that an edit of the map would cut into. */
+export type EditorHeld = 'pointer' | 'hold';
 
 export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const { root, words, camera, history } = deps;
@@ -1184,6 +1193,14 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       minimap.redraw(box);
     },
     preview: () => minimap.preview(),
+    held: () => (pointerHeld() ? 'pointer' : hold.held ? 'hold' : null),
+    selected() {
+      if (stage === 'rules') {
+        const rule = rules.openedRule();
+        return rule === null ? [] : [rule];
+      }
+      return stage === 'objects' ? objects.selectedUnits() : [];
+    },
     worldStale: () => status.setWorldStale(true),
     worldShown() {
       status.setWorldStale(false);

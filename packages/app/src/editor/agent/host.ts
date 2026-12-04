@@ -1,37 +1,50 @@
 import type { ContentSet } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
-import type { AgentPorts } from '@open-northland/editor-agent/ports';
+import type { AgentPorts, PlacementPort } from '@open-northland/editor-agent/ports';
 import { createAgentSession } from '@open-northland/editor-agent/session';
 import { AGENT_TOOLS, callTool } from '@open-northland/editor-agent/tools';
 import { groundTable, type MapContentNames } from '@open-northland/map-format';
-import { loadGuiStrings } from '../../content/gui/gfx.js';
-import { loadEditorMessages } from '../../i18n/editor/index.js';
-import type { EditorAgentHost, EditorAgentReply } from '../../view/platform/editor-agent.js';
+import { systems } from '@open-northland/sim';
+import { type GuiStrings, loadGuiStrings } from '../../content/gui/gfx.js';
+import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index.js';
+import {
+  type EditorAgentHost,
+  type EditorAgentReply,
+  onEditorAgentOff,
+} from '../../view/platform/editor-agent.js';
 import type { MapProblems } from '../check/problems.js';
-import type { PlayerChoices } from '../units/choices.js';
+import { type BusySource, busyNow, waitWhileBusy } from './busy.js';
 import { englishNames } from './english-names.js';
+import { type LivePlacementDeps, livePlacement } from './live-placement.js';
 import { type AgentPortsSource, agentMapPort, agentPortsOf } from './ports.js';
 import { buildingProduction } from './production.js';
+import type { ScopeWorlds } from './scope-worlds.js';
+import { type AgentViewContent, type AgentViewSource, hostView, viewBusy } from './view.js';
 
-/** How long a write waits for what the player holds open before the tools answer that the player is
- *  busy. An agent design value: long enough for a click to end, short of a client giving up. */
-export const BUSY_WAIT_MS = 2500;
-/** How often a waiting write looks again. */
-export const BUSY_POLL_MS = 100;
+/** What the ports read of what a view loaded: the content port's part and what places units. */
+export interface LoadedContent {
+  readonly english: EditorMessages;
+  readonly content: AgentPortsSource['content'];
+  readonly placing: Pick<LivePlacementDeps<object>, 'footprint' | 'houseOf' | 'sails'>;
+}
 
-/** Something the player holds open that an agent's edit must wait for: in English what it is, else null. */
-export type BusySource = () => string | null;
-
-/** What one open map gives the agent's host. */
-export interface EditorAgentSource {
+/** What one open map gives the agent's host; `C` is what each of its views loaded. */
+export interface EditorAgentSource<C extends object = AgentViewContent> {
   readonly model: MapModel;
   readonly history: History;
   readonly problems: Pick<MapProblems, 'settled'>;
-  /** Asked in order; the first busy one names what an edit waits for. */
+  /** What the player holds open beside the view, asked in order before the view. */
   readonly busy: readonly BusySource[];
-  /** What the ports read that loads at the first call: the editor's English catalogue and the content. */
-  readonly load: () => Promise<Pick<AgentPortsSource, 'english' | 'content'>>;
+  /** The view the player looks at; null while one is built. */
+  readonly view: () => AgentViewSource<C> | null;
+  /** Resolves once a view shows the map and drew every edit told so far, its newest world included,
+   *  or once another view replaces it. */
+  readonly settled: () => Promise<void>;
+  /** The worlds of the scopes no view shows, built on what a view loaded. */
+  readonly scopes: ScopeWorlds<C>;
+  /** What the ports read of `content`; asked again only when a view loaded content anew. */
+  readonly load: (content: C) => Promise<LoadedContent>;
 }
 
 /** An attached map's host, which answers no more once closed. */
@@ -43,49 +56,67 @@ const WRITE_TOOLS: ReadonlySet<string> = new Set(
   AGENT_TOOLS.filter((tool) => !tool.readOnly).map((tool) => tool.name),
 );
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
-function busyNow(sources: readonly BusySource[]): string | null {
-  for (const source of sources) {
-    const busy = source();
-    if (busy !== null) return busy;
-  }
-  return null;
-}
-
 /** The hosts of one page: one agent session while the page lasts, so the call after another map opened
- *  says the map changed, and one call at a time over every map. */
-export function createEditorAgentHosts(): { open(source: EditorAgentSource): OpenEditorAgentHost } {
-  const session = createAgentSession();
+ *  says the map changed, and one call at a time over every map. Switching the server off ends the
+ *  session: a chat after it starts with no memory of the one before. */
+export function createEditorAgentHosts(onOff: (listener: () => void) => () => void = onEditorAgentOff): {
+  open<C extends object>(source: EditorAgentSource<C>): OpenEditorAgentHost;
+} {
+  let session = createAgentSession();
+  onOff(() => {
+    session = createAgentSession();
+  });
   let queue: Promise<unknown> = Promise.resolve();
   return {
-    open(source) {
+    open<C extends object>(source: EditorAgentSource<C>): OpenEditorAgentHost {
       let open = true;
       const map = agentMapPort(source.model, source.history, source.problems);
-      const busy = () => busyNow(source.busy);
-      let ports: Promise<AgentPorts> | null = null;
-      const portsNow = (): Promise<AgentPorts> => {
-        if (ports !== null) return ports;
-        const loading = source.load().then(({ english, content }) =>
-          agentPortsOf({
-            english,
-            content,
+      /** The view shown now, else the last one, whose content stays the ports' while a view is built. */
+      let lastView: AgentViewSource<C> | null = null;
+      const view = (): AgentViewSource<C> | null => {
+        const shown = source.view();
+        if (shown !== null) lastView = shown;
+        return shown;
+      };
+      const contentNow = async (): Promise<C> => {
+        if ((view() ?? lastView) === null) await source.settled();
+        const shown = view() ?? lastView;
+        if (shown === null) throw new Error('the editor agent was asked before a view showed the map');
+        return shown.content;
+      };
+      const busy = (): string | null => busyNow(source.busy) ?? viewBusy(source.view());
+      /** The ports of the content a view loaded, built once for that content. */
+      let ports: { readonly content: C; readonly ports: Promise<AgentPorts> } | null = null;
+      const portsOf = (content: C): Promise<AgentPorts> => {
+        if (ports?.content === content) return ports.ports;
+        const loading = source.load(content).then((loaded) => {
+          const placement: PlacementPort = livePlacement({
+            model: source.model,
+            view,
+            settled: source.settled,
+            busy,
+            scopes: source.scopes,
+            ...loaded.placing,
+          });
+          return agentPortsOf({
+            english: loaded.english,
+            content: loaded.content,
             map: () => (open ? map : null),
-            host: { busy, view: () => null },
-          }),
-        );
+            host: { busy, view: () => hostView(view()) },
+            placement,
+          });
+        });
+        const loaded = { content, ports: loading };
         // A load that failed is tried again by the next call.
         loading.catch(() => {
-          if (ports === loading) ports = null;
+          if (ports === loaded) ports = null;
         });
-        ports = loading;
+        ports = loaded;
         return loading;
       };
       const answer = async (name: string, args: unknown): Promise<EditorAgentReply> => {
-        const agentPorts = await portsNow();
-        if (WRITE_TOOLS.has(name))
-          for (let waited = 0; busy() !== null && waited < BUSY_WAIT_MS; waited += BUSY_POLL_MS)
-            await sleep(BUSY_POLL_MS);
+        const agentPorts = await portsOf(await contentNow());
+        if (WRITE_TOOLS.has(name)) await waitWhileBusy(busy);
         return callTool(agentPorts, session, name, args);
       };
       return {
@@ -96,6 +127,7 @@ export function createEditorAgentHosts(): { open(source: EditorAgentSource): Ope
         },
         close() {
           open = false;
+          source.scopes.dispose();
         },
       };
     },
@@ -110,48 +142,67 @@ export const openEditorAgentHost = (source: EditorAgentSource): OpenEditorAgentH
 /** The game's string tables in English, which name the content whatever language the player reads. */
 const ENGLISH_STRINGS = 'eng';
 
-/** What an editor session holds for its agent: its map, history and problems, and the content its first
- *  view loaded. */
-export interface SessionAgentPieces {
-  readonly model: MapModel;
-  readonly history: History;
-  readonly problems: MapProblems;
+/** What an editor session holds for its agent beside its views. */
+export interface SessionAgentPieces extends Omit<EditorAgentSource, 'load' | 'scopes'> {
+  readonly scopes: ScopeWorlds;
   readonly names: MapContentNames;
   readonly ground: Parameters<typeof groundTable>[0];
-  readonly content: ContentSet;
-  readonly choices: PlayerChoices;
-  readonly busy: readonly BusySource[];
 }
 
-/** The agent's source over an editor session, its English words loaded at the first call. */
-export function sessionAgentSource(pieces: SessionAgentPieces): EditorAgentSource {
-  const { names, ground, content, choices } = pieces;
+/** What the agent's ports read of a view's content and choices, in the game's English. */
+function loadedContent(
+  { names, ground }: Pick<SessionAgentPieces, 'names' | 'ground'>,
+  { content, choices }: AgentViewContent,
+  english: EditorMessages,
+  strings: GuiStrings | null,
+): LoadedContent {
+  const ships = new Set(shipsOf(content));
   return {
-    model: pieces.model,
-    history: pieces.history,
-    problems: pieces.problems,
-    busy: pieces.busy,
-    load: async () => {
-      const [english, strings] = await Promise.all([
-        loadEditorMessages('eng'),
-        loadGuiStrings(ENGLISH_STRINGS),
-      ]);
-      return {
-        english,
-        content: {
-          names,
-          checks: {
-            isHeadquarters: choices.isHeadquarters,
-            links: choices.linkRules,
-            houseTribe: choices.houseTribe,
-            isMonster: choices.isMonster,
-          },
-          ground: groundTable(ground),
-          trade: { holds: choices.equipment.holds, takesBody: choices.body.takes },
-          ...(strings === null ? {} : { displayName: englishNames(content, strings) }),
-          production: buildingProduction(content),
-        },
-      };
+    english,
+    content: {
+      names,
+      checks: {
+        isHeadquarters: choices.isHeadquarters,
+        links: choices.linkRules,
+        houseTribe: choices.houseTribe,
+        isMonster: choices.isMonster,
+      },
+      ground: groundTable(ground),
+      trade: { holds: choices.equipment.holds, takesBody: choices.body.takes },
+      ...(strings === null ? {} : { displayName: englishNames(content, strings) }),
+      production: buildingProduction(content),
+    },
+    placing: {
+      footprint: choices.footprint,
+      houseOf: (houseType, tribe) => choices.houseOfType(houseType, tribe),
+      sails: (vehicle) => ships.has(vehicle),
+    },
+  };
+}
+
+const shipsOf = (content: ContentSet): readonly string[] =>
+  content.vehicles.filter((row) => systems.isShipVehicle(row)).map((row) => row.id);
+
+/** The agent's source over an editor session; the English catalogue and string tables load at the
+ *  first call, once for the page. */
+export function sessionAgentSource(pieces: SessionAgentPieces): EditorAgentSource {
+  let words: Promise<readonly [EditorMessages, GuiStrings | null]> | null = null;
+  return {
+    ...pieces,
+    scopes: {
+      current: (scope, content) => pieces.scopes.current(scope, content.world),
+      release: (scope) => pieces.scopes.release(scope),
+      dispose: () => pieces.scopes.dispose(),
+    },
+    load: async (content) => {
+      const loading = words ?? Promise.all([loadEditorMessages('eng'), loadGuiStrings(ENGLISH_STRINGS)]);
+      words = loading;
+      // Words that failed to load are asked for again by the next call.
+      loading.catch(() => {
+        if (words === loading) words = null;
+      });
+      const [english, strings] = await loading;
+      return loadedContent(pieces, content, english, strings);
     },
   };
 }

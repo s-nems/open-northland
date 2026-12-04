@@ -10,6 +10,16 @@ import './dialog.css';
 /** What can take the keyboard in a dialog. */
 const FOCUSABLE = 'button, input, select, textarea, [tabindex]';
 
+/** The editor dialogs shown and not ended. */
+const openDialogs = new Set<HTMLDialogElement>();
+
+/** How many editor dialogs are open: one waits for the player, and an edit of the map under it may
+ *  close it and drop what the player entered. A dialog taken off the page without its end is not. */
+export function openEditorDialogs(): number {
+  for (const dialog of openDialogs) if (!dialog.isConnected) openDialogs.delete(dialog);
+  return openDialogs.size;
+}
+
 /** A button of a dialog's foot: it closes the dialog, then runs. */
 export interface DialogAction {
   readonly label: string;
@@ -97,6 +107,7 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog | AskingD
   const end = (): void => {
     if (ended) return;
     ended = true;
+    openDialogs.delete(dialog);
     tips.dispose();
     chip.destroy();
     dialog.remove();
@@ -142,6 +153,7 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog | AskingD
     document.body.append(dialog);
     window.open();
     dialog.showModal();
+    openDialogs.add(dialog);
     start.focus();
     return { element: dialog, window: window.element, body, close };
   };

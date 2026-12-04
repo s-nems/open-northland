@@ -4,7 +4,7 @@ import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { type CensusKind, freeNodes, type LandscapeKind } from '@open-northland/editor/objects';
 import type { ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE, steppedBrushSize } from '@open-northland/editor/terrain';
-import type { GroundTable, GroupId, RuleId, TextId } from '@open-northland/map-format';
+import type { GroundTable, GroupId, RuleId, TextId, UnitId } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
 import { element, setHidden } from '../../../hud/dom/parts/dom.js';
@@ -176,6 +176,8 @@ export interface ObjectsStage {
   resizeBrush(direction: 1 | -1): void;
   /** The nodes of the pointer's selection while the pointer is chosen, which F frames; else null. */
   framed(): NodeRange | null;
+  /** The units the pointer's selection holds while the pointer is chosen; else none. */
+  selectedUnits(): readonly UnitId[];
   /** The map's deposits and shoals with how much each holds, for „Zasoby złóż”. */
   readonly amounts: AmountSource;
   dispose(): void;
@@ -220,6 +222,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       brushed: () => false,
       resizeBrush: () => {},
       framed: () => null,
+      selectedUnits: () => [],
       amounts,
       dispose: () => {},
     };
@@ -801,6 +804,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     brushed: () => open && sized(),
     resizeBrush,
     framed: () => (tool === 'pointer' ? selectTool.box() : null),
+    selectedUnits: () => (tool === 'pointer' ? [...selectTool.selected().units] : []),
     amounts,
     dispose() {
       lifetime.abort();
