@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { rulesScript } from '../../../editor/test/fixtures/rules.js';
+import { applyEdits } from '../../src/edits/index.js';
+import type { MapPort } from '../../src/ports/index.js';
+import { createAgentSession } from '../../src/session/index.js';
+import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support/agent-map.js';
+
+const portsOf = (): TestPorts => agentPorts(agentMapPort(agentModel(rulesScript(), { subMaps: false })));
+
+function mapOf(ports: TestPorts): MapPort {
+  if (ports.open === null) throw new Error('test: no map is open');
+  return ports.open;
+}
+
+const apply = (ports: TestPorts, ops: readonly unknown[]) =>
+  applyEdits(ports, createAgentSession(), { note: 'Groups', ops });
+
+const groupOfUnit = (ports: TestPorts, id: string): string | undefined => {
+  const unit = mapOf(ports).model.main.script.units.find((each) => each.id === id);
+  return unit !== undefined && 'group' in unit ? unit.group : undefined;
+};
+
+describe('a group with members', () => {
+  it('takes placed units in on create, as their group patch does, in one undo step', async () => {
+    const ports = portsOf();
+    const reply = await apply(ports, [
+      {
+        op: 'create',
+        type: 'group',
+        as: '$guard',
+        value: { kind: 'people', label: 'Guard', members: ['u3'] },
+      },
+    ]);
+    expect(reply.isError, reply.text).toBe(false);
+    const made = mapOf(ports).model.main.script.groups.find((group) => group.label === 'Guard');
+    expect(made).toBeDefined();
+    expect(groupOfUnit(ports, 'u3')).toBe(made?.id);
+    expect(reply.text).toContain(`group none -> ${made?.id}`);
+  });
+
+  it('sets the whole membership on patch: the units it lists join, the ones it leaves out leave', async () => {
+    const ports = portsOf();
+    const reply = await apply(ports, [{ op: 'patch', type: 'group', id: 'g1', value: { members: ['u3'] } }]);
+    expect(reply.isError, reply.text).toBe(false);
+    expect(groupOfUnit(ports, 'u3')).toBe('g1');
+    expect(groupOfUnit(ports, 'u1')).toBeUndefined();
+    expect(reply.text).toContain('group g1 -> none');
+    expect(reply.text).toContain('group none -> g1');
+  });
+
+  it('refuses a member the map lacks, one of another kind, and a unit another op of the batch regroups', async () => {
+    const ports = portsOf();
+    const before = mapOf(ports).model.main.script;
+    const reply = await apply(ports, [
+      { op: 'patch', type: 'unit', id: 'u3', value: { group: 'g1' } },
+      { op: 'create', type: 'group', value: { kind: 'people', members: ['u9', 'u2', 'u3'] } },
+    ]);
+    expect(reply.isError).toBe(true);
+    expect(reply.text).toContain('ops[1].value.members[0]  unknownId  got "u9".');
+    expect(reply.text).toContain(
+      'ops[1].value.members[1]  wrongKind  got "u2", a building, which joins a buildings group; a people group takes people.',
+    );
+    expect(reply.text).toContain(
+      'ops[1].value.members[2]  invalidValue  got "u3" again: another op of this batch writes its group too.',
+    );
+    expect(mapOf(ports).model.main.script).toBe(before);
+  });
+});

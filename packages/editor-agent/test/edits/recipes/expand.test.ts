@@ -114,6 +114,63 @@ describe('a recipe op', () => {
     expect(r1?.actions.at(-1)).toEqual({ kind: 'switchOnRule', rule: rule?.id });
   });
 
+  it('loses a seat once its headquarters falls, putting the headquarters into a group of its own', async () => {
+    const ports = recipePorts();
+    const { model } = mapOf(ports);
+    const { script } = model.main;
+    const units = script.units.map((unit) =>
+      unit.id === 'u2' ? { ...unit, seat: 0, group: undefined } : unit,
+    );
+    model.setDocument(null, 'script', { ...script, units }, ['units']);
+    const reply = await applyOps(ports, [
+      { op: 'recipe', recipe: 'defeatOnDeath', params: { headquarters: 0, loser: 0 } },
+    ]);
+    expect(reply.isError, reply.text).toBe(false);
+    const after = mapOf(ports).model.main.script;
+    const group = after.units.find((unit) => unit.id === 'u2');
+    const id = group !== undefined && 'group' in group ? group.group : undefined;
+    expect(after.groups.find((each) => each.id === id)).toMatchObject({ kind: 'buildings', label: 'Defeat' });
+    expect(after.folders.at(-1)?.rules[0]).toMatchObject({
+      conditions: [{ kind: 'buildingsGone', buildings: id }],
+      actions: [{ kind: 'loseMatch', seat: 0 }, { kind: 'switchOffAllRules' }],
+    });
+  });
+
+  it('refuses a defeat naming no group or two, and a headquarters a new group would take from another', async () => {
+    const ports = recipePorts();
+    const none = await applyOps(ports, [{ op: 'recipe', recipe: 'defeatOnDeath', params: { loser: 0 } }]);
+    expect(refusal(none.text)).toEqual([
+      'ops[0].params  invalidValue  got none of them. Give exactly one of hero, buildings, headquarters: the group whose loss loses the match.',
+    ]);
+    const { model } = mapOf(ports);
+    const { script } = model.main;
+    const beside = {
+      id: 'u9',
+      kind: 'building',
+      hx: 8,
+      hy: 8,
+      seat: 0,
+      house: 'viking hq',
+      level: 0,
+      group: 'g2',
+    };
+    model.setDocument(null, 'script', ScriptDocument.parse({ ...script, units: [...script.units, beside] }), [
+      'units',
+    ]);
+    const two = await applyOps(ports, [
+      { op: 'recipe', recipe: 'defeatOnDeath', params: { buildings: 'g2', hero: 'g1', loser: 1 } },
+    ]);
+    expect(refusal(two.text)).toEqual([
+      'ops[0].params  invalidValue  got 2 of them. Give exactly one of hero, buildings, headquarters: the group whose loss loses the match.',
+    ]);
+    const mixed = await applyOps(ports, [
+      { op: 'recipe', recipe: 'defeatOnDeath', params: { headquarters: 1, loser: 1 } },
+    ]);
+    expect(refusal(mixed.text)).toEqual([
+      'ops[0].params.headquarters  invalidValue  got 1; seat 1\'s headquarters stands in g2 beside other units, and a new group would take it out of g2. Name "buildings": "g2" to lose once all of g2 is gone, or move the headquarters out of it first.',
+    ]);
+  });
+
   it('names the parts of a recipe op before it', async () => {
     const ports = recipePorts();
     const reply = await applyOps(ports, [

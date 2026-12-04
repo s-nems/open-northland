@@ -2,7 +2,7 @@ import type { MapNode, Seat } from '@open-northland/data';
 import { isOwnedUnit, type OwnedUnit, setJob, setOwner, setUnitLabel } from '@open-northland/editor/objects';
 import { groupOf } from '@open-northland/editor/players';
 import { joinGroup, leaveGroup } from '@open-northland/editor/rules';
-import type { ScriptDocument, UnitId } from '@open-northland/map-format';
+import type { GroupId, ScriptDocument, UnitId } from '@open-northland/map-format';
 import { z } from 'zod';
 import { qualifiedId } from '../../session/index.js';
 import { nodeText } from '../../terrain/index.js';
@@ -12,7 +12,7 @@ import type { Draft, OpHandler, Validation } from '../handler.js';
 import { type JsonPath, type Problem, problem, sent } from '../problems.js';
 import { LABEL, type LabelWrite, labelOf, valuePath } from '../things.js';
 import { type ReadyPlacing, standingOf, standNear, standOn } from './layout.js';
-import { writeGroup } from './left.js';
+import { groupWritten, writeGroup } from './left.js';
 import {
   AT,
   BUILDING,
@@ -117,7 +117,6 @@ function standAnew(
  *  per change. */
 function written(draft: Draft, id: UnitId, write: UnitWrite, batch: Batch): string[] {
   const rows: string[] = [];
-  const qualified = (each: string) => qualifiedId(batch.map, batch.scope, each);
   const before = draft.script.units.find((unit) => unit.id === id);
   if (before === undefined) throw new Error(`apply_edits: unit ${id} is gone`);
   let script = draft.script;
@@ -143,21 +142,28 @@ function written(draft: Draft, id: UnitId, write: UnitWrite, batch: Batch): stri
     script = setUnitLabel(script, id, write.label.label ?? '');
     rows.push(`label ${JSON.stringify(before.label ?? '')} -> ${JSON.stringify(write.label.label ?? '')}`);
   }
-  const was = groupOf(before);
-  if (write.group.written && write.group.group !== was) {
-    const edit =
-      write.group.group === undefined ? leaveGroup(script, id) : joinGroup(script, id, write.group.group);
-    script = edit.script;
-    for (const part of edit.parts) draft.parts.add(part);
-    rows.push(
-      `group ${was === undefined ? 'none' : qualified(was)} -> ${write.group.group === undefined ? 'none' : qualified(write.group.group)}`,
-    );
-    if (was !== undefined && !script.units.some((unit) => groupOf(unit) === was))
-      draft.notes.push(`${qualified(was)} has no members left.`);
-  }
   draft.script = script;
+  if (write.group.written) {
+    const row = regroup(draft, id, write.group.group, batch);
+    if (row !== null) rows.push(row);
+  }
   draft.parts.add('units');
   return rows;
+}
+
+/** Puts unit `id` of the draft into `group` (undefined for none) through the editor's group edits:
+ *  `group g1 -> g2`, or null where it is in that group already. Notes a group it leaves empty. */
+export function regroup(draft: Draft, id: UnitId, group: GroupId | undefined, batch: Batch): string | null {
+  const qualified = (each: string) => qualifiedId(batch.map, batch.scope, each);
+  const unit = draft.script.units.find((each) => each.id === id);
+  const was = unit === undefined ? undefined : groupOf(unit);
+  if (unit === undefined || group === was) return null;
+  const edit = group === undefined ? leaveGroup(draft.script, id) : joinGroup(draft.script, id, group);
+  draft.script = edit.script;
+  for (const part of edit.parts) draft.parts.add(part);
+  if (was !== undefined && !draft.script.units.some((each) => groupOf(each) === was))
+    draft.notes.push(`${qualified(was)} has no members left.`);
+  return `group ${was === undefined ? 'none' : qualified(was)} -> ${group === undefined ? 'none' : qualified(group)}`;
 }
 
 /** Moves a unit, raises a building to another level, gives a unit to another seat, a person another
@@ -198,6 +204,14 @@ export const UNIT_PATCH: OpHandler<'patch'> = {
       if ('code' in each) problems.push(each);
       else if (!each.ok) problems.push(...each.problems);
     }
+    if (group.ok && group.value.written && groupWritten(batch, id))
+      problems.push(
+        problem(
+          [...path, GROUP],
+          'invalidValue',
+          `another op of this batch writes ${unit.id}'s group too. Write each unit's group once.`,
+        ),
+      );
     if (problems.length > 0 || !label.ok || !group.ok) return refused(...problems);
     const position = at === null || 'code' in at || !at.ok ? null : at.value;
     const raised = level === null || !level.ok ? null : level.value;

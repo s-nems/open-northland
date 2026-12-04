@@ -50,6 +50,7 @@ import {
   ask,
   count,
   group,
+  headquarters,
   light,
   outcome,
   page,
@@ -106,6 +107,8 @@ export interface RecipeDef {
 export const paramKey = (param: string): string => param.replace(/\?$/, '');
 
 const NO_AFTER = { next: null, page: null } as const;
+/** The params of defeatOnDeath that name the group whose loss loses the match, one of which is given. */
+const LOST_PARAMS = ['hero', 'buildings', 'headquarters'] as const;
 
 /** Refuses `key` of the params as the same seat as `other`. */
 function sameSeat(fields: Fields, key: string, a: Seat, b: Seat, what: string): boolean {
@@ -281,25 +284,44 @@ const RECIPES = {
     },
   },
   defeatOnDeath: {
-    purpose: 'A player loses once a story character dies.',
-    prefer: 'Prefer it for a hero whose death loses the mission.',
-    limits: ['The group stands for the character: the player loses once all of it is gone.'],
+    purpose:
+      'A player loses once a story character dies, or once a group of buildings, such as its headquarters, is gone.',
+    prefer:
+      'Prefer it for a hero whose death loses the mission, and for "this player loses when its headquarters falls".',
+    limits: [
+      'Give one of hero, buildings and headquarters; the player loses once all of that group is gone.',
+      "headquarters n puts seat n's headquarters into a new group of buildings, or takes the group it stands in when that group holds nothing else.",
+    ],
     params: {
-      hero: 'group of people, the character',
+      'hero?': 'group of people, the character',
+      'buildings?': 'group of buildings',
+      'headquarters?': 'seat, whose headquarters is the group',
       loser: 'seat',
       'page?': 'page, shown before the defeat',
     },
     types: ['group', 'page'],
     folder: 'Defeat',
     labels: { rule: 'Defeat', page: 'Defeat' },
-    example: { hero: 'g1', loser: 0 },
+    example: { headquarters: 1, loser: 1 },
     read(fields, labels) {
-      const hero = fields.need('hero', group('people', labels.rule ?? ''));
+      const label = labels.rule ?? '';
+      const hero = fields.maybe('hero', group('people', label), null);
+      const buildings = fields.maybe('buildings', group('buildings', label), null);
+      const seatHeadquarters = fields.maybe('headquarters', headquarters(label), null);
       const loser = fields.need('loser', seat);
       const shown = fields.maybe('page', page, null);
-      if (hero === undefined || loser === undefined || shown === undefined) return undefined;
+      const given = [hero, buildings, seatHeadquarters].filter((value) => value !== null);
+      if (given.length !== 1) {
+        const got = given.length === 0 ? 'none of them' : `${given.length} of them`;
+        const message = `got ${got}. Give exactly one of ${LOST_PARAMS.join(', ')}: the group whose loss loses the match.`;
+        fields.context.problems.push(problem(fields.path, 'invalidValue', message));
+        return undefined;
+      }
+      const [chosen] = given;
+      if (chosen === undefined || loser === undefined || shown === undefined) return undefined;
+      const lost = hero === null ? 'buildings' : 'people';
       return (map, subMap, folder) =>
-        defeatOnDeath(map, subMap, { hero, loser, page: shown }, named(labels, folder));
+        defeatOnDeath(map, subMap, { hero: chosen, lost, loser, page: shown }, named(labels, folder));
     },
   },
   reinforcements: {

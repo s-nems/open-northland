@@ -1,4 +1,5 @@
 import { type Seat, Stance } from '@open-northland/data';
+import { groupOf } from '@open-northland/editor/players';
 import {
   type Ask,
   doneAtStart,
@@ -50,7 +51,7 @@ import {
 } from './read.js';
 
 /** The unit kind each group kind a recipe makes takes in. */
-const MEMBER_KINDS = { people: 'person', vehicles: 'vehicle' } as const;
+const MEMBER_KINDS = { people: 'person', vehicles: 'vehicle', buildings: 'building' } as const;
 type MadeGroupKind = keyof typeof MEMBER_KINDS;
 
 export const count = integer(1);
@@ -115,6 +116,31 @@ export function group(kind: MadeGroupKind, named: string): Reader<GroupChoice> {
       const members = fields.maybe('members', listOf(member(kind), 0, MAX_LIST_ENTRIES), []);
       return own === undefined || members === undefined ? undefined : { label: own, members };
     });
+  });
+}
+
+/** A seat's headquarters as a group of buildings: the group it stands in where that group holds only
+ *  the seat's headquarters, else a new group under `named` of every headquarters of the seat. */
+export function headquarters(named: string): Reader<GroupChoice> {
+  return reader('a seat number whose headquarters stands on the map', (raw, path, context) => {
+    const owner = seat.read(raw, path, context);
+    if (owner === undefined) return undefined;
+    const { units } = context.batch.documents.script;
+    const { isHeadquarters } = context.batch.ports.content.checks;
+    const isOwn = (unit: (typeof units)[number]) =>
+      unit.kind === 'building' && unit.seat === owner && isHeadquarters(unit.house, unit.level);
+    const own = units.filter(isOwn);
+    if (own.length === 0) {
+      const message = `got ${owner}; seat ${owner} has no headquarters on the map. Name a group of its buildings in "buildings" instead.`;
+      context.problems.push(problem(path, 'invalidValue', message));
+      return undefined;
+    }
+    const held = own.map(groupOf).find((group) => group !== undefined);
+    if (held === undefined) return { label: named, members: own.map((unit) => unit.id) };
+    if (units.every((unit) => groupOf(unit) !== held || isOwn(unit))) return { held };
+    const message = `got ${owner}; seat ${owner}'s headquarters stands in ${held} beside other units, and a new group would take it out of ${held}. Name "buildings": "${held}" to lose once all of ${held} is gone, or move the headquarters out of it first.`;
+    context.problems.push(problem(path, 'invalidValue', message));
+    return undefined;
   });
 }
 

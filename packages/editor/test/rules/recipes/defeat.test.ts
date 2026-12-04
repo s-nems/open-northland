@@ -44,4 +44,21 @@ describe('„Porażka po śmierci postaci”', () => {
       { kind: 'switchOffAllRules' },
     ]);
   });
+
+  it('waits for a group of buildings to be gone, such as a headquarters put into a group of its own', () => {
+    const { model } = openWithScript(rulesScript());
+    const written = defeatOnDeath(
+      model,
+      null,
+      { hero: { label: 'Siedziba', members: ['u2'] }, lost: 'buildings', loser: 1, page: null },
+      NAMES,
+    );
+    const { script } = swapped(model, written);
+    const group = script.groups.at(-1);
+    expect(group).toMatchObject({ kind: 'buildings', label: 'Siedziba' });
+    expect(script.units.find((unit) => unit.id === 'u2')).toMatchObject({ group: group?.id });
+    expect(script.folders.at(-1)?.rules[0]?.conditions).toEqual([
+      { kind: 'buildingsGone', buildings: group?.id },
+    ]);
+  });
 });

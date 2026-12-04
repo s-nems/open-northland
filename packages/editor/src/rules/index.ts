@@ -93,7 +93,7 @@ export {
 export { attitudeChange } from './recipes/attitude.js';
 export { chestReward, EMPTY_CHEST } from './recipes/chest.js';
 export { commitRecipe } from './recipes/commit.js';
-export { defeatOnDeath } from './recipes/defeat.js';
+export { defeatOnDeath, type LostKind } from './recipes/defeat.js';
 export { followUp } from './recipes/follow-up.js';
 export { animalLair, LAIR_RANGE } from './recipes/lair.js';
 export { meeting } from './recipes/meeting.js';

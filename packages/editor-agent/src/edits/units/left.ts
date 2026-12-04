@@ -26,6 +26,9 @@ export function writeGroup(batch: Batch, id: string, group: GroupId | undefined)
   written(batch).groups.set(id, group);
 }
 
+/** Whether an op of the batch already wrote unit `id`'s group. */
+export const groupWritten = (batch: Batch, id: string): boolean => written(batch).groups.has(id);
+
 /** Registers that the batch creates a headquarters for `seat`. */
 export function writeHeadquarters(batch: Batch, seat: Seat): void {
   written(batch).headquarters.add(seat);

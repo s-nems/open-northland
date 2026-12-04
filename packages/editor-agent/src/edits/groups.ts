@@ -1,8 +1,10 @@
-import { addGroup } from '@open-northland/editor/rules';
+import { groupOf } from '@open-northland/editor/players';
+import { addGroup, type GroupKind } from '@open-northland/editor/rules';
 import { groupViewsGone } from '@open-northland/editor/texts';
-import type { Group } from '@open-northland/map-format';
-import { type Batch, GROUP_KINDS, isGroupKind } from './batch.js';
-import type { OpHandler, Validation } from './handler.js';
+import type { Group, GroupId, UnitId } from '@open-northland/map-format';
+import { scopeName, splitQualified } from '../session/index.js';
+import { type Batch, GROUP_KINDS, isGroupKind, scopeProblem } from './batch.js';
+import type { Draft, OpHandler, Validation } from './handler.js';
 import { type Problem, problem, sent } from './problems.js';
 import {
   claimLabel,
@@ -17,19 +19,89 @@ import {
   thingHandler,
   valuePath,
 } from './things.js';
+import { groupWritten, writeGroup } from './units/left.js';
+import { regroup } from './units/patch.js';
+import { MEMBER_GROUPS } from './units/value.js';
 import type { User } from './users.js';
 
 const KIND = 'kind';
 const NUMBER = 'number';
+const MEMBERS = 'members';
 const KIND_TEXT = GROUP_KINDS.map((kind) => `"${kind}"`).join(', ');
 
 const refused = (...problems: readonly Problem[]): Validation => ({ ok: false, problems });
+
+/** The placed units `written` names as a group's members, each checked as a unit's group patch checks
+ *  it: a unit the scope holds and the batch keeps, of the kind the group takes, its group written by no
+ *  other op of the batch. Undefined where any is refused. */
+function membersIn(
+  written: unknown,
+  kind: GroupKind,
+  path: readonly (string | number)[],
+  batch: Batch,
+  problems: Problem[],
+): readonly UnitId[] | undefined {
+  const at = [...path, MEMBERS];
+  if (!Array.isArray(written)) {
+    problems.push(
+      problem(at, 'invalidValue', `got ${sent(written)}. ${MEMBERS} takes a list of placed unit ids.`),
+    );
+    return undefined;
+  }
+  const before = problems.length;
+  const members: UnitId[] = [];
+  for (const [index, raw] of written.entries()) {
+    const where = [...at, index];
+    const split = typeof raw === 'string' ? splitQualified(raw) : null;
+    if (typeof raw === 'string' && split !== null && split.scope !== scopeName(batch.scope)) {
+      problems.push(scopeProblem(batch, raw, where, 'reference'));
+      continue;
+    }
+    const bare = split?.id ?? raw;
+    const unit = batch.documents.script.units.find((each) => each.id === bare);
+    if (unit === undefined || batch.deleted.has(unit.id)) {
+      const message = `got ${sent(raw)}. ${MEMBERS} takes unit ids the map holds (find_things kinds ["units"]); a unit this batch creates joins by its own group field.`;
+      problems.push(problem(where, 'unknownId', message));
+    } else if (MEMBER_GROUPS[unit.kind] !== kind) {
+      const joins = MEMBER_GROUPS[unit.kind];
+      const message = `got "${unit.id}", a ${unit.kind}, which ${joins === null ? 'joins no group' : `joins a ${joins} group`}; a ${kind} group takes ${kind}.`;
+      problems.push(problem(where, 'wrongKind', message));
+    } else if (members.includes(unit.id) || groupWritten(batch, unit.id)) {
+      const message = `got "${unit.id}" again: another op of this batch writes its group too. Write each unit's group once.`;
+      problems.push(problem(where, 'invalidValue', message));
+    } else members.push(unit.id);
+  }
+  return problems.length > before ? undefined : members;
+}
+
+/** Writes the group of each unit `members` holds, and on a patch takes the group's other members out
+ *  of it; one row per unit whose group changed. */
+function applyMembers(draft: Draft, batch: Batch, group: GroupId, members: readonly UnitId[]): void {
+  const leaving = draft.script.units.filter((unit) => groupOf(unit) === group && !members.includes(unit.id));
+  const moves = [
+    ...leaving.map((unit) => ({ id: unit.id, to: undefined })),
+    ...members.map((id) => ({ id, to: group })),
+  ];
+  for (const { id, to } of moves) {
+    const row = regroup(draft, id, to, batch);
+    if (row !== null) draft.touched.push({ type: 'unit', id, change: 'patched', rows: [row] });
+  }
+  draft.parts.add('units');
+}
+
+/** Registers the group every unit a group op names or takes out ends the batch in. */
+function claimMembers(batch: Batch, group: GroupId, members: readonly UnitId[], patching: boolean): void {
+  if (patching)
+    for (const unit of batch.documents.script.units)
+      if (groupOf(unit) === group && !members.includes(unit.id)) writeGroup(batch, unit.id, undefined);
+  for (const id of members) writeGroup(batch, id, group);
+}
 
 const create: OpHandler<'create'> = {
   validate(op, id, batch) {
     const path = valuePath(op.index);
     const value = op.value ?? {};
-    const problems = keyProblems(value, [KIND, LABEL], { key: NUMBER, noun: 'group' }, path);
+    const problems = keyProblems(value, [KIND, LABEL, MEMBERS], { key: NUMBER, noun: 'group' }, path);
     const kind = value[KIND];
     if (kind === undefined)
       problems.push(problem([...path, KIND], 'missingField', `${KIND} is needed: ${KIND_TEXT}.`));
@@ -41,8 +113,15 @@ const create: OpHandler<'create'> = {
     if (!label.ok) problems.push(...label.problems);
     const room = roomProblem(batch, 'group', op.index);
     if (room !== null) problems.push(room);
-    if (problems.length > 0 || !label.ok || !isGroupKind(kind)) return refused(...problems);
+    const written = value[MEMBERS];
+    const members =
+      written === undefined || !isGroupKind(kind) ? [] : membersIn(written, kind, path, batch, problems);
+    if (problems.length > 0 || !label.ok || !isGroupKind(kind) || members === undefined)
+      return refused(...problems);
     claimLabel(batch, { type: 'group', kin: kinOf('group', kind) }, id, label.write, op.index);
+    // A new group's id is a group id of the script.
+    const group = id as GroupId;
+    claimMembers(batch, group, members, false);
     return {
       ok: true,
       apply(draft) {
@@ -50,6 +129,7 @@ const create: OpHandler<'create'> = {
         if (edit.id !== id) throw new Error(`apply_edits: group ${id} came out as ${edit.id}`);
         draft.script = edit.script;
         recordThing(draft, edit.parts, { type: 'group', id, change: 'created' });
+        if (members.length > 0) applyMembers(draft, batch, group, members);
       },
     };
   },
@@ -60,18 +140,36 @@ const patch: OpHandler<'patch'> = {
     const path = valuePath(op.index);
     const hint = (key: string) =>
       key === KIND ? 'A group keeps its kind; make a new group for another. ' : '';
-    const problems = keyProblems(op.value, [LABEL], { key: NUMBER, noun: 'group' }, path, hint);
+    const problems = keyProblems(op.value, [LABEL, MEMBERS], { key: NUMBER, noun: 'group' }, path, hint);
     const label = labelOf(op.value, path, true);
+    const stored = batch.documents.script.groups.find((each) => each.id === id);
+    const written = op.value[MEMBERS];
+    const members =
+      written === undefined || stored === undefined
+        ? null
+        : membersIn(written, stored.kind, path, batch, problems);
     if (!label.ok) problems.push(...label.problems);
-    else if (!label.write.written)
+    else if (!label.write.written && written === undefined)
       problems.push(
-        problem(path, 'missingField', 'A patch of a group writes its label only: {"label": ...}.'),
+        problem(
+          path,
+          'missingField',
+          'A patch of a group writes its label or its members: {"label": ...}, {"members": [unit ids]}.',
+        ),
       );
-    if (problems.length > 0 || !label.ok) return refused(...problems);
-    const group = batch.documents.script.groups.find((each) => each.id === id);
-    claimLabel(batch, { type: 'group', kin: kinOf('group', group?.kind) }, id, label.write, op.index);
-    // The label step writes the label and reports it changed.
-    return { ok: true, apply: (draft) => recordThing(draft, [], { type: 'group', id, change: 'unchanged' }) };
+    if (problems.length > 0 || !label.ok || members === undefined) return refused(...problems);
+    claimLabel(batch, { type: 'group', kin: kinOf('group', stored?.kind) }, id, label.write, op.index);
+    // A stored group's id is a group id of the script.
+    const group = id as GroupId;
+    if (members !== null) claimMembers(batch, group, members, true);
+    return {
+      ok: true,
+      apply(draft) {
+        // The label step writes the label and reports it changed.
+        recordThing(draft, [], { type: 'group', id, change: 'unchanged' });
+        if (members !== null) applyMembers(draft, batch, group, members);
+      },
+    };
   },
 };
 

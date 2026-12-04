@@ -61,10 +61,17 @@ const ENTITIES: readonly EntityText[] = [
   },
   {
     name: 'group',
-    value: '{kind: "people" | "vehicles" | "buildings" | "animals", label?}',
+    value: '{kind: "people" | "vehicles" | "buildings" | "animals", label?, members?: [placed unit ids]}',
     sentence: 'a group of units, which lines name; its kind stays for good',
-    example: { op: 'create', type: 'group', as: '$guard', value: { kind: 'people', label: 'Guard' } },
-    notes: ["A unit joins it through the unit's group field."],
+    example: {
+      op: 'create',
+      type: 'group',
+      as: '$guard',
+      value: { kind: 'people', label: 'Guard', members: ['u12', 'u13'] },
+    },
+    notes: [
+      "members writes each listed unit's group, as a unit's group patch does; a patch's members is the whole list, so members it leaves out leave the group. A unit this batch creates joins through its own group field.",
+    ],
   },
   {
     name: 'unit',
