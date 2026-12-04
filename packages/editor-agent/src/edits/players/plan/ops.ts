@@ -21,7 +21,6 @@ import {
   conditionSlot,
   type SignalId,
   type SignalSlots,
-  signalSlots,
 } from '@open-northland/map-format';
 import type { Batch } from '../../batch.js';
 import { BATCH_NAME, type RowOpName } from '../../envelope.js';

@@ -54,7 +54,9 @@ describe('apply_edits notes on a mission that cannot work', () => {
   it('notes a spawn for a seat whose player the lobby chooses', async () => {
     const ports = portsOf();
     const { model } = mapOf(ports);
-    const lobby = { offers: [{ seat: 0, allowed: ['human', 'computer', 'none'] as const }] };
+    const lobby = {
+      offers: [{ seat: 0, allowed: ['human' as const, 'computer' as const, 'none' as const] }],
+    };
     model.setDocument(null, 'script', { ...model.main.script, lobby }, ['seats']);
     const notes = await notesOf(ports, [
       rule({
