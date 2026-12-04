@@ -59,10 +59,16 @@ function agentSeatName(model: MapModel | undefined, seat: number): string | unde
   return typed === '' ? entry.color : shownMapText(typed);
 }
 
+/** The parameter of a refusal naming the data pack a map was checked against: a hash that names
+ *  nothing an agent can change. */
+const PACK_PARAM = 'pack';
+
 /** A refusal reason of the game's stages, whose sentence the game's own catalogue holds in the
- *  player's language: the agent reads that the game refuses the map, and the parameters. */
+ *  player's language: the agent reads that the game refuses the map, and the parameters but the pack. */
 function refusalWords(params: CatalogueText['params']): string {
-  const named = Object.entries(params).map(([name, value]) => `${name}: ${value}`);
+  const named = Object.entries(params)
+    .filter(([name]) => name !== PACK_PARAM)
+    .map(([name, value]) => `${name}: ${value}`);
   return `The game refuses to play the map here${named.length === 0 ? '' : ` (${named.join(', ')})`}.`;
 }
 

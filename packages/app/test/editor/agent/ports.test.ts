@@ -53,12 +53,22 @@ function englishAgent() {
   };
 }
 
+/** The characters of the data pack's hash a map records. */
+const PACK_HASH_CHARS = 64;
+
 /** A check's sentence that names a seat by its number and its name. */
 const SEAT_CHECK = 'check.problems.players.closedWithUnits';
 
 describe('the agent ports in the editor English', () => {
   it('give the rules the English vocabulary', () => {
     expect(englishAgent().ports.words.vocabulary).toBe(editorMessages.rules.vocabulary);
+  });
+
+  it('tell a refusal of the game by what it names, leaving out the data pack the map was checked against', () => {
+    const params = { kind: 'good', name: 'wood', pack: 'f'.repeat(PACK_HASH_CHARS) };
+    expect(englishAgent().ports.words.text({ key: 'contentNames.missing', params })).toBe(
+      'The game refuses to play the map here (kind: good, name: wood).',
+    );
   });
 
   it("name a seat by its typed name in the map's main language, else by its lobby colour", () => {
