@@ -122,12 +122,29 @@ function sharedLook(tables: LookTables, typeId: number): LookEntry | undefined {
   return undefined;
 }
 
-/** The look `tribe` builds `typeId` as: the default look of the tribe's current set, else of the first
- *  shared set holding the type; undefined when neither holds it. */
+/** The set `nation` builds `typeId` from: its current set where that holds the type, else the first shared
+ *  set holding it; undefined when neither does. */
+function buildSetOf(tables: LookTables, nation: number, typeId: number): string | undefined {
+  const own = tables.currentSetOfTribe.get(nation);
+  if (own !== undefined && tables.pairs.get(own)?.has(typeId) === true) return own;
+  for (const set of tables.sharedSets) {
+    if (tables.pairs.get(set)?.has(typeId) === true) return set;
+  }
+  return undefined;
+}
+
+/** The look `tribe` builds `typeId` as: the default look of the pair it builds the type from (its current
+ *  set's, else the first shared set's); undefined when neither holds it. */
 export function buildLook(tables: LookTables, tribe: number, typeId: number): LookEntry | undefined {
-  const own = tables.currentSetOfTribe.get(tribe);
-  const ownPair = own === undefined ? undefined : tables.pairs.get(own)?.get(typeId);
-  return ownPair !== undefined ? defaultLook(ownPair) : sharedLook(tables, typeId);
+  const set = buildSetOf(tables, tribe, typeId);
+  const pair = set === undefined ? undefined : tables.pairs.get(set)?.get(typeId);
+  return pair === undefined ? undefined : defaultLook(pair);
+}
+
+/** Whether a seat building with `nation` may start a house as `look`: a look that is not map-only, of the
+ *  pair `nation` builds its type from. The build menu offers exactly these. */
+export function nationStartsLook(tables: LookTables, nation: number, look: LookEntry): boolean {
+  return !look.mapOnly && buildSetOf(tables, nation, look.typeId) === look.set;
 }
 
 /** The look a pre-placement key names: the look of its record where it names one, else the look its

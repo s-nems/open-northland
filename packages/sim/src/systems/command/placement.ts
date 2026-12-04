@@ -19,7 +19,7 @@ import {
   Upgrading,
 } from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
-import { type LookEntry, lookById, upgradedLook } from '../../core/content-index/looks.js';
+import { type LookEntry, lookById, nationStartsLook, upgradedLook } from '../../core/content-index/looks.js';
 import { contentIndex, levelOfStage } from '../../core/content-index.js';
 import { fx, ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -92,7 +92,7 @@ export function placeBuilding(
   ) {
     return;
   }
-  if (seatIssued && !seatBuildsLook(world, command.owner, look)) return;
+  if (seatIssued && !seatBuildsLook(world, ctx, command.owner, look)) return;
 
   if (command.force !== true) {
     // A placing paper authorizes the chosen house whether it names one type or lets the player choose any.
@@ -154,12 +154,15 @@ export function placeBuilding(
   });
 }
 
-/** Whether a seat's order may stand `look`: one a build menu offers (no map-only look) of a nation the
- *  seat builds ({@link buildTribes}), or of a set every nation shares for a seat that builds any. */
-function seatBuildsLook(world: World, owner: number | undefined, look: LookEntry): boolean {
-  if (look.mapOnly || owner === undefined) return false;
-  const nations = buildTribes(world, owner);
-  return look.nation === undefined ? nations.length > 0 : nations.includes(look.nation);
+/** Whether a seat's order may stand `look`: one the build menu offers for a nation the seat builds
+ *  ({@link buildTribes}, {@link nationStartsLook}). */
+function seatBuildsLook(world: World, ctx: SystemContext, owner: number | undefined, look: LookEntry): boolean {
+  if (owner === undefined) return false;
+  const tables = contentIndex(ctx.content).looks;
+  for (const nation of buildTribes(world, owner)) {
+    if (nationStartsLook(tables, nation, look)) return true;
+  }
+  return false;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { type ContentSet, MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -11,6 +11,8 @@ import {
   stampMissionBehaviour,
   UnderConstruction,
 } from '../../../../src/components/index.js';
+import type { LookEntry } from '../../../../src/core/content-index/looks.js';
+import { contentIndex } from '../../../../src/core/content-index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import {
   adminCommand,
@@ -44,6 +46,27 @@ const HQ_JOBS = [WOODCUTTER];
 
 const MINE = 0;
 const THEIRS = 1;
+
+/** The fixture content with the headquarters drawn by the set every nation shares alone. */
+function headquartersSharedOnly(): ContentSet {
+  const content = testContent();
+  const nationSets = new Set(
+    content.buildingSets.filter((set) => set.nation !== undefined).map((set) => set.id),
+  );
+  return parseContentSet({
+    ...content,
+    buildingLooks: content.buildingLooks.filter(
+      (look) => look.typeId !== HEADQUARTERS || !nationSets.has(look.set),
+    ),
+  });
+}
+
+function sharedLookOf(content: ContentSet, typeId: number): LookEntry {
+  const tables = contentIndex(content).looks;
+  const look = tables.byId.find((each) => each.typeId === typeId && each.nation === undefined);
+  if (look === undefined) throw new Error(`no shared look of type ${typeId}`);
+  return look;
+}
 
 /** A settler owned by `player`, standing at a free node. */
 function settlerFor(sim: Simulation, player: number, x: number): Entity {
@@ -197,6 +220,48 @@ describe('CommandSystem - command authority', () => {
     expect(sim.world.get(placed, Owner)).toEqual({ player: MINE });
     // The log carries the resolved owner, so a replay of it places the same building.
     expect(sim.commands.log[1]).toMatchObject({ origin: 'player', command: { owner: MINE } });
+  });
+
+  it('places a look of a set every nation shares only for a seat that builds a nation drawing from it', () => {
+    const content = headquartersSharedOnly();
+    const shared = sharedLookOf(content, HEADQUARTERS);
+    const order = (x: number) =>
+      playerCommand(MINE, { kind: 'placeBuilding', look: shared.id, x, y: 2, owner: MINE });
+    const sim = new Simulation({ seed: 1, content });
+    sim.enqueue(order(2));
+    sim.step();
+    expect([...sim.world.query(Building)]).toEqual([]);
+
+    setPlayerPlacementTribes(sim.world, sim.content, MINE, [VIKING]);
+    sim.enqueue(order(2));
+    sim.step();
+    const placed = [...sim.world.query(Building)];
+    expect(placed.map((e) => sim.world.get(e, Building).look)).toEqual([shared.id]);
+  });
+
+  it('refuses a seat a shared look of a type its nation builds from its own set, which no menu offers', () => {
+    const sim = fresh();
+    setPlayerPlacementTribes(sim.world, sim.content, MINE, [VIKING]);
+    sim.enqueue(
+      playerCommand(MINE, {
+        kind: 'placeBuilding',
+        look: sharedLookOf(sim.content, HEADQUARTERS).id,
+        x: 2,
+        y: 2,
+      }),
+    );
+    sim.step();
+    expect([...sim.world.query(Building)]).toEqual([]);
+  });
+
+  it('places nothing for a seat order naming a look the content has no row for', () => {
+    const sim = fresh();
+    setPlayerPlacementTribes(sim.world, sim.content, MINE, [VIKING]);
+    for (const look of [-1, sim.content.buildingLooks.length, 0.5]) {
+      sim.enqueue(playerCommand(MINE, { kind: 'placeBuilding', look, x: 2, y: 2 }));
+    }
+    expect(() => sim.step()).not.toThrow();
+    expect([...sim.world.query(Building)]).toEqual([]);
   });
 
   it('refuses a rules change, a world edit, and a forced placement from a seat', () => {

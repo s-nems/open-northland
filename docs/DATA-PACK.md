@@ -246,7 +246,9 @@ removes one. The pipeline stops on a pack without the file or with one that brea
 | complete sets | a tribe builds from its set and from every set without a nation; together they offer a look that is not `mapOnly` for every type the tribe allows and every upgrade target of those, and a look for every type the tribe has a house record for |
 
 Look order is palette order. The first look of a pair that is not `mapOnly` is the pair's default look,
-the one the nation builds. An upgrade keeps a house's variant line: at each tier it rises through, the
+the one the nation builds. A nation builds a type from its own set where that holds the type, else from
+the first set without a nation; the build menu offers, and a seat may start, the looks of that pair that
+are not `mapOnly`, and no other. An upgrade keeps a house's variant line: at each tier it rises through, the
 house takes the look of the same variant in its set, `mapOnly` or not, else the tier's default look. A
 record no look names cannot be placed by a map document.
 
