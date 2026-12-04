@@ -158,6 +158,10 @@ Paths below are under `editor/`.
   as they stand (`view/world/documents.ts`), and on a scope the view does not show on a world built
   for it in a worker of its own, one scope at a time. Its writes wait for what the player holds open
   (a history group, an editor dialog, typing, a pressed pointer, a held editor) and are then refused.
+- The agent's writes are ordinary steps of the map's one history. The page holds its newest calls
+  and an anchor, the state before its first step since the switch went on, the map opened or the
+  last rollback (`agent/activity.ts`, `agent/anchor.ts`), in memory only. The AI popover undoes to
+  the anchor as one gesture, the player's steps between included, and „Przywróć” redoes it all.
 - A new map's address (`?editor&new=…`) is read as a forged link may carry it; the map is stored only
   at its first save. A picture map's address does not survive a reload.
 - First-screen pictures are drawn at run time from content, never shipped.
@@ -273,8 +277,8 @@ Group code by user-facing concern, one feature folder each:
   rules), `rule-lines/` (a rule's lines and slot pickers, which the players' plan also edits),
   `agent/` (the ports an AI agent's tools read the open map and its ground through, and the host
   that answers the desktop shell's agent calls on the open session), `agent-panel/` (the top bar's AI
-  switch and how to connect a client; a browser build says the connection needs the desktop
-  version); its words are in `i18n/editor/<lang>/`;
+  switch, how to connect a client, the agent's call log and the rollback; a browser build says the
+  connection needs the desktop version); its words are in `i18n/editor/<lang>/`;
 - `session/`: the host interface the runtime reads the world through, the inline host, the worker host
   (`session/worker/`) and the last-answer cache;
 - `view/runtime/`: frame loop, game view and the host's cached answers, `view/runtime/world/` a
