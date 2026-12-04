@@ -5,6 +5,7 @@ import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
 import { buildingEnabled } from '../progression/index.js';
+import { billTablesOf } from '../stores/index.js';
 
 /** The tiers above `type` on its upgrade chain that `seat` has enabled without a gap, lowest first, kept to
  *  `allowed` when given: each is a target `upgradeBuilding` accepts and a type `placeBuilding` places. */
@@ -63,7 +64,7 @@ export function holdsUpgradeBill(
   target: number,
 ): boolean {
   const from = world.get(building, Building).buildingType;
-  const bill = contentIndex(ctx.content).upgradeBillByTarget.get(from)?.get(target);
+  const bill = billTablesOf(world, ctx.content).upgradeBillByTarget.get(from)?.get(target);
   const pile = world.tryGet(building, Stockpile)?.amounts;
   return bill !== undefined && bill.every((line) => (pile?.get(line.goodType) ?? 0) >= line.amount);
 }

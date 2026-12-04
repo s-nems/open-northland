@@ -14,6 +14,8 @@ export {
 } from './capacity.js';
 export {
   addUndeliveredConstructionGoods,
+  type BillTables,
+  billTablesOf,
   constructionBillCovered,
   constructionBillOf,
   constructionMaterialsPresent,
@@ -21,6 +23,7 @@ export {
   deliveredConstructionFraction,
   neededConstructionGoods,
   razeSalvageOf,
+  scaledBill,
 } from './construction.js';
 export { accessibleStockAmounts, setAccessibleStockAmount } from './inventory.js';
 export {

@@ -8,6 +8,7 @@ import {
   type FogView,
   type HalfCellNode,
   type PlayerCommand,
+  systems,
 } from '@open-northland/sim';
 import type { Application } from 'pixi.js';
 import { localizedBuildingName } from '../catalog/building-i18n.js';
@@ -242,17 +243,19 @@ export function applyGameSpeed(
  * catalog and localized to `lang`; the English catalog label is the fallback when a language has no
  * authored name. As the original's selection window, it skips the vehicles and the wonders, and a
  * type that costs nothing: the headquarters stands from the map and the wall segment comes from the
- * wall tool, never from the catalogue. Each entry carries the from-scratch bill the sim charges.
+ * wall tool, never from the catalogue. Each entry carries the from-scratch bill the sim charges, times
+ * the match's building cost factor.
  * The entries are in `lang`'s alphabetical order, not the content's.
  */
 export function menuEntriesFromContent(
   content: Pick<ContentSet, 'buildings'>,
+  costFactor: number,
   lang: Locale = currentLocale(),
 ): MenuBuildingEntry[] {
   const compare = compareLabels(bcp47Tag(lang));
   return content.buildings
     .flatMap((b) => {
-      const cost = constructionBillForType(content.buildings, b.typeId);
+      const cost = systems.scaledBill(constructionBillForType(content.buildings, b.typeId), costFactor);
       if (!CATALOGUE_KINDS.has(b.kind) || cost.length === 0) return [];
       const trades = b.workers.map((slot) => slot.jobType);
       return [{ typeId: b.typeId, label: buildingLabel(b, lang), kind: b.kind, cost, trades }];

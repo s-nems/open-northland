@@ -1,5 +1,6 @@
 import type { ContentSet } from '@open-northland/data';
 import {
+  buildingCostFactor,
   ownerOf,
   Palisade,
   Position,
@@ -47,9 +48,14 @@ export function roadPavingGood(content: ContentSet): number | undefined {
 
 /** A road site's bill, minted fresh per site. Empty when the content has no stone, as a wall's bill is
  *  when it has no wood. */
-export function roadConstructionBill(content: ContentSet): { goodType: number; amount: number }[] {
+export function roadConstructionBill(
+  world: World,
+  content: ContentSet,
+): { goodType: number; amount: number }[] {
   const stone = roadPavingGood(content);
-  return stone === undefined ? [] : [{ goodType: stone, amount: ROAD_STONES_PER_SITE }];
+  return stone === undefined
+    ? []
+    : [{ goodType: stone, amount: ROAD_STONES_PER_SITE * buildingCostFactor(world) }];
 }
 
 /**
@@ -147,7 +153,7 @@ export function placeRoadSite(
   world.add(e, Position, positionOfNode(command.x, command.y));
   world.add(e, RoadSite, {
     tribe: command.tribe,
-    construction: roadConstructionBill(ctx.content),
+    construction: roadConstructionBill(world, ctx.content),
     reservation: null,
   });
   world.add(e, Stockpile, { amounts: new Map<number, number>() });

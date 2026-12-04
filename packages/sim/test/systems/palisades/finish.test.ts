@@ -7,6 +7,7 @@ import {
   Position,
   SiteAssignment,
   Stockpile,
+  setCustomRules,
   setStockAmount,
   UnderConstruction,
   WorkFlag,
@@ -34,6 +35,8 @@ const OWNER = 0;
 const WOOD = 5;
 const WIDTH = 24;
 const HEIGHT = 20;
+/** A building cost factor a host may pick. */
+const TRIPLE_COST = 3;
 
 const WALL: ScriptLandscapeType = {
   typeId: 691,
@@ -92,8 +95,8 @@ function siteAt(sim: Simulation, hx: number, hy: number): Entity {
 }
 
 /** Deliver the site's wood and land its one strike from a claim holder. */
-function hammer(sim: Simulation, site: Entity): void {
-  setStockAmount(sim.world, site, WOOD, 1);
+function hammer(sim: Simulation, site: Entity, wood = 1): void {
+  setStockAmount(sim.world, site, WOOD, wood);
   const builder = sim.world.create();
   sim.world.add(builder, SiteAssignment, { site, pinned: false });
   claimSite(sim.world, site, builder);
@@ -136,6 +139,19 @@ describe('a wall site that rises', () => {
       const here = nodeOf(sim, fighter);
       expect(here.hy < lineRow(here.hx), `tick ${tick}`).toBe(north);
     }
+  });
+
+  it('bills the building cost factor times its wood and still stands in one strike', () => {
+    const { sim } = fresh();
+    setCustomRules(sim.world, { buildingCostFactor: TRIPLE_COST });
+    placeWall(sim, 6, 6, true);
+    sim.step();
+    const site = siteAt(sim, 6, 6);
+    expect(sim.world.get(site, Palisade).construction).toEqual([{ goodType: WOOD, amount: TRIPLE_COST }]);
+
+    hammer(sim, site, TRIPLE_COST);
+    constructionSystem(sim.world, ctxOf(sim));
+    expect(sim.world.has(site, UnderConstruction)).toBe(false);
   });
 
   it('pushes an idle occupant off its body and stands', () => {

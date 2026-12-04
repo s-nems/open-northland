@@ -1,5 +1,6 @@
 import { type FootprintCell, footprintCellDx } from '@open-northland/data';
 import {
+  buildingCostFactor,
   Damaged,
   GateControl,
   Health,
@@ -38,6 +39,7 @@ import { isTravelling } from '../movement/nav-state.js';
 import { cancelRoadSitesUnder } from '../roads/sites.js';
 import { liveColumnStep } from '../spatial/mover-node.js';
 import { canonicalById, NodeBuckets } from '../spatial/nodes.js';
+import { scaledBill } from '../stores/construction.js';
 import { releaseWallBreaches } from './breach.js';
 import { mapEdgeWallWalk } from './map-edge.js';
 
@@ -150,7 +152,7 @@ export function createPalisade(
     built: spec.underConstruction ? fx.fromInt(0) : ONE,
     walk: type.walk.map((cell) => ({ ...cell })),
     placementWalk: (spec.placementWalk ?? type.walk).map((cell) => ({ ...cell })),
-    construction: wall.construction.map((line) => ({ ...line })),
+    construction: scaledBill(wall.construction, buildingCostFactor(world)),
     repairPerStrike: wall.repairPerStrike,
     reservation: null,
     gate: wall.gate === undefined ? null : { ...wall.gate },
@@ -204,7 +206,7 @@ export function setPalisadeGate(
     built: current.built,
     walk: target.walk.map((cell) => ({ ...cell })),
     placementWalk: current.placementWalk.map((cell) => ({ ...cell })),
-    construction: target.wall.construction.map((line) => ({ ...line })),
+    construction: scaledBill(target.wall.construction, buildingCostFactor(world)),
     repairPerStrike: target.wall.repairPerStrike,
     reservation: current.reservation === null ? null : { ...current.reservation },
     gate: { ...target.wall.gate },
@@ -606,7 +608,7 @@ export function convertPalisadeGate(
     built: fx.fromInt(1),
     walk: type.walk.map((cell) => ({ ...cell })),
     placementWalk: placementWalkOf(terrain, type).map((cell) => ({ ...cell })),
-    construction: wall.construction.map((line) => ({ ...line })),
+    construction: scaledBill(wall.construction, buildingCostFactor(world)),
     repairPerStrike: wall.repairPerStrike,
     reservation: null,
     gate: { ...wall.gate },

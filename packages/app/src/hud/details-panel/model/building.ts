@@ -17,6 +17,7 @@ import { entitiesUnder, idsGroupedBy } from '../../../game/snapshot/id-index.js'
 import {
   buildingTribeOf,
   buildingTypeOf,
+  customRulesIn,
   healthOf,
   homeFamiliesOf,
   isBuilding,
@@ -463,11 +464,17 @@ function upgradeLevels(
   if (def === undefined) return [];
   const tribe = buildingTribeOf(ent) ?? 0;
   const own = shownLevel(ent);
+  const costFactor = customRulesIn(snapshot).buildingCostFactor;
   let refusal: SeatControl = finished ? true : messages().hud.buildingPanel.upgradeUnfinished;
   return tiersAbove(ctx, def).map((typeId, i) => {
     if (refusal === true)
       refusal = ctx.technologyReason?.(snapshot, 'house', typeId, tribe, ownerPlayerOf(ent)) ?? true;
-    return { typeId, level: own + i + 1, control: refusal, cost: upgradeCostRows(ctx, def.typeId, typeId) };
+    return {
+      typeId,
+      level: own + i + 1,
+      control: refusal,
+      cost: upgradeCostRows(ctx, def.typeId, typeId, costFactor),
+    };
   });
 }
 

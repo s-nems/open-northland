@@ -1,11 +1,15 @@
 import type { BuildingType } from '@open-northland/data';
-import { constructionBillForType } from '@open-northland/sim';
+import { components, constructionBillForType } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { CATALOGUE_KINDS } from '../../src/hud/tool-panel/building-menu.js';
 import { bcp47Tag, compareLabels, LOCALE_CODES } from '../../src/i18n/index.js';
 import { createSceneSim } from '../../src/scenes/index.js';
 import { sandboxScene } from '../../src/scenes/sandbox/index.js';
 import { buildingLabelsFromContent, menuEntriesFromContent } from '../../src/view/game-tool-panel.js';
+
+const STANDARD_COST = components.STANDARD_RULE_FACTOR;
+/** A building cost factor a host may pick. */
+const TRIPLE_COST = 3;
 
 describe('construction catalogue entries from content', () => {
   const content = createSceneSim(sandboxScene).content;
@@ -24,7 +28,7 @@ describe('construction catalogue entries from content', () => {
       { ...sample, typeId: WONDER, id: 'test_wonder', kind: 'wonder' },
       { ...sample, typeId: VEHICLE, id: 'test_vehicle', kind: 'vehicle' },
     ];
-    const entries = menuEntriesFromContent({ buildings }, 'pol');
+    const entries = menuEntriesFromContent({ buildings }, STANDARD_COST, 'pol');
     const listed = new Set(entries.map((entry) => entry.typeId));
     for (const building of buildings) {
       const bill = constructionBillForType(buildings, building.typeId);
@@ -37,11 +41,15 @@ describe('construction catalogue entries from content', () => {
     expect(entries.length).toBeGreaterThan(0);
   });
 
-  it('charges the from-scratch bill the sim charges, a leveled tier summing its chain', () => {
-    const entries = menuEntriesFromContent(content, 'pol');
+  it('charges the from-scratch bill the sim charges, a leveled tier summing its chain, times the cost factor', () => {
+    const entries = menuEntriesFromContent(content, STANDARD_COST, 'pol');
     for (const entry of entries) {
       expect(entry.cost).toEqual(constructionBillForType(content.buildings, entry.typeId));
       expect(entry.cost.length).toBeGreaterThan(0);
+    }
+    for (const entry of menuEntriesFromContent(content, TRIPLE_COST, 'pol')) {
+      const standard = constructionBillForType(content.buildings, entry.typeId);
+      expect(entry.cost).toEqual(standard.map((line) => ({ ...line, amount: line.amount * TRIPLE_COST })));
     }
     const base = content.buildings.find((b) => b.upgradeTarget !== undefined);
     const tier = entries.find((entry) => entry.typeId === base?.upgradeTarget);
@@ -55,7 +63,7 @@ describe('construction catalogue entries from content', () => {
 
   it('lists the entries alphabetically in the language they are named in', () => {
     for (const lang of LOCALE_CODES) {
-      const labels = menuEntriesFromContent(content, lang).map((entry) => entry.label);
+      const labels = menuEntriesFromContent(content, STANDARD_COST, lang).map((entry) => entry.label);
       expect(labels, lang).toEqual([...labels].sort(compareLabels(bcp47Tag(lang))));
     }
   });
@@ -65,7 +73,7 @@ describe('construction catalogue entries from content', () => {
     for (const building of content.buildings) {
       expect(labels.get(building.typeId), building.id).toBeTruthy();
     }
-    for (const entry of menuEntriesFromContent(content, 'pol')) {
+    for (const entry of menuEntriesFromContent(content, STANDARD_COST, 'pol')) {
       expect(labels.get(entry.typeId)).toBe(entry.label);
     }
   });

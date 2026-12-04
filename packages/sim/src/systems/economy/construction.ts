@@ -1,6 +1,7 @@
 import { BUILDING_KIND, buildingHitpointsFor } from '@open-northland/data';
 import {
   Building,
+  buildingCostFactor,
   consumeGoods,
   type GoodsLine,
   Health,
@@ -10,6 +11,7 @@ import {
   Position,
   RoadSite,
   Settler,
+  STANDARD_RULE_FACTOR,
   Stockpile,
   setStockAmount,
   stockpileEntries,
@@ -18,7 +20,7 @@ import {
   writeProductionCount,
 } from '../../components/index.js';
 import { buildingLevelOf, contentIndex } from '../../core/content-index.js';
-import { type Fixed, fx, ONE } from '../../core/fixed.js';
+import { type Fixed, fx, ONE, ULP } from '../../core/fixed.js';
 import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { System, SystemContext } from '../context.js';
@@ -383,16 +385,40 @@ function consumeMaterials(world: World, building: Entity, cost: readonly GoodsLi
  */
 export const STEPS_PER_UNIT = 30;
 
-/** Labor installed by one construction step at `site`. */
-function constructionLaborPerStep(world: World, ctx: SystemContext, site: Entity): Fixed {
+/**
+ * The labor of one construction step at `site`: `quantum / split`. The quantum is the step of the
+ * standard bill, whose truncation the standard game keeps; a building cost factor splits it into that
+ * many steps, spread exactly by {@link laborAfterSteps}, so a dearer bill takes the factor times the
+ * swings and none more from rounding.
+ */
+interface LaborStep {
+  readonly quantum: Fixed;
+  readonly split: number;
+}
+
+function laborStepOf(world: World, ctx: SystemContext, site: Entity): LaborStep {
   // A wall segment rises in a single strike once its wood is in, and a road site once its stone is. Project
   // rule, approximation: the readable data gives no count, and the build-road clip is as long as the
   // build-wall one.
-  if (isSoloSite(world, site)) return ONE;
-  const totalSteps = constructionTotalUnits(world, ctx, site) * STEPS_PER_UNIT;
+  if (isSoloSite(world, site)) return SINGLE_STRIKE;
+  const split = buildingCostFactor(world);
+  const totalSteps = (constructionTotalUnits(world, ctx, site) / split) * STEPS_PER_UNIT;
   // At least 1 ULP per step so a huge-cost building still finishes: `trunc(ONE / totalSteps)` floors
   // to 0 once `totalSteps > ONE`.
-  return totalSteps > 0 ? (Math.max(1, fx.div(ONE, fx.fromInt(totalSteps))) as Fixed) : ONE;
+  const quantum = totalSteps > 0 ? (Math.max(1, fx.div(ONE, fx.fromInt(totalSteps))) as Fixed) : ONE;
+  return { quantum, split };
+}
+
+const SINGLE_STRIKE: LaborStep = { quantum: ONE, split: STANDARD_RULE_FACTOR };
+
+/** `labor` after `steps` more steps of `step`. A split step lands on the nearest grid point at or below
+ *  its exact share, counted from the steps `labor` already holds, so no truncation accumulates. */
+function laborAfterSteps(labor: Fixed, step: LaborStep, steps: number): Fixed {
+  if (step.split === STANDARD_RULE_FACTOR) return fx.add(labor, fx.mul(step.quantum, fx.fromInt(steps)));
+  const done = Math.ceil(fx.mulInt(labor, step.split) / step.quantum);
+  const next = fx.mulDiv(step.quantum, fx.fromInt(done + steps), fx.fromInt(step.split));
+  // At least 1 ULP, as the standard step, so a huge bill still finishes.
+  return next > labor ? next : fx.add(labor, ULP);
 }
 
 /**
@@ -406,7 +432,8 @@ export function remainingConstructionSteps(world: World, ctx: SystemContext, sit
   const delivered = deliveredConstructionFraction(world, ctx, site);
   const cap = delivered < ONE ? delivered : ONE;
   if (labor >= cap) return 0;
-  return Math.ceil((cap - labor) / constructionLaborPerStep(world, ctx, site));
+  const step = laborStepOf(world, ctx, site);
+  return Math.ceil(fx.mulInt(fx.sub(cap, labor), step.split) / step.quantum);
 }
 
 /**
@@ -429,13 +456,12 @@ export function advanceConstructionLabor(
     jobExperiencePercent(world, ctx, builder, null),
     toolWorkFactorPct(world, ctx, builder),
   );
-  const quantum = fx.mul(constructionLaborPerStep(world, ctx, site), fx.fromInt(steps));
   // Cap the swing at the delivered-material fraction, so `built = min(labor, delivered)` moves as swings
   // land rather than jumping when the next material arrives. Original behavior: the steps past the
   // delivered material are lost, not carried.
   const delivered = deliveredConstructionFraction(world, ctx, site);
   const cap = delivered < ONE ? delivered : ONE;
-  const advanced = fx.add(uc.labor, quantum);
+  const advanced = laborAfterSteps(uc.labor, laborStepOf(world, ctx, site), steps);
   uc.labor = (advanced > cap ? cap : advanced) as Fixed;
   return uc.labor > before;
 }

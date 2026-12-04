@@ -14,6 +14,7 @@ import {
   Stockpile,
   Stump,
   SupplyRun,
+  setCustomRules,
   setStockAmount,
   stampOwner,
   UnderConstruction,
@@ -109,6 +110,8 @@ function looseStone(sim: Simulation): number {
   }
   return stone;
 }
+/** A building cost factor a host may pick. */
+const TRIPLE_COST = 3;
 /** The store's stone in the scenes that count every unit after a site goes away mid-errand. */
 const STOCKED_STONE = 10;
 const DIAGONAL_ROWS = 14;
@@ -126,6 +129,15 @@ describe('road site commands', () => {
     expect(sim.world.get(site, Owner)).toEqual({ player: HUMAN });
     expect(sim.world.get(site, RoadSite).construction).toEqual([{ goodType: STONE, amount: 1 }]);
     expect(sim.world.has(site, UnderConstruction)).toBe(true);
+  });
+
+  it('cost the building cost factor times the stone', () => {
+    const sim = roadSim();
+    setCustomRules(sim.world, { buildingCostFactor: TRIPLE_COST });
+    orderRoads(sim, [CENTRE]);
+    const site = siteAt(sim, CENTRE.hx, CENTRE.hy);
+    if (site === undefined) throw new Error('expected a road site');
+    expect(sim.world.get(site, RoadSite).construction).toEqual([{ goodType: STONE, amount: TRIPLE_COST }]);
   });
 
   it('refuse a node under a building, a wall, a road or another site', () => {

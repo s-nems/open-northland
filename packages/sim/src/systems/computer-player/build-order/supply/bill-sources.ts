@@ -1,8 +1,14 @@
-import { Building, type GoodsLine, UnderConstruction } from '../../../../components/index.js';
+import {
+  Building,
+  buildingCostFactor,
+  type GoodsLine,
+  UnderConstruction,
+} from '../../../../components/index.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import { buildingTypeByContentId } from '../../../ai-shared/content-lookup.js';
 import type { SystemContext } from '../../../context.js';
+import { billTablesOf, scaledBill } from '../../../stores/index.js';
 import { homeStockOf } from '../../home-stock.js';
 import type { BuildOrderEntry } from '../order/entries.js';
 import { ownProductsLacking } from './upgrade-supply.js';
@@ -24,7 +30,7 @@ export function billSourced(
   if (entry.kind === 'collector') return true;
   const type = buildingTypeByContentId(ctx.content, entry.building);
   if (type === undefined) return true;
-  const bill = contentIndex(ctx.content).constructionBillByBuilding.get(type.typeId) ?? [];
+  const bill = billTablesOf(world, ctx.content).constructionBillByBuilding.get(type.typeId) ?? [];
   return linesSourced(world, ctx, player, bill, made);
 }
 
@@ -38,8 +44,16 @@ export function sourcedTiers(
   made: () => ReadonlySet<number>,
 ): readonly number[] {
   const index = contentIndex(ctx.content);
+  const factor = buildingCostFactor(world);
   const sourced = tiers.findIndex(
-    (tier) => !linesSourced(world, ctx, player, index.buildings.get(tier)?.construction ?? [], made),
+    (tier) =>
+      !linesSourced(
+        world,
+        ctx,
+        player,
+        scaledBill(index.buildings.get(tier)?.construction ?? [], factor),
+        made,
+      ),
   );
   return sourced < 0 ? tiers : tiers.slice(0, sourced);
 }

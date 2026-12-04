@@ -1,4 +1,5 @@
 import './system/core.cases.js';
+import './system/cost-factor.cases.js';
 import './system/delivery.cases.js';
 import './system/placement.cases.js';
 import './system/plots.cases.js';

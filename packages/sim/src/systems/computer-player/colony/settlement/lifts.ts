@@ -6,6 +6,7 @@ import type { Entity } from '../../../../ecs/world.js';
 import { tiersAtOrAbove } from '../../../ai-shared/content-lookup.js';
 import { homeBuildings } from '../../../ai-shared/home-roster.js';
 import { isBuilt } from '../../../ai-shared/seat-roster.js';
+import { billTablesOf } from '../../../stores/index.js';
 import { sitesShortfalls } from '../../build-order/supply/upgrade-supply.js';
 import { homeStockOf } from '../../home-stock.js';
 import { holdsUpgradeBill, liftCommand, liftTarget } from '../../top-tier.js';
@@ -80,7 +81,7 @@ export function liftColony(env: ColonyEnv, colony: ColonyView, read: FoundingRea
     held ??= storesHeld(env, read.buildings);
     const stored = held;
     const from = world.get(lift.building, Building).buildingType;
-    const bill = index.upgradeBillByTarget.get(from)?.get(lift.target.typeId);
+    const bill = billTablesOf(world, ctx.content).upgradeBillByTarget.get(from)?.get(lift.target.typeId);
     return (
       bill?.every((line) => (stored.get(line.goodType) ?? 0) >= line.amount && !homeShort(line.goodType)) ===
       true

@@ -19,6 +19,7 @@ import type { SystemContext } from '../../../context.js';
 import { isAdultSettler } from '../../../family/eligibility.js';
 import { homeFamilyCapacity } from '../../../family/home-quality.js';
 import { buildingEnabled } from '../../../progression/index.js';
+import { billTablesOf } from '../../../stores/index.js';
 import { femaleDemand } from '../../female-stock.js';
 import { homeStockOf } from '../../home-stock.js';
 import { seatFishes } from '../../workforce/fisher.js';
@@ -497,7 +498,7 @@ export function housingPick(
         tier = to.upgradeTarget;
         continue;
       }
-      const bill = index.upgradeBillByTarget.get(from.typeId)?.get(tier);
+      const bill = billTablesOf(world, ctx.content).upgradeBillByTarget.get(from.typeId)?.get(tier);
       const option = {
         pick: { kind: 'upgrade', building: home, target: tier } as const,
         cost: bill === undefined ? 0 : billUnits(bill),
@@ -527,7 +528,7 @@ export function housingPick(
       if (ceiling?.capped.has(type.typeId) && (type.typeId !== ceiling.cap || ceiling.left === 0)) continue;
       const option = {
         pick: type,
-        cost: billUnits(index.constructionBillByBuilding.get(type.typeId) ?? []),
+        cost: billUnits(billTablesOf(world, ctx.content).constructionBillByBuilding.get(type.typeId) ?? []),
         slots: type.homeSize,
       };
       const step: BuildOrderEntry = { kind: 'place', building: type.id, count: 1 };

@@ -9,6 +9,7 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import {
+  customRulesIn,
   isSettler,
   num,
   ownerPlayerOf,
@@ -177,6 +178,7 @@ export function constructionBillRows(
   ctx: BuildingStockContext,
   def: BuildingDef | undefined,
   ent: SnapshotEntity,
+  costFactor: number,
 ): ConstructionBillRow[] {
   const live = liveAmounts(ent.components.Stockpile);
   const target = upgradeTargetOf(ent);
@@ -188,7 +190,7 @@ export function constructionBillRows(
           ? []
           : upgradeBillForType(ctx.buildings, def.typeId, target)
         : constructionBillForType(ctx.buildings, def.typeId);
-  return bill.map((line) => {
+  return systems.scaledBill(bill, costFactor).map((line) => {
     const goodId = goodDef(ctx, line.goodType)?.id;
     return {
       goodType: line.goodType,
@@ -220,7 +222,7 @@ export function constructionModel(
       : new Map(buildHud(snapshot, owner, reach).stocks.map((stock) => [stock.goodType, stock.amount]));
   const siteCounted = counted(ent.id);
   const onSite = liveAmounts(ent.components.Stockpile);
-  const rows = constructionBillRows(ctx, def, ent).map((row) => {
+  const rows = constructionBillRows(ctx, def, ent, customRulesIn(snapshot).buildingCostFactor).map((row) => {
     const carried = activity.inbound.get(row.goodType) ?? 0;
     const inbound = Math.min(carried, Math.max(0, row.needed - row.delivered));
     // Subtract only physical stock included in the empire total; a site or courier can stand outside it.
@@ -340,8 +342,13 @@ function constructionStatus(
 }
 
 /** An Upgrade order's pre-commit cost rows: the same level-difference bill the running upgrade shows. */
-export function upgradeCostRows(ctx: UnitPanelModelContext, from: number, target: number): UpgradeCostRow[] {
-  return upgradeBillForType(ctx.buildings, from, target).map((line) => ({
+export function upgradeCostRows(
+  ctx: UnitPanelModelContext,
+  from: number,
+  target: number,
+  costFactor: number,
+): UpgradeCostRow[] {
+  return systems.scaledBill(upgradeBillForType(ctx.buildings, from, target), costFactor).map((line) => ({
     goodType: line.goodType,
     label: goodLabel(ctx, line.goodType),
     amount: line.amount,

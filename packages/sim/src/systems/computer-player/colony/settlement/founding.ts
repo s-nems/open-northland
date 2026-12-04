@@ -7,6 +7,7 @@ import { anchorNodeOf } from '../../../ai-shared/node-geometry.js';
 import { isBuilt } from '../../../ai-shared/seat-roster.js';
 import { isAllocatableMan } from '../../../ai-shared/workforce/pool.js';
 import { liveWorkFlag } from '../../../economy/work-flag.js';
+import { billTablesOf } from '../../../stores/index.js';
 import { siteCommand } from '../../build-order/ground/placement.js';
 import {
   knownAnd,
@@ -64,7 +65,7 @@ function nextBuild(env: ColonyEnv, colony: ColonyView, read: FoundingRead): Play
   const billHeld = (typeId: number): boolean => {
     held ??= storesHeld(env, read.buildings);
     const stored = held;
-    const bill = index.constructionBillByBuilding.get(typeId) ?? [];
+    const bill = billTablesOf(world, ctx.content).constructionBillByBuilding.get(typeId) ?? [];
     return bill.every((line) => (stored.get(line.goodType) ?? 0) >= line.amount);
   };
   const { plan } = read;

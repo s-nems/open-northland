@@ -2,6 +2,7 @@ import { entityById, type WorldSnapshot } from '@open-northland/sim';
 import {
   buildingTypeOf,
   builtFractionOf,
+  customRulesIn,
   isBuilding,
   type SnapshotEntity,
   storageCapacityFactorOf,
@@ -52,7 +53,9 @@ export function buildingHoverModel(
       owner !== null
         ? []
         : sortByLabel(
-            site ? billRows(ctx, def, ent) : held(ctx, def, ent, storageCapacityFactorOf(snapshot)),
+            site
+              ? billRows(ctx, def, ent, customRulesIn(snapshot).buildingCostFactor)
+              : held(ctx, def, ent, storageCapacityFactorOf(snapshot)),
           ),
   };
 }
@@ -68,8 +71,9 @@ function billRows(
   ctx: BuildingStockContext,
   def: BuildingDef | undefined,
   ent: SnapshotEntity,
+  costFactor: number,
 ): HoverCardRow[] {
-  return constructionBillRows(ctx, def, ent).map((row) => ({
+  return constructionBillRows(ctx, def, ent, costFactor).map((row) => ({
     label: row.label,
     amount: row.delivered,
     needed: row.needed,

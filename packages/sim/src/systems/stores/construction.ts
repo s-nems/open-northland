@@ -1,14 +1,17 @@
+import type { ContentSet } from '@open-northland/data';
 import {
   Building,
+  buildingCostFactor,
   type GoodsLine,
   holdsAll,
   Palisade,
   RoadSite,
+  STANDARD_RULE_FACTOR,
   Stockpile,
   UnderConstruction,
   Upgrading,
 } from '../../components/index.js';
-import { contentIndex } from '../../core/content-index.js';
+import { type ContentIndex, contentIndex } from '../../core/content-index.js';
 import { type Fixed, fx, ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { ContentContext, SystemContext } from '../context.js';
@@ -24,12 +27,56 @@ export function constructionBillOf(world: World, ctx: ContentContext, site: Enti
   if (solo !== undefined) return solo.construction;
   const b = world.tryGet(site, Building);
   if (b === undefined) return EMPTY_CONSTRUCTION;
+  const bills = billTablesOf(world, ctx.content);
   const upgrading = world.tryGet(site, Upgrading);
   if (upgrading !== undefined) {
-    const bills = contentIndex(ctx.content).upgradeBillByTarget.get(b.buildingType);
-    return bills?.get(upgrading.target) ?? EMPTY_CONSTRUCTION;
+    return bills.upgradeBillByTarget.get(b.buildingType)?.get(upgrading.target) ?? EMPTY_CONSTRUCTION;
   }
-  return contentIndex(ctx.content).constructionBillByBuilding.get(b.buildingType) ?? EMPTY_CONSTRUCTION;
+  return bills.constructionBillByBuilding.get(b.buildingType) ?? EMPTY_CONSTRUCTION;
+}
+
+/** The building bills a world charges, by the content index's keys. */
+export type BillTables = Pick<ContentIndex, 'constructionBillByBuilding' | 'upgradeBillByTarget'>;
+
+/** The scaled tables of each content set, per building cost factor. */
+const scaledBillTables = new WeakMap<ContentSet, Map<number, BillTables>>();
+
+/**
+ * Every building and upgrade bill as `world` charges it: the content's, each line multiplied by the match's
+ * building cost factor. Every reader of a building's goods cost goes through here, so the builders, the
+ * stores and the computer player plan by the same bill. The factor is a project rule a host picks, not
+ * the original's.
+ */
+export function billTablesOf(world: World, content: ContentSet): BillTables {
+  const index = contentIndex(content);
+  const factor = buildingCostFactor(world);
+  if (factor === STANDARD_RULE_FACTOR) return index;
+  let byFactor = scaledBillTables.get(content);
+  if (byFactor === undefined) {
+    byFactor = new Map();
+    scaledBillTables.set(content, byFactor);
+  }
+  let tables = byFactor.get(factor);
+  if (tables === undefined) {
+    const upgrades = new Map<number, ReadonlyMap<number, readonly GoodsLine[]>>();
+    for (const [from, byTarget] of index.upgradeBillByTarget) {
+      upgrades.set(from, new Map([...byTarget].map(([target, bill]) => [target, scaledBill(bill, factor)])));
+    }
+    tables = {
+      constructionBillByBuilding: new Map(
+        [...index.constructionBillByBuilding].map(([type, bill]) => [type, scaledBill(bill, factor)]),
+      ),
+      upgradeBillByTarget: upgrades,
+    };
+    byFactor.set(factor, tables);
+  }
+  return tables;
+}
+
+/** A fresh copy of `bill` with each line multiplied by `factor`, for a component that holds its own bill
+ *  (a wall segment, a road site) and for a HUD showing the charged cost. */
+export function scaledBill(bill: readonly GoodsLine[], factor: number): GoodsLine[] {
+  return bill.map((line) => ({ ...line, amount: line.amount * factor }));
 }
 
 /** A razed standing building gives back each bill line divided by this, rounded up. */
@@ -37,7 +84,7 @@ const RAZE_SALVAGE_DIVISOR = 2;
 
 /**
  * The materials a building leaves when it comes down, on top of its hold: half of each line of the
- * standing house's from-scratch bill, rounded up, whether combat razed it or its owner demolished it. A
+ * standing house's from-scratch bill as the match charges it, rounded up, whether combat razed it or its owner demolished it. A
  * plain site pays its bill only at completion, so its delivered hold is all it leaves; an upgrading house
  * still stands under its site and salvages as its current tier.
  *
@@ -47,7 +94,8 @@ export function razeSalvageOf(world: World, ctx: ContentContext, building: Entit
   const b = world.tryGet(building, Building);
   if (b === undefined) return EMPTY_CONSTRUCTION;
   if (world.has(building, UnderConstruction) && !world.has(building, Upgrading)) return EMPTY_CONSTRUCTION;
-  const bill = contentIndex(ctx.content).constructionBillByBuilding.get(b.buildingType) ?? EMPTY_CONSTRUCTION;
+  const bill =
+    billTablesOf(world, ctx.content).constructionBillByBuilding.get(b.buildingType) ?? EMPTY_CONSTRUCTION;
   return bill.map((line) => ({
     goodType: line.goodType,
     amount: Math.ceil(line.amount / RAZE_SALVAGE_DIVISOR),

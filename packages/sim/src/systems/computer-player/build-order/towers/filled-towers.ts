@@ -4,6 +4,7 @@ import type { Entity, World } from '../../../../ecs/world.js';
 import { buildingTypeByContentId, goodTypeByContentId } from '../../../ai-shared/content-lookup.js';
 import { isBuilt } from '../../../ai-shared/seat-roster.js';
 import type { SystemContext } from '../../../context.js';
+import { billTablesOf } from '../../../stores/index.js';
 import { homeStockOf } from '../../home-stock.js';
 import { TOWER_CONTENT_IDS } from '../ground/front.js';
 import { roomFilled } from '../ground/room.js';
@@ -47,7 +48,7 @@ export function filledTowersWait(
   }
   const stock = homeStockOf(world, ctx, player);
   const waited = spareOnly.size === 0 ? new Map<number, number>() : waitedOn(world, ctx, owned, spareOnly);
-  for (const line of index.constructionBillByBuilding.get(tower.typeId) ?? []) {
+  for (const line of billTablesOf(world, ctx.content).constructionBillByBuilding.get(tower.typeId) ?? []) {
     const reserved = waited.get(line.goodType) ?? 0;
     if (stock.units(line.goodType) - reserved < line.amount) return true;
   }

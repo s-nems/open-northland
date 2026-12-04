@@ -192,7 +192,7 @@ function roadStonePosts(
   const surplus = supply.surplus(goodType);
   if (lines === undefined || surplus === undefined) return ROAD_STONE_POSTS;
   let perSite = 0;
-  for (const line of roadConstructionBill(ctx.content))
+  for (const line of roadConstructionBill(world, ctx.content))
     if (line.goodType === goodType) perSite += line.amount;
   const bank = MAX_PENDING_ROAD_SITES * perSite;
   return surplus < lines[held ? 'glut' : 'comfort'] + bank ? ROAD_STONE_POSTS : 0;

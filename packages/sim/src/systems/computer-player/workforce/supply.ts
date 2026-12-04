@@ -6,7 +6,7 @@ import { isBuilt } from '../../ai-shared/seat-roster.js';
 import type { SystemContext } from '../../context.js';
 import { ownedRoadSites } from '../../roads/site-index.js';
 import { roadConstructionBill } from '../../roads/sites.js';
-import type { SeatStock } from '../../stores/index.js';
+import { type BillTables, billTablesOf, type SeatStock } from '../../stores/index.js';
 import {
   BUILD_ORDER_LOOKAHEAD_ENTRIES,
   type BuildOrder,
@@ -47,9 +47,9 @@ const STOCKED_PRODUCT_GOOD_IDS: readonly string[] = ['wheat', 'flour'];
 /** The unit of a good no bill takes and no workshop shelves. */
 const FALLBACK_SUPPLY_UNIT = 1;
 
-/** Per content set, per build order, per game phase: the lines of every managed good, by good type. */
+/** Per bill tables, per build order, per game phase: the lines of every managed good, by good type. */
 const linesCache = new WeakMap<
-  ContentSet,
+  BillTables,
   WeakMap<BuildOrder, Map<GamePhase, ReadonlyMap<number, SupplyLines>>>
 >();
 
@@ -60,16 +60,18 @@ const linesCache = new WeakMap<
  * covers {@link MAX_ACTIVE_CONSTRUCTION_SITES} sites of the unit, comfort adds the larger of the unit and a
  * consuming workshop's input shelf, and glut adds {@link HOARD_UNITS_BY_PHASE} units per
  * {@link BUILD_ORDER_LOOKAHEAD_ENTRIES} entry on top, a stocked product the opening's in every phase.
+ * `bills` are the bills the match charges, the content's own unless a cost factor scales them.
  */
 export function supplyLines(
   content: ContentSet,
   order: BuildOrder,
   phase: GamePhase,
+  bills: BillTables = contentIndex(content),
 ): ReadonlyMap<number, SupplyLines> {
-  let byOrder = linesCache.get(content);
+  let byOrder = linesCache.get(bills);
   if (byOrder === undefined) {
     byOrder = new WeakMap();
-    linesCache.set(content, byOrder);
+    linesCache.set(bills, byOrder);
   }
   let byPhase = byOrder.get(order);
   if (byPhase === undefined) {
@@ -78,7 +80,7 @@ export function supplyLines(
   }
   let lines = byPhase.get(phase);
   if (lines === undefined) {
-    lines = deriveLines(content, order, phase);
+    lines = deriveLines(content, bills, order, phase);
     byPhase.set(phase, lines);
   }
   return lines;
@@ -86,6 +88,7 @@ export function supplyLines(
 
 function deriveLines(
   content: ContentSet,
+  bills: BillTables,
   order: BuildOrder,
   phase: GamePhase,
 ): ReadonlyMap<number, SupplyLines> {
@@ -103,7 +106,7 @@ function deriveLines(
   const billUnit = new Map<number, number>();
   const shelf = new Map<number, number>();
   for (const typeId of named) {
-    for (const line of index.constructionBillByBuilding.get(typeId) ?? []) {
+    for (const line of bills.constructionBillByBuilding.get(typeId) ?? []) {
       raiseTo(billUnit, line.goodType, line.amount);
       managed.add(line.goodType);
     }
@@ -153,7 +156,7 @@ function addRoadSiteShortfall(
   let unstocked = 0;
   for (const site of ownedRoadSites(world, ctx.terrain, player).values()) if (!site.stocked) unstocked++;
   if (unstocked === 0) return;
-  for (const line of roadConstructionBill(ctx.content)) {
+  for (const line of roadConstructionBill(world, ctx.content)) {
     owed.set(line.goodType, (owed.get(line.goodType) ?? 0) + unstocked * line.amount);
   }
 }
@@ -183,7 +186,7 @@ export class SeatSupply {
     owned: readonly Entity[],
     order: BuildOrder,
   ): SeatSupply {
-    const lines = supplyLines(ctx.content, order, gamePhase(ctx.tick));
+    const lines = supplyLines(ctx.content, order, gamePhase(ctx.tick), billTablesOf(world, ctx.content));
     const owed = sitesShortfalls(world, ctx, owned);
     addRoadSiteShortfall(world, ctx, player, owed);
     const stock = homeStockOf(world, ctx, player);

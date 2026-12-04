@@ -31,7 +31,7 @@ import { liveWorkFlag } from '../../economy/work-flag.js';
 import { ownedFightersOf } from '../../movement/collision/owned-fighters.js';
 import { goodEnabled } from '../../progression/index.js';
 import { vehicleHouseOfGood } from '../../readviews/index.js';
-import { isCarrierJob } from '../../stores/index.js';
+import { billTablesOf, isCarrierJob } from '../../stores/index.js';
 import { vehicleIndex } from '../../vehicles/registry.js';
 import { militaryWaits, seatArchetype, seatHasSide } from '../build-order/order/seat-order.js';
 import { colonyFleetShips, colonySmallShips, colonyTradeShips } from '../colony/sea/fleet.js';
@@ -1099,7 +1099,7 @@ function fleetReserve(
   const collected = new Set(COLLECTED_GOOD_IDS.flatMap((id) => index.goodTypeBySlug.get(id) ?? []));
   const reserve = new Map<number, number>();
   const hold = (ship: number | undefined, ships: number): void => {
-    for (const line of index.constructionBillByBuilding.get(ship ?? -1) ?? [])
+    for (const line of billTablesOf(world, ctx.content).constructionBillByBuilding.get(ship ?? -1) ?? [])
       if (!collected.has(line.goodType))
         reserve.set(line.goodType, (reserve.get(line.goodType) ?? 0) + ships * line.amount);
   };

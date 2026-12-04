@@ -4,6 +4,7 @@ import { contentIndex } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import { buildingTypeByContentId, countedTiers } from '../../../ai-shared/content-lookup.js';
 import type { SystemContext } from '../../../context.js';
+import { billTablesOf } from '../../../stores/index.js';
 import { MID_GAME_FROM_TICKS } from '../../game-phase.js';
 import { homeStockOf } from '../../home-stock.js';
 import { militaryDeadlineTick } from '../../military/deadline.js';
@@ -77,7 +78,7 @@ function stockBacks(
   type: BuildingType,
 ): boolean {
   const index = contentIndex(ctx.content);
-  const bill = index.constructionBillByBuilding.get(type.typeId) ?? [];
+  const bill = billTablesOf(world, ctx.content).constructionBillByBuilding.get(type.typeId) ?? [];
   let working: ReadonlySet<number> | undefined;
   let claimed: Map<number, number> | undefined;
   const stock = homeStockOf(world, ctx, player);

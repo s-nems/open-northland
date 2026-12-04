@@ -63,7 +63,7 @@ import type { MissionBriefSource } from '../../game/map/mission-brief.js';
 import type { LocalizedMapString } from '../../game/map/strings.js';
 import type { ObserverSeatEntry } from '../../game/match/observer-seats.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { papersRuleEnabled } from '../../game/snapshot/index.js';
+import { customRulesIn, papersRuleEnabled } from '../../game/snapshot/index.js';
 import { technologyName, vehicleLabel } from '../../game/technology.js';
 import {
   fixedViewerSeat,
@@ -868,7 +868,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       palisadeTools: palisadeToolsOf(host),
       mapSize: deps.mapSize,
       ...(deps.elevation !== undefined ? { elevation: deps.elevation } : {}),
-      buildings: menuEntriesFromContent(host.content, lang).map((entry) => ({
+      buildings: menuEntriesFromContent(
+        host.content,
+        customRulesIn(host.snapshot()).buildingCostFactor,
+        lang,
+      ).map((entry) => ({
         ...entry,
         availability: (tribe) => buildAvailability(viewerPlayer(), entry.typeId, tribe),
       })),

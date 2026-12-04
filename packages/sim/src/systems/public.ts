@@ -436,6 +436,7 @@ export {
   buildingRowKeepsPriority,
   isYardHeap,
   MAX_GROUND_STACK,
+  scaledBill,
   slotCapacityFactor,
 } from './stores/index.js';
 export { canPinTradeShip, type TraderShipState } from './trade/index.js';

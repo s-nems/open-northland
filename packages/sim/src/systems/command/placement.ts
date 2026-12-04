@@ -48,7 +48,7 @@ import { buildingEnabled } from '../progression/index.js';
 import { cancelRoadSitesUnder } from '../roads/sites.js';
 import { wakeCrewInside } from '../settlers/planner/idle-replan.js';
 import { displaceSignpostsFromFootprint } from '../signposts/index.js';
-import { stockCapacity } from '../stores/index.js';
+import { billTablesOf, stockCapacity } from '../stores/index.js';
 import { createVehicle } from '../vehicles/create.js';
 import { evictVehiclesFromFootprint } from '../vehicles/evict.js';
 
@@ -325,7 +325,9 @@ export function upgradeBuilding(
   const target = command.target ?? index.buildings.get(building.buildingType)?.upgradeTarget;
   // Undefined for a top level, a target off the chain or below it, or malformed content.
   const bill =
-    target === undefined ? undefined : index.upgradeBillByTarget.get(building.buildingType)?.get(target);
+    target === undefined
+      ? undefined
+      : billTablesOf(world, ctx.content).upgradeBillByTarget.get(building.buildingType)?.get(target);
   if (target === undefined || bill === undefined) return;
   const owner = ownerOf(world, command.building);
   for (let tier = index.buildings.get(building.buildingType)?.upgradeTarget; tier !== undefined; ) {

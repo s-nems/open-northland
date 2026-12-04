@@ -32,6 +32,7 @@ import {
 import { fishSwarmsNearNode } from '../../../spatial/fish.js';
 import { assignedWorkers } from '../../../stores/assigned-workers.js';
 import { stockCapacity } from '../../../stores/capacity.js';
+import { billTablesOf } from '../../../stores/index.js';
 import { isCarrierJob } from '../../../stores/workplace.js';
 import { sitesShortfalls } from '../../build-order/supply/upgrade-supply.js';
 import { genericCollectorJob } from '../../workforce/collectors/wanted-goods.js';
@@ -294,7 +295,7 @@ function digGoods(env: ColonyEnv, read: FoundingRead): Set<DugGood> {
     for (const input of inputs ?? []) called.set(input.goodType, input.amount);
     // A site still waits for its bill: a smithy's iron is dug while it stands unfinished.
     if (!world.has(e, UnderConstruction)) continue;
-    for (const line of index.constructionBillByBuilding.get(typeId) ?? [])
+    for (const line of billTablesOf(world, ctx.content).constructionBillByBuilding.get(typeId) ?? [])
       called.set(line.goodType, line.amount);
   }
   const industries = colonyIndustries(env, env.colony, read.buildings);
