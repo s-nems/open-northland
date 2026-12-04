@@ -73,7 +73,7 @@ export function viewIcon(
  * same spread; a move of the game's view to a node or to the mean place of a group of people,
  * vehicles or buildings; a row of views.
  */
-const ConvertedBlock = z.discriminatedUnion('kind', [
+export const ConvertedBlock = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('paragraph'),
     style: z.enum(['title', 'body']),
@@ -94,7 +94,7 @@ const ConvertedBlock = z.discriminatedUnion('kind', [
 ]);
 export type ConvertedBlock = z.infer<typeof ConvertedBlock>;
 
-const PageBlock = z.discriminatedUnion('kind', [
+export const PageBlock = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.enum(['title', 'body']),
     text: TextId,

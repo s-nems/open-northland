@@ -1,0 +1,201 @@
+import { isLanguage, type Language } from '@open-northland/data';
+import { ConvertedBlock, MAX_TEXT_CHARS, PageBlock } from '@open-northland/map-format';
+import type { z } from 'zod';
+import type { Batch } from '../batch.js';
+import { isRecord } from '../envelope.js';
+import { type JsonPath, type Problem, problem, sent } from '../problems.js';
+import { labelProblem } from '../rule-value.js';
+import { inlineText, type TextWrite } from '../texts.js';
+
+/** The line ends a page stores as `\n`, and a line holding no more than spaces inside a paragraph. */
+const LINE_END = /\r\n?/gu;
+const EMPTY_LINE_WITHIN = /\n[^\S\n]*\n/u;
+
+/** The fields of a layout block that name a text, which a write may fill with words. */
+export const TEXT_FIELDS = ['text', 'speaker'] as const;
+export type TextField = (typeof TEXT_FIELDS)[number];
+
+/** The value at `path` within `value`, for a refusal to quote. */
+function valueAt(value: unknown, path: readonly (string | number)[]): unknown {
+  let held = value;
+  for (const key of path) {
+    if (Array.isArray(held) && typeof key === 'number') held = held[key];
+    else if (isRecord(held)) held = held[String(key)];
+    else return undefined;
+  }
+  return held;
+}
+
+/** The format's refusals of a block as problems at their place in the call. */
+function schemaProblems(error: z.ZodError, raw: unknown, path: JsonPath): Problem[] {
+  return error.issues.map((issue) => {
+    const keys = issue.path.filter((key): key is string | number => typeof key !== 'symbol');
+    const message = `got ${sent(valueAt(raw, keys))}: ${issue.message.replace(/\.$/u, '')}.`;
+    return problem([...path, ...keys], 'invalidValue', message);
+  });
+}
+
+/** The kinds `schema`, a union keyed by kind, takes. */
+const KINDS = {
+  layout: ['title', 'body', 'signature', 'speech', 'picture', 'voice', 'blank', 'view'],
+  converted: ['paragraph', 'blank', 'picture', 'voice', 'lookAt', 'lookAtGroup', 'views'],
+} as const;
+
+function kindProblem(raw: Readonly<Record<string, unknown>>, kinds: readonly string[], path: JsonPath) {
+  if (typeof raw.kind === 'string' && kinds.includes(raw.kind)) return null;
+  return problem(
+    [...path, 'kind'],
+    'unknownKind',
+    `got ${sent(raw.kind)}. A block is of kind ${kinds.join(', ')}.`,
+  );
+}
+
+type BlocksCheck<Block> =
+  | { readonly ok: true; readonly blocks: readonly Block[]; readonly texts: readonly TextWrite[] }
+  | { readonly ok: false; readonly problems: readonly Problem[] };
+
+/** The blocks of a layout page as written, each text field a text id, a $name or the words of a new
+ *  text in the map's languages. */
+export function layoutBlocks(raw: unknown, path: JsonPath, batch: Batch): BlocksCheck<PageBlock> {
+  if (!Array.isArray(raw))
+    return {
+      ok: false,
+      problems: [problem(path, 'invalidValue', `got ${sent(raw)}. layout takes a list of blocks.`)],
+    };
+  const problems: Problem[] = [];
+  const blocks: PageBlock[] = [];
+  const texts: TextWrite[] = [];
+  for (const [index, written] of raw.entries()) {
+    const at = [...path, index];
+    if (!isRecord(written)) {
+      problems.push(problem(at, 'invalidValue', `got ${sent(written)}. A block is {"kind", fields}.`));
+      continue;
+    }
+    const kind = kindProblem(written, KINDS.layout, at);
+    if (kind !== null) {
+      problems.push(kind);
+      continue;
+    }
+    const block: Record<string, unknown> = { ...written };
+    for (const field of TEXT_FIELDS) {
+      const value = written[field];
+      if (typeof value === 'string') {
+        const named = batch.resolve(value, 'text', [...at, field]);
+        if (named.ok) block[field] = named.id;
+        else problems.push(named.problem);
+      } else if (isRecord(value)) {
+        const inline = inlineText(value, [...at, field], batch);
+        if (!inline.ok) problems.push(...inline.problems);
+        else {
+          block[field] = inline.write.id;
+          texts.push(inline.write);
+        }
+      }
+    }
+    const parsed = PageBlock.safeParse(block);
+    if (parsed.success) blocks.push(parsed.data);
+    else problems.push(...schemaProblems(parsed.error, written, at));
+  }
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, blocks, texts };
+}
+
+/** Why `words`, a paragraph's words in `language`, cannot be stored, or the words as the page keeps them. */
+export function paragraphWords(
+  words: string,
+  language: Language,
+  path: JsonPath,
+  batch: Batch,
+): { readonly ok: true; readonly words: string } | { readonly ok: false; readonly problem: Problem } {
+  const typed = words.replace(LINE_END, '\n').trim();
+  if (typed.length > MAX_TEXT_CHARS) {
+    const message = `got ${typed.length} characters. A paragraph holds at most ${MAX_TEXT_CHARS} in each language.`;
+    return { ok: false, problem: problem(path, 'tooLong', message) };
+  }
+  if (EMPTY_LINE_WITHIN.test(typed)) {
+    const message =
+      'got an empty line inside the words. One paragraph is one block: write two blocks for two paragraphs.';
+    return { ok: false, problem: problem(path, 'emptyLine', message) };
+  }
+  if (typed === '' && language === batch.map.meta.language) {
+    const message = `got no words in ${language}, the map's main language, which every paragraph holds.`;
+    return { ok: false, problem: problem(path, 'invalidValue', message) };
+  }
+  return { ok: true, words: typed };
+}
+
+/** The blocks of a converted page in each language as written: the map's languages only, its main one
+ *  among them, each paragraph checked as the editor keeps it. */
+export function convertedBlocks(
+  raw: unknown,
+  path: JsonPath,
+  batch: Batch,
+):
+  | { readonly ok: true; readonly converted: Partial<Record<Language, ConvertedBlock[]>> }
+  | { readonly ok: false; readonly problems: readonly Problem[] } {
+  if (!isRecord(raw)) {
+    const message = `got ${sent(raw)}. converted takes the blocks in each language, {"${batch.map.meta.language}": [...]}.`;
+    return { ok: false, problems: [problem(path, 'invalidValue', message)] };
+  }
+  const languages = batch.languages();
+  const main = batch.map.meta.language;
+  const problems: Problem[] = [];
+  const converted: Partial<Record<Language, ConvertedBlock[]>> = {};
+  for (const [key, list] of Object.entries(raw)) {
+    const at = [...path, key];
+    if (!isLanguage(key) || !languages.includes(key)) {
+      const message = `got key "${key}". The map is written in ${languages.join(', ')}; ${main} is required.`;
+      problems.push(problem(at, 'unknownLanguage', message));
+      continue;
+    }
+    if (!Array.isArray(list)) {
+      problems.push(problem(at, 'invalidValue', `got ${sent(list)}. ${key} takes a list of blocks.`));
+      continue;
+    }
+    const blocks: ConvertedBlock[] = [];
+    for (const [index, written] of list.entries()) {
+      const place = [...at, index];
+      const kind = isRecord(written) ? kindProblem(written, KINDS.converted, place) : null;
+      if (kind !== null) {
+        problems.push(kind);
+        continue;
+      }
+      const words = isRecord(written) && typeof written.words === 'string' ? written.words : undefined;
+      const checked = words === undefined ? null : paragraphWords(words, key, [...place, 'words'], batch);
+      if (checked !== null && !checked.ok) {
+        problems.push(checked.problem);
+        continue;
+      }
+      const block = checked === null || !isRecord(written) ? written : { ...written, words: checked.words };
+      const parsed = ConvertedBlock.safeParse(block);
+      if (parsed.success) blocks.push(parsed.data);
+      else problems.push(...schemaProblems(parsed.error, written, place));
+    }
+    converted[key] = blocks;
+  }
+  if (!(main in raw) && !problems.some((each) => each.path?.at(-1) === main)) {
+    const message = `${main} is needed: it is the map's main language. The map is written in ${languages.join(', ')}.`;
+    problems.push(problem([...path, main], 'missingField', message));
+  }
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, converted };
+}
+
+/** The label a page value writes: a string of 1 up to a label's length. */
+export function labelIn(
+  value: Readonly<Record<string, unknown>>,
+  path: JsonPath,
+  needed: boolean,
+): string | Problem | undefined {
+  const label = value.label;
+  const at = [...path, 'label'];
+  if (label === undefined)
+    return needed
+      ? problem(at, 'missingField', 'label is needed: the name the author and the rules see the page by.')
+      : undefined;
+  if (typeof label !== 'string' || label.trim() === '')
+    return problem(
+      at,
+      'invalidValue',
+      `got ${sent(label)}. A page always has a label: a string of 1 or more characters.`,
+    );
+  return labelProblem(label.trim(), at) ?? label.trim();
+}

@@ -253,7 +253,7 @@ function folderText(folder: Folder | undefined, id: string, touches: readonly To
 /** The texts something named before the batch and nothing names after it, which it did not delete. */
 function textsLeftUnused(base: ScopeDocuments, draft: Draft): TextId[] {
   const before = textUses(base);
-  const after = textUses({ script: draft.script, texts: draft.texts, briefing: base.briefing });
+  const after = textUses({ script: draft.script, texts: draft.texts, briefing: draft.briefing });
   return [...before.keys()].filter((id) => !after.has(id) && draft.texts.texts[id] !== undefined);
 }
 
@@ -354,7 +354,7 @@ function deltaText(outcome: Outcome): string[] {
 /** Each written entity's line, in the order the ops first touched it, the ones left unchanged apart. */
 function entityLines(outcome: Outcome) {
   const { draft, reading } = outcome;
-  const documents = { script: draft.script, texts: draft.texts, briefing: outcome.base.briefing };
+  const documents = { script: draft.script, texts: draft.texts, briefing: draft.briefing };
   const written: { readonly id: string; readonly text: string; readonly etag: string }[] = [];
   const unchanged: string[] = [];
   const created: string[] = [];

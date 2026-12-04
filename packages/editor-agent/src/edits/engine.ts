@@ -6,6 +6,7 @@ import { isLineOp, type OpName, type ParsedOp, parseOp } from './envelope.js';
 import { FOLDER_HANDLER } from './folders.js';
 import { GROUP_HANDLER } from './groups.js';
 import type { Draft, EntityHandler, EntityType, Validation } from './handler.js';
+import { PAGE_HANDLER } from './pages/pages.js';
 import { AREA_HANDLER, POINT_HANDLER, SQUARE_HANDLER } from './places.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
 import { RULE_HANDLER } from './rules.js';
@@ -24,6 +25,7 @@ export const HANDLERS: { readonly [Type in EntityType]: EntityHandler } = {
   signal: SIGNAL_HANDLER,
   tribute: TRIBUTE_HANDLER,
   text: TEXT_HANDLER,
+  page: PAGE_HANDLER,
   rule: RULE_HANDLER,
 };
 export const ENTITY_TYPES = Object.keys(HANDLERS) as EntityType[];

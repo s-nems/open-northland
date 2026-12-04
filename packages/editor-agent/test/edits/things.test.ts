@@ -120,6 +120,42 @@ describe('apply_edits on the things rules name', () => {
     expect(taken.text).toContain('ops[0].value.label  labelTaken  got "Las", which p1 already has');
   });
 
+  it("takes a label within a kind once, as the editor's naming does, and lets rules and folders share one", async () => {
+    const ports = bilingualPorts();
+    const label = 'Brzeg';
+    const shared = await apply(ports, {
+      note: 'Shared names',
+      ops: [
+        { op: 'create', type: 'point', value: { node: '1,1', label } },
+        { op: 'create', type: 'area', value: { node: '2,2', range: 1, label } },
+        { op: 'create', type: 'group', value: { kind: 'people', label } },
+        { op: 'create', type: 'group', value: { kind: 'animals', label } },
+        { op: 'create', type: 'signal', value: { label } },
+        { op: 'create', type: 'tribute', value: { label } },
+        { op: 'create', type: 'folder', value: { label } },
+        { op: 'create', type: 'rule', value: { label } },
+        { op: 'create', type: 'rule', value: { label } },
+      ],
+    });
+    expect(shared.isError).toBe(false);
+
+    const twice = await apply(ports, {
+      note: 'Clash',
+      ops: [
+        { op: 'create', type: 'group', value: { kind: 'people', label } },
+        { op: 'create', type: 'signal', value: { label } },
+      ],
+    });
+    expect(twice.text.split('\n').slice(2)).toEqual([
+      expect.stringMatching(
+        /^ops\[0\]\.value\.label {2}labelTaken {2}got "Brzeg", which g\d+ already has; each people group has a label of its own\.$/,
+      ),
+      expect.stringMatching(
+        /^ops\[1\]\.value\.label {2}labelTaken {2}got "Brzeg", which sg\d+ already has; each signal has a label of its own\.$/,
+      ),
+    ]);
+  });
+
   it('refuses a label or text past its limit and a value setting what the server assigns', async () => {
     const ports = bilingualPorts();
     const map = mapOf(ports);

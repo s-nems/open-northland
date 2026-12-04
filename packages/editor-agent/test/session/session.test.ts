@@ -72,6 +72,17 @@ describe('the agent session', () => {
     expect(session.begin(at(model), null).playerEdits).toEqual([]);
   });
 
+  it("reports the player's edit of a briefing page", () => {
+    const model = agentModel(undefined, { subMaps: false });
+    const session = createAgentSession();
+    session.begin(at(model), null);
+    const { briefing } = model.main;
+    const pages = briefing.pages.map((page) => ({ ...page, label: 'Wstęp' }));
+    model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts']);
+
+    expect(session.begin(at(model), null).playerEdits).toEqual([{ id: 'pg1', kind: 'changed' }]);
+  });
+
   it("leaves out the layer's own write but keeps a player edit made during the call", () => {
     const model = agentModel(undefined, { subMaps: false });
     const session = createAgentSession();

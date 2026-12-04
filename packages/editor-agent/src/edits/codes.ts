@@ -9,7 +9,8 @@ export const EDIT_CODES = {
   missingField: 'A key the object needs is absent.',
   invalidValue: 'A value of the wrong type or outside its range.',
   nullValue: 'null where a value is needed; a field stays unfilled only where it already was.',
-  tooLong: 'A label, text or note longer than its limit; nothing is clipped.',
+  tooLong: 'A label, text, paragraph or note longer than its limit; nothing is clipped.',
+  emptyLine: 'An empty line inside the words of one paragraph of a converted page, which would read as two.',
   unknownOp: 'An op word apply_edits does not know.',
   unknownType: 'An entity type apply_edits does not write.',
   unsupportedOp: 'An op the entity type does not take.',
@@ -35,7 +36,8 @@ export const EDIT_CODES = {
   listFull: 'A list that holds as many entries as the format takes.',
   serverAssigned: 'A group number or a signal or tribute slot, which the server assigns.',
   offMap: 'A node outside the map.',
-  labelTaken: 'A label another thing of the same kind already has.',
+  labelTaken:
+    'A label another place of the same shape, group of the same kind, signal or tribute already has; rules, folders and pages may share one.',
   unknownLanguage: 'A text key that is no language the map is written in.',
   requestIdReused: 'A request_id already applied with another payload.',
   requestUndone: "A request_id whose call was applied, then undone by the player's undo.",
@@ -45,8 +47,8 @@ export const EDIT_CODES = {
   conditionsFull: 'No room left for the time that paces the rule.',
   oneInterval: 'A second timePassed in a rule that repeats on an interval.',
   paceOrder: 'An "at" that would change which time paces a repeating rule.',
-  noLine: 'An index past the end of the list.',
-  lineMismatch: 'The line at index is not the line expect describes.',
+  noLine: "An index past the end of a rule's list or a page's blocks.",
+  lineMismatch: 'The line or block at index is not what expect describes.',
   continuationLine: 'An index inside a multi-line action row; a row is addressed by its first line.',
 } as const satisfies Readonly<Record<string, string>> & Readonly<Record<UnfoldRefusalCode, string>>;
 

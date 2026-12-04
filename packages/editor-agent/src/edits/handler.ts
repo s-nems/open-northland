@@ -1,6 +1,7 @@
 import type { EditorDocument, ModelPart, ScopeDocuments } from '@open-northland/editor/model';
 import type { ListedLine } from '@open-northland/editor/rules';
 import type {
+  BriefingDocument,
   LINE_TARGETS,
   LineValue,
   Rule,
@@ -23,6 +24,7 @@ export type EntityType =
   | 'signal'
   | 'tribute'
   | 'text'
+  | 'page'
   | 'rule';
 
 /** What a line's reference field names. */
@@ -63,6 +65,8 @@ export interface Touch {
   readonly naming?: string;
   /** For a line op: the lines it wrote, in order. */
   readonly lines?: readonly LineChange[];
+  /** For a patch that names each change itself: one row per change, after the entity's id. */
+  readonly rows?: readonly string[];
 }
 
 /** The scope's documents as the batch rewrites them, op by op, and what the ops report. */
@@ -70,6 +74,7 @@ export interface Draft {
   script: ScriptDocument;
   editor: EditorDocument;
   texts: TextsDocument;
+  briefing: BriefingDocument;
   readonly parts: Set<ModelPart>;
   readonly touched: Touch[];
   readonly notes: string[];

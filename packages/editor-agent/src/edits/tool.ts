@@ -36,7 +36,7 @@ const InputSchema = z.strictObject({
           .string()
           .optional()
           .describe(
-            'rule, folder, point, area, square, group, signal, tribute or text; line ops and move leave it out',
+            'rule, folder, point, area, square, group, signal, tribute, text or page; line ops and move leave it out',
           ),
       }),
     )
@@ -89,6 +89,7 @@ function draftOf(plan: Plan, input: BatchInput): Draft {
   const draft: Draft = {
     script: base.script,
     texts: base.texts,
+    briefing: base.briefing,
     editor: input.editor,
     parts: new Set(),
     touched: [],
@@ -100,13 +101,14 @@ function draftOf(plan: Plan, input: BatchInput): Draft {
 
 const changes = (input: BatchInput, draft: Draft): boolean =>
   draft.script !== input.documents.script ||
+  draft.briefing !== input.documents.briefing ||
   draft.editor !== input.editor ||
   recordChanges(input.documents.texts, draft.texts).size > 0;
 
 /** `map` with the draft's documents in `scope`, which a dry run's sentences read. */
 function draftMap(map: MapContent, scope: SubMapId | null, draft: Draft): MapContent {
   const held = scopeOf(map, scope);
-  const next = { ...held, script: draft.script, texts: draft.texts };
+  const next = { ...held, script: draft.script, texts: draft.texts, briefing: draft.briefing };
   return {
     meta: map.meta,
     editor: draft.editor,
@@ -222,6 +224,13 @@ export async function applyEdits(
         { document: 'script', subMap: call.scope, base: base.script, next: draft.script, parts },
         { document: 'editor', base: input.editor, next: draft.editor, parts },
         recordsSwap(call.scope, base.texts, recordChanges(base.texts, draft.texts)),
+        {
+          document: 'briefing',
+          subMap: call.scope,
+          base: base.briefing,
+          next: draft.briefing,
+          parts,
+        },
       ],
     });
   } catch (error) {
