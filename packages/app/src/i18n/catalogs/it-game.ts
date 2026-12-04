@@ -2286,6 +2286,7 @@ export const itGame = {
         homeUnbuilt: 'Abitazione incompiuta',
         livesApart: 'Vivono separati',
         homeAcrossWater: 'Casa oltremare',
+        populationLimit: 'Limite abitanti',
         noFood: 'Niente cibo in casa',
       },
       full: {
@@ -2298,6 +2299,8 @@ export const itGame = {
           "{name} non può avere un figlio: suo marito{partner} vive in un'altra abitazione. Falli trasferire nella stessa abitazione.",
         homeAcrossWater:
           '{name} non può avere un figlio: lei o suo marito{partner} si trova su una terra diversa da quella della loro abitazione. Riportali lì con una nave.',
+        populationLimit:
+          '{name} non può avere un figlio: il tuo villaggio ha raggiunto il limite di popolazione di questa partita. Un nuovo figlio potrà arrivare quando ci vivranno meno persone.',
         noFood:
           "{name} non può avere un figlio: non c'è cibo raggiungibile per rifornire l'abitazione. Porta del cibo in un magazzino vicino.",
       },

@@ -32,7 +32,7 @@ import { mapAiSoldierClaims } from '../ai-shared/military/ownership.js';
 import { ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';
 import { towerPostFor } from '../conflict/tower-post.js';
 import type { System, SystemContext } from '../context.js';
-import { childOrderBlocker } from '../family/children/index.js';
+import { childOrderBlocker, populationFull } from '../family/children/index.js';
 import { isMarried } from '../family/eligibility.js';
 import { isCivilianTrade } from '../lifecycle/ageclass.js';
 import { mayBearChild } from '../orders/family.js';
@@ -206,7 +206,7 @@ function dispatchBirths(
     if (world.get(e, AssistantChildOrder).sex === 'female') girlsWanted -= 1;
     else boysWanted -= 1;
   }
-  if (girlsWanted <= 0 && boysWanted <= 0) return;
+  if ((girlsWanted <= 0 && boysWanted <= 0) || populationFull(world, player)) return;
   const mothers = scans.mothers(player);
   for (let i = 0; i < mothers.length; i++) {
     const woman = mothers[i] as Entity;

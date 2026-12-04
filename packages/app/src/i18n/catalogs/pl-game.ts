@@ -2247,6 +2247,7 @@ export const plGame = {
         homeUnbuilt: 'Dom w budowie',
         livesApart: 'Osobne domy',
         homeAcrossWater: 'Dom za wodą',
+        populationLimit: 'Limit ludności',
         noFood: 'Brak jedzenia',
       },
       full: {
@@ -2258,6 +2259,8 @@ export const plGame = {
           '{name} nie może mieć dziecka: jej mąż{partner} mieszka w innym domu. Przenieś ich do jednego domu.',
         homeAcrossWater:
           '{name} nie może mieć dziecka: ona lub jej mąż{partner} jest na innym lądzie niż ich dom. Przewieź ich do niego statkiem.',
+        populationLimit:
+          '{name} nie może mieć dziecka: osiągnięto limit ludności tej rozgrywki. Nowe dziecko może przyjść, gdy ludzi w osadzie ubędzie.',
         noFood:
           '{name} nie może mieć dziecka: w zasięgu brakuje jedzenia, by zaopatrzyć dom. Dostarcz jedzenie do pobliskiego magazynu.',
       },

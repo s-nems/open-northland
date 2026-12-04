@@ -8,8 +8,12 @@ import {
   type ComputerDifficulty,
   JobAssignment,
   Marriage,
+  MIN_POPULATION_LIMIT,
+  Owner,
+  Person,
   Residence,
   Settler,
+  setCustomRules,
 } from '../../../../src/components/index.js';
 import type { PlayerCommand } from '../../../../src/core/commands/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
@@ -166,6 +170,33 @@ describe('population module (homeExpansion)', () => {
     sim.step();
     expect([...populationModule.run(sim.world, ctxOf(sim), SEAT)]).toEqual([
       { kind: 'setAssistantCounter', player: SEAT, counter: 'extraWomen', value: 2, infinite: false },
+    ]);
+  });
+
+  it('books no birth past the room the population limit leaves, daughters first', () => {
+    const sim = populationSim();
+    for (const x of [24, 36]) {
+      sim.enqueueSetup({
+        kind: 'placeBuilding',
+        buildingType: HOME_TYPE,
+        x,
+        y: 16,
+        tribe: VIKING,
+        owner: SEAT,
+      });
+    }
+    sim.step();
+    const people = [...sim.world.query(Person, Owner)].filter((e) => sim.world.get(e, Owner).player === SEAT);
+    setCustomRules(sim.world, { populationLimit: MIN_POPULATION_LIMIT });
+    // One place left: the four family slots want two daughters and the sons are unbounded, yet only one
+    // daughter is booked and the sons counter stays at none.
+    spawnMen(sim, MIN_POPULATION_LIMIT - people.length - 1);
+    sim.step();
+    const counters = [...populationModule.run(sim.world, ctxOf(sim), SEAT)].filter(
+      (c) => c.kind === 'setAssistantCounter',
+    );
+    expect(counters).toEqual([
+      { kind: 'setAssistantCounter', player: SEAT, counter: 'extraWomen', value: 1, infinite: false },
     ]);
   });
 

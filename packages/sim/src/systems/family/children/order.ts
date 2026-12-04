@@ -43,6 +43,7 @@ import type { ExternalFoodIndex } from '../food-search.js';
 import { builtHomeType, consumeFoodUnits, isMinor, storedFoodUnits } from '../households.js';
 import { wearLodging } from '../lodging.js';
 import { birth, makeLoveDuration } from './make-love.js';
+import { populationFull } from './population-limit.js';
 
 /**
  * Ticks between the food searches of a wife whose last one found nothing, staggered by entity id. An
@@ -236,6 +237,9 @@ function blockerAt(
   husband: Entity,
   home: Entity,
 ): ChildOrderBlocker | undefined {
+  const inSession = world.tryGet(home, MakingLove)?.wife === woman;
+  // A birth under way finishes; the limit refuses only a new one.
+  if (!inSession && populationFull(world, ownerOf(world, woman))) return 'populationLimit';
   // An upgrade must not interrupt the couple's already-paid hearts phase (owner ruling).
   if (builtHomeType(world, ctx, home) === undefined && !upgradeSparesSession(world, woman, home))
     return 'homeUnbuilt';

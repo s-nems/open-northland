@@ -2417,6 +2417,7 @@ export const deGame = {
         homeUnbuilt: 'Haus nicht fertig',
         livesApart: 'Getrennte Haushalte',
         homeAcrossWater: 'Haus übers Meer',
+        populationLimit: 'Einwohnerlimit',
         noFood: 'Keine Nahrung vorrätig',
       },
       full: {
@@ -2428,6 +2429,8 @@ export const deGame = {
           '{name} kann kein Kind bekommen: Ihr Mann{partner} wohnt in einem anderen Haus. Lass sie in dasselbe Haus ziehen.',
         homeAcrossWater:
           '{name} kann kein Kind bekommen: sie oder ihr Mann{partner} ist auf anderem Land als ihr Haus. Bringe sie per Schiff dorthin zurück.',
+        populationLimit:
+          '{name} kann kein Kind bekommen: Deine Siedlung hat die Bevölkerungsgrenze dieser Partie erreicht. Ein neues Kind kann kommen, sobald dort weniger Menschen leben.',
         noFood:
           '{name} kann kein Kind bekommen: In Reichweite gibt es keine Nahrung, um das Haus zu versorgen. Bringe Nahrung in ein nahes Lager.',
       },

@@ -68,6 +68,7 @@ const CHILD_ORDER_BLOCKERS: readonly components.ChildOrderBlocker[] = [
   'livesApart',
   'husbandAway',
   'homeAcrossWater',
+  'populationLimit',
 ];
 
 /**

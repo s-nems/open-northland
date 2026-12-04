@@ -18,6 +18,7 @@ import { isBuilt } from '../ai-shared/seat-roster.js';
 import { builderJobOf, civilianCount, isAllocatableMan } from '../ai-shared/workforce/pool.js';
 import type { SystemContext } from '../context.js';
 import { liveWorkFlag } from '../economy/work-flag.js';
+import { childrenRoom } from '../family/children/index.js';
 import { isAdultSettler } from '../family/eligibility.js';
 import { homeFamilyCapacity, homeQualityUseFor, householdGoodAllowed } from '../family/home-quality.js';
 import { assistantCounterCommand } from './assistant-counters.js';
@@ -68,6 +69,7 @@ function runPopulation(world: World, ctx: SystemContext, player: number): readon
     familySlotsTotal - femaleStock,
     held,
     () => bookedBirths(world, player),
+    childrenRoom(world, player),
   );
   const daughters = assistantCounterCommand(world, player, 'extraWomen', births.daughters, false);
   if (daughters !== null) commands.push(daughters);
@@ -111,9 +113,26 @@ function idleMenHoldBirths(
  * unless `held`. A profile with a {@link ComputerProfile.birthShare} caps the seat's minors and its children on
  * the way together at that share of its `wives`, at least one, daughters first. The assistant counts each
  * counter's own sex's booked child orders against it (`systems/assistant/`), so each counter leaves room
- * for the other sex's bookings already running.
+ * for the other sex's bookings already running. Both together never book past the `room` the
+ * population limit leaves, daughters first; null is no limit.
  */
 function birthCounters(
+  profile: ComputerProfile,
+  family: () => { readonly wives: number; readonly minors: number },
+  wantedDaughters: number,
+  held: boolean,
+  booked: () => { readonly daughters: number; readonly sons: number },
+  room: number | null,
+): { readonly daughters: number; readonly sons: number | null } {
+  const wanted = shareCounters(profile, family, wantedDaughters, held, booked);
+  if (room === null) return wanted;
+  const daughters = Math.max(0, Math.min(wanted.daughters, room));
+  const sons = Math.max(0, Math.min(wanted.sons ?? Number.POSITIVE_INFINITY, room - daughters));
+  return { daughters, sons };
+}
+
+/** {@link birthCounters} before the population limit. */
+function shareCounters(
   profile: ComputerProfile,
   family: () => { readonly wives: number; readonly minors: number },
   wantedDaughters: number,
