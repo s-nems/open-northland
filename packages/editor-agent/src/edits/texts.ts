@@ -1,16 +1,7 @@
 import { isLanguage, jsonFingerprint, type Language } from '@open-northland/data';
 import type { RecordChange } from '@open-northland/editor/history';
 import { type TextUse, type TextWords, withWords } from '@open-northland/editor/texts';
-import {
-  GOAL_FIELDS,
-  LINE_TARGETS,
-  type LineField,
-  MAX_TEXT_CHARS,
-  RESULT_FIELDS,
-  type RuleId,
-  type TextId,
-  type TextsDocument,
-} from '@open-northland/map-format';
+import { MAX_TEXT_CHARS, type RuleId, TextId, type TextsDocument } from '@open-northland/map-format';
 import { etagOf } from '../script/index.js';
 import { bareId } from '../session/index.js';
 import { oneLine } from '../words/index.js';
@@ -80,52 +71,20 @@ export function checkedWords(
   return { ok: true, words, missing: languages.filter((language) => words[language] === undefined) };
 }
 
-const LINE_FIELDS = { conditions: GOAL_FIELDS, actions: RESULT_FIELDS } as const;
-const textField = (field: LineField): boolean => LINE_TARGETS[field.value] === 'text';
+const isTextId = (id: string): boolean => TextId.safeParse(id).success;
 
-/** The strings `line`, a line of `list` as written, holds in its text fields. */
-function lineTexts(list: LineList, line: unknown, kind: unknown = isRecord(line) ? line.kind : undefined) {
-  if (!isRecord(line) || typeof kind !== 'string') return [];
-  const fields: readonly LineField[] =
-    (LINE_FIELDS[list] as Readonly<Record<string, readonly LineField[] | undefined>>)[kind] ?? [];
-  return fields.filter(textField).flatMap((field) => {
-    const value = line[field.name];
-    return typeof value === 'string' ? [value] : [];
-  });
-}
+/** The key of a line op that describes a stored line, which names nothing new. */
+const EXPECT = 'expect';
 
-/** The strings a raw op writes where a text id goes: a rule's objective and its lines' text fields,
- *  and the id of a text op. A line's `expect` describes a stored line and names nothing new. */
-function opTexts(op: NonNullable<Batch['ops'][number]>): string[] {
-  if (op.type === 'text') return op.op === 'create' ? [] : [op.id];
-  if (op.type !== 'rule') return [];
-  const lists = (holder: Readonly<Record<string, unknown>> | undefined) =>
-    (['conditions', 'actions'] as const).flatMap((list) => {
-      const lines = holder?.[list];
-      return Array.isArray(lines) ? lines.flatMap((line) => lineTexts(list, line)) : [];
-    });
-  switch (op.op) {
-    case 'create':
-    case 'replace':
-    case 'patch': {
-      const objective = op.value?.objective;
-      return [...(typeof objective === 'string' ? [objective] : []), ...lists(op.value)];
-    }
-    case 'add_lines':
-      return lists(op);
-    case 'set_fields':
-      return lineTexts(op.list, op.set, op.expect.kind);
-    case 'delete':
-    case 'move':
-    case 'remove_line':
-    case 'add_condition':
-    case 'add_task':
-    case 'set_condition':
-    case 'set_task':
-    case 'remove_condition':
-    case 'remove_task':
-      return [];
-  }
+/** Every string of a raw op that may stand for a text id, in any field of any entity type: a rule's
+ *  lines, a page's blocks, a module's notices, a text op's id. A line's `expect` describes a stored
+ *  line and names nothing new. Over-collecting only makes an inline text a new record. */
+function opTexts(value: unknown, key?: string): string[] {
+  if (key === EXPECT) return [];
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap((each) => opTexts(each));
+  if (!isRecord(value)) return [];
+  return Object.entries(value).flatMap(([field, each]) => opTexts(each, field));
 }
 
 const namedByOps = new WeakMap<Batch, ReadonlySet<string>>();
@@ -139,7 +98,7 @@ function textsTheBatchNames(batch: Batch): ReadonlySet<string> {
     if (op === null) continue;
     for (const written of opTexts(op)) {
       const bare = bareId(batch.scope, written);
-      if (bare.ok) named.add(bare.id);
+      if (bare.ok && isTextId(bare.id)) named.add(bare.id);
     }
   }
   namedByOps.set(batch, named);

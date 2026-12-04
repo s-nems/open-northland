@@ -114,6 +114,31 @@ describe('apply_edits on texts', () => {
     });
   });
 
+  it('keeps the old text where a page of the batch names it', async () => {
+    const ports = await soleTextPorts();
+    const map = mapOf(ports);
+    const reply = await apply(ports, {
+      note: 'Word r6 and show it',
+      ops: [
+        {
+          op: 'set_fields',
+          id: 'r6',
+          list: 'actions',
+          index: 0,
+          expect: { kind: 'showInfoText' },
+          set: { text: { pol: 'Inny' } },
+        },
+        { op: 'create', type: 'page', value: { label: 'Wieści', layout: [{ kind: 'body', text: 't2' }] } },
+      ],
+    });
+
+    expect(reply.text).toContain('note: ops[0].set.text: new text t3.');
+    expect(map.model.main.texts.texts).toMatchObject({
+      t2: { pol: 'Stary', eng: 'Old' },
+      t3: { pol: 'Inny' },
+    });
+  });
+
   it('takes inline words for an objective, rewriting the text only that objective names', async () => {
     const ports = bilingualPorts();
     const map = mapOf(ports);
