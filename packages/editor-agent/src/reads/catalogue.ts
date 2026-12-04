@@ -15,9 +15,12 @@ import { parseArgs } from './args.js';
 /** The most hits one search answers with; the hard cap still cuts a long answer. An agent design
  *  value. */
 export const MAX_CATALOGUE_LIMIT = 500;
+/** The longest query a search reads: words, names and short phrases fit well within it. An agent
+ *  design value. */
+export const MAX_QUERY_CHARS = 200;
 
 export const SearchCatalogueArgs = z.strictObject({
-  query: z.string().optional().describe('words or names; empty lists "in"'),
+  query: z.string().max(MAX_QUERY_CHARS).optional().describe('words or names; empty lists "in"'),
   in: z.enum(CATALOGUE_SECTIONS).optional(),
   limit: z
     .number()
