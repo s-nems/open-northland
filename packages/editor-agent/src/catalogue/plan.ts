@@ -31,7 +31,6 @@ import {
   ComputerSeat,
   ComputerSwitch,
   type ConditionId,
-  type ConditionRef,
   GROUP_ID_PREFIXES,
   type MapContentNames,
 } from '@open-northland/map-format';
@@ -57,7 +56,7 @@ const OTHERS_KEY = 'plan:seatOthers';
 export const PLAN_LEGEND: ReadonlyMap<string, string> = new Map([
   [
     ID_KEY,
-    `id: a condition's id "c<n>", n its slot 0..${MAP_AI_CONDITION_SLOTS - 1}, which no other condition of the seat's plan holds (a signal condition holds its signal's); add_condition assigns it`,
+    `id: a condition's id "c<n>", n its slot 0..${MAP_AI_CONDITION_SLOTS - 1}, which no other condition of the seat's plan holds (a signal condition holds its signal's); written only in a whole plan's replace, as add_condition assigns it`,
   ],
   [
     REF_KEY,
@@ -172,7 +171,9 @@ function signature(shape: Shape, fields: { readonly [field: string]: PlanField }
     if (name === 'tribe') return [`tribe?: tribe = ${SEAT_TRIBE_TEXT}`];
     const type =
       name === 'seat' && schema.safeParse(OTHER_SEATS).success ? `seat|"${OTHER_SEATS}"` : field.type;
-    return [`${name}${isOptional(schema) ? '?' : ''}: ${type}`];
+    // A row op leaves a condition's id out: the server assigns it.
+    const optional = isOptional(schema) || name === ASSIGNED_ID;
+    return [`${name}${optional ? '?' : ''}: ${type}`];
   });
   return `{${parts.join(', ')}}`;
 }
@@ -193,27 +194,30 @@ function withoutFlags<Row extends PlanCondition | PlanTask>(row: Row): Row {
   return Object.fromEntries(kept) as Row;
 }
 
-/** A row's unfilled references filled the way an example names the map's things. */
-function filled<Row extends PlanCondition | PlanTask>(row: Row): Row {
-  const out: Record<string, unknown> = { ...row };
+/** `row` as an add_condition or add_task op writes it: its kind first, no id, which the server
+ *  assigns, its places filled, a reference to a condition the answer that always holds and a delay's
+ *  the $name an earlier add_condition gives, as a delay waits for a condition. */
+function addValue(row: PlanCondition | PlanTask): Readonly<Record<string, unknown>> {
+  const { kind, ...fields } = row;
+  const out: Record<string, unknown> = { kind, ...fields };
+  delete out[ASSIGNED_ID];
   if ('area' in row && row.area === null) out.area = 'a1';
   if ('rally' in row && row.rally === null) out.rally = 'p1';
   if ('point' in row && row.point === null) out.point = 'p1';
-  if ('condition' in row && row.condition === null) out.condition = FIRST_REF;
-  if (row.kind === 'delayedChange' && row.of === null) out.of = FIRST_REF;
-  if (row.kind === 'combined') out.conditions = row.conditions.map((ref) => ref ?? FIRST_REF);
-  // The fields keep their kinds: a place id for a place, a condition's id for a reference.
-  return out as Row;
+  if ('condition' in row && row.condition === null) out.condition = ALWAYS_REF;
+  if (row.kind === 'delayedChange' && row.of === null) out.of = EXAMPLE_NAME;
+  if (row.kind === 'combined') out.conditions = row.conditions.map((ref) => ref ?? ALWAYS_REF);
+  return out;
 }
 
-/** `row` with its kind as its first key, as every example is written. */
-function kindFirst({ kind, ...fields }: PlanCondition | PlanTask): Readonly<Record<string, unknown>> {
-  return { kind, ...fields };
-}
-
-/** The condition an example's references name, and the id an example condition holds. */
-const FIRST_REF: ConditionRef = 'c0';
-const OWN_ID: ConditionId = 'c1';
+/** The field of a condition the server assigns, which a row op leaves out. */
+const ASSIGNED_ID = 'id';
+/** What an example's reference to a condition names: the answer that always holds, or, for a delay,
+ *  which waits for a condition, the $name an earlier add_condition of the batch gives. */
+const ALWAYS_REF = 'always';
+const EXAMPLE_NAME = '$enemyNear';
+/** The id a blank condition is made with, which an example leaves out. */
+const BLANK_ID: ConditionId = 'c1';
 const EXAMPLE_SIGNAL = 'sg2';
 
 const PLAN_NAMES: PlanNames = {
@@ -239,6 +243,10 @@ function rowNotes(row: PlanCondition | PlanTask): string[] {
     return [
       'Without houseType it counts any building.',
       'The game judges area conditions less often than others.',
+    ];
+  if (row.kind === 'delayedChange')
+    return [
+      `of names a condition of the plan: its id, or the "as" $name an earlier add_condition of the batch gives.`,
     ];
   if (isPlanCondition(row))
     return judgedSeldom(row.kind) ? ['The game judges area conditions less often than others.'] : [];
@@ -271,14 +279,14 @@ export function planEntries(context: SentenceContext, names: MapContentNames): r
       name: row.kind,
       signature: signature(shape, PLAN_FIELDS),
       sentence: templateText(sentence, fields),
-      example: JSON.stringify(kindFirst(filled(row))),
+      example: JSON.stringify(addValue(row)),
       notes: rowNotes(row),
       terms: [isPlanCondition(row) ? 'condition' : 'task', ...Object.keys(shape)],
       legend: legendOf(shape, PLAN_FIELDS),
     };
   };
   const conditions = CONDITION_KINDS.flatMap((kind) => {
-    const row = blankCondition(kind, OWN_ID, FIRST_REF, defaults);
+    const row = blankCondition(kind, BLANK_ID, null, defaults);
     if (row === null) throw new Error(`plan: no blank ${kind}`);
     const sentence = planConditionSentence(withoutFlags(row), EXAMPLE_SEAT, context, PLAN_NAMES);
     return [entry(row, rowShape(kind), sentence)];
