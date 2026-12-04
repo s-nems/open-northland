@@ -16,12 +16,11 @@ import { dynamicBlockOverlay } from '../../footprint/index.js';
 import { reapEmptyLoosePile, stackOntoTile } from '../../settlers/atomics/effects/goods/index.js';
 import { stockpilesAtNode } from '../../spatial/stockpiles.js';
 import { isLoosePile } from '../../stores/index.js';
-import { vehicleIndex } from '../../vehicles/registry.js';
 import { addGoodsToVehicle } from '../../vehicles/stock.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { addStock, countsAsOwnStock, roomFor, takeStock, typeStoresGood } from '../stock.js';
-import { missionHouses } from '../targets.js';
+import { missionHouses, missionVehicles } from '../targets.js';
 
 /** Put the amount into every house carrying the id that has a slot for the good, up to the slot's
  *  capacity; what does not fit is lost. */
@@ -35,8 +34,7 @@ export function addGoodsToHouses(pass: MissionPass, id: number, good: number, am
  *  three writes each clamp to the type's budget. */
 export function addGoodsToVehicles(pass: MissionPass, id: number, good: number, amount: number): void {
   const { world, ctx } = pass;
-  for (const e of vehicleIndex(world).withMissionId(id))
-    addGoodsToVehicle(world, e, ctx.content, good, amount);
+  for (const e of missionVehicles(world, id)) addGoodsToVehicle(world, e, ctx.content, good, amount);
 }
 
 /** Fill the player's finished storages in ascending id order, each up to its slot's capacity, until
