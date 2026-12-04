@@ -173,9 +173,9 @@ export const check = {
         many: '{count} reguł się powtarza, a ich ostatni warunek czasu wstrzymuje powtórzenia tylko wtedy, gdy muszą być spełnione wszystkie warunki: tu ich nie wstrzymuje.',
       },
       untaggedGroup: {
-        one: 'W {count} linii reguł akcja usuwa, przekazuje, wysyła, przenosi lub przebudowuje jednostki, którym nie nadano grupy: to prawie wszystkie jednostki tego rodzaju u każdego gracza, a pole gracza tego nie zawęża.',
-        few: 'W {count} liniach reguł akcja usuwa, przekazuje, wysyła, przenosi lub przebudowuje jednostki, którym nie nadano grupy: to prawie wszystkie jednostki tego rodzaju u każdego gracza, a pole gracza tego nie zawęża.',
-        many: 'W {count} liniach reguł akcja usuwa, przekazuje, wysyła, przenosi lub przebudowuje jednostki, którym nie nadano grupy: to prawie wszystkie jednostki tego rodzaju u każdego gracza, a pole gracza tego nie zawęża.',
+        one: 'W {count} linii reguł akcja działa na jednostki, którym nie nadano grupy: usuwa je, przekazuje, wysyła, przenosi, przebudowuje, przegrupowuje, wyposaża, daje im towary albo zmienia ich zachowanie lub nakładkę. To prawie wszystkie jednostki tego rodzaju u każdego gracza, a pole gracza tego nie zawęża.',
+        few: 'W {count} liniach reguł akcja działa na jednostki, którym nie nadano grupy: usuwa je, przekazuje, wysyła, przenosi, przebudowuje, przegrupowuje, wyposaża, daje im towary albo zmienia ich zachowanie lub nakładkę. To prawie wszystkie jednostki tego rodzaju u każdego gracza, a pole gracza tego nie zawęża.',
+        many: 'W {count} liniach reguł akcja działa na jednostki, którym nie nadano grupy: usuwa je, przekazuje, wysyła, przenosi, przebudowuje, przegrupowuje, wyposaża, daje im towary albo zmienia ich zachowanie lub nakładkę. To prawie wszystkie jednostki tego rodzaju u każdego gracza, a pole gracza tego nie zawęża.',
       },
       emptyGroupDied: {
         one: '{count} warunek czeka, aż zniknie grupa, do której nic nie trafia: jest spełniony od początku gry.',

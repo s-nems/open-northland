@@ -129,6 +129,7 @@ describe('the rule traps', () => {
             { kind: 'removeGroup', group: 'untaggedPeople' },
             { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 5, except: 'untaggedBuildings' },
             { kind: 'setBuildingLevel', buildings: 'untaggedBuildings', level: 1 },
+            { kind: 'equipPeople', people: 'untaggedPeople', good: 'mead' },
           ],
         }),
         rule('r2', {
@@ -159,6 +160,7 @@ describe('the rule traps', () => {
       ['rules.emptyGroupDied', { kind: 'rule', rule: 'r1', line: { list: 'conditions', index: 1 } }],
       ['rules.untaggedGroup', { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 0 } }],
       ['rules.untaggedGroup', { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 2 } }],
+      ['rules.untaggedGroup', { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 3 } }],
     ]);
   });
 

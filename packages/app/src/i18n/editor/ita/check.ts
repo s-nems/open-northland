@@ -177,9 +177,9 @@ export const check = {
         many: '{count} regole si ripetono, e la loro ultima condizione di tempo frena le ripetizioni solo quando devono valere tutte le condizioni: qui no.',
       },
       untaggedGroup: {
-        one: 'In {count} riga di regola un’azione rimuove, cede, manda, sposta o ricostruisce le unità mai assegnate a un gruppo: quasi tutte quelle del loro tipo, di ogni giocatore, e il campo del giocatore non le restringe.',
-        few: 'In {count} righe di regole un’azione rimuove, cede, manda, sposta o ricostruisce le unità mai assegnate a un gruppo: quasi tutte quelle del loro tipo, di ogni giocatore, e il campo del giocatore non le restringe.',
-        many: 'In {count} righe di regole un’azione rimuove, cede, manda, sposta o ricostruisce le unità mai assegnate a un gruppo: quasi tutte quelle del loro tipo, di ogni giocatore, e il campo del giocatore non le restringe.',
+        one: 'In {count} riga di regola un’azione agisce sulle unità mai assegnate a un gruppo: le rimuove, cede, manda, sposta, ricostruisce, raggruppa di nuovo, equipaggia o rifornisce di merci, oppure ne cambia il comportamento o la sovrapposizione. Sono quasi tutte quelle del loro tipo, di ogni giocatore, e il campo del giocatore non le restringe.',
+        few: 'In {count} righe di regole un’azione agisce sulle unità mai assegnate a un gruppo: le rimuove, cede, manda, sposta, ricostruisce, raggruppa di nuovo, equipaggia o rifornisce di merci, oppure ne cambia il comportamento o la sovrapposizione. Sono quasi tutte quelle del loro tipo, di ogni giocatore, e il campo del giocatore non le restringe.',
+        many: 'In {count} righe di regole un’azione agisce sulle unità mai assegnate a un gruppo: le rimuove, cede, manda, sposta, ricostruisce, raggruppa di nuovo, equipaggia o rifornisce di merci, oppure ne cambia il comportamento o la sovrapposizione. Sono quasi tutte quelle del loro tipo, di ogni giocatore, e il campo del giocatore non le restringe.',
       },
       emptyGroupDied: {
         one: "{count} condizione aspetta che sparisca un gruppo in cui non entra mai nulla: vale dall'inizio della partita.",
