@@ -10,7 +10,7 @@ import {
   roadFootprint,
 } from '@open-northland/editor/terrain';
 import { cellNode } from '@open-northland/render/data';
-import { element, setHidden, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
@@ -19,7 +19,7 @@ import { type Vertex, vertexOfNode } from '../../brush/path.js';
 import { noteLine } from '../../controls/note.js';
 import { joinedRange, type NodeRange } from '../../layers/range.js';
 import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
-import type { MapPick } from '../../shell/map/armed.js';
+import { focusBack, type MapPick } from '../../shell/map/armed.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
 import type { ToolMouse } from '../../shell/status/mouse-line.js';
 import type { GroundArt } from '../../view/ground-art.js';
@@ -53,6 +53,9 @@ import { createWaterKinds, orderedWaters } from './water-kinds.js';
 import { createWeatherTool } from './weather/weather-tool.js';
 import type { WeatherOutlineView } from './weather-outline.js';
 import './terrain.css';
+
+/** The tools „Próbnik” serves: those whose Alt + click takes a ground or a tint. */
+const SAMPLED_TOOLS: ReadonlySet<ToolId> = new Set(['ground', 'water', 'tint']);
 
 /** What the stage asks of the map view. */
 export interface TerrainMap {
@@ -192,6 +195,27 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const root = element('div', 'editor-stage__body editor-terrain');
   const tools = createToolGrid(words, (tool) => choose({ tool }));
   const title = element('h3', 'editor-terrain__title');
+  /** „Próbnik”: the next click on the map takes what Alt + click takes there. */
+  const sampler = button('on-button editor-terrain__sampler');
+  write(sampler, words.sampler.name);
+  const sample = (at: Tile): void => {
+    pick(at);
+    focusBack(sampler);
+  };
+  sampler.addEventListener('click', () => {
+    const tint = options.tool === 'tint';
+    map.arm({
+      purpose: tint ? words.sampler.pickingTint : words.sampler.pickingGround,
+      mouse: tint ? words.mouse.pickTint : words.mouse.pickGround,
+      drag: null,
+      stays: false,
+      picked: (at) => sample(at),
+      enter: (at) => sample(at),
+      cancelled: () => focusBack(sampler),
+    });
+  });
+  const head = element('div', 'editor-terrain__head');
+  head.append(title, sampler);
   /** Takes down the note of the last pick the map refused. */
   let unsay: (() => void) | null = null;
   const say = (text: string): void => {
@@ -360,7 +384,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     { node: fix.panel, tools: ['fix'] },
     { node: region.panel, tools: ['select'] },
   ];
-  root.append(tools.element, title, ...sections.map((section) => section.node));
+  root.append(tools.element, head, ...sections.map((section) => section.node));
 
   /** What the tool does with the mouse, as the status bar says it. */
   const mouseOf = (): ToolMouse =>
@@ -397,8 +421,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     const { tool } = options;
     tools.show(tool);
     write(title, words.tools[tool].name);
+    setTip(sampler, tool === 'tint' ? words.sampler.tintTip : words.sampler.groundTip);
     // A control that leaves with its tool hands the keyboard to the tool's tile.
     const held = document.activeElement;
+    const sampled = SAMPLED_TOOLS.has(tool);
+    if (!sampled && held === sampler) tools.focus(tool);
+    setHidden(sampler, !sampled);
     for (const section of sections) {
       const hides = !section.tools.includes(tool);
       if (hides && held instanceof HTMLElement && section.node.contains(held)) tools.focus(tool);

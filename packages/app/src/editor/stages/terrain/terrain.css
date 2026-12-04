@@ -85,11 +85,22 @@
 }
 
 /* ---------- the chosen tool's options ---------- */
-.on-hud .editor-terrain__title {
+/* The tool's name, with „Próbnik” at the right for the tools it serves. */
+.on-hud .editor-terrain__head {
+  display: flex;
   flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin: 4px 0 0;
   padding-top: 8px;
   border-top: 1px solid #fff2;
+}
+.on-hud .editor-terrain__sampler[hidden] {
+  display: none;
+}
+.on-hud .editor-terrain__title {
+  margin: 0;
   color: var(--text-hi);
   font: 700 14px var(--font-caps);
   letter-spacing: 0.06em;

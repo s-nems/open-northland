@@ -168,6 +168,13 @@ export const terrain = {
   pickHeight: '從地圖拾取',
   pickHeightTip: '點擊後在地圖上指定一個地塊。Alt + 點擊效果相同',
   pickingHeight: '指定要拾取高度的地塊',
+  sampler: {
+    name: '吸管',
+    groundTip: '點擊後在地圖上指定一個地塊：畫筆拾取它的地面。Alt + 點擊效果相同',
+    tintTip: '點擊後在地圖上指定一個地塊：畫筆拾取它的色調，預覽改用它的地面。Alt + 點擊效果相同',
+    pickingGround: '指定要拾取地面的地塊',
+    pickingTint: '指定要拾取色調的地塊',
+  },
   size: '畫筆大小',
   sizeTip: '畫筆的寬度，以地塊計。[ 和 ] 鍵縮小和放大畫筆',
   shape: '形狀',

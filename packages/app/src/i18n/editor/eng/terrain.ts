@@ -166,6 +166,15 @@ export const terrain = {
   pickHeight: 'Pick from the map',
   pickHeightTip: 'Click, then point at a cell on the map. Alt + click does the same',
   pickingHeight: 'Point at the cell to take the height from',
+  sampler: {
+    name: 'Sampler',
+    groundTip:
+      'Click, then point at a cell on the map: the brush takes its ground. Alt + click does the same',
+    tintTip:
+      'Click, then point at a cell on the map: the brush takes its tint and the preview its ground. Alt + click does the same',
+    pickingGround: 'Point at the cell to take the ground from',
+    pickingTint: 'Point at the cell to take the tint from',
+  },
   size: 'Brush size',
   sizeTip: 'The width of the brush in cells. The [ and ] keys make the brush smaller and larger',
   shape: 'Shape',

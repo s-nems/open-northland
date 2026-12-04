@@ -168,6 +168,15 @@ export const terrain = {
   pickHeight: 'Von der Karte nehmen',
   pickHeightTip: 'Klicke hier und dann auf ein Feld der Karte. Alt + Klick macht dasselbe',
   pickingHeight: 'Klicke auf das Feld, dessen Höhe du übernehmen willst',
+  sampler: {
+    name: 'Pipette',
+    groundTip:
+      'Klicke hier und dann auf ein Feld der Karte: der Pinsel übernimmt seinen Boden. Alt + Klick macht dasselbe',
+    tintTip:
+      'Klicke hier und dann auf ein Feld der Karte: der Pinsel übernimmt seine Tönung, die Vorschau seinen Boden. Alt + Klick macht dasselbe',
+    pickingGround: 'Klicke auf das Feld, dessen Boden du übernehmen willst',
+    pickingTint: 'Klicke auf das Feld, dessen Tönung du übernehmen willst',
+  },
   size: 'Pinselgröße',
   sizeTip: 'Die Breite des Pinsels in Feldern. Die Tasten [ und ] verkleinern und vergrößern den Pinsel',
   shape: 'Form',

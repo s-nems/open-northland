@@ -168,6 +168,15 @@ export const terrain = {
   pickHeight: 'Prendi dalla mappa',
   pickHeightTip: 'Fai clic, poi indica una casella sulla mappa. Alt + clic fa lo stesso',
   pickingHeight: "Indica la casella da cui prendere l'altezza",
+  sampler: {
+    name: 'Contagocce',
+    groundTip:
+      'Fai clic, poi indica una casella sulla mappa: il pennello prende il suo suolo. Alt + clic fa lo stesso',
+    tintTip:
+      "Fai clic, poi indica una casella sulla mappa: il pennello prende la sua tinta e l'anteprima il suo suolo. Alt + clic fa lo stesso",
+    pickingGround: 'Indica la casella da cui prendere il suolo',
+    pickingTint: 'Indica la casella da cui prendere la tinta',
+  },
   size: 'Pennello',
   sizeTip: 'La larghezza del pennello in caselle. I tasti [ e ] rimpiccioliscono e ingrandiscono il pennello',
   shape: 'Forma',

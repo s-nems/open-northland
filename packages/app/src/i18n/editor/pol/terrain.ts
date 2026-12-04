@@ -168,6 +168,14 @@ export const terrain = {
   pickHeight: 'Pobierz z mapy',
   pickHeightTip: 'Kliknij, a potem wskaż pole na mapie. Alt + klik robi to samo',
   pickingHeight: 'Wskaż pole, z którego pobrać wysokość',
+  sampler: {
+    name: 'Próbnik',
+    groundTip: 'Kliknij, a potem wskaż pole na mapie: pędzel weźmie jego podłoże. Alt + klik robi to samo',
+    tintTip:
+      'Kliknij, a potem wskaż pole na mapie: pędzel weźmie jego barwę, a podgląd jego podłoże. Alt + klik robi to samo',
+    pickingGround: 'Wskaż pole, z którego pobrać podłoże',
+    pickingTint: 'Wskaż pole, z którego pobrać barwę',
+  },
   size: 'Rozmiar pędzla',
   sizeTip: 'Szerokość pędzla w polach. Klawisze [ i ] zmniejszają i zwiększają pędzel',
   shape: 'Kształt',

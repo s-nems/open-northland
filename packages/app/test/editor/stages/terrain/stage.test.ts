@@ -880,7 +880,7 @@ describe('the Terrain stage', () => {
   });
 
   it('shows the tints on the ground the author chose, whatever the pointer passes over', async () => {
-    const { view, key, click } = await stage();
+    const { view, key, click, seen, history } = await stage();
     key('c');
     const shown = () => view.element.querySelector('.editor-tints__shown')?.textContent;
     const offered = () =>
@@ -907,6 +907,14 @@ describe('the Terrain stage', () => {
     expect(shown()).toBe('Płytka woda');
     click(4, 4, { altKey: true });
     expect(shown()).toBe('Łąka');
+    // „Próbnik” takes what Alt + click takes, as no step.
+    const lastStep = history.nextUndo;
+    view.element.querySelector<HTMLElement>('.editor-terrain__sampler')?.click();
+    const pick = seen.pick;
+    expect(pick !== null && pick.tool !== true ? pick.mouse : null).toBe('pobiera barwę i podłoże podglądu');
+    pick?.picked({ col: 19, row: 18 }, 0, { alt: false, clientX: 0, clientY: 0 });
+    expect(shown()).toBe('Płytka woda');
+    expect(history.nextUndo).toBe(lastStep);
   });
 
   it('says when a stroke under „Tylko ląd” tinted nothing', async () => {
