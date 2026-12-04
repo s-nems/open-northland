@@ -14,6 +14,8 @@ interface Options {
   readonly reachesPointer?: boolean;
   /** Whether the tool has an opposite, which the right button paints. */
   readonly opposite?: boolean;
+  /** Whether a click of the right button does something of its own, in place of a stroke. */
+  readonly rightClicks?: boolean;
 }
 
 /** One client px a vertex, so a pointer's client point is the vertex it stands on. */
@@ -38,6 +40,8 @@ function brush(options: Options = {}) {
       };
     },
     stroking: (state) => told.push(state),
+    clickOf: (button) =>
+      button === 'opposite' && options.rightClicks === true ? () => void told.push('click') : null,
   });
   /** A pointer event with the left button held, unless `init` says which buttons are. */
   const pointer = (type: string, column: number, row: number, init: MouseEventInit = {}) =>
@@ -175,6 +179,22 @@ describe('the brush on the map', () => {
     none.pointer('pointerdown', 2, 3, { button: 2, buttons: 2 });
     none.pointer('pointerup', 2, 3, { button: 2, buttons: 0 });
     expect(none.told).toEqual([]);
+  });
+
+  it('answers a click of a button with a click of its own, and strokes from its press once it drags', () => {
+    const { told, pointer } = brush({ opposite: true, rightClicks: true });
+    // Within the click's few px the press strokes nothing.
+    pointer('pointerdown', 2, 3, { button: 2, buttons: 2 });
+    pointer('pointermove', 4, 3, { buttons: 2 });
+    pointer('pointerup', 4, 3, { button: 2, buttons: 0 });
+    expect(told).toEqual(['click']);
+    told.length = 0;
+    pointer('pointerdown', 2, 3, { button: 2, buttons: 2 });
+    pointer('pointermove', 12, 3, { buttons: 2 });
+    pointer('pointerup', 12, 3, { button: 2, buttons: 0 });
+    expect(told.slice(0, 3)).toEqual(['begin opposite', 'began', 'stamp 2,3']);
+    expect(told.slice(-3)).toEqual(['stamp 12,3', 'end', 'ended']);
+    expect(told).not.toContain('click');
   });
 
   it('stamps nothing while another button grabs the view, and goes on where the pointer then stands', () => {

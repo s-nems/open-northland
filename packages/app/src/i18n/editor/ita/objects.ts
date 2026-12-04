@@ -11,7 +11,7 @@ export const objects = {
     pointerKeys: 'Tasto: {key}. Esc torna qui da ogni strumento.',
     place: 'Posa',
     placeTip:
-      "Posa oggetti: uno alla volta, ognuno esattamente dove fai clic, o con il pennello, che li sparge in una pennellata. Trascinando posi le persone come un'intera squadra, in file, e una palizzata come un tratto intero. Lo prende anche un clic su un tipo nel catalogo, ed Esc lo posa.",
+      "Posa oggetti: uno alla volta, ognuno esattamente dove fai clic, o con il pennello, che li sparge in una pennellata. Trascinando posi le persone come un'intera squadra, in file, e una palizzata come un tratto intero. Lo prende anche un clic su un tipo nel catalogo, ed Esc o un clic destro lo posa.",
     placeKeys: 'Tasti: {single} uno alla volta, {brush} con il pennello',
     erase: 'Gomma',
     eraseTip: "Toglie gli oggetti sotto il pennello. Il suolo resta com'è.",
@@ -933,7 +933,7 @@ export const objects = {
     movesSelection: 'sposta la selezione',
     erases: 'toglie oggetti',
     eraserSize: 'dimensione della gomma',
-    erasesSame: 'toglie oggetti della stessa categoria',
+    putsDownOrErases: 'clic torna al puntatore, trascinare toglie oggetti della stessa categoria',
   },
   properties: {
     family: {

@@ -1,8 +1,5 @@
-import { LEFT_BUTTON, LEFT_HELD } from '../../controls/pointer-buttons.js';
+import { CLICK_TOLERANCE_PX, LEFT_BUTTON, LEFT_HELD } from '../../controls/pointer-buttons.js';
 
-/** A press and release this far apart on screen or nearer is a click; farther, a drag that jumps
- *  nowhere. In px. */
-const CLICK_TOLERANCE_PX = 6;
 /** A thing drawn smaller than this on the screen is never a target of the jump. In px. */
 export const JUMP_TARGET_PX = 12;
 

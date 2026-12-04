@@ -10,7 +10,7 @@ export const objects = {
     pointerKeys: '按鍵：{key}。在任何工具下按 Esc 都會回到這裡。',
     place: '放置',
     placeTip:
-      '放置物件：逐一放置，每個都正好放在你點擊的位置；或用畫筆，一筆撒下多個。拖曳可把人員整支小隊列隊放下，也可把木柵欄整段放下。點擊目錄中的種類也會拿起此工具，按 Esc 放下。',
+      '放置物件：逐一放置，每個都正好放在你點擊的位置；或用畫筆，一筆撒下多個。拖曳可把人員整支小隊列隊放下，也可把木柵欄整段放下。點擊目錄中的種類也會拿起此工具，按 Esc 或單擊右鍵放下。',
     placeKeys: '按鍵：{single} 逐一，{brush} 畫筆',
     erase: '橡皮擦',
     eraseTip: '移除畫筆下的物件，不動地面。',
@@ -894,7 +894,7 @@ export const objects = {
     movesSelection: '移動選取的',
     erases: '移除物件',
     eraserSize: '橡皮擦大小',
-    erasesSame: '移除同一類別的物件',
+    putsDownOrErases: '單擊返回指標，拖動移除同一類別的物件',
   },
   properties: {
     family: {

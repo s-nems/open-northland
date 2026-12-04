@@ -11,7 +11,7 @@ export const objects = {
     pointerKeys: 'Klawisz: {key}. Z każdego narzędzia wraca tu Esc.',
     place: 'Postaw',
     placeTip:
-      'Stawia obiekty: pojedynczo, każdy dokładnie tam, gdzie klikniesz, albo pędzlem, który rozsiewa je pociągnięciem. Ludzi przeciągnięciem stawiasz całym oddziałem, w szeregach, a palisadę całym ciągiem. Bierze go też kliknięcie rodzaju w katalogu, a Esc odkłada.',
+      'Stawia obiekty: pojedynczo, każdy dokładnie tam, gdzie klikniesz, albo pędzlem, który rozsiewa je pociągnięciem. Ludzi przeciągnięciem stawiasz całym oddziałem, w szeregach, a palisadę całym ciągiem. Bierze go też kliknięcie rodzaju w katalogu, a Esc albo klik prawym przyciskiem odkłada.',
     placeKeys: 'Klawisze: {single} pojedynczo, {brush} pędzlem',
     erase: 'Gumka',
     eraseTip: 'Usuwa obiekty pod pędzlem. Podłoża nie rusza.',
@@ -913,7 +913,7 @@ export const objects = {
     movesSelection: 'przenosi zaznaczone',
     erases: 'usuwa obiekty',
     eraserSize: 'rozmiar gumki',
-    erasesSame: 'usuwa obiekty tej samej kategorii',
+    putsDownOrErases: 'klik wraca do wskaźnika, przeciągnięcie usuwa obiekty tej samej kategorii',
   },
   properties: {
     family: {

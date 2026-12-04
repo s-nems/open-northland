@@ -43,7 +43,7 @@ export const help = {
     use: 'usa lo strumento',
     putDown: 'annulla, posa lo strumento; senza strumento apre il menu',
     opposite:
-      "l'opposto del sinistro: abbassa, toglie strada o oggetti (Posa: solo della stessa categoria); annulla un incolla, un prelievo dalla mappa, un trascinamento",
+      "l'opposto del sinistro: abbassa, toglie strada o oggetti (Posa: trascinando, solo della stessa categoria; un clic torna al Puntatore); annulla un incolla, un prelievo dalla mappa, un trascinamento",
     wheelBrush: "dimensione del pennello; con l'interruttore della rotellina attivo: la sola rotellina",
     pick: 'preleva dalla mappa cosa dipingere',
     brush: 'pennello più piccolo, più grande, larghezza della strada, gomma',

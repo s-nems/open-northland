@@ -43,7 +43,7 @@ export const help = {
     use: 'benutzt das Werkzeug',
     putDown: 'bricht ab, legt das Werkzeug weg; ohne Werkzeug öffnet es das Menü',
     opposite:
-      'das Gegenteil der linken: senkt, entfernt Weg oder Objekte (Setzen: nur derselben Kategorie); bricht Einfügen, Aufnehmen von der Karte und Ziehen ab',
+      'das Gegenteil der linken: senkt, entfernt Weg oder Objekte (Setzen: Ziehen, nur derselben Kategorie; ein Klick kehrt zum Zeiger zurück); bricht Einfügen, Aufnehmen von der Karte und Ziehen ab',
     wheelBrush: 'Pinselgröße; mit eingeschaltetem Mausrad-Schalter: das Mausrad allein',
     pick: 'nimmt von der Karte, was gemalt wird',
     brush: 'kleinerer, größerer Pinsel, Wegbreite, Radierer',

@@ -347,14 +347,15 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     options: () => eraser,
     isHeadquarters: deps.choices.isHeadquarters,
     erases: () => open && tool === 'erase' && !deps.busy(),
-    // „Postaw” erases its own category under the right button: one node placing singly, the brush's
-    // width with the brush. A pick armed over the brush takes the button; placing singly arms the map
-    // itself, and any other pick puts it down.
+    // A drag of the right button under „Postaw” erases its own category: one node wide placing singly,
+    // the brush's width with the brush. A pick armed over the brush takes the button; placing singly arms
+    // the map itself, and any other pick puts it down.
     opposite: () => {
       if (!open || tool !== 'place' || deps.busy() || (mode === 'brush' && deps.map.armed())) return null;
       const size = mode === 'brush' ? scatter.optionsOf(brush).size : BRUSH_SIZE.least;
       return { filter: choiceCategory(chosen), size };
     },
+    putDown: () => chooseTool('pointer'),
     toast: deps.toast,
     keyboardBack: () => root.focus({ preventScroll: true }),
   });

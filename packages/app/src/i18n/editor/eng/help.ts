@@ -40,7 +40,7 @@ export const help = {
     use: 'uses the tool',
     putDown: 'cancels, puts the tool down; with no tool, opens the menu',
     opposite:
-      "the left's opposite: lowers, removes road or objects (Place: same category only); cancels a paste, a pick from the map, a drag",
+      "the left's opposite: lowers, removes road or objects (Place: a drag, same category only; a click returns to the Pointer); cancels a paste, a pick from the map, a drag",
     wheelBrush: 'brush size; with the wheel toggle on: the wheel alone',
     pick: 'picks what to paint from the map',
     brush: 'smaller, larger brush, road width, eraser',

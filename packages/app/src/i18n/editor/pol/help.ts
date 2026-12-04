@@ -40,7 +40,7 @@ export const help = {
     use: 'używa narzędzia',
     putDown: 'przerywa, odkłada narzędzie; bez narzędzia otwiera menu',
     opposite:
-      'odwrotność lewego: obniża, usuwa drogę lub obiekty (Postaw: tylko tej samej kategorii); anuluje wklejanie, pobieranie z mapy, przeciąganie',
+      'odwrotność lewego: obniża, usuwa drogę lub obiekty (Postaw: przeciągnięcie, tylko tej samej kategorii; klik wraca do Wskaźnika); anuluje wklejanie, pobieranie z mapy, przeciąganie',
     wheelBrush: 'rozmiar pędzla; przy włączonym przełączniku kółka: samo kółko',
     pick: 'pobiera z mapy, czym malować',
     brush: 'mniejszy, większy pędzel, szerokość drogi, gumka',

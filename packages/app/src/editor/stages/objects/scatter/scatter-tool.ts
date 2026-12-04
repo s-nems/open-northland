@@ -223,7 +223,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       map.ghost(null);
       map.setMouse({
         left: formatMessage(words.mouse.scatters, { preset }),
-        right: words.mouse.erasesSame,
+        right: words.mouse.putsDownOrErases,
         keys: keys(),
       });
       return;
@@ -242,7 +242,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       left: said.refused
         ? formatMessage(words.mouse.scatterRefused, { reason: said.text })
         : formatMessage(words.mouse.scatters, { preset }),
-      right: words.mouse.erasesSame,
+      right: words.mouse.putsDownOrErases,
       keys: keys(),
     });
   };
@@ -275,7 +275,8 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       return node === null ? null : { column: node.col, row: node.row };
     },
     spaceGrabs: () => map.spaceGrabs(),
-    paints: () => deps.scatters() && !map.armed(),
+    // The right button is „Gumka”'s under „Postaw” (erase/erase-tool.ts).
+    paints: (button) => button === 'main' && deps.scatters() && !map.armed(),
     // Alt + click is the stage's: it takes the kind under the pointer for „Postaw”.
     pick: () => {},
     begin() {

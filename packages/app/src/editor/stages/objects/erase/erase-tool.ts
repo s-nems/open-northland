@@ -42,6 +42,8 @@ export interface EraseToolDeps {
   /** What the right button erases with while „Postaw” holds the left: the category of the chosen kind
    *  and the brush placing sows with; null while it erases nothing. */
   readonly opposite: () => EraserOptions | null;
+  /** A right click without a drag under „Postaw”: the tool goes down for the pointer. */
+  readonly putDown: () => void;
   readonly toast: (text: string) => void;
   /** Whether a building of `house` at `level` is a headquarters, which a removal asks about. */
   readonly isHeadquarters: HeadquartersTest;
@@ -66,7 +68,8 @@ export interface EraseTool {
  * undo step, ground left as it is, after asking about the units a rule's group holds and the links and
  * offers that go with them. Esc and the right button take the marks back
  * and erase nothing. The brush stamps on the nodes the pointer passes, so a brush one cell wide takes
- * the object of one node. Under „Postaw” the right button erases the same way what the left places.
+ * the object of one node. Under „Postaw” a drag of the right button erases the same way what the left
+ * places, and a right click puts „Postaw” down.
  */
 export function createEraseTool(deps: EraseToolDeps): EraseTool {
   const { model, scope, map } = deps;
@@ -157,6 +160,7 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
     stroking(state) {
       if (state === 'cancelled') deps.toast(words.eraser.cancelled);
     },
+    clickOf: (button) => (button === 'opposite' ? deps.putDown : null),
   });
   return {
     hover(node) {

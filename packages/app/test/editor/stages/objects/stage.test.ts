@@ -16,6 +16,7 @@ import { halfCellToScreen } from '@open-northland/render';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OBJECT_TYPES, openedFixture, SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
 import { openGround, uniformGround } from '../../../../../editor/test/support/ground.js';
+import { CLICK_TOLERANCE_PX } from '../../../../src/editor/controls/pointer-buttons.js';
 import type { NodeRange } from '../../../../src/editor/layers/range.js';
 import { CLIPBOARD_LETTERS } from '../../../../src/editor/shell/keys.js';
 import type { MapPick } from '../../../../src/editor/shell/map/armed.js';
@@ -83,6 +84,8 @@ const FREE_NODE = { col: 0, row: 0 };
 const POINTER_TOOL = 'Wskaźnik';
 const PLACE_TOOL = 'Postaw';
 const ERASE_TOOL = 'Gumka';
+/** A drag of the pointer just past a click's tolerance, in px. */
+const RIGHT_DRAG_PX = CLICK_TOLERANCE_PX + 1;
 /** The tool tile of `root` named `name`. */
 function toolTile(root: ParentNode, name: string): HTMLButtonElement | undefined {
   return [...root.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')].find(
@@ -482,21 +485,32 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('erases with the right button what „Postaw” places singly, its category under the pointer, the tool kept', async () => {
+  it('erases with a right drag what „Postaw” places singly, its category, and puts the tool down on a right click', async () => {
     const { stage, model, history, canvas, seen, pick } = await placingStage();
     const { lanes, names } = model.main.terrain;
     const at = EMPTY_AT;
     const node = nodeOf(at);
     pick.picked(at, 0, { alt: false, clientX: at.col, clientY: at.row });
     expect(names.objects[lanes.objectType[node] ?? NO_OBJECT]).toBe('beech 01');
-    const right = (type: string, buttons: number) =>
-      canvas.dispatchEvent(new MouseEvent(type, { clientX: at.col, clientY: at.row, button: 2, buttons }));
+    const right = (type: string, buttons: number, clientX = at.col) =>
+      canvas.dispatchEvent(new MouseEvent(type, { clientX, clientY: at.row, button: 2, buttons }));
+    // A drag past a click's few px, back to the node it was pressed on.
     right('pointerdown', 2);
     right('contextmenu', 2);
+    right('pointermove', 2, at.col + RIGHT_DRAG_PX);
+    right('pointermove', 2);
     right('pointerup', 0);
     expect(lanes.objectType[node]).toBe(NO_OBJECT);
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.erase', params: { count: 1 } });
     expect(seen.released).toBe(false);
+    right('pointerdown', 2);
+    right('contextmenu', 2);
+    right('pointerup', 0);
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.erase', params: { count: 1 } });
+    expect([seen.released, toolTile(stage.element, POINTER_TOOL)?.getAttribute('aria-pressed')]).toEqual([
+      true,
+      'true',
+    ]);
     stage.dispose();
   });
 
