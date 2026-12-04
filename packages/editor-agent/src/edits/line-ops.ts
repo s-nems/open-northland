@@ -298,7 +298,7 @@ export const REMOVE_LINE: OpHandler<'remove_line'> = {
     const continuing = rest === 1 ? 'the line that continues' : `the ${rest} lines that continue`;
     if (rest > 0) notes.unshift(`${ruleId}: ${at(op.list, op.line)} was removed with ${continuing} its row.`);
     if (op.list === 'actions' && after.actions.length === 0 && after.conditions.length > 0)
-      notes.push(noActionsNote(ruleId));
+      notes.push(noActionsNote(ruleId, after));
     const change: LineChange = { kind: 'remove', index: op.line, line: listed(op.list, line), count: gone };
     return settled(batch, ruleId, edit.script, { notes, texts: [], lines: [change] });
   },

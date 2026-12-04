@@ -33,7 +33,10 @@ function record(
 function writeNotes(id: RuleId, write: RuleWrite, linesWritten: boolean): string[] {
   const { rule, readBack } = write;
   const idle = linesWritten && rule.actions.length === 0 && rule.conditions.length > 0;
-  return [...(readBack === null ? [] : [`${id}: ${readBack.message}`]), ...(idle ? [noActionsNote(id)] : [])];
+  return [
+    ...(readBack === null ? [] : [`${id}: ${readBack.message}`]),
+    ...(idle ? [noActionsNote(id, rule)] : []),
+  ];
 }
 
 /** The folder a create without `folder` puts its rule in: the script's last folder the batch keeps

@@ -39,6 +39,10 @@ export const FIELDS_LEGEND =
 /** What an optional tribe beside a seat holds at rest. */
 const SEAT_TRIBE_TEXT = "the seat's tribe";
 
+/** When the game counts a seat out, which seatDefeated and the eliminate ending wait for. */
+export const SEAT_OUT =
+  'Holds once the seat is out: the game puts out a seat in the match left without a living grown man (a soldier counts; women, children and buildings do not), checking after the first minute and then about every ten seconds, and a seat that gives up. A seat out of the match from the start (closed, or left empty in the lobby) or one that never dies (neverDies) never holds it.';
+
 /** Facts of a kind no field type carries: caps of the game and what a line does beyond its sentence. */
 const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {
   spawnPeople: `Places at most ${MISSION_SPAWN_HUMANS} people per line.`,
@@ -60,6 +64,7 @@ const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {
   vehiclesGone: 'Holds while the group has no vehicle left, also before any joined it.',
   buildingsGone: 'Holds while the group has no building left, also before any joined it.',
   animalsGone: 'Holds while the group has no living animal, also before any joined it.',
+  seatDefeated: SEAT_OUT,
 };
 
 const OWNER = 'the seat that owns what the line places.';

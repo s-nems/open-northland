@@ -1,6 +1,9 @@
 import { SEAT_MAX } from '@open-northland/data';
 import type { CatalogueEntry } from './entry.js';
 
+/** The most soldiers of one seat its plan's tasks share: the game lists no more. */
+const PLAN_SOLDIER_LIST = 200;
+
 interface Concept {
   readonly name: string;
   readonly sentence: string;
@@ -100,9 +103,24 @@ function concepts(checkSeconds: number): readonly Concept[] {
         '"any" is taken only by the seat field of some plan conditions: any seat but the plan\'s own.',
         'A seat out of the match (closed, or left empty in the lobby) has none of its start units or buildings placed. Its rules still run, but a line that places a unit for it or hands it something does nothing; other lines naming it (setStance, equipPeople) still run. An idle seat of a multiplayer map nobody took keeps its start units and receives nothing either.',
         'So buildingsGone and peopleGone of its groups hold at once (a goal "destroy the buildings of g2" is won at the start), and seatDefeated never holds for it. Guard such a goal with a rule that checks the seat\'s units first.',
+        `A seat is defeated (out) when the game finds it without a living grown man: a soldier counts, women, children and buildings do not, so destroying a headquarters defeats nobody. The check starts after the first minute and repeats about every ten seconds; a seat that gives up is out too. A seat that never dies (neverDies) is never out, and the eliminate ending does not wait for it.`,
         'In single player a room seat nobody takes is played by the computer, a human seat stands idle. read_players prints what each control means.',
       ],
-      terms: ['seat', 'player', 'wild', 'every', 'any', 'room', 'lobby', 'closed', 'empty', 'control'],
+      terms: [
+        'seat',
+        'player',
+        'wild',
+        'every',
+        'any',
+        'room',
+        'lobby',
+        'closed',
+        'empty',
+        'control',
+        'defeated',
+        'out',
+        'seatDefeated',
+      ],
     },
     {
       name: 'scopes',
@@ -160,9 +178,23 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'find_spots near {"seat": n} searches from the seat\'s headquarters, else its first unit, and says which; get_map_overview prints each start.',
         'Place fields take only a point, area or square id.',
         'A seat without a headquarters ("first unit" in get_map_overview) starts at that unit. A place stays on the node it was written at: nothing in the format follows a building, so a point at the start stays there if the player builds elsewhere.',
+        'To make a seat lose when its headquarters falls: the recipe op defeatOnDeath with {"headquarters": n, "loser": n}. Without it the seat is out only once its people die out.',
         'apply_edits writes a headquarters as a unit of kind building, {"building": "headquarters"} at {"near": {"seat": n}} for the nearest spot that fits; a seat\'s last one goes only with another created in the batch or "uses": "leave_empty".',
       ],
-      terms: ['headquarters', 'hq', 'base', 'home', 'castle', 'start', 'village', 'point', 'find_spots'],
+      terms: [
+        'headquarters',
+        'hq',
+        'base',
+        'home',
+        'castle',
+        'start',
+        'village',
+        'point',
+        'find_spots',
+        'lose',
+        'destroyed',
+        'falls',
+      ],
     },
     {
       name: 'fighting',
@@ -213,7 +245,9 @@ function concepts(checkSeconds: number): readonly Concept[] {
         "A computer seat's plan runs beside the game's computer player: conditions held by slot, and tasks that wait for one of them.",
       facts: [
         'A task names its condition by slot, or "always" or "never". defend and attack run while it holds; spawnPeople, setStance and disband run once it holds.',
-        'The free soldiers are shared among the defend and attack tasks that hold, by weight. A task whose share is below soldiers.min gets none; soldiers.max caps it.',
+        `The soldiers a plan shares: the seat's fighters and heroes who work in no building and ride nothing, the first ${PLAN_SOLDIER_LIST} of them.`,
+        "Each pass the tasks whose condition holds share them by weight. First every attack task, and every defend task with min above 0 and a max, takes its weight's share of the soldiers still free, rounded, at most its max; a task whose share is below its min gets none this pass, and the others share again. Then the defend tasks with min 0 or no max share what is left.",
+        'A share is counted from the soldiers alive at that pass, so no tool can tell it ahead: keep a min the seat can field, or it waits until enough soldiers are free.',
         'A defend task with soldiers.min above 0 and no max takes nobody: give it a max, or min 0.',
         'An inactive task never runs.',
         'switchedOff ["military"]: the computer player\'s own army play stops; soldiers stand at their post and serve only the tasks.',

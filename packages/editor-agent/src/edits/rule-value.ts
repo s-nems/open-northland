@@ -112,8 +112,17 @@ const NEW_RULE = {
 export const foldedFirst = (rule: Pick<AgentRule, 'repeat'>): number =>
   typeof rule.repeat === 'object' && 'every' in rule.repeat ? 1 : 0;
 
-/** The note on a rule left with conditions and no actions, which no check flags. */
-export const noActionsNote = (id: RuleId): string => `${id} has no actions yet: it does nothing.`;
+/** The note on a rule left with conditions and no actions, which no check flags: it still fires, so
+ *  it switches off, and an objective of it is ticked done. */
+export function noActionsNote(id: RuleId, rule: Pick<Rule, 'objective' | 'visible'>): string {
+  if (rule.objective === undefined)
+    return `${id} has no actions yet: when its conditions hold it fires and only switches itself off, which ruleActive and ruleLastHeld of other rules read.`;
+  const ticked =
+    rule.visible === true
+      ? 'its objective is ticked done'
+      : 'its objective is ticked done once setRuleVisible lists it';
+  return `${id} is an objective with no actions: when its conditions hold it fires, ${ticked}, and nothing else happens.`;
+}
 
 /** Why `label` cannot be stored: longer than a label holds. An empty label is no label. */
 export function labelProblem(label: string, path: JsonPath): Problem | null {

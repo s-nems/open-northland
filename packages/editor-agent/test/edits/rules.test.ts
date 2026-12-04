@@ -137,7 +137,7 @@ describe('rule ops', () => {
     );
   });
 
-  it('notes a rule written with conditions and no actions, which does nothing', async () => {
+  it('notes a rule written with conditions and no actions, which still fires, and ticks an objective', async () => {
     const ports = portsOf();
     const created = await apply(ports, {
       op: 'create',
@@ -151,8 +151,19 @@ describe('rule ops', () => {
       { op: 'remove_line', id: 'r5', list: 'actions', index: 0, expect: { kind: 'sendPeople' } },
     );
 
-    expect(created.text).toMatch(/\nnote: r\d+ has no actions yet: it does nothing\.\n/);
-    expect(emptied.text).toContain('note: r5 has no actions yet: it does nothing.');
+    const objective = await apply(ports, {
+      op: 'create',
+      type: 'rule',
+      value: { visible: true, objective: 't1', conditions: [{ kind: 'seatDefeated', seat: 2 }] },
+    });
+
+    expect(created.text).toMatch(
+      /\nnote: r\d+ has no actions yet: when its conditions hold it fires and only switches itself off, which ruleActive and ruleLastHeld of other rules read\.\n/,
+    );
+    expect(emptied.text).toContain('note: r5 has no actions yet: when its conditions hold it fires');
+    expect(objective.text).toMatch(
+      /\nnote: r\d+ is an objective with no actions: when its conditions hold it fires, its objective is ticked done, and nothing else happens\.\n/,
+    );
   });
 
   it('refuses two ops that write one rule', async () => {
