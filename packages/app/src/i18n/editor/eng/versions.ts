@@ -11,7 +11,7 @@ export const versions = {
   changed: '{label} + changes',
   name: {
     label: 'Version name',
-    action: 'Name version',
+    action: 'Save version',
     tip: 'Saves the map and keeps it as a version under this name',
     empty: 'Type a name for the version.',
     long: {
@@ -66,6 +66,18 @@ export const versions = {
     undo: 'Undo restore',
     show: 'Show versions',
   },
+  replace: {
+    title: 'Version {version} already exists',
+    question: 'Replace it with the current state?',
+    warning:
+      'If you have already sent it to someone, there will be two different maps with the same version name.',
+    all: {
+      one: 'This replaces {count} version with this name.',
+      few: 'This replaces all {count} versions with this name.',
+      many: 'This replaces all {count} versions with this name.',
+    },
+    confirm: 'Replace',
+  },
   remove: {
     title: 'Delete "{version}"?',
     trash: 'The version goes to the system trash.',
@@ -74,13 +86,16 @@ export const versions = {
     cancel: 'Cancel',
   },
   toast: {
-    named: 'Kept the version "{version}".',
+    named: 'Saved the version "{version}".',
+    replaced: 'Replaced the version "{version}" with the current state.',
+    replacedTrash: 'Replaced the version "{version}". The old one went to the system trash.',
     removed: 'Deleted the version "{version}".',
     trashed: 'Moved the version "{version}" to the trash.',
     removeFailed: 'The version could not be deleted.',
   },
   failure: {
-    notSaved: 'The map was not saved, so no version was named.',
+    notSaved: 'The map was not saved, so no version was saved.',
+    oldKept: 'Saved the version "{version}", but the old one could not be removed. Both are in the list.',
     notKept: 'The map was saved under this version name, but its copy could not be kept.',
     full: 'There is not enough room.',
     missing: 'This version is no longer there. It may have been deleted in another window.',
@@ -98,6 +113,6 @@ export const versions = {
     'A version is a kept copy of the whole map that you can return to. The map you work on keeps saving as usual.',
   noNamed: 'No named versions yet.',
   nameInEditor:
-    'You name a new version in the editor: open the map and click the version button beside its name.',
+    'You save a new version in the editor: open the map and click the version button beside its name.',
   unavailable: 'The versions could not be read.',
 } as const;

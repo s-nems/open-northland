@@ -13,7 +13,7 @@ export async function nameFirstVersion(page: Page): Promise<void> {
   await versions.click();
   const panel = page.locator('dialog.editor-versions[open]');
   await panel.locator('.editor-versions__input').fill(FIRST_LABEL);
-  await panel.getByRole('button', { name: 'Nazwij wersję' }).click();
+  await panel.getByRole('button', { name: 'Zapisz wersję' }).click();
   await panel.locator('.editor-version--now', { hasText: FIRST_LABEL }).waitFor();
   await page.keyboard.press('Escape');
   await panel.waitFor({ state: 'detached' });

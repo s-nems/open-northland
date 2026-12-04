@@ -1,4 +1,5 @@
 import type { MapListedVersion } from '@open-northland/data';
+import { sameVersionLabel } from '@open-northland/editor/io';
 import { MAP_FORMAT_VERSION, MAX_VERSION_LABEL_CHARS } from '@open-northland/map-format';
 import type { MapVersionEntry, VersionKind } from '@open-northland/map-import/map-versions';
 import { GAME_VERSION } from '../../build-version.js';
@@ -27,8 +28,9 @@ export interface VersionRow {
   /** On the named version the working copy equals or descends from: „teraz”, or „teraz, ze zmianami”
    *  once it moved on; null on every other row. */
   readonly now: string | null;
-  /** When it was made, the named version an automatic one holds, the release that made it where that
-   *  is not this build, its size, and its map format where that is not this build's. */
+  /** When it was made, the named version an automatic one holds, the revision of a named one whose
+   *  label another named version shares, the release that made it where that is not this build, its
+   *  size, and its map format where that is not this build's. */
   readonly facts: string;
   /** What a question names it by: the label, or the reason with the date. */
   readonly called: string;
@@ -85,6 +87,10 @@ export function versionList(
 ): VersionList {
   const dated = new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeStyle: 'short' });
   const current = currentEntry(entries, working);
+  const named = entries.filter((entry) => entry.kind === 'manual');
+  const shared = (entry: MapVersionEntry): boolean =>
+    entry.kind === 'manual' &&
+    named.some((other) => other !== entry && sameVersionLabel(other.label, entry.label));
   const rows = entries.map((entry): VersionRow => {
     const date = dated.format(new Date(entry.madeAt));
     const title =
@@ -96,6 +102,7 @@ export function versionList(
       ...(entry.kind === 'auto' && entry.label !== null
         ? [formatMessage(words.basedOn, { label: entry.label })]
         : []),
+      ...(shared(entry) ? [formatMessage(words.revision, { revision: entry.revision ?? 0 })] : []),
       ...(entry.release === '' || entry.release === build.release
         ? []
         : [formatMessage(words.release, { release: entry.release })]),
@@ -170,21 +177,49 @@ export function labelProblem(label: string, words: EditorMessages['versions'], t
     : null;
 }
 
+/** The question before a save under `label` replaces `replaced`, the named versions of that label. */
+export function replaceQuestion(
+  label: string,
+  replaced: readonly MapVersionEntry[],
+  words: EditorMessages['versions'],
+  tag: string,
+): { readonly title: string; readonly lines: readonly string[] } {
+  const own = words.replace;
+  return {
+    title: formatMessage(own.title, { version: label.trim() }),
+    lines: [
+      own.question,
+      own.warning,
+      ...(replaced.length > 1 ? [countText(own.all, replaced.length, tag)] : []),
+    ],
+  };
+}
+
 /** Why a version's zip was not kept: the store had no room, or failed otherwise. */
 const putCause = (put: Exclude<VersionPut, { readonly kind: 'made' }>, words: PanelWords): string =>
   put.kind === 'full' ? words.versions.failure.full : '';
 
-/** How naming version `label` ended, in the author's words, and whether a version was kept. */
+/** How saving version `label` ended, in the author's words, and whether a version was kept; `trash`
+ *  where a replaced version went to the system's trash. */
 export function nameOutcomeText(
   outcome: NameOutcome,
   label: string,
   words: PanelWords,
   tag: string,
+  trash: boolean,
 ): { readonly text: string; readonly kept: boolean } {
   const own = words.versions;
+  const version = label.trim();
   switch (outcome.kind) {
     case 'named':
-      return { text: formatMessage(own.toast.named, { version: label.trim() }), kept: true };
+      return { text: formatMessage(own.toast.named, { version }), kept: true };
+    case 'replaced':
+      return {
+        text: formatMessage(trash ? own.toast.replacedTrash : own.toast.replaced, { version }),
+        kept: true,
+      };
+    case 'oldKept':
+      return { text: formatMessage(own.failure.oldKept, { version }), kept: true };
     case 'badLabel':
       return { text: labelProblem(label, own, tag) ?? own.name.empty, kept: false };
     case 'notSaved':

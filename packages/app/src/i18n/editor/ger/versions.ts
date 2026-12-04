@@ -14,7 +14,7 @@ export const versions = {
   changed: '{label} + Änderungen',
   name: {
     label: 'Name der Version',
-    action: 'Version benennen',
+    action: 'Version speichern',
     tip: 'Speichert die Karte und bewahrt sie als Version unter diesem Namen auf',
     empty: 'Gib einen Namen für die Version ein.',
     long: {
@@ -69,6 +69,18 @@ export const versions = {
     undo: 'Wiederherstellung rückgängig',
     show: 'Versionen zeigen',
   },
+  replace: {
+    title: 'Version {version} gibt es schon',
+    question: 'Durch den aktuellen Stand ersetzen?',
+    warning:
+      'Wenn du sie schon jemandem geschickt hast, gibt es zwei verschiedene Karten mit demselben Versionsnamen.',
+    all: {
+      one: 'Das ersetzt {count} Version mit diesem Namen.',
+      few: 'Das ersetzt alle {count} Versionen mit diesem Namen.',
+      many: 'Das ersetzt alle {count} Versionen mit diesem Namen.',
+    },
+    confirm: 'Ersetzen',
+  },
   remove: {
     title: '„{version}“ löschen?',
     trash: 'Die Version kommt in den Papierkorb des Systems.',
@@ -77,13 +89,17 @@ export const versions = {
     cancel: 'Abbrechen',
   },
   toast: {
-    named: 'Version „{version}“ aufbewahrt.',
+    named: 'Version „{version}“ gespeichert.',
+    replaced: 'Version „{version}“ durch den aktuellen Stand ersetzt.',
+    replacedTrash: 'Version „{version}“ ersetzt. Die alte liegt im Papierkorb des Systems.',
     removed: 'Version „{version}“ gelöscht.',
     trashed: 'Version „{version}“ in den Papierkorb verschoben.',
     removeFailed: 'Die Version konnte nicht gelöscht werden.',
   },
   failure: {
-    notSaved: 'Die Karte wurde nicht gespeichert, daher wurde keine Version benannt.',
+    notSaved: 'Die Karte wurde nicht gespeichert, daher wurde keine Version gespeichert.',
+    oldKept:
+      'Version „{version}“ gespeichert, aber die alte ließ sich nicht entfernen. Beide stehen in der Liste.',
     notKept:
       'Die Karte wurde mit diesem Versionsnamen gespeichert, aber ihre Kopie konnte nicht aufbewahrt werden.',
     full: 'Es ist nicht genug Platz.',
@@ -103,6 +119,6 @@ export const versions = {
     'Eine Version ist eine aufbewahrte Kopie der ganzen Karte, zu der du zurückkehren kannst. Die Karte, an der du arbeitest, speichert weiter wie gewohnt.',
   noNamed: 'Noch keine benannten Versionen.',
   nameInEditor:
-    'Eine neue Version benennst du im Editor: Öffne die Karte und klicke auf die Versionsschaltfläche neben ihrem Namen.',
+    'Eine neue Version speicherst du im Editor: Öffne die Karte und klicke auf die Versionsschaltfläche neben ihrem Namen.',
   unavailable: 'Die Versionen konnten nicht gelesen werden.',
 } as const satisfies EditorMessages['versions'];

@@ -9,6 +9,12 @@ const TRAILING_NUMBER = /^(.*?)(\d+)$/su;
 /** The label the editor suggests for a map never given one. */
 export const FIRST_VERSION_LABEL = '1.0';
 
+/** Whether `a` and `b` are one version's label: equal once trimmed, as the editor trims a label it
+ *  saves, and case kept, as the map format keeps it. A version with no label has none. */
+export function sameVersionLabel(a: string | null, b: string | null): boolean {
+  return a !== null && b !== null && a.trim() === b.trim();
+}
+
 /**
  * The label the editor suggests after `last`: its trailing number one higher, its digits kept at least
  * as wide ("4.0" gives "4.1", "4.0.9" gives "4.0.10", "Beta 3" gives "Beta 4"), and

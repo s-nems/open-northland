@@ -22,6 +22,7 @@ import {
   labelProblem,
   nameOutcomeText,
   type PanelWords,
+  replaceQuestion,
   restoredNotice,
   restoreFailureText,
   type VersionList,
@@ -66,7 +67,7 @@ export interface VersionsPanel {
 }
 
 /**
- * The versions of a map: what its working copy is now, „Nazwij wersję” where the map is open, and each
+ * The versions of a map: what its working copy is now, „Zapisz wersję” where the map is open, and each
  * version kept, named ones apart from automatic ones, with „Przywróć”, „Otwórz jako osobną mapę”,
  * „Pobierz” and „Usuń”. It lists again whenever the versions may have changed.
  */
@@ -137,7 +138,7 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
   }
   type Parts = ReturnType<typeof buildParts>;
 
-  /** „Nazwa wersji” and „Nazwij wersję”, the field holding the next label, and the note under them. */
+  /** „Nazwa wersji” and „Zapisz wersję”, the field holding the next label, and the note under them. */
   function namingForm(naming: VersionNaming): readonly HTMLElement[] {
     const form = element('form', 'editor-versions__name');
     const caption = element('label', 'editor-versions__caption');
@@ -263,6 +264,8 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     }
   }
 
+  /** Saves version `label`, after asking where that replaces the named versions of its label; a
+   *  cancel leaves the field as it was. */
   async function nameVersion(
     naming: VersionNaming,
     input: HTMLInputElement,
@@ -274,8 +277,37 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
       note.say(problem);
       return;
     }
+    let replaced: readonly MapVersionEntry[];
+    try {
+      replaced = await naming.replaced(label);
+    } catch {
+      note.say(own.unavailable);
+      return;
+    }
+    if (replaced.length === 0) {
+      await saveVersion(naming, label, false, input, note);
+      return;
+    }
+    const question = replaceQuestion(label, replaced, own, tag);
+    ask(
+      question.title,
+      question.lines,
+      own.replace.confirm,
+      () => void saveVersion(naming, label, true, input, note),
+      true,
+      () => input.focus(),
+    );
+  }
+
+  async function saveVersion(
+    naming: VersionNaming,
+    label: string,
+    replace: boolean,
+    input: HTMLInputElement,
+    note: ReturnType<typeof createNote>,
+  ): Promise<void> {
     await running(async () => {
-      const ended = nameOutcomeText(await naming.name(label), label, panelWords, tag);
+      const ended = nameOutcomeText(await naming.name(label, replace), label, panelWords, tag, deps.trash);
       if (!ended.kept) {
         note.say(ended.text);
         return null;
@@ -285,22 +317,35 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     });
   }
 
-  /** A question before a step, opening on „Anuluj”; `danger` for one that takes something away. */
+  /** A question before a step, opening on „Anuluj”; `danger` for one that takes something away;
+   *  `cancelled` once it closed without the step. */
   function ask(
     title: string,
     lines: readonly string[],
     confirm: string,
     run: () => void,
     danger: boolean,
+    cancelled: () => void = () => undefined,
   ): void {
+    let confirmed = false;
     const question = openEditorDialog({
       title,
       width: QUESTION_WIDTH,
       scale: deps.scale(),
-      closed: () => undefined,
+      // The dialog tells it closed before it runs the primary button's step.
+      closed: () =>
+        queueMicrotask(() => {
+          if (!confirmed) cancelled();
+        }),
       actions: {
         cancel: own.restore.cancel,
-        primary: { label: confirm, run },
+        primary: {
+          label: confirm,
+          run: () => {
+            confirmed = true;
+            run();
+          },
+        },
         startOn: 'cancel',
         ...(danger ? { danger: true as const } : {}),
       },

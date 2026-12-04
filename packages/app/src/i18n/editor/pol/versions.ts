@@ -13,7 +13,7 @@ export const versions = {
   changed: '{label} + zmiany',
   name: {
     label: 'Nazwa wersji',
-    action: 'Nazwij wersję',
+    action: 'Zapisz wersję',
     tip: 'Zapisuje mapę i zachowuje ją jako wersję o tej nazwie',
     empty: 'Wpisz nazwę wersji.',
     long: {
@@ -68,6 +68,17 @@ export const versions = {
     undo: 'Cofnij przywrócenie',
     show: 'Pokaż wersje',
   },
+  replace: {
+    title: 'Wersja {version} już istnieje',
+    question: 'Zastąpić ją bieżącym stanem?',
+    warning: 'Jeśli już komuś ją wysłałeś, będą istniały dwie różne mapy o tej samej nazwie wersji.',
+    all: {
+      one: 'Zastąpi to {count} wersję o tej nazwie.',
+      few: 'Zastąpi to wszystkie {count} wersje o tej nazwie.',
+      many: 'Zastąpi to wszystkie {count} wersji o tej nazwie.',
+    },
+    confirm: 'Zastąp',
+  },
   remove: {
     title: 'Usunąć „{version}”?',
     trash: 'Wersja trafi do kosza systemu.',
@@ -76,13 +87,16 @@ export const versions = {
     cancel: 'Anuluj',
   },
   toast: {
-    named: 'Zachowano wersję „{version}”.',
+    named: 'Zapisano wersję „{version}”.',
+    replaced: 'Zastąpiono wersję „{version}” bieżącym stanem.',
+    replacedTrash: 'Zastąpiono wersję „{version}”. Poprzednia trafiła do kosza systemu.',
     removed: 'Usunięto wersję „{version}”.',
     trashed: 'Wersja „{version}” trafiła do kosza.',
     removeFailed: 'Nie udało się usunąć wersji.',
   },
   failure: {
-    notSaved: 'Mapa się nie zapisała, więc wersja nie dostała nazwy.',
+    notSaved: 'Mapa się nie zapisała, więc wersja nie została zapisana.',
+    oldKept: 'Zapisano wersję „{version}”, ale nie udało się usunąć poprzedniej. Na liście są obie.',
     notKept: 'Mapa zapisała się z tą nazwą wersji, ale nie udało się zachować jej kopii.',
     full: 'Brakuje miejsca.',
     missing: 'Tej wersji już nie ma. Może ktoś usunął ją w innym oknie.',
@@ -98,6 +112,6 @@ export const versions = {
   empty:
     'Wersja to zachowana kopia całej mapy, do której możesz wrócić. Mapa, nad którą pracujesz, zapisuje się dalej jak zwykle.',
   noNamed: 'Nie ma jeszcze nazwanych wersji.',
-  nameInEditor: 'Nową wersję nazwiesz w edytorze: otwórz mapę i kliknij przycisk wersji obok jej nazwy.',
+  nameInEditor: 'Nową wersję zapiszesz w edytorze: otwórz mapę i kliknij przycisk wersji obok jej nazwy.',
   unavailable: 'Nie udało się odczytać wersji.',
 } as const satisfies EditorMessages['versions'];

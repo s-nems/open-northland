@@ -1,5 +1,6 @@
-import { nextVersionLabel } from '@open-northland/editor/io';
+import { nextVersionLabel, sameVersionLabel } from '@open-northland/editor/io';
 import { MAX_VERSION_LABEL_CHARS, mapVersion } from '@open-northland/map-format';
+import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
 import { desktopMaps } from '../../view/platform/desktop-bridge.js';
 import type { MapSaver } from '../save/saver.js';
 import { browserMapVersionStore } from './browser.js';
@@ -27,7 +28,7 @@ export interface OpenMapVersionsDeps extends Omit<StoredMapVersionsDeps, 'mapId'
   >;
 }
 
-/** The versions of the map open in the editor: those the library holds, with naming, and a restore
+/** The versions of the map open in the editor: those the library holds, with saving, and a restore
  *  that saves what no save stored first. */
 export interface OpenMapVersions extends MapVersions {
   readonly naming: NonNullable<MapVersions['naming']>;
@@ -66,13 +67,37 @@ export function createOpenMapVersions(deps: OpenMapVersionsDeps): OpenMapVersion
       stored.tell();
     }
   };
-  const named = async (label: string): Promise<NameOutcome> => {
+  const sameLabel = async (label: string): Promise<readonly MapVersionEntry[]> =>
+    (await stored.list()).filter(
+      (version) => version.kind === 'manual' && sameVersionLabel(version.label, label),
+    );
+  const replaced = async (label: string): Promise<readonly MapVersionEntry[]> => {
+    const held = await sameLabel(label);
+    const revision = saver.storedIdentity?.revision;
+    // The save would write nothing and answer with that version, as the save worker does.
+    const unchanged = !saver.unsaved && held.some((version) => version.revision === revision);
+    return unchanged ? [] : held;
+  };
+  const named = async (label: string, replace: boolean): Promise<NameOutcome> => {
     const trimmed = label.trim();
     if (trimmed.length === 0 || trimmed.length > MAX_VERSION_LABEL_CHARS) return { kind: 'badLabel' };
     const outcome = await saver.nameVersion(trimmed);
     if (!outcome.saved) return { kind: 'notSaved', failure: outcome.failure };
     const put = outcome.named ?? { kind: 'failed', message: 'the save kept no version' };
-    return put.kind === 'made' ? { kind: 'named', version: put.version } : { kind: 'notKept', put };
+    if (put.kind !== 'made') return { kind: 'notKept', put };
+    const { version } = put;
+    if (!replace) return { kind: 'named', version };
+    // Only now that the new version is kept do the old ones go, so a failure never leaves neither.
+    let removed = true;
+    try {
+      for (const old of await sameLabel(trimmed)) {
+        if (old.name !== version.name && (await deps.versions.remove(saver.mapId, old.name)) === 'failed')
+          removed = false;
+      }
+    } catch {
+      removed = false;
+    }
+    return { kind: removed ? 'replaced' : 'oldKept', version };
   };
   const restored = async (name: string): Promise<RestoreResult> => {
     if (saver.unsaved) {
@@ -91,7 +116,8 @@ export function createOpenMapVersions(deps: OpenMapVersionsDeps): OpenMapVersion
         );
         return nextVersionLabel(newest?.label ?? null);
       },
-      name: (label) => told(named(label)),
+      replaced,
+      name: (label, replace) => told(named(label, replace)),
     },
     restore: restored,
     dispose() {

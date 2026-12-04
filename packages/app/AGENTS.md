@@ -134,15 +134,18 @@ Paths below are under `editor/`.
   automatic versions alone (`prunedVersions`).
 - The first save of an editing session that writes over the stored map keeps that map as the
   session found it as an automatic version first; one it cannot keep is told and the save goes on.
-  Naming a version is a save that writes the label (`nameVersion`), never a step of the history.
+  „Zapisz wersję” is a save that writes the label (`nameVersion`), never a step of the history. A
+  label a named version already holds (`sameVersionLabel`) asks first, unless that version holds the
+  stored map unchanged; „Zastąp” then removes every named version of the label, only after the new
+  one is kept, and says so where one stays because its removal failed.
 - A restore puts a version back as the working copy under the same id (`versions/restore.ts`, in the
   library's worker), after keeping the stored map as an automatic version; one it cannot keep blocks
   it. The editor then opens the map again, and a stored map that opens without a terrain preview
   stores one alone once its view shows it; such a write keeps no session version. The versions panel
   (`versions/panel.ts`) works through the narrow `MapVersions` (`versions/stored-map.ts`): the editor's
-  versions button beside the map's name gives it `versions/open-map.ts`, which names versions and
-  saves before a restore; a card's „Wersje” in „Moje mapy” gives it the stored map's
-  (`library/versions.ts`), which names none. A restore says what it kept and offers its way back.
+  versions button beside the map's name gives it `versions/open-map.ts`, which saves named versions
+  and saves before a restore; a card's „Wersje” in „Moje mapy” gives it the stored map's
+  (`library/versions.ts`), which saves none. A restore says what it kept and offers its way back.
 - A write that moves a stored map into a newer format goes through only after the store kept the
   stored files, unlifted, as a version (`keepBeforeMigration`); otherwise the save is refused
   (`migrationNotKept`) and the map stays readable in its older format.

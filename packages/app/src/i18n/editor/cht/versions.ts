@@ -13,7 +13,7 @@ export const versions = {
   changed: '{label} + 變更',
   name: {
     label: '版本名稱',
-    action: '命名版本',
+    action: '儲存版本',
     tip: '儲存地圖，並以此名稱保留為一個版本',
     empty: '請輸入版本名稱。',
     long: {
@@ -65,6 +65,17 @@ export const versions = {
     undo: '復原還原',
     show: '顯示版本',
   },
+  replace: {
+    title: '版本 {version} 已存在',
+    question: '要用目前狀態取代它嗎？',
+    warning: '如果你已經把它傳給了別人，就會有兩張內容不同但版本名稱相同的地圖。',
+    all: {
+      one: '這將取代 {count} 個同名版本。',
+      few: '這將取代所有 {count} 個同名版本。',
+      many: '這將取代所有 {count} 個同名版本。',
+    },
+    confirm: '取代',
+  },
   remove: {
     title: '刪除「{version}」？',
     trash: '該版本會移到系統資源回收筒。',
@@ -73,13 +84,16 @@ export const versions = {
     cancel: '取消',
   },
   toast: {
-    named: '已保留版本「{version}」。',
+    named: '已儲存版本「{version}」。',
+    replaced: '已用目前狀態取代版本「{version}」。',
+    replacedTrash: '已取代版本「{version}」。舊版本已移到系統資源回收筒。',
     removed: '已刪除版本「{version}」。',
     trashed: '已將版本「{version}」移到資源回收筒。',
     removeFailed: '無法刪除該版本。',
   },
   failure: {
-    notSaved: '地圖未能儲存，因此沒有命名版本。',
+    notSaved: '地圖未能儲存，因此沒有儲存版本。',
+    oldKept: '已儲存版本「{version}」，但未能移除舊版本。清單中兩個都在。',
     notKept: '地圖已用這個版本名稱儲存，但未能保留它的副本。',
     full: '空間不足。',
     missing: '這個版本已不存在，可能已在其他視窗中被刪除。',
@@ -94,6 +108,6 @@ export const versions = {
   total: '這張地圖的版本共佔用 {size}。',
   empty: '版本是整張地圖的一份保留副本，你可以隨時回到它。你正在編輯的地圖會照常儲存。',
   noNamed: '還沒有已命名的版本。',
-  nameInEditor: '新版本在編輯器中命名：開啟地圖，點擊地圖名稱旁邊的版本按鈕。',
+  nameInEditor: '新版本在編輯器中儲存：開啟地圖，點擊地圖名稱旁邊的版本按鈕。',
   unavailable: '無法讀取版本。',
 } as const satisfies EditorMessages['versions'];

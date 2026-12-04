@@ -13,7 +13,7 @@ export const versions = {
   changed: '{label} + modifiche',
   name: {
     label: 'Nome della versione',
-    action: 'Dai un nome alla versione',
+    action: 'Salva versione',
     tip: 'Salva la mappa e la conserva come versione con questo nome',
     empty: 'Scrivi un nome per la versione.',
     long: {
@@ -68,6 +68,17 @@ export const versions = {
     undo: 'Annulla il ripristino',
     show: 'Mostra le versioni',
   },
+  replace: {
+    title: 'La versione {version} esiste già',
+    question: 'Sostituirla con lo stato attuale?',
+    warning: "Se l'hai già inviata a qualcuno, esisteranno due mappe diverse con lo stesso nome di versione.",
+    all: {
+      one: 'Questo sostituisce {count} versione con questo nome.',
+      few: 'Questo sostituisce tutte le {count} versioni con questo nome.',
+      many: 'Questo sostituisce tutte le {count} versioni con questo nome.',
+    },
+    confirm: 'Sostituisci',
+  },
   remove: {
     title: 'Eliminare «{version}»?',
     trash: 'La versione finisce nel cestino del sistema.',
@@ -76,13 +87,17 @@ export const versions = {
     cancel: 'Annulla',
   },
   toast: {
-    named: 'Versione «{version}» conservata.',
+    named: 'Versione «{version}» salvata.',
+    replaced: 'Versione «{version}» sostituita con lo stato attuale.',
+    replacedTrash: 'Versione «{version}» sostituita. Quella vecchia è nel cestino del sistema.',
     removed: 'Versione «{version}» eliminata.',
     trashed: 'Versione «{version}» spostata nel cestino.',
     removeFailed: 'Non è stato possibile eliminare la versione.',
   },
   failure: {
-    notSaved: 'La mappa non è stata salvata, quindi nessuna versione ha ricevuto un nome.',
+    notSaved: 'La mappa non è stata salvata, quindi nessuna versione è stata salvata.',
+    oldKept:
+      "Versione «{version}» salvata, ma non è stato possibile rimuovere quella vecchia. Nell'elenco ci sono entrambe.",
     notKept:
       'La mappa è stata salvata con questo nome di versione, ma non è stato possibile conservarne la copia.',
     full: 'Lo spazio non basta.',
@@ -102,6 +117,6 @@ export const versions = {
     "Una versione è una copia conservata dell'intera mappa a cui puoi tornare. La mappa su cui lavori continua a salvarsi come sempre.",
   noNamed: 'Ancora nessuna versione con nome.',
   nameInEditor:
-    "Una nuova versione si nomina nell'editor: apri la mappa e fai clic sul pulsante della versione accanto al suo nome.",
+    "Una nuova versione si salva nell'editor: apri la mappa e fai clic sul pulsante della versione accanto al suo nome.",
   unavailable: 'Non è stato possibile leggere le versioni.',
 } as const satisfies EditorMessages['versions'];

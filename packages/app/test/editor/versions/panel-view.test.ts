@@ -104,6 +104,25 @@ describe("the versions panel's rows", () => {
     expect(newer?.newer).toContain(`map format ${FORMAT + 1}`);
   });
 
+  it('tells named versions of one label apart by their revision', () => {
+    const [newer, older, other] = versionList(
+      [
+        entry({ name: 'Dolina 1.0 (2).zip', kind: 'manual', label: '1.0', revision: 7 }),
+        entry({ name: 'Dolina 1.0.zip', kind: 'manual', label: '1.0 ', revision: 4 }),
+        entry({ name: 'Dolina 2.0.zip', kind: 'manual', label: '2.0', revision: 9 }),
+      ],
+      words.versions,
+      TAG,
+      NOT_NAMED,
+      BUILD,
+    ).named;
+    expect([newer?.facts, older?.facts]).toEqual([
+      expect.stringContaining('Revision 7'),
+      expect.stringContaining('Revision 4'),
+    ]);
+    expect(other?.facts).not.toContain('Revision');
+  });
+
   it('has no total without a version', () => {
     expect(versionList([], words.versions, TAG, NOT_NAMED, BUILD).total).toBeNull();
   });
@@ -146,7 +165,7 @@ describe("the versions panel's messages", () => {
   });
 
   it('tells a label saved without its kept copy apart from a version kept', () => {
-    const kept = nameOutcomeText({ kind: 'notKept', put: { kind: 'full' } }, '4.0', panelWords, TAG);
+    const kept = nameOutcomeText({ kind: 'notKept', put: { kind: 'full' } }, '4.0', panelWords, TAG, false);
     expect(kept).toEqual({
       text: `${words.versions.failure.notKept} ${words.versions.failure.full}`,
       kept: false,

@@ -1,4 +1,4 @@
-/* The versions panel: the current state, „Nazwij wersję” and the lists, which scroll on their own.
+/* The versions panel: the current state, „Zapisz wersję” and the lists, which scroll on their own.
    Sizes are design px. */
 .editor-versions .on-hud .editor-dialog__window > .on-window__body {
   display: flex;
