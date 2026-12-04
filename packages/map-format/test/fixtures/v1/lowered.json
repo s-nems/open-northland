@@ -17,13 +17,18 @@
           "palisade": 2
         },
         "people": {
+          "bogwight soldier_unarmed": [5, 8],
+          "fjordfolk child_female": [1, 7],
+          "fjordfolk hero_unarmed": [1, 10],
           "fjordfolk porter": [1, 1],
+          "fjordfolk soldier_unarmed": [1, 8],
           "fjordfolk warden": [1, 2],
           "marshfolk porter": [2, 1],
           "none none": [null, null]
         },
         "vehicles": {
-          "barrow": 1
+          "barrow": 1,
+          "skiff": 2
         }
       },
       "pages": {
@@ -376,6 +381,42 @@
               "player": 1,
               "role": "none",
               "tribe": "none"
+            },
+            {
+              "equipment": {
+                "armor": "mail",
+                "weapon": "pike"
+              },
+              "hx": 13,
+              "hy": 8,
+              "player": 1,
+              "role": "soldier_unarmed",
+              "tribe": "fjordfolk"
+            },
+            {
+              "hx": 8,
+              "hy": 7,
+              "player": 0,
+              "role": "hero_unarmed",
+              "tribe": "fjordfolk"
+            },
+            {
+              "hx": 8,
+              "hy": 8,
+              "player": 0,
+              "role": "child_female",
+              "tribe": "fjordfolk"
+            },
+            {
+              "behaviourFlags": 4,
+              "hitpoints": 500,
+              "hx": 13,
+              "hy": 9,
+              "missionId": 200,
+              "player": 2,
+              "role": "soldier_unarmed",
+              "scalePct": 120,
+              "tribe": "bogwight"
             }
           ],
           "vehicles": [
@@ -392,6 +433,13 @@
               "player": 0,
               "tribe": "fjordfolk",
               "type": "barrow"
+            },
+            {
+              "hx": 12,
+              "hy": 9,
+              "player": 1,
+              "tribe": "fjordfolk",
+              "type": "skiff"
             }
           ]
         },
@@ -586,12 +634,13 @@
                 {
                   "condition": 100000,
                   "count": 3,
-                  "job": 2,
+                  "job": 8,
                   "kind": "createCreatures",
                   "missionId": 200,
                   "once": true,
                   "priority": 1,
                   "tribe": 2,
+                  "weaponGood": 7,
                   "x": 10,
                   "y": 6
                 },
@@ -603,7 +652,7 @@
                   "missionId": 0,
                   "once": false,
                   "priority": 1,
-                  "tribe": 2,
+                  "tribe": 1,
                   "x": 4,
                   "y": 4
                 },
@@ -734,7 +783,7 @@
                 },
                 {
                   "job": {
-                    "name": "warden",
+                    "name": "child_female",
                     "ref": "name"
                   },
                   "opcode": "JobEnabled",
@@ -759,7 +808,7 @@
                   "behaviour": 6,
                   "humanId": 200,
                   "job": {
-                    "name": "warden",
+                    "name": "soldier_unarmed",
                     "ref": "name"
                   },
                   "opcode": "SetHuman",
@@ -770,6 +819,10 @@
                   },
                   "tribe": {
                     "name": "fjordfolk",
+                    "ref": "name"
+                  },
+                  "weapon": {
+                    "name": "pike",
                     "ref": "name"
                   }
                 },
@@ -1244,6 +1297,27 @@
             },
             {
               "allowed": false,
+              "kind": "job",
+              "player": 1,
+              "tribe": 2,
+              "typeId": 8
+            },
+            {
+              "allowed": false,
+              "kind": "job",
+              "player": 1,
+              "tribe": 1,
+              "typeId": 10
+            },
+            {
+              "allowed": false,
+              "kind": "job",
+              "player": 1,
+              "tribe": 2,
+              "typeId": 7
+            },
+            {
+              "allowed": false,
               "kind": "house",
               "player": 0,
               "tribe": 1,
@@ -1251,10 +1325,24 @@
             },
             {
               "allowed": false,
+              "kind": "house",
+              "player": 0,
+              "tribe": 2,
+              "typeId": 2
+            },
+            {
+              "allowed": false,
               "kind": "good",
               "player": 0,
-              "tribe": 1,
+              "tribe": 2,
               "typeId": 4
+            },
+            {
+              "allowed": false,
+              "kind": "good",
+              "player": 1,
+              "tribe": 2,
+              "typeId": 3
             }
           ],
           "players": [
@@ -1319,6 +1407,21 @@
               "kind": 6,
               "param": 2,
               "player": 1
+            },
+            {
+              "kind": 6,
+              "param": 8,
+              "player": 0
+            },
+            {
+              "kind": 6,
+              "param": 10,
+              "player": 0
+            },
+            {
+              "kind": 6,
+              "param": 11,
+              "player": 0
             },
             {
               "kind": 7,
@@ -1659,6 +1762,7 @@
           "birch": 0
         },
         "people": {
+          "bogwight soldier_unarmed": [5, 8],
           "fjordfolk warden": [1, 2]
         },
         "vehicles": {
@@ -1809,6 +1913,13 @@
               "player": 0,
               "role": "warden",
               "tribe": "fjordfolk"
+            },
+            {
+              "hx": 10,
+              "hy": 8,
+              "player": 1,
+              "role": "soldier_unarmed",
+              "tribe": "bogwight"
             }
           ],
           "vehicles": [
@@ -2479,17 +2590,21 @@
                   "amount": 2,
                   "humanId": 0,
                   "job": {
-                    "name": "warden",
+                    "name": "soldier_unarmed",
                     "ref": "name"
                   },
                   "opcode": "BuildHumans",
-                  "player": 0
+                  "player": 0,
+                  "weapon": {
+                    "name": "pike",
+                    "ref": "name"
+                  }
                 },
                 {
                   "amount": 2,
                   "humanId": 12345,
                   "job": {
-                    "name": "warden",
+                    "name": "child_female",
                     "ref": "name"
                   },
                   "opcode": "BuildHumans",
@@ -3050,7 +3165,7 @@
             },
             {
               "active": false,
-              "debugName": "jobDiscovered",
+              "debugName": "professionDiscovered",
               "descriptionStringId": -1,
               "goals": [
                 {
@@ -3411,13 +3526,13 @@
             },
             {
               "active": false,
-              "debugName": "peopleHaveJob",
+              "debugName": "peopleHaveProfession",
               "descriptionStringId": -1,
               "goals": [
                 {
                   "humanId": 1,
                   "job": {
-                    "name": "warden",
+                    "name": "hero_unarmed",
                     "ref": "name"
                   },
                   "opcode": "CheckHumanJob"
@@ -3562,7 +3677,7 @@
                     "hy": 4
                   },
                   "tribe": {
-                    "name": "fjordfolk",
+                    "name": "marshfolk",
                     "ref": "name"
                   },
                   "vehicleId": 3,
@@ -4109,7 +4224,7 @@
             },
             {
               "active": false,
-              "debugName": "allowJob",
+              "debugName": "allowProfession",
               "descriptionStringId": -1,
               "goals": [
                 {
@@ -4234,7 +4349,7 @@
             },
             {
               "active": false,
-              "debugName": "discoverJob",
+              "debugName": "discoverProfession",
               "descriptionStringId": -1,
               "goals": [
                 {
@@ -4251,7 +4366,7 @@
                   "opcode": "EnableJob",
                   "player": 0,
                   "tribe": {
-                    "name": "fjordfolk",
+                    "name": "marshfolk",
                     "ref": "name"
                   }
                 }
@@ -5354,7 +5469,7 @@
                   "behaviour": 1048575,
                   "humanId": 1,
                   "job": {
-                    "name": "warden",
+                    "name": "hero_unarmed",
                     "ref": "name"
                   },
                   "opcode": "SetHuman",
@@ -5364,7 +5479,7 @@
                     "hy": 4
                   },
                   "tribe": {
-                    "name": "fjordfolk",
+                    "name": "marshfolk",
                     "ref": "name"
                   }
                 },
@@ -5373,7 +5488,7 @@
                   "behaviour": 1048575,
                   "humanId": 0,
                   "job": {
-                    "name": "warden",
+                    "name": "soldier_unarmed",
                     "ref": "name"
                   },
                   "opcode": "SetHumanX",
@@ -5383,7 +5498,7 @@
                     "hy": 4
                   },
                   "tribe": {
-                    "name": "fjordfolk",
+                    "name": "bogwight",
                     "ref": "name"
                   }
                 }
@@ -9405,11 +9520,12 @@
               },
               "jobMix": [
                 {
-                  "job": "warden",
+                  "job": "soldier_unarmed",
+                  "weapon": "pike",
                   "weight": 2
                 },
                 {
-                  "job": "porter",
+                  "job": "soldier_unarmed",
                   "weight": 1
                 }
               ],
@@ -9439,7 +9555,12 @@
                 "slots": [
                   {
                     "count": 2,
-                    "job": "warden"
+                    "job": "soldier_unarmed",
+                    "weapon": "pike"
+                  },
+                  {
+                    "count": 1,
+                    "job": "soldier_unarmed"
                   }
                 ]
               },
@@ -9831,7 +9952,8 @@
               },
               "jobMix": [
                 {
-                  "job": "warden",
+                  "job": "soldier_unarmed",
+                  "weapon": "pike",
                   "weight": 1
                 }
               ],
@@ -10013,7 +10135,8 @@
               },
               "jobMix": [
                 {
-                  "job": "warden",
+                  "job": "soldier_unarmed",
+                  "weapon": "pike",
                   "weight": 1
                 }
               ],

@@ -245,21 +245,30 @@
             {
               "kind": "personCount",
               "seat": 0,
-              "job": "warden",
+              "identity": {
+                "profession": "warden"
+              },
               "count": 2,
               "into": "gp1"
             },
             {
               "kind": "personCount",
               "seat": 0,
-              "job": "warden",
+              "identity": {
+                "profession": "soldier",
+                "weapon": "pike"
+              },
               "count": 2,
               "into": "none"
             },
             {
               "kind": "personCount",
               "seat": 0,
-              "job": "warden",
+              "identity": {
+                "profession": "civilian",
+                "stage": "child",
+                "sex": "female"
+              },
               "count": 2,
               "into": "keep"
             }
@@ -698,14 +707,15 @@
         },
         {
           "id": "r38",
-          "label": "jobDiscovered",
+          "label": "professionDiscovered",
           "require": "all",
           "conditions": [
             {
-              "kind": "jobDiscovered",
+              "kind": "professionDiscovered",
               "seat": 0,
-              "tribe": "fjordfolk",
-              "job": "warden"
+              "figure": {
+                "profession": "warden"
+              }
             }
           ],
           "actions": []
@@ -746,7 +756,9 @@
             {
               "kind": "workerCount",
               "seat": 0,
-              "job": "warden",
+              "identity": {
+                "profession": "warden"
+              },
               "count": 2
             }
           ],
@@ -938,13 +950,16 @@
         },
         {
           "id": "r59",
-          "label": "peopleHaveJob",
+          "label": "peopleHaveProfession",
           "require": "all",
           "conditions": [
             {
-              "kind": "peopleHaveJob",
+              "kind": "peopleHaveProfession",
               "people": "gp1",
-              "job": "warden"
+              "identity": {
+                "profession": "hero",
+                "hero": "unarmed"
+              }
             }
           ],
           "actions": []
@@ -1028,7 +1043,6 @@
             {
               "kind": "spawnVehicle",
               "seat": 0,
-              "tribe": "fjordfolk",
               "vehicleType": "barrow",
               "point": "p1",
               "into": "gv3",
@@ -1037,7 +1051,7 @@
             {
               "kind": "spawnVehicle",
               "seat": 0,
-              "tribe": "fjordfolk",
+              "tribe": "marshfolk",
               "vehicleType": "barrow",
               "point": "p1",
               "into": "gv3",
@@ -1058,8 +1072,10 @@
             {
               "kind": "spawnBuilding",
               "seat": 0,
-              "house": "Hall",
-              "level": 1,
+              "houseType": "hall",
+              "set": "fjord",
+              "variant": "longhouse",
+              "stage": 1,
               "built": true,
               "point": "p1",
               "into": "go2"
@@ -1474,7 +1490,7 @@
         },
         {
           "id": "r92",
-          "label": "allowJob",
+          "label": "allowProfession",
           "require": "all",
           "conditions": [
             {
@@ -1483,10 +1499,11 @@
           ],
           "actions": [
             {
-              "kind": "allowJob",
+              "kind": "allowProfession",
               "seat": 0,
-              "tribe": "fjordfolk",
-              "job": "warden"
+              "figure": {
+                "profession": "warden"
+              }
             }
           ]
         },
@@ -1568,7 +1585,7 @@
         },
         {
           "id": "r100",
-          "label": "discoverJob",
+          "label": "discoverProfession",
           "require": "all",
           "conditions": [
             {
@@ -1577,10 +1594,12 @@
           ],
           "actions": [
             {
-              "kind": "discoverJob",
+              "kind": "discoverProfession",
               "seat": 0,
-              "tribe": "fjordfolk",
-              "job": "warden"
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "warden"
+              }
             }
           ]
         },
@@ -2442,8 +2461,11 @@
             {
               "kind": "spawnPeople",
               "seat": 0,
-              "tribe": "fjordfolk",
-              "job": "warden",
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
               "point": "p1",
               "into": "gp1",
               "behavior": [
@@ -2473,8 +2495,9 @@
             {
               "kind": "spawnPeople",
               "seat": 0,
-              "tribe": "fjordfolk",
-              "job": "warden",
+              "figure": {
+                "species": "bogwight"
+              },
               "point": "p1",
               "into": "none",
               "behavior": [
@@ -5236,8 +5259,9 @@
           "inactive": true,
           "weight": 1,
           "condition": "never",
-          "tribe": "marshfolk",
-          "job": "porter",
+          "figure": {
+            "profession": "porter"
+          },
           "point": "p1",
           "into": "none",
           "count": 2
@@ -5740,8 +5764,7 @@
       "hx": 2,
       "hy": 2,
       "seat": 0,
-      "tribe": "fjordfolk",
-      "job": "warden",
+      "profession": "warden",
       "behavior": [
         "needsFrozen",
         "idle",
@@ -5775,8 +5798,9 @@
       "hx": 6,
       "hy": 2,
       "seat": 0,
-      "house": "Hall",
-      "level": 0
+      "houseType": "hall",
+      "set": "fjord",
+      "variant": "longhouse"
     },
     {
       "id": "u3",
@@ -5801,7 +5825,6 @@
       "hx": 4,
       "hy": 8,
       "seat": 0,
-      "tribe": "fjordfolk",
       "vehicleType": "barrow"
     },
     {
@@ -5811,6 +5834,15 @@
       "hx": 8,
       "hy": 2,
       "seat": 0
+    },
+    {
+      "id": "u6",
+      "kind": "monster",
+      "label": "Topielec",
+      "hx": 10,
+      "hy": 8,
+      "seat": 1,
+      "species": "bogwight"
     }
   ],
   "families": []

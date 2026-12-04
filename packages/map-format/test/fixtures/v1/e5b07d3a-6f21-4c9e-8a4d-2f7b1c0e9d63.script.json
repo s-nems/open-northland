@@ -92,7 +92,7 @@
             {
               "kind": "personCount",
               "seat": null,
-              "job": null,
+              "identity": null,
               "count": null,
               "into": null
             },
@@ -237,10 +237,9 @@
               "attacker": null
             },
             {
-              "kind": "jobDiscovered",
+              "kind": "professionDiscovered",
               "seat": null,
-              "tribe": null,
-              "job": null
+              "figure": null
             },
             {
               "kind": "goodProducible",
@@ -257,7 +256,7 @@
             {
               "kind": "workerCount",
               "seat": null,
-              "job": null,
+              "identity": null,
               "count": null
             },
             {
@@ -335,9 +334,9 @@
               "area": null
             },
             {
-              "kind": "peopleHaveJob",
+              "kind": "peopleHaveProfession",
               "people": null,
-              "job": null
+              "identity": null
             },
             {
               "kind": "goodsAmountInVehiclesInArea",
@@ -372,7 +371,6 @@
             {
               "kind": "spawnVehicle",
               "seat": null,
-              "tribe": null,
               "vehicleType": null,
               "point": null,
               "into": null,
@@ -381,8 +379,9 @@
             {
               "kind": "spawnBuilding",
               "seat": null,
-              "house": null,
-              "level": null,
+              "houseType": null,
+              "set": null,
+              "stage": null,
               "built": null,
               "point": null,
               "into": null
@@ -498,10 +497,9 @@
               "amount": null
             },
             {
-              "kind": "allowJob",
+              "kind": "allowProfession",
               "seat": null,
-              "tribe": null,
-              "job": null
+              "figure": null
             },
             {
               "kind": "allowHouseType",
@@ -523,10 +521,9 @@
               "kind": "returnToMainMap"
             },
             {
-              "kind": "discoverJob",
+              "kind": "discoverProfession",
               "seat": null,
-              "tribe": null,
-              "job": null
+              "figure": null
             },
             {
               "kind": "discoverHouseType",
@@ -764,8 +761,7 @@
             {
               "kind": "spawnPeople",
               "seat": null,
-              "tribe": null,
-              "job": null,
+              "figure": null,
               "point": null,
               "into": null,
               "behavior": null,
@@ -1006,8 +1002,9 @@
           "kind": "spawnPeople",
           "weight": 1,
           "condition": null,
-          "tribe": "fjordfolk",
-          "job": "porter",
+          "figure": {
+            "profession": "porter"
+          },
           "point": null,
           "into": "none",
           "count": 1
@@ -1082,8 +1079,9 @@
       "hx": 2,
       "hy": 2,
       "seat": 0,
-      "house": "Hall",
-      "level": 0
+      "houseType": "hall",
+      "set": "fjord",
+      "variant": "longhouse"
     },
     {
       "id": "u2",
@@ -1091,7 +1089,6 @@
       "hx": 6,
       "hy": 2,
       "seat": 0,
-      "tribe": "fjordfolk",
       "vehicleType": "barrow"
     },
     {

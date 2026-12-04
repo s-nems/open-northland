@@ -55,13 +55,12 @@
         "range": 3
       },
       "tribe": "marshfolk",
-      "jobMix": [
+      "soldierMix": [
         {
-          "job": "warden",
+          "weapon": "pike",
           "weight": 2
         },
         {
-          "job": "porter",
           "weight": 1
         }
       ],
@@ -158,8 +157,11 @@
       "towerGarrison": {
         "posts": [
           {
-            "job": "warden",
+            "weapon": "pike",
             "count": 2
+          },
+          {
+            "count": 1
           }
         ]
       }
@@ -172,8 +174,7 @@
       "hx": 2,
       "hy": 2,
       "seat": 0,
-      "tribe": "fjordfolk",
-      "job": "porter"
+      "profession": "porter"
     }
   ],
   "families": []

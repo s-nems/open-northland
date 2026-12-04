@@ -73,8 +73,7 @@
       "hx": 2,
       "hy": 2,
       "seat": 0,
-      "tribe": "fjordfolk",
-      "job": "warden"
+      "profession": "warden"
     }
   ],
   "families": []

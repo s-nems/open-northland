@@ -55,9 +55,9 @@
         "range": 3
       },
       "tribe": "marshfolk",
-      "jobMix": [
+      "soldierMix": [
         {
-          "job": "warden",
+          "weapon": "pike",
           "weight": 1
         }
       ],
@@ -118,8 +118,7 @@
       "hx": 2,
       "hy": 2,
       "seat": 0,
-      "tribe": "fjordfolk",
-      "job": "porter"
+      "profession": "porter"
     }
   ],
   "families": []
