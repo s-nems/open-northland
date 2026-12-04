@@ -23,6 +23,7 @@ import {
   type RuleId,
   type ScriptDocument,
   type TributeId,
+  untaggedKind,
 } from '@open-northland/map-format';
 import { button, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -216,7 +217,8 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         });
         // The hint speaks of the kind held, or of the one kind the slot takes.
         const [only, ...others] = pick.groups;
-        const hintKind = held?.kind ?? (others.length === 0 ? only : undefined);
+        const untagged = typeof value === 'string' ? untaggedKind(value) : undefined;
+        const hintKind = held?.kind ?? untagged ?? (others.length === 0 ? only : undefined);
         const hint = noteLine(hintKind === undefined ? slots.groupHints.several : slots.groupHints[hintKind]);
         if (held === undefined) return [...newGroup, hint];
         const quoted = (other: Group): string =>

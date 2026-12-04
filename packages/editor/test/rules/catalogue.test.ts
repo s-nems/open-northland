@@ -89,6 +89,9 @@ describe('rule catalogue', () => {
     ]);
     const send = RESULT_ROWS.sendGroup.readings.pick({ group: 'untaggedPeople' }, names);
     expect(send).toBe('people');
+    const select = (people: GroupId | 'untaggedPeople' | null) =>
+      RESULT_ROWS.selectPerson.readings.pick({ kind: 'selectPerson', people }, names);
+    expect([select('untaggedPeople'), select('gp200'), select(null)]).toEqual(['untagged', 'group', 'group']);
   });
 
   it('names the category and the original names of an entry, a shortcut by both of its lines', () => {
