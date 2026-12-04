@@ -206,20 +206,21 @@ interface WaveRoom {
   readonly seats: number;
 }
 
-/** The tribe whose house bow a believed building's shelter fires: its owner's first tribe in the lobby's
- *  placement, which every seat knows, never the building itself, which may have fallen out of sight. */
-function tribeOf(env: OperationEnv, target: BelievedTarget | null): number | undefined {
-  return target === null ? undefined : playerPlacementTribes(env.world, target.owner)?.[0];
-}
-
-/** The fire the seat believes covers `at`, 0 without a tribe to arm it. */
+/**
+ * The fire the seat believes covers `at`, 0 without a `target` owner whose tribe arms it. The archers
+ * fire the house bow of the owner's first tribe in the lobby's placement, which every seat knows, never
+ * the building itself, which may have fallen out of sight.
+ */
 function fireAt(
   env: OperationEnv,
   believed: BelievedLand,
   at: HalfCellNode,
-  tribe: number | undefined,
+  target: BelievedTarget | null,
 ): number {
-  return tribe === undefined ? 0 : believedFireAt(env.ctx, believed.sources, at, tribe);
+  if (target === null) return 0;
+  const tribe = playerPlacementTribes(env.world, target.owner)?.[0];
+  if (tribe === undefined) return 0;
+  return believedFireAt(env.world, env.ctx, believed.sources, at, tribe, target.owner);
 }
 
 /**
@@ -249,7 +250,7 @@ function headquartersAim(
   });
   const clear = landingObjective(ctx, c.believed, c.towards.at);
   if (clear !== null) {
-    const fire = fireAt(env, c.believed, clear.at, tribeOf(env, c.headquarters));
+    const fire = fireAt(env, c.believed, clear.at, c.headquarters);
     const opposing = armies(c.owner) + fire;
     return launchRatioReached(points, opposing, atLeast(ratio, LANDING_EDGE)) ? aim(false) : null;
   }
@@ -363,7 +364,7 @@ function stormDefence(
     army += defenceAt({ towers, fighters: [] }, goal.at);
   }
   const target = believed.targets.find((t) => t.entity === goal.entity) ?? null;
-  return army + fireAt(env, believed, goal.at, tribeOf(env, target ?? headquarters));
+  return army + fireAt(env, believed, goal.at, target ?? headquarters);
 }
 
 /**

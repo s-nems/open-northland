@@ -1,6 +1,12 @@
 import { type ContentSet, IR_VERSION, parseContentSet, type WeaponType } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { fighterPoints, UNBUFFED } from '../../../../src/systems/computer-player/military/points.js';
+import { STANDARD_RULE_PCT, setCustomRules } from '../../../../src/components/index.js';
+import { World } from '../../../../src/ecs/world.js';
+import {
+  fighterPoints,
+  UNBUFFED,
+  unbuffedOf,
+} from '../../../../src/systems/computer-player/military/points.js';
 import { ARMOR_MATERIAL, WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
 
 const VIKING = 1;
@@ -8,6 +14,10 @@ const VIKING = 1;
 const BLOCKING = 5;
 /** The defence amulet: half of every blow. */
 const HALF_TAKEN_PCT = 50;
+const AI_SEAT = 1;
+const PLAYER_SEAT = 0;
+const AI_DAMAGE_PCT = 200;
+const AI_HITPOINTS_PCT = 300;
 
 /** The viking sword, spear and bow rows of the real `weapons.ini` columns (material 0 bare, 1 wool, 2
  *  leather, 3 chain, 4 plate). */
@@ -123,5 +133,20 @@ describe('fighter points', () => {
     // Each score floors on its own, so the doubled one may keep the half point the bare one dropped.
     expect(shielded - 2 * bare).toBeGreaterThanOrEqual(0);
     expect(shielded - 2 * bare).toBeLessThanOrEqual(1);
+  });
+
+  it("weighs an unseen man of a side at that side's damage and hitpoint rules", () => {
+    const world = new World();
+    setCustomRules(world, {
+      aiDamagePct: AI_DAMAGE_PCT,
+      aiHitpointsPct: AI_HITPOINTS_PCT,
+      aiSeats: [AI_SEAT],
+    });
+    expect(unbuffedOf(world, PLAYER_SEAT)).toEqual(UNBUFFED);
+    expect(unbuffedOf(world, AI_SEAT)).toEqual({
+      dealtPct: AI_DAMAGE_PCT,
+      takenPct: UNBUFFED.takenPct,
+      hitpoints: (UNBUFFED.hitpoints * AI_HITPOINTS_PCT) / STANDARD_RULE_PCT,
+    });
   });
 });

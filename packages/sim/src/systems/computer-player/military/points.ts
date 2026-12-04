@@ -13,7 +13,7 @@ import { attackerWeapon, targetBlocking, targetMaterial } from '../../conflict/w
 import type { SystemContext } from '../../context.js';
 import { carriedCombatEffects, healingReserveOf } from '../../equipment/effects.js';
 import { HUMAN_HITPOINTS } from '../../lifecycle/unit-health.js';
-import { scaledByRulePct } from '../../match/strength-rules.js';
+import { ruledUnitPool, scaledByRulePct } from '../../match/strength-rules.js';
 import { ownedFightersOf } from '../../movement/collision/owned-fighters.js';
 import {
   dealtDamageFactor,
@@ -80,6 +80,15 @@ export interface FighterBuffs {
 
 /** A fresh man at the human pool with nothing carried. */
 export const UNBUFFED: FighterBuffs = { dealtPct: PERCENT, takenPct: PERCENT, hitpoints: HUMAN_HITPOINTS };
+
+/** A fresh man of `owner` with nothing carried, at his side's damage and hitpoint match rules. */
+export function unbuffedOf(world: World, owner: number | undefined): FighterBuffs {
+  return {
+    dealtPct: scaledByRulePct(PERCENT, unitDamagePct(world, owner)),
+    takenPct: PERCENT,
+    hitpoints: ruledUnitPool(world, owner, HUMAN_HITPOINTS),
+  };
+}
 
 interface PointsTable {
   readonly reference: readonly WeaponType[];

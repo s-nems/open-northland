@@ -4,12 +4,15 @@ import {
   ownerOf,
   Settler,
   STANDARD_RULE_PCT,
+  setAiRulesCover,
   unitDamagePct,
   unitHitpointsPct,
   Vehicle,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
+import { ownedUnits } from '../ai-shared/seat-roster.js';
 import { resizeUnitHealth } from '../lifecycle/unit-health.js';
+import { vehicleIndex } from '../vehicles/registry.js';
 
 // The host's damage and hitpoint match rules (`CustomRules`) applied to blows and pools. They are our
 // own additions, not the original's. A unit is a person, an animal or a vehicle, sized by its owner's
@@ -45,10 +48,26 @@ export function ruledUnitPool(world: World, owner: number | undefined, stock: nu
  */
 export function resizeUnitPoolForOwner(world: World, e: Entity, previous: number | undefined): void {
   if (!world.has(e, Settler) && !world.has(e, Vehicle)) return;
-  const health = world.tryGet(e, Health);
-  if (health === undefined) return;
-  const from = unitHitpointsPct(world, previous);
-  const to = unitHitpointsPct(world, ownerOf(world, e));
+  resizeUnitPool(world, e, unitHitpointsPct(world, previous), unitHitpointsPct(world, ownerOf(world, e)));
+}
+
+/**
+ * Keep the AI rules on `player`'s units to who controls the seat: as it passes between a person and the
+ * computer (`computer`), its units take the new side's damage, and every unit it owns is resized to the
+ * new side's hitpoint rule, keeping its health fraction. A world on the standard rules writes nothing.
+ */
+export function followSeatControl(world: World, player: number, computer: boolean): void {
+  const from = unitHitpointsPct(world, player);
+  if (!setAiRulesCover(world, player, computer)) return;
+  const to = unitHitpointsPct(world, player);
   if (from === to) return;
+  for (const e of ownedUnits(world, player)) resizeUnitPool(world, e, from, to);
+  for (const e of vehicleIndex(world).ownedBy(player)) resizeUnitPool(world, e, from, to);
+}
+
+/** Resize `e`'s pool from the hitpoint rule `from` to `to`, in percent, keeping its health fraction. */
+function resizeUnitPool(world: World, e: Entity, from: number, to: number): void {
+  const health = world.tryGet(e, Health);
+  if (health === undefined || from === to) return;
   resizeUnitHealth(world, e, health.max, Math.max(1, Math.trunc((health.max * to) / from)));
 }

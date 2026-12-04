@@ -1,7 +1,7 @@
 import { buildingHitpointsFor } from '@open-northland/data';
 import { Building, diplomacyStance, Health, ownerOf } from '../../../../../components/index.js';
 import { contentIndex } from '../../../../../core/content-index.js';
-import type { Entity } from '../../../../../ecs/world.js';
+import type { Entity, World } from '../../../../../ecs/world.js';
 import { type HalfCellNode, nodeManhattan } from '../../../../../nav/halfcell.js';
 import type { NodeId } from '../../../../../nav/terrain/index.js';
 import { anchorNodeOf } from '../../../../ai-shared/node-geometry.js';
@@ -15,7 +15,7 @@ import {
 } from '../../../../readviews/index.js';
 import { interactionCell } from '../../../../settlers/targets/index.js';
 import { believedBuildings, rememberedBuildings } from '../../../knowledge/intel/index.js';
-import { fighterPoints } from '../../points.js';
+import { fighterPoints, unbuffedOf } from '../../points.js';
 import type { OperationEnv } from '../lifecycle.js';
 import { RAID_TOWER_CLEARANCE_NODES } from '../raid-target.js';
 
@@ -213,19 +213,21 @@ export function towersReaching(
 
 /**
  * The fire the seat believes covers `at`, in fighter points: each of the believed `sources` in reach
- * counts its whole room as archers of `tribe`'s house bow ({@link houseBow}), bare men weighed by
- * {@link fighterPoints}. Approximation: the room is taken as full and the archers as men who can be cut
- * down, where a shelter's people are reached only through its walls.
+ * counts its whole room as archers of `tribe`'s house bow ({@link houseBow}), bare men of `owner` weighed
+ * by {@link fighterPoints} at his side's match rules. Approximation: the room is taken as full and the
+ * archers as men who can be cut down, where a shelter's people are reached only through its walls.
  */
 export function believedFireAt(
+  world: World,
   ctx: SystemContext,
   sources: readonly FireSource[],
   at: HalfCellNode,
   tribe: number,
+  owner: number,
 ): number {
   const bow = houseBow(ctx.content, tribe);
   if (bow === undefined) return 0;
   let room = 0;
   for (const s of sourcesReaching(sources, at)) room += s.room;
-  return room * fighterPoints(ctx.content, bow, ARMOR_MATERIAL.NONE, NO_BLOCKING);
+  return room * fighterPoints(ctx.content, bow, ARMOR_MATERIAL.NONE, NO_BLOCKING, unbuffedOf(world, owner));
 }

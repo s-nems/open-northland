@@ -25,6 +25,7 @@ import { soldierOutfitGoods } from '../computer-player/military/outfit.js';
 import { settlementGrantGoods } from '../computer-player/workforce/grants.js';
 import { forgetAllOffenders } from '../conflict/offenders.js';
 import type { SystemContext } from '../context.js';
+import { followSeatControl } from '../match/strength-rules.js';
 import { defaultStance, MILITARY_MODE, seatLeftToMapAi } from '../readviews/stances.js';
 import { retireComputerCampaign, standDownAutonomousSorties, withdrawAiOrders } from './ai-lifecycle.js';
 import {
@@ -36,7 +37,8 @@ import {
 } from './assistant.js';
 
 /**
- * Update machine identity and controller permissions together with their standing orders.
+ * Update machine identity and controller permissions together with their standing orders, and the AI
+ * match rules the seat's units play by.
  * Counter publications, recruitment settings and campaigns are withdrawn when their required
  * permissions close. Shared defence remains active while map AI or autonomous military can run.
  * Returns the seat's orders that release what a stopped colony controller held; the caller applies them.
@@ -48,6 +50,7 @@ export function setAiControl(
 ): readonly PlayerCommand[] {
   const wasLeft = seatLeftToMapAi(world, command.player);
   const released = applyAiControl(world, ctx, command);
+  followSeatControl(world, command.player, command.enabled);
   if (!wasLeft && seatLeftToMapAi(world, command.player)) standFightersOnDefence(world, ctx, command.player);
   return released;
 }

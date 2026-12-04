@@ -54,8 +54,8 @@ export interface CustomRuleValues {
   childFoodUnits: number;
   /** How long a settler's childhood lasts, in percent of the standard. */
   childGrowthPct: number;
-  /** The slot bits of the seats the session started as machine players, whose units the AI rules
-   *  cover. Fixed at setup, so it already holds when the map's own units are placed. */
+  /** The slot bits of the machine seats, whose units the AI rules cover. Set at setup, so it already holds
+   *  when the map's own units are placed, then kept to the seats' control (`setAiRulesCover`). */
   aiSeats: number;
 }
 
@@ -154,6 +154,18 @@ export function setCustomRules(world: World, patch: CustomRulesPatch): void {
 /** Whether the AI rules cover `player`'s units: a seat the session started as a machine player. */
 export function aiRulesCover(world: World, player: number): boolean {
   return isValidPlayer(player) && (customRules.read(world).aiSeats & (1 << player)) !== 0;
+}
+
+/** Cover `player`'s units by the AI rules or release them, as the seat passes to the computer or to a
+ *  person; true when that changed the set. A world without custom rules keeps no set and writes nothing. */
+export function setAiRulesCover(world: World, player: number, covered: boolean): boolean {
+  if (!isValidPlayer(player) || world.lowestEntityWith(CustomRules) === null) return false;
+  if (aiRulesCover(world, player) === covered) return false;
+  const bit = 1 << player;
+  customRules.write(world, (rules) => {
+    rules.aiSeats = covered ? rules.aiSeats | bit : rules.aiSeats & ~bit;
+  });
+  return true;
 }
 
 /** The percent of the standard damage a unit of `owner` deals; standard for an ownerless one. */

@@ -1,4 +1,4 @@
-import { Building, Owner, Person } from '../../components/index.js';
+import { Building, Owner, Person, Settler } from '../../components/index.js';
 import { ONE } from '../../core/fixed.js';
 import type { Component, Entity, World } from '../../ecs/world.js';
 
@@ -159,6 +159,9 @@ export const ownedBuildings = createOwnedRoster(Building, 'ownedBuildings');
 /** The seat's people, canonical ascending-id order; claimed livestock carries an {@link Owner} too, so the
  *  {@link Person} key is what keeps the herd out of the seat's manpower. */
 export const ownedSettlers = createOwnedRoster(Person, 'ownedSettlers');
+
+/** The seat's people and animals, canonical ascending-id order. */
+export const ownedUnits = createOwnedRoster(Settler, 'ownedUnits');
 
 /** Whether the building's construction (or its latest upgrade) is complete. */
 export function isBuilt(world: World, e: Entity): boolean {

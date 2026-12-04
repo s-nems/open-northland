@@ -103,8 +103,10 @@ The custom rules play the standard game at null: `aiDamage` and `playerDamage` (
 `learningSlowdown` (2, 3, 5 or 10), `productionCost` (2 or 3), `childFood` (1, 3, 4 or 5 food units),
 `childGrowth` (50, 200, 300 or 500 percent) and `populationLimit` (a whole number from 10 to 9999). A percent
 of 100, a factor of 1 and a child's standard 2 food units are the standard game and travel as null. Each
-client sets them in the sim's `CustomRules` before the map places its units; the AI rules cover the seats
-the session starts as computer or map AI.
+client sets them in the sim's `CustomRules` before the map places its units. The AI rules cover the seats a
+computer or map AI controls now: a seat that changes hands, at a resumed save or a departed player's
+handover to the computer, takes the new side's damage, and its units' pools are resized to the new side's
+hitpoints, each keeping its health fraction.
 `seats` lists the world's seats in ascending order:
 
 | Field | Meaning |
