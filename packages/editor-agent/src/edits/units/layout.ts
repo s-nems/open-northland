@@ -70,6 +70,23 @@ interface Layout {
 const layouts = new WeakMap<Batch, Layout>();
 /** How many units each batch's creates add so far. */
 const createdOf = new WeakMap<Batch, number>();
+/** How many searches of each batch found fewer nodes than asked; each looked over its whole radius. */
+const missedOf = new WeakMap<Batch, number>();
+
+/** The most units one batch stands. An agent design value: a scenario's squads and buildings fit in a
+ *  few batches, and each unit's search reads the units the batch stood before it. */
+export const MAX_BATCH_UNITS = 500;
+/** The most searches of one batch that find no node, each over its whole radius, before the batch's
+ *  later placements are refused unsearched. An agent design value: one failed placement says what to
+ *  change, and the same mistake repeated says nothing more. */
+const MAX_MISSED_SEARCHES = 8;
+
+/** Whether `batch` may search again: fewer of its searches than {@link MAX_MISSED_SEARCHES} missed. */
+const searches = (batch: Batch): boolean => (missedOf.get(batch) ?? 0) < MAX_MISSED_SEARCHES;
+const missed = (batch: Batch): void => {
+  missedOf.set(batch, (missedOf.get(batch) ?? 0) + 1);
+};
+const UNSEARCHED = `${MAX_MISSED_SEARCHES} placements of this batch found no node already; fix those, then send this one again.`;
 
 /** The stored units the batch's ops take off their nodes: deleted, moved, or raised to another level. */
 function leavingIds(batch: Batch): ReadonlySet<string> {
@@ -95,6 +112,16 @@ function layoutOf(batch: Batch, placing: ReadyPlacing): Layout {
   const staying = left.length === 0 ? units : units.filter((unit) => !leaving.has(unit.id));
   const near = unitsNear(staying);
   const placed: Unit[] = [];
+  // The placed units by square, made again once more stand: a search reads them at every node it tries.
+  let placedNear = unitsNear(placed);
+  let indexed = 0;
+  const nearPlaced = (at: MapNode): readonly Unit[] => {
+    if (indexed !== placed.length) {
+      placedNear = unitsNear(placed);
+      indexed = placed.length;
+    }
+    return placedNear(at);
+  };
   const start =
     left.length === 0 ? placing.ground.start : (placing.ground.without?.(left) ?? placing.ground.start);
   const layout: Layout = {
@@ -105,7 +132,7 @@ function layoutOf(batch: Batch, placing: ReadyPlacing): Layout {
         ground: start,
         start: null,
         sails: placing.sails,
-        near: (at) => (placed.length === 0 ? near(at) : [...near(at), ...placed]),
+        near: (at) => (placed.length === 0 ? near(at) : [...near(at), ...nearPlaced(at)]),
       },
     },
     placed,
@@ -114,10 +141,14 @@ function layoutOf(batch: Batch, placing: ReadyPlacing): Layout {
   return layout;
 }
 
-/** Why `count` more units do not fit the scope's list of units. */
+/** Why `count` more units do not fit the scope's list of units, or one batch. */
 export function unitRoom(batch: Batch, count: number, path: JsonPath): Problem | null {
   const created = (createdOf.get(batch) ?? 0) + count;
   createdOf.set(batch, created);
+  if (created > MAX_BATCH_UNITS) {
+    const message = `the batch stands ${created} units with this op. A call stands at most ${MAX_BATCH_UNITS}: send the rest in another call.`;
+    return problem(path, 'tooManyUnits', message);
+  }
   if (batch.documents.script.units.length + created <= MAX_LONG_LIST_ENTRIES) return null;
   return problem(path, 'listFull', `The scope holds ${MAX_LONG_LIST_ENTRIES} units, as many as it takes.`);
 }
@@ -179,12 +210,17 @@ export function standOn(
       ? ''
       : `: ${qualifiedId(batch.map, batch.scope, refusal.by.id)} stands in its way`;
   const why = `${MISS_WORDS[miss ?? 'blocked']}${by}`;
-  const search = spotsNear(layout, standing.fitting, at, DEFAULT_MAX_DISTANCE, 1, null);
-  const [spot] = search.spots;
+  const search = searches(batch)
+    ? spotsNear(layout, standing.fitting, at, DEFAULT_MAX_DISTANCE, 1, null)
+    : null;
+  const [spot] = search?.spots ?? [];
+  if (search !== null && spot === undefined) missed(batch);
   const nearest =
-    spot === undefined
-      ? `No node within ${DEFAULT_MAX_DISTANCE} hexes takes it; find_spots looks further.`
-      : `Nearest node that takes it: ${spotText(spot)}; find_spots gives more.`;
+    search === null
+      ? 'find_spots gives nodes that take it.'
+      : spot === undefined
+        ? `No node within ${DEFAULT_MAX_DISTANCE} hexes takes it; find_spots looks further.`
+        : `Nearest node that takes it: ${spotText(spot)}; find_spots gives more.`;
   return problem(
     path,
     'cannotStand',
@@ -206,6 +242,7 @@ export function standNear(
   path: JsonPath,
 ): Parsed<readonly MapNode[]> {
   const count = ids.length;
+  if (!searches(batch)) return { ok: false, problems: [problem(path, 'notSearched', UNSEARCHED)] };
   const layout = layoutOf(batch, placing);
   const { fitting } = standing;
   const sails = fitting.kind === 'vehicle' && placing.sails(fitting.vehicle);
@@ -213,6 +250,7 @@ export function standNear(
   const continent = label === NO_CONTINENT ? null : label;
   const search = spotsNear(layout, fitting, anchor.node, maxDistance, count, continent);
   if (search.spots.length < count) {
+    missed(batch);
     const on = continent === null ? '' : ' on its continent';
     const found = count === 1 ? 'No node takes' : `Only ${search.spots.length} of ${count} nodes take`;
     const message = `${found} ${standing.text} within ${maxDistance} hexes of ${anchor.text}${on} (rejected: ${missCounts(search)}). Widen max_distance (at most ${MAX_DISTANCE}), use another near, or ask find_spots.`;

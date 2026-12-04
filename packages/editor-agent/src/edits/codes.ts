@@ -45,6 +45,8 @@ export const EDIT_CODES = {
   cannotStand:
     "A node the editor's placement does not take the unit on; the refusal names why and the nearest node that does.",
   noSpot: 'Fewer nodes within max_distance of the anchor take the unit than asked.',
+  notSearched: "A unit's placement left unsearched: earlier placements of the batch found no node.",
+  tooManyUnits: 'A batch that stands more units than one call takes.',
   noStart: 'A seat named as an anchor owns no unit in the scope, so it has no start.',
   noHouse: "The seat's people raise no building of that type.",
   labelTaken:

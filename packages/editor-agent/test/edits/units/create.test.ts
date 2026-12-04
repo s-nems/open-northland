@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { applyEdits } from '../../../src/edits/index.js';
+import { MAX_BATCH_UNITS } from '../../../src/edits/units/layout.js';
+import { MAX_UNIT_COUNT } from '../../../src/edits/units/value.js';
 import { createAgentSession } from '../../../src/session/index.js';
 import { agentMapPort, agentPorts } from '../../support/agent-map.js';
 import { handPlacement, terrainModel, terrainPorts } from '../../support/terrain-map.js';
+
+/** How many searches of one batch may find no node before the rest go unsearched, as the layout
+ *  keeps it. */
+const MISSED_SEARCHES = 8;
 
 const apply = (ops: readonly unknown[], ports = terrainPorts()) =>
   applyEdits(ports, createAgentSession(), { note: 'Units', ops });
@@ -74,6 +80,22 @@ describe('apply_edits creating units over the ground', () => {
       'ops[0].value.count  invalidValue  A building takes no count; it takes kind, seat, at, group, label, building, level.',
       `ops[1].value.count  invalidValue  got ${huge}. count takes 1 to 50 people.`,
     ]);
+  });
+
+  it('stops searching once a batch missed too often, and refuses more units than a call stands', async () => {
+    const squads = (count: number, at: object = { near: 'p1' }) =>
+      Array.from({ length: count }, () => person(at, { count: MAX_UNIT_COUNT }));
+    const missed = await apply(squads(MISSED_SEARCHES + 1, { near: 'p1', max_distance: 0 }));
+    const rows = body(missed.text);
+    expect(rows[0]).toMatch(/^ops\[0\]\.value\.at {2}noSpot {2}Only 1 of 50 nodes take a person/u);
+    expect(rows.at(-1)).toBe(
+      `ops[${MISSED_SEARCHES}].value.at  notSearched  ${MISSED_SEARCHES} placements of this batch found no node already; fix those, then send this one again.`,
+    );
+
+    const crowd = await apply(squads(MAX_BATCH_UNITS / MAX_UNIT_COUNT + 1));
+    expect(body(crowd.text)).toContain(
+      `ops[${MAX_BATCH_UNITS / MAX_UNIT_COUNT}]  tooManyUnits  the batch stands ${MAX_BATCH_UNITS + MAX_UNIT_COUNT} units with this op. A call stands at most ${MAX_BATCH_UNITS}: send the rest in another call.`,
+    );
   });
 
   it('stands a person halfway along the walk between two anchors, as find_spots starts there', async () => {
