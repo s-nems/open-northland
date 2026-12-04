@@ -1,5 +1,5 @@
 import { MAX_VERSION_LABEL_CHARS, versionEnvelopeOf } from '@open-northland/map-format';
-import { safeFileStem } from './file-name.js';
+import { foldedFileName, safeFileStem } from './file-name.js';
 import { readMapZipMeta } from './map-zip.js';
 
 /** Why the editor made a version on its own: the first change of an editing session, or before a
@@ -43,8 +43,8 @@ export const AUTO_VERSIONS_FOLDER = 'Auto';
 export const VERSION_NAME_SEPARATOR = '/';
 export const VERSION_EXTENSION = '.zip';
 /** The longest title and label a version's file name keeps, each in code points: a design value that
- *  keeps a path under a deep profile and a 128-character map id within Windows' 260 characters. */
-const MAX_LABEL_NAME_CHARS = 60;
+ *  keeps a version's path under a deep profile within Windows' 260 characters. */
+export const MAX_LABEL_NAME_CHARS = 60;
 /** The most UTF-8 bytes a version's file name takes before a copy's ` (n)` and its extension: the
  *  common file systems' 255 with room for both. */
 const MAX_NAME_STEM_BYTES = 240;
@@ -84,7 +84,7 @@ function versionFactsOf(meta: unknown): MapVersionFacts | null {
 }
 
 /** The title a meta document as JSON gives in the map's own language; null without one. */
-function ownTitleOf(meta: Readonly<Record<string, unknown>>): string | null {
+export function ownTitleOf(meta: Readonly<Record<string, unknown>>): string | null {
   const { title, language } = meta;
   const own = isRecord(title) && typeof language === 'string' ? title[language] : undefined;
   return typeof own === 'string' && own.length > 0 ? own : null;
@@ -158,16 +158,13 @@ export function autoVersionName(madeAt: Date, reason: AutoVersionReason): string
   return `${AUTO_VERSIONS_FOLDER}${VERSION_NAME_SEPARATOR}${day} ${time} ${AUTO_REASON_WORDS[reason]}${VERSION_EXTENSION}`;
 }
 
-/** A name as the file systems that fold case and Unicode forms compare it. */
-const folded = (name: string): string => name.normalize('NFC').toLowerCase();
-
 /** `name`, or the first of `name (2)`, `name (3)`, ... that none of `taken` holds, case and Unicode
  *  forms folded as macOS and Windows fold them. */
 export function freeVersionName(name: string, taken: Iterable<string>): string {
-  const held = new Set([...taken].map(folded));
+  const held = new Set([...taken].map(foldedFileName));
   const stem = name.endsWith(VERSION_EXTENSION) ? name.slice(0, -VERSION_EXTENSION.length) : name;
   let free = name;
-  for (let copy = 2; held.has(folded(free)); copy++) free = `${stem} (${copy})${VERSION_EXTENSION}`;
+  for (let copy = 2; held.has(foldedFileName(free)); copy++) free = `${stem} (${copy})${VERSION_EXTENSION}`;
   return free;
 }
 

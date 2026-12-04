@@ -12,6 +12,11 @@ const DOT = '.';
 
 const allowed = (char: string): boolean => !CONTROL.test(char) && !NOT_IN_FILE_NAMES.has(char);
 
+/** A name as the file systems that fold case and Unicode forms compare it, as macOS and Windows do. */
+export function foldedFileName(name: string): string {
+  return name.normalize('NFC').toLowerCase();
+}
+
 /** Whether Windows reads `stem`, a name's part before its first dot, as a device. */
 export function isDeviceName(stem: string): boolean {
   return DEVICE_NAMES.test(stem);
