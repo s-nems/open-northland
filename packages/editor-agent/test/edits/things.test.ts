@@ -1,4 +1,5 @@
-import { MAX_LABEL_CHARS, MAX_TEXT_CHARS, TextsDocument } from '@open-northland/map-format';
+import { MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
+import { MAX_LABEL_CHARS, MAX_TEXT_CHARS, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../src/edits/index.js';
@@ -218,5 +219,18 @@ describe('apply_edits on the things rules name', () => {
       'setSignal',
       'switchOnRule',
     ]);
+  });
+
+  it('refuses a tribute or signal once every slot of the game is held, saying a deletion frees one', async () => {
+    const script = rulesScript();
+    const tributes = Array.from({ length: MISSION_TRIBUTE_SLOTS }, (_, slot) => ({ id: `tr${slot}` }));
+    const full = ScriptDocument.parse({ ...script, tributes });
+    const reply = await apply(agentPorts(agentMapPort(agentModel(full, { subMaps: false }))), {
+      note: 'One more',
+      ops: [{ op: 'create', type: 'tribute', value: { label: 'Toll' } }],
+    });
+    expect(reply.text).toContain(
+      `ops[0]  noFreeSlot  No slot is left for a new tribute: the game has ${MISSION_TRIBUTE_SLOTS} and the scope's tributes hold them all.`,
+    );
   });
 });

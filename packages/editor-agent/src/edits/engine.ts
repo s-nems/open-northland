@@ -211,7 +211,15 @@ function allocate(
     taken.set(space, own);
     const [id, ...rest] = newIds(ids, own) ?? [];
     if (id === undefined) {
-      problems.push(problem(['ops', op.index], 'noFreeId', `The ${op.type} ids of the scope ran out.`));
+      problems.push(
+        ids.slots === undefined
+          ? problem(['ops', op.index], 'noFreeId', `The ${op.type} ids of the scope ran out.`)
+          : problem(
+              ['ops', op.index],
+              'noFreeSlot',
+              `No slot is left for a new ${op.type}: the game has ${ids.slots} and the scope's ${op.type}s hold them all. Deletions apply after creates, so a ${op.type} deleted in a call frees its slot for the next call.`,
+            ),
+      );
       continue;
     }
     own.push(id, ...rest);

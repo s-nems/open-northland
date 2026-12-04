@@ -1,9 +1,7 @@
-import { MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import type { ModelPart } from '@open-northland/editor/model';
 import { deleteFromScript, type ScriptThing, setThingLabel } from '@open-northland/editor/rules';
 import {
   type Group,
-  idNumber,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   type Place,
@@ -166,40 +164,26 @@ const ROOM_LIST: Readonly<Record<ThingType, RoomList>> = {
   tribute: 'tributes',
 };
 
-/** The slots the game has for each slotted list. */
-const SLOTS: Readonly<Partial<Record<RoomList, number>>> = {
-  signals: MAP_AI_CONDITION_SLOTS,
-  tributes: MISSION_TRIBUTE_SLOTS,
+/** The most entries each list a create may fill holds; a signal's or tribute's slots run out first,
+ *  which the allocation of its id refuses. */
+const ROOMS: Readonly<Record<RoomList, number>> = {
+  places: MAX_LONG_LIST_ENTRIES,
+  groups: MAX_LONG_LIST_ENTRIES,
+  signals: MAX_LIST_ENTRIES,
+  tributes: MAX_LIST_ENTRIES,
 };
 
-/** How many new things `list` of `script` takes: its room left, and for a slotted list its free slots. */
-function roomOf(script: ScriptDocument, list: RoomList): number {
-  const rows: readonly { readonly id: string }[] = script[list];
-  const slots = SLOTS[list];
-  if (slots === undefined) return MAX_LONG_LIST_ENTRIES - rows.length;
-  const taken = new Set(rows.map((row) => idNumber(row.id)).filter((slot) => slot < slots));
-  return Math.min(MAX_LIST_ENTRIES - rows.length, slots - taken.size);
-}
-
-/** Why one more create of `type` does not fit: its list is full, or every slot is taken. Deletions of
- *  the same batch apply after its creates, so they free nothing for them. */
+/** Why one more create of `type` does not fit: its list is full. Deletions of the same batch apply
+ *  after its creates, so they free nothing for them. */
 export function roomProblem(batch: Batch, type: ThingType, index: number): Problem | null {
   const list = ROOM_LIST[type];
   const counts = createsOf.get(batch) ?? new Map<string, number>();
   createsOf.set(batch, counts);
   const count = (counts.get(list) ?? 0) + 1;
   counts.set(list, count);
-  if (count <= roomOf(batch.documents.script, list)) return null;
-  const slots = SLOTS[list];
-  if (slots === undefined) {
-    return problem(
-      ['ops', index],
-      'listFull',
-      `The scope holds ${MAX_LONG_LIST_ENTRIES} ${list}, as many as it takes.`,
-    );
-  }
-  const message = `No slot is left for a new ${type}: the game has ${slots} slots and a scope at most ${MAX_LIST_ENTRIES} ${list}.`;
-  return problem(['ops', index], 'noFreeSlot', message);
+  const room = ROOMS[list];
+  if (count <= room - batch.documents.script[list].length) return null;
+  return problem(['ops', index], 'listFull', `The scope holds ${room} ${list}, as many as it takes.`);
 }
 
 /** Notes a thing's edit in the draft. */
@@ -272,9 +256,8 @@ function deleteThing(type: ThingType, extra?: (id: string, batch: Batch) => User
 export interface ThingSpec {
   readonly type: ThingType;
   readonly target: RefTarget;
-  readonly prefix: string;
-  /** How a create numbers its id, where the prefix and the stored ids of the type do not say it. */
-  readonly newId?: EntityHandler['newId'];
+  /** How a create numbers its id: `prefix` past the largest id of the type, or as `newId` says. */
+  readonly ids: { readonly prefix: string } | { readonly newId: EntityHandler['newId'] };
   readonly named?: EntityHandler['named'];
   /** The thing as a stale refusal prints it to retry with. */
   view(row: ThingRow): Readonly<Record<string, unknown>>;
@@ -288,18 +271,20 @@ export interface ThingSpec {
 
 const WHAT: Readonly<Partial<Record<TouchChange, string>>> = { created: 'new', patched: 'changed' };
 
+/** The `newId` of a thing type whose spec numbers its ids as `ids` says. */
+function newIdOf(ids: ThingSpec['ids'], type: ThingType): EntityHandler['newId'] {
+  if ('newId' in ids) return ids.newId;
+  const { prefix } = ids;
+  return (_op, documents) => ({ prefix, taken: rowsOf(documents.script, type).map((row) => row.id) });
+}
+
 /** The handler of a script thing type: ids, etags, the result's line and the delete op it shares. */
 export function thingHandler(spec: ThingSpec): EntityHandler {
   const { type } = spec;
   return {
     target: spec.target,
     ...(spec.named === undefined ? {} : { named: spec.named }),
-    newId:
-      spec.newId ??
-      ((_op, documents) => ({
-        prefix: spec.prefix,
-        taken: rowsOf(documents.script, type).map((row) => row.id),
-      })),
+    newId: newIdOf(spec.ids, type),
     stored: (documents) => new Map(rowsOf(documents.script, type).map((row) => [row.id, row])),
     etag(documents, id) {
       const row = rowOf(documents.script, type, id);

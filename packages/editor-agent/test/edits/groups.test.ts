@@ -1,3 +1,4 @@
+import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../src/edits/index.js';
@@ -93,5 +94,25 @@ describe('a group with members', () => {
     expect(numbered.text).toContain(
       'ops[0].value.number  serverAssigned  got key "number". The server assigns a group\'s number, the number its new id carries; the answer prints the id.',
     );
+  });
+
+  it('never numbers a new group as the keep number', async () => {
+    const script = rulesScript();
+    const ports = agentPorts(
+      agentMapPort(
+        agentModel(
+          ScriptDocument.parse({ ...script, groups: [...script.groups, { id: 'gp12344', kind: 'people' }] }),
+          { subMaps: false },
+        ),
+      ),
+    );
+    const create = (kind: string, as: string) => ({ op: 'create', type: 'group', as, value: { kind } });
+    const reply = await apply(ports, [
+      create('people', '$a'),
+      create('vehicles', '$b'),
+      create('people', '$c'),
+    ]);
+    expect(reply.isError, reply.text).toBe(false);
+    expect(reply.text).toContain('names: $a=gp12346, $b=gv12347, $c=gp12348');
   });
 });

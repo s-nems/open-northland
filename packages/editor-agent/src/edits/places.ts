@@ -203,7 +203,7 @@ function placeHandler(kind: PlaceKind): EntityHandler {
   return thingHandler({
     type: kind,
     target: 'place',
-    prefix: PREFIXES[kind],
+    ids: { prefix: PREFIXES[kind] },
     named: () => ({ target: 'place', kind }),
     view(row) {
       if (!isPlace(row)) return {};

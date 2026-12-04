@@ -77,12 +77,13 @@ function slottedHandler(type: Slotted, prefix: string) {
   return thingHandler({
     type,
     target: type,
-    prefix,
-    newId: (_op, documents) => ({
-      prefix,
-      taken: rowsOf(documents.script, type).map((row) => row.id),
-      slots: SLOTS[type],
-    }),
+    ids: {
+      newId: (_op, documents) => ({
+        prefix,
+        taken: rowsOf(documents.script, type).map((row) => row.id),
+        slots: SLOTS[type],
+      }),
+    },
     view: (row) => (row.label === undefined ? {} : { label: row.label }),
     describe: (row) => `${type} slot ${idNumber(row.id)}${labelText(row.label)}`,
     create: create(type),

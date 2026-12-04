@@ -211,16 +211,17 @@ const NUMBERED_APART: Readonly<Record<GroupKind, readonly GroupKind[]>> = {
 export const GROUP_HANDLER = thingHandler({
   type: 'group',
   target: 'people',
-  prefix: GROUP_ID_PREFIXES.people,
-  newId(op, documents) {
-    const kind = createdKind(op);
-    const kinds = [kind, ...NUMBERED_APART[kind]];
-    return {
-      prefix: GROUP_ID_PREFIXES[kind],
-      taken: documents.script.groups.filter((group) => kinds.includes(group.kind)).map((group) => group.id),
-      space: [...kinds].sort().join('+'),
-      skip: KEEP_GROUP_NUMBER,
-    };
+  ids: {
+    newId(op, documents) {
+      const kind = createdKind(op);
+      const kinds = [kind, ...NUMBERED_APART[kind]];
+      return {
+        prefix: GROUP_ID_PREFIXES[kind],
+        taken: documents.script.groups.filter((group) => kinds.includes(group.kind)).map((group) => group.id),
+        space: [...kinds].sort().join('+'),
+        skip: KEEP_GROUP_NUMBER,
+      };
+    },
   },
   named(op) {
     const kind = op.op === 'create' ? op.value?.[KIND] : undefined;
