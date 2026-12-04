@@ -102,6 +102,20 @@ describe('the agent anchor', () => {
     expect(anchor.steps()).toBeNull();
   });
 
+  it('anchors anew at a write when none of the agent steps since the anchor stands', () => {
+    const history = createHistory(UNLIMITED);
+    const map = fakeMap();
+    const anchor = createAgentAnchor(history);
+    anchor.wrote(step(history, map, 1));
+    history.undo();
+    // The player's own steps after undoing the agent's are no part of its chat.
+    for (const value of [2, 3, 4]) step(history, map, value);
+    anchor.wrote(step(history, map, 5));
+    expect(anchor.steps()).toEqual({ agent: 1, player: 0 });
+    anchor.rollBack();
+    expect(map.applied).toEqual([2, 3, 4]);
+  });
+
   it('lets the anchor go on clear', () => {
     const history = createHistory(UNLIMITED);
     const map = fakeMap();

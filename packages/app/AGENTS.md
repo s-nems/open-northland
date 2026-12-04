@@ -159,9 +159,10 @@ Paths below are under `editor/`.
   for it in a worker of its own, one scope at a time. Its writes wait for what the player holds open
   (a history group, an editor dialog, typing, a pressed pointer, a held editor) and are then refused.
 - The agent's writes are ordinary steps of the map's one history. The page holds its newest calls
-  and an anchor, the state before its first step since the switch went on, the map opened or the
-  last rollback (`agent/activity.ts`, `agent/anchor.ts`), in memory only. The AI popover undoes to
-  the anchor as one gesture, the player's steps between included, and „Przywróć” redoes it all.
+  and an anchor, the state before its first step since the switch went on, the map opened, the last
+  rollback or the player undid all its steps (`agent/activity.ts`, `agent/anchor.ts`), in memory
+  only. The AI popover undoes to the anchor as one gesture, the player's steps between included, and
+  „Przywróć” redoes it all.
 - A client's steps in the AI popover (`agent-panel/clients.ts`) follow that client's own current
   documentation for a local Streamable HTTP server; a client that runs servers only over stdio gets
   no tab unless the shell's proxy serves it (Claude Desktop, through the saved extension).

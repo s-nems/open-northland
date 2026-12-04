@@ -25,7 +25,8 @@ export interface RolledBack {
  * agent's first step while none is held. A chat is everything the agent changed since then, whatever
  * the player did in between. The anchor is let go by `clear` (the switch went off, the map closed, a
  * rollback ran); one the history can no longer undo to (the step limit, a dropped redo) offers no
- * rollback and is replaced at the agent's next step.
+ * rollback, and the agent's next step takes its place, as it does when none of the agent's steps since
+ * the anchor stands.
  */
 export interface AgentAnchor {
   /** Whether an anchor is held, reachable or not. */
@@ -63,7 +64,9 @@ export function createAgentAnchor(history: History): AgentAnchor {
     },
     wrote({ before, after }) {
       for (const state of agentStates) if (history.stepsTo(state) === null) agentStates.delete(state);
-      if (anchor === null || history.undosTo(anchor) === null) {
+      // No step of the agent's before this one stands since the anchor: the player's steps since it are
+      // no part of a chat, and this step starts one.
+      if (steps() === null) {
         anchor = before;
         agentStates = new Set();
       }
