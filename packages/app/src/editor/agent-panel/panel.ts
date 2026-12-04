@@ -160,7 +160,10 @@ export function createAgentPanel(deps: AgentPanelDeps): AgentPanel {
     if (view.address !== liveAddress) {
       liveAddress = view.address;
       if (view.address !== null) {
-        addressRow.replaceChildren(addressLabel, codeBlock(view.address, words, 'editor-agent__address-code'));
+        addressRow.replaceChildren(
+          addressLabel,
+          codeBlock(view.address, words, 'editor-agent__address-code'),
+        );
         connect.show(view.address);
       }
     }
