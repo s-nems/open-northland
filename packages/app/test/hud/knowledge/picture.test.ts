@@ -85,47 +85,6 @@ describe('buildingPicture', () => {
     expect(buildingPicture(ir, COLOSSUS, VIKING)).toHaveLength(2);
   });
 
-  it('takes the look of the pair whose parts resolve', () => {
-    const ir = {
-      ...looks(
-        { editName: 'wonder', stageLevels: [1] },
-        { editName: 'front', stageLevels: [1], variant: 'front' },
-      ),
-      buildingBobs: [row(1, 2), { ...row(1, 4), editName: 'front' }],
-      buildingLandscapeOverlays: [
-        {
-          tribeId: WONDER_TRIBE,
-          typeId: COLOSSUS,
-          level: 1,
-          slot: 0,
-          x: 0,
-          y: 0,
-          landscape: 'lost',
-          editName: 'wonder',
-        },
-        {
-          tribeId: WONDER_TRIBE,
-          typeId: COLOSSUS,
-          level: 1,
-          slot: 0,
-          x: 0,
-          y: 0,
-          landscape: 'plants',
-          editName: 'front',
-        },
-      ],
-      landscapeGfx: [
-        {
-          editName: 'plants',
-          bmd: 'bobs/a.bmd',
-          paletteName: 'b',
-          frames: [{ state: 1, bobIds: [LIGHT_BOB] }],
-        },
-      ],
-    } as unknown as ContentIr;
-    expect(buildingPicture(ir, COLOSSUS, VIKING)?.map((layer) => layer.bob)).toEqual([4, LIGHT_BOB]);
-  });
-
   it('gives a type nothing draws no picture', () => {
     expect(buildingPicture({} as ContentIr, COLOSSUS, VIKING)).toBeNull();
   });

@@ -34,9 +34,8 @@ function setsFor(ir: ContentIr, tribe: number): string[] {
 /**
  * A building's finished picture: its pair's default look at its last stage (a wonder's earlier stages are
  * its scaffold, the Colossus's a plank, Zeus a pair of legs) with every landscape part that stage's record
- * names, as a wonder stands finished on the map. Of two looks of the pair at one level the fuller wins: the
- * Gardens' oblique record names its plants by a name no landscape record carries, and the frontal one keeps
- * them. A type the tribe's set does not hold takes the first other set's. Null when no record draws it.
+ * names, as a wonder stands finished on the map. A type the tribe's set does not hold takes the first
+ * other set's. Null when no record draws it.
  */
 export function buildingPicture(
   ir: ContentIr,
@@ -44,18 +43,14 @@ export function buildingPicture(
   tribe: number,
 ): readonly PictureLayer[] | null {
   for (const set of setsFor(ir, tribe)) {
-    const pair = (ir.buildingLooks ?? []).filter((look) => look.set === set && look.typeId === typeId);
-    const main = defaultLook(pair);
-    const level = main?.stageLevels.at(-1);
-    if (main === undefined || level === undefined) continue;
-    let fullest: readonly PictureLayer[] | null = null;
-    for (const look of [main, ...pair.filter((other) => other !== main)]) {
-      if (look.stageLevels.at(-1) !== level) continue;
-      const house = { typeId, tribe: look.record.tribeId, editName: look.record.editName, level };
-      const layers = houseRecordPicture(ir, house);
-      if (layers !== null && layers.length > (fullest?.length ?? 0)) fullest = layers;
-    }
-    if (fullest !== null) return fullest;
+    const look = defaultLook(
+      (ir.buildingLooks ?? []).filter((each) => each.set === set && each.typeId === typeId),
+    );
+    const level = look?.stageLevels.at(-1);
+    if (look === undefined || level === undefined) continue;
+    const house = { typeId, tribe: look.record.tribeId, editName: look.record.editName, level };
+    const layers = houseRecordPicture(ir, house);
+    if (layers !== null) return layers;
   }
   return null;
 }
