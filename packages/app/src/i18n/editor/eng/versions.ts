@@ -14,6 +14,7 @@ export const versions = {
     action: 'Save version',
     tip: 'Saves the map and keeps it as a version under this name',
     empty: 'Type a name for the version.',
+    notLine: 'A version name is one line of plain text.',
     long: {
       one: 'A version name has at most {count} character.',
       few: 'A version name has at most {count} characters.',
@@ -83,7 +84,6 @@ export const versions = {
     trash: 'The version goes to the system trash.',
     permanent: 'The version is deleted for good. This cannot be undone.',
     confirm: 'Delete',
-    cancel: 'Cancel',
   },
   toast: {
     named: 'Saved the version "{version}".',

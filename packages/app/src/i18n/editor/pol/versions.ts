@@ -16,6 +16,7 @@ export const versions = {
     action: 'Zapisz wersję',
     tip: 'Zapisuje mapę i zachowuje ją jako wersję o tej nazwie',
     empty: 'Wpisz nazwę wersji.',
+    notLine: 'Nazwa wersji to jeden wiersz zwykłego tekstu.',
     long: {
       one: 'Nazwa wersji może mieć najwyżej {count} znak.',
       few: 'Nazwa wersji może mieć najwyżej {count} znaki.',
@@ -84,7 +85,6 @@ export const versions = {
     trash: 'Wersja trafi do kosza systemu.',
     permanent: 'Wersja zniknie na zawsze. Tego nie da się cofnąć.',
     confirm: 'Usuń',
-    cancel: 'Anuluj',
   },
   toast: {
     named: 'Zapisano wersję „{version}”.',

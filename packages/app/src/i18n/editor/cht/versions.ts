@@ -16,6 +16,7 @@ export const versions = {
     action: '儲存版本',
     tip: '儲存地圖，並以此名稱保留為一個版本',
     empty: '請輸入版本名稱。',
+    notLine: '版本名稱只能是一行純文字。',
     long: {
       one: '版本名稱最多 {count} 個字元。',
       few: '版本名稱最多 {count} 個字元。',
@@ -81,7 +82,6 @@ export const versions = {
     trash: '該版本會移到系統資源回收筒。',
     permanent: '該版本將被永久刪除，無法復原。',
     confirm: '刪除',
-    cancel: '取消',
   },
   toast: {
     named: '已儲存版本「{version}」。',

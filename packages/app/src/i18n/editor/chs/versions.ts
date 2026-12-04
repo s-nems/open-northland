@@ -16,6 +16,7 @@ export const versions = {
     action: '保存版本',
     tip: '保存地图，并以此名称保留为一个版本',
     empty: '请输入版本名称。',
+    notLine: '版本名称只能是一行纯文本。',
     long: {
       one: '版本名称最多 {count} 个字符。',
       few: '版本名称最多 {count} 个字符。',
@@ -81,7 +82,6 @@ export const versions = {
     trash: '该版本会移到系统回收站。',
     permanent: '该版本将被永久删除，无法撤销。',
     confirm: '删除',
-    cancel: '取消',
   },
   toast: {
     named: '已保存版本“{version}”。',

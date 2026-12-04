@@ -16,6 +16,7 @@ export const versions = {
     action: 'Salva versione',
     tip: 'Salva la mappa e la conserva come versione con questo nome',
     empty: 'Scrivi un nome per la versione.',
+    notLine: 'Il nome di una versione è una sola riga di testo semplice.',
     long: {
       one: 'Il nome di una versione ha al massimo {count} carattere.',
       few: 'Il nome di una versione ha al massimo {count} caratteri.',
@@ -84,7 +85,6 @@ export const versions = {
     trash: 'La versione finisce nel cestino del sistema.',
     permanent: 'La versione viene eliminata per sempre. Non si può annullare.',
     confirm: 'Elimina',
-    cancel: 'Annulla',
   },
   toast: {
     named: 'Versione «{version}» salvata.',

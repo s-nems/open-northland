@@ -1,4 +1,5 @@
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
+import { parseRoomMapVersion } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import {
   beforeRestoreVersion,
@@ -162,6 +163,21 @@ describe("the versions panel's messages", () => {
     expect(labelProblem('   ', words.versions, TAG)).toBe(words.versions.name.empty);
     expect(labelProblem('x'.repeat(65), words.versions, TAG)).toContain('64');
     expect(labelProblem(` ${'x'.repeat(64)} `, words.versions, TAG)).toBeNull();
+  });
+
+  it('refuses a label of more than one printable line, as the network does', () => {
+    for (const label of ['4.0', 'Wersja zimowa', '版本 2', '4.0\nbis', 'a\u0007b', '\u202e1.0', 'a\u2028b']) {
+      const announced = (() => {
+        try {
+          parseRoomMapVersion({ label, changed: false }, 'label');
+          return true;
+        } catch {
+          return false;
+        }
+      })();
+      expect([label, labelProblem(label, words.versions, TAG) === null]).toEqual([label, announced]);
+    }
+    expect(labelProblem('4.0\tbis', words.versions, TAG)).toBe(words.versions.name.notLine);
   });
 
   it('tells a label saved without its kept copy apart from a version kept', () => {

@@ -17,6 +17,7 @@ export const versions = {
     action: 'Version speichern',
     tip: 'Speichert die Karte und bewahrt sie als Version unter diesem Namen auf',
     empty: 'Gib einen Namen für die Version ein.',
+    notLine: 'Ein Versionsname ist eine Zeile einfacher Text.',
     long: {
       one: 'Ein Versionsname hat höchstens {count} Zeichen.',
       few: 'Ein Versionsname hat höchstens {count} Zeichen.',
@@ -86,7 +87,6 @@ export const versions = {
     trash: 'Die Version kommt in den Papierkorb des Systems.',
     permanent: 'Die Version wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.',
     confirm: 'Löschen',
-    cancel: 'Abbrechen',
   },
   toast: {
     named: 'Version „{version}“ gespeichert.',

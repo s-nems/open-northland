@@ -386,20 +386,13 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     });
   }
 
-  /** „Cofnij przywrócenie”: restores the version the newest restore kept of the map before it, at once,
-   *  since that restore keeps the map as it is now in its turn. */
-  async function undoRestore(): Promise<void> {
-    const before = beforeRestoreVersion(await versions.list());
-    if (before === undefined) toast(own.failure.missing);
-    else await restore(before.name);
-  }
-
   async function noticeOf(name: string): Promise<{ readonly text: string; readonly actions: ToastActions }> {
     const entries = await versions.list();
+    const before = beforeRestoreVersion(entries);
+    // „Cofnij przywrócenie” restores the version this restore kept, at once, since that restore keeps
+    // the map as it is now in its turn; one removed since answers `missing`, never an older one.
     const undo =
-      beforeRestoreVersion(entries) === undefined
-        ? []
-        : [{ label: own.restored.undo, run: () => void undoRestore() }];
+      before === undefined ? [] : [{ label: own.restored.undo, run: () => void restore(before.name) }];
     return {
       text: restoredNotice(entries, name, own, tag),
       actions: [...undo, ...(dialog === null ? [{ label: own.restored.show, run: show }] : [])],

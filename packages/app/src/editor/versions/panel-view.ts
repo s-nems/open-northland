@@ -168,13 +168,17 @@ export function restoredNotice(
   });
 }
 
+/** The label a room announces to its members: one line without control, format or bidi characters,
+ *  as the network takes it (`parseRoomMapVersion`). The map format itself bounds only the length. */
+const ONE_PRINTABLE_LINE = /^[^\p{C}\p{Zl}\p{Zp}]+$/u;
+
 /** Why `label` names no version, said at the field; null for a label it takes once trimmed. */
 export function labelProblem(label: string, words: EditorMessages['versions'], tag: string): string | null {
   const trimmed = label.trim();
   if (trimmed.length === 0) return words.name.empty;
-  return trimmed.length > MAX_VERSION_LABEL_CHARS
-    ? countText(words.name.long, MAX_VERSION_LABEL_CHARS, tag)
-    : null;
+  if (trimmed.length > MAX_VERSION_LABEL_CHARS)
+    return countText(words.name.long, MAX_VERSION_LABEL_CHARS, tag);
+  return ONE_PRINTABLE_LINE.test(trimmed) ? null : words.name.notLine;
 }
 
 /** The question before a save under `label` replaces `replaced`, the named versions of that label. */
