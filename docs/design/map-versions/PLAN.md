@@ -97,6 +97,9 @@ long as versions are separate zips keyed by map id; stage 3 then only moves them
 - The internal store is located only in `packages/desktop/src/paths.ts`.
 - "Open maps folder": the page asks, the shell resolves the path (`shell.openPath`, as the unreadable
   maps button does); no path reaches the page.
+- Handoff: folder store, journal, digest revisions, trash delete, rename at close and "Open maps
+  folder" are done (`packages/desktop/src/maps/folders/`). Left: the scan (`load` in its `store.ts`),
+  unreadable listing, duplicate ids, dropped zips, stat before open, and a list refresh after a relist.
 
 ## Orchestration
 
