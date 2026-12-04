@@ -18,7 +18,11 @@ export const agent = {
   claudeCode: 'Claude Code: im Terminal ausführen.',
   codex: 'Codex CLI: in ~/.codex/config.toml eintragen.',
   cursor: 'Cursor: diesen Eintrag in ~/.cursor/mcp.json ergänzen.',
-  claudeDesktop: 'Claude Desktop kann sich mit dieser Version noch nicht verbinden.',
+  claudeDesktop:
+    'Claude Desktop: Speichere die Erweiterung, öffne die Datei dann per Doppelklick oder ziehe sie in das Fenster von Claude Desktop und bestätige die Installation.',
+  saveExtension: 'Erweiterung für Claude Desktop speichern',
+  extensionSaved: '{name} gespeichert.',
+  extensionFailed: 'Die Erweiterung konnte nicht gespeichert werden.',
   copy: 'Kopieren',
   copied: 'Kopiert',
   copyFailed: 'Kopieren fehlgeschlagen. Markiere den Text und kopiere ihn selbst.',

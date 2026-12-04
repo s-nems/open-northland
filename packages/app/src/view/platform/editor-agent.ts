@@ -17,6 +17,12 @@ export interface EditorAgentStatus {
   readonly failed?: EditorAgentFailure;
 }
 
+/** How saving the Claude Desktop extension ended: the file's name, the player's cancel, or a failure. */
+export type ClaudeExtensionSave =
+  | { readonly kind: 'saved'; readonly name: string }
+  | { readonly kind: 'cancelled' }
+  | { readonly kind: 'failed' };
+
 /** `window.desktop.editorAgent`: the shell's local server an AI agent calls the editor's tools through.
  *  The page serves every call; the shell sends one at a time. */
 export interface DesktopEditorAgent {
@@ -26,6 +32,8 @@ export interface DesktopEditorAgent {
   setEnabled(on: boolean): Promise<EditorAgentStatus>;
   /** Calls `listener` with each new status; the answer stops it. */
   subscribe(listener: (status: EditorAgentStatus) => void): () => void;
+  /** Asks the player where to save the extension that connects Claude Desktop, and saves it there. */
+  saveClaudeExtension(): Promise<ClaudeExtensionSave>;
 }
 
 /** What answers the agent's calls while a map is open in the editor. */

@@ -18,7 +18,11 @@ export const agent = {
   claudeCode: 'Claude Code: esegui questo comando nel terminale.',
   codex: 'Codex CLI: aggiungi questo a ~/.codex/config.toml.',
   cursor: 'Cursor: aggiungi questa voce a ~/.cursor/mcp.json.',
-  claudeDesktop: 'Claude Desktop non può ancora collegarsi a questa versione.',
+  claudeDesktop:
+    "Claude Desktop: salva l'estensione, poi fai doppio clic sul file o trascinalo nella finestra di Claude Desktop e conferma l'installazione.",
+  saveExtension: "Salva l'estensione per Claude Desktop",
+  extensionSaved: '{name} salvato.',
+  extensionFailed: "Impossibile salvare l'estensione.",
   copy: 'Copia',
   copied: 'Copiato',
   copyFailed: 'Copia non riuscita. Seleziona il testo e copialo tu.',

@@ -156,8 +156,17 @@
   grid-column: 1 / -1;
   color: var(--warning);
 }
+.on-hud .editor-agent__save {
+  justify-self: start;
+  min-height: var(--editor-min-target);
+  padding: 4px 10px;
+}
+.on-hud .editor-agent__saved--failed {
+  color: var(--warning);
+}
 .on-hud .editor-agent__copy-failed[hidden],
-.on-hud .editor-agent__notice[hidden] {
+.on-hud .editor-agent__notice[hidden],
+.on-hud .editor-agent__saved[hidden] {
   display: none;
 }
 .on-hud .editor-agent__download {

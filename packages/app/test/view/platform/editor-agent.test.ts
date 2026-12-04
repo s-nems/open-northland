@@ -22,6 +22,7 @@ describe('serveEditorAgent', () => {
       serve: vi.fn(),
       status: async () => OFF,
       setEnabled: async (on) => (on ? ON : OFF),
+      saveClaudeExtension: async () => ({ kind: 'cancelled' }),
       subscribe(listener) {
         tell = listener;
         return () => undefined;

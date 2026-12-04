@@ -1,7 +1,9 @@
 import { button, element, setAttribute, setHidden, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
+import { formatMessage } from '../../i18n/index.js';
 import { downloadPage } from '../../update/outdated.js';
 import {
+  type ClaudeExtensionSave,
   type DesktopEditorAgent,
   desktopEditorAgent,
   type EditorAgentStatus,
@@ -76,6 +78,44 @@ function codeBlock(code: string, words: EditorMessages['agent']): HTMLElement {
   return box;
 }
 
+const FAILED_SAVE: ClaudeExtensionSave = { kind: 'failed' };
+
+/** Claude Desktop runs local servers over stdio only: the shell saves an extension whose proxy finds
+ *  the game's server by its settings, so it outlasts a changed port. */
+function claudeDesktopBlock(shell: DesktopEditorAgent, words: EditorMessages['agent']): HTMLElement {
+  const block = element('div', 'editor-agent__client');
+  const save = button('on-button editor-agent__save');
+  write(save, words.saveExtension);
+  const outcome = noteLine('', 'editor-note editor-agent__saved');
+  outcome.setAttribute('role', 'status');
+  setHidden(outcome, true);
+  // Never disabled, which would take the keyboard out of the popover: a press while saving waits.
+  let saving = false;
+  save.addEventListener('click', () => {
+    if (saving) return;
+    saving = true;
+    setAttribute(save, 'aria-busy', 'true');
+    void shell
+      .saveClaudeExtension()
+      .catch(() => FAILED_SAVE)
+      .then((saved) => {
+        saving = false;
+        setAttribute(save, 'aria-busy', 'false');
+        const text =
+          saved.kind === 'saved'
+            ? formatMessage(words.extensionSaved, { name: saved.name })
+            : saved.kind === 'failed'
+              ? words.extensionFailed
+              : null;
+        setHidden(outcome, text === null);
+        write(outcome, text ?? '');
+        outcome.classList.toggle('editor-agent__saved--failed', saved.kind === 'failed');
+      });
+  });
+  block.append(noteLine(words.claudeDesktop, 'editor-agent__caption'), save, outcome);
+  return block;
+}
+
 /**
  * The AI button's popover: the switch, what switching on allows, the address and each client's ready
  * configuration while on, a changed address or a failure said under the switch. A browser shows only
@@ -123,7 +163,7 @@ export function createAgentPanel(deps: AgentPanelDeps): AgentPanel {
       heading,
       codeBlock(view.address, words),
       ...clients,
-      noteLine(words.claudeDesktop, 'editor-note editor-agent__unsupported'),
+      ...(shell === null ? [] : [claudeDesktopBlock(shell, words)]),
     );
   };
 

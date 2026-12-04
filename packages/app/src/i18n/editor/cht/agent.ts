@@ -16,7 +16,11 @@ export const agent = {
   claudeCode: 'Claude Code：在終端機中執行此指令。',
   codex: 'Codex CLI：將此內容加入 ~/.codex/config.toml。',
   cursor: 'Cursor：將此項目加入 ~/.cursor/mcp.json。',
-  claudeDesktop: 'Claude Desktop 暫時還無法連線到此版本。',
+  claudeDesktop:
+    'Claude Desktop：先儲存擴充功能，然後按兩下該檔案，或將其拖入 Claude Desktop 視窗，並確認安裝。',
+  saveExtension: '儲存 Claude Desktop 擴充功能',
+  extensionSaved: '已儲存 {name}。',
+  extensionFailed: '無法儲存擴充功能。',
   copy: '複製',
   copied: '已複製',
   copyFailed: '複製失敗。請選取文字後手動複製。',

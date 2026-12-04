@@ -17,7 +17,11 @@ export const agent = {
   claudeCode: 'Claude Code: выполните в терминале.',
   codex: 'Codex CLI: добавьте в ~/.codex/config.toml.',
   cursor: 'Cursor: добавьте эту запись в ~/.cursor/mcp.json.',
-  claudeDesktop: 'Claude Desktop пока не может подключиться к этой версии.',
+  claudeDesktop:
+    'Claude Desktop: сохраните расширение, затем дважды щёлкните файл или перетащите его в окно Claude Desktop и подтвердите установку.',
+  saveExtension: 'Сохранить расширение для Claude Desktop',
+  extensionSaved: 'Сохранено: {name}.',
+  extensionFailed: 'Не удалось сохранить расширение.',
   copy: 'Копировать',
   copied: 'Скопировано',
   copyFailed: 'Не удалось скопировать. Выделите текст и скопируйте его вручную.',
