@@ -12,7 +12,7 @@ import { createRegionClipboard, type RegionClipboard } from '@open-northland/edi
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { groundTable, LoweringRows, MapContentNames, MetaDocument } from '@open-northland/map-format';
 import { holdEditorPlace } from '../../update/watcher.js';
-import { desktopMapsPort } from '../../view/platform/desktop-bridge.js';
+import { desktopMaps, desktopMapsPort } from '../../view/platform/desktop-bridge.js';
 import { holdDocument, replaceEntryUrl } from '../../view/platform/navigation-guard.js';
 import { savedAddress } from '../address.js';
 import { createMapProblems, type MapProblems } from '../check/problems.js';
@@ -142,6 +142,14 @@ export function openEditorSession(
     takenTitles: listedTitles,
     deliver: deliverMapFile,
   });
+  /** Tells the desktop's shell the map closed, which renames its folder after the map's title. */
+  const closed = (): void => {
+    if (saver.stored)
+      void desktopMaps()
+        ?.closed(saver.mapId)
+        .catch(() => undefined);
+  };
+  window.addEventListener('pagehide', closed);
   const stopFollowingSaves = saver.listen(followSaves);
   followSaves();
   const releaseUpdatePlace = holdEditorPlace(() => saver.unsaved);
@@ -221,6 +229,8 @@ export function openEditorSession(
       versions.dispose();
       saver.dispose();
       library.dispose();
+      window.removeEventListener('pagehide', closed);
+      closed();
     },
   };
 }
