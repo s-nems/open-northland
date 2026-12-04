@@ -35,10 +35,10 @@ const MCP_LIMITS: McpLimits = { connections: MAX_CONNECTIONS, requestMs: REQUEST
 /** How long a closing server waits for the answers it still writes before it drops their connections. */
 export const CLOSE_GRACE_MS = 1000;
 
-/** Every port the server tried was taken. */
+/** Every port the server tried was taken or refused. */
 export class PortsTakenError extends Error {
   constructor(ports: readonly number[]) {
-    super(`ports ${ports.join(', ')} are all taken`);
+    super(`ports ${ports.join(', ')} are all taken or refused`);
     this.name = 'PortsTakenError';
   }
 }
@@ -141,11 +141,15 @@ async function serveRequest(
   response.end(JSON.stringify(answer.body));
 }
 
+/** Why a port cannot be had while the next one may be: another program holds it, or the system refuses
+ *  it, as Windows does a port in a range it keeps excluded (`EACCES`). */
+const UNAVAILABLE_PORT_CODES: ReadonlySet<string | undefined> = new Set(['EADDRINUSE', 'EACCES']);
+
 function listenOn(server: Server, port: number): Promise<boolean> {
   return new Promise((resolve, reject) => {
     const failed = (error: NodeJS.ErrnoException): void => {
       server.off('listening', listened);
-      if (error.code === 'EADDRINUSE') resolve(false);
+      if (UNAVAILABLE_PORT_CODES.has(error.code)) resolve(false);
       else reject(error);
     };
     const listened = (): void => {

@@ -1,6 +1,6 @@
 import { request } from 'node:http';
-import { connect, type Socket } from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { connect, Server, type Socket } from 'node:net';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   LOOPBACK_ADDRESS,
   listenMcp,
@@ -32,8 +32,22 @@ const ARRIVAL_MS = 50;
 const SHORT_REQUEST_MS = 200;
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   for (const server of servers.splice(0)) await server.close();
 });
+
+/** A port no test listens on, which the mocked `listen` below fails with an error code. */
+const REFUSED_PORT = 1;
+
+/** Makes a listen on {@link REFUSED_PORT} fail with `code`, as the system would; other ports listen. */
+function refuseListenWith(code: string): void {
+  const listen = Server.prototype.listen;
+  vi.spyOn(Server.prototype, 'listen').mockImplementation(function (this: Server, ...args: unknown[]) {
+    if (args[0] !== REFUSED_PORT) return Reflect.apply(listen, this, args) as Server;
+    process.nextTick(() => this.emit('error', Object.assign(new Error(code), { code })));
+    return this;
+  });
+}
 
 /** A server on a port the system picks, whose handler echoes the body and the version header. */
 async function echoServer(seen: McpRequest[] = []): Promise<McpHttpServer> {
@@ -238,6 +252,22 @@ describe('the editor agent HTTP server', () => {
     servers.push(again);
     expect(again.port).toBe(first.port);
     await expect(listenMcp(async () => ({ status: 202, body: null }), [again.port])).rejects.toThrow();
+  });
+
+  it('passes over a port the system refuses, as Windows does one in an excluded range', async () => {
+    refuseListenWith('EACCES');
+    const server = await listenMcp(async () => ({ status: 202, body: null }), [REFUSED_PORT, 0]);
+    servers.push(server);
+    expect(server.port).not.toBe(REFUSED_PORT);
+    await expect(listenMcp(async () => ({ status: 202, body: null }), [REFUSED_PORT])).rejects.toBeInstanceOf(
+      PortsTakenError,
+    );
+  });
+
+  it('fails at once on a listen error that no other port would avoid', async () => {
+    refuseListenWith('EINVAL');
+    const failing = listenMcp(async () => ({ status: 202, body: null }), [REFUSED_PORT, 0]);
+    await expect(failing).rejects.toMatchObject({ code: 'EINVAL' });
   });
 
   it('lets an answer under way go out before closing, and refuses a port it cannot take with PortsTakenError', async () => {
