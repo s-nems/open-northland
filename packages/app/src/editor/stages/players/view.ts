@@ -32,7 +32,8 @@ export interface PlayersView {
   readonly language: Language;
   /** What each seat that owns a unit owns. */
   readonly holdings: ReadonlyMap<Seat, SeatHoldings>;
-  /** The seats a person may take that start with nothing to play, which the game refuses a main map for. */
+  /** The seats a person may take that start with nothing to play, which the game refuses a main map for;
+   *  none on a sub-map, which the game does not check for it. */
   readonly unitless: ReadonlySet<Seat>;
   /** Each seat's start, of a seat with a headquarters. */
   readonly starts: ReadonlyMap<Seat, Start>;
@@ -69,7 +70,7 @@ export function createViewReader(
       script.lobby !== unitlessOf.lobby
     ) {
       unitlessOf = script;
-      unitless = new Set(unitlessPersonSeats(script));
+      unitless = new Set(scope.subMap === null ? unitlessPersonSeats(script) : []);
     }
     if (script.units !== units) {
       units = script.units;
