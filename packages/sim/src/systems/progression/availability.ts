@@ -42,24 +42,9 @@ export function buildingEnabled(
   );
 }
 
-/**
- * The nations whose permissions answer for a house of `nation`: that nation, or for a house of a set every
- * nation shares (a wall, a wonder), each nation `owner` builds, and each nation with a building set for an
- * unowned house.
- */
-export function houseRuleNations(
-  world: World,
-  ctx: ContentContext,
-  owner: number | undefined,
-  nation: number | undefined,
-): readonly number[] {
-  if (nation !== undefined) return [nation];
-  if (owner !== undefined) return buildTribes(world, owner);
-  return [...contentIndex(ctx.content).looks.currentSetOfTribe.keys()];
-}
-
 /** {@link buildingEnabled} for a house of `nation` raised to `buildingType` (its own type, or a tier above
- *  for an upgrade), as {@link houseRuleNations} names the nations it asks. */
+ *  for an upgrade). A house of a set every nation shares (a wall, a wonder) has no nation: it is enabled
+ *  for any nation its owner builds, or for an unowned house any nation with a building set. */
 export function houseBuildEnabled(
   world: World,
   ctx: ContentContext,
@@ -67,9 +52,15 @@ export function houseBuildEnabled(
   nation: number | undefined,
   buildingType: number,
 ): boolean {
-  return houseRuleNations(world, ctx, owner, nation).some((each) =>
-    buildingEnabled(world, ctx, owner, each, buildingType),
-  );
+  if (nation !== undefined) return buildingEnabled(world, ctx, owner, nation, buildingType);
+  const nations =
+    owner === undefined
+      ? contentIndex(ctx.content).looks.currentSetOfTribe.keys()
+      : buildTribes(world, owner);
+  for (const each of nations) {
+    if (buildingEnabled(world, ctx, owner, each, buildingType)) return true;
+  }
+  return false;
 }
 
 export function goodEnabled(
@@ -138,8 +129,9 @@ export function operatorRecipeEnabled(
 
 /**
  * {@link recipeOutputsEnabled} for a gate that reads a whole workplace rather than one worker: enabled
- * for the tribe of any worker bound to it, or for the building's nations while nobody is. A gate
- * that knows its worker asks {@link operatorRecipeEnabled} instead.
+ * for the tribe of any worker bound to it, or for the house's nation while nobody is. A house of a set
+ * every nation shares has no recipe, so it has no nation to ask. A gate that knows its worker asks
+ * {@link operatorRecipeEnabled} instead.
  */
 export function workplaceRecipeEnabled(
   world: World,
@@ -151,9 +143,7 @@ export function workplaceRecipeEnabled(
   const workers = assignedWorkers(world, workplace);
   if (workers.length === 0) {
     const nation = houseNationOf(ctx.content, world.get(workplace, Building));
-    return houseRuleNations(world, ctx, owner, nation).some((each) =>
-      recipeOutputsEnabled(world, ctx, owner, each, recipe),
-    );
+    return nation !== undefined && recipeOutputsEnabled(world, ctx, owner, nation, recipe);
   }
   let refused: number | undefined;
   for (const worker of workers) {

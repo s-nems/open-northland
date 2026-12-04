@@ -163,8 +163,10 @@ on which house a building stands as (its footprint, hit points, stages, nation) 
 accessors of `systems/readviews/house.ts` and `systems/footprint/geometry.ts`, never through the
 `Building` fields; only placement, the destroyed event, a script's re-placement and the seat-tribe
 handover write or copy those fields. The look's set nation answers the house's own rules (permission,
-bow, in-house programs, the recipe gate while no worker is bound); a house of a set every nation shares
-answers to the nations of its owner. The worker's tribe answers a yard's vehicle and equipping. A literal
+bow, in-house programs, the recipe gate while no worker is bound). A house of a set every nation shares
+has none: its build and upgrade permission asks the nations its owner builds, and every other rule reads
+it as nation-less, since the pipeline keeps workers, recipes, stock, shelter, vehicles and collect
+actions out of such sets. The worker's tribe answers a yard's vehicle and equipping. A literal
 outside the sim names a house through `placingHouse` (a command, a probe) or `standingHouse` (a
 component).
 
