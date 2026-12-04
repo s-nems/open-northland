@@ -38,6 +38,7 @@ const script = (): ScriptDocument => ({
   groups: [
     { id: 'gp1', kind: 'people' },
     { id: 'gv1', kind: 'vehicles' },
+    { id: 'gv2', kind: 'vehicles' },
     { id: 'go1', kind: 'buildings' },
     { id: 'ga1', kind: 'animals' },
   ],

@@ -50,6 +50,23 @@ describe('line kinds', () => {
     }
   });
 
+  it('writes an example the content takes, reading the sentence of that example', () => {
+    const ports = agentPorts();
+    const names = { ...ports.content.names, houses: [{ name: 'viking barracks', levels: [0] }] };
+    const index = catalogueIndex({ ...ports, content: { ...ports.content, names } });
+    const example = (name: string): unknown => {
+      const entry = index.entries.find((item) => item.entry.name === name)?.entry;
+      return JSON.parse(entry?.example ?? 'null');
+    };
+    expect(example('spawnBuilding')).toMatchObject({ house: 'viking barracks', level: 0 });
+    expect(example('tradedGoodsAmount')).toMatchObject({ seat: 2, from: 0 });
+    expect(example('regroupVehicles')).toMatchObject({ vehicles: 'gv1', into: 'gv2' });
+    expect(example('unlockMap')).toEqual({ kind: 'unlockMap', map: { campaign: 1, mission: 3 } });
+    const behavior = entries.find((entry) => entry.name === 'setBuildingBehavior');
+    expect(JSON.parse(behavior?.example ?? 'null')).toMatchObject({ trait: 'indestructible', active: true });
+    expect(behavior?.sentence).toBe('setBuildingBehavior buildings={buildings} trait={trait} (shielded)');
+  });
+
   it('says which of the editor shortcuts write a kind', () => {
     const stance = entries.find((entry) => entry.name === 'setStance');
     expect(stance?.notes.join(' ')).toContain('"bothWays"');

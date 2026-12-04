@@ -21,15 +21,17 @@ import {
   slotPick,
 } from '@open-northland/editor/rules';
 import {
-  type ActionLine,
-  type ConditionLine,
+  ActionLine,
+  ConditionLine,
   GOAL_FIELDS,
   type Group,
   LINE_CHOICES,
+  LINE_TARGETS,
   type LineField,
   type LineValue,
   type MapContentNames,
   RESULT_FIELDS,
+  SEAT_VALUES,
   storedIn,
 } from '@open-northland/map-format';
 import type { CatalogueEntry } from './entry.js';
@@ -105,8 +107,11 @@ export const EXAMPLE_SEAT = 2;
 export const OTHER_SEAT = 0;
 /** Fields that name a second seat beside the line's first. */
 const SECOND_SEATS: ReadonlySet<string> = new Set(['to', 'b', 'seen', 'partner', 'victim']);
-/** The level an example building or level change names. */
+/** The level an example building or level change names, where the example house's chain has it. */
 const EXAMPLE_LEVEL = 1;
+/** The separate map an example names. */
+const EXAMPLE_CAMPAIGN = 1;
+const EXAMPLE_MISSION = 3;
 const EXAMPLE_COUNT = 8;
 const EXAMPLE_RANGE = 6;
 const EXAMPLE_SECONDS = 600;
@@ -121,12 +126,18 @@ const EXAMPLE_OVERLAY = 0;
 const EXAMPLE_TINT = 1;
 /** The contents of a chest that hands out nothing beside a rule's reward. */
 const EMPTY_CHEST_TYPE: ChestTypeName = 'empty';
-/** The group an example names of each kind. */
+/** The group an example names of each kind, and the one a second field of that kind names. */
 const EXAMPLE_GROUPS: Readonly<Record<Group['kind'], string>> = {
   people: 'gp1',
   vehicles: 'gv1',
   buildings: 'go1',
   animals: 'ga1',
+};
+const SECOND_GROUPS: Readonly<Record<Group['kind'], string>> = {
+  people: 'gp2',
+  vehicles: 'gv2',
+  buildings: 'go2',
+  animals: 'ga2',
 };
 /** The second group a line of two groups names. */
 const OTHER_GROUP = 'otherGroup';
@@ -190,7 +201,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     tribute: 'tr1',
     signal: 'sg1',
     map: 's1',
-    separateMap: { campaign: EXAMPLE_SEAT, mission: EXAMPLE_COUNT },
+    separateMap: { campaign: EXAMPLE_CAMPAIGN, mission: EXAMPLE_MISSION },
     stance: 'enemy',
     personTraits: ['invulnerable'],
     animalTraits: ['neverBreeds'],
@@ -257,6 +268,44 @@ interface KindParts {
   /** The kind's blank line. */
   readonly slot: SlotLine;
   readonly sentence: ReturnType<typeof goalSentence>;
+  /** The sentence of a line of the kind, the example's. */
+  sentenceOf(line: Readonly<Record<string, unknown>>): ReturnType<typeof goalSentence>;
+}
+
+/** The group kind a field naming one group holds, or undefined for any other field. */
+function groupKindOf(field: LineField): Group['kind'] | undefined {
+  const target = LINE_TARGETS[field.value];
+  return target === 'people' || target === 'vehicles' || target === 'buildings' || target === 'animals'
+    ? target
+    : undefined;
+}
+
+/**
+ * The example line of `kind`: the blank line's values, every field it leaves unfilled filled. A seat
+ * or a group a field before names already, a later one names another, and a level the example house's
+ * chain has.
+ */
+function exampleLine(parts: KindParts, optional: ReadonlySet<string>, names: MapContentNames) {
+  const { kind, fields, slot } = parts;
+  const values = exampleValues(names);
+  const example: Record<string, unknown> = { kind };
+  const named = new Set<unknown>();
+  for (const field of fields) {
+    const stored = storedIn(slot.line, field);
+    const isSeatTribe = optional.has(field.name) && stored === null;
+    let value = isSeatTribe ? values.tribe : (stored ?? exampleOf(kind, field, values, names));
+    const group = groupKindOf(field);
+    if ((stored === null || stored === undefined) && named.has(value)) {
+      if (SEAT_VALUES.has(field.value)) value = OTHER_SEAT;
+      else if (group !== undefined) value = SECOND_GROUPS[group];
+    }
+    if (SEAT_VALUES.has(field.value) || group !== undefined) named.add(value);
+    example[field.name] = value;
+  }
+  const house = names.houses.find((each) => each.name === example.house);
+  if (house !== undefined && 'level' in example && !house.levels.includes(EXAMPLE_LEVEL))
+    example.level = house.levels[0] ?? EXAMPLE_LEVEL;
+  return example;
 }
 
 /** Value types a field counts in, which a sentence may count from one. */
@@ -288,13 +337,7 @@ function kindEntry(parts: KindParts, vocabulary: RuleVocabulary, names: MapConte
   const { table, kind, fields, slot, sentence } = parts;
   const blank = slot.line;
   const optional = optionalFields(sentence);
-  const values = exampleValues(names);
-  const example: Record<string, unknown> = { kind };
-  for (const field of fields) {
-    const stored = storedIn(blank, field);
-    const isSeatTribe = optional.has(field.name) && stored === null;
-    example[field.name] = isSeatTribe ? values.tribe : (stored ?? exampleOf(kind, field, values, names));
-  }
+  const example = exampleLine(parts, optional, names);
   const words: Readonly<Record<string, string | undefined>> = vocabulary.search[table];
   const entry =
     table === 'goals' ? { table, kind: kind as ConditionKind } : { table, kind: kind as ActionKind };
@@ -304,7 +347,7 @@ function kindEntry(parts: KindParts, vocabulary: RuleVocabulary, names: MapConte
     section: table === 'goals' ? 'conditions' : 'actions',
     name: kind,
     signature: `{${fields.map((field) => fieldText(field, blank, optional)).join(', ')}}`,
-    sentence: templateText(sentence, new Set(fields.map((field) => field.name))),
+    sentence: templateText(parts.sentenceOf(example), new Set(fields.map((field) => field.name))),
     example: JSON.stringify(example),
     notes: [
       ...(note === undefined ? [] : [note]),
@@ -329,14 +372,20 @@ export function lineEntries(context: SentenceContext, names: MapContentNames): r
     const blank = blankGoal(kind);
     const sentence = goalSentence(blank, context);
     const slot = { list: 'conditions', line: blank } as const;
-    return kindEntry({ table: 'goals', kind, fields: GOAL_FIELDS[kind], slot, sentence }, vocabulary, names);
+    const sentenceOf = (line: unknown) => goalSentence(ConditionLine.parse(line), context);
+    return kindEntry(
+      { table: 'goals', kind, fields: GOAL_FIELDS[kind], slot, sentence, sentenceOf },
+      vocabulary,
+      names,
+    );
   });
   const actions = (Object.keys(RESULT_FIELDS) as ActionKind[]).map((kind) => {
     const blank = blankResult(kind);
     const sentence = resultSentence(blank, context);
     const slot = { list: 'actions', line: blank } as const;
+    const sentenceOf = (line: unknown) => resultSentence(ActionLine.parse(line), context);
     return kindEntry(
-      { table: 'results', kind, fields: RESULT_FIELDS[kind], slot, sentence },
+      { table: 'results', kind, fields: RESULT_FIELDS[kind], slot, sentence, sentenceOf },
       vocabulary,
       names,
     );
