@@ -1,3 +1,4 @@
+import type { ContentSet } from '@open-northland/data';
 import {
   type CheckContent,
   type ConversionNotes,
@@ -11,8 +12,10 @@ import { createHistory, type History } from '@open-northland/editor/history';
 import { createRegionClipboard, type RegionClipboard } from '@open-northland/editor/terrain';
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { groundTable, LoweringRows, MapContentNames, MetaDocument } from '@open-northland/map-format';
+import { diag } from '../../diag/index.js';
 import { holdEditorPlace } from '../../update/watcher.js';
 import { desktopMaps, desktopMapsPort } from '../../view/platform/desktop-bridge.js';
+import { attachEditorAgentHost, desktopEditorAgent } from '../../view/platform/editor-agent.js';
 import { holdDocument, replaceEntryUrl } from '../../view/platform/navigation-guard.js';
 import { savedAddress } from '../address.js';
 import { createMapProblems, type MapProblems } from '../check/problems.js';
@@ -24,6 +27,7 @@ import { copyStamp, type OpenedMap, saveStamp } from '../save/open.js';
 import { keepLibrary } from '../save/persist.js';
 import { createMapSaver, type MapSaver, workerSaveLink } from '../save/saver.js';
 import { createObjectClipboard, type ObjectClipboard } from '../stages/objects/select/clipboard.js';
+import type { PlayerChoices } from '../units/choices.js';
 import { createOpenMapVersions, type OpenMapVersions, pageMapVersionStore } from '../versions/open-map.js';
 import { settlingHistory } from './bridge.js';
 import { installEditorDebugHandle, type UnitsDrawnAt } from './debug-handle.js';
@@ -53,6 +57,10 @@ export interface EditorSession {
    *  made by the first view that asks, which every later view shares. For a map converted from the
    *  original format and opened for the first time, `conversion` adds what its conversion lost. */
   problems(content: GroundContent & CheckContent, conversion: ConversionNotes | null): MapProblems;
+  /** Serves an AI agent's tools on the map (`agent/host.ts`) with the content the first view that asks
+   *  loaded and the problems it made, until the session ends. Only a desktop shell takes calls, so only
+   *  there are the agent's modules loaded. */
+  serveAgent(content: AgentContent): void;
   /** The library's worker, which opened a map of the library and makes its copies. */
   readonly library: LibraryClient;
   /** The versions of the map, which its versions panel lists and makes. */
@@ -72,6 +80,16 @@ export interface EditorSession {
   waitFor(shown: Promise<void>): void;
   dispose(): void;
 }
+
+/** What a view gives the agent's tools beside the session's own. */
+export interface AgentContent {
+  readonly content: ContentSet;
+  readonly choices: PlayerChoices;
+  readonly problems: MapProblems;
+}
+
+/** What the agent's edit waits for while the player holds a group of the history open. */
+const OPEN_GROUP = 'an edit';
 
 /** What a session saves through beside the map. */
 export interface SessionStores {
@@ -106,6 +124,8 @@ export function openEditorSession(
     copyTitle(title, await listedTitles());
   /** Made by the first view, with the content it loaded. */
   let problems: MapProblems | null = null;
+  /** Ends the agent's host, from the first view that serves it on. */
+  let stopAgent: (() => void) | null = null;
   const saver = createMapSaver({
     model,
     stored,
@@ -205,6 +225,37 @@ export function openEditorSession(
       });
       return problems;
     },
+    serveAgent({ content, choices, problems: shown }) {
+      if (stopAgent !== null || desktopEditorAgent() === null) return;
+      let stopped = false;
+      let detach = (): void => undefined;
+      stopAgent = () => {
+        stopped = true;
+        detach();
+      };
+      import('../agent/host.js')
+        .then(({ openEditorAgentHost, sessionAgentSource }) => {
+          if (stopped) return;
+          const host = openEditorAgentHost(
+            sessionAgentSource({
+              model,
+              history,
+              problems: shown,
+              names,
+              ground,
+              content,
+              choices,
+              busy: [() => (history.grouped ? OPEN_GROUP : null)],
+            }),
+          );
+          const release = attachEditorAgentHost(host);
+          detach = () => {
+            release();
+            host.close();
+          };
+        })
+        .catch((error: unknown) => diag.warn('content', `the editor agent is unavailable: ${String(error)}`));
+    },
     library,
     versions,
     regionClipboard: tabClipboard,
@@ -224,6 +275,7 @@ export function openEditorSession(
       building = shown;
     },
     dispose() {
+      stopAgent?.();
       debug?.remove();
       stopFollowingSaves();
       releaseUpdatePlace();

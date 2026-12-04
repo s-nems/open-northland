@@ -281,11 +281,16 @@ const LIFT_OR_SHADE_LANES: ReadonlySet<string> = new Set(['groundA', 'groundB', 
 /** The cell lanes the sim's terrain reads: the ground, the heights and the tints. */
 const WORLD_CELL_LANES: ReadonlySet<string> = new Set(['groundA', 'groundB', 'elevation', 'tints']);
 
+/** A history that tells whether a group (a stroke or a dialog's change) is open. */
+export interface SettlingHistory extends History {
+  readonly grouped: boolean;
+}
+
 /**
  * `history` for the callers of a view: an edit's end, which the model does not tell, settles the
  * bridge. A group's end, a change recorded outside a group, an undo and a redo each end an edit.
  */
-export function settlingHistory(history: History, settle: () => void): History {
+export function settlingHistory(history: History, settle: () => void): SettlingHistory {
   let grouped = false;
   return {
     record(change) {
@@ -323,6 +328,9 @@ export function settlingHistory(history: History, settle: () => void): History {
     },
     get nextRedo() {
       return history.nextRedo;
+    },
+    get grouped() {
+      return grouped;
     },
   };
 }

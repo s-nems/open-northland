@@ -267,13 +267,15 @@ Group code by user-facing concern, one feature folder each:
   `view/`, `save/`, `library/`, `check/`, ...); parts several stages share sit beside them, never in
   a stage: `controls/`, `units/`, `marks/`, `reading/` (how the editor names the map's content and
   rules), `rule-lines/` (a rule's lines and slot pickers, which the players' plan also edits),
-  `agent/` (the ports an AI agent's tools read the open map and its ground through); its words are in
+  `agent/` (the ports an AI agent's tools read the open map and its ground through, and the host
+  that answers the desktop shell's agent calls on the open session); its words are in
   `i18n/editor/<lang>/`;
 - `session/`: the host interface the runtime reads the world through, the inline host, the worker host
   (`session/worker/`) and the last-answer cache;
 - `view/runtime/`: frame loop, game view and the host's cached answers, `view/runtime/world/` a
   world's bootstrap, events, sheet and teardown; `view/<feature>/`: address (URL parameters and the
-  editor's address), platform, boot, settings, graphics, script, placement, map-objects, net,
+  editor's address), platform (the shell bridge, and the page's one registration for agent calls,
+  which never imports editor code), boot, settings, graphics, script, placement, map-objects, net,
   unit-controls (orders, panels, right-click resolution, action-hint: the cursor label naming a click's action), admin-debug (debug
   panel tools and catalogs), assistant (builder assistant orders in flight), camera (pan, zoom and
   drag), cursors (cursor theme and hotspots), map-overlays (signpost reach overlay), map-ping (a relayed game's pings to allies), escalation (a map's

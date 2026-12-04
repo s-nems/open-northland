@@ -217,6 +217,18 @@ function mountMapView(
     ownerColour: scene.ownerColour,
   });
   let shellWorld = shellWorldOf(world.shown(), worldOfShell);
+  const problems = session.problems(
+    {
+      isHeadquarters: choices.isHeadquarters,
+      houseWater: choices.houseWater,
+      links: choices.linkRules,
+      houseTribe: choices.houseTribe,
+      houseType: (house, level) => choices.houseType(house, level)?.building,
+      isMonster: choices.isMonster,
+    },
+    converted?.notes ?? null,
+  );
+  session.serveAgent({ content: scene.content, choices, problems });
   const bridge = bindModelToView({
     model,
     subMap,
@@ -260,17 +272,7 @@ function mountMapView(
     clothing: createClothing(ir, scene.content, choices, words.objects.clothing),
     regionClipboard: session.regionClipboard,
     objectClipboard: session.objectClipboard,
-    problems: session.problems(
-      {
-        isHeadquarters: choices.isHeadquarters,
-        houseWater: choices.houseWater,
-        links: choices.linkRules,
-        houseTribe: choices.houseTribe,
-        houseType: (house, level) => choices.houseType(house, level)?.building,
-        isMonster: choices.isMonster,
-      },
-      converted?.notes ?? null,
-    ),
+    problems,
     world: () => shellWorld,
     units,
     signposts,

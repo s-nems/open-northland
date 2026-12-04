@@ -1,6 +1,7 @@
 import type { DesktopCursorConfine } from './cursor-confine.js';
 import type { DesktopMaps } from './desktop-bridge.js';
 import type { DesktopFaults } from './desktop-faults.js';
+import type { DesktopEditorAgent } from './editor-agent.js';
 import type { DesktopFullscreen } from './fullscreen.js';
 import type { DesktopOriginalGame } from './original-game-check.js';
 
@@ -16,6 +17,8 @@ declare global {
       readonly maps?: DesktopMaps;
       /** Absent in a shell build without fault recording. */
       readonly faults?: DesktopFaults;
+      /** Absent in a shell build without the editor agent's server. */
+      readonly editorAgent?: DesktopEditorAgent;
     };
   }
 }

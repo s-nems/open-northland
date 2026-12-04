@@ -5,6 +5,7 @@ import { runEntry } from './launch.js';
 import { installUpdateWatcher } from './update/watcher.js';
 import { initializeGraphicsSettings } from './view/graphics/startup.js';
 import { deviceNoticeCleared } from './view/platform/device-notice.js';
+import { serveEditorAgent } from './view/platform/editor-agent.js';
 import { installNavigationGuard } from './view/platform/navigation-guard.js';
 
 /**
@@ -19,6 +20,7 @@ installBugReports();
 logBootHeader();
 installUpdateWatcher();
 installNavigationGuard();
+serveEditorAgent();
 // The right button is a game button everywhere, DOM overlays included: a right press that opens the
 // school dialog fires `contextmenu` on the dialog, not the canvas. Capture keeps a stopped event covered.
 window.addEventListener('contextmenu', (e) => e.preventDefault(), { capture: true });
