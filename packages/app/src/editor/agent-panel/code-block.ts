@@ -24,6 +24,7 @@ export function codeBlock(code: string, words: EditorMessages['agent'], classNam
   let timer: ReturnType<typeof setTimeout> | null = null;
   copy.addEventListener('click', () => {
     const shown = (): void => {
+      setHidden(failed, true);
       copy.dataset.copied = 'true';
       if (timer !== null) clearTimeout(timer);
       timer = setTimeout(() => delete copy.dataset.copied, COPIED_MS);
