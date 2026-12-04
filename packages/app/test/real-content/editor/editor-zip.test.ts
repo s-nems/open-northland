@@ -140,7 +140,7 @@ describe.skipIf(!hasRealIr())('a map in its zip', () => {
       const into = watchedStorage(MAX_INSTALLED_MAP_BYTES);
       const outcome = await libraryClientOver(into.open, content, names).importZip(
         new Blob([zip]),
-        { kind: 'own' },
+        { kind: 'own', open: null },
         { ...COPY, id: crypto.randomUUID() },
         [],
       );

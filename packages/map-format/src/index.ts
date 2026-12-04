@@ -81,6 +81,7 @@ export {
   FolderId,
   GroupId,
   idNumber,
+  isEditorMapId,
   Label,
   MAP_ID_LENGTH,
   MAX_LABEL_CHARS,

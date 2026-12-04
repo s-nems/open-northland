@@ -193,14 +193,15 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
     signal.throwIfAborted();
     saving(input);
     const read = (way: ImportWay) => deps.worker.importZip(input.file, way, copy, taken);
-    let outcome = await read({ kind: 'own' });
+    const keepingId: ImportWay = { kind: 'own', open: deps.openMapId() };
+    let outcome = await read(keepingId);
     if (outcome.kind === 'held' && outcome.held.mapId === deps.openMapId()) {
       // The question compares the file with the open map as the author sees it, saved.
       if (!(await deps.saveOpenMap())) {
         refuse(input, own.refusal.openNotSaved);
         return;
       }
-      outcome = await read({ kind: 'own' });
+      outcome = await read(keepingId);
     }
     if (scope.signal.aborted) return;
     if (outcome.kind === 'held') {

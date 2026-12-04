@@ -132,7 +132,7 @@ height 0, no overlay.
 | Ignored | entries naming no map file |
 | Which map | the one whose meta document is at the root; none: not a map zip; two: refused |
 | Then | "Validation". Refused at stages 1-4 or the asset stage: nothing stored. Refused later: stored as a draft |
-| Identity | an author's map keeps its id, `identity` and `origin` while nothing is stored under that id; a held map is compared first (`compareMapCopies`: newer, older, identical or another copy of the same revision, by `identity.revision` and a digest of the documents without `identity.saved`) and replaced only on the author's word, after an automatic version of it, or kept beside as a new map. A converted original, a version opened as a map of its own, and "keep both" go in under a new id (`copyAsEditorMap`), with a copy name only when a listed map carries its title in every language |
+| Identity | an author's map keeps its id, `identity` and `origin` while nothing is stored under that id and the id is a lowercase UUID v4 (`isEditorMapId`), so it cannot take a catalogue, converted or shipped map's place; a held map is compared first (`compareMapCopies`: newer, older, identical or another copy of the same revision, by `identity.revision` and a digest of the format documents, leaving out the editor document and `identity.saved`) and replaced only on the author's word, after an automatic version of it, or kept beside as a new map. A converted original, a map under any other id, a file of the unsaved map open in the editor, a version opened as a map of its own, and "keep both" go in under a new id (`copyAsEditorMap`), with a copy name only when a listed map carries its title in every language |
 
 ## Common types
 
@@ -886,7 +886,7 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 | Field | Absent | Rule |
 | --- | --- | --- |
 | `header` | required | no `subMap` |
-| `identity.revision` | required | 1..2147483647 (`MAX_REVISION`); 1 on creation or a copy, kept by an import, +1 per save that changes a document, held at the maximum. A file exported with changes no save stored takes the next revision; a later save of other documents writes past it, so two contents never share a revision |
+| `identity.revision` | required | 1..2147483647 (`MAX_REVISION`); 1 on creation or a copy, kept by an import, +1 per save that changes a document, held at the maximum. A file exported with changes no save stored takes the next revision; a later save of other documents in the same editing session writes past it, so there two contents never share a revision; past a reload the editor no longer knows the export, and the comparison reports such copies `diverged` at an equal revision |
 | `identity.created`, `identity.saved` | none: exactly on a converted original | `{ release, at }`: release `[0-9A-Za-z.+-]{1,32}`, UTC instant `YYYY-MM-DDTHH:MM:SSZ` |
 | `identity.version` | none | `{ label, revision }`: the author's name for a version of the map (`"4.0"`), 1..64 characters (`MAX_VERSION_LABEL_CHARS`), and the `identity.revision` it was given at, at most the map's |
 | `title` | required | `MapText`, each 1..256 characters |

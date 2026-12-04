@@ -37,7 +37,7 @@ import {
 import { contents, libraryClientOver } from './support.js';
 
 const IMPORT_COPY_ID = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d';
-const OWN: ImportWay = { kind: 'own' };
+const OWN: ImportWay = { kind: 'own', open: null };
 const KEEP_BOTH: ImportWay = { kind: 'copy' };
 const replaceOver = (held: HeldMap): ImportWay => ({ kind: 'replace', over: held.revision });
 /** The identity a copy takes, made later than the fixture's save. */
@@ -183,20 +183,45 @@ describe('a library map written to a zip and read into another library', () => {
     );
   });
 
-  it('takes the id of a copy that was never saved, whose first save is then refused and leaves it whole', async () => {
+  it('comes in as a copy beside the open map it names that was never saved, whose first save then stores it', async () => {
     const { storage, open } = watchedStorage();
     const model = modelWithFiles();
     const saver = saverOf(model, false, () => directLink(open));
     const written = await saver.exportZip();
     if (written.kind !== 'zip') throw new Error('the copy was not written to a zip');
     const client = libraryClientOver(open);
-    expect(await client.importZip(new Blob([written.zip]), OWN, COPY, [])).toMatchObject({
-      kind: 'imported',
-      map: { mapId: COPY_ID },
-    });
-    const imported = await storage.readMap(COPY_ID);
-    expect(await saver.save()).toMatchObject({ saved: false, failure: { kind: 'changed' } });
-    expect((await storage.readMap(COPY_ID)).files).toEqual(imported.files);
+    expect(
+      await client.importZip(new Blob([written.zip]), { kind: 'own', open: COPY_ID }, COPY, []),
+    ).toMatchObject({ kind: 'imported', map: { mapId: IMPORT_COPY_ID } });
+    expect(await saver.save()).toMatchObject({ saved: true });
+    const ids = (await createInstalledMapStore(storage, { budget: null }).list()).map(
+      (record) => record.mapId,
+    );
+    expect(ids.sort()).toEqual([IMPORT_COPY_ID, COPY_ID].sort());
+  });
+
+  it('comes in as a copy under a new id when the file claims a catalogue id or a slug', async () => {
+    const zip = await exported((await library()).client);
+    for (const claimed of ['12-dolina', 'piracka_utopia_1_0']) {
+      const renamed = await edited(
+        zip,
+        (files) => {
+          for (const [suffix, bytes] of files) {
+            if (suffix.startsWith('.asset-')) continue;
+            const text = new TextDecoder().decode(bytes).replaceAll(COPY_ID, claimed);
+            files.set(suffix, new TextEncoder().encode(text));
+          }
+        },
+        claimed,
+      );
+      const into = emptyLibrary();
+      expect(await into.client.importZip(new Blob([renamed]), OWN, COPY, [])).toMatchObject({
+        kind: 'imported',
+        map: { mapId: IMPORT_COPY_ID },
+      });
+      const stored = await createInstalledMapStore(into.storage, { budget: null }).list();
+      expect(stored.map((record) => record.mapId)).toEqual([IMPORT_COPY_ID]);
+    }
   });
 
   it('stores one map when two files of one map are read at once, and asks about it for the other', async () => {

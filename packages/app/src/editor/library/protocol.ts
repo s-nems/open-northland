@@ -31,8 +31,10 @@ export type ImportFailure =
 
 /** How an import treats the map id its file names. */
 export type ImportWay =
-  /** Keeps the file's id and identity; a map the library holds under that id is asked about first. */
-  | { readonly kind: 'own' }
+  /** Keeps the file's id and identity; a map the library holds under that id is asked about first.
+   *  `open` is the id of the map open in the editor, which a file never takes while the store holds
+   *  nothing of it: that map is the editor's all the same, and its first save would be refused. */
+  | { readonly kind: 'own'; readonly open: string | null }
   /** A new map under the copy's id: „Zachowaj obie”, and a version opened as a map of its own. */
   | { readonly kind: 'copy' }
   /** In place of the editor map held under the file's id, while the store holds it at revision

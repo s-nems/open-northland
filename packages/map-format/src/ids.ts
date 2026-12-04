@@ -17,6 +17,15 @@ export const MAP_ID_LENGTH = 128;
 export const MapId = z.string().regex(new RegExp(`^[a-z0-9_-]{1,${MAP_ID_LENGTH}}$`));
 export type MapId = z.infer<typeof MapId>;
 
+/** The lowercase UUID v4 `crypto.randomUUID` gives an editor or generator map. */
+const EDITOR_MAP_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/** Whether `id` has the form of an editor or generator map's id, which no catalogue id, converted
+ *  original's slug or shipped map's slug takes: only such an id may come in from a file as it is. */
+export function isEditorMapId(id: string): boolean {
+  return EDITOR_MAP_ID.test(id);
+}
+
 /** The campaign number a lowered `StartSubMission` names a sub-map of its own map by, with the
  *  sub-map's place in the map's list, counted from 1, as its mission number. */
 export const SUB_MAP_CAMPAIGN_ID = 2 ** 31 - 1;

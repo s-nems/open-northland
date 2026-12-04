@@ -476,7 +476,10 @@ describe('a zip of a map the library holds', () => {
     expect(buttons(dialog)).toEqual([own.cancel, own.keepBoth, own.replace]);
     dialog.querySelector<HTMLButtonElement>('.on-button--primary')?.click();
     await vi.waitFor(() => expect(opened).toEqual([`zip:${MAP.mapId}`]));
-    expect(ways).toEqual([{ kind: 'own' }, { kind: 'replace', over: 'stored-revision' }]);
+    expect(ways).toEqual([
+      { kind: 'own', open: null },
+      { kind: 'replace', over: 'stored-revision' },
+    ]);
   });
 
   it('makes keeping both the default for an older file or another copy, and warns before a replace', async () => {
@@ -489,7 +492,7 @@ describe('a zip of a map the library holds', () => {
       expect(dialog.textContent).toContain(verdict === 'older' ? own.olderWarning : own.divergedWarning);
       expect(dialog.textContent).not.toContain(own.savedGames);
       dialog.querySelector<HTMLButtonElement>('.on-button--primary')?.click();
-      await vi.waitFor(() => expect(ways).toEqual([{ kind: 'own' }, { kind: 'copy' }]));
+      await vi.waitFor(() => expect(ways).toEqual([{ kind: 'own', open: null }, { kind: 'copy' }]));
       document.body.replaceChildren();
     }
   });
@@ -504,7 +507,7 @@ describe('a zip of a map the library holds', () => {
     await vi.waitFor(() =>
       expect(said()).toBe('Przerwano wczytywanie „dolina.zip”. W „Moich mapach” nic się nie zmieniło.'),
     );
-    expect(ways).toEqual([{ kind: 'own' }]);
+    expect(ways).toEqual([{ kind: 'own', open: null }]);
   });
 
   it('says an identical map is already here and opens it', async () => {
@@ -514,7 +517,7 @@ describe('a zip of a map the library holds', () => {
     expect(dialog.textContent).toContain(words.mapFile.held.title);
     dialog.querySelector<HTMLButtonElement>('.on-button--primary')?.click();
     await vi.waitFor(() => expect(opened).toEqual([`held:${MAP.mapId}`]));
-    expect(ways).toEqual([{ kind: 'own' }]);
+    expect(ways).toEqual([{ kind: 'own', open: null }]);
   });
 
   it('saves the open map before it asks, opens it again once replaced, and refuses when it cannot save', async () => {

@@ -99,13 +99,15 @@ Paths below are under `editor/`.
 - A refused save leaves the stored map whole and the map unsaved (`SaveFailure`); a map someone else
   saved since is never written over.
 - A first save goes through `installNew`, so it never replaces a map. „Wczytaj z pliku” keeps a
-  zip's map id; a map held under it is replaced only after the question (`map-file/held-dialog.ts`)
-  and after the store kept it as an automatic version, which blocks the replace when it fails. A
-  download or a conversion is never replaced.
+  zip's map id when it is an editor map's (`isEditorMapId`) and not the unsaved open map's; a map
+  held under it is replaced only after the question (`map-file/held-dialog.ts`) and after the store
+  kept it as an automatic version, which blocks the replace when it fails. A download or a
+  conversion is never replaced.
 - Autosave never runs during a stroke, a drag, a held editor, typing or another save, nor for an
   unsaved copy.
-- An export of changes no save stored hands out the next revision; the save worker remembers it, and
-  a later save or export of other documents writes past it (`taken`, `pastHandedOut`).
+- An export of changes no save stored hands out the next revision; the save worker remembers it for
+  the editing session, and a later save or export of other documents in it writes past it (`taken`,
+  `pastHandedOut`). A reload forgets the export: the comparison then reports the two `diverged`.
 - Every surface that shows a problem reads the same `check/` rows.
 - „Moje mapy” (`library/`) reads records alone, never a map's files, and writes at the revision it
   showed, so two windows never undo each other.

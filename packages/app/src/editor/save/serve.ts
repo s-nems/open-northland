@@ -95,8 +95,8 @@ interface Session {
   versioned: boolean;
   /** Whether the last try at that version failed, which the next save that writes reports. */
   versionLost: boolean;
-  /** The newest revision an export gave documents the store does not hold; null once the store holds
-   *  that revision or one past it. */
+  /** The newest revision an export of this session gave documents the store does not hold; null once
+   *  the store holds that revision or one past it. A new `open` starts without one. */
   handedOut: HandedOut | null;
 }
 
@@ -454,7 +454,9 @@ function contentKey(stored: StoredMap): string {
 /**
  * The save `plan` makes, made again past the revision an export handed out when it would give that
  * revision, or an earlier one, other documents than the file holds; documents equal to the file's
- * take its revision. So two contents never share a revision, whatever a file carried away.
+ * take its revision. So within one editing session two contents never share a revision, whatever a
+ * file carried away; past a reload an export is forgotten, and the comparison of the file with the
+ * stored map reports them `diverged` at an equal revision.
  */
 function pastHandedOut(handed: HandedOut | null, plan: (taken?: number) => MapSave | null): MapSave | null {
   const save = plan();
