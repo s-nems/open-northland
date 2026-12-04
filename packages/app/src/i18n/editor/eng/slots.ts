@@ -36,7 +36,15 @@ export const slots = {
   groupSubtitle: 'The editor gives the group its number in the script.',
   groupProposed: 'Group {number}',
   addGroup: 'Add group',
-  groupHint: 'A group lets you send these people on later or check whether they are alive.',
+  /** What a group lets an author do, by the kind of group the slot holds or takes; `several` for a
+   *  slot of several kinds holding none. */
+  groupHints: {
+    people: 'A group lets you send these people on later or check whether they are alive.',
+    vehicles: 'A group lets you send these vehicles on later or check whether they still exist.',
+    buildings: 'A group lets you change these buildings later or check whether they still stand.',
+    animals: 'A group lets you remove these animals later or check whether they are alive.',
+    several: 'A group lets later rules act on what it holds or check whether any of it is left.',
+  },
   tributeUnnamed: 'Unnamed tribute',
   signalUnnamed: 'Unnamed signal',
   slot: 'no. {slot}',

@@ -36,7 +36,15 @@ export const slots = {
   groupSubtitle: "Il numero del gruppo nello script lo assegna l'editor.",
   groupProposed: 'Gruppo {number}',
   addGroup: 'Aggiungi gruppo',
-  groupHint: 'Un gruppo permette poi di mandare avanti queste persone o di controllare se sono vive.',
+  groupHints: {
+    people: 'Un gruppo permette poi di mandare avanti queste persone o di controllare se sono vive.',
+    vehicles: 'Un gruppo permette poi di mandare avanti questi veicoli o di controllare se esistono ancora.',
+    buildings:
+      'Un gruppo permette poi di modificare questi edifici o di controllare se sono ancora in piedi.',
+    animals: 'Un gruppo permette poi di rimuovere questi animali o di controllare se sono vivi.',
+    several:
+      'Un gruppo permette alle regole successive di agire su ciò che contiene o di controllare se ne resta qualcosa.',
+  },
   tributeUnnamed: 'Tributo senza nome',
   signalUnnamed: 'Segnale senza nome',
   slot: 'n. {slot}',

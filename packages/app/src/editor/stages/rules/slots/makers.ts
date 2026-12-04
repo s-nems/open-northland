@@ -214,7 +214,11 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
             askName(editing, texts, kin, (script, name) => addGroup(script, kind, name)),
           );
         });
-        if (held === undefined) return [...newGroup, noteLine(slots.groupHint)];
+        // The hint speaks of the kind held, or of the one kind the slot takes.
+        const [only, ...others] = pick.groups;
+        const hintKind = held?.kind ?? (others.length === 0 ? only : undefined);
+        const hint = noteLine(hintKind === undefined ? slots.groupHints.several : slots.groupHints[hintKind]);
+        if (held === undefined) return [...newGroup, hint];
         const quoted = (other: Group): string =>
           formatMessage(words.rules.vocabulary.values.quoted, { text: groupName(other) });
         const members = () =>
@@ -230,7 +234,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           wide(slots.pickMembers[held.kind], () => editing.leaveFor(members)),
           shown,
           ...newGroup,
-          noteLine(slots.groupHint),
+          hint,
         ];
       }
       case 'tribute': {

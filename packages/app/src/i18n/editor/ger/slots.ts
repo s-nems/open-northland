@@ -36,7 +36,15 @@ export const slots = {
   groupSubtitle: 'Die Nummer der Gruppe im Skript vergibt der Editor selbst.',
   groupProposed: 'Gruppe {number}',
   addGroup: 'Gruppe hinzufügen',
-  groupHint: 'Mit einer Gruppe kannst du diese Leute später weiterschicken oder prüfen, ob sie leben.',
+  groupHints: {
+    people: 'Mit einer Gruppe kannst du diese Leute später weiterschicken oder prüfen, ob sie leben.',
+    vehicles:
+      'Mit einer Gruppe kannst du diese Fahrzeuge später weiterschicken oder prüfen, ob es sie noch gibt.',
+    buildings: 'Mit einer Gruppe kannst du diese Gebäude später verändern oder prüfen, ob sie noch stehen.',
+    animals: 'Mit einer Gruppe kannst du diese Tiere später entfernen oder prüfen, ob sie leben.',
+    several:
+      'Mit einer Gruppe können spätere Regeln auf ihre Mitglieder wirken oder prüfen, ob noch etwas davon übrig ist.',
+  },
   tributeUnnamed: 'Tribut ohne Namen',
   signalUnnamed: 'Signal ohne Namen',
   slot: 'Nr. {slot}',

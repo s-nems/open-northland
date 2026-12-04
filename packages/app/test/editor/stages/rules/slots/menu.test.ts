@@ -215,6 +215,26 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[2]?.actions[0]).toMatchObject({ group: 'gp200' });
   });
 
+  it('says what a group lets the author do, for the kind the slot holds or the one kind it takes', async () => {
+    await openRulesStage(
+      withActions(
+        { kind: 'dockVehicles', vehicles: null, point: 'p1' },
+        { kind: 'removeGroup', group: 'go300' },
+        { kind: 'removeGroup', group: null },
+      ),
+    );
+    click(ruleRow(1));
+    const hint = () => [...(menu()?.querySelectorAll('.editor-note') ?? [])].at(-1)?.textContent;
+    click(control('actions:3:slot:vehicles'));
+    expect(hint()).toBe('Grupa pozwala potem wysłać te wehikuły dalej albo sprawdzić, czy wciąż istnieją.');
+    click(control('actions:4:slot:group'));
+    expect(hint()).toBe('Grupa pozwala potem zmieniać te budynki albo sprawdzić, czy jeszcze stoją.');
+    click(control('actions:5:slot:group'));
+    expect(hint()).toBe(
+      'Grupa pozwala potem działać na to, co do niej należy, albo sprawdzić, czy coś z tego zostało.',
+    );
+  });
+
   it('makes a new briefing page from a page slot, names it in the line in one step and opens it', async () => {
     const { model, history, opens } = await openRulesStage();
     const pages = model.main.briefing.pages.length;
