@@ -899,7 +899,10 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       tribe: seatTribeOf(localPlayer),
       buildTribes: () => answers.buildTribes(viewerPlayer()),
       houseRecords: houseRecordsFromContent(host.content),
-      houseToPlace: (typeId, tribe, record) => systems.placingHouse(host.content, typeId, tribe, record),
+      houseToPlace: (typeId, tribe, record) => {
+        const house = systems.placingHouse(host.content, typeId, tribe, record);
+        return { house, topStage: systems.houseTopStage(host.content, house) };
+      },
       constructionAnswersVersion: answers.versions.construction,
       constructionView: storedSettings.constructionView,
       onConstructionViewChange: (constructionView) => patchStoredSettings({ constructionView }),

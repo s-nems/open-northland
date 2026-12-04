@@ -5,6 +5,8 @@ import { authoredCatalogExtras } from '../../../src/game/world/index.js';
 
 const building = (typeId: number, tribe = 1): AuthoredPlacement => ({
   kind: 'building',
+  look: 0,
+  stage: 0,
   typeId,
   tribe,
   x: 0,

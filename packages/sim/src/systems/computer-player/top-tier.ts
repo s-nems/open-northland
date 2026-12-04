@@ -4,7 +4,7 @@ import type { PlayerCommand } from '../../core/commands/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
-import { buildingEnabled } from '../progression/index.js';
+import { houseBuildEnabled } from '../progression/index.js';
 import { houseNationOf } from '../readviews/index.js';
 import { billTablesOf } from '../stores/index.js';
 
@@ -14,7 +14,7 @@ export function enabledTiersAbove(
   world: World,
   ctx: SystemContext,
   seat: number,
-  tribe: number,
+  nation: number | undefined,
   type: BuildingType,
   allowed?: ReadonlySet<number>,
 ): BuildingType[] {
@@ -23,7 +23,7 @@ export function enabledTiersAbove(
   for (let tier = type.upgradeTarget; tier !== undefined; ) {
     const next = index.buildings.get(tier);
     if (next === undefined || tiers.includes(next) || (allowed !== undefined && !allowed.has(tier))) break;
-    if (!buildingEnabled(world, ctx, seat, tribe, tier)) break;
+    if (!houseBuildEnabled(world, ctx, seat, nation, tier)) break;
     tiers.push(next);
     tier = next.upgradeTarget;
   }
@@ -55,7 +55,7 @@ export function liftTarget(
   const type = contentIndex(ctx.content).buildings.get(house.buildingType);
   return type === undefined
     ? undefined
-    : enabledTiersAbove(world, ctx, seat, houseNationOf(house), type).at(-1);
+    : enabledTiersAbove(world, ctx, seat, houseNationOf(ctx.content, house), type).at(-1);
 }
 
 /** Whether `building`'s own pile holds the whole bill of upgrading it to `target`: the upgrade seeds its

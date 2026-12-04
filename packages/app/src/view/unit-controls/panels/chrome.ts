@@ -464,6 +464,7 @@ export async function createUnitChrome(
       opts.technologyStatus === undefined ||
       opts.technologyStatus('good', good, tribe, player)?.allowed === true,
     buildings: opts.content.buildings,
+    houseNation: (house) => systems.houseNationOf(opts.content, house),
     goods: opts.content.goods,
     jobs: opts.content.jobs,
     jobExperience: opts.content.jobExperience,

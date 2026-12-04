@@ -13,6 +13,7 @@ import {
   VIKING,
 } from '../systems/computer-player/support.js';
 import { aiContent } from './ai-content.js';
+import { placing } from './buildings.js';
 import { blankColony } from './colony-islands.js';
 import { ctxOf } from './context.js';
 
@@ -47,9 +48,14 @@ export function seatOverSea(): Simulation {
   makeAiSeat(sim, SEAT);
   sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
   const seatOwned = { tribe: VIKING, owner: SEAT };
-  const built = { force: true, underConstruction: false, ...seatOwned };
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HQ_TYPE, ...HOME_HQ, ...built });
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: STOCK_TYPE, ...COLONY_STORE, ...built });
+  const built = { force: true, underConstruction: false, owner: SEAT };
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HQ_TYPE, VIKING), ...HOME_HQ, ...built });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, STOCK_TYPE, VIKING),
+    ...COLONY_STORE,
+    ...built,
+  });
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, ...COLONIST_AT, ...seatOwned });
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: SPEARMAN, ...SOLDIER_AT, ...seatOwned });
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, ...HOME_HQ, ...seatOwned });
@@ -75,8 +81,13 @@ export function seatWithTwoColonies(): {
   readonly lands: readonly [number, number];
 } {
   const sim = seatOverSea();
-  const built = { force: true, underConstruction: false, tribe: VIKING, owner: SEAT };
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: STOCK_TYPE, ...FAR_STORE, ...built });
+  const built = { force: true, underConstruction: false, owner: SEAT };
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, STOCK_TYPE, VIKING),
+    ...FAR_STORE,
+    ...built,
+  });
   sim.enqueueSetup({
     kind: 'spawnSettler',
     jobType: CIVILIST,

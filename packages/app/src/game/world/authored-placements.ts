@@ -30,9 +30,13 @@ export type AuthoredPlacement =
       kind: 'building';
       /** The decoded body choices, which the sim never sees. */
       graphics?: readonly AuthoredBuildingGraphics[];
-      /** The house record, the only part of the bodies the sim reads, for its footprint. */
-      record?: string;
+      /** The look's row in `buildingLooks`, the house the sim places. */
+      look: number;
+      /** The look's stage the house stands at. */
+      stage: number;
       typeId: number;
+      /** The tribe of the house record the map names, which the content catalog counts; a seat's change
+       *  of people moves the look alone. */
       tribe: number;
       x: number;
       y: number;
@@ -41,8 +45,6 @@ export type AuthoredPlacement =
       goods?: { good: number; amount: number }[];
       /** The `sethouse` mission object id, the handle the map's script addresses this house by. */
       missionId?: number;
-      /** The record level the house stands at. */
-      level?: number;
       /** The share of its hit points it starts with, in percent; absent for full. */
       conditionPct?: number;
     }
@@ -175,7 +177,8 @@ export function resolveAuthoredPlacements(
     placements.push({
       kind: 'building',
       ...(house.graphics !== undefined ? { graphics: house.graphics } : {}),
-      ...(house.record !== undefined ? { record: house.record } : {}),
+      look: house.look,
+      stage: house.stage,
       typeId: house.typeId,
       tribe: house.tribe,
       x: b.hx,
@@ -183,7 +186,6 @@ export function resolveAuthoredPlacements(
       ...(components.isValidPlayer(b.player) ? { owner: b.player } : {}),
       ...(goods.length > 0 ? { goods } : {}),
       ...(b.missionId !== undefined ? { missionId: b.missionId } : {}),
-      level: house.level,
       ...(b.conditionPct !== undefined ? { conditionPct: b.conditionPct } : {}),
     });
   }

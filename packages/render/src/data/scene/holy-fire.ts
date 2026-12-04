@@ -2,7 +2,7 @@ import { homeQualityView, type WorldSnapshot } from '@open-northland/sim';
 import { ONE } from '../projection/index.js';
 import { readNumField } from '../snapshot/index.js';
 import type { InHouseOverlay } from './in-house.js';
-import { readBuildingRecord, readBuildingTribe } from './snapshot-readers/index.js';
+import { type BuildingArtOf, readBuildingArt } from './snapshot-readers/index.js';
 import { readTempleBlessing } from './temple-glow.js';
 
 export interface HolyFireBinding {
@@ -30,16 +30,17 @@ export function holyFireOverlays(
   building: number,
   components: Readonly<Record<string, unknown>>,
   lookup: HolyFireLookup | undefined,
+  buildingArt: BuildingArtOf | undefined,
 ): InHouseOverlay[] {
   if (lookup === undefined || 'UnderConstruction' in components) return [];
   const buildingType = readNumField(components, 'Building', 'buildingType');
-  const tribe = readBuildingTribe(components);
+  const art = readBuildingArt(components, buildingArt);
   const level = readNumField(components, 'Building', 'level');
   const built = readNumField(components, 'Building', 'built');
   const player = readNumField(components, 'Owner', 'player');
   if (
     buildingType === undefined ||
-    tribe === undefined ||
+    art === undefined ||
     level === undefined ||
     built === undefined ||
     built < ONE ||
@@ -47,7 +48,7 @@ export function holyFireOverlays(
   ) {
     return [];
   }
-  const binding = lookup(tribe, buildingType, level, building, readBuildingRecord(components));
+  const binding = lookup(art.tribe, buildingType, level, building, art.record);
   if (binding === undefined || binding.points.length === 0) return [];
   if (
     binding.perpetual

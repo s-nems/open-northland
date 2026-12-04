@@ -40,7 +40,7 @@ function heldTowers(sim: Simulation, tribe: number): number {
   for (const e of sim.world.query(Garrison)) posts.add(sim.world.get(e, Garrison).post);
   let held = 0;
   for (const e of sim.world.query(Building))
-    if (systems.houseNationOf(sim.world.get(e, Building)) === tribe && posts.has(e)) held++;
+    if (systems.houseNationOf(sim.content, sim.world.get(e, Building)) === tribe && posts.has(e)) held++;
   return held;
 }
 

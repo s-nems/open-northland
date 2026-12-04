@@ -129,8 +129,13 @@ describe('CommandSystem - buildings and demolition', () => {
 
   it("placeBuilding starts a map's finished house at its condition's share of the pool, on the mend list", () => {
     const sim = pooled();
-    const at = { x: 3, y: 4, tribe: VIKING, owner: 0 };
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HEADQUARTERS, ...at, conditionPct: 30 });
+    const at = { x: 3, y: 4, owner: 0 };
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HEADQUARTERS, VIKING),
+      ...at,
+      conditionPct: 30,
+    });
     sim.step();
     const house = nthEntity(sim, 0);
     expect(sim.world.get(house, Health)).toEqual({ hitpoints: 3000, max: HQ_POOL });
@@ -156,15 +161,15 @@ describe('CommandSystem - buildings and demolition', () => {
 
   it('placeBuilding ignores a condition on a site under construction and on a vehicle house', () => {
     const sim = pooled();
-    const at = { y: 4, tribe: VIKING, owner: 0, conditionPct: 30 };
+    const at = { y: 4, owner: 0, conditionPct: 30 };
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: 3,
       ...at,
       underConstruction: true,
     });
-    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: CART_YARD, x: 20, ...at });
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, CART_YARD, VIKING), x: 20, ...at });
     sim.step();
     const site = nthEntity(sim, 0);
     expect(sim.world.get(site, Health)).toEqual({ hitpoints: 1, max: HQ_POOL });

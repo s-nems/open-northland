@@ -30,7 +30,7 @@ const barracks = (id: number, coins: number, standing = true): Ent => ({
   id,
   components: {
     Stockpile: { amounts: COIN === undefined ? [] : [[COIN, coins]] },
-    Building: { buildingType: BUILDING_BARRACKS, tribe: PRIMARY_TRIBE, built: standing ? ONE : 0, level: 0 },
+    Building: { buildingType: BUILDING_BARRACKS, built: standing ? ONE : 0, level: 0 },
     Owner: { player: HUMAN_PLAYER },
     Position: { x: 4 * ONE, y: 4 * ONE },
     ...(standing ? {} : { UnderConstruction: { labor: 0 } }),

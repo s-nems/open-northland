@@ -1,6 +1,5 @@
 import {
   type ContentSet,
-  firstByTypeId,
   HALF_CELLS_PER_CELL,
   type LoweredMapScript,
   type NodeBox,
@@ -41,8 +40,8 @@ export interface ShownWorld {
   /** The lowered script, null for a map drawn without one. */
   readonly script: LoweredMapScript | null;
   readonly entities: TerrainEntities | null;
-  /** The world's building types. */
-  readonly buildings: ContentSet['buildings'];
+  /** The world's building looks. */
+  readonly looks: ContentSet['buildingLooks'];
 }
 
 /**
@@ -157,9 +156,9 @@ export function createDrawnWorld(
   };
 
   /** The nodes whose landscape objects the world draws itself or stands on. */
-  const bareNodes = ({ world, snapshot, buildings }: ShownWorld): Set<number> => {
+  const bareNodes = ({ world, snapshot, looks }: ShownWorld): Set<number> => {
     const bare = new Set<number>(world.pooledNodes);
-    forEachBareNode(snapshot, firstByTypeId(buildings), paintedRoads, nodeWidth, (hx, hy) => {
+    forEachBareNode(snapshot, looks, paintedRoads, nodeWidth, (hx, hy) => {
       if (hx >= 0 && hy >= 0 && hx < nodeWidth && hy < nodeHeight) bare.add(hy * nodeWidth + hx);
     });
     return bare;
@@ -206,7 +205,7 @@ export function createDrawnWorld(
       edited,
       script: request.script,
       entities: request.entities,
-      buildings: world.sandboxBuildings ?? deps.content?.buildings ?? [],
+      looks: world.sandboxLooks ?? deps.content?.buildingLooks ?? [],
     };
   };
 

@@ -1,13 +1,7 @@
-import {
-  BUILDING_KIND,
-  type BuildingType,
-  buildingHitpointsFor,
-  hasRecordFootprint,
-  houseRecordsFor,
-  PLACED_CONDITION_FULL_PCT,
-} from '@open-northland/data';
+import { BUILDING_KIND, type BuildingType, PLACED_CONDITION_FULL_PCT } from '@open-northland/data';
 import {
   Building,
+  buildTribes,
   DefenceMode,
   Health,
   JobAssignment,
@@ -25,6 +19,7 @@ import {
   Upgrading,
 } from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
+import { type LookEntry, lookById } from '../../core/content-index/looks.js';
 import { buildingLevelOf, contentIndex } from '../../core/content-index.js';
 import { fx, ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -41,11 +36,11 @@ import { markShortPool } from '../economy/repair.js';
 import { destroySaplingsInReserved } from '../economy/tree-growth.js';
 import { clearUpgradeGround } from '../economy/upgrade-ground.js';
 import { evictWorkFlagsFromFootprint } from '../economy/work-flag.js';
-import { doorNodeOf, houseFootprintOf } from '../footprint/geometry.js';
+import { doorNodeOf } from '../footprint/geometry.js';
 import { ruledBuildingPool } from '../match/strength-rules.js';
 import { evictSettlersFromFootprint } from '../movement/evict.js';
-import { buildingEnabled } from '../progression/index.js';
-import { houseNationOf } from '../readviews/index.js';
+import { houseBuildEnabled } from '../progression/index.js';
+import { houseLookOf } from '../readviews/index.js';
 import { cancelRoadSitesUnder } from '../roads/sites.js';
 import { wakeCrewInside } from '../settlers/planner/idle-replan.js';
 import { displaceSignpostsFromFootprint } from '../signposts/index.js';
@@ -78,37 +73,33 @@ function paperCoversPlacement(paper: Paper, buildingType: number, type: Building
 }
 
 /** Puts the command's building down once its gates pass. A `seatIssued` order is held to the seat's site
- *  reach and to the house records its tribe's house table offers, which map setup, the admin tools and a
- *  mission's forced house skip. */
+ *  reach and to the looks a build menu offers, which map setup, the admin tools and a mission's forced
+ *  house skip. */
 export function placeBuilding(
   world: World,
   ctx: SystemContext,
   command: Extract<Command, { kind: 'placeBuilding' }>,
   seatIssued: boolean,
 ): void {
-  const type = contentIndex(ctx.content).commandBuildings.get(command.buildingType);
+  const look = lookById(contentIndex(ctx.content).looks, command.look);
+  if (look === undefined) return;
+  const type = contentIndex(ctx.content).commandBuildings.get(look.typeId);
   if (type === undefined) return;
   const paper = command.paper;
   if (
     paper !== undefined &&
-    (command.owner === undefined || !paperCoversPlacement(paper, command.buildingType, type))
+    (command.owner === undefined || !paperCoversPlacement(paper, look.typeId, type))
   ) {
     return;
   }
-  if (
-    seatIssued &&
-    command.record !== undefined &&
-    !houseRecordsFor(type, command.tribe).includes(command.record)
-  ) {
-    return;
-  }
+  if (seatIssued && !seatBuildsLook(world, command.owner, look)) return;
 
   if (command.force !== true) {
     // A placing paper authorizes the chosen house whether it names one type or lets the player choose any.
     if (
       paper === undefined &&
       command.ignoreTechnology !== true &&
-      !buildingEnabled(world, ctx, command.owner, command.tribe, command.buildingType)
+      !houseBuildEnabled(world, ctx, command.owner, look.nation, look.typeId)
     ) {
       return;
     }
@@ -116,16 +107,15 @@ export function placeBuilding(
     // The seat's placement rule; a mapless sim validates trivially.
     if (
       ctx.terrain !== undefined &&
-      !seatPlacementProbe(world, ctx.content, ctx.terrain, ctx.fog, command.buildingType, {
-        tribe: command.tribe,
-        record: command.record,
+      !seatPlacementProbe(world, ctx.content, ctx.terrain, ctx.fog, look.typeId, {
+        look: look.id,
         player: command.owner,
         withinReach: seatIssued,
       }).canPlace(command.x, command.y)
     ) {
       return;
     }
-  } else if (standsOnOpenWater(ctx, type, command)) {
+  } else if (standsOnOpenWater(ctx, type, look, command)) {
     return;
   }
 
@@ -136,9 +126,11 @@ export function placeBuilding(
   if (!underConstruction && type.kind === BUILDING_KIND.vehicle && type.vehicleType !== undefined) {
     // Original behavior: a finished vehicle house, a map's included, gives way at once to its vehicle
     // with no mission id, as a finished vehicle site does.
+    const tribe = look.nation;
+    if (tribe === undefined) return; // a vehicle is of a people; a shared set's house names none
     createVehicle(world, ctx, {
       vehicleType: type.vehicleType,
-      tribe: command.tribe,
+      tribe,
       ...(command.owner !== undefined ? { owner: command.owner } : {}),
       x: command.x,
       y: command.y,
@@ -146,9 +138,7 @@ export function placeBuilding(
     return;
   }
 
-  assembleBuilding(world, ctx, type, {
-    buildingType: command.buildingType,
-    tribe: command.tribe,
+  assembleBuilding(world, ctx, type, look, {
     owner: command.owner,
     missionId: command.missionId,
     x: command.x,
@@ -156,10 +146,17 @@ export function placeBuilding(
     underConstruction,
     stockFill: stockFillOf(command),
     initialGoods: command.initialGoods,
-    level: command.level,
-    record: command.record,
+    stage: command.stage,
     conditionPct: command.conditionPct,
   });
+}
+
+/** Whether a seat's order may stand `look`: one a build menu offers (no map-only look) of a nation the
+ *  seat builds ({@link buildTribes}), or of a set every nation shares for a seat that builds any. */
+function seatBuildsLook(world: World, owner: number | undefined, look: LookEntry): boolean {
+  if (look.mapOnly || owner === undefined) return false;
+  const nations = buildTribes(world, owner);
+  return look.nation === undefined ? nations.length > 0 : nations.includes(look.nation);
 }
 
 /**
@@ -171,13 +168,13 @@ export function placeBuilding(
 function standsOnOpenWater(
   ctx: SystemContext,
   type: BuildingType,
+  look: LookEntry,
   command: Extract<Command, { kind: 'placeBuilding' }>,
 ): boolean {
   const terrain = ctx.terrain;
   if (terrain === undefined || type.ignoreContinents || !terrain.inBounds(command.x, command.y)) return false;
   if (terrain.isWater(terrain.nodeAt(command.x, command.y))) return true;
-  const footprint = houseFootprintOf(ctx.content, command);
-  const door = doorNodeOf(terrain, footprint, command.x, command.y);
+  const door = doorNodeOf(terrain, look.footprint, command.x, command.y);
   return door !== null && terrain.isWater(door);
 }
 
@@ -195,8 +192,6 @@ function stockFillOf(command: Extract<Command, { kind: 'placeBuilding' }>): Stoc
 
 /** What {@link assembleBuilding} puts down: the gated `placeBuilding` fields past their gates. */
 export interface BuildingSpec {
-  readonly buildingType: number;
-  readonly tribe: number;
   readonly owner: number | undefined;
   readonly missionId: number | undefined;
   /** The anchor, a half-cell node. */
@@ -206,10 +201,8 @@ export interface BuildingSpec {
   /** Ignored for an `underConstruction` site, whose hold takes delivered materials instead. */
   readonly stockFill: StockFill;
   readonly initialGoods?: readonly { readonly good: number; readonly amount: number }[] | undefined;
-  /** An authored level, kept when the type's record draws it above the type's rung. */
-  readonly level?: number | undefined;
-  /** The house record the placement names, kept when it stands on a footprint of its own. */
-  readonly record?: string | undefined;
+  /** The look's stage the house stands at; one the look does not draw stands the type's rung. */
+  readonly stage?: number | undefined;
   /** The share of its hit points a finished building starts with, in percent; absent for full. */
   readonly conditionPct?: number | undefined;
 }
@@ -222,16 +215,18 @@ export function conditionHitpoints(max: number, pct: number | undefined): number
 }
 
 /**
- * Put a building of `type` on the map, every gate already passed: the one assembly the player's placement,
- * a script's house and a workshop's hidden vehicle site share, so all three carry the same components in
- * the same order. Returns the entity.
+ * Put a building of `type` standing as `look`, a look of that type, on the map, every gate already passed:
+ * the one assembly the player's placement, a script's house and a workshop's hidden vehicle site share, so
+ * all three carry the same components in the same order. Returns the entity.
  */
 export function assembleBuilding(
   world: World,
   ctx: SystemContext,
   type: BuildingType,
+  look: LookEntry,
   spec: BuildingSpec,
 ): Entity {
+  const index = contentIndex(ctx.content);
   const { underConstruction, stockFill } = spec;
   const e = world.create();
   // The anchor is a half-cell node; its Position is the node's fractional tile coords.
@@ -239,21 +234,11 @@ export function assembleBuilding(
   const built = underConstruction ? fx.fromInt(0) : ONE;
   // A higher tier placed outright (a map's house, a script's) stands on its rung of the chain, and a wonder
   // on the stage the command names.
-  const index = contentIndex(ctx.content);
-  const rung = buildingLevelOf(index, spec.buildingType);
-  const drawnTop = index.buildingTopLevel.get(spec.buildingType) ?? rung;
-  const level = spec.level !== undefined && spec.level > rung && spec.level <= drawnTop ? spec.level : rung;
-  const record =
-    spec.record !== undefined && hasRecordFootprint(type, spec.tribe, spec.record) ? spec.record : undefined;
-  world.add(e, Building, {
-    buildingType: spec.buildingType,
-    tribe: spec.tribe,
-    built,
-    level,
-    ...(record !== undefined ? { record } : {}),
-  });
+  const rung = buildingLevelOf(index, look.typeId);
+  const stage = spec.stage !== undefined && spec.stage < look.stages ? spec.stage : 0;
+  world.add(e, Building, { buildingType: look.typeId, look: look.id, built, level: rung + stage });
   const amounts = new Map<number, number>();
-  const hitpoints = ruledBuildingPool(world, buildingHitpointsFor(type, spec.tribe));
+  const hitpoints = ruledBuildingPool(world, look.hitpoints);
   if (underConstruction) {
     // The ConstructionSystem ramps Health up as the site rises; it starts at 1 so a foundation is never a
     // 0-HP corpse the CleanupSystem reaps.
@@ -331,8 +316,10 @@ export function upgradeBuilding(
       : billTablesOf(world, ctx.content).upgradeBillByTarget.get(building.buildingType)?.get(target);
   if (target === undefined || bill === undefined) return;
   const owner = ownerOf(world, command.building);
+  const look = houseLookOf(ctx.content, building);
+  if (look === undefined) return;
   for (let tier = index.buildings.get(building.buildingType)?.upgradeTarget; tier !== undefined; ) {
-    if (!buildingEnabled(world, ctx, owner, houseNationOf(building), tier)) return;
+    if (!houseBuildEnabled(world, ctx, owner, look.nation, tier)) return;
     tier = tier === target ? undefined : index.buildings.get(tier)?.upgradeTarget;
   }
 

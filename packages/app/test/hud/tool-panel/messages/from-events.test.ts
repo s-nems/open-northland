@@ -40,7 +40,7 @@ function snapshot(tick: number, actors: readonly Actor[]): WorldSnapshot {
           Owner: { player: a.player },
           Position: { x: (a.col ?? 3) * ONE, y: 2 * ONE },
           ...(a.kind === 'building'
-            ? { Building: { buildingType: 12, tribe: 1, built: ONE, level: 0 } }
+            ? { Building: { buildingType: 12, built: ONE, level: 0 } }
             : a.kind === 'vehicle'
               ? { Vehicle: { vehicleType: 2, tribe: 1, task: 'none', passengers: [null] } }
               : { Settler: { tribe: 1, jobType: 7 } }),

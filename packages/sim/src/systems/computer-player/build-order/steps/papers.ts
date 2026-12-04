@@ -1,5 +1,6 @@
 import { BUILDING_KIND, type BuildingType } from '@open-northland/data';
 import { type Paper, playerPaperSlots, playerPlacementTribes } from '../../../../components/index.js';
+import { type LookEntry, lookById, lookOfType } from '../../../../core/content-index/looks.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { TerrainGraph } from '../../../../nav/terrain/index.js';
@@ -78,18 +79,31 @@ export function paperedPlacement(
 ): PlaceCommand {
   const slots = playerPaperSlots(world, player);
   if (slots.length === 0) return command;
-  const chosen = contentIndex(ctx.content).buildings.get(command.buildingType);
-  if (chosen === undefined) return command;
-  const tiers = [...tiersAtOrAbove(contentIndex(ctx.content), chosen)]
+  const index = contentIndex(ctx.content);
+  const look = lookById(index.looks, command.look);
+  const chosen = look === undefined ? undefined : index.buildings.get(look.typeId);
+  if (look === undefined || chosen === undefined) return command;
+  const tiers = [...tiersAtOrAbove(index, chosen)]
     .filter((tier) => tier === chosen.typeId || counted.has(tier))
     .reverse();
-  const fits = (tier: number): boolean =>
-    tier === command.buildingType ||
-    seatPlacementProbe(world, ctx.content, terrain, ctx.fog, tier, {
-      tribe: command.tribe,
-      player,
-    }).canPlace(command.x, command.y);
-  const spend = (tier: number, paper: Paper): PlaceCommand => ({ ...command, buildingType: tier, paper });
+  // A higher tier stands as the look the chosen house takes once raised to it.
+  const lookAt = (tier: number): LookEntry | undefined => lookOfType(index.looks, look, tier);
+  const fits = (tier: number): boolean => {
+    if (tier === chosen.typeId) return true;
+    const raised = lookAt(tier);
+    return (
+      raised !== undefined &&
+      seatPlacementProbe(world, ctx.content, terrain, ctx.fog, tier, { look: raised.id, player }).canPlace(
+        command.x,
+        command.y,
+      )
+    );
+  };
+  const spend = (tier: number, paper: Paper): PlaceCommand => ({
+    ...command,
+    look: (lookAt(tier) ?? look).id,
+    paper,
+  });
 
   for (const tier of tiers) {
     const named =
@@ -255,7 +269,7 @@ export function paperedOpening(
       continue;
     }
     searches.acting(line.id, step);
-    return { ...siteCommand(type, spot, tribe, player), paper };
+    return { ...siteCommand(ctx, type, spot, tribe, player), paper };
   }
   const store = paperedStore(world, ctx, player, order, statuses);
   if (store === null || searches.waits(store.line.id, store.step, ctx.tick)) return null;
@@ -286,5 +300,5 @@ export function paperedOpening(
   searches.searched(store.line.id, store.step, ctx.tick, spot !== null, true);
   if (spot === null) return null;
   searches.acting(store.line.id, store.step);
-  return { ...siteCommand(store.type, spot, tribe, player), paper: store.paper };
+  return { ...siteCommand(ctx, store.type, spot, tribe, player), paper: store.paper };
 }

@@ -10,6 +10,7 @@ import {
   type HouseKey,
   houseBow,
   houseIdentityKey,
+  houseLookOf,
   houseNationOf,
   isFighterJob,
   shelterCapacityOf,
@@ -125,8 +126,10 @@ function measuredFireRadius(
   hx: number,
   hy: number,
 ): number | undefined {
-  const bow = houseBow(content, houseNationOf(house));
-  if (shelterCapacityOf(content, house.buildingType) === 0 || !loosesMissile(bow)) return undefined;
+  const look = houseLookOf(content, house);
+  const bow = houseBow(content, look?.nation);
+  if (look === undefined || shelterCapacityOf(content, look.typeId) === 0 || !loosesMissile(bow))
+    return undefined;
   const cells = houseFootprintOf(content, house)?.blocked ?? [];
   const walls = cells.map((cell) => ({ x: hx + footprintCellDx(hy, cell), y: hy + cell.dy }));
   if (walls.length === 0) walls.push({ x: hx, y: hy });
@@ -168,9 +171,9 @@ function fireFrom(
 ): void {
   if ((world.tryGet(building, Health)?.hitpoints ?? 0) <= 0) return;
   if (!shelterStillHolds(world, ctx, building)) return;
-  const nation = houseNationOf(world.get(building, Building));
+  const nation = houseNationOf(ctx.content, world.get(building, Building));
   const bow = houseBow(ctx.content, nation);
-  if (!loosesMissile(bow)) return;
+  if (nation === undefined || !loosesMissile(bow)) return;
   const flight = missileOf(bow);
   const walls = buildingBodyNodes(world, ctx, terrain, building);
   const centre = entityNode(world, terrain, building);

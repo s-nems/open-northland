@@ -345,6 +345,7 @@ export {
   type HouseKey,
   houseIdentityKey,
   houseNationOf,
+  houseTopStage,
   placingHouse,
   standingHouse,
 } from './readviews/house.js';

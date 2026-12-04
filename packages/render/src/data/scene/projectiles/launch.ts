@@ -3,7 +3,12 @@ import { facingHeading, WATER_PLANE_SQUASH } from '../../effects/wake.js';
 import { tileToScreen } from '../../projection/index.js';
 import { readNumField } from '../../snapshot/index.js';
 import { gfxDirToFacing } from '../../sprites/settler.js';
-import { readBuildingTribe, readProjectileCover, readProjectileSiege } from '../snapshot-readers/index.js';
+import {
+  type BuildingArtOf,
+  readBuildingArt,
+  readProjectileCover,
+  readProjectileSiege,
+} from '../snapshot-readers/index.js';
 import { BOW_LAUNCH, BOW_LAUNCH_HEIGHT_PX, COVER_LAUNCH_HEIGHT_PX, type ShotLaunch } from './arc.js';
 
 // A shot loosed from a building or a deck leaves from a spot of its own on the firing level or along the
@@ -130,6 +135,8 @@ export interface LaunchContext {
   readonly shapes: ShotShapeLookup | undefined;
   /** The looks kept across builds; absent, each build reads the shooter as it stands now. */
   readonly held: ShotLaunches | undefined;
+  /** Which tribe's firing posts a covering building shoots from. */
+  readonly buildingArt: BuildingArtOf | undefined;
 }
 
 /** How projectile `ref`, loosed from `origin` at `aim` (tile units), draws. A siege shot is drawn by its
@@ -175,7 +182,7 @@ function resolveLaunch(
   const cover = readProjectileCover(components);
   if (cover !== null) {
     const building = entityById(ctx.snapshot, cover)?.components;
-    const tribe = building === undefined ? undefined : readBuildingTribe(building);
+    const tribe = building === undefined ? undefined : readBuildingArt(building, ctx.buildingArt)?.tribe;
     const type = building === undefined ? undefined : readNumField(building, 'Building', 'buildingType');
     const post = tribe === undefined || type === undefined ? undefined : ctx.posts?.(tribe, type);
     return postLaunch(post ?? DEFAULT_FIRING_POST, toAim, spread);

@@ -7,6 +7,7 @@ import { SpareForce } from '../../../src/systems/ai-shared/workforce/pool.js';
 import { roadBuildPlan } from '../../../src/systems/computer-player/road-build.js';
 import { allocateRoadCrew } from '../../../src/systems/computer-player/workforce/road-crew.js';
 import { ownedRoadSites } from '../../../src/systems/roads/site-index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { blankColony, colonyWorld } from '../../fixtures/colony-islands.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { BUILDER, HOME_TYPE, SEAT, STOCK_TYPE, VIKING } from './support.js';
@@ -22,9 +23,19 @@ const HOME_BUILDER_AT = { x: 60, y: 70 };
 /** A seat grown past the road threshold at home, with a colony of a built store and a built home. */
 function seatWithColony(): { sim: Simulation; land: number } {
   const sim = colonyWorld();
-  const built = { tribe: VIKING, owner: SEAT, force: true, underConstruction: false };
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: STOCK_TYPE, ...COLONY_STORE, ...built });
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HOME_TYPE, ...COLONY_HOME, ...built });
+  const built = { owner: SEAT, force: true, underConstruction: false };
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, STOCK_TYPE, VIKING),
+    ...COLONY_STORE,
+    ...built,
+  });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, HOME_TYPE, VIKING),
+    ...COLONY_HOME,
+    ...built,
+  });
   sim.step();
   const terrain = sim.terrain;
   const carrier = aiControlEntity(sim.world, SEAT);

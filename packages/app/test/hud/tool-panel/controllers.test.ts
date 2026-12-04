@@ -171,9 +171,13 @@ describe('tool windows registry', () => {
 
 describe('placement controller', () => {
   const content = sandboxContent();
-  /** The house a pick names, bound as the game view binds it. */
-  const houseToPlace: HouseToPlace = (typeId, tribe, record) =>
-    systems.placingHouse(content, typeId, tribe, record);
+  /** The house a pick names and its look's top stage, bound as the game view binds them. */
+  const houseToPlace: HouseToPlace = (typeId, tribe, record) => {
+    const house = systems.placingHouse(content, typeId, tribe, record);
+    return { house, topStage: systems.houseTopStage(content, house) };
+  };
+  /** The fields a placement names the pick's house by. */
+  const placed = (typeId: number, tribe: number) => houseToPlace(typeId, tribe).house;
 
   function mount(
     screenToTile: (x: number, y: number) => { col: number; row: number } | null,
@@ -289,7 +293,7 @@ describe('placement controller', () => {
     expect(placement.handleClick(10, 10)).toBe(true);
     // Player placement is always a construction site (`underConstruction`) - builders raise it globally.
     expect(commands).toEqual([
-      { kind: 'placeBuilding', ...houseToPlace(23, VIKING), x: 4, y: 2, owner: 0, underConstruction: true },
+      { kind: 'placeBuilding', ...placed(23, VIKING), x: 4, y: 2, owner: 0, underConstruction: true },
     ]);
     expect(placement.isActive()).toBe(false); // landed → build mode over (the original's flow)
   });
@@ -375,7 +379,7 @@ describe('placement controller', () => {
     expect(commands).toEqual([
       {
         kind: 'placeBuilding',
-        ...houseToPlace(JOINERY, FRANK),
+        ...placed(JOINERY, FRANK),
         x: 4,
         y: 2,
         owner: 0,
@@ -400,7 +404,7 @@ describe('placement controller', () => {
     expect(commands).toEqual([
       {
         kind: 'placeBuilding',
-        ...houseToPlace(23, VIKING),
+        ...placed(23, VIKING),
         x: 4,
         y: 2,
         owner: 0,
@@ -775,20 +779,14 @@ describe('placement controller', () => {
     expect([...builtOwners]).toEqual([3]);
   });
 
-  it("stands an admin building under the seat's tribe at its record's top level, a wonder under its own", () => {
-    const church = [
-      { tribe: VIKING, topLevel: 0 },
-      { tribe: FRANK, topLevel: 1 },
-    ];
-    expect(standingBuildingAt(church, FRANK)).toEqual({ tribe: FRANK, level: 1 });
-    expect(standingBuildingAt(church, VIKING)).toEqual({ tribe: VIKING, level: 0 });
+  it("stands an admin building under the seat's tribe, a wonder under its own", () => {
+    const church = [{ tribe: VIKING }, { tribe: FRANK }];
+    expect(standingBuildingAt(church, FRANK)).toBe(FRANK);
+    expect(standingBuildingAt(church, VIKING)).toBe(VIKING);
     // A tribe without its own record draws the base tribe's.
-    expect(standingBuildingAt(church, BYZANTINE)).toEqual({ tribe: BYZANTINE, level: 0 });
-    expect(standingBuildingAt([{ tribe: WONDER_TRIBE, topLevel: 2 }], VIKING)).toEqual({
-      tribe: WONDER_TRIBE,
-      level: 2,
-    });
-    expect(standingBuildingAt([], FRANK)).toEqual({ tribe: FRANK, level: 0 });
+    expect(standingBuildingAt(church, BYZANTINE)).toBe(BYZANTINE);
+    expect(standingBuildingAt([{ tribe: WONDER_TRIBE }], VIKING)).toBe(WONDER_TRIBE);
+    expect(standingBuildingAt([], FRANK)).toBe(FRANK);
   });
 
   it('stands an admin building finished for the chosen owner past the technology gate, cancelling quietly', () => {
@@ -804,7 +802,7 @@ describe('placement controller', () => {
       undefined,
       { enqueueTrusted: (command) => trusted.push(command) },
     );
-    placement.enter({ typeId: 23, tribe: 2, paper: null, standing: { owner: 3, level: 1 } });
+    placement.enter({ typeId: 23, tribe: 2, paper: null, standing: { owner: 3 } });
     expect(strip.shown?.label).toBe(formatMessage(messages().admin.standingBuilding, { name: 'Joinery' }));
     placement.handleClick(0, 0);
     // The chosen owner's ground decides, as the sim's rule for that owner will.
@@ -813,16 +811,15 @@ describe('placement controller', () => {
     expect(trusted).toEqual([
       {
         kind: 'placeBuilding',
-        ...houseToPlace(23, FRANK),
+        ...placed(23, FRANK),
         x: 4,
         y: 2,
         owner: 3,
-        level: 1,
         underConstruction: false,
         ignoreTechnology: true,
       },
     ]);
-    placement.enter({ typeId: 23, tribe: 2, paper: null, standing: { owner: 3, level: 1 } });
+    placement.enter({ typeId: 23, tribe: 2, paper: null, standing: { owner: 3 } });
     expect(placement.activeStanding()).toBe(true);
     placement.cancel();
     expect(cancels).toEqual([]);

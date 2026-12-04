@@ -14,7 +14,7 @@ import { landscapePlacementRevision } from '../../../components/landscape.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Component, Entity, World } from '../../../ecs/world.js';
 import { nodeOfPosition } from '../../../nav/halfcell.js';
-import { type HouseKey, houseIdentityKey } from '../../readviews/house.js';
+import { type HouseKey, houseIdentityKey, houseLookOf } from '../../readviews/house.js';
 import { ANCHOR_ONLY, buildingFlagBody, houseFootprintOf, houseUpgradeFootprintOf } from '../geometry.js';
 import { footprintCellsOf } from '../resource-footprint-cells.js';
 import { vehicleAnchorRevision } from '../vehicle-anchors.js';
@@ -134,7 +134,6 @@ const upgradeReserves = new WeakMap<ContentSet, Map<string, readonly FootprintCe
  *  and house. A cell only a lower level stood on is no upgrade's ground. A footprint without walls,
  *  as the approximate catalog's, has no growth to tell from its body. */
 function upgradeReserveCells(content: ContentSet, house: HouseKey): readonly FootprintCell[] {
-  const { buildingType } = house;
   let byType = upgradeReserves.get(content);
   if (byType === undefined) {
     byType = new Map();
@@ -143,9 +142,11 @@ function upgradeReserveCells(content: ContentSet, house: HouseKey): readonly Foo
   const key = houseIdentityKey(house);
   const held = byType.get(key);
   if (held !== undefined) return held;
-  const standing = houseFootprintOf(content, house)?.blocked ?? [];
+  const look = houseLookOf(content, house);
+  const standing = look?.footprint?.blocked ?? [];
   const cells: FootprintCell[] = [];
-  if (standing.length > 0) {
+  if (look !== undefined && standing.length > 0) {
+    const buildingType = look.typeId;
     const seen = new Set(standing.map((c) => `${c.dx},${c.dy}`));
     const buildings = contentIndex(content).buildings;
     const climbed = new Set([buildingType]);

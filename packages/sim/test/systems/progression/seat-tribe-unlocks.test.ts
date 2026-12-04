@@ -119,7 +119,7 @@ function placeFor(sim: Simulation, tribe: number, buildingType: number, x: numbe
   sim.step();
 }
 
-function placedTribes(sim: Simulation): number[] {
+function placedTribes(sim: Simulation): (number | undefined)[] {
   return [...sim.world.query(Building)].map((e) => nationOf(sim.content, sim.world.get(e, Building)));
 }
 

@@ -73,10 +73,12 @@ describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))(
       expect(builders.some(chatting)).toBe(true);
       const plot = plotNear(sim, hq, house);
       if (plot === null) throw new Error('no legal house plot beside the headquarters');
+      const nation = nationOf(sim.content, sim.world.get(hq, Building));
+      if (nation === undefined) throw new Error('the headquarters stands as no nation');
       sim.enqueue(
         playerCommand(HUMAN_SEAT, {
           kind: 'placeBuilding',
-          ...placing(sim.content, house, nationOf(sim.content, sim.world.get(hq, Building))),
+          ...placing(sim.content, house, nation),
           x: plot.hx,
           y: plot.hy,
           underConstruction: true,

@@ -5,7 +5,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
 import type { MissionResultOp, MissionSeatTribe } from '../../../../src/systems/missions/index.js';
 import { missionObjects } from '../../../../src/systems/missions/index.js';
-import { nationOf, placing } from '../../../fixtures/buildings.js';
+import { houseRef, nationOf, placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
@@ -104,7 +104,7 @@ function handoverSim(
           {
             opcode: 'SetHouse',
             player: STAGING_SEAT,
-            houseName: { typeId: HUT, tribe: VIKING },
+            houseName: houseRef(content, HUT, VIKING),
             level: 0,
             built: true,
             point: { hx: POINT.hx, hy: POINT.hy + 10 },

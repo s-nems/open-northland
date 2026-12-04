@@ -73,8 +73,12 @@ export {
   houseHitpointsOf,
   houseIdentityKey,
   houseKeyOf,
+  houseLookOf,
   houseNationOf,
+  houseTopStage,
+  NO_LOOK,
   placingHouse,
+  type StandingHouseFields,
   sameHouse,
   standingHouse,
 } from './house.js';

@@ -348,6 +348,7 @@ describe('footprint displacement - settlers never end up standing inside walls',
     const content = parseContentSet(
       withLooks({
         manifest: TEST_MANIFEST,
+        tribes: [{ typeId: VIKING, id: 'viking' }],
         goods: [{ typeId: 0, id: 'none' }],
         jobs: [{ typeId: 0, id: 'idle' }],
         landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
@@ -426,6 +427,7 @@ describe('footprint displacement - settlers never end up standing inside walls',
     const content = parseContentSet(
       withLooks({
         manifest: TEST_MANIFEST,
+        tribes: [{ typeId: VIKING, id: 'viking' }],
         goods: [
           { typeId: 0, id: 'none' },
           { typeId: STONE, id: 'stone' },
@@ -500,6 +502,7 @@ describe('footprint displacement - a finish that seals a nook beside the body di
     return parseContentSet(
       withLooks({
         manifest: TEST_MANIFEST,
+        tribes: [{ typeId: VIKING, id: 'viking' }],
         goods: [
           { typeId: 0, id: 'none' },
           { typeId: STONE, id: 'stone' },
@@ -617,6 +620,7 @@ describe('footprint displacement - an upgrade finish never walls in a settler on
     const content = parseContentSet(
       withLooks({
         manifest: TEST_MANIFEST,
+        tribes: [{ typeId: VIKING, id: 'viking' }],
         goods: [
           { typeId: 0, id: 'none' },
           { typeId: STONE, id: 'stone' },

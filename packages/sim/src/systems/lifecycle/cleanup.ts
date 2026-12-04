@@ -101,7 +101,7 @@ export function razeBuilding(world: World, ctx: SystemContext, e: Entity): void 
     entity: e,
     player: owner?.player ?? null,
     buildingType: building.buildingType,
-    tribe: building.tribe,
+    look: building.look,
     built: building.built,
     ...(world.has(e, Upgrading) ? { upgrading: true } : {}),
     ...(pos !== undefined ? { at: eventAt(pos.x, pos.y) } : {}),

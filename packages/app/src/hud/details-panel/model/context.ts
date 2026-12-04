@@ -54,6 +54,8 @@ export interface UnitPanelModelContext {
       ) => string | null)
     | undefined;
   readonly buildings: readonly BuildingDef[];
+  /** The nation whose rules a house follows; undefined for a house of a set every nation shares. */
+  readonly houseNation: (house: systems.HouseKey) => number | undefined;
   readonly goods: readonly GoodDef[];
   /** The content jobs, so the panel can name a bound settler's job even when it is not in the profession
    *  catalog. */

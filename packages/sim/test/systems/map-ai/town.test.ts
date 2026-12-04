@@ -51,7 +51,7 @@ import {
 } from '../../../src/systems/map-ai/town.js';
 import { wallList, wallRebuildOrders } from '../../../src/systems/map-ai/walls.js';
 import { aiContent } from '../../fixtures/ai-content.js';
-import { placing } from '../../fixtures/buildings.js';
+import { placedType, placing, typedPlacement } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -543,7 +543,11 @@ describe('ai program town - rebuilding', () => {
     sim.world.destroy(lost);
     const [site] = rebuildOrders(sim.world, ctxOf(sim), terrainOf(sim), SEAT, houses, []);
     if (site?.kind !== 'placeBuilding') throw new Error('nothing was raised again');
-    expect(site).toMatchObject({ buildingType: HOME_TOP_TYPE, owner: SEAT, underConstruction: true });
+    expect(typedPlacement(sim.content, site)).toMatchObject({
+      buildingType: HOME_TOP_TYPE,
+      owner: SEAT,
+      underConstruction: true,
+    });
     expect(Math.abs(site.x - (HOME.x + 8)) + Math.abs(site.y - HOME.y)).toBeLessThanOrEqual(
       REBUILD_RADIUS_POINTS,
     );
@@ -600,10 +604,12 @@ describe('ai program town - rebuilding', () => {
     if (aboard === undefined) throw new Error('setup: the rider was refused');
     // Boarding takes the rider's position away; the fixture content has no vehicle to board.
     sim.world.remove(aboard, Position);
-    expect(rebuilds(sim, houses)).toMatchObject([{ kind: 'placeBuilding', buildingType: HOME_TYPE }]);
+    expect(rebuilds(sim, houses).map((c) => typedPlacement(sim.content, c))).toMatchObject([
+      { kind: 'placeBuilding', buildingType: HOME_TYPE },
+    ]);
   });
 
-  it('raises a lost house of a set every nation shares as the first of the seat nations', () => {
+  it('raises a lost house of a set every nation shares again in that set, as a seat nation may', () => {
     const sim = townSim();
     sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
     sim.enqueueSetup({
@@ -621,7 +627,7 @@ describe('ai program town - rebuilding', () => {
     const houses = rebuildList(sim.world, ctxOf(sim), SEAT);
     sim.world.destroy(home);
     expect(rebuilds(sim, houses)).toMatchObject([
-      { kind: 'placeBuilding', ...placing(sim.content, HOME_TYPE, VIKING), owner: SEAT },
+      { kind: 'placeBuilding', ...placing(sim.content, HOME_TYPE, SETLESS_TRIBE), owner: SEAT },
     ]);
   });
 
@@ -744,7 +750,7 @@ describe('ai program town - rebuilding', () => {
     sim.run(AI_HANDLER_ROUND_TICKS + 1);
     const carrier = mapAiEntity(sim.world, SEAT);
     if (carrier === null) throw new Error('the seat runs no program');
-    expect(sim.world.get(carrier, MapAiState).houses.map((h) => h.buildingType)).toEqual([
+    expect(sim.world.get(carrier, MapAiState).houses.map((h) => placedType(sim.content, h))).toEqual([
       BAKERY_TYPE,
       HQ_TYPE,
     ]);

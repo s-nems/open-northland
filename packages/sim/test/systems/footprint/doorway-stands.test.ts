@@ -56,6 +56,7 @@ function content(): ContentSet {
   return parseContentSet(
     withLooks({
       manifest: TEST_MANIFEST,
+      tribes: [{ typeId: VIKING, id: 'viking' }],
       goods: [{ typeId: 0, id: 'none' }],
       jobs: [
         { typeId: 0, id: 'idle' },

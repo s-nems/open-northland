@@ -394,7 +394,7 @@ describe('a store carrier idle at an empty pickup flag', () => {
             ...(flagged ? { HaulFlag: { flag: FLAG, radius: HAUL_FLAG_RADIUS } } : {}),
           },
         },
-        { id: STORE, components: { ...owned, Building: { buildingType: STORE_TYPE, tribe: 1, built: ONE } } },
+        { id: STORE, components: { ...owned, Building: { buildingType: STORE_TYPE, built: ONE } } },
       ],
     };
   }
@@ -471,7 +471,7 @@ describe('a field worker whose trade finds nothing to work', () => {
             ...IDLE_STAND,
           },
         },
-        { id: STORE, components: { ...owned, Building: { buildingType: STORE_TYPE, tribe: 1, built: ONE } } },
+        { id: STORE, components: { ...owned, Building: { buildingType: STORE_TYPE, built: ONE } } },
       ],
     };
   }

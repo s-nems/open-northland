@@ -1,9 +1,8 @@
+import type { FootprintCell } from '@open-northland/data';
 import { type Entity, positionOfNode, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  bindFootprintClearing,
-  type FootprintBuildingType,
-} from '../../../src/view/map-objects/footprint-clearing.js';
+import type { HouseLooks } from '../../../src/game/snapshot/house.js';
+import { bindFootprintClearing } from '../../../src/view/map-objects/footprint-clearing.js';
 import { SightDeferral } from '../../../src/view/map-objects/sight-deferral.js';
 import { testSight } from '../../support/sight.js';
 import { type Ent, snapshotOf } from '../../support/snapshot.js';
@@ -15,37 +14,47 @@ const HOUSE = 2;
 const HALL = 3;
 const VIKING = 1;
 const SARACEN = 4;
-/** A house blocks its anchor node and the nodes in front of and behind it, a saracen's only its anchor; a
- *  hall its anchor and the node beside it. */
-const TYPES: readonly FootprintBuildingType[] = [
+/** A type with no footprint. */
+const UNKNOWN_TYPE = 99;
+/** A body standing on `cells`. */
+const body = (cells: readonly FootprintCell[]) => ({
+  blocked: [...cells],
+  familyBody: [...cells],
+  reserved: [...cells],
+  workArea: [],
+});
+const record = (tribeId: number) => ({ tribeId, editName: `house ${tribeId}` });
+/** A viking house blocks its anchor node and the nodes in front of and behind it, a saracen's only its
+ *  anchor; a hall its anchor and the node beside it. A look is its row here. */
+const LOOKS: HouseLooks = [
   {
+    set: 'viking',
     typeId: HOUSE,
-    footprint: {
-      blocked: [
-        { dx: 0, dy: 0 },
-        { dx: 0, dy: 1 },
-        { dx: 0, dy: -1 },
-      ],
-    },
-    tribeVariants: [{ tribe: SARACEN, footprint: { blocked: [{ dx: 0, dy: 0 }] } }],
+    record: record(VIKING),
+    footprint: body([
+      { dx: 0, dy: 0 },
+      { dx: 0, dy: 1 },
+      { dx: 0, dy: -1 },
+    ]),
   },
+  { set: 'saracen', typeId: HOUSE, record: record(SARACEN), footprint: body([{ dx: 0, dy: 0 }]) },
   {
+    set: 'viking',
     typeId: HALL,
-    footprint: {
-      blocked: [
-        { dx: 0, dy: 0 },
-        { dx: 1, dy: 0 },
-      ],
-    },
-    tribeVariants: [],
+    record: record(VIKING),
+    footprint: body([
+      { dx: 0, dy: 0 },
+      { dx: 1, dy: 0 },
+    ]),
   },
+  // A type the graphics table omits stands on no footprint.
+  { set: 'viking', typeId: UNKNOWN_TYPE, record: record(VIKING) },
 ];
+const lookOf = (typeId: number, tribe: number): number =>
+  LOOKS.findIndex((look) => look.typeId === typeId && look.record.tribeId === tribe);
 
 /** The map's width in half-cell nodes, the stride of a road node id. */
 const NODE_WIDTH = 64;
-
-/** A type the content does not know. */
-const UNKNOWN_TYPE = 99;
 
 /** `[hx, hy, typeIndex]` placements around a house anchored on the odd row 11, where its odd-`dy`
  *  cells stamp one node to +x; the type index is irrelevant to the clearing. */
@@ -78,7 +87,8 @@ function roadShard(id: number, nodes: readonly (readonly [number, number])[]): E
 
 /** A building entity anchored at half-cell node `(hx, hy)`. */
 function buildingAt(id: number, typeId: number, hx: number, hy: number, tribe = VIKING): Ent {
-  return { id, components: { Building: { buildingType: typeId, tribe }, Position: positionOfNode(hx, hy) } };
+  const look = lookOf(typeId, tribe);
+  return { id, components: { Building: { buildingType: typeId, look }, Position: positionOfNode(hx, hy) } };
 }
 
 function bind(
@@ -95,7 +105,7 @@ function bind(
     PLACEMENTS,
     SPRITES,
     mapRoads,
-    { buildings: TYPES },
+    { buildingLooks: LOOKS },
     () => snapshot,
     NODE_WIDTH,
     sight,

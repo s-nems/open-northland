@@ -59,7 +59,9 @@ export function collectStandOf(
   if (building === undefined || p === undefined) return null;
   const action = contentIndex(ctx.content).buildings.get(building.buildingType)?.collectAtomic;
   if (action === undefined) return null;
-  const spot = collectSpotOf(ctx.content, houseNationOf(building), action);
+  // A house of no nation plays no nation's programs, so it has no collect stand.
+  const nation = houseNationOf(ctx.content, building);
+  const spot = nation === undefined ? null : collectSpotOf(ctx.content, nation, action);
   if (spot === null) return null;
   const ax = nodeHxOfPosition(p.x, p.y);
   const ay = nodeHyOfPosition(p.x, p.y);

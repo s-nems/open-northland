@@ -15,7 +15,7 @@ import { AI_PROFILES } from '../../../../../src/systems/computer-player/difficul
 import { SITES_GROW_FROM_TICKS } from '../../../../../src/systems/computer-player/game-phase.js';
 import { buildOrderModule } from '../../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
-import { placing } from '../../../../fixtures/buildings.js';
+import { placedType, placing } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   ANIMAL_FARM_TYPE,
@@ -44,6 +44,9 @@ import {
   WOMAN,
   WOOD,
 } from '../../support.js';
+
+/** The fixture content, whose look rows every placement here names. */
+const AI_CONTENT = aiContent();
 
 /** Family slots of the fixture's base home tier. */
 const BASE_SLOTS = 2;
@@ -154,7 +157,7 @@ function decide(sim: Simulation, order = housing, content: ContentSet = aiConten
 }
 
 function homePlaced(command: Command | undefined): boolean {
-  return command?.kind === 'placeBuilding' && command.buildingType === HOME_TYPE;
+  return command?.kind === 'placeBuilding' && placedType(AI_CONTENT, command) === HOME_TYPE;
 }
 
 /** A seat of `women` with `perSettler` edible units a settler in its HQ. */
@@ -176,7 +179,7 @@ describe('the housing lane', () => {
     for (let decision = 0; decision < HOMES_CAP + 2; decision++) {
       const next = decide(sim);
       if (next === undefined) break;
-      if (next.kind === 'placeBuilding') walk.push(`place ${next.buildingType}`);
+      if (next.kind === 'placeBuilding') walk.push(`place ${placedType(sim.content, next)}`);
       else if (next.kind === 'upgradeBuilding') walk.push(`upgrade ${next.target}`);
       else throw new Error(`unexpected ${next.kind}`);
       sim.enqueueSetup(next);
@@ -492,11 +495,11 @@ describe('the housing lane', () => {
       sim.step();
       // Food enough for these women and the seat's first one to want homes, short of a well-fed seat's.
       setStockAmount(sim.world, entityOfBuilding(sim, HQ_TYPE), FOOD_SIMPLE, (women + 1) * CHILD_FOOD_UNITS);
-      const placed: number[] = [];
+      const placed: (number | undefined)[] = [];
       for (let decision = 0; decision < HOMES_CAP; decision++) {
         const next = decide(sim, housing, roomyTop);
         if (next?.kind !== 'placeBuilding') throw new Error(`expected a new home, got ${next?.kind}`);
-        placed.push(next.buildingType);
+        placed.push(placedType(sim.content, next));
         sim.enqueueSetup(next);
         sim.step();
         completeSites(sim);

@@ -45,9 +45,9 @@ export interface EditorWorld {
   /** The nodes of the landscape objects the world draws as entities from the start: fields, chests,
    *  goods on the ground and walls, row-major over the half-cell lattice. */
   readonly pooledNodes: Uint32Array;
-  /** The world's building types when it built on the sandbox catalog; null on the content the view
-   *  sent, whose building types the view holds already. */
-  readonly sandboxBuildings: ContentSet['buildings'] | null;
+  /** The world's building looks when it built on the sandbox catalog; null on the content the view
+   *  sent, whose looks the view holds already. */
+  readonly sandboxLooks: ContentSet['buildingLooks'] | null;
   /** The script the world loaded and the map's tints, which light the scene as a match's start does. */
   readonly missions: MissionScript | undefined;
   readonly landscapeEdits: LandscapeEditView;
@@ -133,7 +133,7 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
     world: {
       snapshot: { tick, entities: entities.filter((entity) => !statics.has(entity.id)), events: [] },
       pooledNodes: nodesOfPlacements(map, extras.pooledPlacements),
-      sandboxBuildings: content === null ? sim.content.buildings : null,
+      sandboxLooks: content === null ? sim.content.buildingLooks : null,
       missions: sim.missions,
       landscapeEdits: sim.landscapeEdits(),
       hexes,

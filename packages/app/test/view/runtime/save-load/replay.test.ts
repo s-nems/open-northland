@@ -117,7 +117,7 @@ describe('replay document', () => {
 
   it('refuses another kind and version', () => {
     expect(() => parseReplayDocument('{"kind":"open-northland-save"}')).toThrow(/not a replay/);
-    expect(() => parseReplayDocument(recordedText().replace('"version":3', '"version":4'))).toThrow(
+    expect(() => parseReplayDocument(recordedText().replace('"version":4', '"version":5'))).toThrow(
       /unsupported replay format version/,
     );
   });

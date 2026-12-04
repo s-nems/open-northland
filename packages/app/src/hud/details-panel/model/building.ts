@@ -203,7 +203,7 @@ export interface BuildingPanelModel {
   readonly offers: readonly BuildingOfferModel[];
 }
 
-/** Composite index keys: an owner times the span, plus a type or tribe id under it. */
+/** Composite index keys: an owner times the span, plus a type or look id under it. */
 const OWNER_KEY_SPAN = 1 << 16;
 const NO_OWNER = OWNER_KEY_SPAN - 1;
 
@@ -225,18 +225,18 @@ const BUILDINGS_BY_OWNER_TYPE = idsGroupedBy(
 );
 
 /** The nation whose rules a building's house follows, which its panel names. */
-function nationOf(e: SnapshotEntity): number | undefined {
+function nationOf(ctx: Pick<UnitPanelModelContext, 'houseNation'>, e: SnapshotEntity): number | undefined {
   const house = houseOf(e);
-  return house === undefined ? undefined : systems.houseNationOf(house);
+  return house === undefined ? undefined : ctx.houseNation(house);
 }
 
-const BUILDINGS_BY_OWNER_TRIBE = countedBy(
+const BUILDINGS_BY_OWNER_LOOK = countedBy(
   (e) => {
     if (!isBuilding(e)) return undefined;
-    const tribe = nationOf(e);
-    return tribe === undefined ? undefined : ownerKey(ownerPlayerOf(e), tribe);
+    const house = houseOf(e);
+    return house === undefined ? undefined : ownerKey(ownerPlayerOf(e), house.look);
   },
-  'buildings by owner and tribe',
+  'buildings by owner and look',
   BUILDING_OWNER_READS,
 );
 
@@ -260,14 +260,21 @@ export function ownedBuildingsOfType(
   return entitiesUnder(snapshot, BUILDINGS_BY_OWNER_TYPE, ownerKey(owner, type));
 }
 
-/** Whether `owner` keeps buildings of more than one civilization, so each house names its own. */
-function ownsSeveralTribes(snapshot: WorldSnapshot, owner: number | undefined): boolean {
+/** Whether `owner` keeps buildings of more than one civilization, so each house names its own. A house
+ *  of a set every nation shares is no civilization's. */
+function ownsSeveralTribes(
+  ctx: Pick<UnitPanelModelContext, 'houseNation'>,
+  snapshot: WorldSnapshot,
+  owner: number | undefined,
+): boolean {
   const low = ownerKey(owner, 0);
-  let tribes = 0;
-  for (const key of indexesOf(snapshot).get(BUILDINGS_BY_OWNER_TRIBE).keys()) {
-    if (key >= low && key < low + OWNER_KEY_SPAN) tribes++;
+  const nations = new Set<number>();
+  for (const key of indexesOf(snapshot).get(BUILDINGS_BY_OWNER_LOOK).keys()) {
+    if (key < low || key >= low + OWNER_KEY_SPAN) continue;
+    const nation = ctx.houseNation({ look: key - low });
+    if (nation !== undefined) nations.add(nation);
   }
-  return tribes > 1;
+  return nations.size > 1;
 }
 
 /** The authored tables name a tier of an upgrade chain "<name> (poziom N)", the game's own tables
@@ -465,7 +472,7 @@ function upgradeLevels(
   finished: boolean,
 ): UpgradeLevelModel[] {
   if (def === undefined) return [];
-  const tribe = nationOf(ent) ?? 0;
+  const tribe = nationOf(ctx, ent) ?? 0;
   const own = shownLevel(ent);
   const costFactor = customRulesIn(snapshot).buildingCostFactor;
   let refusal: SeatControl = finished ? true : messages().hud.buildingPanel.upgradeUnfinished;
@@ -568,7 +575,7 @@ export function buildingPanelModel(
   const b = (ent.components.Building ?? {}) as { buildingType?: unknown; built?: unknown; level?: unknown };
   const rawType = num(b.buildingType);
   const def = buildingDef(ctx, rawType);
-  const tribeId = nationOf(ent);
+  const tribeId = nationOf(ctx, ent);
   const owner = ownerPlayerOf(ent);
   const seat = ctx.viewer === undefined ? null : pickableSeat(ctx.viewer);
   const foreign = ownedByAnotherSeat(owner, seat);
@@ -617,7 +624,7 @@ export function buildingPanelModel(
         );
   const meta = foreign
     ? foreignOwnerLine(ctx, owner, tribeId)
-    : ownsSeveralTribes(snapshot, owner)
+    : ownsSeveralTribes(ctx, snapshot, owner)
       ? tribeName(tribeId, contentTribeName(ctx, tribeId))
       : null;
   return {

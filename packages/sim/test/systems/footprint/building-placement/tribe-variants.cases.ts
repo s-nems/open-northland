@@ -119,8 +119,10 @@ describe("a house record's own footprint", () => {
     place(2, HALL);
     place(10, 'viking hut');
     sim.step();
-    expect(sim.world.get(placedBuilding(sim, 0), Building).record).toBe(HALL);
-    expect(sim.world.get(placedBuilding(sim, 1), Building).record).toBeUndefined();
+    expect(sim.world.get(placedBuilding(sim, 0), Building).look).toBe(
+      placing(sim.content, HUT, VIKING, HALL).look,
+    );
+    expect(sim.world.get(placedBuilding(sim, 1), Building).look).toBe(placing(sim.content, HUT, VIKING).look);
     const blocked = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
     expect([2, 3, 4, 5, 6].every((hx) => blocked.has(terrain.nodeAt(hx, 2)))).toBe(true);
     expect(blocked.has(terrain.nodeAt(6, 10))).toBe(false); // the hall's east end, absent from the default

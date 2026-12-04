@@ -18,7 +18,7 @@ import {
 } from '../../../../src/systems/computer-player/index.js';
 import { ensureMapBrief } from '../../../../src/systems/computer-player/knowledge/map-brief/index.js';
 import { razeBuilding } from '../../../../src/systems/lifecycle/cleanup.js';
-import { placing } from '../../../fixtures/buildings.js';
+import { placedType, placing } from '../../../fixtures/buildings.js';
 import {
   aiSim,
   BAKER,
@@ -103,12 +103,14 @@ describe('build-order module - rebuilding what combat took', () => {
     place(sim, MILL_TYPE, 38, 16);
     sim.step();
     // Both built entries stand, so the list has moved on to the brewery.
-    expect(placementOf(module.run(sim.world, ctxOf(sim), SEAT))?.buildingType).toBe(BREWERY_TYPE);
+    expect(placedType(sim.content, placementOf(module.run(sim.world, ctxOf(sim), SEAT)))).toBe(BREWERY_TYPE);
 
     raze(sim, entityOfBuilding(sim, BAKERY_TYPE));
     // Its entry regressed to unmet and the walk stops there: the rebuild outranks the brewery, at the
     // upper tier the seat may raise outright.
-    expect(placementOf(module.run(sim.world, ctxOf(sim), SEAT))?.buildingType).toBe(BAKERY_TOP_TYPE);
+    expect(placedType(sim.content, placementOf(module.run(sim.world, ctxOf(sim), SEAT)))).toBe(
+      BAKERY_TOP_TYPE,
+    );
   });
 
   it('replaces a razed base with the top warehouse tier at the centre of what still stands', () => {
@@ -138,7 +140,7 @@ describe('build-order module - rebuilding what combat took', () => {
     raze(sim, entityOfBuilding(sim, HQ_TYPE));
 
     const replacement = placementOf(module.run(sim.world, ctxOf(sim), SEAT));
-    expect(replacement?.buildingType).toBe(STOCK_TOP_TYPE);
+    expect(placedType(sim.content, replacement)).toBe(STOCK_TOP_TYPE);
     expect({ x: replacement?.x, y: replacement?.y }).toEqual({ x: HQ_X, y: HQ_Y });
   });
 
@@ -155,7 +157,7 @@ describe('build-order module - rebuilding what combat took', () => {
       allowed: false,
     });
     raze(sim, entityOfBuilding(sim, HQ_TYPE));
-    expect(placementOf(module.run(sim.world, ctxOf(sim), SEAT))?.buildingType).toBe(STOCK_TYPE);
+    expect(placedType(sim.content, placementOf(module.run(sim.world, ctxOf(sim), SEAT)))).toBe(STOCK_TYPE);
   });
 
   it('resumes the opening list once the replacement warehouse stands', () => {
@@ -168,7 +170,7 @@ describe('build-order module - rebuilding what combat took', () => {
     sim.step();
 
     // The warehouse is the seat's base now, and the executor is back on the list at the mill entry.
-    expect(placementOf(module.run(sim.world, ctxOf(sim), SEAT))?.buildingType).toBe(MILL_TYPE);
+    expect(placedType(sim.content, placementOf(module.run(sim.world, ctxOf(sim), SEAT)))).toBe(MILL_TYPE);
   });
 
   it('opens one replacement site, then waits for it like any other entry', () => {
@@ -178,7 +180,7 @@ describe('build-order module - rebuilding what combat took', () => {
     sim.step();
     raze(sim, entityOfBuilding(sim, HQ_TYPE));
     const first = placementOf(module.run(sim.world, ctxOf(sim), SEAT));
-    expect(first?.buildingType).toBe(STOCK_TOP_TYPE);
+    expect(placedType(sim.content, first)).toBe(STOCK_TOP_TYPE);
     if (first === null) return;
 
     sim.enqueueSetup(first);
@@ -198,7 +200,7 @@ describe('build-order module - rebuilding what combat took', () => {
     sim.step();
     raze(sim, entityOfBuilding(sim, HQ_TYPE));
     const first = placementOf(housed.run(sim.world, ctxOf(sim, SITES_GROW_FROM_TICKS), SEAT));
-    expect(first?.buildingType).toBe(STOCK_TOP_TYPE);
+    expect(placedType(sim.content, first)).toBe(STOCK_TOP_TYPE);
     if (first === null) return;
 
     sim.enqueueSetup(first);
@@ -233,7 +235,7 @@ describe('build-order module - rebuilding what combat took', () => {
     // Only a store site holds the replacement back, so it goes up beside the mill; this allocator is the
     // only thing that mints builders - without the rebuild crew the seat could finish neither.
     const replacement = placementOf(module.run(sim.world, ctxOf(sim), SEAT));
-    expect(replacement?.buildingType).toBe(STOCK_TOP_TYPE);
+    expect(placedType(sim.content, replacement)).toBe(STOCK_TOP_TYPE);
     if (replacement === null) return;
     sim.enqueueSetup(replacement);
     sim.step();
@@ -349,7 +351,7 @@ describe('build-order module - rebuilding what combat took', () => {
     // Ranked by distance to the settlement centroid, not by entity id: anchoring on the outpost
     // would drag the placement disc, the lattice centre and every search origin across the map.
     const next = placementOf(module.run(sim.world, ctxOf(sim), SEAT));
-    expect(next?.buildingType).toBe(MILL_TYPE);
+    expect(placedType(sim.content, next)).toBe(MILL_TYPE);
     expect(Math.abs((next?.x ?? 0) - 36)).toBeLessThan(12);
     expect(sim.world.get(outpost, Position)).toEqual(positionOfNode(4, 4)); // the outpost still stands
   });

@@ -9,7 +9,7 @@ import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.j
 import * as drawable from '../../../src/gpu/textures/drawable-resource.js';
 import type { SpriteSheet } from '../../../src/gpu/textures/sprite-sheet.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
-import { entity, snapshotOf } from '../../support/fixtures.js';
+import { entity, snapshotOf, TRIBE_LOOKS } from '../../support/fixtures.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
@@ -40,7 +40,7 @@ function mockCanvas(): void {
 
 function frame(hitpoints: number | null, tick: number, viewport = VIEW): PoolFrame {
   const house = entity(REF, 0, 0, {
-    Building: { buildingType: 1, tribe: 1, built: ONE, level: 0 },
+    Building: { buildingType: 1, look: 1, built: ONE, level: 0 },
     Health: { hitpoints, max: 1000 },
   });
   return {
@@ -91,8 +91,15 @@ it('keeps selected textures current through live settings and repair, then lease
   };
   const layer = new Container();
   const textures = new TextureCache();
-  const pool = new SpritePool(layer, textures, sheet);
-  const collapses = new CollapseLayer(layer, textures, sheet, (ref) => pool.captureBuildingDamage(ref));
+  const pool = new SpritePool(layer, textures, sheet, undefined, undefined, undefined, TRIBE_LOOKS);
+  const collapses = new CollapseLayer(
+    layer,
+    textures,
+    sheet,
+    (ref) => pool.captureBuildingDamage(ref),
+    undefined,
+    TRIBE_LOOKS,
+  );
   try {
     pool.reconcile(frame(1000, 1));
     const pristine = selectedTexture(layer);
@@ -124,8 +131,8 @@ it('keeps selected textures current through live settings and repair, then lease
           kind: 'buildingDestroyed',
           entity: REF,
           player: 0,
-          tribe: 1,
           buildingType: 1,
+          look: 1,
           built: ONE,
           at: { hx: 0, hy: 0 },
         },
@@ -178,7 +185,7 @@ it('resolves a culled building collapse without reading the textures its last bi
   };
   const layer = new Container();
   const textures = new TextureCache();
-  const pool = new SpritePool(layer, textures, sheet);
+  const pool = new SpritePool(layer, textures, sheet, undefined, undefined, undefined, TRIBE_LOOKS);
   const elsewhere = { minX: 5000, minY: 5000, maxX: 6000, maxY: 6000 };
   try {
     pool.reconcile(frame(100, 1));

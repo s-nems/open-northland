@@ -1,7 +1,8 @@
 import type { Sight } from '@open-northland/render';
 import { type Entity, entityById, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
 import { forEachPlacement } from '../../content/map/placements.js';
-import { bindFootprintClearing, type FootprintBuildingType } from './footprint-clearing.js';
+import type { HouseLooks } from '../../game/snapshot/index.js';
+import { bindFootprintClearing } from './footprint-clearing.js';
 import {
   bindHarvestableHandover,
   type HarvestableHandover,
@@ -83,7 +84,7 @@ export function bindStaticLayer<Sprite>(
   surface: StaticDrawSurface<Sprite>,
   objects: StaticLayerObjects<Sprite>,
   harvestables: HarvestableSpawn,
-  content: { readonly buildings: readonly FootprintBuildingType[] },
+  content: { readonly buildingLooks: HouseLooks },
   snapshot: () => WorldSnapshot,
   nodeWidth: number,
   sight: Sight,

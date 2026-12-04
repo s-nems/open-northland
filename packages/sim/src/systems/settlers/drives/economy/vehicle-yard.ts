@@ -6,6 +6,7 @@ import {
   UnderConstruction,
   VehicleYardRefusals,
 } from '../../../../components/index.js';
+import { buildLook } from '../../../../core/content-index/looks.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import { liveEntries, remember } from '../../../../core/expiring-list.js';
 import type { Entity, World } from '../../../../ecs/world.js';
@@ -182,9 +183,10 @@ function siteFor(plan: PlannerContext, workplace: Entity, houseType: number): En
     ctx.events.emit({ kind: 'vehicleSiteRefused', entity: e, reason: verdict.kind });
     return null;
   }
-  const site = assembleBuilding(world, ctx, house, {
-    buildingType: houseType,
-    tribe: plan.tribe,
+  // The yard's people raise it: the site stands as the house the worker's tribe builds.
+  const look = buildLook(contentIndex(ctx.content).looks, plan.tribe, houseType);
+  if (look === undefined) return null;
+  const site = assembleBuilding(world, ctx, house, look, {
     owner: plan.owner,
     missionId: undefined,
     x: verdict.node.hx,
@@ -192,7 +194,7 @@ function siteFor(plan: PlannerContext, workplace: Entity, houseType: number): En
     underConstruction: true,
     stockFill: 'empty',
   });
-  if (site !== null) targets.vehicleSites.push(site);
+  targets.vehicleSites.push(site);
   return site;
 }
 

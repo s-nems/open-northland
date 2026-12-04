@@ -4,7 +4,7 @@ import { Building, Owner, Position, UnderConstruction } from '../../../../src/co
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../../src/index.js';
 import { collectTargets } from '../../../../src/systems/settlers/targets/index.js';
-import { standingHouse } from '../../../fixtures/buildings.js';
+import { retypeHouse, standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -84,7 +84,7 @@ describe('constructionSiteCells - the planner site index kept across ticks', () 
     expect(first.constructionSites).toEqual([site]);
     expect(first.vehicleSites).toEqual([]);
 
-    sim.world.mut(site, Building).buildingType = VEHICLE_YARD;
+    retypeHouse(sim.content, sim.world.mut(site, Building), VEHICLE_YARD);
     const asYard = pass();
     expect(asYard.constructionSiteCells).toBe(first.constructionSiteCells);
     expect(asYard.constructionSites).toEqual([]);
@@ -92,7 +92,7 @@ describe('constructionSiteCells - the planner site index kept across ticks', () 
     expect(asYard.constructionSiteCells.nearest(here, here, any)).toBeNull();
     expect(sim.world.verifyCaches()).toEqual([]);
 
-    sim.world.mut(site, Building).buildingType = HEADQUARTERS;
+    retypeHouse(sim.content, sim.world.mut(site, Building), HEADQUARTERS);
     const back = pass();
     expect(back.constructionSites).toEqual([site]);
     expect(back.vehicleSites).toEqual([]);

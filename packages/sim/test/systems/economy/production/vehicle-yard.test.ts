@@ -366,7 +366,7 @@ describe('the yard site search', () => {
     expect(at).toEqual(first?.point);
     expect(s.world.get(worker, SiteAssignment)).toEqual({ site, pinned: false });
     expect(s.world.get(site, Owner).player).toBe(P0);
-    expect(s.world.get(site, Building)).toMatchObject({ buildingType: HANDCART_YARD, tribe: VIKING });
+    expect(s.world.get(site, Building)).toMatchObject(standingHouse(s.content, HANDCART_YARD, VIKING));
   });
 
   it('reuses an unfinished yard of the owner inside the yard rings instead of opening another', () => {

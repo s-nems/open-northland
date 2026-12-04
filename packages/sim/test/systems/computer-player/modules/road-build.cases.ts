@@ -261,7 +261,7 @@ describe('road build module (roadBuild)', () => {
     const sim = roadSim(1, 0);
     const terrain = terrainOf(sim);
     const accept = () =>
-      spotAcceptor(sim.world, ctxOf(sim, sim.tick), terrain, SEAT, HOME_TYPE, VIKING).around(
+      spotAcceptor(sim.world, ctxOf(sim, sim.tick), terrain, SEAT, HOME_TYPE, { tribe: VIKING }).around(
         enemyFire([]),
         { hx: MIDWAY.x, hy: MIDWAY.y },
         0,

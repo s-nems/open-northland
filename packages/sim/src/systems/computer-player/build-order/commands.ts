@@ -78,7 +78,9 @@ export function searchVerdict(
         underFire,
         reserveGrass,
       );
-      return spot === null ? PASSED_OVER : { kind: 'act', placement: siteCommand(type, spot, tribe, player) };
+      return spot === null
+        ? PASSED_OVER
+        : { kind: 'act', placement: siteCommand(ctx, type, spot, tribe, player) };
     }
     case 'towerCoverage':
     case 'storeCoverage': {
@@ -133,7 +135,7 @@ export function housingCommand(
   if (pick === null) return null;
   if (pick.kind === 'upgrade')
     return { kind: 'upgradeBuilding', building: pick.building, target: pick.target };
-  return siteCommand(pick.type, pick.spot, tribe, player);
+  return siteCommand(ctx, pick.type, pick.spot, tribe, player);
 }
 
 /**
@@ -181,7 +183,7 @@ export function coverageCommand(
     reserveGrass,
   );
   const spot = firstUncovered(world, ctx, player, owned, coverage, spotFor);
-  return spot === null ? null : siteCommand(type, spot, tribe, player);
+  return spot === null ? null : siteCommand(ctx, type, spot, tribe, player);
 }
 
 /** A short tower ring's next command (`./towers/tower-defence.ts`): the upgrade of a lower tower that lifts
@@ -223,5 +225,5 @@ function towerCommand(
       return { kind: 'upgradeBuilding', building: candidate, target: reach };
   }
   const spot = towerSpot(world, ctx, terrain, player, plan, type, tribe, underFire, decision.reserveGrass);
-  return spot === null ? null : siteCommand(type, spot, tribe, player);
+  return spot === null ? null : siteCommand(ctx, type, spot, tribe, player);
 }

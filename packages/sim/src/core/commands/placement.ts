@@ -115,35 +115,30 @@ export interface ConvertPalisadeGateCommand {
 }
 
 /**
- * Place a {@link Building} of `buildingType` at (x,y) for `tribe`, fully built (`built = ONE`) unless
- * `underConstruction` is set. A type with an empty `construction` cost (the headquarters) finishes on
- * its first construction tick. A vehicle house placed fully built stands as its vehicle instead.
+ * Place a {@link Building} standing as `look`, a row of `content.buildingLooks` that names its type, at
+ * (x,y), fully built (`built = ONE`) unless `underConstruction` is set. A look the content has no row for
+ * places nothing. A type with an empty `construction` cost (the headquarters) finishes on its first
+ * construction tick. A vehicle house placed fully built stands as its vehicle instead.
  */
 interface PlaceBuildingFields {
   readonly kind: 'placeBuilding';
-  readonly buildingType: number;
+  readonly look: number;
   readonly x: number;
   readonly y: number;
-  readonly tribe: number;
   /** Seat placements default to true; only trusted origins may request false. */
   readonly underConstruction?: boolean;
   /** The player that owns this building (a slot in `[0, MAX_PLAYERS)`; stamps an `Owner`). An explicit
    *  out-of-range value rejects the command; omit it for a neutral building, or in a seat envelope to
-   *  own it yourself. Orthogonal to `tribe` (the civilization). */
+   *  own it yourself. */
   readonly owner?: number;
   /**
    * Spend one of the owner's placing papers on this placement: the building stands finished at once,
    * and a `placeStockedHouse` paper also fills each slot of a good it consumes to capacity. The paper
-   * must be a placing kind the owner holds, and a house paper must name `buildingType`; otherwise
+   * must be a placing kind the owner holds, and a house paper must name the look's type; otherwise
    * nothing is placed and nothing is spent. A house paper bypasses the tech gate, as the original's
    * paper window lists the named house whether or not the tribe has unlocked it.
    */
   readonly paper?: Paper;
-  /** The `[GfxHouse]` record (`EditName`) the house stands as where the record carries a footprint of its
-   *  own for the type and tribe, as the viking headquarters' hall beside its ship; any other name, like
-   *  none, stands the type's default house. A seat may name only a record its tribe's house table offers
-   *  (`houseRecordsFor`), else nothing is placed; setup keeps any record a map names. */
-  readonly record?: string;
 }
 
 /** The `placeBuilding` options only trusted authored setup may set. */
@@ -163,10 +158,10 @@ interface AuthoredPlaceBuildingFields {
   /** The {@link import('../../components/missions/mission.js').MissionObjectId} to stamp; omit for a house no
    *  mission addresses. */
   readonly missionId?: number;
-  /** A decoded map's `sethouse` level, or the top level of the admin tools' finished building. It stands
-   *  only on a type whose `[GfxHouse]` record draws it above the type's own rung (a wonder's stage); any
-   *  other type keeps its rung. */
-  readonly level?: number;
+  /** The look's stage the house stands at (a wonder's), a decoded map's or the top one of the admin tools'
+   *  finished building: the house stands at its type's rung raised by the stage. A stage the look does not
+   *  draw stands the rung. */
+  readonly stage?: number;
   /** A map's condition for the house: the share of its hit points a finished one starts with, in
    *  percent; ignored for an `underConstruction` site. */
   readonly conditionPct?: number;

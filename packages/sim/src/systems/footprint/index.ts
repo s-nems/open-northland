@@ -34,6 +34,7 @@ export {
   canPlaceWorkFlag,
   findVehicleSite,
   isShipHouse,
+  lookPlacementProbe,
   nearestWorkFlagPlacement,
   noteWorkFlagMove,
   type PlacementProbe,

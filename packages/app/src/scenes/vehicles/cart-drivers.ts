@@ -132,7 +132,8 @@ function yardPerTribe(sim: Simulation): boolean {
   const tribes = new Set<number>();
   for (const e of sim.world.query(Building, UnderConstruction)) {
     const building = sim.world.get(e, Building);
-    if (building.buildingType === BUILDING_CATAPULT_YARD) tribes.add(systems.houseNationOf(building));
+    const nation = systems.houseNationOf(sim.content, building);
+    if (building.buildingType === BUILDING_CATAPULT_YARD && nation !== undefined) tribes.add(nation);
   }
   return CIVILIZATIONS.every((tribe) => tribes.has(tribe));
 }

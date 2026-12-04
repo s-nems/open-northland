@@ -1,3 +1,4 @@
+import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, PlayerPlacementRules, playerPlacementTribes } from '../../../src/components/index.js';
 import {
@@ -12,15 +13,37 @@ import {
   Simulation,
 } from '../../../src/index.js';
 import { nationOf, placing } from '../../fixtures/buildings.js';
-import { testContent } from '../../fixtures/content.js';
+import { combatContent } from '../../fixtures/content/combat.js';
+import { economyContent } from '../../fixtures/content/economy.js';
+import { withLooks } from '../../fixtures/content/looks.js';
+import { societyContent } from '../../fixtures/content/societies.js';
+import { TEST_MANIFEST } from '../../fixtures/content.js';
+
+const VIKING = 1;
+const FRANK = 2;
+
+/** The test content with a second nation, so a seat has a foreign nation's house to be refused. */
+function twoNations(): ContentSet {
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      ...economyContent,
+      ...combatContent,
+      ...societyContent,
+      tribes: [...societyContent.tribes, { typeId: FRANK, id: 'frank' }],
+    }),
+  );
+}
 
 /** The content the tests' houses resolve in: the one each simulation here runs. */
-const content = testContent();
+const content = twoNations();
 
-const placement = { kind: 'placeBuilding', ...placing(content, 1, 1), x: 4, y: 4 } as const;
+const placement = { kind: 'placeBuilding', ...placing(content, 1, VIKING), x: 4, y: 4 } as const;
+/** A look no row of the content holds. */
+const unknownLook = { look: content.buildingLooks.length };
 
 function fresh(): Simulation {
-  return new Simulation({ seed: 3, content: testContent() });
+  return new Simulation({ seed: 3, content: twoNations() });
 }
 
 function declare(sim: Simulation, tribes: readonly number[]): void {
@@ -50,8 +73,8 @@ describe('roster-authorized placement tribes', () => {
       const sim = fresh();
       declare(sim, [1]);
       sim.enqueue(envelope(0, placement));
-      sim.enqueue(envelope(0, { ...placement, ...placing(content, 1, 13) }));
-      sim.enqueue(envelope(0, { ...placement, ...placing(content, 1, 999) }));
+      sim.enqueue(envelope(0, { ...placement, ...placing(content, 1, FRANK) }));
+      sim.enqueue(envelope(0, { ...placement, ...unknownLook }));
       sim.enqueue(envelope(1, placement));
       sim.step();
       expect(buildings(sim)).toHaveLength(1);
@@ -62,9 +85,9 @@ describe('roster-authorized placement tribes', () => {
 
   it('keeps list preference while deduplicating and permits an explicit empty list', () => {
     const sim = fresh();
-    declare(sim, [13, 1, 13]);
+    declare(sim, [FRANK, VIKING, FRANK]);
     sim.step();
-    expect(playerPlacementTribes(sim.world, 0)).toEqual([13, 1]);
+    expect(playerPlacementTribes(sim.world, 0)).toEqual([FRANK, VIKING]);
     declare(sim, []);
     sim.enqueue(playerCommand(0, placement));
     sim.step();
@@ -74,10 +97,10 @@ describe('roster-authorized placement tribes', () => {
 
   it('does not partially apply a declaration containing unknown content', () => {
     const sim = fresh();
-    declare(sim, [1]);
-    declare(sim, [13, 999]);
+    declare(sim, [VIKING]);
+    declare(sim, [FRANK, 999]);
     sim.step();
-    expect(playerPlacementTribes(sim.world, 0)).toEqual([1]);
+    expect(playerPlacementTribes(sim.world, 0)).toEqual([VIKING]);
   });
 
   it('does not let a seat declare its own permissions', () => {
@@ -96,10 +119,11 @@ describe('roster-authorized placement tribes', () => {
     declare(sim, []);
     // A map's authored house is forced past the seat's unlocks, as the map loader places it.
     sim.enqueueSetup({ ...placement, owner: 0, force: true });
-    sim.enqueue(adminCommand({ ...placement, ...placing(content, 1, 13), owner: 0, force: true }));
+    sim.enqueue(adminCommand({ ...placement, ...placing(content, 1, FRANK), owner: 0, force: true }));
     sim.step();
     expect(buildings(sim).map((entity) => nationOf(sim.content, sim.world.get(entity, Building)))).toEqual([
-      1, 13,
+      VIKING,
+      FRANK,
     ]);
   });
 
@@ -143,7 +167,7 @@ describe('roster-authorized placement tribes', () => {
       sim.setSyncDigest(true);
       declare(sim, [1]);
       sim.enqueue(playerCommand(0, placement));
-      sim.enqueue(aiCommand(0, { ...placement, ...placing(content, 1, 999) }));
+      sim.enqueue(aiCommand(0, { ...placement, ...unknownLook }));
       sim.step();
     }
     expect(a.hashState()).toBe(b.hashState());

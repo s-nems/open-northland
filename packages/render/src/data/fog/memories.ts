@@ -1,5 +1,6 @@
 import type { FogView, WorldSnapshot } from '@open-northland/sim';
 import type { RoadChanges } from '../scene/road-shards.js';
+import type { BuildingArtOf } from '../scene/snapshot-readers/index.js';
 import type { ElevationField } from '../terrain/index.js';
 import {
   type FogGhost,
@@ -76,7 +77,10 @@ export class FogMemories implements SeenRoadNetwork {
     markers: (out) => this.drawn?.ghosts.markers(out) ?? out,
   };
 
-  constructor(nodeWidth: number) {
+  constructor(
+    nodeWidth: number,
+    private readonly buildingArt?: BuildingArtOf,
+  ) {
     this.nodeWidthValue = nodeWidth;
   }
 
@@ -157,7 +161,7 @@ export class FogMemories implements SeenRoadNetwork {
   ): void {
     if (this.startBuildingsPending) {
       this.startBuildingsPending = false;
-      this.startBuildings = startBuildingGhosts(snapshot, elevation);
+      this.startBuildings = startBuildingGhosts(snapshot, elevation, this.buildingArt);
       for (const memory of this.bySeat.values()) memory.ghosts.knowStartBuildings(this.startBuildings);
     }
     for (const memory of this.bySeat.values())
@@ -199,7 +203,7 @@ export class FogMemories implements SeenRoadNetwork {
 
   private start(view: FogView): SeatMemory {
     const memory: SeatMemory = {
-      ghosts: new FogGhostStore(),
+      ghosts: new FogGhostStore(this.buildingArt),
       roads: new SeenRoads(this.nodeWidthValue),
       sight: new ViewSight(),
       view,

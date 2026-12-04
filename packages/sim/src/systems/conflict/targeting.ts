@@ -383,7 +383,8 @@ function forEachFiringShelter(
 ): void {
   for (const shelter of shelterOccupancy(world).keys()) {
     if (marked(shelter) || !isAlive(world, shelter) || !shelterStillHolds(world, ctx, shelter)) continue;
-    if (houseBow(ctx.content, houseNationOf(world.get(shelter, Building))) !== undefined) mark(shelter);
+    if (houseBow(ctx.content, houseNationOf(ctx.content, world.get(shelter, Building))) !== undefined)
+      mark(shelter);
   }
 }
 

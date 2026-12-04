@@ -103,7 +103,7 @@ function components(a: Actor): Record<string, unknown> {
     return {
       Owner: { player: a.player ?? LOCAL },
       Position: { x: 5 * ONE, y: 5 * ONE },
-      Building: { buildingType: 12, tribe: 1, built: kind === 'site' ? 0 : ONE, level: 0 },
+      Building: { buildingType: 12, built: kind === 'site' ? 0 : ONE, level: 0 },
       ...(kind === 'site' ? { UnderConstruction: { labor: 0 } } : {}),
     };
   }

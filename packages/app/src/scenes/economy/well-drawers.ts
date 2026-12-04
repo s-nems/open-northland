@@ -42,8 +42,9 @@ function warehouseWater(sim: Simulation): number[] {
   const byTribe = new Map<number, number>();
   for (const e of sim.world.query(Building, Stockpile)) {
     const building = sim.world.get(e, Building);
-    if (building.buildingType !== BUILDING_WAREHOUSE_00) continue;
-    byTribe.set(systems.houseNationOf(building), sim.world.get(e, Stockpile).amounts.get(water) ?? 0);
+    const nation = systems.houseNationOf(sim.content, building);
+    if (building.buildingType !== BUILDING_WAREHOUSE_00 || nation === undefined) continue;
+    byTribe.set(nation, sim.world.get(e, Stockpile).amounts.get(water) ?? 0);
   }
   return CIVILIZATIONS.map((tribe) => byTribe.get(tribe) ?? 0);
 }

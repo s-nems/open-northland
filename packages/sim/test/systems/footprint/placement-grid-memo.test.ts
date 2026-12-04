@@ -6,7 +6,7 @@ import { positionOfNode, type Simulation } from '../../../src/index.js';
 import { placementGridRebuilds } from '../../../src/systems/footprint/placement/blocker-grid.js';
 import { canPlaceBuilding, stampResourceFootprintData } from '../../../src/systems/index.js';
 import { setBuildForbidden } from '../../../src/systems/landscape/edits.js';
-import { placing, standingHouse } from '../../fixtures/buildings.js';
+import { placing, retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import {
   ctxOf,
   HQ,
@@ -102,11 +102,11 @@ describe('placement blocker grid incremental state', () => {
       level: 0,
     });
     expectFreshAnswers(sim, 'a footprint-less building');
-    sim.world.mut(site, Building).buildingType = HUT;
+    retypeHouse(sim.content, sim.world.mut(site, Building), HUT);
     expectFreshAnswers(sim, 'the same building swapped to a footprinted type');
 
     // A swap and a destroy inside one catch-up window: the replay must converge on the final state.
-    sim.world.mut(site, Building).buildingType = HQ;
+    retypeHouse(sim.content, sim.world.mut(site, Building), HQ);
     sim.world.destroy(site);
     expectFreshAnswers(sim, 'swapped and destroyed between reads');
 

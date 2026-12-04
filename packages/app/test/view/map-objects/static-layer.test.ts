@@ -1,5 +1,6 @@
 import type { Entity, SimEvent } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import type { HouseLooks } from '../../../src/game/snapshot/house.js';
 import { bindStaticLayer, type HarvestableSpawn } from '../../../src/view/map-objects/static-layer.js';
 import { testSight } from '../../support/sight.js';
 import { building, snapshotOf } from '../../support/snapshot.js';
@@ -8,16 +9,21 @@ import { building, snapshotOf } from '../../support/snapshot.js';
  *  building standing on a bush leaves the bush to the sim's razing rather than clearing it as scenery. */
 
 const HOUSE = 2;
-const TYPES = [
+/** The house's one look: its anchor node and the node beside it. */
+const LOOKS: HouseLooks = [
   {
+    set: 'viking',
     typeId: HOUSE,
+    record: { tribeId: 1, editName: 'house' },
     footprint: {
       blocked: [
         { dx: 0, dy: 0 },
         { dx: 1, dy: 0 },
       ],
+      familyBody: [],
+      reserved: [],
+      workArea: [],
     },
-    tribeVariants: [],
   },
 ];
 /** Ordinal 0 is grass on the house anchor node, ordinal 1 a bush on the node beside it. */
@@ -53,7 +59,7 @@ function bind(
     },
     { placements: PLACEMENTS, byPlacement: SPRITES, roads: [] },
     harvestables,
-    { buildings: TYPES },
+    { buildingLooks: LOOKS },
     () => snapshotOf([building(1, HOUSE, 4, 4), ...bush]),
     NODE_WIDTH,
     sight,

@@ -13,16 +13,24 @@ function readBuildingLevel(components: Readonly<Record<string, unknown>>): numbe
   return readNumField(components, 'Building', 'level');
 }
 
-// The building art reads a house through these two readers alone: the tribe whose skins draw it and the
-// house record it stands as where it has one of its own.
-
-export function readBuildingTribe(components: Readonly<Record<string, unknown>>): number | undefined {
-  return readNumField(components, 'Building', 'tribe');
+/** What the building art tables key a house on: the tribe whose skins draw it and, where it stands as a
+ *  house record of its own, that record. */
+export interface BuildingArtKey {
+  readonly tribe: number;
+  readonly record?: string | undefined;
 }
 
-export function readBuildingRecord(components: Readonly<Record<string, unknown>>): string | undefined {
-  const record = (components.Building as { record?: unknown } | undefined)?.record;
-  return typeof record === 'string' ? record : undefined;
+/** The art key of a `Building.look`, which the content's looks answer; undefined for a look it lacks. */
+export type BuildingArtOf = (look: number) => BuildingArtKey | undefined;
+
+/** The building art reads a house through this reader alone: its look's art key, or undefined for a
+ *  snapshot entity without a look or a renderer given no {@link BuildingArtOf}. */
+export function readBuildingArt(
+  components: Readonly<Record<string, unknown>>,
+  artOf: BuildingArtOf | undefined,
+): BuildingArtKey | undefined {
+  const look = readNumField(components, 'Building', 'look');
+  return look === undefined ? undefined : artOf?.(look);
 }
 
 function readPalisadeGfxIndex(components: Readonly<Record<string, unknown>>): number | undefined {
@@ -279,6 +287,7 @@ export function assignStaticFields(
   target: StaticDrawFields,
   kind: 'building' | 'palisade' | 'resource' | 'stump' | 'chest' | 'stockpile' | 'vehicle',
   components: Readonly<Record<string, unknown>>,
+  buildingArt?: BuildingArtOf,
 ): void {
   switch (kind) {
     case 'vehicle':
@@ -290,10 +299,11 @@ export function assignStaticFields(
       if (hpFrac !== undefined) target.hpFrac = hpFrac;
       const typeId = readBuildingType(components);
       if (typeId !== undefined) target.typeId = typeId;
-      const tribe = readBuildingTribe(components);
-      if (tribe !== undefined) target.tribe = tribe;
-      const record = readBuildingRecord(components);
-      if (record !== undefined) target.record = record;
+      const art = readBuildingArt(components, buildingArt);
+      if (art !== undefined) {
+        target.tribe = art.tribe;
+        if (art.record !== undefined) target.record = art.record;
+      }
       const level = readBuildingLevel(components);
       if (level !== undefined) target.level = level;
       const builtPct = readBuiltPct(components);

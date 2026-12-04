@@ -9,7 +9,7 @@ import {
   ShotLaunches,
 } from '../../../../src/data/scene/projectiles/launch.js';
 import { ONE } from '../../../../src/index.js';
-import { entity, snapshotOf } from '../../../support/fixtures.js';
+import { entity, snapshotOf, TRIBE_LOOKS } from '../../../support/fixtures.js';
 
 /** Render facings in the `CR_Hum_Body` order: 4 is east, 7 north. */
 const EAST = 4;
@@ -32,7 +32,7 @@ describe('shot launch', () => {
   });
 
   it("leaves a garrison shot from its building's measured post, else from the default height", () => {
-    const tower = entity(20, 1, 1, { Building: { buildingType: 40, tribe: 2 } });
+    const tower = entity(20, 1, 1, { Building: { buildingType: 40, look: 2 } });
     const shot = entity(21, 1, 1, {
       Projectile: {
         source: 20,
@@ -51,6 +51,7 @@ describe('shot launch', () => {
     const liftWith = (found: FiringPost | undefined) =>
       collectSpriteScene(snapshotOf([tower, shot]), {
         firingPosts: (tribe, type) => (tribe === 2 && type === 40 ? found : undefined),
+        buildingArt: TRIBE_LOOKS,
       }).items.find((d) => d.ref === 21)?.lift;
     expect(liftWith(post)).toBeCloseTo(-post.y);
     expect(liftWith(undefined)).toBeCloseTo(COVER_LAUNCH_HEIGHT_PX);

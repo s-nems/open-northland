@@ -60,7 +60,7 @@ function entityOf(b: Body): WorldSnapshot['entities'][number] {
       ...(b.player === undefined ? {} : { Owner: { player: b.player } }),
       Position: { x: b.x * ONE, y: b.y * ONE },
       ...(b.kind === 'building'
-        ? { Building: { buildingType: 12, tribe: 1, built: ONE, level: 0 } }
+        ? { Building: { buildingType: 12, built: ONE, level: 0 } }
         : b.kind === 'wall'
           ? { Palisade: { gfxIndex: 1, tribe: 1, built: ONE } }
           : b.kind === 'vehicle'

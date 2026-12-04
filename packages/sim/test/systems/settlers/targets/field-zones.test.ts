@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cellAnchorNode, Simulation } from '../../../../src/index.js';
 import type { NodeId } from '../../../../src/nav/terrain/index.js';
 import { collectTargets } from '../../../../src/systems/settlers/targets/index.js';
+import { retypeHouse } from '../../../fixtures/buildings.js';
 import {
   BLOCKHOUSE,
   Building,
@@ -45,7 +46,7 @@ describe('field zones kept across ticks', () => {
       .canonicalQuery(Building)
       .find((e) => sim.world.get(e, Building).buildingType === BLOCKHOUSE);
     if (house === undefined) throw new Error('blockhouse not raised');
-    sim.world.mut(house, Building).buildingType = FARM;
+    retypeHouse(sim.content, sim.world.mut(house, Building), FARM);
     expect(zones().size).toBe(empty.size + ANCHOR_ONLY_ZONE_NODES);
 
     sim.world.destroy(house);

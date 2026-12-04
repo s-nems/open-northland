@@ -47,7 +47,7 @@ const settler = (id: number, jobType: number, extra: Record<string, unknown> = {
 const building = (buildingType: number, extra: Record<string, unknown> = {}): Ent => ({
   id: TOWER,
   components: {
-    Building: { buildingType, tribe: PRIMARY_TRIBE, built: ONE },
+    Building: { ...systems.standingHouse(content, buildingType, PRIMARY_TRIBE), built: ONE },
     Position: TOWER_AT,
     ...extra,
   },
@@ -85,7 +85,7 @@ describe('rangeRingsOf', () => {
     const { hy } = nodeOfPosition(TOWER_AT.x, TOWER_AT.y);
     const fromDoor = systems.workplaceShoreSearchRadius(
       content,
-      { buildingType: doored.typeId, tribe: PRIMARY_TRIBE },
+      systems.placingHouse(content, doored.typeId, PRIMARY_TRIBE),
       hy,
     );
     expect(fromDoor).toBeLessThan(systems.FISH_SHORE_SEARCH_RADIUS);
@@ -118,7 +118,7 @@ describe('rangeRingsOf', () => {
     const { hx, hy } = nodeOfPosition(TOWER_AT.x, TOWER_AT.y);
     const reach = systems.shelterFireRadius(
       content,
-      { buildingType: shelter.typeId, tribe: PRIMARY_TRIBE },
+      systems.placingHouse(content, shelter.typeId, PRIMARY_TRIBE),
       hx,
       hy,
     );

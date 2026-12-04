@@ -207,7 +207,7 @@ The simulation harness queues commands, advances ticks, and checks the resulting
 
 ```ts
 const result = scenario(content)
-  .command({ kind: 'placeBuilding', buildingType: 1, x: 4, y: 6, tribe: VIKING, owner: 0 })
+  .command({ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 4, y: 6, owner: 0 })
   .run(20)
   .expect('building was placed', (sim) => {
     // Return the smallest state assertion that proves the behavior.

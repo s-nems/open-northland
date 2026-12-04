@@ -12,13 +12,13 @@ export type AuthoredWorldRows = AuthoredJoinRows &
 
 /** What an authored house stands as in the sim. */
 export interface AuthoredHouse {
+  /** The look's row in `buildingLooks`, which the sim places. */
+  readonly look: number;
+  /** The look's stage the house stands at. */
+  readonly stage: number;
   readonly typeId: number;
-  /** The house record's tribe; one typeId belongs to several civilizations at once. */
+  /** The house record's tribe, whose art tables draw it. */
   readonly tribe: number;
-  /** The record level the house stands at. */
-  readonly level: number;
-  /** The house record the sim reads a footprint of its own for; absent for a house without bodies. */
-  readonly record?: string;
   /** The decoded body choices, in palette order. */
   readonly graphics?: readonly AuthoredBuildingGraphics[];
 }
@@ -33,13 +33,12 @@ export function authoredHouses(rows: BuildingLookRows): AuthoredHouses {
   return (identity) => {
     const look = looks.resolve(identity);
     if ('miss' in look) return undefined;
-    const { typeId, tribeId, level, graphics } = look;
-    const record = graphics?.[0]?.editName;
+    const { typeId, tribeId, graphics } = look;
     return {
+      look: look.look,
+      stage: identity.stage ?? 0,
       typeId,
       tribe: tribeId,
-      level,
-      ...(record === undefined ? {} : { record }),
       ...(graphics === undefined ? {} : { graphics }),
     };
   };

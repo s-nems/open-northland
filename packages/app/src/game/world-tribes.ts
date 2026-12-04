@@ -70,7 +70,9 @@ export function worldTribes(
   for (const building of entities?.buildings ?? []) {
     const house = houses(building);
     const placed = { owner: building.player, missionId: building.missionId, at: building };
-    add(house === undefined ? undefined : seatTribes.building(placed, house.typeId, house.tribe));
+    // The art of the look the house stands as once its seat's people choice moved it.
+    const look = house === undefined ? undefined : seatTribes.building(placed, house.look);
+    add(look === undefined ? undefined : rows.buildingLooks?.[look]?.record.tribeId);
   }
   return [PRIMARY_TRIBE, ...[...tribes].filter((t) => t !== PRIMARY_TRIBE).sort((a, b) => a - b)];
 }

@@ -519,7 +519,7 @@ describe('selection details panel model', () => {
       snapshotOf([
         buildingEntity(1, BUILDING_HOME_02, {
           components: {
-            Building: { buildingType: BUILDING_HOME_02, tribe: 1, built: ONE, level: 2 },
+            Building: { buildingType: BUILDING_HOME_02, built: ONE, level: 2 },
             HomeQuality: quality,
             Lodgings: { pieces: [750] },
           },
@@ -582,7 +582,7 @@ describe('selection details panel model', () => {
       snapshotOf([
         buildingEntity(1, BUILDING_HOME_02, {
           components: {
-            Building: { buildingType: BUILDING_HOME_02, tribe: 1, built: ONE, level: 2 },
+            Building: { buildingType: BUILDING_HOME_02, built: ONE, level: 2 },
             HomeQuality: { ...quality, piety: 0 },
           },
         }),
@@ -606,7 +606,7 @@ describe('selection details panel model', () => {
       snapshotOf([
         buildingEntity(1, BUILDING_HOME_02, {
           components: {
-            Building: { buildingType: BUILDING_HOME_02, tribe: 1, built: ONE, level: 2 },
+            Building: { buildingType: BUILDING_HOME_02, built: ONE, level: 2 },
             HomeQuality: quality,
           },
         }),
@@ -630,7 +630,7 @@ describe('selection details panel model', () => {
         buildingEntity(1, BUILDING_HOME_02, {
           built: 0,
           components: {
-            Building: { buildingType: BUILDING_HOME_02, tribe: 1, built: 0, level: 2 },
+            Building: { buildingType: BUILDING_HOME_02, built: 0, level: 2 },
             HomeQuality: quality,
             UnderConstruction: { labor: 0 },
           },

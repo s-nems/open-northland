@@ -250,7 +250,7 @@ describe('allowedActions - one settler', () => {
       const flag = flagged ? { HaulFlag: { flag: FLAG, radius: 32 } } : {};
       const snapshot = snapshotOf([
         { ...worker, components: { ...worker.components, ...flag } },
-        { id: WORKSHOP, components: { Building: { buildingType, tribe: TRIBE } } },
+        { id: WORKSHOP, components: { Building: { buildingType } } },
       ]);
       return allowedActions(content, snapshot, [1]);
     };

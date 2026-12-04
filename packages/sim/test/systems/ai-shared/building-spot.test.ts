@@ -27,7 +27,7 @@ describe('spot acceptor', () => {
     const ctx = ctxOf(sim, sim.tick);
     const centre = { hx: STONE_AT.x, hy: STONE_AT.y };
     const acceptorFor = (keepsDeposits: boolean) =>
-      spotAcceptor(sim.world, ctx, terrain, SEAT, HOME_TYPE, VIKING, () => keepsDeposits);
+      spotAcceptor(sim.world, ctx, terrain, SEAT, HOME_TYPE, { tribe: VIKING }, () => keepsDeposits);
     const keeping = acceptorFor(true);
     const covering = acceptorFor(false);
     const keeps = keeping.around(NO_ENEMY_FIRE, centre, 0);

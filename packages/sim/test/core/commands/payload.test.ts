@@ -5,7 +5,6 @@ import {
   PLACED_SCALE_MIN_PCT,
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { HOUSE_RECORD_NAME_MAX_CHARS } from '../../../src/components/economy/infrastructure.js';
 import { SCRIPTED_LOOK_MAX_RECIPES, SCRIPTED_LOOK_RECIPE_MAX_CHARS } from '../../../src/components/index.js';
 import { type Command, parseCommandEnvelope } from '../../../src/index.js';
 
@@ -245,18 +244,22 @@ describe('command payload contracts', () => {
   });
 
   it('holds a command string to a bounded plain string', () => {
-    const command = { kind: 'placeBuilding', buildingType: 1, x: 0, y: 0, tribe: 1, record: 'Ragnar' };
+    const spawn = { kind: 'spawnSettler', jobType: 3, x: 4, y: 6, tribe: 1 };
+    const named = (name: unknown) => ({ ...spawn, paletteRecipes: [name] });
+    expect(() => parse(named(7))).toThrow(/expected a string, got 7/);
+    expect(() => parse(named('x'.repeat(SCRIPTED_LOOK_RECIPE_MAX_CHARS + 1)))).toThrow(
+      `expected at most ${SCRIPTED_LOOK_RECIPE_MAX_CHARS} characters`,
+    );
+    expect(() => parse(named('Rag\nnar'))).toThrow('expected no control characters');
+    expect(parse(named('ż'.repeat(SCRIPTED_LOOK_RECIPE_MAX_CHARS)))).toBeDefined();
+  });
+
+  it('names a placed house by its look and an authored stage', () => {
+    const command = { kind: 'placeBuilding', look: 4, x: 0, y: 0, stage: 2 };
     expect(parse(command)).toEqual(imported(command));
-    expect(() => parse({ ...command, record: 7 })).toThrow(
-      'envelope.command.record: expected a string, got 7',
-    );
-    expect(() => parse({ ...command, record: 'x'.repeat(HOUSE_RECORD_NAME_MAX_CHARS + 1) })).toThrow(
-      `envelope.command.record: expected at most ${HOUSE_RECORD_NAME_MAX_CHARS} characters`,
-    );
-    expect(() => parse({ ...command, record: 'Rag\nnar' })).toThrow(
-      'envelope.command.record: expected no control characters',
-    );
-    expect(parse({ ...command, record: 'ż'.repeat(HOUSE_RECORD_NAME_MAX_CHARS) })).toBeDefined();
+    expect(() => parse({ ...command, look: 1.5 })).toThrow(/command\.look/);
+    expect(() => parse({ ...command, stage: -1 })).toThrow(/command\.stage/);
+    expect(() => parse({ ...command, tribe: 1 })).toThrow("unknown field 'tribe'");
   });
 
   it('refuses a value outside a fixed set', () => {

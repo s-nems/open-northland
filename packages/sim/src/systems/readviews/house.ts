@@ -1,73 +1,91 @@
-import { buildingHitpointsFor, type ContentSet } from '@open-northland/data';
+import type { ContentSet } from '@open-northland/data';
+import { type LookEntry, lookById, lookOfHouse } from '../../core/content-index/looks.js';
 import { contentIndex } from '../../core/content-index.js';
 
-/** A house as the identity accessors read it: a {@link Building} component, or a type a tribe would
- *  place. Every rule that depends on which house a building stands as reads it through this file or
+/** A house as the identity accessors read it: a {@link Building} component, or a look a placement names.
+ *  Every rule that depends on which house a building stands as reads it through this file or
  *  `footprint/geometry.ts`, never through the fields. */
 export interface HouseKey {
-  readonly buildingType: number;
-  readonly tribe: number;
-  readonly record?: string | undefined;
+  /** The house's row in `content.buildingLooks`. */
+  readonly look: number;
 }
 
-/** A house as a command or a component literal names it; a {@link HouseKey} too. */
+/** The look a `placeBuilding` command names its house by. */
 export interface HouseFields {
-  readonly buildingType: number;
-  readonly tribe: number;
-  readonly record?: string;
+  readonly look: number;
 }
 
-/** The identity fields a `placeBuilding` command names its house by, and a {@link HouseKey} for a
- *  house not yet standing: `buildingType` as `tribe` builds it, or as the map `record` names it.
- *  `content` is the set the house resolves in. */
+/** The identity fields of a `Building` component: its type and the look it stands as. */
+export interface StandingHouseFields {
+  readonly buildingType: number;
+  readonly look: number;
+}
+
+/** The look of no row, which a placement drops. */
+export const NO_LOOK = -1;
+
+/** The look of `house`; undefined for one the content has no row for. */
+export function houseLookOf(content: ContentSet, house: HouseKey): LookEntry | undefined {
+  return lookById(contentIndex(content).looks, house.look);
+}
+
+/** The look a pre-placement key names, or {@link NO_LOOK}: `buildingType` as `tribe` builds it, or as
+ *  the map `record` names it. */
+function placingLook(content: ContentSet, buildingType: number, tribe: number, record?: string): number {
+  const house = { buildingType, tribe, ...(record === undefined ? {} : { record }) };
+  return lookOfHouse(contentIndex(content).looks, house)?.id ?? NO_LOOK;
+}
+
+/** The fields a `placeBuilding` command names its house by: `buildingType` as `tribe` builds it, or as
+ *  the map `record` names it. */
 export function placingHouse(
-  _content: ContentSet,
+  content: ContentSet,
   buildingType: number,
   tribe: number,
   record?: string,
 ): HouseFields {
-  return { buildingType, tribe, ...(record === undefined ? {} : { record }) };
+  return { look: placingLook(content, buildingType, tribe, record) };
 }
 
 /** The identity fields of a `Building` component an authored setup stands directly, named as
  *  {@link placingHouse} names them. */
 export function standingHouse(
-  _content: ContentSet,
+  content: ContentSet,
   buildingType: number,
   tribe: number,
   record?: string,
-): HouseFields {
-  return { buildingType, tribe, ...(record === undefined ? {} : { record }) };
+): StandingHouseFields {
+  return { buildingType, look: placingLook(content, buildingType, tribe, record) };
 }
 
 /** The nation whose rules the house body follows: its bow and watch band, its in-house programs, its
- *  build and upgrade permission, the recipe gate while no worker is bound, the vehicle a yard site
- *  launches. */
-export function houseNationOf(house: HouseKey): number {
-  return house.tribe;
+ *  build and upgrade permission, the recipe gate while no worker is bound. Undefined for a house of a set
+ *  every nation shares (a wall, a wonder). */
+export function houseNationOf(content: ContentSet, house: HouseKey): number | undefined {
+  return houseLookOf(content, house)?.nation;
 }
 
-/** The house's max hit points, or undefined for an unknown type or one that carries none. */
+/** The last stage `house`'s look draws its type at; 0 for a look of one stage or none. */
+export function houseTopStage(content: ContentSet, house: HouseKey): number {
+  return Math.max(0, (houseLookOf(content, house)?.stages ?? 0) - 1);
+}
+
+/** The house's max hit points, or undefined for a look that carries none. */
 export function houseHitpointsOf(content: ContentSet, house: HouseKey): number | undefined {
-  const type = contentIndex(content).buildings.get(house.buildingType);
-  return type === undefined ? undefined : buildingHitpointsFor(type, house.tribe);
+  return houseLookOf(content, house)?.hitpoints;
 }
 
 /** A detached copy of `house`'s identity, for a holder that must notice when the building changes it. */
 export function houseKeyOf(house: HouseKey): HouseKey {
-  return {
-    buildingType: house.buildingType,
-    tribe: house.tribe,
-    ...(house.record === undefined ? {} : { record: house.record }),
-  };
+  return { look: house.look };
 }
 
 /** Whether `a` and `b` stand as the same house. */
 export function sameHouse(a: HouseKey, b: HouseKey): boolean {
-  return a.buildingType === b.buildingType && a.tribe === b.tribe && a.record === b.record;
+  return a.look === b.look;
 }
 
 /** A string naming `house`'s identity, for a per-content memo keyed by house. */
 export function houseIdentityKey(house: HouseKey): string {
-  return `${house.buildingType}:${house.tribe}:${house.record ?? ''}`;
+  return String(house.look);
 }

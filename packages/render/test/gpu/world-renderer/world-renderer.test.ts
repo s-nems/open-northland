@@ -302,7 +302,7 @@ describe('WorldRenderer scene graph', () => {
     const SITE = 1;
     const SITE_TILE = { x: 5, y: 4 };
     const site = entity(SITE, SITE_TILE.x, SITE_TILE.y, {
-      Building: { buildingType: 7, tribe: 1, built: 0, level: 0 },
+      Building: { buildingType: 7, look: 1, built: 0, level: 0 },
       UnderConstruction: {},
       Owner: { player: 0 },
     });

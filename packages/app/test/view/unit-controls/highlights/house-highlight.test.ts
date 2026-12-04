@@ -35,11 +35,11 @@ const GOODS = sandboxContent().goods;
 const SOME_FURNITURE = 1000;
 
 /** A built home of `player`; `furniture` stocks its furniture pool. */
-function home(id: number, player = HUMAN_PLAYER, typeId = HOME_TYPE, tribe = TRIBE, furniture = 0): Ent {
+function home(id: number, player = HUMAN_PLAYER, typeId = HOME_TYPE, furniture = 0): Ent {
   return {
     id,
     components: {
-      Building: { buildingType: typeId, built: ONE, tribe, level: 0 },
+      Building: { buildingType: typeId, built: ONE, level: 0 },
       Owner: { player },
       HomeQuality: { cooking: 0, lodging: furniture, piety: 0 },
     },
@@ -69,7 +69,7 @@ describe('computeHouseHighlight / houseAssignableAt', () => {
     const site: Ent = {
       id: 10,
       components: {
-        Building: { buildingType: HOME_TYPE, built: 0, tribe: TRIBE },
+        Building: { buildingType: HOME_TYPE, built: 0 },
         UnderConstruction: {},
         Owner: { player: HUMAN_PLAYER },
       },
@@ -94,7 +94,7 @@ describe('computeHouseHighlight / houseAssignableAt', () => {
     const residents = [person(2, { home: 10 }), person(3, { home: 10 })];
     const furnished = snapshotOf([
       person(1),
-      home(10, HUMAN_PLAYER, HOME_TYPE, TRIBE, SOME_FURNITURE),
+      home(10, HUMAN_PLAYER, HOME_TYPE, SOME_FURNITURE),
       ...residents,
     ]);
     expect(computeHouseHighlight(furnished, [1], HOUSES, GOODS)).toEqual([{ id: 10, tone: 'candidate' }]);
@@ -115,8 +115,8 @@ describe('computeHouseHighlight / houseAssignableAt', () => {
     for (const id of [11, 14]) expect(houseAssignableAt(snap, id, [1], HOUSES, GOODS)).toBe(false);
   });
 
-  it('lights an own home of another tribe, which the sim’s assignHouse accepts', () => {
-    const snap = snapshotOf([person(1), home(10, HUMAN_PLAYER, HOME_TYPE, OTHER_TRIBE)]);
+  it('lights an own home for a settler of another people, which the sim’s assignHouse accepts', () => {
+    const snap = snapshotOf([person(1, { tribe: OTHER_TRIBE }), home(10)]);
     expect(computeHouseHighlight(snap, [1], HOUSES, GOODS)).toEqual([{ id: 10, tone: 'candidate' }]);
     expect(houseAssignableAt(snap, 10, [1], HOUSES, GOODS)).toBe(true);
   });

@@ -160,7 +160,7 @@ function defenceModeNear(
     const building = world.tryGet(e, Building);
     const node = anchorNodeOf(world, e);
     if (building === undefined || node === null) continue;
-    const fire = threatWatchNodes(ctx, houseNationOf(building)) + THREAT_STAND_DOWN_MARGIN_NODES;
+    const fire = threatWatchNodes(ctx, houseNationOf(ctx.content, building)) + THREAT_STAND_DOWN_MARGIN_NODES;
     const covers =
       hexDistance(node, centre) <= fire ||
       (other === owner && nodeManhattan(node, target) <= RAID_STRIKE_RADIUS_NODES);

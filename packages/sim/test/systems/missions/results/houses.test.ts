@@ -13,6 +13,7 @@ import { ONE, type Simulation } from '../../../../src/index.js';
 import { nodeOfPosition } from '../../../../src/nav/halfcell.js';
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { missionObjects } from '../../../../src/systems/missions/index.js';
+import { houseRef } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { firingSim, HUT, HUT_LARGE, houseContent, LOAD_PASS, POINT, VIKING } from '../support.js';
 
@@ -25,12 +26,12 @@ const WONDER_TOP = 2;
 
 const WONDER_SECOND_STAGE = 1;
 
-function setHouse(typeId: number, built = true, level = 0): MissionResultOp {
+function setHouse(content: ContentSet, typeId: number, built = true, stage = 0): MissionResultOp {
   return {
     opcode: 'SetHouse',
     player: 1,
-    houseName: { typeId, tribe: VIKING },
-    level,
+    houseName: houseRef(content, typeId, VIKING, stage),
+    level: 0,
     built,
     point: POINT,
     objectId: ID,
@@ -84,7 +85,7 @@ function failures(sim: Simulation): unknown[] {
 
 describe('SetHouse', () => {
   it('stands a wonder at the stage the line names', () => {
-    const sim = firingSim([setHouse(WONDER, true, WONDER_SECOND_STAGE)], wonderContent());
+    const sim = firingSim([setHouse(wonderContent(), WONDER, true, WONDER_SECOND_STAGE)], wonderContent());
     sim.run(LOAD_PASS);
     expect(sim.world.get(house(sim), Building)).toMatchObject({
       buildingType: WONDER,
@@ -94,7 +95,7 @@ describe('SetHouse', () => {
   });
 
   it('lays a wonder site at the stage the line names', () => {
-    const sim = firingSim([setHouse(WONDER, false, WONDER_SECOND_STAGE)], wonderContent());
+    const sim = firingSim([setHouse(wonderContent(), WONDER, false, WONDER_SECOND_STAGE)], wonderContent());
     sim.run(LOAD_PASS);
     const e = house(sim);
     expect(sim.world.has(e, UnderConstruction)).toBe(true);
@@ -104,9 +105,9 @@ describe('SetHouse', () => {
 
 describe('SetHouseExtensionLevel', () => {
   it('sets the house again at the next type of its chain, finished, on the same anchor', () => {
-    const before = firingSim([setHouse(HUT)], houseContent());
+    const before = firingSim([setHouse(houseContent(), HUT)], houseContent());
     before.run(LOAD_PASS);
-    const sim = firingSim([setHouse(HUT), extend(1)], houseContent());
+    const sim = firingSim([setHouse(houseContent(), HUT), extend(1)], houseContent());
     sim.run(LOAD_PASS);
     const e = house(sim);
     expect(e).not.toBe(house(before));
@@ -122,16 +123,16 @@ describe('SetHouseExtensionLevel', () => {
 
   it('drops the old house stock', () => {
     const goods: MissionResultOp = { opcode: 'AddGoodsToHouses', objectId: ID, good: WOOD, amount: 3 };
-    const stocked = firingSim([setHouse(WONDER), goods], wonderContent());
+    const stocked = firingSim([setHouse(wonderContent(), WONDER), goods], wonderContent());
     stocked.run(LOAD_PASS);
     expect(stocked.world.get(house(stocked), Stockpile).amounts.get(WOOD)).toBe(3);
-    const sim = firingSim([setHouse(WONDER), goods, extend(1)], wonderContent());
+    const sim = firingSim([setHouse(wonderContent(), WONDER), goods, extend(1)], wonderContent());
     sim.run(LOAD_PASS);
     expect(sim.world.get(house(sim), Stockpile).amounts.get(WOOD)).toBeUndefined();
   });
 
   it('finishes a construction site', () => {
-    const sim = firingSim([setHouse(HUT, false), extend(0)], houseContent());
+    const sim = firingSim([setHouse(houseContent(), HUT, false), extend(0)], houseContent());
     sim.run(LOAD_PASS);
     const e = house(sim);
     expect(sim.world.has(e, UnderConstruction)).toBe(false);
@@ -139,20 +140,23 @@ describe('SetHouseExtensionLevel', () => {
   });
 
   it('walks back down the chain', () => {
-    const sim = firingSim([setHouse(HUT), extend(1), extend(0)], houseContent());
+    const sim = firingSim([setHouse(houseContent(), HUT), extend(1), extend(0)], houseContent());
     sim.run(LOAD_PASS);
     expect(sim.world.get(house(sim), Building)).toMatchObject({ buildingType: HUT, level: 0 });
   });
 
   it('keeps a wonder on its one type and moves it to the level its record draws', () => {
-    const sim = firingSim([setHouse(WONDER), extend(1), extend(WONDER_TOP)], wonderContent());
+    const sim = firingSim(
+      [setHouse(wonderContent(), WONDER), extend(1), extend(WONDER_TOP)],
+      wonderContent(),
+    );
     sim.run(LOAD_PASS);
     expect(sim.world.get(house(sim), Building)).toMatchObject({ buildingType: WONDER, level: WONDER_TOP });
     expect(failures(sim)).toEqual([]);
   });
 
   it('fails a level the type does not reach and leaves the house standing', () => {
-    const sim = firingSim([setHouse(WONDER), extend(WONDER_TOP + 1)], wonderContent());
+    const sim = firingSim([setHouse(wonderContent(), WONDER), extend(WONDER_TOP + 1)], wonderContent());
     sim.run(LOAD_PASS);
     expect(sim.world.get(house(sim), Building)).toMatchObject({ buildingType: WONDER, level: 0 });
     expect(failures(sim)).toEqual([

@@ -1,7 +1,6 @@
 import { BUILDING_KIND, hexDistanceBetween, type MapAiTask } from '@open-northland/data';
 import {
   Building,
-  buildTribes,
   MAP_AI_REBUILD_LIST_LIMIT,
   type MapAiHouseRecord,
   type MapAiTaskRecord,
@@ -9,7 +8,7 @@ import {
   Settler,
 } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
-import { lookOfHouse } from '../../core/content-index/looks.js';
+import { type LookEntry, lookById, lookOfType, pairDefaultLook } from '../../core/content-index/looks.js';
 import { buildingLevelOf, type ContentIndex, contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
@@ -24,8 +23,8 @@ import {
 import { anchorNodeOf, bestRingNode } from '../ai-shared/node-geometry.js';
 import { isBuilt, ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
-import { buildingEnabled } from '../progression/availability.js';
-import { houseNationOf, isFighterJob } from '../readviews/index.js';
+import { houseBuildEnabled } from '../progression/availability.js';
+import { isFighterJob } from '../readviews/index.js';
 import { entityNode } from '../spatial/nodes.js';
 
 /** How far from its old anchor a remembered building may stand, or be raised again, in map points.
@@ -76,13 +75,7 @@ export function rebuildList(world: World, ctx: SystemContext, seat: number): Map
   for (const e of townBuildings(world, contentIndex(ctx.content), ownedBuildings(world, seat))) {
     const anchor = anchorNodeOf(world, e);
     if (anchor === null) continue;
-    const house = world.get(e, Building);
-    houses.push({
-      buildingType: house.buildingType,
-      tribe: houseNationOf(house),
-      hx: anchor.hx,
-      hy: anchor.hy,
-    });
+    houses.push({ look: world.get(e, Building).look, hx: anchor.hx, hy: anchor.hy });
     if (houses.length === MAP_AI_REBUILD_LIST_LIMIT) break;
   }
   return houses;
@@ -104,8 +97,9 @@ export function rebuildList(world: World, ctx: SystemContext, seat: number): Map
  * - A remembered building inside the area of a holding build task of its line (`buildAreas`) is that
  *   task's to keep, and is never raised here.
  *
- * A house of a set every nation shares (a wall, a wonder) goes up as the first of the seat's nations that
- * may place it; any other as the nation it stood as.
+ * The site stands as its tier's default look in the set the lost house stood in. A house of a set every
+ * nation shares (a wall, a wonder) goes up when any of the seat's nations may place it; any other when the
+ * nation it stood as may.
  */
 export function rebuildOrders(
   world: World,
@@ -133,8 +127,8 @@ export function rebuildOrders(
   const crewWithin = (x: number, y: number, radius: number): boolean =>
     crew.some((at) => hexDistanceBetween(at.x, at.y, x, y) <= radius);
   const fire = enemyFire(raiders, enemyPosts(world, ctx, terrain, seat));
-  // One acceptor per type and tribe: each walks every building of the world to set up.
-  const acceptors = new Map<string, SpotAcceptor>();
+  // One acceptor per look: each walks every building of the world to set up.
+  const acceptors = new Map<number, SpotAcceptor>();
   const commands: PlayerCommand[] = [];
   for (const house of lost) {
     // Cheap tests first: a seat beaten back from its old ground, or one with a raider standing on it,
@@ -144,12 +138,10 @@ export function rebuildOrders(
     if (nearestRaiderWithin(raiders, house.hx, house.hy, nearAnywhere, null) !== null) continue;
     const site = placeableTier(world, ctx, index, seat, house);
     if (site === null) continue;
-    const { buildingType, tribe } = site;
-    const key = `${buildingType}:${tribe}`;
-    let acceptor = acceptors.get(key);
+    let acceptor = acceptors.get(site.id);
     if (acceptor === undefined) {
-      acceptor = spotAcceptor(world, ctx, terrain, seat, buildingType, tribe);
-      acceptors.set(key, acceptor);
+      acceptor = spotAcceptor(world, ctx, terrain, seat, site.typeId, { look: site.id });
+      acceptors.set(site.id, acceptor);
     }
     const centre = { hx: house.hx, hy: house.hy };
     const accept = acceptor.around(fire, centre, REBUILD_RADIUS_POINTS);
@@ -159,10 +151,9 @@ export function rebuildOrders(
     if (!crewWithin(spot.hx, spot.hy, REBUILD_NEAR_POINTS)) continue;
     commands.push({
       kind: 'placeBuilding',
-      buildingType,
+      look: site.id,
       x: spot.hx,
       y: spot.hy,
-      tribe,
       owner: seat,
       underConstruction: true,
     });
@@ -173,14 +164,19 @@ export function rebuildOrders(
 
 /** The remembered buildings no standing building of their line answers for, in list order: each standing
  *  one is matched to the record on its own anchor first, then to the nearest record within
- *  {@link REBUILD_RADIUS_POINTS}. */
+ *  {@link REBUILD_RADIUS_POINTS}. A record of a look the content lacks is no line's. */
 function lostHouses(
   world: World,
   index: ContentIndex,
   owned: readonly Entity[],
   houses: readonly MapAiHouseRecord[],
-): MapAiHouseRecord[] {
-  const open = houses.map((house) => ({ house, line: lineOf(index, house.buildingType), matched: false }));
+): RememberedHouse[] {
+  const open = houses.flatMap((house) => {
+    const look = lookById(index.looks, house.look);
+    return look === undefined
+      ? []
+      : [{ house: { look, hx: house.hx, hy: house.hy }, line: lineOf(index, look.typeId), matched: false }];
+  });
   const unmatched: { line: number; hx: number; hy: number }[] = [];
   for (const e of owned) {
     const at = anchorNodeOf(world, e);
@@ -208,6 +204,13 @@ function lostHouses(
   return open.filter((r) => !r.matched).map((r) => r.house);
 }
 
+/** A remembered building with its look resolved. */
+interface RememberedHouse {
+  readonly look: LookEntry;
+  readonly hx: number;
+  readonly hy: number;
+}
+
 /** The buildings of `owned` the town raises and remembers: a workshop's vehicle yard is its crew's own
  *  work and leaves as a vehicle once built, so it is never a lost building. */
 function townBuildings(world: World, index: ContentIndex, owned: readonly Entity[]): Entity[] {
@@ -225,36 +228,28 @@ export function lineOf(index: ContentIndex, typeId: number): number {
   return at;
 }
 
-/** The nations a remembered house may go up as: each the seat builds, in roster order, for a house of a
- *  set every nation shares; else the one it stood as. */
-function raisingTribes(
-  world: World,
-  index: ContentIndex,
-  seat: number,
-  house: MapAiHouseRecord,
-): readonly number[] {
-  const look = lookOfHouse(index.looks, house);
-  return look !== undefined && look.nation === undefined ? buildTribes(world, seat) : [house.tribe];
-}
-
 /** The highest tier at or below the remembered one that has a construction cost and the seat may place,
- *  with the first of its {@link raisingTribes} that may place it, or null. */
+ *  as the default look of that tier in the remembered look's set, or null. */
 function placeableTier(
   world: World,
   ctx: SystemContext,
   index: ContentIndex,
   seat: number,
-  house: MapAiHouseRecord,
-): { readonly buildingType: number; readonly tribe: number } | null {
-  const tribes = raisingTribes(world, index, seat, house);
-  let at: number | undefined = house.buildingType;
+  house: RememberedHouse,
+): LookEntry | null {
+  let at: number | undefined = house.look.typeId;
   // Bounded by the line's own length, so a looping chain cannot hang it.
-  for (let tiers = buildingLevelOf(index, house.buildingType); at !== undefined && tiers >= 0; tiers--) {
+  for (let tiers = buildingLevelOf(index, house.look.typeId); at !== undefined && tiers >= 0; tiers--) {
     const type = index.buildings.get(at);
-    if (type !== undefined && type.construction.length > 0) {
-      const buildingType: number = at;
-      const tribe = tribes.find((each) => buildingEnabled(world, ctx, seat, each, buildingType));
-      if (tribe !== undefined) return { buildingType, tribe };
+    const tier = lookOfType(index.looks, house.look, at);
+    const site = tier === undefined ? undefined : pairDefaultLook(index.looks, tier);
+    if (
+      type !== undefined &&
+      type.construction.length > 0 &&
+      site !== undefined &&
+      houseBuildEnabled(world, ctx, seat, site.nation, at)
+    ) {
+      return site;
     }
     at = index.buildingLevelBelow.get(at);
   }

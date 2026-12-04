@@ -16,7 +16,7 @@ describe('scripted house layers', () => {
   it('reads on/off slots, retains them in fog and drops layers during construction', () => {
     const item = newDrawItem('building', 1, 0, 0, 0, undefined);
     assignStaticFields(item, 'building', {
-      Building: { buildingType: 42, tribe: 2, built: 65536 },
+      Building: { buildingType: 42, look: 2, built: 65536 },
       HouseLandscapeOverlays: {
         slots: [
           [0, true],

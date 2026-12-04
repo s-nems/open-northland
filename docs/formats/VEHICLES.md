@@ -66,7 +66,8 @@ type 6, the ox-less cart. The worker producing that good:
    house within radius 40 that is not a home, where another workshop's inputs stay hidden;
 3. works on the site with the ordinary build animation;
 4. when the site reaches the finished state the house is freed and a vehicle of `logicvehicletype`
-   spawns at the house position for the same player and tribe, with mission id 0. The original runs
+   spawns at the house position for the same player, as the nation of the house's building set, with
+   mission id 0. A yard's worker raises the site as the house his own tribe builds. The original runs
    this on any finished vehicle house, so a vehicle house a map's `sethouse` places built starts the
    game as its vehicle.
 

@@ -38,7 +38,7 @@ import { seatTerritoryOf } from '../../../../src/systems/computer-player/knowled
 import { canPlaceBuilding, stampResourceFootprintData } from '../../../../src/systems/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
-import { placing } from '../../../fixtures/buildings.js';
+import { placing, typedPlacement } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
 import {
@@ -223,7 +223,10 @@ describe('build-order placement - affinity and ground rules', () => {
       { kind: 'place', building: 'work_well_00', count: 1 },
       { kind: 'place', building: 'home_level_00', count: 1, belowTier: 'home_level_01' },
     ]);
-    expect(command).toMatchObject({ kind: 'placeBuilding', buildingType: HOME_TYPE });
+    expect(typedPlacement(sim.content, command)).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: HOME_TYPE,
+    });
     // The clearing gatherers answer only a search that holds the list.
     const carrier = aiControlEntity(sim.world, SEAT);
     if (carrier === null) throw new Error('setup: no AI carrier');
@@ -285,10 +288,13 @@ describe('build-order placement - affinity and ground rules', () => {
     sim.step();
     const after = { kind: 'place', building: 'home_level_00', count: 1, belowTier: 'home_level_01' } as const;
     expect(
-      firstCommandOf(sim, [
-        { kind: 'place', building: 'work_mill_00', count: 1, ground: 'plantable' },
-        after,
-      ]),
+      typedPlacement(
+        sim.content,
+        firstCommandOf(sim, [
+          { kind: 'place', building: 'work_mill_00', count: 1, ground: 'plantable' },
+          after,
+        ]),
+      ),
     ).toMatchObject({ kind: 'placeBuilding', buildingType: HOME_TYPE });
     expect(
       firstCommandOf(sim, [
@@ -1007,14 +1013,9 @@ describe('build-order placement - affinity and ground rules', () => {
       DEPOSIT_NEIGHBOURHOOD_NODES,
     );
 
-    const accept = spotAcceptor(
-      sim.world,
-      { ...ctxOf(sim), content },
-      terrain,
-      SEAT,
-      PIT_HOUSE,
-      VIKING,
-    ).around(enemyFire([]), { hx: ironX, hy: ironY }, 0);
+    const accept = spotAcceptor(sim.world, { ...ctxOf(sim), content }, terrain, SEAT, PIT_HOUSE, {
+      tribe: VIKING,
+    }).around(enemyFire([]), { hx: ironX, hy: ironY }, 0);
     expect(accept(ironX, ironY)).toBe(false);
     expect(accept(clayX, clayY)).toBe(true);
     expect(accept(MUSHROOM_SPOT.x, MUSHROOM_SPOT.y)).toBe(true);

@@ -103,7 +103,7 @@ describe('collectSpriteScene over the position index', () => {
     const SPREAD_Y = 13;
     const MAP_TILES = 50;
     const COUNT = 400;
-    const KINDS = [SETTLER, TREE, { Building: { buildingType: 7, tribe: 0 } }, { Stockpile: {} }];
+    const KINDS = [SETTLER, TREE, { Building: { buildingType: 7, look: 0 } }, { Stockpile: {} }];
     const entities = Array.from({ length: COUNT }, (_, i) =>
       entity(
         i + 1,
@@ -161,7 +161,7 @@ describe('collectSpriteScene over the position index', () => {
     };
     // The bakery sits in the first bucket column; the baker's own Position, at its door, in the second.
     const bakery = entity(BAKERY_ID, 7, 5, {
-      Building: { buildingType: 1, tribe: VIKING, built: ONE, level: 0 },
+      Building: { buildingType: 1, look: VIKING, built: ONE, level: 0 },
     });
     const baker = entity(BAKER_ID, 9, 7, {
       Settler: { tribe: VIKING, jobType: BAKER },

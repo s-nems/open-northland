@@ -93,7 +93,7 @@ describe('the shared scene walk', () => {
         AtomicClock: { pendingElapsed: 1 },
       }),
       entity(2, 2, 1, { Settler: { tribe: 1 } }),
-      entity(3, 3, 1, { Building: { buildingType: 7, tribe: 0 } }),
+      entity(3, 3, 1, { Building: { buildingType: 7, look: 0 } }),
       POST_4,
       entity(5, 5, 1, SIGNPOST_5),
     ]);
@@ -138,14 +138,14 @@ function advance(mirror: SnapshotMirror, touched: readonly EntityDelta[], remove
 }
 
 describe('the views over a mirror', () => {
-  const site = (built: number) => ({ Building: { buildingType: 7, tribe: 0, built } });
+  const site = (built: number) => ({ Building: { buildingType: 7, look: 0, built } });
 
   it('follows a finished site, a new target and a dead store from the deltas alone', () => {
     const mirror = mirrorOf([
       entity(1, 1, 1, { Settler: { tribe: 0 } }),
       entity(2, 2, 1, { Settler: { tribe: 1 } }),
       entity(3, 3, 1, site(0)),
-      entity(4, 4, 1, { Building: { buildingType: 7, tribe: 0 } }),
+      entity(4, 4, 1, { Building: { buildingType: 7, look: 0 } }),
     ]);
     expect(enterableStoresOf(mirror.snapshot())).toEqual(new Set([4]));
     expect(targetPositionsOf(mirror.snapshot()).size).toBe(0);
@@ -169,13 +169,13 @@ describe('the views over a mirror', () => {
   });
 
   it('stops counting a store as enterable while it upgrades, so a builder delivering there stays drawn', () => {
-    const store = { Building: { buildingType: 7, tribe: 0 } };
+    const store = { Building: { buildingType: 7, look: 0 } };
     const mirror = mirrorOf([entity(3, 3, 1, store)]);
     expect(enterableStoresOf(mirror.snapshot())).toEqual(new Set([3]));
     const upgrading = advance(mirror, [
       {
         id: 3,
-        components: { Upgrading: {}, Building: { buildingType: 7, tribe: 0, built: 0 } },
+        components: { Upgrading: {}, Building: { buildingType: 7, look: 0, built: 0 } },
         removed: [],
       },
     ]);
@@ -193,7 +193,7 @@ describe('the views over a mirror', () => {
       duration: 1,
       effect: { kind: 'produce' },
     });
-    const store = { Building: { buildingType: 7, tribe: 0 } };
+    const store = { Building: { buildingType: 7, look: 0 } };
     const mirror = mirrorOf([
       entity(1, 1, 1, { Settler: { tribe: 0 }, CurrentAtomic: swingAt(2) }),
       entity(2, 2, 1, { Settler: { tribe: 1 } }),
@@ -223,13 +223,13 @@ describe('the views over a mirror', () => {
         { id: 1, components: { CurrentAtomic: swingAt(4) }, removed: [] },
         {
           id: 4,
-          components: { Upgrading: {}, Building: { buildingType: 7, tribe: 0, built: 0 } },
+          components: { Upgrading: {}, Building: { buildingType: 7, look: 0, built: 0 } },
           removed: [],
         },
       ],
       // Dropping the upgrade alone turns the unbuilt store into a site.
       [{ id: 4, components: {}, removed: ['Upgrading'] }],
-      [{ id: 4, components: { Building: { buildingType: 7, tribe: 0 } }, removed: [] }],
+      [{ id: 4, components: { Building: { buildingType: 7, look: 0 } }, removed: [] }],
     ];
     for (const touched of steps) expectFreshWalk(advance(mirror, touched));
     expect(targetPositionsOf(mirror.snapshot()).has(4)).toBe(true);

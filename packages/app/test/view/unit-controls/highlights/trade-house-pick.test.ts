@@ -15,7 +15,7 @@ const TRADING_POST = 20;
 const FOREIGN_TOWER = 21;
 
 function house(id: number): Ent {
-  return { id, components: { Building: { buildingType: 1, built: ONE, tribe: 1 } } };
+  return { id, components: { Building: { buildingType: 1, built: ONE } } };
 }
 
 const trader: Ent = {

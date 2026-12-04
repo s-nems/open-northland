@@ -70,7 +70,7 @@ const trader = (id: number, components: Record<string, unknown> = {}): Ent => ({
 const barracks = (id: number, owner: number, extra: Record<string, unknown> = {}): Ent => ({
   id,
   components: {
-    Building: { buildingType: BUILDING_BARRACKS, tribe: 1, built: ONE, level: 0 },
+    Building: { buildingType: BUILDING_BARRACKS, built: ONE, level: 0 },
     Owner: { player: owner },
     Position: { x: 5 * ONE, y: 5 * ONE },
     ...extra,

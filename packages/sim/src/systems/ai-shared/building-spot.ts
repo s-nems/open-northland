@@ -1,11 +1,16 @@
-import { type FootprintCell, footprintCellDx, footprintCellMaxAbsDx } from '@open-northland/data';
+import {
+  type BuildingFootprint,
+  type FootprintCell,
+  footprintCellDx,
+  footprintCellMaxAbsDx,
+} from '@open-northland/data';
 import { Building, Resource } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { seatPlacementProbe } from '../conflict/contested-ground.js';
 import type { SystemContext } from '../context.js';
-import { ANCHOR_ONLY, buildingFlagBody, buildingFootprintOf } from '../footprint/geometry.js';
+import { ANCHOR_ONLY, buildingFootprintOf, houseFootprintOf } from '../footprint/geometry.js';
 import { placementBlockerGrid } from '../footprint/placement/blocker-grid.js';
 import { roadSitesByNode } from '../roads/site-index.js';
 import { resourcesAtNode } from '../spatial/resources.js';
@@ -26,8 +31,7 @@ const DEPOSIT_GOOD_IDS: readonly string[] = ['stone', 'iron', 'gold'];
 
 /** How far out from its anchor a building of the type's chain ever has a wall, in Manhattan nodes: what an
  *  enemy shot at the building reaches for. */
-function wallSpan(ctx: SystemContext, buildingTypeId: number, tribe: number): number {
-  const footprint = buildingFootprintOf(ctx.content, buildingTypeId, tribe);
+function wallSpan(footprint: BuildingFootprint | undefined): number {
   let span = 0;
   for (const c of [...(footprint?.familyBody ?? []), ...(footprint?.blocked ?? [])]) {
     span = Math.max(span, footprintCellMaxAbsDx(c) + Math.abs(c.dy));
@@ -102,6 +106,9 @@ export type DepositKept = (goodType: number, remaining: number) => boolean;
 
 const EVERY_DEPOSIT_KEPT: DepositKept = () => true;
 
+/** The house a spot search places: the look it stands as, or the type as a tribe builds it. */
+export type SpotHouse = { readonly look: number } | { readonly tribe: number };
+
 /** `withinReach` off judges a spot without the seat's site reach, for ground none of its people stand on
  *  yet: a placement there is refused until they do. */
 export function spotAcceptor(
@@ -110,29 +117,33 @@ export function spotAcceptor(
   terrain: TerrainGraph,
   player: number,
   buildingTypeId: number,
-  tribe: number,
+  house: SpotHouse,
   depositKept: DepositKept = EVERY_DEPOSIT_KEPT,
   withinReach = true,
 ): SpotAcceptor {
-  const span = wallSpan(ctx, buildingTypeId, tribe);
+  const footprint =
+    'look' in house
+      ? houseFootprintOf(ctx.content, house)
+      : buildingFootprintOf(ctx.content, buildingTypeId, house.tribe);
+  const span = wallSpan(footprint);
   const occupied = new Set<NodeId>(); // an off-grid anchor can never match a candidate, so it is left out
   for (const e of world.query(Building)) {
     const node = anchorNodeOf(world, e);
     if (node !== null && terrain.inBounds(node.hx, node.hy)) occupied.add(terrain.nodeAt(node.hx, node.hy));
   }
   const probe = seatPlacementProbe(world, ctx.content, terrain, ctx.fog, buildingTypeId, {
-    tribe,
+    ...house,
     player,
     withinReach,
   });
-  const reserved = buildingFootprintOf(ctx.content, buildingTypeId, tribe)?.reserved;
+  const reserved = footprint?.reserved;
   const zone = reserved !== undefined && reserved.length > 0 ? reserved : ANCHOR_ONLY;
   const deposits = new Set<number>();
   for (const id of DEPOSIT_GOOD_IDS) {
     const good = goodTypeByContentId(ctx.content, id);
     if (good !== undefined) deposits.add(good.typeId);
   }
-  const body = buildingFlagBody(ctx.content, { buildingType: buildingTypeId, tribe });
+  const body = footprint?.familyBody.length ? footprint.familyBody : ANCHOR_ONLY;
   const roadSites = roadSitesByNode(world, terrain);
   let zones: Uint16Array | null = null;
   // A failed search walks its fan once per ground rule, land bound and centre; the acceptor lives within

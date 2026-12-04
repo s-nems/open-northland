@@ -177,17 +177,15 @@ export function enqueuePlacements(sim: Simulation, placements: readonly Authored
     if (p.kind === 'building') {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: p.typeId,
+        look: p.look,
         x: p.x,
         y: p.y,
-        tribe: p.tribe,
         force: true,
         ...own,
         ...(p.goods !== undefined ? { initialGoods: p.goods } : {}),
         ...(p.missionId !== undefined ? { missionId: p.missionId } : {}),
-        ...(p.level !== undefined ? { level: p.level } : {}),
+        ...(p.stage > 0 ? { stage: p.stage } : {}),
         ...(p.conditionPct !== undefined ? { conditionPct: p.conditionPct } : {}),
-        ...(p.record !== undefined ? { record: p.record } : {}),
       });
     } else {
       // A warrior placement carries its class weapon in the equipment slot, so its drawn weapon and its

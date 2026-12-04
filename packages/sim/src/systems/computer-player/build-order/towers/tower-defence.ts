@@ -5,6 +5,7 @@ import {
   UnderConstruction,
   Upgrading,
 } from '../../../../components/index.js';
+import { lookOfType } from '../../../../core/content-index/looks.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import { ONE } from '../../../../core/fixed.js';
 import type { Entity, World } from '../../../../ecs/world.js';
@@ -16,7 +17,7 @@ import type { EnemyFire } from '../../../ai-shared/military/defence/index.js';
 import { anchorNodeOf, firstRingNode } from '../../../ai-shared/node-geometry.js';
 import { shelterFireRadius } from '../../../conflict/shelter-fire.js';
 import type { SystemContext } from '../../../context.js';
-import { shelterCapacityOf } from '../../../readviews/index.js';
+import { type HouseKey, houseLookOf, placingHouse, shelterCapacityOf } from '../../../readviews/index.js';
 import { seatBaseOf } from '../../base.js';
 import { MID_GAME_FROM_TICKS } from '../../game-phase.js';
 import { forecastAttackOrigin } from '../../military/deadline.js';
@@ -62,10 +63,11 @@ export const TOWER_UPGRADE_FIRST_FROM_TICKS = MID_GAME_FROM_TICKS;
 /** The defence circle `house` throws from `node`, or null for a type with no defence mode. */
 export function defenceCircleOf(
   ctx: SystemContext,
-  house: { readonly buildingType: number; readonly tribe: number; readonly record?: string | undefined },
+  house: HouseKey,
   node: HalfCellNode,
 ): DefenceCircle | null {
-  const value = shelterCapacityOf(ctx.content, house.buildingType);
+  const look = houseLookOf(ctx.content, house);
+  const value = look === undefined ? 0 : shelterCapacityOf(ctx.content, look.typeId);
   if (value === 0) return null;
   const radius = shelterFireRadius(ctx.content, house, node.hx, node.hy);
   return radius === undefined ? null : { hx: node.hx, hy: node.hy, radius, value };
@@ -271,7 +273,7 @@ function* defenceTargets(
   const spacing =
     tower === undefined || tribe === undefined
       ? 0
-      : (defenceCircleOf(ctx, { buildingType: tower.typeId, tribe }, anchor)?.radius ?? 0);
+      : (defenceCircleOf(ctx, placingHouse(ctx.content, tower.typeId, tribe), anchor)?.radius ?? 0);
   const span = Math.ceil((spacing * HEX_MANHATTAN_SPAN_PCT) / 100);
   if (line !== null && spacing > 0) {
     for (const slot of line.slots(spacing, 1)) {
@@ -375,7 +377,7 @@ export function towerSpot(
   const walkable = baseWalkTest(world, ctx, terrain, player);
   const spareGrass = reserveGrass && !grassBound(type);
   for (const target of plan.short) {
-    const circle = defenceCircleOf(ctx, { buildingType: type.typeId, tribe }, target.node);
+    const circle = defenceCircleOf(ctx, placingHouse(ctx.content, type.typeId, tribe), target.node);
     if (circle === null) return null;
     const { radius, value } = circle;
     const offset = Math.floor((radius * CANDIDATE_OFFSET_PCT) / 100);
@@ -447,8 +449,10 @@ export function towerToUpgrade(
     if (type?.upgradeTarget !== upper.typeId || !TOWER_CONTENT_IDS.includes(type.id)) continue;
     const node = anchorNodeOf(world, e);
     if (node === null) continue;
+    const look = houseLookOf(ctx.content, building);
+    const raised = look === undefined ? undefined : lookOfType(index.looks, look, upper.typeId);
     const now = defenceCircleOf(ctx, building, node);
-    const next = defenceCircleOf(ctx, { ...building, buildingType: upper.typeId }, node);
+    const next = raised === undefined ? null : defenceCircleOf(ctx, { look: raised.id }, node);
     if (now === null || next === null || next.value <= now.value) continue;
     const lifts = defenceGain(plan, node.hx, node.hy, next.radius, next.value - now.value);
     // A front tower whose band already holds its want still goes up before a new tower elsewhere, ranked

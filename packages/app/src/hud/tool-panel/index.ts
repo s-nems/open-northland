@@ -1069,12 +1069,11 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
             placement.enterRoad({ owner, tribe });
             return true;
           case 'building': {
-            const at = standingBuildingAt(structure.records, tribe);
             placement.enter({
               typeId: structure.typeId,
-              tribe: at.tribe,
+              tribe: standingBuildingAt(structure.records, tribe),
               paper: null,
-              standing: { owner, level: at.level },
+              standing: { owner },
             });
             return true;
           }

@@ -125,7 +125,8 @@ export function tribesTabled(world: World, ctx: SystemContext, building: Entity)
   const tribes = contentIndex(ctx.content).tribes;
   const workers = assignedWorkers(world, building);
   if (workers.length === 0) {
-    return tribes.get(houseNationOf(world.get(building, Building)))?.technology !== undefined;
+    const nation = houseNationOf(ctx.content, world.get(building, Building));
+    return nation !== undefined && tribes.get(nation)?.technology !== undefined;
   }
   for (let i = 0; i < workers.length; i++) {
     const worker = workers[i] as Entity;

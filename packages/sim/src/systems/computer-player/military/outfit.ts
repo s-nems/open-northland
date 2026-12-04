@@ -161,9 +161,10 @@ const BARRACKS_UNMARKED_GOOD_IDS: readonly string[] = [
  * that tribe, every armour, the healing potions, mead, the amulets, less {@link BARRACKS_UNMARKED_GOOD_IDS}.
  * Owner ruling; the store marks a set, so the ranking orders only the commands.
  */
-function barracksPriorityGoods(ctx: SystemContext, tribe: number): number[] {
+function barracksPriorityGoods(ctx: SystemContext, tribe: number | undefined): number[] {
   const goods: number[] = [];
-  const weapons = contentIndex(ctx.content).weaponByTribeAndGoodType.get(tribe);
+  const weapons =
+    tribe === undefined ? undefined : contentIndex(ctx.content).weaponByTribeAndGoodType.get(tribe);
   for (const [goodType, weapon] of weapons ?? []) if (weapon.jobType !== undefined) goods.push(goodType);
   goods.push(...armorGoodsByProtection(ctx.content));
   for (const ids of [BARRACKS_POTION_GOOD_IDS, BARRACKS_MEAD_GOOD_IDS, BARRACKS_AMULET_GOOD_IDS]) {
@@ -197,7 +198,7 @@ export function barracksPriorityOrders(
     const house = world.get(barracks, Building);
     if (!keepsStorePriority(ctx.content, house.buildingType)) continue;
     const marked = storePriorityGoods(world, barracks);
-    const priorityGoods = barracksPriorityGoods(ctx, houseNationOf(house));
+    const priorityGoods = barracksPriorityGoods(ctx, houseNationOf(ctx.content, house));
     for (let j = 0; j < priorityGoods.length; j++) {
       const goodType = priorityGoods[j] as number;
       if (marked.includes(goodType) || stockCapacity(world, ctx, barracks, goodType) <= 0) continue;

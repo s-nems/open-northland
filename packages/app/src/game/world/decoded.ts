@@ -1,10 +1,15 @@
-import type { Simulation, TerrainGraph, TerrainMap } from '@open-northland/sim';
+import type { ContentSet } from '@open-northland/data';
+import { type Simulation, systems, type TerrainGraph, type TerrainMap } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { MAP_TRIBES, type SeatTribeRemap, seatedPlacements } from '../match/seat-tribes.js';
 import { resolveWorldContent, type WorldContentOptions } from '../sandbox/index.js';
 import { authoredCatalogExtras } from './authored-catalog.js';
 import type { AuthoredWorldRows } from './authored-houses.js';
-import { type AuthoredEntities, resolveAuthoredPlacements } from './authored-placements.js';
+import {
+  type AuthoredEntities,
+  type AuthoredPlacement,
+  resolveAuthoredPlacements,
+} from './authored-placements.js';
 import { enqueueFamilyLinks, enqueuePlacements, type MapScriptWorld, newWorldSim } from './build.js';
 
 /**
@@ -57,14 +62,29 @@ export function runAuthoredMap(
   const absent = new Set(absentSeats);
   // Like the absent seats, a changed seat's tribes stay out of the catalog, which a restore resolves
   // without the session.
-  enqueuePlacements(
-    sim,
-    seatedPlacements(
-      placements.filter((p) => p.owner === undefined || !absent.has(p.owner)),
-      seatTribes,
-    ),
+  const seated = seatedPlacements(
+    placements.filter((p) => p.owner === undefined || !absent.has(p.owner)),
+    seatTribes,
   );
+  enqueuePlacements(sim, options.content === undefined ? lookedInCatalog(content, rows, seated) : seated);
   enqueueFamilyLinks(sim, familyLinks);
   sim.run(ticks);
   return sim;
+}
+
+/** `placements` with each house's look of `rows` re-read in `content`, a catalog of its own whose looks
+ *  `rows` do not index: the look the nation of the house's set builds its type as there, or the house
+ *  record's tribe for a set every nation shares. */
+function lookedInCatalog(
+  content: ContentSet,
+  rows: AuthoredWorldRows,
+  placements: readonly AuthoredPlacement[],
+): AuthoredPlacement[] {
+  const nationOfSet = new Map((rows.buildingSets ?? []).map((set) => [set.id, set.nation]));
+  return placements.map((p) => {
+    if (p.kind !== 'building') return p;
+    const set = rows.buildingLooks?.[p.look]?.set;
+    const builder = (set === undefined ? undefined : nationOfSet.get(set)) ?? p.tribe;
+    return { ...p, look: systems.placingHouse(content, p.typeId, builder).look };
+  });
 }

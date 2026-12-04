@@ -123,7 +123,7 @@ describe('inHouseOverlays', () => {
 
 /** A baker mid-batch inside the bakery at tile (4, 4), the shape the sim leaves behind. */
 function bakingSnapshot(elapsed = 30, duration = 100) {
-  const bakery = entity(10, 4, 4, { Building: { buildingType: 1, tribe: VIKING, built: ONE, level: 0 } });
+  const bakery = entity(10, 4, 4, { Building: { buildingType: 1, look: VIKING, built: ONE, level: 0 } });
   const baker = entity(1, 6, 6, {
     Settler: { tribe: VIKING, jobType: BAKER },
     Resting: { at: 10 },
@@ -143,7 +143,7 @@ const lookup = (tribe: number, job: number, action: number): GfxInHouseProgram |
 
 describe('a choreographed worker in the sprite scene', () => {
   it('advances a started craft clock with snapshot ticks while its component objects stay unchanged', () => {
-    const bakery = entity(10, 4, 4, { Building: { buildingType: 1, tribe: VIKING, built: ONE, level: 0 } });
+    const bakery = entity(10, 4, 4, { Building: { buildingType: 1, look: VIKING, built: ONE, level: 0 } });
     const baker = entity(1, 6, 6, {
       Settler: { tribe: VIKING, jobType: BAKER },
       Resting: { at: 10 },

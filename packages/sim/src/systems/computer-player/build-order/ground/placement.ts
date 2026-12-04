@@ -12,6 +12,7 @@ import { anchorCentroid, anchorNodeOf, bestRingNode, towardNode } from '../../..
 import type { SystemContext } from '../../../context.js';
 import { buildingFootprintOf } from '../../../footprint/geometry.js';
 import { placementBlockerGrid } from '../../../footprint/placement/blocker-grid.js';
+import { placingHouse } from '../../../readviews/index.js';
 import { seatBaseLand } from '../../base.js';
 import type { BuildOrderEntry } from '../order/entries.js';
 import { overflowBuildReachNodes } from '../order/limits.js';
@@ -458,8 +459,9 @@ function spotAround(
 
 export type PlaceCommand = Extract<PlayerCommand, { kind: 'placeBuilding' }>;
 
-/** The seat's order to lay out a site of `type` at `spot`. */
+/** The seat's order to lay out a site of `type` at `spot`, standing as the look `tribe` builds it as. */
 export function siteCommand(
+  ctx: SystemContext,
   type: BuildingType,
   spot: HalfCellNode,
   tribe: number,
@@ -467,10 +469,9 @@ export function siteCommand(
 ): PlaceCommand {
   return {
     kind: 'placeBuilding',
-    buildingType: type.typeId,
+    ...placingHouse(ctx.content, type.typeId, tribe),
     x: spot.hx,
     y: spot.hy,
-    tribe,
     owner: player,
     underConstruction: true,
   };

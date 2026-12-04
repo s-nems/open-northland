@@ -1,9 +1,4 @@
-import {
-  type BuildingFootprint,
-  type FootprintCell,
-  firstByTypeId,
-  footprintCellDx,
-} from '@open-northland/data';
+import { type FootprintCell, footprintCellDx } from '@open-northland/data';
 import { roadShardOf } from '@open-northland/render/data';
 import {
   entitiesWith,
@@ -14,7 +9,7 @@ import {
 } from '@open-northland/sim';
 import { forEachPlacement } from '../../content/map/placements.js';
 import {
-  buildingTypeOf,
+  type HouseLooks,
   houseFootprintIn,
   houseOf,
   isBuilding,
@@ -23,22 +18,6 @@ import {
 } from '../../game/snapshot/index.js';
 import type { StaticDrawSurface } from './harvestable-handover.js';
 import type { SightDeferral } from './sight-deferral.js';
-
-/** The slice of a building type the clearing reads: each tribe's and each house record's walk-block
- *  cells. */
-export interface FootprintBuildingType {
-  readonly typeId: number;
-  readonly footprint?: Pick<BuildingFootprint, 'blocked'> | undefined;
-  readonly tribeVariants: readonly {
-    readonly tribe: number;
-    readonly footprint?: Pick<BuildingFootprint, 'blocked'> | undefined;
-  }[];
-  readonly recordFootprints?: readonly {
-    readonly tribe: number;
-    readonly editName: string;
-    readonly footprint: Pick<BuildingFootprint, 'blocked'>;
-  }[];
-}
 
 function nodeKey(hx: number, hy: number): string {
   return `${hx},${hy}`;
@@ -59,14 +38,13 @@ export function bindFootprintClearing<Sprite>(
   placements: readonly number[],
   spriteByPlacement: ReadonlyMap<number, Sprite>,
   mapRoads: readonly number[],
-  content: { readonly buildings: readonly FootprintBuildingType[] },
+  content: { readonly buildingLooks: HouseLooks },
   snapshot: () => WorldSnapshot,
   nodeWidth: number,
   sight: SightDeferral,
   deferAtBind = false,
 ): (events: readonly SimEvent[]) => void {
-  // First-wins, the index the sim resolves a type's footprint through.
-  const buildingsByType = firstByTypeId(content.buildings);
+  const looks = content.buildingLooks;
   const standing = new Map<string, { readonly placement: number; readonly sprite: Sprite }[]>();
   forEachPlacement(placements, (hx, hy, _type, ordinal) => {
     const sprite = spriteByPlacement.get(ordinal);
@@ -91,7 +69,7 @@ export function bindFootprintClearing<Sprite>(
   };
 
   const bound = snapshot();
-  forEachBareNode(bound, buildingsByType, new Set(mapRoads), nodeWidth, clearAt);
+  forEachBareNode(bound, looks, new Set(mapRoads), nodeWidth, clearAt);
   deferred = true;
 
   return (events) => {
@@ -104,7 +82,7 @@ export function bindFootprintClearing<Sprite>(
       if (event.kind !== 'buildingPlaced' && event.kind !== 'buildingUpgraded') continue;
       snap ??= snapshot();
       const building = entityById(snap, event.entity);
-      if (building !== undefined) clearUnder(building, buildingsByType, clearAt);
+      if (building !== undefined) clearUnder(building, looks, clearAt);
     }
   };
 }
@@ -116,13 +94,13 @@ export function bindFootprintClearing<Sprite>(
  */
 export function forEachBareNode(
   snapshot: WorldSnapshot,
-  buildingsByType: ReadonlyMap<number, FootprintBuildingType>,
+  looks: HouseLooks,
   paintedRoads: { has(node: number): boolean },
   nodeWidth: number,
   clearAt: (hx: number, hy: number) => void,
 ): void {
   for (const entity of snapshot.entities) {
-    if (isBuilding(entity)) clearUnder(entity, buildingsByType, clearAt);
+    if (isBuilding(entity)) clearUnder(entity, looks, clearAt);
     else clearUnderLine(entity, clearAt);
   }
   for (const carrier of entitiesWith(snapshot, 'RoadShard')) {
@@ -137,15 +115,13 @@ export function forEachBareNode(
 /** The nodes of a building's walk-block footprint. */
 function clearUnder(
   building: SnapshotEntity,
-  buildingsByType: ReadonlyMap<number, FootprintBuildingType>,
+  looks: HouseLooks,
   clearAt: (hx: number, hy: number) => void,
 ): void {
-  const type = buildingTypeOf(building);
   const house = houseOf(building);
   const pos = positionOf(building);
-  if (type === undefined || house === undefined || pos === undefined) return;
-  const def = buildingsByType.get(type);
-  const cells = (def === undefined ? undefined : houseFootprintIn(def, house))?.blocked ?? [];
+  if (house === undefined || pos === undefined) return;
+  const cells = houseFootprintIn(looks, house)?.blocked ?? [];
   const { hx, hy } = nodeOfPosition(pos.x, pos.y);
   for (const cell of cells) clearAt(hx + footprintCellDx(hy, cell), hy + cell.dy);
 }

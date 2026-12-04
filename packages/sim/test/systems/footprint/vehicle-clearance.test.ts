@@ -10,7 +10,7 @@ import { dynamicBlockOverlay } from '../../../src/systems/footprint/blocked.js';
 import { vehicleClearance } from '../../../src/systems/footprint/vehicle-clearance.js';
 import { removeLandscapes } from '../../../src/systems/landscape/edits.js';
 import { landscapeBlocks, RETAINED_VIEWS } from '../../../src/systems/landscape/view.js';
-import { standingHouse } from '../../fixtures/buildings.js';
+import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -63,7 +63,7 @@ describe('vehicleClearance', () => {
     sim.world.mut(site, Building).built = ONE;
     expect(vehicleClearance(sim.world, ctxOf(sim), terrain).classOf(node)).toBe(0);
 
-    sim.world.mut(site, Building).buildingType = OPEN_TYPE;
+    retypeHouse(sim.content, sim.world.mut(site, Building), OPEN_TYPE);
     expect(vehicleClearance(sim.world, ctxOf(sim), terrain).classOf(node)).toBeGreaterThan(0);
     expect(sim.world.verifyCaches()).toEqual([]);
   });

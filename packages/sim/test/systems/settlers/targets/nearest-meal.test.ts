@@ -21,7 +21,7 @@ import {
   collectTargets,
 } from '../../../../src/systems/settlers/targets/index.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
-import { standingHouse } from '../../../fixtures/buildings.js';
+import { retypeHouse, standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf, nextTickCtxOf } from '../../../fixtures/context.js';
@@ -327,7 +327,7 @@ describe('the meal choice', () => {
   it('leaves production ingredients untouched and eats only the finished food at a workshop', () => {
     const { sim, eater, add, pick } = fixture();
     const workshop = add('producer', 3); // The eater's half-cell on this odd visual row.
-    sim.world.mut(workshop, Building).buildingType = FOOD_PROCESSOR;
+    retypeHouse(sim.content, sim.world.mut(workshop, Building), FOOD_PROCESSOR);
     sim.world.mut(workshop, Stockpile).amounts.set(FOOD, 3);
     const bush = add('bush', 8);
 

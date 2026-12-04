@@ -157,7 +157,7 @@ export class WorldRenderer {
     readonly width: number;
     readonly height: number;
   } | null = null;
-  private readonly fog = new WorldFog();
+  private readonly fog: WorldFog;
   private readonly placementOverlay: PlacementOverlayLayer;
   private readonly constructionPlots: ConstructionPlotLayer;
   private readonly rememberedPlots: ConstructionPlotLayer;
@@ -209,6 +209,7 @@ export class WorldRenderer {
     // Recoloured frames share the characters' LUT, the one a world batch binds.
     if (opts?.sheet?.palette !== undefined) this.textureCache.setRecolourLut(opts.sheet.palette);
     this.viewSmoothing = opts?.viewSmoothing === true;
+    this.fog = new WorldFog(opts?.buildingArt);
     this.playerColourOf = opts?.playerColourOf;
     // Own Pixi render group over its depth bands' groups: a band appearing or retiring rebuilds only
     // this layer's short instruction list, not the whole stage's.
@@ -233,6 +234,7 @@ export class WorldRenderer {
       opts?.playerColourOf,
       opts?.planStakes,
       opts?.planRoads,
+      opts?.buildingArt,
     );
     const pool = this.pool;
     this.spriteLayer.stills = new StillSpriteMesh((child) => pool.meshable(child));
@@ -245,6 +247,7 @@ export class WorldRenderer {
       (ref) => pool.wreckAnchor(ref),
       opts?.mapPingPin,
       opts?.rallyBanner,
+      opts?.buildingArt,
     );
     this.portrait = new PortraitInsetLayer(app, this.worldLayer, this.pool);
     this.mapViews = new MapViewLayer(app, this.worldLayer, this.pool);

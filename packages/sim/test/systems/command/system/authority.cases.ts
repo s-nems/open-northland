@@ -268,7 +268,7 @@ describe('CommandSystem - command authority', () => {
     expect(sim.commands.log).toHaveLength(1);
   });
 
-  it('keeps an authored level and condition to setup, off a seat placement, which may name its house record', () => {
+  it('keeps an authored stage and condition to setup, off a seat placement', () => {
     const sim = fresh();
     setPlayerPlacementTribes(sim.world, sim.content, MINE, [VIKING]);
     const placement = {
@@ -280,13 +280,12 @@ describe('CommandSystem - command authority', () => {
     const seat = (command: object) =>
       authorizedCommand(sim.world, parseCommandEnvelope({ v: 2, origin: 'player', player: MINE, command }));
     expect(seat(placement)).toBeDefined();
-    expect(seat({ ...placement, level: 2 })).toBeUndefined();
+    expect(seat({ ...placement, stage: 1 })).toBeUndefined();
     expect(seat({ ...placement, conditionPct: 30 })).toBeUndefined();
-    expect(seat({ ...placement, record: 'viking sawmill' })).toMatchObject({ record: 'viking sawmill' });
     expect(
-      authorizedCommand(sim.world, setupCommand({ ...placement, level: 2, conditionPct: 30 })),
+      authorizedCommand(sim.world, setupCommand({ ...placement, stage: 1, conditionPct: 30 })),
     ).toMatchObject({
-      level: 2,
+      stage: 1,
       conditionPct: 30,
     });
   });
@@ -347,15 +346,13 @@ describe('CommandSystem - command authority', () => {
       x: 2,
       y: 2,
     } as const;
-    const mutable: { kind: 'placeBuilding'; buildingType: number; x: number; y: number; tribe: number } = {
-      ...source,
-    };
+    const mutable: { kind: 'placeBuilding'; look: number; x: number; y: number } = { ...source };
     sim.enqueue(setupCommand(mutable));
-    mutable.buildingType = SAWMILL;
+    mutable.look = placing(sim.content, SAWMILL, VIKING).look;
     mutable.x = 40;
     sim.step();
 
-    expect(sim.commands.log[0]?.command).toMatchObject({ buildingType: HEADQUARTERS, x: 2 });
+    expect(sim.commands.log[0]?.command).toMatchObject({ look: source.look, x: 2 });
     expect(sim.world.get(nthEntity(sim, 0), Building).buildingType).toBe(HEADQUARTERS);
   });
 

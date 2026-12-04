@@ -18,6 +18,7 @@ const job = (typeId: number, id: string): UnitPanelModelContext['jobs'][number] 
 
 const ctxWith = (jobs: UnitPanelModelContext['jobs']): UnitPanelModelContext => ({
   buildings: [],
+  houseNation: () => undefined,
   goods: [],
   vehicles: [],
   jobs,

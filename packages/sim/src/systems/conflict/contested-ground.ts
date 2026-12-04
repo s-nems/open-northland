@@ -8,10 +8,12 @@ import {
   Settler,
   Vehicle,
 } from '../../components/index.js';
+import { lookById } from '../../core/content-index/looks.js';
+import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
-import { type PlacementProbe, placementProbe, siteReachFor } from '../footprint/index.js';
+import { lookPlacementProbe, type PlacementProbe, placementProbe, siteReachFor } from '../footprint/index.js';
 import { peaceGroundFor } from '../match/peace.js';
 import { isFighterJob } from '../readviews/index.js';
 import { type FogState, playerSeesEntity } from '../vision/index.js';
@@ -111,6 +113,8 @@ export function contestedGroundFor(
 
 /** Whose placement a probe judges and which house it stands. */
 export interface SeatPlacement {
+  /** The look whose footprint stands, a look of the probed type; it wins over `tribe` and `record`. */
+  readonly look?: number | undefined;
   /** Picks the footprint; without one the type's default footprint stands. */
   readonly tribe?: number | undefined;
   /** The house record whose own footprint stands where it has one for the type and tribe. */
@@ -134,7 +138,12 @@ export function seatPlacementProbe(
   placement: SeatPlacement,
 ): PlacementProbe {
   const { tribe, record, player } = placement;
-  const footprint = placementProbe(world, content, terrain, buildingType, tribe, record);
+  const look =
+    placement.look === undefined ? undefined : lookById(contentIndex(content).looks, placement.look);
+  const footprint =
+    look !== undefined
+      ? lookPlacementProbe(world, content, terrain, look)
+      : placementProbe(world, content, terrain, buildingType, tribe, record);
   if (player === undefined) return footprint;
   const ground = contestedGroundFor(world, content, fog, player);
   const reach = placement.withinReach !== false ? siteReachFor(world, player) : null;

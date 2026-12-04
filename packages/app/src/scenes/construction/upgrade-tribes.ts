@@ -49,7 +49,8 @@ function build(sim: Simulation): void {
 function finishedNextTier(sim: Simulation, tribe: number): boolean {
   for (const e of sim.world.query(Building)) {
     const b = sim.world.get(e, Building);
-    if (b.buildingType === NEXT_TIER && systems.houseNationOf(b) === tribe && b.built >= ONE) return true;
+    if (b.buildingType === NEXT_TIER && systems.houseNationOf(sim.content, b) === tribe && b.built >= ONE)
+      return true;
   }
   return false;
 }

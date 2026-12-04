@@ -40,7 +40,7 @@ import { syncWorkFlagToJob } from '../../../src/systems/economy/work-flag.js';
 import { wearStepOf } from '../../../src/systems/equipment/index.js';
 import { assignWorker, setProductionCount, unassignWorker } from '../../../src/systems/orders/index.js';
 import { CATCH_SIGHT_NODES, FogState } from '../../../src/systems/vision/index.js';
-import { standingHouse } from '../../fixtures/buildings.js';
+import { placing, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -666,13 +666,13 @@ describe('workplaceShoreSearchRadius', () => {
 
   it("shrinks the shore search by the door's Manhattan offset from the anchor, row parity included", () => {
     const content = doorContent();
-    expect(workplaceShoreSearchRadius(content, { buildingType: LODGE, tribe: TRIBE }, EVEN_ROW)).toBe(
+    expect(workplaceShoreSearchRadius(content, placing(content, LODGE, TRIBE), EVEN_ROW)).toBe(
       FISH_SHORE_SEARCH_RADIUS - DOOR.dx - DOOR.dy,
     );
-    expect(workplaceShoreSearchRadius(content, { buildingType: LODGE, tribe: TRIBE }, ODD_ROW)).toBe(
+    expect(workplaceShoreSearchRadius(content, placing(content, LODGE, TRIBE), ODD_ROW)).toBe(
       FISH_SHORE_SEARCH_RADIUS - (DOOR.dx + 1) - DOOR.dy,
     );
-    expect(workplaceShoreSearchRadius(content, { buildingType: BARE, tribe: TRIBE }, EVEN_ROW)).toBe(
+    expect(workplaceShoreSearchRadius(content, placing(content, BARE, TRIBE), EVEN_ROW)).toBe(
       FISH_SHORE_SEARCH_RADIUS,
     );
   });

@@ -83,7 +83,7 @@ export function towerStandToward(
     if (front === null || distance < front.distance) front = { e, at, distance };
   }
   if (front === null) return null;
-  const reach = threatWatchNodes(ctx, houseNationOf(world.get(front.e, Building)));
+  const reach = threatWatchNodes(ctx, houseNationOf(ctx.content, world.get(front.e, Building)));
   const frontAt = front.at;
   const line = towers.filter((e) => {
     const at = anchorNodeOf(world, e);

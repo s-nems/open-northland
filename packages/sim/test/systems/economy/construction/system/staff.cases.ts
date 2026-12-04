@@ -63,6 +63,7 @@ function staffContent(extraProduct = false): ContentSet {
   return parseContentSet(
     withLooks({
       manifest: TEST_MANIFEST,
+      tribes: [{ typeId: VIKING, id: 'viking' }],
       goods: [
         { typeId: 0, id: 'none' },
         { typeId: STONE, id: 'stone' },

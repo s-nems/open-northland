@@ -1,8 +1,8 @@
-import { type Simulation, systems } from '@open-northland/sim';
+import type { Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { GARRISON_FINIALS, PLACED_GARRISON_MASTS } from '../../../src/catalog/building-tweaks.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
+import type { HouseLooks } from '../../../src/game/snapshot/house.js';
 import { buildingModels } from '../../../src/view/runtime/read-models.js';
 
 type ContentBuilding = Simulation['content']['buildings'][number];
@@ -44,15 +44,43 @@ function ir(
 const VIKING = 1;
 const FRANK = 2;
 const SARACEN = 4;
+/** A tribe whose art no world here loads. */
+const UNLOADED = 7;
+const PALACE = 20;
+const TOWER = 40;
+const SARACEN_BODY = {
+  blocked: [{ dx: 0, dy: 0 }],
+  familyBody: [{ dx: 0, dy: 0 }],
+  reserved: [],
+  workArea: [],
+};
 
-const content = sandboxContent();
-/** The house `tribe` builds as `typeId`. */
-const house = (typeId: number, tribe: number) => systems.placingHouse(content, typeId, tribe);
+/** One look per type and tribe the tests ask for, each its pair's only one, so it draws by its record
+ *  tribe and no record of its own. */
+const LOOKS: HouseLooks = [
+  ...[1, 2, 7, 23, 31, PALACE, TOWER].map((typeId) => [typeId, VIKING] as const),
+  [1, FRANK],
+  [PALACE, FRANK],
+  [TOWER, FRANK],
+  [PALACE, SARACEN],
+  [TOWER, SARACEN],
+  [TOWER, UNLOADED],
+].map(([typeId, tribe]) => ({
+  set: `set ${tribe}`,
+  typeId,
+  record: { tribeId: tribe, editName: `house ${typeId}` },
+  footprint: typeId === PALACE && tribe === SARACEN ? SARACEN_BODY : FOOTPRINT,
+}));
+/** The house `tribe` stands as `typeId`. */
+const house = (typeId: number, tribe: number) => ({
+  look: LOOKS.findIndex((look) => look.typeId === typeId && look.record.tribeId === tribe),
+});
 
 describe('view building models', () => {
   it('keeps an authored body’s sign anchor with its entity and retires it on a type or tribe change', () => {
     const { infoOf } = buildingModels(
       [building(1, 'base'), building(2, 'upgraded')],
+      LOOKS,
       ir([{ tribeId: VIKING, typeId: 1, x: 10, y: 11 }]),
       [VIKING],
       new Map([
@@ -74,6 +102,7 @@ describe('view building models', () => {
     const crewed = { ...building(FARM, 'farm'), workers: [{ jobType: 1, count: 4 }] };
     const { infoOf } = buildingModels(
       [building(SMITHY, 'smithy'), crewed],
+      LOOKS,
       ir([{ tribeId: VIKING, typeId: SMITHY, x: 12, y: -4 }]),
       [VIKING],
     );
@@ -83,19 +112,12 @@ describe('view building models', () => {
     expect(infoOf(FARM, house(FARM, VIKING))).toEqual({ id: 'farm', footprint: FOOTPRINT, entered: true });
   });
 
-  it("resolves each tribe's own footprint for the same type, the base one for a tribe without a variant", () => {
-    const PALACE = 20;
-    const SARACEN_BODY = {
-      blocked: [{ dx: 0, dy: 0 }],
-      familyBody: [{ dx: 0, dy: 0 }],
-      reserved: [],
-      workArea: [],
-    };
-    const palace = {
-      ...building(PALACE, 'palace'),
-      tribeVariants: [{ tribe: SARACEN, footprint: SARACEN_BODY }],
-    };
-    const { geometryOf, infoOf } = buildingModels([palace], ir([]), [VIKING, SARACEN, FRANK]);
+  it("resolves each look's own footprint for the same type", () => {
+    const { geometryOf, infoOf } = buildingModels([building(PALACE, 'palace')], LOOKS, ir([]), [
+      VIKING,
+      SARACEN,
+      FRANK,
+    ]);
     expect(geometryOf(PALACE, house(PALACE, SARACEN))?.footprint).toEqual(SARACEN_BODY);
     expect(infoOf(PALACE, house(PALACE, SARACEN))?.footprint).toEqual(SARACEN_BODY);
     expect(geometryOf(PALACE, house(PALACE, FRANK))?.footprint).toEqual(FOOTPRINT);
@@ -104,9 +126,9 @@ describe('view building models', () => {
   it('gives each tribe its own anchor for the same type, and falls back to the base tribe', () => {
     // The frank tower authors a different mast height on the typeId the viking tower uses, so a
     // building must resolve its anchors through its own skin.
-    const TOWER = 40;
     const { infoOf } = buildingModels(
       [building(TOWER, 'tower_00')],
+      LOOKS,
       ir(
         [
           { tribeId: VIKING, typeId: TOWER, x: -6, y: 29 },
@@ -123,14 +145,13 @@ describe('view building models', () => {
     expect(infoOf(TOWER, house(TOWER, FRANK))?.mastPoint).toEqual({ x: -6, y: -180 });
     expect(infoOf(TOWER, house(TOWER, FRANK))?.flagPoint).toEqual({ x: 4, y: 31 });
     // A tribe whose art was never loaded draws the base tribe's body, so it takes its anchors too.
-    expect(infoOf(TOWER, house(TOWER, 7))?.mastPoint).toEqual({ x: -6, y: -239 });
+    expect(infoOf(TOWER, house(TOWER, UNLOADED))?.mastPoint).toEqual({ x: -6, y: -239 });
   });
 
   it('gives a tribe drawing its own body no anchor rather than the base tribe pixel offsets', () => {
     // The saracen skins the tower with a body of its own but authors no `gfxsoldierflagpoint`. The
     // viking mast is measured against the viking roof, so borrowing it would hang the flag off this one;
     // the caller's derived anchor is the honest answer.
-    const TOWER = 40;
     const SARACEN_BMD = 'data/engine2d/bin/bobs/ls_houses_saracen.bmd';
     const withSkins: ContentIr = {
       ...ir(
@@ -148,7 +169,11 @@ describe('view building models', () => {
         },
       ],
     };
-    const { infoOf } = buildingModels([building(TOWER, 'tower_00')], withSkins, [VIKING, SARACEN, FRANK]);
+    const { infoOf } = buildingModels([building(TOWER, 'tower_00')], LOOKS, withSkins, [
+      VIKING,
+      SARACEN,
+      FRANK,
+    ]);
     expect(infoOf(TOWER, house(TOWER, SARACEN))?.mastPoint).toBeUndefined();
     expect(infoOf(TOWER, house(TOWER, SARACEN))?.flagPoint).toBeUndefined();
     // The frank is loaded but skins no tower, so it draws the base body and its anchors apply.
@@ -157,8 +182,6 @@ describe('view building models', () => {
   });
 
   it('flies a garrison flag from the placed mast of a tower record that authors none', () => {
-    const TOWER = 40;
-    const SARACEN = 4;
     const SARACEN_TOWER = 'saracen tower';
     const skin = (tribeId: number) => ({
       tribeId,
@@ -172,6 +195,7 @@ describe('view building models', () => {
     const AUTHORED = { tribeId: VIKING, typeId: TOWER, x: -6, y: -239 };
     const { infoOf } = buildingModels(
       [building(TOWER, 'tower_00')],
+      LOOKS,
       // The viking row reuses the record name only to prove an authored mast outranks a placed one.
       { ...ir([], [AUTHORED]), buildingBobs: [skin(SARACEN), skin(VIKING)] },
       [VIKING, SARACEN],
@@ -189,6 +213,7 @@ describe('view building models', () => {
     const DUPLICATE = 7;
     const { geometryOf, infoOf } = buildingModels(
       [building(DUPLICATE, 'base'), building(DUPLICATE, 'mod')],
+      LOOKS,
       ir([]),
       [VIKING],
     );
@@ -197,7 +222,7 @@ describe('view building models', () => {
   });
 
   it('resolves nothing for an unknown or absent type', () => {
-    const { infoOf } = buildingModels([], ir([]), [VIKING]);
+    const { infoOf } = buildingModels([], LOOKS, ir([]), [VIKING]);
     expect(infoOf(7, house(7, VIKING))).toBeUndefined();
     expect(infoOf(undefined, house(7, VIKING))).toBeUndefined();
   });

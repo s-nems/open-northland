@@ -44,9 +44,10 @@ import {
   animalBabyHitpoints,
   animalHitpoints,
   MILITARY_MODE,
+  NO_LOOK,
 } from '../../../../src/systems/readviews/index.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
-import { nationOf, placing } from '../../../fixtures/buildings.js';
+import { houseRef, nationOf, placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { STAG, wildContent } from '../../../fixtures/wildlife.js';
@@ -189,7 +190,7 @@ describe('the house results', () => {
         {
           opcode: 'SetHouse',
           player: 1,
-          houseName: { typeId: HUT, tribe: VIKING },
+          houseName: houseRef(houseContent(), HUT, VIKING),
           level: 0,
           built: true,
           point: POINT,
@@ -212,7 +213,7 @@ describe('the house results', () => {
         {
           opcode: 'SetHouse',
           player: 1,
-          houseName: { typeId: HUT, tribe: FRANK },
+          houseName: houseRef(houseContent(), HUT, FRANK),
           level: 0,
           built: true,
           point: POINT,
@@ -231,7 +232,7 @@ describe('the house results', () => {
         {
           opcode: 'SetHouse',
           player: 1,
-          houseName: { typeId: -1, tribe: -1 },
+          houseName: { look: NO_LOOK, stage: 0 },
           level: 0,
           built: true,
           point: POINT,
@@ -251,7 +252,7 @@ describe('the house results', () => {
         {
           opcode: 'SetHouse',
           player: 1,
-          houseName: { typeId: HUT, tribe: VIKING },
+          houseName: houseRef(houseContent(), HUT, VIKING),
           level: 0,
           built: false,
           point: POINT,
@@ -268,7 +269,7 @@ describe('the house results', () => {
     const blocking: Extract<MissionResultOp, { opcode: 'SetHouse' }> = {
       opcode: 'SetHouse',
       player: 1,
-      houseName: { typeId: HUT, tribe: VIKING },
+      houseName: houseRef(houseContent(), HUT, VIKING),
       level: 0,
       built: true,
       point: POINT,
@@ -315,7 +316,7 @@ describe('the house results', () => {
               {
                 opcode: 'SetHouse',
                 player: 1,
-                houseName: { typeId: HUT, tribe: VIKING },
+                houseName: houseRef(houseContent(), HUT, VIKING),
                 level: 0,
                 built: true,
                 point: { hx: 0, hy: 0 },
@@ -363,7 +364,7 @@ describe('the removal results', () => {
         {
           opcode: 'SetHouse',
           player: 1,
-          houseName: { typeId: HUT, tribe: VIKING },
+          houseName: houseRef(houseContent(), HUT, VIKING),
           level: 0,
           built: true,
           point: POINT,
@@ -819,7 +820,7 @@ describe('a seat off the map', () => {
     {
       opcode: 'SetHouse',
       player,
-      houseName: { typeId: HUT, tribe: VIKING },
+      houseName: houseRef(houseContent(), HUT, VIKING),
       level: 0,
       built: true,
       point: { hx, hy: POINT.hy + 12 },

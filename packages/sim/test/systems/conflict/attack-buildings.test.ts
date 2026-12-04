@@ -39,7 +39,7 @@ import { buildingBodyNodes } from '../../../src/systems/conflict/target-node.js'
 import { combatSystem } from '../../../src/systems/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
-import { standingHouse } from '../../fixtures/buildings.js';
+import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -998,7 +998,7 @@ describe('a held building body follows its footprint', () => {
     const building = buildingAt(sim, 3, 3, HOME, P2); // footprint-less: the door/anchor fallback
 
     const asHome = buildingBodyNodes(sim.world, ctx, terrain, building);
-    sim.world.mut(building, Building).buildingType = FORT;
+    retypeHouse(sim.content, sim.world.mut(building, Building), FORT);
     const asFort = buildingBodyNodes(sim.world, ctx, terrain, building);
 
     expect(asHome).toHaveLength(1);
@@ -1059,7 +1059,7 @@ describe('a held encircle band', () => {
   it('re-derives when the target body changes in place', () => {
     const { sim, terrain, fort } = siege();
     const asFort = candidates(sim, terrain, fort);
-    sim.world.mut(fort, Building).buildingType = HOME; // footprint-less: the door/anchor body
+    retypeHouse(sim.content, sim.world.mut(fort, Building), HOME); // footprint-less: the door/anchor body
     const asHome = candidates(sim, terrain, fort);
 
     expect(asHome).not.toEqual(asFort);

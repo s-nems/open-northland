@@ -91,7 +91,10 @@ const strings: GuiStrings = {
   tribes: { [VIKING]: 'Fixture northman', [FRANK]: 'Fixture westman' },
 };
 
-const ctx: UnitPanelModelContext = sandbox;
+const ctx: UnitPanelModelContext = {
+  ...sandbox,
+  houseNation: (house) => systems.houseNationOf(sandbox, house),
+};
 
 afterEach(() => {
   installNameOverlay(currentLocale(), {});

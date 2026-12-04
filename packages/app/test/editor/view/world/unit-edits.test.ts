@@ -39,7 +39,7 @@ function building(id: number, unit: Unit, type: number): Entity {
     id,
     components: {
       Position: positionOfNode(unit.hx, unit.hy),
-      Building: { buildingType: type, tribe: 1, built: 1, level: 0 },
+      Building: { buildingType: type, built: 1, level: 0 },
       Owner: { player: unit.seat },
     },
   };

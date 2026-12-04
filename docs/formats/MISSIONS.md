@@ -1213,12 +1213,14 @@ A session may play a seat as another civilization than the roster row authors (`
 a lobby choice). That seat's authored people become the chosen people, and so does everything of the
 authored people the script will hand it. Things of another people stay that people: a scenario that
 gives a viking seat saracen allies keeps them saracen, and a seat's own authored franks stay franks.
-A hero keeps his people, a monster or an animal its kind, and a house type the chosen people have no
-graphics for (the wonders) its tribe; a vehicle takes the chosen people. A soldier moved to
-the chosen people becomes that people's soldier of the same class. The dragon a map places or a script
-gives as a byzantine wooden spearman joins as the dragon tribe, a monster, so it stays a dragon. A house
-a handover delivers also keeps its tribe when the two peoples stand its type on different footprint
-cells, since its placement stands; the seat's own houses and spawns are placed fresh. A thing a
+A hero keeps his people, a monster or an animal its kind; a vehicle takes the chosen people. A house
+of the authored people's building set takes the default look of the chosen people's set for its type;
+a house of a set no nation owns (walls, wonders) and a type the chosen people have no graphics for keep
+their look. A soldier moved to the chosen people becomes that people's soldier of the same class. The
+dragon a map places or a script gives as a byzantine wooden spearman joins as the dragon tribe, a
+monster, so it stays a dragon. A house a handover delivers also keeps its look when the two looks stand
+on different footprint cells, since its placement stands; the seat's own houses and spawns are placed
+fresh. A thing a
 re-tribed seat hands another keeps its giver's choice. Other
 seats keep their people, except a seat handed whole, whose roster row takes the chosen people when
 it was authored as the same people, so what it raises reaches the seat as the chosen people too. This is our rule; the original has no civilization choice for a map.

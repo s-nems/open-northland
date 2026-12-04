@@ -47,6 +47,7 @@ import { sessionSeating } from '../../game/match/seat-tribes.js';
 import { onOffParam } from '../../game/match/session-rules.js';
 import type { SessionRosterSlot } from '../../game/match/session-url.js';
 import { sandboxGoods } from '../../game/sandbox/index.js';
+import { lookArts } from '../../game/snapshot/index.js';
 import { terrainSceneFor } from '../../game/world/index.js';
 import { type WorldTribes, worldTribes } from '../../game/world-tribes.js';
 import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
@@ -412,7 +413,14 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     if (hosted === null) return null;
     const { host } = hosted;
     sheet = withAuthoredBuildingBodies(sheet, pack, loaded, entities, ir, host.snapshot());
-    const renderer = await createWorldRenderer(app, params, sheet, playerColourOf);
+    const looks = host.content.buildingLooks;
+    const renderer = await createWorldRenderer(
+      app,
+      params,
+      sheet,
+      (look) => lookArts(looks)[look],
+      playerColourOf,
+    );
     renderer.setTerrain(terrainGrid, terrain);
     await boot.begin('objects');
     const { staticObjects, groundWaves } = await drawMapLandscape(

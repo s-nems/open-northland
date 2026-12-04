@@ -386,7 +386,7 @@ function runBuildOrder(
           reserveGrass,
         );
         searches.searched(line.id, step, ctx.tick, spot !== null, true);
-        return spot === null ? null : siteCommand(type, spot, tribe, player);
+        return spot === null ? null : siteCommand(ctx, type, spot, tribe, player);
       }
       case 'upgrade': {
         const target = buildingTypeByContentId(ctx.content, entry.building);

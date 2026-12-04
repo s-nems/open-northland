@@ -7,6 +7,7 @@ import {
   type WorkStatus,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { FRANK } from '../../../../src/catalog/civilizations.js';
 import {
   JOB_ARCHER,
   JOB_CARRIER,
@@ -15,7 +16,7 @@ import {
   JOB_MILLER,
   JOB_TRADER,
 } from '../../../../src/catalog/jobs.js';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
+import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import {
   BUILDING_BARRACKS,
   BUILDING_DRUID_HUT_01,
@@ -523,15 +524,8 @@ describe('building panel model', () => {
   it('names the civilization only while the seat keeps houses of several', () => {
     const one = buildingModel([buildingEntity(1, BUILDING_MILL), buildingEntity(2, BUILDING_MILL)], 1);
     expect(one.meta).toBeNull();
-    const other = buildingEntity(2, BUILDING_MILL);
     const mixed = buildingModel(
-      [
-        buildingEntity(1, BUILDING_MILL),
-        {
-          ...other,
-          components: { ...other.components, Building: { buildingType: BUILDING_MILL, tribe: 2 } },
-        },
-      ],
+      [buildingEntity(1, BUILDING_MILL), buildingEntity(2, BUILDING_MILL, { tribe: FRANK })],
       1,
     );
     expect(mixed.meta).not.toBeNull();
@@ -639,7 +633,7 @@ describe('building panel orders and alerts', () => {
     if (next === undefined) throw new Error('the first home tier upgrades');
     // The sim stamps the rung at placement and raises it with each upgrade.
     const raised = buildingEntity(1, next, {
-      components: { Building: { buildingType: next, tribe: PRIMARY_TRIBE, built: ONE, level: 1 } },
+      components: { Building: { buildingType: next, built: ONE, level: 1 } },
     });
     expect(buildingModel([raised], 1).tier).toBe(2);
     const mill = buildingModel([buildingEntity(1, BUILDING_MILL)], 1);

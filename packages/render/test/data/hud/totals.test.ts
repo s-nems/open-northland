@@ -145,7 +145,7 @@ const OPENING: readonly EntitySnapshot[] = [
   {
     id: STORE_ID,
     components: {
-      Building: { tribe: 0, buildingType: HEAD_OFFICE, built: BUILT },
+      Building: { look: 0, buildingType: HEAD_OFFICE, built: BUILT },
       Stockpile: { amounts: [[WOOD, 10]] },
       Upgrading: { savedStock: [[STONE, 3]], seeded: [] },
       Owner: { player: PLAYER },
@@ -196,7 +196,7 @@ const STEPS: readonly { readonly touched?: readonly EntityDelta[]; readonly remo
     {
       touched: [
         touch(LATE_BUILDING_ID, {
-          Building: { tribe: 0, buildingType: HEAD_OFFICE, built: 0 },
+          Building: { look: 0, buildingType: HEAD_OFFICE, built: 0 },
           Position: at(LATE_SITE.x, LATE_SITE.y),
           Owner: { player: PLAYER },
         }),
@@ -204,7 +204,7 @@ const STEPS: readonly { readonly touched?: readonly EntityDelta[]; readonly remo
     },
     // Construction progress rewrites the building but keeps its node.
     {
-      touched: [touch(LATE_BUILDING_ID, { Building: { tribe: 0, buildingType: HEAD_OFFICE, built: BUILT } })],
+      touched: [touch(LATE_BUILDING_ID, { Building: { look: 0, buildingType: HEAD_OFFICE, built: BUILT } })],
     },
     // A heap in reach changes its amounts; a new heap drops beside the far one.
     {
@@ -298,7 +298,7 @@ describe('buildHud over a mirror', () => {
     // One read registers the maintained totals; every later delta is applied without reading them.
     expectMatchesWalk(mirror.snapshot());
     const building = (site: { x: number; y: number }) => ({
-      Building: { tribe: 0, buildingType: HEAD_OFFICE, built: BUILT },
+      Building: { look: 0, buildingType: HEAD_OFFICE, built: BUILT },
       Position: at(site.x, site.y),
       Owner: { player: PLAYER },
     });
@@ -378,15 +378,16 @@ describe('buildHud over a mirror', () => {
     };
     const sim = new Simulation({ seed: 7, content: testContent(), map });
     const owned = { tribe: VIKING, owner: PLAYER } as const;
+    const house = (type: number) => systems.placingHouse(sim.content, type, VIKING);
     // The store opens with wood, so the stock figures have something to show from the first tick.
     const initialGoods = [{ good: WOOD, amount: HQ_OPENING_WOOD }];
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
+      ...house(HEADQUARTERS),
       x: 5,
       y: 0,
       initialGoods,
-      ...owned,
+      owner: PLAYER,
     });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, ...owned });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: CARRIER, x: 1, y: 0, ...owned });
@@ -405,7 +406,7 @@ describe('buildHud over a mirror', () => {
     let sawStock = false;
     for (let tick = 1; tick <= RUN_TICKS; tick++) {
       if (tick === LATE_PLACEMENT_TICK) {
-        sim.enqueueSetup({ kind: 'placeBuilding', buildingType: SAWMILL, x: 8, y: 1, ...owned });
+        sim.enqueueSetup({ kind: 'placeBuilding', ...house(SAWMILL), x: 8, y: 1, owner: PLAYER });
       }
       sim.step();
       mirror.apply(nonNull(deltas.next()));

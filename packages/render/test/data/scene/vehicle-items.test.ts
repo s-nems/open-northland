@@ -4,7 +4,14 @@ import { FogGhostStore } from '../../../src/data/fog/index.js';
 import { tileToScreen } from '../../../src/data/projection/index.js';
 import { buildSpriteScene } from '../../../src/data/scene/index.js';
 import { GFX_DIR_TO_FACING } from '../../../src/data/sprites/settler.js';
-import { drawableGhosts, entity, fogViewOf, ghostSourceOf, snapshotOf } from '../../support/fixtures.js';
+import {
+  drawableGhosts,
+  entity,
+  fogViewOf,
+  ghostSourceOf,
+  snapshotOf,
+  TRIBE_LOOKS,
+} from '../../support/fixtures.js';
 
 /**
  * A `Vehicle` entity becomes one `vehicle` draw item carrying its binding keys, heading, owner, task and
@@ -159,7 +166,7 @@ describe('vehicle draw items', () => {
   });
 
   it('ghosts through the fog with its type, tribe, heading and owner, like a building', () => {
-    const store = new FogGhostStore();
+    const store = new FogGhostStore(TRIBE_LOOKS);
     const seen = vehicle(1, { facing: HEX_SOUTH_WEST });
     const cell = '4,2';
     store.update(snapshotOf([seen]), fogViewOf(new Map([[cell, FOG_STATE.VISIBLE]]), 1));

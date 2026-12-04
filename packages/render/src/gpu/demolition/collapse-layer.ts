@@ -10,6 +10,7 @@ import {
 } from '../../data/effects/index.js';
 import { isVisible, type Viewport } from '../../data/projection/index.js';
 import { type DrawItem, screenDepth } from '../../data/scene/index.js';
+import type { BuildingArtOf } from '../../data/scene/snapshot-readers/index.js';
 import { buildTimeThreshold } from '../../data/sprites/index.js';
 import { type ElevationField, projectNode } from '../../data/terrain/index.js';
 import { DamageAtlas } from '../building-damage/atlas.js';
@@ -60,10 +61,11 @@ export class CollapseLayer {
     private readonly sheet: SpriteSheet | undefined,
     private readonly captureDamage?: (ref: number) => readonly FallenBody[] | undefined,
     private readonly wreckAnchor?: (ref: number) => WreckAnchor | undefined,
+    private readonly buildingArt?: BuildingArtOf,
   ) {}
 
   ingest(events: readonly SimEvent[], tick: number): void {
-    this.collapses = foldBuildingCollapses(this.collapses, events, tick);
+    this.collapses = foldBuildingCollapses(this.collapses, events, tick, this.buildingArt);
     for (const c of this.collapses) {
       const key = collapseKey(c);
       if (c.spawnTick !== tick || this.fallen.has(key)) continue;

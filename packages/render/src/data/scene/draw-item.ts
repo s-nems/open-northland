@@ -76,12 +76,12 @@ export interface StaticDrawFields {
   /** A resource node's `Resource.gfxIndex`: the exact `[GfxLandscape]` record it was spawned from, so a
    *  map keeps its species variety. Omitted for an admin/scene-spawned node. */
   gfxIndex?: number;
-  /** A building's `Building.record`: the `[GfxHouse]` record (`EditName`) it stands as, for a type that
-   *  draws one on a footprint of its own. Omitted for the type's default house. */
+  /** The `[GfxHouse]` record (`EditName`) a building's look stands as, for a look that is not its pair's
+   *  default. Omitted for the default house. */
   record?: string;
-  /** A settler's `Settler.tribe`, a building's `Building.tribe` or a vehicle's `Vehicle.tribe`: the key
-   *  of the per-tribe look tables, and for a wildlife entity (a settler of an animal tribe with a null
-   *  `jobType`) the species key. */
+  /** A settler's `Settler.tribe`, the record tribe of a building's look or a vehicle's `Vehicle.tribe`:
+   *  the key of the per-tribe look tables, and for a wildlife entity (a settler of an animal tribe with a
+   *  null `jobType`) the species key. */
   tribe?: number;
   /** Edge posts this palisade draws: those standing nearer it than the edge's other end, and a gate
    *  collar's. Each offset is feet-local draw px; the optional percentage selects the interpolated

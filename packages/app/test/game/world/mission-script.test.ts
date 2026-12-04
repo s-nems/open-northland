@@ -133,7 +133,7 @@ describe('resolveMissionScript', () => {
     ]);
   });
 
-  it('resolves the look a lowered line names to its house type and the tribe of its record', () => {
+  it('resolves the look a lowered line names to its row and stage', () => {
     const { script, unresolvedNames } = resolveMissionScript(
       [
         mission({
@@ -146,10 +146,10 @@ describe('resolveMissionScript', () => {
       ROWS,
     );
     expect(unresolvedNames).toEqual([]);
-    // The second line takes the same type's other civilization: one typeId belongs to both.
+    // The second line takes the look of another civilization's set: one typeId belongs to both.
     expect(script.missions[0]?.results).toEqual([
-      { ...setHouse(1, { houseType: 'home_large', set: 'viking' }, 1), houseName: { typeId: 13, tribe: 1 } },
-      { ...setHouse(2, { houseType: 'home', set: 'frank' }, 0), houseName: { typeId: 12, tribe: 2 } },
+      { ...setHouse(1, { houseType: 'home_large', set: 'viking' }, 1), houseName: { look: 1, stage: 0 } },
+      { ...setHouse(2, { houseType: 'home', set: 'frank' }, 0), houseName: { look: 2, stage: 0 } },
     ]);
   });
 
@@ -162,8 +162,7 @@ describe('resolveMissionScript', () => {
       ROWS,
     );
     expect(unresolvedNames).toEqual(['viking home', 'viking/home @ 4']);
-    for (const rule of script.missions)
-      expect(rule.results[0]).toMatchObject({ houseName: { typeId: -1, tribe: -1 } });
+    for (const rule of script.missions) expect(rule.results[0]).toMatchObject({ houseName: { look: -1 } });
   });
 
   it('reads an animal species through the same tribe field', () => {

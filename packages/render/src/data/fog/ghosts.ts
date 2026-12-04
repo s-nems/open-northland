@@ -16,7 +16,12 @@ import {
 import { ONE } from '../projection/index.js';
 import type { DrawKind, EntityKind, StaticDrawFields } from '../scene/draw-item.js';
 import { assignPalisadeFields, palisadeLayoutOf } from '../scene/palisades/connections.js';
-import { assignStaticFields, classify, readPosition } from '../scene/snapshot-readers/index.js';
+import {
+  assignStaticFields,
+  type BuildingArtOf,
+  classify,
+  readPosition,
+} from '../scene/snapshot-readers/index.js';
 import type { ElevationField } from '../terrain/index.js';
 import { fogCellOfTile } from './mask.js';
 
@@ -118,6 +123,7 @@ function capture(
   id: number,
   kind: FogGhostKind,
   components: Readonly<Record<string, unknown>>,
+  buildingArt: BuildingArtOf | undefined,
   sites?: LiveSites,
 ): FogGhost | null {
   const pos = readPosition(components);
@@ -128,7 +134,7 @@ function capture(
   if (kind === 'palisade') {
     const shiftX = assignPalisadeFields(ghost, id, components, palisadeLayoutOf(snapshot, elevation));
     if (shiftX !== 0) ghost.shiftX = shiftX;
-  } else assignStaticFields(ghost, kind, components);
+  } else assignStaticFields(ghost, kind, components, buildingArt);
   if (kind === 'stockpile' && ghost.goodType === undefined) return null;
   const owner = (components.Owner as { player?: unknown } | undefined)?.player;
   if (typeof owner === 'number') ghost.owner = owner;
@@ -162,13 +168,17 @@ const START_COMPONENTS = ['Building', 'Palisade'] as const;
 
 /** The buildings and walls standing in `snapshot`, for a known-terrain view of a multiplayer map to show
  *  at its start: the quarters every seat starts in, as the map lays them out. */
-export function startBuildingGhosts(snapshot: WorldSnapshot, elevation?: ElevationField): FogGhost[] {
+export function startBuildingGhosts(
+  snapshot: WorldSnapshot,
+  elevation: ElevationField | undefined,
+  buildingArt: BuildingArtOf | undefined,
+): FogGhost[] {
   const ghosts: FogGhost[] = [];
   for (const name of START_COMPONENTS) {
     for (const entity of entitiesWith(snapshot, name)) {
       const kind = classify(entity.components);
       if (kind !== 'building' && kind !== 'palisade') continue;
-      const ghost = capture(snapshot, elevation, entity.id, kind, entity.components);
+      const ghost = capture(snapshot, elevation, entity.id, kind, entity.components, buildingArt);
       if (ghost !== null) ghosts.push(ghost);
     }
   }
@@ -247,6 +257,9 @@ export class FogGhostStore implements GhostSource, RememberedMarkers, Remembered
   private readonly leavingCells = new Set<number>();
   private readonly entityScratch: EntitySnapshot[] = [];
   private readonly recordScratch: GhostRecord[] = [];
+
+  /** `buildingArt` keys a remembered building's art as its look drew it when last seen. */
+  constructor(private readonly buildingArt?: BuildingArtOf) {}
 
   get version(): number {
     return this.contentVersion;
@@ -513,7 +526,7 @@ export class FogGhostStore implements GhostSource, RememberedMarkers, Remembered
     layer = false,
     sites?: LiveSites,
   ): void {
-    const ghost = capture(snapshot, elevation, entity.id, kind, entity.components, sites);
+    const ghost = capture(snapshot, elevation, entity.id, kind, entity.components, this.buildingArt, sites);
     if (ghost !== null) this.keep(ghost, layer);
   }
 

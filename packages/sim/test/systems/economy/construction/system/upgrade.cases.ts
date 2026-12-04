@@ -19,7 +19,7 @@ import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../../src/index.js';
 import { assembleBuilding } from '../../../../../src/systems/command/placement.js';
 import { constructionSystem, stockCapacity } from '../../../../../src/systems/index.js';
-import { retribeHouse, standingHouse } from '../../../../fixtures/buildings.js';
+import { lookBuiltBy, retribeHouse, standingHouse } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import { housingCapacity } from '../../../../fixtures/housing.js';
 import {
@@ -57,8 +57,8 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     const levelOf = (buildingType: number): number | undefined => {
       const type = sim.content.buildings.find((candidate) => candidate.typeId === buildingType);
       if (type === undefined) return undefined;
-      const spec = { buildingType, tribe: VIKING, owner: 1, missionId: undefined, x: 0, y: 0 };
-      const e = assembleBuilding(sim.world, ctx, type, {
+      const spec = { owner: 1, missionId: undefined, x: 0, y: 0 };
+      const e = assembleBuilding(sim.world, ctx, type, lookBuiltBy(sim.content, buildingType, VIKING), {
         ...spec,
         underConstruction: false,
         stockFill: 'empty',

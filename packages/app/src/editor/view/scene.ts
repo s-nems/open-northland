@@ -15,6 +15,7 @@ import { walkFootprintReach } from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';
 import { playerColour } from '../../game/map/roster.js';
 import { sandboxContent, sandboxGoods } from '../../game/sandbox/index.js';
+import { lookArts } from '../../game/snapshot/index.js';
 import { worldTribes } from '../../game/world-tribes.js';
 import { localeParam } from '../../i18n/index.js';
 import { presentationPack } from '../../presentation/pack.js';
@@ -169,8 +170,14 @@ export async function buildMapScene(
       loadGuiStrings(localeParam(params)),
     ]);
     const scriptNow = () => (drawn === null ? request.script : drawn.shown().script);
-    renderer = await createWorldRenderer(app, params, bodies.sheet, (player) =>
-      playerColour(scriptNow(), player),
+    // The looks of the world shown, which a sandbox-built world carries itself.
+    const looksNow = () => (drawn === null ? (content?.buildingLooks ?? []) : drawn.shown().looks);
+    renderer = await createWorldRenderer(
+      app,
+      params,
+      bodies.sheet,
+      (look) => lookArts(looksNow())[look],
+      (player) => playerColour(scriptNow(), player),
     );
     const ground = createGroundScene(terrain, mapGroundTable(ir));
     renderer.setTerrain(ground.drawn, textures);

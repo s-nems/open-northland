@@ -107,9 +107,9 @@ const snapshot: WorldSnapshot = {
   tick: 10,
   events: [],
   entities: [
-    { id: 2, components: { Position: positionOfNode(2, 3), Building: { buildingType: 1, tribe: 1 } } },
-    { id: 3, components: { Position: positionOfNode(6, 3), Building: { buildingType: 1, tribe: 1 } } },
-    { id: 4, components: { Position: positionOfNode(8, 7), Building: { buildingType: 2, tribe: 1 } } },
+    { id: 2, components: { Position: positionOfNode(2, 3), Building: { buildingType: 1, look: 0 } } },
+    { id: 3, components: { Position: positionOfNode(6, 3), Building: { buildingType: 1, look: 1 } } },
+    { id: 4, components: { Position: positionOfNode(8, 7), Building: { buildingType: 2, look: 2 } } },
   ],
 };
 const item: DrawItem = { kind: 'building', ref: 3, tribe: 1, typeId: 1, x: 0, y: 0, depth: 0 };
@@ -158,14 +158,14 @@ describe('authored building graphics', () => {
     expect(missing.skipped).toBe(3);
   });
 
-  it('leaves demo and synthetic sheets intact and does not bind a remapped civilization', () => {
+  it('leaves demo and synthetic sheets intact and does not bind a house standing as another look', () => {
     expect(authoredBuildingSheet(sheet, [], snapshot).sheet).toBe(sheet);
     const synthetic = { ...sheet, bindings: { ...sheet.bindings, building: 7 } };
     expect(authoredBuildingSheet(synthetic, placements, snapshot).sheet).toBe(synthetic);
     const changed = {
       ...snapshot,
       entities: [
-        { id: 3, components: { Position: positionOfNode(6, 3), Building: { buildingType: 1, tribe: 2 } } },
+        { id: 3, components: { Position: positionOfNode(6, 3), Building: { buildingType: 1, look: 0 } } },
       ],
     };
     expect(authoredBuildingSheet(sheet, placements, changed).sheet).toBe(sheet);

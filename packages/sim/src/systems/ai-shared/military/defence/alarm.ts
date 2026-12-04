@@ -74,7 +74,7 @@ function shipOff(
   ships: readonly Shooter[],
 ): boolean {
   if (ships.length === 0) return false;
-  const watch = threatWatchNodes(ctx, houseNationOf(world.get(shelter, Building)));
+  const watch = threatWatchNodes(ctx, houseNationOf(ctx.content, world.get(shelter, Building)));
   return ships.some(
     (ship) => wallDistanceWithin(world, ctx, terrain, shelter, watch, ship.x, ship.y) !== null,
   );
@@ -93,7 +93,7 @@ function siegeOff(
   siege: readonly Shooter[],
 ): boolean {
   if (siege.length === 0) return false;
-  const watch = threatWatchNodes(ctx, houseNationOf(world.get(shelter, Building)));
+  const watch = threatWatchNodes(ctx, houseNationOf(ctx.content, world.get(shelter, Building)));
   const standDown = world.has(shelter, DefenceMode) ? ALARM_STAND_DOWN_MARGIN_NODES : 0;
   return siege.some(
     (catapult) =>

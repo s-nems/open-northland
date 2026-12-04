@@ -161,7 +161,7 @@ function standingWalls(
     if (!isBuilt(world, tower)) continue;
     const slots = garrisonSlots(world, ctx, tower);
     if (slots.size === 0) continue;
-    const tribe = houseNationOf(world.get(tower, Building));
+    const tribe = houseNationOf(ctx.content, world.get(tower, Building));
     const door = interactionCell(world, ctx, terrain, tower);
     const posted = postedMen(world, tower);
     const crew = new Map([...posted].map(([job, men]) => [job, men.length]));

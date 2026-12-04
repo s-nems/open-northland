@@ -56,7 +56,7 @@ function siteEntity(id: number, w: World): SnapshotEntity {
     components: {
       Owner: { player: w.owner ?? LOCAL },
       Position: { x: 5 * ONE, y: 5 * ONE },
-      Building: { buildingType: BAKERY, tribe: 1, built: 0, level: 0 },
+      Building: { buildingType: BAKERY, built: 0, level: 0 },
       ...(w.finished === true ? {} : { UnderConstruction: { labor: 0 } }),
     },
   };

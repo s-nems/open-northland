@@ -33,7 +33,8 @@ describe('resolveAuthoredPlacements', () => {
     expect(placements).toEqual([
       {
         kind: 'building',
-        level: 0,
+        look: 0,
+        stage: 0,
         typeId: 30,
         tribe: 1,
         x: 8,
@@ -44,7 +45,8 @@ describe('resolveAuthoredPlacements', () => {
       },
       {
         kind: 'building',
-        level: 0,
+        look: 0,
+        stage: 0,
         typeId: 30,
         tribe: 1,
         x: 2,
@@ -67,7 +69,8 @@ describe('resolveAuthoredPlacements', () => {
     expect(placements).toEqual([
       {
         kind: 'building',
-        level: 0,
+        look: 0,
+        stage: 0,
         typeId: 30,
         tribe: 1,
         x: 8,
@@ -78,7 +81,7 @@ describe('resolveAuthoredPlacements', () => {
           { good: 9, amount: 3 },
         ],
       },
-      { kind: 'building', level: 1, typeId: 31, tribe: 1, x: 0, y: 0 }, // no owner: player out of range
+      { kind: 'building', look: 1, stage: 0, typeId: 31, tribe: 1, x: 0, y: 0 }, // no owner: player out of range
       { kind: 'human', jobType: 7, tribe: 1, x: 3, y: 5, owner: 0 },
     ]);
     expect(skipped).toBe(3);
@@ -353,7 +356,8 @@ describe('resolveAuthoredPlacements', () => {
     expect(placements).toEqual([
       {
         kind: 'building',
-        level: 0,
+        look: 0,
+        stage: 0,
         typeId: 30,
         tribe: 1,
         x: 8,
@@ -384,10 +388,12 @@ describe('resolveAuthoredPlacements', () => {
       authoredMap(),
     );
     expect(skipped).toBe(5);
-    expect(placements).toEqual([{ kind: 'building', level: 0, typeId: 30, tribe: 1, x: 2, y: 4, owner: 0 }]);
+    expect(placements).toEqual([
+      { kind: 'building', look: 0, stage: 0, typeId: 30, tribe: 1, x: 2, y: 4, owner: 0 },
+    ]);
   });
 
-  it("stands a building at the record level of its look's stage, as the tribe of the look's house record", () => {
+  it("stands a building at its look's stage, as the tribe of the look's house record", () => {
     const FRANK = 2;
     const WONDER = 60;
     const rows: AuthoredWorldRows = {
@@ -415,11 +421,11 @@ describe('resolveAuthoredPlacements', () => {
       authoredMap(),
     );
     expect(
-      placements.map((p) => (p.kind === 'building' ? [p.typeId, p.tribe, p.level, p.x] : p.kind)),
+      placements.map((p) => (p.kind === 'building' ? [p.typeId, p.tribe, p.look, p.stage, p.x] : p.kind)),
     ).toEqual([
-      [WONDER, 1, 0, 2],
-      [WONDER, 1, 3, 4],
-      [WONDER, 1, 7, 6],
+      [WONDER, 1, 0, 0, 2],
+      [WONDER, 1, 0, 1, 4],
+      [WONDER, 1, 0, 2, 6],
     ]);
   });
 
@@ -435,7 +441,7 @@ describe('resolveAuthoredPlacements', () => {
     };
     const { placements } = resolveAuthoredPlacements(entities, AUTHORED_ROWS, authoredMap());
     expect(placements).toEqual([
-      { kind: 'building', level: 0, typeId: 30, tribe: 1, x: 8, y: 4, owner: 0, missionId: 1000 },
+      { kind: 'building', look: 0, stage: 0, typeId: 30, tribe: 1, x: 8, y: 4, owner: 0, missionId: 1000 },
       { kind: 'human', jobType: 7, tribe: 1, x: 3, y: 5, owner: 0, missionId: 200, behaviourFlags: 8 },
       { kind: 'human', jobType: 7, tribe: 1, x: 4, y: 5, owner: 0 },
     ]);

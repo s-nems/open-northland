@@ -175,7 +175,10 @@ const longestBowShot = (base: KnowledgeBase): FactValue => {
   for (const id of VIKING_TOWERS) {
     const buildingType = buildingOf(base, id)?.typeId;
     if (buildingType !== undefined)
-      span = Math.max(span, systems.houseSpan(base.content, { buildingType, tribe: VIKING }));
+      span = Math.max(
+        span,
+        systems.houseSpan(base.content, systems.placingHouse(base.content, buildingType, VIKING)),
+      );
   }
   return systems.postedBowReach(base.content, max) + span;
 };

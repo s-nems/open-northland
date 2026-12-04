@@ -84,8 +84,12 @@ function startWorld(fogMode: number): Simulation {
   sim.enqueueSetup({ kind: 'setFogMode', mode: fogMode });
   makeAiSeat(sim, SEAT);
   placeHq(sim);
-  const seatOwned = { tribe: VIKING, owner: SEAT };
-  sim.enqueueSetup({ kind: 'placeBuilding', buildingType: BARRACKS_TYPE, ...BARRACKS_AT, ...seatOwned });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, BARRACKS_TYPE, VIKING),
+    ...BARRACKS_AT,
+    owner: SEAT,
+  });
   spawnMen(sim, SEAT_CIVILIANS);
   spawnMen(sim, SEAT_FIGHTERS, UNARMED);
   placeResources(sim, undefined, SEAT_DEPOSIT_AMOUNT);
@@ -108,17 +112,17 @@ function addLaterWorld(sim: Simulation, at: { x: number; y: number }): Entity[] 
   const owned = { tribe: VIKING, owner: OTHER };
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: STOCK_TYPE,
+    ...placing(sim.content, STOCK_TYPE, VIKING),
     x: at.x,
     y: at.y + STOCK_DY,
-    ...owned,
+    owner: OTHER,
   });
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: TOWER_TYPE,
+    ...placing(sim.content, TOWER_TYPE, VIKING),
     x: at.x,
     y: at.y + TOWER_DY,
-    ...owned,
+    owner: OTHER,
   });
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: BOWMAN, x: at.x, y: at.y + TOWER_DY, ...owned });
   for (let i = 0; i < LATER_FIGHTERS; i++) {

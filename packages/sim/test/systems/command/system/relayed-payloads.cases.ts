@@ -303,8 +303,9 @@ function seatPayloads(t: Targets): { readonly [K in PlayerCommand['kind']]: read
       { entity: t.worker, animal: t.hq, queued: true },
     ],
     placeBuilding: [
-      { buildingType: SAWMILL, ...node, tribe: VIKING },
-      { buildingType: SAWMILL, ...node, tribe: VIKING, paper: { kind: 'placeAny', param: 0 } },
+      { ...placing(testContent(), SAWMILL, VIKING), ...node },
+      { ...placing(testContent(), SAWMILL, VIKING), ...node, paper: { kind: 'placeAny', param: 0 } },
+      { ...placing(testContent(), SAWMILL, VIKING), ...node, stage: 0 },
     ],
     placePalisade: [{ gfxIndex: WALL_ROW, ...node, tribe: VIKING }],
     convertPalisadeGate: [{ palisade: t.wall, gfxIndex: GATE_ROW }],

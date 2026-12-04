@@ -10,12 +10,13 @@ export {
 } from './projectile-readers.js';
 export {
   assignStaticFields,
+  type BuildingArtKey,
+  type BuildingArtOf,
   copyStaticFields,
   depositVisualLevel,
   readBerryBushGfxIndex,
   readBerryBushLevel,
-  readBuildingRecord,
-  readBuildingTribe,
+  readBuildingArt,
   readBuiltPct,
   readHpFraction,
   readPalisadeClaimed,

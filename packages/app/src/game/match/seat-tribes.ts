@@ -1,11 +1,11 @@
 import {
   type AuthoredJoinRows,
   type BuildingFootprint,
-  type BuildingRecordFootprint,
-  type BuildingTribeVariant,
+  type BuildingLookRows,
+  buildingLooks,
   type LoweredMapScript,
   type MapAiSeat,
-  sameBuildingFootprintCells,
+  sameFootprintCells,
 } from '@open-northland/data';
 import type { GameSession } from '@open-northland/lockstep';
 import {
@@ -34,8 +34,8 @@ import {
  * "Seats played as another civilization"). Whatever reaches a re-tribed seat - its own placements,
  * a seat handed to it whole, a handed id or area, a spawn for any of these - takes the chosen people
  * when it is of the seat's authored people; a thing of another people stays that people, as do a hero
- * (Bjarni stays a viking), a monster, an animal and a building type the chosen civilization has no
- * graphics for (the wonders).
+ * (Bjarni stays a viking), a monster, an animal, a building type the chosen civilization has no
+ * graphics for and a house of a set every nation shares (walls, wonders).
  */
 export interface SeatTribeRemap {
   readonly changed: boolean;
@@ -44,8 +44,8 @@ export interface SeatTribeRemap {
   /** A settler's tribe by its job typeId; an unresolved job counts as no hero. */
   human(thing: FlowingThing, job: number | undefined, tribe: number): number;
   vehicle(thing: FlowingThing, tribe: number): number;
-  /** A house's tribe by its type and, for a map-placed house, its record. */
-  building(thing: FlowingThing, typeId: number, tribe: number, record?: string): number;
+  /** The look a house of `look` takes: the chosen nation's default look for its type. */
+  building(thing: FlowingThing, look: number): number;
   /** The re-tribed seats, for the handover safety net the mission script carries. */
   readonly seatTribes: readonly MissionSeatTribe[];
 }
@@ -55,40 +55,31 @@ export const MAP_TRIBES: SeatTribeRemap = {
   tribe: (_owner, tribe) => tribe,
   human: (_thing, _job, tribe) => tribe,
   vehicle: (_thing, tribe) => tribe,
-  building: (_thing, _typeId, tribe) => tribe,
+  building: (_thing, look) => look,
   seatTribes: [],
 };
 
-/** A building type row with the per-tribe footprints a handed house's conversion compares. */
-interface SeatBuildingRow {
-  readonly typeId?: number;
-  readonly footprint?: BuildingFootprint;
-  readonly tribeVariants?: readonly BuildingTribeVariant[];
-  readonly recordFootprints?: readonly BuildingRecordFootprint[];
-}
-
-/** The content rows the remap reads: the drawn house types, the hero jobs and the house footprints. */
-export type SeatTribeRows = Pick<AuthoredJoinRows, 'buildingBobs' | 'jobs'> & {
-  readonly buildings?: readonly SeatBuildingRow[];
+/** A look row with the footprint a handed house's conversion compares. */
+type SeatLookRow = NonNullable<BuildingLookRows['buildingLooks']>[number] & {
+  readonly footprint?: BuildingFootprint | undefined;
 };
+
+/** The content rows the remap reads: the drawn house types, the hero jobs and the building looks. */
+export type SeatTribeRows = Pick<AuthoredJoinRows, 'buildingBobs' | 'jobs'> &
+  Pick<BuildingLookRows, 'buildings' | 'buildingSets' | 'tribes'> & {
+    readonly buildingLooks?: readonly SeatLookRow[];
+  };
+
+/** Whether two footprints stand on the same cells, two absent ones included. */
+function sameCells(a: BuildingFootprint | undefined, b: BuildingFootprint | undefined): boolean {
+  return a === undefined || b === undefined ? a === b : sameFootprintCells(a, b);
+}
 
 export function seatTribeRemap(flows: SeatFlows, rows: SeatTribeRows): SeatTribeRemap {
   if (flows.changes.size === 0) return MAP_TRIBES;
-  const footprints = new Map<number, SeatBuildingRow>();
-  for (const row of rows.buildings ?? []) if (row.typeId !== undefined) footprints.set(row.typeId, row);
-  /** A house a handover delivers keeps its authored people when the two peoples stand its type on
-   *  different footprint cells, as the handover net rules; the seat's own houses are placed fresh.
-   *  A type without a row has no footprint for either. */
-  const sameCells = (typeId: number, authored: number, chosen: number, record?: string): boolean => {
-    const row = footprints.get(typeId);
-    if (row === undefined) return true;
-    const type = {
-      footprint: row.footprint,
-      tribeVariants: row.tribeVariants ?? [],
-      recordFootprints: row.recordFootprints ?? [],
-    };
-    return sameBuildingFootprintCells(type, authored, chosen, record);
-  };
+  const looks = buildingLooks(rows);
+  const lookRows = rows.buildingLooks ?? [];
+  const nationOfSet = new Map(looks.sets.map((set) => [set.id, set.nation]));
   const drawn = new Map<number, Set<number>>();
   for (const bob of rows.buildingBobs ?? []) {
     if (bob.typeId === undefined || bob.tribeId === undefined) continue;
@@ -112,11 +103,19 @@ export function seatTribeRemap(flows: SeatFlows, rows: SeatTribeRows): SeatTribe
     human: (thing, job, current) =>
       job !== undefined && heroJobs.has(job) ? current : reached('human', thing, current),
     vehicle: (thing, current) => reached('vehicle', thing, current),
-    building: (thing, typeId, current, record) => {
-      const change = flowOf(flows, 'house', thing, current);
-      if (change === undefined || drawn.get(change.chosen)?.has(typeId) !== true) return current;
+    building: (thing, look) => {
+      const row = lookRows[look];
+      const nation = row === undefined ? undefined : nationOfSet.get(row.set);
+      if (row === undefined || nation === undefined) return look;
+      const change = flowOf(flows, 'house', thing, nation);
+      if (change === undefined || drawn.get(change.chosen)?.has(row.typeId) !== true) return look;
+      const set = looks.setOfTribe(change.chosen);
+      const chosen = set === undefined ? undefined : looks.buildDefault(set, row.typeId);
+      if (chosen === undefined) return look;
+      // A house a handover delivers keeps its look when the two stand on different footprint cells, as
+      // the handover net rules; the seat's own houses are placed fresh.
       const own = change.seat === thing.owner;
-      return own || sameCells(typeId, current, change.chosen, record) ? change.chosen : current;
+      return own || sameCells(row.footprint, lookRows[chosen.index]?.footprint) ? chosen.index : look;
     },
     seatTribes: [...flows.changes.values()].map((change) => ({
       player: change.seat,
@@ -183,9 +182,8 @@ function seatedResult(op: MissionResultOp, remap: SeatTribeRemap): MissionResult
     }
     case 'SetHouse': {
       const house = op.houseName;
-      const thing = spawned(op.player, op.objectId, op.point);
-      const tribe = remap.building(thing, house.typeId, house.tribe, house.record);
-      return tribe === house.tribe ? op : { ...op, houseName: { ...house, tribe } };
+      const look = remap.building(spawned(op.player, op.objectId, op.point), house.look);
+      return look === house.look ? op : { ...op, houseName: { ...house, look } };
     }
     default:
       return seatedLine(op, remap);
@@ -202,8 +200,8 @@ function seatedLine<T extends object>(op: T, remap: SeatTribeRemap): T {
   }
   if ('houseName' in op && isHouseRef(op.houseName)) {
     const house = op.houseName;
-    const tribe = remap.building({ owner }, house.typeId, house.tribe, house.record);
-    if (tribe !== house.tribe) seated = { ...seated, houseName: { ...house, tribe } };
+    const look = remap.building({ owner }, house.look);
+    if (look !== house.look) seated = { ...seated, houseName: { ...house, look } };
   }
   return seated;
 }
@@ -212,10 +210,10 @@ function isHouseRef(value: unknown): value is MissionHouseRef {
   return (
     typeof value === 'object' &&
     value !== null &&
-    'typeId' in value &&
-    typeof value.typeId === 'number' &&
-    'tribe' in value &&
-    typeof value.tribe === 'number'
+    'look' in value &&
+    typeof value.look === 'number' &&
+    'stage' in value &&
+    typeof value.stage === 'number'
   );
 }
 
@@ -269,7 +267,8 @@ export function seatedPlacements(
     if (p.kind !== 'building' && p.kind !== 'human' && p.kind !== 'vehicle') return p;
     const thing = { owner: p.owner, missionId: p.missionId, at: { hx: p.x, hy: p.y } };
     if (p.kind === 'building') {
-      return { ...p, tribe: remap.building(thing, p.typeId, p.tribe, p.record) };
+      const look = remap.building(thing, p.look);
+      return look === p.look ? p : { ...p, look };
     }
     if (p.kind === 'human') {
       const tribe = remap.human(thing, p.jobType, p.tribe);

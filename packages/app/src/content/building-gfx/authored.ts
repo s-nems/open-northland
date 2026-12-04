@@ -6,8 +6,8 @@ import {
   type SpriteSheet,
 } from '@open-northland/render';
 import { entitiesWith, nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
-import { buildingTypeOf, positionOf } from '../../game/snapshot/base.js';
-import { houseArtOf, houseOf } from '../../game/snapshot/house.js';
+import { positionOf } from '../../game/snapshot/base.js';
+import { houseOf } from '../../game/snapshot/house.js';
 import type { AuthoredPlacement } from '../../game/world/authored-placements.js';
 import { type AuthoredHolyFireVariant, holyFireLookup, servedAtlasStem } from '../ir/joins.js';
 import type { ContentIr } from '../ir/rows.js';
@@ -20,7 +20,7 @@ type AuthoredFires = Map<number, AuthoredHolyFireVariant>;
 /**
  * Write into `byEntity` and `fires` the body each building of `snapshot` takes from the authored
  * placement on its anchor; returns how many bodies the sheet lacks. A civilization chosen in the lobby
- * takes its own canonical body, so a building of another type or tribe than its placement gets none.
+ * takes its own canonical body, so a building standing as another look than its placement gets none.
  */
 function joinAuthoredBodies(
   sheet: SpriteSheet,
@@ -42,9 +42,7 @@ function joinAuthoredBodies(
     const { hx, hy } = nodeOfPosition(position.x, position.y);
     const placement = byAnchor.get(`${hx},${hy}`);
     if (placement?.graphics === undefined) continue;
-    const house = houseOf(entity);
-    if (house === undefined || buildingTypeOf(entity) !== placement.typeId) continue;
-    if (houseArtOf(house).tribe !== placement.tribe) continue;
+    if (houseOf(entity)?.look !== placement.look) continue;
     const row = skinPalettePool(placement.graphics, entity.id)[0];
     if (row === undefined) continue;
     const stem = servedAtlasStem(row);

@@ -1,5 +1,6 @@
 import { type EntitySnapshot, ONE, type Simulation, systems, type WorldSnapshot } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../src/game/rules.js';
+import { sandboxContent } from '../../src/game/sandbox/content/index.js';
 import { fixedViewerSeat } from '../../src/game/viewer-seat.js';
 import type { UnitPanelModelContext } from '../../src/hud/details-panel/index.js';
 import { createSceneSim, SCENES } from '../../src/scenes/index.js';
@@ -12,6 +13,7 @@ export function ctxOf(sim: Simulation): UnitPanelModelContext {
   return {
     viewer: fixedViewerSeat(HUMAN_PLAYER),
     buildings: sim.content.buildings,
+    houseNation: (house) => systems.houseNationOf(sim.content, house),
     goods: sim.content.goods,
     jobs: sim.content.jobs,
     jobExperience: sim.content.jobExperience,
@@ -41,18 +43,26 @@ export function snapshotOf(entities: readonly EntitySnapshot[], tick = 0): World
   return { tick, events: [], entities: [...entities].sort((a, b) => a.id - b.id) };
 }
 
-/** A human-owned viking building entity: the `Building` + `Owner` preamble the panel tests all repeat.
- *  `built` defaults to finished; `components` adds what the test is actually about (Stockpile, Production,
- *  UnderConstruction, …). */
+/** The sandbox content the panel tests' buildings resolve their looks in. */
+const SANDBOX_CONTENT = sandboxContent();
+
+/** A human-owned building entity, as the viking or `tribe` builds it: the `Building` + `Owner` preamble
+ *  the panel tests all repeat. `built` defaults to finished; `components` adds what the test is actually
+ *  about (Stockpile, Production, UnderConstruction, …). */
 export function buildingEntity(
   id: number,
   buildingType: number,
-  opts: { built?: number; components?: Readonly<Record<string, unknown>> } = {},
+  opts: { built?: number; tribe?: number; components?: Readonly<Record<string, unknown>> } = {},
 ): EntitySnapshot {
   return {
     id,
     components: {
-      Building: { buildingType, tribe: PRIMARY_TRIBE, built: opts.built ?? ONE, level: 0 },
+      Building: {
+        buildingType,
+        look: systems.placingHouse(SANDBOX_CONTENT, buildingType, opts.tribe ?? PRIMARY_TRIBE).look,
+        built: opts.built ?? ONE,
+        level: 0,
+      },
       Owner: { player: HUMAN_PLAYER },
       ...opts.components,
     },

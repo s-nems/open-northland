@@ -91,8 +91,8 @@ const HOUSE_BOW_REACH_NODES = 29;
 
 /** How close a raider comes before a building of `tribe` counts as threatened: the reach of the bow it
  *  fires once its people are inside ({@link houseBow}), at its plain range; the tower bonus belongs to the
- *  employed post. */
-export function threatWatchNodes(ctx: SystemContext, tribe: number): number {
+ *  employed post. A house of no nation watches as far as the house bow reaches. */
+export function threatWatchNodes(ctx: SystemContext, tribe: number | undefined): number {
   return houseBow(ctx.content, tribe)?.maxRange ?? HOUSE_BOW_REACH_NODES;
 }
 
@@ -106,7 +106,8 @@ export function threatWatchNodes(ctx: SystemContext, tribe: number): number {
  * somebody the seat comes out at - otherwise one man shuts a settlement down for good.
  */
 export function watchBandOf(world: World, ctx: SystemContext, building: Entity): number {
-  const watch = threatWatchNodes(ctx, houseNationOf(world.get(building, Building))) + ALARM_MARGIN_NODES;
+  const watch =
+    threatWatchNodes(ctx, houseNationOf(ctx.content, world.get(building, Building))) + ALARM_MARGIN_NODES;
   return world.has(building, DefenceMode) ? watch + ALARM_STAND_DOWN_MARGIN_NODES : watch;
 }
 

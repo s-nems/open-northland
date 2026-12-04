@@ -2,6 +2,7 @@ import type { ContentSet, JobEnablesKind, Recipe, TribeType } from '@open-northl
 import {
   AiControl,
   Building,
+  buildTribes,
   MAX_PLAYERS,
   MapPermissions,
   mapPermission,
@@ -38,6 +39,36 @@ export function buildingEnabled(
   return (
     scriptEnables(world, owner, tribe, 'house', buildingType) ||
     tribeUnlockEnabled(world, ctx, tribe, 'house', buildingType, owner)
+  );
+}
+
+/**
+ * The nations whose permissions answer for a house of `nation`: that nation, or for a house of a set every
+ * nation shares (a wall, a wonder), each nation `owner` builds, and each nation with a building set for an
+ * unowned house.
+ */
+export function houseRuleNations(
+  world: World,
+  ctx: ContentContext,
+  owner: number | undefined,
+  nation: number | undefined,
+): readonly number[] {
+  if (nation !== undefined) return [nation];
+  if (owner !== undefined) return buildTribes(world, owner);
+  return [...contentIndex(ctx.content).looks.currentSetOfTribe.keys()];
+}
+
+/** {@link buildingEnabled} for a house of `nation` raised to `buildingType` (its own type, or a tier above
+ *  for an upgrade), as {@link houseRuleNations} names the nations it asks. */
+export function houseBuildEnabled(
+  world: World,
+  ctx: ContentContext,
+  owner: number | undefined,
+  nation: number | undefined,
+  buildingType: number,
+): boolean {
+  return houseRuleNations(world, ctx, owner, nation).some((each) =>
+    buildingEnabled(world, ctx, owner, each, buildingType),
   );
 }
 
@@ -107,7 +138,7 @@ export function operatorRecipeEnabled(
 
 /**
  * {@link recipeOutputsEnabled} for a gate that reads a whole workplace rather than one worker: enabled
- * for the tribe of any worker bound to it, or for the building's own tribe while nobody is. A gate
+ * for the tribe of any worker bound to it, or for the building's nations while nobody is. A gate
  * that knows its worker asks {@link operatorRecipeEnabled} instead.
  */
 export function workplaceRecipeEnabled(
@@ -119,7 +150,10 @@ export function workplaceRecipeEnabled(
   const owner = ownerOf(world, workplace);
   const workers = assignedWorkers(world, workplace);
   if (workers.length === 0) {
-    return recipeOutputsEnabled(world, ctx, owner, houseNationOf(world.get(workplace, Building)), recipe);
+    const nation = houseNationOf(ctx.content, world.get(workplace, Building));
+    return houseRuleNations(world, ctx, owner, nation).some((each) =>
+      recipeOutputsEnabled(world, ctx, owner, each, recipe),
+    );
   }
   let refused: number | undefined;
   for (const worker of workers) {

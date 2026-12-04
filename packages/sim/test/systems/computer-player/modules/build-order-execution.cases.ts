@@ -37,7 +37,7 @@ import {
 } from '../../../../src/systems/computer-player/index.js';
 import { standsAtPost } from '../../../../src/systems/conflict/tower-post.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
-import { placing } from '../../../fixtures/buildings.js';
+import { nationOf, placedType, placing, typedPlacement } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
@@ -83,6 +83,9 @@ import {
   WOOD,
 } from '../support.js';
 
+/** The fixture content, whose look rows every placement here names. */
+const AI_CONTENT = aiContent();
+
 /** The build-order executor: entry order, the counts it repairs, the open-site cap and the rebuild delay. */
 
 describe('build-order module (houseBuild)', () => {
@@ -125,7 +128,9 @@ describe('build-order module (houseBuild)', () => {
       force: true,
     });
     sim.step();
-    expect(nextPlacement(sim)).toMatchObject({ kind: 'placeBuilding', tribe: VIKING });
+    const expansion = nextPlacement(sim);
+    if (expansion?.kind !== 'placeBuilding') throw new Error('expected an expansion');
+    expect(nationOf(sim.content, expansion)).toBe(VIKING);
     sim.enqueueSetup({ kind: 'demolish', building: entityOfBuilding(sim, HQ_TYPE) });
     sim.step();
     expect(nextPlacement(sim)).toMatchObject({
@@ -143,7 +148,7 @@ describe('build-order module (houseBuild)', () => {
     // Farm first - on a free node close to the HQ, as a construction site owned by the seat.
     const first = nextPlacement(sim);
     if (first?.kind !== 'placeBuilding') throw new Error('expected the farm placement');
-    expect(first.buildingType).toBe(FARM_TYPE);
+    expect(placedType(sim.content, first)).toBe(FARM_TYPE);
     expect(first.underConstruction).toBe(true);
     expect(first.owner).toBe(SEAT);
     const dist = Math.abs(first.x - HQ_X) + Math.abs(first.y - HQ_Y);
@@ -155,7 +160,7 @@ describe('build-order module (houseBuild)', () => {
     for (let decision = 0; decision < 40; decision++) {
       const next = nextPlacement(sim);
       if (next === undefined) break;
-      if (next.kind === 'placeBuilding') walk.push(`place ${next.buildingType}`);
+      if (next.kind === 'placeBuilding') walk.push(`place ${placedType(sim.content, next)}`);
       else if (next.kind === 'upgradeBuilding') walk.push(`upgrade ${next.target}`);
       else throw new Error(`unexpected ${next.kind}`);
       applyAndFinish(sim, next);
@@ -222,7 +227,10 @@ describe('build-order module (houseBuild)', () => {
       jobPriority: [BAKER],
     });
     sim.step();
-    expect(next()).toMatchObject({ kind: 'placeBuilding', buildingType: BAKERY_TYPE });
+    expect(typedPlacement(AI_CONTENT, next())).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: BAKERY_TYPE,
+    });
   });
 
   it('keeps placing beside the vehicle yard a workshop crew opened, which holds no site slot', () => {
@@ -247,7 +255,10 @@ describe('build-order module (houseBuild)', () => {
 
     // Two sites stand, yet only the farm counts: the second slot of the opening pace is still free.
     const second = [...opening.run(sim.world, ctxOf(sim), SEAT)][0];
-    expect(second).toMatchObject({ kind: 'placeBuilding', buildingType: HOME_TYPE });
+    expect(typedPlacement(AI_CONTENT, second)).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: HOME_TYPE,
+    });
     if (second?.kind !== 'placeBuilding') return;
     sim.enqueueSetup(second);
     sim.step();
@@ -269,7 +280,7 @@ describe('build-order module (houseBuild)', () => {
     sim.step();
     const again = nextPlacement(sim);
     if (again?.kind !== 'placeBuilding') throw new Error('expected a repair placement');
-    expect(again.buildingType).toBe(FARM_TYPE);
+    expect(placedType(sim.content, again)).toBe(FARM_TYPE);
   });
 
   it('keeps within three entries of a site still going up', () => {
@@ -297,7 +308,7 @@ describe('build-order module (houseBuild)', () => {
     const raise = (expected: number, finish: boolean): void => {
       const placed = next();
       if (placed?.kind !== 'placeBuilding') throw new Error(`expected a placement of type ${expected}`);
-      expect(placed.buildingType).toBe(expected);
+      expect(placedType(sim.content, placed)).toBe(expected);
       sim.enqueueSetup(placed);
       sim.step();
       if (!finish) return;
@@ -335,7 +346,7 @@ describe('build-order module (houseBuild)', () => {
     for (const expected of [FARM_TYPE, MILL_TYPE]) {
       const placed = decide(0)[0];
       if (placed?.kind !== 'placeBuilding') throw new Error(`expected a placement of type ${expected}`);
-      expect(placed.buildingType).toBe(expected);
+      expect(placedType(sim.content, placed)).toBe(expected);
       applyAndFinish(sim, placed);
     }
     expect(decide(0)).toEqual([]); // the list is done: the frontier stands past its end
@@ -348,7 +359,7 @@ describe('build-order module (houseBuild)', () => {
       expect(decide(tick + REBUILD_DELAY_TICKS - 1)).toEqual([]);
       const again = decide(tick + REBUILD_DELAY_TICKS)[0];
       if (again?.kind !== 'placeBuilding') throw new Error(`expected type ${type} placed again`);
-      expect(again.buildingType).toBe(type);
+      expect(placedType(sim.content, again)).toBe(type);
       applyAndFinish(sim, again);
       expect(decide(tick + REBUILD_DELAY_TICKS)).toEqual([]);
     };
@@ -366,7 +377,7 @@ describe('build-order module (houseBuild)', () => {
     sim.step();
     const tower = decide(2000)[0];
     if (tower?.kind !== 'placeBuilding') throw new Error('expected a covering tower');
-    expect(tower.buildingType).toBe(TOWER_TYPE);
+    expect(placedType(sim.content, tower)).toBe(TOWER_TYPE);
     applyAndFinish(sim, tower);
     razeAndRebuild(MILL_TYPE, 3000);
   });
@@ -396,7 +407,10 @@ describe('build-order module (houseBuild)', () => {
     if (upgrade?.kind !== 'upgradeBuilding') throw new Error('expected the bakery upgrade');
     sim.enqueueSetup(upgrade);
     sim.step();
-    expect(next()).toMatchObject({ kind: 'placeBuilding', buildingType: FARM_TYPE });
+    expect(typedPlacement(AI_CONTENT, next())).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: FARM_TYPE,
+    });
   });
 
   it('opens a third site from the growth clock and a fourth from the late game', () => {
@@ -458,12 +472,18 @@ describe('build-order module (houseBuild)', () => {
       sim.step();
       return commands[0];
     };
-    expect(act()).toMatchObject({ kind: 'placeBuilding', buildingType: FARM_TYPE });
+    expect(typedPlacement(AI_CONTENT, act())).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: FARM_TYPE,
+    });
     expect(act()).toBeUndefined();
     // Three more men staff a second site: the tower goes up.
     spawnMen(sim, MEN_PER_OPEN_SITE);
     sim.step();
-    expect(act()).toMatchObject({ kind: 'placeBuilding', buildingType: TOWER_TYPE });
+    expect(typedPlacement(AI_CONTENT, act())).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: TOWER_TYPE,
+    });
   });
 
   it('leaves a freed site empty for the profile’s pause below the hard difficulty', () => {
@@ -508,8 +528,14 @@ describe('build-order module (houseBuild)', () => {
       [...sim.world.query(UnderConstruction)].map((e) => sim.world.get(e, Building).buildingType);
     // The farm holds the list until its site stands; then the lane is reached, satisfied while every
     // building sits in the HQ circle, and the list goes on to the homes.
-    expect(act()).toMatchObject({ kind: 'placeBuilding', buildingType: FARM_TYPE });
-    expect(act()).toMatchObject({ kind: 'placeBuilding', buildingType: HOME_TYPE });
+    expect(typedPlacement(AI_CONTENT, act())).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: FARM_TYPE,
+    });
+    expect(typedPlacement(AI_CONTENT, act())).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: HOME_TYPE,
+    });
     // A home out at the edge re-arms the lane: the tower goes up first, out of the lane's own site.
     sim.enqueueSetup({
       kind: 'placeBuilding',
@@ -519,12 +545,21 @@ describe('build-order module (houseBuild)', () => {
       owner: SEAT,
     });
     sim.step();
-    expect(act()).toMatchObject({ kind: 'placeBuilding', buildingType: TOWER_TYPE });
+    expect(typedPlacement(AI_CONTENT, act())).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: TOWER_TYPE,
+    });
     // The late clock keeps four sites, all the list's: the tower stands beyond them, so the list opens two
     // more homes beside the farm and the home, then stops at the clock's four.
     expect(placed().sort((a, b) => a - b)).toEqual([FARM_TYPE, HOME_TYPE, TOWER_TYPE].sort((a, b) => a - b));
-    expect(act()).toMatchObject({ kind: 'placeBuilding', buildingType: HOME_TYPE });
-    expect(act()).toMatchObject({ kind: 'placeBuilding', buildingType: HOME_TYPE });
+    expect(typedPlacement(AI_CONTENT, act())).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: HOME_TYPE,
+    });
+    expect(typedPlacement(AI_CONTENT, act())).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: HOME_TYPE,
+    });
     expect(act()).toBeUndefined();
     expect(placed()).toHaveLength(sitePace(AI_PROFILES.hard, LATE_GAME_FROM_TICKS).sites + 1);
   });
@@ -551,11 +586,17 @@ describe('build-order module (houseBuild)', () => {
       sim.step();
       return commands[0];
     };
-    expect(act()).toMatchObject({ kind: 'placeBuilding', buildingType: TOWER_TYPE });
+    expect(typedPlacement(AI_CONTENT, act())).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: TOWER_TYPE,
+    });
     // The clock has free sites, but the ring waits for its tower to stand.
     expect(act()).toBeUndefined();
     completeSites(sim);
-    expect(act()).toMatchObject({ kind: 'placeBuilding', buildingType: TOWER_TYPE });
+    expect(typedPlacement(AI_CONTENT, act())).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: TOWER_TYPE,
+    });
   });
 
   it('never holds the list on a lane with no room for its building', () => {
@@ -591,7 +632,10 @@ describe('build-order module (houseBuild)', () => {
     const farm = next();
     if (farm?.kind !== 'placeBuilding') throw new Error('expected the farm');
     applyAndFinish(sim, farm);
-    expect(next()).toMatchObject({ kind: 'placeBuilding', buildingType: HOME_TYPE });
+    expect(typedPlacement(AI_CONTENT, next())).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: HOME_TYPE,
+    });
   });
 
   it('looks one entry further past the oldest open site from each pace step', () => {
@@ -651,7 +695,10 @@ describe('build-order module (houseBuild)', () => {
       ]),
     );
     const next = [...order.run(sim.world, ctxOf(sim), SEAT)][0];
-    expect(next).toMatchObject({ kind: 'placeBuilding', buildingType: BREWERY_TYPE });
+    expect(typedPlacement(AI_CONTENT, next)).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: BREWERY_TYPE,
+    });
   });
 
   it('upgrades two buildings side by side, each in-flight upgrade meeting its share of the entry', () => {
@@ -719,13 +766,13 @@ describe('build-order module (houseBuild)', () => {
     );
     const passedOver = [...gated.run(sim.world, ctxOf(sim), SEAT)][0];
     if (passedOver?.kind !== 'placeBuilding') throw new Error('expected the farm placement');
-    expect(passedOver.buildingType).toBe(FARM_TYPE);
+    expect(placedType(sim.content, passedOver)).toBe(FARM_TYPE);
 
     placeResources(sim, [RESOURCE_SPOTS.iron]);
     sim.step();
     const placed = [...gated.run(sim.world, ctxOf(sim), SEAT)][0];
     if (placed?.kind !== 'placeBuilding') throw new Error('expected the bakery placement');
-    expect(placed.buildingType).toBe(BAKERY_TYPE);
+    expect(placedType(sim.content, placed)).toBe(BAKERY_TYPE);
   });
 
   it('holds a collector entry until its whole count of gatherers stands', () => {
@@ -744,7 +791,7 @@ describe('build-order module (houseBuild)', () => {
     postGatherer(sim, IRON);
     const placed = [...order.run(sim.world, ctxOf(sim), SEAT)][0];
     if (placed?.kind !== 'placeBuilding') throw new Error('expected the farm placement');
-    expect(placed.buildingType).toBe(FARM_TYPE);
+    expect(placedType(sim.content, placed)).toBe(FARM_TYPE);
   });
 
   it('stalls when nothing can upgrade toward the entry tier yet', () => {
@@ -764,7 +811,7 @@ describe('build-order module (houseBuild)', () => {
     const topHomes = buildOrderModule(oneLine([{ kind: 'place', building: 'home_level_02', count: 1 }]));
     const first = [...topHomes.run(sim.world, ctxOf(sim), SEAT)][0];
     if (first?.kind !== 'placeBuilding') throw new Error('expected the top-tier home placement');
-    expect(first.buildingType).toBe(HOME_TOP_TYPE);
+    expect(placedType(sim.content, first)).toBe(HOME_TOP_TYPE);
   });
 
   it('counts an upgraded building for its place entry instead of building a duplicate', () => {
@@ -867,7 +914,7 @@ describe('build order - the bakery wells', () => {
   it('raises a well beside the bakery that has none in reach, an upgraded one included', () => {
     const well = bakerySeat([]);
     if (well?.kind !== 'placeBuilding') throw new Error('expected a well placement');
-    expect(well.buildingType).toBe(WELL_TYPE);
+    expect(placedType(AI_CONTENT, well)).toBe(WELL_TYPE);
     expect(Math.abs(well.x - FAR_BAKERY.x) + Math.abs(well.y - FAR_BAKERY.y)).toBeLessThan(WELL_REACH_NODES);
   });
 
@@ -932,7 +979,9 @@ describe('build order - the bakery wells', () => {
 
   it('passes the well over, rather than stalling the list, when no spot in reach of the bakery is legal', () => {
     const sim = wellUnderFireSeat();
-    expect([...buildOrderModule(oneLine(order)).run(sim.world, ctxOf(sim), SEAT)][0]).toMatchObject({
+    expect(
+      typedPlacement(sim.content, [...buildOrderModule(oneLine(order)).run(sim.world, ctxOf(sim), SEAT)][0]),
+    ).toMatchObject({
       kind: 'placeBuilding',
       buildingType: MILL_TYPE,
     });
@@ -952,13 +1001,13 @@ describe('build order - the bakery wells', () => {
     const homesToo = buildOrderModule(
       oneLine([...order, { kind: 'place', building: 'home_level_00', count: 3, belowTier: 'home_level_01' }]),
     );
-    const placed: number[] = [];
+    const placed: (number | undefined)[] = [];
     for (let decision = 0; decision < 5; decision++) {
       const tick = SEAT + decision * COMPUTER_DECISION_INTERVAL_TICKS;
       const command = [...homesToo.run(sim.world, ctxOf(sim, tick), SEAT)][0];
       if (command === undefined) break;
       if (command.kind !== 'placeBuilding') throw new Error('expected a placement');
-      placed.push(command.buildingType);
+      placed.push(placedType(sim.content, command));
       sim.enqueueSetup(command);
       sim.step();
       completeSites(sim);
@@ -993,14 +1042,16 @@ describe('build order - the bakery wells', () => {
         { kind: 'place', building: 'work_mill_00', count: 1 },
       ]),
     );
-    expect([...laned.run(sim.world, ctxOf(sim, LATE_GAME_FROM_TICKS), SEAT)][0]).toMatchObject({
+    expect(
+      typedPlacement(sim.content, [...laned.run(sim.world, ctxOf(sim, LATE_GAME_FROM_TICKS), SEAT)][0]),
+    ).toMatchObject({
       kind: 'placeBuilding',
       buildingType: TOWER_TYPE,
     });
   });
 
   it('skips the well once every bakery has one in reach', () => {
-    expect(bakerySeat([{ x: FAR_BAKERY.x + 4, y: FAR_BAKERY.y }])).toMatchObject({
+    expect(typedPlacement(AI_CONTENT, bakerySeat([{ x: FAR_BAKERY.x + 4, y: FAR_BAKERY.y }]))).toMatchObject({
       kind: 'placeBuilding',
       buildingType: MILL_TYPE,
     });
@@ -1042,13 +1093,16 @@ describe('build order - the animal farm well', () => {
   }
 
   it('skips the well while one already stands beside the animal farm', () => {
-    expect(animalFarmSeat(FARM.x + 4)).toMatchObject({ kind: 'placeBuilding', buildingType: MILL_TYPE });
+    expect(typedPlacement(AI_CONTENT, animalFarmSeat(FARM.x + 4))).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: MILL_TYPE,
+    });
   });
 
   it('raises a well beside the animal farm when the first stands farther off', () => {
     const well = animalFarmSeat(FARM.x - 3 * WELL_REACH_NODES);
     if (well?.kind !== 'placeBuilding') throw new Error('expected a well placement');
-    expect(well.buildingType).toBe(WELL_TYPE);
+    expect(placedType(AI_CONTENT, well)).toBe(WELL_TYPE);
     expect(Math.abs(well.x - FARM.x) + Math.abs(well.y - FARM.y)).toBeLessThan(WELL_REACH_NODES);
   });
 });
@@ -1096,7 +1150,7 @@ describe('build order - a coverage entry with no spot', () => {
         { kind: 'place', building: 'work_mill_00', count: 1 },
       ]),
     );
-    expect([...towersFirst.run(sim.world, ctxOf(sim), SEAT)][0]).toMatchObject({
+    expect(typedPlacement(sim.content, [...towersFirst.run(sim.world, ctxOf(sim), SEAT)][0])).toMatchObject({
       kind: 'placeBuilding',
       buildingType: MILL_TYPE,
     });
@@ -1138,8 +1192,12 @@ describe('build order - independent lines', () => {
     const sim = aiSim();
     placeHq(sim);
     sim.step();
-    expect(decide(sim, twoLines([MILL_STEP], [HOME_STEP]))).toMatchObject({ buildingType: MILL_TYPE });
-    expect(decide(sim, twoLines([MILL_STEP], [HOME_STEP], ['homes', 'bread']))).toMatchObject({
+    expect(typedPlacement(sim.content, decide(sim, twoLines([MILL_STEP], [HOME_STEP])))).toMatchObject({
+      buildingType: MILL_TYPE,
+    });
+    expect(
+      typedPlacement(sim.content, decide(sim, twoLines([MILL_STEP], [HOME_STEP], ['homes', 'bread']))),
+    ).toMatchObject({
       buildingType: HOME_TYPE,
     });
   });
@@ -1153,12 +1211,12 @@ describe('build order - independent lines', () => {
     // The higher line's first home is new to the seat, so it goes first.
     const home = decide(sim, order);
     if (home?.kind !== 'placeBuilding') throw new Error('expected the first home');
-    expect(home.buildingType).toBe(HOME_TYPE);
+    expect(placedType(sim.content, home)).toBe(HOME_TYPE);
     sim.enqueueSetup(home);
     sim.step();
     completeSites(sim);
     // Its second home adds one more of a kind the seat owns: the mill, new to it, goes first.
-    expect(decide(sim, order)).toMatchObject({ buildingType: MILL_TYPE });
+    expect(typedPlacement(sim.content, decide(sim, order))).toMatchObject({ buildingType: MILL_TYPE });
   });
 
   it('gives the free site to a workshop whose discovery the seat earned, ahead of a higher line', () => {
@@ -1167,15 +1225,19 @@ describe('build order - independent lines', () => {
     placeHq(open);
     open.step();
     // With no technology table the mill was never earned: the higher line's home goes first.
-    expect(decide(open, order)).toMatchObject({ buildingType: HOME_TYPE });
+    expect(typedPlacement(open.content, decide(open, order))).toMatchObject({ buildingType: HOME_TYPE });
 
     const content = technologyContent();
     const sim = aiSim(1, content);
     placeHq(sim);
     sim.step();
-    expect(decide(sim, order, 0, content)).toMatchObject({ buildingType: HOME_TYPE });
+    expect(typedPlacement(content, decide(sim, order, 0, content))).toMatchObject({
+      buildingType: HOME_TYPE,
+    });
     discoverTechnology(sim.world, SEAT, VIKING, 'job', MILLER);
-    expect(decide(sim, order, 0, content)).toMatchObject({ buildingType: MILL_TYPE });
+    expect(typedPlacement(content, decide(sim, order, 0, content))).toMatchObject({
+      buildingType: MILL_TYPE,
+    });
   });
 
   it('passes over a locked lockPasses step to the next one, and raises it once its discovery is earned', () => {
@@ -1189,9 +1251,13 @@ describe('build order - independent lines', () => {
       lines: [{ id: 'bread', steps: [{ ...MILL_STEP, lockPasses: true }, HOME_STEP] }],
       priority: ['bread'],
     };
-    expect(decide(sim, passing, 0, content)).toMatchObject({ buildingType: HOME_TYPE });
+    expect(typedPlacement(content, decide(sim, passing, 0, content))).toMatchObject({
+      buildingType: HOME_TYPE,
+    });
     discoverTechnology(sim.world, SEAT, VIKING, 'job', MILLER);
-    expect(decide(sim, passing, 0, content)).toMatchObject({ buildingType: MILL_TYPE });
+    expect(typedPlacement(content, decide(sim, passing, 0, content))).toMatchObject({
+      buildingType: MILL_TYPE,
+    });
   });
 
   it('gives the free site to a defence line before an earned workshop while the defence comes first', () => {
@@ -1208,7 +1274,9 @@ describe('build order - independent lines', () => {
       ],
       priority: ['bread', 'military'],
     };
-    expect(decide(sim, order, 0, content)).toMatchObject({ buildingType: MILL_TYPE });
+    expect(typedPlacement(content, decide(sim, order, 0, content))).toMatchObject({
+      buildingType: MILL_TYPE,
+    });
     const carrier = aiControlEntity(sim.world, SEAT);
     if (carrier === null) throw new Error('setup: no AI seat');
     const strategy = sim.world.tryGet(carrier, ComputerStrategy);
@@ -1218,7 +1286,9 @@ describe('build order - independent lines', () => {
       posture: 'defend',
       evidence: ['underAttack'],
     };
-    expect(decide(sim, order, 0, content)).toMatchObject({ buildingType: HOME_TYPE });
+    expect(typedPlacement(content, decide(sim, order, 0, content))).toMatchObject({
+      buildingType: HOME_TYPE,
+    });
   });
 
   it('opens one site over the pace for a workshop whose discovery the seat earned', () => {
@@ -1241,7 +1311,7 @@ describe('build order - independent lines', () => {
     expect(decide(sim, order, 0, content)).toBeUndefined();
     discoverTechnology(sim.world, SEAT, VIKING, 'job', MILLER);
     const mill = decide(sim, order, 0, content);
-    expect(mill).toMatchObject({ buildingType: MILL_TYPE });
+    expect(typedPlacement(AI_CONTENT, mill)).toMatchObject({ buildingType: MILL_TYPE });
     if (mill === undefined) return;
     sim.enqueueSetup(mill);
     sim.step();
@@ -1270,7 +1340,9 @@ describe('build order - independent lines', () => {
     discoverTechnology(sim.world, SEAT, VIKING, 'job', MILLER);
     // The earned workshop's extra site is taken too: only the atUnlock step still goes up.
     expect(decide(sim, earned, 0, content)).toBeUndefined();
-    expect(decide(sim, atUnlock, 0, content)).toMatchObject({ buildingType: MILL_TYPE });
+    expect(typedPlacement(content, decide(sim, atUnlock, 0, content))).toMatchObject({
+      buildingType: MILL_TYPE,
+    });
   });
 
   /** The fixture's edible good, `food_simple`. */
@@ -1305,8 +1377,10 @@ describe('build order - independent lines', () => {
     placeHq(sim);
     sim.step();
     // A mill making nothing edible is an ordinary workshop: the higher line's home goes first.
-    expect(decide(sim, order)).toMatchObject({ buildingType: HOME_TYPE });
-    expect(decide(sim, order, 0, millFeeds(aiContent()))).toMatchObject({ buildingType: MILL_TYPE });
+    expect(typedPlacement(sim.content, decide(sim, order))).toMatchObject({ buildingType: HOME_TYPE });
+    expect(typedPlacement(sim.content, decide(sim, order, 0, millFeeds(aiContent())))).toMatchObject({
+      buildingType: MILL_TYPE,
+    });
   });
 
   it('gives a core step the earned turn and its extra site once no food chain step is ready', () => {
@@ -1337,10 +1411,14 @@ describe('build order - independent lines', () => {
     const plain: BuildOrder = { ...order, lines: [{ id: 'opening', steps: [newSchool] }] };
     expect(decide(sim, plain, 0, content)).toBeUndefined();
     // The mill waits on its discovery, so the school takes the site over the pace.
-    expect(decide(sim, order, 0, content)).toMatchObject({ buildingType: SCHOOL_TYPE });
+    expect(typedPlacement(content, decide(sim, order, 0, content))).toMatchObject({
+      buildingType: SCHOOL_TYPE,
+    });
     // Once the miller is discovered the mill is ready and goes first.
     discoverTechnology(sim.world, SEAT, VIKING, 'job', MILLER);
-    expect(decide(sim, order, 0, content)).toMatchObject({ buildingType: MILL_TYPE });
+    expect(typedPlacement(content, decide(sim, order, 0, content))).toMatchObject({
+      buildingType: MILL_TYPE,
+    });
   });
 
   it('keeps a firstRank step in its line priority beside a rising site of its own line', () => {
@@ -1355,8 +1433,12 @@ describe('build order - independent lines', () => {
     sim.step();
     // The first mill's site still rises: a plain second one waits behind the lower line's new home, a
     // firstRank one keeps its line's priority.
-    expect(decide(sim, orderWith(secondMill))).toMatchObject({ buildingType: HOME_TYPE });
-    expect(decide(sim, orderWith({ ...secondMill, firstRank: true }))).toMatchObject({
+    expect(typedPlacement(sim.content, decide(sim, orderWith(secondMill)))).toMatchObject({
+      buildingType: HOME_TYPE,
+    });
+    expect(
+      typedPlacement(sim.content, decide(sim, orderWith({ ...secondMill, firstRank: true }))),
+    ).toMatchObject({
       buildingType: MILL_TYPE,
     });
   });
@@ -1400,7 +1482,7 @@ describe('build order - independent lines', () => {
       evidence: ['underAttack'],
     };
     // A raid lifts the hold, and the barracks takes the site over the pace; the mill does not.
-    expect(decide(sim, order)).toMatchObject({ buildingType: BARRACKS_TYPE });
+    expect(typedPlacement(sim.content, decide(sim, order))).toMatchObject({ buildingType: BARRACKS_TYPE });
   });
 
   it('goes on with the other lines while one is held', () => {
@@ -1410,7 +1492,7 @@ describe('build order - independent lines', () => {
     sim.step();
     // The bread line waits on an iron gatherer nobody hired; a single list would stall behind it.
     const order = twoLines([{ kind: 'collector', good: 'iron' }, MILL_STEP], [HOME_STEP]);
-    expect(decide(sim, order)).toMatchObject({ buildingType: HOME_TYPE });
+    expect(typedPlacement(sim.content, decide(sim, order))).toMatchObject({ buildingType: HOME_TYPE });
   });
 
   it('passes over a step whose building the seat may not build yet', () => {
@@ -1424,9 +1506,13 @@ describe('build order - independent lines', () => {
       typeId: MILL_TYPE,
       allowed: false,
     });
-    expect(decide(sim, twoLines([MILL_STEP, HOME_STEP], []))).toMatchObject({ buildingType: HOME_TYPE });
+    expect(typedPlacement(sim.content, decide(sim, twoLines([MILL_STEP, HOME_STEP], [])))).toMatchObject({
+      buildingType: HOME_TYPE,
+    });
     grantScriptUnlock(sim.world, 'allowed', SEAT, VIKING, 'house', MILL_TYPE);
-    expect(decide(sim, twoLines([MILL_STEP, HOME_STEP], []))).toMatchObject({ buildingType: MILL_TYPE });
+    expect(typedPlacement(sim.content, decide(sim, twoLines([MILL_STEP, HOME_STEP], [])))).toMatchObject({
+      buildingType: MILL_TYPE,
+    });
   });
 
   it('holds a step whose bill nothing the seat gathers, owns or stores can fill', () => {
@@ -1444,7 +1530,9 @@ describe('build order - independent lines', () => {
     sim.step();
     const order = twoLines([MILL_STEP], [HOME_STEP]);
     // The wooden tools come only from the joinery, which the seat lacks: the bread line waits.
-    expect(decide(sim, order, 0, content)).toMatchObject({ buildingType: HOME_TYPE });
+    expect(typedPlacement(content, decide(sim, order, 0, content))).toMatchObject({
+      buildingType: HOME_TYPE,
+    });
     sim.enqueueSetup({
       kind: 'placeBuilding',
       ...placing(sim.content, JOINERY_TYPE, VIKING),
@@ -1454,7 +1542,9 @@ describe('build order - independent lines', () => {
       underConstruction: true,
     });
     sim.step();
-    expect(decide(sim, order, 0, content)).toMatchObject({ buildingType: MILL_TYPE });
+    expect(typedPlacement(content, decide(sim, order, 0, content))).toMatchObject({
+      buildingType: MILL_TYPE,
+    });
   });
 
   it('keys the stalled search and the rebuild wait by line and step', () => {
@@ -1468,7 +1558,7 @@ describe('build order - independent lines', () => {
     for (const expected of [MILL_TYPE, HOME_TYPE]) {
       const placed = decide(sim, order);
       if (placed?.kind !== 'placeBuilding') throw new Error(`expected a placement of type ${expected}`);
-      expect(placed.buildingType).toBe(expected);
+      expect(placedType(sim.content, placed)).toBe(expected);
       sim.enqueueSetup(placed);
       sim.step();
     }
@@ -1478,12 +1568,16 @@ describe('build order - independent lines', () => {
     sim.enqueueSetup({ kind: 'demolish', building: entityOfBuilding(sim, MILL_TYPE) });
     sim.step();
     const razedAt = 100;
-    expect(decide(sim, order, razedAt)).toMatchObject({ buildingType: HOME_TYPE });
+    expect(typedPlacement(sim.content, decide(sim, order, razedAt))).toMatchObject({
+      buildingType: HOME_TYPE,
+    });
     expect(sim.world.tryGet(carrier, BuildOrderFrontier)?.lines.get('bread')).toEqual({
       step: 1,
       rebuildTick: razedAt + REBUILD_DELAY_TICKS,
     });
-    expect(decide(sim, order, razedAt + REBUILD_DELAY_TICKS)).toMatchObject({ buildingType: MILL_TYPE });
+    expect(typedPlacement(sim.content, decide(sim, order, razedAt + REBUILD_DELAY_TICKS))).toMatchObject({
+      buildingType: MILL_TYPE,
+    });
 
     // A farm with no grass anywhere arms its own step's retry and holds only its own line.
     const sand = new Simulation({
@@ -1502,7 +1596,9 @@ describe('build order - independent lines', () => {
       ground: 'plantable',
       essential: true,
     };
-    expect(decide(sand, twoLines([farm], [HOME_STEP]))).toMatchObject({ buildingType: HOME_TYPE });
+    expect(typedPlacement(sand.content, decide(sand, twoLines([farm], [HOME_STEP])))).toMatchObject({
+      buildingType: HOME_TYPE,
+    });
     const sandCarrier = aiControlEntity(sand.world, SEAT);
     if (sandCarrier === null) throw new Error('setup: no AI carrier');
     const stalled = sand.world.tryGet(sandCarrier, StalledPlacements);

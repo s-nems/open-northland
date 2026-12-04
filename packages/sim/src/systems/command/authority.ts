@@ -3,7 +3,7 @@ import { AiControl, aiControlEntity, colonyRuns, computerModuleRuns } from '../.
 import { isContinuingMatch, isPlayerDead } from '../../components/match.js';
 import { hasMissionBehaviour } from '../../components/missions/behaviour.js';
 import { isValidPlayer, ownerOf, ownersCompatible } from '../../components/players/ownership.js';
-import { buildTribes, playerPlacementTribes } from '../../components/players/placement.js';
+import { playerPlacementTribes } from '../../components/players/placement.js';
 import type {
   Command,
   CommandEnvelope,
@@ -124,9 +124,8 @@ function seatMayIssue(
   if (command.kind === 'placeBuilding' || command.kind === 'placePalisade') {
     if (hasAuthoredOptions(command, mapAi)) return false;
   }
-  // Houses may be any nation the seat builds; roads and walls stay its declared nations, since a gate
-  // joins only segments of one tribe.
-  if (command.kind === 'placeBuilding' && !buildTribes(world, seat).includes(command.tribe)) return false;
+  // Roads and walls stay the seat's declared nations, since a gate joins only segments of one tribe; the
+  // placement handler holds a house to the nations the seat builds.
   if (command.kind === 'placePalisade' && !playerPlacementTribes(world, seat)?.includes(command.tribe)) {
     return false;
   }
@@ -186,7 +185,7 @@ function hasAuthoredOptions(
     command.fillStock !== undefined ||
     command.initialGoods !== undefined ||
     command.missionId !== undefined ||
-    command.level !== undefined ||
+    command.stage !== undefined ||
     command.conditionPct !== undefined
   );
 }

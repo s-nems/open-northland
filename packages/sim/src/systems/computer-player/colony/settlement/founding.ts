@@ -98,7 +98,7 @@ function nextBuild(env: ColonyEnv, colony: ColonyView, read: FoundingRead): Play
     const row = live.builds.find((b) => b.building === building && !b.placed);
     if (row === undefined) live.builds.push({ building, placed: true });
     else row.placed = true;
-    return [siteCommand(type, spot, tribe, seat)];
+    return [siteCommand(ctx, type, spot, tribe, seat)];
   }
   return plan.length === 0 && open.other < COLONY_OPEN_SITES ? secondStore(env, colony, read, tribe) : [];
 }
@@ -142,7 +142,7 @@ function secondStore(env: ColonyEnv, colony: ColonyView, read: FoundingRead, tri
   const spot = colonySpot(env, colony.land, type, tribe, at, COLONY_SPOT_NODES, 'any', supply);
   if (spot === null) return [];
   env.edit().builds.push({ building: type.id, placed: true });
-  return [siteCommand(type, spot, tribe, seat)];
+  return [siteCommand(ctx, type, spot, tribe, seat)];
 }
 
 /**

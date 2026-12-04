@@ -37,7 +37,8 @@ import {
   ASSUMED_PEACE_TICKS,
   TOWER_LEAD_TICKS,
 } from '../../../../../src/systems/computer-player/military/deadline.js';
-import { placing } from '../../../../fixtures/buildings.js';
+import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placing, typedPlacement } from '../../../../fixtures/buildings.js';
 import {
   aiSim,
   BAKERY_TYPE,
@@ -83,6 +84,8 @@ const OUTMATCHED: MilitaryStrategyState = {
 };
 
 /** A seat whose strategy step has run once, its record then overwritten with `economy` and `military`. */
+
+const AI_CONTENT = aiContent();
 function seatWith(
   economy: Partial<EconomicStrategyState>,
   military: Partial<MilitaryStrategyState> = {},
@@ -142,10 +145,14 @@ describe('the seat strategy shapes the build order', () => {
       ],
       priority: DEFAULT_BUILD_ORDER.priority,
     };
-    expect(firstCommand(seatWith({ archetype: 'standard' }), order)).toMatchObject({
+    expect(
+      typedPlacement(AI_CONTENT, firstCommand(seatWith({ archetype: 'standard' }), order)),
+    ).toMatchObject({
       buildingType: HOME_TYPE,
     });
-    expect(firstCommand(seatWith({ archetype: 'standard' }, FORECAST), order)).toMatchObject({
+    expect(
+      typedPlacement(AI_CONTENT, firstCommand(seatWith({ archetype: 'standard' }, FORECAST), order)),
+    ).toMatchObject({
       buildingType: BARRACKS_TYPE,
     });
   });
@@ -167,10 +174,17 @@ describe('the seat strategy shapes the build order', () => {
       priority: DEFAULT_BUILD_ORDER.priority,
     });
     // A lead as long as the whole peace has opened at once; a lead of nothing still holds the barracks.
-    expect(firstCommand(seatWith({ archetype: 'standard' }), order(ASSUMED_PEACE_TICKS))).toMatchObject({
+    expect(
+      typedPlacement(
+        AI_CONTENT,
+        firstCommand(seatWith({ archetype: 'standard' }), order(ASSUMED_PEACE_TICKS)),
+      ),
+    ).toMatchObject({
       buildingType: BARRACKS_TYPE,
     });
-    expect(firstCommand(seatWith({ archetype: 'standard' }), order(0))).toMatchObject({
+    expect(
+      typedPlacement(AI_CONTENT, firstCommand(seatWith({ archetype: 'standard' }), order(0))),
+    ).toMatchObject({
       buildingType: HOME_TYPE,
     });
 
@@ -194,7 +208,9 @@ describe('the seat strategy shapes the build order', () => {
       underConstruction: true,
     });
     rising.step();
-    expect(firstCommand(rising, withUpgrade)).toMatchObject({ buildingType: BARRACKS_TYPE });
+    expect(typedPlacement(rising.content, firstCommand(rising, withUpgrade))).toMatchObject({
+      buildingType: BARRACKS_TYPE,
+    });
   });
 
   it('keeps the economy first against a stronger enemy until the deadline nears or a raid lands', () => {
@@ -421,8 +437,12 @@ describe('the seat strategy shapes the build order', () => {
     sim.step();
     expect(firstCommand(sim, waits('work_bakery_00'))).toBeUndefined();
     completeSites(sim);
-    expect(firstCommand(sim, waits('work_bakery_00'))).toMatchObject({ buildingType: HOME_TYPE });
-    expect(firstCommand(seatWith({}), waits('no_such_building'))).toMatchObject({ buildingType: HOME_TYPE });
+    expect(typedPlacement(sim.content, firstCommand(sim, waits('work_bakery_00')))).toMatchObject({
+      buildingType: HOME_TYPE,
+    });
+    expect(typedPlacement(AI_CONTENT, firstCommand(seatWith({}), waits('no_such_building')))).toMatchObject({
+      buildingType: HOME_TYPE,
+    });
   });
 
   it('keeps a cramped seat within a tighter reach of its buildings', () => {

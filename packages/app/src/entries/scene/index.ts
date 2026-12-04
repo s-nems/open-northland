@@ -19,7 +19,7 @@ import type { MissionBriefSource } from '../../game/map/mission-brief.js';
 import { matchIsContested } from '../../game/match/participants.js';
 import { applySessionRuleOverrides, customRulesSetup } from '../../game/match/session-rules.js';
 import { sceneSession } from '../../game/match/session-url.js';
-import { ownerPlayerOf } from '../../game/snapshot/index.js';
+import { lookArts, ownerPlayerOf } from '../../game/snapshot/index.js';
 import { messages, sceneCopy, scenePages, sceneStrings } from '../../i18n/index.js';
 import { presentationPack } from '../../presentation/pack.js';
 import { routeFor } from '../../routes.js';
@@ -178,7 +178,14 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
   const { playerColours } = scene;
   const playerColourOf =
     playerColours === undefined ? undefined : (player: number) => playerColours[player] ?? player;
-  const renderer = await createWorldRenderer(app, params, sheet, playerColourOf);
+  const looks = sim.content.buildingLooks;
+  const renderer = await createWorldRenderer(
+    app,
+    params,
+    sheet,
+    (look) => lookArts(looks)[look],
+    playerColourOf,
+  );
   renderer.setTerrain(terrainGrid, terrain);
   // A presentation pack's own ground has no per-cell colours for a building's foot to take on.
   const groundColours =

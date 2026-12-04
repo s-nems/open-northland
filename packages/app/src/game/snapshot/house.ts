@@ -1,4 +1,4 @@
-import { buildingFootprintFor } from '@open-northland/data';
+import { type BuildingFootprint, type ContentSet, defaultLook } from '@open-northland/data';
 import type { systems } from '@open-northland/sim';
 import { num, type SnapshotEntity } from './base.js';
 
@@ -7,6 +7,13 @@ import { num, type SnapshotEntity } from './base.js';
 // `systems.houseFootprintOf`, `systems.houseIdentityKey`), never reading its fields.
 
 type HouseKey = systems.HouseKey;
+
+/** The look rows the app's house accessors read, as a structural pick so the sandbox catalog and a parsed
+ *  content set both qualify. */
+export type HouseLooks = readonly Pick<
+  ContentSet['buildingLooks'][number],
+  'set' | 'typeId' | 'mapOnly' | 'record' | 'footprint'
+>[];
 
 /** One key per snapshot `Building` component object: the mirror keeps an unwritten component's object,
  *  so a frame that asks again of an unchanged house builds nothing. */
@@ -18,33 +25,47 @@ export function houseOf(e: SnapshotEntity): HouseKey | undefined {
   if (typeof building !== 'object' || building === null) return undefined;
   const held = houses.get(building);
   if (held !== undefined) return held ?? undefined;
-  const fields = building as { buildingType?: unknown; tribe?: unknown; record?: unknown };
-  const buildingType = num(fields.buildingType);
-  const tribe = num(fields.tribe);
-  const house =
-    buildingType === undefined || tribe === undefined
-      ? null
-      : { buildingType, tribe, ...(typeof fields.record === 'string' ? { record: fields.record } : {}) };
+  const look = num((building as { look?: unknown }).look);
+  const house = look === undefined ? null : { look };
   houses.set(building, house);
   return house ?? undefined;
 }
 
-/** What the building art tables key a house on: the tribe whose skins draw it and, where it stands as a
- *  house record of its own, that record. */
+/** What the building art tables key a house on: the tribe whose skins draw it and, where its look is
+ *  not its pair's default, the house record it stands as. */
 export interface HouseArt {
   readonly tribe: number;
   readonly record: string | undefined;
 }
 
-export function houseArtOf(house: HouseKey): HouseArt {
-  return { tribe: house.tribe, record: house.record };
+const artTables = new WeakMap<HouseLooks, readonly HouseArt[]>();
+
+/** The art key of every look of `looks`, by row, built once per look list. */
+export function lookArts(looks: HouseLooks): readonly HouseArt[] {
+  const held = artTables.get(looks);
+  if (held !== undefined) return held;
+  const pairs = new Map<string, (typeof looks)[number][]>();
+  for (const look of looks) {
+    const key = `${look.set}\u0000${look.typeId}`;
+    const pair = pairs.get(key);
+    if (pair === undefined) pairs.set(key, [look]);
+    else pair.push(look);
+  }
+  const arts = looks.map((look) => {
+    const isDefault = defaultLook(pairs.get(`${look.set}\u0000${look.typeId}`) ?? []) === look;
+    return { tribe: look.record.tribeId, record: isDefault ? undefined : look.record.editName };
+  });
+  artTables.set(looks, arts);
+  return arts;
 }
 
-/** The footprint `house` stands on, read off `type`, its building type row, for a caller holding rows
- *  rather than a whole content set (which asks `systems.houseFootprintOf`). */
-export function houseFootprintIn<F>(
-  type: Parameters<typeof buildingFootprintFor<F>>[0],
-  house: HouseKey,
-): F | undefined {
-  return buildingFootprintFor(type, house.tribe, house.record);
+/** The art key of `house`; undefined for a look `looks` has no row for. */
+export function houseArtOf(looks: HouseLooks, house: HouseKey): HouseArt | undefined {
+  return lookArts(looks)[house.look];
+}
+
+/** The footprint `house` stands on, read off `looks`, for a caller holding rows rather than a whole
+ *  content set (which asks `systems.houseFootprintOf`). */
+export function houseFootprintIn(looks: HouseLooks, house: HouseKey): BuildingFootprint | undefined {
+  return looks[house.look]?.footprint;
 }

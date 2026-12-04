@@ -1,6 +1,7 @@
 import type { WorldSnapshot } from '@open-northland/sim';
 import type { Texture, TextureSource } from 'pixi.js';
 import type { Camera } from '../../data/projection/index.js';
+import type { BuildingArtOf } from '../../data/scene/snapshot-readers/index.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
 import type {
   ConstructionSign,
@@ -77,6 +78,9 @@ export interface WorldRendererOptions {
   readonly enhancements?: WorldEnhancements;
   /** The loaded bob atlas + bindings; `undefined` draws placeholder geometry for every entity. */
   readonly sheet?: SpriteSheet | undefined;
+  /** The art key of a building's look, which the content answers; absent, a building draws no tribe's
+   *  art. */
+  readonly buildingArt?: BuildingArtOf | undefined;
   /**
    * Snap the camera pan and the self-placing sprite origins to whole device pixels, and minify the world
    * atlases linear below zoom 1, reducing the shimmer of nearest-sampled art. Enhanced sampling

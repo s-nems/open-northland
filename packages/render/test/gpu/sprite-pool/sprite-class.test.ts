@@ -750,7 +750,7 @@ describe('LayerBinder - a ship yard site rises as its indexed ship through the v
     const layer = new Container();
     const pool = new SpritePool(layer, new TextureCache(), shipSheet);
     const yard = entity(1, 0, 0, {
-      Building: { buildingType: SHIP_YARD, tribe: TRIBE, built: HALF_BUILT, level: 0 },
+      Building: { buildingType: SHIP_YARD, look: TRIBE, built: HALF_BUILT, level: 0 },
       UnderConstruction: { labor: HALF_BUILT },
       Owner: { player: OWNER },
     });

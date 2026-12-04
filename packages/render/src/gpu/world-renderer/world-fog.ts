@@ -14,6 +14,7 @@ import {
 } from '../../data/fog/index.js';
 import type { Viewport } from '../../data/projection/index.js';
 import type { RoadChanges } from '../../data/scene/road-shards.js';
+import type { BuildingArtOf } from '../../data/scene/snapshot-readers/index.js';
 import type { ElevationField } from '../../data/terrain/index.js';
 import { FogLayer, type FogWashMask } from '../overlays/index.js';
 import type { PoolFrame } from '../sprite-pool/index.js';
@@ -30,7 +31,7 @@ export class WorldFog implements SiteFog {
   private readonly wash = new FogLayer();
   private view: FogView | null = null;
   private readonly drawnSight = new ViewSight();
-  private readonly memories = new FogMemories(0);
+  private readonly memories: FogMemories;
   private staticRefs: ReadonlySet<number> | undefined;
   /** Bumped when the cull's answers may change: a mask rebuild (`generation`), a seat switch
    *  (`player`) or a mode remap of `stateAt`. Consumers key their per-frame caches on it instead of
@@ -44,6 +45,10 @@ export class WorldFog implements SiteFog {
     this.view === null || fogTileVisible(this.view, tileX, tileY);
 
   readonly seesTile = this.visibleAt;
+
+  constructor(buildingArt?: BuildingArtOf) {
+    this.memories = new FogMemories(0, buildingArt);
+  }
 
   private readonly exploredAt = (tileX: number, tileY: number): boolean =>
     this.view === null || fogTileExplored(this.view, tileX, tileY);

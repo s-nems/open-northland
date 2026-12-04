@@ -37,7 +37,7 @@ import { buildingFootprintOf } from '../../../../src/systems/footprint/geometry.
 import { razeBuilding } from '../../../../src/systems/lifecycle/cleanup.js';
 import { entityNode } from '../../../../src/systems/spatial/nodes.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
-import { placing } from '../../../fixtures/buildings.js';
+import { placedType, placing } from '../../../fixtures/buildings.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
 import { distanceFromWalls } from '../../../fixtures/walls.js';
 import {
@@ -63,6 +63,9 @@ import {
   VIKING,
   WELL_TYPE,
 } from '../support.js';
+
+/** The fixture content, whose look rows every placement here names. */
+const AI_CONTENT = aiContent();
 
 /**
  * Rebuilding under the enemy: nothing is placed while the defence sees a raid on the settlement, and a
@@ -143,10 +146,10 @@ function place(sim: Simulation, buildingType: number, at: Spot, owner = SEAT): v
   });
 }
 
-function placementOf(commands: readonly Command[]): (Spot & { buildingType: number }) | null {
+function placementOf(commands: readonly Command[]): (Spot & { buildingType: number | undefined }) | null {
   const first = commands[0];
   if (first?.kind !== 'placeBuilding') return null;
-  return { x: first.x, y: first.y, buildingType: first.buildingType };
+  return { x: first.x, y: first.y, buildingType: placedType(AI_CONTENT, first) };
 }
 
 /** The seat with its bakery just razed, so the next decision is its rebuild. */
@@ -419,7 +422,7 @@ describe('build-order module - rebuilding under the enemy', () => {
       ]),
     );
     const sim = besiegedStoreTarget();
-    const act = (): (Spot & { buildingType: number }) | null => {
+    const act = (): (Spot & { buildingType: number | undefined }) | null => {
       const commands = [...order.run(sim.world, ctxOf(sim), SEAT)];
       for (const c of commands) sim.enqueueSetup(c);
       sim.step();

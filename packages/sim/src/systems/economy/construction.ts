@@ -19,6 +19,7 @@ import {
   Upgrading,
   writeProductionCount,
 } from '../../components/index.js';
+import { lookOfType } from '../../core/content-index/looks.js';
 import { buildingLevelOf, contentIndex } from '../../core/content-index.js';
 import { type Fixed, fx, ONE, ULP } from '../../core/fixed.js';
 import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
@@ -30,7 +31,7 @@ import { ruledBuildingPool } from '../match/strength-rules.js';
 import { evictSettlersFromFootprint } from '../movement/evict.js';
 import { settleClosedWall, travellerOnClosing } from '../palisades/index.js';
 import { buildStepsPerSwing, jobExperiencePercent } from '../progression/index.js';
-import { houseHitpointsOf, houseNationOf, templeFuelSlotOf } from '../readviews/index.js';
+import { houseHitpointsOf, houseLookOf, houseNationOf, templeFuelSlotOf } from '../readviews/index.js';
 import { cancelRoadSitesUnder, finishRoadSite } from '../roads/sites.js';
 import { retargetHomeErrands } from '../settlers/drives/home-upgrade.js';
 import { assignedWorkers } from '../stores/assigned-workers.js';
@@ -214,8 +215,12 @@ function finishBuilding(
       // The type swap changes every buildingType-derived answer, so it goes through the mut seam and
       // version-keyed caches re-scan.
       const raised = buildingLevelOf(index, target.typeId) - buildingLevelOf(index, building.buildingType);
+      const look = houseLookOf(ctx.content, building);
+      const raisedLook = look === undefined ? undefined : lookOfType(index.looks, look, target.typeId);
+      // The upgrade ground is cleared for the body the house takes, so the type and look swap first.
       const b = world.mut(e, Building);
       b.buildingType = target.typeId;
+      if (raisedLook !== undefined) b.look = raisedLook.id;
       b.level += raised;
       clearUpgradeGround(world, ctx, e, target.typeId);
       const health = world.tryMut(e, Health);
@@ -274,9 +279,9 @@ function preserveProductionChoices(
 function launchVehicle(world: World, ctx: SystemContext, site: Entity): void {
   const house = world.get(site, Building);
   const { buildingType } = house;
-  const tribe = houseNationOf(house);
+  const tribe = houseNationOf(ctx.content, house);
   const vehicleType = contentIndex(ctx.content).buildings.get(buildingType)?.vehicleType;
-  if (vehicleType === undefined) return;
+  if (vehicleType === undefined || tribe === undefined) return;
   const p = world.get(site, Position);
   const { hx, hy } = nodeOfPosition(p.x, p.y);
   const owner = ownerOf(world, site);

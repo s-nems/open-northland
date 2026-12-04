@@ -59,14 +59,13 @@ export interface BuildingPick {
   readonly record?: string;
   readonly paper: Paper | null;
   /** The admin tool's pick: it stands finished for `owner` through the trusted channel, past the
-   *  technology gate, at `level` where the type's records draw one above its rung. */
-  readonly standing?: { readonly owner: number; readonly level: number };
+   *  technology gate, on its look's top stage. */
+  readonly standing?: { readonly owner: number };
 }
 
-/** One tribe's `[GfxHouse]` record of a building type, with the highest level it draws. */
+/** One tribe's `[GfxHouse]` record of a building type. */
 export interface BuildingRecord {
   readonly tribe: number;
-  readonly topLevel: number;
 }
 
 /** What the admin tool stands finished: a line of wall or road, or a building with every tribe's record
@@ -76,21 +75,21 @@ export type StandingStructure =
   | { readonly kind: 'road' }
   | { readonly kind: 'building'; readonly typeId: number; readonly records: readonly BuildingRecord[] };
 
-/** Where a finished building stands for a seat of `seatTribe`: under the seat's tribe while its own or the
- *  base tribe's record draws the type, else under the first tribe whose record does (a wonder's), as a map
- *  stands it; at the top level that record draws. */
-export function standingBuildingAt(
-  records: readonly BuildingRecord[],
-  seatTribe: number,
-): { readonly tribe: number; readonly level: number } {
-  const drawn = records.find((r) => r.tribe === seatTribe) ?? records.find((r) => r.tribe === PRIMARY_TRIBE);
-  if (drawn !== undefined) return { tribe: seatTribe, level: drawn.topLevel };
-  const other = records[0];
-  return other === undefined ? { tribe: seatTribe, level: 0 } : { tribe: other.tribe, level: other.topLevel };
+/** The tribe a finished building stands under for a seat of `seatTribe`: the seat's while its own or the
+ *  base tribe's record draws the type, else the first tribe whose record does (a wonder's), as a map
+ *  stands it. */
+export function standingBuildingAt(records: readonly BuildingRecord[], seatTribe: number): number {
+  if (records.some((r) => r.tribe === seatTribe || r.tribe === PRIMARY_TRIBE)) return seatTribe;
+  return records[0]?.tribe ?? seatTribe;
 }
 
-/** The fields a placement names a pick's house by: `systems.placingHouse` over the world's content. */
-export type HouseToPlace = (typeId: number, tribe: number, record?: string) => systems.HouseFields;
+/** The house a placement names a pick by, `systems.placingHouse` over the world's content, and the top
+ *  stage of its look, which a standing building is raised to. */
+export type HouseToPlace = (
+  typeId: number,
+  tribe: number,
+  record?: string,
+) => { readonly house: systems.HouseFields; readonly topStage: number };
 
 /** The sim's placement rule for a house at a node: `techWaived` drops the technology gate (a paper, the
  *  admin tool), `owner` reads that seat's ground rule and `record` the house record's own footprint. */
@@ -491,18 +490,14 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
     tile: LineNode,
     repeat: boolean,
   ): void => {
-    const place = {
-      kind: 'placeBuilding',
-      ...deps.houseToPlace(typeId, tribe, record),
-      x: tile.col,
-      y: tile.row,
-    } as const;
+    const { house, topStage } = deps.houseToPlace(typeId, tribe, record);
+    const place = { kind: 'placeBuilding', ...house, x: tile.col, y: tile.row } as const;
     // Past the technology gate the click's probe waived; the sim still holds the ground rule.
     if (standing !== undefined) {
       deps.enqueueTrusted?.({
         ...place,
         owner: standing.owner,
-        level: standing.level,
+        ...(topStage > 0 ? { stage: topStage } : {}),
         underConstruction: false,
         ignoreTechnology: true,
       });

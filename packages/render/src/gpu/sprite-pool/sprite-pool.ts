@@ -26,6 +26,7 @@ import {
   type SpriteDrawItem,
   type SpriteScene,
 } from '../../data/scene/index.js';
+import type { BuildingArtOf } from '../../data/scene/snapshot-readers/index.js';
 import {
   DEFAULT_FACING,
   resolveBuildingDraw,
@@ -561,6 +562,8 @@ export class SpritePool {
     private readonly playerColourOf?: (player: number) => number,
     stakes?: PlanStakeTextures,
     roads?: PlanRoadTextures,
+    /** The art key of a building's look; absent, a building draws no tribe's art. */
+    private readonly buildingArt?: BuildingArtOf,
   ) {
     this.resourceBinding = sheet?.bindings.resource;
     this.selectionEffects = new SelectionEffects(textures);
@@ -1283,6 +1286,7 @@ export class SpritePool {
         fogVisible: frame.fogVisible,
         fogEpoch: frame.fogEpoch,
         ghosts: frame.ghosts,
+        buildingArt: this.buildingArt,
         ...(this.sheet?.inHousePrograms !== undefined ? { inHousePrograms: this.sheet.inHousePrograms } : {}),
         ...(this.sheet?.holyFire !== undefined ? { holyFire: this.sheet.holyFire } : {}),
         ...(this.sheet?.firingPosts !== undefined ? { firingPosts: this.sheet.firingPosts } : {}),
@@ -1441,6 +1445,7 @@ export class SpritePool {
       staticRefs: view.staticRefs,
       keepIndoorSettlers: view.solo !== undefined,
       ...(view.solo !== undefined ? { onlyRefs: new Set([view.solo]) } : {}),
+      buildingArt: this.buildingArt,
       ...(this.sheet?.inHousePrograms !== undefined ? { inHousePrograms: this.sheet.inHousePrograms } : {}),
       ...(this.sheet?.holyFire !== undefined ? { holyFire: this.sheet.holyFire } : {}),
       ...(this.sheet?.firingPosts !== undefined ? { firingPosts: this.sheet.firingPosts } : {}),

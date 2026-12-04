@@ -6,16 +6,18 @@ import {
   ownerOf,
   Position,
 } from '../../../components/index.js';
+import { type LookEntry, lookById, lookOfType } from '../../../core/content-index/looks.js';
 import { buildingLevelOf, type ContentIndex, contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { type HalfCellNode, hexDistance, nodeOfPosition } from '../../../nav/halfcell.js';
 import { assembleBuilding, placeBuilding } from '../../command/placement.js';
 import type { SystemContext } from '../../context.js';
 import { clearUpgradeGround } from '../../economy/upgrade-ground.js';
-import { placementProbe } from '../../footprint/index.js';
+import { lookPlacementProbe } from '../../footprint/index.js';
 import { removeBuildingSilently } from '../../lifecycle/cleanup.js';
+import { houseLookOf } from '../../readviews/index.js';
 import type { MissionPass } from '../pass.js';
-import type { MissionHouseRef, MissionResultOp } from '../script.js';
+import type { MissionResultOp } from '../script.js';
 import { missionHouses } from '../targets.js';
 
 /** How far from its point a `SetHouse` looks for ground its footprint fits (reading). */
@@ -35,12 +37,13 @@ export function placeScriptedHouse(
   op: Extract<MissionResultOp, { opcode: 'SetHouse' }>,
 ): void {
   const { world, ctx } = pass;
-  const { typeId, tribe, record } = op.houseName;
-  if (!contentIndex(ctx.content).commandBuildings.has(typeId)) {
+  const index = contentIndex(ctx.content);
+  const look = lookById(index.looks, op.houseName.look);
+  if (look === undefined || !index.commandBuildings.has(look.typeId)) {
     pass.reportFailed(mission, op.opcode); // the map named a house its own content does not declare
     return;
   }
-  const spot = nearestBuildableSpot(world, ctx, op.houseName, op.point);
+  const spot = nearestBuildableSpot(world, ctx, look, op.point);
   if (spot === null) {
     pass.reportFailed(mission, op.opcode);
     return;
@@ -50,16 +53,14 @@ export function placeScriptedHouse(
     ctx,
     {
       kind: 'placeBuilding',
-      buildingType: typeId,
-      tribe,
+      look: look.id,
       x: spot.hx,
       y: spot.hy,
       owner: op.player,
       underConstruction: !op.built,
       force: true,
       missionId: op.objectId,
-      level: op.level,
-      ...(record !== undefined ? { record } : {}),
+      stage: op.houseName.stage,
     },
     false,
   );
@@ -119,25 +120,24 @@ function rebuildAtLevel(
   level: number,
   missionId: number,
 ): void {
-  const type = contentIndex(ctx.content).commandBuildings.get(typeId);
-  if (type === undefined) return;
-  const { tribe, record } = world.get(e, Building);
+  const index = contentIndex(ctx.content);
+  const type = index.commandBuildings.get(typeId);
+  const standing = houseLookOf(ctx.content, world.get(e, Building));
+  const look = standing === undefined ? undefined : lookOfType(index.looks, standing, typeId);
+  if (type === undefined || look === undefined) return;
   const anchor = world.get(e, Position);
   const { hx, hy } = nodeOfPosition(anchor.x, anchor.y);
   const owner = ownerOf(world, e);
   // A larger body takes the walls and roads under it, as a finished upgrade does.
   clearUpgradeGround(world, ctx, e, typeId);
   removeBuildingSilently(world, ctx, e);
-  const rebuilt = assembleBuilding(world, ctx, type, {
-    buildingType: typeId,
-    tribe,
+  const rebuilt = assembleBuilding(world, ctx, type, look, {
     owner,
     missionId,
     x: hx,
     y: hy,
     underConstruction: false,
     stockFill: 'empty',
-    record,
   });
   world.mut(rebuilt, Building).level = level;
 }
@@ -147,12 +147,12 @@ function rebuildAtLevel(
 function nearestBuildableSpot(
   world: World,
   ctx: SystemContext,
-  house: MissionHouseRef,
+  look: LookEntry,
   point: HalfCellNode,
 ): HalfCellNode | null {
   const terrain = ctx.terrain;
   if (terrain === undefined) return point;
-  const probe = placementProbe(world, ctx.content, terrain, house.typeId, house.tribe, house.record);
+  const probe = lookPlacementProbe(world, ctx.content, terrain, look);
   let best: HalfCellNode | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
   // A column step never costs less than a row step, so every node in range fits this square.

@@ -6,9 +6,10 @@ import {
   footprintCellDx,
   footprintCellMaxAbsDx,
 } from '@open-northland/data';
+import { lookOfType } from '../../core/content-index/looks.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
-import type { HouseKey } from '../readviews/house.js';
+import { type HouseKey, houseLookOf } from '../readviews/house.js';
 
 /** Whether two cell sets hold exactly the same nodes - the blocked-set memo verifiers' held-vs-fresh
  *  compare. */
@@ -41,18 +42,22 @@ export function buildingFootprintOf(
   return type === undefined ? undefined : buildingFootprintFor(type, tribe, record);
 }
 
-/** {@link buildingFootprintOf} for a {@link HouseKey}. */
+/** The footprint `house` stands on: its look's. */
 export function houseFootprintOf(content: ContentSet, house: HouseKey): BuildingFootprint | undefined {
-  return buildingFootprintOf(content, house.buildingType, house.tribe, house.record);
+  return houseLookOf(content, house)?.footprint;
 }
 
-/** The footprint `house` stands on once raised to `targetType`, a tier of its upgrade chain. */
+/** The footprint `house` stands on once raised to `targetType`, a tier of its upgrade chain: the look it
+ *  takes then ({@link lookOfType}). */
 export function houseUpgradeFootprintOf(
   content: ContentSet,
   house: HouseKey,
   targetType: number,
 ): BuildingFootprint | undefined {
-  return buildingFootprintOf(content, targetType, house.tribe, house.record);
+  const look = houseLookOf(content, house);
+  return look === undefined
+    ? undefined
+    : lookOfType(contentIndex(content).looks, look, targetType)?.footprint;
 }
 
 /** Translate a footprint cell list onto an anchor node, applying the odd-row parity shift

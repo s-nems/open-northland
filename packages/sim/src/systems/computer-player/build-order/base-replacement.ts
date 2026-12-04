@@ -89,5 +89,5 @@ export function replaceMissingBase(
     false,
   );
   if (spot === null) return [];
-  return [siteCommand(type, spot, tribe, player)];
+  return [siteCommand(ctx, type, spot, tribe, player)];
 }

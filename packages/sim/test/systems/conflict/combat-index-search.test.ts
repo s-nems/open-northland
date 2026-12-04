@@ -28,7 +28,7 @@ import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { ringOffsetCount, ringOffsetDx, ringOffsetDy } from '../../../src/systems/spatial/metric.js';
 import { canonicalById, entityNode, NodeBuckets } from '../../../src/systems/spatial/nodes.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
-import { standingHouse } from '../../fixtures/buildings.js';
+import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -403,7 +403,7 @@ describe('CombatIndex nearest search - equivalent to the node ring walk', () => 
     expectRingWalkAgreement(sim, stayed, walled, draw);
     sim.world.add(handed, Owner, { player: (sim.world.get(handed, Owner).player + 1) % OWNERS.length });
     expectRingWalkAgreement(sim, stayed, walled, draw);
-    sim.world.mut(retyped, Building).buildingType = LONG_KEEP;
+    retypeHouse(sim.content, sim.world.mut(retyped, Building), LONG_KEEP);
     expectRingWalkAgreement(sim, stayed, walled, draw);
     // The far end of the longer row, which only the retyped body holds.
     const farWall = RETYPED_AT.x + LONG_KEEP_WALLS.length - 1;

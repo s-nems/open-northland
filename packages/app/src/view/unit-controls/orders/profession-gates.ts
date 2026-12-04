@@ -4,6 +4,7 @@ import {
   entityById,
   MAX_UNIT_ORDER_MEMBERS,
   type PlayerCommand,
+  systems,
   type UnitSelectionCommand,
   type WorldSnapshot,
 } from '@open-northland/sim';
@@ -51,6 +52,7 @@ export function professionGates(deps: ProfessionGateDeps): ProfessionGates {
     targets(ids).some((id) => deps.canChooseJob(id, jobType));
   const goodsContext: UnitPanelModelContext = {
     ...deps.content,
+    houseNation: (house) => systems.houseNationOf(deps.content, house),
     goodAllowed: (good, tribe, player) =>
       deps.technologyStatus?.('good', good, tribe, player)?.allowed ?? true,
   };

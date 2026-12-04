@@ -52,19 +52,10 @@ function hasShipWater(
   const terrain = ctx.terrain;
   const centre = anchorNodeOf(world, joinery);
   if (terrain === undefined || centre === null) return false;
+  const nation = houseNationOf(ctx.content, world.get(joinery, Building));
+  if (nation === undefined) return false;
   const shore = terrain.componentOf(interactionCell(world, ctx, terrain, joinery));
-  return shipWaterWithin(
-    world,
-    ctx,
-    terrain,
-    house,
-    houseNationOf(world.get(joinery, Building)),
-    player,
-    centre,
-    shore,
-    SHIP_SITE_RINGS,
-    yards,
-  );
+  return shipWaterWithin(world, ctx, terrain, house, nation, player, centre, shore, SHIP_SITE_RINGS, yards);
 }
 
 /** The seat's ship joinery ({@link joineryRoles}): a top-tier one by the water, else one of a lower tier of

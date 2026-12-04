@@ -20,7 +20,7 @@ import {
 } from '../../../src/systems/index.js';
 import { landscapeBlocks } from '../../../src/systems/landscape/view.js';
 import { createVehicle, removeVehicle } from '../../../src/systems/vehicles/index.js';
-import { standingHouse } from '../../fixtures/buildings.js';
+import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -116,7 +116,7 @@ describe('routeRegions', () => {
     sim.world.mut(site, Building).built = ONE;
     expect(regions.unroutable(outside, sealed)).toBe(true);
 
-    sim.world.mut(site, Building).buildingType = OPEN_TYPE;
+    retypeHouse(sim.content, sim.world.mut(site, Building), OPEN_TYPE);
     expect(regions.unroutable(outside, sealed)).toBe(false);
   });
 
@@ -306,7 +306,11 @@ describe('routeRegions under changing blockers', () => {
       }
       const site = sites[pick(sites.length)];
       if (site !== undefined)
-        sim.world.mut(site, Building).buildingType = SITE_TYPES[pick(SITE_TYPES.length)] ?? OPEN_TYPE;
+        retypeHouse(
+          sim.content,
+          sim.world.mut(site, Building),
+          SITE_TYPES[pick(SITE_TYPES.length)] ?? OPEN_TYPE,
+        );
       const hx = pick(terrain.width);
       const hy = pick(terrain.height);
       // A moved placement takes a fresh id, as a script edit mints one.
@@ -338,17 +342,17 @@ describe('routeRegions under changing blockers', () => {
   it('seals a pocket a new building closes around warm open labels, and frees it again', () => {
     const { sim, site } = ringSite();
     const terrain = terrainOf(sim);
-    sim.world.mut(site, Building).buildingType = OPEN_TYPE;
+    retypeHouse(sim.content, sim.world.mut(site, Building), OPEN_TYPE);
     const regions = routeRegions(sim.world, ctxOf(sim), terrain);
     const sealed = terrain.nodeAt(10, 6);
     const outside = terrain.nodeAt(2, 2);
     expect(regions.unroutable(outside, sealed)).toBe(false);
 
-    sim.world.mut(site, Building).buildingType = RING_TYPE;
+    retypeHouse(sim.content, sim.world.mut(site, Building), RING_TYPE);
     expect(regions.unroutable(outside, sealed)).toBe(true);
     expect(regions.pocketed(sealed)).toBe(true);
 
-    sim.world.mut(site, Building).buildingType = OPEN_TYPE;
+    retypeHouse(sim.content, sim.world.mut(site, Building), OPEN_TYPE);
     expect(regions.unroutable(outside, sealed)).toBe(false);
   });
 });

@@ -50,10 +50,10 @@ describe('SceneItemMemo', () => {
 
   it('hands an unchanged building its item again, and a changed one a new item', () => {
     const memo = new SceneItemMemo();
-    const house = entity(HOUSE, 6, 6, { Building: { buildingType: 2, tribe: 0, level: 0, built: 1 } });
+    const house = entity(HOUSE, 6, 6, { Building: { buildingType: 2, look: 0, level: 0, built: 1 } });
     const first = scene(snapshotOf([house, worker]), memo).find((item) => item.ref === HOUSE);
     expect(scene(snapshotOf([house, worker], 2), memo).find((item) => item.ref === HOUSE)).toBe(first);
-    const raised = entity(HOUSE, 6, 6, { Building: { buildingType: 2, tribe: 0, level: 1, built: 1 } });
+    const raised = entity(HOUSE, 6, 6, { Building: { buildingType: 2, look: 0, level: 1, built: 1 } });
     const next = scene(snapshotOf([raised, worker], 3), memo).find((item) => item.ref === HOUSE);
     expect(next).not.toBe(first);
     expect(next?.level).toBe(1);

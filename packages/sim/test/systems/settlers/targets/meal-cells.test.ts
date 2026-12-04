@@ -6,7 +6,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { ONE, positionOfNode, Simulation } from '../../../../src/index.js';
 import { ACCEPT_ALL } from '../../../../src/systems/settlers/targets/cell-index.js';
 import { mealCells } from '../../../../src/systems/settlers/targets/meal-cells.js';
-import { retribeHouse, standingHouse } from '../../../fixtures/buildings.js';
+import { retribeHouse, retypeHouse, standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
@@ -130,7 +130,7 @@ describe('meal index maintenance', () => {
     expect(nearest()?.entity).toBe(bush);
     retribeHouse(sim.content, sim.world.mut(store, Building), 1);
     expect(nearest()?.entity).toBe(store);
-    sim.world.mut(store, Building).buildingType = OTHER_STORE;
+    retypeHouse(sim.content, sim.world.mut(store, Building), OTHER_STORE);
     expect(nearest()?.entity).toBe(bush);
     sim.world.remove(store, Building);
     expect(nearest()?.entity).toBe(bush);

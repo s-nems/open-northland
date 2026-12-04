@@ -360,7 +360,7 @@ function homeOrders(
       free > 0;
       free--
     ) {
-      const tribe = houseNationOf(world.get(house, Building));
+      const tribe = houseNationOf(ctx.content, world.get(house, Building));
       const woman = takeBest(women, at, TOWN_HIRE_RADIUS_POINTS, (e) =>
         world.get(e, Settler).tribe === tribe ? 0 : null,
       );

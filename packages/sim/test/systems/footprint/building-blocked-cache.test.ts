@@ -20,7 +20,7 @@ import {
 import { buildingBlockedLayer } from '../../../src/systems/footprint/building-blocked-cache.js';
 import { walkBlockMask } from '../../../src/systems/footprint/walk-block-mask.js';
 import { buildingBlockedCells, constructionSystem } from '../../../src/systems/index.js';
-import { standingHouse } from '../../fixtures/buildings.js';
+import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -75,14 +75,14 @@ describe('buildingBlockedCells memo', () => {
     });
     buildingBlockedCells(sim.world, ctxOf(sim), terrainOf(sim));
     // Defeating the readonly view is the bug the verifier exists to catch: no value-generation bump.
-    (sim.world.get(home, Building) as { buildingType: number }).buildingType = HOME_L;
+    retypeHouse(sim.content, sim.world.get(home, Building) as { buildingType: number; look: number }, HOME_L);
     expect(sim.world.verifyCaches().join('\n')).toContain('buildingBlockedCells');
     // Logged construction progress on another building leaves the verifier armed.
     sim.world.mut(other, Building).built = HALF;
     expect(sim.world.verifyCaches().join('\n')).toContain('buildingBlockedCells');
 
     // The same write through the seam - logged, so the next read rebuilds.
-    sim.world.mut(home, Building).buildingType = HOME_L;
+    retypeHouse(sim.content, sim.world.mut(home, Building), HOME_L);
     buildingBlockedCells(sim.world, ctxOf(sim), terrainOf(sim));
     expect(sim.world.verifyCaches()).toEqual([]);
   });
@@ -179,7 +179,7 @@ describe('building cells index', () => {
     expect(buildingBlockedCells(sim.world, ctxOf(sim), terrain).has(terrain.nodeAt(10, 10))).toBe(true);
     sim.world.destroy(other);
     expect(buildingBlockedCells(sim.world, ctxOf(sim), terrain).has(terrain.nodeAt(10, 10))).toBe(false);
-    sim.world.mut(home, Building).buildingType = HOME_L;
+    retypeHouse(sim.content, sim.world.mut(home, Building), HOME_L);
     buildingBlockedCells(sim.world, ctxOf(sim), terrain);
     expect(sim.world.verifyCaches()).toEqual([]);
   });

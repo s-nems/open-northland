@@ -61,9 +61,9 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
   // The original's carrier vanishes into the house for an exchange with a completed store (observation),
   // so it is kept pooled but not drawn for the atomic's duration. A pile, flag, or site is not enterable.
   it('hides a settler mid-exchange inside a completed building, but not at a ground pile or a site', () => {
-    const building = entity(10, 2, 2, { Building: { buildingType: 1, tribe: 1, built: ONE, level: 0 } });
+    const building = entity(10, 2, 2, { Building: { buildingType: 1, look: 1, built: ONE, level: 0 } });
     const site = entity(11, 4, 4, {
-      Building: { buildingType: 1, tribe: 1, built: ONE / 2, level: 0 },
+      Building: { buildingType: 1, look: 1, built: ONE / 2, level: 0 },
       UnderConstruction: {},
     });
     const pile = entity(12, 6, 6, { Stockpile: { amounts: [[1, 2]] } });
@@ -104,7 +104,7 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
     const withCart = { HaulingCart: { vehicle: 20 } };
     const scene = collectSpriteScene(
       snapshotOf([
-        entity(10, 2, 2, { Building: { buildingType: 1, tribe: 1, built: ONE, level: 0 } }),
+        entity(10, 2, 2, { Building: { buildingType: 1, look: 1, built: ONE, level: 0 } }),
         entity(12, 6, 6, { Stockpile: { amounts: [[1, 2]] } }),
         acting(1, { kind: 'equip', from: 10, goodType: 1, group: 'weapon', slot: 0 }),
         acting(2, { kind: 'unequip', group: 'weapon', slot: 0, sink: 10 }),
@@ -123,7 +123,7 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
   });
 
   it('opens the door of the buildings named open, on one item per building while it holds', () => {
-    const house = entity(10, 2, 2, { Building: { buildingType: 1, tribe: 1, built: ONE, level: 0 } });
+    const house = entity(10, 2, 2, { Building: { buildingType: 1, look: 1, built: ONE, level: 0 } });
     const snapshot = snapshotOf([house]);
     const doorOf = (openDoors?: ReadonlySet<number>) =>
       collectSpriteScene(snapshot, { openDoors }).items.find((d) => d.ref === 10);
@@ -145,7 +145,7 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
   it('hides a settler RESTING inside its workplace (waiting between chores), keeping it live', () => {
     const scene = collectSpriteScene(
       snapshotOf([
-        entity(10, 2, 2, { Building: { buildingType: 1, tribe: 1, built: ONE, level: 0 } }),
+        entity(10, 2, 2, { Building: { buildingType: 1, look: 1, built: ONE, level: 0 } }),
         entity(1, 2, 2, { Settler: { tribe: 0 }, Resting: { at: 10 } }),
         entity(2, 3, 3, { Settler: { tribe: 0 } }),
       ]),
@@ -174,7 +174,7 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
     // idle anyway: a stale PathFollow reads `moving`, and a live pickup atomic reads `acting` and drags
     // its atomicId/elapsed along.
     const entities = [
-      entity(10, 2, 2, { Building: { buildingType: 1, tribe: 1, built: ONE, level: 0 } }),
+      entity(10, 2, 2, { Building: { buildingType: 1, look: 1, built: ONE, level: 0 } }),
       entity(1, 2, 2, { Settler: { tribe: 0 }, Resting: { at: 10 }, PathFollow: {} }),
       entity(2, 2, 2, {
         Settler: { tribe: 0 },
@@ -225,7 +225,7 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
   // because it also narrows `liveRefs`, which a reconcile would read as deaths.
   describe('onlyRefs narrows the emit while the pre-scans still read the whole snapshot', () => {
     const storeScene = snapshotOf([
-      entity(10, 2, 2, { Building: { buildingType: 1, tribe: 1, built: ONE, level: 0 } }),
+      entity(10, 2, 2, { Building: { buildingType: 1, look: 1, built: ONE, level: 0 } }),
       entity(1, 2, 2, {
         Settler: { tribe: 0 },
         CurrentAtomic: { effect: { kind: 'pickup', from: 10, goodType: 1, amount: 1 } },
@@ -322,7 +322,7 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
 
   it('portraitRef keeps its indoor subject, tagged portraitOnly + frozen (a still standing pose)', () => {
     const snapshot = snapshotOf([
-      entity(10, 2, 2, { Building: { buildingType: 1, tribe: 1, built: ONE, level: 0 } }),
+      entity(10, 2, 2, { Building: { buildingType: 1, look: 1, built: ONE, level: 0 } }),
       entity(1, 2, 2, { Settler: { tribe: 0 }, Resting: { at: 10 } }), // waiting inside its workplace
     ]);
     // Control: the indoor settler is normally hidden.
@@ -338,7 +338,7 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
     const near = tileToScreen(40, 40);
     const viewport = { minX: near.x - 10, maxX: near.x + 10, minY: near.y - 10, maxY: near.y + 10 };
     const snapshot = snapshotOf([
-      entity(10, 2, 2, { Building: { buildingType: 1, tribe: 1, built: ONE, level: 0 } }),
+      entity(10, 2, 2, { Building: { buildingType: 1, look: 1, built: ONE, level: 0 } }),
       entity(1, 2, 2, { Settler: { tribe: 0 }, Resting: { at: 10 } }),
     ]);
     // Control: both are off screen, and the subject alone would be force-drawn as the frozen figure.

@@ -120,7 +120,7 @@ function world(tick: number, w: World = {}): WorldSnapshot {
         components: {
           Owner: { player: w.owner ?? LOCAL },
           Position: { x: 5 * ONE, y: 5 * ONE },
-          Building: { buildingType: w.buildingType ?? POTTERY, tribe: 1, built: ONE, level: 0 },
+          Building: { buildingType: w.buildingType ?? POTTERY, built: ONE, level: 0 },
           ...(w.producing === true
             ? { Production: { cycles: [{ elapsed: 1, duration: 180, goodType: POT }] } }
             : {}),

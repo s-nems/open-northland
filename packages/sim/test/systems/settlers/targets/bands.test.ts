@@ -24,7 +24,7 @@ import {
   storeYieldsGood,
 } from '../../../../src/systems/settlers/targets/index.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
-import { standingHouse } from '../../../fixtures/buildings.js';
+import { retypeHouse, standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../../fixtures/terrain.js';
@@ -135,7 +135,7 @@ describe('TargetBands.holding - the band a producer fetches a missing input from
       seeded: new Map(),
     });
     const sawmill = hqAt(sim, 11, 1, 5);
-    sim.world.mut(sawmill, Building).buildingType = SAWMILL;
+    retypeHouse(sim.content, sim.world.mut(sawmill, Building), SAWMILL);
     setStockAmount(sim.world, sawmill, PLANK, 3);
 
     const stores = [plain, site, upgrade, sawmill];

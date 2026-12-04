@@ -11,7 +11,7 @@ import {
   WELL_REACH_NODES,
 } from '../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
-import { placing } from '../../../fixtures/buildings.js';
+import { placedType, placing, typedPlacement } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   aiSim,
@@ -26,6 +26,9 @@ import {
   VIKING,
   WELL_TYPE,
 } from '../support.js';
+
+/** The fixture content, whose look rows every placement here names. */
+const AI_CONTENT = aiContent();
 
 /** The build order's material gates: an upgrade that would idle the only maker of its own bill goods or
  *  of its output, and the brewery's second well. */
@@ -325,8 +328,11 @@ describe('build order - material gates', () => {
     }
 
     it('skips the second well while the first stands beside the brewery, or no brewery stands', () => {
-      expect(brewerySeat(BREWERY.x + 4)).toMatchObject({ kind: 'placeBuilding', buildingType: MILL_TYPE });
-      expect(brewerySeat(BREWERY.x + 4, false)).toMatchObject({
+      expect(typedPlacement(AI_CONTENT, brewerySeat(BREWERY.x + 4))).toMatchObject({
+        kind: 'placeBuilding',
+        buildingType: MILL_TYPE,
+      });
+      expect(typedPlacement(AI_CONTENT, brewerySeat(BREWERY.x + 4, false))).toMatchObject({
         kind: 'placeBuilding',
         buildingType: MILL_TYPE,
       });
@@ -335,7 +341,7 @@ describe('build order - material gates', () => {
     it('raises a second well beside the brewery when the first stands farther off', () => {
       const well = brewerySeat(BREWERY.x - 3 * WELL_REACH_NODES);
       if (well?.kind !== 'placeBuilding') throw new Error('expected a well placement');
-      expect(well.buildingType).toBe(WELL_TYPE);
+      expect(placedType(AI_CONTENT, well)).toBe(WELL_TYPE);
       expect(Math.abs(well.x - BREWERY.x) + Math.abs(well.y - BREWERY.y)).toBeLessThan(WELL_REACH_NODES);
     });
   });

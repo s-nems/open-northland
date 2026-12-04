@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { Simulation } from '../../../src/index.js';
 import type { MissionGoalOp, MissionResultOp } from '../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF, SUPPORTED_GOALS, SUPPORTED_RESULTS } from '../../../src/systems/missions/index.js';
+import { houseRef } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import { LOAD_PASS } from './support.js';
@@ -200,7 +201,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   SetHouse: {
     opcode: 'SetHouse',
     player: 0,
-    houseName: { typeId: 1, tribe: 1 },
+    houseName: houseRef(testContent(), 1, 1),
     level: 0,
     built: true,
     point: POINT,

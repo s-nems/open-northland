@@ -90,8 +90,8 @@ export interface MapAiAttackGroupRecord {
 
 /** One building the seat stood with on its first turn: what the handler raises again once it is gone. */
 export interface MapAiHouseRecord {
-  buildingType: number;
-  tribe: number;
+  /** The look it stood as, a row of `content.buildingLooks`. */
+  look: number;
   /** The anchor's half-cell node. */
   hx: number;
   hy: number;

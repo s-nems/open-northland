@@ -45,7 +45,7 @@ function sealedDoors(sim: Simulation, mapId: string): string[] {
       }
     }
     if (seen.size < OPEN_FLOOD_NODES)
-      sealed.push(`${mapId} ${type.id} tribe ${systems.houseNationOf(building)} door ${x},${y}`);
+      sealed.push(`${mapId} ${type.id} tribe ${systems.houseNationOf(sim.content, building)} door ${x},${y}`);
   }
   return sealed;
 }

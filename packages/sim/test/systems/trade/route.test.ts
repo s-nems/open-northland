@@ -42,7 +42,7 @@ import { TRADE_CART_HOUSE_DISTANCE, unloadTraderHold } from '../../../src/system
 import { attachToVehicle, boardRider } from '../../../src/systems/vehicles/crew.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { tradeVehicleStock } from '../../../src/systems/vehicles/stock.js';
-import { standingHouse } from '../../fixtures/buildings.js';
+import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { economyContent } from '../../fixtures/content/economy.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
@@ -443,7 +443,7 @@ describe('a trader between its own houses', () => {
   it('carts bread marked into a house that keeps only food, as food and up to the ceiling', () => {
     const sim = newSim();
     const kitchen = houseAt(sim, NEAR_X, HUMAN);
-    sim.world.mut(kitchen, Building).buildingType = KITCHEN;
+    retypeHouse(sim.content, sim.world.mut(kitchen, Building), KITCHEN);
     setStockAmount(sim.world, kitchen, BREAD, LOAVES);
     const far = houseAt(sim, FAR_X, HUMAN);
     const trader = traderAt(sim, NEAR_X);
@@ -719,7 +719,7 @@ describe('a trader between its own houses', () => {
     const sim = newSim();
     const own = houseAt(sim, NEAR_X, HUMAN);
     const temple = houseAt(sim, MIDDLE_X, HUMAN);
-    sim.world.mut(temple, Building).buildingType = TEMPLE;
+    retypeHouse(sim.content, sim.world.mut(temple, Building), TEMPLE);
     const site = houseAt(sim, FAR_X, HUMAN);
     sim.world.mut(site, Building).built = fx.fromInt(0);
     const trader = traderOnFoot(sim, NEAR_X);
@@ -1338,7 +1338,7 @@ describe("a computer seat's trade house", () => {
   function partnerWorld(buildingType: number): { sim: Simulation; home: Entity; post: Entity } {
     const sim = newSim();
     const post = houseAt(sim, FAR_X, NEIGHBOUR, [], TRADING_POST_ID);
-    sim.world.mut(post, Building).buildingType = buildingType;
+    retypeHouse(sim.content, sim.world.mut(post, Building), buildingType);
     sim.enqueueSetup({ kind: 'setAiControl', player: NEIGHBOUR, enabled: true, mapAiEnabled: true });
     sim.enqueueSetup({
       kind: 'addTradeAgreement',

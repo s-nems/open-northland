@@ -14,7 +14,7 @@ import {
 import type { MissionPass } from '../../../src/systems/missions/pass.js';
 import { setScriptedHouseLevel } from '../../../src/systems/missions/results/houses.js';
 import { layRoad } from '../../../src/systems/roads/index.js';
-import { placing } from '../../fixtures/buildings.js';
+import { placing, retypeHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
@@ -246,7 +246,7 @@ describe('upgrade ground in wall and road answers', () => {
 
   it('drops the growth once the building stands at its top tier', () => {
     const { sim, growing } = grownSim();
-    sim.world.mut(growing, Building).buildingType = GROWN_HUT;
+    retypeHouse(sim.content, sim.world.mut(growing, Building), GROWN_HUT);
     expect(reserveNodes(sim.roadSiteAnswer(AREA))).toEqual([]);
     expect(sim.world.verifyCaches()).toEqual([]);
   });

@@ -231,14 +231,13 @@ function mountAdminPanel(
 }
 
 /** Every building type with a body to stand but a workshop's hidden vehicle site, in the language's
- *  alphabetical order, with each tribe's record and its top level: a wonder stands finished on its top
- *  stage, the look its placement ghost and Knowledge picture show. */
+ *  alphabetical order, with each tribe that has a record of it. */
 function standingBuildings(host: SessionHost): BuildingEntry[] {
-  const topLevels = new Map<number, Map<number, number>>();
+  const recordTribes = new Map<number, Set<number>>();
   for (const row of host.content.buildingBobs) {
-    const byTribe = topLevels.get(row.typeId) ?? new Map<number, number>();
-    byTribe.set(row.tribeId, Math.max(byTribe.get(row.tribeId) ?? row.level, row.level));
-    topLevels.set(row.typeId, byTribe);
+    const tribes = recordTribes.get(row.typeId) ?? new Set<number>();
+    tribes.add(row.tribeId);
+    recordTribes.set(row.typeId, tribes);
   }
   const lang = currentLocale();
   const labels = buildingLabelsFromContent(host.content, lang);
@@ -248,9 +247,7 @@ function standingBuildings(host: SessionHost): BuildingEntry[] {
     .map((b) => ({
       typeId: b.typeId,
       label: labels.get(b.typeId) ?? b.id,
-      records: [...(topLevels.get(b.typeId) ?? [])]
-        .map(([tribe, topLevel]) => ({ tribe, topLevel }))
-        .sort((x, y) => x.tribe - y.tribe),
+      records: [...(recordTribes.get(b.typeId) ?? [])].sort((x, y) => x - y).map((tribe) => ({ tribe })),
     }))
     .sort((a, b) => compare(a.label, b.label) || a.typeId - b.typeId);
 }

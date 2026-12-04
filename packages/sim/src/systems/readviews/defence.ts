@@ -5,8 +5,8 @@ import { isFighterJob, isScoutJob } from './jobs.js';
 /** The house bow of `tribe` - the extracted `weapons.ini` type 20 (`jobtype 6`, the civilian base trade),
  *  or undefined when the content declares none, in which case a shelter holds its people without firing.
  *  The building fires it, not a trade, so it binds by weapon id, not the `(tribe, job)` class lookup. */
-export function houseBow(content: ContentSet, tribe: number): WeaponType | undefined {
-  return contentIndex(content).houseBowByTribe.get(tribe);
+export function houseBow(content: ContentSet, tribe: number | undefined): WeaponType | undefined {
+  return tribe === undefined ? undefined : contentIndex(content).houseBowByTribe.get(tribe);
 }
 
 /** How many civilians a building type shelters in defence mode (`BuildingType.shelterCapacity`), `0` for a

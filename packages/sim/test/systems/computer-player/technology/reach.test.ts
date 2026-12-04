@@ -8,6 +8,7 @@ import {
   buildOrderModule,
   entryStatuses,
 } from '../../../../src/systems/computer-player/index.js';
+import { typedPlacement } from '../../../fixtures/buildings.js';
 import {
   aiSim,
   ctxOf,
@@ -53,11 +54,16 @@ describe('technology reach', () => {
     // The mill waits on the miller a farmer could earn: its home waits behind it, the other line acts.
     expect(decide({ lines: [bread], priority: ['bread'] })).toBeUndefined();
     expect(
-      decide({ lines: [bread, { id: 'homes', steps: [WELL_STEP] }], priority: ['bread', 'homes'] }),
+      typedPlacement(
+        content,
+        decide({ lines: [bread, { id: 'homes', steps: [WELL_STEP] }], priority: ['bread', 'homes'] }),
+      ),
     ).toMatchObject({ buildingType: WELL_TYPE });
     // A miller the map bans never comes: the mill is skipped and the line goes on.
     banMiller(sim);
-    expect(decide({ lines: [bread], priority: ['bread'] })).toMatchObject({ buildingType: HOME_TYPE });
+    expect(typedPlacement(content, decide({ lines: [bread], priority: ['bread'] }))).toMatchObject({
+      buildingType: HOME_TYPE,
+    });
   });
 });
 

@@ -65,7 +65,7 @@ const settler = (id: number, jobType: number, extra: Record<string, unknown> = {
 const house = (type: number): Ent => ({
   id: BUILDING,
   components: {
-    Building: { buildingType: type, tribe: 1, built: ONE, level: 0 },
+    Building: { buildingType: type, built: ONE, level: 0 },
     Owner: { player: HUMAN_PLAYER },
     Position: { x: 4 * ONE, y: 4 * ONE },
   },

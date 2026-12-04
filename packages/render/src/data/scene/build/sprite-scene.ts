@@ -36,7 +36,7 @@ import {
 } from '../settler-pose.js';
 import { signpostLinkIds } from '../signpost-boards.js';
 import { isIndoorSettler, targetPositionsOf } from '../snapshot-index.js';
-import { classify, readPosition, vehicleDrawTile } from '../snapshot-readers/index.js';
+import { type BuildingArtOf, classify, readPosition, vehicleDrawTile } from '../snapshot-readers/index.js';
 import { pushEffectItems, pushGhostItems } from './collect-fields.js';
 import { CullAnchors } from './cull-anchors.js';
 import type { SpriteDepthOrder } from './depth-order.js';
@@ -120,6 +120,8 @@ export interface SpriteSceneOptions {
   /** The indoor craft choreography. A worker whose `(tribe, job, action)` it does not choreograph - or
    *  every worker, when it is absent - stays hidden inside its house. */
   readonly inHousePrograms?: InHouseProgramLookup | undefined;
+  /** The art key of a building's look; absent, a building draws no tribe's art. */
+  readonly buildingArt?: BuildingArtOf | undefined;
   /** Source-authored home anchors and the resolved looping flame effect. */
   readonly holyFire?: HolyFireLookup | undefined;
   /** The measured firing posts garrison shots leave from. */
@@ -401,6 +403,7 @@ function collectScene(
     insetRefs,
     playerColourOf,
     inHousePrograms,
+    buildingArt,
     holyFire,
     firingPosts,
     shotShapes,
@@ -420,7 +423,8 @@ function collectScene(
     elevation,
     playerColourOf,
     palisades: palisadeLayoutOf(snapshot, elevation),
-    launch: { snapshot, posts: firingPosts, shapes: shotShapes, held: incremental?.launches },
+    buildingArt,
+    launch: { snapshot, posts: firingPosts, shapes: shotShapes, held: incremental?.launches, buildingArt },
   };
   incremental?.launches.forgetLanded(snapshot);
 
@@ -542,7 +546,7 @@ function collectScene(
     // aboard: both stand still, as the vehicle carries a rider and plays no idle for it.
     else if (indoorSettler || aboard !== null) item.frozen = true;
     if (kind === 'building' && stagesEffects) {
-      const fire = holyFireOverlays(snapshot, entity.id, components, holyFire);
+      const fire = holyFireOverlays(snapshot, entity.id, components, holyFire, buildingArt);
       pushEffectItems(list, collected, item, fire, screen, tileX, tileY);
     }
     if (kind === 'vehicle' && item.portraitOnly !== true) {

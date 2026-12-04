@@ -59,7 +59,7 @@ import {
   visionRadiusForJob,
 } from '../../../src/systems/vision/index.js';
 import { allyVision } from '../../fixtures/allies.js';
-import { standingHouse } from '../../fixtures/buildings.js';
+import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
@@ -395,7 +395,7 @@ describe('stamp memo - a still eye stamps only what changed', () => {
     sim.run(1 + VISION_CADENCE_TICKS);
     // 13 cells (26 nodes) east: beyond a house's eye, inside a headquarters'.
     expect(rawState(sim, P0, 17, 2)).toBe(FOG_STATE.UNEXPLORED);
-    sim.world.mut(hall, Building).buildingType = HEADQUARTERS;
+    retypeHouse(sim.content, sim.world.mut(hall, Building), HEADQUARTERS);
     sim.run(VISION_CADENCE_TICKS);
     expect(rawState(sim, P0, 17, 2)).toBe(FOG_STATE.VISIBLE);
     expect(sim.world.verifyCaches()).toEqual([]);

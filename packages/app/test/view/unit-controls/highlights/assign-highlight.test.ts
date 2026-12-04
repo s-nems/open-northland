@@ -119,7 +119,7 @@ describe('a building still under construction', () => {
       {
         id: 2,
         components: {
-          Building: { buildingType: MINT, tribe: PRIMARY_TRIBE },
+          Building: { buildingType: MINT },
           UnderConstruction: { labor: 0 },
           Owner: { player: HUMAN_PLAYER },
         },
@@ -153,7 +153,7 @@ describe('a workplace pick armed for a group', () => {
   const mint = (id: number, typeId = MINT): Ent => ({
     id,
     components: {
-      Building: { buildingType: typeId, tribe: PRIMARY_TRIBE },
+      Building: { buildingType: typeId },
       Owner: { player: HUMAN_PLAYER },
     },
   });

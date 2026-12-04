@@ -39,7 +39,7 @@ import {
 } from '../../../../src/systems/computer-player/military/deadline.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
-import { placing } from '../../../fixtures/buildings.js';
+import { placedType, placing, typedPlacement } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
@@ -92,11 +92,10 @@ describe('build-order tower and store coverage', () => {
 
   /** The defence circle a fixture tower throws from `(x, y)`. */
   const towerCircle = (x: number, y: number) => {
-    const circle = defenceCircleOf(
-      ctxOf(aiSim()),
-      { buildingType: TOWER_TYPE, tribe: VIKING },
-      { hx: x, hy: y },
-    );
+    const circle = defenceCircleOf(ctxOf(aiSim()), placing(aiContent(), TOWER_TYPE, VIKING), {
+      hx: x,
+      hy: y,
+    });
     if (circle === null) throw new Error('setup: the fixture tower has no defence circle');
     return circle;
   };
@@ -120,7 +119,7 @@ describe('build-order tower and store coverage', () => {
     sim.step();
     const order = [...coverage.run(sim.world, ctxOf(sim), SEAT)][0];
     if (order?.kind !== 'placeBuilding') throw new Error('expected a tower placement');
-    expect(order.buildingType).toBe(TOWER_TYPE);
+    expect(placedType(sim.content, order)).toBe(TOWER_TYPE);
     expect(order.underConstruction).toBe(true);
     expect(hexDistanceBetween(order.x, order.y, FAR.x, FAR.y)).toBeLessThanOrEqual(
       towerCircle(order.x, order.y).radius,
@@ -447,12 +446,21 @@ describe('build-order tower and store coverage', () => {
     // A seat outside a lobby peace plans for the assumed one; before it the ring waits.
     expect(act(0)).toBeUndefined();
     const due = Math.max(ASSUMED_PEACE_TICKS, LATE_GAME_FROM_TICKS);
-    expect(act(due)).toMatchObject({ kind: 'placeBuilding', buildingType: TOWER_TYPE });
-    expect(act(due)).toMatchObject({ kind: 'placeBuilding', buildingType: TOWER_TYPE });
+    expect(typedPlacement(sim.content, act(due))).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: TOWER_TYPE,
+    });
+    expect(typedPlacement(sim.content, act(due))).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: TOWER_TYPE,
+    });
     // A third home still lies uncovered, but the ring keeps to its two sites until one stands.
     expect(act(due)).toBeUndefined();
     completeSites(sim);
-    expect(act(due)).toMatchObject({ kind: 'placeBuilding', buildingType: TOWER_TYPE });
+    expect(typedPlacement(sim.content, act(due))).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: TOWER_TYPE,
+    });
   });
 
   it('never counts the defence wall (shared kind, different id) as a covering tower', () => {
@@ -477,7 +485,7 @@ describe('build-order tower and store coverage', () => {
     // The wall shares kind 'tower' but is not in the tower id allowlist - the home stays uncovered.
     const order = [...coverage.run(sim.world, ctxOf(sim), SEAT)][0];
     if (order?.kind !== 'placeBuilding') throw new Error('expected a tower placement despite the wall');
-    expect(order.buildingType).toBe(TOWER_TYPE);
+    expect(placedType(sim.content, order)).toBe(TOWER_TYPE);
   });
 
   describe('store coverage', () => {
@@ -524,7 +532,7 @@ describe('build-order tower and store coverage', () => {
       sim.step();
       const order = next(sim);
       if (order?.kind !== 'placeBuilding') throw new Error('expected a warehouse placement');
-      expect(order.buildingType).toBe(STOCK_TOP_TYPE);
+      expect(placedType(sim.content, order)).toBe(STOCK_TOP_TYPE);
       expect(withinNodeRadius(order.x, order.y, FAR.x, FAR.y, radius)).toBe(true);
       // Not beside the HQ, itself a store: the new circle starts where the HQ's ends.
       expect(withinNodeRadius(HQ_X, HQ_Y, order.x, order.y, radius)).toBe(false);

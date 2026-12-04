@@ -31,7 +31,7 @@ import {
   stampResourceFootprintData,
   workFlagPlacementBlocks,
 } from '../../../src/systems/index.js';
-import { standingHouse } from '../../fixtures/buildings.js';
+import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { HQ, HUT, mappedSim, terrainOf, VIKING } from './building-placement/support.js';
 
@@ -185,7 +185,7 @@ describe('workFlagPlacementBlocks incremental state', () => {
 
     // The tier-adoption write: an in-place `buildingType` swap. HQ is footprint-less (anchor-only),
     // HUT carries a wider family body, so the swap must move cells.
-    sim.world.mut(site, Building).buildingType = HUT;
+    retypeHouse(sim.content, sim.world.mut(site, Building), HUT);
     const after = blocksOf(sim);
     expect(after.size).toBeGreaterThan(sizeBefore); // the wider body landed - the swap was not skipped
     expect(sim.world.verifyCaches()).toEqual([]);
@@ -204,7 +204,7 @@ describe('workFlagPlacementBlocks incremental state', () => {
     const before = blocksOf(sim);
     const sizeBefore = before.size;
     for (let i = 0; i <= GENERATION_JOURNAL_LIMIT; i++) sim.world.mut(site, Building).built = fx.fromInt(0);
-    sim.world.mut(site, Building).buildingType = HUT;
+    retypeHouse(sim.content, sim.world.mut(site, Building), HUT);
     const after = blocksOf(sim);
     expect(after.size).toBeGreaterThan(sizeBefore);
     expect(sim.world.verifyCaches()).toEqual([]);
@@ -224,7 +224,7 @@ describe('workFlagPlacementBlocks incremental state', () => {
     const before = blocksOf(sim);
     expect(before.has(terrain.nodeAt(8, 8))).toBe(true);
 
-    sim.world.mut(site, Building).buildingType = HUT;
+    retypeHouse(sim.content, sim.world.mut(site, Building), HUT);
     sim.world.destroy(site);
     const after = blocksOf(sim);
     expect(after.has(terrain.nodeAt(8, 8))).toBe(false);
@@ -245,8 +245,8 @@ describe('workFlagPlacementBlocks incremental state', () => {
     const before = blocksOf(sim);
     const sizeBefore = before.size;
 
-    sim.world.mut(site, Building).buildingType = HUT;
-    sim.world.mut(site, Building).buildingType = HQ;
+    retypeHouse(sim.content, sim.world.mut(site, Building), HUT);
+    retypeHouse(sim.content, sim.world.mut(site, Building), HQ);
     const after = blocksOf(sim);
     expect(after.size).toBe(sizeBefore); // net-zero swap leaves the held cells untouched
     expect(after.has(terrain.nodeAt(8, 8))).toBe(true);

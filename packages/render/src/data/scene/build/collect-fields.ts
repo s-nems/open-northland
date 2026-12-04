@@ -10,6 +10,7 @@ import { type LaunchContext, shotLookOf } from '../projectiles/launch.js';
 import { SIGNPOST_BOARD_FRAMES, signpostBoardSteps, signpostBoards } from '../signpost-boards.js';
 import {
   assignStaticFields,
+  type BuildingArtOf,
   copyStaticFields,
   readAtomicClipTicks,
   readAtomicDuration,
@@ -110,8 +111,9 @@ export function assignSettlerFields(
 export function assignBuildingFields(
   item: MutableDrawItem,
   components: Readonly<Record<string, unknown>>,
+  buildingArt: BuildingArtOf | undefined,
 ): void {
-  assignStaticFields(item, 'building', components);
+  assignStaticFields(item, 'building', components, buildingArt);
   const upgradePct = readUpgradePct(components);
   if (upgradePct !== undefined) item.upgradePct = upgradePct;
   const upgradeTypeId = readUpgradeTypeId(components);

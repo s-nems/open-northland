@@ -1,4 +1,3 @@
-import type { AuthoredJoinRows } from '@open-northland/data';
 import { type GameSession, NO_RULE_OVERRIDES, type SessionSeat } from '@open-northland/lockstep';
 import {
   components,
@@ -12,7 +11,13 @@ import { nationOf } from '../../../../sim/test/fixtures/buildings.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { seatFlows } from '../../../src/game/match/seat-flows.js';
-import { seatedMissions, seatTribeRemap, sessionMapScript } from '../../../src/game/match/seat-tribes.js';
+import {
+  type SeatTribeRows,
+  seatedMissions,
+  seatTribeRemap,
+  sessionMapScript,
+} from '../../../src/game/match/seat-tribes.js';
+import type { AuthoredWorldRows } from '../../../src/game/world/authored-houses.js';
 import { worldTribes } from '../../../src/game/world-tribes.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
 import { loweredScript } from '../../support/lowered-script.js';
@@ -51,14 +56,41 @@ const seat = (player: number, tribe?: number): SessionSeat => ({
   ...(tribe === undefined ? {} : { tribe }),
 });
 
-const rows: AuthoredJoinRows = {
+/** The authored viking barracks pair, a viking ship the saracens draw no art for, and the saracen
+ *  barracks. */
+const LOOKS = [
+  ...(AUTHORED_ROWS.buildingLooks ?? []),
+  { set: 'viking', typeId: SHIP, record: { tribeId: VIKING, editName: 'viking ship' }, stageLevels: [0] },
+  {
+    set: 'saracen',
+    typeId: BARRACKS,
+    record: { tribeId: SARACEN, editName: 'saracen barracks' },
+    stageLevels: [0],
+  },
+];
+const lookOf = (set: string, typeId: number): number =>
+  LOOKS.findIndex((look) => look.set === set && look.typeId === typeId);
+const VIKING_BARRACKS = lookOf('viking', BARRACKS);
+const VIKING_SHIP = lookOf('viking', SHIP);
+const SARACEN_BARRACKS = lookOf('saracen', BARRACKS);
+
+/** The two nations and the set each builds from. */
+const TRIBES = [
+  { typeId: VIKING, id: 'viking', buildingSet: 'viking' },
+  { typeId: SARACEN, id: 'saracen', buildingSet: 'saracen' },
+];
+
+const rows: AuthoredWorldRows & SeatTribeRows = {
   ...AUTHORED_ROWS,
   buildingBobs: [
     ...(AUTHORED_ROWS.buildingBobs ?? []),
     { editName: 'saracen barracks', level: 0, typeId: BARRACKS, tribeId: SARACEN },
     { editName: 'viking ship', level: 0, typeId: SHIP, tribeId: VIKING },
   ],
-  tribes: [...(AUTHORED_ROWS.tribes ?? []), { typeId: SARACEN, id: 'saracen' }],
+  buildings: [...(AUTHORED_ROWS.buildings ?? []), { typeId: SHIP, id: 'ship', kind: 'workplace' }],
+  buildingSets: [...(AUTHORED_ROWS.buildingSets ?? []), { id: 'saracen', nation: SARACEN }],
+  buildingLooks: LOOKS,
+  tribes: TRIBES,
   jobs: [...(AUTHORED_ROWS.jobs ?? []), { typeId: HERO_BJARNI, id: 'hero_sword_bjarni' }],
 };
 
@@ -123,8 +155,8 @@ describe('seatTribeRemap', () => {
   });
 
   it('keeps a building type the chosen civilization has no graphics for', () => {
-    expect(remap.building(own, BARRACKS, VIKING)).toBe(SARACEN);
-    expect(remap.building(own, SHIP, VIKING)).toBe(VIKING);
+    expect(remap.building(own, VIKING_BARRACKS)).toBe(SARACEN_BARRACKS);
+    expect(remap.building(own, VIKING_SHIP)).toBe(VIKING_SHIP);
   });
 
   it('keeps a handed building type the chosen civilization stands on other footprint cells', () => {
@@ -141,19 +173,15 @@ describe('seatTribeRemap', () => {
     const withSaracenShift = (shift: number) =>
       seatTribeRemap(seatFlows({ seats: [seat(0, SARACEN), seat(2), mapAi(3), mapAi(4)] }, staged), {
         ...rows,
-        buildings: [
-          {
-            typeId: BARRACKS,
-            footprint: footprint(0),
-            tribeVariants: [
-              { tribe: SARACEN, footprint: { ...footprint(shift), blocked: cells(shift).reverse() } },
-            ],
-          },
-        ],
+        buildingLooks: LOOKS.map((look, index) =>
+          index === SARACEN_BARRACKS
+            ? { ...look, footprint: { ...footprint(shift), blocked: cells(shift).reverse() } }
+            : { ...look, footprint: footprint(0) },
+        ),
       });
-    expect(withSaracenShift(0).building(staging, BARRACKS, VIKING)).toBe(SARACEN);
-    expect(withSaracenShift(1).building(staging, BARRACKS, VIKING)).toBe(VIKING);
-    expect(withSaracenShift(1).building(own, BARRACKS, VIKING)).toBe(SARACEN);
+    expect(withSaracenShift(0).building(staging, VIKING_BARRACKS)).toBe(SARACEN_BARRACKS);
+    expect(withSaracenShift(1).building(staging, VIKING_BARRACKS)).toBe(VIKING_BARRACKS);
+    expect(withSaracenShift(1).building(own, VIKING_BARRACKS)).toBe(SARACEN_BARRACKS);
   });
 
   it('spawns what reaches the seat as the chosen people, and carries the seat for the handover net', () => {
@@ -167,10 +195,10 @@ describe('seatTribeRemap', () => {
       humanId,
       behaviour: 0,
     });
-    const house = (typeId: number): MissionResultOp => ({
+    const house = (look: number): MissionResultOp => ({
       opcode: 'SetHouse',
       player: 0,
-      houseName: { typeId, tribe: VIKING },
+      houseName: { look, stage: 0 },
       level: 0,
       built: true,
       point,
@@ -186,8 +214,8 @@ describe('seatTribeRemap', () => {
           results: [
             { opcode: 'AllowJob', player: 0, tribe: VIKING, job: BUILDER },
             { opcode: 'AllowJob', player: 2, tribe: FRANK, job: BUILDER },
-            house(BARRACKS),
-            house(SHIP),
+            house(VIKING_BARRACKS),
+            house(VIKING_SHIP),
             human(0, VIKING),
             {
               opcode: 'SetHumanX',
@@ -222,8 +250,8 @@ describe('seatTribeRemap', () => {
       [
         SARACEN,
         FRANK,
-        { typeId: BARRACKS, tribe: SARACEN },
-        { typeId: SHIP, tribe: VIKING },
+        { look: SARACEN_BARRACKS, stage: 0 },
+        { look: VIKING_SHIP, stage: 0 },
         SARACEN,
         VIKING,
         SARACEN,

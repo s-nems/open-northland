@@ -5,6 +5,7 @@ import type { Command } from '../../../../../src/core/commands/index.js';
 import type { BuildOrderEntry } from '../../../../../src/systems/computer-player/index.js';
 import { buildOrderModule } from '../../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placedType } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   aiSim,
@@ -39,7 +40,7 @@ function threeTierBakeries(): ContentSet {
   );
 }
 
-function placedType(
+function placedTier(
   steps: readonly BuildOrderEntry[],
   ban?: number,
   content: ContentSet = aiContent(),
@@ -55,28 +56,28 @@ function placedType(
     SEAT,
   );
   const placed = commands.find((c) => c.kind === 'placeBuilding');
-  return placed?.kind === 'placeBuilding' ? placed.buildingType : undefined;
+  return placed?.kind === 'placeBuilding' ? placedType(content, placed) : undefined;
 }
 
 describe('a placement raises the highest tier the seat may', () => {
   const bakery: BuildOrderEntry = { kind: 'place', building: 'work_bakery_00', count: 1 };
 
   it('places the enabled upper tier outright, the lower one while the upper is locked', () => {
-    expect(placedType([bakery])).toBe(BAKERY_TOP_TYPE);
-    expect(placedType([bakery], BAKERY_TOP_TYPE)).toBe(BAKERY_TYPE);
+    expect(placedTier([bakery])).toBe(BAKERY_TOP_TYPE);
+    expect(placedTier([bakery], BAKERY_TOP_TYPE)).toBe(BAKERY_TYPE);
   });
 
   it('stays below the step cap', () => {
-    expect(placedType([{ ...bakery, belowTier: 'work_bakery_01' }])).toBe(BAKERY_TYPE);
+    expect(placedTier([{ ...bakery, belowTier: 'work_bakery_01' }])).toBe(BAKERY_TYPE);
   });
 
   it('never jumps a locked tier of the chain', () => {
     const content = threeTierBakeries();
-    expect(placedType([bakery], undefined, content)).toBe(BAKERY_THIRD_TYPE);
-    expect(placedType([bakery], BAKERY_TOP_TYPE, content)).toBe(BAKERY_TYPE);
+    expect(placedTier([bakery], undefined, content)).toBe(BAKERY_THIRD_TYPE);
+    expect(placedTier([bakery], BAKERY_TOP_TYPE, content)).toBe(BAKERY_TYPE);
   });
 
   it("keeps a home step at its own tier, the housing lane's to pace", () => {
-    expect(placedType([{ kind: 'place', building: 'home_level_00', count: 1 }])).toBe(HOME_TYPE);
+    expect(placedTier([{ kind: 'place', building: 'home_level_00', count: 1 }])).toBe(HOME_TYPE);
   });
 });

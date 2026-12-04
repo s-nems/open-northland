@@ -316,7 +316,7 @@ describe('directAudio one-shots', () => {
       entity: entity(7),
       player: 0,
       buildingType: 2,
-      tribe: 1,
+      look: 1,
       built,
       ...(upgrading === true ? { upgrading } : {}),
       at: { hx: 11, hy: 10 },

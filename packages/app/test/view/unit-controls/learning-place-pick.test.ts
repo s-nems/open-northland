@@ -30,7 +30,7 @@ const COINS = 1;
 const house = (id: number, buildingType: number | undefined, x: number, standing: boolean): Ent => ({
   id,
   components: {
-    Building: { buildingType, tribe: TRIBE, built: standing ? ONE : fx.fromInt(0) },
+    Building: { buildingType, built: standing ? ONE : fx.fromInt(0) },
     Stockpile: { amounts: COIN === undefined ? [] : [[COIN, COINS]] },
     Position: { x: fx.fromInt(x), y: fx.fromInt(2) },
     Owner: { player: PLAYER },

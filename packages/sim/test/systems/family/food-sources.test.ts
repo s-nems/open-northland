@@ -18,7 +18,7 @@ import { foodSourcesOf } from '../../../src/systems/family/food-sources.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
 import { collectSupplyTally, setAccessibleStockAmount } from '../../../src/systems/stores/index.js';
-import { standingHouse } from '../../fixtures/buildings.js';
+import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -158,9 +158,9 @@ describe('foodSourcesOf', () => {
     expect(pick()).toMatchObject({ store: warehouse, goodType: FOOD });
     sim.world.mut(workshop, Stockpile).amounts.set(FOOD_EXTRA, 1);
     expect(pick()).toMatchObject({ store: workshop, goodType: FOOD_EXTRA });
-    sim.world.mut(workshop, Building).buildingType = WAREHOUSE;
+    retypeHouse(sim.content, sim.world.mut(workshop, Building), WAREHOUSE);
     expect(pick()).toMatchObject({ store: workshop, goodType: FOOD });
-    sim.world.mut(workshop, Building).buildingType = processor;
+    retypeHouse(sim.content, sim.world.mut(workshop, Building), processor);
     expect(pick()).toMatchObject({ store: workshop, goodType: FOOD_EXTRA });
     expect(sim.world.verifyCaches()).toEqual([]);
   });
@@ -182,7 +182,7 @@ describe('foodSourcesOf', () => {
       seeded: new Map(),
     });
     sim.world.mut(warehouse, Stockpile).amounts.clear(); // the build hold, now empty
-    sim.world.mut(home, Building).buildingType = WAREHOUSE;
+    retypeHouse(sim.content, sim.world.mut(home, Building), WAREHOUSE);
     expect(foodSourcesOf(sim.world, sim.content).candidates).toEqual([home, warehouse]);
     expect(sim.world.verifyCaches()).toEqual([]);
   });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HouseLandscapeOverlays, MissionCampaign, missionRecords } from '../../../../src/components/index.js';
 import type { Simulation } from '../../../../src/index.js';
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
+import { houseRef } from '../../../fixtures/buildings.js';
 import {
   firingMission,
   firingSim,
@@ -22,7 +23,7 @@ const HOUSE_ID = 17;
 const SET_HOUSE: MissionResultOp = {
   opcode: 'SetHouse',
   player: 0,
-  houseName: { typeId: HUT, tribe: VIKING },
+  houseName: houseRef(houseContent(), HUT, VIKING),
   level: 0,
   built: true,
   point: POINT,

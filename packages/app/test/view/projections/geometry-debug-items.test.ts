@@ -1,4 +1,4 @@
-import { fx, nodeOfPosition, systems } from '@open-northland/sim';
+import { fx, nodeOfPosition } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   buildingSetFingerprint,
@@ -56,20 +56,21 @@ describe('computeGeometryDebugItems', () => {
   });
 
   it("reads the geometry of the building's own house", () => {
-    const SARACEN = 4;
-    const nations: (number | undefined)[] = [];
+    /** A look of type 7 the content would hold for another nation's house. */
+    const SARACEN_LOOK = 12;
+    const looks: (number | undefined)[] = [];
     const saracenHouse: Ent = {
       id: 1,
       components: {
-        Building: { buildingType: 7, tribe: SARACEN },
+        Building: { buildingType: 7, look: SARACEN_LOOK },
         Position: { x: fx.fromInt(4), y: fx.fromInt(4) },
       },
     };
     computeGeometryDebugItems(snapshotOf([saracenHouse]), (typeId, house) => {
-      nations.push(house === undefined ? undefined : systems.houseNationOf(house));
+      looks.push(house?.look);
       return geometryOf(typeId, house);
     });
-    expect(nations).toEqual([SARACEN]);
+    expect(looks).toEqual([SARACEN_LOOK]);
   });
 
   it('skips non-building entities', () => {

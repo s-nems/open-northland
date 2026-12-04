@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildScene } from '../../../src/index.js';
-import { entity, FLAT_3x2, snapshotOf } from '../../support/fixtures.js';
+import { entity, FLAT_3x2, snapshotOf, TRIBE_LOOKS } from '../../support/fixtures.js';
 
 describe('buildScene - projection, depth order & classification', () => {
   it('emits one tile per cell, in row-major order, carrying its landscape typeId', () => {
@@ -99,10 +99,12 @@ describe('buildScene - projection, depth order & classification', () => {
     const SARACEN = 4;
     const scene = buildScene(
       snapshotOf([
-        entity(1, 0, 0, { Building: { buildingType: 6, tribe: SARACEN } }),
+        entity(1, 0, 0, { Building: { buildingType: 6, look: SARACEN } }),
         entity(2, 1, 1, { Resource: { goodType: 1 } }),
       ]),
       FLAT_3x2,
+      undefined,
+      TRIBE_LOOKS,
     );
     const house = scene.find((d) => d.kind === 'building');
     expect(house?.typeId).toBe(6);

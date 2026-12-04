@@ -18,7 +18,7 @@ const WORLD: WorldSnapshot = {
       id: 1,
       components: {
         Position: positionOfNode(HOUSE_AT.hx, HOUSE_AT.hy),
-        Building: { buildingType: 5, tribe: 1, built: 1, level: 0 },
+        Building: { buildingType: 5, built: 1, level: 0 },
         Owner: { player: 0 },
       },
     },

@@ -42,7 +42,7 @@ function store(
   return {
     id,
     components: {
-      Building: { tribe, buildingType: 0, built: 1 },
+      Building: { look: tribe, buildingType: 0, built: 1 },
       Stockpile: { amounts },
       Owner: { player },
     },
@@ -112,7 +112,7 @@ function groundPile(
 function neutralStore(id: number, amounts: readonly [number, number][]): WorldSnapshot['entities'][number] {
   return {
     id,
-    components: { Building: { tribe: VIKING, buildingType: 0, built: 1 }, Stockpile: { amounts } },
+    components: { Building: { look: VIKING, buildingType: 0, built: 1 }, Stockpile: { amounts } },
   };
 }
 

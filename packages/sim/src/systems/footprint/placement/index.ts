@@ -7,6 +7,7 @@ export { placementBlockerVersion } from './blockers.js';
 export {
   canPlaceBuilding,
   canPlacePalisadeAnchor,
+  lookPlacementProbe,
   type PlacementProbe,
   placementProbe,
 } from './building.js';

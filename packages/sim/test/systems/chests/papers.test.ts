@@ -249,7 +249,7 @@ describe('placing with a paper', () => {
     expect(amounts.has(PLANK)).toBe(false);
   });
 
-  it('stands the house record the seat chose for the named house, and no record it is not offered', () => {
+  it('stands the look the seat chose for the named house, and no look only maps place', () => {
     const sim = fresh(contentWithHall());
     sim.enqueueSetup({ kind: 'grantPaper', player: P0, paper: sawmillPaper });
     sim.enqueueSetup({ kind: 'grantPaper', player: P0, paper: sawmillPaper });
@@ -265,11 +265,12 @@ describe('placing with a paper', () => {
         }),
       );
     place(4, SAWMILL_HALL);
-    // Neither a name the type has no body of its own for, nor a record only maps place, is offered.
-    place(8, 'viking sawmill');
+    // A look only maps place is not offered.
     place(12, SAWMILL_RUIN);
     sim.step();
-    expect(buildings(sim).map((e) => sim.world.get(e, Building).record)).toEqual([SAWMILL_HALL]);
+    expect(buildings(sim).map((e) => sim.world.get(e, Building).look)).toEqual([
+      placing(sim.content, SAWMILL, VIKING, SAWMILL_HALL).look,
+    ]);
     expect(sim.papers(P0)).toEqual([sawmillPaper, sawmillPaper]);
   });
 });

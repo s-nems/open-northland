@@ -103,6 +103,8 @@ export {
   visibleTileRange,
 } from './data/projection/index.js';
 export {
+  type BuildingArtKey,
+  type BuildingArtOf,
   buildScene,
   buildSpriteScene,
   type ChimneyLookup,

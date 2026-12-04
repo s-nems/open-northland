@@ -67,7 +67,7 @@ const building = (buildingType: number, state: BuildingState, coins = PLENTY_OF_
   id: BUILDING,
   components: {
     Stockpile: { amounts: [[COIN, coins]] },
-    Building: { buildingType, tribe: 1, built: state === 'foundation' ? 0 : ONE, level: 0 },
+    Building: { buildingType, built: state === 'foundation' ? 0 : ONE, level: 0 },
     Owner: { player: HUMAN_PLAYER },
     Position: { x: 4 * ONE, y: 4 * ONE },
     ...(state === 'foundation' ? { UnderConstruction: { labor: 0 } } : {}),

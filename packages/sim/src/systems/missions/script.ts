@@ -9,15 +9,13 @@ export const MISSION_HOUSE_NAME_FIELD = 'houseName';
 export const MISSION_LANDSCAPE_NAME_FIELD = 'landscape';
 
 /**
- * A resolved house-instance name. One building typeId recurs across civilizations - 45 of the 54
- * shipped types belong to five tribes each - so the type alone never says whose house it is, and the
- * join hands the pair down rather than letting a placement guess.
+ * A resolved house-instance name: the look the line names, a row of `content.buildingLooks`, and the
+ * stage it stands at. One building typeId recurs across civilizations, so the type alone never says
+ * whose house it is; the look does.
  */
 export interface MissionHouseRef {
-  readonly typeId: number;
-  readonly tribe: number;
-  /** The house record the name joined, which may stand on a footprint of its own. */
-  readonly record?: string;
+  readonly look: number;
+  readonly stage: number;
 }
 
 /**

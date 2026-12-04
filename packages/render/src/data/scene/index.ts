@@ -58,7 +58,12 @@ export {
   roadShardOf,
   siegeShotsOf,
 } from './snapshot-index.js';
-export { depositVisualLevel, vehicleDrawTile } from './snapshot-readers/index.js';
+export {
+  type BuildingArtKey,
+  type BuildingArtOf,
+  depositVisualLevel,
+  vehicleDrawTile,
+} from './snapshot-readers/index.js';
 export type { HouseBodyOf } from './temple-glow.js';
 export {
   buildScene,

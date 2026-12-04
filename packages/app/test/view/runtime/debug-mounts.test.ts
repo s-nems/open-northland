@@ -96,7 +96,7 @@ it('mounts no tools where world edits are off', () => {
   debug.dispose();
 });
 
-it("offers each building with every tribe's record at its top level, by ascending tribe", () => {
+it('offers each building with every tribe that has a record of it, by ascending tribe', () => {
   const WONDER = 900;
   const HALL = 901;
   const SHIP = 902;
@@ -124,15 +124,8 @@ it("offers each building with every tribe's record at its top level, by ascendin
   tileOf('test_wonder')?.click();
   tileOf('test_hall')?.click();
   expect(enterStanding.mock.calls.map(([structure]) => structure)).toEqual([
-    { kind: 'building', typeId: WONDER, records: [{ tribe: WONDER_TRIBE, topLevel: 3 }] },
-    {
-      kind: 'building',
-      typeId: HALL,
-      records: [
-        { tribe: PRIMARY_TRIBE, topLevel: 0 },
-        { tribe: FRANK, topLevel: 1 },
-      ],
-    },
+    { kind: 'building', typeId: WONDER, records: [{ tribe: WONDER_TRIBE }] },
+    { kind: 'building', typeId: HALL, records: [{ tribe: PRIMARY_TRIBE }, { tribe: FRANK }] },
   ]);
   debug.dispose();
 });

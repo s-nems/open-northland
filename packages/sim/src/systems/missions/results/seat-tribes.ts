@@ -1,5 +1,6 @@
-import { buildingHitpointsFor, sameBuildingFootprintCells } from '@open-northland/data';
+import { type BuildingFootprint, sameFootprintCells as sameCellsOf } from '@open-northland/data';
 import { Building, ownerOf, Person, Settler, setSettlerTribe, Vehicle } from '../../../components/index.js';
+import { buildLook, lookById } from '../../../core/content-index/looks.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { resizeUnitHealth } from '../../lifecycle/unit-health.js';
@@ -24,10 +25,11 @@ export function withOwners(world: World, entities: readonly Entity[]): readonly 
  * that still carries the seat's authored people takes the chosen people, as the build would have
  * moved it. A hero keeps his people, and so does a thing that came from another re-tribed seat
  * carrying that seat's choice. A thing the seat already held was not handed: a repeated handover
- * leaves it as the build or the handover that delivered it settled it. A house keeps its tribe when
- * the chosen people do not draw it or its footprint cells differ between the two, as the build keeps
- * it, so it is no correction; a converted house keeps its health fraction of the chosen people's hit
- * points.
+ * leaves it as the build or the handover that delivered it settled it. A house of the seat's authored
+ * nation takes the look the chosen nation builds its type as; it keeps its look when the chosen people
+ * do not draw the type or the two looks stand on different footprint cells, as the build keeps it, so it
+ * is no correction. A house of a set every nation shares never moves. A converted house keeps its health
+ * fraction of the chosen look's hit points.
  */
 export function retribeHanded(
   pass: MissionPass,
@@ -81,20 +83,23 @@ function retribe(
     return true;
   }
   const building = world.tryGet(e, Building);
-  if (building === undefined || !ours(building.tribe)) return false;
-  const type = contentIndex(ctx.content).buildings.get(building.buildingType);
-  if (
-    type === undefined ||
-    !seat.drawnBuildings.includes(building.buildingType) ||
-    !sameBuildingFootprintCells(type, seat.authored, seat.chosen, building.record)
-  )
+  if (building === undefined) return false;
+  const tables = contentIndex(ctx.content).looks;
+  const look = lookById(tables, building.look);
+  // A house of a set every nation shares is no people's, so it never moves.
+  if (look?.nation === undefined || !ours(look.nation) || !seat.drawnBuildings.includes(look.typeId)) {
     return false;
-  const converted = world.mut(e, Building);
-  converted.tribe = seat.chosen;
-  converted.record = undefined; // the record is the authored people's
-
-  const previous = ruledBuildingPool(world, buildingHitpointsFor(type, seat.authored));
-  const next = ruledBuildingPool(world, buildingHitpointsFor(type, seat.chosen));
+  }
+  const chosen = buildLook(tables, seat.chosen, look.typeId);
+  if (chosen === undefined || !sameFootprintCells(look.footprint, chosen.footprint)) return false;
+  world.mut(e, Building).look = chosen.id;
+  const previous = ruledBuildingPool(world, look.hitpoints);
+  const next = ruledBuildingPool(world, chosen.hitpoints);
   if (previous !== undefined && next !== undefined) resizeUnitHealth(world, e, previous, next);
   return true;
+}
+
+/** Whether two footprints stand on the same cells, two absent ones included. */
+function sameFootprintCells(a: BuildingFootprint | undefined, b: BuildingFootprint | undefined): boolean {
+  return a === undefined || b === undefined ? a === b : sameCellsOf(a, b);
 }

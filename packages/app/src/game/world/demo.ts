@@ -79,9 +79,17 @@ export function runDemoWorld(seed: number, ticks: number, options: DemoWorldOpti
     return c;
   };
   const own = options.owner !== undefined ? { owner: options.owner } : {};
+  const house = (typeId: number) =>
+    ({
+      kind: 'building',
+      ...systems.placingHouse(sim.content, typeId, PRIMARY_TRIBE),
+      stage: 0,
+      typeId,
+      tribe: PRIMARY_TRIBE,
+    }) as const;
   enqueuePlacements(sim, [
-    { kind: 'building', typeId: BUILDING_HEADQUARTERS, tribe: PRIMARY_TRIBE, ...cellAt(0), ...own },
-    { kind: 'building', typeId: BUILDING_JOINERY, tribe: PRIMARY_TRIBE, ...cellAt(1), ...own },
+    { ...house(BUILDING_HEADQUARTERS), ...cellAt(0), ...own },
+    { ...house(BUILDING_JOINERY), ...cellAt(1), ...own },
     { kind: 'human', jobType: JOB_COLLECTOR, tribe: PRIMARY_TRIBE, ...cellAt(2), ...own },
     { kind: 'human', jobType: JOB_CARRIER, tribe: PRIMARY_TRIBE, ...cellAt(3), ...own },
   ]);

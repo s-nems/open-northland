@@ -158,11 +158,15 @@ The hygiene suite enforces the import and nondeterminism boundary. Normal change
 | `map-escalation` | a map's modules (`ctx.mapModules`): the siege's attacks spawned at a keep, sea landings, an attack's aim past a fallen headquarters, the growing guard, gear steps, lost catapults raised again, the fortress's builders, carting porters and tower archers kept up |
 | `readviews` | content read views shared across systems |
 
-A rule that depends on which house a building stands as (its footprint, hit points, nation) reads it
-through the accessors of `systems/readviews/house.ts` and `systems/footprint/geometry.ts`, never through
-the `Building` fields; only placement, the destroyed event, a script's re-placement and the seat-tribe
-handover write or copy those fields. A literal outside the sim names a house through `placingHouse` (a
-command, a probe) or `standingHouse` (a component).
+A building stands as a look, a row of `content.buildingLooks`; it carries no tribe. A rule that depends
+on which house a building stands as (its footprint, hit points, stages, nation) reads it through the
+accessors of `systems/readviews/house.ts` and `systems/footprint/geometry.ts`, never through the
+`Building` fields; only placement, the destroyed event, a script's re-placement and the seat-tribe
+handover write or copy those fields. The look's set nation answers the house's own rules (permission,
+bow, in-house programs, the recipe gate while no worker is bound); a house of a set every nation shares
+answers to the nations of its owner. The worker's tribe answers a yard's vehicle and equipping. A literal
+outside the sim names a house through `placingHouse` (a command, a probe) or `standingHouse` (a
+component).
 
 `test/` mirrors `src/`: system tests live in `test/systems/<system>/` and its subfolders (a
 `missions/results/` executor's test sits in `test/systems/missions/results/`), a large suite splits into

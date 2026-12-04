@@ -140,7 +140,7 @@ export const HQ_Y = 16;
 /** How far east of the HQ a building first stands outside the HQ's defence circle, so a tower ring wants
  *  a tower for it. */
 export const PAST_HQ_DEFENCE_DX =
-  (shelterFireRadius(aiContent(), { buildingType: HQ_TYPE, tribe: VIKING }, HQ_X, HQ_Y) ?? 0) + 1;
+  (shelterFireRadius(aiContent(), placing(aiContent(), HQ_TYPE, VIKING), HQ_X, HQ_Y) ?? 0) + 1;
 
 /** A build order of one line holding `steps` in order: the executor's rules within a line, with no other
  *  line competing for the sites. */

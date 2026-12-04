@@ -43,7 +43,7 @@ const WORLD = snapshotOf([
   {
     id: HUT,
     components: {
-      Building: { buildingType: hutType, tribe: TRIBE, built: ONE },
+      Building: { buildingType: hutType, built: ONE },
       Position: { x: fx.fromInt(2), y: fx.fromInt(2) },
       Owner: { player: PLAYER },
     },
@@ -51,7 +51,7 @@ const WORLD = snapshotOf([
   {
     id: HOME,
     components: {
-      Building: { buildingType: homeType, tribe: TRIBE, built: ONE },
+      Building: { buildingType: homeType, built: ONE },
       Position: { x: fx.fromInt(4), y: fx.fromInt(4) },
       Owner: { player: PLAYER },
     },

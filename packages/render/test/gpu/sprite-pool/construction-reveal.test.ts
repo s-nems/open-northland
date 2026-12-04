@@ -8,7 +8,7 @@ import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.j
 import { damageScaffoldLayers } from '../../../src/gpu/sprite-pool/layers/building.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import type { SpriteAtlas, SpriteSheet } from '../../../src/index.js';
-import { entity, snapshotOf } from '../../support/fixtures.js';
+import { entity, snapshotOf, TRIBE_LOOKS } from '../../support/fixtures.js';
 
 /**
  * The stage set and the per-pixel reveal must ride one eased progress value. Selecting which stages draw
@@ -108,7 +108,15 @@ describe('damage uses construction back walls without a finished facade', () => 
 describe('SpritePool - construction stages track the eased reveal, not the raw sim built', () => {
   it('keeps the scaffold stage drawn when built jumps past its window in one frame', () => {
     const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheet);
+    const pool = new SpritePool(
+      layer,
+      new TextureCache(),
+      sheet,
+      undefined,
+      undefined,
+      undefined,
+      TRIBE_LOOKS,
+    );
 
     // A first sighting initialises the reveal straight to 55%, so both stages draw.
     pool.reconcile(poolFrame(snapshotOf([site(55)])));
@@ -121,7 +129,15 @@ describe('SpritePool - construction stages track the eased reveal, not the raw s
 
   it('keeps the scaffold under the revealing body past its own window, and it comes down at completion', () => {
     const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheet);
+    const pool = new SpritePool(
+      layer,
+      new TextureCache(),
+      sheet,
+      undefined,
+      undefined,
+      undefined,
+      TRIBE_LOOKS,
+    );
     pool.reconcile(poolFrame(snapshotOf([site(55)])));
 
     // Held past the scaffold's 60% window: the body (bob 70) is stacked above it and its window runs to
@@ -151,7 +167,15 @@ describe('SpritePool - a paused site keeps easing', () => {
 describe('SpritePool - a rising site retains its broad-phase bounds', () => {
   it('stamps the same bounds at 0% as when nearly complete', () => {
     const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheet);
+    const pool = new SpritePool(
+      layer,
+      new TextureCache(),
+      sheet,
+      undefined,
+      undefined,
+      undefined,
+      TRIBE_LOOKS,
+    );
 
     // The bounds stay stable; pixel picking separately rejects unrevealed parts of the frame.
     pool.reconcile(poolFrame(snapshotOf([site(0)])));
@@ -169,7 +193,15 @@ describe('SpritePool - a rising site retains its broad-phase bounds', () => {
 describe('SpritePool - an upgrade site reveals the next tier from its upgradePct, not full-frame', () => {
   it('hides the next-tier overlay at 0% (the fake source is not bakeable, so the crop fallback decides)', () => {
     const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheet);
+    const pool = new SpritePool(
+      layer,
+      new TextureCache(),
+      sheet,
+      undefined,
+      undefined,
+      undefined,
+      TRIBE_LOOKS,
+    );
 
     // An upgrade's progress rides `upgradePct`; builtPct is undefined for an Upgrading building. Missing
     // that, the overlay draws its full frame and the next tier pops in instantly.
@@ -201,7 +233,15 @@ describe('SpritePool - an upgrade site reveals the next tier from its upgradePct
       },
     };
     const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), scaffoldSheet);
+    const pool = new SpritePool(
+      layer,
+      new TextureCache(),
+      scaffoldSheet,
+      undefined,
+      undefined,
+      undefined,
+      TRIBE_LOOKS,
+    );
     const upgrade = entity(1, 0, 0, {
       Building: { buildingType: 13, built: Math.round((50 * SIM_ONE) / 100) },
       UnderConstruction: {},
@@ -254,7 +294,7 @@ describe('SpritePool - a tribe without upgrade rows rebuilds its next tier over 
   };
   function frankUpgrade(pct: number): ReturnType<typeof entity> {
     return entity(1, 0, 0, {
-      Building: { buildingType: 13, tribe: FRANK, built: Math.round((pct * SIM_ONE) / 100) },
+      Building: { buildingType: 13, look: FRANK, built: Math.round((pct * SIM_ONE) / 100) },
       UnderConstruction: {},
       Upgrading: { target: NEXT_TIER },
     });
@@ -268,7 +308,15 @@ describe('SpritePool - a tribe without upgrade rows rebuilds its next tier over 
 
   it('draws the scaffold and then the next-tier body over the old body, fading the old body at the end', () => {
     const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), rebuildSheet);
+    const pool = new SpritePool(
+      layer,
+      new TextureCache(),
+      rebuildSheet,
+      undefined,
+      undefined,
+      undefined,
+      TRIBE_LOOKS,
+    );
     for (let f = 0; f < 60; f++) pool.reconcile(poolFrame(snapshotOf([frankUpgrade(50)])));
     expect(visibleAlphas(layer)).toEqual([1, 1, 1]);
 

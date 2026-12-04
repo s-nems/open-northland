@@ -52,7 +52,7 @@ export function seatSpotAcceptor(
     terrain,
     player,
     buildingTypeId,
-    tribe,
+    { tribe },
     seatDepositKept(world, ctx, player),
     withinReach,
   );

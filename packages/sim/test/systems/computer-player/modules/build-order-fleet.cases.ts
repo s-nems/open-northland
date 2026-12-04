@@ -52,7 +52,7 @@ import { findVehicleSite } from '../../../../src/systems/footprint/index.js';
 import type { SystemContext } from '../../../../src/systems/index.js';
 import { createVehicle, removeVehicle } from '../../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
-import { placing } from '../../../fixtures/buildings.js';
+import { placedType, placing, typedPlacement } from '../../../fixtures/buildings.js';
 import { blankColony, editColony } from '../../../fixtures/colony-islands.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import {
@@ -77,6 +77,9 @@ import {
   WELL_TYPE,
   WOOD,
 } from '../support.js';
+
+/** The fixture content, whose look rows every placement here names. */
+const AI_CONTENT = aiContent();
 
 const ENEMY = SEAT + 1;
 const GRASS = 0;
@@ -426,7 +429,7 @@ describe('build order - the shore affinity', () => {
     const sim = world(map);
     const spot = first(sim, [shipJoinery]);
     if (spot?.kind !== 'placeBuilding') throw new Error('expected the ship joinery placement');
-    expect(spot.buildingType).toBe(JOINERY_03_TYPE);
+    expect(placedType(sim.content, spot)).toBe(JOINERY_03_TYPE);
     expect(spot.x).toBeLessThan(SEA_WEST);
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('mapped sim');
@@ -596,7 +599,7 @@ describe('build order - the top-tier joineries', () => {
     expect(first(sim, [heldCatapultJoinery])).toBeUndefined();
     const spot = first(sim, [catapultJoinery]);
     if (spot?.kind !== 'placeBuilding') throw new Error('expected the catapult joinery placement');
-    expect(spot.buildingType).toBe(JOINERY_03_TYPE);
+    expect(placedType(sim.content, spot)).toBe(JOINERY_03_TYPE);
     expect(withinNodeRadius(BARRACKS_AT.x, BARRACKS_AT.y, spot.x, spot.y, BESIDE_BARRACKS_NODES)).toBe(true);
   });
 
@@ -650,12 +653,15 @@ describe('build order - the druid wells', () => {
   it('raises a well beside a druid hut with none in reach', () => {
     const command = druidSeat(DRUID_AT.x - 3 * WELL_REACH_NODES);
     if (command?.kind !== 'placeBuilding') throw new Error('expected a well placement');
-    expect(command.buildingType).toBe(WELL_TYPE);
+    expect(placedType(AI_CONTENT, command)).toBe(WELL_TYPE);
     expect(withinNodeRadius(DRUID_AT.x, DRUID_AT.y, command.x, command.y, WELL_REACH_NODES)).toBe(true);
   });
 
   it('skips the well while one stands beside the druid hut', () => {
-    expect(druidSeat(DRUID_AT.x + 4)).toMatchObject({ kind: 'placeBuilding', buildingType: MILL_TYPE });
+    expect(typedPlacement(fleetContent(), druidSeat(DRUID_AT.x + 4))).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: MILL_TYPE,
+    });
   });
 });
 

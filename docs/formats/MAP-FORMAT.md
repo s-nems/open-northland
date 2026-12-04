@@ -1237,8 +1237,8 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    attachment rows (role 1 home, 2 work). Groups become mission object ids plus name, palette and trade
    rows. A building row keeps its four identity fields, `stage` explicit; the world build resolves
    them to one look of the pack (`buildingLooks`, `packages/data/src/building-looks.ts`) and hands the
-   simulation the look's house type, its record and tribe, and the record level of the stage. A
-   `spawnBuilding` line lowers to the same look and level. A person lowers to the tribe and the job
+   simulation that look's row and the stage. A `spawnBuilding` line lowers to the same look and
+   stage. A person lowers to the tribe and the job
    his identity is played as (`peopleIndex().played`): the tribe he names or his seat's, a soldier's
    job by his weapon, and his `equipment` without it. A person his people does not offer lowers by his
    identity as a ban does; the loader refuses him on any map but a converted original. A monster

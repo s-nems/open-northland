@@ -1,5 +1,6 @@
 import {
   type BuildingFootprint,
+  type BuildingType,
   buildingFootprintFor,
   type ContentSet,
   type FootprintCell,
@@ -7,6 +8,7 @@ import {
 } from '@open-northland/data';
 import { landscapeEditState } from '../../../components/landscape.js';
 import { bioGroundWaived } from '../../../components/rules.js';
+import type { LookEntry } from '../../../core/content-index/looks.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { World } from '../../../ecs/world.js';
 import type { TerrainGraph } from '../../../nav/terrain/index.js';
@@ -198,6 +200,27 @@ export function placementProbe(
 ): PlacementProbe {
   const building = contentIndex(content).buildings.get(buildingType);
   const footprint = building === undefined ? undefined : buildingFootprintFor(building, tribe, record);
+  return footprintProbe(world, content, terrain, building, footprint);
+}
+
+/** {@link placementProbe} for a house standing as `look`, on the look's footprint. */
+export function lookPlacementProbe(
+  world: World,
+  content: ContentSet,
+  terrain: TerrainGraph,
+  look: LookEntry,
+): PlacementProbe {
+  const building = contentIndex(content).buildings.get(look.typeId);
+  return footprintProbe(world, content, terrain, building, look.footprint);
+}
+
+function footprintProbe(
+  world: World,
+  content: ContentSet,
+  terrain: TerrainGraph,
+  building: BuildingType | undefined,
+  footprint: BuildingFootprint | undefined,
+): PlacementProbe {
   const buildOnBioPattern = needsBioGround(world, building?.buildOnBioPattern);
   if (footprint === undefined) {
     return { canPlace: (x, y) => canPlaceWithoutFootprint(world, terrain, buildOnBioPattern, x, y) };

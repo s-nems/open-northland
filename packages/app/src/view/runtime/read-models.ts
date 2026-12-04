@@ -6,7 +6,13 @@ import { buildingSignAnchorsFor } from '../../content/building-gfx/index.js';
 import { loadIr } from '../../content/ir/load.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { workerRoleOf } from '../../game/sandbox/index.js';
-import { buildingTypeOf, houseArtOf, houseFootprintIn, houseOf } from '../../game/snapshot/index.js';
+import {
+  buildingTypeOf,
+  type HouseLooks,
+  houseArtOf,
+  houseFootprintIn,
+  houseOf,
+} from '../../game/snapshot/index.js';
 import type { ViewerSeat } from '../../game/viewer-seat.js';
 import type { WorldTribes } from '../../game/world-tribes.js';
 import { goodName } from '../../i18n/index.js';
@@ -56,6 +62,7 @@ export interface ViewReadModelDeps {
  *  sign-post and garrison-mast anchors. */
 export function buildingModels(
   buildings: SessionHost['content']['buildings'],
+  looks: HouseLooks,
   ir: ContentIr | null,
   tribes: WorldTribes,
   authored?: BuildingTypeBinding['byEntity'],
@@ -72,7 +79,7 @@ export function buildingModels(
     const held = geometryCache.get(key);
     if (held !== undefined || geometryCache.has(key)) return held;
     const b = byType.get(typeId);
-    const geometry = b === undefined ? undefined : { id: b.id, footprint: houseFootprintIn(b, house) };
+    const geometry = b === undefined ? undefined : { id: b.id, footprint: houseFootprintIn(looks, house) };
     geometryCache.set(key, geometry);
     return geometry;
   };
@@ -84,12 +91,12 @@ export function buildingModels(
     if (held !== undefined || cache.has(key)) return held;
     const type = byType.get(typeId);
     const geometry = geometryOf(typeId, house);
-    const art = houseArtOf(house);
+    const art = houseArtOf(looks, house);
     // A house record the building stands as carries its own flag point, as an authored one does.
     const own =
-      art.record === undefined ? undefined : byRecord?.get(houseRecordKey(art.tribe, typeId, art.record));
+      art?.record === undefined ? undefined : byRecord?.get(houseRecordKey(art.tribe, typeId, art.record));
     const info =
-      type === undefined || geometry === undefined
+      type === undefined || geometry === undefined || art === undefined
         ? undefined
         : {
             ...geometry,
@@ -108,7 +115,7 @@ export function buildingModels(
       row === undefined ||
       house === undefined ||
       row.typeId !== typeId ||
-      row.tribe !== houseArtOf(house).tribe
+      row.tribe !== houseArtOf(looks, house)?.tribe
     ) {
       return canonicalInfoOf(typeId, house);
     }
@@ -154,6 +161,7 @@ export async function createViewReadModels(deps: ViewReadModelDeps): Promise<Vie
   const ir = await loadIr();
   const buildings = buildingModels(
     host.content.buildings,
+    host.content.buildingLooks,
     ir,
     deps.tribes,
     deps.authoredBuildings,

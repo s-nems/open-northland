@@ -5,6 +5,7 @@ import { assembleBuilding } from '../../../src/systems/command/placement.js';
 import { placeCarcass } from '../../../src/systems/economy/carcasses.js';
 import { canPlaceBuilding } from '../../../src/systems/index.js';
 import { resourcesAtNode } from '../../../src/systems/spatial/resources.js';
+import { lookBuiltBy } from '../../fixtures/buildings.js';
 import { CADAVER_ATOMIC, MEAT, TEST_HUT, VIKING } from './resource-footprint/content.js';
 import { ctxOf, mappedSim, placeResource, placeSettler, terrainOf } from './resource-footprint/support.js';
 
@@ -41,9 +42,7 @@ describe('a carcass under a building site', () => {
       killedBy: hunter,
     });
 
-    assembleBuilding(sim.world, ctxOf(sim), requiredHut(sim), {
-      buildingType: TEST_HUT,
-      tribe: VIKING,
+    assembleBuilding(sim.world, ctxOf(sim), requiredHut(sim), lookBuiltBy(sim.content, TEST_HUT, VIKING), {
       owner: undefined,
       missionId: undefined,
       x: AT.hx,

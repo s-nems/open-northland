@@ -1,4 +1,4 @@
-import { cellAnchorNode, components, systems } from '@open-northland/sim';
+import { cellAnchorNode, components, type Simulation, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { grassTerrain, VIKING } from '../../../src/catalog/buildings.js';
 import { JOB_BUILDER } from '../../../src/catalog/jobs.js';
@@ -11,6 +11,14 @@ const SCALE_PCT = 180;
 /** A dwelling, and the share of its hit points a map starts it with. */
 const HOME = 2;
 const CONDITION = 30;
+
+/** The authored fields of a viking home as the scene's content places it. */
+const home = (sim: Simulation) => ({
+  ...systems.placingHouse(sim.content, HOME, VIKING),
+  stage: 0,
+  typeId: HOME,
+  tribe: VIKING,
+});
 
 it("gives a placed person the map's own hit points and drawn size, and another his people's", () => {
   const boss = cellAnchorNode(3, 3);
@@ -49,14 +57,13 @@ it("starts a placed building at the map's condition, marked for its owner's buil
       enqueuePlacements(s, [
         {
           kind: 'building',
-          typeId: HOME,
-          tribe: VIKING,
+          ...home(s),
           x: hurt.hx,
           y: hurt.hy,
           owner: HUMAN_PLAYER,
           conditionPct: CONDITION,
         },
-        { kind: 'building', typeId: HOME, tribe: VIKING, x: whole.hx, y: whole.hy, owner: HUMAN_PLAYER },
+        { kind: 'building', ...home(s), x: whole.hx, y: whole.hy, owner: HUMAN_PLAYER },
       ]),
   });
   sim.step();

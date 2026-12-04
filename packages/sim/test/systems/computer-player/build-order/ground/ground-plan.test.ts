@@ -28,7 +28,7 @@ import { type BuildOrderEntry, buildOrderModule } from '../../../../../src/syste
 import { clearingAim } from '../../../../../src/systems/computer-player/workforce/collectors/index.js';
 import { razeBuilding } from '../../../../../src/systems/lifecycle/cleanup.js';
 import { resourcesAtNode } from '../../../../../src/systems/spatial/resources.js';
-import { placing } from '../../../../fixtures/buildings.js';
+import { placedType, placing } from '../../../../fixtures/buildings.js';
 import {
   BARRACKS_AND_HOME_END,
   BARRACKS_ZONE,
@@ -93,7 +93,9 @@ function reviewed(sim: Simulation, steps: readonly BuildOrderEntry[]): void {
 }
 
 function placesBarracks(sim: Simulation, steps: readonly BuildOrderEntry[]): boolean {
-  return decide(sim, steps).some((c) => c.kind === 'placeBuilding' && c.buildingType === BARRACKS_TYPE);
+  return decide(sim, steps).some(
+    (c) => c.kind === 'placeBuilding' && placedType(sim.content, c) === BARRACKS_TYPE,
+  );
 }
 
 describe('ground plan', () => {

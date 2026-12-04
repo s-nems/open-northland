@@ -43,7 +43,7 @@ function mountSurfaces() {
     strip,
     labelByType: new Map([[BUILDING_JOINERY, 'Joinery']]),
     enqueue: () => undefined,
-    houseToPlace: (typeId, tribe) => systems.placingHouse(content, typeId, tribe),
+    houseToPlace: (typeId, tribe) => ({ house: systems.placingHouse(content, typeId, tribe), topStage: 0 }),
     screenToTile: () => ({ col: 1, row: 1 }),
     canPlaceAt: () => true,
     tribe: VIKING,

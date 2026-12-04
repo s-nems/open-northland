@@ -8,7 +8,7 @@ import {
 } from '@open-northland/sim';
 import type { FogGhost, GhostSource } from '../../src/data/fog/index.js';
 import { ONE } from '../../src/data/projection/index.js';
-import type { SpriteState } from '../../src/data/scene/index.js';
+import type { BuildingArtOf, SpriteState } from '../../src/data/scene/index.js';
 import { lookupFrame, resolveSpriteBobId } from '../../src/data/sprites/index.js';
 import type { DrawnGeometry } from '../../src/gpu/sprite-pool/index.js';
 import type { AtlasFrame, DrawItem, SceneTerrain, SpriteAtlas, SpriteBindings } from '../../src/index.js';
@@ -17,6 +17,10 @@ import type { AtlasFrame, DrawItem, SceneTerrain, SpriteAtlas, SpriteBindings } 
  * Shared snapshot fixtures for the render tests. A `WorldSnapshot` is plain data with no class
  * instances or live Maps, so the tests hand-build one instead of spinning up a Simulation.
  */
+
+/** The building art the render tests draw by: a snapshot building's `look` is the tribe whose tables draw
+ *  it. */
+export const TRIBE_LOOKS: BuildingArtOf = (look) => ({ tribe: look });
 
 /** A {@link DrawItem} of the given kind at the origin (`ref 1`, depth 0), plus any extra fields a
  *  resolver test reads. */

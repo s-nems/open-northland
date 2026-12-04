@@ -76,7 +76,8 @@ function build(sim: Simulation): void {
 function finishedFrank(sim: Simulation, type: number): boolean {
   for (const e of sim.world.query(Building)) {
     const b = sim.world.get(e, Building);
-    if (b.buildingType === type && systems.houseNationOf(b) === FRANK && b.built >= ONE) return true;
+    if (b.buildingType === type && systems.houseNationOf(sim.content, b) === FRANK && b.built >= ONE)
+      return true;
   }
   return false;
 }

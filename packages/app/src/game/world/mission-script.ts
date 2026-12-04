@@ -57,7 +57,7 @@ export const MISSION_NAME_FIELDS: readonly (
 ];
 
 /** What a house the content has no look for loads as: both halves miss, like {@link UNRESOLVED_NAME}. */
-const UNRESOLVED_HOUSE: MissionHouseRef = { typeId: UNRESOLVED_NAME, tribe: UNRESOLVED_NAME };
+const UNRESOLVED_HOUSE: MissionHouseRef = { look: UNRESOLVED_NAME, stage: 0 };
 
 /** What a map's script cost on the way into the simulation, for one summary line in the log. */
 export interface MissionScriptJoin {
@@ -131,16 +131,13 @@ function resolveNames<T extends object>(
 }
 
 /**
- * A scripted house resolves the way a placed building does, by the look a lowered line names. The
- * house's tribe travels with the type, because one typeId belongs to several civilizations at once. A
- * house the content has no look for, and the bare name only an original's line spells, stand nothing.
+ * A scripted house resolves the way a placed building does, by the look a lowered line names, at the
+ * stage it names. A house the content has no look for, and the bare name only an original's line spells,
+ * stand nothing.
  */
 function resolveHouse(value: unknown, houses: AuthoredHouses, dropped: DropName): MissionHouseRef {
   const house = isLookRef(value) ? houses(value) : undefined;
-  if (house !== undefined) {
-    const { typeId, tribe, record } = house;
-    return { typeId, tribe, ...(record !== undefined ? { record } : {}) };
-  }
+  if (house !== undefined) return { look: house.look, stage: house.stage };
   dropped(isLookRef(value) ? lookName(value) : String(value));
   return UNRESOLVED_HOUSE;
 }

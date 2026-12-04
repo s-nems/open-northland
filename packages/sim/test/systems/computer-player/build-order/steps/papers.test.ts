@@ -3,7 +3,8 @@ import { addPaper, type Paper, setMapPermission } from '../../../../../src/compo
 import type { Command } from '../../../../../src/core/commands/index.js';
 import type { BuildOrderEntry } from '../../../../../src/systems/computer-player/index.js';
 import { buildOrderModule } from '../../../../../src/systems/computer-player/index.js';
-import { placing } from '../../../../fixtures/buildings.js';
+import { aiContent } from '../../../../fixtures/ai-content.js';
+import { placedType, placing, typedPlacement } from '../../../../fixtures/buildings.js';
 import {
   aiSim,
   BAKERY_TOP_TYPE,
@@ -20,6 +21,9 @@ import {
   STOCK_TYPE,
   VIKING,
 } from '../../support.js';
+
+/** The fixture content, whose look rows every placement here names. */
+const AI_CONTENT = aiContent();
 
 const BAKERY: BuildOrderEntry = { kind: 'place', building: 'work_bakery_00', count: 1 };
 const HOME: BuildOrderEntry = { kind: 'place', building: 'home_level_00', count: 1 };
@@ -57,30 +61,30 @@ describe('a computer seat spends the building papers it holds', () => {
   it('spends a paper naming the building its step raises', () => {
     const paper: Paper = { kind: 'placeHouse', param: BAKERY_TYPE };
     const placed = placement([BAKERY], [paper], BAKERY_TOP_TYPE);
-    expect(placed?.buildingType).toBe(BAKERY_TYPE);
+    expect(placedType(AI_CONTENT, placed)).toBe(BAKERY_TYPE);
     expect(placed?.paper).toEqual(paper);
   });
 
   it('raises the higher tier a paper names over the locked tier it would have chosen', () => {
     const paper: Paper = { kind: 'placeHouse', param: BAKERY_TOP_TYPE };
     const placed = placement([BAKERY], [paper], BAKERY_TOP_TYPE);
-    expect(placed?.buildingType).toBe(BAKERY_TOP_TYPE);
+    expect(placedType(AI_CONTENT, placed)).toBe(BAKERY_TOP_TYPE);
     expect(placed?.paper).toEqual(paper);
   });
 
   it('keeps a paper naming another building', () => {
     const placed = placement([BAKERY], [{ kind: 'placeHouse', param: HOME_TYPE }]);
-    expect(placed?.buildingType).toBe(BAKERY_TOP_TYPE);
+    expect(placedType(AI_CONTENT, placed)).toBe(BAKERY_TOP_TYPE);
     expect(placed?.paper).toBeUndefined();
   });
 
   // Every fixture tier costs the same, so the three-tier home chain holds the dearest merged bill.
   it('keeps an any-building paper for the dearest building its order raises', () => {
     const bakery = placement([BAKERY, HOME], [ANY]);
-    expect(bakery?.buildingType).toBe(BAKERY_TOP_TYPE);
+    expect(placedType(AI_CONTENT, bakery)).toBe(BAKERY_TOP_TYPE);
     expect(bakery?.paper).toBeUndefined();
     const home = placement([HOME], [ANY]);
-    expect(home?.buildingType).toBe(HOME_TOP_TYPE);
+    expect(placedType(AI_CONTENT, home)).toBe(HOME_TOP_TYPE);
     expect(home?.paper).toEqual(ANY);
   });
 
@@ -88,7 +92,7 @@ describe('a computer seat spends the building papers it holds', () => {
     const paper: Paper = { kind: 'placeHouse', param: BAKERY_TYPE };
     const held: BuildOrderEntry = { ...BAKERY, holdUntil: { kind: 'tick', tick: Number.MAX_SAFE_INTEGER } };
     const placed = placement([held], [paper], BAKERY_TYPE);
-    expect(placed?.buildingType).toBe(BAKERY_TYPE);
+    expect(placedType(AI_CONTENT, placed)).toBe(BAKERY_TYPE);
     expect(placed?.paper).toEqual(paper);
   });
 
@@ -96,14 +100,14 @@ describe('a computer seat spends the building papers it holds', () => {
     const paper: Paper = { kind: 'placeHouse', param: BAKERY_TYPE };
     const held: BuildOrderEntry = { ...BAKERY, holdUntil: { kind: 'tick', tick: Number.MAX_SAFE_INTEGER } };
     const placed = placement([HOME, held], [paper]);
-    expect(placed?.buildingType).not.toBe(BAKERY_TYPE);
+    expect(placedType(AI_CONTENT, placed)).not.toBe(BAKERY_TYPE);
     expect(placed?.paper).toBeUndefined();
   });
 
   it('walks past an unpapered step its line passes over while locked', () => {
     const paper: Paper = { kind: 'placeHouse', param: BAKERY_TYPE };
     const placed = placement([{ ...HOME, lockPasses: true }, BAKERY], [paper]);
-    expect(placed?.buildingType).toBe(BAKERY_TYPE);
+    expect(placedType(AI_CONTENT, placed)).toBe(BAKERY_TYPE);
     expect(placed?.paper).toEqual(paper);
   });
 
@@ -123,7 +127,7 @@ describe('a computer seat spends the building papers it holds', () => {
     addPaper(sim.world, SEAT, paper);
     const module = buildOrderModule(oneLine([LATE_STORE_LANE]));
     const placed = module.run(sim.world, ctxOf(sim), SEAT).find((c) => c.kind === 'placeBuilding');
-    expect(placed).toMatchObject({ buildingType: STOCK_TYPE, paper });
+    expect(typedPlacement(AI_CONTENT, placed)).toMatchObject({ buildingType: STOCK_TYPE, paper });
   });
 
   it('keeps a warehouse paper while every workplace stands near a store', () => {
