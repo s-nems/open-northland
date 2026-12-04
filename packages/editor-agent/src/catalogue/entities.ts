@@ -203,6 +203,7 @@ const ENTITIES: readonly EntityText[] = [
       'search_catalogue in "plan" gives each row kind. A task\'s condition and a combined condition\'s conditions take a slot, a $name of an earlier add_condition, "always" or "never". The server assigns a new condition\'s slot and prints it; a signalRaised takes its stored signal\'s slot.',
       "A new row starts from the editor's defaults (soldiers min 1 max 10, weight 10); set fields override them. A soldiers max of 0 writes no cap, a flag of false takes it off. An index reads the plan as earlier ops of the batch leave it.",
       'Only a computer or mapAi seat takes a plan; the first plan of a computer seat makes it mapAi. remove_condition is refused while a task or condition names it.',
+      "A spawnPeople task written without tribe takes its seat's tribe, in add_task and in a replace.",
     ],
     terms: ['computer', 'ai', 'attack', 'defend', 'condition', 'task'],
   },

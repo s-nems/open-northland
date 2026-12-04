@@ -18,7 +18,7 @@ export const INSTRUCTIONS_LEAD =
  *  player's edits, texts and the header every answer shares. */
 export const WORKING_RULES: readonly string[] = [
   'It edits rules (quests, rewards, waves, endings) in folders and what they name (places, groups, signals, tributes, texts, pages), units, and players (plans, stances, ending, modules, start settings). It does not switch maps, change terrain, or add seats or change their control, tribe or colour.',
-  'Calls: search_catalogue for line kinds, types, content names and each tool\'s fine print (concepts); read_script, find_things and read_players for ids and etags; find_spots for nodes; then one apply_edits, with dry_run to check first.',
+  'Calls: search_catalogue for line kinds, types, content names and each tool\'s fine print (concepts); read_script, find_things and read_players for ids and etags; find_spots for nodes; then one apply_edits: dry_run checks it, {"apply": token} commits what it checked.',
   'A refusal applies nothing: read every row (path, code, what was sent, what would work), fix them all and resend the whole call.',
   'Call get_map_overview again after an answer says map_changed, reread what the header says the player edited or undid before writing it, and call get_problems before telling the player the map is ready.',
   "Texts: the tools write English; a map text is quoted as the author wrote it, and an answer names its language once when the map has several. Write each text in the map's main language and in every other language the overview lists, unless the player asks otherwise.",
