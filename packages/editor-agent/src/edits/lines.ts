@@ -227,7 +227,8 @@ const CHEST_LINE = 'placeChest';
 const OBJECT_LINE = 'placeObject';
 
 /** Why the object a line lays is not of the kind its line takes: a placeChest graphic that is no closed
- *  chest, a placeObject graphic that is one. */
+ *  chest, a placeObject graphic that is one. The game plays the second and only warns of it; the
+ *  agent refuses it, as the editor offers no closed chest for placeObject. */
 function laidObjectProblem(kind: unknown, value: string, path: JsonPath, chests: readonly string[]) {
   const chest = chests.includes(value);
   if (kind === CHEST_LINE && !chest) {
@@ -240,8 +241,8 @@ function laidObjectProblem(kind: unknown, value: string, path: JsonPath, chests:
   if (kind === OBJECT_LINE && chest)
     return problem(
       path,
-      'contentNames.chestWithoutContents',
-      `got "${value}", a closed chest, which holds contents: lay it with placeChest.`,
+      'chestNeedsContents',
+      `got "${value}", a closed chest: lay it with placeChest, which names what it holds.`,
     );
   return null;
 }

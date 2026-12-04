@@ -30,8 +30,6 @@ export const EDIT_CODES = {
   'contentNames.missing': 'A content name the data pack does not have.',
   'contentNames.missingHouseLevel': "A house level the house's chain does not have.",
   'contentNames.notChest': 'An object a placeChest line lays that is no closed chest.',
-  'contentNames.chestWithoutContents':
-    'A closed chest a placeObject line lays, which holds no contents; placeChest lays one.',
   'contentNames.unfitEquipment':
     "A placed person's good in a slot it does not fill, or one his job may not hold.",
   'contentNames.unfitBody': "Hit points or a size of his own on a person whose job keeps a child's body.",
@@ -108,6 +106,8 @@ export const EDIT_CODES = {
   unknownRecipe: 'A recipe name search_catalogue does not list in "recipes".',
   unwritableRecipe: 'A recipe the op does not run; the refusal says why or what to write instead.',
   continuationLine: 'An index inside a multi-line action row; a row is addressed by its first line.',
+  chestNeedsContents:
+    'A closed chest a placeObject line lays, which names no contents; placeChest lays one with them.',
 } as const satisfies Readonly<Record<string, string>> & Readonly<Record<UnfoldRefusalCode, string>>;
 
 export type EditCode = keyof typeof EDIT_CODES;

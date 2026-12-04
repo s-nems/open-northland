@@ -145,8 +145,11 @@ describe('a line an agent writes', () => {
     expect(check({ ...chest, object: 'tree 01' }).map((each) => each.code)).toEqual([
       'contentNames.notChest',
     ]);
-    expect(check({ ...object, object: CHEST }).map((each) => each.message)).toEqual([
-      `got "${CHEST}", a closed chest, which holds contents: lay it with placeChest.`,
+    expect(check({ ...object, object: CHEST }).map(({ code, message }) => [code, message])).toEqual([
+      [
+        'chestNeedsContents',
+        `got "${CHEST}", a closed chest: lay it with placeChest, which names what it holds.`,
+      ],
     ]);
   });
 
