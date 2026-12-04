@@ -302,10 +302,13 @@ interface RotationMerge {
 
 const rotationMerges = new WeakMap<Recipe, RotationMerge>();
 
-/** Whether `workplace`'s batch at index `batch` has advanced a tick; false for no batch. */
+/** Whether `workplace`'s batch at index `batch` has advanced a tick, in any of its plays; false for no
+ *  batch. */
 function batchBegun(world: World, workplace: Entity, batch: number): boolean {
   const cycle = batch < 0 ? undefined : world.tryGet(workplace, Production)?.cycles[batch];
-  return cycle !== undefined && (cycle.startedAt !== undefined || cycle.elapsed > 0);
+  return (
+    cycle !== undefined && (cycle.startedAt !== undefined || cycle.elapsed > 0 || (cycle.played ?? 0) > 0)
+  );
 }
 
 /** {@link mergeRecipes} of an operator's rotation, memoized by its content-owned recipes in order, so a

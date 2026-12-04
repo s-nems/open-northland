@@ -36,6 +36,11 @@ export function pct(fixed: number | undefined): number {
   return fixed === undefined ? 0 : clampPct((fixed / ONE) * 100);
 }
 
+/** A share of a whole as a percent bar; 0 without one. */
+export function shareToPct(share: number | undefined): number {
+  return share === undefined ? 0 : clampPct(share * 100);
+}
+
 export function pctRatio(elapsed: number | undefined, duration: number | undefined): number {
   if (elapsed === undefined || duration === undefined || duration <= 0) return 0;
   return clampPct((elapsed / duration) * 100);

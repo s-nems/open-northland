@@ -18,6 +18,7 @@ import { ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
+import { slowedTicks } from '../economy/work-slowdown.js';
 import { interactionNodeId } from '../footprint/interaction.js';
 import { ruledUnitPool } from '../match/strength-rules.js';
 import {
@@ -183,7 +184,7 @@ export function birthHerdAnimal(
   if (owner !== undefined) world.add(calf, Owner, { player: owner });
   const anchor = world.tryGet(parent, StayPoint);
   if (anchor !== undefined) world.add(calf, StayPoint, { cell: anchor.cell });
-  world.add(calf, YoungAnimal, { adultAt: ctx.tick + ANIMAL_ADULT_AGE_TICKS });
+  world.add(calf, YoungAnimal, { adultAt: ctx.tick + slowedTicks(world, ANIMAL_ADULT_AGE_TICKS) });
   attachToFarm(world, calf, farm);
   // No `settlerBorn`: that event rings the settlement's birth jingle
   // (`DM_MUSIC_TYPE_JINGLE_BIRTH`), which the original keeps for its people. A calf arrives with the

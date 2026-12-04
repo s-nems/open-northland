@@ -6,6 +6,7 @@ import {
   Production,
   type ProductionCycle,
   pacedTicks,
+  STANDARD_RULE_FACTOR,
   Stockpile,
   setStockAmount,
 } from '../../../components/index.js';
@@ -16,6 +17,7 @@ import { birthHerdAnimal, herdRoom, speciesHerdOf } from '../../livestock/index.
 import { workplaceRecipeEnabled } from '../../progression/index.js';
 import { livestockTribeOfGood, vehicleHouseOfGood } from '../../readviews/index.js';
 import { recipesByProductOf, stockCapacity } from '../../stores/index.js';
+import { batchPlays } from '../work-slowdown.js';
 
 /** The herd the original breeds from: exactly two grown animals of the species, no more and no fewer
  *  in the original. A third adult is slaughtered instead. */
@@ -196,8 +198,8 @@ export function anyCycleStartable(
 }
 
 /** Consume `recipe`'s inputs and append `operator`'s batch, `craftTicks` long at the full pace and run at
- *  the operator's own; the caller has verified {@link canStartCycle}. The ticks are clamped to the `>= 1`
- *  {@link ProductionCycle} requires. */
+ *  the operator's own, played as many times as the work slowdown asks; the caller has verified
+ *  {@link canStartCycle}. The ticks are clamped to the `>= 1` {@link ProductionCycle} requires. */
 export function beginCycle(
   world: World,
   building: Entity,
@@ -218,6 +220,8 @@ export function beginCycle(
     operator,
   };
   if (duration !== clipTicks) cycle.clipTicks = clipTicks;
+  const plays = batchPlays(world);
+  if (plays !== STANDARD_RULE_FACTOR) cycle.plays = plays;
   const prod = world.tryMut(building, Production);
   if (prod === undefined) world.add(building, Production, { cycles: [cycle] });
   else prod.cycles.push(cycle);

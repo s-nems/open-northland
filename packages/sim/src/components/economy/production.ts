@@ -9,6 +9,11 @@ export interface ProductionCycle extends WorkClock {
   /** Ticks of the craft clip's clock the cycle spans, when the operator's pace made them differ from
    *  `duration`: the clip's need events then ride that scaled clock. */
   clipTicks?: number | undefined;
+  /** How many times the batch plays `duration` before it completes, from the work slowdown rule; absent
+   *  for once. */
+  plays?: number | undefined;
+  /** The plays already finished; absent before the first. */
+  played?: number | undefined;
   /** The product this batch crafts - the key of the building type's per-product recipe (its first output's
    *  goodType), snapshotted at cycle start like `duration`. */
   goodType: number;

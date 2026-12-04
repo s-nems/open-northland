@@ -29,7 +29,6 @@ import {
   staffOf,
   storageCapacityFactorOf,
   storePriorityGoodsOf,
-  workedTicks,
 } from '../../../game/snapshot/index.js';
 import { ownedByAnotherSeat, pickableSeat } from '../../../game/viewer-seat.js';
 import { messages, tribeName } from '../../../i18n/index.js';
@@ -44,7 +43,7 @@ import {
   upgradeCostRows,
   upgradeTargetOf,
 } from './building-materials.js';
-import { type ProductionModel, productionModel } from './building-production.js';
+import { batchShare, type ProductionModel, productionModel } from './building-production.js';
 import { type BuildingStaffModel, buildingStaff, garrisonPosts, siteCrew } from './building-staff.js';
 import { type BuildingStatusModel, buildingStatus } from './building-status.js';
 import {
@@ -548,11 +547,10 @@ function craftingNow(ctx: UnitPanelModelContext, ent: SnapshotEntity, tick: numb
   const production = ent.components.Production as { cycles?: unknown } | undefined;
   let best: { good: number; share: number } | null = null;
   for (const c of Array.isArray(production?.cycles) ? production.cycles : []) {
-    const cycle = c as { duration?: unknown; goodType?: unknown } | null;
+    const cycle = c as { goodType?: unknown } | null;
     const good = num(cycle?.goodType);
-    const duration = num(cycle?.duration) ?? 0;
-    if (good === undefined || duration <= 0) continue;
-    const share = (workedTicks(cycle, tick) ?? 0) / duration;
+    const share = batchShare(cycle, tick);
+    if (good === undefined || share === undefined) continue;
     if (best === null || share > best.share) best = { good, share };
   }
   return best === null ? null : goodLabel(ctx, best.good);

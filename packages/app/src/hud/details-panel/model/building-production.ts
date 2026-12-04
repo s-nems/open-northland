@@ -17,7 +17,7 @@ import {
   workedTicks,
 } from '../../../game/snapshot/index.js';
 import { goodName } from '../../../i18n/index.js';
-import { pctRatio } from './bars.js';
+import { shareToPct } from './bars.js';
 import { liveAmounts } from './building-materials.js';
 import {
   type BuildingDef,
@@ -211,14 +211,25 @@ export function productionModel(
   return { kind: 'recipe', rows };
 }
 
+/** The share of a production batch done at `tick`, over every play the work slowdown gives it; undefined
+ *  without a length. */
+export function batchShare(batch: unknown, tick: number): number | undefined {
+  const cycle = batch as { duration?: unknown; plays?: unknown; played?: unknown } | null;
+  const duration = num(cycle?.duration);
+  if (duration === undefined || duration <= 0) return undefined;
+  const plays = num(cycle?.plays) ?? 1;
+  const worked = (num(cycle?.played) ?? 0) * duration + (workedTicks(cycle, tick) ?? 0);
+  return worked / (plays * duration);
+}
+
 function cycleFrontRunners(ent: SnapshotEntity, tick: number): Map<number, number> {
   const production = ent.components.Production as { cycles?: unknown } | undefined;
   const bestPct = new Map<number, number>();
   for (const c of Array.isArray(production?.cycles) ? production.cycles : []) {
-    const cycle = c as { duration?: unknown; goodType?: unknown } | null;
+    const cycle = c as { goodType?: unknown } | null;
     const good = num(cycle?.goodType);
     if (good === undefined) continue;
-    const pct = pctRatio(workedTicks(cycle, tick), num(cycle?.duration));
+    const pct = shareToPct(batchShare(cycle, tick));
     if (pct > (bestPct.get(good) ?? -1)) bestPct.set(good, pct);
   }
   return bestPct;

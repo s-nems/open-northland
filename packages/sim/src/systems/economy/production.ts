@@ -154,6 +154,7 @@ function advanceBatches(world: World, ctx: SystemContext, e: Entity, tick: numbe
   let due = claimProbe.emptyReserve ? tick + 1 : NEVER_DUE;
   // `duration` was clamped at cycle start, so the two complementary compares below are plain.
   let done: DeepReadonly<ProductionCycle>[] | undefined;
+  let replayed = false;
   let completedOperators: Entity[] | undefined;
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i] ?? -1;
@@ -227,7 +228,12 @@ function advanceBatches(world: World, ctx: SystemContext, e: Entity, tick: numbe
         due = tick + 1;
       }
     }
-    if (elapsed >= cycle.duration) {
+    if (elapsed >= cycle.duration && (cycle.played ?? 0) + 1 < (cycle.plays ?? 1)) {
+      if (dry) return tick;
+      playAgain(writableCycle(world, e, batch));
+      replayed = true;
+      due = tick + 1;
+    } else if (elapsed >= cycle.duration) {
       if (dry) return tick;
       done ??= [];
       completedOperators ??= [];
@@ -241,7 +247,10 @@ function advanceBatches(world: World, ctx: SystemContext, e: Entity, tick: numbe
     if (dry) return tick;
     due = tick + 1;
   }
-  if (done === undefined || completedOperators === undefined) return due;
+  if (done === undefined || completedOperators === undefined) {
+    if (replayed) wakeCrewInside(world, e);
+    return due;
+  }
   wakeCrewInside(world, e);
   const finished = done;
   const prod = world.mut(e, Production);
@@ -394,6 +403,14 @@ const claimProbe: ClaimProbe = { emptyReserve: false };
 /** The one anonymous batch an unstaffed-by-design workplace advances: its oldest. */
 const UNSTAFFED_ASSIGNMENT: readonly number[] = [0];
 const NO_BATCHES: readonly number[] = [];
+
+/** Start `cycle`'s next play: its clock stands stopped at zero, as a batch begun this tick does, so the
+ *  next worked tick plays the clip from its start. */
+function playAgain(cycle: ProductionCycle): void {
+  cycle.played = (cycle.played ?? 0) + 1;
+  cycle.elapsed = 0;
+  cycle.startedAt = undefined;
+}
 
 /** The live batch at `index` of `building`, its write logged. */
 function writableCycle(world: World, building: Entity, index: number): ProductionCycle {

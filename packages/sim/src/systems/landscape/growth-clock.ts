@@ -2,6 +2,7 @@ import { Position } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { SystemContext } from '../context.js';
+import { slowedTicks } from '../economy/work-slowdown.js';
 
 /**
  * Original behavior: the landscape growth trigger (`transition 7`) runs every 24 ticks over one section of
@@ -26,7 +27,7 @@ function sectionEdge(size: number, index: number): number {
 /**
  * The entities of the spatial index `nearNode` anchored in the map section the growth trigger runs over
  * this tick, ascending id. Empty on a tick it rests, on a map too small for the section to hold a node,
- * and without terrain.
+ * and without terrain. The work slowdown spaces the runs out.
  */
 export function dueForGrowth(
   world: World,
@@ -34,8 +35,9 @@ export function dueForGrowth(
   nearNode: (world: World, hx: number, hy: number, reach: number) => readonly Entity[],
 ): readonly Entity[] {
   const terrain = ctx.terrain;
-  if (terrain === undefined || ctx.tick % GROWTH_RUN_TICKS !== 0) return NONE_DUE;
-  const section = Math.floor(ctx.tick / GROWTH_RUN_TICKS) % SECTION_COUNT;
+  const runTicks = slowedTicks(world, GROWTH_RUN_TICKS);
+  if (terrain === undefined || ctx.tick % runTicks !== 0) return NONE_DUE;
+  const section = Math.floor(ctx.tick / runTicks) % SECTION_COUNT;
   const column = section % SECTIONS_PER_SIDE;
   const row = Math.floor(section / SECTIONS_PER_SIDE);
   const x0 = sectionEdge(terrain.width, column);

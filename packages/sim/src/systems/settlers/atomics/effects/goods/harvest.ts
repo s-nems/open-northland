@@ -135,18 +135,23 @@ function strokeCompletesUnit(
   return true;
 }
 
+/** The strokes landed on the unit `node` is part-way through; zero on a fresh unit or a node gone. */
+export function strokesLanded(world: World, node: Entity): number {
+  const res = world.tryGet(node, Resource);
+  if (res === undefined) return 0;
+  const felling = world.tryGet(node, Felling);
+  if (felling !== undefined) return felling.chops;
+  const deposit = world.tryGet(node, MineDeposit);
+  if (deposit !== undefined) return deposit.strikes;
+  return res.strikes ?? 0;
+}
+
 /**
  * Whether the stroke that just resolved left the node's unit part-worked. The executor then decides how
  * the gatherer takes the node up again (`atomics/stroke-cadence.ts`).
  */
 export function continuesHarvest(world: World, node: Entity): boolean {
-  const res = world.tryGet(node, Resource);
-  if (res === undefined) return false;
-  const felling = world.tryGet(node, Felling);
-  if (felling !== undefined) return felling.chops > 0;
-  const deposit = world.tryGet(node, MineDeposit);
-  if (deposit !== undefined) return deposit.strikes > 0;
-  return (res.strikes ?? 0) > 0;
+  return strokesLanded(world, node) > 0;
 }
 
 /** Remove an exhausted resource node, unstamping its footprint through the incremental cache rather

@@ -4,18 +4,19 @@ import { includesSortedId, insertSortedById, removeSortedById } from '../../core
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
 import type { System, SystemContext } from '../context.js';
 import { buildingProduces, refillingGoodsOf, stockCapacity } from '../stores/index.js';
+import { slowedTicks } from './work-slowdown.js';
 
 const byId = (e: Entity): number => e;
 
 /**
  * Tops each self-filling house (the well, the hive) up by one unit of every good it produces once per
- * game second while it is below capacity, with no worker: original behavior. The refill is no craft, so
- * it emits no `goodProduced`.
+ * game second while it is below capacity, with no worker: original behavior. The work slowdown stretches
+ * the second. The refill is no craft, so it emits no `goodProduced`.
  */
 export const selfFillingStockSystem: System = (world, ctx) => {
   // Caught up every tick, so a busy economy's stock writes never pile past the feed's limit.
   const below = selfFillingStoresOf(world, ctx).belowCapacity();
-  if (ctx.tick % TICKS_PER_SECOND !== 0) return;
+  if (ctx.tick % slowedTicks(world, TICKS_PER_SECOND) !== 0) return;
   for (const e of below) {
     const amounts = world.get(e, Stockpile).amounts;
     for (const good of buildingProduces(world, ctx, e)) {

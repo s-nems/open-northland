@@ -15,6 +15,7 @@ import type { SystemContext } from '../../../context.js';
 import { advanceConstructionLabor } from '../../../economy/construction.js';
 import { applySow, applyWater } from '../../../economy/fields.js';
 import { repairStructure } from '../../../economy/repair.js';
+import { slowedStrokes, strokeWearsTool } from '../../../economy/work-slowdown.js';
 import { wearWornTool } from '../../../equipment/index.js';
 import { drinkSip } from '../../../lifecycle/needs/index.js';
 import {
@@ -49,6 +50,7 @@ import {
   PICKUP_STROKES_PER_UNIT,
   pickupFromStore,
   pileupIntoStore,
+  strokesLanded,
   unequipWornGood,
   unloadVehicleHold,
 } from './goods/index.js';
@@ -69,16 +71,20 @@ export function applyEffect(
   switch (effect.kind) {
     // Original behavior: a split-up or transform clip is one stroke of the worker's per-unit count and
     // wears the tool; a pickup clip takes a unit outright. Either trains once per unit it frees, and each
-    // unit it frees spends one of the gatherer's own counter for the good.
+    // unit it frees spends one of the gatherer's own counter for the good. The work slowdown multiplies
+    // the strokes and wears the tool on one in N of them.
     case 'harvest': {
       const identity = world.tryGet(settler, Settler);
       const strokeCounted =
         identity !== undefined && isStrokeCountedAtomic(ctx.content, identity, atomic.atomicId);
-      const needed = strokeCounted
-        ? harvestStrokesPerUnit(world, ctx, settler, effect.goodType)
-        : PICKUP_STROKES_PER_UNIT;
+      const needed = slowedStrokes(
+        world,
+        strokeCounted ? harvestStrokesPerUnit(world, ctx, settler, effect.goodType) : PICKUP_STROKES_PER_UNIT,
+      );
       const units = harvestFromNode(world, ctx, settler, effect.resource, effect.goodType, needed);
-      if (strokeCounted) wearWornTool(world, ctx, settler);
+      if (strokeCounted && strokeWearsTool(world, strokesLanded(world, effect.resource))) {
+        wearWornTool(world, ctx, settler);
+      }
       if (units > 0) {
         grantWorkExperience(world, ctx, settler, effect.goodType, 1);
         spendProductionCount(world, settler, effect.goodType, units);

@@ -24,6 +24,7 @@ import { resourcesAtNode } from '../spatial/resources.js';
 import { stockpilesAtNode } from '../spatial/stockpiles.js';
 import { stumpsAtNode } from '../spatial/stumps.js';
 import { settleClosedTree, startTreeGrowth } from './tree-growth.js';
+import { slowedTicks } from './work-slowdown.js';
 
 // Original behavior throughout: a felled tree or a picked mushroom may seed one of its kind nearby, after
 // a delay, inside a forest.
@@ -87,7 +88,7 @@ function scheduleRegrowth(world: World, ctx: SystemContext, node: Entity, regrow
   const { hx, hy } = nodeOfPosition(pos.x, pos.y);
   const delay = REGROWTH_DELAY[regrown.kind];
   world.add(world.create(), Regrowth, {
-    dueAtTick: ctx.tick + delay.minTicks + ctx.rng.int(delay.spreadTicks),
+    dueAtTick: ctx.tick + slowedTicks(world, delay.minTicks + ctx.rng.int(delay.spreadTicks)),
     hx,
     hy,
     goodType: res.goodType,

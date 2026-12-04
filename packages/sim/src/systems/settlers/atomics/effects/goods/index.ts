@@ -9,6 +9,7 @@ export {
   harvestFromNode,
   harvestStrokesPerUnit,
   PICKUP_STROKES_PER_UNIT,
+  strokesLanded,
 } from './harvest.js';
 export {
   dropOrStackGood,

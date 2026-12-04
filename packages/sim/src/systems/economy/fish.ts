@@ -8,6 +8,7 @@ import type { System } from '../context.js';
 import { type HouseKey, houseFootprintOf } from '../footprint/geometry.js';
 import { fishSwarmsNearNode } from '../spatial/fish.js';
 import { closer, ringOffsetCount, ringOffsetDx, ringOffsetDy } from '../spatial/metric.js';
+import { slowedTicks } from './work-slowdown.js';
 
 export const MAX_FISH_PER_SWARM = 30;
 export const FISH_CAST_ATOMIC = 36;
@@ -122,10 +123,11 @@ export function takeFishNear(
  * Once per {@link FISH_REPRODUCTION_TICKS}, in swarm order, a positive swarm below the cap gains one fish
  * and a full one gives one to its nearest non-full swarm on the same water within
  * {@link FISH_SPREAD_RADIUS}, an emptied one included. Original behavior; the pass reads each count as
- * it reaches the swarm, so a swarm fed earlier in the pass grows again on its own visit.
+ * it reaches the swarm, so a swarm fed earlier in the pass grows again on its own visit. The work
+ * slowdown stretches the period.
  */
 export const fishReproductionSystem: System = (world, ctx) => {
-  if (ctx.tick % FISH_REPRODUCTION_TICKS !== 0) return;
+  if (ctx.tick % slowedTicks(world, FISH_REPRODUCTION_TICKS) !== 0) return;
   for (const e of world.canonicalQuery(FishSwarm)) {
     const count = world.get(e, FishSwarm).count;
     if (count <= 0) continue;

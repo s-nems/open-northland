@@ -12,6 +12,7 @@ import type { NodeId } from '../../../../nav/terrain/index.js';
 import { FISH_CAST_ATOMIC, FISH_SHORE_SEARCH_RADIUS, fishGoodOf } from '../../../economy/fish.js';
 import { gatherGoodOpen } from '../../../economy/gather-goods.js';
 import { liveFlagOf } from '../../../economy/work-flag.js';
+import { slowedStrokes } from '../../../economy/work-slowdown.js';
 import { toolWorkFactorPct } from '../../../equipment/index.js';
 import { dynamicBlockOverlay, routeRegions } from '../../../footprint/index.js';
 import { jobExperiencePercent, strokesPerUnit, workRepeatsFor } from '../../../progression/index.js';
@@ -230,13 +231,15 @@ function workplaceCanBankCatch(plan: PlannerContext, goodType: number): boolean 
 
 /**
  * Casts one catch costs this fisher: the trade's `baserepeatcounter` (five for the fisher) under the
- * shared strokes rule, so experience and a tool cut the misses down to a single cast.
+ * shared strokes rule, so experience and a tool cut the misses down to a single cast, times the work
+ * slowdown.
  */
 function fishingRetriesFor(plan: PlannerContext, fishGood: number): number {
   const { world, ctx, entity: fisher } = plan;
-  return strokesPerUnit(
+  const casts = strokesPerUnit(
     workRepeatsFor(ctx, plan.jobType, fishGood),
     jobExperiencePercent(world, ctx, fisher, fishGood),
     toolWorkFactorPct(world, ctx, fisher),
   );
+  return slowedStrokes(world, casts);
 }

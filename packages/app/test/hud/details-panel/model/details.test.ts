@@ -215,6 +215,25 @@ describe('selection details panel model', () => {
     for (const [typeId, , label] of heroes) expect(jobDisplayName(ctx, typeId)).toBe(label);
   });
 
+  it('bars a batch the work slowdown plays several times over all its plays', () => {
+    // The third of three 20-tick plays, 6 ticks in: 46 of 60 ticks done.
+    const snapshot = snapshotOf(
+      [
+        buildingEntity(1, BUILDING_JOINERY, {
+          components: {
+            Production: {
+              cycles: [{ elapsed: 6, duration: 20, plays: 3, played: 2, goodType: GOOD_PLANK }],
+            },
+          },
+        }),
+      ],
+      10,
+    );
+    const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
+    if (model.kind !== 'building' || model.production?.kind !== 'recipe') throw new Error('a workshop');
+    expect(model.production.rows[0]?.pct).toBe(77);
+  });
+
   it('shows a producing building stock, production progress, and assigned workers', () => {
     const snapshot = snapshotOf(
       [
