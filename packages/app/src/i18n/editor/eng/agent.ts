@@ -23,4 +23,44 @@ export const agent = {
   copyFailed: 'Copying failed. Select the text and copy it yourself.',
   web: 'The AI agent connection works only in the desktop version of the game. Install it to use AI.',
   download: 'Download the desktop version',
+  activity: {
+    working: 'The agent is working…',
+    log: 'Agent calls',
+    outcomes: { applied: 'applied', unchanged: 'no change', refused: 'refused', failed: 'failed' },
+    changed: {
+      one: 'The agent changed the map in {count} step.',
+      few: 'The agent changed the map in {count} steps.',
+      many: 'The agent changed the map in {count} steps.',
+    },
+    rollBack: 'Return to before the chat',
+    rollback: {
+      title: 'Return to before the chat?',
+      undoes: {
+        one: 'This undoes {count} step made since the agent started working.',
+        few: 'This undoes {count} steps made since the agent started working.',
+        many: 'This undoes {count} steps made since the agent started working.',
+      },
+      yours: {
+        one: '{count} of them is yours: the history is a single line, so your steps in between cannot be kept.',
+        few: '{count} of them are yours: the history is a single line, so your steps in between cannot be kept.',
+        many: '{count} of them are yours: the history is a single line, so your steps in between cannot be kept.',
+      },
+      chat: "The chat starts at the agent's first change after the connection was switched on, the map was opened or the last return.",
+      restoreHint: 'Until you make a new change, "Restore" in the message brings the steps back.',
+      cancel: 'Cancel',
+      confirm: 'Undo steps',
+      done: {
+        one: 'Undid {count} step: the map is as it was before the chat.',
+        few: 'Undid {count} steps: the map is as it was before the chat.',
+        many: 'Undid {count} steps: the map is as it was before the chat.',
+      },
+      restore: 'Restore',
+      restored: {
+        one: 'Restored {count} step.',
+        few: 'Restored {count} steps.',
+        many: 'Restored {count} steps.',
+      },
+      restoreGone: 'The steps can no longer be restored: the map changed since.',
+    },
+  },
 } as const;

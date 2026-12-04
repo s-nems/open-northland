@@ -24,4 +24,49 @@ export const agent = {
   copyFailed: 'Copia non riuscita. Seleziona il testo e copialo tu.',
   web: "La connessione all'agente IA funziona solo nella versione desktop del gioco. Installala per usare l'IA.",
   download: 'Scarica la versione desktop',
+  activity: {
+    working: "L'agente sta lavorando…",
+    log: "Chiamate dell'agente",
+    outcomes: {
+      applied: 'applicata',
+      unchanged: 'nessuna modifica',
+      refused: 'rifiutata',
+      failed: 'non riuscita',
+    },
+    changed: {
+      one: "L'agente ha modificato la mappa in {count} passo.",
+      few: "L'agente ha modificato la mappa in {count} passi.",
+      many: "L'agente ha modificato la mappa in {count} passi.",
+    },
+    rollBack: 'Torna a prima della chat',
+    rollback: {
+      title: 'Tornare a prima della chat?',
+      undoes: {
+        one: "Verrà annullato {count} passo fatto da quando l'agente ha iniziato a lavorare.",
+        few: "Verranno annullati {count} passi fatti da quando l'agente ha iniziato a lavorare.",
+        many: "Verranno annullati {count} passi fatti da quando l'agente ha iniziato a lavorare.",
+      },
+      yours: {
+        one: 'Di questi, {count} è tuo: la cronologia è una sola linea, quindi i tuoi passi intermedi non possono restare.',
+        few: 'Di questi, {count} sono tuoi: la cronologia è una sola linea, quindi i tuoi passi intermedi non possono restare.',
+        many: 'Di questi, {count} sono tuoi: la cronologia è una sola linea, quindi i tuoi passi intermedi non possono restare.',
+      },
+      chat: "La chat parte dalla prima modifica dell'agente dopo l'attivazione della connessione, l'apertura della mappa o l'ultimo ritorno.",
+      restoreHint: 'Finché non fai una nuova modifica, «Ripristina» nel messaggio riporta indietro i passi.',
+      cancel: 'Annulla',
+      confirm: 'Torna indietro',
+      done: {
+        one: "Annullato {count} passo: la mappa è com'era prima della chat.",
+        few: "Annullati {count} passi: la mappa è com'era prima della chat.",
+        many: "Annullati {count} passi: la mappa è com'era prima della chat.",
+      },
+      restore: 'Ripristina',
+      restored: {
+        one: 'Ripristinato {count} passo.',
+        few: 'Ripristinati {count} passi.',
+        many: 'Ripristinati {count} passi.',
+      },
+      restoreGone: 'Non è più possibile ripristinare i passi: la mappa è cambiata nel frattempo.',
+    },
+  },
 } as const satisfies EditorMessages['agent'];

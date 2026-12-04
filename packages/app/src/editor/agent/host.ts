@@ -2,7 +2,7 @@ import type { ContentSet } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import type { AgentPorts, PlacementPort } from '@open-northland/editor-agent/ports';
-import { createAgentSession } from '@open-northland/editor-agent/session';
+import { type AgentSession, createAgentSession } from '@open-northland/editor-agent/session';
 import { AGENT_TOOLS, callTool } from '@open-northland/editor-agent/tools';
 import { groundTable, type MapContentNames } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
@@ -14,6 +14,7 @@ import {
   onEditorAgentOff,
 } from '../../view/platform/editor-agent.js';
 import type { MapProblems } from '../check/problems.js';
+import { type AgentActivity, pageAgentActivity } from './activity.js';
 import { type BusySource, busyNow, waitWhileBusy } from './busy.js';
 import { englishNames } from './english-names.js';
 import { type LivePlacementDeps, livePlacement } from './live-placement.js';
@@ -56,21 +57,39 @@ const WRITE_TOOLS: ReadonlySet<string> = new Set(
   AGENT_TOOLS.filter((tool) => !tool.readOnly).map((tool) => tool.name),
 );
 
+/** `session`, which also tells `activity` of each step the agent records. */
+const reportingSteps = (session: AgentSession, activity: AgentActivity): AgentSession => ({
+  ...session,
+  wrote(map, scope, before, step) {
+    session.wrote(map, scope, before, step);
+    if (step !== null) activity.wrote(map.history, step.states);
+  },
+});
+
 /** The hosts of one page: one agent session while the page lasts, so the call after another map opened
  *  says the map changed, and one call at a time over every map. Switching the server off ends the
- *  session: a chat after it starts with no memory of the one before. */
-export function createEditorAgentHosts(onOff: (listener: () => void) => () => void = onEditorAgentOff): {
+ *  session: a chat after it starts with no memory of the one before. Every call and step is told to
+ *  `activity`. */
+export function createEditorAgentHosts(
+  onOff: (listener: () => void) => () => void = onEditorAgentOff,
+  activity: AgentActivity = pageAgentActivity,
+): {
   open<C extends object>(source: EditorAgentSource<C>): OpenEditorAgentHost;
 } {
-  let session = createAgentSession();
+  let session = reportingSteps(createAgentSession(), activity);
   onOff(() => {
-    session = createAgentSession();
+    session = reportingSteps(createAgentSession(), activity);
+    activity.switchedOff();
   });
   let queue: Promise<unknown> = Promise.resolve();
   return {
     open<C extends object>(source: EditorAgentSource<C>): OpenEditorAgentHost {
       let open = true;
       const map = agentMapPort(source.model, source.history, source.problems);
+      const detachActivity = activity.attach({
+        history: source.history,
+        listen: (listener) => source.model.listen(listener),
+      });
       /** The view shown now, else the last one, whose content stays the ports' while a view is built. */
       let lastView: AgentViewSource<C> | null = null;
       const view = (): AgentViewSource<C> | null => {
@@ -121,12 +140,18 @@ export function createEditorAgentHosts(onOff: (listener: () => void) => () => vo
       };
       return {
         call(name, args) {
+          const ended = activity.begin(name, args, WRITE_TOOLS.has(name));
           const reply = queue.then(() => answer(name, args));
           queue = reply.catch(() => undefined);
+          reply.then(
+            ({ isError }) => ended({ isError }),
+            () => ended('threw'),
+          );
           return reply;
         },
         close() {
           open = false;
+          detachActivity();
           source.scopes.dispose();
         },
       };

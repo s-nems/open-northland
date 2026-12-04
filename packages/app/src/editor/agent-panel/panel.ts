@@ -6,8 +6,11 @@ import {
   desktopEditorAgent,
   type EditorAgentStatus,
 } from '../../view/platform/editor-agent.js';
+import { type AgentActivity, pageAgentActivity } from '../agent/activity.js';
 import { noteLine } from '../controls/note.js';
 import { createPopover, type Popover } from '../controls/popover.js';
+import type { ToastActions } from '../controls/toast.js';
+import { mountAgentActivity } from './activity.js';
 import { type AgentPanelView, agentPanelView } from './view.js';
 import './agent-panel.css';
 
@@ -21,6 +24,12 @@ export interface AgentPanelDeps {
   readonly frame: HTMLElement;
   /** The shell's server; null in a browser, where the panel only says the desktop version has it. */
   readonly shell?: DesktopEditorAgent | null;
+  /** Shows a passing note with its actions, as the shell's toasts do. */
+  readonly toast: (text: string, actions?: ToastActions) => void;
+  /** The interface scale of the editor's plane, which the rollback's dialog takes. */
+  readonly scale: () => number;
+  /** What the agent did on this page; the page's own unless said. */
+  readonly activity?: AgentActivity;
 }
 
 export interface AgentPanel {
@@ -142,7 +151,22 @@ export function createAgentPanel(deps: AgentPanelDeps): AgentPanel {
   const toggleText = element('span', '');
   write(toggleText, words.title);
   toggleRow.append(toggle, toggleText);
-  body.append(toggleRow, noteLine(words.allows, 'editor-note editor-agent__allows'), notice, live);
+  const activity = mountAgentActivity({
+    words: words.activity,
+    activity: deps.activity ?? pageAgentActivity,
+    popover,
+    anchor,
+    toast: deps.toast,
+    scale: deps.scale,
+  });
+  body.append(
+    toggleRow,
+    activity.status,
+    noteLine(words.allows, 'editor-note editor-agent__allows'),
+    notice,
+    activity.element,
+    live,
+  );
 
   let disposed = false;
   /** The answer of the newest change of the switch; an older one arriving later is not shown. */
@@ -174,6 +198,7 @@ export function createAgentPanel(deps: AgentPanelDeps): AgentPanel {
     dispose() {
       disposed = true;
       stop();
+      activity.dispose();
       popover.dispose();
     },
   };

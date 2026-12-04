@@ -24,4 +24,44 @@ export const agent = {
   copyFailed: 'Nie udało się skopiować. Zaznacz tekst i skopiuj go samodzielnie.',
   web: 'Połączenie z agentem AI działa tylko w wersji gry na komputer. Zainstaluj ją, aby korzystać z AI.',
   download: 'Pobierz wersję na komputer',
+  activity: {
+    working: 'Agent pracuje…',
+    log: 'Wywołania agenta',
+    outcomes: { applied: 'wprowadzono', unchanged: 'bez zmian', refused: 'odrzucono', failed: 'błąd' },
+    changed: {
+      one: 'Agent zmienił mapę w {count} kroku.',
+      few: 'Agent zmienił mapę w {count} krokach.',
+      many: 'Agent zmienił mapę w {count} krokach.',
+    },
+    rollBack: 'Wróć do stanu sprzed czata',
+    rollback: {
+      title: 'Wrócić do stanu sprzed czata?',
+      undoes: {
+        one: 'Zostanie cofnięty {count} krok zrobiony od chwili, gdy agent zaczął pracę.',
+        few: 'Zostaną cofnięte {count} kroki zrobione od chwili, gdy agent zaczął pracę.',
+        many: 'Zostanie cofniętych {count} kroków zrobionych od chwili, gdy agent zaczął pracę.',
+      },
+      yours: {
+        one: 'W tym {count} Twój: historia zmian to jedna linia, więc Twoich kroków zrobionych pomiędzy nie da się zachować.',
+        few: 'W tym {count} Twoje: historia zmian to jedna linia, więc Twoich kroków zrobionych pomiędzy nie da się zachować.',
+        many: 'W tym {count} Twoich: historia zmian to jedna linia, więc Twoich kroków zrobionych pomiędzy nie da się zachować.',
+      },
+      chat: 'Czat liczy się od pierwszej zmiany agenta po włączeniu połączenia, otwarciu mapy albo ostatnim powrocie.',
+      restoreHint: 'Dopóki nie zrobisz nowej zmiany, przycisk „Przywróć” w komunikacie odda te kroki.',
+      cancel: 'Anuluj',
+      confirm: 'Cofnij kroki',
+      done: {
+        one: 'Cofnięto {count} krok: mapa jest taka jak przed czatem.',
+        few: 'Cofnięto {count} kroki: mapa jest taka jak przed czatem.',
+        many: 'Cofnięto {count} kroków: mapa jest taka jak przed czatem.',
+      },
+      restore: 'Przywróć',
+      restored: {
+        one: 'Przywrócono {count} krok.',
+        few: 'Przywrócono {count} kroki.',
+        many: 'Przywrócono {count} kroków.',
+      },
+      restoreGone: 'Tych kroków nie da się już przywrócić: mapa zmieniła się od cofnięcia.',
+    },
+  },
 } as const satisfies EditorMessages['agent'];

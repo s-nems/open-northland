@@ -1,0 +1,69 @@
+/* The AI popover's activity: the working line under the switch, the rollback and the call log. */
+.on-hud .editor-agent__working {
+  margin: 0;
+  color: var(--text-hi);
+  font-size: 13px;
+}
+.on-hud .editor-agent__rollback {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bronze-lo);
+}
+.on-hud .editor-agent__changed {
+  margin: 0;
+  color: var(--text-hi);
+  font-size: 13px;
+}
+.on-hud .editor-agent__back {
+  min-height: var(--editor-min-target);
+  padding: 4px 10px;
+}
+/* A long log scrolls inside the popover, which keeps its place under the button. */
+.on-hud .editor-agent__log {
+  display: grid;
+  gap: 2px;
+  max-height: 168px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.on-hud .editor-agent__call {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 8px;
+  font-size: 12.5px;
+}
+.on-hud .editor-agent__call-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-agent__call-tool {
+  color: var(--text-hi);
+  font-family: ui-monospace, Menlo, monospace;
+}
+.on-hud .editor-agent__call-outcome {
+  color: var(--muted);
+}
+.on-hud .editor-agent__call-outcome--applied {
+  color: #9fd37a;
+}
+.on-hud .editor-agent__call-outcome--refused,
+.on-hud .editor-agent__call-outcome--failed {
+  color: var(--warning);
+}
+.on-hud .editor-agent__call-note {
+  grid-column: 2 / -1;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-agent__count {
+  color: var(--text);
+}
+.on-hud
+  :is(.editor-agent__working, .editor-agent__rollback, .editor-agent__heading, .editor-agent__log)[hidden] {
+  display: none;
+}

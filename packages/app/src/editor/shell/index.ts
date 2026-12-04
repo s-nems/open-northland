@@ -928,6 +928,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     leave,
     holdMap: (held) => camera.setSuspended(held),
     keys: { clean: cleanKey, seeThrough: seeThroughKey },
+    toast: (text, actions) => toasts.show(text, actions),
   });
   const scopeSwitch = createScopeSwitch(frame.element, top.scope, {
     words,

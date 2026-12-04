@@ -22,4 +22,40 @@ export const agent = {
   copyFailed: '复制失败。请选中文本后手动复制。',
   web: 'AI 智能体连接仅适用于游戏的桌面版。请安装桌面版以使用 AI。',
   download: '下载桌面版',
+  activity: {
+    working: '智能体正在工作…',
+    log: '智能体调用记录',
+    outcomes: { applied: '已应用', unchanged: '无变化', refused: '已拒绝', failed: '失败' },
+    changed: {
+      one: '智能体用 {count} 步修改了地图。',
+      few: '智能体用 {count} 步修改了地图。',
+      many: '智能体用 {count} 步修改了地图。',
+    },
+    rollBack: '回到对话之前的状态',
+    rollback: {
+      title: '回到对话之前的状态？',
+      undoes: {
+        one: '将撤销智能体开始工作以来的 {count} 步。',
+        few: '将撤销智能体开始工作以来的 {count} 步。',
+        many: '将撤销智能体开始工作以来的 {count} 步。',
+      },
+      yours: {
+        one: '其中 {count} 步是你的：撤销历史只有一条线，因此无法保留你在其间所做的步骤。',
+        few: '其中 {count} 步是你的：撤销历史只有一条线，因此无法保留你在其间所做的步骤。',
+        many: '其中 {count} 步是你的：撤销历史只有一条线，因此无法保留你在其间所做的步骤。',
+      },
+      chat: '对话从智能体在开启连接、打开地图或上次返回之后的第一次修改算起。',
+      restoreHint: '在你做出新的修改之前，可以用提示中的“恢复”找回这些步骤。',
+      cancel: '取消',
+      confirm: '撤销这些步骤',
+      done: {
+        one: '已撤销 {count} 步，地图回到了对话之前的状态。',
+        few: '已撤销 {count} 步，地图回到了对话之前的状态。',
+        many: '已撤销 {count} 步，地图回到了对话之前的状态。',
+      },
+      restore: '恢复',
+      restored: { one: '已恢复 {count} 步。', few: '已恢复 {count} 步。', many: '已恢复 {count} 步。' },
+      restoreGone: '这些步骤已无法恢复：地图在撤销后又有了改动。',
+    },
+  },
 } as const satisfies EditorMessages['agent'];

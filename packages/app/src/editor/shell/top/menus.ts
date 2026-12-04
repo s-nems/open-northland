@@ -2,6 +2,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
 import { createAgentPanel } from '../../agent-panel/panel.js';
 import { createPopover, type Popover } from '../../controls/popover.js';
+import type { ToastActions } from '../../controls/toast.js';
 import { fillHelp } from '../../menu/help.js';
 import { createEditorMenu, type EditorMenuDeps } from '../../menu/menu.js';
 import type { EditorSettings } from '../../menu/settings.js';
@@ -20,6 +21,7 @@ export interface TopMenusDeps extends Pick<EditorMenuDeps, 'hud' | 'leave' | 'ho
   readonly rebuild: (landing: ShellLanding | null) => void;
   /** The keys of the clean and the see-through view, which the help names. */
   readonly keys: { readonly clean: string; readonly seeThrough: string };
+  readonly toast: (text: string, actions?: ToastActions) => void;
 }
 
 /** The shell's popovers, one open at a time, and the top bar's AI switch, help and menu. */
@@ -46,7 +48,13 @@ export function createTopMenus(deps: TopMenusDeps): TopMenus {
   const help = createPopover(deps.frame, top.help, 'editor-help', shell.help);
   fillHelp(help.body, words, deps.keys.clean, deps.keys.seeThrough, desktopMaps() !== null);
   popovers.push(help);
-  const agent = createAgentPanel({ words: words.agent, anchor: top.agent, frame: deps.frame });
+  const agent = createAgentPanel({
+    words: words.agent,
+    anchor: top.agent,
+    frame: deps.frame,
+    toast: deps.toast,
+    scale: () => deps.hud.currentScale(),
+  });
   popovers.push(agent.popover);
   const toggle = (popover: Popover): void => {
     for (const other of popovers) if (other !== popover) other.close();

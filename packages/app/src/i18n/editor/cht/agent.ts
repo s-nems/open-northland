@@ -22,4 +22,40 @@ export const agent = {
   copyFailed: '複製失敗。請選取文字後手動複製。',
   web: 'AI 智慧代理連線僅適用於遊戲的桌面版。請安裝桌面版以使用 AI。',
   download: '下載桌面版',
+  activity: {
+    working: '智慧代理正在工作…',
+    log: '智慧代理呼叫紀錄',
+    outcomes: { applied: '已套用', unchanged: '無變更', refused: '已拒絕', failed: '失敗' },
+    changed: {
+      one: '智慧代理以 {count} 步修改了地圖。',
+      few: '智慧代理以 {count} 步修改了地圖。',
+      many: '智慧代理以 {count} 步修改了地圖。',
+    },
+    rollBack: '回到對話之前的狀態',
+    rollback: {
+      title: '回到對話之前的狀態？',
+      undoes: {
+        one: '將復原智慧代理開始工作以來的 {count} 步。',
+        few: '將復原智慧代理開始工作以來的 {count} 步。',
+        many: '將復原智慧代理開始工作以來的 {count} 步。',
+      },
+      yours: {
+        one: '其中 {count} 步是你的：復原紀錄只有一條線，因此無法保留你在其間所做的步驟。',
+        few: '其中 {count} 步是你的：復原紀錄只有一條線，因此無法保留你在其間所做的步驟。',
+        many: '其中 {count} 步是你的：復原紀錄只有一條線，因此無法保留你在其間所做的步驟。',
+      },
+      chat: '對話從智慧代理在開啟連線、開啟地圖或上次返回之後的第一次修改算起。',
+      restoreHint: '在你做出新的修改之前，可以用提示中的「還原」找回這些步驟。',
+      cancel: '取消',
+      confirm: '復原這些步驟',
+      done: {
+        one: '已復原 {count} 步，地圖回到了對話之前的狀態。',
+        few: '已復原 {count} 步，地圖回到了對話之前的狀態。',
+        many: '已復原 {count} 步，地圖回到了對話之前的狀態。',
+      },
+      restore: '還原',
+      restored: { one: '已還原 {count} 步。', few: '已還原 {count} 步。', many: '已還原 {count} 步。' },
+      restoreGone: '這些步驟已無法還原：地圖在復原後又有了變更。',
+    },
+  },
 } as const satisfies EditorMessages['agent'];
