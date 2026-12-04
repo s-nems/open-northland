@@ -419,7 +419,10 @@ local port. It checks:
   otherwise answer by blocking WebGL for the page;
 - that an agent reaches the editor's tools over the shell's MCP server (`editor-agent.test.ts`): a
   call from the menu answers that no map is open, a request with an `Origin` is refused, and on an
-  open map a read and an `apply_edits` land as one undo step the rules list redraws for.
+  open map a read and an `apply_edits` land as one undo step the rules list redraws for;
+- that the editor's AI switch starts and stops that server (`editor-agent-switch.test.ts`): off on a
+  fresh profile with the port closed, on and answering `tools/list` after a click, still on after a
+  relaunch on the same profile, and the port closed again once switched off.
 
 A profile from `openProfile` in `launch.ts` opens its window at `ON_BENCH_WINDOW_POSITION=x,y`.
 
