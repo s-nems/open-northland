@@ -24,7 +24,7 @@ const EXAMPLE = {
 export const EXAMPLE_BATCH: unknown = EXAMPLE;
 
 export const APPLY_EDITS_DESCRIPTION = [
-  "Writes one scope's rules, folders, places, groups, signals, tributes, texts and briefing pages as one undo step: every op is checked first, then all apply or none does.",
+  "Writes one scope's rules, folders, places, groups, signals, tributes, texts, briefing pages and check marks as one undo step: every op is checked first, then all apply or none does.",
   `Arguments: ops, note (1..${MAX_NOTE_CHARS} characters, names the undo step), scope, request_id (a retry with the same id and arguments gets the first answer, not a second write: send one with every write), dry_run.`,
   'An op is {"op", "type", "id" | "as", "if_match"?, "value"?}. Types and their values:',
   '- rule: label, folder (default: the last), active (true), visible (false), objective (a text), skip (false), require ("all"), repeat (false, true, {"every": s} or {"pause": s}), conditions ([]), actions ([]).',
@@ -32,6 +32,7 @@ export const APPLY_EDITS_DESCRIPTION = [
   '- group: kind (people, vehicles, buildings or animals; kept for good), label. signal, tribute: label.',
   '- text: {"<language>": "words"} in the map\'s languages, the main one required.',
   '- page: label, layout (blocks as find_things ids detail "full" lists them, from index 0; title, body, signature take "text", speech "speaker" and "text": an id, $name or words); a converted page holds converted ({"<language>": [blocks]}) instead. A patch takes label and blocks: [{"index", "language"?, "field"?, "expect", "words"}]: one block\'s words in one language, expect its words now unless if_match is sent.',
+  '- check (an id get_problems lists): patch {"intended": true} marks its warnings in the scope intended, as the check list does; false unmarks them.',
   'Ops:',
   '- create: "as": "$name" stands for the new id in every other op and field of the call.',
   '- replace: a whole rule as read_script detail "full" prints it, or a page, with "if_match".',

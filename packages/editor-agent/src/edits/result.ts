@@ -1,5 +1,10 @@
 import { jsonFingerprint, type SubMapId } from '@open-northland/data';
-import { type Finding, type ProblemSubject, subjectKey } from '@open-northland/editor/check';
+import {
+  buildProblemReport,
+  type Finding,
+  type ProblemSubject,
+  subjectKey,
+} from '@open-northland/editor/check';
 import type { MapContent, ScopeDocuments } from '@open-northland/editor/model';
 import { textUses } from '@open-northland/editor/texts';
 import type {
@@ -15,6 +20,7 @@ import type { AgentPorts } from '../ports/index.js';
 import { etagOf, foldedRepeat, lineSentenceText, type RuleReading, ruleSummary } from '../script/index.js';
 import { qualifiedId } from '../session/index.js';
 import { storedRules } from './batch.js';
+import { intendedOp } from './checks.js';
 import { HANDLERS } from './engine.js';
 import type { Draft, LineChange, Touch, TouchChange } from './handler.js';
 
@@ -343,11 +349,19 @@ function deltaText(outcome: Outcome): string[] {
     const rest = findings.length - shown.length;
     return rest > 0 ? [...shown, `${sign} and ${rest} more (get_problems)`] : shown;
   };
+  const [warning] = buildProblemReport(added, []).filter((row) => row.section === 'warning');
+  const hint =
+    warning === undefined
+      ? []
+      : [
+          `hint: where the player wants a new warning as it is, mark it intended: ${intendedOp(warning.check)}`,
+        ];
   return [
     `checks after the write: ${said.join(', ')}`,
     ...rows('+', added),
     ...rows('-', left),
     ...rows('~', changed),
+    ...hint,
   ];
 }
 

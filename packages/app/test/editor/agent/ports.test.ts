@@ -93,7 +93,8 @@ describe('the agent ports in the editor English', () => {
       r6 [off] "Reward": When someone in group "Bjarni" (g1) is in area "Wioska" (a1): player 0 wins. Once.
         etag 6d4bb305a95b | new
       checks after the write: 1 new
-      + rules.neverSwitchedOn r6: 1 rule is off at the start and no other rule switches it on: it never fires."
+      + rules.neverSwitchedOn r6: 1 rule is off at the start and no other rule switches it on: it never fires.
+      hint: where the player wants a new warning as it is, mark it intended: {"op":"patch","type":"check","id":"rules.neverSwitchedOn","value":{"intended":true}}"
     `);
     const step = history.nextUndo;
     expect(step === null ? null : ports.words.text(step.name)).toBe('AI agent: Add the beach reward');

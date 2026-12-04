@@ -2,6 +2,7 @@ import { freeId } from '@open-northland/editor/model';
 import { bareId } from '../session/index.js';
 import { nearestThings, nearestWords } from '../words/index.js';
 import { type Batch, type BatchInput, type BatchName, createBatch, scopeProblem } from './batch.js';
+import { CHECK_HANDLER } from './checks.js';
 import { isLineOp, type OpName, type ParsedOp, parseOp } from './envelope.js';
 import { FOLDER_HANDLER } from './folders.js';
 import { GROUP_HANDLER } from './groups.js';
@@ -27,6 +28,7 @@ export const HANDLERS: { readonly [Type in EntityType]: EntityHandler } = {
   text: TEXT_HANDLER,
   page: PAGE_HANDLER,
   rule: RULE_HANDLER,
+  check: CHECK_HANDLER,
 };
 export const ENTITY_TYPES = Object.keys(HANDLERS) as EntityType[];
 
@@ -141,10 +143,9 @@ function allocate(
     }
     own.push(id);
     created.set(op.index, id);
-    if (op.as !== undefined) {
-      const named = handler.named?.(op) ?? { target: handler.target };
+    const named = handler.named?.(op) ?? (handler.target === undefined ? null : { target: handler.target });
+    if (op.as !== undefined && named !== null)
       names.set(op.as, { name: op.as, type: op.type, id, op: op.index, ...named });
-    }
   }
   return { names, created, problems };
 }
@@ -281,7 +282,10 @@ export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanRe
   );
   problems.push(...allocated.problems);
 
-  const stored = new Map(ENTITY_TYPES.map((type) => [type, HANDLERS[type].stored(input.documents)] as const));
+  const findings = input.findings ?? [];
+  const stored = new Map(
+    ENTITY_TYPES.map((type) => [type, HANDLERS[type].stored(input.documents, findings)] as const),
+  );
   const targets: Targeted[] = [];
   for (const op of valid) {
     // `typeProblem` let only registered types through.

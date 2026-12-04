@@ -1,4 +1,5 @@
 import type { SubMapId } from '@open-northland/data';
+import type { Finding } from '@open-northland/editor/check';
 import { commitDocumentEdit } from '@open-northland/editor/history';
 import { type MapContent, type MapModel, scopeOf } from '@open-northland/editor/model';
 import { ruleStep } from '@open-northland/editor/rules';
@@ -36,7 +37,7 @@ const InputSchema = z.strictObject({
           .string()
           .optional()
           .describe(
-            'rule, folder, point, area, square, group, signal, tribute, text or page; line ops and move leave it out',
+            'rule, folder, point, area, square, group, signal, tribute, text, page or check; line ops and move leave it out',
           ),
       }),
     )
@@ -63,7 +64,13 @@ const MAP_CHANGED =
 
 /** The scope's documents as they stand now, which a batch is validated against and made from; the
  *  model's scope object is live, so its documents are taken out of it. */
-function inputOf(ports: AgentPorts, model: MapModel, call: Call, placing: PlaceCheck | null): BatchInput {
+function inputOf(
+  ports: AgentPorts,
+  model: MapModel,
+  call: Call,
+  placing: PlaceCheck | null,
+  findings: readonly Finding[] | undefined,
+): BatchInput {
   const { script, texts, briefing } = scopeOf(model, call.scope);
   return {
     map: model,
@@ -72,6 +79,7 @@ function inputOf(ports: AgentPorts, model: MapModel, call: Call, placing: PlaceC
     editor: model.editor,
     ports,
     placing,
+    ...(findings === undefined ? {} : { findings }),
   };
 }
 
@@ -139,6 +147,8 @@ export async function applyEdits(
   if (busy !== null) return refuse([busyProblem(busy)], opCount);
   const writesPlaces = ops.some((op) => isRecord(op) && PLACE_TYPES.has(op.type));
   const placing = writesPlaces ? await placeCheck(ports, model, call.scope) : null;
+  const marksChecks = ops.some((op) => isRecord(op) && op.type === 'check');
+  const findings = marksChecks ? await call.map.problems() : undefined;
 
   const outcome = (input: BatchInput, plan: Plan, draft: Draft, checks: Outcome['checks']): string => {
     const map = checks === null ? draftMap(model, call.scope, draft) : model;
@@ -158,7 +168,7 @@ export async function applyEdits(
   };
 
   if (dryRun) {
-    const input = inputOf(ports, model, call, placing);
+    const input = inputOf(ports, model, call, placing, findings);
     const planned = planBatch(input, ops);
     if (!planned.ok) return refuse(planned.problems, ops.length);
     try {
@@ -195,14 +205,14 @@ export async function applyEdits(
     }
   }
 
-  let input = inputOf(ports, model, call, placing);
+  let input = inputOf(ports, model, call, placing, findings);
   let planned = planBatch(input, ops);
   if (!planned.ok) return refuse(planned.problems, ops.length);
   const before = await call.map.problems();
   if (ports.map() !== call.map) return refuse([problem(null, 'mapChanged', MAP_CHANGED)], ops.length);
   const busyNow = ports.host.busy();
   if (busyNow !== null) return refuse([busyProblem(busyNow)], ops.length);
-  const now = inputOf(ports, model, call, placing);
+  const now = inputOf(ports, model, call, placing, findings);
   if (!sameInput(input, now)) {
     input = now;
     planned = planBatch(input, ops);

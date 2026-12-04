@@ -1,3 +1,4 @@
+import type { Finding } from '@open-northland/editor/check';
 import type { EditorDocument, ModelPart, ScopeDocuments } from '@open-northland/editor/model';
 import type { ListedLine } from '@open-northland/editor/rules';
 import type {
@@ -25,7 +26,8 @@ export type EntityType =
   | 'tribute'
   | 'text'
   | 'page'
-  | 'rule';
+  | 'rule'
+  | 'check';
 
 /** What a line's reference field names. */
 export type LineTarget = NonNullable<(typeof LINE_TARGETS)[LineValue]>;
@@ -98,8 +100,8 @@ export interface OpHandler<Op extends OpName> {
 
 /** One entity type: how its ids are made and found, and the ops it takes. */
 export interface EntityHandler {
-  /** The target its $names stand for. */
-  readonly target: RefTarget;
+  /** The target its $names stand for; none for a type no op creates. */
+  readonly target?: RefTarget;
   /** The target and kind a create's $name stands for, where its value decides them: a group's kind,
    *  a place's shape. Without it a $name stands for `target`. */
   named?(op: ParsedOp): { readonly target: RefTarget; readonly kind?: string };
@@ -109,8 +111,8 @@ export interface EntityHandler {
     op: ParsedOp,
     documents: ScopeDocuments,
   ): { readonly prefix: string; readonly taken: Iterable<string> };
-  /** The stored entities of the type, by id. */
-  stored(documents: ScopeDocuments): ReadonlyMap<string, NamedThing>;
+  /** The stored entities of the type, by id; a check's are the warnings in `findings`. */
+  stored(documents: ScopeDocuments, findings: readonly Finding[]): ReadonlyMap<string, NamedThing>;
   /** The etag `if_match` is compared with, and the entity's JSON a stale refusal prints to retry with. */
   etag(documents: ScopeDocuments, id: string): string;
   current(documents: ScopeDocuments, id: string): string;

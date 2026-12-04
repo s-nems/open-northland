@@ -1,4 +1,5 @@
 import type { Language, SubMapId } from '@open-northland/data';
+import type { Finding } from '@open-northland/editor/check';
 import {
   type EditorDocument,
   freeId,
@@ -68,6 +69,8 @@ export interface BatchInput {
   readonly ports: Pick<AgentPorts, 'words' | 'content'>;
   /** What notes on written places read; null while the host gives no placement ground. */
   readonly placing: PlaceCheck | null;
+  /** The map's findings, read where an op marks a check's warnings intended. */
+  readonly findings?: readonly Finding[];
 }
 
 export type Resolved =
