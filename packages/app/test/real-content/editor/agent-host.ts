@@ -3,19 +3,17 @@ import { resolve } from 'node:path';
 import { type ContentSet, LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
 import { type CheckContent, headquartersKeys, housesInWater, mapChecks } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
-import { type MapModel, openMapModel, scopeOf } from '@open-northland/editor/model';
-import { drawnScript } from '@open-northland/editor/rules';
+import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { AgentPorts, PlacementPort } from '@open-northland/editor-agent/ports';
 import { type AgentSession, createAgentSession } from '@open-northland/editor-agent/session';
 import type { ToolReply } from '@open-northland/editor-agent/tools';
 import { callTool } from '@open-northland/editor-agent/tools';
-import { groundTable, type LoweredScript, type MapContentNames } from '@open-northland/map-format';
+import { groundTable, type MapContentNames } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
 import type { GuiStrings } from '../../../src/content/gui/gfx.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
 import { mapGroundRows } from '../../../src/content/map/ground.js';
-import { lowerMapScript, MapScriptUnreadable } from '../../../src/content/map/loader.js';
 import { englishNames, otherNames } from '../../../src/editor/agent/english-names.js';
 import { objectKinds } from '../../../src/editor/agent/object-kinds.js';
 import {
@@ -30,7 +28,14 @@ import { createGameStageCheck } from '../../../src/editor/check/worker/link.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { type PlayerChoices, playerChoices } from '../../../src/editor/units/choices.js';
 import type { EditorWorld } from '../../../src/editor/view/world/build.js';
+import {
+  builtFromCurrent,
+  type WorldDocuments,
+  worldDocumentsOf,
+} from '../../../src/editor/view/world/documents.js';
 import { createEditorWorldBuilder, type EditorWorldRequest } from '../../../src/editor/view/world/rebuild.js';
+import { loweredScript } from '../../../src/editor/view/world/start.js';
+import { createTerrainOutbox, type TerrainOutbox } from '../../../src/editor/view/world/terrain-post.js';
 import { editorMessages } from '../../../src/i18n/editor/eng/index.js';
 import { inThreadCheck } from '../../editor/support/map-check.js';
 import { contentDir, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
@@ -50,7 +55,7 @@ export interface AgentHost {
   /** The editor world of a scope and the ground the agent places on, built as the placement port
    *  builds it, from the same cache. */
   placed(scope: SubMapId | null): PlacedScope;
-  /** Stops the map's checks. */
+  /** Stops the map's checks and what follows its terrain. */
   dispose(): void;
 }
 
@@ -112,22 +117,10 @@ function contentUnderTest(): Promise<HostContent> {
   return hostContent;
 }
 
-/** The script of a scope as the world build reads it, null for one the content cannot lower, which the
- *  editor draws without its script. */
-function loweredScript(model: MapModel, scope: SubMapId | null, ir: ContentIr): LoweredScript | null {
-  const { script, texts } = scopeOf(model, scope);
-  try {
-    return lowerMapScript(drawnScript(script), ir, { texts, meta: model.meta });
-  } catch (err) {
-    if (!(err instanceof MapScriptUnreadable)) throw err;
-    return null;
-  }
-}
-
 /**
  * The agent's placement over `model`: each scope's editor world built as the editor's view builds it,
- * once per units, seats and terrain it reads, its terrain kept while only the units change. A stroke
- * edits the terrain in place, so the terrain counts as the same while the model records no edit of it.
+ * in this thread: the terrain crosses whole first and then as what changed since, the script as the
+ * world build reads it, and a world is built again once it is not of the documents as they stand.
  */
 function hostPlacement(
   model: MapModel,
@@ -135,37 +128,31 @@ function hostPlacement(
 ): {
   readonly port: PlacementPort;
   placed(scope: SubMapId | null): PlacedScope;
+  dispose(): void;
 } {
   interface Built extends PlacedScope {
-    readonly reads: readonly unknown[];
-    readonly generation: number;
+    readonly documents: WorldDocuments;
+    readonly terrain: TerrainOutbox;
     readonly build: (request: EditorWorldRequest) => EditorWorld;
   }
   const { ir, content, choices } = host;
   const names = objectNames(content);
   const built = new Map<SubMapId | null, Built>();
-  const terrainKept = (scope: SubMapId | null, before: Built) =>
-    before.reads[0] === scopeOf(model, scope).terrain &&
-    (model.generation === before.generation ||
-      !model
-        .edited(before.generation)
-        .some((edited) => edited.subMap === scope && edited.document === 'terrain'));
   const placed = (scope: SubMapId | null): PlacedScope => {
-    const { terrain, script } = scopeOf(model, scope);
-    const reads = [terrain, script.units, script.seats];
     const before = built.get(scope);
-    const sameTerrain = before !== undefined && terrainKept(scope, before);
-    if (sameTerrain && reads.every((read, at) => read === before.reads[at])) return before;
-    const build = sameTerrain ? before.build : createEditorWorldBuilder({ ir, content });
+    if (before !== undefined && builtFromCurrent(model, scope, before.documents)) return before;
+    const terrain = before?.terrain ?? createTerrainOutbox(model, scope);
+    const build = before?.build ?? createEditorWorldBuilder({ ir, content });
     const lowered = loweredScript(model, scope, ir);
+    const documents = worldDocumentsOf(model, scope);
     const world = build({
-      terrain: sameTerrain ? null : { kind: 'whole', terrain },
+      terrain: terrain.take(),
       script: lowered?.script ?? null,
       entities: lowered?.entities ?? null,
     });
     const next = {
-      reads,
-      generation: model.generation,
+      documents,
+      terrain,
       build,
       world,
       ground: placementGround(world, choices.footprint, names),
@@ -181,6 +168,9 @@ function hostPlacement(
       unavailable: 'The host could not build the ground of this scope.',
       houseOf: (houseType, tribe) => choices.houseOfType(houseType, tribe),
       sails: (vehicle) => ships.has(vehicle),
+    },
+    dispose() {
+      for (const { terrain } of built.values()) terrain.dispose();
     },
   };
 }
@@ -238,6 +228,9 @@ export async function openAgentHost(mapId: string): Promise<AgentHost> {
     session,
     call: (name, args) => callTool(ports, session, name, args),
     placed: placement.placed,
-    dispose: () => problems.dispose(),
+    dispose() {
+      problems.dispose();
+      placement.dispose();
+    },
   };
 }
