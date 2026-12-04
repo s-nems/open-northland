@@ -101,6 +101,12 @@ describe('mapsIndexEntry', () => {
     expect(draft.relations).toBeUndefined();
     expect(draft.fixedColors).toBeUndefined();
     expect(MapsIndex.parse([draft])).toEqual([draft]);
+
+    // A language the game does not serve stays in the map and out of its row.
+    const meta = { ...map.documents.meta, description: { pol: 'Opis', fra: 'Description' } };
+    const foreign = ownMapsIndexRow({ ...source, documents: { ...map.documents, meta } }, known);
+    expect(foreign.description).toEqual({ pol: 'Opis' });
+    expect(MapsIndex.parse([foreign])).toEqual([foreign]);
   });
 
   it('refuses a map whose script the content cannot lower, as the game would', async () => {

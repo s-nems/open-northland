@@ -1,6 +1,8 @@
 import {
   type AssetId,
+  isLanguage,
   type MapProvenance,
+  type MapText,
   type MapScriptRows,
   type MapsIndexEntry,
   mapLobbySlots,
@@ -91,6 +93,14 @@ export function ownMapsIndexRow(
   return picture === undefined ? row() : { ...row(), picture };
 }
 
+/** `text` in the languages the game serves: a map may carry others, which no listing row holds. */
+function servedText(text: Readonly<Record<string, string | undefined>>): MapText {
+  const served: Record<string, string> = {};
+  for (const [language, value] of Object.entries(text))
+    if (isLanguage(language) && value !== undefined) served[language] = value;
+  return served;
+}
+
 /** The row of `map`, its seats read off `script`; none for a null one. */
 function listedMap(
   map: MapsIndexRowSource,
@@ -110,8 +120,8 @@ function listedMap(
     ...(campaign === undefined
       ? {}
       : { campaign: { campaignId: campaign.campaign, missionId: campaign.mission } }),
-    name: meta.title,
-    ...(meta.description === undefined ? {} : { description: meta.description }),
+    name: servedText(meta.title),
+    ...(meta.description === undefined ? {} : { description: servedText(meta.description) }),
     ...(meta.picture === undefined ? {} : { picture: meta.picture }),
     minimap: map.minimap,
     ...(narration.length > 0 ? { narration } : {}),
@@ -125,8 +135,8 @@ function listedMap(
       : {
           mode: {
             ...(mode.of === undefined ? {} : { of: mode.of }),
-            name: mode.title,
-            ...(mode.description === undefined ? {} : { detail: mode.description }),
+            name: servedText(mode.title),
+            ...(mode.description === undefined ? {} : { detail: servedText(mode.description) }),
           },
         }),
     ...(meta.origin.kind === 'original' && meta.origin.game !== undefined ? { game: meta.origin.game } : {}),
