@@ -14,6 +14,7 @@ import type { BannerPick } from '../../../src/editor/shell/map/armed.js';
 import type { MapPlace } from '../../../src/editor/shell/map/show-on-map.js';
 import type { EquipmentContent } from '../../../src/editor/stages/objects/owned/equipment.js';
 import type { PlanGuest } from '../../../src/editor/stages/rules/flow/editing/form-pane.js';
+import type { FlowZoom } from '../../../src/editor/stages/rules/flow/layout.js';
 import { sliderPosition } from '../../../src/editor/stages/rules/flow/scale.js';
 import type { FlowPresence } from '../../../src/editor/stages/rules/flow/window.js';
 import { createRulesStage, type RulesStage } from '../../../src/editor/stages/rules/stage.js';
@@ -365,12 +366,27 @@ export function zoomFlow(scale: number): void {
   slider.value = String(sliderPosition(scale));
   slider.dispatchEvent(new Event('input'));
 }
-/** The open „Przebieg” window back at 100 % with Ctrl + 0, for the tests after: the zoom outlives a
- *  stage. */
+/** The open „Przebieg” window back at 100 % with Ctrl + 0. */
 export function unzoomFlow(): void {
   const flowWindow = document.querySelector('.editor-flow-window');
   if (flowWindow === null) throw new Error('no flow window');
   key(flowWindow, { key: '0', ctrlKey: true });
+}
+/** The head's level buttons by the level each shows. */
+const LEVEL_BUTTONS: Readonly<Record<FlowZoom, string>> = {
+  full: 'Karty',
+  compact: 'Wiersze',
+  overview: 'Przegląd',
+};
+/** Show `level` in the open „Przebieg” window with its button in the head. */
+export function showFlowLevel(level: FlowZoom): void {
+  click(buttonNamed(LEVEL_BUTTONS[level]));
+}
+/** The open „Przebieg” window back at rows at 100 %, for the tests after: the level and the zoom
+ *  outlive a stage. */
+export function resetFlowView(): void {
+  unzoomFlow();
+  showFlowLevel('compact');
 }
 /** The factor the open flow draws its board at. */
 export function flowScale(): number {

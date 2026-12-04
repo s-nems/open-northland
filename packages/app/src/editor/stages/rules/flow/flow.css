@@ -152,13 +152,18 @@
   outline-offset: calc(1px * var(--editor-flow-unscale, 1));
   background: none;
 }
-/* The board, drawn at its zoom (`scale.ts`). Out of the flow, it gives the scroll its drawn size, not
-   its laid out one. */
-.on-hud .editor-flow__canvas {
+/* The board, drawn at its zoom (`scale.ts`), and the box of its drawn size the scroll extends to. */
+.on-hud .editor-flow__canvas,
+.on-hud .editor-flow__extent {
   position: absolute;
   top: 0;
   left: 0;
+}
+.on-hud .editor-flow__canvas {
   transform-origin: 0 0;
+}
+.on-hud .editor-flow__extent {
+  pointer-events: none;
 }
 /* Its controls' layer, where `--editor-flow-unscale` keeps a control at its size on screen. */
 .on-hud .editor-flow__controls {
@@ -623,26 +628,38 @@
   display: block;
 }
 /* Below this window width, `ICON_TOGGLES`, the head's toggles show their glyphs alone, named by their
-   tips, and the zoom its slider without the level's name; below `NO_TITLE` the title leaves its room
-   to the controls. */
-@container editor-flow-window (max-width: 720px) {
+   tips, and the zoom a shorter slider alone; below `NO_TITLE` the title leaves its room to the
+   controls and the slider shortens again; below `NARROW` a chip shrinks further, so a focused rule
+   and a counted search still fit one line at the window's least width. */
+@container editor-flow-window (max-width: 880px) {
   .on-hud .editor-flow__toggle:has(> .editor-flow__toggle-label) {
     padding: 2px 7px;
   }
   .on-hud .editor-flow__toggle > .on-glyph {
     display: block;
   }
-  .on-hud :is(.editor-flow__toggle-label, .editor-flow__zoom-level) {
+  .on-hud :is(.editor-flow__toggle-label, .editor-flow__zooms > .editor-flow__icon) {
     display: none;
   }
+  .on-hud .editor-flow__zooms > .editor-flow__zoom-slider {
+    width: 56px;
+  }
 }
-@container editor-flow-window (max-width: 600px) {
+@container editor-flow-window (max-width: 720px) {
   .on-hud .editor-flow-window > .on-window__head > .on-window__heading {
     display: none;
   }
   .on-hud .editor-flow-window .editor-floating__tools,
   .on-hud .editor-flow__tools {
     gap: 4px;
+  }
+  .on-hud .editor-flow__zooms > .editor-flow__zoom-slider {
+    width: 40px;
+  }
+}
+@container editor-flow-window (max-width: 600px) {
+  .on-hud .editor-flow__tools {
+    --editor-flow-chip-least: 80px;
   }
 }
 .on-hud .editor-flow__count {
@@ -652,41 +669,27 @@
   font-size: 12.5px;
   white-space: nowrap;
 }
-/* The zoom: the level it shows by name, out, the slider, in. The name stands left of the slider, so a
-   longer one never moves the slider under a drag. */
+/* The levels of detail, the pressed one lit, in one outline; then the zoom: out, the slider, in. */
+.on-hud .editor-flow__levels {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 1px;
+  border: 1px solid #fff3;
+  border-radius: 13px;
+}
 .on-hud .editor-flow__zooms {
   display: flex;
   flex: none;
   align-items: center;
   gap: 1px;
 }
-.on-hud .editor-flow__zoom-level {
-  min-width: 4.5em;
-  padding-right: 3px;
-  color: var(--muted);
-  font-size: 12.5px;
-  text-align: right;
-  white-space: nowrap;
-}
-/* The slider's track, its thumb, and the marks where rows and full cards take over, a third and two
-   thirds along it (`scale.ts`), standing out of the track above and below. */
 .on-hud .editor-flow__zoom-slider {
   --editor-flow-thumb: 12px;
-  --editor-flow-rows-at: calc(var(--editor-flow-thumb) / 2 + (100% - var(--editor-flow-thumb)) / 3);
-  --editor-flow-cards-at: calc(var(--editor-flow-thumb) / 2 + (100% - var(--editor-flow-thumb)) * 2 / 3);
-  width: 92px;
+  width: 80px;
   height: 22px;
   margin: 0;
-  background:
-    linear-gradient(
-      90deg,
-      transparent calc(var(--editor-flow-rows-at) - 0.5px),
-      #ffffff80 0 calc(var(--editor-flow-rows-at) + 0.5px),
-      transparent 0 calc(var(--editor-flow-cards-at) - 0.5px),
-      #ffffff80 0 calc(var(--editor-flow-cards-at) + 0.5px),
-      transparent 0
-    )
-    center / 100% 10px no-repeat;
+  background: none;
   appearance: none;
   cursor: pointer;
 }
@@ -732,6 +735,10 @@
   height: 15px;
 }
 .on-hud .editor-flow__icon:hover {
+  color: var(--text-hi);
+}
+.on-hud .editor-flow__icon[aria-pressed="true"] {
+  background: #ffffff26;
   color: var(--text-hi);
 }
 .on-hud .editor-flow__icon[aria-disabled="true"] {

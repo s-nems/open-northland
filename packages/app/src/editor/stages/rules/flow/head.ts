@@ -15,11 +15,21 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { createSearchField } from '../../../controls/search-field.js';
 import { lineGlyph } from '../../../shell/glyphs.js';
+import type { FlowZoom } from './layout.js';
 import type { FlowTarget } from './lighting.js';
 import { spotKey } from './plans/search.js';
-import { FLOW_SCALE, levelAt, SLIDER_STEPS, sliderPosition, sliderScale, steppedScale } from './scale.js';
+import { FLOW_SCALE, SLIDER_STEPS, sliderPosition, sliderScale, steppedScale } from './scale.js';
 import type { RuleFlowView } from './view.js';
 
+/** The levels of detail, nearest first, each by its glyph. */
+const LEVEL_GLYPHS: readonly (readonly [FlowZoom, string])[] = [
+  /* Two cards one over the other. */
+  ['full', lineGlyph('<path d="M4 4h16v7H4zM4 14h16v7H4z"/>')],
+  /* Four lines. */
+  ['compact', lineGlyph('<path d="M4 5h16M4 10h16M4 15h16M4 20h16"/>')],
+  /* Short bars in three columns. */
+  ['overview', lineGlyph('<path d="M3 5h4M3 9h4M3 13h4M10 5h4M10 9h4M17 5h4M17 9h4M17 13h4M17 17h4"/>')],
+];
 /** The keys that step the zoom slider in, and out, as the − and + beside it do. */
 const SLIDER_IN_KEYS: ReadonlySet<string> = new Set(['ArrowRight', 'ArrowUp']);
 const SLIDER_OUT_KEYS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowDown']);
@@ -75,19 +85,20 @@ export interface FlowHeadDeps {
   readonly place: (id: string) => { readonly rules: ReadonlySet<RuleId>; readonly name: string } | null;
   /** „#12 „Fala 2”” */
   readonly title: (id: RuleId) => string;
-  /** The zoom shown first (`scale.ts`). */
+  /** The zoom (`scale.ts`) and the level of detail shown first. */
   readonly scale: number;
+  readonly level: FlowZoom;
   /** Where the keyboard goes when Esc leaves an empty search field. */
   readonly leave: () => void;
 }
 
 /** The window head's controls of the flow: the focused rule, the place chosen on the map, the list's
- *  filter followed, the search, the way to the plans and the zoom. */
+ *  filter followed, the search, the way to the plans, the level of detail and the zoom. */
 export interface FlowHead {
   readonly element: HTMLElement;
   /** Read the search again over a changed script or list. */
   update(): void;
-  zoomed(scale: number): void;
+  zoomed(scale: number, level: FlowZoom): void;
   focused(neighbourhood: Neighbourhood | null): void;
   /** Dim every rule that does not name place `id`, chosen on the map; false for a place the script lacks. */
   filterPlace(id: string): boolean;
@@ -245,11 +256,19 @@ export function createFlowHead(deps: FlowHeadDeps): FlowHead {
     write(count, formatMessage(words.matchAt, { at: stepped + 1, count: order.length }));
   });
 
-  // ---------- the zoom: the level it shows by name, out, the slider, in ----------
+  // ---------- the level of detail, then the zoom: out, the slider, in ----------
+  const levels = element('span', 'editor-flow__levels');
+  const levelButtons = LEVEL_GLYPHS.map(([level, glyph]) => {
+    const press = button('editor-flow__icon', glyph);
+    setAttribute(press, 'aria-label', words.zooms[level]);
+    setTip(press, words.zooms[level]);
+    press.addEventListener('click', () => view.setLevel(level));
+    levels.append(press);
+    return { level, press };
+  });
   const zooms = element('span', 'editor-flow__zooms');
   zooms.setAttribute('role', 'group');
   zooms.setAttribute('aria-label', words.zoomLabel);
-  const level = element('span', 'editor-flow__zoom-level');
   /** The zoom shown. */
   let shown = deps.scale;
   const zoomButton = (glyph: string, label: string, direction: 1 | -1): HTMLButtonElement => {
@@ -275,23 +294,22 @@ export function createFlowHead(deps: FlowHeadDeps): FlowHead {
     event.preventDefault();
     view.zoom(steppedScale(shown, direction));
   });
-  zooms.append(level, zoomOut, slider, zoomIn);
+  zooms.append(zoomOut, slider, zoomIn);
   const percent = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
-  const zoomed = (scale: number): void => {
+  const zoomed = (scale: number, level: FlowZoom): void => {
     shown = scale;
-    const name = words.zooms[levelAt(scale)];
+    for (const { level: each, press } of levelButtons)
+      setAttribute(press, 'aria-pressed', String(each === level));
     const text = percent.format(scale);
-    write(level, name);
-    setTip(level, text);
     setTip(slider, text);
     setValue(slider, String(sliderPosition(scale)));
-    setAttribute(slider, 'aria-valuetext', `${name} ${text}`);
+    setAttribute(slider, 'aria-valuetext', text);
     setDisabled(zoomOut, scale <= FLOW_SCALE.least);
     setDisabled(zoomIn, scale >= FLOW_SCALE.most);
   };
-  zoomed(deps.scale);
+  zoomed(deps.scale, deps.level);
 
-  root.append(focusBar, placeBar, listBar, field.element, count, band, zooms);
+  root.append(focusBar, placeBar, listBar, field.element, count, band, levels, zooms);
   update();
 
   return {

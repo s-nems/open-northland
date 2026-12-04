@@ -6,7 +6,6 @@ import { cardRect, centreScroll, type FlowGrid, type FlowZoom, type ScrollBox } 
 import { planTargetAt } from './lighting.js';
 import type { PlanBand } from './plans/band.js';
 import type { PlanSpot } from './plans/search.js';
-import { NATURAL_SCALE } from './scale.js';
 import type { OverviewSpot } from './spot.js';
 
 export interface FlowGestureDeps {
@@ -18,8 +17,7 @@ export interface FlowGestureDeps {
   readonly box: () => ScrollBox;
   /** The rule whose card or overview bar holds `target`. */
   readonly cardAt: (target: EventTarget | null) => RuleId | undefined;
-  /** Zoom the board to `scale` (`scale.ts`). */
-  readonly zoomTo: (scale: number) => void;
+  readonly setLevel: (level: FlowZoom) => void;
   /** Show rule `id`'s neighbourhood alone. */
   readonly focus: (id: RuleId) => void;
   /** Open rule `id` from its card, `clicked` for a click on it. */
@@ -79,10 +77,9 @@ export function watchFlowGestures(deps: FlowGestureDeps): void {
   const { canvas, spot } = deps;
   replayLostClicks(canvas);
 
-  /** From the overview, the rows at their natural size centred on rule `id`'s card or on `seat`'s plan
-   *  card. */
+  /** From the overview, the rows at the same zoom centred on rule `id`'s card or on `seat`'s plan card. */
   function zoomInOn(target: { readonly rule: RuleId } | { readonly seat: Seat }): void {
-    deps.zoomTo(NATURAL_SCALE);
+    deps.setLevel('compact');
     const grid = deps.grid();
     const rect =
       'rule' in target

@@ -2,16 +2,18 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LEFT_HELD } from '../../../../../../src/editor/controls/pointer-buttons.js';
-import { FLOW_SCALE, NATURAL_SCALE } from '../../../../../../src/editor/stages/rules/flow/scale.js';
+import type { FlowZoom } from '../../../../../../src/editor/stages/rules/flow/layout.js';
+import { NATURAL_SCALE, steppedScale } from '../../../../../../src/editor/stages/rules/flow/scale.js';
 import {
   buttonNamed,
   click,
   key,
   movePointer,
   openRulesStage as open,
+  resetFlowView,
   rulesOf,
+  showFlowLevel,
   stubRulesLayout,
-  unzoomFlow,
   zoomFlow,
 } from '../../../../support/rules-stage.js';
 
@@ -29,11 +31,11 @@ beforeEach(() => {
   HTMLElement.prototype.setPointerCapture = () => {};
 });
 afterEach(() => {
-  // The window's open state and zoom outlive a stage: back at 100 % and closed here, the next test's
-  // stage, of this file or another, opens without it.
+  // The window's open state, level and zoom outlive a stage: back at rows at 100 % and closed here, the
+  // next test's stage, of this file or another, opens without it.
   const press = buttonNamed('Przebieg');
   if (press.getAttribute('aria-pressed') === 'true') {
-    unzoomFlow();
+    resetFlowView();
     click(press);
   }
   vi.restoreAllMocks();
@@ -42,17 +44,18 @@ afterEach(() => {
 });
 
 /** The levels that edit, each zoomed off its natural size: every gesture makes the same edit at both. */
-const EDITING_LEVELS = [
-  { level: 'full cards', scale: (FLOW_SCALE.cards + FLOW_SCALE.most) / 2 },
-  { level: 'rows', scale: (FLOW_SCALE.rows + NATURAL_SCALE) / 2 },
-] as const;
+const EDITING_LEVELS: readonly { readonly level: FlowZoom; readonly scale: number }[] = [
+  { level: 'full', scale: steppedScale(NATURAL_SCALE, 1) },
+  { level: 'compact', scale: steppedScale(NATURAL_SCALE, -1) },
+];
 
-/** The flow window open over the fixture at `scale`, whose cards carry the editing tools.
+/** The flow window open over the fixture at `level` and `scale`, whose cards carry the editing tools.
  *  jsdom lays out nothing: the grid's board px are client px, and the scrolled view covers the top left
  *  of the page. */
-async function openFlow(scale: number) {
+async function openFlow({ level, scale }: (typeof EDITING_LEVELS)[number]) {
   const opened = await open();
   click(buttonNamed('Przebieg'));
+  showFlowLevel(level);
   zoomFlow(scale);
   const scroll = document.querySelector<HTMLElement>('.editor-flow__scroll');
   if (scroll === null) throw new Error('the window shows no flow');
@@ -96,9 +99,9 @@ const ruleOf = (model: Awaited<ReturnType<typeof open>>['model'], id: string) =>
   return found;
 };
 
-describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', ({ scale }) => {
+describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', (viewed) => {
   it('adds the rule that follows a card with „Potem…”, off at the start and opened, in one step', async () => {
-    const { model, history } = await openFlow(scale);
+    const { model, history } = await openFlow(viewed);
     const step = history.nextUndo;
     hover('r2');
     click(buttonNamed('Potem…'));
@@ -115,7 +118,7 @@ describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', ({ sc
   });
 
   it('draws a link from a card to another and asks which, the band cancelled by Esc or empty room', async () => {
-    const { model, history, scroll } = await openFlow(scale);
+    const { model, history, scroll } = await openFlow(viewed);
     const step = history.nextUndo;
     const draw = (to: { clientX: number; clientY: number }): void => {
       hover('r4');
@@ -172,7 +175,7 @@ describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', ({ sc
   });
 
   it('selects an arrow and takes out the line behind it with Delete, never from a field', async () => {
-    const { model, history, scroll } = await openFlow(scale);
+    const { model, history, scroll } = await openFlow(viewed);
     const step = history.nextUndo;
     // r1 switches r2 on and r2 r3: the two forward arrows select; the plan arrow does not.
     const hits = () => [...document.querySelectorAll('.editor-flow__hit')];
@@ -200,7 +203,7 @@ describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', ({ sc
   });
 
   it('switches a rule on or off at the start by dragging its card into or out of the first column', async () => {
-    const { model, history, scroll } = await openFlow(scale);
+    const { model, history, scroll } = await openFlow(viewed);
     const step = history.nextUndo;
     const drag = (rule: string, to: { clientX: number; clientY: number }): void => {
       const from = middle(rule);
@@ -244,7 +247,7 @@ describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', ({ sc
   });
 
   it('forgets a press released outside the view before it dragged', async () => {
-    const { history, scroll } = await openFlow(scale);
+    const { history, scroll } = await openFlow(viewed);
     const step = history.nextUndo;
     const from = middle('r2');
     pointer('pointerdown', card('r2'), from);
@@ -265,7 +268,7 @@ describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', ({ sc
   });
 
   it('keeps the link handle on the open card without a hover', async () => {
-    await openFlow(scale);
+    await openFlow(viewed);
     click(card('r3'));
     const tools = [...document.querySelectorAll<HTMLElement>('.editor-flow__card-tools')];
     const shown = tools.filter((each) => !each.hidden);
@@ -277,7 +280,7 @@ describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', ({ sc
   });
 
   it("hooks a selected arrow's end onto another card in one step, refusing a link drawn already", async () => {
-    const { model, history, scroll } = await openFlow(scale);
+    const { model, history, scroll } = await openFlow(viewed);
     const step = history.nextUndo;
     const grip = () => document.querySelector<HTMLElement>('.editor-flow__grip');
     const at = (node: HTMLElement) => ({
@@ -338,7 +341,7 @@ describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', ({ sc
   });
 
   it('moves a card up or down its column in the rule order of its folder, in one step', async () => {
-    const { model, history, scroll } = await openFlow(scale);
+    const { model, history, scroll } = await openFlow(viewed);
     const step = history.nextUndo;
     const order = () => rulesOf(model).map((rule) => rule.id);
     const line = () => document.querySelector<HTMLElement>('.editor-flow__order-line');

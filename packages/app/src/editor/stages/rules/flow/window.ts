@@ -12,6 +12,7 @@ import { createFormHolder, type FormHolder, type PaneGuest, type PlanGuest } fro
 import { flowEscape } from './escape.js';
 import { createFloatingWindow, type FloatingWindow } from './floating-window.js';
 import { createFlowHead, flipToggle } from './head.js';
+import type { FlowZoom } from './layout.js';
 import { createFlowLegend, type FlowLegend } from './legend.js';
 import { NATURAL_SCALE, steppedScale } from './scale.js';
 import type { RuleFlowView } from './view.js';
@@ -26,11 +27,12 @@ const LEAST = { width: 520, height: 300 } as const;
 const OFF_GLYPH = lineGlyph('<path d="M3 12h15M14 8l4 4-4 4M6 5l12 14"/>');
 
 /** Session view state, kept while the page lives across the editor's rebuilds and never saved. */
-const session: { places: WindowPlaces; open: boolean; offShown: boolean; scale: number } = {
+const session: { places: WindowPlaces; open: boolean; offShown: boolean; scale: number; level: FlowZoom } = {
   places: firstPlaces(),
   open: false,
   offShown: false,
   scale: NATURAL_SCALE,
+  level: 'compact',
 };
 
 /** What the window shows, which the map's layers follow: closed, open, or open with a plan in its pane. */
@@ -123,6 +125,7 @@ export function createFlowWindow(deps: FlowWindowDeps): FlowWindow {
       view.showOff(on);
     });
     view.showOff(session.offShown);
+    view.setLevel(session.level);
     view.zoom(session.scale);
     const placing = createPlaceToggles({
       words,
@@ -179,12 +182,14 @@ export function createFlowWindow(deps: FlowWindowDeps): FlowWindow {
       place: deps.place,
       title: deps.title,
       scale: session.scale,
+      level: session.level,
       leave: () => made.element.focus(),
     });
     view.listen({
-      zoomed(scale) {
+      zoomed(scale, level) {
         session.scale = scale;
-        tools.zoomed(scale);
+        session.level = level;
+        tools.zoomed(scale, level);
       },
       focused(neighbourhood) {
         focusedOn = neighbourhood?.rule ?? null;

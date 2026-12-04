@@ -63,8 +63,8 @@ const ROWS: FlowMetrics = {
 /** Editor design values of each level. A full card's pad holds the stubs on its left edge clear of the
  *  window's frame; a level curves a link only between neighbouring columns, so no curve runs under the
  *  cards of a column between, and over about the rows its window shows, so a curve's two ends show
- *  together. The overview lays its bars where the rows stand, so a bar takes a row's place as the zoom
- *  passes from one level to the other, and draws every link as a line. */
+ *  together. The overview lays its bars where the rows stand, drawn smaller (`scale.ts`), so a bar takes
+ *  a row's place as the level changes, and draws every link as a line. */
 export const FLOW_METRICS: Readonly<Record<FlowZoom, FlowMetrics>> = {
   full: {
     cardWidth: 240,

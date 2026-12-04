@@ -5,7 +5,11 @@ import { ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { FLOW_METRICS } from '../../../../../src/editor/stages/rules/flow/layout.js';
-import { FLOW_SCALE, NATURAL_SCALE } from '../../../../../src/editor/stages/rules/flow/scale.js';
+import {
+  FLOW_SCALE,
+  NATURAL_SCALE,
+  steppedScale,
+} from '../../../../../src/editor/stages/rules/flow/scale.js';
 import {
   buttonNamed,
   click,
@@ -14,9 +18,11 @@ import {
   key,
   movePointer,
   openRulesStage as open,
+  resetFlowView,
   ruleRow as row,
   rulesOf,
   searchRules,
+  showFlowLevel,
   stubRulesLayout,
   unzoomFlow,
   VIEW_HEIGHT,
@@ -51,13 +57,12 @@ const dimRules = () =>
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 const backMarks = (kind: string) =>
   document.querySelectorAll(`.editor-flow__back[data-kind="${kind}"]`).length;
-/** Full cards at their natural size. */
-const CARDS_SCALE = FLOW_METRICS.full.cardWidth / FLOW_METRICS.compact.cardWidth;
-/** „Przebieg” opened at the cards level, which most of these tests read. */
+/** „Przebieg” opened at full cards at their natural size, which most of these tests read. */
 function openCards(): HTMLButtonElement {
   const press = buttonNamed('Przebieg');
   click(press);
-  zoomFlow(CARDS_SCALE);
+  unzoomFlow();
+  showFlowLevel('full');
   return press;
 }
 
@@ -70,7 +75,7 @@ describe('the „Przebieg” window', () => {
     expect(press.getAttribute('aria-pressed')).toBe('true');
     // The window first opens at the rows level, names alone.
     expect(document.querySelector('.editor-flow')?.getAttribute('data-zoom')).toBe('compact');
-    zoomFlow(CARDS_SCALE);
+    showFlowLevel('full');
     // Every step column between the named ones is headed by its step's number alone.
     expect([...document.querySelectorAll('.editor-flow__heading')].map((head) => head.textContent)).toEqual([
       'Od początku',
@@ -277,36 +282,51 @@ describe('the „Przebieg” window', () => {
     click(buttonNamed('Przebieg'));
   });
 
-  it('zooms through the levels by its slider, − and + and the keys, the zoom kept for the session', async () => {
+  it('shows a level by its buttons and zooms it by the slider, − and + and the keys, both kept for the session', async () => {
     await open();
     const press = buttonNamed('Przebieg');
     click(press);
-    unzoomFlow();
+    resetFlowView();
     const flow = () => document.querySelector('.editor-flow');
-    const level = () => document.querySelector('.editor-flow__zoom-level')?.textContent;
+    const pressed = () =>
+      [...document.querySelectorAll('.editor-flow__levels [aria-pressed="true"]')].map((each) =>
+        each.getAttribute('aria-label'),
+      );
     // At 100 % the rows show at their size, names alone.
-    expect([flow()?.getAttribute('data-zoom'), level(), flowScale()]).toEqual(['compact', 'Wiersze', 1]);
+    expect([flow()?.getAttribute('data-zoom'), pressed(), flowScale()]).toEqual(['compact', ['Wiersze'], 1]);
     expect(card('r1')?.querySelector('.editor-rules__short')).toBeNull();
+    // The zoom draws the level shown smaller or larger, never another level.
     zoomFlow(FLOW_SCALE.least);
-    // The overview draws its bars on a canvas, not as cards.
-    expect([flow()?.getAttribute('data-zoom'), level()]).toEqual(['overview', 'Przegląd']);
-    expect(document.querySelectorAll('.editor-flow__card')).toHaveLength(0);
+    expect([flow()?.getAttribute('data-zoom'), flowScale()]).toEqual(['compact', FLOW_SCALE.least]);
     expect(buttonNamed('Oddal').getAttribute('aria-disabled')).toBe('true');
+    // The overview draws its bars on a canvas, not as cards, smaller than rows at the same zoom.
+    showFlowLevel('overview');
+    expect([flow()?.getAttribute('data-zoom'), pressed()]).toEqual(['overview', ['Przegląd']]);
+    expect(document.querySelectorAll('.editor-flow__card')).toHaveLength(0);
+    expect(flowScale()).toBeLessThan(FLOW_SCALE.least);
     click(press);
     click(press);
     expect(flow()?.getAttribute('data-zoom')).toBe('overview');
-    // Ctrl + 0 goes back to 100 %, Ctrl + = a step nearer, to full cards, and − a step back.
+    expect(buttonNamed('Oddal').getAttribute('aria-disabled')).toBe('true');
+    // Ctrl + 0 goes back to 100 %, Ctrl + = a step nearer and − a step back, the level kept.
+    showFlowLevel('full');
     unzoomFlow();
     key(flowWindow() as HTMLElement, { key: '=', ctrlKey: true });
-    expect([flow()?.getAttribute('data-zoom'), level()]).toEqual(['full', 'Karty']);
+    expect([flow()?.getAttribute('data-zoom'), flowScale()]).toEqual([
+      'full',
+      steppedScale(NATURAL_SCALE, 1),
+    ]);
     expect(shownRules()).toHaveLength(5);
     click(buttonNamed('Oddal'));
     expect(flowScale()).toBe(NATURAL_SCALE);
     // An arrow key on the slider steps as + does.
     const slider = document.querySelector('.editor-flow__zoom-slider') as HTMLElement;
     key(slider, { key: 'ArrowRight' });
-    expect(flow()?.getAttribute('data-zoom')).toBe('full');
-    unzoomFlow();
+    expect([flow()?.getAttribute('data-zoom'), flowScale()]).toEqual([
+      'full',
+      steppedScale(NATURAL_SCALE, 1),
+    ]);
+    resetFlowView();
     click(press);
   });
 
@@ -501,7 +521,7 @@ describe('the „Przebieg” window', () => {
     await open(ScriptSchema.parse({ ...rulesScript(), folders: [{ id: 'f1', rules }] }));
     openCards();
     // Zoomed out, the view holds more of the board.
-    zoomFlow((FLOW_SCALE.cards + CARDS_SCALE) / 2);
+    zoomFlow(steppedScale(NATURAL_SCALE, -1));
     const drawn = flowScale();
     const { cardHeight, rowGap, margin } = FLOW_METRICS.full;
     // The rows the view shows and its margin on both sides, one more each way for a row cut by an edge.
@@ -517,6 +537,7 @@ describe('the „Przebieg” window', () => {
     expect(card('r1')).toBeNull();
     expect(card(`r${LONG_COLUMN / 2}`)).not.toBeNull();
     expect(mounted()).toBeLessThanOrEqual(budget);
+    resetFlowView();
     click(buttonNamed('Przebieg'));
   });
 
@@ -531,6 +552,8 @@ describe('the „Przebieg” window', () => {
     }));
     await open(ScriptSchema.parse({ ...rulesScript(), folders: [{ id: 'f1', rules }] }));
     openCards();
+    // Off its natural size, so a level switch keeps the zoom.
+    zoomFlow(steppedScale(NATURAL_SCALE, 1));
     const scroll = document.querySelector<HTMLElement>('.editor-flow__scroll') as HTMLElement;
     const { pad, cardHeight, rowGap } = FLOW_METRICS.full;
     const step = cardHeight + rowGap;
@@ -549,14 +572,15 @@ describe('the „Przebieg” window', () => {
 
     click(buttonNamed('wyłączenia'));
     expect([scroll.scrollTop, onScreen()]).toEqual([scrolledTo, stood]);
-    zoomFlow(NATURAL_SCALE);
+    showFlowLevel('compact');
+    expect(flowScale()).toBe(steppedScale(NATURAL_SCALE, 1));
     expect(scroll.scrollTop).toBeLessThan(scrolledTo);
     expect(onScreen()).toBeCloseTo(stood);
-    // Within a level the open card keeps its place.
+    // A zoom keeps the open card in its place.
     click(card(middle) as HTMLElement);
-    zoomFlow((NATURAL_SCALE + FLOW_SCALE.rows) / 2);
+    zoomFlow(steppedScale(NATURAL_SCALE, -1));
     expect(onScreen()).toBeCloseTo(stood);
-    unzoomFlow();
+    resetFlowView();
     // The window's toggles outlive the stage: off again for the next test.
     click(buttonNamed('wyłączenia'));
     click(buttonNamed('Przebieg'));
