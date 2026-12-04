@@ -104,6 +104,19 @@ describe('catalogue maps', () => {
     expect(b.last('blob')).toMatchObject({ type: 'map', from: 'Ania', bytes });
   });
 });
+describe("the creator's map version", () => {
+  it('reaches a joining member and stays through a settings change', () => {
+    const mapVersion = { label: '1.0', changed: false };
+    const s = stage();
+    const a = s.introduce(TOKEN_A, 'Ania');
+    const b = s.introduce(TOKEN_B, 'Bartek');
+    a.send({ kind: 'createRoom', settings: { ...SETTINGS, mapOrigin: 'user', mapVersion }, seats: SEATS });
+    b.send({ kind: 'joinRoom', roomId: a.last('room')?.room.id });
+    expect(b.last('room')?.room.settings.mapVersion).toEqual(mapVersion);
+    a.send({ kind: 'setSettings', settings: { ...SETTINGS, seed: 9, world: undefined } });
+    expect(b.last('room')?.room.settings).toMatchObject({ seed: 9, mapVersion });
+  });
+});
 describe('the kept map', () => {
   const mapText = (label: string) => Buffer.from(`map ${label}`).toString('base64');
   function mapLobby() {

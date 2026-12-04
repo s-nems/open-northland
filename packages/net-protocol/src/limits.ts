@@ -64,6 +64,8 @@ export const MIN_TOKEN_LENGTH = 16;
 export const MAX_TOKEN_LENGTH = 128;
 export const MAX_NICK_LENGTH = 24;
 export const MAX_ROOM_NAME_LENGTH = 48;
+/** A map version label; equal to the map format's `MAX_VERSION_LABEL_CHARS`, which a test pins. */
+export const MAX_MAP_VERSION_LABEL_LENGTH = 64;
 /** A room password is one printable line; it is only ever compared, never shown to anyone. */
 export const MAX_ROOM_PASSWORD_LENGTH = 32;
 export const MAX_CHAT_LENGTH = 500;

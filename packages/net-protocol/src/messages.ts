@@ -26,12 +26,22 @@ export interface CatalogMapAnnouncement {
   readonly irVersion: number;
 }
 
+/** The author's version of the creator's copy of the map, as its meta names it. Shown beside the
+ *  title, never compared: the fingerprint is what decides a copy plays the room's map. */
+export interface RoomMapVersion {
+  readonly label: string;
+  /** The creator's copy was changed since the label was given. */
+  readonly changed: boolean;
+}
+
 /** What the creator decides for the whole room. The world is fixed at creation. */
 export interface RoomSettings {
   readonly initialSave?: InitialSaveIdentity;
   readonly mapOrigin?: RoomMapOrigin;
   /** Present exactly when `mapOrigin` is `catalog`, naming the room's map. */
   readonly catalogMap?: CatalogMapAnnouncement;
+  /** Absent for a map its author gave no version. */
+  readonly mapVersion?: RoomMapVersion;
   readonly kickedSeatMode?: DepartedSeatMode;
   readonly name: string;
   readonly world: SessionWorld;
@@ -40,7 +50,10 @@ export interface RoomSettings {
   readonly speed: number;
 }
 
-export type LobbySettings = Omit<RoomSettings, 'world' | 'initialSave' | 'mapOrigin' | 'catalogMap'>;
+export type LobbySettings = Omit<
+  RoomSettings,
+  'world' | 'initialSave' | 'mapOrigin' | 'catalogMap' | 'mapVersion'
+>;
 
 /** What an unclaimed seat does; `human` is never chosen, it is what a claimed seat becomes. */
 export type VacantSeatMode = Exclude<SeatMode, 'human'>;

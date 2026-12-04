@@ -112,11 +112,13 @@ export function parseClientMessage(value: unknown): ClientMessage {
       };
     case 'setSettings':
       if (
-        ['world', 'initialSave', 'mapOrigin', 'catalogMap'].some(
+        ['world', 'initialSave', 'mapOrigin', 'catalogMap', 'mapVersion'].some(
           (key) => asRecord(raw.settings, 'setSettings.settings')[key] !== undefined,
         )
       )
-        throw new Error('setSettings: the room world, initialSave, mapOrigin and catalogMap are immutable');
+        throw new Error(
+          'setSettings: the room world, initialSave, mapOrigin, catalogMap and mapVersion are immutable',
+        );
       return { kind, settings: parseLobbySettings(raw.settings, 'setSettings.settings') };
     case 'setCompatibility':
       return { kind, compatibility: parseCompatibility(raw.compatibility, 'setCompatibility.compatibility') };

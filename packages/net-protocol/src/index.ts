@@ -29,6 +29,7 @@ export type {
   ResponsivenessMode,
   ResponsivenessState,
   RoomMapOrigin,
+  RoomMapVersion,
   RoomMemberView,
   RoomSeatSetup,
   RoomSeatView,
@@ -49,6 +50,7 @@ export type {
 export { DESCRIPTOR_WORLD, withFlag } from './messages.js';
 export { clientMessageKind, parseClientMessage } from './parse/client.js';
 export { closingCode } from './parse/reason.js';
+export { parseRoomMapVersion } from './parse/room.js';
 export { saveOrdersText } from './parse/save-orders.js';
 export { parseServerMessage } from './parse/server.js';
 export { parseFlag, parseLine, parseNick, parseRelayBuild } from './parse/text.js';

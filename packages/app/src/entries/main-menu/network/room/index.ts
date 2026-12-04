@@ -8,7 +8,7 @@ import { createMapDetailsCard } from '../../map-select/card.js';
 import type { MapSelectItem } from '../../map-select/model.js';
 import { nickWithFlag } from '../flags/catalog.js';
 import { button } from './controls.js';
-import { roomPermissions } from './model.js';
+import { roomMapItem, roomMapTitle, roomPermissions } from './model.js';
 import { roomObservers } from './observers.js';
 import { roomSeats } from './seats.js';
 import { roomSettings } from './settings.js';
@@ -118,7 +118,8 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
       const permissions = roomPermissions(room, client.nick, connected);
       title.textContent = room.settings.name;
       locked.hidden = !room.locked;
-      identity.textContent = `${copy.title} · ${room.id} · ${deps.worldTitle(room.settings.world)} · ${client.nick}`;
+      const mapTitle = roomMapTitle(deps.worldTitle(room.settings.world), room.settings.mapVersion);
+      identity.textContent = `${copy.title} · ${room.id} · ${mapTitle} · ${client.nick}`;
       linkLine.hidden = connected;
       seats.update(room, connected);
       settings.update(room, permissions.creator);
@@ -127,7 +128,7 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
       if (map !== previewItem) {
         previewItem = map;
         if (map === null) preview.hide();
-        else preview.show(map);
+        else preview.show(roomMapItem(map, room.settings.mapVersion));
       }
       observers.update(room, connected);
       issues.replaceChildren(

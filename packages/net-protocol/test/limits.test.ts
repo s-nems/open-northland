@@ -1,3 +1,4 @@
+import { MAX_VERSION_LABEL_CHARS } from '@open-northland/data';
 import {
   PEACE_MINUTES as LOCKSTEP_PEACE_MINUTES,
   RESOURCE_YIELD_FACTORS as LOCKSTEP_RESOURCE_YIELD_FACTORS,
@@ -14,6 +15,7 @@ import { expect, it } from 'vitest';
 import {
   ENVELOPE_VERSION,
   FOG_MODES,
+  MAX_MAP_VERSION_LABEL_LENGTH,
   MAX_SEATS,
   PEACE_MINUTES,
   RESOURCE_YIELD_FACTORS,
@@ -36,4 +38,8 @@ it("carries the lobby descriptor's peace lengths, storage factors and yield fact
   expect(PEACE_MINUTES).toEqual(LOCKSTEP_PEACE_MINUTES);
   expect(STORAGE_CAPACITY_FACTORS).toEqual(LOCKSTEP_STORAGE_CAPACITY_FACTORS);
   expect(RESOURCE_YIELD_FACTORS).toEqual(LOCKSTEP_RESOURCE_YIELD_FACTORS);
+});
+
+it("caps a room's map version label as the map format caps it", () => {
+  expect(MAX_MAP_VERSION_LABEL_LENGTH).toBe(MAX_VERSION_LABEL_CHARS);
 });

@@ -1,6 +1,14 @@
 import { isCivilizationTribe } from '@open-northland/data';
 import type { SavedSessionMetadata } from '@open-northland/lockstep';
-import { compatibilityIssues, type RoomSeatView, type RoomView } from '@open-northland/net-protocol';
+import {
+  compatibilityIssues,
+  type RoomMapVersion,
+  type RoomSeatView,
+  type RoomView,
+} from '@open-northland/net-protocol';
+import { mapVersionText } from '../../../../content/map/version-text.js';
+import { messages } from '../../../../i18n/index.js';
+import type { MapSelectItem } from '../../map-select/model.js';
 
 export function roomPermissions(room: RoomView, nick: string, connected: boolean) {
   const self = room.members.find((member) => member.nick === nick);
@@ -64,4 +72,17 @@ export function savedSeatHint(metadata: SavedSessionMetadata | null, player: num
   const saved = metadata?.roster.find((seat) => seat.player === player);
   if (saved?.nick == null) return null;
   return { nick: saved.nick, recommended: saved.nick === nick };
+}
+
+/** The room's map as its card shows it: with the creator's version in place of the local copy's,
+ *  so every member reads the version the room plays, and none when the creator's copy has none. */
+export function roomMapItem(item: MapSelectItem, announced: RoomMapVersion | undefined): MapSelectItem {
+  const { version: _local, ...rest } = item;
+  return announced === undefined ? rest : { ...rest, version: announced };
+}
+
+/** The room's map title with the creator's version beside it, for members with or without the map. */
+export function roomMapTitle(title: string, announced: RoomMapVersion | undefined): string {
+  if (announced === undefined) return title;
+  return `${title} ${mapVersionText(announced, messages().mainMenu.mapSelect.versionChanged)}`;
 }

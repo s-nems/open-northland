@@ -44,6 +44,7 @@ export class Lobby {
       ...(before.initialSave === undefined ? {} : { initialSave: before.initialSave }),
       ...(before.mapOrigin === undefined ? {} : { mapOrigin: before.mapOrigin }),
       ...(before.catalogMap === undefined ? {} : { catalogMap: before.catalogMap }),
+      ...(before.mapVersion === undefined ? {} : { mapVersion: before.mapVersion }),
     };
     this.changed();
     return null;

@@ -1,6 +1,7 @@
 import type { MapText } from '@open-northland/data';
 import type { SessionWorld } from '@open-northland/lockstep';
-import { parseNick } from '@open-northland/net-protocol';
+import { type MetaDocument, mapVersion } from '@open-northland/map-format';
+import { parseNick, parseRoomMapVersion, type RoomMapVersion } from '@open-northland/net-protocol';
 import { localizedMapText } from '../../../game/map/strings.js';
 import { currentLocale, type Locale, sceneCopy } from '../../../i18n/index.js';
 
@@ -13,6 +14,18 @@ export function validNetworkNick(nick: string): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+/** The version a room announces for the creator's copy; undefined for a map without one, or with a
+ *  label the relay would refuse, which must not cost the room. */
+export function announcedMapVersion(meta: Pick<MetaDocument, 'identity'> | null): RoomMapVersion | undefined {
+  const version = meta === null ? undefined : mapVersion(meta);
+  if (version === undefined) return undefined;
+  try {
+    return parseRoomMapVersion(version, 'mapVersion');
+  } catch {
+    return undefined;
   }
 }
 

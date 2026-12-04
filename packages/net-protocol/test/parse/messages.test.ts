@@ -9,6 +9,7 @@ import {
   MAX_CHAT_HISTORY_LINES,
   MAX_HALL_CHAT_LINES,
   MAX_LOADING_PROGRESS,
+  MAX_MAP_VERSION_LABEL_LENGTH,
   MAX_NICK_LENGTH,
   MAX_PRESENCE_ENTRIES,
   MAX_REPORTED_BUFFERED,
@@ -1063,6 +1064,44 @@ describe('catalogue map announcements', () => {
   it('keeps the announcement immutable in setSettings', () => {
     expect(() =>
       parseClientMessage({ kind: 'setSettings', settings: { ...settings, world: undefined, catalogMap } }),
+    ).toThrow(/immutable/);
+  });
+});
+
+describe("the creator's map version", () => {
+  const create = (mapVersion: unknown) => ({
+    kind: 'createRoom',
+    settings: { ...settings, mapVersion },
+    seats: [],
+  });
+
+  it('carries a version through a JSON round trip and leaves a room without one without it', () => {
+    for (const label of ['4.0', 'v'.repeat(MAX_MAP_VERSION_LABEL_LENGTH)]) {
+      const message = create({ label, changed: true });
+      expect(parseClientMessage(JSON.parse(JSON.stringify(message)))).toEqual(message);
+    }
+    const plain = parseClientMessage({ kind: 'createRoom', settings, seats: [] });
+    expect(plain.kind === 'createRoom' && 'mapVersion' in plain.settings).toBe(false);
+  });
+
+  it.each([
+    [
+      'a label past the cap',
+      { label: 'v'.repeat(MAX_MAP_VERSION_LABEL_LENGTH + 1), changed: false },
+      /label/,
+    ],
+    ['an empty label', { label: '  ', changed: false }, /label/],
+    ['a label over two lines', { label: '1.0\n2.0', changed: false }, /printable/],
+    ['a version without its flag', { label: '1.0' }, /changed/],
+    ['a bare label', '1.0', /mapVersion/],
+  ])('refuses %s', (_name, mapVersion, error) => {
+    expect(() => parseClientMessage(create(mapVersion))).toThrow(error);
+  });
+
+  it('keeps the version immutable in setSettings', () => {
+    const mapVersion = { label: '1.0', changed: false };
+    expect(() =>
+      parseClientMessage({ kind: 'setSettings', settings: { ...settings, world: undefined, mapVersion } }),
     ).toThrow(/immutable/);
   });
 });

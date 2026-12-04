@@ -12,6 +12,7 @@ import type {
 import {
   FOG_MODES,
   MAX_LOADING_PROGRESS,
+  MAX_MAP_VERSION_LABEL_LENGTH,
   MAX_REPORTED_BUFFERED,
   MAX_REPORTED_TICK_MS,
   MAX_ROOM_ID_LENGTH,
@@ -32,6 +33,7 @@ import type {
   DepartureCause,
   LobbySettings,
   RoomMapOrigin,
+  RoomMapVersion,
   RoomMemberView,
   RoomSeatSetup,
   RoomSeatView,
@@ -85,6 +87,18 @@ export function parseRoomSettings(value: unknown, at: string): RoomSettings {
       ? {}
       : { initialSave: parseInitialSave(raw.initialSave, `${at}.initialSave`) }),
     ...parseMapDelivery(raw, at),
+    ...(raw.mapVersion === undefined
+      ? {}
+      : { mapVersion: parseRoomMapVersion(raw.mapVersion, `${at}.mapVersion`) }),
+  };
+}
+
+/** A version label another player's copy names: one printable line, as long as the map format allows. */
+export function parseRoomMapVersion(value: unknown, at: string): RoomMapVersion {
+  const raw = asRecord(value, at);
+  return {
+    label: parseLine(raw.label, `${at}.label`, MAX_MAP_VERSION_LABEL_LENGTH),
+    changed: asBoolean(raw.changed, `${at}.changed`),
   };
 }
 

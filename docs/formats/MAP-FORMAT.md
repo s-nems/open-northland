@@ -909,7 +909,8 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
   originals have none. The schema refuses either mix-up.
 - The game shows `created`, `saved`, `origin` and `version` and never branches on them.
 - A map past its version's revision changed since the label was given and shows as "4.0 + changes"
-  (`mapVersion`). A copy under a new id starts without a version; the converters write none.
+  (`mapVersion`). A copy under a new id starts without a version; the converters write none. A
+  network room shows the version of its creator's copy (`mapVersion` in [NETWORK.md](../NETWORK.md#maps)).
 - Naming a version is a save: it writes the meta document at the next revision with the label given
   at that revision, and writes nothing when the map already holds that label unchanged. Later saves
   keep the version as it is.

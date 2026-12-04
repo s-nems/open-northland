@@ -15,6 +15,7 @@
     "build": "tsc --build"
   },
   "devDependencies": {
+    "@open-northland/data": "*",
     "@open-northland/lockstep": "*",
     "@open-northland/sim": "*"
   }

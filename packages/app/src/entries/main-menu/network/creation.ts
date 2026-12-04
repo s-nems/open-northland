@@ -9,6 +9,7 @@ import {
   loadPersistedMap,
   loadVerifiedMapDocuments,
   lowerVerifiedMapScript,
+  readVerifiedMapDocuments,
   roomCopyRefusal,
 } from '../../../content/transfer/index.js';
 import { assertMultiplayerMap } from '../../../game/map/multiplayer.js';
@@ -24,6 +25,7 @@ import {
   vacantOffers,
 } from '../lobby/roster-state.js';
 import type { CreateChoice } from './create-card.js';
+import { announcedMapVersion } from './model.js';
 import { type PreparedNetworkSave, readNetworkSave, validateNetworkSave } from './save.js';
 import { restoreSavedSeats, savedMapWorld, savedRoster } from './saved-roster.js';
 
@@ -91,6 +93,7 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
     save === null ? null : await prepareInitialSave({ ...save, presentation: null });
   const origin = metadata?.provenance?.kind ?? cached?.origin;
   const catalog = playable?.catalog;
+  const version = announcedMapVersion(readVerifiedMapDocuments(handle).meta);
   const settings: RoomSettings = {
     name: choice.name,
     world,
@@ -114,6 +117,7 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
         origin === 'mod' || origin === 'user'
         ? { mapOrigin: origin }
         : {}),
+    ...(version === undefined ? {} : { mapVersion: version }),
     ...(initial === null ? {} : { initialSave: initial.identity }),
   };
   return { settings, seats, initial, handle };

@@ -1,6 +1,6 @@
 # Network protocol
 
-The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 78` in
+The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 79` in
 `packages/net-protocol`. A change one side of the current version could not honour (a message shape, or
 the value set of a validated field such as the fog mode ids) bumps the version; the relay refuses a
 `hello` that names another.
@@ -85,7 +85,7 @@ line carries it. A duplicate nick within a room gets a numeric suffix
 (`Ania`, `Ania2`). Observers occupy no map seat and have no slot limit; the lobby shows each observer and
 one more free observer row.
 
-`settings` is `{ name, world, seed, rules, speed, kickedSeatMode?, initialSave?, mapOrigin?, catalogMap? }`;
+`settings` is `{ name, world, seed, rules, speed, kickedSeatMode?, initialSave?, mapOrigin?, catalogMap?, mapVersion? }`;
 `world` and `rules` are the session descriptor's, and the world is fixed for the room's life. A map's
 mode is a map of its own, so a room playing one names the mode's map id. Alliances
 come from the map's diplomacy and in-game diplomacy; while the rules' `alliedVision` is on, the sim joins
@@ -166,7 +166,7 @@ a view: a link measurement is stored and shown with the next view, and progress 
   `error { banned }` and `left`, and is in the hall again. The creator's own nick is refused `banSelf`,
   an unknown one `notMember`.
 - `setSettings { settings }` is the creator's and replaces `{ name, seed, rules, speed, kickedSeatMode? }`
-  in full; `world`, `initialSave`, `mapOrigin` and `catalogMap` are immutable and refused. A replacement
+  in full; `world`, `initialSave`, `mapOrigin`, `catalogMap` and `mapVersion` are immutable and refused. A replacement
   that changes nothing produces no room update. A saved room also fixes its seed, rules, seat colors,
   tribes and levels; claims and creator-selected vacant AI and idle modes stay editable.
 - `setCompatibility { compatibility }` supplies the sender's report, or null to invalidate it.
@@ -561,6 +561,12 @@ own content version matches, verifies the fingerprint, and asks the creator thro
 the server cannot deliver it. The origin is advisory: clients must validate source provenance, sender
 identity, payload schema and the expected map fingerprint.
 
+`mapVersion: { label, changed }` is the version the creator's copy names, absent when it names none:
+the label is one printable line of at most `MAX_MAP_VERSION_LABEL_LENGTH` (the map format's cap), and
+`changed` says the copy was saved since the label was given. Every member's room shows it beside the
+map's title in place of its own copy's version. It decides nothing: the fingerprint and the
+compatibility report are what a copy is checked by.
+
 A `map` the creator addresses to itself is a deposit: the relay keeps it and forwards it to nobody.
 
 The creator uploads the room's map once per copy it loads:
@@ -880,6 +886,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_TRIBE_ID`, `MAX_SEED` [protocol] | 255, 2^32 - 1 | Seat tribe id; room seed. |
 | `MIN_TOKEN_LENGTH`, `MAX_TOKEN_LENGTH` [protocol] | 16, 128 | Token, URL-safe characters. |
 | `MAX_NICK_LENGTH`, `MAX_ROOM_NAME_LENGTH`, `MAX_CHAT_LENGTH`, `MAX_CHAT_HISTORY_LINES` [protocol] | 24, 48, 500, 500 | Characters; chat lines kept per room. |
+| `MAX_MAP_VERSION_LABEL_LENGTH` [protocol] | 64 | Characters of `mapVersion.label`, the map format's `MAX_VERSION_LABEL_CHARS`. |
 | `MAX_HALL_CHAT_LINES`, `HALL_CHAT_KEPT_MS` [protocol, server] | 200, 14 days | Server chat lines kept and replayed. |
 | `HALL_CHAT_BURST`, `HALL_CHAT_REFILL_MS` [server] | 5, 2 s | Server chat lines per peer address. |
 | `MAX_SIGNAL_NODE`, `SIGNAL_BURST`, `SIGNAL_REFILL_MS` [protocol] | 65535, 3, 1.5 s | A signal's node coordinates; signals per member. |

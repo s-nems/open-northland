@@ -425,6 +425,45 @@ describe('room guidance and chat', () => {
     expect(card?.hidden).toBe(true);
     expect(image?.hasAttribute('src')).toBe(false);
   });
+  it("shows the creator's map version beside the title in place of the member's own copy's", () => {
+    let local: MapSelectItem | null = null;
+    const { room } = mount(() => local);
+    const header = () =>
+      room.element.querySelector('.network-room__heading .network-room__muted')?.textContent;
+    const cardVersion = () =>
+      room.element.querySelector('.network-room__map-card .main-menu__map-version')?.textContent ?? null;
+    const announced = {
+      ...lobby(),
+      settings: { ...lobby().settings, mapVersion: { label: '1.0', changed: false } },
+    };
+    room.update(announced, true);
+    expect(header()).toContain('Test map 1.0');
+    local = mapItem({
+      id: 'test',
+      fingerprint: TINY_FINGERPRINT,
+      minimap: true,
+      mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE],
+      version: { label: '0.9', changed: true },
+    });
+    room.update(announced, true);
+    expect(cardVersion()).toBe('1.0');
+    expect(header()).toContain('Test map 1.0');
+  });
+  it('shows no version for a room whose map has none, even when the own copy names one', () => {
+    const local = mapItem({
+      id: 'test',
+      fingerprint: TINY_FINGERPRINT,
+      minimap: true,
+      mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE],
+      version: { label: '0.9', changed: false },
+    });
+    const { room } = mount(() => local);
+    room.update(lobby(), true);
+    expect(room.element.querySelector('.network-room__map-card .main-menu__map-version')).toBeNull();
+    expect(room.element.querySelector('.network-room__heading .network-room__muted')?.textContent).toBe(
+      `${messages().networkRoom.title} · test · Test map · Astrid`,
+    );
+  });
   it('identifies your seat and the host and distinguishes AI seats from empty ones', () => {
     const { room } = mount();
     const view = lobby();
