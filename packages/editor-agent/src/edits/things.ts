@@ -3,6 +3,7 @@ import type { ModelPart } from '@open-northland/editor/model';
 import { deleteFromScript, type ScriptThing, setThingLabel } from '@open-northland/editor/rules';
 import {
   type Group,
+  idNumber,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   type Place,
@@ -79,7 +80,7 @@ export function labelOf(
 }
 
 /** The keys of `value` its thing does not take: unknown ones, and `assigned`, which the server
- *  assigns (a group's number, a signal's or tribute's slot). */
+ *  assigns as the number of the new id (a group's number, a signal's or tribute's slot). */
 export function keyProblems(
   value: Readonly<Record<string, unknown>>,
   takes: readonly string[],
@@ -90,7 +91,7 @@ export function keyProblems(
   const { [assigned.key]: set, ...rest } = value;
   const problems = unknownKeys(rest, takes, path, hint);
   if (set === undefined) return problems;
-  const message = `got key "${assigned.key}". The server assigns a ${assigned.noun}'s ${assigned.key}; the answer prints it.`;
+  const message = `got key "${assigned.key}". The server assigns a ${assigned.noun}'s ${assigned.key}, the number its new id carries; the answer prints the id.`;
   return [...problems, problem([...path, assigned.key], 'serverAssigned', message)];
 }
 
@@ -173,14 +174,10 @@ const SLOTS: Readonly<Partial<Record<RoomList, number>>> = {
 
 /** How many new things `list` of `script` takes: its room left, and for a slotted list its free slots. */
 function roomOf(script: ScriptDocument, list: RoomList): number {
-  const rows: readonly object[] = script[list];
+  const rows: readonly { readonly id: string }[] = script[list];
   const slots = SLOTS[list];
   if (slots === undefined) return MAX_LONG_LIST_ENTRIES - rows.length;
-  const taken = new Set(
-    rows.flatMap((row) =>
-      'slot' in row && typeof row.slot === 'number' && row.slot < slots ? [row.slot] : [],
-    ),
-  );
+  const taken = new Set(rows.map((row) => idNumber(row.id)).filter((slot) => slot < slots));
   return Math.min(MAX_LIST_ENTRIES - rows.length, slots - taken.size);
 }
 
@@ -276,6 +273,8 @@ export interface ThingSpec {
   readonly type: ThingType;
   readonly target: RefTarget;
   readonly prefix: string;
+  /** How a create numbers its id, where the prefix and the stored ids of the type do not say it. */
+  readonly newId?: EntityHandler['newId'];
   readonly named?: EntityHandler['named'];
   /** The thing as a stale refusal prints it to retry with. */
   view(row: ThingRow): Readonly<Record<string, unknown>>;
@@ -295,10 +294,12 @@ export function thingHandler(spec: ThingSpec): EntityHandler {
   return {
     target: spec.target,
     ...(spec.named === undefined ? {} : { named: spec.named }),
-    newId: (_op, documents) => ({
-      prefix: spec.prefix,
-      taken: rowsOf(documents.script, type).map((row) => row.id),
-    }),
+    newId:
+      spec.newId ??
+      ((_op, documents) => ({
+        prefix: spec.prefix,
+        taken: rowsOf(documents.script, type).map((row) => row.id),
+      })),
     stored: (documents) => new Map(rowsOf(documents.script, type).map((row) => [row.id, row])),
     etag(documents, id) {
       const row = rowOf(documents.script, type, id);

@@ -4,23 +4,24 @@ import {
   addTask,
   CONDITION_KINDS,
   type ConditionKind,
-  heldSlots,
   type PlanChange,
   type PlanCondition,
   type PlanTask,
   type RowDefaults,
+  refUsers,
   removeCondition,
   removeTask,
   setSignal,
-  slotUsers,
   TASK_KINDS,
   type TaskKind,
 } from '@open-northland/editor/players';
 import {
   type ComputerSeat,
+  type ConditionRef,
+  conditionRef,
   conditionSlot,
+  idNumber,
   type SignalId,
-  type SignalSlots,
 } from '@open-northland/map-format';
 import type { Batch } from '../../batch.js';
 import { BATCH_NAME, type RowOpName } from '../../envelope.js';
@@ -29,7 +30,6 @@ import { type JsonPath, type Problem, problem, sent } from '../../problems.js';
 import { valuePath } from '../../things.js';
 import {
   batchSignal,
-  batchSignalSlots,
   conditionNames,
   notOfferedProblem,
   type SeatDraft,
@@ -37,6 +37,7 @@ import {
   seatOf,
   seatTribe,
   seatTribeNote,
+  signalsText,
   takesSeatTribe,
 } from './state.js';
 import { parseCondition, parseTask, type RefScope, resolveRow, rowProblems } from './values.js';
@@ -45,7 +46,7 @@ import { planWrite, withNotes } from './write.js';
 type List = 'conditions' | 'tasks';
 
 /** Keys the server assigns or a row keeps, which no row op writes. */
-const SLOT = 'slot';
+const ID = 'id';
 const KIND = 'kind';
 const LABEL = 'label';
 const SIGNAL = 'signal';
@@ -65,10 +66,6 @@ function refusalProblem(
       return problem(path, 'tooLong', 'The label is longer than the format takes.');
     case 'nameTaken':
       return problem(path, 'labelTaken', `Another condition of the plan is named "${change.name}".`);
-    case 'countedFrom':
-      return problem(path, 'inUse', `conditions ${change.by.join(', ')} count their delay from it.`);
-    case 'noSource':
-      return problem(path, 'invalidValue', 'A delayedChange counts from a condition; add one first.');
     case 'combinedFull':
     case 'combinedLast':
       return problem(path, 'listFull', 'A combined condition joins one to ten conditions.');
@@ -117,20 +114,20 @@ function merged(row: object, written: Readonly<Record<string, unknown>>): Record
   return next;
 }
 
-/** The problems of keys a row op does not write: the slot, which the server assigns, and the kind,
- *  which a row keeps. */
+/** The problems of keys a row op does not write: a condition's id, which the server assigns, and the
+ *  kind, which a row keeps. */
 function fixedKeyProblems(
   written: Readonly<Record<string, unknown>>,
   path: JsonPath,
   adds: boolean,
 ): Problem[] {
   const problems: Problem[] = [];
-  if (SLOT in written)
+  if (ID in written)
     problems.push(
       problem(
-        [...path, SLOT],
+        [...path, ID],
         'serverAssigned',
-        "A condition's slot is the server's to assign; the result prints it.",
+        "A condition's id is the server's to assign, the lowest free slot; the result prints it.",
       ),
     );
   if (!adds && KIND in written)
@@ -163,18 +160,49 @@ function opened(
   return refused === null ? { seat, held: seatDraft(batch, seat) } : { problems: [refused] };
 }
 
-const scopeOf = (seat: Seat, plan: ComputerSeat, signals: SignalSlots, batch: Batch): RefScope => ({
+const scopeOf = (seat: Seat, plan: ComputerSeat, batch: Batch): RefScope => ({
   seat,
-  slots: heldSlots(plan, signals),
+  refs: new Set(plan.conditions.map(conditionRef)),
   batch,
 });
 
 const refused = (problems: readonly Problem[]): Validation => ({ ok: false, problems });
 
 function signalProblem(batch: Batch, written: unknown, path: JsonPath): Problem {
-  const signals = [...batchSignalSlots(batch)].map(([id, slot]) => `${id} (slot ${slot})`).join(', ');
-  const message = `got ${sent(written)}. A signal condition waits for a signal of the scope, or one a create of this batch gives by its $name, and takes its slot. Signals: ${signals || 'none'}.`;
+  const message = `got ${sent(written)}. A signal condition waits for a signal of the scope, or one a create of this batch gives by its $name, and takes the signal's slot. Signals: ${signalsText(batch)}.`;
   return problem(path, 'unknownId', message);
+}
+
+/** Why `signal` cannot be what condition `index` of `plan` waits for: another condition holds the
+ *  signal's slot, by waiting for it or by an id of its number. */
+function signalSlotProblem(
+  plan: ComputerSeat,
+  signal: SignalId,
+  index: number,
+  path: JsonPath,
+): Problem | null {
+  const slot = idNumber(signal);
+  const holder = plan.conditions.findIndex((row, at) => at !== index && conditionSlot(row) === slot);
+  const row = plan.conditions[holder];
+  if (row === undefined) return null;
+  const message = `signal ${signal} has slot ${slot}, which conditions[${holder}] (${conditionRef(row)}) holds; a signal condition takes its signal's slot.`;
+  return problem(path, 'slotTaken', message);
+}
+
+/** Moves every $name of `seat`'s conditions whose ref the plan's change from `before` to `after`
+ *  renamed. */
+function followRenames(batch: Batch, seat: Seat, before: ComputerSeat, after: ComputerSeat): void {
+  const renamed = new Map<ConditionRef, ConditionRef>();
+  for (const [at, row] of before.conditions.entries()) {
+    const next = after.conditions[at];
+    if (next !== undefined && conditionRef(next) !== conditionRef(row))
+      renamed.set(conditionRef(row), conditionRef(next));
+  }
+  const names = conditionNames(batch);
+  for (const [name, held] of names) {
+    const ref = renamed.get(held.ref);
+    if (held.seat === seat && ref !== undefined) names.set(name, { seat, ref });
+  }
 }
 
 /** The `as` of an add_condition, or why it is refused. */
@@ -212,19 +240,19 @@ const add_condition: OpHandler<'add_condition'> = {
         ),
       );
     if (problems.length > 0 || kind === undefined) return refused(problems);
-    const signals = batchSignalSlots(batch);
     const signal = batchSignal(batch, op.value[SIGNAL]);
-    const taken = signal === null ? undefined : signals.get(signal);
-    if (kind === 'signalRaised' && taken !== undefined && heldSlots(plan, signals).has(taken)) {
-      const holder = plan.conditions.findIndex((row) => conditionSlot(row, signals) === taken);
-      const message = `signal ${signal} has slot ${taken}, which conditions[${holder}] holds; a signal condition takes its signal's slot.`;
-      return refused([problem([...path, SIGNAL], 'slotTaken', message)]);
+    if (kind === 'signalRaised') {
+      const wrong =
+        signal === null
+          ? signalProblem(batch, op.value[SIGNAL], [...path, SIGNAL])
+          : signalSlotProblem(plan, signal, plan.conditions.length, [...path, SIGNAL]);
+      if (wrong !== null) return refused([wrong]);
     }
-    const change = addCondition(plan, kind as ConditionKind, defaultsOf(batch, seat, signal), signals);
+    const change = addCondition(plan, kind as ConditionKind, defaultsOf(batch, seat, signal));
     if (!('plan' in change)) return refused([refusalProblem(change, path)]);
     const blank = change.plan.conditions.at(-1);
     if (blank === undefined) throw new Error('apply_edits: addCondition added no row');
-    const resolved = resolveRow(op.value, path, scopeOf(seat, plan, signals, batch));
+    const resolved = resolveRow(op.value, path, scopeOf(seat, plan, batch));
     if (resolved.problems.length > 0) return refused(resolved.problems);
     const parsed = parseCondition(merged(blank, resolved.row), path);
     if (!parsed.ok) return refused(parsed.problems);
@@ -233,8 +261,7 @@ const add_condition: OpHandler<'add_condition'> = {
     const found = [labelProblem(next, parsed.row, index, path), ...rowProblems(parsed.row, path, batch)];
     const all = found.filter((each): each is Problem => each !== null);
     if (all.length > 0) return refused(all);
-    const slot = conditionSlot(parsed.row, signals);
-    if (op.as !== undefined && slot !== undefined) conditionNames(batch).set(op.as, { seat, slot });
+    if (op.as !== undefined) conditionNames(batch).set(op.as, { seat, ref: conditionRef(parsed.row) });
     return planWrite(batch, held, next, 'conditionAdd', 'patched', index);
   },
 };
@@ -259,8 +286,7 @@ const add_task: OpHandler<'add_task'> = {
     if (!('plan' in change)) return refused([refusalProblem(change, path)]);
     const blank = change.plan.tasks.at(-1);
     if (blank === undefined) throw new Error('apply_edits: addTask added no row');
-    const signals = batchSignalSlots(batch);
-    const resolved = resolveRow(op.value, path, scopeOf(seat, plan, signals, batch));
+    const resolved = resolveRow(op.value, path, scopeOf(seat, plan, batch));
     if (resolved.problems.length > 0) return refused(resolved.problems);
     const parsed = parseTask(merged(blank, resolved.row), path);
     if (!parsed.ok) return refused(parsed.problems);
@@ -305,20 +331,27 @@ const set_condition: OpHandler<'set_condition'> = {
     const path = setPath(op.index);
     const fixed = fixedKeyProblems(op.set, path, false);
     if (fixed.length > 0) return refused(fixed);
-    const signals = batchSignalSlots(batch);
     let { plan } = held;
     const { [SIGNAL]: signal, ...rest } = op.set;
     if (signal !== undefined && at.row.kind === 'signalRaised') {
       const stored = batchSignal(batch, signal);
+      const waiting = plan.conditions.findIndex(
+        (row, i) => i !== op.line && row.kind === 'signalRaised' && row.signal === stored,
+      );
       if (stored === null) return refused([signalProblem(batch, signal, [...path, SIGNAL])]);
-      const moved = setSignal(plan, op.line, stored, signals);
+      if (waiting >= 0) {
+        const message = `conditions[${waiting}] waits for ${stored} already; one condition of a plan waits for a signal.`;
+        return refused([problem([...path, SIGNAL], 'slotTaken', message)]);
+      }
+      const moved = setSignal(plan, op.line, stored);
       if (!('plan' in moved)) return refused([refusalProblem(moved, path)]);
+      followRenames(batch, seat, plan, moved.plan);
       plan = moved.plan;
     }
     const row = plan.conditions[op.line];
     if (row === undefined) throw new Error('apply_edits: setSignal lost the row');
     const written = row.kind === 'signalRaised' ? rest : op.set;
-    const resolved = resolveRow(written, path, scopeOf(seat, plan, signals, batch));
+    const resolved = resolveRow(written, path, scopeOf(seat, plan, batch));
     if (resolved.problems.length > 0) return refused(resolved.problems);
     const parsed = parseCondition(merged(row, resolved.row), path);
     if (!parsed.ok) return refused(parsed.problems);
@@ -344,8 +377,7 @@ const set_task: OpHandler<'set_task'> = {
     const path = setPath(op.index);
     const fixed = fixedKeyProblems(op.set, path, false);
     if (fixed.length > 0) return refused(fixed);
-    const signals = batchSignalSlots(batch);
-    const resolved = resolveRow(op.set, path, scopeOf(seat, plan, signals, batch));
+    const resolved = resolveRow(op.set, path, scopeOf(seat, plan, batch));
     if (resolved.problems.length > 0) return refused(resolved.problems);
     const parsed = parseTask(merged(at.row, resolved.row), path);
     if (!parsed.ok) return refused(parsed.problems);
@@ -368,25 +400,20 @@ const remove_condition: OpHandler<'remove_condition'> = {
     const { plan } = held;
     const at = rowAt(plan.conditions, 'conditions', op);
     if ('problem' in at) return refused([at.problem]);
-    const signals = batchSignalSlots(batch);
-    const slot = conditionSlot(at.row, signals);
-    if (slot !== undefined) {
-      const users = slotUsers(plan, slot);
-      const conditions = users.conditions.filter((index) => index !== op.line);
-      if (users.tasks.length + conditions.length > 0) {
-        const named = [
-          ...(users.tasks.length > 0 ? [`tasks ${rowsText(plan.tasks, users.tasks)}`] : []),
-          ...(conditions.length > 0 ? [`conditions ${rowsText(plan.conditions, conditions)}`] : []),
-        ].join(' and ');
-        const message = `slot ${slot} is named by ${named}. Point them at another condition with set_task or set_condition, or remove them, earlier in the batch.`;
-        return refused([problem(['ops', op.index, 'index'], 'inUse', message)]);
-      }
+    const ref = conditionRef(at.row);
+    const users = refUsers(plan, ref);
+    const conditions = users.conditions.filter((index) => index !== op.line);
+    if (users.tasks.length + conditions.length > 0) {
+      const named = [
+        ...(users.tasks.length > 0 ? [`tasks ${rowsText(plan.tasks, users.tasks)}`] : []),
+        ...(conditions.length > 0 ? [`conditions ${rowsText(plan.conditions, conditions)}`] : []),
+      ].join(' and ');
+      const message = `${ref} is named by ${named}. Point them at another condition with set_task or set_condition, or remove them, earlier in the batch.`;
+      return refused([problem(['ops', op.index, 'index'], 'inUse', message)]);
     }
-    const change = removeCondition(plan, op.line, signals);
-    if (!('plan' in change)) return refused([refusalProblem(change, ['ops', op.index, 'index'])]);
     const names = conditionNames(batch);
-    for (const [name, held] of names) if (held.seat === seat && held.slot === slot) names.delete(name);
-    return planWrite(batch, held, change.plan, 'conditionRemove', 'patched', op.line);
+    for (const [name, named] of names) if (named.seat === seat && named.ref === ref) names.delete(name);
+    return planWrite(batch, held, removeCondition(plan, op.line), 'conditionRemove', 'patched', op.line);
   },
 };
 

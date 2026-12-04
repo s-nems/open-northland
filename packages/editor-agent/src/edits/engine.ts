@@ -1,4 +1,5 @@
 import { freeIds } from '@open-northland/editor/model';
+import { idNumber } from '@open-northland/map-format';
 import { bareId } from '../session/index.js';
 import { nearestThings, nearestWords } from '../words/index.js';
 import { type Batch, type BatchInput, type BatchName, createBatch, scopeProblem } from './batch.js';
@@ -14,7 +15,7 @@ import {
 } from './envelope.js';
 import { FOLDER_HANDLER } from './folders.js';
 import { GROUP_HANDLER } from './groups.js';
-import type { Draft, EntityHandler, EntityType, HandlerDocuments, Validation } from './handler.js';
+import type { Draft, EntityHandler, EntityType, HandlerDocuments, NewIds, Validation } from './handler.js';
 import { missionNotes } from './mission-notes.js';
 import { PAGE_HANDLER } from './pages/pages.js';
 import { AREA_HANDLER, POINT_HANDLER, SQUARE_HANDLER } from './places.js';
@@ -157,6 +158,24 @@ function typeProblem(op: ParsedOp): Problem | null {
   return problem([...at, 'uses'], 'invalidValue', message);
 }
 
+/** `ids.count` new ids as the editor gives them, none of whose numbers `taken` carries; null once
+ *  the ids or slots ran out. */
+function newIds(ids: NewIds, taken: readonly string[]): string[] | null {
+  const { prefix, count = 1, slots, skip } = ids;
+  const numbers = new Set(taken.map(idNumber));
+  if (slots !== undefined) {
+    const free: string[] = [];
+    for (let slot = 0; slot < slots && free.length < count; slot += 1)
+      if (!numbers.has(slot)) free.push(`${prefix}${slot}`);
+    return free.length === count ? free : null;
+  }
+  const own = [...numbers].map((number) => `${prefix}${number}`);
+  const made = freeIds(prefix, own, count);
+  if (made === null || skip === undefined || !made.some((id) => idNumber(id) === skip)) return made;
+  const past = freeIds(prefix, [...own, ...made], 1);
+  return past === null ? null : [...made.filter((id) => idNumber(id) !== skip), ...past];
+}
+
 /** Every create's new id, allocated as the editor will give them, and the batch's `$name`s. */
 function allocate(
   input: BatchInput,
@@ -186,10 +205,11 @@ function allocate(
       problems.push(problem(at, 'duplicateName', `got "${op.as}", which ops[${earlier.op}] already gives.`));
       continue;
     }
-    const { prefix, taken: stored, count = 1 } = handler.newId(op, input.documents);
-    const own = taken.get(prefix) ?? [...stored];
-    taken.set(prefix, own);
-    const [id, ...rest] = freeIds(prefix, own, count) ?? [];
+    const ids = handler.newId(op, input.documents);
+    const space = ids.space ?? ids.prefix;
+    const own = taken.get(space) ?? [...ids.taken];
+    taken.set(space, own);
+    const [id, ...rest] = newIds(ids, own) ?? [];
     if (id === undefined) {
       problems.push(problem(['ops', op.index], 'noFreeId', `The ${op.type} ids of the scope ran out.`));
       continue;

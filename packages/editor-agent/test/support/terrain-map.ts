@@ -100,6 +100,7 @@ function terrainOf(header: DecodedTerrain['header']): DecodedTerrain {
       types: new Uint16Array(ring.length),
       levels: new Uint8Array(ring.length),
       owners: { nodes: none, seats: new Uint8Array(0) },
+      chests: [],
     },
     fish: [],
     picks: { transitions: none },

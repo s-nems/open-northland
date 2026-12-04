@@ -34,9 +34,7 @@ describe('searchCatalogue', () => {
 
   it('prints the entries a query names whole in full and the others by name', () => {
     const text = renderCatalogueHits(searchCatalogue(ports, { query: 'spawnPeople' }));
-    expect(text).toMatch(
-      /\nAlso with its words: action spawnPerson, [^\n]+ and \d+ more; ask one by name\.\n/,
-    );
+    expect(text).toMatch(/\nAlso with its words: concept spawns, [^\n]+ and \d+ more; ask one by name\.\n/);
     expect(text).not.toContain('more not shown');
   });
 
@@ -72,7 +70,7 @@ describe('searchCatalogue', () => {
 
   it('writes the group legend with its article', () => {
     const legend = searchCatalogue(ports, { query: 'animalsGone spawnAnimal' }).legend.join('\n');
-    expect(legend).toContain('an animal group id "g<n>"');
+    expect(legend).toContain('an animal group id "ga<n>"');
     expect(legend).not.toContain('a animals');
   });
 
@@ -207,7 +205,7 @@ describe('renderCatalogueHits', () => {
     const text = renderCatalogueHits(searchCatalogue(ports, { query: 'spawn', in: 'actions' }));
     const lines = text.split('\n');
     expect(lines).toContain(
-      `action spawnPeople {seat: seat, tribe?: tribe = the seat's tribe, job: job, point: point, people?: newPeople = "none", behavior?: personTraits = [], count: count}`,
+      `action spawnPeople {seat: seat, tribe?: tribe = the seat's tribe, job: job, point: point, into?: newPeople = "none", behavior?: personTraits = [], count: count}`,
     );
     expect(lines.filter((line) => line.startsWith('  example: {"kind":"spawnPeople"'))).toHaveLength(1);
     expect(lines.filter((line) => line === 'Legend:')).toHaveLength(1);

@@ -1,7 +1,7 @@
 import type { SubMapId } from '@open-northland/data';
 import { type MapContent, scopeOf } from '@open-northland/editor/model';
 import type { CountForms, ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
-import type { RuleId, TextId } from '@open-northland/map-format';
+import { idNumber, type RuleId, type TextId } from '@open-northland/map-format';
 import { oneLine, readText } from '../words/index.js';
 
 /** The most characters of a text a sentence quotes. An agent design value: the text's id beside it
@@ -32,8 +32,8 @@ export function agentNames(map: MapContent, scope: SubMapId | null, index: Scrip
   const signals = byId(script.signals);
   const pages = byId(briefing.pages);
   const titles = byId(subMaps);
-  const slotted = (found: { readonly label?: string | undefined; readonly slot: number } | undefined) =>
-    found === undefined ? undefined : { label: found.label, number: found.slot };
+  const slotted = (found: { readonly id: string; readonly label?: string | undefined } | undefined) =>
+    found === undefined ? undefined : { label: found.label, number: idNumber(found.id) };
   return {
     seatName: () => undefined,
     seatTribe: (seat) => script.seats.find((entry) => entry.seat === seat)?.tribe,
@@ -41,12 +41,13 @@ export function agentNames(map: MapContent, scope: SubMapId | null, index: Scrip
     building: (house, level) => (level === null ? house : `${house} at level ${level}`),
     stance: (stance) => stance,
     sound: () => undefined,
+    chestType: (contents) => contents,
     place: (id) => places.get(id),
     group: (id) => groups.get(id),
     rule(id) {
       const found = index.rule(id as RuleId);
       const label = found?.rule.label;
-      return found === undefined || label === undefined ? undefined : { label, number: found.run };
+      return found === undefined || label === undefined ? undefined : { label, number: found.run + 1 };
     },
     tribute: (id) => slotted(tributes.get(id)),
     signal: (id) => slotted(signals.get(id)),

@@ -50,7 +50,7 @@ describe('read_players', () => {
     );
   });
 
-  it("reads a seat's plan with each row's index, slot and sentence, and its etag", async () => {
+  it("reads a seat's plan with each row's index, id and sentence, and its etag", async () => {
     const reply = await readPlayers(portsOf(), createAgentSession(), { seat: 1 });
     expect(reply.isError).toBe(false);
     expect(reply.text).toMatchInlineSnapshot(`
@@ -60,12 +60,12 @@ describe('read_players', () => {
       stances: 1<->0 neutral; 1<->2 neutral
       papers (index in start papers): none
       bans (index in start bans): none
-      plan of seat 1 | etag ff6ac580e76c | idle soldiers at a2
+      plan of seat 1 | etag f7d08bf591e4 | idle soldiers at a2
       conditions (1):
-        [0] slot 3 signalRaised: signal="Atak" (sg1)
+        [0] sg1 signalRaised: signal="Atak" (sg1)
       tasks (2):
-        [0] defend: while slot 3: defend area=30, 32 (range 8 hexes) (a2) min=2 max=10 weight=1; its area holds no unit at the start
-        [1] spawnPeople: at once: create count=4 job=carrier point="Plaża" (p1) group="Bjarni" (g1) +once"
+        [0] defend: while sg1: defend area=30, 32 (range 8 hexes) (a2) min=2 max=10 weight=1; its area holds no unit at the start
+        [1] spawnPeople: at once: create count=4 job=carrier point="Plaża" (p1) group="Bjarni" (gp200) +once"
     `);
   });
 

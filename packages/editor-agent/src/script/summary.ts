@@ -322,8 +322,9 @@ const REQUIRE_WORDS: { readonly [R in Rule['require']]: string } = {
   any: 'when any of ',
   half: 'when half of ',
   none: 'when none of ',
-  never: 'never, though judging ',
 };
+/** The condition that never holds, which keeps a rule that needs all of its conditions from firing. */
+const NEVER = 'never';
 
 /** `spawnPeople ×16, showInfoText`: the kinds of `lines`, each once with its count, in first order. */
 function kindsText(lines: readonly (ConditionLine | ActionLine)[]): string {
@@ -350,7 +351,10 @@ function whenText(rule: Rule, reading: RuleReading): string {
     const atOnce = firesAtStart(rule, reading.index.situation(rule.id)) ? atStart : onSwitch;
     return `${openingOf(atOnce)} -> `;
   }
-  return `${REQUIRE_WORDS[rule.require]}${kindsText(conditions)} -> `;
+  const judged = conditions.filter((line) => line.kind !== NEVER);
+  if (rule.require !== 'all' || judged.length === conditions.length)
+    return `${REQUIRE_WORDS[rule.require]}${kindsText(conditions)} -> `;
+  return judged.length === 0 ? 'never -> ' : `never, though judging ${kindsText(judged)} -> `;
 }
 
 /** `rule` as its labels line: `r3 [off] "label": when tributePaid -> spawnPeople ×16, showInfoText`,

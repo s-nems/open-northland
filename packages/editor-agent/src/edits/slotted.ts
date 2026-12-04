@@ -1,4 +1,6 @@
+import { MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import { addSignal, addTribute } from '@open-northland/editor/rules';
+import { idNumber } from '@open-northland/map-format';
 import type { OpHandler, Validation } from './handler.js';
 import { type Problem, problem } from './problems.js';
 import {
@@ -10,7 +12,7 @@ import {
   labelText,
   recordThing,
   roomProblem,
-  type ThingRow,
+  rowsOf,
   thingHandler,
   valuePath,
 } from './things.js';
@@ -65,21 +67,30 @@ function patch(type: Slotted): OpHandler<'patch'> {
   };
 }
 
-const isSlotted = (row: ThingRow): row is ThingRow & { readonly slot: number } => 'slot' in row;
+/** The slots the game has for each slotted type, which the number of its id names. */
+const SLOTS: Readonly<Record<Slotted, number>> = {
+  signal: MAP_AI_CONDITION_SLOTS,
+  tribute: MISSION_TRIBUTE_SLOTS,
+};
 
 function slottedHandler(type: Slotted, prefix: string) {
   return thingHandler({
     type,
     target: type,
     prefix,
-    view: (row) =>
-      isSlotted(row) ? { slot: row.slot, ...(row.label === undefined ? {} : { label: row.label }) } : {},
-    describe: (row) => (isSlotted(row) ? `${type} slot ${row.slot}${labelText(row.label)}` : type),
+    newId: (_op, documents) => ({
+      prefix,
+      taken: rowsOf(documents.script, type).map((row) => row.id),
+      slots: SLOTS[type],
+    }),
+    view: (row) => (row.label === undefined ? {} : { label: row.label }),
+    describe: (row) => `${type} slot ${idNumber(row.id)}${labelText(row.label)}`,
     create: create(type),
     patch: patch(type),
   });
 }
 
-/** Signals and tributes: made at the lowest free slot of the game's, renamed, deleted. */
+/** Signals and tributes: made at the lowest free slot of the game's, which the id's number is,
+ *  renamed, deleted. */
 export const SIGNAL_HANDLER = slottedHandler('signal', 'sg');
 export const TRIBUTE_HANDLER = slottedHandler('tribute', 'tr');

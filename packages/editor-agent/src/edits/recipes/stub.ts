@@ -53,16 +53,16 @@ export function stubbed(batch: Batch, named: ReadonlyMap<string, BatchName>): St
         break;
       }
       case 'group': {
-        const number = Math.max(0, ...script.groups.map((each) => each.number)) + 1;
         const kind = isGroupKind(value.kind) ? value.kind : DEFAULT_GROUP_KIND;
-        const group = { id, kind, number, ...own };
-        script = { ...script, groups: [...script.groups, group as ScriptDocument['groups'][number]] };
+        // A stand-in group takes the id the batch gives it, of its kind's prefix.
+        const group = { id, kind, ...own } as ScriptDocument['groups'][number];
+        script = { ...script, groups: [...script.groups, group] };
         break;
       }
       case 'tribute': {
-        const slot = Math.max(0, ...script.tributes.map((each) => each.slot)) + 1;
-        const tribute = { id, slot, ...own };
-        script = { ...script, tributes: [...script.tributes, tribute as ScriptDocument['tributes'][number]] };
+        // A stand-in tribute takes the id the batch gives it, of the tribute prefix.
+        const tribute = { id, ...own } as ScriptDocument['tributes'][number];
+        script = { ...script, tributes: [...script.tributes, tribute] };
         break;
       }
       case 'folder':

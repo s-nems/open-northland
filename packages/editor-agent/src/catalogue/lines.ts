@@ -1,4 +1,10 @@
-import { MISSION_SPAWN_HUMANS, MISSION_TRIBUTE_GOODS } from '@open-northland/data';
+import {
+  ANIMAL_AGES,
+  type ChestTypeName,
+  LOGIC_SOUND_NAMES,
+  MISSION_SPAWN_HUMANS,
+  MISSION_TRIBUTE_GOODS,
+} from '@open-northland/data';
 import {
   type ActionKind,
   blankGoal,
@@ -18,6 +24,8 @@ import {
   type ActionLine,
   type ConditionLine,
   GOAL_FIELDS,
+  type Group,
+  LINE_CHOICES,
   type LineField,
   type LineValue,
   type MapContentNames,
@@ -34,7 +42,7 @@ type TypedLine = ConditionLine | ActionLine;
 /** The legend key of the signature notation every line kind uses. */
 export const FIELDS_KEY = 'fields';
 export const FIELDS_LEGEND =
-  'fields: "name: type" must be written; "name?: type = v" is optional, v is its neutral value. "the seat\'s tribe" is the tribe of the seat the line names; beside "wild" write the tribe. Write every line as {"kind": ..., fields}; null is never a valid value.';
+  'fields: "name: type" must be written; "name?: type = v" is optional, v is its neutral value. "the seat\'s tribe" is the tribe of the seat the line names. Write every line as {"kind": ..., fields}; null is never a valid value.';
 
 /** What an optional tribe beside a seat holds at rest. */
 export const SEAT_TRIBE_TEXT = "the seat's tribe";
@@ -46,7 +54,6 @@ export const SEAT_OUT =
 /** Facts of a kind no field type carries: caps of the game and what a line does beyond its sentence. */
 const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {
   spawnPeople: `Places at most ${MISSION_SPAWN_HUMANS} people per line.`,
-  spawnPerson: 'Places one person; spawnPeople places a count.',
   randomTimePassed:
     'Draws whole seconds from half of seconds, rounded down, to just under seconds; under 2 seconds it holds at once.',
   addTributeGoods: `A tribute asks at most ${MISSION_TRIBUTE_GOODS} goods; a further one does nothing.`,
@@ -58,13 +65,13 @@ const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {
   loseMatch: 'Decides the seat for good. See concepts "ending" for the default ending it turns off.',
   timePassed:
     'Counts from when its rule was switched on, so it is game time only in a rule active from the start. N seconds after the map starts: a rule with "active": true and timePassed N that nothing switches on again.',
-  sendPeople:
-    'Soldiers march as on an attack order and fight the enemies they meet; see concepts "fighting".',
-  peopleGone: 'Holds while the group has no living member, also before anyone joined it.',
-  vehiclesGone: 'Holds while the group has no vehicle left, also before any joined it.',
-  buildingsGone: 'Holds while the group has no building left, also before any joined it.',
-  animalsGone: 'Holds while the group has no living animal, also before any joined it.',
+  sendGroup:
+    'Soldiers of a people group march as on an attack order and fight the enemies they meet; see concepts "fighting".',
+  groupGone: 'Holds while nothing of the group is left, also before anything joined it.',
   seatDefeated: SEAT_OUT,
+  never:
+    'Never holds: a rule that requires all of its conditions never fires, while its conditions are still judged.',
+  placeChest: "Lays a closed chest at the point, which hands out its contents as a map's chest does.",
 };
 
 const OWNER = 'the seat that owns what the line places.';
@@ -73,14 +80,11 @@ const SCREEN = 'the seat whose screen shows the line ("every" for all).';
 
 /** What a field means in a kind where its name alone does not say it. */
 const FIELD_NOTES: { readonly [K in ConditionKind | ActionKind]?: Readonly<Record<string, string>> } = {
-  spawnPerson: { seat: OWNER },
   spawnPeople: { seat: OWNER },
   spawnVehicle: { seat: OWNER },
   spawnBuilding: { seat: OWNER },
   spawnAnimal: { seat: 'the owner of the animal; "wild" for a wild one.' },
-  transferPeople: { seat: RECEIVER },
-  transferVehicles: { seat: RECEIVER },
-  transferBuildings: { seat: RECEIVER },
+  transferGroup: { to: RECEIVER },
   setSignal: { seat: "the seat whose plan's signalRaised conditions read it." },
   clearInfoLine: { seat: SCREEN },
   showInfoText: { seat: SCREEN },
@@ -112,6 +116,21 @@ const EXAMPLE_MARKER = 3;
 const EXAMPLE_INFO_LINE = 0;
 /** What an example names where the data pack has no landscape object. */
 const ANY_OBJECT = 'object';
+const EXAMPLE_FILM = 0;
+const EXAMPLE_OVERLAY = 0;
+/** A tint of the palette; 0 takes a tint off. */
+const EXAMPLE_TINT = 1;
+/** The contents of a chest that hands out nothing beside a rule's reward. */
+const EMPTY_CHEST_TYPE: ChestTypeName = 'empty';
+/** The group an example names of each kind. */
+const EXAMPLE_GROUPS: Readonly<Record<Group['kind'], string>> = {
+  people: 'gp1',
+  vehicles: 'gv1',
+  buildings: 'go1',
+  animals: 'ga1',
+};
+/** The second group a line of two groups names. */
+const OTHER_GROUP = 'otherGroup';
 
 /** Example content names, each used where the data pack has it. */
 const PREFERRED = {
@@ -145,20 +164,25 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     landscape: names.landscape[0] ?? ANY_OBJECT,
     point: 'p1',
     pointOrClear: 'p1',
+    pointOrAnywhere: 'p1',
     area: 'a1',
     areaOrWholeMap: 'a1',
     square: 'sq1',
     range: EXAMPLE_RANGE,
     seconds: EXAMPLE_SECONDS,
-    people: 'g1',
-    vehicles: 'g2',
-    buildings: 'g3',
-    animals: 'g4',
-    newPeople: 'g1',
-    newPeopleOrKeep: 'g1',
-    newVehicles: 'g2',
-    newBuildings: 'g3',
-    newAnimals: 'g4',
+    people: EXAMPLE_GROUPS.people,
+    vehicles: EXAMPLE_GROUPS.vehicles,
+    buildings: EXAMPLE_GROUPS.buildings,
+    animals: EXAMPLE_GROUPS.animals,
+    newPeople: EXAMPLE_GROUPS.people,
+    newPeopleOrKeep: EXAMPLE_GROUPS.people,
+    newVehicles: EXAMPLE_GROUPS.vehicles,
+    newVehiclesOrKeep: EXAMPLE_GROUPS.vehicles,
+    newBuildings: EXAMPLE_GROUPS.buildings,
+    newBuildingsOrKeep: EXAMPLE_GROUPS.buildings,
+    newAnimals: EXAMPLE_GROUPS.animals,
+    buildingsOrNone: EXAMPLE_GROUPS.buildings,
+    group: EXAMPLE_GROUPS.people,
     rule: 'r1',
     text: 't1',
     page: 'pg1',
@@ -176,29 +200,45 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     count: EXAMPLE_COUNT,
     atLeastOne: EXAMPLE_COUNT,
     limit: EXAMPLE_COUNT,
-    weather: 'rain',
+    weather: LINE_CHOICES.weather[0],
+    casualtyTally: LINE_CHOICES.casualtyTally[0],
+    markerStyle: LINE_CHOICES.markerStyle[0],
+    removalObjects: LINE_CHOICES.removalObjects[0],
     density: EXAMPLE_DENSITY,
     landscapeSize: EXAMPLE_COUNT,
     marker: EXAMPLE_MARKER,
     infoLine: EXAMPLE_INFO_LINE,
+    sound: LOGIC_SOUND_NAMES[0],
+    film: EXAMPLE_FILM,
+    overlay: EXAMPLE_OVERLAY,
+    tint: EXAMPLE_TINT,
+    animalAge: ANIMAL_AGES[0],
+    chestType: EMPTY_CHEST_TYPE,
   };
 }
 
-/** The example's value of field `field`, a field the blank line leaves unfilled. */
+/** The example's value of field `field`, a field the blank line leaves unfilled: a field of several
+ *  kinds of group names a group of its first kind, a second one of its last. */
 function exampleOf(field: LineField, values: { readonly [V in LineValue]: unknown }, names: MapContentNames) {
   if (field.name === 'species') return pick(names.species, PREFERRED.species);
   if (field.name === 'level') return EXAMPLE_LEVEL;
   if (SECOND_SEATS.has(field.name)) return OTHER_SEAT;
-  return values[field.value];
+  const kind = field.name === OTHER_GROUP ? field.groups?.at(-1) : field.groups?.[0];
+  return kind === undefined ? values[field.value] : EXAMPLE_GROUPS[kind];
 }
+
+/** A field's type in a signature: its value type, and for a field of several kinds of group the kinds,
+ *  `group(people|vehicles)`. */
+const typeText = (field: LineField): string =>
+  field.groups === undefined ? field.value : `${field.value}(${field.groups.join('|')})`;
 
 /** One field in a signature: `name: type`, or `name?: type = neutral` for an optional one. */
 function fieldText(field: LineField, line: TypedLine, optional: ReadonlySet<string>): string {
   const isOptional = optional.has(field.name) || 'default' in field;
-  if (!isOptional) return `${field.name}: ${field.value}`;
+  if (!isOptional) return `${field.name}: ${typeText(field)}`;
   const neutral = storedIn(line, field);
   const text = neutral === null || neutral === undefined ? SEAT_TRIBE_TEXT : JSON.stringify(neutral);
-  return `${field.name}?: ${field.value} = ${text}`;
+  return `${field.name}?: ${typeText(field)} = ${text}`;
 }
 
 /** What one kind's entry is made of. */

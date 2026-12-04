@@ -1,6 +1,6 @@
 import type { MapNode } from '@open-northland/data';
 import { shownControl } from '@open-northland/editor/players';
-import type { ActionLine, ConditionLine, Rule, ScriptDocument } from '@open-northland/map-format';
+import type { ActionLine, ConditionLine, Group, Rule, ScriptDocument } from '@open-northland/map-format';
 import { nodeText } from '../terrain/index.js';
 import { type Batch, storedRules } from './batch.js';
 import type { Draft } from './handler.js';
@@ -11,15 +11,19 @@ type Unit = ScriptDocument['units'][number];
 type Line = ConditionLine | ActionLine;
 
 /** The actions that stand something for a seat at a point. */
-const SPAWNS: ReadonlySet<string> = new Set(['spawnPerson', 'spawnPeople', 'spawnVehicle', 'spawnBuilding']);
-/** The actions that give people of a seat a group, with the field naming it. */
-const PEOPLE_SPAWNS: ReadonlySet<string> = new Set(['spawnPerson', 'spawnPeople']);
+const SPAWNS: ReadonlySet<string> = new Set(['spawnPeople', 'spawnVehicle', 'spawnBuilding']);
+/** The action that gives the people it spawns for a seat a group, in its `into`. */
+const PEOPLE_SPAWN = 'spawnPeople';
 const VERDICTS: ReadonlySet<string> = new Set(['winMatch', 'loseMatch']);
-const SEND = 'sendPeople';
-const BUILDINGS_GONE = 'buildingsGone';
+const SEND = 'sendGroup';
+const GONE = 'groupGone';
 const ROOM = 'room';
 
 const field = (line: Line, name: string): unknown => Reflect.get(line, name);
+
+/** Whether `id` names a group of `kind` in `script`. */
+const isGroupOf = (script: ScriptDocument, id: unknown, kind: Group['kind']): id is string =>
+  typeof id === 'string' && script.groups.some((group) => group.id === id && group.kind === kind);
 
 /** The rules of the draft the batch created or changed. */
 function writtenRules(batch: Batch, draft: Draft): Rule[] {
@@ -75,8 +79,8 @@ function spawnOnUnitNotes(batch: Batch, draft: Draft, units: readonly Unit[]): s
  *  start: the game holds it at once, as nothing of the group is left. */
 function emptyBuildingsNotes(rule: Rule, script: ScriptDocument): string[] {
   return rule.conditions.flatMap((line) => {
-    const group = field(line, 'buildings');
-    if (line.kind !== BUILDINGS_GONE || typeof group !== 'string') return [];
+    const group = field(line, 'group');
+    if (line.kind !== GONE || !isGroupOf(script, group, 'buildings')) return [];
     if (script.units.some((unit) => unit.kind === 'building' && unit.group === group)) return [];
     return [
       `${rule.id} waits for the buildings of ${group} to be gone, but no building of ${group} stands at the start: the condition holds as soon as ${rule.id} is on. Put buildings in that group, or wait for something else.`,
@@ -108,7 +112,7 @@ function groupSeats(group: string, script: ScriptDocument): Set<number> {
     for (const rule of folder.rules)
       for (const line of rule.actions) {
         const seat = field(line, 'seat');
-        if (PEOPLE_SPAWNS.has(line.kind) && field(line, 'people') === group && typeof seat === 'number')
+        if (line.kind === PEOPLE_SPAWN && field(line, 'into') === group && typeof seat === 'number')
           seats.add(seat);
       }
   return seats;
@@ -118,9 +122,9 @@ function groupSeats(group: string, script: ScriptDocument): Set<number> {
  *  the seats his own seat holds as enemy, so he fights no seat's people or buildings. */
 function peacefulSendNotes(rule: Rule, script: ScriptDocument): string[] {
   return rule.actions.flatMap((line) => {
-    const group = field(line, 'people');
+    const group = field(line, 'group');
     const point = field(line, 'point');
-    if (line.kind !== SEND || typeof group !== 'string') return [];
+    if (line.kind !== SEND || !isGroupOf(script, group, 'people')) return [];
     return [...groupSeats(group, script)]
       .filter((seat) => !canTurnHostile(script, seat))
       .map((seat) => {

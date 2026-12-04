@@ -72,14 +72,14 @@ describe('apply_edits patching units', () => {
     );
     expect(body(reply.text)).toMatchInlineSnapshot(`
       [
-        "names: $guard=g1",
-        "g1 people group no. 1 "Guard" | new | etag 34d5eff3ed75",
-        "u2 "Ulf" soldier of seat 1 at 10,16 group g1 | seat 0 -> 1, job carrier -> soldier, label "" -> "Ulf", group none -> g1",
+        "names: $guard=gp1",
+        "gp1 people group "Guard" | new | etag 3578d2f8b408",
+        "u2 "Ulf" soldier of seat 1 at 10,16 group gp1 | seat 0 -> 1, job carrier -> soldier, label "" -> "Ulf", group none -> gp1",
       ]
     `);
     expect(ports.open?.model.main.script.units.find((unit) => unit.id === 'u2')).toMatchInlineSnapshot(`
       {
-        "group": "g1",
+        "group": "gp1",
         "hx": 10,
         "hy": 16,
         "id": "u2",

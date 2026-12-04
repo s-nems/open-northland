@@ -21,7 +21,7 @@ function body(text: string): string[] {
   return checks < 0 ? rows : rows.slice(0, checks);
 }
 
-/** The terrain map with carrier u2 alone in people group g1, which rule r1 names. */
+/** The terrain map with carrier u2 alone in people group gp1, which rule r1 names. */
 async function guardedPorts(): Promise<TestPorts> {
   const ports = terrainPorts();
   const setup = await apply(ports, [
@@ -30,7 +30,7 @@ async function guardedPorts(): Promise<TestPorts> {
     {
       op: 'create',
       type: 'rule',
-      value: { conditions: [{ kind: 'peopleInArea', people: '$guard', area: 'a1' }] },
+      value: { conditions: [{ kind: 'groupInArea', group: '$guard', area: 'a1' }] },
     },
   ]);
   if (setup.isError) throw new Error(setup.text);
@@ -43,17 +43,17 @@ describe('apply_edits deleting units', () => {
     const refused = await apply(ports, [remove('u2')]);
     expect(body(refused.text)).toMatchInlineSnapshot(`
       [
-        "ops[0].id  inUse  u2 is the last member of g1, which r1 (peopleInArea) name; without it they find nobody. Write "uses": "leave_empty" to delete it and keep g1 empty, or keep u2.",
+        "ops[0].id  inUse  u2 is the last member of gp1, which r1 (groupInArea) name; without it they find nobody. Write "uses": "leave_empty" to delete it and keep gp1 empty, or keep u2.",
       ]
     `);
     const left = await apply(ports, [remove('u2', 'leave_empty')]);
     expect(body(left.text)).toMatchInlineSnapshot(`
       [
         "u2 deleted",
-        "note: g1 has no members left.",
+        "note: gp1 has no members left.",
       ]
     `);
-    expect(ports.open?.model.main.script.groups.map((group) => group.id)).toEqual(['g1']);
+    expect(ports.open?.model.main.script.groups.map((group) => group.id)).toEqual(['gp1']);
   });
 
   it('takes a member that leaves others in the group, and a unit of no group, without asking', async () => {
@@ -62,14 +62,14 @@ describe('apply_edits deleting units', () => {
       {
         op: 'create',
         type: 'unit',
-        value: { kind: 'person', seat: 0, job: 'carrier', at: '6,10', group: 'g1' },
+        value: { kind: 'person', seat: 0, job: 'carrier', at: '6,10', group: 'gp1' },
       },
       remove('u2'),
       remove('u3'),
     ]);
     expect(body(reply.text)).toMatchInlineSnapshot(`
       [
-        "u5 carrier of seat 0 at 6,10 group g1 | new",
+        "u5 carrier of seat 0 at 6,10 group gp1 | new",
         "u2 deleted",
         "u3 deleted",
       ]

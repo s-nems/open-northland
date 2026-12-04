@@ -28,8 +28,13 @@ function agentWords(value: unknown): unknown {
 
 const MADE = new WeakMap<RuleVocabulary, RuleVocabulary>();
 
-/** The host's English rule words as the agent reads them: a field's label spelt as its JSON key, and
- *  the bits of a mask no trait names marked for {@link unnamedBitsText}. Made once per vocabulary. */
+/** A named rule as a sentence names it: by its name alone, its id following, as no JSON holds a run
+ *  number. */
+const NAMED_RULE = '{name}';
+
+/** The host's English rule words as the agent reads them: a field's label spelt as its JSON key, a
+ *  named rule by its name, and the bits of a mask no trait names marked for {@link unnamedBitsText}.
+ *  Made once per vocabulary. */
 export function agentVocabulary(vocabulary: RuleVocabulary): RuleVocabulary {
   const made = MADE.get(vocabulary);
   if (made !== undefined) return made;
@@ -37,7 +42,11 @@ export function agentVocabulary(vocabulary: RuleVocabulary): RuleVocabulary {
   const words = agentWords(vocabulary) as RuleVocabulary;
   const agent: RuleVocabulary = {
     ...words,
-    values: { ...words.values, otherTraits: `${UNNAMED_OPEN}{mask}${UNNAMED_CLOSE}` },
+    values: {
+      ...words.values,
+      namedRule: NAMED_RULE,
+      otherTraits: `${UNNAMED_OPEN}{mask}${UNNAMED_CLOSE}`,
+    },
   };
   MADE.set(vocabulary, agent);
   return agent;

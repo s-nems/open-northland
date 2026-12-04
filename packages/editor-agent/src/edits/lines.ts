@@ -22,6 +22,7 @@ import {
   RESULT_FIELDS,
   storedIn,
   type TextId,
+  untaggedKind,
 } from '@open-northland/map-format';
 import { optionalFields, templateContext } from '../catalogue/template.js';
 import { VALUE_TEXTS } from '../catalogue/values.js';
@@ -48,9 +49,9 @@ const fieldsOf = (list: LineList, kind: string): readonly LineField[] | undefine
 
 /** The field of the seat whose tribe an unwritten tribe beside it takes. */
 const SEAT_FIELD = 'seat';
-/** The word each seat value type takes beside the seats the map lists. */
+/** The word each seat value type takes beside the seats the map lists, empty for none. */
 const SEAT_FORMS: { readonly [V in LineValue]?: string } = {
-  seat: '"wild"',
+  seat: '',
   wildSeat: '"wild"',
   everySeat: '"every"',
 };
@@ -77,14 +78,23 @@ const CONTENT: {
   landscape: { names: (names) => names.landscape, space: 'landscape' },
 };
 
-/** The place kind each place field takes, and the group kind each group target takes. */
+/** The place kind each place field takes. */
 const PLACE_KINDS: { readonly [V in LineValue]?: string } = {
   point: 'point',
   pointOrClear: 'point',
+  pointOrAnywhere: 'point',
   area: 'area',
   areaOrWholeMap: 'area',
   square: 'square',
 };
+
+/** The kinds of group a field takes: those a field of several kinds lists, or its target's one; none
+ *  for a field that takes no group. */
+function groupKindsOf(field: LineField): readonly string[] | undefined {
+  if (field.groups !== undefined) return field.groups;
+  const target = LINE_TARGETS[field.value];
+  return target !== undefined && isGroupKind(target) ? [target] : undefined;
+}
 
 /** What a field a line leaves out holds, by name: its neutral value, or null for the tribe beside a
  *  seat, which takes that seat's tribe. */
@@ -193,7 +203,8 @@ function seatProblem(field: LineField, value: unknown, path: JsonPath, batch: Ba
   const forms = SEAT_FORMS[field.value];
   if (forms === undefined || typeof value !== 'number') return null;
   if (batch.documents.script.seats.some((entry) => entry.seat === value)) return null;
-  const message = `got ${value}, a seat this map does not list. Its seats: ${seatsText(batch)}; or ${forms}.`;
+  const or = forms === '' ? '' : `; or ${forms}`;
+  const message = `got ${value}, a seat this map does not list. Its seats: ${seatsText(batch)}${or}.`;
   return problem(path, 'unknownSeat', message);
 }
 
@@ -250,14 +261,16 @@ function referenceProblem(
   batch: Batch,
 ): Problem | null {
   const target = LINE_TARGETS[field.value];
-  const referent = referentIn(field, valueIn(line, field));
+  const value = valueIn(line, field);
+  const kinds = groupKindsOf(field);
+  const untagged = untaggedKind(value);
+  if (untagged !== undefined && kinds !== undefined && !kinds.includes(untagged)) {
+    const message = `got "${String(value)}", the ${untagged} in no group; ${field.name} takes ${kinds.join(' or ')}: a group of that kind or its untagged form.`;
+    return problem(path, 'wrongKind', message);
+  }
+  const referent = referentIn(field, value);
   if (target === undefined || typeof referent !== 'string') return null;
-  return batch.missing(
-    referent,
-    target,
-    path,
-    PLACE_KINDS[field.value] ?? (isGroupKind(target) ? target : undefined),
-  );
+  return batch.missing(referent, target, path, PLACE_KINDS[field.value] ?? kinds);
 }
 
 /** The text `previous`'s field `field` names, with where the line stands, for an inline text to write
@@ -369,8 +382,8 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
   for (const field of seatTribes) {
     const seat = batch.documents.script.seats.find((entry) => entry.seat === seatValue);
     if (seat !== undefined) filled[field.name] = seat.tribe;
-    // A refused seat gives no tribe; its own problem says what to write.
-    else if (reported.has(SEAT_FIELD)) reported.add(field.name);
+    // A refused seat, or one of no seat's form, gives no tribe; its own problem says what to write.
+    else if (reported.has(SEAT_FIELD) || typeof seatValue !== 'number') reported.add(field.name);
     else refuse(field, missing(field));
   }
   const parsed = LISTS[list].schema.safeParse(filled);

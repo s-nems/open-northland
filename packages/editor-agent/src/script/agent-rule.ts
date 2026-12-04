@@ -42,7 +42,7 @@ export interface RuleView {
 }
 
 /** A repeating rule's time readings do not depend on what else switches it on. */
-const REPEATING: RuleSituation = { switchedOnAgain: false };
+const REPEATING: RuleSituation = { switchedOnAgain: false, named: false };
 
 /**
  * `rule`'s repeat and the conditions left beside it: the interval folds into `every` only as the first

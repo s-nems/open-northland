@@ -1,5 +1,5 @@
 import { planOf, seatControl, setTaskField } from '@open-northland/editor/players';
-import type { ScriptDocument } from '@open-northland/map-format';
+import { conditionRef, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../../../src/edits/index.js';
@@ -54,20 +54,25 @@ describe('apply_edits plan', () => {
     expect(controlOf(map.model.main.script, 2)).toBe('computer');
     const reply = await apply(ports, FROM_NOTHING);
     expect(reply.isError).toBe(false);
-    expect(reply.text).toContain('+ conditions[2] slot 2 combined:');
+    expect(reply.text).toContain('+ conditions[2] c2 combined:');
     expect(reply.text).toContain(
       "Seat 2 had no plan, so the computer played it alone; with this plan it reads as Map AI, as after the editor's first plan edit.",
     );
     const plan = planOf(map.model.main.script, 2);
-    expect(plan?.conditions.map((row) => ('slot' in row ? row.slot : null))).toEqual([0, 1, 2]);
-    expect(plan?.conditions[2]).toEqual({ kind: 'combined', slot: 2, require: 'all', conditions: [0, 1] });
+    expect(plan?.conditions.map(conditionRef)).toEqual(['c0', 'c1', 'c2']);
+    expect(plan?.conditions[2]).toEqual({
+      kind: 'combined',
+      id: 'c2',
+      require: 'all',
+      conditions: ['c0', 'c1'],
+    });
     expect(plan?.tasks).toEqual([
       { kind: 'defend', weight: 10, condition: 'always', area: 'a1', soldiers: { min: 2, max: 8 } },
-      { kind: 'setStance', weight: 100, condition: 0, to: 0, stance: 'enemy' },
+      { kind: 'setStance', weight: 100, condition: 'c0', to: 0, stance: 'enemy' },
       {
         kind: 'attack',
         weight: 10,
-        condition: 2,
+        condition: 'c2',
         area: 'a2',
         rally: 'p1',
         orders: 'attack',
@@ -77,7 +82,7 @@ describe('apply_edits plan', () => {
     expect(controlOf(map.model.main.script, 2)).toBe('mapAi');
 
     const read = await readPlayers(ports, createAgentSession(), { seat: 2 });
-    expect(read.text).toContain('[2] attack: while slot 2:');
+    expect(read.text).toContain('[2] attack: while c2:');
 
     expect(map.history.undo()?.name).toEqual({ key: 'rules.steps.agent', params: { note: 'Plan' } });
     expect(planOf(map.model.main.script, 2)).toBeUndefined();
@@ -114,7 +119,7 @@ describe('apply_edits plan', () => {
     const rows = reply.text.split('\n').filter((line) => line.trimStart().startsWith('+ tasks'));
     expect(rows).toEqual([
       '  + tasks[0] attack: all match: attack area=4, 3 (range 2 hexes) (a3) min=1 max=10 weight=10 rally=… stance=attack; its area holds at the start seat 1: headquarters u2; seat 2 holds seat 1 neutral at the start: nothing written makes it enemy, so its band fights nobody there.',
-      '  + tasks[0] defend: while slot 3: defend area=30, 32 (range 8 hexes) (a2) min=2 max=10 weight=3; its area holds no unit at the start',
+      '  + tasks[0] defend: while sg1: defend area=30, 32 (range 8 hexes) (a2) min=2 max=10 weight=3; its area holds no unit at the start',
     ]);
   });
 
@@ -132,7 +137,7 @@ describe('apply_edits plan', () => {
     expect(planOf(map.model.main.script, 2)?.conditions).toEqual([
       { kind: 'signalRaised', signal: signal.id },
     ]);
-    expect(planOf(map.model.main.script, 2)?.tasks.at(-1)).toMatchObject({ condition: signal.slot });
+    expect(planOf(map.model.main.script, 2)?.tasks.at(-1)).toMatchObject({ condition: signal.id });
 
     map.history.undo();
     const replaced = await apply(ports, [
@@ -169,22 +174,51 @@ describe('apply_edits plan', () => {
       { op: 'set_task', id: 1, index: 0, expect: { kind: 'attack' }, set: { weight: 3 } },
     ]);
     expect(reply.text.split('\n').slice(2)).toEqual([
-      'ops[0].index  inUse  slot 3 is named by tasks [0] defend. Point them at another condition with set_task or set_condition, or remove them, earlier in the batch.',
-      'ops[1].expect.kind  lineMismatch  tasks[0] has kind "defend", not "attack". It is {"kind":"defend","weight":1,"condition":3,"area":"a2","soldiers":{"min":2,"max":10}}.',
+      'ops[0].index  inUse  sg1 is named by tasks [0] defend. Point them at another condition with set_task or set_condition, or remove them, earlier in the batch.',
+      'ops[1].expect.kind  lineMismatch  tasks[0] has kind "defend", not "attack". It is {"kind":"defend","weight":1,"condition":"sg1","area":"a2","soldiers":{"min":2,"max":10}}.',
       'Read search_catalogue concept "lineOps" (lineMismatch).',
     ]);
   });
 
-  it('refuses a $name no earlier add_condition gives and a slot the plan does not hold', async () => {
+  it('refuses a $name no earlier add_condition gives, a condition the plan does not hold and an id', async () => {
     const reply = await apply(portsOf(), [
       { op: 'add_task', id: 1, value: { kind: 'disband', condition: '$later' } },
       { op: 'add_condition', id: 1, as: '$later', value: { kind: 'timeSinceStart', seconds: 60 } },
-      { op: 'set_task', id: 1, index: 0, expect: { kind: 'defend' }, set: { condition: 40 } },
+      { op: 'set_task', id: 1, index: 0, expect: { kind: 'defend' }, set: { condition: 'c40' } },
+      { op: 'add_condition', id: 1, value: { kind: 'always', id: 'c7' } },
     ]);
     expect(reply.text).toContain(
-      'ops[0].value.condition  unknownSlot  got "$later". No add_condition before this op gives it; an add_condition with "as" comes first in the batch.',
+      'ops[0].value.condition  unknownCondition  got "$later". No add_condition before this op gives it, nor a signal create a condition of the plan waits for; an add_condition with "as" comes first in the batch.',
     );
-    expect(reply.text).toContain('ops[2].set.condition  unknownSlot  got 40.');
+    expect(reply.text).toContain('ops[2].set.condition  unknownCondition  got "c40".');
+    expect(reply.text).toContain(
+      "ops[3].value.id  serverAssigned  A condition's id is the server's to assign",
+    );
+  });
+
+  it('writes a whole plan whose references name its conditions by id and its signal conditions by signal', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const conditions = [
+      { kind: 'signalRaised', signal: 'sg1' },
+      { kind: 'timeSinceStart', id: 'c4', seconds: 60 },
+      { kind: 'combined', id: 'c5', require: 'any', conditions: ['sg1', 'c4'] },
+    ];
+    const tasks = [{ kind: 'disband', condition: 'c5' }];
+    const value = { conditions, tasks };
+    const twice = { conditions: [...conditions, { kind: 'always', id: 'c1' }], tasks };
+    const read = await readPlayers(ports, createAgentSession(), { seat: 1, detail: 'full' });
+    const etag = /plan of seat 1 \| etag (\w+)/.exec(read.text)?.[1];
+    const clash = await apply(ports, [
+      { op: 'replace', type: 'plan', id: '1', if_match: etag, value: twice },
+    ]);
+    expect(clash.text).toContain(
+      'ops[0].value.conditions[3]  slotTaken  slot 1 is held by an earlier condition',
+    );
+    const replaced = await apply(ports, [{ op: 'replace', type: 'plan', id: '1', if_match: etag, value }]);
+    expect(replaced.isError, replaced.text).toBe(false);
+    expect(planOf(map.model.main.script, 1)?.conditions.map(conditionRef)).toEqual(['sg1', 'c4', 'c5']);
+    expect(planOf(map.model.main.script, 1)?.tasks).toEqual([{ kind: 'disband', condition: 'c5' }]);
   });
 
   it("gives a spawn task without a tribe the seat's, in a row op and in a replace, and says so", async () => {
@@ -196,6 +230,7 @@ describe('apply_edits plan', () => {
       condition: 'always',
       job: 'carrier',
       point: 'p1',
+      into: 'none',
       count: 3,
     };
     const added = await apply(ports, [{ op: 'add_task', id: 1, value: spawn }]);

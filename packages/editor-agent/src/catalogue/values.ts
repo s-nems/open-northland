@@ -1,23 +1,50 @@
-import { MISSION_GUI_MARKERS, MISSION_INFO_LINES, SEAT_MAX } from '@open-northland/data';
 import {
+  ANIMAL_AGES,
+  CAMPAIGN_FILM_SLOTS,
+  HOUSE_LANDSCAPE_OVERLAY_SLOTS,
+  MISSION_GUI_MARKERS,
+  MISSION_INFO_LINES,
+  SEAT_MAX,
+  VERTEX_PALETTE_ENTRIES,
+} from '@open-northland/data';
+import {
+  GROUP_ID_PREFIXES,
+  type Group,
   LANDSCAPE_SIZE_MAX,
+  LINE_CHOICES,
   type LineValue,
+  UNTAGGED_GROUPS,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
 } from '@open-northland/map-format';
 
+type GroupKind = Group['kind'];
+
 const SEATS = `a seat 0..${SEAT_MAX}`;
+/** What one unit of each kind of group is, and the group's kind as a group's text names it. */
+const MEMBER: Readonly<Record<GroupKind, string>> = {
+  people: 'person',
+  vehicles: 'vehicle',
+  buildings: 'building',
+  animals: 'animal',
+};
+const KIND_WORD: Readonly<Record<GroupKind, string>> = { ...MEMBER, people: 'people' };
 const VOWEL = /^[aeiou]/;
-/** `a people group`, `an animal group`. */
-const groupOf = (kind: string) => `${VOWEL.test(kind) ? 'an' : 'a'} ${kind} group`;
-const GROUP = (one: string, kind = one) =>
-  `${groupOf(kind)} id "g<n>", or "untagged": every ${one} in no group, of every seat`;
-const NEW_GROUP = (one: string, kind = one) =>
-  `${groupOf(kind)} id "g<n>" that receives what the line makes, counts or regroups, or "none": no group, taken out of any`;
+/** `a people group id "gp<n>"`, `an animal group id "ga<n>"`. */
+const groupId = (kind: GroupKind) => {
+  const word = KIND_WORD[kind];
+  return `${VOWEL.test(word) ? 'an' : 'a'} ${word} group id "${GROUP_ID_PREFIXES[kind]}<n>"`;
+};
+const GROUP = (kind: GroupKind) =>
+  `${groupId(kind)}, or "${UNTAGGED_GROUPS[kind]}": every ${MEMBER[kind]} never given a group, of every seat`;
+const NEW_GROUP = (kind: GroupKind) =>
+  `${groupId(kind)} that receives what the line makes or regroups, or "none": no group, taken out of any`;
+const KEEP = '; or "keep": they keep the groups they have';
+const choices = (options: readonly string[]) => options.map((option) => JSON.stringify(option)).join(', ');
 
 /** What a field of each value type takes, as the legend explains it to the agent. */
 export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
-  seat: `${SEATS}, or "wild", which the game reads as no seat`,
+  seat: SEATS,
   wildSeat: `${SEATS}, or "wild": the owner of wild animals`,
   everySeat: `${SEATS}, or "every": every existing player`,
   tribe: 'a tribe name (search in "tribe"); a field named species takes an animal species',
@@ -29,20 +56,26 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   landscape: 'a landscape object name of the data pack',
   point: 'a point id "p<n>"',
   pointOrClear: 'a point id "p<n>", or "clear": the marker is taken away',
+  pointOrAnywhere: 'a point id "p<n>", or "anywhere": a free node the game draws over the whole map',
   area: 'an area id "a<n>": the hexes within its range of its node',
   areaOrWholeMap: 'an area id "a<n>", or "wholeMap"',
   square: 'a square id "sq<n>"',
   range: 'hexes, 0 or more',
   seconds: 'seconds of game time, 0 or more; a sentence shows 90 as "1 min 30 s"',
-  people: GROUP('person', 'people'),
-  vehicles: GROUP('vehicle'),
-  buildings: GROUP('building'),
-  animals: GROUP('animal'),
-  newPeople: NEW_GROUP('person', 'people'),
-  newPeopleOrKeep: `${NEW_GROUP('person', 'people')}; or "keep": counted without regrouping`,
-  newVehicles: NEW_GROUP('vehicle'),
-  newBuildings: NEW_GROUP('building'),
-  newAnimals: NEW_GROUP('animal'),
+  people: GROUP('people'),
+  vehicles: GROUP('vehicles'),
+  buildings: GROUP('buildings'),
+  animals: GROUP('animals'),
+  newPeople: NEW_GROUP('people'),
+  newPeopleOrKeep: `${NEW_GROUP('people')}${KEEP}`,
+  newVehicles: NEW_GROUP('vehicles'),
+  newVehiclesOrKeep: `${NEW_GROUP('vehicles')}${KEEP}`,
+  newBuildings: NEW_GROUP('buildings'),
+  newBuildingsOrKeep: `${NEW_GROUP('buildings')}${KEEP}`,
+  newAnimals: NEW_GROUP('animals'),
+  buildingsOrNone: `${GROUP('buildings')}; or "none": no building`,
+  group:
+    'a group of a kind its field lists, group(people|vehicles) taking "gp<n>" or "gv<n>", or that kind\'s untagged form ("untaggedPeople"); the kind picks what the line does',
   rule: 'a rule id "r<n>"',
   text: 'a text id "t<n>", or its words inline: {"<language>": "..."} in the map\'s languages',
   page: 'a briefing page id "pg<n>"',
@@ -60,11 +93,20 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   count: 'a whole number, 0 or more',
   atLeastOne: 'a whole number, 1 or more',
   limit: 'a whole number 1 or more, or "all"',
-  weather: '"rain" or "snow"',
+  weather: choices(LINE_CHOICES.weather),
+  casualtyTally: `${choices(LINE_CHOICES.casualtyTally)}: the seat's people who died, its soldiers who died, or the people it killed`,
+  markerStyle: choices(LINE_CHOICES.markerStyle),
+  removalObjects: `${choices(LINE_CHOICES.removalObjects)}: every object, or those of one kind`,
   density: `0..${WEATHER_DENSITY_MAX} in steps of ${WEATHER_DENSITY_STEP}; 0 clears the weather; a sentence shows it as a percent, the value / ${WEATHER_DENSITY_STEP}`,
   landscapeSize: `0..${LANDSCAPE_SIZE_MAX}; 0 clears the point`,
   marker: `a screen marker slot 0..${MISSION_GUI_MARKERS - 1}`,
   infoLine: `an info line 0..${MISSION_INFO_LINES - 1}, from the top; a sentence counts it from 1, so 0 reads "info line 1"`,
+  sound: 'a sound name (search in "sound")',
+  film: `a film of the map's campaign 0..${CAMPAIGN_FILM_SLOTS - 1}`,
+  overlay: `an overlay slot of the building's graphics 0..${HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1}`,
+  tint: `a row of the tint palette 0..${VERTEX_PALETTE_ENTRIES - 1}; 0 takes the tint off`,
+  animalAge: choices(ANIMAL_AGES),
+  chestType: 'a chest\'s contents name (search in "chestType")',
 };
 
 /** The legend key of a line value type. */

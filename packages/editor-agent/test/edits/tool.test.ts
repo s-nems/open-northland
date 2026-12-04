@@ -1,6 +1,6 @@
 import { openMapModel } from '@open-northland/editor/model';
 import * as editorRules from '@open-northland/editor/rules';
-import { type MapContentNames, type ScriptDocument, TextsDocument } from '@open-northland/map-format';
+import { type MapContentNames, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
@@ -35,11 +35,13 @@ const endingEtagOf = (map: MapPort) =>
 const portsOf = (script: ScriptDocument = rulesScript()) =>
   agentPorts(agentMapPort(agentModel(script, { subMaps: false })));
 
-/** The fixture map with English as its main language, which the description's example writes in. */
+/** The fixture map with English as its main language and its people group as gp1, which the
+ *  description's example writes in. */
 function englishPorts(): TestPorts {
   const { map } = openedFixture();
   const meta = { ...map.meta, language: 'eng' as const, subMaps: [] };
-  const main = { ...map.main, script: rulesScript() };
+  const script = ScriptDocument.parse(JSON.parse(JSON.stringify(rulesScript()).replaceAll('gp200', 'gp1')));
+  const main = { ...map.main, script };
   return agentPorts(agentMapPort(openMapModel({ ...map, meta, main, subMaps: new Map() })));
 }
 
@@ -87,8 +89,8 @@ describe('apply_edits', () => {
       Applied 3 ops as one undo step: Add the beach quest
       names: $beach=a3, $arrive=r6
       a3 area "Beach" at 4,2 range 2 | new | etag 7cd71a92778f
-      r6 [off] "Bjarni reaches the beach": When peopleInArea people="Bjarni" (g1) area="Beach" (a3): showInfoText seat=0 infoLine=1 ("infoLine": 0) text="Bjarni is at the beach" (t2) (seat). Once.
-        etag cdce7cf2c3e5 | new
+      r6 [off] "Bjarni reaches the beach": When groupInArea group="Bjarni" (gp1) area="Beach" (a3) (people): showInfoText seat=0 infoLine=1 ("infoLine": 0) text="Bjarni is at the beach" (t2) (seat). Once.
+        etag 9ba5017c8799 | new
       t2 text eng "Bjarni is at the beach" | new | etag eb4c2212b315
       r1 + actions[3] switchOnRule rule="Bjarni reaches the beach" (r6) | etag 05cc5d06e318
       note: ops[1].value.actions[0].text: new text t2.
@@ -106,7 +108,7 @@ describe('apply_edits', () => {
       label: 'Beach',
     });
     expect(ruleOf(map.model.main.script, 'r6').rule).toMatchObject({
-      conditions: [{ kind: 'peopleInArea', people: 'g1', area: 'a3' }],
+      conditions: [{ kind: 'groupInArea', group: 'gp1', area: 'a3' }],
       actions: [{ kind: 'showInfoText', seat: 0, infoLine: 0, text: 't2' }],
     });
     expect(ruleOf(map.model.main.script, 'r1').rule.actions.at(-1)).toEqual({
@@ -131,9 +133,9 @@ describe('apply_edits', () => {
     const reply = await apply(ports, {
       note: 'Send Bjarni on',
       ops: [
-        line({ conditions: [{ kind: 'peopleInArea', people: 'g1', area: 'a9' }] }),
+        line({ conditions: [{ kind: 'groupInArea', group: 'gp200', area: 'a9' }] }),
         { op: 'patch', type: 'rule', id: 'r2', value: { require: 'most' } },
-        line({ actions: [{ kind: 'sendPeople', people: 'g1', point: 'p1', speed: 3 }] }),
+        line({ actions: [{ kind: 'sendGroup', group: 'gp200', point: 'p1', speed: 3 }] }),
       ],
     });
 
@@ -142,8 +144,8 @@ describe('apply_edits', () => {
       "map "Dolina" | scope main | rev 0
       Nothing was applied. 3 problems in 3 ops.
       ops[0].value.conditions[0].area  unknownId  got "a9". Nearest places: a2, a1 "Wioska".
-      ops[1].value.require  invalidValue  got "most". require takes how many conditions must hold: "all", "any", "half", "none", "never".
-      ops[2].value.actions[0].speed  unknownKey  got key "speed". sendPeople takes: people, point."
+      ops[1].value.require  invalidValue  got "most". require takes how many conditions must hold: "all", "any", "half", "none".
+      ops[2].value.actions[0].speed  unknownKey  got key "speed". sendGroup takes: group, point."
     `);
     expect(map.model.main.script).toBe(before.script);
     expect(map.model.editor).toBe(before.editor);
@@ -191,23 +193,23 @@ describe('apply_edits', () => {
   it.each([
     [
       'an unknown kind with the nearest kinds',
-      { kind: 'peopleInArae', people: 'g1', area: 'a1' },
-      'ops[0].value.conditions[0].kind  unknownKind  got "peopleInArae". Nearest conditions: peopleInArea',
+      { kind: 'groupInArae', group: 'gp200', area: 'a1' },
+      'ops[0].value.conditions[0].kind  unknownKind  got "groupInArae". Nearest conditions: groupInArea',
     ],
     [
       'an unknown key with the fields the kind takes',
-      { kind: 'peopleInArea', people: 'g1', area: 'a1', seat: 1 },
-      'ops[0].value.conditions[0].seat  unknownKey  got key "seat". peopleInArea takes: people, area',
+      { kind: 'groupInArea', group: 'gp200', area: 'a1', seat: 1 },
+      'ops[0].value.conditions[0].seat  unknownKey  got key "seat". groupInArea takes: group, area',
     ],
     [
       'a reference to nothing with the nearest ids',
-      { kind: 'peopleInArea', people: 'g1', area: 'a7' },
+      { kind: 'groupInArea', group: 'gp200', area: 'a7' },
       'ops[0].value.conditions[0].area  unknownId  got "a7". Nearest places: a2, a1 "Wioska".',
     ],
     [
       'a missing field with what it takes',
-      { kind: 'peopleInArea', people: 'g1' },
-      'ops[0].value.conditions[0].area  missingField  peopleInArea needs area: ',
+      { kind: 'groupInArea', group: 'gp200' },
+      'ops[0].value.conditions[0].area  missingField  groupInArea needs area: ',
     ],
   ])('refuses %s', async (_name, written, row) => {
     const reply = await apply(portsOf(), { note: 'One line', ops: [line({ conditions: [written] })] });
@@ -448,7 +450,7 @@ describe('apply_edits', () => {
       'Dry run: nothing was applied. The 3 ops would apply as one undo step: Add the beach quest. Ids and etags below are provisional; the last line applies it.',
       'names (provisional): $beach=a3, $arrive=r6',
     ]);
-    expect(tried.text).toContain('When peopleInArea people="Bjarni" (g1) area="Beach" (a3)');
+    expect(tried.text).toContain('When groupInArea group="Bjarni" (gp1) area="Beach" (a3) (people)');
     expect(tried.text).toContain('checks: not run on a dry run; they run on the applied batch');
     expect(refused.text).toContain('ops[0].id  unknownId  got "r9".');
     expect(held(map)).toEqual(before);
@@ -458,11 +460,11 @@ describe('apply_edits', () => {
     expect(applied.text.split('\n').slice(1, 4)).toEqual([
       'Applied 3 ops as one undo step: Add the beach quest',
       'names: $beach=a3, $arrive=r6',
-      'written, as the dry run showed them (read_script or find_things with ids prints them): a3 7cd71a92778f, r6 cdce7cf2c3e5, t2 eb4c2212b315, r1 05cc5d06e318',
+      'written, as the dry run showed them (read_script or find_things with ids prints them): a3 7cd71a92778f, r6 9ba5017c8799, t2 eb4c2212b315, r1 05cc5d06e318',
     ]);
-    expect(applied.text).not.toContain('When peopleInArea');
+    expect(applied.text).not.toContain('When groupInArea');
     const again = await apply(englishPorts(), batch, createAgentSession());
-    expect(again.text).toContain('When peopleInArea people="Bjarni" (g1) area="Beach" (a3)');
+    expect(again.text).toContain('When groupInArea group="Bjarni" (gp1) area="Beach" (a3) (people)');
   });
 
   it('folds notes that differ only by the ids they name into the first', () => {
@@ -560,7 +562,7 @@ describe('apply_edits applying a checked batch', () => {
     expect(applied.text.split('\n').slice(1, 4)).toEqual([
       'Applied 3 ops as one undo step: Beach quest',
       'names: $beach=a3, $arrive=r6',
-      'written, as the dry run showed them (read_script or find_things with ids prints them): a3 7cd71a92778f, r6 cdce7cf2c3e5, t2 eb4c2212b315, r1 05cc5d06e318',
+      'written, as the dry run showed them (read_script or find_things with ids prints them): a3 7cd71a92778f, r6 9ba5017c8799, t2 eb4c2212b315, r1 05cc5d06e318',
     ]);
     expect(map.history.undo()).not.toBeNull();
     expect(map.history.undo()).toBeNull();

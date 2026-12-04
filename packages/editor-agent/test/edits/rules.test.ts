@@ -33,8 +33,8 @@ describe('rule ops', () => {
         actions: [
           { kind: 'bogusKind' },
           { kind: 'showInfoText', seat: 0, text: 't1' },
-          { kind: 'sendPeople', people: 'g1' },
-          { kind: 'sendPeople', people: 'g2', point: 5 },
+          { kind: 'sendGroup', group: 'gp200' },
+          { kind: 'sendGroup', group: 'go300', point: 5 },
         ],
       },
     });
@@ -45,7 +45,7 @@ describe('rule ops', () => {
       'ops[0].value.actions[1].infoLine  missingField',
       'ops[0].value.actions[2].point  missingField',
       'ops[0].value.actions[3].point  invalidValue',
-      'ops[0].value.actions[3].people  wrongKind',
+      'ops[0].value.actions[3].group  wrongKind',
     ])
       expect(reply.text).toContain(row);
   });
@@ -148,7 +148,7 @@ describe('rule ops', () => {
       ports,
       { op: 'remove_line', id: 'r5', list: 'actions', index: 0, expect: { kind: 'setWeather' } },
       { op: 'remove_line', id: 'r5', list: 'actions', index: 0, expect: { kind: 'switchOnRule' } },
-      { op: 'remove_line', id: 'r5', list: 'actions', index: 0, expect: { kind: 'sendPeople' } },
+      { op: 'remove_line', id: 'r5', list: 'actions', index: 0, expect: { kind: 'sendGroup' } },
     );
 
     const objective = await apply(ports, {

@@ -40,7 +40,7 @@ describe('line kinds', () => {
   it('names every field with its value type and marks the optional ones with their neutral value', () => {
     const spawn = entries.find((entry) => entry.name === 'spawnPeople');
     expect(spawn?.signature).toBe(
-      `{seat: seat, tribe?: tribe = the seat's tribe, job: job, point: point, people?: newPeople = "none", behavior?: personTraits = [], count: count}`,
+      `{seat: seat, tribe?: tribe = the seat's tribe, job: job, point: point, into?: newPeople = "none", behavior?: personTraits = [], count: count}`,
     );
     expect(spawn?.sentence).toContain('{job}');
     expect(spawn?.legend).toContain('value:newPeople');

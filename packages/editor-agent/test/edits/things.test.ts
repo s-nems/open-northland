@@ -43,7 +43,7 @@ describe('apply_edits on the things rules name', () => {
             label: 'Straż w obozie',
             visible: true,
             objective: '$goal',
-            conditions: [{ kind: 'peopleInArea', people: '$guard', area: '$camp' }],
+            conditions: [{ kind: 'groupInArea', group: '$guard', area: '$camp' }],
             actions: [
               { kind: 'showInfoText', seat: 0, infoLine: 0, text: { pol: 'Jesteś', eng: 'You made it' } },
             ],
@@ -56,12 +56,12 @@ describe('apply_edits on the things rules name', () => {
     expect(reply.text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 1 | map texts in pol
       Applied 4 ops as one undo step: Guard the camp
-      names: $camp=a3, $guard=g3, $goal=t2, $reach=r6
+      names: $camp=a3, $guard=gp201, $goal=t2, $reach=r6
       a3 area "Obóz" at 2,1 range 1 | new | etag 9dabc0ccc47d
-      g3 people group no. 1 "Straż" | new | etag c6699b4b4a40
+      gp201 people group "Straż" | new | etag 12a44453173e
       t2 text pol "Dojdź do obozu", eng "Reach the camp" | new | etag df91ab0fa01f
-      r6 [on, visible, objective t2 "Dojdź do obozu"] "Straż w obozie": When peopleInArea people="Straż" (g3) area="Obóz" (a3): showInfoText seat=0 infoLine=1 ("infoLine": 0) text="Jesteś" (t3) (seat). Once.
-        etag 769c5f9cfc2f | new
+      r6 [on, visible, objective t2 "Dojdź do obozu"] "Straż w obozie": When groupInArea group="Straż" (gp201) area="Obóz" (a3) (people): showInfoText seat=0 infoLine=1 ("infoLine": 0) text="Jesteś" (t3) (seat). Once.
+        etag 0d1c926eeb93 | new
       t3 text pol "Jesteś", eng "You made it" | new | etag 092f2380b3f4
       note: ops[3].value.actions[0].text: new text t3.
       checks after the write: no change"
@@ -148,7 +148,7 @@ describe('apply_edits on the things rules name', () => {
     });
     expect(twice.text.split('\n').slice(2)).toEqual([
       expect.stringMatching(
-        /^ops\[0\]\.value\.label {2}labelTaken {2}got "Brzeg", which g\d+ already has; each people group has a label of its own\.$/,
+        /^ops\[0\]\.value\.label {2}labelTaken {2}got "Brzeg", which gp\d+ already has; each people group has a label of its own\.$/,
       ),
       expect.stringMatching(
         /^ops\[1\]\.value\.label {2}labelTaken {2}got "Brzeg", which sg\d+ already has; each signal has a label of its own\.$/,
@@ -194,15 +194,15 @@ describe('apply_edits on the things rules name', () => {
       ops: [{ op: 'delete', type: 'tribute', id: 'tr1' }],
     });
     const planned = await apply(ports, {
-      note: 'Drop g1',
-      ops: [{ op: 'delete', type: 'group', id: 'g1', uses: 'remove_lines' }],
+      note: 'Drop gp200',
+      ops: [{ op: 'delete', type: 'group', id: 'gp200', uses: 'remove_lines' }],
     });
 
     expect(kept.text).toContain(
       'ops[0].id  inUse  tr1 is named by r2 (openTribute). Write "uses": "remove_lines"',
     );
     expect(planned.text).toContain(
-      'ops[0].id  inUse  g1 is named by the plan of seat 1, which "uses": "remove_lines" cannot take away',
+      'ops[0].id  inUse  gp200 is named by the plan of seat 1, which "uses": "remove_lines" cannot take away',
     );
 
     const removed = await apply(ports, {

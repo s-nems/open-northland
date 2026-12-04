@@ -126,13 +126,13 @@ describe('the agent rule', () => {
       tribe: 'viking',
       job: 'carrier',
       point: 'p1',
-      people: 'g9',
+      into: 'gp9',
       behavior: [],
       count: 4,
     };
-    const equip = (good: string): ActionLine => ({ kind: 'equipPeople', people: 'g9', good });
+    const equip = (good: string): ActionLine => ({ kind: 'equipPeople', people: 'gp9', good });
     const equipped = { ...repeating([]), actions: [won, people, equip('mail'), equip('mead'), won] };
-    const own: ReadonlySet<GroupId> = new Set(['g9']);
+    const own: ReadonlySet<GroupId> = new Set(['gp9']);
     expect(foldRule(equipped, 'f1', own).rows).toEqual([{ index: 1, count: 3 }]);
     // Equip lines of a group other lines also reach stay lines of their own.
     expect(foldRule(equipped, 'f1', NO_OWN_GROUPS).rows).toEqual([]);

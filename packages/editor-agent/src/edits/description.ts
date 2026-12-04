@@ -9,7 +9,7 @@ const EXAMPLE = {
       value: {
         label: 'Bjarni reaches the beach',
         active: false,
-        conditions: [{ kind: 'peopleInArea', people: 'g1', area: '$beach' }],
+        conditions: [{ kind: 'groupInArea', group: 'gp1', area: '$beach' }],
         actions: [{ kind: 'showInfoText', seat: 0, infoLine: 0, text: { eng: 'Bjarni is at the beach' } }],
       },
     },
@@ -17,8 +17,8 @@ const EXAMPLE = {
   ],
 };
 
-/** The example batch the description shows, which applies to an English map holding group g1, rule r1
- *  and node 4,2. */
+/** The example batch the description shows, which applies to an English map holding people group gp1,
+ *  rule r1 and node 4,2. */
 export const EXAMPLE_BATCH: unknown = EXAMPLE;
 
 export const APPLY_EDITS_DESCRIPTION = [

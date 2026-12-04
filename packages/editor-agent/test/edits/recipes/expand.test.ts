@@ -131,7 +131,7 @@ describe('a recipe op', () => {
     const id = group !== undefined && 'group' in group ? group.group : undefined;
     expect(after.groups.find((each) => each.id === id)).toMatchObject({ kind: 'buildings', label: 'Defeat' });
     expect(after.folders.at(-1)?.rules[0]).toMatchObject({
-      conditions: [{ kind: 'buildingsGone', buildings: id }],
+      conditions: [{ kind: 'groupGone', group: id }],
       actions: [{ kind: 'loseMatch', seat: 0 }, { kind: 'switchOffAllRules' }],
     });
   });
@@ -152,13 +152,13 @@ describe('a recipe op', () => {
       seat: 0,
       house: 'viking hq',
       level: 0,
-      group: 'g2',
+      group: 'go300',
     };
     model.setDocument(null, 'script', ScriptDocument.parse({ ...script, units: [...script.units, beside] }), [
       'units',
     ]);
     const two = await applyOps(ports, [
-      { op: 'recipe', recipe: 'defeatOnDeath', params: { buildings: 'g2', hero: 'g1', loser: 1 } },
+      { op: 'recipe', recipe: 'defeatOnDeath', params: { buildings: 'go300', hero: 'gp200', loser: 1 } },
     ]);
     expect(refusal(two.text)).toEqual([
       'ops[0].params  invalidValue  got 2 of them. Give exactly one of hero, buildings, headquarters: the group whose loss loses the match.',
@@ -167,7 +167,7 @@ describe('a recipe op', () => {
       { op: 'recipe', recipe: 'defeatOnDeath', params: { headquarters: 1, loser: 1 } },
     ]);
     expect(refusal(mixed.text)).toEqual([
-      'ops[0].params.headquarters  invalidValue  got 1; seat 1\'s headquarters stands in g2 beside other units, and a new group would take it out of g2. Name "buildings": "g2" to lose once all of g2 is gone, or move the headquarters out of it first.',
+      'ops[0].params.headquarters  invalidValue  got 1; seat 1\'s headquarters stands in go300 beside other units, and a new group would take it out of go300. Name "buildings": "go300" to lose once all of go300 is gone, or move the headquarters out of it first.',
     ]);
   });
 
@@ -188,10 +188,10 @@ describe('a recipe op', () => {
     const defeat = { op: 'recipe', recipe: 'defeatOnDeath', params: { headquarters: 1, loser: 1 } };
 
     it('refuses where one stands alone in a group and the other in none, naming the group', async () => {
-      const ports = twoHeadquarters('g2');
+      const ports = twoHeadquarters('go300');
       const reply = await applyOps(ports, [defeat]);
       expect(refusal(reply.text)).toEqual([
-        'ops[0].params.headquarters  invalidValue  got 1; seat 1\'s headquarters stand apart: u2 in g2, u9 in no group, and a new group of them all would take u2 out of g2. Put them all into one group that holds nothing else, or name "buildings" instead.',
+        'ops[0].params.headquarters  invalidValue  got 1; seat 1\'s headquarters stand apart: u2 in go300, u9 in no group, and a new group of them all would take u2 out of go300. Put them all into one group that holds nothing else, or name "buildings" instead.',
       ]);
     });
 
@@ -206,7 +206,7 @@ describe('a recipe op', () => {
       expect(groups[0]).toBeDefined();
       expect(groups[1]).toBe(groups[0]);
       expect(mapOf(ports).model.main.script.folders.at(-1)?.rules[0]?.conditions).toEqual([
-        { kind: 'buildingsGone', buildings: groups[0] },
+        { kind: 'groupGone', group: groups[0] },
       ]);
     });
   });

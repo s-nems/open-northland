@@ -1,12 +1,10 @@
 import type { Seat } from '@open-northland/data';
 import { planOf, seatControl, seatPlan } from '@open-northland/editor/players';
-import { addSignal } from '@open-northland/editor/rules';
 import {
   type ComputerSeat,
+  type ConditionRef,
   type ScriptDocument,
-  type SignalId,
-  type SignalSlots,
-  signalSlots,
+  SignalId,
 } from '@open-northland/map-format';
 import type { Batch } from '../../batch.js';
 import { type JsonPath, type Problem, problem } from '../../problems.js';
@@ -18,30 +16,13 @@ export interface SeatDraft {
   readonly held: boolean;
 }
 
-/** The slot a condition an add_condition named `$name` holds, and whose plan it is in. */
-export interface NamedSlot {
+/** What names the condition an add_condition named `$name`, and whose plan it is in. */
+export interface NamedCondition {
   readonly seat: Seat;
-  readonly slot: number;
+  readonly ref: ConditionRef;
 }
 
 const drafts = new WeakMap<Batch, Map<Seat, SeatDraft>>();
-const slots = new WeakMap<Batch, SignalSlots>();
-
-/** The slot of every signal the scope holds once the batch's creates are in, the new ones at the slots
- *  the editor will give them: the batch's signal creates apply in op order before any plan op. */
-export function batchSignalSlots(batch: Batch): SignalSlots {
-  const known = slots.get(batch);
-  if (known !== undefined) return known;
-  let script = batch.documents.script;
-  for (const op of batch.ops)
-    if (op?.op === 'create' && op.type === 'signal') {
-      const edit = addSignal(script, undefined);
-      if (edit.id !== null) script = edit.script;
-    }
-  const made = signalSlots(script.signals);
-  slots.set(batch, made);
-  return made;
-}
 
 /** The signal `written` names that the scope holds once the batch is applied: a stored one the batch
  *  keeps, or a $name or id of one it creates; null for anything else. */
@@ -49,10 +30,19 @@ export function batchSignal(batch: Batch, written: unknown): SignalId | null {
   if (typeof written !== 'string') return null;
   const resolved = batch.resolve(written, 'signal', []);
   if (!resolved.ok || batch.missing(resolved.id, 'signal', []) !== null) return null;
-  // A signal the batch keeps or creates carries the signal prefix.
-  return batchSignalSlots(batch).has(resolved.id) ? (resolved.id as SignalId) : null;
+  const signal = SignalId.safeParse(resolved.id);
+  return signal.success ? signal.data : null;
 }
-const names = new WeakMap<Batch, Map<string, NamedSlot>>();
+
+/** `sg0 "Alarm", sg2`: the signals the scope holds once the batch is applied, for a refusal. */
+export function signalsText(batch: Batch): string {
+  const held = [...batch.things('signal').values()].map(({ id, label }) =>
+    label === undefined ? id : `${id} ${JSON.stringify(label)}`,
+  );
+  return held.length === 0 ? 'none' : held.join(', ');
+}
+
+const names = new WeakMap<Batch, Map<string, NamedCondition>>();
 
 export function seatDraft(batch: Batch, seat: Seat): SeatDraft {
   const known = drafts.get(batch) ?? new Map<Seat, SeatDraft>();
@@ -66,8 +56,8 @@ export function seatDraft(batch: Batch, seat: Seat): SeatDraft {
 }
 
 /** The $names of the batch's add_condition ops validated so far. */
-export function conditionNames(batch: Batch): Map<string, NamedSlot> {
-  const known = names.get(batch) ?? new Map<string, NamedSlot>();
+export function conditionNames(batch: Batch): Map<string, NamedCondition> {
+  const known = names.get(batch) ?? new Map<string, NamedCondition>();
   names.set(batch, known);
   return known;
 }

@@ -275,7 +275,7 @@ describe('apply_edits pages', () => {
         value: {
           label: 'Widok',
           layout: [
-            { kind: 'view', shows: { kind: 'person', group: 'g99' } },
+            { kind: 'view', shows: { kind: 'person', group: 'gp99' } },
             { kind: 'picture', asset: '0123456789abcdef' },
           ],
         },
@@ -283,7 +283,7 @@ describe('apply_edits pages', () => {
     ]);
     expect(reply.text.split('\n').slice(2)).toMatchInlineSnapshot(`
       [
-        "ops[0].value.layout[0].shows.group  unknownId  got "g99". Nearest people groups: g1 "Bjarni".",
+        "ops[0].value.layout[0].shows.group  unknownId  got "gp99". Nearest people groups: gp200 "Bjarni".",
         "ops[0].value.layout[1].asset  unknownId  got "0123456789abcdef". The map has no picture file.",
       ]
     `);

@@ -1,22 +1,23 @@
 import type { Seat } from '@open-northland/data';
 import type { PlanCondition, PlanTask } from '@open-northland/editor/players';
-import { AI_ANY_HOUSE, AiCondition, AiTask } from '@open-northland/map-format';
+import { AiCondition, AiTask } from '@open-northland/map-format';
 import type { z } from 'zod';
 import type { Batch } from '../../batch.js';
 import type { JsonPath, Problem } from '../../problems.js';
 import { problem, sent } from '../../problems.js';
 import { contentIn } from '../../units/value.js';
 import { seatProblem } from '../seats.js';
-import { batchSignal, batchSignalSlots, conditionNames } from './state.js';
+import { batchSignal, conditionNames, signalsText } from './state.js';
 
-/** The fixed answers a reference to a condition may give instead of a slot. */
+/** The fixed answers a reference to a condition may give instead of a condition. */
 const FIXED_REFS: ReadonlySet<unknown> = new Set(['always', 'never']);
 
-/** What a plan's references resolve against: the seat whose plan it is, the slots its conditions hold
- *  once the op is applied, and the batch whose add_condition ops gave $names. */
+/** What a plan's references resolve against: the seat whose plan it is, what names its conditions once
+ *  the op is applied (an id, or the signal a signal condition waits for), and the batch whose
+ *  add_condition ops gave $names. */
 export interface RefScope {
   readonly seat: Seat;
-  readonly slots: ReadonlySet<number>;
+  readonly refs: ReadonlySet<string>;
   readonly batch: Batch;
 }
 
@@ -24,34 +25,35 @@ type Resolved =
   | { readonly ok: true; readonly value: unknown }
   | { readonly ok: false; readonly problem: Problem };
 
-const heldText = (slots: ReadonlySet<number>): string =>
-  slots.size === 0
+const heldText = (refs: ReadonlySet<string>): string =>
+  refs.size === 0
     ? 'The plan holds no condition yet.'
-    : `The plan holds the slots ${[...slots].sort((a, b) => a - b).join(', ')}.`;
+    : `The plan holds the conditions ${[...refs].join(', ')}.`;
 
-/** The slot, `"always"` or `"never"` a reference written as one of those or as a `$name` stands for;
- *  `slotOnly` for a delay's `of`, which names a condition. */
-function resolveRef(written: unknown, path: JsonPath, scope: RefScope, slotOnly = false): Resolved {
+/** The condition, `"always"` or `"never"` a reference written as one of those or as a `$name` stands
+ *  for: a condition by its id, a signal condition by its signal; `conditionOnly` for a delay's `of`. */
+function resolveRef(written: unknown, path: JsonPath, scope: RefScope, conditionOnly = false): Resolved {
   if (written === null) return { ok: true, value: null };
-  if (!slotOnly && FIXED_REFS.has(written)) return { ok: true, value: written };
+  if (!conditionOnly && FIXED_REFS.has(written)) return { ok: true, value: written };
   if (typeof written === 'string' && written.startsWith('$')) {
     const named = conditionNames(scope.batch).get(written);
-    if (named === undefined) {
-      const message = `got "${written}". No add_condition before this op gives it; an add_condition with "as" comes first in the batch.`;
-      return { ok: false, problem: problem(path, 'unknownSlot', message) };
-    }
-    if (named.seat !== scope.seat) {
+    if (named !== undefined && named.seat !== scope.seat) {
       const message = `got "${written}", a condition of seat ${named.seat}'s plan. A plan names only its own conditions.`;
-      return { ok: false, problem: problem(path, 'unknownSlot', message) };
+      return { ok: false, problem: problem(path, 'unknownCondition', message) };
     }
-    return { ok: true, value: named.slot };
+    const ref = named?.ref ?? batchSignal(scope.batch, written);
+    if (ref !== null && scope.refs.has(ref)) return { ok: true, value: ref };
+    const message = `got "${written}". No add_condition before this op gives it, nor a signal create a condition of the plan waits for; an add_condition with "as" comes first in the batch.`;
+    return { ok: false, problem: problem(path, 'unknownCondition', message) };
   }
-  if (typeof written === 'number' && scope.slots.has(written)) return { ok: true, value: written };
-  const takes = slotOnly ? 'a condition slot or $name' : 'a condition slot, a $name, "always" or "never"';
-  const code = typeof written === 'number' ? 'unknownSlot' : 'invalidValue';
+  if (typeof written === 'string' && scope.refs.has(written)) return { ok: true, value: written };
+  const takes = conditionOnly
+    ? 'a condition id, the signal of a signal condition, or a $name'
+    : 'a condition id, the signal of a signal condition, a $name, "always" or "never"';
+  const code = typeof written === 'string' ? 'unknownCondition' : 'invalidValue';
   return {
     ok: false,
-    problem: problem(path, code, `got ${sent(written)}. It takes ${takes}. ${heldText(scope.slots)}`),
+    problem: problem(path, code, `got ${sent(written)}. It takes ${takes}. ${heldText(scope.refs)}`),
   };
 }
 
@@ -62,10 +64,13 @@ const PLACE_FIELDS: Readonly<Record<string, string>> = {
   rally: 'point',
   point: 'point',
 };
-const GROUP_FIELD = 'group';
+/** The people group a spawn task's people join, or `none`. */
+const INTO_FIELD = 'into';
+const NO_GROUP = 'none';
 const SIGNAL_FIELD = 'signal';
 const SEAT_FIELDS = ['seat', 'from', 'to', 'seer', 'seen'] as const;
-const ANY_SEAT = 'any';
+/** The seat form of a range condition that counts every seat but the plan's own. */
+const OTHER_SEATS = 'others';
 
 /** `raw` with its condition references and $names of places and groups as the format writes them. */
 export function resolveRow(
@@ -75,8 +80,8 @@ export function resolveRow(
 ): { readonly row: Record<string, unknown>; readonly problems: readonly Problem[] } {
   const row: Record<string, unknown> = { ...raw };
   const problems: Problem[] = [];
-  const ref = (written: unknown, at: JsonPath, slotOnly = false) => {
-    const resolved = resolveRef(written, at, scope, slotOnly);
+  const ref = (written: unknown, at: JsonPath, conditionOnly = false) => {
+    const resolved = resolveRef(written, at, scope, conditionOnly);
     if (!resolved.ok) problems.push(resolved.problem);
     return resolved.ok ? resolved.value : written;
   };
@@ -85,10 +90,10 @@ export function resolveRow(
   // Of the rows only a combined condition holds a list of conditions.
   if (Array.isArray(raw.conditions))
     row.conditions = raw.conditions.map((each: unknown, at) => ref(each, [...path, 'conditions', at]));
-  for (const key of [...Object.keys(PLACE_FIELDS), GROUP_FIELD, SIGNAL_FIELD]) {
+  for (const key of [...Object.keys(PLACE_FIELDS), INTO_FIELD, SIGNAL_FIELD]) {
     const written = raw[key];
-    if (typeof written !== 'string') continue;
-    const target = key === GROUP_FIELD ? 'people' : key === SIGNAL_FIELD ? 'signal' : 'place';
+    if (typeof written !== 'string' || (key === INTO_FIELD && written === NO_GROUP)) continue;
+    const target = key === INTO_FIELD ? 'people' : key === SIGNAL_FIELD ? 'signal' : 'place';
     const resolved = scope.batch.resolve(written, target, [...path, key]);
     if (resolved.ok) row[key] = resolved.id;
     else problems.push(resolved.problem);
@@ -137,28 +142,26 @@ export function rowProblems(row: PlanCondition | PlanTask, path: JsonPath, batch
     const found = batch.missing(id, 'place', [...path, key], kind);
     if (found !== null) problems.push(found);
   }
-  const group = fields[GROUP_FIELD];
-  if (typeof group === 'string') {
-    const found = batch.missing(group, 'people', [...path, GROUP_FIELD]);
+  const group = fields[INTO_FIELD];
+  if (typeof group === 'string' && group !== NO_GROUP) {
+    const found = batch.missing(group, 'people', [...path, INTO_FIELD], 'people');
     if (found !== null) problems.push(found);
   }
   const signal = fields[SIGNAL_FIELD];
   if (typeof signal === 'string' && batchSignal(batch, signal) === null) {
-    const held =
-      [...batchSignalSlots(batch)].map(([id, slot]) => `${id} (slot ${slot})`).join(', ') || 'none';
-    const message = `got "${signal}". A signal condition waits for a signal of the scope, or one a create of this batch gives by its $name, and takes its slot. Signals: ${held}.`;
+    const message = `got "${signal}". A signal condition waits for a signal of the scope, or one a create of this batch gives by its $name. Signals: ${signalsText(batch)}.`;
     problems.push(problem([...path, SIGNAL_FIELD], 'unknownId', message));
   }
   for (const key of SEAT_FIELDS) {
     const seat = fields[key];
-    if (seat === undefined || seat === ANY_SEAT) continue;
+    if (seat === undefined || seat === OTHER_SEATS) continue;
     const found = seatProblem(script, seat, [...path, key]);
     if (found !== null) problems.push(found);
   }
   const { names } = batch.ports.content;
   const content = (key: string, pool: readonly string[], shown: 'tribe' | 'job' | 'houseType') => {
     const written = fields[key];
-    if (written === undefined || written === AI_ANY_HOUSE) return;
+    if (written === undefined) return;
     const checked = contentIn(written, pool, shown, [...path, key], batch);
     if (!checked.ok) problems.push(...checked.problems);
   };

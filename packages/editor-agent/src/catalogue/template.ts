@@ -18,6 +18,7 @@ const NO_MAP: SentenceNames = {
   building: (house) => house,
   stance: (stance) => stance,
   sound: () => undefined,
+  chestType: (contents) => contents,
   place: () => undefined,
   group: () => undefined,
   rule: () => undefined,

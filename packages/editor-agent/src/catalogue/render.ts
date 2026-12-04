@@ -13,6 +13,8 @@ const LABELS: { readonly [S in CatalogueSection]: string } = {
   good: 'good',
   houseType: 'houseType',
   house: 'house',
+  sound: 'sound',
+  chestType: 'chestType',
   traits: 'trait',
   concepts: 'concept',
   entities: 'entity',
@@ -25,6 +27,8 @@ const NAME_LISTS: ReadonlySet<CatalogueSection> = new Set([
   'good',
   'houseType',
   'house',
+  'sound',
+  'chestType',
 ]);
 
 /** Sections a listing prints whole: few entries, each read for its shape. */

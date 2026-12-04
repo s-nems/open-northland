@@ -20,9 +20,9 @@ describe('read_script', () => {
       "map "Dolina" | scope main | rev 0
       2 rules match.
       main:f1 "Start" (1 of 3 rules match)
-      main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendPeople people="Bjarni" (main:g1) point="Plaża" (main:p1), then switchOffRule rule=main:r2. Repeat.
-      etag 30311923eb74
-      json {"id":"r3","folder":"f1","active":false,"visible":false,"skip":false,"require":"all","repeat":{"pause":60},"conditions":[{"kind":"seatDefeated","seat":2}],"actions":[{"kind":"sendPeople","people":"g1","point":"p1"},{"kind":"switchOffRule","rule":"r2"}]}
+      main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendGroup group="Bjarni" (main:gp200) point="Plaża" (main:p1) (people), then switchOffRule rule=main:r2. Repeat.
+      etag fec320c0bae5
+      json {"id":"r3","folder":"f1","active":false,"visible":false,"skip":false,"require":"all","repeat":{"pause":60},"conditions":[{"kind":"seatDefeated","seat":2}],"actions":[{"kind":"sendGroup","group":"gp200","point":"p1"},{"kind":"switchOffRule","rule":"r2"}]}
       main:f2 "Koniec" (1 of 2 rules match)
       main:r4 [on, visible, objective main:t1 "Witaj"]: When ruleLastHeld rule=main:r3: winMatch seat=0. Once.
       etag c0d108b6e93a
@@ -38,7 +38,7 @@ describe('read_script', () => {
       tribe: 'viking',
       job: 'carrier',
       point: 'p1',
-      people: 'g3',
+      into: 'gp201',
       behavior: [],
       count: 5,
     };
@@ -46,11 +46,11 @@ describe('read_script', () => {
       id: 'r6',
       require: 'all',
       conditions: [],
-      actions: [spawn, { kind: 'equipPeople', people: 'g3', good: 'mail' }],
+      actions: [spawn, { kind: 'equipPeople', people: 'gp201', good: 'mail' }],
     };
     const equipped = ScriptDocument.parse({
       ...script,
-      groups: [...script.groups, { id: 'g3', kind: 'people', number: 201 }],
+      groups: [...script.groups, { id: 'gp201', kind: 'people' }],
       folders: script.folders.map((folder) =>
         folder.id === 'f2' ? { ...folder, rules: [...folder.rules, rule] } : folder,
       ),
@@ -93,15 +93,15 @@ describe('read_script', () => {
   });
 
   it('lists the rules naming a thing as labels, and the plans that name it too', () => {
-    const lines = read({ scope: 'main', uses_of: 'g1' }).text.split('\n');
+    const lines = read({ scope: 'main', uses_of: 'gp200' }).text.split('\n');
     expect(lines.slice(1, 4)).toEqual([
       '2 rules match.',
       'Also named by the plan of seat 1, which no tool here reads yet.',
       'Labels for uses_of: call again with ids and detail "summary" for sentences, or "full" for JSON and etags.',
     ]);
     expect(lines.filter((line) => line.startsWith('main:r'))).toEqual([
-      'main:r2 [off]: when peopleInArea -> openTribute, setSignal, switchOnRule',
-      'main:r3 [off, repeat, pause 60s]: when seatDefeated -> sendPeople, switchOffRule',
+      'main:r2 [off]: when groupInArea -> openTribute, setSignal, switchOnRule',
+      'main:r3 [off, repeat, pause 60s]: when seatDefeated -> sendGroup, switchOffRule',
     ]);
   });
 
@@ -123,9 +123,9 @@ describe('read_script', () => {
   });
 
   it('reads an id in a query as the rules naming it, and offers the nearest rules when none holds all', () => {
-    const lines = read({ scope: 'main', query: 'g1 tribute', detail: 'labels' }).text.split('\n');
+    const lines = read({ scope: 'main', query: 'gp200 tribute', detail: 'labels' }).text.split('\n');
     expect(lines[2]).toBe(
-      'Query read as: "g1" an id, the rules naming it; "tribute" a word, in labels and texts first, then in sentences. A rule must hold every one.',
+      'Query read as: "gp200" an id, the rules naming it; "tribute" a word, in labels and texts first, then in sentences. A rule must hold every one.',
     );
     expect(lines.flatMap((line) => /^(main:r\d+) /.exec(line)?.[1] ?? [])).toEqual(['main:r2']);
     const near = read({ scope: 'main', query: 'switchOffRule winMatch' }).text.split('\n');
@@ -149,7 +149,7 @@ describe('read_script', () => {
     const refused = read({ scope: 'main', kinds: ['spawnPeeple'], where: { sat: 1 } });
     expect(refused.isError).toBe(true);
     expect(refused.text.split('\n').slice(2)).toEqual([
-      'unknownKind  "spawnPeeple" is no line kind. Nearest: spawnPeople, spawnPerson, spawnVehicle.',
+      'unknownKind  "spawnPeeple" is no line kind. Nearest: spawnPeople, spawnVehicle, spawnAnimal.',
       'unknownField  where "sat" is no field of any line kind. Nearest: seat, vehicleType, count.',
     ]);
   });
@@ -166,26 +166,26 @@ describe('read_script', () => {
 
   it('names the sibling kinds a kinds filter missed, and what a seat means in them', () => {
     const script = rulesScript();
-    const hero: Rule = {
+    const ship: Rule = {
       id: 'r7',
       require: 'all',
       conditions: [],
       actions: [
         {
-          kind: 'spawnPerson',
+          kind: 'spawnVehicle',
           seat: 1,
           tribe: 'viking',
-          job: 'carrier',
+          vehicleType: 'ship_small',
           point: 'p1',
-          people: 'g1',
-          behavior: [],
+          into: 'none',
+          withCaptain: true,
         },
       ],
     };
     const spawning = ScriptDocument.parse({
       ...script,
       folders: script.folders.map((folder) =>
-        folder.id === 'f2' ? { ...folder, rules: [...folder.rules, hero] } : folder,
+        folder.id === 'f2' ? { ...folder, rules: [...folder.rules, ship] } : folder,
       ),
     });
     const ports = agentPorts(agentMapPort(agentModel(spawning, { subMaps: false })));
@@ -195,9 +195,9 @@ describe('read_script', () => {
         .slice(1),
     ).toEqual([
       '0 rules match.',
-      '0 rules of spawnPeople; 1 rule matches with kind spawnPerson.',
+      '0 rules of spawnPeople; 1 rule matches with kind spawnVehicle.',
       '"seat" in spawnPeople: the seat that owns what the line places.',
-      '"seat" in spawnPerson: the seat that owns what the line places.',
+      '"seat" in spawnVehicle: the seat that owns what the line places.',
     ]);
   });
 
@@ -213,7 +213,7 @@ describe('read_script', () => {
         { kind: 'timePassed', seconds: 60 },
       ],
       actions: [
-        { kind: 'sendPeople', people: 'g1', point: 'p1' },
+        { kind: 'sendGroup', group: 'gp200', point: 'p1' },
         { kind: 'switchOffRule', rule: 'r1' },
       ],
     };
@@ -228,7 +228,7 @@ describe('read_script', () => {
       '2 rules match.',
       'Rules with the line kinds of r3 in order; each row names the values it sets otherwise than r3 (ids by their own prefix, other fields by name).',
       'f1 "Start" (1 of 3 rules match)',
-      'r3 [off, repeat, pause 60s]: when seatDefeated -> sendPeople, switchOffRule (compared)',
+      'r3 [off, repeat, pause 60s]: when seatDefeated -> sendGroup, switchOffRule (compared)',
       'f2 "Koniec" (1 of 3 rules match)',
       'r7 "Kopia": label none->"Kopia", seat 2->1, r2->r1',
     ]);
@@ -239,12 +239,12 @@ describe('read_script', () => {
     ).toEqual([
       'Each rule with the point, seat of its lines, by index in its JSON.',
       'f1 "Start" (1 of 3 rules match)',
-      'r3: conditions[0] seatDefeated seat 2; actions[0] sendPeople point p1',
+      'r3: conditions[0] seatDefeated seat 2; actions[0] sendGroup point p1',
       'f2 "Koniec" (1 of 3 rules match)',
-      'r7 "Kopia": conditions[0] seatDefeated seat 1; actions[0] sendPeople point p1',
+      'r7 "Kopia": conditions[0] seatDefeated seat 1; actions[0] sendGroup point p1',
     ]);
-    expect(read({ similar_to: 'r3', kinds: ['sendPeople'], fields: ['point'] }, ports).text).toContain(
-      'r7 "Kopia": actions[0] sendPeople point p1',
+    expect(read({ similar_to: 'r3', kinds: ['sendGroup'], fields: ['point'] }, ports).text).toContain(
+      'r7 "Kopia": actions[0] sendGroup point p1',
     );
     expect(read({ fields: ['pont'] }, ports).text).toContain(
       'unknownField  fields "pont" is no field of any line kind. Nearest: point',

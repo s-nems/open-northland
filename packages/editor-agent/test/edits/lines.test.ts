@@ -31,10 +31,10 @@ const NAMES: MapContentNames = {
 const script = (): ScriptDocument => ({
   ...rulesScript(),
   groups: [
-    { id: 'g1', kind: 'people', number: 200 },
-    { id: 'g2', kind: 'vehicles', number: 201 },
-    { id: 'g3', kind: 'buildings', number: 202 },
-    { id: 'g4', kind: 'animals', number: 203 },
+    { id: 'gp1', kind: 'people' },
+    { id: 'gv1', kind: 'vehicles' },
+    { id: 'go1', kind: 'buildings' },
+    { id: 'ga1', kind: 'animals' },
   ],
 });
 
@@ -82,29 +82,51 @@ describe('a line an agent writes', () => {
       {
         path: ['actions', 0, 'seat'],
         code: 'unknownSeat',
-        message:
-          'got 9, a seat this map does not list. Its seats: 0 (viking), 1 (viking), 2 (frank); or "wild".',
+        message: 'got 9, a seat this map does not list. Its seats: 0 (viking), 1 (viking), 2 (frank).',
       },
     ]);
     expect(check({ ...SPAWN, seat: 9, tribe: 'viking' }).map((each) => each.code)).toEqual(['unknownSeat']);
     expect(check(SPAWN).map((each) => [each.path?.at(-1), each.code])).toEqual([['seat', 'missingField']]);
     expect(check({ ...SPAWN, seat: 2 })).toEqual([]);
-    expect(check({ ...SPAWN, seat: 'wild', tribe: 'wolves' })).toEqual([]);
     expect(check({ ...SPAWN, seat: 'wild' }).map((each) => [each.path?.at(-1), each.code])).toEqual([
-      ['tribe', 'missingField'],
+      ['seat', 'invalidValue'],
+    ]);
+    const animal = { kind: 'spawnAnimal', species: 'wolves', point: 'p1' };
+    expect(check({ ...animal, seat: 'wild' })).toEqual([]);
+    expect(check({ ...animal, seat: 9 }).map((each) => each.message)).toEqual([
+      'got 9, a seat this map does not list. Its seats: 0 (viking), 1 (viking), 2 (frank); or "wild".',
     ]);
   });
 
   it('reports every problem of a line, checking the fields whose form passed', () => {
     const batch = emptyBatch();
     const problems = checkLine(
-      { raw: { kind: 'sendPeople', people: 'g3', point: 5 }, path: ['actions', 0], list: 'actions' },
+      { raw: { kind: 'sendGroup', group: 'go1', point: 5 }, path: ['actions', 0], list: 'actions' },
       batch,
     ).problems;
     expect(problems.map((each) => [each.path?.at(-1), each.code])).toEqual([
       ['point', 'invalidValue'],
-      ['people', 'wrongKind'],
+      ['group', 'wrongKind'],
     ]);
+  });
+
+  it('holds a group, and the untagged form of a kind, to the kinds its field takes', () => {
+    const batch = emptyBatch();
+    const check = (raw: object) => checkLine({ raw, path: ['actions', 0], list: 'actions' }, batch).problems;
+    expect(check({ kind: 'sendGroup', group: 'gv1', point: 'p1' })).toEqual([]);
+    expect(check({ kind: 'sendGroup', group: 'untaggedVehicles', point: 'p1' })).toEqual([]);
+    expect(check({ kind: 'sendGroup', group: 'untaggedBuildings', point: 'p1' })).toEqual([
+      {
+        path: ['actions', 0, 'group'],
+        code: 'wrongKind',
+        message:
+          'got "untaggedBuildings", the buildings in no group; group takes people or vehicles: a group of that kind or its untagged form.',
+      },
+    ]);
+    expect(check({ kind: 'removeGroup', group: 'ga1' })).toEqual([]);
+    expect(
+      check({ kind: 'equipPeople', people: 'untaggedAnimals', good: 'wood' }).map((each) => each.code),
+    ).toEqual(['wrongKind']);
   });
 
   it('reports a misnamed field once, at the key that was meant for it', () => {

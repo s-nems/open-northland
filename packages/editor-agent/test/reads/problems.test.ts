@@ -8,7 +8,7 @@ import { createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
 
 /** A condition whose area is left empty, which the check names at its line. */
-const EMPTY_AREA = { kind: 'peopleInArea', people: 'g1', area: null };
+const EMPTY_AREA = { kind: 'groupInArea', group: 'gp200', area: null };
 const WIN = { kind: 'winMatch', seat: 0 };
 /** What starts the line of read_script's answer that holds a rule's JSON. */
 const JSON_PREFIX = 'json ';
@@ -18,7 +18,7 @@ const problems = (args: unknown, ports = agentPorts()) => getProblems(ports, cre
 describe('get_problems', () => {
   it('counts first, then prints each row with its severity, check, sentence, subjects and fixes', async () => {
     const lines = (await problems({})).text.split('\n');
-    expect(lines[1]).toBe('Problems of the whole map: 5 block play, 2 warnings, 1 to do, 0 intended.');
+    expect(lines[1]).toBe('Problems of the whole map: 5 block play, 3 warnings, 1 to do, 0 intended.');
     expect(lines).toContain(
       '[warning] rules.placeOffMap: check.problems.rules.placeOffMap {"count":4,"subjects":4}',
     );

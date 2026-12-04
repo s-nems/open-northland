@@ -154,7 +154,7 @@ export function selectRules(
 }
 
 /** The kinds a kinds filter's kind is a sibling of: of the same first word (`spawnPeople`,
- *  `spawnPerson`), or nearest by spelling, each holding every field `where` asks. */
+ *  `spawnVehicle`), or nearest by spelling, each holding every field `where` asks. */
 function siblingKinds(kinds: ReadonlySet<string>, where: Where | null): readonly string[] {
   const wanted = Object.keys(where ?? {});
   const fits = (kind: string) =>
@@ -172,7 +172,7 @@ function siblingKinds(kinds: ReadonlySet<string>, where: Where | null): readonly
 
 /**
  * Where a kinds filter kept no rule or a few, the sibling kinds that the rest of the filter would keep
- * more rules with: `0 rules; 6 rules match with kind spawnPerson`.
+ * more rules with: `0 rules; 6 rules match with kind spawnVehicle`.
  */
 export function siblingNote(
   all: readonly Held[],

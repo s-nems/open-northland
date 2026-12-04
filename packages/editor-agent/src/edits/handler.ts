@@ -136,6 +136,21 @@ export interface OpHandler<Op extends OpName> {
   validate(op: OpOf<Op>, id: string, batch: Batch): Validation;
 }
 
+/**
+ * How the editor numbers a create's new ids: `prefix` and a number no id of `taken` carries, past the
+ * largest of them, or with `slots` the lowest free below it, as a slot of the game's is. Creates of one
+ * `space` (the prefix where left out) number apart from each other, whatever prefix each takes; `skip`
+ * is a number never given. `count` ids where a create makes more than one.
+ */
+export interface NewIds {
+  readonly prefix: string;
+  readonly taken: Iterable<string>;
+  readonly count?: number;
+  readonly space?: string;
+  readonly slots?: number;
+  readonly skip?: number;
+}
+
 /** One entity type: how its ids are made and found, and the ops it takes. */
 export interface EntityHandler {
   /** The target its $names stand for; none for a type no op creates. */
@@ -143,12 +158,8 @@ export interface EntityHandler {
   /** The target and kind a create's $name stands for, where its value decides them: a group's kind,
    *  a place's shape. Without it a $name stands for `target`. */
   named?(op: ParsedOp): { readonly target: RefTarget; readonly kind?: string };
-  /** The prefix of a new id and the ids of that prefix the scope holds, read from `op`'s value where
-   *  the kind decides the prefix, and how many ids the create makes where it makes more than one. */
-  newId(
-    op: ParsedOp,
-    documents: ScopeDocuments,
-  ): { readonly prefix: string; readonly taken: Iterable<string>; readonly count?: number };
+  /** How a create's new ids are given, read from `op`'s value where the kind decides the prefix. */
+  newId(op: ParsedOp, documents: ScopeDocuments): NewIds;
   /** The stored entities of the type, by id; a check's are the warnings in `findings`. */
   stored(documents: HandlerDocuments, findings: readonly Finding[]): ReadonlyMap<string, NamedThing>;
   /** Why `id`, which names no stored entity of the type, is refused, where the type says it better than

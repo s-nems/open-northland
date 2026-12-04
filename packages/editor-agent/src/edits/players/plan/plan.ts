@@ -3,8 +3,8 @@ import {
   type ComputerSeat,
   ComputerSeat as ComputerSeatSchema,
   computerReferences,
+  conditionRef,
   conditionSlot,
-  signalSlots,
 } from '@open-northland/map-format';
 import {
   conditionRow,
@@ -23,7 +23,7 @@ import { valuePath } from '../../things.js';
 import { unknownSeatsRefusal } from '../seats.js';
 import { ROW_OPS } from './ops.js';
 import {
-  batchSignalSlots,
+  batchSignal,
   notOfferedProblem,
   seatDraft,
   seatOf,
@@ -36,50 +36,43 @@ import { planWrite, withNotes } from './write.js';
 
 const ID_FORM = 'the number of a seat of the scope, as read_players prints it';
 
-/** The slots the conditions of `plan` hold, each once, and the slots two of them share. */
-function slotsOf(
-  plan: ComputerSeat,
-  batch: Batch,
-): { readonly held: Set<number>; readonly twice: Map<number, number> } {
-  const signals = batchSignalSlots(batch);
+/** The conditions of `plan` whose slot an earlier one holds already, by index, with the slot: a
+ *  condition's id and the signal a signal condition waits for both carry the game's slot. */
+function slotsHeldTwice(plan: ComputerSeat): Map<number, number> {
   const held = new Set<number>();
   const twice = new Map<number, number>();
   for (const [index, row] of plan.conditions.entries()) {
-    const slot = conditionSlot(row, signals);
-    if (slot === undefined) continue;
+    const slot = conditionSlot(row);
     if (held.has(slot)) twice.set(index, slot);
     held.add(slot);
   }
-  return { held, twice };
+  return twice;
 }
 
-/** A whole plan's problems once parsed: slots held twice, references to slots it does not hold, and
- *  what each row names. */
+/** The loader's fixed answers a reference may give in place of a condition. */
+const FIXED_REFS: ReadonlySet<string> = new Set(['always', 'never']);
+
+/** Whether reference `value` names a condition of `refs` or a fixed answer. */
+const named = (value: string, refs: ReadonlySet<string>): boolean => FIXED_REFS.has(value) || refs.has(value);
+
+/** A whole plan's problems once parsed: slots held twice, references to conditions it does not hold,
+ *  and what each row names. */
 function planProblems(plan: ComputerSeat, path: JsonPath, batch: Batch): Problem[] {
-  const { held, twice } = slotsOf(plan, batch);
-  const problems: Problem[] = [...twice].map(([index, slot]) =>
+  const refs = new Set<string>(plan.conditions.map(conditionRef));
+  const problems: Problem[] = [...slotsHeldTwice(plan)].map(([index, slot]) =>
     problem(
       [...path, 'conditions', index],
       'slotTaken',
-      `slot ${slot} is held by an earlier condition; each condition holds its own slot.`,
+      `slot ${slot} is held by an earlier condition; each condition holds its own slot, c${slot} and sg${slot} one slot alike.`,
     ),
   );
   for (const reference of computerReferences(plan))
-    if (reference.names === 'condition' && typeof reference.value === 'number' && !held.has(reference.value))
+    if (reference.names === 'condition' && reference.value !== null && !named(reference.value, refs))
       problems.push(
         problem(
           [...path, ...reference.path],
-          'unknownSlot',
-          `got ${reference.value}. The plan holds the slots ${[...held].join(', ') || 'none'}.`,
-        ),
-      );
-  for (const [index, row] of plan.conditions.entries())
-    if (row.kind === 'delayedChange' && !held.has(row.of))
-      problems.push(
-        problem(
-          [...path, 'conditions', index, 'of'],
-          'unknownSlot',
-          `got ${row.of}. The plan holds the slots ${[...held].join(', ') || 'none'}.`,
+          'unknownCondition',
+          `got ${reference.value}. The plan holds the conditions ${[...refs].join(', ') || 'none'}.`,
         ),
       );
   if (plan.idleArea !== undefined && plan.idleArea !== null) {
@@ -113,15 +106,17 @@ function replacedPlan(
         ),
       ],
     };
-  // A replace names conditions by the slots it writes, so its references resolve against those.
-  const slots = new Set(
+  // A replace names its conditions by the ids and signals it writes, so its references resolve against
+  // those.
+  const refs = new Set(
     (Array.isArray(value.conditions) ? value.conditions : []).flatMap((row: unknown) => {
-      const slot: unknown = typeof row === 'object' && row !== null ? Reflect.get(row, 'slot') : undefined;
-      return typeof slot === 'number' ? [slot] : [];
+      if (typeof row !== 'object' || row === null) return [];
+      const id: unknown = Reflect.get(row, 'id');
+      const signal = batchSignal(batch, Reflect.get(row, 'signal'));
+      return [...(typeof id === 'string' ? [id] : []), ...(signal === null ? [] : [signal])];
     }),
   );
-  for (const slot of batchSignalSlots(batch).values()) slots.add(slot);
-  const scope: RefScope = { seat, slots, batch };
+  const scope: RefScope = { seat, refs, batch };
   const problems: Problem[] = [];
   const notes: string[] = [];
   const tribe = seatTribe(batch, seat);
@@ -177,7 +172,7 @@ const replace: OpHandler<'replace'> = {
   },
 };
 
-/** `plan of seat 2 | etag ... | standard`, then each row the batch wrote with its index and slot, an
+/** `plan of seat 2 | etag ... | standard`, then each row the batch wrote with its index and id, an
  *  attack's or defence's target as read_players prints it, and what it took away; the rows it left
  *  are read_players's to print. */
 function planSummary(
@@ -192,10 +187,8 @@ function planSummary(
   const lines = [`plan of seat ${id} | etag ${planEtag(plan)} | ${planSettingsText(plan, reading)}`];
   const marks = touches.find((touch) => touch.planRows !== undefined)?.planRows;
   if (marks === undefined) return lines[0] ?? '';
-  const signals = signalSlots(draft.script.signals);
   const names = planNames(plan, draft.script);
-  for (const at of marks.conditions)
-    lines.push(`+ conditions${conditionRow(plan, at, signals, names, reading)}`);
+  for (const at of marks.conditions) lines.push(`+ conditions${conditionRow(plan, at, names, reading)}`);
   const areas = { script: draft.script, isHeadquarters: ports.content.checks.isHeadquarters };
   for (const at of marks.tasks) lines.push(`+ tasks${taskRow(plan, at, names, reading, areas)}`);
   const { removed } = marks;

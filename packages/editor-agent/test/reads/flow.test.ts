@@ -9,7 +9,8 @@ import { agentMapPort, agentPorts } from '../support/agent-map.js';
 
 const always = [{ kind: 'always' }] as const;
 
-/** Every edge kind a flow draws, a loop, a dead end, an objective nothing shows and a sub-map. */
+/** Every edge kind a flow draws, a loop, a dead end, a divider, a rule a never condition blocks, an
+ *  objective nothing shows and a sub-map. */
 const MAIN_RULES: readonly Rule[] = [
   {
     id: 'r1',
@@ -27,7 +28,7 @@ const MAIN_RULES: readonly Rule[] = [
     id: 'r2',
     label: 'Arrive',
     require: 'all',
-    conditions: [{ kind: 'peopleInArea', people: 'g1', area: 'a1' }],
+    conditions: [{ kind: 'groupInArea', group: 'gp200', area: 'a1' }],
     actions: [
       { kind: 'openTribute', tribute: 'tr1', from: 0, to: 1, text: 't1' },
       { kind: 'setSignal', seat: 1, signal: 'sg1', raised: true },
@@ -76,7 +77,7 @@ const MAIN_RULES: readonly Rule[] = [
         tribe: 'viking',
         job: 'carrier',
         point: 'p1',
-        people: 'none',
+        into: 'none',
         behavior: [],
         count: 2,
       },
@@ -90,6 +91,15 @@ const MAIN_RULES: readonly Rule[] = [
     require: 'all',
     conditions: [{ kind: 'seatDefeated', seat: 2 }],
     actions: [],
+  },
+  { id: 'r8', label: '--- End ---', require: 'all', conditions: [{ kind: 'never' }], actions: [] },
+  {
+    id: 'r9',
+    label: 'Blocked',
+    active: true,
+    require: 'all',
+    conditions: [{ kind: 'never' }, { kind: 'seatDefeated', seat: 2 }],
+    actions: [{ kind: 'winMatch', seat: 0 }],
   },
 ];
 
@@ -134,14 +144,15 @@ describe('read_script detail "flow"', () => {
       Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on.
       On at the start (entry points):
       main:r1 "Start" [on] at start -> page main:pg1 "Strona 1", shows main:r4, on main:r2
-        main:r2 "Arrive" [off] when peopleInArea -> opens tribute main:tr1 (paid: main:r3), signal main:sg1 to seat 1's plan, on main:r3, on main:r6
+        main:r2 "Arrive" [off] when groupInArea -> opens tribute main:tr1 (paid: main:r3), signal main:sg1 to seat 1's plan, on main:r3, on main:r6
           main:r3 "Paid" [off] when tributePaid main:tr1 -> enters s1 (runs s1:r1), on main:r2 "Arrive" (loop back), watched by main:r4
           main:r6 [off] when timePassed: spawnPeople -> off main:r2 "Arrive", ends the map
       main:r4 [on, hidden, objective main:t1 "Witaj"] when ruleLastHeld main:r3 -> wins seat 0
+      main:r9 "Blocked" [on] never fires, though judging seatDefeated -> wins seat 0
       Switched on only by rules not on the chains above:
       main:r7 "Hidden goal" [off, hidden, objective main:t1 "Witaj"] when seatDefeated: nothing (switched on by main:r5)
       Dead ends: off at the start and no rule switches them on, so they never fire:
-      main:r5 "Forgotten"
+      main:r5 "Forgotten", and 1 divider
       Objectives never shown: hidden at the start and no setRuleVisible shows them:
       main:r7 "Hidden goal""
     `);
@@ -153,7 +164,7 @@ describe('read_script detail "flow"', () => {
       Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on.
       From the rules asked:
       main:r3 "Paid" [off] when tributePaid main:tr1 -> enters s1 (runs s1:r1), on main:r2, watched by main:r4
-        main:r2 "Arrive" [off] when peopleInArea -> opens tribute main:tr1 (paid: main:r3), signal main:sg1 to seat 1's plan, on main:r3 "Paid" (loop back), on main:r6
+        main:r2 "Arrive" [off] when groupInArea -> opens tribute main:tr1 (paid: main:r3), signal main:sg1 to seat 1's plan, on main:r3 "Paid" (loop back), on main:r6
           main:r6 [off] when timePassed: spawnPeople -> off main:r2 "Arrive", ends the map"
     `);
   });
@@ -163,12 +174,12 @@ describe('read_script detail "flow"', () => {
       "map "Dolina" | scope main | rev 0
       Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on.
       Switched on only by rules not on the chains above:
-      main:r2 "Arrive" [off] when peopleInArea -> opens tribute main:tr1 (paid: main:r3), signal main:sg1 to seat 1's plan, on main:r3, on main:r6 (switched on by main:r1, main:r3)
+      main:r2 "Arrive" [off] when groupInArea -> opens tribute main:tr1 (paid: main:r3), signal main:sg1 to seat 1's plan, on main:r3, on main:r6 (switched on by main:r1, main:r3)
         main:r3 "Paid" [off] when tributePaid main:tr1 -> enters s1 (runs s1:r1), on main:r2 "Arrive" (loop back), watched by main:r4
         main:r6 [off] when timePassed: spawnPeople -> off main:r2 "Arrive", ends the map
       main:r7 "Hidden goal" [off, hidden, objective main:t1 "Witaj"] when seatDefeated: nothing (switched on by main:r5)
       Dead ends: off at the start and no rule switches them on, so they never fire:
-      main:r5 "Forgotten"
+      main:r5 "Forgotten", and 1 divider
       Objectives never shown: hidden at the start and no setRuleVisible shows them:
       main:r7 "Hidden goal""
     `);

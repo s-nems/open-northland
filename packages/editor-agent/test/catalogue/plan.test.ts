@@ -35,8 +35,8 @@ describe('plan entries', () => {
 
   it('marks the seat fields that take any other seat', () => {
     const someone = plan.find((entry) => entry.name === 'someoneInArea');
-    const defeated = plan.find((entry) => entry.name === 'seatDefeated');
-    expect(someone?.signature).toContain('seat: seat|"any"');
-    expect(defeated?.signature).toContain('seat: seat}');
+    const diedOut = plan.find((entry) => entry.name === 'seatDiedOut');
+    expect(someone?.signature).toContain('seat: seat|"others"');
+    expect(diedOut?.signature).toContain('seat: seat}');
   });
 });

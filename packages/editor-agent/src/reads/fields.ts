@@ -19,7 +19,7 @@ export function fieldRefusals(kinds: readonly string[] | undefined, fields: read
 }
 
 /**
- * `actions[2] spawnPerson point p7, seat 1; actions[5] ...`: the values of `fields` in each line of `rule`
+ * `actions[2] spawnPeople point p7, seat 1; actions[5] ...`: the values of `fields` in each line of `rule`
  * that holds one of them and is of `kinds` and holds what `where` asks, each line by its index in the
  * JSON read_script detail "full" prints (the pacing condition folded into repeat).
  */

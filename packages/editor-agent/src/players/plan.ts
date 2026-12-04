@@ -16,47 +16,45 @@ import {
 } from '@open-northland/editor/rules';
 import {
   type ComputerSeat,
-  conditionSlot,
+  type ConditionRef,
+  conditionRef,
+  idNumber,
   type ScriptDocument,
-  type SignalSlots,
-  signalSlots,
 } from '@open-northland/map-format';
 import { etagOf, type RuleReading, unnamedBitsText, wholeMapPlace } from '../script/index.js';
 import { taskTargetText } from './areas.js';
 
-/** `slot 3`, or `"Gate" (slot 3)` for a named condition: a condition as the agent writes its slot. */
-function slotName(row: PlanCondition, slot: number): string {
-  return row.label === undefined ? `slot ${slot}` : `${JSON.stringify(row.label)} (slot ${slot})`;
+/** `c3`, or `"Gate" (c3)` for a named condition: a condition as the agent writes a reference to it. */
+function refName(row: PlanCondition, ref: ConditionRef): string {
+  return row.label === undefined ? ref : `${JSON.stringify(row.label)} (${ref})`;
 }
 
-/** What a plan's sentences name: its conditions by slot, never by the editor's number counted from
- *  one, and the map's signals. */
+/** What a plan's sentences name: its conditions by what references write, never by the editor's number
+ *  counted from one, and the map's signals. */
 export function planNames(plan: ComputerSeat, script: ScriptDocument): PlanNames {
-  const signals = signalSlots(script.signals);
-  const named = new Map<number, string>();
-  for (const row of plan.conditions) {
-    const slot = conditionSlot(row, signals);
-    if (slot !== undefined) named.set(slot, slotName(row, slot));
-  }
+  const named = new Map<ConditionRef, string>();
+  for (const row of plan.conditions) named.set(conditionRef(row), refName(row, conditionRef(row)));
   return {
-    condition: (slot) => named.get(slot),
+    condition: (ref) => named.get(ref),
     signal: (id) => {
       const signal = script.signals.find((each) => each.id === id);
-      return signal === undefined ? undefined : { label: signal.label, number: signal.slot };
+      return signal === undefined ? undefined : { label: signal.label, number: idNumber(signal.id) };
     },
     orders: (orders) => orders,
   };
 }
 
 /** The fields whose slot names a thing of the scope, which a sentence follows with its id. */
-const ID_FIELDS: ReadonlySet<string> = new Set(['area', 'point', 'rally', 'group', 'signal']);
+const ID_FIELDS: ReadonlySet<string> = new Set(['area', 'point', 'rally', 'into', 'signal']);
+/** What a spawn task's `into` holds where its people join no group. */
+const NO_GROUP = 'none';
 
 function withIds(parts: Sentence, row: PlanCondition | PlanTask, reading: RuleReading): Sentence {
   return parts.map((part): SentencePart => {
     if (part.kind === 'optional') return { ...part, parts: withIds(part.parts, row, reading) };
     if (part.kind !== 'slot' || part.text === null || !ID_FIELDS.has(part.field)) return part;
     const id: unknown = Reflect.get(row, part.field);
-    if (typeof id !== 'string') return part;
+    if (typeof id !== 'string' || id === NO_GROUP) return part;
     const shown = reading.qualified(id);
     if (part.text === id || part.text === shown) return part;
     return { ...part, text: `${wholeMapPlace(part.text, id, reading)} (${shown})` };
@@ -76,19 +74,17 @@ export function rowSentence(
   return unnamedBitsText(sentenceText(withIds(sentence, row, reading)));
 }
 
-/** `[1] slot 4 timeSinceStart: <sentence>`: a condition row with its index and slot. */
+/** `[1] c4 timeSinceStart: <sentence>`: a condition row with its index and what references write, its
+ *  id or, for a signal condition, its signal. */
 export function conditionRow(
   plan: ComputerSeat,
   index: number,
-  signals: SignalSlots,
   names: PlanNames,
   reading: RuleReading,
 ): string {
   const row = plan.conditions[index];
   if (row === undefined) return `[${index}] none`;
-  const slot = conditionSlot(row, signals);
-  const held = slot === undefined ? 'no slot (its signal is gone)' : `slot ${slot}`;
-  return `[${index}] ${held} ${row.kind}: ${rowSentence(row, plan.seat, names, reading)}`;
+  return `[${index}] ${conditionRef(row)} ${row.kind}: ${rowSentence(row, plan.seat, names, reading)}`;
 }
 
 /** `[0] defend "Home guard": <sentence>`: a task row with its index and label. With `script` and
@@ -131,7 +127,7 @@ export function planSettingsText(plan: ComputerSeat, reading: RuleReading): stri
 export const planEtag = (plan: ComputerSeat): string => etagOf(plan);
 
 /** A seat's plan as read_players prints it: the seat-wide fields and etag, every condition with its
- *  index and slot, every task with its index, each by its sentence, the unfilled fields, and with
+ *  index and id, every task with its index, each by its sentence, the unfilled fields, and with
  *  `json` the plan as a replace writes it. */
 export function planLines(
   plan: ComputerSeat,
@@ -141,12 +137,11 @@ export function planLines(
   isHeadquarters?: HeadquartersTest,
 ): string[] {
   const areas = isHeadquarters === undefined ? undefined : { script, isHeadquarters };
-  const signals = signalSlots(script.signals);
   const names = planNames(plan, script);
   const lines = [
     `plan of seat ${plan.seat} | etag ${planEtag(plan)} | ${planSettingsText(plan, reading)}`,
     `conditions (${plan.conditions.length}):`,
-    ...plan.conditions.map((_, at) => `  ${conditionRow(plan, at, signals, names, reading)}`),
+    ...plan.conditions.map((_, at) => `  ${conditionRow(plan, at, names, reading)}`),
     `tasks (${plan.tasks.length}):`,
     ...plan.tasks.map((_, at) => `  ${taskRow(plan, at, names, reading, areas)}`),
   ];

@@ -21,7 +21,6 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
-  slotTakesGroup,
   TextId,
 } from '@open-northland/map-format';
 import type { AgentPorts } from '../ports/index.js';
@@ -128,8 +127,9 @@ export interface Batch extends BatchInput {
   things(target: RefTarget): ReadonlyMap<string, Thing>;
   /** The bare id `written` stands for in a field taking `target`: an id of the scope, or a $name. */
   resolve(written: string, target: RefTarget, path: JsonPath): Resolved;
-  /** Why `id` is not a thing of `target`, of `kind` where given, once the batch is applied; null when it is. */
-  missing(id: string, target: RefTarget, path: JsonPath, kind?: string): Problem | null;
+  /** Why `id` is not a thing of `target`, of `kind` (or one of `kind`) where given, once the batch is
+   *  applied; null when it is. */
+  missing(id: string, target: RefTarget, path: JsonPath, kind?: string | readonly string[]): Problem | null;
 }
 
 /** How a refusal names the things of each target. */
@@ -139,6 +139,7 @@ const TARGET_NOUNS: Readonly<Record<RefTarget, readonly [string, string]>> = {
   vehicles: ['vehicles group', 'vehicles groups'],
   buildings: ['buildings group', 'buildings groups'],
   animals: ['animals group', 'animals groups'],
+  group: ['group', 'groups'],
   rule: ['rule', 'rules'],
   text: ['text', 'texts'],
   page: ['briefing page', 'briefing pages'],
@@ -158,9 +159,17 @@ const TEXT_LABEL_CHARS = 40;
 export const GROUP_KINDS: readonly GroupKind[] = ['people', 'vehicles', 'buildings', 'animals'];
 export const isGroupKind = (kind: unknown): kind is GroupKind => GROUP_KINDS.some((each) => each === kind);
 
-/** Whether a $name of `named` may stand where `target` is taken. */
+/** Whether `target` takes a group, of one kind or of the kinds its field lists. */
+const takesGroup = (target: RefTarget): boolean => target === 'group' || isGroupKind(target);
+
+/** Whether a $name of `named` may stand where `target` is taken: a group of any kind where a field of
+ *  several kinds takes one, whose kind `missing` then holds to the field's. */
 const fits = (named: RefTarget, target: RefTarget): boolean =>
-  named === target || (isGroupKind(named) && isGroupKind(target) && slotTakesGroup(target, named));
+  named === target || (target === 'group' && isGroupKind(named));
+
+/** `people` or `vehicles or buildings`: the kinds a field takes. */
+const kindsText = (kinds: readonly string[]): string =>
+  kinds.length <= 1 ? (kinds[0] ?? '') : `${kinds.slice(0, -1).join(', ')} or ${kinds.at(-1)}`;
 
 function textLabel(text: Readonly<Record<string, string | undefined>> | undefined, map: MapContent) {
   const read = readText(text, map.meta.language);
@@ -256,6 +265,7 @@ export function createBatch(
       case 'vehicles':
       case 'buildings':
       case 'animals':
+      case 'group':
         return script.groups;
       case 'rule':
         return script.folders.flatMap((folder) => folder.rules);
@@ -312,17 +322,21 @@ export function createBatch(
     return bare.ok ? bare : { ok: false, problem: scopeProblem(input, written, path, 'reference') };
   };
 
-  const missing = (id: string, target: RefTarget, path: JsonPath, kind?: string): Problem | null => {
+  const missing = (
+    id: string,
+    target: RefTarget,
+    path: JsonPath,
+    kind?: string | readonly string[],
+  ): Problem | null => {
     const list = things(target);
     const found = list.get(id);
-    const takes = ({ kind: held }: Thing): boolean => {
-      if (kind === undefined || held === undefined) return true;
-      return isGroupKind(target) && isGroupKind(held) ? slotTakesGroup(target, held) : held === kind;
-    };
+    const kinds = kind === undefined ? undefined : typeof kind === 'string' ? [kind] : kind;
+    const takes = ({ kind: held }: Thing): boolean =>
+      kinds === undefined || held === undefined || kinds.includes(held);
     if (found !== undefined && takes(found)) return null;
     if (found !== undefined) {
-      const noun = isGroupKind(target) ? 'group' : targetNoun(target);
-      const message = `got "${id}", a ${found.kind} ${noun}; this takes a ${kind} ${noun}.`;
+      const noun = takesGroup(target) ? 'group' : targetNoun(target);
+      const message = `got "${id}", a ${found.kind} ${noun}; this takes a ${kindsText(kinds ?? [])} ${noun}.`;
       return problem(path, 'wrongKind', message);
     }
     const fitting = [...list.values()].filter(takes);

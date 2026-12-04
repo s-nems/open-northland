@@ -27,12 +27,12 @@ describe('apply_edits notes on a mission that cannot work', () => {
     const notes = await notesOf(portsOf(), [
       { op: 'create', type: 'group', as: '$walls', value: { kind: 'buildings' } },
       rule({
-        conditions: [{ kind: 'buildingsGone', buildings: '$walls' }],
+        conditions: [{ kind: 'groupGone', group: '$walls' }],
         actions: [{ kind: 'winMatch', seat: 0 }],
       }),
     ]);
     expect(notes).toContainEqual(
-      expect.stringMatching(/^note: r6 waits for the buildings of g\d+ to be gone, but no building/u),
+      expect.stringMatching(/^note: r6 waits for the buildings of go\d+ to be gone, but no building/u),
     );
   });
 
@@ -70,11 +70,11 @@ describe('apply_edits notes on a mission that cannot work', () => {
 
   it('notes people sent by a seat that holds nobody as enemy and that nothing turns hostile', async () => {
     const notes = await notesOf(portsOf(), [
-      rule({ actions: [{ kind: 'sendPeople', people: 'g1', point: 'p1' }] }),
+      rule({ actions: [{ kind: 'sendGroup', group: 'gp200', point: 'p1' }] }),
     ]);
     expect(notes).toMatchInlineSnapshot(`
       [
-        "note: r6 sends g1 (people of seat 0) to p1, but no stance, plan task or rule makes seat 0 an enemy of any seat. On the march people fight only seats their own seat holds as enemy, so g1 attacks nobody there. Make one an enemy with {"op":"patch","type":"stance","id":"0->1","value":{"stance":"enemy"}} or a setStance line, if they should fight.",
+        "note: r6 sends gp200 (people of seat 0) to p1, but no stance, plan task or rule makes seat 0 an enemy of any seat. On the march people fight only seats their own seat holds as enemy, so gp200 attacks nobody there. Make one an enemy with {"op":"patch","type":"stance","id":"0->1","value":{"stance":"enemy"}} or a setStance line, if they should fight.",
       ]
     `);
   });
@@ -83,7 +83,11 @@ describe('apply_edits notes on a mission that cannot work', () => {
     const notes = await notesOf(terrainPorts(), [
       { op: 'create', type: 'point', as: '$gate', value: { node: '6,10' } },
       { op: 'create', type: 'unit', value: { kind: 'person', seat: 0, job: 'carrier', at: '6,10' } },
-      rule({ actions: [{ kind: 'spawnPerson', seat: 0, tribe: 'viking', job: 'carrier', point: '$gate' }] }),
+      rule({
+        actions: [
+          { kind: 'spawnPeople', seat: 0, tribe: 'viking', job: 'carrier', point: '$gate', count: 1 },
+        ],
+      }),
     ]);
     expect(notes).toMatchInlineSnapshot(`
       [

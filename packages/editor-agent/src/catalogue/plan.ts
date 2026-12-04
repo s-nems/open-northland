@@ -25,11 +25,14 @@ import {
 } from '@open-northland/editor/rules';
 import {
   AI_ATTACK_ORDERS,
-  AI_COMBINATORS,
+  AI_REQUIRES,
   AiCondition,
   AiTask,
   ComputerSeat,
   ComputerSwitch,
+  type ConditionId,
+  type ConditionRef,
+  GROUP_ID_PREFIXES,
   type MapContentNames,
 } from '@open-northland/map-format';
 import type { z } from 'zod';
@@ -40,26 +43,25 @@ import { templateText } from './template.js';
 import { valueKey } from './values.js';
 
 /** The seat field form that stands for every seat but the plan's own. */
-const ANY_SEAT = 'any';
-const ANY_HOUSE = 'any';
+const OTHER_SEATS = 'others';
 
 const REF_KEY = 'plan:ref';
 const FLAG_KEY = 'plan:flag';
 const SOLDIERS_KEY = 'plan:soldiers';
-const SLOT_KEY = 'plan:slot';
+const ID_KEY = 'plan:id';
 const SECONDS_KEY = 'plan:seconds';
 const WEIGHT_KEY = 'plan:weight';
-const ANY_KEY = 'plan:seatAny';
+const OTHERS_KEY = 'plan:seatOthers';
 
 /** The plan's own legend lines, by key. */
 export const PLAN_LEGEND: ReadonlyMap<string, string> = new Map([
   [
-    SLOT_KEY,
-    `slot: a condition's number 0..${MAP_AI_CONDITION_SLOTS - 1}, unique in the seat's plan; tasks and other conditions name the condition by it; add_condition assigns it`,
+    ID_KEY,
+    `id: a condition's id "c<n>", n its slot 0..${MAP_AI_CONDITION_SLOTS - 1}, which no other condition of the seat's plan holds (a signal condition holds its signal's); add_condition assigns it`,
   ],
   [
     REF_KEY,
-    'ref: a condition slot of the same plan, a $name of an earlier add_condition, "always" or "never"',
+    'ref: a condition of the same plan by its id ("c3"), a signal condition by its signal ("sg1"), a $name of an earlier add_condition, "always" or "never"; of takes neither of the last two',
   ],
   [
     FLAG_KEY,
@@ -71,7 +73,7 @@ export const PLAN_LEGEND: ReadonlyMap<string, string> = new Map([
   ],
   [SECONDS_KEY, `planSeconds: seconds of game time 0..${MAX_SCHEDULE_SECONDS}`],
   [WEIGHT_KEY, "weight: 1 or more, the task's share of the free soldiers beside the other tasks that hold"],
-  [ANY_KEY, 'seat|"any": a seat, or "any": any seat but the plan\'s own'],
+  [OTHERS_KEY, 'seat|"others": a seat, or "others": any seat but the plan\'s own'],
 ]);
 
 /** A field of a plan row: its type in a signature and the legend key that explains it. */
@@ -88,26 +90,26 @@ const quoted = (options: readonly string[]) => options.map((option) => JSON.stri
 
 /** Every field a plan row of the format may hold, by name, as a signature names its type. */
 const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
-  slot: { type: 'slot', key: SLOT_KEY },
+  id: { type: 'id', key: ID_KEY },
   label: { type: 'string' },
   seconds: SECONDS,
   delaySeconds: SECONDS,
-  activeSeconds: SECONDS,
-  inactiveSeconds: SECONDS,
+  onSeconds: SECONDS,
+  offSeconds: SECONDS,
   sticky: FLAG,
   enemiesOnly: FLAG,
   soldiersOnly: FLAG,
   finishedOnly: FLAG,
-  raised: FLAG,
+  raisedAtStart: FLAG,
   onDeactivation: FLAG,
   inactive: FLAG,
   once: FLAG,
-  require: { type: quoted(AI_COMBINATORS) },
+  require: { type: quoted(AI_REQUIRES) },
   conditions: {
     type: `[ref, ...] 1..${MAP_AI_COMBINED_CONDITIONS}; "not" takes 1, "either" 2`,
     key: REF_KEY,
   },
-  of: { type: 'slot', key: SLOT_KEY },
+  of: REF,
   from: SEAT,
   to: SEAT,
   seer: SEAT,
@@ -115,7 +117,7 @@ const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
   seat: SEAT,
   stance: { type: 'stance', key: valueKey('stance') },
   area: { type: 'area', key: valueKey('area') },
-  houseType: { type: `houseType|"${ANY_HOUSE}"`, key: valueKey('houseType') },
+  houseType: { type: 'houseType', key: valueKey('houseType') },
   count: { type: 'count', key: valueKey('count') },
   signal: { type: 'signal', key: valueKey('signal') },
   weight: { type: 'weight', key: WEIGHT_KEY },
@@ -126,7 +128,7 @@ const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
   orders: { type: quoted(AI_ATTACK_ORDERS) },
   tribe: { type: 'tribe', key: valueKey('tribe') },
   job: { type: 'job', key: valueKey('job') },
-  group: { type: 'people group id "g<n>"' },
+  into: { type: `people group id "${GROUP_ID_PREFIXES.people}<n>"|"none"` },
 };
 /** Fields of a seat's whole plan. */
 const SEAT_FIELDS: { readonly [field: string]: PlanField } = {
@@ -168,7 +170,8 @@ function signature(shape: Shape, fields: { readonly [field: string]: PlanField }
     const field = fields[name];
     if (field === undefined) throw new Error(`plan: field ${name} has no type`);
     if (name === 'tribe') return [`tribe?: tribe = ${SEAT_TRIBE_TEXT}`];
-    const type = name === 'seat' && schema.safeParse(ANY_SEAT).success ? `seat|"${ANY_SEAT}"` : field.type;
+    const type =
+      name === 'seat' && schema.safeParse(OTHER_SEATS).success ? `seat|"${OTHER_SEATS}"` : field.type;
     return [`${name}${isOptional(schema) ? '?' : ''}: ${type}`];
   });
   return `{${parts.join(', ')}}`;
@@ -178,7 +181,7 @@ function legendOf(shape: Shape, fields: { readonly [field: string]: PlanField })
   const keys = Object.entries(shape).flatMap(([name, schema]) => {
     const key = fields[name]?.key;
     if (key === undefined) return [];
-    return name === 'seat' && schema.safeParse(ANY_SEAT).success ? [key, ANY_KEY] : [key];
+    return name === 'seat' && schema.safeParse(OTHER_SEATS).success ? [key, OTHERS_KEY] : [key];
   });
   return [...new Set(keys)];
 }
@@ -196,9 +199,10 @@ function filled<Row extends PlanCondition | PlanTask>(row: Row): Row {
   if ('area' in row && row.area === null) out.area = 'a1';
   if ('rally' in row && row.rally === null) out.rally = 'p1';
   if ('point' in row && row.point === null) out.point = 'p1';
-  if ('condition' in row && row.condition === null) out.condition = FIRST_SLOT;
-  if (row.kind === 'combined') out.conditions = row.conditions.map((ref) => ref ?? FIRST_SLOT);
-  // The fields keep their kinds: a place id for a place, a slot for a reference.
+  if ('condition' in row && row.condition === null) out.condition = FIRST_REF;
+  if (row.kind === 'delayedChange' && row.of === null) out.of = FIRST_REF;
+  if (row.kind === 'combined') out.conditions = row.conditions.map((ref) => ref ?? FIRST_REF);
+  // The fields keep their kinds: a place id for a place, a condition's id for a reference.
   return out as Row;
 }
 
@@ -207,10 +211,10 @@ function kindFirst({ kind, ...fields }: PlanCondition | PlanTask): Readonly<Reco
   return { kind, ...fields };
 }
 
-/** The slot an example row holds and the one its references name. */
-const FIRST_SLOT = 0;
-const OWN_SLOT = 1;
-const EXAMPLE_SIGNAL = 'sg1';
+/** The condition an example's references name, and the id an example condition holds. */
+const FIRST_REF: ConditionRef = 'c0';
+const OWN_ID: ConditionId = 'c1';
+const EXAMPLE_SIGNAL = 'sg2';
 
 const PLAN_NAMES: PlanNames = {
   condition: () => undefined,
@@ -229,7 +233,13 @@ const TASK_RUNS: Readonly<Record<TaskKind, string>> = {
 };
 
 function rowNotes(row: PlanCondition | PlanTask): string[] {
-  if (row.kind === 'signalRaised') return ['Takes the slot of its signal; a rule raises it with setSignal.'];
+  if (row.kind === 'signalRaised')
+    return ['Its signal names it in place of an id and gives it its slot; a rule raises it with setSignal.'];
+  if (row.kind === 'buildingInArea')
+    return [
+      'Without houseType it counts any building.',
+      'The game judges area conditions less often than others.',
+    ];
   if (isPlanCondition(row))
     return judgedSeldom(row.kind) ? ['The game judges area conditions less often than others.'] : [];
   const kind: TaskKind = row.kind;
@@ -268,7 +278,7 @@ export function planEntries(context: SentenceContext, names: MapContentNames): r
     };
   };
   const conditions = CONDITION_KINDS.flatMap((kind) => {
-    const row = blankCondition(kind, OWN_SLOT, FIRST_SLOT, defaults);
+    const row = blankCondition(kind, OWN_ID, FIRST_REF, defaults);
     if (row === null) throw new Error(`plan: no blank ${kind}`);
     const sentence = planConditionSentence(withoutFlags(row), EXAMPLE_SEAT, context, PLAN_NAMES);
     return [entry(row, rowShape(kind), sentence)];
@@ -283,7 +293,7 @@ export function planEntries(context: SentenceContext, names: MapContentNames): r
     name: 'seatPlan',
     signature: signature(ComputerSeat.shape, SEAT_FIELDS),
     sentence:
-      "A computer seat's plan: the conditions it watches by slot and the tasks it runs beside the game's computer player.",
+      "A computer seat's plan: the conditions it watches, each by its id, and the tasks it runs beside the game's computer player.",
     example: JSON.stringify({ seat: EXAMPLE_SEAT, conditions: [], tasks: [] }),
     notes: [
       "disabled: neither the plan nor the computer player runs. planOnly: only the plan's tasks run.",

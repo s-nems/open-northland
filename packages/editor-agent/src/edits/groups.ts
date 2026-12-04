@@ -1,9 +1,11 @@
+import { KEEP_GROUP_NUMBER } from '@open-northland/data';
 import { groupOf } from '@open-northland/editor/players';
 import { addGroup, type GroupKind } from '@open-northland/editor/rules';
 import { groupViewsGone } from '@open-northland/editor/texts';
-import type { Group, GroupId, UnitId } from '@open-northland/map-format';
+import { GROUP_ID_PREFIXES, type Group, type GroupId, type UnitId } from '@open-northland/map-format';
 import { scopeName, splitQualified } from '../session/index.js';
 import { type Batch, GROUP_KINDS, isGroupKind, scopeProblem } from './batch.js';
+import type { ParsedOp } from './envelope.js';
 import type { Draft, OpHandler, Validation } from './handler.js';
 import { type Problem, problem, sent } from './problems.js';
 import {
@@ -125,7 +127,7 @@ const create: OpHandler<'create'> = {
     return {
       ok: true,
       apply(draft) {
-        const edit = addGroup(draft.script, kind, undefined);
+        const edit = addGroup(draft.script, kind, undefined, NUMBERED_APART[kind]);
         if (edit.id !== id) throw new Error(`apply_edits: group ${id} came out as ${edit.id}`);
         draft.script = edit.script;
         recordThing(draft, edit.parts, { type: 'group', id, change: 'created' });
@@ -184,23 +186,49 @@ export function pageUsers(id: string, batch: Batch): User[] {
   return changed.map((page) => ({ text: `briefing page ${page.id} (a view of it)`, line: false }));
 }
 
-const isGroup = (row: ThingRow): row is Group => 'number' in row;
+const isGroup = (row: ThingRow): row is Group => 'kind' in row && isGroupKind(row.kind);
 
-/** Groups: made empty of a kind under the next free number, renamed, deleted with their members left
- *  ungrouped. */
+/** The kind a group create makes: the one its value names, else people, whose refusal it earns. */
+const createdKind = (op: ParsedOp): GroupKind => {
+  const kind = op.op === 'create' ? op.value?.[KIND] : undefined;
+  return isGroupKind(kind) ? kind : DEFAULT_KIND;
+};
+const DEFAULT_KIND: GroupKind = 'people';
+
+/**
+ * The kinds whose numbers a new group of each kind keeps clear of: a ship's commander carries his
+ * vehicle's number as his people group, so a people group never shares a number with a vehicles group.
+ */
+const NUMBERED_APART: Readonly<Record<GroupKind, readonly GroupKind[]>> = {
+  people: ['vehicles'],
+  vehicles: ['people'],
+  buildings: [],
+  animals: [],
+};
+
+/** Groups: made empty of a kind under the next free number its id carries, renamed, deleted with their
+ *  members left ungrouped. */
 export const GROUP_HANDLER = thingHandler({
   type: 'group',
   target: 'people',
-  prefix: 'g',
+  prefix: GROUP_ID_PREFIXES.people,
+  newId(op, documents) {
+    const kind = createdKind(op);
+    const kinds = [kind, ...NUMBERED_APART[kind]];
+    return {
+      prefix: GROUP_ID_PREFIXES[kind],
+      taken: documents.script.groups.filter((group) => kinds.includes(group.kind)).map((group) => group.id),
+      space: [...kinds].sort().join('+'),
+      skip: KEEP_GROUP_NUMBER,
+    };
+  },
   named(op) {
     const kind = op.op === 'create' ? op.value?.[KIND] : undefined;
     return isGroupKind(kind) ? { target: kind, kind } : { target: 'people' };
   },
   view: (row) =>
-    isGroup(row)
-      ? { kind: row.kind, number: row.number, ...(row.label === undefined ? {} : { label: row.label }) }
-      : {},
-  describe: (row) => (isGroup(row) ? `${row.kind} group no. ${row.number}${labelText(row.label)}` : 'group'),
+    isGroup(row) ? { kind: row.kind, ...(row.label === undefined ? {} : { label: row.label }) } : {},
+  describe: (row) => (isGroup(row) ? `${row.kind} group${labelText(row.label)}` : 'group'),
   create,
   patch,
   users: pageUsers,

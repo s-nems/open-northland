@@ -1,3 +1,4 @@
+import { CHEST_TYPE_NAMES, LOGIC_SOUND_NAMES } from '@open-northland/data';
 import { type RuleVocabulary, TRAIT_PRESETS } from '@open-northland/editor/rules';
 import {
   ANIMAL_TRAITS,
@@ -90,6 +91,14 @@ export function contentEntries(
     ...names.goods.map(good),
     ...names.buildings.map(houseType),
     ...names.houses.map(({ name, levels }) => named('house', name, `levels ${levels.join(', ')}`)),
+  ];
+}
+
+/** The names a sound and a chest's contents take, as the format names them. */
+export function namedValueEntries(): readonly CatalogueEntry[] {
+  return [
+    ...LOGIC_SOUND_NAMES.map((sound) => named('sound', sound, 'a logic sound (sound)')),
+    ...CHEST_TYPE_NAMES.map((contents) => named('chestType', contents, "a chest's contents (chestType)")),
   ];
 }
 

@@ -25,11 +25,11 @@ const MORE: readonly Rule[] = [
         tribe: 'viking',
         job: 'carrier',
         point: 'p1',
-        people: 'g3',
+        into: 'gp201',
         behavior: [],
         count: 5,
       },
-      { kind: 'equipPeople', people: 'g3', good: 'mail' },
+      { kind: 'equipPeople', people: 'gp201', good: 'mail' },
       {
         kind: 'spawnBuilding',
         seat: 1,
@@ -37,7 +37,7 @@ const MORE: readonly Rule[] = [
         level: 2,
         built: true,
         point: 'p1',
-        buildings: 'g2',
+        into: 'go300',
       },
       { kind: 'travelToMap', map: 's1' },
     ],
@@ -47,7 +47,7 @@ const MORE: readonly Rule[] = [
     id: 'r7',
     skip: true,
     require: 'all',
-    conditions: [{ kind: 'peopleInArea', people: 'g1', area: 'a9' }],
+    conditions: [{ kind: 'groupInArea', group: 'gp200', area: 'a9' }],
     actions: [stance(0, 2), stance(2, 0)],
   },
 ];
@@ -56,7 +56,7 @@ function goldenScript(): ScriptDocument {
   const script = rulesScript();
   return ScriptDocument.parse({
     ...script,
-    groups: [...script.groups, { id: 'g3', kind: 'people', number: 201 }],
+    groups: [...script.groups, { id: 'gp201', kind: 'people' }],
     folders: script.folders.map((folder) =>
       folder.id === 'f2' ? { ...folder, rules: [...folder.rules, ...MORE] } : folder,
     ),
@@ -75,12 +75,12 @@ describe('the rule summary', () => {
   it('reads each rule as its state and its sentence, each thing named followed by its id', () => {
     expect(summaries(true)).toEqual([
       'main:r1 [on] "Odprawa": At start: showPage page="Strona 1" (main:pg1) (off), then revealArea seat=0 area=wholeMap (wholeMap), then switchOnRule rule=main:r2. Once.',
-      'main:r2 [off]: When peopleInArea people="Bjarni" (main:g1) area="Wioska" (main:a1): openTribute tribute=no. 0 (main:tr1) from=0 to=1 text="Witaj" (main:t1), then setSignal seat=1 signal="Atak" (main:sg1) (on), then switchOnRule rule=main:r3. Once.',
-      'main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendPeople people="Bjarni" (main:g1) point="Plaża" (main:p1), then switchOffRule rule=main:r2. Repeat.',
+      'main:r2 [off]: When groupInArea group="Bjarni" (main:gp200) area="Wioska" (main:a1) (people): openTribute tribute=no. 1 (main:tr1) from=0 to=1 text="Witaj" (main:t1), then setSignal seat=1 signal="Atak" (main:sg1) (on), then switchOnRule rule=main:r3. Once.',
+      'main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendGroup group="Bjarni" (main:gp200) point="Plaża" (main:p1) (people), then switchOffRule rule=main:r2. Repeat.',
       'main:r4 [on, visible, objective main:t1 "Witaj"]: When ruleLastHeld rule=main:r3: winMatch seat=0. Once.',
-      'main:r5 [on]: On switch: setWeather square=40, 42 (whole map) (main:sq1) density=50% ("density": 5000) (snow), then switchOnRule rule=main:r5, then sendPeople people=0 (untagged) ("people": "untagged") point=…. Once.',
-      'main:r6 [on, repeat 300s] "Fala": Every 5 min, when seatDefeated seat=2: spawnPeople seat=1 job=carrier point="Plaża" (main:p1) people=no. 201 (main:g3) count=5 equipment=mail, then spawnBuilding seat=1 house=viking hq at level 2 point="Plaża" (main:p1) buildings=no. 300 (main:g2) (on), then travelToMap map="Jaskinia" (s1) (subMap). Repeat.',
-      'main:r7 [off, skip]: When peopleInArea people="Bjarni" (main:g1) area=main:a9: bothWays from=0 to=2 stance=enemy. Once.',
+      'main:r5 [on]: On switch: setWeather square=40, 42 (whole map) (main:sq1) density=50% ("density": 5000) (snow), then switchOnRule rule=main:r5, then sendGroup group=0 (untagged people) ("group": "untaggedPeople") point=… (people). Once.',
+      'main:r6 [on, repeat 300s] "Fala": Every 5 min, when seatDefeated seat=2: spawnPeople seat=1 job=carrier point="Plaża" (main:p1) into=no. 201 (main:gp201) count=5 equipment=mail, then spawnBuilding seat=1 house=viking hq at level 2 point="Plaża" (main:p1) into=no. 300 (main:go300) (on), then travelToMap map="Jaskinia" (s1) (subMap). Repeat.',
+      'main:r7 [off, skip]: When groupInArea group="Bjarni" (main:gp200) area=main:a9 (people): bothWays from=0 to=2 stance=enemy. Once.',
     ]);
   });
 
@@ -103,7 +103,7 @@ describe('the rule summary', () => {
       tribe: 'viking',
       job: 'carrier',
       point: 'p1',
-      people: 'g3',
+      into: 'gp201',
       behavior: [],
       count: 5,
     };
@@ -134,7 +134,7 @@ describe('the rule summary', () => {
           tribe: 'viking',
           job: 'carrier',
           point: 'p1',
-          people: 'g3',
+          into: 'gp201',
           behavior: ['passive', 'bit10', 'bit12'],
           count: 1,
         },
@@ -154,14 +154,14 @@ describe('the rule summary', () => {
       require: 'all',
       conditions: [],
       actions: [
-        { kind: 'setBuildingLevel', buildings: 'g2', level: 0 },
-        { kind: 'revealArea', seat: 'wild', area: 'wholeMap' },
+        { kind: 'setBuildingLevel', buildings: 'go300', level: 0 },
+        { kind: 'clearInfoLine', seat: 'every', infoLine: 0 },
       ],
     };
     const model = agentModel(goldenScript(), { subMaps: false });
     const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
     expect(summary).toContain('level=1 ("level": 0)');
-    expect(summary).toMatch(/seat=\S+ \(wild\) \("seat": "wild"\)/);
+    expect(summary).toMatch(/seat=\S+ \(every player\) \("seat": "every"\)/);
   });
 
   it('reads a rule as labels: its state, label and the kinds of its lines with their counts', () => {
@@ -172,12 +172,12 @@ describe('the rule summary', () => {
     );
     expect(labels).toEqual([
       'r1 [on] "Odprawa": at start -> showPage, revealArea, switchOnRule',
-      'r2 [off]: when peopleInArea -> openTribute, setSignal, switchOnRule',
-      'r3 [off, repeat, pause 60s]: when seatDefeated -> sendPeople, switchOffRule',
+      'r2 [off]: when groupInArea -> openTribute, setSignal, switchOnRule',
+      'r3 [off, repeat, pause 60s]: when seatDefeated -> sendGroup, switchOffRule',
       'r4 [on, visible, objective t1]: when ruleLastHeld -> winMatch',
-      'r5 [on]: when any of timePassed, always -> setWeather, switchOnRule, sendPeople',
+      'r5 [on]: when any of timePassed, always -> setWeather, switchOnRule, sendGroup',
       'r6 [on, repeat 300s] "Fala": when seatDefeated -> spawnPeople, equipPeople, spawnBuilding, travelToMap',
-      'r7 [off, skip]: when peopleInArea -> setStance ×2',
+      'r7 [off, skip]: when groupInArea -> setStance ×2',
     ]);
     expect(summaries(false)[0]).toMatch(/^r1 \[on\] "Odprawa": At start: /);
   });

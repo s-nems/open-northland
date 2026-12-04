@@ -15,19 +15,19 @@ describe('find_things', () => {
       'main:p1 point "Plaża" at 10,12. used by main:r3, seat 1 plan',
       'main:a1 area "Wioska" at 20,22 range 5. used by main:r2',
       'main:a2 area at 30,32 range 8. used by seat 1 plan',
-      'main:g1 people group no. 200 "Bjarni", 1 member of seat 0. used by main:r2, main:r3, seat 1 plan',
-      'main:g2 buildings group no. 300, 1 member of seat 1. used by nothing',
-      'main:u1 person seat 0 viking carrier at 2,2, group main:g1',
-      'main:u2 building seat 1 viking hq level 0 at 4,4, group main:g2',
+      'main:gp200 people group "Bjarni", 1 member of seat 0. used by main:r2, main:r3, seat 1 plan',
+      'main:go300 buildings group, 1 member of seat 1. used by nothing',
+      'main:u1 person seat 0 viking carrier at 2,2, group main:gp200',
+      'main:u2 building seat 1 viking hq level 0 at 4,4, group main:go300',
       'main:u3 person seat 1 viking carrier at 6,6',
-      'main:sg1 signal slot 3 "Atak", sent to seat 1. used by main:r2, seat 1 plan',
+      'main:sg1 signal slot 1 "Atak", sent to seat 1. used by main:r2, seat 1 plan',
     ]);
   });
 
   it('shows what a tribute is: the text it opens with, its prices by rule and the rules reading its payment', () => {
     const ports = agentPorts(agentMapPort(agentModel(thingsScript())));
     expect(rowsOf({ scope: 'main', kinds: ['tribute'] }, ports)).toEqual([
-      'main:tr1 tribute slot 0. Shown as "Witaj" (main:t1). Prices: 20 wood: main:r4. Payment read by main:r5. Opened by 1 rule, withdrawn by 1 rule.',
+      'main:tr1 tribute slot 1. Shown as "Witaj" (main:t1). Prices: 20 wood: main:r4. Payment read by main:r5. Opened by 1 rule, withdrawn by 1 rule.',
     ]);
     expect(rowsOf({ scope: 'main', kinds: ['tribute'], detail: 'full' }, ports)[0]).toContain(
       'Opened by main:r2. Withdrawn by main:r4.',
@@ -136,7 +136,7 @@ describe('find_things', () => {
     const { script } = model.main;
     const named = ScriptDocument.parse({
       ...script,
-      groups: script.groups.map((group) => (group.id === 'g1' ? { ...group, name: 't1' } : group)),
+      groups: script.groups.map((group) => (group.id === 'gp200' ? { ...group, name: 't1' } : group)),
     });
     model.setDocument(null, 'script', named, ['rules']);
     const rows = rowsOf(
@@ -144,7 +144,7 @@ describe('find_things', () => {
       agentPorts(agentMapPort(model)),
     );
     expect(rows).toEqual([
-      'main:g1 people group no. 200 "Bjarni" named "Witaj" (main:t1), 1 member of seat 0. used by main:r2, main:r3, seat 1 plan',
+      'main:gp200 people group "Bjarni" named "Witaj" (main:t1), 1 member of seat 0. used by main:r2, main:r3, seat 1 plan',
     ]);
   });
 
@@ -164,19 +164,19 @@ describe('find_things', () => {
 
   it('filters by seat, distance, label and what a rule names', () => {
     expect(rowsOf({ scope: 'main', seat: 1 })).toEqual([
-      'main:g2 buildings group no. 300, 1 member of seat 1. used by nothing',
-      'main:u2 building seat 1 viking hq level 0 at 4,4, group main:g2',
+      'main:go300 buildings group, 1 member of seat 1. used by nothing',
+      'main:u2 building seat 1 viking hq level 0 at 4,4, group main:go300',
       'main:u3 person seat 1 viking carrier at 6,6',
     ]);
     const near = rowsOf({ scope: 'main', within: { node: '5,5', distance: 2 } });
-    expect(near.map((row) => row.split(' ')[0])).toEqual(['main:g2', 'main:u2', 'main:u3']);
+    expect(near.map((row) => row.split(' ')[0])).toEqual(['main:go300', 'main:u2', 'main:u3']);
     const kinds = find({ scope: 'main', kinds: ['group', 'signal'], within: { node: '5,5', distance: 2 } });
     expect(kinds.text).toContain('within left out every signal: they stand nowhere on the map.');
     expect(rowsOf({ scope: 'main', label_like: 'wIOS' })).toEqual([
       'main:a1 area "Wioska" at 20,22 range 5. used by main:r2',
     ]);
     const named = rowsOf({ scope: 'main', uses_of: 'main:r2' }).map((row) => row.split(' ')[0]);
-    expect(named).toEqual(['main:a1', 'main:g1', 'main:sg1', 'main:tr1', 'main:t1']);
+    expect(named).toEqual(['main:a1', 'main:gp200', 'main:sg1', 'main:tr1', 'main:t1']);
   });
 
   it('finds what nothing names, a group with members left out', () => {
@@ -199,15 +199,15 @@ describe('find_things', () => {
     const few = find({ kinds: ['unit'], within: { node: { hx: 10, hy: 3 }, distance: 1 } }, ports).text.split(
       '\n',
     );
-    expect(few[2]).toMatch(/^u\d+ person seat \d viking carrier at \d+,\d+, group g\d+$/);
+    expect(few[2]).toMatch(/^u\d+ person seat \d viking carrier at \d+,\d+, group gp\d+$/);
   });
 
   it('refuses a uses_of that is no rule, and an id of a kind it does not list with the tool that reads it', () => {
-    const reply = find({ scope: 'main', uses_of: 'g9' });
+    const reply = find({ scope: 'main', uses_of: 'gp9' });
     expect(reply.isError).toBe(true);
-    expect(reply.text).toContain('unknownId  "g9" is no rule id of this scope. Nearest: main:');
-    expect(find({ scope: 'main', uses_of: 'g1' }).text).toContain(
-      'otherKind  "g1" is a group, not a rule; find_things ids reads it.',
+    expect(reply.text).toContain('unknownId  "gp9" is no rule id of this scope. Nearest: main:');
+    expect(find({ scope: 'main', uses_of: 'gp200' }).text).toContain(
+      'otherKind  "gp200" is a group, not a rule; find_things ids reads it.',
     );
     expect(find({ scope: 'main', ids: ['r1'] }).text).toContain(
       'otherKind  "r1" is a rule, which this does not take; read_script ids reads it.',

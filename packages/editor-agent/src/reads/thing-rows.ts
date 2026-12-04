@@ -2,15 +2,16 @@ import { isLanguage, type Language, type Seat, textReadingOrder } from '@open-no
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { groupMembers, signalLines } from '@open-northland/editor/rules';
 import { textUses } from '@open-northland/editor/texts';
-import type {
-  ConvertedBlock,
-  Group,
-  Page,
-  PageBlock,
-  PageView,
-  Place,
-  TextId,
-  Unit,
+import {
+  type ConvertedBlock,
+  type Group,
+  idNumber,
+  type Page,
+  type PageBlock,
+  type PageView,
+  type Place,
+  type TextId,
+  type Unit,
 } from '@open-northland/map-format';
 import { coversWholeMap, etagOf, type RuleReading, WHOLE_MAP } from '../script/index.js';
 import { oneLine, type ReadText, readText, writtenIn } from '../words/index.js';
@@ -175,7 +176,7 @@ export function groups(context: ThingContext, list: readonly Group[]): Found[] {
     const name = 'name' in group && group.name !== undefined ? group.name : undefined;
     const named = name === undefined ? '' : ` ${namedText(context, name)}`;
     const row = () =>
-      `${reading.qualified(group.id)} ${group.kind} group no. ${group.number}${labelText(group.label)}${named}, ${count}. ${usedByText(users, reading.qualified)}`;
+      `${reading.qualified(group.id)} ${group.kind} group${labelText(group.label)}${named}, ${count}. ${usedByText(users, reading.qualified)}`;
     return {
       id: group.id,
       kind: 'group',
@@ -229,7 +230,7 @@ export function signals({ reading, scope }: ThingContext): Found[] {
     const sent = [...signalLines(reading.index, signal.id).sentTo];
     const to = sent.length === 0 ? '' : `, sent to seat ${sent.join(', ')}`;
     const row = () =>
-      `${reading.qualified(signal.id)} signal slot ${signal.slot}${labelText(signal.label)}${to}. ${usedByText(users, reading.qualified)}`;
+      `${reading.qualified(signal.id)} signal slot ${idNumber(signal.id)}${labelText(signal.label)}${to}. ${usedByText(users, reading.qualified)}`;
     return {
       id: signal.id,
       kind: 'signal',
@@ -250,7 +251,7 @@ export function tributes(context: ThingContext): Found[] {
   const { reading, scope } = context;
   return scope.script.tributes.map((tribute) => {
     const users = scriptUsers(reading.index, tribute.id);
-    const head = `${reading.qualified(tribute.id)} tribute slot ${tribute.slot}${labelText(tribute.label)}.`;
+    const head = `${reading.qualified(tribute.id)} tribute slot ${idNumber(tribute.id)}${labelText(tribute.label)}.`;
     const handled = tributeRules(reading.index, tribute.id);
     const others = users.filter((user) => user.kind !== 'rule' || !handled.has(user.id));
     const also = handled.size === 0 ? ' ' : ' Also ';

@@ -32,9 +32,10 @@ export const EDIT_CODES = {
   useMove: 'A replace or patch that names another folder than the rule stands in.',
   lastFolder: "The script's only folder cannot be deleted.",
   noFreeId: 'The ids of a kind ran out.',
-  noFreeSlot: 'Every slot the game has for a new signal or tribute is taken.',
+  noFreeSlot: 'Every slot the game has for a new signal, tribute or plan condition is taken.',
   listFull: 'A list that holds as many entries as the format takes.',
-  serverAssigned: 'A group number or a signal or tribute slot, which the server assigns.',
+  serverAssigned:
+    "A group's number, a signal's or tribute's slot or a plan condition's id, which the server assigns.",
   offMap: 'A node outside the map.',
   terrainUnavailable:
     "The host has not built the scope's ground yet; a unit is not created or moved before it is.",
@@ -63,8 +64,10 @@ export const EDIT_CODES = {
   lineMismatch: 'The line, block or plan row at index is not what expect describes.',
   planNotOffered:
     'A plan for a seat the computer does not run; the editor offers none until the player sets the seat to Computer or Map AI.',
-  slotTaken: "A condition slot another condition of the plan holds, or a signal's slot one holds already.",
-  unknownSlot: 'A condition slot, or $name of an earlier add_condition, the plan does not hold.',
+  slotTaken:
+    'A condition slot another condition of the plan holds: c<n> and the signal sg<n> share slot n, and one condition waits for a signal.',
+  unknownCondition:
+    'A condition id, a signal or a $name of an earlier add_condition that names no condition of the plan.',
   outOfScope: 'A part of the map apply_edits reads but does not write, such as the siege module.',
   mainScopeOnly: 'The ending or the mode, which only the main map has, written in a sub-map.',
   endingNotOffered:
@@ -103,7 +106,7 @@ export const CODE_CONCEPTS: Readonly<Partial<Record<EditCode, string>>> = {
   continuationLine: 'lineOps',
   paceOrder: 'lineOps',
   slotTaken: 'planOps',
-  unknownSlot: 'planOps',
+  unknownCondition: 'planOps',
 };
 
 /** The codes a retry of the same call cannot fix. */

@@ -98,6 +98,7 @@ function contentUnderTest(): Promise<HostContent> {
         isHeadquarters: choices.isHeadquarters,
         links: choices.linkRules,
         houseTribe: choices.houseTribe,
+        houseType: (house: string, level: number) => choices.houseType(house, level)?.building,
         isMonster: choices.isMonster,
       },
       choices,

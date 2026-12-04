@@ -1,7 +1,7 @@
 import type { AgentPorts, ContentPort, WordsPort } from '../ports/index.js';
 import { compactWords, findsWord, isKeyword, similarity, splitWords, wordsOf } from '../words/index.js';
 import { conceptEntries } from './concepts.js';
-import { contentEntries, traitEntries } from './content.js';
+import { contentEntries, namedValueEntries, traitEntries } from './content.js';
 import { entityEntries } from './entities.js';
 import { CATALOGUE_SECTIONS, type CatalogueEntry, type CatalogueSection, SECTION_TEXTS } from './entry.js';
 import { FIELDS_KEY, FIELDS_LEGEND, lineEntries } from './lines.js';
@@ -101,6 +101,7 @@ export function catalogueIndex(ports: Pick<AgentPorts, 'words' | 'content'>): Ca
     ...planEntries(context, names),
     ...recipeEntries(),
     ...contentEntries(names, ports.content),
+    ...namedValueEntries(),
     ...traitEntries(vocabulary),
     ...conceptEntries(checkSeconds),
     ...entityEntries(),

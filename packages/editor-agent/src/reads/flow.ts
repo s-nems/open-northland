@@ -1,5 +1,6 @@
 import type { SubMapId } from '@open-northland/data';
 import { type MapContent, scopeOf } from '@open-northland/editor/model';
+import { dividerTitle } from '@open-northland/editor/rules';
 import type { ActionLine, ConditionLine, Rule } from '@open-northland/map-format';
 import type { ListRow } from '../budget/index.js';
 import { foldedRepeat, type RuleReading } from '../script/index.js';
@@ -33,8 +34,9 @@ const REQUIRE_WORDS: { readonly [R in Rule['require']]: string } = {
   any: 'when any of ',
   half: 'when half of ',
   none: 'when none of ',
-  never: 'never fires, though judging ',
 };
+/** The condition that never holds, which keeps a rule that needs all of its conditions from firing. */
+const NEVER = 'never';
 
 interface ScopedRule {
   readonly scope: SubMapId | null;
@@ -56,9 +58,6 @@ const campaignText = ({
   readonly campaign: number;
   readonly mission: number;
 }): string => `campaign ${campaign} mission ${mission}`;
-
-/** A rule without lines, such as a divider between groups of rules: it does nothing on or off. */
-const isEmpty = (rule: Rule): boolean => rule.conditions.length === 0 && rule.actions.length === 0;
 
 /** `"label"` with a leading space, or nothing. */
 const labelText = (rule: Rule | undefined): string =>
@@ -159,16 +158,24 @@ class FlowWriter {
 
   private triggerText(rule: Rule): string {
     const conditions = foldedRepeat(rule).conditions.filter((line) => line.kind !== 'always');
-    if (conditions.length === 0 && rule.require !== 'never' && rule.require !== 'none')
+    if (conditions.length === 0 && rule.require !== 'none')
       return rule.active === true ? 'at start' : 'once switched on';
+    const blocked = rule.require === 'all' && conditions.some((line) => line.kind === NEVER);
+    const judged = blocked ? conditions.filter((line) => line.kind !== NEVER) : conditions;
+    if (blocked && judged.length === 0) return 'never fires';
     const counts = new Map<string, number>();
-    for (const line of conditions) {
+    for (const line of judged) {
       const waits = waitsOn(line);
       const key = waits === null ? line.kind : `${line.kind} ${this.id(waits)}`;
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
     const kinds = [...counts].map(([key, count]) => (count === 1 ? key : `${key} ×${count}`));
-    return `${REQUIRE_WORDS[rule.require]}${kinds.join(', ')}`;
+    return `${blocked ? 'never fires, though judging ' : REQUIRE_WORDS[rule.require]}${kinds.join(', ')}`;
+  }
+
+  /** Whether `rule` is a divider between rules, off by design, as the editor draws it. */
+  private isDivider(rule: Rule): boolean {
+    return dividerTitle(rule, this.source.reading.index.situation(rule.id)) !== undefined;
   }
 
   private entryRules(scope: SubMapId): string {
@@ -293,18 +300,16 @@ class FlowWriter {
       rows.push(this.row(rule, 'Switched on only by rules not on the chains above:', note));
     }
     const never = kept.filter(({ rule }) => !this.printed.has(rule.id));
-    const dead = never.filter(({ rule }) => !isEmpty(rule));
-    const empty = never.length - dead.length;
+    const dead = never.filter(({ rule }) => !this.isDivider(rule));
+    const dividers = never.length - dead.length;
     if (never.length > 0)
       rows.push({
         heading: 'Dead ends: off at the start and no rule switches them on, so they never fire:',
         text: [
           ...dead.map(({ rule }) => this.ruleRef(rule.id)),
-          ...(empty === 0
+          ...(dividers === 0
             ? []
-            : [
-                `${dead.length === 0 ? '' : 'and '}${empty} ${empty === 1 ? 'rule' : 'rules'} without lines (dividers)`,
-              ]),
+            : [`${dead.length === 0 ? '' : 'and '}${dividers} ${dividers === 1 ? 'divider' : 'dividers'}`]),
         ].join(', '),
       });
     const unseen = kept.filter(

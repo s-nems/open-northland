@@ -10,6 +10,8 @@ export const CATALOGUE_SECTIONS = [
   'good',
   'houseType',
   'house',
+  'sound',
+  'chestType',
   'traits',
   'concepts',
   'entities',
@@ -50,6 +52,8 @@ export const SECTION_TEXTS: { readonly [S in CatalogueSection]: string } = {
   good: 'good names',
   houseType: 'house type names (what a building is)',
   house: 'house names (a building look) with the levels of its chain',
+  sound: 'the sounds a playSound line plays',
+  chestType: "a chest's contents, which a placeChest line lays it with",
   traits: 'person traits, animal traits, chest contents, building traits and named presets',
   concepts:
     "how rules and plans run (passes, require, repeat, timePassed, chaining, endings, scopes, stock, objectives, fighting, headquarters, the plan playbook) and the fine print of each tool's arguments (ops, lineOps, planOps, ifMatch, names, answers, details, filters, anchors, spots, terrain, catalogue)",

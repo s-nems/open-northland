@@ -79,7 +79,7 @@ describe('the answer of a write', () => {
         value: {
           conditions: [{ kind: 'seatDefeated', seat: 2 }],
           actions: [
-            { kind: 'sendPeople', people: 'g1', point: 'p1' },
+            { kind: 'sendGroup', group: 'gp200', point: 'p1' },
             { kind: 'switchOffRule', rule: 'r2' },
           ],
         },

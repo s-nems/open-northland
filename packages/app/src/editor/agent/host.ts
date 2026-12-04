@@ -192,6 +192,7 @@ function loadedContent(
         isHeadquarters: choices.isHeadquarters,
         links: choices.linkRules,
         houseTribe: choices.houseTribe,
+        houseType: (house, level) => choices.houseType(house, level)?.building,
         isMonster: choices.isMonster,
       },
       ground: groundTable(ground),
