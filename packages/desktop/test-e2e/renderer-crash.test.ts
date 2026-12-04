@@ -1,19 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readdir, rm } from 'node:fs/promises';
 import type { ElectronApplication } from 'playwright';
 import { test } from 'vitest';
 import { ORIGINAL_GAME_CHECK_ENV } from '../src/original-game/detect.js';
 import { faultsRoot } from '../src/paths.js';
-import { WINDOW_STATE_FILE, WINDOW_STATE_VERSION } from '../src/window/state.js';
-import { launchShell, MENU, START_URL } from './launch.js';
+import { launchShell, MENU, openProfile, START_URL } from './launch.js';
 
 const POLL_MS = 100;
 const POLL_LIMIT_MS = 15_000;
-/** `ON_BENCH_WINDOW_POSITION=x,y` opens the window there, on a display nobody works on. */
-const WINDOW_POSITION = /^(-?\d+),(-?\d+)$/.exec(process.env.ON_BENCH_WINDOW_POSITION ?? '');
-const WINDOW_SIZE = { width: 1100, height: 750 };
 
 async function waitFor<T>(read: () => Promise<T | undefined>, what: string): Promise<T> {
   const deadline = Date.now() + POLL_LIMIT_MS;
@@ -28,16 +22,6 @@ async function waitFor<T>(read: () => Promise<T | undefined>, what: string): Pro
 /** Electron's window calls its page hung this long after a close the page has not finished. */
 const ELECTRON_CLOSE_HANG_MS = 5000;
 const CLOSE_HANG_MARGIN_MS = 1500;
-
-async function openProfile(prefix: string): Promise<string> {
-  const profile = await mkdtemp(join(tmpdir(), prefix));
-  if (WINDOW_POSITION !== null) {
-    const bounds = { x: Number(WINDOW_POSITION[1]), y: Number(WINDOW_POSITION[2]), ...WINDOW_SIZE };
-    const state = { version: WINDOW_STATE_VERSION, fullscreen: false, maximized: false, bounds };
-    await writeFile(join(profile, WINDOW_STATE_FILE), JSON.stringify(state));
-  }
-  return profile;
-}
 
 test('a player who stays at the leave prompt leaves no hang behind', { timeout: 60_000 }, async () => {
   const profile = await openProfile('northland-desktop-leave-');

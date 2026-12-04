@@ -1,8 +1,11 @@
-import { dirname, resolve } from 'node:path';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron, type ConsoleMessage, type ElectronApplication } from 'playwright';
 import { CURSOR_CONFINE_ENV } from '../src/cursor/confine.js';
 import { API_URL_ENV, initialGameUrl, SITE_URL_ENV } from '../src/protocol/routing.js';
+import { WINDOW_STATE_FILE, WINDOW_STATE_VERSION } from '../src/window/state.js';
 
 export const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -17,6 +20,21 @@ export const unexpectedConsoleError = (message: ConsoleMessage): boolean =>
   message.type() === 'error' && !E2E_NEWS_SOURCES.includes(message.location().url);
 /** The menu in English, silent and windowed; every page a test opens keeps the `api` parameter. */
 export const MENU = `${START_URL}&lang=eng&sound=off&fullscreen=off`;
+
+/** `ON_BENCH_WINDOW_POSITION=x,y` opens a test's window there, on a display nobody works on. */
+const WINDOW_POSITION = /^(-?\d+),(-?\d+)$/.exec(process.env.ON_BENCH_WINDOW_POSITION ?? '');
+const WINDOW_SIZE = { width: 1100, height: 750 };
+
+/** A new temporary profile, its window placed where `ON_BENCH_WINDOW_POSITION` says. */
+export async function openProfile(prefix: string): Promise<string> {
+  const profile = await mkdtemp(join(tmpdir(), prefix));
+  if (WINDOW_POSITION !== null) {
+    const bounds = { x: Number(WINDOW_POSITION[1]), y: Number(WINDOW_POSITION[2]), ...WINDOW_SIZE };
+    const state = { version: WINDOW_STATE_VERSION, fullscreen: false, maximized: false, bounds };
+    await writeFile(join(profile, WINDOW_STATE_FILE), JSON.stringify(state));
+  }
+  return profile;
+}
 
 /** The built shell on `profile`, muted, with `env` over the test's own environment. */
 export function launchShell(
