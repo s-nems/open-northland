@@ -9,3 +9,5 @@ export const EDITOR_AGENT_REPLY_CHANNEL = 'editor-agent:reply';
 export const EDITOR_AGENT_SET_ENABLED_CHANNEL = 'editor-agent:set-enabled';
 /** The shell sends each new status to the page. */
 export const EDITOR_AGENT_CHANGED_CHANNEL = 'editor-agent:changed';
+/** The page asks the shell to save the Claude Desktop extension; it answers a `ClaudeBundleSave`. */
+export const EDITOR_AGENT_SAVE_BUNDLE_CHANNEL = 'editor-agent:save-claude-bundle';

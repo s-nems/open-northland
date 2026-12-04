@@ -14,10 +14,17 @@ import { type CursorHold, createCursorConfine, parseConfineMode, rectWithin } fr
 import {
   EDITOR_AGENT_CHANGED_CHANNEL,
   EDITOR_AGENT_REPLY_CHANNEL,
+  EDITOR_AGENT_SAVE_BUNDLE_CHANNEL,
   EDITOR_AGENT_SERVE_CHANNEL,
   EDITOR_AGENT_SET_ENABLED_CHANNEL,
   EDITOR_AGENT_STATUS_CHANNEL,
 } from '../editor-agent/channels.js';
+import {
+  CLAUDE_BUNDLE_EXTENSION,
+  CLAUDE_BUNDLE_NAME,
+  type ClaudeBundleSave,
+  createClaudeBundleSaver,
+} from '../editor-agent/claude-desktop/bundle.js';
 import type { EditorAgent } from '../editor-agent/server.js';
 import type { ShellRun } from '../faults/shell-run.js';
 import type { FaultStore } from '../faults/store.js';
@@ -46,7 +53,7 @@ import {
 } from '../maps/channels.js';
 import { createShellMapStores } from '../maps/combined.js';
 import { createLocalMapPicker } from '../maps/local-input.js';
-import { createMapFileSaver } from '../maps/map-file.js';
+import { createMapFileSaver, writeWhole } from '../maps/map-file.js';
 import { serveMapPort } from '../maps/port.js';
 import { ORIGINAL_GAME_STATUS_CHANNEL, PICK_ORIGINAL_GAME_CHANNEL } from '../original-game/channels.js';
 import {
@@ -326,6 +333,32 @@ export function createWindow({
   win.on('closed', stopTelling);
   ipcMain.on(EDITOR_AGENT_SERVE_CHANNEL, (event) => {
     if (fromGame(event)) bridge.serve();
+  });
+  const saveClaudeBundle = createClaudeBundleSaver(
+    async () => {
+      const chosen = await dialog.showSaveDialog(win, {
+        defaultPath: CLAUDE_BUNDLE_NAME,
+        filters: [{ name: 'Claude Desktop extension', extensions: [CLAUDE_BUNDLE_EXTENSION] }],
+        properties: ['createDirectory', 'showOverwriteConfirmation', 'dontAddToRecent'],
+      });
+      return chosen.canceled ? undefined : chosen.filePath;
+    },
+    () => editorAgent.claudeBundle(),
+    writeWhole,
+    (error) =>
+      console.error(
+        'The Claude Desktop extension was not saved:',
+        error instanceof Error ? error.message : error,
+      ),
+  );
+  // One dialog at a time: a second press while it is open shares its answer.
+  let savingBundle: Promise<ClaudeBundleSave> | null = null;
+  ipcMain.handle(EDITOR_AGENT_SAVE_BUNDLE_CHANNEL, (event) => {
+    if (!fromGame(event)) throw new Error('Refused');
+    savingBundle ??= saveClaudeBundle().finally(() => {
+      savingBundle = null;
+    });
+    return savingBundle;
   });
   ipcMain.on(EDITOR_AGENT_REPLY_CHANNEL, (event, message: unknown) => {
     if (fromGame(event)) bridge.reply(message);

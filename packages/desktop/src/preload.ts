@@ -4,10 +4,12 @@ import {
   EDITOR_AGENT_CALL_CHANNEL,
   EDITOR_AGENT_CHANGED_CHANNEL,
   EDITOR_AGENT_REPLY_CHANNEL,
+  EDITOR_AGENT_SAVE_BUNDLE_CHANNEL,
   EDITOR_AGENT_SERVE_CHANNEL,
   EDITOR_AGENT_SET_ENABLED_CHANNEL,
   EDITOR_AGENT_STATUS_CHANNEL,
 } from './editor-agent/channels.js';
+import type { ClaudeBundleSave } from './editor-agent/claude-desktop/bundle.js';
 import type { EditorAgentStatus } from './editor-agent/switch.js';
 import {
   CLEAR_FAULTS_CHANNEL,
@@ -116,6 +118,8 @@ contextBridge.exposeInMainWorld('desktop', {
     status: (): Promise<EditorAgentStatus> => ipcRenderer.invoke(EDITOR_AGENT_STATUS_CHANNEL),
     setEnabled: (on: unknown): Promise<EditorAgentStatus> =>
       ipcRenderer.invoke(EDITOR_AGENT_SET_ENABLED_CHANNEL, on === true),
+    saveClaudeExtension: (): Promise<ClaudeBundleSave> =>
+      ipcRenderer.invoke(EDITOR_AGENT_SAVE_BUNDLE_CHANNEL),
     subscribe: (listener: (status: EditorAgentStatus) => void): (() => void) => {
       agentListeners.add(listener);
       return () => {

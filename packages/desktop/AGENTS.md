@@ -16,7 +16,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   unpacking in the maps folder, an author's map closed; never a path to the page) and
   `window.desktop.faults` (pending faults, clear by id, build versions and machine facts, how the
   previous run ended) and `window.desktop.editorAgent` (serve the agent's tool calls, the server's
-  status, switch it on or off, subscribe to its status), which the app feature-detects. A page's worker writes maps over the
+  status, switch it on or off, subscribe to its status, save the Claude Desktop extension), which the
+  app feature-detects. A page's worker writes maps over the
   `MessagePort` the preload forwards (`src/maps/port.ts`). Keep that bridge narrow, validate every
   IPC argument and sender, and keep sandbox and context isolation on.
   Saves live in the page's IndexedDB like in a browser. A page or mail link the game opens goes to
@@ -55,6 +56,18 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
     `{ enabled, port, defaultPort, failed? }`, `editor-agent:set-enabled` takes a boolean and answers
     the new status, `editor-agent:changed` sends each new status to the page. A page that has not served yet, loads another document or crashes, and a call
     unanswered for two minutes, answer the agent an error text instead.
+  - Claude Desktop runs local servers over stdio only, so `editor-agent:save-claude-bundle` saves an
+    MCP Bundle (`.mcpb`, `src/editor-agent/claude-desktop/`) to the path the player picks in a save
+    dialog, answering `{ kind: 'saved', name }`, `cancelled` or `failed`. Main zips it at save time from
+    `editor-agent-proxy.cjs` and the listing in `dist/`, the web app's `icon-512.png` and a manifest
+    carrying `app.getVersion()`, which a release sets only at packaging. Claude Desktop runs the proxy
+    (`src/editor-agent-proxy.ts`) with the Node.js it ships; the proxy relays each stdio line to the
+    server and, for every message, reads the port from `editor-agent.json` in the profile
+    `shellProfileRoot` names (or `ON_EDITOR_AGENT_PROFILE`), so a moved port or a later launch needs no
+    reinstall. A port named by `ON_EDITOR_AGENT_PORT` is not remembered, so the proxy never finds it.
+    While nothing answers, or the switch is off, it answers from the listing beside it and every tool
+    call with a text asking the player to start the game and switch the connection on. Its stdout
+    carries protocol messages only; stderr says whether the game answers, never a message's content.
 - Serve the app and generated content through `app://` as read-only static files. Installed maps use
   the snapshot IPC: the app's map-source store serves their logical `/maps/` URLs from those bytes.
 - The shell owns installed records and immutable file generations in the profile's `installed-maps/`
@@ -142,7 +155,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   file. A removed version goes to the system's trash; one the trash refuses stays where it lay. A
   served map reads its loose files alone, never `Versions/`.
 - The shell writes only window state, `original-game.json`, `editor-agent.json`, installed-map storage, the maps folder and
-  its cache, recorded faults and its run file in its profile; Electron's crash reporter keeps local minidumps. Saves
+  its cache, recorded faults and its run file in its profile, and outside it only a file the player
+  chose in a save dialog (a map's zip, the Claude Desktop extension); Electron's crash reporter keeps local minidumps. Saves
   remain in the page's IndexedDB.
 - `src/faults/` records renderer crashes and hangs, GPU process deaths and main-process errors as one
   JSON file each in the profile's `faults/`, the newest 20 kept, home directory redacted, until the
@@ -163,7 +177,9 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   `resources/content` (the `extraResources` of `electron-builder.yml`), else the checkout's
   `packages/app/dist` and `content/` with `ON_CONTENT_DIR` honoured like Vite does, and the
   profile's `installed-maps/` for installed maps, `Maps/` and `maps-folder.json` for the author's maps
-  and `faults/` for recorded faults. Do not duplicate that choice elsewhere.
+  and `faults/` for recorded faults, and where a process outside the shell finds the profile
+  (`shellProfileRoot`: Electron's `appData` plus `PROFILE_NAME`, the same for packaged and development
+  runs). Do not duplicate that choice elsewhere.
 - Keep `main.ts` and `window/create.ts` free of logic worth a unit test; routing, containment and
   path rules live in modules that import nothing from `electron` at run time. Only `main.ts`,
   `preload.ts`, `application-menu.ts`, `protocol/scheme.ts`, `window/create.ts` and `faults/watch.ts`
@@ -171,8 +187,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
 
 ## Layout
 
-- `src/` root: the bundle entries `main.ts` and `preload.ts`, `paths.ts`, `gpu-info.ts`,
-  `application-menu.ts`.
+- `src/` root: the bundle entries `main.ts`, `preload.ts` and `editor-agent-proxy.ts`, `paths.ts`,
+  `gpu-info.ts`, `application-menu.ts`.
 - `src/maps/`: map IPC channels, installed-map storage, its manifest across versions, the store the
   page sees, disk writes, the page worker's port, a map's file saved to disk, the versions of the
   author's maps, and native local-map input.
@@ -186,6 +202,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
 - `src/faults/`: fault recording, its store and IPC channels.
 - `src/editor-agent/`: the editor agent's MCP server: its switch, settings and lifetime, HTTP guard,
   protocol handler, build-time listing, the bridge to the page and IPC channels.
+- `src/editor-agent/claude-desktop/`: the stdio proxy for Claude Desktop and the `.mcpb` bundle that
+  installs it: relay, stdio loop, manifest, zip writer, assembly and save.
 
 Unit tests mirror `src/` under `test/`; `test-e2e/` drives the built shell.
 
@@ -200,6 +218,10 @@ Windows portable launcher shows it while extracting, before Electron starts; ver
 and dismissal on Windows. Its English message is static because app preferences are not yet loaded.
 The portable exe's icon is the packaged app's icon, so `electron-builder-portable.yml` packages it in
 a second pass; a release runs both configs.
+
+`scripts/bundle.mjs` emits `main.cjs`, `preload.cjs`, the editor agent's listing and
+`editor-agent-proxy.cjs` (one file targeting Node.js 18, about 20 KB) into `dist/`, which the packaged
+app carries whole. No `.mcpb` is built or committed: main assembles it when the player saves it.
 
 Root commands are documented in [`docs/DEVELOPMENT.md`](../../docs/DEVELOPMENT.md). Unit-test the
 routing and path rules without Electron. `npm run test:desktop` exercises the built `app://` shell

@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { type AgentBridge, type AgentCall, createAgentBridge } from './bridge.js';
+import { claudeDesktopBundle } from './claude-desktop/bundle.js';
 import { listenMcp } from './http.js';
 import { createEditorAgentLifetime, type EditorAgentLifetime } from './lifetime.js';
 import { type AgentListing, EDITOR_AGENT_LISTING_FILE, readAgentListing } from './listing.js';
@@ -11,14 +12,18 @@ import { agentOverrides } from './switch.js';
 export interface EditorAgent {
   readonly bridge: AgentBridge;
   readonly lifetime: EditorAgentLifetime;
+  /** The Claude Desktop extension that runs the stdio proxy, as `.mcpb` bytes. */
+  claudeBundle(): Promise<Uint8Array>;
 }
 
 export interface EditorAgentSetup {
   /** The profile's `editor-agent.json`. */
   readonly settingsPath: string;
   readonly env: Readonly<Record<string, string | undefined>>;
-  /** The folder of `main.cjs`, which holds the build-time listing. */
+  /** The folder of `main.cjs`, which holds the build-time listing and the stdio proxy. */
   readonly bundleDir: string;
+  /** The square icon the Claude Desktop extension shows. */
+  readonly iconPath: string;
   /** The app's version, which the server reports itself under. */
   readonly version: string;
   /** Sends a call to the game page; false while none can take it. */
@@ -36,6 +41,7 @@ export function createEditorAgent({
   settingsPath,
   env,
   bundleDir,
+  iconPath,
   version,
   send,
 }: EditorAgentSetup): EditorAgent {
@@ -68,5 +74,5 @@ export function createEditorAgent({
     report: (error) =>
       console.error('The editor agent server did not start:', error instanceof Error ? error.message : error),
   });
-  return { bridge, lifetime };
+  return { bridge, lifetime, claudeBundle: () => claudeDesktopBundle({ bundleDir, iconPath, version }) };
 }

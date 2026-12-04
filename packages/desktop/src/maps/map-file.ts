@@ -35,7 +35,7 @@ export function mapFileName(value: unknown): string {
 
 /** Writes `bytes` to `path` whole or not at all: beside it first, then in its place, so a failed
  *  write never leaves half a file under the author's name. */
-async function writeWhole(path: string, bytes: Uint8Array): Promise<void> {
+export async function writeWhole(path: string, bytes: Uint8Array): Promise<void> {
   const staged = join(dirname(path), `.${randomBytes(STAGE_ID_BYTES).toString('hex')}.part`);
   try {
     await writeFile(staged, bytes, { flag: 'wx' });

@@ -32,6 +32,9 @@ import { GAME_URL, handleAppProtocol, registerAppScheme } from './protocol/schem
 import { createWindow } from './window/create.js';
 import { WINDOW_STATE_FILE } from './window/state.js';
 
+/** The web app's 512 px icon, from `packages/app/public`, which the Claude Desktop extension shows. */
+const APP_ICON_FILE = 'icon-512.png';
+
 // scripts/bundle.mjs emits main.cjs into dist/.
 const packageRoot = resolve(__dirname, '..');
 const roots = resolveShellRoots({
@@ -87,6 +90,7 @@ if (app.requestSingleInstanceLock()) {
       settingsPath: join(userData, EDITOR_AGENT_SETTINGS_FILE),
       env: process.env,
       bundleDir: __dirname,
+      iconPath: join(roots.appRoot, APP_ICON_FILE),
       version: app.getVersion(),
       send: (call) => {
         const page = mainWindow?.webContents;
