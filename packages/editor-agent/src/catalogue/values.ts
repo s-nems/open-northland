@@ -1,6 +1,7 @@
 import {
   ANIMAL_AGES,
   CAMPAIGN_FILM_SLOTS,
+  FIGHT_EXPERIENCE_FULL,
   HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   MISSION_GUI_MARKERS,
   MISSION_INFO_LINES,
@@ -113,6 +114,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   animalAge: choices(ANIMAL_AGES),
   chestType: 'a chest\'s contents name (search in "chestType")',
   personHitpoints: `hit points ${PLACED_HITPOINTS_MIN}..${PLACED_HITPOINTS_MAX}, a person's own pool`,
+  fightPoints: `points of fight experience 0..${FIGHT_EXPERIENCE_FULL}; ${FIGHT_EXPERIENCE_FULL} makes a veteran`,
   personScale: `a drawn size in percent ${PLACED_SCALE_MIN_PCT}..${PLACED_SCALE_MAX_PCT}; ${PLACED_SCALE_FULL_PCT} is his look's own size`,
 };
 

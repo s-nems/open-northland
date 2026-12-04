@@ -838,6 +838,11 @@
               "kind": "setPeopleScale",
               "people": null,
               "scalePct": null
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": null,
+              "fightPoints": null
             }
           ]
         }

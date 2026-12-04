@@ -539,6 +539,7 @@ export const rules = {
       count: 'wie viele',
       hitpoints: 'Lebenspunkte',
       scalePct: 'Größe in Prozent',
+      fightPoints: 'Kampferfahrungspunkte',
       into: 'Gruppe',
       except: 'verschonte Gruppe',
       tally: 'wer gezählt wird',
@@ -878,6 +879,7 @@ export const rules = {
       healPeopleInArea: 'heile alle im Gebiet {area}',
       setPeopleHitpoints: 'setze die Lebenspunkte der Gruppe {people} auf {hitpoints} und heile sie ganz',
       setPeopleScale: 'setze die Größe der Gruppe {people} auf {scalePct} %',
+      setPeopleFightExperience: 'setze die Kampferfahrung der Gruppe {people} auf {fightPoints} Punkte',
       withdrawTribute: 'ziehe Tribut {tribute} zurück',
       setScreenMarker: {
         place: 'setze Markierung {marker} am Punkt {point}',
@@ -1192,6 +1194,7 @@ export const rules = {
         equipPeople: 'ausstatten ausrüsten bewaffnen ausrüstung rüstung waffe trank amulett met schuhe',
         setPeopleHitpoints: 'Lebenspunkte Gesundheit Leben hp Zähigkeit',
         setPeopleScale: 'Größe Wuchs Körpergröße Maßstab Riese Zwerg',
+        setPeopleFightExperience: 'Kampferfahrung Erfahrung Kampf Veteran Training xp',
         spawnPeople: 'erschaffen Krieger Armee Truppen Verstärkung Soldaten',
         sendGroup: 'Marsch angreifen Angriff gehen schicken',
         teleportPeople: 'teleportieren Teleport',

@@ -134,7 +134,8 @@
     {"id":"r163","label":"setAreaMarkers","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setAreaMarkers","area":"a1","placed":true,"step":1,"style":"plain"},{"kind":"setAreaMarkers","area":"a1","placed":true,"step":1,"style":"magicCircle"}]},
     {"id":"r165","label":"equipPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"equipPeople","people":"gp1","good":"axe"}]},
     {"id":"r168","label":"setPeopleHitpoints","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setPeopleHitpoints","people":"gp1","hitpoints":800}]},
-    {"id":"r169","label":"setPeopleScale","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setPeopleScale","people":"untaggedPeople","scalePct":150},{"kind":"setPeopleScale","people":"gp1","scalePct":100}]}
+    {"id":"r169","label":"setPeopleScale","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setPeopleScale","people":"untaggedPeople","scalePct":150},{"kind":"setPeopleScale","people":"gp1","scalePct":100}]},
+    {"id":"r170","label":"setPeopleFightExperience","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setPeopleFightExperience","people":"gp1","fightPoints":100},{"kind":"setPeopleFightExperience","people":"untaggedPeople","fightPoints":0}]}
   ],
   "unfilled": {
     "conditions": [
@@ -275,7 +276,8 @@
       {"kind":"setAreaMarkers","area":null,"placed":null,"step":null,"style":null},
       {"kind":"equipPeople","people":null,"good":null},
       {"kind":"setPeopleHitpoints","people":null,"hitpoints":null},
-      {"kind":"setPeopleScale","people":null,"scalePct":null}
+      {"kind":"setPeopleScale","people":null,"scalePct":null},
+      {"kind":"setPeopleFightExperience","people":null,"fightPoints":null}
     ]
   }
 }

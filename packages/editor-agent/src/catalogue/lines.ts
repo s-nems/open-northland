@@ -1,6 +1,7 @@
 import {
   ANIMAL_AGES,
   type ChestTypeName,
+  FIGHT_EXPERIENCE_FULL,
   LOGIC_SOUND_NAMES,
   MISSION_SPAWN_HUMANS,
   MISSION_TRIBUTE_GOODS,
@@ -231,6 +232,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     chestType: EMPTY_CHEST_TYPE,
     personHitpoints: EXAMPLE_HITPOINTS,
     personScale: EXAMPLE_SCALE_PCT,
+    fightPoints: FIGHT_EXPERIENCE_FULL,
   };
 }
 

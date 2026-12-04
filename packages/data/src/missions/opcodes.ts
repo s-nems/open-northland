@@ -208,12 +208,14 @@ export interface OwnResultArgs {
   readonly EquipHumans: { readonly humanId: number; readonly good: MissionNameRef };
   readonly SetHumansHitpoints: { readonly humanId: number; readonly hitpoints: number };
   readonly SetHumansScale: { readonly humanId: number; readonly scalePct: number };
+  readonly SetHumansFightExperience: { readonly humanId: number; readonly fightPoints: number };
 }
 export const OWN_GOAL_NAMES = ['False'] as const satisfies readonly (keyof OwnGoalArgs)[];
 export const OWN_RESULT_NAMES = [
   'EquipHumans',
   'SetHumansHitpoints',
   'SetHumansScale',
+  'SetHumansFightExperience',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /**

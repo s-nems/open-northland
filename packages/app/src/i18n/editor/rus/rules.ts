@@ -570,6 +570,7 @@ export const rules = {
       count: 'сколько',
       hitpoints: 'очки здоровья',
       scalePct: 'размер в процентах',
+      fightPoints: 'очки боевого опыта',
       into: 'группа',
       except: 'щадимая группа',
       tally: 'кого считать',
@@ -917,6 +918,7 @@ export const rules = {
       healPeopleInArea: 'вылечи всех в области {area}',
       setPeopleHitpoints: 'установи людям из группы {people} очки здоровья {hitpoints} и вылечи их полностью',
       setPeopleScale: 'установи людям из группы {people} размер {scalePct}%',
+      setPeopleFightExperience: 'установи людям из группы {people} боевой опыт {fightPoints} очк.',
       withdrawTribute: 'отмени дань {tribute}',
       setScreenMarker: {
         place: 'поставь метку {marker} в точке {point}',
@@ -1233,6 +1235,7 @@ export const rules = {
         equipPeople: 'снарядить вооружить снаряжение экипировка доспех оружие зелье амулет мёд обувь',
         setPeopleHitpoints: 'здоровье жизнь очки hp живучесть',
         setPeopleScale: 'размер рост масштаб великан карлик',
+        setPeopleFightExperience: 'опыт боевой бой ветеран тренировка xp',
         spawnPeople: 'создай создать воин воины войско армия подкрепления солдаты',
         sendGroup: 'марш атака отправь отправить иди идти послать',
         teleportPeople: 'телепорт переместить',

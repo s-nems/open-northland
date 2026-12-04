@@ -1,3 +1,4 @@
+import { FIGHT_EXPERIENCE_FULL } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
@@ -101,6 +102,7 @@ const EXAMPLE_VALUES = {
   chestType: 'smallHealingPotion',
   personHitpoints: 800,
   personScale: 150,
+  fightPoints: FIGHT_EXPERIENCE_FULL,
 } as const satisfies Readonly<Record<LineValue, unknown>>;
 const EXAMPLE_SPECIES = 'wolves';
 /** Fields the example fills otherwise than by their kind: a level the game counts. */

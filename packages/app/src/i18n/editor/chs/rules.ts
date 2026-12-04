@@ -473,6 +473,7 @@ export const rules = {
       count: '数量',
       hitpoints: '生命值',
       scalePct: '大小百分比',
+      fightPoints: '战斗经验点数',
       into: '群组',
       except: '例外群组',
       tally: '计数对象',
@@ -727,6 +728,7 @@ export const rules = {
       healPeopleInArea: '治疗区域 {area} 内的所有人',
       setPeopleHitpoints: '将群组 {people}的生命值设为 {hitpoints}，并完全治愈',
       setPeopleScale: '将群组 {people}的大小设为 {scalePct}%',
+      setPeopleFightExperience: '将群组 {people}的战斗经验设为 {fightPoints} 点',
       withdrawTribute: '撤回贡品 {tribute}',
       setScreenMarker: {
         place: '在点 {point} 放置标记 {marker}',
@@ -1028,6 +1030,7 @@ export const rules = {
         equipPeople: '装备 武装 盔甲 护甲 武器 药水 护符 蜂蜜酒 鞋',
         setPeopleHitpoints: '生命值 生命 血量 hp',
         setPeopleScale: '大小 身高 体型 缩放 巨人',
+        setPeopleFightExperience: '经验 战斗 老兵 训练 xp',
         spawnPeople: '创建 生成 战士 军队 援军 士兵',
         sendGroup: '行军 进攻 攻击 前往 派遣',
         teleportPeople: '传送 瞬移',

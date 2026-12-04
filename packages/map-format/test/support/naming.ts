@@ -127,7 +127,7 @@ const BANNED_STEMS = [
 ];
 const SPELLINGS = ['colour', 'behaviour', 'diplomacy', 'unparsed'];
 /** The ends of a number's name that say its unit. */
-const UNIT = /(Seconds|Pct|Nodes|People)$/;
+const UNIT = /(Seconds|Pct|Nodes|People|Points)$/;
 const CAMEL_CASE = /^[a-z][A-Za-z0-9]*$/;
 
 /** Numbers whose unit the glossary fixes: a seat, a slot or row of a game table, an id or a version,

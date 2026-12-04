@@ -125,6 +125,7 @@ export const SUPPORTED_RESULTS = [
   'EquipHumans',
   'SetHumansHitpoints',
   'SetHumansScale',
+  'SetHumansFightExperience',
   'RemoveHPsOfHousesInArea',
   'RemoveHPsOfHousesInAreaX',
   'SetHumanBehaviourFlag',

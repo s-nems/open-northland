@@ -5358,6 +5358,31 @@
             },
             {
               "active": false,
+              "debugName": "setPeopleFightExperience",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "fightPoints": 100,
+                  "humanId": 1,
+                  "opcode": "SetHumansFightExperience"
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 0,
+                  "opcode": "SetHumansFightExperience"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [

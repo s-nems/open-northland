@@ -22,6 +22,10 @@ export const ATTACH_ROLE = { home: 1, work: 2, builder: 4 } as const;
 /** The experience track of a settler's one fight counter: our own number, past the original's fight
  *  and training tracks 71..77, so no content track takes it. */
 export const PERSONAL_FIGHT_TRACK = 78;
+/** Full fight experience: the points the personal fight counter holds at most. Our rule. */
+export const FIGHT_EXPERIENCE_FULL = 100;
+/** Points of a person's personal fight counter, none to full. */
+export const FightExperiencePoints = z.number().int().min(0).max(FIGHT_EXPERIENCE_FULL);
 /** The experience track of a catapult commander's aim: `logicdefines.inc`'s
  *  `JOB_EXPERIENCE_TYPE_FIGHT_CATAPULT`. */
 export const CATAPULT_FIGHT_TRACK = 76;

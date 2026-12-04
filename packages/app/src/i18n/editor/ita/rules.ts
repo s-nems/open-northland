@@ -543,6 +543,7 @@ export const rules = {
       count: 'quanti',
       hitpoints: 'punti di salute',
       scalePct: 'dimensione in percentuale',
+      fightPoints: 'punti di esperienza in combattimento',
       into: 'gruppo',
       except: 'gruppo risparmiato',
       tally: 'chi si conta',
@@ -884,6 +885,8 @@ export const rules = {
       healPeopleInArea: "cura tutti nell'area {area}",
       setPeopleHitpoints: 'imposta i punti di salute del gruppo {people} a {hitpoints} e curali del tutto',
       setPeopleScale: 'imposta la dimensione del gruppo {people} al {scalePct}%',
+      setPeopleFightExperience:
+        "imposta l'esperienza in combattimento del gruppo {people} a {fightPoints} punti",
       withdrawTribute: 'ritira il tributo {tribute}',
       setScreenMarker: {
         place: 'metti il segnalino {marker} nel punto {point}',
@@ -1200,6 +1203,7 @@ export const rules = {
         equipPeople: 'equipaggia arma equipaggiamento armatura pozione amuleto idromele scarpe',
         setPeopleHitpoints: 'salute vita punti hp resistenza',
         setPeopleScale: 'dimensione altezza statura scala gigante nano',
+        setPeopleFightExperience: 'esperienza combattimento veterano addestramento xp',
         spawnPeople: 'crea guerrieri esercito rinforzi soldati',
         sendGroup: 'marcia attacco vai manda',
         teleportPeople: 'teletrasporto',

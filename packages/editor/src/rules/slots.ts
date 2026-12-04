@@ -1,5 +1,6 @@
 import {
   CAMPAIGN_FILM_SLOTS,
+  FIGHT_EXPERIENCE_FULL,
   HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   INT32_MAX,
   MISSION_GUI_MARKERS,
@@ -285,6 +286,8 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return number(PLACED_HITPOINTS_MIN, PLACED_HITPOINTS_MAX);
     case 'personScale':
       return number(PLACED_SCALE_MIN_PCT, PLACED_SCALE_MAX_PCT);
+    case 'fightPoints':
+      return number(0, FIGHT_EXPERIENCE_FULL);
     case 'casualtyTally':
     case 'removalObjects':
       return { kind: 'reading', field: name, values: LINE_CHOICES[field.value] };

@@ -5,6 +5,7 @@ import {
   ChestType,
   ContentName,
   Count,
+  FightExperiencePoints,
   HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   Int32,
   LOGIC_SOUND_NAMES,
@@ -237,6 +238,8 @@ export const LINE_VALUES = {
   /** A person's drawn size in percent of his look's, the bounds a placed person's takes; full size
    *  gives him his look's own back. */
   personScale: PlacedScalePct,
+  /** Points of a person's fight experience, the bounds a placed person's `fight` track takes. */
+  fightPoints: FightExperiencePoints,
 } satisfies Record<string, z.ZodType>;
 export type LineValue = keyof typeof LINE_VALUES;
 
@@ -613,6 +616,10 @@ const OWN_RESULT_FIELDS = {
   SetHumansScale: [
     { field: 'people', value: 'people', into: 'humanId' },
     { field: 'scalePct', value: 'personScale', into: 'scalePct' },
+  ],
+  SetHumansFightExperience: [
+    { field: 'people', value: 'people', into: 'humanId' },
+    { field: 'fightPoints', value: 'fightPoints', into: 'fightPoints' },
   ],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>

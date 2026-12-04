@@ -139,6 +139,7 @@ export const ACTION_KINDS = {
   EquipHumans: 'equipPeople',
   SetHumansHitpoints: 'setPeopleHitpoints',
   SetHumansScale: 'setPeopleScale',
+  SetHumansFightExperience: 'setPeopleFightExperience',
   CreateTribute: 'openTribute',
   AddTributeGoods: 'addTributeGoods',
   ClearTribute: 'withdrawTribute',

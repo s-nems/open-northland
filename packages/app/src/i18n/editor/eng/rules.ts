@@ -536,6 +536,7 @@ export const rules = {
       count: 'how many',
       hitpoints: 'hit points',
       scalePct: 'size in percent',
+      fightPoints: 'combat experience points',
       into: 'group',
       except: 'spared group',
       tally: 'who is counted',
@@ -860,6 +861,7 @@ export const rules = {
       healPeopleInArea: 'heal everyone in area {area}',
       setPeopleHitpoints: 'set the hit points of group {people} to {hitpoints} and heal them in full',
       setPeopleScale: 'set the size of group {people} to {scalePct}%',
+      setPeopleFightExperience: 'set the combat experience of group {people} to {fightPoints} points',
       withdrawTribute: 'withdraw tribute {tribute}',
       setScreenMarker: {
         place: 'put marker {marker} at point {point}',
@@ -1177,6 +1179,7 @@ export const rules = {
         equipPeople: 'equip arm gear equipment armour weapon potion amulet mead shoes',
         setPeopleHitpoints: 'health life hp toughness',
         setPeopleScale: 'size height growth scale giant dwarf',
+        setPeopleFightExperience: 'experience combat fight veteran training xp',
         spawnPeople: 'warriors army reinforcements soldiers spawn',
         sendGroup: 'march attack go send',
         teleportPeople: 'teleport',

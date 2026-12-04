@@ -2,6 +2,7 @@ import {
   CATAPULT_FIGHT_TRACK,
   type ContentSet,
   DEFAULT_BASE_REPEAT_COUNTER,
+  FIGHT_EXPERIENCE_FULL,
   type HumanJobExperienceType,
   MISSION_BEHAVIOUR,
   PERSONAL_FIGHT_TRACK,
@@ -20,6 +21,9 @@ import type { SystemContext } from '../context.js';
 import { WEAPON_MAIN_TYPE } from '../readviews/combat.js';
 import { declaresNoTrades, isHeroJob, isTraderJob } from '../readviews/index.js';
 import { isCarrierJob, type WorkplaceOperators } from '../stores/index.js';
+
+/** Full fight experience, in points: a map's bounds read it as well. */
+export { FIGHT_EXPERIENCE_FULL };
 
 /**
  * The `(job, good)` experience track a completed work atomic accrues into, or `undefined` when none
@@ -197,8 +201,6 @@ export const FIGHT_EXPERIENCE_TYPE = {
 
 /** The raw XP the catapult bucket gains per landed hit. Original behavior. */
 const CATAPULT_EXPERIENCE_PER_HIT = 1;
-/** Full fight experience: the points the personal counter holds at most. Our rule. */
-export const FIGHT_EXPERIENCE_FULL = 100;
 /** The raw XP the catapult bucket holds at most. Original behavior. */
 const CATAPULT_EXPERIENCE_MAX = 10_000;
 

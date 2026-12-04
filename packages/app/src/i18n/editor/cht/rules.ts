@@ -474,6 +474,7 @@ export const rules = {
       count: '數量',
       hitpoints: '生命值',
       scalePct: '大小百分比',
+      fightPoints: '戰鬥經驗點數',
       into: '群組',
       except: '例外群組',
       tally: '計數對象',
@@ -728,6 +729,7 @@ export const rules = {
       healPeopleInArea: '治療區域 {area} 內的所有人',
       setPeopleHitpoints: '將群組 {people}的生命值設為 {hitpoints}，並完全治癒',
       setPeopleScale: '將群組 {people}的大小設為 {scalePct}%',
+      setPeopleFightExperience: '將群組 {people}的戰鬥經驗設為 {fightPoints} 點',
       withdrawTribute: '撤回貢品 {tribute}',
       setScreenMarker: {
         place: '在點 {point} 放置標記 {marker}',
@@ -1029,6 +1031,7 @@ export const rules = {
         equipPeople: '裝備 武裝 盔甲 護甲 武器 藥水 護符 蜂蜜酒 鞋',
         setPeopleHitpoints: '生命值 生命 血量 hp',
         setPeopleScale: '大小 身高 體型 縮放 巨人',
+        setPeopleFightExperience: '經驗 戰鬥 老兵 訓練 xp',
         spawnPeople: '建立 產生 戰士 軍隊 援軍 士兵',
         sendGroup: '行軍 進攻 攻擊 前往 派遣',
         teleportPeople: '傳送 瞬移',

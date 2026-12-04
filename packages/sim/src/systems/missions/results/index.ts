@@ -11,6 +11,7 @@ import { setScriptedHumansHitpoints, setScriptedHumansScale } from './body.js';
 import { allowCampaignMap, playCampaignVideo } from './campaign.js';
 import { setRandomChest } from './chests.js';
 import { equipScriptedHumans } from './equipment.js';
+import { setScriptedHumansFightExperience } from './experience.js';
 import {
   addGoodsToAnyStock,
   addGoodsToArea,
@@ -251,6 +252,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'SetHumansScale':
       setScriptedHumansScale(pass, result.humanId, result.scalePct);
+      return;
+    case 'SetHumansFightExperience':
+      setScriptedHumansFightExperience(pass, result.humanId, result.fightPoints);
       return;
     case 'RemoveHPsOfHousesInArea':
     case 'RemoveHPsOfHousesInAreaX':

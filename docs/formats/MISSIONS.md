@@ -462,6 +462,7 @@ original script.
 | `EquipHumans` | `equipPeople` | 10, 6 | put a fresh good in each living member's equip-class slot, replacing the old: grown non-heroes get what their trade may wear, heroes only carried goods working without needs, women and children nothing. A carried good takes the first free place or is lost. A weapon is taken up as at a store, so a soldier's class follows. A slotless good reports `missionResultFailed` | sim |
 | `SetHumansHitpoints` | `setPeopleHitpoints` | 10, hit points | give each living grown member a life pool of his own of that many hit points, filled, as a person a map places with them starts; he heals up to it from then on. Babies and children keep their stage's pool | sim |
 | `SetHumansScale` | `setPeopleScale` | 10, percent | draw each living grown member at that size, as a placed person's `scalePct`; 100 gives back his look's own size. Only the look and picking box change. Babies and children keep their stage's size | sim |
+| `SetHumansFightExperience` | `setPeopleFightExperience` | 10, points | set each living member's one fight counter to that many points of the full 100, as a placed person's `fight` experience; 0 takes it away. Heroes keep their own, as a map gives a placed hero none | sim |
 
 Chest categories for 51 and 100 are a bitmask (docs): 1 soldiers, 2 tower, 4 catapult, 8 goods,
 16 buildings, 32 empty (places nothing), 64 potions, 128 amulets, 256 wolves, 512 armours, 1024

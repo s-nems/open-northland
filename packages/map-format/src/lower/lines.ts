@@ -234,6 +234,7 @@ function lowerField(
     case 'tint':
     case 'personHitpoints':
     case 'personScale':
+    case 'fightPoints':
       params[first] = value;
       return;
     case 'casualtyTally':
