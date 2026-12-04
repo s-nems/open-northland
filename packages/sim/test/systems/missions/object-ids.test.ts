@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MissionBehaviour,
   MissionObjectId,
+  Person,
   Position,
   Settler,
   seatPassenger,
@@ -44,6 +45,8 @@ function placed(): Simulation {
     missionId: CAMP_ID,
     ...at(2, 2),
   });
+  // The bear comes first, so it holds the squad's lowest entity id: an animal is a settler too.
+  sim.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: BEAR, count: 1, missionId: SQUAD_ID, ...at(12, 6) });
   for (const x of [6, 8]) {
     sim.enqueueSetup({
       kind: 'spawnSettler',
@@ -56,7 +59,6 @@ function placed(): Simulation {
   }
   // An unaddressed settler beside them: no id column, so no component and no group.
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOODCUTTER, tribe: VIKING, ...at(10, 6) });
-  sim.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: BEAR, count: 1, missionId: SQUAD_ID, ...at(12, 6) });
   sim.step();
   return sim;
 }
@@ -84,7 +86,10 @@ describe('mission object ids on placed entities', () => {
 
   it('answers the lowest-id human of a group for a briefing picture, never a house or an animal', () => {
     const sim = placed();
-    const humans = missionObjects(sim.world, SQUAD_ID).filter((e) => sim.world.has(e, Settler));
+    const squad = missionObjects(sim.world, SQUAD_ID);
+    const humans = squad.filter((e) => sim.world.has(e, Person));
+    const [lowest] = squad;
+    expect(lowest !== undefined && sim.world.has(lowest, Settler) && !humans.includes(lowest)).toBe(true);
     expect(sim.missionHuman(SQUAD_ID)).toBe(Math.min(...humans));
     expect(sim.missionHuman(CAMP_ID)).toBeNull(); // only the house carries it
     expect(sim.missionHuman(4242)).toBeNull();
@@ -93,7 +98,7 @@ describe('mission object ids on placed entities', () => {
   it('centres a group on the mean point of its humans or houses alone, rounded toward zero', () => {
     const sim = placed();
     const points = missionObjects(sim.world, SQUAD_ID)
-      .filter((e) => sim.world.has(e, Settler))
+      .filter((e) => sim.world.has(e, Person))
       .map((e) => entityPoint(sim.world, e));
     const [a, b] = points;
     if (a === undefined || b === undefined) throw new Error('the placed squad has no two humans on the map');

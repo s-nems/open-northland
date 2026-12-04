@@ -120,7 +120,7 @@ import {
   type MissionScript,
   type MissionStatus,
   missionCentre,
-  missionObjects,
+  missionHumans,
   missionStatus,
   type OpenTribute,
   openTributes,
@@ -963,10 +963,10 @@ export class Simulation {
     return missionBriefingPage(this.world);
   }
 
-  /** The lowest-id human stamped with mission object `id`, or null when no human carries it: the one
-   *  a briefing picture of that id shows. */
+  /** The lowest-id human mission object `id` names, or null when it names none: the one a briefing
+   *  picture of that id shows. */
   missionHuman(id: number): Entity | null {
-    return missionObjects(this.world, id).find((e) => this.world.has(e, Settler)) ?? null;
+    return missionHumans(this.world, id)[0] ?? null;
   }
 
   /** The mean map point of the `kind` entities stamped with mission object `id`, or null when none
