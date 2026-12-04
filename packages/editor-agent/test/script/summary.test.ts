@@ -164,6 +164,35 @@ describe('the rule summary', () => {
     expect(summary).toMatch(/seat=\S+ \(every player\) \("seat": "every"\)/);
   });
 
+  it('reads a divider as one, and a rule a never condition blocks as never firing', () => {
+    const divider: Rule = {
+      id: 'r8',
+      label: '--- Koniec ---',
+      require: 'all',
+      conditions: [{ kind: 'never' }],
+      actions: [],
+    };
+    const blocked: Rule = {
+      id: 'r9',
+      require: 'all',
+      conditions: [{ kind: 'never' }, { kind: 'seatDefeated', seat: 2 }],
+      actions: [{ kind: 'winMatch', seat: 0 }],
+    };
+    const script = rulesScript();
+    const model = agentModel(
+      ScriptDocument.parse({
+        ...script,
+        folders: [...script.folders, { id: 'f3', rules: [divider, blocked] }],
+      }),
+      { subMaps: false },
+    );
+    const reading = ruleReading(agentPorts(), model, null);
+    expect(ruleSummary(divider, reading)).toBe('r8 [off] "--- Koniec ---": A divider.');
+    expect(ruleLabels(divider, reading)).toBe('r8 [off] "--- Koniec ---": divider');
+    expect(ruleSummary(blocked, reading)).toBe('r9 [off]: Never: winMatch seat=0.');
+    expect(ruleLabels(blocked, reading)).toBe('r9 [off]: never, though judging seatDefeated -> winMatch');
+  });
+
   it('reads a rule as labels: its state, label and the kinds of its lines with their counts', () => {
     const model = agentModel(goldenScript(), { subMaps: false });
     const reading = ruleReading(agentPorts(), model, null);

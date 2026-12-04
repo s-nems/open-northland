@@ -1,6 +1,7 @@
 import type { SubMapId } from '@open-northland/data';
 import { type MapContent, scopeOf } from '@open-northland/editor/model';
 import {
+  dividerTitle,
   firesAtStart,
   GAP,
   referentIn,
@@ -253,11 +254,15 @@ function collapsedRuns(sentence: Sentence, rule: Rule, joiner: string): Sentence
 const NO_ACTIONS = 'nothing (it has no actions yet)';
 const NOTHING: ActionLine = { kind: 'nothing' };
 
-/** The editor's sentence of `rule`; one with conditions and no actions keeps its conditions, which
- *  the editor's own sentence drops. */
+/** Whether `rule` is a divider between rules, as the editor draws it. */
+const isDivider = (rule: Rule, reading: RuleReading): boolean =>
+  dividerTitle(rule, reading.index.situation(rule.id)) !== undefined;
+
+/** The editor's sentence of `rule`; one with conditions and no actions, but a divider, keeps its
+ *  conditions, which the editor's own sentence drops. */
 function sentenceOf(rule: Rule, reading: RuleReading): Sentence {
   const situation = reading.index.situation(rule.id);
-  if (rule.actions.length > 0 || rule.conditions.length === 0)
+  if (rule.actions.length > 0 || rule.conditions.length === 0 || isDivider(rule, reading))
     return ruleSentence(rule, situation, reading.context);
   return ruleSentence({ ...rule, actions: [NOTHING] }, situation, reading.context).map((part) =>
     part.kind === 'line' && part.list === 'actions' ? { kind: 'text', text: NO_ACTIONS } : part,
@@ -360,6 +365,8 @@ function whenText(rule: Rule, reading: RuleReading): string {
 /** `rule` as its labels line: `r3 [off] "label": when tributePaid -> spawnPeople ×16, showInfoText`,
  *  the kinds of its conditions, the pacing folded into its state, and of its actions. */
 export function ruleLabels(rule: Rule, reading: RuleReading): string {
+  if (isDivider(rule, reading))
+    return `${reading.qualified(rule.id)} ${stateText(rule, reading, false)}${labelText(rule)}: divider`;
   const when = whenText(rule, reading);
   const does = rule.actions.length === 0 ? 'nothing' : kindsText(rule.actions);
   return `${reading.qualified(rule.id)} ${stateText(rule, reading, false)}${labelText(rule)}: ${when}${does}`;
