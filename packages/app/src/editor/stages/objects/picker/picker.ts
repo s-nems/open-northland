@@ -91,6 +91,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   const { words, catalogue, kinds } = deps;
   const { categoryOf, rarelyPlaced } = kinds;
   const root = element('div', 'editor-objects__picker');
+  const lifetime = new AbortController();
   /** What the chips show: every category or one. */
   let filter: CategoryFilter = 'plants';
   /** The chip a search's first letter left for „Wszystko”, which an emptied search gives back; null while
@@ -156,7 +157,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     ...categoryChips,
   ];
   chips.append(...chipOf.map(({ chip }) => chip));
-  layCategoryChips(chips, chipOf.length);
+  layCategoryChips(chips, chipOf.length, lifetime.signal);
   const chipRoving = rovingGrid(chips, (): GridLines => [chipOf.map(({ chip }) => chip)]);
 
   const recentRow = element('div', 'editor-objects__recent');
@@ -314,7 +315,10 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     refresh: () => draw(),
     scrolled: () => tiles.scrolled(),
     scrollTo: (top) => tiles.scrollTo(top),
-    dispose: () => tiles.dispose(),
+    dispose() {
+      lifetime.abort();
+      tiles.dispose();
+    },
   };
   return picker;
 }

@@ -329,10 +329,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     selected: () => selectedCount,
     pickMode: (next) => pickMode(next),
   });
-  const eraseOptions = createEraseOptions(words, (next) => {
-    eraser = { ...eraser, ...next };
-    show();
-  });
+  const eraseOptions = createEraseOptions(
+    words,
+    (next) => {
+      eraser = { ...eraser, ...next };
+      show();
+    },
+    lifetime.signal,
+  );
   root.append(tools.element, block);
   // One answer for every tool whether a node is free for a landscape object; a building's walls come from
   // the world the view shows.

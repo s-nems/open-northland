@@ -5,20 +5,18 @@ import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 
 /** Everything, then each category, in the order of their chips. */
 const FILTERS: readonly CategoryFilter[] = ['all', ...OBJECT_CATEGORIES];
-/** The row lengths a panel of the default width holds, the first that fills every row winning. */
+/** The row lengths a narrow panel holds, the first that fills every row winning. */
 const ROW_LENGTHS = [4, 3] as const;
+/** The fewest rows tried before those: one, then two. */
+const FEWEST_ROWS = [1, 2] as const;
 
-/** Lay `count` category chips in `chips` on a grid whose every row is full: rows of equal cells, and where
- *  no row length divides the chips, a last row whose fewer chips share the row's width. */
-export function layCategoryChips(chips: HTMLElement, count: number): void {
-  const fitting = ROW_LENGTHS.find((length) => count % length === 0);
-  const columns = fitting ?? ROW_LENGTHS[0];
+/** Lay `count` chips in rows of `columns` on a grid whose every row but the last is full: rows of equal
+ *  cells, and a last row of fewer chips sharing the row's width. */
+function layColumns(chips: HTMLElement, count: number, columns: number): void {
   const last = count % columns;
   // Tracks both rows divide: a chip of a full row spans `last` of them, one of the last row `columns`.
   const tracks = last === 0 ? columns : columns * last;
-  chips.classList.add('editor-objects__categories');
   chips.style.setProperty('--editor-chip-tracks', String(tracks));
-  chips.style.setProperty('--editor-chip-count', String(count));
   const firstOfLast = count - last;
   for (const [at, chip] of [...chips.children].entries())
     if (chip instanceof HTMLElement)
@@ -26,6 +24,46 @@ export function layCategoryChips(chips: HTMLElement, count: number): void {
         '--editor-chip-span',
         String(tracks / (at >= firstOfLast && last > 0 ? last : columns)),
       );
+}
+
+/** Lay `count` category chips in `chips` on as few rows as show every chip's word on one line: one row,
+ *  else two, else rows of the narrow panel's length, laid again as the panel's width changes until
+ *  `signal` ends. */
+export function layCategoryChips(chips: HTMLElement, count: number, signal: AbortSignal): void {
+  chips.classList.add('editor-objects__categories');
+  const narrow = ROW_LENGTHS.find((length) => count % length === 0) ?? ROW_LENGTHS[0];
+  const words = document.createRange();
+  /** Whether every chip's word, on one line, takes no more than the chip's room inside its padding. */
+  const fits = (): boolean =>
+    [...chips.children].every((chip) => {
+      const style = getComputedStyle(chip);
+      const edges = ['borderLeftWidth', 'paddingLeft', 'paddingRight', 'borderRightWidth'] as const;
+      const room = edges.reduce(
+        (left, edge) => left - parseFloat(style[edge]),
+        chip.getBoundingClientRect().width,
+      );
+      words.selectNodeContents(chip);
+      return words.getBoundingClientRect().width <= room;
+    });
+  const fit = (): void => {
+    // A hidden row has no width to measure; it is laid again once it shows.
+    if (chips.clientWidth === 0) return;
+    // Each try lays the words on one line, where a word too long for its chip reaches past its room.
+    chips.style.setProperty('--editor-chip-wrap', 'nowrap');
+    const columns =
+      FEWEST_ROWS.map((rows) => Math.ceil(count / rows)).find((tried) => {
+        layColumns(chips, count, tried);
+        return fits();
+      }) ?? narrow;
+    chips.style.removeProperty('--editor-chip-wrap');
+    layColumns(chips, count, columns);
+  };
+  layColumns(chips, count, narrow);
+  const observer = new ResizeObserver(fit);
+  observer.observe(chips);
+  // The words are measured again in the interface's own font once it has loaded.
+  void document.fonts.ready.then(fit);
+  signal.addEventListener('abort', () => observer.disconnect(), { once: true });
 }
 
 /** The words of a row of category chips: its caption, and the chip for everything with its tooltip. */
@@ -43,11 +81,12 @@ export interface CategoryChips {
 }
 
 /** A caption and one chip for everything and one per category of the Objects stage, a toolbar the arrows
- *  walk; a click chooses its filter. */
+ *  walk; a click chooses its filter. The chips follow the panel's width until `signal` ends. */
 export function createCategoryChips(
   words: EditorMessages['objects'],
   own: CategoryChipWords,
   choose: (filter: CategoryFilter) => void,
+  signal: AbortSignal,
 ): CategoryChips {
   const caption = element('span', 'editor-objects__caption');
   write(caption, own.caption);
@@ -62,7 +101,7 @@ export function createCategoryChips(
     return { filter, chip };
   });
   chips.append(...chipOf.map(({ chip }) => chip));
-  layCategoryChips(chips, chipOf.length);
+  layCategoryChips(chips, chipOf.length, signal);
   const roving = rovingGrid(chips, (): GridLines => [chipOf.map(({ chip }) => chip)]);
   return {
     parts: [caption, chips],

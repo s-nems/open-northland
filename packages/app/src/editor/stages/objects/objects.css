@@ -69,8 +69,8 @@
 .on-hud.editor .editor-objects__chip[data-empty]:not([aria-pressed="true"]) {
   opacity: 0.5;
 }
-/* The category chips (picker/category-chips.ts) fill a grid whose every row is full, each chip spanning
-   its share of the tracks; a panel wide enough takes them on one row. */
+/* The category chips (picker/category-chips.ts) fill a grid whose every row but the last is full, each
+   chip spanning its share of the tracks, on as few rows as hold every word on one line. */
 .on-hud .editor-objects__chips.editor-objects__categories {
   display: grid;
   grid-template-columns: repeat(var(--editor-chip-tracks), minmax(0, 1fr));
@@ -78,14 +78,6 @@
 }
 .on-hud .editor-objects__categories > * {
   grid-column: span var(--editor-chip-span, 1);
-}
-@container editor-panel (min-width: 760px) {
-  .on-hud .editor-objects__chips.editor-objects__categories {
-    grid-template-columns: repeat(var(--editor-chip-count), minmax(0, 1fr));
-  }
-  .on-hud .editor-objects__categories > * {
-    grid-column: span 1;
-  }
 }
 .on-hud.editor .editor-objects__categories > .on-button {
   display: flex;
@@ -96,7 +88,8 @@
   padding: 2px 4px;
   line-height: 1.15;
   text-align: center;
-  white-space: normal;
+  /* nowrap while picker/category-chips.ts measures whether every word fits its chip */
+  white-space: var(--editor-chip-wrap, normal);
   overflow-wrap: anywhere;
   hyphens: auto;
 }

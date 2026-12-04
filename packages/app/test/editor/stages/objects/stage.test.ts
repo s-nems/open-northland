@@ -106,7 +106,8 @@ const WATER_NODE = { col: 4, row: 0 };
 /** jsdom lays nothing out, so it has no scrolling into view. */
 const scrollIntoView = Element.prototype.scrollIntoView;
 
-/** jsdom has no popovers, which the find list opens as, and no modal dialogs, which a question opens. */
+/** jsdom has no popovers, which the find list opens as, no modal dialogs, which a question opens, and
+ *  no layout or fonts, which the category chips are laid by. */
 const popoverProto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
 const dialogProto = HTMLDialogElement.prototype as Partial<Pick<HTMLDialogElement, 'showModal' | 'close'>>;
 
@@ -122,6 +123,14 @@ beforeEach(() => {
       disconnect(): void {}
     },
   );
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      disconnect(): void {}
+    },
+  );
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise(() => {}) } });
 });
 afterEach(() => {
   vi.restoreAllMocks();

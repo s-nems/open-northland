@@ -18,12 +18,14 @@ export interface EraseOptionsPanel {
 export function createEraseOptions(
   words: EditorMessages['objects'],
   onChange: (next: Partial<EraserOptions>) => void,
+  signal: AbortSignal,
 ): EraseOptionsPanel {
   const root = element('div', 'editor-objects__eraser');
   const chips = createCategoryChips(
     words,
     { caption: words.eraser.filter, all: words.eraser.all, allTip: words.eraser.allTip },
     (filter) => onChange({ filter }),
+    signal,
   );
   const size = createSlider(words.eraser.size, words.eraser.sizeTip, BRUSH_SIZE, (value) =>
     onChange({ size: value }),
