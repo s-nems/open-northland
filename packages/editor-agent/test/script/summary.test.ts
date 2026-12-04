@@ -122,6 +122,32 @@ describe('the rule summary', () => {
     expect(summary).toContain('then setStance from=0 to=1 stance=enemy. Once.');
   });
 
+  it('names the bits of a mask no trait names as the JSON writes them, with what is known of them', () => {
+    const rule: Rule = {
+      id: 'r9',
+      require: 'all',
+      conditions: [],
+      actions: [
+        {
+          kind: 'spawnPeople',
+          seat: 1,
+          tribe: 'viking',
+          job: 'carrier',
+          point: 'p1',
+          people: 'g3',
+          behavior: ['passive', 'bit10', 'bit12'],
+          count: 1,
+        },
+      ],
+    };
+    const model = agentModel(goldenScript(), { subMaps: false });
+    const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
+    expect(summary).toContain(
+      'bit10, bit12 (no trait name: the game keeps it as written, what it does is not known)',
+    );
+    expect(summary).not.toContain('5120');
+  });
+
   it('gives the stored value after a number the sentence counts otherwise, and after a named seat', () => {
     const rule: Rule = {
       id: 'r8',

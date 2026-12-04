@@ -28,4 +28,5 @@ export {
   unfoldRule,
   type WrittenRule,
 } from './unfold.js';
+export { agentVocabulary, UNNAMED_BITS_NOTE, unnamedBitsText } from './vocabulary.js';
 export { boxCoversWholeMap, coversWholeMap, WHOLE_MAP } from './whole-map.js';

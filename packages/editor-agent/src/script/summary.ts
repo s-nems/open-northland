@@ -29,6 +29,7 @@ import type { AgentPorts } from '../ports/index.js';
 import { qualifiedId } from '../session/index.js';
 import { type AgentRepeat, foldedRepeat } from './agent-rule.js';
 import { agentNames, englishPlural } from './names.js';
+import { agentVocabulary, unnamedBitsText } from './vocabulary.js';
 import { coversWholeMap, WHOLE_MAP } from './whole-map.js';
 
 /** What the sentences of one scope's rules are written with, made once per call. */
@@ -49,7 +50,7 @@ export function ruleReading(
   const documents = scopeOf(map, scope);
   const index = scriptIndex(documents);
   const context: SentenceContext = {
-    vocabulary: ports.words.vocabulary,
+    vocabulary: agentVocabulary(ports.words.vocabulary),
     names: agentNames(map, scope, index),
     plural: englishPlural,
     checkSeconds: ports.content.checkSeconds,
@@ -85,9 +86,17 @@ function lineOf(rule: Rule, list: 'conditions' | 'actions', index: number): Held
 
 const NUMBERS = /-?\d+(?:\.\d+)?/g;
 
+/** The fields that hold a set of traits by name, which a sentence words otherwise than the JSON. */
+const MASK_VALUES: ReadonlySet<string> = new Set([
+  'personTraits',
+  'animalTraits',
+  'chestContents',
+  'buildingTrait',
+]);
+
 /** A slot's text with the id of what its field names after it, and the stored value after a text that
  *  does not hold it as written: an info line or a level counted from one, a density as a percent, a
- *  sound by its name, a named form ("wild", "untagged") by the number the game keeps for it. Seconds
+ *  sound by its name, traits by their words, a named form ("wild", "untagged") by the number the game keeps for it. Seconds
  *  read as minutes keep their unit. A sub-map's id belongs to the whole map; a seat reads as its number,
  *  and a thing named by its id alone as that id qualified. */
 function withId(text: string, name: string, held: HeldLine, reading: RuleReading): string {
@@ -96,6 +105,7 @@ function withId(text: string, name: string, held: HeldLine, reading: RuleReading
   const stored = storedIn(held.line, field);
   const numbers: readonly string[] = text.match(NUMBERS) ?? [];
   const raw = `${text} (${JSON.stringify(name)}: ${JSON.stringify(stored)})`;
+  if (MASK_VALUES.has(field.value)) return Array.isArray(stored) && stored.length === 0 ? text : raw;
   if (typeof stored === 'number')
     return field.value === 'seconds' || numbers.includes(String(stored)) ? text : raw;
   const named = typeof stored === 'string' && (NAMED_FORMS.has(stored) || SEAT_VALUES.has(field.value));
@@ -258,7 +268,9 @@ function sentenceOf(rule: Rule, reading: RuleReading): Sentence {
  *  alike action lines written once. */
 export function ruleSentenceText(rule: Rule, reading: RuleReading): string {
   const joiner = reading.context.vocabulary.joiners.next;
-  return sentenceText(collapsedRuns(withIds(sentenceOf(rule, reading), rule, reading), rule, joiner));
+  return unnamedBitsText(
+    sentenceText(collapsedRuns(withIds(sentenceOf(rule, reading), rule, reading), rule, joiner)),
+  );
 }
 
 /** The sentence of `held` alone, as its line reads in `rule`, with the ids of the things it names. */
@@ -268,7 +280,7 @@ export function lineSentenceText(rule: Rule, held: SlotLine, reading: RuleReadin
       ? { ...rule, conditions: [held.line], actions: [] }
       : { ...rule, conditions: [], actions: [held.line] };
   const part = withIds(sentenceOf(lone, reading), lone, reading).find((each) => each.kind === 'line');
-  return part?.kind === 'line' ? sentenceText(part.parts) : held.line.kind;
+  return part?.kind === 'line' ? unnamedBitsText(sentenceText(part.parts)) : held.line.kind;
 }
 
 function repeatWords(repeat: AgentRepeat): readonly string[] {

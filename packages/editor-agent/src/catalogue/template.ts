@@ -5,6 +5,7 @@ import type {
   SentenceNames,
   SentencePart,
 } from '@open-northland/editor/rules';
+import { agentVocabulary } from '../script/index.js';
 
 /** The count the English singular form is read for. */
 const ONE = 1;
@@ -30,7 +31,7 @@ const NO_MAP: SentenceNames = {
 /** The context a catalogue template is rendered in: the English words, no map. */
 export function templateContext(vocabulary: RuleVocabulary, checkSeconds: number): SentenceContext {
   return {
-    vocabulary,
+    vocabulary: agentVocabulary(vocabulary),
     names: NO_MAP,
     plural: (count, forms) => (count === ONE ? forms.one : forms.many),
     checkSeconds,

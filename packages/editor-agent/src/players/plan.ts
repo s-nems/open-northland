@@ -21,7 +21,7 @@ import {
   type SignalSlots,
   signalSlots,
 } from '@open-northland/map-format';
-import { etagOf, type RuleReading, wholeMapPlace } from '../script/index.js';
+import { etagOf, type RuleReading, unnamedBitsText, wholeMapPlace } from '../script/index.js';
 import { taskTargetText } from './areas.js';
 
 /** `slot 3`, or `"Gate" (slot 3)` for a named condition: a condition as the agent writes its slot. */
@@ -73,7 +73,7 @@ export function rowSentence(
   const sentence = isPlanCondition(row)
     ? planConditionSentence(row, seat, reading.context, names)
     : planTaskSentence(row, seat, reading.context, names);
-  return sentenceText(withIds(sentence, row, reading));
+  return unnamedBitsText(sentenceText(withIds(sentence, row, reading)));
 }
 
 /** `[1] slot 4 timeSinceStart: <sentence>`: a condition row with its index and slot. */
