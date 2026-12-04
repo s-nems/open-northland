@@ -8,6 +8,7 @@ import {
 } from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
 import {
+  type FolderChoice,
   type GroupChoice,
   type PlaceChoice,
   type RecipeEdit,
@@ -55,7 +56,7 @@ export interface AttackWaves {
  *  first of endless waves that come first at another time, the `n`-th of a set number, and the group
  *  of the armed men of trade `job`. */
 interface WaveNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly wave: string;
   readonly first: string;
   readonly numbered: (n: number) => string;

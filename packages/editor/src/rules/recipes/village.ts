@@ -4,6 +4,7 @@ import type { MapContent } from '../../model/index.js';
 import { type Outcome, oneRule } from './outcome.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import {
+  type FolderChoice,
   type GroupChoice,
   type PlaceChoice,
   type RecipeEdit,
@@ -31,7 +32,7 @@ export interface Takeover {
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
 interface TakeoverNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly rule: string;
   readonly page: string;
 }

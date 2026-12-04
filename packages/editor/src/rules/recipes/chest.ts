@@ -3,7 +3,7 @@ import type { MapContent } from '../../model/index.js';
 import { CHEST_WATCH_RANGE } from '../script/chests.js';
 import { type Outcome, outcomeLines } from './outcome.js';
 import { type Reward, rewardLines } from './rewards.js';
-import { type RecipeEdit, writeRecipe } from './writer.js';
+import { type FolderChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
 /** The contents type of a chest the recipe lays or empties: 21 of the 35 chests standing in the areas the
  *  shipped maps' chest rules watch hold it, and it gives nothing, so the chest hands out only the rule's
@@ -28,7 +28,7 @@ export interface ChestReward {
 /** The names the recipe writes in the author's language: its folder's, its rule's, a new page's, and
  *  the area and the point it makes at the chest. */
 interface ChestNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly rule: string;
   readonly page: string;
   readonly place: string;

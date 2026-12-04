@@ -6,6 +6,7 @@ import { NO_GROUP } from '../catalogue.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import type { Troop } from './waves.js';
 import {
+  type FolderChoice,
   type PageChoice,
   type PlaceChoice,
   type RecipeEdit,
@@ -44,7 +45,7 @@ export interface Reinforcements {
  *  groups of the men and of the ship that carries them, the rules that let them ashore and that see them
  *  arrive, and the area they arrive in. */
 interface ReinforcementNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly rule: string;
   readonly page: string;
   readonly men: string;

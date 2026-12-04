@@ -3,7 +3,7 @@ import type { ActionLine } from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
 import { NO_OUTCOME, oneRule, pageLines } from './outcome.js';
 import { type Trigger, triggerLines } from './trigger.js';
-import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
+import { type FolderChoice, type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
 /** What „Wygrana po celu” asks. */
 interface Victory {
@@ -15,7 +15,7 @@ interface Victory {
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
 interface VictoryNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly rule: string;
   readonly page: string;
 }

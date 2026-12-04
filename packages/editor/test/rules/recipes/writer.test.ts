@@ -9,7 +9,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { commitDocumentEdit, createHistory } from '../../../src/history/index.js';
 import type { MapModel } from '../../../src/model/index.js';
-import { type RecipeWriter, writeRecipe } from '../../../src/rules/recipes/writer.js';
+import { type RecipeRule, type RecipeWriter, writeRecipe } from '../../../src/rules/recipes/writer.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
@@ -124,6 +124,59 @@ describe('a recipe', () => {
     expect(naming((writer) => writer.group({ label: 'Nowa', members: ['u9'] }, 'people'))).toBe('gone');
     expect(naming((writer) => writer.page({ held: 'pg9' }, 'Strona'))).toBe('gone');
     expect(naming((writer) => writer.place({ held: 'p1' }))).toBeNull();
+  });
+
+  it('writes words in each language given and names a text the map holds', () => {
+    const { model } = openWithScript(rulesScript());
+    const made: { text?: string | null; held?: string | null; page?: string | null } = {};
+    const written = writeRecipe(model, null, 'Języki', (writer) => {
+      made.text = writer.text({ pol: 'Przetrwaj', eng: 'Survive' });
+      made.held = writer.text({ held: 't1' });
+      made.page = writer.page({ title: { pol: 'Atak', eng: 'Attack' }, body: 'Wróg nadchodzi.' }, 'Odprawa');
+      const [id] = writer.ruleIds(1) ?? [];
+      if (id === undefined || made.page === null) return [];
+      return [
+        { id, label: 'Języki', active: true, conditions: [], actions: [{ kind: 'switchOffAllRules' }] },
+      ];
+    });
+    expect(written.refused).toBeNull();
+    commitDocumentEdit(model, createHistory(), written.edit);
+    const { texts: document, briefing } = model.main;
+    expect(document.texts[made.text ?? 't0']).toEqual({ pol: 'Przetrwaj', eng: 'Survive' });
+    expect(made.held).toBe('t1');
+    const page = briefing.pages.find((each) => each.id === made.page);
+    const layout = page !== undefined && 'layout' in page ? page.layout : [];
+    expect(layout.map((block) => ('text' in block ? document.texts[block.text] : null))).toEqual([
+      { pol: 'Atak', eng: 'Attack' },
+      { pol: 'Wróg nadchodzi.' },
+    ]);
+  });
+
+  it('writes into a folder the script holds, at its end, named after it, and is refused once it went', () => {
+    const { model } = openWithScript(rulesScript());
+    const rule = (writer: RecipeWriter): RecipeRule[] => {
+      const [id] = writer.ruleIds(1) ?? [];
+      return id === undefined
+        ? []
+        : [{ id, label: 'Dalej', active: true, conditions: [], actions: [{ kind: 'switchOffAllRules' }] }];
+    };
+    const held = model.main.script.folders.find((folder) => folder.id === 'f1');
+    const written = writeRecipe(model, null, { held: 'f1' }, rule);
+    expect(written.folder).toBe('f1');
+    const history = createHistory();
+    commitDocumentEdit(model, history, written.edit);
+    const folders = model.main.script.folders;
+    expect(folders.length).toBe(rulesScript().folders.length);
+    expect(folders[0]?.rules.map((each) => each.id)).toEqual([
+      ...(held?.rules.map((each) => each.id) ?? []),
+      ...written.rules,
+    ]);
+    expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.recipe', params: { name: held?.label } });
+    expect(writeRecipe(model, null, { held: 'f9' }, rule).refused).toBe('gone');
+    expect(
+      writeRecipe(model, null, 'Nowy', (writer) => [writer.text({ held: 't9' })].flatMap(() => rule(writer)))
+        .refused,
+    ).toBe('gone');
   });
 
   it('is refused where it has no rule to write, writing no empty folder', () => {

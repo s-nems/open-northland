@@ -2,7 +2,7 @@ import type { Seat, SubMapId } from '@open-northland/data';
 import type { MapContent } from '../../model/index.js';
 import { type Outcome, outcomeLines } from './outcome.js';
 import { type TributeOffer, tributeOffer } from './tribute.js';
-import { type RecipeEdit, type RecipeRule, writeRecipe } from './writer.js';
+import { type FolderChoice, type RecipeEdit, type RecipeRule, writeRecipe } from './writer.js';
 
 /** What „Spotkanie plemienia” asks. */
 interface Meeting {
@@ -16,7 +16,7 @@ interface Meeting {
 /** The names the recipe writes in the author's language: its folder's, the meeting rule's, a new
  *  page's, and the paid rule's and the new tribute's. */
 interface MeetingNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly rule: string;
   readonly page: string;
   readonly paid: string;

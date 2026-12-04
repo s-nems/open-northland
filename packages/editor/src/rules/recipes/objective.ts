@@ -5,7 +5,15 @@ import { KEEP_GROUPS } from '../catalogue.js';
 import { type Outcome, outcomeLines } from './outcome.js';
 import { type Reward, rewardLines } from './rewards.js';
 import { type Trigger, triggerLines } from './trigger.js';
-import { type PlaceChoice, type RecipeEdit, type RecipeWriter, writeRecipe } from './writer.js';
+import {
+  blankText,
+  type FolderChoice,
+  type PlaceChoice,
+  type RecipeEdit,
+  type RecipeText,
+  type RecipeWriter,
+  writeRecipe,
+} from './writer.js';
 
 /** The trigger kinds an objective may ask for: someone in an area, a tribute paid, a seat out of the
  *  game, a seat met, a group killed. */
@@ -27,9 +35,9 @@ export type Ask =
 /** What „Cel do wykonania” asks. */
 export interface Objective {
   readonly player: Seat;
-  /** The objective's text in the mission objectives, in the map's language; blank for an objective
-   *  the mission objectives do not list. */
-  readonly text: string;
+  /** The objective's text in the mission objectives; blank in the map's language for an objective the
+   *  mission objectives do not list. */
+  readonly text: RecipeText;
   /** Whether the objective waits from the start; otherwise it waits once another rule switches it on,
    *  as „Włącz następny cel” of another recipe does. */
   readonly active: boolean;
@@ -42,7 +50,7 @@ export interface Objective {
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
 interface ObjectiveNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly rule: string;
   readonly page: string;
 }
@@ -90,7 +98,7 @@ export function objective(
     const conditions = askLines(writer, values.player, values.ask);
     const reward = values.reward === null ? [] : rewardLines(writer, values.player, values.reward);
     const after = outcomeLines(writer, { ...values.after, reveal: null }, names.page);
-    const listed = values.text.trim() !== '';
+    const listed = !blankText(values.text, writer.language);
     const goal = listed ? writer.text(values.text) : undefined;
     const [id] = writer.ruleIds(1) ?? [];
     if (conditions === null || reward === null || after === null || goal === null || id === undefined)

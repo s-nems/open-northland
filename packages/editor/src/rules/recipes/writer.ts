@@ -1,4 +1,4 @@
-import type { Language, SubMapId } from '@open-northland/data';
+import { LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
 import {
   ActionLine,
   type AreaId,
@@ -27,7 +27,13 @@ import {
 import type { DocumentEdit, RecordChange } from '../../history/index.js';
 import { freeId, type MapContent, type MapScopeModel, patchStrings, scopeOf } from '../../model/index.js';
 import { addPage, renamePage } from '../../texts/pages.js';
-import { BRIEFING_PARTS, recordsSwap, writeRecord, writtenText } from '../../texts/records.js';
+import {
+  BRIEFING_PARTS,
+  recordsSwap,
+  type TextWords,
+  writeRecord,
+  writtenText,
+} from '../../texts/records.js';
 import { ruleStep } from '../script/edit.js';
 import { joinGroup } from '../script/groups.js';
 import { hasEmptyField } from '../script/references.js';
@@ -77,9 +83,27 @@ export type GroupChoice =
   | { readonly held: GroupId }
   | { readonly label: string; readonly members: readonly UnitId[] };
 
+/** Words a recipe writes into a new text: in the map's language, or in each language given. */
+export type RecipeWords = string | TextWords;
+
+/** A text a recipe's rule names: new words, or a text the map holds. */
+export type RecipeText = RecipeWords | { readonly held: TextId };
+
+/** Where a recipe's rules go: a new folder at the end under a name, or the end of a folder the script
+ *  holds. */
+export type FolderChoice = string | { readonly held: FolderId };
+
+/** Whether `text` writes no words in `language`, as a recipe's form leaves a text it does not want. */
+export function blankText(text: RecipeText, language: Language): boolean {
+  if (typeof text === 'string') return text.trim() === '';
+  return !('held' in text) && (text[language] ?? '').trim() === '';
+}
+
 /** A briefing page a recipe shows: one the map holds, or a new one of the editor's layout with its
- *  title and text in the map's language. */
-export type PageChoice = { readonly held: PageId } | { readonly title: string; readonly body: string };
+ *  title and text. */
+export type PageChoice =
+  | { readonly held: PageId }
+  | { readonly title: RecipeWords; readonly body: RecipeWords };
 
 /** A rule a recipe writes: every condition must hold, or none where `require` says so; `goal` gives it
  *  that text in the mission book, which shows it from the start where it is on then and once a rule
@@ -98,7 +122,7 @@ export interface RecipeRule {
 /** What a recipe writes with: the map as the recipe has changed it so far, and the things it makes,
  *  each null once the map ran out of room for it, which refuses the whole recipe. */
 export interface RecipeWriter {
-  /** The map's language, which every new text is written in. */
+  /** The map's language, which words given as a string are written in. */
   readonly language: Language;
   /** The script with what the recipe made so far. */
   script(): ScriptDocument;
@@ -106,8 +130,9 @@ export interface RecipeWriter {
   /** A group of `kind`; a new one takes a number no group of a kind of `apart` carries either. */
   group(choice: GroupChoice, kind: GroupKind, apart?: readonly GroupKind[]): GroupId | null;
   page(choice: PageChoice, label: string): PageId | null;
-  /** A new text reading `typed`; null for a blank one too, which a recipe's form never sends. */
-  text(typed: string): TextId | null;
+  /** A new text reading `typed`, or a text of the map; null for words blank in the map's language too,
+   *  which a recipe's form never sends. */
+  text(typed: RecipeText): TextId | null;
   tribute(label: string): TributeId | null;
   /** A tribute of the map the recipe's rules name, while the map holds it. */
   heldTribute(id: TributeId): TributeId | null;
@@ -151,10 +176,19 @@ function freeName(rows: readonly { readonly label?: string | undefined }[], labe
   return uniqueLabel(label, new Set(rows.flatMap((row) => (row.label === undefined ? [] : [row.label]))));
 }
 
+/** `words` in each language they are written in, a string in `language`. */
+function wordsOf(words: RecipeWords, language: Language): readonly (readonly [Language, string])[] {
+  if (typeof words === 'string') return [[language, words]];
+  return LANGUAGES.flatMap((each) => {
+    const typed = words[each];
+    return typed === undefined ? [] : [[each, typed] as const];
+  });
+}
+
 /**
- * The rules `write` makes in the main map or sub-map `subMap`, in a new folder at the end named `name`, with
- * the places, groups, pages, texts and tributes it made on the way, as one undo step of the Reguły stage
- * named after the recipe. A recipe writes only rules whose every field is filled; one that would leave a
+ * The rules `write` makes in the main map or sub-map `subMap`, in a new folder at the end named `folder`
+ * or at the end of a folder the script holds, with the places, groups, pages, texts and tributes it made
+ * on the way, as one undo step of the Reguły stage named after the folder. A recipe writes only rules whose every field is filled; one that would leave a
  * field empty is a defect and throws, as does a line the format refuses. Refused, the documents as they were,
  * once the map ran out of ids, slots or room for what the recipe makes, where a thing of the map it names
  * went meanwhile, so no rule names what the map lacks, and where it has no rule to write.
@@ -162,11 +196,12 @@ function freeName(rows: readonly { readonly label?: string | undefined }[], labe
 export function writeRecipe(
   map: MapContent,
   subMap: SubMapId | null,
-  name: string,
+  folder: FolderChoice,
   write: (writer: RecipeWriter) => readonly RecipeRule[],
 ): RecipeEdit {
   const main = scopeOf(map, subMap);
   const language = map.meta.language;
+  const name = folderName(main.script, folder);
   let script = main.script;
   let texts: TextsDocument = main.texts;
   let briefing: BriefingDocument = main.briefing;
@@ -235,18 +270,26 @@ export function writeRecipe(
       for (const swap of renamed.swaps) if (swap.document === 'briefing') briefing = swap.next;
       const page = briefing.pages.find((each) => each.id === made.page);
       const layout = page !== undefined && 'layout' in page ? page.layout : [];
+      const words = { title: wordsOf(choice.title, language), body: wordsOf(choice.body, language) };
       for (const block of layout) {
-        if (block.kind === 'title') record(writeRecord(texts, block.text, language, choice.title));
-        if (block.kind === 'body') record(writeRecord(texts, block.text, language, choice.body));
+        if (block.kind !== 'title' && block.kind !== 'body') continue;
+        for (const [each, typed] of words[block.kind]) record(writeRecord(texts, block.text, each, typed));
       }
       return made.page;
     },
     text(typed) {
       if (refused !== null) return null;
-      const written = writtenText(texts, undefined, language, typed);
+      if (typeof typed !== 'string' && 'held' in typed)
+        return texts.texts[typed.held] === undefined ? refuse('gone') : typed.held;
+      const words = wordsOf(typed, language);
+      const main = words.find(([each]) => each === language)?.[1] ?? '';
+      const written = writtenText(texts, undefined, language, main);
       if (written.refused !== null) return refuse(written.refused);
       record(written.records);
-      return written.id ?? null;
+      const id = written.id;
+      if (id === undefined) return null;
+      for (const [each, other] of words) if (each !== language) record(writeRecord(texts, id, each, other));
+      return id;
     },
     tribute(label) {
       if (refused !== null) return null;
@@ -283,9 +326,9 @@ export function writeRecipe(
   };
   const rules = write(writer);
   if (refused === null && rules.length === 0) refuse('empty');
-  const folder = refused === null ? folderFor(script, name, rules) : null;
-  if (folder === null || 'refused' in folder) {
-    return unchanged(main, name, folder === null ? (refused ?? 'noFreeId') : folder.refused);
+  const placed = refused === null ? folderFor(script, folder, rules) : null;
+  if (placed === null || 'refused' in placed) {
+    return unchanged(main, name, placed === null ? (refused ?? 'noFreeId') : placed.refused);
   }
   return {
     edit: {
@@ -293,12 +336,12 @@ export function writeRecipe(
       subMap,
       step: ruleStep('recipe', { name }),
       swaps: [
-        { document: 'script', subMap, base: main.script, next: folder.script, parts: RECIPE_PARTS },
+        { document: 'script', subMap, base: main.script, next: placed.script, parts: RECIPE_PARTS },
         recordsSwap(subMap, main.texts, records),
         { document: 'briefing', subMap, base: main.briefing, next: briefing, parts: BRIEFING_PARTS },
       ],
     },
-    folder: folder.id,
+    folder: placed.id,
     rules: rules.map((rule) => rule.id),
     refused: null,
   };
@@ -308,19 +351,23 @@ export function writeRecipe(
  *  placed units a new group takes in. */
 const RECIPE_PARTS = ['rules', 'units'] as const;
 
-/** `script` with a new folder `name` at the end holding `rules`, each as the editor writes a rule; or
- *  why there is none. */
+/** The name a recipe's step takes: its new folder's, or the label of the folder it writes into. */
+function folderName(script: ScriptDocument, folder: FolderChoice): string {
+  if (typeof folder === 'string') return folder;
+  return script.folders.find((each) => each.id === folder.held)?.label ?? folder.held;
+}
+
+/** `script` with `rules` at the end of the folder `folder` chooses, a new one at the end or one it holds,
+ *  each as the editor writes a rule; or why there is none. */
 function folderFor(
   script: ScriptDocument,
-  name: string,
+  folder: FolderChoice,
   rules: readonly RecipeRule[],
-): { readonly script: ScriptDocument; readonly id: FolderId } | { readonly refused: ThingRefusal } {
-  if (script.folders.length >= MAX_LIST_ENTRIES) return { refused: 'listFull' };
-  const added = addFolder(script, script.folders.length);
-  if (added.folder === null) return { refused: added.refused ?? 'noFreeId' };
-  const id = added.folder;
-  let next = setFolderLabel(added.script, id, clipText(name, MAX_LABEL_CHARS)).script;
-  const at = next.folders.length - 1;
+): { readonly script: ScriptDocument; readonly id: FolderId } | { readonly refused: RecipeRefusal } {
+  const target = typeof folder === 'string' ? newFolder(script, folder) : heldFolder(script, folder.held);
+  if ('refused' in target) return target;
+  const { id, at } = target;
+  let next = target.script;
   const folders = next.folders.map((folder, index) =>
     index === at ? { ...folder, rules: rules.reduce(addTo, folder.rules) } : folder,
   );
@@ -335,6 +382,32 @@ function folderFor(
     }
   }
   return { script: next, id };
+}
+
+/** `script` with a new folder `name` at the end, and its id and index; or why there is none. */
+function newFolder(
+  script: ScriptDocument,
+  name: string,
+):
+  | { readonly script: ScriptDocument; readonly id: FolderId; readonly at: number }
+  | { readonly refused: ThingRefusal } {
+  if (script.folders.length >= MAX_LIST_ENTRIES) return { refused: 'listFull' };
+  const added = addFolder(script, script.folders.length);
+  if (added.folder === null) return { refused: added.refused ?? 'noFreeId' };
+  const id = added.folder;
+  const next = setFolderLabel(added.script, id, clipText(name, MAX_LABEL_CHARS)).script;
+  return { script: next, id, at: next.folders.length - 1 };
+}
+
+/** Folder `id` of `script` and its index; gone where the script no longer holds it. */
+function heldFolder(
+  script: ScriptDocument,
+  id: FolderId,
+):
+  | { readonly script: ScriptDocument; readonly id: FolderId; readonly at: number }
+  | { readonly refused: 'gone' } {
+  const at = script.folders.findIndex((each) => each.id === id);
+  return at < 0 ? { refused: 'gone' } : { script, id, at };
 }
 
 /** `rules` with `rule` at the end, checked: every line the format takes, no field left empty. */

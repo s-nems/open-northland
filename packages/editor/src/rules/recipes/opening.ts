@@ -1,20 +1,27 @@
 import type { SubMapId } from '@open-northland/data';
 import type { MapContent } from '../../model/index.js';
 import { type Outcome, outcomeLines } from './outcome.js';
-import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
+import {
+  blankText,
+  type FolderChoice,
+  type PageChoice,
+  type RecipeEdit,
+  type RecipeText,
+  writeRecipe,
+} from './writer.js';
 
 /** What „Odprawa na start” asks. */
 interface OpeningBriefing {
   readonly page: PageChoice;
   /** The main objective the mission objectives list until the match is won; blank for none. */
-  readonly objective: string;
+  readonly objective: RecipeText;
   /** An area or the whole map revealed at the start, and the first objective switched on and shown. */
   readonly after: Omit<Outcome, 'page'>;
 }
 
 /** The names the recipe writes, in the author's language: its folder's, its rule's and a new page's. */
 interface OpeningNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly rule: string;
   readonly page: string;
 }
@@ -35,7 +42,7 @@ export function openingBriefing(
     const page = writer.page(values.page, names.page);
     const after = outcomeLines(writer, { ...values.after, page: null }, names.page);
     const ids = writer.ruleIds(1);
-    const goal = values.objective.trim() === '' ? undefined : writer.text(values.objective);
+    const goal = blankText(values.objective, writer.language) ? undefined : writer.text(values.objective);
     const [id] = ids ?? [];
     if (page === null || after === null || id === undefined || goal === null) return [];
     return [

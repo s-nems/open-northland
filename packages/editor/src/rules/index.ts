@@ -111,12 +111,16 @@ export { type Taken, takeOver } from './recipes/village.js';
 export { attackWaves, MAX_WAVES, MIN_WAVE_SECONDS, type Troop, type WavePace } from './recipes/waves.js';
 export { LIGHT_MOODS, type LightMood, type Sky, weatherChange } from './recipes/weather.js';
 export {
+  blankText,
+  type FolderChoice,
   type GroupChoice,
   heldPlace,
   madePlace,
   type PageChoice,
   type PlaceChoice,
   type RecipeEdit,
+  type RecipeText,
+  type RecipeWords,
 } from './recipes/writer.js';
 export { blankGoal, blankResult } from './script/blank.js';
 export {

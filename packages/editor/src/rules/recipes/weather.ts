@@ -6,6 +6,7 @@ import { NO_TINT } from '../../terrain/tint-stroke.js';
 import { RANGE_MAX } from '../slots.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import {
+  type FolderChoice,
   type PlaceChoice,
   type RecipeEdit,
   type RecipeRule,
@@ -47,7 +48,7 @@ export interface WeatherChange {
 /** The names the recipe writes in the author's language: its folder's, the change's and the return's
  *  rules, and the places that cover the whole map. */
 interface WeatherNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly rule: string;
   readonly back: string;
   readonly wholeMap: string;

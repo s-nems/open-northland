@@ -2,7 +2,13 @@ import type { Seat, SubMapId } from '@open-northland/data';
 import type { ActionLine } from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
 import { NO_OUTCOME, oneRule, pageLines } from './outcome.js';
-import { type GroupChoice, type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
+import {
+  type FolderChoice,
+  type GroupChoice,
+  type PageChoice,
+  type RecipeEdit,
+  writeRecipe,
+} from './writer.js';
 
 /** What „Porażka po śmierci postaci” asks. */
 interface DefeatOnDeath {
@@ -15,7 +21,7 @@ interface DefeatOnDeath {
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
 interface DefeatNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly rule: string;
   readonly page: string;
 }

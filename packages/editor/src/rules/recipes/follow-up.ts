@@ -2,7 +2,7 @@ import type { SubMapId } from '@open-northland/data';
 import type { MapContent } from '../../model/index.js';
 import { type Outcome, oneRule } from './outcome.js';
 import { type Trigger, triggerLines } from './trigger.js';
-import { type RecipeEdit, writeRecipe } from './writer.js';
+import { type FolderChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
 /** What a recipe of one event and what follows it asks: „Gracz pokonany”, „Zabij grupę” and
  *  „Wiadomość po czasie”. */
@@ -14,7 +14,7 @@ export interface FollowUp {
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
 interface FollowUpNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly rule: string;
   readonly page: string;
 }

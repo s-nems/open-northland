@@ -4,7 +4,14 @@ import type { ActionLine, RuleId, TextId, TributeId } from '@open-northland/map-
 import type { MapContent } from '../../model/index.js';
 import { type Reward, rewardLines } from './rewards.js';
 import { type Trigger, triggerLines } from './trigger.js';
-import { type RecipeEdit, type RecipeRule, type RecipeWriter, writeRecipe } from './writer.js';
+import {
+  type FolderChoice,
+  type RecipeEdit,
+  type RecipeRule,
+  type RecipeText,
+  type RecipeWriter,
+  writeRecipe,
+} from './writer.js';
 
 /** A good the price asks for, and how many of it. */
 export interface PriceGood {
@@ -13,12 +20,12 @@ export interface PriceGood {
 }
 
 /** A tribute offered for a reward: who pays and in whose row of the payer's diplomacy window it
- *  stands, its description in the map's language, its price and the reward, and whether it opens again
+ *  stands, its description, its price and the reward, and whether it opens again
  *  after each payment. */
 export interface TributeOffer {
   readonly buyer: Seat;
   readonly seller: Seat;
-  readonly text: string;
+  readonly text: RecipeText;
   readonly price: readonly PriceGood[];
   readonly reward: Reward;
   readonly repeat: boolean;
@@ -32,7 +39,7 @@ export interface TributeReward extends TributeOffer {
 /** The names the recipe writes in the author's language: its folder's, the opening rule's, the paid
  *  rule's and the new tribute's. */
 interface TributeNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly opening: string;
   readonly paid: string;
   readonly tribute: string;

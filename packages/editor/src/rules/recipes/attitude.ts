@@ -5,7 +5,7 @@ import type { Stance } from '../../players/relations.js';
 import { shortcutLines } from '../script/shortcuts.js';
 import { NO_OUTCOME, oneRule } from './outcome.js';
 import { type Trigger, triggerLines } from './trigger.js';
-import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
+import { type FolderChoice, type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
 /** What „Zmiana stosunku” asks. */
 interface AttitudeChange {
@@ -21,7 +21,7 @@ interface AttitudeChange {
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
 interface AttitudeNames {
-  readonly folder: string;
+  readonly folder: FolderChoice;
   readonly rule: string;
   readonly page: string;
 }
