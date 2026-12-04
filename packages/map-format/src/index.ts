@@ -297,6 +297,7 @@ export {
   mapDocumentWarnings,
   mapStageRefusals,
   outsideCopyRefusal,
+  readMapDocuments,
   type StageRefusals,
   validateMap,
 } from './validate/validate.js';

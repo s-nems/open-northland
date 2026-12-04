@@ -68,13 +68,30 @@ export function validateMap(
   content: MapContentNames,
   steps: readonly FormatStep[] = FORMAT_STEPS,
 ): MapValidation {
-  const unreadable = (stage: ValidationStage, refusals: Findings<MapRefusal>): MapValidation => ({
-    ok: false,
+  const map = readMapDocuments(files, steps);
+  if ('stage' in map) return { ok: false, ...map, map: null, ...NO_WARNINGS };
+
+  const named = currentNames(map, content.aliases);
+  const warnings = warningsOf(named, content);
+  const [refused] = refusingStages(named, files.assets, content);
+  return refused === undefined
+    ? { ok: true, map: named, ...warnings }
+    : { ok: false, map: named, ...refused, ...warnings };
+}
+
+/**
+ * A map's documents as their schemas parse them, a map of an older format lifted by `steps` first:
+ * the stages of {@link validateMap} up to the shape stage, which read no content names, or the
+ * refusals of the first that refuses. Never throws.
+ */
+export function readMapDocuments(
+  files: MapFiles,
+  steps: readonly FormatStep[] = FORMAT_STEPS,
+): MapDocuments | StageRefusals {
+  const unreadable = (stage: ValidationStage, refusals: Findings<MapRefusal>): StageRefusals => ({
     stage,
     refusals: refusals.listed,
     omitted: refusals.omitted,
-    map: null,
-    ...NO_WARNINGS,
   });
   const newer = newerMapRefusals(files);
   if (!newer.empty) return unreadable('version', newer);
@@ -85,14 +102,7 @@ export function validateMap(
   const read = readDocuments(lifted, files.copy);
   if (read instanceof Findings) return unreadable('parse', read);
   const map = parseShapes(read);
-  if (map instanceof Findings) return unreadable('shape', map);
-
-  const named = currentNames(map, content.aliases);
-  const warnings = warningsOf(named, content);
-  const [refused] = refusingStages(named, files.assets, content);
-  return refused === undefined
-    ? { ok: true, map: named, ...warnings }
-    : { ok: false, map: named, ...refused, ...warnings };
+  return map instanceof Findings ? unreadable('shape', map) : map;
 }
 
 /**
