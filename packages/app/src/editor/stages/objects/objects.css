@@ -121,14 +121,18 @@
   flex-shrink: 0;
   width: var(--editor-min-target);
   min-width: var(--editor-min-target);
+  height: var(--editor-min-target);
   padding: 2px;
   overflow: hidden;
-  font-size: 11px;
 }
-.on-hud .editor-objects__recent-kind img {
+.on-hud .editor-objects__recent-kind :is(img, .editor-objects__blank) {
   width: 28px;
   height: 28px;
   object-fit: contain;
+}
+/* The shoal's fish come in a frame drawn at a tile's 44 px (picker/thumbs.ts), shown at the 28 px above. */
+.on-hud .editor-objects__recent-kind .on-good {
+  zoom: calc(28 / 44);
 }
 /* The search spans the catalogue's width and keeps its own height in the column. */
 .on-hud .editor-objects .editor-objects__search {
@@ -324,6 +328,11 @@
 .on-hud .editor-objects__blank .on-glyph {
   width: 26px;
   height: 26px;
+}
+/* „Ostatnie” shows the mark smaller, in its fixed button. */
+.on-hud .editor-objects__recent-kind .editor-objects__blank .on-glyph {
+  width: 18px;
+  height: 18px;
 }
 .on-hud .editor-objects__tile:focus-visible {
   outline: 2px solid #fff6de;

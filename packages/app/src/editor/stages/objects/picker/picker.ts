@@ -1,4 +1,5 @@
 import type { CategoryFilter, ObjectCategory } from '@open-northland/editor/objects';
+import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { pictureSlot } from '../../../../hud/dom/static-picture.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -173,8 +174,9 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     setTip(control, label);
     const image = pictureSlot();
     control.append(image);
+    // A kind without a picture shows the catalogue tile's mark, so every button keeps one size.
     void kinds.look.paint(entry, image).then((drawn) => {
-      if (!drawn) write(control, label);
+      if (!drawn) image.replaceWith(element('span', 'editor-objects__blank', GLYPH.star));
     });
     control.addEventListener('click', () => {
       deps.onChoose(entry, true);
