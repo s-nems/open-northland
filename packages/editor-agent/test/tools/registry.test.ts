@@ -54,6 +54,11 @@ describe('the tool registry', () => {
     }
   });
 
+  it('lists schemas every client takes: one type per schema, never a list of them', () => {
+    for (const { name, inputSchema } of toolListing())
+      expect(listedTypeLists(inputSchema, name), name).toEqual([]);
+  });
+
   it('costs a session a bounded number of characters before its first call', () => {
     const sizes = AGENT_TOOLS.map((tool) => `${tool.name} ${listed(tool)}`).join(', ');
     const total = AGENT_TOOLS.reduce((sum, tool) => sum + listed(tool), SERVER_INSTRUCTIONS.length);
@@ -92,6 +97,16 @@ describe('the tool registry', () => {
     expect(SERVER_INSTRUCTIONS).toContain('6. You cannot save');
   });
 });
+
+/** Where in `schema` a `type` lists several types, which some clients and model providers refuse. */
+function listedTypeLists(schema: unknown, path: string): string[] {
+  if (Array.isArray(schema)) return schema.flatMap((each, at) => listedTypeLists(each, `${path}[${at}]`));
+  if (typeof schema !== 'object' || schema === null) return [];
+  return Object.entries(schema).flatMap(([key, value]) => [
+    ...(key === 'type' && Array.isArray(value) ? [`${path}.type`] : []),
+    ...listedTypeLists(value, `${path}.${key}`),
+  ]);
+}
 
 /** Every key, enum value and constant of a JSON schema: the argument names and values a call may
  *  write. */

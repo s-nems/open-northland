@@ -62,7 +62,14 @@ export function trimmedSchema(schema: Readonly<Record<string, unknown>>): Readon
     ([key, value]) =>
       key !== '$schema' && !((key === 'maximum' || key === 'minimum') && UNBOUNDED.has(value)),
   );
-  return Object.fromEntries(kept.map(([key, value]) => [key, trimmed(value)]));
+  return Object.fromEntries(kept.map(([key, value]) => portable(key, trimmed(value))));
+}
+
+/** A schema entry as every client takes it: a list of types, which some clients and model providers
+ *  refuse, written as an `anyOf` of one type each. */
+function portable(key: string, value: unknown): [string, unknown] {
+  if (key !== 'type' || !Array.isArray(value)) return [key, value];
+  return ['anyOf', value.map((type) => ({ type }))];
 }
 
 export interface Node {

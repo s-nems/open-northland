@@ -41,15 +41,10 @@ export const AnchorArg = z.union([
 ]);
 export type AnchorWritten = z.infer<typeof AnchorArg>;
 
-/** How a client lists an anchor: its forms in words, short where a tool takes several anchors. */
+/** How a client lists an anchor: by the word alone, short where a tool takes several anchors; the
+ *  tool's description gives its forms. A string or an object, it takes no single type. */
 export const ANCHOR_FORMS: ReadonlyMap<z.ZodType, Record<string, unknown>> = new Map([
-  [
-    AnchorArg,
-    {
-      anyOf: [{ type: 'string' }, { type: 'object' }],
-      description: 'an anchor',
-    },
-  ],
+  [AnchorArg, { description: 'an anchor' }],
 ]);
 
 const PLACE_KINDS: ReadonlySet<ThingKind> = new Set(['point', 'area', 'square']);
