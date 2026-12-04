@@ -25,7 +25,7 @@ import {
   type TributeId,
   untaggedKind,
 } from '@open-northland/map-format';
-import { button, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { shownLabel } from '../../../reading/names.js';
@@ -33,6 +33,7 @@ import type { SlotEditing } from '../../../rule-lines/editing.js';
 import { type MapPickDeps, pickMembers, pickPlace } from '../../../rule-lines/map-picks.js';
 import { openNameDialog } from '../../../rule-lines/name-dialog.js';
 import { refusalText } from '../../../rule-lines/thing-refusal.js';
+import { THING_GLYPH } from '../kind-glyphs.js';
 import type { SlotMenuDeps } from './menu.js';
 
 /** What a new thing's dialog says: its title, the name it proposes and its confirming button. */
@@ -68,6 +69,35 @@ export const wide = (text: string, run: () => void, primary = false): HTMLButton
   control.addEventListener('click', run);
   return control;
 };
+
+/** `caption` over short buttons, one per kind of group in `kinds`: its glyph and its `short` name,
+ *  its `full` name as its tip and accessible name. */
+function kindRow(
+  caption: string,
+  kinds: readonly Group['kind'][],
+  short: Readonly<Record<Group['kind'], { readonly title: string }>>,
+  full: Readonly<Record<Group['kind'], string>>,
+  run: (kind: Group['kind']) => () => void,
+): HTMLElement {
+  const root = element('div', 'editor-slot-menu__kinds');
+  const label = element('span', 'editor-slot-menu__label');
+  write(label, caption);
+  const row = element('div', 'editor-slot-menu__kind-row');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', caption);
+  for (const kind of kinds) {
+    const control = button('on-button editor-slot-menu__kind', THING_GLYPH[kind]);
+    const name = element('span', '');
+    write(name, short[kind].title);
+    control.append(name);
+    control.setAttribute('aria-label', full[kind]);
+    setTip(control, full[kind]);
+    control.addEventListener('click', run(kind));
+    row.append(control);
+  }
+  root.append(label, row);
+  return root;
+}
 
 /**
  * Below a slot's list: „Wskaż na mapie” a new place or the members of the group
@@ -205,16 +235,19 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
       }
       case 'group': {
         const held = typeof value === 'string' ? reading.names.group(value) : undefined;
-        // A slot of several kinds of group makes a new group of each, named by the kind it makes.
-        const newGroup = pick.groups.map((kind) => {
+        const several = pick.groups.length > 1;
+        const makeGroup = (kind: Group['kind']) => () => {
           const kin = scope.script.groups.filter((each) => each.kind === kind);
           const proposed = freeLabel(kin, (number) => formatMessage(slots.groupProposed, { number }));
-          const title = pick.groups.length > 1 ? slots.newGroups[kind] : slots.newGroup;
+          const title = several ? slots.newGroups[kind] : slots.newGroup;
           const texts = { title, subtitle: slots.groupSubtitle, proposed, confirm: slots.addGroup };
-          return wide(title, () =>
-            askName(editing, texts, kin, (script, name) => addGroup(script, kind, name)),
-          );
-        });
+          askName(editing, texts, kin, (script, name) => addGroup(script, kind, name));
+        };
+        // A slot of several kinds of group makes a new group of each: one short button per kind under
+        // „Nowa grupa”, each named in full for its tip and a screen reader.
+        const newGroup = several
+          ? [kindRow(slots.newGroup, pick.groups, words.rules.groups.sections, slots.newGroups, makeGroup)]
+          : pick.groups.map((kind) => wide(slots.newGroup, makeGroup(kind)));
         // The hint speaks of the kind held, or of the one kind the slot takes.
         const [only, ...others] = pick.groups;
         const untagged = typeof value === 'string' ? untaggedKind(value) : undefined;

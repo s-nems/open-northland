@@ -200,8 +200,9 @@ describe('a slot of the opened rule', () => {
     const { model, history } = await openRulesStage();
     click(ruleRow(3));
     click(control('actions:0:slot:group'));
-    // A line that sends people or vehicles offers a new group of either.
-    expect(buttonNamed('Nowa grupa wehikułów').textContent).toBe('Nowa grupa wehikułów');
+    // A line that sends people or vehicles offers a new group of either: a short button each, named
+    // in full for its tip and a screen reader.
+    expect(buttonNamed('Nowa grupa wehikułów').textContent).toBe('Wehikuły');
     click(buttonNamed('Nowa grupa ludzi'));
     const field = document.querySelector<HTMLInputElement>('dialog input');
     // One people group stands already, under a name of its own.

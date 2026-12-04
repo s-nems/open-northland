@@ -175,6 +175,34 @@
 .on-hud .editor-slot-menu__wide {
   width: 100%;
 }
+/* A new group of each kind a slot takes: short buttons two to a line under their caption, where four
+   long ones stood. */
+.on-hud .editor-slot-menu__kinds {
+  display: grid;
+  gap: 4px;
+}
+.on-hud .editor-slot-menu__kind-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.on-hud .editor-slot-menu__kind {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+.on-hud .editor-slot-menu__kind > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-slot-menu__kind .on-glyph {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
 .on-hud .editor-name-dialog__field {
   display: grid;
   gap: 6px;
