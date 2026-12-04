@@ -473,6 +473,7 @@ export const rules = {
       waits: 'La aspettano:',
     },
     hiddenBy: 'La nascondono dagli obiettivi:',
+    planOn: 'La attiva il piano del computer di:',
     noLinks: "Nessun'altra regola rimanda a questa.",
     skippedRule: '{rule} (esclusa)',
     uses: 'Usa:',

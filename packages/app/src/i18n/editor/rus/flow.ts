@@ -61,6 +61,8 @@ export const flow = {
       spawnPeople: 'подкрепления',
       setStance: 'настрой',
       disband: 'роспуск',
+      setParts: 'переключение',
+      switchOnRule: 'включение правила',
     },
     more: '+{count}',
     moreTip: 'Показать остальное',

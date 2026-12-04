@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MapModules } from '../../map-modules/schema.js';
 import type { MissionGoal, MissionResult } from '../../missions/opcodes.js';
+import { COUNTER_COMPARISONS } from '../../missions/params.js';
 import { Provenance } from '../record.js';
 import { MapText } from './strings.js';
 
@@ -250,6 +251,10 @@ export const MAP_AI_NO_CAP = 0;
 /** The priority of a task that never runs. */
 export const MAP_AI_INACTIVE_PRIORITY = 0;
 
+/** The casualty tallies an `onCasualties` condition reads: the player's people who died, its soldiers
+ *  who died, the people it killed. */
+export const MAP_AI_CASUALTY_TALLIES = ['humansDied', 'soldiersDied', 'humansKilled'] as const;
+
 const mapPoint = z.number().int();
 const slot = z.number().int().nonnegative().lt(MAP_AI_CONDITION_SLOTS);
 /** A condition slot reference on a task or an `OnConditions` line: a slot, or one of the loader's
@@ -336,6 +341,59 @@ export const MapAiCondition = z.discriminatedUnion('kind', [
     activeTicks: z.number().int(),
     inactiveTicks: z.number().int(),
   }),
+  // Conditions of our own, which no `AI_SetCondition_*` line of the original gives.
+  /** `victim` was struck by `attacker`: the attacked-by mark, which never clears. */
+  z.strictObject({
+    kind: z.literal('onPlayerAttacked'),
+    slot,
+    victim: z.number().int(),
+    attacker: z.number().int(),
+  }),
+  /** `player`'s own stock of `good` (a `GOOD_TYPE_*` code) reaches `amount`, as `GoodsGlobal` counts it. */
+  z.strictObject({
+    kind: z.literal('onGoods'),
+    slot,
+    sticky: z.boolean(),
+    player: z.number().int(),
+    good: z.number().int(),
+    amount: z.number().int().nonnegative(),
+  }),
+  /** `player`'s people reach `count`, as `Population` counts them. */
+  z.strictObject({
+    kind: z.literal('onPopulation'),
+    slot,
+    sticky: z.boolean(),
+    player: z.number().int(),
+    count: z.number().int(),
+  }),
+  /** `player`'s casualty tally since the map's start reaches `count`. */
+  z.strictObject({
+    kind: z.literal('onCasualties'),
+    slot,
+    sticky: z.boolean(),
+    player: z.number().int(),
+    tally: z.enum(MAP_AI_CASUALTY_TALLIES),
+    count: z.number().int().nonnegative(),
+  }),
+  /** The script counter at index `counter` compares to `value` as `comparison` asks. */
+  z.strictObject({
+    kind: z.literal('onCounter'),
+    slot,
+    sticky: z.boolean(),
+    counter: z.number().int().nonnegative(),
+    comparison: z.enum(COUNTER_COMPARISONS),
+    value: z.number().int(),
+  }),
+  /** The seat's soldiers inside the range number at least `ownPct` percent of the enemy soldiers there. */
+  z.strictObject({
+    kind: z.literal('onForceInRange'),
+    slot,
+    sticky: z.boolean(),
+    x: mapPoint,
+    y: mapPoint,
+    range: z.number().int().nonnegative(),
+    ownPct: z.number().int().positive(),
+  }),
 ]);
 export type MapAiCondition = z.infer<typeof MapAiCondition>;
 
@@ -386,6 +444,22 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     state: z.number().int(),
   }),
   z.strictObject({ kind: z.literal('selfDestroyPlayer'), condition: conditionRef }),
+  // Tasks of our own, which act each time their condition turns on; priority 0 never runs.
+  /** Turns the listed computer player modules on or off. */
+  z.strictObject({
+    kind: z.literal('setComputerModules'),
+    priority: z.number().int(),
+    condition: conditionRef,
+    modules: z.array(ComputerModuleId),
+    enabled: z.boolean(),
+  }),
+  /** Switches the mission at index `mission` of the script on. */
+  z.strictObject({
+    kind: z.literal('activateMission'),
+    priority: z.number().int(),
+    condition: conditionRef,
+    mission: z.number().int().nonnegative(),
+  }),
 ]);
 export type MapAiTask = z.infer<typeof MapAiTask>;
 

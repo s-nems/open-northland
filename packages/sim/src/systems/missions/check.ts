@@ -234,7 +234,7 @@ function goalHolds(
     case 'GoodsInHouses':
       return goodsInHousesHolds(pass, op.objectId, op.good, op.amount);
     case 'GoodsGlobal':
-      return goodsGlobalHolds(pass, op.player, op.good, op.amount);
+      return goodsGlobalHolds(pass.world, pass.ctx, op.player, op.good, op.amount);
     case 'NumberOfGoodsInArea':
       return goodsInAreaHolds(pass, op);
     case 'NumberOfGoodsInHousesInArea':

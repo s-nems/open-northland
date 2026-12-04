@@ -1,25 +1,30 @@
 import {
+  COUNTER_COMPARISONS,
   type ComputerModuleId,
   ContentName,
   Count,
+  Int32,
   MAP_AI_COMBINED_CONDITIONS,
   MAX_SCHEDULE_SECONDS,
   Seat,
   Stance,
 } from '@open-northland/data';
 import { z } from 'zod';
-import { someSetOf } from '../canonical.js';
+import { boundedSetOf, someSetOf } from '../canonical.js';
 import {
   AreaId,
   ConditionId,
   ConditionRef,
+  CounterId,
   idNumber,
   Label,
   PeopleGroupId,
   PointId,
+  RuleId,
   SignalId,
   seatOr,
 } from '../ids.js';
+import { CASUALTY_TALLIES } from './lines.js';
 
 /** The loader's two fixed answers a task or a combined condition may name in place of a slot. */
 export const AI_ALWAYS_REFERENCE = 100000;
@@ -51,6 +56,10 @@ const COMPUTER_SWITCHES = [
 ] as const satisfies readonly ComputerModuleId[];
 export const ComputerSwitch = z.enum(COMPUTER_SWITCHES);
 export type ComputerSwitch = z.infer<typeof ComputerSwitch>;
+const switchOrder = (part: ComputerSwitch): number => ComputerSwitch.options.indexOf(part);
+
+/** The largest share a `forceInArea` condition asks of the enemy soldiers, in percent: ten to one. */
+export const FORCE_RATIO_MAX_PCT = 1000;
 
 /** A condition of the seat, or the loader's fixed answers. Unfilled while null. */
 const AiRef = z.union([ConditionRef, z.enum(['always', 'never'])]).nullable();
@@ -142,10 +151,57 @@ export const AiCondition = z.discriminatedUnion('kind', [
     onSeconds: PlanSeconds,
     offSeconds: PlanSeconds,
   }),
+  /** Holds once a unit of `attacker` struck a person of `victim`: the mark never clears, so it is
+   *  always sticky. */
+  z.strictObject({ ...identified, kind: z.literal('seatAttacked'), victim: Seat, attacker: Seat }),
+  z.strictObject({
+    ...identified,
+    kind: z.literal('goodsAmount'),
+    sticky: flag,
+    seat: Seat,
+    good: ContentName,
+    amount: Count,
+  }),
+  z.strictObject({
+    ...identified,
+    kind: z.literal('inhabitantCount'),
+    sticky: flag,
+    seat: Seat,
+    count: Count.min(1),
+  }),
+  /** Holds while `seat`'s tally since map start reaches `count`. */
+  z.strictObject({
+    ...identified,
+    kind: z.literal('casualtyCount'),
+    sticky: flag,
+    seat: Seat,
+    tally: z.enum(CASUALTY_TALLIES),
+    count: Count,
+  }),
+  z.strictObject({
+    ...identified,
+    kind: z.literal('counterIs'),
+    sticky: flag,
+    /** Unfilled while null. */
+    counter: CounterId.nullable(),
+    comparison: z.enum(COUNTER_COMPARISONS),
+    value: Int32,
+  }),
+  /** Holds while the plan's own soldiers in `area` number at least `atLeastPct` percent of the enemy
+   *  soldiers there; with no enemy soldier there it holds. */
+  z.strictObject({
+    ...identified,
+    kind: z.literal('forceInArea'),
+    sticky: flag,
+    area: AiArea,
+    atLeastPct: z.number().int().min(1).max(FORCE_RATIO_MAX_PCT),
+  }),
 ]);
 
 /** A task's share beside the other tasks; `inactive` keeps the task from ever running. */
 const weighted = { label, inactive: flag, weight: Count.min(1), condition: AiRef };
+/** A task that acts once each time its condition turns on, and takes no share of soldiers. */
+const switched = { label, inactive: flag, condition: AiRef };
 /** The soldiers a task takes: at least `min` or none, at most `max`; absent `max` sets no cap. */
 const soldiers = { area: AiArea, soldiers: z.strictObject({ min: Count, max: Count.min(1).optional() }) };
 
@@ -175,6 +231,15 @@ export const AiTask = z.discriminatedUnion('kind', [
   /** The seat takes `stance` towards `to`. */
   z.strictObject({ kind: z.literal('setStance'), ...weighted, to: Seat, stance: Stance }),
   z.strictObject({ kind: z.literal('disband'), label, condition: AiRef }),
+  /** Turns `parts` of the seat's computer player on or off each time its condition turns on. */
+  z.strictObject({
+    kind: z.literal('setParts'),
+    ...switched,
+    parts: boundedSetOf(ComputerSwitch, 1, ComputerSwitch.options.length, switchOrder),
+    on: z.boolean(),
+  }),
+  /** Switches `rule` of the map's script on each time its condition turns on. Unfilled while null. */
+  z.strictObject({ kind: z.literal('switchOnRule'), ...switched, rule: RuleId.nullable() }),
 ]);
 
 /** The civilian men the plan breeds towards (`target`, absent 80, `FORMAT_AI_UNIT_LIMIT`) and the
@@ -192,7 +257,7 @@ export const ComputerSeat = z.strictObject({
   /** `HAI_Disable`: the game's computer player is off and the plan's tasks alone run. */
   planOnly: flag,
   /** `HAI_Disable<Part>`: the parts of the game's computer player the map switches off. */
-  switchedOff: someSetOf(ComputerSwitch, (part) => ComputerSwitch.options.indexOf(part)),
+  switchedOff: someSetOf(ComputerSwitch, switchOrder),
   civilians: Civilians.optional(),
   /** Where idle soldiers stand. Unfilled while null; absent posts them at the seat's center, or where
    *  the computer's military part posts them while it runs. */
@@ -213,7 +278,11 @@ type ComputerPath = readonly (string | number)[];
  * fixed answers. A signal names one of the script's signals, a group one of its people groups.
  */
 export type ComputerReference =
-  | { readonly path: ComputerPath; readonly names: 'place' | 'condition'; readonly value: string | null }
+  | {
+      readonly path: ComputerPath;
+      readonly names: 'place' | 'condition' | 'counter' | 'rule';
+      readonly value: string | null;
+    }
   | { readonly path: ComputerPath; readonly names: 'group' | 'signal'; readonly value: string };
 
 export function computerReferences(computer: ComputerSeat): ComputerReference[] {
@@ -228,6 +297,8 @@ export function computerReferences(computer: ComputerSeat): ComputerReference[] 
     if (row.kind === 'signalRaised')
       references.push({ path: ['conditions', index, 'signal'], names: 'signal', value: row.signal });
     if (row.kind === 'delayedChange') condition(['conditions', index, 'of'], row.of);
+    if (row.kind === 'counterIs')
+      references.push({ path: ['conditions', index, 'counter'], names: 'counter', value: row.counter });
     if (row.kind !== 'combined') continue;
     for (const [at, ref] of row.conditions.entries()) condition(['conditions', index, 'conditions', at], ref);
   }
@@ -235,6 +306,8 @@ export function computerReferences(computer: ComputerSeat): ComputerReference[] 
     condition(['tasks', index, 'condition'], task.condition);
     if ('area' in task) place(['tasks', index, 'area'], task.area);
     if ('rally' in task) place(['tasks', index, 'rally'], task.rally);
+    if (task.kind === 'switchOnRule')
+      references.push({ path: ['tasks', index, 'rule'], names: 'rule', value: task.rule });
     if (task.kind !== 'spawnPeople') continue;
     place(['tasks', index, 'point'], task.point);
     if (task.into !== NO_GROUP)
@@ -271,6 +344,11 @@ export function computerSeats(
       seats.push(
         { path: [...path, 'seer'], value: condition.seer },
         { path: [...path, 'seen'], value: condition.seen },
+      );
+    } else if (condition.kind === 'seatAttacked') {
+      seats.push(
+        { path: [...path, 'victim'], value: condition.victim },
+        { path: [...path, 'attacker'], value: condition.attacker },
       );
     } else if ('seat' in condition) seats.push({ path: [...path, 'seat'], value: condition.seat });
   }

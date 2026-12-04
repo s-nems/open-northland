@@ -151,6 +151,26 @@ describe('plan sentences', () => {
     expect(task({ ...defend, inactive: true })).toBe('all match: defend area=… min=1 max=any weight=5 +off');
   });
 
+  it('read the kinds of the format’s own: a tally, a comparison, the parts listed, each time it turns true', () => {
+    expect(
+      [
+        { id: 'c1', kind: 'casualtyCount', seat: 0, tally: 'peopleKilled', count: 3 },
+        { id: 'c2', kind: 'counterIs', counter: 'ct1', comparison: 'atMost', value: -2 },
+        { id: 'c3', kind: 'goodsAmount', seat: 1, good: 'wood', amount: 0 },
+      ].map((row) => condition(row as ComputerSeat['conditions'][number])),
+    ).toEqual([
+      'casualties player=0 people killed count=3',
+      'counter="Waves" <= value=-2',
+      'goods player=1 amount=0 good=good:wood',
+    ]);
+    expect(task({ kind: 'setParts', condition: 'c4', parts: ['houseBuild', 'military'], on: false })).toBe(
+      'each time "Gate": parts off building, army',
+    );
+    expect(task({ kind: 'switchOnRule', condition: 'always', rule: 'r1' })).toBe(
+      'at once: rule=#41 "Wave 2"',
+    );
+  });
+
   it("name a signal condition by its signal and number it by the signal's slot", () => {
     const waiting: ComputerSeat = {
       ...plan,

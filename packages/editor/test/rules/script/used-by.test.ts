@@ -66,7 +66,7 @@ import type { Referent } from '../../../src/rules/script/references.js';
 import { addPause, setRepeat, setRequire } from '../../../src/rules/script/repeat.js';
 import { addFolder, addRule, moveRule, setFolderLabel, setRule } from '../../../src/rules/script/rules.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
-import { type ScriptIndex, scriptIndex } from '../../../src/rules/script/used-by.js';
+import { outOfPlay, type ScriptIndex, scriptIndex } from '../../../src/rules/script/used-by.js';
 import { modulesScript } from '../../fixtures/modules.js';
 import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { SIEGE_CELLS, siegeScript } from '../../fixtures/siege.js';
@@ -553,6 +553,35 @@ describe('script index', () => {
     expect(index.situation('r5').switchedOnAgain).toBe(true);
     // r1 is switched on by nothing; r2 is also switched off by r3, which does not count.
     expect(index.situation('r1').switchedOnAgain).toBe(false);
+  });
+
+  it('counts a computer plan that switches a rule on as bringing it into play again', () => {
+    const script = rulesScript();
+    const off = {
+      ...script,
+      folders: script.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map(({ active: _, ...rule }) =>
+          rule.id === 'r1' ? rule : { ...rule, active: true as const },
+        ),
+      })),
+    };
+    const r1 = (current: ScriptDocument) =>
+      current.folders.flatMap((folder) => folder.rules).find((rule) => rule.id === 'r1');
+    const before = r1(off);
+    if (before === undefined) throw new Error('fixture: no r1');
+    expect(outOfPlay(scriptIndex(scope(off)), before)).toBe(true);
+    const [plan] = off.computer;
+    if (plan === undefined) throw new Error('fixture: no computer seat');
+    const switched: ScriptDocument = {
+      ...off,
+      computer: [
+        { ...plan, tasks: [...plan.tasks, { kind: 'switchOnRule', condition: 'always', rule: 'r1' }] },
+      ],
+    };
+    const index = scriptIndex(scope(switched));
+    expect(outOfPlay(index, before)).toBe(false);
+    expect(index.situation('r1').switchedOnAgain).toBe(true);
   });
 
   it('lists the lines of a skipped rule as skipped, which switch nothing on', () => {

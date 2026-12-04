@@ -31,7 +31,7 @@ import { CONDITION_ALWAYS, conditionsBySlot, freshConditionRecord, recheckCondit
 import { familyOrders } from './families.js';
 import { rebuildList, rebuildOrders } from './rebuild.js';
 import { assignSoldiers, clearInvalidTasks, updateSoldierList, workOrders } from './soldiers.js';
-import { activeGroups, freshTaskRecord, recheckTasks } from './tasks.js';
+import { activeGroups, freshTaskRecord, recheckTasks, runSwitchedTasks } from './tasks.js';
 import { holdTownGoods, townStaffingOrders } from './town.js';
 import { wallList, wallRebuildOrders } from './walls.js';
 
@@ -69,6 +69,7 @@ export const mapAiSystem: System = (world, ctx) => {
     // A recheck rebuilds the Attack bands in their attacking state.
     program.groups = [];
   }
+  const switched = runSwitchedTasks(world, ctx, seat, defs, program.tasks, program.conditions);
   const groups = activeGroups(defs, program.tasks);
   let raiderList: readonly Raider[] | null = null;
   const raiders = (): readonly Raider[] => (raiderList ??= seatRaiders(world, ctx, terrain, seat));
@@ -81,7 +82,7 @@ export const mapAiSystem: System = (world, ctx) => {
   const previous = new Map(program.soldiers.map((record) => [record.entity, record.task]));
   clearInvalidTasks(defs, groups, program.soldiers);
   const defaultPosition = autonomous ? null : program.defaultPosition;
-  const commands = [...catapults.commands];
+  const commands = [...switched, ...catapults.commands];
   if (recheck || turn % 2 === 0) {
     commands.push(
       ...assignSoldiers(world, ctx, defs, groups, program.soldiers, program.groups, defaultPosition),

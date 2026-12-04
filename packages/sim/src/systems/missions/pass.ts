@@ -1,4 +1,10 @@
-import type { MissionRecord } from '../../components/index.js';
+import {
+  type MissionRecord,
+  missionClock,
+  missionRecords,
+  missionStateExists,
+  writeMissionState,
+} from '../../components/index.js';
 import type { SubMissionTransition } from '../../core/events.js';
 import type { World } from '../../ecs/world.js';
 import type { NodeId } from '../../nav/terrain/index.js';
@@ -52,9 +58,40 @@ export function reportUnhandled(pass: MissionPass, mission: number, line: never)
 export function setMissionActive(pass: MissionPass, index: number, active: boolean): void {
   const record = pass.records[index];
   if (record === undefined || record.active === active) return;
-  record.active = active;
-  if (!active) return;
-  record.activationClock = pass.clock;
-  const goals = pass.script.missions[index]?.goals ?? [];
-  record.tallyBaselines = tallyBaselines(pass.world, goals);
+  if (active) activate(pass.world, pass.script, index, record, pass.clock);
+  else record.active = false;
+}
+
+/**
+ * Switch mission `index` on from outside a pass, as a computer seat's plan does, recording the activation
+ * as {@link setMissionActive} records it, at the script clock of `ctx.tick`. The mission system runs
+ * before the systems that call this, so the first pass after this tick judges it. False while the script
+ * has not loaded, so the caller can ask again; true once done, also for a mission already on or an index
+ * the script lacks.
+ */
+export function switchOnMissionOutsidePass(world: World, ctx: SystemContext, index: number): boolean {
+  const script = ctx.missions;
+  if (script === undefined || !missionStateExists(world)) return false;
+  const held = missionRecords(world)[index];
+  if (held === undefined || held.active) return true;
+  const clock = missionClock(world, ctx.tick);
+  writeMissionState(world, (records) => {
+    const record = records[index];
+    if (record !== undefined) activate(world, script, index, record, clock);
+  });
+  return true;
+}
+
+/** Switch `record` on at `clock`, the epoch its `TimeGone` goals count from, with the tallies its
+ *  casualty goals count since activation from. */
+function activate(
+  world: World,
+  script: MissionScript,
+  index: number,
+  record: MissionRecord,
+  clock: number,
+): void {
+  record.active = true;
+  record.activationClock = clock;
+  record.tallyBaselines = tallyBaselines(world, script.missions[index]?.goals ?? []);
 }

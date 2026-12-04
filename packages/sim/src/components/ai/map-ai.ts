@@ -21,7 +21,8 @@ export interface MapAiConditionRecord {
 
 /** One task's live state, indexed like the script's task list. */
 export interface MapAiTaskRecord {
-  /** A one-shot task that has run, or a repeating one told to run once. */
+  /** A one-shot task that has run, or a repeating one told to run once; a task acting on its
+   *  condition's switch on that has acted for the condition's current holding. */
   done: boolean;
   /** The task's priority while its condition holds, 0 while it does not. */
   priority: number;

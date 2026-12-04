@@ -28,9 +28,11 @@ import {
   AI_REQUIRES,
   AiCondition,
   AiTask,
+  CASUALTY_TALLIES,
   ComputerSeat,
   ComputerSwitch,
   type ConditionId,
+  FORCE_RATIO_MAX_PCT,
   GROUP_ID_PREFIXES,
   type MapContentNames,
 } from '@open-northland/map-format';
@@ -128,6 +130,18 @@ const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
   tribe: { type: 'tribe', key: valueKey('tribe') },
   job: { type: 'job', key: valueKey('job') },
   into: { type: `people group id "${GROUP_ID_PREFIXES.people}<n>"|"none"` },
+  victim: SEAT,
+  attacker: SEAT,
+  good: { type: 'good', key: valueKey('good') },
+  amount: { type: 'count', key: valueKey('count') },
+  tally: { type: quoted(CASUALTY_TALLIES), key: valueKey('casualtyTally') },
+  counter: { type: 'counter', key: valueKey('counter') },
+  comparison: { type: 'counterComparison', key: valueKey('counterComparison') },
+  value: { type: 'counterValue', key: valueKey('counterValue') },
+  atLeastPct: { type: `1..${FORCE_RATIO_MAX_PCT}` },
+  parts: { type: `[${quoted(ComputerSwitch.options)}, ...] each once, at least one` },
+  on: { type: 'true|false' },
+  rule: { type: 'rule', key: valueKey('rule') },
 };
 /** Fields of a seat's whole plan. */
 const SEAT_FIELDS: { readonly [field: string]: PlanField } = {
@@ -207,6 +221,7 @@ function addValue(row: PlanCondition | PlanTask): Readonly<Record<string, unknow
   if ('condition' in row && row.condition === null) out.condition = ALWAYS_REF;
   if (row.kind === 'delayedChange' && row.of === null) out.of = EXAMPLE_NAME;
   if (row.kind === 'combined') out.conditions = row.conditions.map((ref) => ref ?? ALWAYS_REF);
+  if (row.kind === 'switchOnRule' && row.rule === null) out.rule = EXAMPLE_RULE;
   return out;
 }
 
@@ -219,6 +234,8 @@ const EXAMPLE_NAME = '$enemyNear';
 /** The id a blank condition is made with, which an example leaves out. */
 const BLANK_ID: ConditionId = 'c1';
 const EXAMPLE_SIGNAL = 'sg2';
+const EXAMPLE_COUNTER = 'ct1';
+const EXAMPLE_RULE = 'r1';
 
 const PLAN_NAMES: PlanNames = {
   condition: () => undefined,
@@ -234,6 +251,10 @@ const TASK_RUNS: Readonly<Record<TaskKind, string>> = {
   spawnPeople: `Spawns its count at each check where some plan condition turned on or off while its own holds, every ${PLAN_CHECK_SECONDS} s at most; once: true spawns only the first time. A timerCycle on for 10 s with nothing else changing spawns once per window.`,
   setStance: 'Runs at the first check its condition holds, and never again.',
   disband: 'Runs at the first check its condition holds, and never again.',
+  setParts:
+    "Turns its parts of the seat's computer player on (on: true) or off at each check where its condition turned true; of two such tasks acting at one check the later in the list has the last word. The switch is saved with the game and overrides switchedOff; under planOnly or disabled no part runs.",
+  switchOnRule:
+    'Switches its rule on at each check where its condition turned true, recording the activation as a rule switching it on does; the rule is judged from the next rule check on.',
 };
 
 function rowNotes(row: PlanCondition | PlanTask): string[] {
@@ -244,6 +265,13 @@ function rowNotes(row: PlanCondition | PlanTask): string[] {
       'Without houseType it counts any building.',
       'The game judges area conditions less often than others.',
     ];
+  if (row.kind === 'forceInArea')
+    return [
+      "Holds while the plan's own soldiers in the area number at least atLeastPct percent of the soldiers there of the seats it holds as enemies; with no enemy soldier there it holds.",
+      'The game judges area conditions less often than others.',
+    ];
+  if (row.kind === 'seatAttacked') return ['Once a blow of the attacker hurt the victim it stays true.'];
+  if (row.kind === 'casualtyCount') return ["Counts from the map's start."];
   if (row.kind === 'delayedChange')
     return [
       `of names a condition of the plan: its id, or the "as" $name an earlier add_condition of the batch gives.`,
@@ -266,7 +294,9 @@ export function planEntries(context: SentenceContext, names: MapContentNames): r
     other: OTHER_SEAT,
     tribe: String(values.tribe),
     job: String(values.job),
+    good: String(values.good),
     signal: EXAMPLE_SIGNAL,
+    counter: EXAMPLE_COUNTER,
   };
   const entry = (
     row: PlanCondition | PlanTask,

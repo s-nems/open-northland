@@ -6877,6 +6877,189 @@
                   },
                   "required": ["id", "kind", "delaySeconds", "onSeconds", "offSeconds"],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "seatAttacked"
+                    },
+                    "victim": {
+                      "$ref": "#/$defs/Seat"
+                    },
+                    "attacker": {
+                      "$ref": "#/$defs/Seat"
+                    }
+                  },
+                  "required": ["id", "kind", "victim", "attacker"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "goodsAmount"
+                    },
+                    "sticky": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "seat": {
+                      "$ref": "#/$defs/Seat"
+                    },
+                    "good": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "amount": {
+                      "$ref": "#/$defs/Count"
+                    }
+                  },
+                  "required": ["id", "kind", "seat", "good", "amount"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "inhabitantCount"
+                    },
+                    "sticky": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "seat": {
+                      "$ref": "#/$defs/Seat"
+                    },
+                    "count": {
+                      "$ref": "#/$defs/Amount"
+                    }
+                  },
+                  "required": ["id", "kind", "seat", "count"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "casualtyCount"
+                    },
+                    "sticky": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "seat": {
+                      "$ref": "#/$defs/Seat"
+                    },
+                    "tally": {
+                      "$ref": "#/$defs/line.casualtyTally"
+                    },
+                    "count": {
+                      "$ref": "#/$defs/Count"
+                    }
+                  },
+                  "required": ["id", "kind", "seat", "tally", "count"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "counterIs"
+                    },
+                    "sticky": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "counter": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/CounterId"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "comparison": {
+                      "$ref": "#/$defs/line.counterComparison"
+                    },
+                    "value": {
+                      "$ref": "#/$defs/Int32"
+                    }
+                  },
+                  "required": ["id", "kind", "counter", "comparison", "value"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "forceInArea"
+                    },
+                    "sticky": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "area": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/AreaId"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "atLeastPct": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000
+                    }
+                  },
+                  "required": ["id", "kind", "area", "atLeastPct"],
+                  "additionalProperties": false
                 }
               ]
             },
@@ -7172,6 +7355,103 @@
                     }
                   },
                   "required": ["kind", "condition"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "setParts"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "inactive": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "condition": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/ConditionRef"
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["always", "never"]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "parts": {
+                      "minItems": 1,
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "collectResources", "guideBuild", "homeExpansion", "houseBuild", "military",
+                          "roadBuild"
+                        ]
+                      }
+                    },
+                    "on": {
+                      "$ref": "#/$defs/line.flag"
+                    }
+                  },
+                  "required": ["kind", "condition", "parts", "on"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "switchOnRule"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "inactive": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "condition": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/ConditionRef"
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["always", "never"]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "rule": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/RuleId"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["kind", "condition", "rule"],
                   "additionalProperties": false
                 }
               ]
@@ -8533,6 +8813,9 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 300
+    },
+    "line.flag": {
+      "type": "boolean"
     },
     "line.hitpointUnit": {
       "type": "string",

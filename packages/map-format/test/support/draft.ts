@@ -55,6 +55,8 @@ const script = {
         { id: 'c1', kind: 'someoneInArea', area: null, seat: 'others' },
         { id: 'c2', kind: 'buildingInArea', area: null, seat: 'others' },
         { id: 'c3', kind: 'delayedChange', of: null, delaySeconds: 0 },
+        { id: 'c4', kind: 'counterIs', counter: null, comparison: 'atLeast', value: 1 },
+        { id: 'c5', kind: 'forceInArea', area: null, atLeastPct: 100 },
       ],
       tasks: [
         { kind: 'defend', weight: 1, condition: null, area: null, soldiers: { min: 0 } },
@@ -78,6 +80,8 @@ const script = {
           count: 1,
         },
         { kind: 'disband', condition: null },
+        { kind: 'switchOnRule', condition: null, rule: null },
+        { kind: 'setParts', condition: null, parts: ['military'], on: true },
       ],
     },
   ],

@@ -835,6 +835,9 @@ MISSIONS.md's goal and result tables give.
     is laid on among nodes of one distance is free to change.
 27. **`showNotice`** shows its notice in the middle of the screen once, to its seat or every seat, as a
     map module's notice; a save keeps no notice.
+28. **A computer plan's `switchOnRule`** switches its rule on outside a pass, on the tick the plan acts:
+    its activation (clause 7) is the clock of that tick, a since-activation tally counts from then
+    (clause 20), and the first pass after that tick judges it. A rule already on restarts nothing.
 
 ### Computer seats
 
@@ -851,7 +854,7 @@ A computer seat is the plan its computer player runs beside its own play (`scrip
 
 Each switch promises what the computer player stops doing while neither `disabled` nor `planOnly` is
 set; a new part falls under a switch or gets a new one, on by default. `houseUpgrade` gates nothing
-and has no switch.
+and has no switch. A `setParts` task turns switches on or off during the match, over `switchedOff`.
 
 | Switch | While off |
 | --- | --- |
@@ -865,16 +868,18 @@ and has no switch.
 - Times are seconds, 0..360000; lowering writes ticks, 12 a second. Lowering writes `combined.require`
   as `all` 1, `any` 2, `not` 3, `either` 4; `attack.orders` as `MILITARY_MODE_*` in listed
   order from 0; an absent `houseType` as 0.
-- Unfilled or pointing at a deleted place or condition, a task's `condition`, `area`, `rally`,
-  `point`, a `combined` entry, a delay's `of`, a condition's `area` or `idleArea` is `null`, refused
-  at "References".
+- Unfilled or pointing at a deleted place, condition, counter or rule, a task's `condition`, `area`,
+  `rally`, `point` or `rule`, a `combined` entry, a delay's `of`, a condition's `area` or `counter`, or
+  `idleArea` is `null`, refused at "References".
 - A condition has an `id` `c<n>`, unique per seat; `n` is the slot the game addresses it by. `sticky:
   true` keeps it held once it held. A condition reference (`AiRef`) holds a condition's id, the signal
   a `signalRaised` condition of the seat waits for, `'always'` or `'never'`.
-- Always sticky: `always`, `timeSinceStart`, `seatDiedOut`. Never: `signalRaised`, `timerCycle`.
-- A kind named like a rule kind names its fields alike. `always` and `stanceIs` read as the rule
-  kinds do; `seatMet` and `soldierCount` read differently (below); the `spawnPeople` and `setStance`
-  tasks act for the plan's own seat, `spawnPeople` placing people with no `behavior`.
+- Always sticky: `always`, `timeSinceStart`, `seatDiedOut`, `seatAttacked` (the attacked-by mark
+  never clears). Never: `signalRaised`, `timerCycle`.
+- A kind named like a rule kind names its fields alike. `always`, `stanceIs`, `seatAttacked`,
+  `goodsAmount`, `inhabitantCount` (`count` ≥ 1) and `counterIs` read as the rule kinds do;
+  `seatMet`, `soldierCount` and `casualtyCount` read differently (below); the `spawnPeople` and
+  `setStance` tasks act for the plan's own seat, `spawnPeople` placing people with no `behavior`.
   `timeSinceStart` counts from map start.
 
 Conditions whose meaning the names do not give:
@@ -888,10 +893,13 @@ Conditions whose meaning the names do not give:
 | `seatDiedOut` | once `seat` has no person left, women and children included. The rule kind `seatDefeated` reads the match's defeat instead |
 | `soldierCount` | while `seat` fields at least `count` (≥ 1) soldiers, heroes among them |
 | `seatMet` | once `seer` has met `seen` under fog of war; never for a seat itself or with fog off, where the rule kind holds at once |
+| `casualtyCount` | while `seat`'s `tally` (`peopleLost`, `soldiersLost`, `peopleKilled`) since map start reaches `count`; it has no `since` |
+| `forceInArea` | while the plan's own soldiers in `area` number at least `atLeastPct` (1..1000) percent of the soldiers there of the seats it stands as an enemy to, heroes among both; with no such soldier there it holds, also with none of its own |
 | `signalRaised` | while its `signal` is raised, from the start with `raisedAtStart`. It has no `id`: its signal names it and gives its slot, which counts among the seat's, so a rule's `setSignal` raises it. Deleting a signal deletes these conditions and empties what named them |
 
-A task has a `condition` (AiRef). Every kind except `disband` has a `weight` 1..2147483647 (its share)
-and `inactive: true`, which stops it (lowered as weight 0, `weight` kept). Soldier tasks have
+A task has a `condition` (AiRef). Every kind except `disband`, `setParts` and `switchOnRule` has a
+`weight` 1..2147483647 (its share); every kind except `disband` has `inactive: true`, which stops it
+(lowered as weight 0, `weight` kept). Soldier tasks have
 `soldiers: { min, max? }`: at least `min` or none, at most `max` (absent no cap).
 
 | `kind` | Does while its condition holds |
@@ -900,6 +908,8 @@ and `inactive: true`, which stops it (lowered as weight 0, `weight` kept). Soldi
 | `attack` | gathers soldiers at `rally` and attacks `area`; `orders` (`'none' \| 'attack' \| 'defend' \| 'ignore' \| 'flee'`) is what they are told |
 | `spawnPeople` | places `count` people (at most 500, clause 14) at `point`, in the people group `into` or `'none'`; once with `once`, else repeatedly at the game's pace |
 | `setStance`, `disband` | once |
+| `setParts` | each time its condition turns on: turns `parts` (a set of the switches above, at least one) of the seat's computer player on with `on: true`, else off |
+| `switchOnRule` | each time its condition turns on: switches `rule` on ("Rule semantics" 28) |
 
 ### What a plan promises
 
@@ -912,6 +922,12 @@ condition and task above, read in game time, and on:
   nor the computer player; `planOnly` runs the plan alone.
 - A condition is noticed within 5 seconds of game time, an area condition within a minute.
   `seatDiedOut` never holds within the map's first minute.
+- `setParts` and `switchOnRule` act once per off-to-on change of their condition, at the check that
+  notices it; a condition that holds from the start acts at the first check, and a `switchOnRule` whose
+  condition holds before the rules load acts at the first check after they do. Of two `setParts` acting
+  at one check, the later in the list has the last word. A save keeps the switches as the last
+  `setParts` left them, and whether each of these tasks has acted for its condition's current holding.
+  A `setParts` turning a part on under `planOnly` or `disabled` runs nothing.
 
 Free to change: which soldiers a task takes, share rounding, how soldiers walk, gather and fight, how
 often within those times the plan is judged, the seat's own rebuilding, town and family work, guarding

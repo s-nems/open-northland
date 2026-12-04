@@ -5254,6 +5254,15 @@
           "kind": "disband",
           "label": "Rozejście",
           "condition": "never"
+        },
+        {
+          "kind": "setParts",
+          "inactive": true,
+          "condition": "never",
+          "parts": [
+            "roadBuild"
+          ],
+          "on": false
         }
       ]
     },
@@ -5346,9 +5355,135 @@
           "delaySeconds": 0,
           "onSeconds": 30,
           "offSeconds": 30
+        },
+        {
+          "id": "c13",
+          "label": "Napad",
+          "kind": "seatAttacked",
+          "victim": 2,
+          "attacker": 0
+        },
+        {
+          "id": "c14",
+          "label": "Zapas",
+          "kind": "goodsAmount",
+          "sticky": true,
+          "seat": 2,
+          "good": "timber",
+          "amount": 20
+        },
+        {
+          "id": "c15",
+          "kind": "inhabitantCount",
+          "seat": 2,
+          "count": 30
+        },
+        {
+          "id": "c16",
+          "kind": "casualtyCount",
+          "sticky": true,
+          "seat": 2,
+          "tally": "soldiersLost",
+          "count": 5
+        },
+        {
+          "id": "c17",
+          "kind": "counterIs",
+          "counter": "ct1",
+          "comparison": "atLeast",
+          "value": -3
+        },
+        {
+          "id": "c18",
+          "label": "Przewaga",
+          "kind": "forceInArea",
+          "area": "a1",
+          "atLeastPct": 150
+        },
+        {
+          "id": "c19",
+          "kind": "seatAttacked",
+          "victim": 0,
+          "attacker": 2
+        },
+        {
+          "id": "c20",
+          "kind": "goodsAmount",
+          "seat": 0,
+          "good": "mead",
+          "amount": 0
+        },
+        {
+          "id": "c21",
+          "label": "Ludność",
+          "kind": "inhabitantCount",
+          "sticky": true,
+          "seat": 0,
+          "count": 1
+        },
+        {
+          "id": "c22",
+          "label": "Straty",
+          "kind": "casualtyCount",
+          "seat": 0,
+          "tally": "peopleLost",
+          "count": 0
+        },
+        {
+          "id": "c23",
+          "kind": "casualtyCount",
+          "seat": 0,
+          "tally": "peopleKilled",
+          "count": 12
+        },
+        {
+          "id": "c24",
+          "label": "Fale",
+          "kind": "counterIs",
+          "sticky": true,
+          "counter": "ct2",
+          "comparison": "atMost",
+          "value": 9
+        },
+        {
+          "id": "c25",
+          "kind": "counterIs",
+          "counter": "ct1",
+          "comparison": "equal",
+          "value": 0
+        },
+        {
+          "id": "c26",
+          "kind": "forceInArea",
+          "sticky": true,
+          "area": "a1",
+          "atLeastPct": 1
         }
       ],
-      "tasks": []
+      "tasks": [
+        {
+          "kind": "setParts",
+          "label": "Pobudka",
+          "condition": "c13",
+          "parts": [
+            "houseBuild",
+            "military"
+          ],
+          "on": true
+        },
+        {
+          "kind": "switchOnRule",
+          "label": "Odwet",
+          "condition": "c16",
+          "rule": "r1"
+        },
+        {
+          "kind": "switchOnRule",
+          "inactive": true,
+          "condition": "c26",
+          "rule": "r2"
+        }
+      ]
     }
   ],
   "modules": {

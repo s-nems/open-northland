@@ -1,4 +1,5 @@
 import {
+  type MAP_AI_CASUALTY_TALLIES,
   MAP_AI_INACTIVE_PRIORITY,
   MAP_AI_NO_CAP,
   MAP_AI_TICKS_PER_SECOND,
@@ -21,12 +22,25 @@ import {
   type AiTask,
   type ComputerSeat,
 } from '../script/computer.js';
+import type { CASUALTY_TALLIES } from '../script/lines.js';
 import { type LineScope, placeOf } from './lines.js';
 import type { LoweringNames } from './names.js';
 import { filled, named } from './refusal.js';
 
-type Scope = Pick<LineScope, 'places' | 'groups' | 'signals'>;
+type Scope = Pick<LineScope, 'places' | 'groups' | 'signals' | 'rules' | 'counters'>;
 type AiRef = ConditionRef | 'always' | 'never' | null;
+
+/** The tally a casualty condition reads, by its format name. */
+const TALLIES = {
+  peopleLost: 'humansDied',
+  soldiersLost: 'soldiersDied',
+  peopleKilled: 'humansKilled',
+} as const satisfies Readonly<
+  Record<(typeof CASUALTY_TALLIES)[number], (typeof MAP_AI_CASUALTY_TALLIES)[number]>
+>;
+
+/** The priority a task that acts on its condition's switch on runs with; it takes no share. */
+const SWITCHED_TASK_PRIORITY = 1;
 
 /** A plan time in seconds as the game's ticks. */
 const ticks = (seconds: number): number => seconds * MAP_AI_TICKS_PER_SECOND;
@@ -134,6 +148,45 @@ function lowerCondition(
         inactiveTicks: ticks(offSeconds),
       };
     }
+    case 'seatAttacked':
+      return { kind: 'onPlayerAttacked', slot, victim: condition.victim, attacker: condition.attacker };
+    case 'goodsAmount':
+      return {
+        kind: 'onGoods',
+        slot,
+        sticky,
+        player: condition.seat,
+        good: names.good(condition.good, `${where}.good`),
+        amount: condition.amount,
+      };
+    case 'inhabitantCount':
+      return { kind: 'onPopulation', slot, sticky, player: condition.seat, count: condition.count };
+    case 'casualtyCount':
+      return {
+        kind: 'onCasualties',
+        slot,
+        sticky,
+        player: condition.seat,
+        tally: TALLIES[condition.tally],
+        count: condition.count,
+      };
+    case 'counterIs':
+      return {
+        kind: 'onCounter',
+        slot,
+        sticky,
+        counter: named(scope.counters, filled(condition.counter, `${where}.counter`), `${where}.counter`),
+        comparison: condition.comparison,
+        value: condition.value,
+      };
+    case 'forceInArea':
+      return {
+        kind: 'onForceInRange',
+        slot,
+        sticky,
+        ...areaOf(scope, condition.area, `${where}.area`),
+        ownPct: condition.atLeastPct,
+      };
   }
 }
 
@@ -144,6 +197,13 @@ const priorityOf = (task: { readonly weight: number; readonly inactive?: true | 
 function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: string): MapAiTask {
   const condition = reference(task.condition, `${where}.condition`);
   if (task.kind === 'disband') return { kind: 'selfDestroyPlayer', condition };
+  if (task.kind === 'setParts' || task.kind === 'switchOnRule') {
+    const priority = task.inactive === true ? MAP_AI_INACTIVE_PRIORITY : SWITCHED_TASK_PRIORITY;
+    if (task.kind === 'setParts')
+      return { kind: 'setComputerModules', priority, condition, modules: [...task.parts], enabled: task.on };
+    const rule = named(scope.rules, filled(task.rule, `${where}.rule`), `${where}.rule`);
+    return { kind: 'activateMission', priority, condition, mission: rule };
+  }
   const priority = priorityOf(task);
   switch (task.kind) {
     case 'defend': {

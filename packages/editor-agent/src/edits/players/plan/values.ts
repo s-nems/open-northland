@@ -68,7 +68,10 @@ const PLACE_FIELDS: Readonly<Record<string, string>> = {
 const INTO_FIELD = 'into';
 const NO_GROUP = 'none';
 const SIGNAL_FIELD = 'signal';
-const SEAT_FIELDS = ['seat', 'from', 'to', 'seer', 'seen'] as const;
+/** The script things a field of a plan row names by its own name: a counter condition's counter and the
+ *  rule a task switches on. */
+const THING_FIELDS = { counter: 'counter', rule: 'rule' } as const;
+const SEAT_FIELDS = ['seat', 'from', 'to', 'seer', 'seen', 'victim', 'attacker'] as const;
 /** The seat form of a range condition that counts every seat but the plan's own. */
 const OTHER_SEATS = 'others';
 
@@ -94,6 +97,13 @@ export function resolveRow(
     const written = raw[key];
     if (typeof written !== 'string' || (key === INTO_FIELD && written === NO_GROUP)) continue;
     const target = key === INTO_FIELD ? 'people' : key === SIGNAL_FIELD ? 'signal' : 'place';
+    const resolved = scope.batch.resolve(written, target, [...path, key]);
+    if (resolved.ok) row[key] = resolved.id;
+    else problems.push(resolved.problem);
+  }
+  for (const [key, target] of Object.entries(THING_FIELDS)) {
+    const written = raw[key];
+    if (typeof written !== 'string') continue;
     const resolved = scope.batch.resolve(written, target, [...path, key]);
     if (resolved.ok) row[key] = resolved.id;
     else problems.push(resolved.problem);
@@ -147,6 +157,12 @@ export function rowProblems(row: PlanCondition | PlanTask, path: JsonPath, batch
     const found = batch.missing(group, 'people', [...path, INTO_FIELD], 'people');
     if (found !== null) problems.push(found);
   }
+  for (const [key, target] of Object.entries(THING_FIELDS)) {
+    const id = fields[key];
+    if (typeof id !== 'string') continue;
+    const found = batch.missing(id, target, [...path, key]);
+    if (found !== null) problems.push(found);
+  }
   const signal = fields[SIGNAL_FIELD];
   if (typeof signal === 'string' && batchSignal(batch, signal) === null) {
     const message = `got "${signal}". A signal condition waits for a signal of the scope, or one a create of this batch gives by its $name. Signals: ${signalsText(batch)}.`;
@@ -159,7 +175,7 @@ export function rowProblems(row: PlanCondition | PlanTask, path: JsonPath, batch
     if (found !== null) problems.push(found);
   }
   const { names } = batch.ports.content;
-  const content = (key: string, pool: readonly string[], shown: 'tribe' | 'job' | 'houseType') => {
+  const content = (key: string, pool: readonly string[], shown: 'tribe' | 'job' | 'houseType' | 'good') => {
     const written = fields[key];
     if (written === undefined) return;
     const checked = contentIn(written, pool, shown, [...path, key], batch);
@@ -168,5 +184,6 @@ export function rowProblems(row: PlanCondition | PlanTask, path: JsonPath, batch
   content('tribe', names.tribes, 'tribe');
   content('job', names.jobs, 'job');
   content('houseType', names.buildings, 'houseType');
+  content('good', names.goods, 'good');
   return problems;
 }

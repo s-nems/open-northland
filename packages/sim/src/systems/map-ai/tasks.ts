@@ -1,4 +1,4 @@
-import { type MapAiTask, MISSION_SPAWN_HUMANS } from '@open-northland/data';
+import { MAP_AI_INACTIVE_PRIORITY, type MapAiTask, MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import {
   type DiplomacyState,
   isValidPlayer,
@@ -6,10 +6,13 @@ import {
   type MapAiTaskRecord,
   setDiplomacyStance,
 } from '../../components/index.js';
+import type { PlayerCommand } from '../../core/commands/index.js';
 import type { World } from '../../ecs/world.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { removeSettlerSilently } from '../lifecycle/death.js';
+import { switchOnMissionOutsidePass } from '../missions/pass.js';
+import { setComputerModules } from '../orders/ai.js';
 import { spawnSettler } from '../spawn/index.js';
 import { conditionActive } from './conditions.js';
 
@@ -49,7 +52,7 @@ export function recheckTasks(
 ): void {
   defs.forEach((def, i) => {
     const record = records[i];
-    if (record === undefined) return;
+    if (record === undefined || isSwitchedTask(def)) return;
     if (record.done || !conditionActive(conditions, def.condition)) {
       record.priority = 0;
       return;
@@ -61,6 +64,47 @@ export function recheckTasks(
   });
 }
 
+/** A task of our own that acts each time its condition turns on: {@link runSwitchedTasks} runs it. */
+type SwitchedTask = Extract<MapAiTask, { kind: 'setComputerModules' | 'activateMission' }>;
+
+function isSwitchedTask(def: MapAiTask): def is SwitchedTask {
+  return def.kind === 'setComputerModules' || def.kind === 'activateMission';
+}
+
+/**
+ * Run each task that acts on its condition's switch on, once per off-to-on change, in script order so
+ * the later of two acting on one turn has the last word. Its record's `done` holds while it has acted for
+ * the condition's current holding and clears once the condition stops holding; a task that could not act
+ * yet (a rule before the script loads) tries again on the next turn. Returns the orders the caller
+ * issues for the seat.
+ */
+export function runSwitchedTasks(
+  world: World,
+  ctx: SystemContext,
+  seat: number,
+  defs: readonly MapAiTask[],
+  records: MapAiTaskRecord[],
+  conditions: readonly (MapAiConditionRecord | null)[],
+): PlayerCommand[] {
+  const commands: PlayerCommand[] = [];
+  defs.forEach((def, i) => {
+    const record = records[i];
+    if (record === undefined || !isSwitchedTask(def)) return;
+    if (def.priority === MAP_AI_INACTIVE_PRIORITY || !conditionActive(conditions, def.condition)) {
+      record.done = false;
+      return;
+    }
+    if (record.done) return;
+    if (def.kind === 'activateMission') {
+      record.done = switchOnMissionOutsidePass(world, ctx, def.mission);
+      return;
+    }
+    commands.push(...setComputerModules(world, ctx, seat, def.modules, def.enabled));
+    record.done = true;
+  });
+  return commands;
+}
+
 function priorityOf(def: MapAiTask): number {
   return def.kind === 'selfDestroyPlayer' ? SELF_DESTROY_PRIORITY : def.priority;
 }
@@ -70,7 +114,7 @@ function runOnce(
   world: World,
   ctx: SystemContext,
   seat: number,
-  def: Exclude<MapAiTask, SoldierTask>,
+  def: Exclude<MapAiTask, SoldierTask | SwitchedTask>,
 ): boolean {
   switch (def.kind) {
     case 'createCreatures': {

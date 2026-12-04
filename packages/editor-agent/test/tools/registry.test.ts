@@ -223,7 +223,7 @@ describe('callTool', () => {
         ...(legend === undefined ? {} : { legend }),
       });
     const reply = await call();
-    expect(reply.text).toMatch(/^4 exact matches for "buildingCount goodsAmount spawnPeople"/);
+    expect(reply.text).toMatch(/^5 exact matches for "buildingCount goodsAmount spawnPeople"/);
     expect(reply.text.split('\n').filter((line) => line === 'Legend:')).toHaveLength(1);
     expect((await call(false)).text).not.toContain('Legend:');
   });

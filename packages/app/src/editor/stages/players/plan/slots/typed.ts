@@ -1,4 +1,4 @@
-import { Stance } from '@open-northland/data';
+import { COUNTER_COMPARISONS, Stance } from '@open-northland/data';
 import {
   heldValue,
   PLAN_SECONDS,
@@ -9,7 +9,7 @@ import {
   setConditionLabel,
   setTaskLabel,
 } from '@open-northland/editor/players';
-import { AI_ATTACK_ORDERS, AI_REQUIRES } from '@open-northland/map-format';
+import { AI_ATTACK_ORDERS, AI_REQUIRES, CASUALTY_TALLIES, ComputerSwitch } from '@open-northland/map-format';
 import { button, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../../controls/note.js';
@@ -139,6 +139,31 @@ function timeField(
   return field.element;
 }
 
+/** The parts of the computer player a task turns on or off, each a toggle; the last one stays. */
+function partsField(
+  deps: TypedDeps,
+  editing: PlanSlotEditing,
+  target: PlanSlotTarget,
+  held: unknown,
+): HTMLElement {
+  const words = deps.words.rules.vocabulary.plan.parts;
+  const chosen: readonly unknown[] = Array.isArray(held) ? held : [];
+  return wordRow(
+    ComputerSwitch.options.map((part) => {
+      const on = chosen.includes(part);
+      const next = on ? chosen.filter((each) => each !== part) : [...chosen, part];
+      return {
+        label: words[part],
+        chosen: on,
+        pick: () => {
+          if (next.length > 0) editing.put(target, next);
+        },
+      };
+    }),
+    target.noun,
+  );
+}
+
 /** What the popover holds for a slot of `pick` that takes a typed value or a row of words. */
 export function typedContent(
   deps: TypedDeps,
@@ -192,6 +217,21 @@ export function typedContent(
       return numberField(deps, editing, target, held, pick);
     case 'time':
       return [timeField(deps, editing, target, held)];
+    case 'tally':
+      return [words(CASUALTY_TALLIES.map((value) => ({ label: vocabulary.plan.tallies[value], value })))];
+    case 'comparison':
+      return [
+        words(COUNTER_COMPARISONS.map((value) => ({ label: vocabulary.plan.comparisons[value], value }))),
+      ];
+    case 'on':
+      return [
+        words([
+          { label: vocabulary.plan.values.partsOn, value: true },
+          { label: vocabulary.plan.values.partsOff, value: false },
+        ]),
+      ];
+    case 'parts':
+      return [partsField(deps, editing, target, held)];
     // A list opens in a window of its own.
     case 'condition':
     case 'of':
@@ -202,6 +242,9 @@ export function typedContent(
     case 'tribe':
     case 'group':
     case 'signal':
+    case 'good':
+    case 'counter':
+    case 'rule':
       return [];
   }
 }

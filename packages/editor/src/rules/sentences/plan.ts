@@ -7,6 +7,7 @@ import {
   conditionSlot,
 } from '@open-northland/map-format';
 import {
+  actsEachTime,
   combinedField,
   isPlanCondition,
   lastsWhileHeld,
@@ -16,7 +17,16 @@ import {
 import { TRIBE_FIELD } from '../catalogue.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { fill, parseTemplate, type Token } from './template.js';
-import { duration, groupText, type Numbered, placeText, type SentenceContext, seatText } from './values.js';
+import {
+  duration,
+  groupText,
+  type Numbered,
+  numberedText,
+  placeText,
+  ruleText,
+  type SentenceContext,
+  seatText,
+} from './values.js';
 import type { PlanVocabulary } from './vocabulary.js';
 
 type Ref = AiTask['condition'];
@@ -65,7 +75,8 @@ function whenText(task: AiTask, rendering: PlanRendering): string | null {
   if (task.condition === 'always') return lasting ? when.alwaysLasting : when.alwaysOnce;
   if (task.condition === 'never') return when.never;
   const name = refText(task.condition, rendering);
-  return name === null ? null : fill(lasting ? when.lasting : when.once, { condition: name });
+  const template = lasting ? when.lasting : actsEachTime(task.kind) ? when.each : when.once;
+  return name === null ? null : fill(template, { condition: name });
 }
 
 function seatValue(value: number | 'others', { context, words }: PlanRendering): string {
@@ -99,7 +110,25 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
     case 'to':
     case 'seer':
     case 'seen':
+    case 'victim':
+    case 'attacker':
       return seatValue(value as number | 'others', rendering);
+    case 'good':
+      return context.names.content('good', String(value));
+    case 'counter':
+      return numberedText(context.names.counter(String(value)), String(value), context);
+    case 'rule':
+      return ruleText(String(value), context);
+    case 'tally':
+      return words.tallies[value as keyof PlanVocabulary['tallies']];
+    case 'comparison':
+      return words.comparisons[value as keyof PlanVocabulary['comparisons']];
+    case 'on':
+      return value === true ? words.values.partsOn : words.values.partsOff;
+    case 'parts':
+      return (value as readonly (keyof PlanVocabulary['parts'])[])
+        .map((part) => words.parts[part])
+        .join(context.vocabulary.values.list);
     case 'area':
     case 'point':
     case 'rally':

@@ -408,6 +408,7 @@ export const rules = {
       waits: '等待它的規則：',
     },
     hiddenBy: '在目標中隱藏它的規則：',
+    planOn: '啟用它的電腦計畫：',
     noLinks: '沒有其他規則引用這條規則。',
     skippedRule: '{rule}（已略過）',
     uses: '使用：',

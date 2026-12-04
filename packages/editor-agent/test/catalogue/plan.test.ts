@@ -30,12 +30,18 @@ describe('plan entries', () => {
   it('writes every row example as the value of the op that adds it, which applies as written', async () => {
     const script = rulesScript();
     const signals = [...script.signals, { id: 'sg2' }];
+    const counters = [{ id: 'ct1', start: 0 }];
     /** A condition an example's $name names, which the batch adds first. */
     const named = { op: 'add_condition', type: 'plan', id: 1, as: '$enemyNear', value: { kind: 'always' } };
     for (const entry of plan) {
       if (entry.name === 'seatPlan') continue;
-      const ports = agentPorts(agentMapPort(agentModel(ScriptDocument.parse({ ...script, signals }))));
       const example: Record<string, unknown> = JSON.parse(entry.example ?? 'null');
+      const opened = agentPorts(
+        agentMapPort(agentModel(ScriptDocument.parse({ ...script, signals, counters }))),
+      );
+      // A stock condition's example names a good, which the fixture's pack lacks.
+      const goods = [String(example.good)];
+      const ports = { ...opened, content: { ...opened.content, names: { ...opened.content.names, goods } } };
       const condition = (CONDITION_KINDS as readonly string[]).includes(entry.name);
       expect(example, entry.name).not.toHaveProperty('id');
       const op = { op: condition ? 'add_condition' : 'add_task', type: 'plan', id: 1, value: example };

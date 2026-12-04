@@ -190,6 +190,8 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
     // A `signalRaised` condition holds its signal's slot, so a condition id of that number repeats it.
     for (const [index, computer] of script.computer.entries()) {
       value(at, ['computer', index, 'switchedOff'], computer.switchedOff ?? []);
+      for (const [row, task] of computer.tasks.entries())
+        if (task.kind === 'setParts') value(at, ['computer', index, 'tasks', row, 'parts'], task.parts);
       const held = new Map<number, string>();
       let repeats = 0;
       for (const [row, condition] of computer.conditions.entries()) {

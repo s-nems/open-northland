@@ -188,9 +188,11 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
     const other = script.seats.find((entry) => entry.seat !== seat)?.seat ?? seat;
     const tribe = script.seats.find((entry) => entry.seat === seat)?.tribe ?? '';
     const job = deps.choices.soldiers[0]?.slug ?? deps.choices.jobs[0]?.slug ?? '';
+    const good = deps.choices.goods[0]?.slug ?? '';
+    const counter = script.counters?.[0]?.id ?? null;
     const waited = signalForCondition(script, plan());
     return {
-      row: { seat, other, tribe, job, signal: waited?.signal ?? null },
+      row: { seat, other, tribe, job, good, signal: waited?.signal ?? null, counter },
       made: waited?.script ?? script,
     };
   };

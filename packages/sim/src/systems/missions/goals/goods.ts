@@ -1,7 +1,8 @@
 import { Building, ownerOf, Position, Stockpile } from '../../../components/index.js';
 import { ONE } from '../../../core/fixed.js';
-import type { World } from '../../../ecs/world.js';
+import type { Entity, World } from '../../../ecs/world.js';
 import type { HalfCellNode } from '../../../nav/halfcell.js';
+import { ownedBuildings } from '../../ai-shared/seat-roster.js';
 import type { ContentContext } from '../../context.js';
 import { goodEnabled, jobEnabled } from '../../progression/index.js';
 import { isLoosePile } from '../../stores/index.js';
@@ -21,12 +22,20 @@ export function goodsInHousesHolds(pass: MissionPass, id: number, good: number, 
 }
 
 /** The player's houses hold at least `amount` of the good as their own stock, finished or not; with
- *  no house able to hold it the goal fails whatever the amount (reading). */
-export function goodsGlobalHolds(pass: MissionPass, player: number, good: number, amount: number): boolean {
-  const { world, ctx } = pass;
+ *  no house able to hold it the goal fails whatever the amount (reading). Reads the player's buildings
+ *  through the owner roster, never the map's. */
+export function goodsGlobalHolds(
+  world: World,
+  ctx: ContentContext,
+  player: number,
+  good: number,
+  amount: number,
+): boolean {
   let total = 0;
-  for (const e of world.query(Building, Stockpile)) {
-    if (ownerOf(world, e) !== player) continue;
+  const owned = ownedBuildings(world, player);
+  for (let i = 0; i < owned.length; i++) {
+    const e = owned[i] as Entity;
+    if (!world.has(e, Stockpile)) continue;
     if (!countsAsOwnStock(ctx, world.get(e, Building).buildingType, good)) continue;
     total += stockOf(world, e, good);
     if (total >= amount) return true;

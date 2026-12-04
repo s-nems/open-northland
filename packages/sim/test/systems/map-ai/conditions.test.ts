@@ -2,10 +2,14 @@ import { MAP_AI_TICKS_PER_SECOND, type MapAiCondition } from '@open-northland/da
 import { describe, expect, it } from 'vitest';
 import {
   Building,
+  createMissionState,
   MAP_AI_TICK_NEVER,
   type MapAiConditionRecord,
   recordContact,
+  recordHumanDeath,
+  recordPlayerAttack,
   Settler,
+  Stockpile,
   setAiExternalFlag,
   setDiplomacyStance,
 } from '../../../src/components/index.js';
@@ -35,6 +39,7 @@ const HQ_TYPE = 1;
 const HOME_TYPE = 2;
 const SPEARMAN = 32;
 const CIVILIST = 6;
+const WOOD = 1;
 const MAP = 64;
 const POINT = { x: 30, y: 30 };
 
@@ -362,12 +367,108 @@ describe('ai program conditions - the world-reading kinds', () => {
         enemiesOnly: false,
         soldiersOnly: false,
       },
+      { kind: 'onForceInRange', slot: 1, sticky: false, ...POINT, range: 10, ownPct: 100 },
     ];
+    setDiplomacyStance(sim.world, SEAT, FOE, 'enemy');
     const records = judge(sim, defs, 0, 0);
-    spawn(sim, POINT, CIVILIST, FOE);
+    expect(active(records, 1)).toBe(true);
+    spawn(sim, POINT, SPEARMAN, FOE);
     judge(sim, defs, 100, 3, records);
-    expect(active(records, 0)).toBe(false);
+    expect([0, 1].map((s) => active(records, s))).toEqual([false, true]);
     judge(sim, defs, 200, 10, records);
-    expect(active(records, 0)).toBe(true);
+    expect([0, 1].map((s) => active(records, s))).toEqual([true, false]);
+  });
+});
+
+describe('ai program conditions - the kinds of the format’s own', () => {
+  it('OnPlayerAttacked reads the attacked-by mark one way only, and holds from then on', () => {
+    const sim = aiSim();
+    const defs: MapAiCondition[] = [
+      { kind: 'onPlayerAttacked', slot: 0, victim: SEAT, attacker: FOE },
+      { kind: 'onPlayerAttacked', slot: 1, victim: FOE, attacker: SEAT },
+    ];
+    let records = judge(sim, defs);
+    expect([0, 1].map((s) => active(records, s))).toEqual([false, false]);
+    recordPlayerAttack(sim.world, SEAT, FOE);
+    records = judge(sim, defs, 100, 1, records);
+    expect([0, 1].map((s) => active(records, s))).toEqual([true, false]);
+  });
+
+  it('OnGoods, OnPopulation and OnCasualties read the seat’s own stock, people and tally', () => {
+    const sim = aiSim();
+    const defs: MapAiCondition[] = [
+      { kind: 'onGoods', slot: 0, sticky: false, player: SEAT, good: WOOD, amount: 30 },
+      { kind: 'onGoods', slot: 1, sticky: false, player: FOE, good: WOOD, amount: 30 },
+      { kind: 'onPopulation', slot: 2, sticky: false, player: SEAT, count: 2 },
+      { kind: 'onCasualties', slot: 3, sticky: false, player: SEAT, tally: 'soldiersDied', count: 1 },
+      { kind: 'onCasualties', slot: 4, sticky: false, player: SEAT, tally: 'humansDied', count: 2 },
+      { kind: 'onCasualties', slot: 5, sticky: false, player: SEAT, tally: 'humansKilled', count: 1 },
+    ];
+    const hq = place(sim, POINT, SEAT);
+    spawn(sim, POINT, CIVILIST, SEAT);
+    let records = judge(sim, defs);
+    expect([0, 1, 2, 3, 4, 5].map((s) => active(records, s))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    sim.world.mut(hq, Stockpile).amounts.set(WOOD, 30);
+    spawn(sim, POINT, CIVILIST, SEAT);
+    recordHumanDeath(sim.world, SEAT, true);
+    records = judge(sim, defs, 100, 1, records);
+    expect([0, 1, 2, 3, 4, 5].map((s) => active(records, s))).toEqual([
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('OnCounter compares a script counter, and waits while the script has not loaded', () => {
+    const sim = aiSim();
+    const defs: MapAiCondition[] = [
+      { kind: 'onCounter', slot: 0, sticky: false, counter: 0, comparison: 'atLeast', value: -2 },
+      { kind: 'onCounter', slot: 1, sticky: false, counter: 1, comparison: 'equal', value: 4 },
+      { kind: 'onCounter', slot: 2, sticky: false, counter: 1, comparison: 'atMost', value: 3 },
+    ];
+    let records = judge(sim, defs);
+    expect([0, 1, 2].map((s) => active(records, s))).toEqual([false, false, false]);
+    createMissionState(sim.world, 0, [], [-2, 4]);
+    records = judge(sim, defs, 100, 1, records);
+    expect([0, 1, 2].map((s) => active(records, s))).toEqual([true, true, false]);
+  });
+
+  it('OnForceInRange weighs the seat’s soldiers in the range against its enemies’ soldiers there', () => {
+    const sim = aiSim();
+    const force = (slot: number, ownPct: number): MapAiCondition => ({
+      kind: 'onForceInRange',
+      slot,
+      sticky: false,
+      ...POINT,
+      range: 10,
+      ownPct,
+    });
+    const defs = [force(0, 100), force(1, 50)];
+    setDiplomacyStance(sim.world, SEAT, FOE, 'enemy');
+    setDiplomacyStance(sim.world, SEAT, FRIEND, 'friend');
+    // Nobody there, then only what does not count: a friend's soldier, an enemy civilian, an enemy
+    // soldier past the range.
+    expect([0, 1].map((s) => active(judge(sim, defs), s))).toEqual([true, true]);
+    spawn(sim, { x: POINT.x + 2, y: POINT.y }, SPEARMAN, FRIEND);
+    spawn(sim, { x: POINT.x + 3, y: POINT.y }, CIVILIST, FOE);
+    spawn(sim, { x: POINT.x + 20, y: POINT.y }, SPEARMAN, FOE);
+    expect([0, 1].map((s) => active(judge(sim, defs), s))).toEqual([true, true]);
+    spawn(sim, { x: POINT.x - 2, y: POINT.y }, SPEARMAN, FOE);
+    spawn(sim, { x: POINT.x - 4, y: POINT.y }, SPEARMAN, FOE);
+    expect([0, 1].map((s) => active(judge(sim, defs), s))).toEqual([false, false]);
+    spawn(sim, { x: POINT.x + 4, y: POINT.y }, SPEARMAN, SEAT);
+    expect([0, 1].map((s) => active(judge(sim, defs), s))).toEqual([false, true]);
+    spawn(sim, { x: POINT.x + 5, y: POINT.y }, SPEARMAN, SEAT);
+    expect([0, 1].map((s) => active(judge(sim, defs), s))).toEqual([true, true]);
   });
 });

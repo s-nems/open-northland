@@ -966,6 +966,19 @@
           "kind": "delayedChange",
           "of": null,
           "delaySeconds": 0
+        },
+        {
+          "id": "c4",
+          "kind": "counterIs",
+          "counter": null,
+          "comparison": "atLeast",
+          "value": 1
+        },
+        {
+          "id": "c5",
+          "kind": "forceInArea",
+          "area": null,
+          "atLeastPct": 100
         }
       ],
       "tasks": [
@@ -1002,6 +1015,19 @@
         {
           "kind": "disband",
           "condition": null
+        },
+        {
+          "kind": "switchOnRule",
+          "condition": null,
+          "rule": null
+        },
+        {
+          "kind": "setParts",
+          "condition": null,
+          "parts": [
+            "military"
+          ],
+          "on": true
         }
       ]
     }

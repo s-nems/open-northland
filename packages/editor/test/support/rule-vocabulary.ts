@@ -81,6 +81,12 @@ const PLAN_WORDS: PlanVocabulary = {
     seatDiedOut: 'dead player={seat}',
     soldierCount: 'soldiers player={seat} count={count}',
     signalRaised: 'signal={signal}',
+    seatAttacked: 'attacked victim={victim} by={attacker}',
+    goodsAmount: 'goods player={seat} amount={amount} good={good}',
+    inhabitantCount: 'inhabitants player={seat} count={count}',
+    casualtyCount: 'casualties player={seat} {tally} count={count}',
+    counterIs: 'counter={counter} {comparison} value={value}',
+    forceInArea: 'force area={area} pct={atLeastPct}',
   },
   tasks: {
     defend: '{condition}: defend area={area} min={min} max={max} weight={weight}',
@@ -89,6 +95,8 @@ const PLAN_WORDS: PlanVocabulary = {
     spawnPeople: '{condition}: create count={count} job={job} point={point}[ tribe={tribe}][ group={into}]',
     setStance: '{condition}: player={to} stance={stance}',
     disband: '{condition}: let go',
+    setParts: '{condition}: parts {on} {parts}',
+    switchOnRule: '{condition}: rule={rule}',
   },
   flags: {
     sticky: ' +sticky',
@@ -105,6 +113,7 @@ const PLAN_WORDS: PlanVocabulary = {
     once: 'when {condition}',
     alwaysLasting: 'all match',
     alwaysOnce: 'at once',
+    each: 'each time {condition}',
     never: 'never',
   },
   values: {
@@ -118,6 +127,18 @@ const PLAN_WORDS: PlanVocabulary = {
     noCap: 'any',
     ordersNone: 'no stance',
     ordersFlee: 'flee',
+    partsOn: 'on',
+    partsOff: 'off',
+  },
+  tallies: { peopleLost: 'people lost', soldiersLost: 'soldiers lost', peopleKilled: 'people killed' },
+  comparisons: { atLeast: '>=', atMost: '<=', equal: '==' },
+  parts: {
+    collectResources: 'gathering',
+    guideBuild: 'signposts',
+    homeExpansion: 'families',
+    houseBuild: 'building',
+    military: 'army',
+    roadBuild: 'roads',
   },
 };
 

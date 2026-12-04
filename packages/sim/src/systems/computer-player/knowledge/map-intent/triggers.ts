@@ -506,5 +506,13 @@ function resolveCondition(
       return single({ kind: 'playerDead', player: condition.player });
     case 'onNumberOfSoldiers':
       return single({ kind: 'soldierCount', player: condition.player, count: condition.count });
+    case 'onForceInRange':
+    case 'onPlayerAttacked':
+    case 'onGoods':
+    case 'onPopulation':
+    case 'onCasualties':
+    case 'onCounter':
+      // Conditions of our own, with no goal of the original to read them as.
+      return single({ kind: 'goal', opcode: condition.kind });
   }
 }

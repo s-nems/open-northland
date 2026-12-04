@@ -248,6 +248,12 @@ export function slotListing(
     }
     case 'job':
       return listing(slotChoices({ kind: 'content', content: 'job' }, source()) ?? [], held);
+    case 'good':
+      return listing(slotChoices({ kind: 'content', content: 'good' }, source()) ?? [], held);
+    case 'counter':
+      return listing(slotChoices({ kind: 'counter' }, source()) ?? [], held);
+    case 'rule':
+      return listing(slotChoices({ kind: 'rule' }, source()) ?? [], held, { wide: true });
     case 'tribe':
       return listing(slotChoices({ kind: 'tribe' }, source()) ?? [], held);
     case 'group': {
@@ -287,6 +293,10 @@ export function slotListing(
     case 'require':
     case 'number':
     case 'time':
+    case 'tally':
+    case 'comparison':
+    case 'parts':
+    case 'on':
       return null;
   }
 }

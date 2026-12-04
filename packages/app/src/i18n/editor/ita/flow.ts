@@ -57,6 +57,8 @@ export const flow = {
       spawnPeople: 'rinforzi',
       setStance: 'atteggiamento',
       disband: 'congedo',
+      setParts: 'commutazione',
+      switchOnRule: 'attivazione regola',
     },
     more: '+{count}',
     moreTip: 'Mostra il resto',

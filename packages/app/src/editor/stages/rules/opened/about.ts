@@ -1,5 +1,6 @@
 import { INT32_MAX, type Language } from '@open-northland/data';
 import {
+  computerUsers,
   groupText,
   hiddenBy,
   LINK_KINDS,
@@ -304,6 +305,8 @@ export function createLinks(deps: AboutDeps): { readonly element: HTMLElement; u
         const listed = rules === undefined ? [] : [titled(opened.linkKinds[kind], rules)];
         return kind === 'shown' && hiders.length > 0 ? [...listed, titled(opened.hiddenBy, hiders)] : listed;
       });
+      // A rule a computer plan switches on names no rule, so the plans stand beside the links.
+      const plans = computerUsers(deps.index, id).map((seat) => reading.names.seatText(seat));
       const things = usedThings(deps.index, reading.names, id).map((thing) =>
         thing.kind === 'place'
           ? {
@@ -319,7 +322,7 @@ export function createLinks(deps: AboutDeps): { readonly element: HTMLElement; u
               }),
             },
       );
-      const saying = JSON.stringify([kinds, things]);
+      const saying = JSON.stringify([kinds, plans, things]);
       if (saying === said) return;
       said = saying;
       const parts: HTMLElement[] = [];
@@ -332,7 +335,8 @@ export function createLinks(deps: AboutDeps): { readonly element: HTMLElement; u
         });
         parts.push(paragraph(lead, links));
       }
-      if (kinds.length === 0) {
+      if (plans.length > 0) parts.push(paragraph(opened.planOn, plans));
+      if (kinds.length === 0 && plans.length === 0) {
         const none = element('p', 'editor-rule__links');
         write(none, opened.noLinks);
         parts.push(none);

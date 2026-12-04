@@ -60,6 +60,8 @@ export const flow = {
       spawnPeople: 'Verstärkung',
       setStance: 'Verhältnis',
       disband: 'Entlassen',
+      setParts: 'Umschalten',
+      switchOnRule: 'Regel ein',
     },
     more: '+{count}',
     moreTip: 'Rest zeigen',

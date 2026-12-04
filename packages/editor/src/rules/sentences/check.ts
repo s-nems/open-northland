@@ -218,6 +218,12 @@ const PLAN_EXPECTED: PlanExpected = {
     seatDiedOut: ['seat'],
     soldierCount: ['seat', 'count'],
     signalRaised: ['signal'],
+    seatAttacked: ['attacker', 'victim'],
+    goodsAmount: ['seat', 'amount', 'good'],
+    inhabitantCount: ['seat', 'count'],
+    casualtyCount: ['seat', 'tally', 'count'],
+    counterIs: ['counter', 'comparison', 'value'],
+    forceInArea: ['area', 'atLeastPct'],
   },
   tasks: {
     defend: SOLDIERS,
@@ -225,6 +231,8 @@ const PLAN_EXPECTED: PlanExpected = {
     spawnPeople: ['condition', 'count', 'job', 'point', '[tribe]', '[into]'],
     setStance: ['condition', 'to', 'stance'],
     disband: ['condition'],
+    setParts: ['condition', 'on', 'parts'],
+    switchOnRule: ['condition', 'rule'],
   },
   flags: {
     sticky: [],
@@ -236,7 +244,14 @@ const PLAN_EXPECTED: PlanExpected = {
     inactive: [],
   },
   require: { all: [], any: [], not: [], either: [] },
-  when: { lasting: ['condition'], once: ['condition'], alwaysLasting: [], alwaysOnce: [], never: [] },
+  when: {
+    lasting: ['condition'],
+    once: ['condition'],
+    alwaysLasting: [],
+    alwaysOnce: [],
+    each: ['condition'],
+    never: [],
+  },
   values: {
     condition: ['number'],
     always: [],
@@ -248,6 +263,18 @@ const PLAN_EXPECTED: PlanExpected = {
     noCap: [],
     ordersNone: [],
     ordersFlee: [],
+    partsOn: [],
+    partsOff: [],
+  },
+  tallies: { peopleLost: [], soldiersLost: [], peopleKilled: [] },
+  comparisons: { atLeast: [], atMost: [], equal: [] },
+  parts: {
+    collectResources: [],
+    guideBuild: [],
+    homeExpansion: [],
+    houseBuild: [],
+    military: [],
+    roadBuild: [],
   },
 };
 

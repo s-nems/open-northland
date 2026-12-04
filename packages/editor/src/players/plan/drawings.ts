@@ -60,7 +60,7 @@ function spotOf(place: Place): PlanSpot {
 /**
  * What `plan` does on the map with the script's `places`: its idle soldiers' post, then each task that
  * stands on a place. A task whose place is unfilled or deleted, an attack without its target, and the
- * tasks that stand on no place (`setStance`, `disband`) draw nothing.
+ * tasks that stand on no place (`setStance`, `disband`, `setParts`, `switchOnRule`) draw nothing.
  */
 export function planDrawings(plan: ComputerSeat, places: readonly Place[]): readonly PlanDrawing[] {
   const byId = new Map(places.map((place) => [place.id, place]));
@@ -100,6 +100,8 @@ export function planDrawings(plan: ComputerSeat, places: readonly Place[]): read
       }
       case 'setStance':
       case 'disband':
+      case 'setParts':
+      case 'switchOnRule':
         break;
     }
   }

@@ -208,6 +208,14 @@ export interface PlanVocabulary {
     readonly seatDiedOut: string;
     readonly soldierCount: string;
     readonly signalRaised: string;
+    readonly seatAttacked: string;
+    readonly goodsAmount: string;
+    readonly inhabitantCount: string;
+    /** `{tally}` reads a word of `tallies`. */
+    readonly casualtyCount: string;
+    /** `{comparison}` reads a word of `comparisons`. */
+    readonly counterIs: string;
+    readonly forceInArea: string;
   };
   readonly tasks: {
     readonly defend: string;
@@ -215,6 +223,9 @@ export interface PlanVocabulary {
     readonly spawnPeople: string;
     readonly setStance: string;
     readonly disband: string;
+    /** `{on}` reads `partsOn` or `partsOff`, `{parts}` the words of `parts` in a list. */
+    readonly setParts: string;
+    readonly switchOnRule: string;
   };
   /** What a flag adds after the row's words while it is on. */
   readonly flags: {
@@ -240,6 +251,8 @@ export interface PlanVocabulary {
     readonly once: string;
     readonly alwaysLasting: string;
     readonly alwaysOnce: string;
+    /** A task that acts each time `{condition}` turns true. */
+    readonly each: string;
     readonly never: string;
   };
   readonly values: {
@@ -259,5 +272,24 @@ export interface PlanVocabulary {
     /** The soldiers' orders the game's words do not name. */
     readonly ordersNone: string;
     readonly ordersFlee: string;
+    readonly partsOn: string;
+    readonly partsOff: string;
+  };
+  /** A casualty condition's tally since the map's start. */
+  readonly tallies: {
+    readonly peopleLost: string;
+    readonly soldiersLost: string;
+    readonly peopleKilled: string;
+  };
+  /** How a counter condition compares. */
+  readonly comparisons: { readonly atLeast: string; readonly atMost: string; readonly equal: string };
+  /** The parts of the computer player a task turns on or off, as a sentence lists them. */
+  readonly parts: {
+    readonly collectResources: string;
+    readonly guideBuild: string;
+    readonly homeExpansion: string;
+    readonly houseBuild: string;
+    readonly military: string;
+    readonly roadBuild: string;
   };
 }

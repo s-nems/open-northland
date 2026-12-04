@@ -343,6 +343,14 @@ function liftCondition(
         onSeconds: seconds(note, condition.activeTicks),
         offSeconds: seconds(note, condition.inactiveTicks),
       });
+    case 'onPlayerAttacked':
+    case 'onGoods':
+    case 'onPopulation':
+    case 'onCasualties':
+    case 'onCounter':
+    case 'onForceInRange':
+      // Conditions of the format's own: no `AI_SetCondition_*` line of an original decodes to one.
+      throw new Unstorable('unknownOpcode');
   }
 }
 
@@ -404,5 +412,9 @@ function liftTask(context: ComputerContext, note: Note, task: MapAiTask, held: H
         to: task.player,
         stance: stanceOfCode(task.state),
       });
+    case 'setComputerModules':
+    case 'activateMission':
+      // Tasks of the format's own: no `AI_MainTask_*` line of an original decodes to one.
+      throw new Unstorable('unknownOpcode');
   }
 }

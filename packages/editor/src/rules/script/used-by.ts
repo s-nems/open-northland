@@ -12,8 +12,8 @@ import { dividerTitle } from './divider.js';
 import { ownGroups } from './people.js';
 import { forEachTypedLine, type Referent, referentsIn } from './references.js';
 
-/** Where a script names a referent: a field of a rule's line, a rule's goal text, or a place or group
- *  field of a computer seat's program. `skipped` marks a use in a rule „Pomiń w grze”, which the game
+/** Where a script names a referent: a field of a rule's line, a rule's goal text, or a field of a
+ *  computer seat's program that names a place, group, signal, counter or rule. `skipped` marks a use in a rule „Pomiń w grze”, which the game
  *  plays as an empty rule. */
 export type Use =
   | {
@@ -65,6 +65,14 @@ const SWITCH_ON: ReadonlySet<ConditionKind | ActionKind> = new Set<ActionKind>([
   'switchOnRule',
   'switchOnRandomRules',
 ]);
+/** The field of a computer plan's task that switches a rule on. */
+const PLAN_SWITCH_ON = 'rule';
+/** Whether `use` switches its rule on: an action the game plays, or a computer plan's task. */
+const switchesOn = (use: Use): boolean =>
+  use.where === 'computer'
+    ? use.path.at(-1) === PLAN_SWITCH_ON
+    : use.where === 'line' && SWITCH_ON.has(use.kind) && !use.skipped;
+
 /** The condition that judges another rule's conditions whether that rule is on or not. */
 export const ASK: ConditionKind = 'ruleHolds';
 const ASKS: ReadonlySet<ConditionKind> = new Set([ASK]);
@@ -173,7 +181,7 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
       catchUp();
       const uses = [...(users.get(id)?.values() ?? [])].flat();
       return {
-        switchedOnAgain: uses.some((use) => use.where === 'line' && SWITCH_ON.has(use.kind) && !use.skipped),
+        switchedOnAgain: uses.some(switchesOn),
         named: uses.some((use) => use.where === 'line'),
         ownGroups: ownGroups(scope.script),
       };
@@ -193,7 +201,8 @@ export function outOfPlay(index: ScriptIndex, rule: Rule): boolean {
   if (dividerTitle(rule, { named: uses.some((use) => use.where === 'line') }) !== undefined) return false;
   const byOthers = (kinds: ReadonlySet<ConditionKind | ActionKind>) =>
     uses.some((use) => use.where === 'line' && kinds.has(use.kind) && use.rule !== rule.id && !use.skipped);
-  return !byOthers(SWITCH_ON) && (rule.actions.length > 0 || !byOthers(ASKS));
+  const byPlan = uses.some((use) => use.where === 'computer' && switchesOn(use));
+  return !byOthers(SWITCH_ON) && !byPlan && (rule.actions.length > 0 || !byOthers(ASKS));
 }
 
 function ruleUses(rule: Rule): Held {

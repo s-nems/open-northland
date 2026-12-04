@@ -7,14 +7,21 @@ import {
   hasMetContact,
   MAP_AI_TICK_NEVER,
   type MapAiConditionRecord,
+  missionCounters,
+  missionStateExists,
   Owner,
   Position,
+  playerTally,
   Settler,
+  wasAttackedBy,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import { isBuilt, ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
+import { counterHolds } from '../missions/goals/counters.js';
+import { goodsGlobalHolds } from '../missions/goals/goods.js';
+import { populationHolds } from '../missions/goals/population.js';
 import { isFighterJob } from '../readviews/index.js';
 
 // The condition slots of one seat's program, as the original's scripted AI handler reads them
@@ -101,16 +108,19 @@ export function recheckConditions(
 }
 
 function recheckTurns(def: MapAiCondition): number {
-  return def.kind === 'onCreatureInRange' || def.kind === 'onHouseInRange' ? RANGE_SCAN_TURNS : 1;
+  return def.kind === 'onCreatureInRange' || def.kind === 'onHouseInRange' || def.kind === 'onForceInRange'
+    ? RANGE_SCAN_TURNS
+    : 1;
 }
 
-/** A sticky slot never falls back once it has held: the line's flag, fixed on for the three kinds
- *  that carry none and off for the external flag and the timer. */
+/** A sticky slot never falls back once it has held: the line's flag, fixed on for the kinds that carry
+ *  none (the attacked-by mark never clears either) and off for the external flag and the timer. */
 function isSticky(def: MapAiCondition): boolean {
   switch (def.kind) {
     case 'true':
     case 'onTime':
     case 'onPlayerDead':
+    case 'onPlayerAttacked':
       return true;
     case 'onExternal':
     case 'onTimer':
@@ -178,6 +188,20 @@ function judge(
           : record.deactivatedTick + def.inactiveTicks;
       return ctx.tick > since;
     }
+    case 'onPlayerAttacked':
+      return wasAttackedBy(world, def.victim, def.attacker);
+    case 'onGoods':
+      return goodsGlobalHolds(world, ctx, def.player, def.good, def.amount);
+    case 'onPopulation':
+      return populationHolds(world, def.player, def.count);
+    case 'onCasualties':
+      return playerTally(world, def.player)[def.tally] >= def.count;
+    case 'onCounter':
+      // Before the script loads its counters, the slot waits.
+      if (!missionStateExists(world)) return undefined;
+      return counterHolds(missionCounters(world)[def.counter], def.comparison, def.value);
+    case 'onForceInRange':
+      return forceInRange(world, ctx, seat, def);
   }
 }
 
@@ -240,6 +264,33 @@ function houseInRange(
     if (inRange(world, e, def.x, def.y, def.range)) return true;
   }
   return false;
+}
+
+/** Percent, the whole a force ratio is a share of. */
+const WHOLE_PCT = 100;
+
+/**
+ * The seat's own soldiers inside the range number at least `ownPct` percent of the soldiers there of
+ * the seats it stands as an enemy to; true while no enemy soldier stands there. One walk over the
+ * settlers, as {@link creatureInRange} makes, on the range conditions' turns.
+ */
+function forceInRange(
+  world: World,
+  ctx: SystemContext,
+  seat: number,
+  def: Extract<MapAiCondition, { kind: 'onForceInRange' }>,
+): boolean {
+  let own = 0;
+  let enemies = 0;
+  for (const e of world.query(Settler, Owner, Position)) {
+    const owner = world.get(e, Owner).player;
+    const mine = owner === seat;
+    if (!mine && diplomacyStance(world, seat, owner) !== 'enemy') continue;
+    if (!isSoldier(world, ctx, e) || !inRange(world, e, def.x, def.y, def.range)) continue;
+    if (mine) own++;
+    else enemies++;
+  }
+  return own * WHOLE_PCT >= enemies * def.ownPct;
 }
 
 function inRange(world: World, e: Entity, hx: number, hy: number, range: number): boolean {

@@ -137,6 +137,37 @@ describe('deleting what a counter or a list of rules names', () => {
     expect(edit.step.key).toBe('rules.steps.deleteCounter');
   });
 
+  it('empties the counter and the rule a computer plan names once they are deleted, either way of deleting', () => {
+    const script = counted();
+    const [plan] = script.computer;
+    if (plan === undefined) throw new Error('fixture: no computer seat');
+    const named: ScriptDocument = {
+      ...script,
+      computer: [
+        {
+          ...plan,
+          conditions: [
+            ...plan.conditions,
+            { id: 'c9', kind: 'counterIs', counter: 'ct1', comparison: 'atLeast', value: 3 },
+          ],
+          tasks: [...plan.tasks, { kind: 'switchOnRule', condition: 'c9', rule: 'r2' }],
+        },
+      ],
+    };
+    const counter = deleteFromScript(named, 'ct1');
+    expect(counter.script.computer[0]?.conditions.at(-1)).toMatchObject({ kind: 'counterIs', counter: null });
+    expect(counter.parts).toContain('seats');
+    for (const lines of ['clear', 'remove'] as const) {
+      const rule = deleteRules(named, ['r2'], lines);
+      expect(rule.script.computer[0]?.tasks.at(-1)).toEqual({
+        kind: 'switchOnRule',
+        condition: 'c9',
+        rule: null,
+      });
+      expect(rule.parts).toContain('seats');
+    }
+  });
+
   it('takes a deleted rule out of a list that draws among rules, emptying it once none is left', () => {
     const one = deleteRules(counted(), ['r2'], 'clear').script;
     expect(ruleOf(one, 'r1').actions.at(-1)).toEqual({

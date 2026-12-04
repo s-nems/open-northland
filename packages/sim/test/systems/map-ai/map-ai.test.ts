@@ -9,15 +9,20 @@ import {
   AiOrder,
   Building,
   COMPUTER_MODULE_IDS,
+  type ComputerModuleId,
   computerModuleEnables,
+  computerModuleRuns,
   diplomacyStance,
   Engagement,
   MapAiState,
   type MapAiStateData,
   mapAiEntity,
+  missionClock,
+  missionRecords,
   Owner,
   Person,
   Position,
+  recordHumanDeath,
   Settler,
   Stance,
   setAiExternalFlag,
@@ -39,6 +44,11 @@ import { mapAiSoldierClaims } from '../../../src/systems/ai-shared/military/owne
 import { commandSystem } from '../../../src/systems/command/index.js';
 import { CONDITION_ALWAYS } from '../../../src/systems/map-ai/index.js';
 import { mapAiSystem } from '../../../src/systems/map-ai/system.js';
+import {
+  MISSION_EVALUATION_TICKS,
+  type MissionScript,
+  SUCCESSFUL_IF,
+} from '../../../src/systems/missions/index.js';
 import { setAiControl } from '../../../src/systems/orders/ai.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
@@ -374,6 +384,145 @@ describe('ai program - one-shots and saves', () => {
     expect(
       restoredWith({ conditions: [{ kind: 'onTime', slot: 0, ticks: AI_HANDLER_ROUND_TICKS }], tasks: [] }),
     ).toThrow(/mapAiScriptFingerprint/);
+  });
+});
+
+describe('ai program - the tasks that act each time their condition turns on', () => {
+  const ON = 0;
+  const OFF = 1;
+  const runs = (sim: Simulation, module: ComputerModuleId): boolean =>
+    computerModuleRuns(sim.world, SEAT, module);
+  const raise = (sim: Simulation, slot: number, raised: boolean): void => {
+    setAiExternalFlag(sim.world, SEAT, slot, raised);
+    sim.run(AI_HANDLER_ROUND_TICKS);
+  };
+
+  it('turns computer parts on or off once per switch on of its condition, the later of two last', () => {
+    const sim = simWith([
+      seatRow({
+        conditions: [
+          { kind: 'onExternal', slot: ON, raised: false },
+          { kind: 'onExternal', slot: OFF, raised: false },
+        ],
+        tasks: [
+          {
+            kind: 'setComputerModules',
+            priority: 1,
+            condition: ON,
+            modules: ['military', 'roadBuild'],
+            enabled: true,
+          },
+          { kind: 'setComputerModules', priority: 1, condition: ON, modules: ['roadBuild'], enabled: false },
+          { kind: 'setComputerModules', priority: 1, condition: OFF, modules: ['military'], enabled: false },
+          {
+            kind: 'setComputerModules',
+            priority: 1,
+            condition: CONDITION_ALWAYS,
+            modules: ['guideBuild'],
+            enabled: false,
+          },
+          {
+            kind: 'setComputerModules',
+            priority: 0,
+            condition: CONDITION_ALWAYS,
+            modules: ['houseBuild'],
+            enabled: false,
+          },
+        ],
+      }),
+    ]);
+    sim.run(AI_HANDLER_ROUND_TICKS);
+    expect([runs(sim, 'military'), runs(sim, 'guideBuild'), runs(sim, 'houseBuild')]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    raise(sim, ON, true);
+    expect([runs(sim, 'military'), runs(sim, 'roadBuild')]).toEqual([true, false]);
+    // ON still holds and acts no more, so the switch off stands.
+    raise(sim, OFF, true);
+    expect(runs(sim, 'military')).toBe(false);
+    raise(sim, ON, false);
+    raise(sim, ON, true);
+    expect(runs(sim, 'military')).toBe(true);
+  });
+
+  it('keeps the parts it switched and what it acted on through a save', () => {
+    const sim = simWith([
+      seatRow({
+        conditions: [{ kind: 'onExternal', slot: ON, raised: true }],
+        tasks: [
+          { kind: 'setComputerModules', priority: 1, condition: ON, modules: ['military'], enabled: true },
+        ],
+      }),
+    ]);
+    sim.run(AI_HANDLER_ROUND_TICKS);
+    expect(runs(sim, 'military')).toBe(true);
+    const restored = restoreSimulation(parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(sim)))), {
+      content: sim.content,
+      map: grassNodeMap(MAP, MAP),
+      ...(sim.mapAiScript !== undefined ? { mapAiScript: sim.mapAiScript } : {}),
+    });
+    expect(restored.hashState()).toBe(sim.hashState());
+    expect(runs(restored, 'military')).toBe(true);
+    expect(programOf(restored).tasks).toEqual([{ done: true, priority: 0 }]);
+  });
+
+  it('switches a rule on outside a pass once the script loads, counting its casualties from then, through a save', () => {
+    const missions: MissionScript = {
+      missions: [
+        {
+          successfullIf: SUCCESSFUL_IF.all,
+          active: false,
+          visible: false,
+          goals: [{ opcode: 'NumberOfHumansDied', player: SEAT, amount: 1, sinceActivation: true }],
+          results: [],
+        },
+      ],
+    };
+    const script = [
+      seatRow({
+        conditions: [{ kind: 'onExternal', slot: ON, raised: true }],
+        tasks: [{ kind: 'activateMission', priority: 1, condition: ON, mission: 0 }],
+      }),
+    ];
+    const sim = new Simulation({
+      seed: 1,
+      content: aiContent(),
+      map: grassNodeMap(MAP, MAP),
+      missions,
+      mapAiScript: script,
+    });
+    sim.enqueueSetup({ kind: 'setAiControl', player: SEAT, enabled: true, modules: { military: false } });
+    sim.run(AI_HANDLER_ROUND_TICKS);
+    // The script has not loaded: the task waits for it.
+    expect(programOf(sim).tasks[0]?.done).toBe(false);
+    recordHumanDeath(sim.world, SEAT, false);
+    sim.enqueueSetup({ kind: 'setMissionsEnabled', enabled: true });
+    let switchedAt: number | null = null;
+    for (let step = 0; step < AI_HANDLER_ROUND_TICKS && switchedAt === null; step++) {
+      sim.step();
+      if (missionRecords(sim.world)[0]?.active === true) switchedAt = sim.tick;
+    }
+    if (switchedAt === null) throw new Error('the plan never switched the rule on');
+    expect(missionRecords(sim.world)[0]).toMatchObject({
+      activationClock: missionClock(sim.world, switchedAt),
+      tallyBaselines: [1],
+      evaluated: false,
+    });
+    const restored = restoreSimulation(parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(sim)))), {
+      content: sim.content,
+      map: grassNodeMap(MAP, MAP),
+      missions,
+      mapAiScript: script,
+    });
+    expect(restored.hashState()).toBe(sim.hashState());
+    // The death before the switch on does not count.
+    restored.run(MISSION_EVALUATION_TICKS);
+    expect(missionRecords(restored.world)[0]).toMatchObject({ active: true, goalsHeld: [false] });
+    recordHumanDeath(restored.world, SEAT, false);
+    restored.run(MISSION_EVALUATION_TICKS);
+    expect(missionRecords(restored.world)[0]).toMatchObject({ active: false, fireCount: 1 });
   });
 });
 

@@ -1907,6 +1907,13 @@
                 {
                   "condition": 100001,
                   "kind": "selfDestroyPlayer"
+                },
+                {
+                  "condition": 100001,
+                  "enabled": false,
+                  "kind": "setComputerModules",
+                  "modules": ["roadBuild"],
+                  "priority": 0
                 }
               ],
               "unitLimit": 60
@@ -2000,12 +2007,140 @@
                   "inactiveTicks": 360,
                   "kind": "onTimer",
                   "slot": 12
+                },
+                {
+                  "attacker": 0,
+                  "kind": "onPlayerAttacked",
+                  "slot": 13,
+                  "victim": 2
+                },
+                {
+                  "amount": 20,
+                  "good": 1,
+                  "kind": "onGoods",
+                  "player": 2,
+                  "slot": 14,
+                  "sticky": true
+                },
+                {
+                  "count": 30,
+                  "kind": "onPopulation",
+                  "player": 2,
+                  "slot": 15,
+                  "sticky": false
+                },
+                {
+                  "count": 5,
+                  "kind": "onCasualties",
+                  "player": 2,
+                  "slot": 16,
+                  "sticky": true,
+                  "tally": "soldiersDied"
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "kind": "onCounter",
+                  "slot": 17,
+                  "sticky": false,
+                  "value": -3
+                },
+                {
+                  "kind": "onForceInRange",
+                  "ownPct": 150,
+                  "range": 3,
+                  "slot": 18,
+                  "sticky": false,
+                  "x": 8,
+                  "y": 8
+                },
+                {
+                  "attacker": 2,
+                  "kind": "onPlayerAttacked",
+                  "slot": 19,
+                  "victim": 0
+                },
+                {
+                  "amount": 0,
+                  "good": 3,
+                  "kind": "onGoods",
+                  "player": 0,
+                  "slot": 20,
+                  "sticky": false
+                },
+                {
+                  "count": 1,
+                  "kind": "onPopulation",
+                  "player": 0,
+                  "slot": 21,
+                  "sticky": true
+                },
+                {
+                  "count": 0,
+                  "kind": "onCasualties",
+                  "player": 0,
+                  "slot": 22,
+                  "sticky": false,
+                  "tally": "humansDied"
+                },
+                {
+                  "count": 12,
+                  "kind": "onCasualties",
+                  "player": 0,
+                  "slot": 23,
+                  "sticky": false,
+                  "tally": "humansKilled"
+                },
+                {
+                  "comparison": "atMost",
+                  "counter": 1,
+                  "kind": "onCounter",
+                  "slot": 24,
+                  "sticky": true,
+                  "value": 9
+                },
+                {
+                  "comparison": "equal",
+                  "counter": 0,
+                  "kind": "onCounter",
+                  "slot": 25,
+                  "sticky": false,
+                  "value": 0
+                },
+                {
+                  "kind": "onForceInRange",
+                  "ownPct": 1,
+                  "range": 3,
+                  "slot": 26,
+                  "sticky": true,
+                  "x": 8,
+                  "y": 8
                 }
               ],
               "disabledComputerModules": [],
               "maxUnitLimit": 0,
               "player": 2,
-              "tasks": [],
+              "tasks": [
+                {
+                  "condition": 13,
+                  "enabled": true,
+                  "kind": "setComputerModules",
+                  "modules": ["houseBuild", "military"],
+                  "priority": 1
+                },
+                {
+                  "condition": 16,
+                  "kind": "activateMission",
+                  "mission": 1,
+                  "priority": 1
+                },
+                {
+                  "condition": 26,
+                  "kind": "activateMission",
+                  "mission": 2,
+                  "priority": 0
+                }
+              ],
               "unitLimit": 80
             }
           ],

@@ -1,8 +1,10 @@
-import { INT32_MAX, MAX_SCHEDULE_SECONDS, type Seat } from '@open-northland/data';
+import { INT32_MAX, INT32_MIN, MAX_SCHEDULE_SECONDS, type Seat } from '@open-northland/data';
 import {
   type ComputerSeat,
   type ConditionId,
   type ConditionRef,
+  type CounterId,
+  FORCE_RATIO_MAX_PCT,
   FORMAT_AI_UNIT_LIMIT,
   type SignalId,
 } from '@open-northland/map-format';
@@ -21,6 +23,12 @@ export const CONDITION_KINDS: readonly ConditionKind[] = [
   'soldierCount',
   'someoneInArea',
   'buildingInArea',
+  'forceInArea',
+  'seatAttacked',
+  'casualtyCount',
+  'inhabitantCount',
+  'goodsAmount',
+  'counterIs',
   'timeSinceStart',
   'timerCycle',
   'delayedChange',
@@ -31,7 +39,15 @@ export const CONDITION_KINDS: readonly ConditionKind[] = [
   'seatDiedOut',
   'always',
 ];
-export const TASK_KINDS: readonly TaskKind[] = ['defend', 'attack', 'spawnPeople', 'setStance', 'disband'];
+export const TASK_KINDS: readonly TaskKind[] = [
+  'defend',
+  'attack',
+  'spawnPeople',
+  'setStance',
+  'setParts',
+  'switchOnRule',
+  'disband',
+];
 
 const CONDITIONS: ReadonlySet<string> = new Set(CONDITION_KINDS);
 /** Whether a row of a plan is one of its conditions, else one of its tasks. */
@@ -43,9 +59,12 @@ const LASTING: ReadonlySet<TaskKind> = new Set(['defend', 'attack']);
 export const lastsWhileHeld = (kind: TaskKind): boolean => LASTING.has(kind);
 /** The tasks whose weight shares the free soldiers among them. */
 export const weighted = lastsWhileHeld;
+/** The tasks that act each time their condition turns true; the others of the once kind act once. */
+const EACH_TIME: ReadonlySet<TaskKind> = new Set(['setParts', 'switchOnRule']);
+export const actsEachTime = (kind: TaskKind): boolean => EACH_TIME.has(kind);
 
 /** The conditions the game judges on every tenth turn of the seat, which the plan says. */
-const RANGE_KINDS: ReadonlySet<ConditionKind> = new Set(['someoneInArea', 'buildingInArea']);
+const RANGE_KINDS: ReadonlySet<ConditionKind> = new Set(['someoneInArea', 'buildingInArea', 'forceInArea']);
 export const judgedSeldom = (kind: ConditionKind): boolean => RANGE_KINDS.has(kind);
 
 /** The numbers the plan's fields offer, editor design values within the format's
@@ -56,27 +75,36 @@ export const PLAN_BOUNDS = {
   soldiers: { min: 0, max: 500 },
   counted: { min: 1, max: 500 },
   created: { min: 1, max: 100 },
+  goods: { min: 0, max: 9999 },
+  casualties: { min: 0, max: 9999 },
+  counter: { min: -9999, max: 9999 },
+  ratio: { min: 1, max: FORCE_RATIO_MAX_PCT },
 } as const satisfies Record<string, Bounds>;
-/** What the format stores in a number of the plan. */
+/** What the format stores in a number of the plan, and in a counter's value. */
 const STORED_BOUNDS: Bounds = { min: 0, max: INT32_MAX };
+const INT32_BOUNDS: Bounds = { min: INT32_MIN, max: INT32_MAX };
 /** What the format stores in a time of the plan, in seconds. */
 export const PLAN_SECONDS: Bounds = { min: 0, max: MAX_SCHEDULE_SECONDS };
 /** The soldiers field of a task that sets no cap, which the format stores as the absent field. */
 export const NO_SOLDIER_CAP = 0;
 
 /** What a new row reads off the map: its own seat, another seat of the roster (the seat itself when
- *  there is none), the tribe a new person takes and the job, and a signal whose slot no other
- *  condition of the plan holds, null while the map has none. */
+ *  there is none), the tribe a new person takes and the job, the good a stock condition counts, a
+ *  signal whose slot no other condition of the plan holds, null while the map has none, and the
+ *  script's first counter, null while it has none. */
 export interface RowDefaults {
   readonly seat: Seat;
   readonly other: Seat;
   readonly tribe: string;
   readonly job: string;
+  readonly good: string;
   readonly signal: SignalId | null;
+  readonly counter: CounterId | null;
 }
 
 /** A new row's numbers, editor design values: a wait of ten minutes, a minute's timer and delay, ten
- *  soldiers counted, a weight of ten, one to ten soldiers on a task, one person made. */
+ *  soldiers counted, a weight of ten, one to ten soldiers on a task, one person made, fifty goods,
+ *  twenty people, ten casualties, a counter at one, as many soldiers as the enemy has. */
 const NEW_ROW = {
   waitSeconds: 600,
   minuteSeconds: 60,
@@ -85,6 +113,11 @@ const NEW_ROW = {
   fewest: 1,
   most: 10,
   created: 1,
+  goods: 50,
+  inhabitants: 20,
+  casualties: 10,
+  counterValue: 1,
+  ratioPct: 100,
 } as const;
 /** The weight of a task no soldier takes, as every converted map writes it. */
 const ONE_OFF_WEIGHT = 100;
@@ -133,6 +166,18 @@ export function blankCondition(
       return { id, kind, seat, count: NEW_ROW.soldiers };
     case 'signalRaised':
       return defaults.signal === null ? null : { kind, signal: defaults.signal };
+    case 'seatAttacked':
+      return { id, kind, victim: seat, attacker: other };
+    case 'goodsAmount':
+      return { id, kind, seat: other, good: defaults.good, amount: NEW_ROW.goods };
+    case 'inhabitantCount':
+      return { id, kind, seat: other, count: NEW_ROW.inhabitants };
+    case 'casualtyCount':
+      return { id, kind, seat, tally: 'soldiersLost', count: NEW_ROW.casualties };
+    case 'counterIs':
+      return { id, kind, counter: defaults.counter, comparison: 'atLeast', value: NEW_ROW.counterValue };
+    case 'forceInArea':
+      return { id, kind, area: null, atLeastPct: NEW_ROW.ratioPct };
   }
 }
 
@@ -168,6 +213,10 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
       return { kind, weight: ONE_OFF_WEIGHT, condition: null, to: defaults.other, stance: 'enemy' };
     case 'disband':
       return { kind, condition: null };
+    case 'setParts':
+      return { kind, condition: null, parts: ['military'], on: false };
+    case 'switchOnRule':
+      return { kind, condition: null, rule: null };
   }
 }
 
@@ -185,7 +234,23 @@ export type PlanPick =
   | { readonly kind: 'seat'; readonly others: boolean }
   | { readonly kind: 'place'; readonly place: 'area' | 'point' }
   | { readonly kind: 'houseType' }
-  | { readonly kind: 'job' | 'tribe' | 'group' | 'stance' | 'orders' | 'require' | 'signal' }
+  | {
+      readonly kind:
+        | 'job'
+        | 'tribe'
+        | 'group'
+        | 'stance'
+        | 'orders'
+        | 'require'
+        | 'signal'
+        | 'good'
+        | 'counter'
+        | 'rule'
+        | 'tally'
+        | 'comparison'
+        | 'parts'
+        | 'on';
+    }
   | { readonly kind: 'number'; readonly offered: Bounds; readonly stored: Bounds }
   | { readonly kind: 'time' };
 
@@ -212,11 +277,19 @@ const ROW_FLAGS: Readonly<Record<ConditionKind | TaskKind, readonly string[]>> =
   seatDiedOut: [],
   soldierCount: ['sticky'],
   signalRaised: ['raisedAtStart'],
+  seatAttacked: [],
+  goodsAmount: ['sticky'],
+  inhabitantCount: ['sticky'],
+  casualtyCount: ['sticky'],
+  counterIs: ['sticky'],
+  forceInArea: ['sticky'],
   defend: [INACTIVE_FIELD],
   attack: [INACTIVE_FIELD],
   spawnPeople: [INACTIVE_FIELD, 'once'],
   setStance: [INACTIVE_FIELD],
   disband: [],
+  setParts: [INACTIVE_FIELD],
+  switchOnRule: [INACTIVE_FIELD],
 };
 
 /** Whether `field` is an on-off flag of rows of `row`'s kind. */
@@ -262,7 +335,7 @@ export function heldValue(row: PlanCondition | PlanTask, field: string): unknown
 const TIMES: ReadonlySet<string> = new Set(['seconds', 'delaySeconds', 'onSeconds', 'offSeconds']);
 const AREAS: ReadonlySet<string> = new Set(['area']);
 const POINTS: ReadonlySet<string> = new Set(['rally', 'point']);
-const SEATS: ReadonlySet<string> = new Set(['seat', 'from', 'to', 'seer', 'seen']);
+const SEATS: ReadonlySet<string> = new Set(['seat', 'from', 'to', 'seer', 'seen', 'victim', 'attacker']);
 /** The kinds whose `seat` may hold `others`: the two range conditions. */
 const OTHERS_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea', 'buildingInArea']);
 
@@ -310,9 +383,24 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
     case 'max':
       return number(PLAN_BOUNDS.soldiers);
     case 'count':
+      if (row.kind === 'casualtyCount') return number(PLAN_BOUNDS.casualties);
       return row.kind === 'spawnPeople'
         ? number(PLAN_BOUNDS.created, { ...STORED_BOUNDS, min: PLAN_BOUNDS.created.min })
         : number(PLAN_BOUNDS.counted, { ...STORED_BOUNDS, min: PLAN_BOUNDS.counted.min });
+    case 'amount':
+      return number(PLAN_BOUNDS.goods);
+    case 'value':
+      return number(PLAN_BOUNDS.counter, INT32_BOUNDS);
+    case 'atLeastPct':
+      return number(PLAN_BOUNDS.ratio, PLAN_BOUNDS.ratio);
+    case 'good':
+    case 'counter':
+    case 'rule':
+    case 'tally':
+    case 'comparison':
+    case 'parts':
+    case 'on':
+      return { kind: field };
     default:
       return combinedIndex(field) === null ? null : { kind: 'condition' };
   }

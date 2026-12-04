@@ -7,6 +7,7 @@ import {
   aiControlEntity,
   ComputerColony,
   type ComputerModuleEnables,
+  type ComputerModuleId,
   computerModuleEnables,
   DefenceMode,
   everyColonyModule,
@@ -19,6 +20,7 @@ import {
 import type { Command, PlayerCommand } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { disbandMilitia } from '../ai-shared/military/defence/militia.js';
+import { mapAiSoldierClaims } from '../ai-shared/military/ownership.js';
 import { COMPUTER_PUBLISHED_COUNTERS } from '../computer-player/assistant-counters.js';
 import { releaseColonies } from '../computer-player/colony/index.js';
 import { soldierOutfitGoods } from '../computer-player/military/outfit.js';
@@ -55,13 +57,46 @@ export function setAiControl(
   return released;
 }
 
+/**
+ * Turn `modules` of `player`'s computer player on or off at runtime, its other modules and both
+ * controller permissions kept, through {@link setAiControl}, so a module that stops withdraws what it
+ * ran as a lobby or map switch would. The master permission stays as it is: a module turned on runs only
+ * while the computer player does. Nothing for a seat without machine identity or a change that changes
+ * nothing. Returns the orders the caller applies, as {@link setAiControl} does.
+ */
+export function setComputerModules(
+  world: World,
+  ctx: SystemContext,
+  player: number,
+  modules: readonly ComputerModuleId[],
+  enabled: boolean,
+): readonly PlayerCommand[] {
+  const carrier = aiControlEntity(world, player);
+  if (carrier === null) return [];
+  const control = world.get(carrier, AiControl);
+  if (modules.every((module) => control.modules[module] === enabled)) return [];
+  const next: Partial<ComputerModuleEnables> = { ...control.modules };
+  for (const module of modules) next[module] = enabled;
+  return setAiControl(world, ctx, {
+    kind: 'setAiControl',
+    player,
+    enabled: true,
+    modules: next,
+    computerEnabled: control.computerEnabled,
+    mapAiEnabled: control.mapAiEnabled,
+  });
+}
+
 /** Stand the seat's attacking fighters down to DEFEND, their places kept as the anchor, as the seat is left
  *  to map AI: a map places its people before their seat's controller is set, and a seat the computer stops
- *  commanding drops the attack its fighters held. A repeated setting leaves the stances the map AI's own
- *  tasks gave. A fighter whose own default is ATTACK, a weresnake or werewolf, keeps it. */
+ *  commanding drops the attack its fighters held. A man a map AI task holds keeps the stance the task gave
+ *  him as he joined, which it never gives again, and a repeated setting stands nobody down. A fighter whose
+ *  own default is ATTACK, a weresnake or werewolf, keeps it. */
 function standFightersOnDefence(world: World, ctx: SystemContext, player: number): void {
+  const held = mapAiSoldierClaims(world, player);
   for (const e of world.query(Stance, Owner)) {
     if (world.get(e, Owner).player !== player || world.get(e, Stance).mode !== MILITARY_MODE.ATTACK) continue;
+    if (held.has(e)) continue;
     if (defaultStance(world, ctx.content, e, world.get(e, Settler).jobType) !== MILITARY_MODE.DEFEND)
       continue;
     world.mut(e, Stance).mode = MILITARY_MODE.DEFEND;

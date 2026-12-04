@@ -72,7 +72,7 @@ const LINE_WEATHERS = ['rain', 'snow'] as const;
 export type LineWeather = (typeof LINE_WEATHERS)[number];
 /** What a casualty count tallies: the seat's people who died, its soldiers who died, or the people it
  *  killed. */
-const CASUALTY_TALLIES = ['peopleLost', 'soldiersLost', 'peopleKilled'] as const;
+export const CASUALTY_TALLIES = ['peopleLost', 'soldiersLost', 'peopleKilled'] as const;
 /** From when a casualty count tallies: the start of the match, or its rule's last switch on. */
 const CASUALTY_SINCE = ['start', 'activation'] as const;
 /** The most a chance condition holds with, in percent. */

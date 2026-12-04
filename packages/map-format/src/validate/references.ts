@@ -152,7 +152,10 @@ export function referenceRefusals(
           filled(path, reference.value, (ref) => {
             if (ref !== 'always' && ref !== 'never') known(path, ref, conditions);
           });
-        else filled(path, reference.value, (place) => named(path, 'place', place));
+        else {
+          const target = reference.names;
+          filled(path, reference.value, (id) => named(path, target, id));
+        }
       }
     }
     for (const { path, id } of moduleTexts(script.modules)) known(['modules', ...path], id, ids.texts);

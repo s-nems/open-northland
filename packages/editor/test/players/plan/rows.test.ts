@@ -21,7 +21,15 @@ import {
 } from '../../../src/players/plan/rows.js';
 import { playersScript } from '../../fixtures/players.js';
 
-const DEFAULTS: RowDefaults = { seat: 1, other: 0, tribe: 'viking', job: 'soldier', signal: null };
+const DEFAULTS: RowDefaults = {
+  seat: 1,
+  other: 0,
+  tribe: 'viking',
+  job: 'soldier',
+  good: 'wood',
+  signal: null,
+  counter: null,
+};
 const refsOf = (seat: ComputerSeat) => seat.conditions.map(conditionRef);
 
 /** Seat 1's plan: a condition waiting for signal `sg3`, a timer `c5` a delay `c8` counts from, a

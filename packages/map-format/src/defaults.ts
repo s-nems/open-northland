@@ -55,6 +55,12 @@ const IDENTIFIED_CONDITIONS = [
   'seatDiedOut',
   'soldierCount',
   'timerCycle',
+  'seatAttacked',
+  'goodsAmount',
+  'inhabitantCount',
+  'casualtyCount',
+  'counterIs',
+  'forceInArea',
 ];
 const STICKY_CONDITIONS = [
   'combined',
@@ -64,8 +70,15 @@ const STICKY_CONDITIONS = [
   'buildingInArea',
   'seatMet',
   'soldierCount',
+  'goodsAmount',
+  'inhabitantCount',
+  'casualtyCount',
+  'counterIs',
+  'forceInArea',
 ];
 const WEIGHTED_TASKS = ['defend', 'attack', 'spawnPeople', 'setStance'];
+/** The tasks that act each time their condition turns on, with no weight. */
+const SWITCHED_TASKS = ['setParts', 'switchOnRule'];
 
 /** The script document's optional fields. */
 export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
@@ -113,8 +126,8 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'computer.conditions[kind=buildingInArea].finishedOnly': 'none',
   'computer.conditions[kind=buildingInArea].houseType': 'none',
   'computer.conditions[kind=signalRaised].raisedAtStart': 'none',
-  ...absent('computer.tasks', [...WEIGHTED_TASKS, 'disband'], 'label'),
-  ...absent('computer.tasks', WEIGHTED_TASKS, 'inactive'),
+  ...absent('computer.tasks', [...WEIGHTED_TASKS, ...SWITCHED_TASKS, 'disband'], 'label'),
+  ...absent('computer.tasks', [...WEIGHTED_TASKS, ...SWITCHED_TASKS], 'inactive'),
   ...absent('computer.tasks', ['defend', 'attack'], 'soldiers.max'),
   'computer.tasks[kind=spawnPeople].once': 'none',
   'modules.siege': 'standard',

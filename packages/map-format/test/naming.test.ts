@@ -49,8 +49,9 @@ const ALLOWED = {
     // A counter counts what its map's rules say it counts.
     ...['start', 'value'],
   ]),
-  /** A field of a rule line is always written, so both of its values are written. */
-  booleans: /^script\.folders\.rules\.(conditions|actions)\./,
+  /** A field of a rule line is always written, so both of its values are written; so is the switch a
+   *  `setParts` task turns its parts to. */
+  booleans: /^script\.folders\.rules\.(conditions|actions)\.|^script\.computer\.tasks\.on$/,
   /** Lists named by a mass noun, or by what the set's members share. */
   lists: new Set([
     ...['terrain.fish', 'script.start.weather', 'script.units.stock', 'script.units.experience'],

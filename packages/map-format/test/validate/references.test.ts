@@ -209,6 +209,28 @@ describe('references stage', () => {
     expect(refused({ computer: [computerSeat(0)], places: [POINT, AREA], signals })).toEqual([]);
   });
 
+  it("resolves the counter and the rule a computer seat's plan names, refusing them unfilled", () => {
+    const plan = (counter: string | null, rule: string | null) => ({
+      seat: 0,
+      conditions: [{ id: 'c1', kind: 'counterIs', counter, comparison: 'equal', value: 2 }],
+      tasks: [{ kind: 'switchOnRule', condition: 'c1', rule }],
+    });
+    const counters = [{ id: 'ct1', start: 0 }];
+    const rules = (computer: unknown) =>
+      refusalsOf(
+        draft({ script: scriptWithRules([rule('r1', [], [])], { computer: [computer], counters }) }),
+      );
+    expect(rules(plan('ct1', 'r1'))).toEqual([]);
+    expect(rules(plan('ct2', 'r2'))).toEqual([
+      'references.dangling @ script computer.0.conditions.0.counter',
+      'references.dangling @ script computer.0.tasks.0.rule',
+    ]);
+    expect(rules(plan(null, null))).toEqual([
+      'references.emptyField @ script computer.0.conditions.0.counter',
+      'references.emptyField @ script computer.0.tasks.0.rule',
+    ]);
+  });
+
   it("names only the seat's own conditions and the signals it waits for", () => {
     const seat = computerSeat(0);
     const conditions = [

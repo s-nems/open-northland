@@ -58,7 +58,15 @@ const OPTIONS: readonly {
 /** The mark that leads from a condition to the rows that use it, and its button's name. */
 export const USES_MARK = 'uses';
 /** The seat fields of a row, whose slot takes the seat's colour. */
-const SEAT_FIELDS: ReadonlySet<string> = new Set(['seat', 'from', 'to', 'seer', 'seen']);
+const SEAT_FIELDS: ReadonlySet<string> = new Set([
+  'seat',
+  'from',
+  'to',
+  'seer',
+  'seen',
+  'victim',
+  'attacker',
+]);
 
 /** Where a line's links lead: to the condition `ref` names, and from condition `index`'s mark to the
  *  one row that uses it, or to the list of them. */
@@ -93,8 +101,9 @@ export interface PlanReading {
   readonly tag: string;
 }
 
-/** The script key of each kind of condition and task, which „Oryginalne nazwy” shows under its line. */
-const CONDITION_KEYWORDS: Readonly<Record<PlanCondition['kind'], string>> = {
+/** The script key of each kind of condition and task, which „Oryginalne nazwy” shows under its line;
+ *  none for a kind of the format's own. */
+const CONDITION_KEYWORDS: Readonly<Record<PlanCondition['kind'], string | null>> = {
   always: 'AI_SetCondition_True',
   timeSinceStart: 'AI_SetCondition_OnTime',
   timerCycle: 'AI_SetCondition_OnTimer',
@@ -107,14 +116,23 @@ const CONDITION_KEYWORDS: Readonly<Record<PlanCondition['kind'], string>> = {
   seatDiedOut: 'AI_SetCondition_OnPlayerDead',
   soldierCount: 'AI_SetCondition_OnNumberOfSoldiers',
   signalRaised: 'AI_SetCondition_OnExternal',
+  seatAttacked: null,
+  goodsAmount: null,
+  inhabitantCount: null,
+  casualtyCount: null,
+  counterIs: null,
+  forceInArea: null,
 };
-const TASK_KEYWORDS: Readonly<Record<PlanTask['kind'], string>> = {
+const TASK_KEYWORDS: Readonly<Record<PlanTask['kind'], string | null>> = {
   defend: 'AI_MainTask_Defend',
   attack: 'AI_MainTask_Attack',
   spawnPeople: 'AI_MainTask_CreateCreatures',
   setStance: 'AI_MainTask_ChangeDiplomacy',
   disband: 'AI_MainTask_SelfDestroyPlayer',
+  setParts: null,
+  switchOnRule: null,
 };
+const keywordOf = (keyword: string | null): string[] => (keyword === null ? [] : [keyword]);
 
 /** `row` with every option's flag down, whose sentence reads no option: the icons say them. */
 function withoutOptions<Row extends PlanCondition | PlanTask>(row: Row): Row {
@@ -253,7 +271,7 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
       list: 'conditions',
       index,
       sentence,
-      names: [CONDITION_KEYWORDS[row.kind]],
+      names: keywordOf(CONDITION_KEYWORDS[row.kind]),
       pause: false,
       shortcut: null,
       flips: flipsOf(row, read),
@@ -287,7 +305,7 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
       list: 'actions',
       index,
       sentence: [...named, ...read(task)],
-      names: [TASK_KEYWORDS[task.kind]],
+      names: keywordOf(TASK_KEYWORDS[task.kind]),
       pause: false,
       shortcut: null,
       flips: flipsOf(task, read),

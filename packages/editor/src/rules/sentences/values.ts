@@ -127,7 +127,7 @@ function quoted(text: string, context: SentenceContext): string {
   return fill(context.vocabulary.values.quoted, { text });
 }
 
-function numberedText(thing: Numbered | undefined, id: string, context: SentenceContext): string {
+export function numberedText(thing: Numbered | undefined, id: string, context: SentenceContext): string {
   if (thing === undefined) return id;
   return thing.label === undefined
     ? fill(context.vocabulary.values.numbered, { number: thing.number })
@@ -177,7 +177,7 @@ export function groupText(id: string, context: SentenceContext): string {
   return numberedText(group && { label: group.label, number: idNumber(group.id) }, id, context);
 }
 
-function ruleText(id: string, context: SentenceContext): string {
+export function ruleText(id: string, context: SentenceContext): string {
   const rule = context.names.rule(id);
   if (rule === undefined) return id;
   const { values } = context.vocabulary;

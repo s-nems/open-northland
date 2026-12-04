@@ -152,6 +152,7 @@ export {
   computerSeats,
   conditionRef,
   conditionSlot,
+  FORCE_RATIO_MAX_PCT,
 } from './script/computer.js';
 export {
   BAN_KINDS,
@@ -189,6 +190,7 @@ export {
 } from './script/document.js';
 export {
   ActionLine,
+  CASUALTY_TALLIES,
   CHANCE_MAX_PCT,
   CONDITION_MODIFIERS,
   ConditionLine,

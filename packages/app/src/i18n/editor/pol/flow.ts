@@ -61,6 +61,8 @@ export const flow = {
       spawnPeople: 'posiłki',
       setStance: 'stosunek',
       disband: 'puszczenie wolno',
+      setParts: 'przełączenie',
+      switchOnRule: 'włączenie reguły',
     },
     more: '+{count}',
     moreTip: 'Pokaż resztę',

@@ -468,6 +468,7 @@ export const rules = {
       waits: 'Darauf warten:',
     },
     hiddenBy: 'Aus den Zielen ausgeblendet von:',
+    planOn: 'Eingeschaltet vom Computerplan von:',
     noLinks: 'Keine andere Regel verweist auf diese.',
     skippedRule: '{rule} (ausgelassen)',
     uses: 'Verwendet:',

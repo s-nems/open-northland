@@ -215,14 +215,15 @@ function withoutReferences(rule: Rule, gone: ReadonlySet<Referent>, lines: Delet
 const isGone = (referent: Referent | undefined, gone: ReadonlySet<Referent>): boolean =>
   referent !== undefined && gone.has(referent);
 
-/** A computer seat with each place it names among `gone` emptied and a group among them put to none. A
- *  condition waiting for a gone signal went before, with the signal (`withoutSignalWaits`). */
+/** A computer seat with each place, counter or rule it names among `gone` emptied and a group among them
+ *  put to none. A condition waiting for a gone signal went before, with the signal
+ *  (`withoutSignalWaits`). */
 function withoutComputerReferences(seat: ComputerSeat, gone: ReadonlySet<Referent>): ComputerSeat {
   let next: unknown = seat;
   for (const reference of computerReferences(seat)) {
-    const named = reference.names === 'place' || reference.names === 'group';
-    if (!named || reference.value === null || !gone.has(reference.value)) continue;
-    next = replacedAt(next, reference.path, reference.names === 'place' ? null : NO_GROUP);
+    if (reference.names === 'condition' || reference.names === 'signal') continue;
+    if (reference.value === null || !gone.has(reference.value)) continue;
+    next = replacedAt(next, reference.path, reference.names === 'group' ? NO_GROUP : null);
   }
   // Only fields the format lets hold null or none changed.
   return next as ComputerSeat;

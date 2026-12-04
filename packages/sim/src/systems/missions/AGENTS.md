@@ -25,7 +25,9 @@ format and the execution semantics live in [`docs/formats/MISSIONS.md`](../../..
   clause there is a format change (`MAP-FORMAT.md` "Changing the format"), never a change of this
   module alone.
 - Goal flags are rewritten by every check and never latched. Activation records the clock only on the
-  inactive-to-active transition.
+  inactive-to-active transition. A computer plan switches a mission on between passes only through
+  `switchOnMissionOutsidePass`, which records the activation as `setMissionActive` does, at the clock
+  of its tick; the next pass judges it.
 - Randomness comes from `ctx.rng` alone, drawn only where the original draws or a line of our own
   says it draws (`Chance` once per judging, `ActivateRandomMissions` once per pick), so a run and its
   replay fire on the same ticks.

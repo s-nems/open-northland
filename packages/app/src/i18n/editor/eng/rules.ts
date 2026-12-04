@@ -466,6 +466,7 @@ export const rules = {
       waits: 'Waited for by:',
     },
     hiddenBy: 'Hidden from the objectives by:',
+    planOn: 'Switched on by the computer plan of:',
     noLinks: 'No other rule refers to this one.',
     skippedRule: '{rule} (left out)',
     uses: 'Uses:',
