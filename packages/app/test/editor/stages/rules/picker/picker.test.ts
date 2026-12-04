@@ -147,6 +147,19 @@ describe('the picker', () => {
     expect(document.activeElement).toBe(field());
   });
 
+  it('chooses a clicked entry where it stands, the keyboard staying on it', async () => {
+    await openRulesStage();
+    click(ruleRow(4));
+    click(addButton('conditions'));
+    const [, second] = document.querySelectorAll<HTMLElement>('.editor-picker__entry');
+    const item = second?.parentElement;
+    second?.focus();
+    click(second as Element);
+    expect(second?.getAttribute('aria-pressed')).toBe('true');
+    expect(second?.parentElement).toBe(item);
+    expect(document.activeElement).toBe(second);
+  });
+
   it('takes no key of an input method choosing its candidate, and leaves Home and End to the search field', async () => {
     const { model } = await openRulesStage();
     click(ruleRow(4));

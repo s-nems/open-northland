@@ -121,6 +121,14 @@ export function createCatalogueTiles<Entry>(
     headings.set(text, heading);
     return heading;
   };
+  const grids = new Map<string, HTMLElement>();
+  const gridOf = (key: string): HTMLElement => {
+    const known = grids.get(key);
+    if (known !== undefined) return known;
+    const grid = element('div', 'editor-objects__tiles');
+    grids.set(key, grid);
+    return grid;
+  };
   const roving = rovingGrid(list, (): GridLines => linesNow());
   const flat = (): HTMLButtonElement[] => groupsShown.flat();
   /** Lines a view of the list holds, for Page Up and Page Down. */
@@ -163,10 +171,12 @@ export function createCatalogueTiles<Entry>(
       const focused = document.activeElement;
       const nodes: HTMLElement[] = [];
       groupsShown = [];
-      for (const { heading, entries } of groups) {
+      for (const [at, { heading, entries }] of groups.entries()) {
         if (entries.length === 0) continue;
         if (heading !== null) nodes.push(headingOf(heading));
-        const grid = element('div', 'editor-objects__tiles');
+        // A grid kept, so tiles that stay are not moved: moving the clicked one out would lay the list
+        // out half empty, which scrolls it.
+        const grid = gridOf(`${at} ${heading ?? ''}`);
         const shown = entries.map(tileOf);
         groupsShown.push(shown);
         setChildren(grid, shown);

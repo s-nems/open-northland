@@ -14,7 +14,14 @@ import {
   sentenceText,
   shelvesOf,
 } from '@open-northland/editor/rules';
-import { button, element, setAttribute, setDisabled, write } from '../../../../hud/dom/parts/dom.js';
+import {
+  button,
+  element,
+  setAttribute,
+  setChildren,
+  setDisabled,
+  write,
+} from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
@@ -59,6 +66,12 @@ export interface PickerDeps {
 
 export interface Picker {
   close(): void;
+}
+
+/** An entry's button in the list item it stays in. */
+interface EntryRow {
+  readonly row: HTMLButtonElement;
+  readonly item: HTMLLIElement;
 }
 
 const keyOf = (entry: CatalogueEntry): string => `${entry.table} ${entry.kind}`;
@@ -141,14 +154,16 @@ export function openPicker(deps: PickerDeps): Picker {
     return line;
   };
 
-  // ---------- each entry's row, made once: its sentence alone, the rest beside the list ----------
-  const rows = new Map<string, HTMLButtonElement>();
-  const entryRow = (entry: CatalogueEntry): HTMLButtonElement => {
+  // ---------- each entry's row, made once in its item: its sentence alone, the rest beside the list ----------
+  const rows = new Map<string, EntryRow>();
+  const entryRow = (entry: CatalogueEntry): EntryRow => {
     const key = keyOf(entry);
     const known = rows.get(key);
     if (known !== undefined) return known;
     const row = button('editor-picker__entry');
     row.append(sentenceLine(entry));
+    const item = element('li', '');
+    item.append(row);
     row.addEventListener('click', () => {
       chosen = key;
       render();
@@ -157,8 +172,8 @@ export function openPicker(deps: PickerDeps): Picker {
       chosen = key;
       confirmChoice();
     });
-    rows.set(key, row);
-    return row;
+    rows.set(key, { row, item });
+    return { row, item };
   };
 
   const searching = (): boolean => search.value.trim() !== '';
@@ -309,16 +324,17 @@ export function openPicker(deps: PickerDeps): Picker {
     if (chosen === null || !entries.some((entry) => keyOf(entry) === chosen))
       chosen = entries[0] === undefined ? null : keyOf(entries[0]);
     drawShelves(hits);
+    // Rows that stay are not moved: moving the clicked one out of the list would take its focus and
+    // lay the list out half empty, which scrolls it.
     if (entries.length === 0) drawNothing();
     else
-      entryList.replaceChildren(
-        ...entries.map((entry) => {
-          const row = entryRow(entry);
+      setChildren(
+        entryList,
+        entries.map((entry) => {
+          const { row, item } = entryRow(entry);
           const current = keyOf(entry) === chosen;
           setAttribute(row, 'aria-pressed', String(current));
           row.tabIndex = current ? 0 : -1;
-          const item = element('li', '');
-          item.append(row);
           return item;
         }),
       );
@@ -327,7 +343,7 @@ export function openPicker(deps: PickerDeps): Picker {
     const interval = intervalTaken(entry);
     write(confirm, interval ? picker.changeInterval : picker[table === 'goals' ? 'conditions' : 'actions']);
     setDisabled(confirm, entry === undefined);
-    rows.get(chosen ?? '')?.scrollIntoView({ block: 'nearest' });
+    rows.get(chosen ?? '')?.row.scrollIntoView({ block: 'nearest' });
   }
 
   /** Show shelf `next`, narrowing what the search found to it while something is typed. */
@@ -368,7 +384,7 @@ export function openPicker(deps: PickerDeps): Picker {
     if (next === undefined) return false;
     chosen = keyOf(next);
     render();
-    if (document.activeElement !== search) rows.get(chosen)?.focus();
+    if (document.activeElement !== search) rows.get(chosen)?.row.focus();
     return true;
   }
 
