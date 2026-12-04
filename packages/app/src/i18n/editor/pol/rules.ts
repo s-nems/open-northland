@@ -479,6 +479,7 @@ export const rules = {
       shown: 'Pokazują ją w celach:',
       waits: 'Czekają na nią:',
     },
+    hiddenBy: 'Ukrywają ją w celach:',
     noLinks: 'Żadna inna reguła nie odwołuje się do tej.',
     skippedRule: '{rule} (pominięta)',
     uses: 'Używa:',

@@ -340,6 +340,29 @@ describe('the opened rule', () => {
     expect(name()?.value).toBe('Odprawa');
   });
 
+  it('lists the rules that hide it from the objectives, which link to it in no other way', async () => {
+    const base = rulesScript();
+    const hides = { kind: 'setRuleVisible', rule: 'r5', visible: false } as const;
+    const script = {
+      ...base,
+      folders: base.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) =>
+          rule.id === 'r1' ? { ...rule, actions: [...rule.actions, hides] } : rule,
+        ),
+      })),
+    };
+    await openRulesStage(script);
+    click(ruleRow(5));
+    const links = [...document.querySelectorAll('.editor-rule__links')].map((node) => node.textContent);
+    expect(links).toEqual([
+      'Ukrywają ją w celach: #1 „Odprawa”.',
+      'Używa: kwadrat 40, 42 (pół boku 6 hexów).',
+    ]);
+    click(buttonNamed('#1 „Odprawa”'));
+    expect(ruleRow(1).getAttribute('aria-current')).toBe('true');
+  });
+
   it('duplicates the rule after it and opens the copy', async () => {
     const { model, words } = await openRulesStage();
     click(ruleRow(1));

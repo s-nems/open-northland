@@ -392,6 +392,7 @@ export const rules = {
       shown: '在目标中显示它的规则：',
       waits: '等待它的规则：',
     },
+    hiddenBy: '在目标中隐藏它的规则：',
     noLinks: '没有其他规则引用这条规则。',
     skippedRule: '{rule}（已略过）',
     uses: '使用：',

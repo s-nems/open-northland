@@ -23,6 +23,8 @@ export interface PlanLinks {
   ofRule(rule: RuleId): readonly PlanLink[];
   /** The links reaching row `ref` of `seat`'s plan, or every row of it for null. */
   ofRow(seat: Seat, ref: ConditionRef | null): readonly PlanLink[];
+  /** Whether `seat` has a plan card. */
+  has(seat: Seat): boolean;
 }
 
 const read = new WeakMap<readonly PlanCard[], PlanLinks>();
@@ -55,6 +57,7 @@ export function planLinks(cards: readonly PlanCard[]): PlanLinks {
     all: [...bySeat.values()].flat(),
     ofRule: (rule) => byRule.get(rule) ?? [],
     ofRow: (seat, ref) => (ref === null ? bySeat.get(seat) : byRow.get(rowKey(seat, ref))) ?? [],
+    has: (seat) => bySeat.has(seat),
   };
   read.set(cards, made);
   return made;

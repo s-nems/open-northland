@@ -1,7 +1,7 @@
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { scriptIndex } from '../../../src/rules/index.js';
-import { ruleLinks, shownBy, usedThings } from '../../../src/rules/script/rule-links.js';
+import { hiddenBy, ruleLinks, shownBy, usedThings } from '../../../src/rules/script/rule-links.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { testNames } from '../../support/rule-vocabulary.js';
 
@@ -49,22 +49,35 @@ describe("the opened rule's links", () => {
     });
   });
 
-  it('lists a rule that hides it from the objectives as no link', () => {
+  it('lists a rule that hides it from the objectives as no link, but among the rules that hide it', () => {
     const base = rulesScript();
-    const hide = { kind: 'setRuleVisible', rule: 'r2', visible: false };
+    const hide = (rule: string) => ({ kind: 'setRuleVisible', rule, visible: false });
+    // r4 hides r2 twice and r3, left out of the game, once; r2 hides itself.
+    const hides: Readonly<Record<string, readonly unknown[]>> = {
+      r2: [hide('r2')],
+      r3: [hide('r2')],
+      r4: [hide('r2'), hide('r2')],
+    };
     const script = ScriptSchema.parse({
       ...base,
       folders: base.folders.map((folder) => ({
         ...folder,
-        rules: folder.rules.map((rule) =>
-          rule.id === 'r4' ? { ...rule, actions: [...rule.actions, hide] } : rule,
-        ),
+        rules: folder.rules.map((rule) => ({
+          ...rule,
+          ...(rule.id === 'r3' ? { skip: true } : {}),
+          actions: [...rule.actions, ...(hides[rule.id] ?? [])],
+        })),
       })),
     });
     const index = scriptIndex({ script });
     expect(ruleLinks(index, 'r2').has('shown')).toBe(false);
     expect(shownBy(index, 'r2')).toEqual([]);
-    expect(shownBy(scriptIndex({ script: linked() }), 'r2')).toEqual(['r4']);
+    expect(hiddenBy(index, 'r2')).toEqual([
+      { rule: 'r3', skipped: true },
+      { rule: 'r4', skipped: false },
+    ]);
+    const shown = scriptIndex({ script: linked() });
+    expect([shownBy(shown, 'r2'), hiddenBy(shown, 'r2')]).toEqual([['r4'], []]);
   });
 
   it('leaves out its own lines', () => {

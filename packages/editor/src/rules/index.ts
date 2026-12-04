@@ -268,7 +268,15 @@ export {
   takesNoSecondTime,
   withPause,
 } from './script/repeat.js';
-export { LINK_KINDS, type LinkKind, ruleLinks, shownBy, usedThings } from './script/rule-links.js';
+export {
+  hiddenBy,
+  LINK_KINDS,
+  type LinkKind,
+  type RuleLink,
+  ruleLinks,
+  shownBy,
+  usedThings,
+} from './script/rule-links.js';
 export { type DropPlace, moveEdit, stepPlace } from './script/rule-moves.js';
 export { ownText, setObjective } from './script/rule-texts.js';
 export {

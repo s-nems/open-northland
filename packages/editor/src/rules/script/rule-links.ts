@@ -57,6 +57,19 @@ export function shownBy(index: ScriptIndex, id: RuleId): readonly RuleId[] {
   return rules;
 }
 
+/** The rules whose action hides rule `id` from the mission objectives, each once and in run order; its
+ *  own lines are left out. A hide line is no link of the flow, so `ruleLinks` leaves it out. */
+export function hiddenBy(index: ScriptIndex, id: RuleId): readonly RuleLink[] {
+  const rules: RuleLink[] = [];
+  for (const use of index.usesOf(id)) {
+    if (use.where !== 'line' || use.rule === id || use.list !== 'actions') continue;
+    const line = index.rule(use.rule)?.rule.actions[use.index];
+    if (line?.kind !== 'setRuleVisible' || line.visible) continue;
+    if (!rules.some((link) => link.rule === use.rule)) rules.push({ rule: use.rule, skipped: use.skipped });
+  }
+  return rules;
+}
+
 /** A place or a group a rule names. */
 export type UsedThing =
   | { readonly kind: 'place'; readonly place: Place }

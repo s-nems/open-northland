@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { commitPlayersEdit, moveTask, planEdit } from '@open-northland/editor/players';
+import { commitPlayersEdit, moveTask, planEdit, removeTask } from '@open-northland/editor/players';
 import { commitTextEdit, renamePage } from '@open-northland/editor/texts';
 import { ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -280,6 +280,44 @@ describe('the „Przebieg” window', () => {
     // The window, reopened over the next stage, closes for the tests after.
     await open();
     await nextFrame();
+    click(buttonNamed('Przebieg'));
+  });
+
+  it('keeps a plan in the pane while its seat shows without a plan card, until Gracze shows no seat', async () => {
+    const guest = fakePlanGuest();
+    const { model, history, presences } = await open(undefined, undefined, undefined, undefined, guest);
+    openCards();
+    const pane = document.querySelector<HTMLElement>('.editor-flow-pane') as HTMLElement;
+    const lit = () => document.querySelector<HTMLElement>('.editor-flow')?.dataset.lit;
+    click(planCard(1)?.querySelector('.editor-flow__plan-head') as HTMLElement);
+    expect([pane.contains(guest.element), lit()]).toEqual([true, 'selection']);
+    // Its last tasks deleted in the pane, seat 1 has no card; the stage draws its plan anew.
+    const script = model.main.script;
+    const plan = script.computer[0];
+    if (plan === undefined) throw new Error('no plan in the fixture');
+    commitPlayersEdit(model, history, planEdit(script, removeTask(removeTask(plan, 1), 0), 'taskRemove', 0));
+    guest.select(1);
+    expect(planCard(1)).toBeNull();
+    expect([pane.contains(guest.element), presences.at(-1)]).toEqual([true, { kind: 'plan', seat: 1 }]);
+    // No card is marked, and nothing on the board lights or dims for it.
+    expect([markedPlans(), lit()]).toEqual([[], undefined]);
+    // The whole map shown, the pane closes.
+    guest.select(null);
+    expect([guest.homeBox.contains(guest.element), presences.at(-1)]).toEqual([true, { kind: 'open' }]);
+    resetFlowView();
+    click(buttonNamed('Przebieg'));
+  });
+
+  it("keeps a seat's plan from Gracze in the pane when it has no task that runs", async () => {
+    const guest = fakePlanGuest();
+    const { stage, presences } = await open(undefined, undefined, undefined, undefined, guest);
+    const opener = document.createElement('button');
+    guest.element.append(opener);
+    document.body.append(guest.homeBox);
+    // Seat 2 plays by the computer without a plan: no card.
+    stage.openFlowPlan(2, opener);
+    expect(document.querySelector('.editor-flow-pane')?.contains(guest.element)).toBe(true);
+    expect([presences.at(-1), markedPlans()]).toEqual([{ kind: 'plan', seat: 2 }, []]);
     click(buttonNamed('Przebieg'));
   });
 

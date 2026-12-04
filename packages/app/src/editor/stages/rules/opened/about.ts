@@ -1,9 +1,11 @@
 import type { Language } from '@open-northland/data';
 import {
   groupText,
+  hiddenBy,
   LINK_KINDS,
   ownText,
   placeText,
+  type RuleLink,
   ruleLinks,
   type ScriptEdit,
   type ScriptIndex,
@@ -193,9 +195,9 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
 }
 
 /**
- * „Powiązania”: the rules that switch rule `id` on or off, show it among the
- * objectives or wait for it, each a link that opens it, then „Używa:” with its places and groups, each
- * a link to its form. It is drawn anew only when what it says changed.
+ * „Powiązania”: the rules that switch rule `id` on or off, show it among the objectives or hide it there,
+ * or wait for it, each a link that opens it, then „Używa:” with its places and groups, each a link to its
+ * form. It is drawn anew only when what it says changed.
  */
 export function createLinks(deps: AboutDeps): { readonly element: HTMLElement; update(id: RuleId): void } {
   const { reading } = deps;
@@ -215,14 +217,19 @@ export function createLinks(deps: AboutDeps): { readonly element: HTMLElement; u
     element: body,
     update(id) {
       const found = ruleLinks(deps.index, id);
-      const kinds = LINK_KINDS.flatMap((kind) => {
-        const rules = found.get(kind);
-        if (rules === undefined) return [];
-        const titles = rules.map(({ rule, skipped }) => {
+      const hiders = hiddenBy(deps.index, id);
+      const titled = (lead: string, rules: readonly RuleLink[]) => ({
+        lead,
+        titles: rules.map(({ rule, skipped }) => {
           const title = reading.title(rule);
           return { rule, text: skipped ? formatMessage(opened.skippedRule, { rule: title }) : title };
-        });
-        return [{ kind, titles }];
+        }),
+      });
+      // A rule that hides it is no link of the flow, but the panel lists it beside those that show it.
+      const kinds = LINK_KINDS.flatMap((kind) => {
+        const rules = found.get(kind);
+        const listed = rules === undefined ? [] : [titled(opened.linkKinds[kind], rules)];
+        return kind === 'shown' && hiders.length > 0 ? [...listed, titled(opened.hiddenBy, hiders)] : listed;
       });
       const things = usedThings(deps.index, reading.names, id).map((thing) =>
         thing.kind === 'place'
@@ -243,14 +250,14 @@ export function createLinks(deps: AboutDeps): { readonly element: HTMLElement; u
       if (saying === said) return;
       said = saying;
       const parts: HTMLElement[] = [];
-      for (const { kind, titles } of kinds) {
+      for (const { lead, titles } of kinds) {
         const links = titles.map(({ rule, text }) => {
           const control = button('editor-link');
           write(control, text);
           control.addEventListener('click', () => deps.select(rule));
           return control;
         });
-        parts.push(paragraph(opened.linkKinds[kind], links));
+        parts.push(paragraph(lead, links));
       }
       if (kinds.length === 0) {
         const none = element('p', 'editor-rule__links');

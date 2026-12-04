@@ -13,6 +13,8 @@ const FLOW_LEAST = 240;
 /** How long after a click on a card its second click makes a double click, in ms: the longest wait the
  *  common systems allow. Until then the card stays where it was clicked. */
 const DOUBLE_CLICK_MS = 500;
+/** The click count a mouse event carries for the second press of a double click. */
+const SECOND_CLICK = 2;
 
 /** Session view state, kept while the page lives and never saved. */
 const session = { width: PANE_WIDTH };
@@ -196,18 +198,25 @@ export function createFormHolder(deps: FormHolderDeps): FormHolder {
       deps.closed();
     },
   });
-  // The second click of a card's double click that lands on the pane its first click opened is the
-  // card's: the pane closes again and the neighbourhood shows. Every other press is the pane's.
+  /** The press under way is the second of the card's double click whose first click opened the pane. */
+  let secondPress = false;
+  // The second press of a card's double click that lands on the pane its first click opened is the
+  // card's: the pane closes again and the neighbourhood shows. Every other press is the pane's. A press
+  // is judged as it starts: its pointerdown, which counts no clicks, by the wait alone, then its
+  // mousedown by the browser's click count too; its click and dblclick follow that judgement.
   const doubleOnPane = (event: MouseEvent): void => {
-    if (clickOpenedAt === null) return;
-    if (event.detail < 2 || performance.now() - clickOpenedAt > DOUBLE_CLICK_MS) {
+    const pointer = event.type === 'pointerdown';
+    if (pointer || event.type === 'mousedown') {
+      const inWait = clickOpenedAt !== null && performance.now() - clickOpenedAt <= DOUBLE_CLICK_MS;
+      secondPress = inWait && (pointer || event.detail >= SECOND_CLICK);
       // A press the browser counts afresh, or one past the wait, ends the card's double click.
-      if (event.type === 'mousedown') clickOpenedAt = null;
-      return;
+      if (!secondPress) clickOpenedAt = null;
     }
+    if (!secondPress || (!pointer && event.detail < SECOND_CLICK)) return;
     event.stopPropagation();
-    // A pointerdown let through still gives the mousedown that counts the clicks.
-    if (event.type !== 'pointerdown') event.preventDefault();
+    // A cancelled pointerdown would take away the mousedown that counts the clicks.
+    if (pointer) return;
+    event.preventDefault();
     const open = deps.open();
     if (event.type !== 'mousedown' || open === null) return;
     closePane();

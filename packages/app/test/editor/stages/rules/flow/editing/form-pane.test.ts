@@ -12,6 +12,8 @@ import {
 
 /** Wide enough for the fixture's every column. */
 const VIEW_WIDTH = 1200;
+/** Longer after a click than any double click's wait, in ms. */
+const PAST_DOUBLE_CLICK_MS = 1000;
 
 beforeEach(() => {
   stubRulesLayout();
@@ -103,6 +105,44 @@ describe('the rule form in the „Przebieg” window', () => {
     expect([heard.mock.calls.length, pane.hidden]).toEqual([0, true]);
     expect(document.querySelector<HTMLElement>('.editor-flow__focus')?.hidden).toBe(false);
     key(card('r3'), { key: 'Escape' });
+    click(buttonNamed('Przebieg'));
+  });
+
+  it("keeps a double click's second press from the pane from its pointerdown on, and lets a later press through", async () => {
+    await open();
+    click(buttonNamed('Przebieg'));
+    const pane = document.querySelector<HTMLElement>('.editor-flow-pane') as HTMLElement;
+    const grip = pane.querySelector<HTMLElement>('.editor-flow-pane__grip') as HTMLElement;
+    const captured = vi.fn();
+    grip.setPointerCapture = captured;
+    const heard = vi.fn();
+    for (const type of ['mousedown', 'click']) pane.addEventListener(type, heard);
+    // A press as a browser sends it: a pointerdown without a click count, then the mouse events with one.
+    const pressOn = (target: Element, count: number) => {
+      target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+      for (const type of ['mousedown', 'click'])
+        target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: count }));
+    };
+    // The second press of the card's double click lands on the grip: it takes no pointer, the pane closes.
+    click(card('r3'), { detail: 1 });
+    pressOn(grip, 2);
+    expect([captured.mock.calls.length, heard.mock.calls.length, pane.hidden]).toEqual([0, 0, true]);
+    key(card('r3'), { key: 'Escape' });
+    // A single press right after the card opened the pane reaches its field.
+    click(card('r3'), { detail: 1 });
+    pressOn(form()?.querySelector('input') as HTMLElement, 1);
+    expect([heard.mock.calls.length, pane.hidden]).toEqual([2, false]);
+    // That press ended the card's double click: the next one on the grip takes the pointer.
+    pressOn(grip, 1);
+    expect([captured.mock.calls.length, pane.hidden]).toEqual([1, false]);
+    // So does the first press past the double click's wait after a card opened the pane.
+    key(form()?.querySelector('input') as HTMLElement, { key: 'Escape' });
+    key(document.querySelector('.editor-flow-pane__close') as HTMLElement, { key: 'Escape' });
+    click(card('r3'), { detail: 1 });
+    const openedAt = performance.now();
+    vi.spyOn(performance, 'now').mockReturnValue(openedAt + PAST_DOUBLE_CLICK_MS);
+    pressOn(grip, 2);
+    expect([captured.mock.calls.length, pane.hidden]).toEqual([2, false]);
     click(buttonNamed('Przebieg'));
   });
 });

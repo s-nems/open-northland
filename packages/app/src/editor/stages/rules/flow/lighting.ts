@@ -135,7 +135,8 @@ export interface FlowLights {
   hover(next: Lit | null): void;
   /** Light open rule `id`'s card while no hover does and the pane holds no plan; null for none open. */
   selectRule(id: RuleId | null): void;
-  /** Light `seat`'s whole plan, which the pane holds, over the open rule; null once it holds none. */
+  /** Light `seat`'s whole plan, which the pane holds, over the open rule, while its card shows; null
+   *  once it holds none. */
   selectPlan(seat: Seat | null): void;
   /** The flow, its plans or the links drawn changed: the selection's lighting is read again. */
   reread(): void;
@@ -150,7 +151,8 @@ export function createFlowLights(deps: FlowLightsDeps): FlowLights {
   const read = (): Lit | null => {
     const context = deps.context();
     if (context === null) return null;
-    if (plan !== null) return planLit(context.plans, plan, null);
+    // A plan without a card lights nothing, until its card shows.
+    if (plan !== null) return context.plans.has(plan) ? planLit(context.plans, plan, null) : null;
     return rule !== null && context.flow.cards.has(rule) ? cardLit(context, rule) : null;
   };
   const apply = (): void => {

@@ -452,6 +452,7 @@ export const rules = {
       shown: 'In den Zielen gezeigt von:',
       waits: 'Darauf warten:',
     },
+    hiddenBy: 'Aus den Zielen ausgeblendet von:',
     noLinks: 'Keine andere Regel verweist auf diese.',
     skippedRule: '{rule} (ausgelassen)',
     uses: 'Verwendet:',

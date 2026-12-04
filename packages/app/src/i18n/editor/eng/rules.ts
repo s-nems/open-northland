@@ -450,6 +450,7 @@ export const rules = {
       shown: 'Shown among the objectives by:',
       waits: 'Waited for by:',
     },
+    hiddenBy: 'Hidden from the objectives by:',
     noLinks: 'No other rule refers to this one.',
     skippedRule: '{rule} (left out)',
     uses: 'Uses:',

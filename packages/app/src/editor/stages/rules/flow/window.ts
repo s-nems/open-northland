@@ -92,7 +92,8 @@ export interface FlowWindow {
   formArea(): HTMLElement | null;
   /** Run `step`, an undo or redo, the keyboard kept in the flow where it was there. */
   keepKeyboard(step: () => void): void;
-  /** Open on `seat`'s plan card, its plan in the pane; Esc's last press gives the keyboard to `opener`. */
+  /** Open with `seat`'s plan in the pane, its card marked where one shows; Esc's last press gives the
+   *  keyboard to `opener`. */
   openPlan(seat: Seat, opener: HTMLElement): void;
   /** Another stage opened and hid the window: what its pointer lit on the map goes. */
   left(): void;
@@ -156,13 +157,12 @@ export function createFlowWindow(deps: FlowWindowDeps): FlowWindow {
       focus: (id) => view.focus(id),
       keepPlace: (change) => view.keepPlace(change),
     });
-    // The plan editor's stage may select another seat or none behind the pane: a seat with a plan card
-    // stays in the pane, marked, any other closes it.
+    // The plan editor's stage may select another seat or none behind the pane: the pane follows the
+    // seat it shows, with or without a plan card, and closes once it shows none.
     deps.plan().listen(() => {
       if (formHolder.plan() === null) return;
-      const seat = deps.plan().seat();
       const keyboardInPane = formHolder.pane.element.contains(document.activeElement);
-      formHolder.followPlan(seat !== null && view.plans.has(seat) ? seat : null);
+      formHolder.followPlan(deps.plan().seat());
       if (keyboardInPane && !formHolder.pane.element.contains(document.activeElement)) made.element.focus();
     });
     const made = createFloatingWindow({

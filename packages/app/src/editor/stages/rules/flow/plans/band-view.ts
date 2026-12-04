@@ -11,14 +11,13 @@ import { findPlans, type PlanFinds, type PlanSpot } from './search.js';
 export interface FlowPlans {
   /** Whether a plan card shows. */
   any(): boolean;
-  /** Whether `seat`'s plan card shows. */
-  has(seat: Seat): boolean;
   find(search: string): PlanFinds;
   /** Dim the cards and rows whose keys `found` lacks; null dims none. */
   match(found: ReadonlySet<string> | null): void;
   /** Mark `spot` as the find stepped to, scrolled into view. */
   markFound(spot: PlanSpot | null): void;
-  /** Mark `seat`'s card as the plan the pane holds, scrolled into view with `reveal`. */
+  /** Mark `seat`'s card as the plan the pane holds, scrolled into view with `reveal`; a seat without a
+   *  card marks none. */
   markOpen(seat: Seat | null, reveal: boolean): void;
   /** Scroll the band into view at the view's right edge, the rules that reach it beside it. */
   revealBand(): void;
@@ -83,7 +82,6 @@ export function createBandView(deps: BandViewDeps): BandView {
 
   return {
     any: () => layer.any(),
-    has: (seat) => layer.cards().some((card) => card.seat === seat),
     find: (search) => findPlans(deps.source, layer.cards(), search),
     match: (matched) => mark({ matched }),
     markFound(found) {
