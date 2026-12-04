@@ -15,6 +15,10 @@ const MODERN = '2026-07-28';
 const LEGACY = '2025-11-25';
 const RULE_LABEL = 'Probe from the agent';
 const NOTE = 'Add a probe rule';
+const SEAT = 0;
+const SPOT_COUNT = 3;
+const UNIT_JOB = 'carrier';
+const UNIT_NOTE = 'Add a carrier by the headquarters';
 
 interface Posted {
   readonly status: number;
@@ -167,6 +171,10 @@ test('an agent reads and edits the map open in the editor over the shell server'
     assert.equal(read.resultType, 'complete');
     assert.equal(read.isError, false, read.content[0]?.text);
     assert.match(read.content[0]?.text ?? '', /^map "[^"]+" \| scope main \| rev \d+/);
+    assert.match(
+      read.content[0]?.text ?? '',
+      /^Player: looking at scope main, nodes \d+,\d+ to \d+,\d+; nothing selected\.$/m,
+    );
 
     const lines = await listedLines(page);
     const written = await callTool(port, 'apply_edits', {
@@ -199,6 +207,35 @@ test('an agent reads and edits the map open in the editor over the shell server'
       ({ line, before }) => document.querySelector(`${line}[aria-setsize="${before + 1}"]`) !== null,
       { line: RULE_LINE, before: lines },
     );
+
+    // The page places on the world it builds from the documents as they stand, the agent's write included.
+    const spots = await callTool(port, 'find_spots', {
+      for: 'person',
+      near: { seat: SEAT },
+      count: SPOT_COUNT,
+    });
+    assert.equal(spots.isError, false, spots.text);
+    const first = /^1\. (\d+),(\d+)/m.exec(spots.text);
+    assert.ok(first !== null, spots.text);
+    const spot = { hx: Number(first[1]), hy: Number(first[2]) };
+    const node = `${spot.hx},${spot.hy}`;
+    const placed = await callTool(port, 'apply_edits', {
+      note: UNIT_NOTE,
+      ops: [{ op: 'create', type: 'unit', value: { kind: 'person', seat: SEAT, job: UNIT_JOB, at: node } }],
+    });
+    assert.equal(placed.isError, false, placed.text);
+    const standing = await page.evaluate(
+      ({ hx, hy, job }) =>
+        (window.__opennorthlandEditor?.model.main.script.units ?? [])
+          .filter((unit) => unit.hx === hx && unit.hy === hy && unit.kind === 'person' && unit.job === job)
+          .map((unit) => unit.id),
+      { ...spot, job: UNIT_JOB },
+    );
+    assert.equal(standing.length, 1, `one carrier stands on ${node}`);
+    const terrain = await callTool(port, 'read_terrain', { at: node });
+    assert.equal(terrain.isError, false, terrain.text);
+    assert.match(terrain.text, new RegExp(`^standing here: ${standing[0]} person seat ${SEAT} `, 'm'));
+    assert.match(terrain.text, new RegExp(`person no \\(blocked by ${standing[0]}, `));
     assert.deepEqual(errors, []);
   } finally {
     await desktop?.close();
