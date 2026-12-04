@@ -548,7 +548,7 @@ describe('room guidance and chat', () => {
         creator: 'Bjorn',
         settings: {
           ...explicit.settings,
-          rules: { ...explicit.settings.rules, aiDamage: 200, populationLimit: 150 },
+          rules: { ...explicit.settings.rules, aiDamage: 200, populationLimit: 150, childGrowth: 50 },
         },
       },
       true,
@@ -560,6 +560,13 @@ describe('room guidance and chat', () => {
         ?.querySelector('.main-menu__rule-value')?.textContent;
     expect(readValue(lobbyCopy.custom.aiDamage.label)).toBe('200%');
     expect(readValue(lobbyCopy.custom.populationLimit.label)).toBe('150');
+    const growthName = [...room.element.querySelectorAll('span')].find(
+      (span) => span.textContent === lobbyCopy.custom.childGrowth.label,
+    );
+    expect(
+      growthName?.closest('.main-menu__lobby-option-row')?.querySelector('.main-menu__rule-value')
+        ?.textContent,
+    ).toBe(lobbyCopy.custom.childGrowth.half);
   });
 
   it("restores the standard game in one change and leaves a rule kept at the map's own", () => {

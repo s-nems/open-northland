@@ -244,6 +244,21 @@ export const plSurfaces = {
           detail: 'Nauka zawodu wymaga tyle razy więcej doświadczenia.',
           factor: '×{factor}',
         },
+        productionCost: {
+          label: 'Koszt produkcji',
+          detail: 'Mnoży towary zużywane przez każdy przepis warsztatu.',
+          factor: '×{factor}',
+        },
+        childFood: {
+          label: 'Jedzenie za dziecko',
+          detail: 'Ile jedzenia para zużywa na jedno dziecko.',
+        },
+        childGrowth: {
+          label: 'Czas dorastania dzieci',
+          detail: 'Ile razy dłużej dziecko dorasta do dorosłości.',
+          factor: '×{factor}',
+          half: '×0,5',
+        },
         percent: '{percent}%',
       },
       advanced: {

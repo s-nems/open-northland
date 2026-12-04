@@ -276,6 +276,21 @@ export const deSurfaces = {
           detail: 'Ein Beruf braucht so viel Mal mehr Erfahrung.',
           factor: '×{factor}',
         },
+        productionCost: {
+          label: 'Produktionskosten',
+          detail: 'Vervielfacht die Waren, die jedes Werkstattrezept verbraucht.',
+          factor: '×{factor}',
+        },
+        childFood: {
+          label: 'Nahrung pro Kind',
+          detail: 'Wie viel Nahrung ein Paar für ein Kind aufwendet.',
+        },
+        childGrowth: {
+          label: 'Aufwachsen der Kinder',
+          detail: 'Wie viel Mal länger ein Kind braucht, um erwachsen zu werden.',
+          factor: '×{factor}',
+          half: '×0,5',
+        },
         percent: '{percent}%',
       },
       advanced: {

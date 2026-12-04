@@ -265,6 +265,21 @@ export const itSurfaces = {
           detail: 'Imparare una professione richiede altrettante volte più esperienza.',
           factor: '×{factor}',
         },
+        productionCost: {
+          label: 'Costo di produzione',
+          detail: 'Moltiplica le merci che consuma ogni ricetta di bottega.',
+          factor: '×{factor}',
+        },
+        childFood: {
+          label: 'Cibo per figlio',
+          detail: 'Quanto cibo una coppia spende per un figlio.',
+        },
+        childGrowth: {
+          label: 'Crescita dei bambini',
+          detail: 'Quante volte più a lungo un bambino impiega a diventare adulto.',
+          factor: '×{factor}',
+          half: '×0,5',
+        },
         percent: '{percent}%',
       },
       advanced: {

@@ -39,6 +39,9 @@ const RULE_FIELDS = keysOf<keyof SessionRules>({
   workSlowdown: true,
   populationLimit: true,
   learningSlowdown: true,
+  productionCost: true,
+  childFood: true,
+  childGrowth: true,
 });
 
 export function sameSessionRules(a: SessionRules, b: SessionRules): boolean {

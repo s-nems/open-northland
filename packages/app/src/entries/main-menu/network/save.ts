@@ -122,6 +122,9 @@ function savedCustomRules(sim: Simulation): CustomSessionRules {
     workSlowdown: read('workSlowdown'),
     populationLimit: read('populationLimit'),
     learningSlowdown: read('learningSlowdown'),
+    productionCost: read('productionCost'),
+    childFood: read('childFood'),
+    childGrowth: read('childGrowth'),
   };
 }
 

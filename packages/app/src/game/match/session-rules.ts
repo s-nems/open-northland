@@ -127,6 +127,9 @@ export const CUSTOM_RULE_PARAMS: Readonly<Record<CustomRuleName, string>> = {
   workSlowdown: 'workslowdown',
   populationLimit: 'poplimit',
   learningSlowdown: 'learnslowdown',
+  productionCost: 'prodcost',
+  childFood: 'childfood',
+  childGrowth: 'childgrowth',
 };
 
 /** A custom rule's launch param; null for absent or a value the session does not offer, which plays the
@@ -155,6 +158,9 @@ export function customRuleParams(params: URLSearchParams): CustomSessionRules {
     workSlowdown: read('workSlowdown'),
     populationLimit: read('populationLimit'),
     learningSlowdown: read('learningSlowdown'),
+    productionCost: read('productionCost'),
+    childFood: read('childFood'),
+    childGrowth: read('childGrowth'),
   };
 }
 

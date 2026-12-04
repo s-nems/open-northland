@@ -271,6 +271,21 @@ export const ruSurfaces = {
           detail: 'Профессия требует во столько раз больше опыта.',
           factor: '×{factor}',
         },
+        productionCost: {
+          label: 'Стоимость производства',
+          detail: 'Умножает товары, которые расходует каждый рецепт мастерской.',
+          factor: '×{factor}',
+        },
+        childFood: {
+          label: 'Еда на ребёнка',
+          detail: 'Сколько еды пара тратит на одного ребёнка.',
+        },
+        childGrowth: {
+          label: 'Взросление детей',
+          detail: 'Во сколько раз дольше ребёнок растёт до взрослого.',
+          factor: '×{factor}',
+          half: '×0,5',
+        },
         percent: '{percent}%',
       },
       advanced: {

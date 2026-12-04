@@ -5,6 +5,16 @@ import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
 import { formatMessage, messages } from '../../../../src/i18n/index.js';
 
+/** The segment labelled `choice` in the advanced window's strip named `rule`. */
+function stripChoice(rule: string, choice: string): HTMLButtonElement | undefined {
+  const strip = [...document.querySelectorAll('.main-menu__advanced [role="group"]')].find(
+    (group) => document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent === rule,
+  );
+  return [...(strip?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+    (button) => button.textContent === choice,
+  );
+}
+
 describe('lobbyOptionsCard', () => {
   it("takes the advanced window's weather, day and night, storage and paper choices into the lobby options", () => {
     const options = initialLobbyOptions(new URLSearchParams(), false);
@@ -163,6 +173,17 @@ describe('lobbyOptionsCard', () => {
     expect([held.custom.populationLimit, limit.value]).toEqual([350, '350']);
     expect(card.querySelector('.main-menu__advanced-summary')?.textContent).toContain(
       `${custom.needsRate.label}: 150%`,
+    );
+    // The strips: a child's food by its units, the half childhood by the catalog's own label.
+    stripChoice(
+      custom.productionCost.label,
+      formatMessage(custom.productionCost.factor, { factor: 3 }),
+    )?.click();
+    stripChoice(custom.childFood.label, '4')?.click();
+    stripChoice(custom.childGrowth.label, custom.childGrowth.half)?.click();
+    expect([held.custom.productionCost, held.custom.childFood, held.custom.childGrowth]).toEqual([3, 4, 50]);
+    expect(card.querySelector('.main-menu__advanced-summary')?.getAttribute('title')).toContain(
+      `${custom.childGrowth.label}: ${custom.childGrowth.half}`,
     );
 
     [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]

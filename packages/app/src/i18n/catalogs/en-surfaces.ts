@@ -249,6 +249,21 @@ export const enSurfaces = {
           detail: 'Learning a profession takes this many times more experience.',
           factor: '×{factor}',
         },
+        productionCost: {
+          label: 'Production cost',
+          detail: 'Multiplies the goods every workshop recipe takes.',
+          factor: '×{factor}',
+        },
+        childFood: {
+          label: 'Food per child',
+          detail: 'How much food a couple spends on a child.',
+        },
+        childGrowth: {
+          label: 'Child growing-up time',
+          detail: 'How many times longer a child takes to grow up.',
+          factor: '×{factor}',
+          half: '×0.5',
+        },
         percent: '{percent}%',
       },
       advanced: {

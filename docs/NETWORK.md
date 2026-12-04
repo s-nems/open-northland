@@ -100,9 +100,11 @@ it with, and no chest, map or command hands one out; true and null keep them.
 The custom rules play the standard game at null: `aiDamage` and `playerDamage` (10 to 300 percent in steps of
 10), `buildingHitpoints`, `aiHitpoints` and `playerHitpoints` (10 to 500 percent in steps of 10), `needsRate`
 (10 to 300 percent in steps of 10), `buildingCost` (2, 3, 5 or 10), `workSlowdown` (2, 3 or 5),
-`learningSlowdown` (2, 3, 5 or 10) and `populationLimit` (a whole number from 10 to 9999). A percent of 100
-and a factor of 1 are the standard game and travel as null. Each client sets them in the sim's `CustomRules`
-before the map places its units; the AI rules cover the seats the session starts as computer or map AI.
+`learningSlowdown` (2, 3, 5 or 10), `productionCost` (2 or 3), `childFood` (1, 3, 4 or 5 food units),
+`childGrowth` (50, 200, 300 or 500 percent) and `populationLimit` (a whole number from 10 to 9999). A percent
+of 100, a factor of 1 and a child's standard 2 food units are the standard game and travel as null. Each
+client sets them in the sim's `CustomRules` before the map places its units; the AI rules cover the seats
+the session starts as computer or map AI.
 `seats` lists the world's seats in ascending order:
 
 | Field | Meaning |

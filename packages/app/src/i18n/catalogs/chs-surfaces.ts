@@ -243,6 +243,21 @@ export const chsSurfaces = {
           detail: '学会一门职业所需的经验按此倍数增加。',
           factor: '×{factor}',
         },
+        productionCost: {
+          label: '生产成本',
+          detail: '成倍提高每个作坊配方消耗的物资。',
+          factor: '×{factor}',
+        },
+        childFood: {
+          label: '每个孩子的食物',
+          detail: '一对夫妇生一个孩子所消耗的食物。',
+        },
+        childGrowth: {
+          label: '儿童成长时间',
+          detail: '孩子长大成人所需时间的倍数。',
+          factor: '×{factor}',
+          half: '×0.5',
+        },
         percent: '{percent}%',
       },
       advanced: {

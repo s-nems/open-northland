@@ -1,5 +1,7 @@
 import {
   BUILDING_COST_FACTORS,
+  CHILD_FOOD_CHOICES,
+  CHILD_GROWTH_PERCENTS,
   type CustomRuleName,
   type CustomSessionRules,
   DAY_NIGHT_MODES,
@@ -12,9 +14,11 @@ import {
   PERCENT_RULE_RANGES,
   type PeaceMinutes,
   POPULATION_LIMIT_RANGE,
+  PRODUCTION_COST_FACTORS,
   RESOURCE_YIELD_FACTORS,
   type ResourceYieldFactor,
   RULE_PERCENT_STEP,
+  STANDARD_CHILD_FOOD_UNITS,
   STORAGE_CAPACITY_FACTORS,
   type StorageCapacityFactor,
   WEATHER_MODES,
@@ -117,6 +121,16 @@ interface FactorRuleText {
   /** A factor's label, with `{factor}`. */
   readonly factor: string;
 }
+/** The custom rules a segment strip holds. */
+const STRIP_RULES = [
+  'buildingCost',
+  'productionCost',
+  'workSlowdown',
+  'learningSlowdown',
+  'childFood',
+  'childGrowth',
+] as const satisfies readonly CustomRuleName[];
+type StripRuleName = (typeof STRIP_RULES)[number];
 type PercentRuleName =
   | 'aiDamage'
   | 'playerDamage'
@@ -147,6 +161,12 @@ export interface CustomRuleTexts {
   readonly workSlowdown: FactorRuleText;
   readonly populationLimit: LimitRuleText;
   readonly learningSlowdown: FactorRuleText;
+  readonly productionCost: FactorRuleText;
+  readonly childFood: { readonly label: string; readonly detail: string };
+  readonly childGrowth: FactorRuleText & {
+    /** The half-length childhood's label. */
+    readonly half: string;
+  };
   /** A percent's label, with `{percent}`. */
   readonly percent: string;
 }
@@ -154,6 +174,9 @@ let ruleIds = 0;
 
 /** The percent a percent rule's null plays, the standard game. */
 const STANDARD_PERCENT = 100;
+
+/** The growing-up percent whose label the catalog writes out, a decimal factor. */
+const HALF_CHILDHOOD_PERCENT = STANDARD_PERCENT / 2;
 
 /** The population limit the switch starts at when it is turned on. */
 const FIRST_POPULATION_LIMIT = 200;
@@ -452,24 +475,42 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     'advanced',
   );
   /** A multiplier rule: one segment per factor, the first for null, the content's own amounts. */
+  /** A segment strip over `offered` and the `standard` value, ascending; null stands for the standard.
+   *  `label` names a value, and `id` is the segment a value stands in. */
+  function stripRule<V extends number>(
+    text: { readonly label: string; readonly detail: string },
+    offered: readonly V[],
+    standard: number,
+    label: (value: number) => string,
+    change: (value: V | null) => void,
+  ) {
+    const id = (value: V | null): string => String(value ?? standard);
+    const ordered = [null, ...offered].sort((a, b) => (a ?? standard) - (b ?? standard));
+    const choices: Choice<string>[] = ordered.map((value) => ({
+      value: id(value),
+      label: label(value ?? standard),
+    }));
+    const control = segmentedRule(
+      text.label,
+      choices,
+      (picked) => change(offered.find((value) => id(value) === picked) ?? null),
+      text.detail,
+    );
+    return { ...control, id, label: (value: V | null): string => label(value ?? standard) };
+  }
+
   function factorRule<F extends number>(
     text: FactorRuleText,
     factors: readonly F[],
     change: (factor: F | null) => void,
   ) {
-    const label = (factor: F | null): string =>
-      formatMessage(text.factor, { factor: factor ?? STANDARD_FACTOR });
-    const choices: Choice<string>[] = [null, ...factors].map((factor) => ({
-      value: factorChoiceId(factor),
-      label: label(factor),
-    }));
-    const control = segmentedRule(
-      text.label,
-      choices,
-      (id) => change(factors.find((factor) => factorChoiceId(factor) === id) ?? null),
-      text.detail,
+    return stripRule(
+      text,
+      factors,
+      STANDARD_FACTOR,
+      (factor) => formatMessage(text.factor, { factor }),
+      change,
     );
-    return { ...control, label };
   }
   const storage = factorRule(options.storage, STORAGE_CAPACITY_FACTORS, (storageCapacity) =>
     options.onChange({ storageCapacity }),
@@ -523,6 +564,26 @@ export function gameRuleControls(options: GameRuleControlOptions) {
       ),
       learningSlowdown: factorRule(text.learningSlowdown, LEARNING_SLOWDOWN_FACTORS, (learningSlowdown) =>
         options.onChange({ learningSlowdown }),
+      ),
+      productionCost: factorRule(text.productionCost, PRODUCTION_COST_FACTORS, (productionCost) =>
+        options.onChange({ productionCost }),
+      ),
+      childFood: stripRule(
+        text.childFood,
+        CHILD_FOOD_CHOICES,
+        STANDARD_CHILD_FOOD_UNITS,
+        String,
+        (childFood) => options.onChange({ childFood }),
+      ),
+      childGrowth: stripRule(
+        text.childGrowth,
+        CHILD_GROWTH_PERCENTS,
+        STANDARD_PERCENT,
+        (percent) =>
+          percent === HALF_CHILDHOOD_PERCENT
+            ? text.childGrowth.half
+            : formatMessage(text.childGrowth.factor, { factor: percent / STANDARD_PERCENT }),
+        (childGrowth) => options.onChange({ childGrowth }),
       ),
       populationLimit,
     };
@@ -605,6 +666,13 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   }
 
   type CustomControls = NonNullable<typeof custom>;
+  /** What the summary and the reset read of a strip rule's control, whatever its values. */
+  type StripControl = {
+    readonly state: { claim(id: string): boolean };
+    id(value: number | null): string;
+    label(value: number | null): string;
+    update(id: string, disabled: boolean, changed: boolean): void;
+  };
   /** Shows `rules` on the custom controls and reads each one as the summary names it. */
   function customUpdate(controls: CustomControls, rules: GameRules, disabled: boolean) {
     const texts = options.custom;
@@ -617,15 +685,15 @@ export function gameRuleControls(options: GameRuleControlOptions) {
         choice: controls.percentLabel(rules[rule] ?? STANDARD_PERCENT),
       };
     };
-    const factor = (rule: 'buildingCost' | 'workSlowdown' | 'learningSlowdown') => {
+    const strip = (rule: StripRuleName) => {
       const value = rules[rule];
-      controls[rule].update(factorChoiceId(value), disabled, value !== null);
-      const choice = formatMessage(texts[rule].factor, { factor: value ?? STANDARD_FACTOR });
-      return { changed: value !== null, label: texts[rule].label, choice };
+      const control: StripControl = controls[rule];
+      control.update(control.id(value), disabled, value !== null);
+      return { changed: value !== null, label: texts[rule].label, choice: control.label(value) };
     };
     controls.populationLimit.update(rules.populationLimit, disabled);
     return {
-      settlers: [factor('learningSlowdown')],
+      settlers: [strip('learningSlowdown')],
       needs: [
         percent('needsRate'),
         {
@@ -633,8 +701,10 @@ export function gameRuleControls(options: GameRuleControlOptions) {
           label: texts.populationLimit.label,
           choice: controls.populationLimit.label(rules.populationLimit),
         },
+        strip('childFood'),
+        strip('childGrowth'),
       ],
-      economy: [factor('buildingCost'), factor('workSlowdown')],
+      economy: [strip('buildingCost'), strip('productionCost'), strip('workSlowdown')],
       combat: [
         percent('aiDamage'),
         percent('playerDamage'),
@@ -657,8 +727,9 @@ export function gameRuleControls(options: GameRuleControlOptions) {
       'needsRate',
     ];
     for (const rule of percents) if (controls[rule].state.claim(null)) change[rule] = null;
-    for (const rule of ['buildingCost', 'workSlowdown', 'learningSlowdown'] as const) {
-      if (controls[rule].state.claim(factorChoiceId(null))) change[rule] = null;
+    for (const rule of STRIP_RULES) {
+      const control: StripControl = controls[rule];
+      if (control.state.claim(control.id(null))) change[rule] = null;
     }
     if (controls.populationLimit.state.claim(null)) change.populationLimit = null;
     return change;
@@ -670,9 +741,12 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     ...needs.elements,
     ...(custom?.needsRate.elements ?? []),
     ...(custom?.populationLimit.elements ?? []),
+    ...(custom?.childFood.elements ?? []),
+    ...(custom?.childGrowth.elements ?? []),
   ];
   const economyRows = [
     ...(custom?.buildingCost.elements ?? []),
+    ...(custom?.productionCost.elements ?? []),
     ...(custom?.workSlowdown.elements ?? []),
     ...storage.elements,
     ...papers.elements,
