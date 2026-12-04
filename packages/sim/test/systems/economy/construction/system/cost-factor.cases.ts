@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { setCustomRules, UnderConstruction } from '../../../../../src/components/index.js';
+import type { Entity } from '../../../../../src/ecs/world.js';
 import { ONE, Simulation } from '../../../../../src/index.js';
 import { advanceConstructionLabor } from '../../../../../src/systems/economy/construction.js';
 import { constructionBillOf, razeSalvageOf, stockCapacity } from '../../../../../src/systems/index.js';
@@ -20,7 +21,7 @@ const TRIPLE_COST = 3;
 const TENFOLD_COST = 10;
 
 /** Bare-handed swings until `site`, holding its whole bill, is fully hammered. */
-function swingsToFinish(sim: Simulation, site: number): number {
+function swingsToFinish(sim: Simulation, site: Entity): number {
   const novice = sim.world.create();
   let swings = 0;
   while (sim.world.get(site, UnderConstruction).labor < ONE) {
