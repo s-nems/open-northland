@@ -11,7 +11,9 @@ import {
   isMarrying,
   isPlayerControllable,
   marriageOf,
+  ownerPlayerOf,
   pinnedSiteOf,
+  populationFullIn,
   regeneratesInWorld,
   residenceHomeOf,
   ridesPinnedShip,
@@ -48,6 +50,29 @@ export function allowedActions(
   return allowed;
 }
 
+/** Why the ring shows an order greyed out instead of leaving it off: the match's population limit. */
+export type WithheldReason = 'populationLimit';
+
+const CHILD_ORDERS: readonly ActionCommandId[] = ['haveBoy', 'haveGirl'];
+
+/**
+ * The orders the ring shows greyed out with their reason: the child orders while every selected woman who
+ * could order a child stands on a seat at the population limit, which the `makeChild` command refuses.
+ */
+export function withheldActions(
+  snapshot: WorldSnapshot,
+  ids: readonly number[],
+): ReadonlyMap<ActionCommandId, WithheldReason> {
+  const mothers = settlersIn(snapshot, ids).filter(
+    (e) => isPlayerControllable(e) && canOrderChild(snapshot, e),
+  );
+  const withheld = new Map<ActionCommandId, WithheldReason>();
+  if (mothers.length > 0 && mothers.every((e) => seatPopulationFull(snapshot, e))) {
+    for (const id of CHILD_ORDERS) withheld.set(id, 'populationLimit');
+  }
+  return withheld;
+}
+
 /** The selected settlers order `id` goes to: the ones that allow it, in selection order. */
 export function orderRecipients(
   content: ContentSet,
@@ -80,6 +105,11 @@ function canOrderChild(snapshot: WorldSnapshot, e: SnapshotEntity): boolean {
   if (marriage === undefined || entityById(snapshot, marriage.spouse) === undefined) return false;
   const child = marriage.child !== null ? entityById(snapshot, marriage.child) : undefined;
   return child === undefined || isAdult(child);
+}
+
+function seatPopulationFull(snapshot: WorldSnapshot, e: SnapshotEntity): boolean {
+  const owner = ownerPlayerOf(e);
+  return owner !== undefined && populationFullIn(snapshot, owner);
 }
 
 /** Men, and heroes of either sex: whom the original offers every strike past the one at a settler. */
@@ -157,7 +187,7 @@ function allows(
       );
     case 'haveBoy':
     case 'haveGirl':
-      return canOrderChild(snapshot, e);
+      return canOrderChild(snapshot, e) && !seatPopulationFull(snapshot, e);
     case 'changeProfession':
       return tradeChangeable(content, e, job);
     case 'changeEquipment':

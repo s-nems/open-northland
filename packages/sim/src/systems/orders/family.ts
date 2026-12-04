@@ -1,7 +1,15 @@
-import { AssistantChildOrder, ChildOrder, Female, Marriage, Residence } from '../../components/index.js';
+import {
+  AssistantChildOrder,
+  ChildOrder,
+  Female,
+  Marriage,
+  ownerOf,
+  Residence,
+} from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
+import { populationFull } from '../family/children/index.js';
 import {
   familyOf,
   findPartnerFor,
@@ -95,14 +103,15 @@ export function unassignHouse(
   for (const member of familyOf(world, e)) world.remove(member, Residence);
 }
 
-/** Stamp, or re-sex, the woman's standing {@link ChildOrder}; the FamilySystem drives its stages. */
+/** Stamp, or re-sex, the woman's standing {@link ChildOrder}; the FamilySystem drives its stages. At the
+ *  match's population limit the order is refused; one standing from before waits with its reason. */
 export function makeChild(
   world: World,
   _ctx: SystemContext,
   command: Extract<Command, { kind: 'makeChild' }>,
 ): void {
   const e = command.entity;
-  if (!mayBearChild(world, e)) return;
+  if (!mayBearChild(world, e) || populationFull(world, ownerOf(world, e))) return;
   world.remove(e, AssistantChildOrder); // an explicit order supersedes the assistant's booking
   world.add(e, ChildOrder, { child: command.child });
 }

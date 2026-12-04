@@ -74,7 +74,7 @@ export const CUSTOM_RULE_CHOICES: Readonly<
   childGrowth: [50, 75, 200, 300],
 };
 /** The session descriptor's `POPULATION_LIMIT_RANGE`, which a test pins. */
-export const POPULATION_LIMIT_RANGE = { least: 10, most: 9999 } as const;
+export const POPULATION_LIMIT_RANGE = { least: 1, most: 9999 } as const;
 /** The widest tribe id a seat may carry, a sanity bound: which ids name a civilization is the
  *  content's to say, and the relay holds no content. */
 export const MAX_TRIBE_ID = 0xff;

@@ -44,7 +44,7 @@ Common options:
 | `aihp=<pct>`, `playerhp=<pct>`, `buildinghp=<pct>` | Hitpoints of those units or of every building, 10 to 500 in steps of 10; default 100 |
 | `needsrate=<pct>` | How fast needs run down, 10 to 300 in steps of 10; default 100 |
 | `buildcost=2\|3\|5\|10`, `workslowdown=2\|3\|5`, `learnslowdown=2\|3\|5\|10` | Multiply building materials, work time or the experience a profession needs; default 1 |
-| `poplimit=<n>` | The most settlers a player may hold, 10 to 9999; default none |
+| `poplimit=<n>` | The most settlers a player may hold, 1 to 9999; default none |
 | `prodcost=2\|3` | Multiply every input of a workshop recipe; default 1 |
 | `childfood=1\|3\|4\|5` | Food units a couple spends on a child; default 2 |
 | `childgrowth=50\|75\|200\|300` | How long a childhood lasts, in percent; default 100 |

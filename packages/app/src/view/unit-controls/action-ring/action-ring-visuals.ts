@@ -1,7 +1,7 @@
 import type { Application } from 'pixi.js';
 import type { GuiArt } from '../../../content/gui/art.js';
 import type { UiString } from '../../../content/gui/gfx.js';
-import type { ActionCommand, ActionRingLayout } from '../../../hud/action-ring/index.js';
+import type { ActionCommand, ActionCommandId, ActionRingLayout } from '../../../hud/action-ring/index.js';
 import { actionLabel } from '../../../hud/action-ring/labels.js';
 import { setHidden } from '../../../hud/dom/parts/dom.js';
 import { canvasToClient, type ScreenScale } from '../../../hud/geometry.js';
@@ -20,6 +20,8 @@ interface ButtonVisual {
   placed: string;
   /** The placement pass that last showed the button. */
   shownIn: number;
+  /** Whether the button last stood greyed out. */
+  withheld: boolean;
 }
 
 export interface ActionRingVisualsDeps {
@@ -39,8 +41,13 @@ export interface ActionRingVisualsDeps {
 }
 
 export interface ActionRingVisuals {
-  /** Show the layout's buttons; `screen` turns its canvas px into the layer's client px. */
-  placeLayout(layout: ActionRingLayout, screen: ScreenScale): void;
+  /** Show the layout's buttons, the `withheld` ones greyed out; `screen` turns its canvas px into the
+   *  layer's client px. */
+  placeLayout(
+    layout: ActionRingLayout,
+    screen: ScreenScale,
+    withheld: ReadonlyMap<ActionCommandId, unknown>,
+  ): void;
   hideAll(): void;
   dispose(): void;
 }
@@ -92,7 +99,7 @@ export function createActionRingVisuals(deps: ActionRingVisualsDeps): ActionRing
     button.addEventListener('mousemove', (event) => deps.onHover(command, event));
     button.addEventListener('mouseleave', () => deps.onHover(null, null));
     layer.append(button);
-    return { command, button, glyph, placed: '', shownIn: 0 };
+    return { command, button, glyph, placed: '', shownIn: 0, withheld: false };
   });
   const visualByCommand = new Map(visuals.map((v) => [v.command, v]));
 
@@ -122,7 +129,7 @@ export function createActionRingVisuals(deps: ActionRingVisualsDeps): ActionRing
   };
 
   return {
-    placeLayout(layout, screen): void {
+    placeLayout(layout, screen, withheld): void {
       if (app.renderer.resolution !== bakedResolution) rebake();
       pass++;
       layout.buttons.forEach((placed, index) => {
@@ -130,6 +137,11 @@ export function createActionRingVisuals(deps: ActionRingVisualsDeps): ActionRing
         if (v === undefined) return;
         v.shownIn = pass;
         setHidden(v.button, false);
+        const greyed = withheld.has(v.command.id);
+        if (greyed !== v.withheld) {
+          v.withheld = greyed;
+          v.button.setAttribute('aria-disabled', String(greyed));
+        }
         const { rect } = placed;
         const from = canvasToClient(screen, rect.x, rect.y);
         const to = canvasToClient(screen, rect.x + rect.w, rect.y + rect.h);

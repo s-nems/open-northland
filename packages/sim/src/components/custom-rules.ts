@@ -21,7 +21,7 @@ export const MAX_CHILD_FOOD_UNITS = 5;
 /** The shortest childhood the growing-up rule takes, in percent of the standard. */
 export const MIN_CHILD_GROWTH_PCT = 50;
 export const MAX_CHILD_GROWTH_PCT = 300;
-export const MIN_POPULATION_LIMIT = 10;
+export const MIN_POPULATION_LIMIT = 1;
 export const MAX_POPULATION_LIMIT = 9999;
 /** The stored population limit that limits nothing. */
 export const NO_POPULATION_LIMIT = 0;

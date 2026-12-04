@@ -7119,6 +7119,14 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   border-radius: inherit;
   background: #ffffff47;
 }
+/* An order a match rule withholds stands greyed out; its tip says why. */
+.on-ring__button[aria-disabled="true"] {
+  filter: grayscale(1) brightness(0.6);
+  cursor: var(--cursor-not-allowed, not-allowed);
+}
+.on-ring__button[aria-disabled="true"]:hover::after {
+  content: none;
+}
 /* Without the decoded GUI art: a flat disc at the same geometry. */
 .on-ring__button--disc::before {
   content: "";

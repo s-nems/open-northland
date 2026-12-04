@@ -3,6 +3,7 @@ import type { WorldSnapshot } from '@open-northland/sim';
 import { loadGuiArt } from '../../../content/gui/art.js';
 import {
   ACTION_COMMANDS,
+  type ActionCommandId,
   type ActionGroup,
   type ActionRingLayout,
   actionRingMenu,
@@ -11,11 +12,12 @@ import {
 } from '../../../hud/action-ring/index.js';
 import { setHidden } from '../../../hud/dom/parts/dom.js';
 import { HUD_DOM_Z } from '../../../hud/dom/root.js';
+import { messages } from '../../../i18n/index.js';
 import { clientToScreen, screenScale } from '../../camera/index.js';
 import { el } from '../../overlay.js';
 import { createActionRingVisuals } from './action-ring-visuals.js';
 import { createActionRingInput } from './input.js';
-import { allowedActions } from './menu-state.js';
+import { allowedActions, withheldActions } from './menu-state.js';
 import { createProfessionPicker } from './profession-picker.js';
 import type { MenuMode, RingAnchor, RingPin, SettlerActions, SettlerActionsOptions } from './types.js';
 
@@ -99,7 +101,12 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
     let anchor: RingAnchor | null = null;
     /** The arms of the open session, rebuilt only when the selection changes. Observation: the original
      *  builds its ring once at bring-up, so a gate flipping under an open ring does not reflow the arms. */
-    let menu: { readonly ids: readonly number[]; readonly groups: readonly ActionGroup[] } | null = null;
+    let menu: {
+      readonly ids: readonly number[];
+      readonly groups: readonly ActionGroup[];
+      /** The orders drawn greyed out, each with the reason the player reads on hover. */
+      readonly withheld: ReadonlyMap<ActionCommandId, string>;
+    } | null = null;
     let restoredJobs = false;
     let restoredPickerScrollTop = 0;
     /** The snapshot and answers the open list was last gated against: the frames between two ticks
@@ -214,10 +221,13 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
       // frame, then freezes it like any other anchor.
       anchor ??= { x: cameraScreenX(camera, centre.x), y: cameraScreenY(camera, centre.y), leftBound: null };
       if (menu === null || !sameIds(menu.ids, centre.ids)) {
-        menu = {
-          ids: centre.ids,
-          groups: actionRingMenu(allowedActions(opts.content, snapshot, centre.ids)),
-        };
+        const reasons = messages().userMessages.familyBlocked.short;
+        const withheld = new Map(
+          [...withheldActions(snapshot, centre.ids)].map(([id, reason]) => [id, reasons[reason]] as const),
+        );
+        const shown = new Set(allowedActions(opts.content, snapshot, centre.ids));
+        for (const id of withheld.keys()) shown.add(id);
+        menu = { ids: centre.ids, groups: actionRingMenu(shown), withheld };
       }
       layout = layoutActionRing(
         menu.groups,
@@ -228,7 +238,7 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
         app.screen.height,
         anchor.leftBound ?? 0,
       );
-      visuals.placeLayout(layout, screenScale(canvas, app.renderer.resolution));
+      visuals.placeLayout(layout, screenScale(canvas, app.renderer.resolution), menu.withheld);
       setHidden(layer, false);
     };
 
@@ -247,6 +257,7 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
       isRingVisible: () => !layer.hidden,
       getLayout: () => layout,
       getTargets: () => selectedIds,
+      withheldReason: (id) => menu?.withheld.get(id),
       onCommand: opts.onCommand,
       cue: opts.cue,
       openJobWindow,

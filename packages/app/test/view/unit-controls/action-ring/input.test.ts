@@ -12,6 +12,9 @@ function command(id: ActionCommand['id']): ActionCommand {
 }
 
 /** The ring input over a recording mount: every seam call lands in `calls`, in order. */
+/** Why the harness's ring greys out the son order. */
+const WITHHELD_REASON = 'Population limit';
+
 function harness(mode: MenuMode, ringVisible = true, accepts = true) {
   const calls: string[] = [];
   let targets: readonly number[] = TARGETS;
@@ -24,6 +27,7 @@ function harness(mode: MenuMode, ringVisible = true, accepts = true) {
     isRingVisible: () => ringVisible,
     getLayout: () => ({ buttons: [], bounds: { x: 0, y: 0, w: 0, h: 0 } }),
     getTargets: () => targets,
+    withheldReason: (id) => (id === 'haveBoy' ? WITHHELD_REASON : undefined),
     onCommand: (id, to, queued) => {
       calls.push(`command ${id} ${to.join(',')}${queued ? ' queued' : ''}`);
       return accepts;
@@ -75,6 +79,14 @@ describe('action ring button presses', () => {
     input.press(command('changeProfession'), { shiftKey: false, preventDefault() {}, stopPropagation() {} });
 
     expect(calls).toEqual(['cue confirm', 'openJobWindow']);
+  });
+
+  it('sends nothing for a greyed-out order and keeps the ring open, with the reason in its tip', () => {
+    const { input, calls, event } = harness('menu');
+    input.press(command('haveBoy'), event);
+    input.hover(command('haveBoy'), { clientX: 30, clientY: 40 });
+    expect(calls).toEqual(['cue fail', `tip fixture:misclogic:15 - ${WITHHELD_REASON} 30,40`]);
+    expect(event.stopped).toBe(true);
   });
 
   it('ignores a press while the ring is closed, showing the list, or hidden', () => {

@@ -1,5 +1,7 @@
 import {
-  type components,
+  components,
+  countedBy,
+  entitiesWith,
   entityById,
   firstDifference,
   indexesOf,
@@ -7,7 +9,15 @@ import {
   type WorldSnapshot,
   withComponent,
 } from '@open-northland/sim';
-import { ACTOR_PRESENCE, isActor, isSettler, num, type SnapshotEntity } from './base.js';
+import {
+  ACTOR_PRESENCE,
+  customRulesIn,
+  isActor,
+  isSettler,
+  num,
+  ownerPlayerOf,
+  type SnapshotEntity,
+} from './base.js';
 import { entitiesOfIds, idsGroupedBy } from './id-index.js';
 
 // Snapshot reads for the marriage, residence and child-order feature.
@@ -81,6 +91,45 @@ export function childOrderWaitOf(e: SnapshotEntity): ChildOrderWait | undefined 
   const blocked = CHILD_ORDER_BLOCKERS.find((reason) => reason === order.blocked);
   if (blocked !== undefined) return e.components.AssistantChildOrder === undefined ? blocked : undefined;
   return order.foodSearchMissed === true ? 'noFood' : undefined;
+}
+
+/** The people each seat owns, livestock left out. */
+const PEOPLE_BY_OWNER = countedBy(
+  (e) => (e.components.Person === undefined ? undefined : ownerPlayerOf(e)),
+  'people by owner',
+  {
+    values: ['Owner'],
+    presence: ['Person'],
+  },
+);
+
+/**
+ * The snapshot mirror of the sim's `populationFull`: whether the match's population limit refuses
+ * `player` a new child. Every person the seat owns counts, with its births under way; a seat whose economy
+ * a map script runs is never limited.
+ */
+export function populationFullIn(snapshot: WorldSnapshot, player: number): boolean {
+  const limit = customRulesIn(snapshot).populationLimit;
+  if (limit === components.NO_POPULATION_LIMIT || runsScriptedEconomy(snapshot, player)) return false;
+  let people = indexesOf(snapshot).get(PEOPLE_BY_OWNER).get(player) ?? 0;
+  for (const home of entitiesWith(snapshot, 'MakingLove')) {
+    const wife = num((home.components.MakingLove as { wife?: unknown } | undefined)?.wife);
+    const mother = wife === undefined ? undefined : entityById(snapshot, wife);
+    if (mother !== undefined && ownerPlayerOf(mother) === player) people += 1;
+  }
+  return people >= limit;
+}
+
+/** The sim's `isScriptedEconomySeat`: a machine seat whose economy the computer player does not run. */
+function runsScriptedEconomy(snapshot: WorldSnapshot, player: number): boolean {
+  for (const carrier of entitiesWith(snapshot, 'AiControl')) {
+    const control = carrier.components.AiControl as
+      | { player?: unknown; computerEnabled?: unknown; modules?: { collectResources?: unknown } }
+      | undefined;
+    if (control?.player !== player) continue;
+    return control.computerEnabled !== true || control.modules?.collectResources !== true;
+  }
+  return false;
 }
 
 /** True while a resident couple makes love in this home (the hearts overlay reads it). */

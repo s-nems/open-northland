@@ -201,7 +201,10 @@ describe('game session descriptor', () => {
 
   it('reads every custom rule at its offered values and null, and refuses a value off its steps', () => {
     for (const rule of CUSTOM_RULE_NAMES) {
-      const offered = rule === 'populationLimit' ? [POPULATION_LIMIT_RANGE.most] : CUSTOM_RULE_CHOICES[rule];
+      const offered =
+        rule === 'populationLimit'
+          ? [POPULATION_LIMIT_RANGE.least, POPULATION_LIMIT_RANGE.most]
+          : CUSTOM_RULE_CHOICES[rule];
       for (const value of [...offered, null]) {
         expect(roundTrip(session({ rules: { ...session().rules, [rule]: value } })).rules[rule]).toBe(value);
       }

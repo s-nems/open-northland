@@ -8,7 +8,6 @@ import {
   type ComputerDifficulty,
   JobAssignment,
   Marriage,
-  MIN_POPULATION_LIMIT,
   Owner,
   Person,
   Residence,
@@ -41,6 +40,8 @@ import {
 const HOLY_OIL = 99;
 /** The baby boy's age-class job in the AI fixture content. */
 const BABY_MALE = 2;
+/** A population limit the seat's own people stay below until the case fills it. */
+const POPULATION_LIMIT = 10;
 
 /** `content` plus a holy oil good that serves a home's piety. */
 function withHolyOil(content: ContentSet): ContentSet {
@@ -187,10 +188,10 @@ describe('population module (homeExpansion)', () => {
     }
     sim.step();
     const people = [...sim.world.query(Person, Owner)].filter((e) => sim.world.get(e, Owner).player === SEAT);
-    setCustomRules(sim.world, { populationLimit: MIN_POPULATION_LIMIT });
+    setCustomRules(sim.world, { populationLimit: POPULATION_LIMIT });
     // One place left: the four family slots want two daughters and the sons are unbounded, yet only one
     // daughter is booked and the sons counter stays at none.
-    spawnMen(sim, MIN_POPULATION_LIMIT - people.length - 1);
+    spawnMen(sim, POPULATION_LIMIT - people.length - 1);
     sim.step();
     const counters = [...populationModule.run(sim.world, ctxOf(sim), SEAT)].filter(
       (c) => c.kind === 'setAssistantCounter',

@@ -16,7 +16,6 @@ import {
   Fleeing,
   MakingLove,
   Marriage,
-  MIN_POPULATION_LIMIT,
   MoveGoal,
   PathFollow,
   PickupClaim,
@@ -258,9 +257,8 @@ function expectHomeMealIndoors(sim: Simulation, woman: Entity, home: Entity): vo
   expect(needsOf(sim, woman).hunger).toBeLessThan(ONE);
 }
 
-/** {@link familySim}'s couple wed, housed and ordered a daughter, with `others` more of the player's people
- *  beside them. */
-function orderedCoupleAmong(others: number): ReturnType<typeof familySim> {
+/** {@link familySim}'s couple wed and housed, with `others` more of the player's people beside them. */
+function housedCoupleAmong(others: number): ReturnType<typeof familySim> {
   const family = familySim(3);
   const { sim, woman, man, home } = family;
   for (let i = 0; i < others; i++) {
@@ -276,13 +274,26 @@ function orderedCoupleAmong(others: number): ReturnType<typeof familySim> {
   sim.world.add(woman(), Marriage, { spouse: man(), child: null });
   sim.world.add(man(), Marriage, { spouse: woman(), child: null });
   sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-  sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
   sim.step();
   return family;
 }
 
-/** The couple of {@link orderedCoupleAmong} and the people beside them, up to the lowest population limit. */
-const OTHERS_AT_LIMIT = MIN_POPULATION_LIMIT - 2;
+/** {@link housedCoupleAmong}'s couple, ordered a daughter. */
+function orderedCoupleAmong(others: number): ReturnType<typeof familySim> {
+  const family = housedCoupleAmong(others);
+  family.sim.enqueueSetup({ kind: 'makeChild', entity: family.woman(), child: 'female' });
+  family.sim.step();
+  return family;
+}
+
+/** A small population limit a host may pick. */
+const SMALL_POPULATION_LIMIT = 5;
+/** The people beside the couple of {@link orderedCoupleAmong} that fill {@link SMALL_POPULATION_LIMIT}. */
+const OTHERS_AT_LIMIT = SMALL_POPULATION_LIMIT - 2;
+/** The people beside the couple that take the seat past {@link SMALL_POPULATION_LIMIT}. */
+const OTHERS_PAST_LIMIT = SMALL_POPULATION_LIMIT + 1;
+/** Long enough for an unhindered order of {@link familySim}'s couple to end in a birth. */
+const BIRTH_WINDOW_TICKS = 4000;
 
 /** A child cost the lobby offers above the standard, and long enough for a stocked couple's hearts. */
 const DEAR_CHILD_FOOD = 4;
@@ -745,16 +756,27 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
   it('holds a new child at the population limit with its reason, and lets one under way finish', () => {
     const { sim, woman, home } = orderedCoupleAmong(OTHERS_AT_LIMIT);
-    setCustomRules(sim.world, { populationLimit: MIN_POPULATION_LIMIT });
+    setCustomRules(sim.world, { populationLimit: SMALL_POPULATION_LIMIT });
     // A wife walking for the child's food takes up a new blocker at her next check.
     for (let i = 0; i < WALK_WAIT_CHECK_TICKS; i++) sim.step();
     expect(sim.world.get(woman(), ChildOrder).blocked).toBe('populationLimit');
 
     // One place more: the hearts start, and a person a script adds meanwhile does not stop the birth.
-    setCustomRules(sim.world, { populationLimit: MIN_POPULATION_LIMIT + 1 });
+    setCustomRules(sim.world, { populationLimit: SMALL_POPULATION_LIMIT + 1 });
     runUntil(sim, () => sim.world.has(home(), MakingLove), 4000, 'hearts');
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, x: 24, y: 2, tribe: VIKING, owner: PLAYER });
     runUntil(sim, () => sim.world.get(woman(), Marriage).child !== null, 4000, 'birth under way');
+  });
+
+  it('refuses a child order on a seat at or past the population limit, leaving no order standing', () => {
+    const { sim, woman, home } = housedCoupleAmong(OTHERS_PAST_LIMIT);
+    setCustomRules(sim.world, { populationLimit: SMALL_POPULATION_LIMIT });
+    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'male' });
+    sim.step();
+    expect(sim.world.has(woman(), ChildOrder)).toBe(false);
+    for (let i = 0; i < BIRTH_WINDOW_TICKS; i++) sim.step();
+    expect(sim.world.has(home(), MakingLove)).toBe(false);
+    expect(sim.world.get(woman(), Marriage).child).toBeNull();
   });
 
   it('never holds a child of a seat a map script runs at the population limit', () => {
@@ -766,7 +788,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
       computerEnabled: false,
       mapAiEnabled: false,
     });
-    setCustomRules(sim.world, { populationLimit: MIN_POPULATION_LIMIT });
+    setCustomRules(sim.world, { populationLimit: SMALL_POPULATION_LIMIT });
     for (let i = 0; i < WALK_WAIT_CHECK_TICKS; i++) sim.step();
     expect(sim.world.get(woman(), ChildOrder).blocked).toBeUndefined();
   });

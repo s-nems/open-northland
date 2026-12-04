@@ -2,6 +2,7 @@ import type { UiCue } from '@open-northland/audio';
 import type { UiString } from '../../../content/gui/gfx.js';
 import {
   type ActionCommand,
+  type ActionCommandId,
   type ActionOrderId,
   type ActionRingLayout,
   hitTestActionRing,
@@ -25,6 +26,8 @@ export interface ActionRingInputContext {
   readonly isRingVisible: () => boolean;
   readonly getLayout: () => ActionRingLayout;
   readonly getTargets: () => readonly number[];
+  /** Why the ring shows `id` greyed out, or undefined while the order is offered. */
+  readonly withheldReason: (id: ActionCommandId) => string | undefined;
   readonly onCommand: (id: ActionOrderId, targets: readonly number[], queued: boolean) => boolean;
   /** The GUI click a pressed button confirms with. */
   readonly cue: (cue: UiCue) => void;
@@ -61,6 +64,11 @@ export const createActionRingInput = (ctx: ActionRingInputContext): ActionRingIn
       // The press is the ring's, never the world's or the panel's under it.
       event.preventDefault();
       event.stopPropagation();
+      // A greyed-out order sends nothing and leaves the ring open; its tip says why.
+      if (ctx.withheldReason(command.id) !== undefined) {
+        ctx.cue('fail');
+        return;
+      }
       if (command.id === 'changeProfession') {
         ctx.cue('confirm');
         ctx.openJobWindow();
@@ -72,8 +80,13 @@ export const createActionRingInput = (ctx: ActionRingInputContext): ActionRingIn
       ctx.cue(ctx.onCommand(command.id, targets, event.shiftKey) === false ? 'fail' : 'confirm');
     },
     hover(command, event): void {
-      if (command === null || event === null || ctx.getMode() === 'closed') ctx.hideTip();
-      else ctx.showTip(actionLabel(command.id, ctx.uiString), event.clientX, event.clientY);
+      if (command === null || event === null || ctx.getMode() === 'closed') {
+        ctx.hideTip();
+        return;
+      }
+      const label = actionLabel(command.id, ctx.uiString);
+      const reason = ctx.withheldReason(command.id);
+      ctx.showTip(reason === undefined ? label : `${label} - ${reason}`, event.clientX, event.clientY);
     },
   };
 };

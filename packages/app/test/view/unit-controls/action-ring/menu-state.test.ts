@@ -19,6 +19,7 @@ import type { ActionCommandId } from '../../../../src/hud/action-ring/index.js';
 import {
   allowedActions,
   orderRecipients,
+  withheldActions,
 } from '../../../../src/view/unit-controls/action-ring/menu-state.js';
 import { schoolStudents } from '../../../../src/view/unit-controls/panels/school-dialog.js';
 import { type Ent, snapshotOf } from '../../../support/snapshot.js';
@@ -53,6 +54,8 @@ interface Opts {
   readonly rider?: boolean;
   readonly tribe?: number;
   readonly behaviour?: number;
+  /** The seat that owns the settler, as a person. */
+  readonly owner?: number;
 }
 
 function settler(id: number, jobType: number, opts: Opts = {}): Ent {
@@ -75,6 +78,7 @@ function settler(id: number, jobType: number, opts: Opts = {}): Ent {
       ...(opts.noRegeneration === true ? { NoRegeneration: { prohibited: true } } : {}),
       ...(opts.behaviour !== undefined ? { MissionBehaviour: { flags: opts.behaviour } } : {}),
       ...(opts.rider === true ? { Rider: { vehicle: CART, boarding: false } } : {}),
+      ...(opts.owner !== undefined ? { Owner: { player: opts.owner }, Person: {} } : {}),
     },
   };
 }
@@ -355,6 +359,55 @@ describe('allowedActions - family orders', () => {
     const wife = allowedActions(content, homeless, [1]);
     expect(wife.has('haveBoy')).toBe(false);
     expect(wife.has('haveGirl')).toBe(false);
+  });
+});
+
+describe('the child orders at the population limit', () => {
+  const SEAT = 0;
+  const RULES = 90;
+  const wedded = (): Ent[] => [
+    settler(1, JOB_WOMAN, { female: true, spouse: 2, home: true, owner: SEAT }),
+    settler(2, JOB_COLLECTOR, { spouse: 1, home: true, owner: SEAT }),
+  ];
+  const limited = (limit: number, extra: Ent[] = []) =>
+    snapshotOf([
+      ...wedded(),
+      ...extra,
+      {
+        id: RULES,
+        components: { CustomRules: { ...components.standardCustomRules(), populationLimit: limit } },
+      },
+    ]);
+
+  it('withholds them, greyed out with the reason, once the seat holds the limit', () => {
+    const full = limited(2);
+    expect(allowedActions(content, full, [1]).has('haveBoy')).toBe(false);
+    expect(orderRecipients(content, full, [1], 'haveGirl')).toEqual([]);
+    expect([...withheldActions(full, [1])]).toEqual([
+      ['haveBoy', 'populationLimit'],
+      ['haveGirl', 'populationLimit'],
+    ]);
+  });
+
+  it('counts a birth under way against the limit', () => {
+    const underWay = limited(3, [
+      settler(3, JOB_WOMAN, { female: true, spouse: 4, home: true, owner: SEAT }),
+      settler(4, JOB_COLLECTOR, { spouse: 3, home: true, owner: SEAT }),
+      { id: HOME, components: { MakingLove: { wife: 3 } } },
+    ]);
+    expect(withheldActions(underWay, [1]).has('haveBoy')).toBe(true);
+  });
+
+  it('offers them below the limit, livestock aside, and withholds nothing a wife could not order anyway', () => {
+    const cow: Ent = {
+      id: 5,
+      components: { Settler: { jobType: JOB_COLLECTOR, tribe: TRIBE }, Owner: { player: SEAT } },
+    };
+    const room = limited(3, [cow]);
+    expect(allowedActions(content, room, [1]).has('haveBoy')).toBe(true);
+    expect(withheldActions(room, [1]).size).toBe(0);
+    // The husband is offered no child order, at the limit or not.
+    expect(withheldActions(limited(2), [2]).size).toBe(0);
   });
 });
 

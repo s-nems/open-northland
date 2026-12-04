@@ -108,9 +108,10 @@ describe('the custom rules', () => {
       workSlowdown: 5,
       childGrowth: 75,
     });
+    expect(read('poplimit=1')).toMatchObject({ populationLimit: 1 });
     // The standard percent, a percent off its steps, a limit under its range, an unoffered factor and a
     // number spelled another way.
-    expect(read('needsrate=100&aihp=105&poplimit=9&buildcost=4&playerdamage=1e2')).toMatchObject({
+    expect(read('needsrate=100&aihp=105&poplimit=0&buildcost=4&playerdamage=1e2')).toMatchObject({
       needsRate: null,
       aiHitpoints: null,
       populationLimit: null,
