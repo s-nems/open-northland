@@ -142,28 +142,54 @@ function settingOf(
   return problems.length > 0 ? { problems } : { setting, edited: edited.data };
 }
 
+/** The folder whose rules join folder `id` of `script` when `id` is deleted: the one before it, the
+ *  first folder's the one after it. */
+function joinedBy(script: ScriptDocument, id: string): FolderId | undefined {
+  const at = script.folders.findIndex((folder) => folder.id === id);
+  return at < 0 ? undefined : script.folders[at > 0 ? at - 1 : at + 1]?.id;
+}
+
 /** The ops of the batch beside the ending's replace that touch the folder the editor wrote for the
- *  stored ending, which the replace rewrites: an op on the folder or one of its rules, a rule the batch
- *  puts in it, a line the batch writes that names one of its rules. */
+ *  stored ending, which the replace rewrites: an op on the folder or one of its rules, by the ids the
+ *  ops resolve to, a rule the batch creates or moves into it, a deleted folder whose rules would join
+ *  it, a line the batch writes that names one of its rules. */
 function endingFolderProblems(batch: Batch, at: number): Problem[] {
   const folder = batch.editor.ending.folder;
-  const held = batch.documents.script.folders.find((each) => each.id === folder);
+  const { script } = batch.documents;
+  const held = script.folders.find((each) => each.id === folder);
   if (folder === undefined || held === undefined) return [];
   const inside = new Set<string>(held.rules.map((rule) => rule.id));
   const own = `the folder ${folder} the editor wrote for the ending, which ops[${at}] rewrites`;
   const again = 'Send the ending in a call of its own, then write the rules it leaves.';
   const problems: Problem[] = [];
+  /** Whether folder `id` holds a rule once the batch's creates and moves are in place. */
+  const holdsRules = (id: string): boolean =>
+    script.folders.some((each) => each.id === id && each.rules.length > 0) ||
+    [...batch.placed.values()].some((placed) => placed === id) ||
+    [...batch.moves.values()].some((move) => move.folder() === id);
   for (const op of batch.ops) {
-    if (op === null || op.index === at || op.op === 'create' || !('id' in op)) continue;
-    const touches =
-      (op.type === 'folder' && op.id === folder) ||
-      ((op.type === 'rule' || isLineOp(op.op)) && inside.has(op.id));
-    if (touches)
-      problems.push(problem(['ops', op.index, 'id'], 'endingFolder', `${op.id} is in ${own}. ${again}`));
+    const id = op === null ? undefined : batch.targets.get(op.index);
+    if (op === null || id === undefined || op.index === at || op.op === 'create') continue;
+    const onFolder = op.type === 'folder' && id === folder;
+    const onRule = (op.type === 'rule' || isLineOp(op.op)) && inside.has(id);
+    if (onFolder || onRule)
+      problems.push(problem(['ops', op.index, 'id'], 'endingFolder', `${id} is in ${own}. ${again}`));
+    else if (
+      op.type === 'folder' &&
+      op.op === 'delete' &&
+      joinedBy(script, id) === folder &&
+      holdsRules(id)
+    ) {
+      const message = `deleting ${id} moves its rules into ${own}. ${again}`;
+      problems.push(problem(['ops', op.index, 'id'], 'endingFolder', message));
+    }
   }
   for (const [rule, placed] of batch.placed)
     if (placed === folder)
       problems.push(problem(['ops', at], 'endingFolder', `new rule ${rule} goes into ${own}. ${again}`));
+  for (const [rule, move] of batch.moves)
+    if (!inside.has(rule) && move.folder() === folder)
+      problems.push(problem(['ops', move.op], 'endingFolder', `${rule} moves into ${own}. ${again}`));
   const written = new Map(batch.written);
   for (const each of batch.lineDraft.script.folders.flatMap((entry) => entry.rules))
     if (batch.storedRule(each.id)?.rule !== each) written.set(each.id, each);

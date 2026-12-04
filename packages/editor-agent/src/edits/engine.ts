@@ -418,7 +418,17 @@ function prepare(input: BatchInput, rawOps: readonly unknown[], skipped: Readonl
 
   const deleted = new Set(targets.filter(({ op }) => op.op === 'delete').map(({ id }) => id));
   const moved = new Set(targets.filter(({ op }) => op.op === 'move').map(({ id }) => id));
-  const batch = createBatch(input, ops, allocated.names, deleted, moved, allocated.created, allocated.more);
+  const ids = new Map(targets.map(({ op, id }) => [op.index, id]));
+  const batch = createBatch(
+    input,
+    ops,
+    allocated.names,
+    deleted,
+    moved,
+    allocated.created,
+    allocated.more,
+    ids,
+  );
   return { problems, targets, allocated, batch };
 }
 

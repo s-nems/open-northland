@@ -227,6 +227,11 @@ const move: OpHandler<'move'> = {
     if (problems.length > 0) return refused(...problems);
     const next = after === null ? null : { rule: after, key: 'after' as const, written: op.after };
     const named = before === null ? next : { rule: before, key: 'before' as const, written: op.before };
+    const into = folder;
+    batch.moves.set(ruleId, {
+      op: op.index,
+      folder: () => into ?? (named === null ? undefined : folderOfRule(batch, named.rule)),
+    });
     if (named !== null && folder !== undefined) {
       const wanted = folder;
       batch.deferred.push(() => {

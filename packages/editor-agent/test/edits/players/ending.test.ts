@@ -125,4 +125,44 @@ describe('apply_edits ending', () => {
     ]);
     expect(map.model.main.script).toBe(before);
   });
+
+  it("refuses beside an ending replace a qualified id of its folder's rules, a move into it and a deletion that fills it", async () => {
+    const ports = agentPorts(agentMapPort(agentModel(rulesScript())));
+    const map = mapOf(ports);
+    const call = (ops: readonly object[]) =>
+      applyEdits(ports, createAgentSession(), { scope: 'main', note: 'Ending', ops });
+    await call([
+      { op: 'replace', type: 'ending', if_match: etagOf(map), value: { choice: 'soldiers', amount: 40 } },
+    ]);
+    const filled = await call([
+      { op: 'create', type: 'folder', as: '$f', value: { label: 'Later' } },
+      { op: 'create', type: 'rule', value: { folder: '$f', actions: [] } },
+    ]);
+    expect(filled.isError, filled.text).toBe(false);
+    const before = map.model.main.script;
+    const ending = { op: 'replace', type: 'ending', if_match: etagOf(map), value: { choice: 'ownRules' } };
+
+    const replies = await Promise.all([
+      call([ending, { op: 'patch', type: 'rule', id: 'main:r6', value: { label: 'Mine' } }]),
+      call([{ op: 'move', id: 'r3', folder: 'main:f3' }, ending]),
+      call([ending, { op: 'move', id: 'r3', after: 'main:r6' }]),
+      call([ending, { op: 'delete', type: 'folder', id: 'f4' }]),
+    ]);
+
+    expect(replies.map((reply) => reply.text.split('\n').slice(2))).toEqual([
+      [
+        'ops[1].id  endingFolder  r6 is in the folder f3 the editor wrote for the ending, which ops[0] rewrites. Send the ending in a call of its own, then write the rules it leaves.',
+      ],
+      [
+        'ops[0]  endingFolder  r3 moves into the folder f3 the editor wrote for the ending, which ops[1] rewrites. Send the ending in a call of its own, then write the rules it leaves.',
+      ],
+      [
+        'ops[1]  endingFolder  r3 moves into the folder f3 the editor wrote for the ending, which ops[0] rewrites. Send the ending in a call of its own, then write the rules it leaves.',
+      ],
+      [
+        'ops[1].id  endingFolder  deleting f4 moves its rules into the folder f3 the editor wrote for the ending, which ops[0] rewrites. Send the ending in a call of its own, then write the rules it leaves.',
+      ],
+    ]);
+    expect(map.model.main.script).toBe(before);
+  });
 });

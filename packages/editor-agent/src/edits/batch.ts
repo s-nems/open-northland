@@ -98,6 +98,9 @@ export interface Batch extends BatchInput {
   readonly ops: readonly (ParsedOp | null)[];
   /** The id each create was allocated, by op index. */
   readonly created: ReadonlyMap<number, string>;
+  /** The bare id of the entity each op writes, by op index: a create's new id, the stored entity a
+   *  qualified or bare id names, or the new one a `$name` names. */
+  readonly targets: ReadonlyMap<number, string>;
   /** The ids past the first a create of several alike units makes, by op index. */
   readonly moreIds: ReadonlyMap<number, readonly string[]>;
   readonly batchNames: ReadonlyMap<string, BatchName>;
@@ -108,6 +111,9 @@ export interface Batch extends BatchInput {
   readonly written: Map<RuleId, Rule>;
   /** The folder each rule the batch creates goes to. */
   readonly placed: Map<RuleId, FolderId>;
+  /** Each rule a move places, with its op's index and the folder it goes to, read once every op
+   *  validated: a move next to a rule goes to that rule's folder. */
+  readonly moves: Map<RuleId, { readonly op: number; readonly folder: () => FolderId | undefined }>;
   /** Checks that read every op, run once every op validated. */
   readonly deferred: (() => readonly Problem[])[];
   /** The script as the batch's line ops leave it, op by op, which a later line op's index reads. */
@@ -237,6 +243,7 @@ export function createBatch(
   moved: ReadonlySet<string>,
   created: ReadonlyMap<number, string> = new Map(),
   moreIds: ReadonlyMap<number, readonly string[]> = new Map(),
+  targets: ReadonlyMap<number, string> = created,
 ): Batch {
   const { map, scope, documents } = input;
   const { script, texts, briefing } = documents;
@@ -358,11 +365,13 @@ export function createBatch(
     ops,
     created,
     moreIds,
+    targets,
     batchNames,
     deleted,
     moved,
     written: new Map(),
     placed: new Map(),
+    moves: new Map(),
     deferred: [],
     lineDraft: { script },
     own: () => {
