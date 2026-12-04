@@ -73,7 +73,7 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
     within the native-pick limits and is served from the zip, read-only: a write of its files answers
     `changed`. `maps:unpack` turns it into a folder named after its title through the journaled write
     and moves the zip into that folder's `Versions/` under the manual version name; a failed unpack
-    removes only what it wrote and leaves the zip.
+    removes only what it wrote and leaves the zip. The editor unpacks a zip-held map before it opens it.
   - A map keeps its id only when it is an editor map's (`isEditorMapId`) and not a converted original;
     any other is listed as unreadable (`foreignId`), and „Wczytaj z pliku” takes a copy of it.
   - One place plays a map id: a folder before a zip, then the place that held it before, then the

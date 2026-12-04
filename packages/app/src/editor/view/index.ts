@@ -24,6 +24,7 @@ import {
   openMapForEditing,
   servedMap,
   type Unopened,
+  unpackedForEditing,
 } from '../save/open.js';
 import { type ListedMaps, showMapView } from './map-view.js';
 import { groundRulesOf } from './scene.js';
@@ -57,6 +58,19 @@ export async function openMapView(
   boot: BootProgress,
 ): Promise<void> {
   await boot.begin('map');
+  // Every way into the editor, a reload's too, comes here: a zip-held map opens once unpacked.
+  const held = 'mapId' in target ? await unpackedForEditing(target.mapId) : 'ready';
+  if (held !== 'ready' && 'mapId' in target) {
+    dismissBootProgress();
+    showEditorNotice(canvas, words, [
+      { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map: target.mapId }) },
+      {
+        kind: 'note',
+        text: held === 'full' ? words.library.toast.unpackFull : words.library.toast.unpackFailed,
+      },
+    ]);
+    return;
+  }
   const maps = loadMapSources();
   const ir = await loadIr();
   const names = ir === null ? null : mapContentNamesOf(ir);

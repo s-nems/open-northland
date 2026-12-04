@@ -11,6 +11,8 @@ import { blankMap, type GroundPlan, type GroundRules, plannedMap } from '@open-n
 import type { MapContentNames, MetaDocument } from '@open-northland/map-format';
 import { DATA_PACK, GAME_VERSION } from '../../build-version.js';
 import { findMapSource, servedMap as servedMapFiles } from '../../content/map-source/index.js';
+import { shownMapsFolder } from '../library/maps-folder.js';
+import type { LibraryDeps } from '../library/view.js';
 import { loadMapDocuments, type MapLoad } from './documents.js';
 
 const MILLISECONDS = /\.\d{3}Z$/;
@@ -114,6 +116,23 @@ export async function openMapForEditing(
   const model = openMapModel(copyAsEditorMap(map, copy), loaded.assets);
   const siege = copyLeavesOutSiege(map) ? { siegeLeftOut: true as const } : {};
   return { model, stored: false, copyOf, ...siege, ...dropped };
+}
+
+/** How a map stands for the editor's open: `ready` where no zip in the desktop's maps folder holds it
+ *  or one was unpacked into a folder of its own, else why the zip stayed where it lay. */
+export type ZipOpening = 'ready' | 'changed' | 'full' | 'failed';
+
+/**
+ * Unpacks map `mapId` into a folder of its own where the desktop's maps folder serves it from a zip,
+ * as „Edytuj” does: the editor never opens a zip-held map, whose every save would answer `changed`.
+ */
+export async function unpackedForEditing(
+  mapId: string,
+  folder: Pick<NonNullable<LibraryDeps['mapsFolder']>, 'scan' | 'unpack'> | null = shownMapsFolder(),
+): Promise<ZipOpening> {
+  if (folder === null || !(await folder.scan()).zips.has(mapId)) return 'ready';
+  const ended = await folder.unpack(mapId).catch(() => 'failed' as const);
+  return ended === 'unpacked' ? 'ready' : ended;
 }
 
 /** A new map's kind, size in cells, one material and title, or the ground of a picture in place of

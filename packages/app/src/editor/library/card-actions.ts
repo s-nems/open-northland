@@ -15,6 +15,7 @@ import type { ToastAction } from '../controls/toast.js';
 import { deliverMapFile, mapFileName } from '../map-file/deliver.js';
 import { missingFileText } from '../map-file/refusal.js';
 import { copyTitle } from '../save/copy-name.js';
+import { unpackedForEditing } from '../save/open.js';
 import { shownMapText } from '../shell/map-text.js';
 import { mibText } from '../shell/top/save-view.js';
 import { type LibraryWrite, moveToBin, removeForGood, restoreFromBin } from './bin.js';
@@ -163,10 +164,8 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
       else deps.open(card.record.mapId);
     },
     async editZip(card) {
-      const unpack = deps.mapsFolder?.unpack;
-      if (unpack === undefined) return;
-      const ended = await unpack(card.record.mapId).catch(() => 'failed' as const);
-      if (ended === 'unpacked') {
+      const ended = await unpackedForEditing(card.record.mapId, deps.mapsFolder);
+      if (ended === 'ready') {
         if (card.open) deps.close();
         else deps.open(card.record.mapId);
         return;

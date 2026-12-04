@@ -5,7 +5,14 @@ import { CONTENT_NAMES, MAP_ID, openedFixture, storedFiles } from '../../../../e
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../../../editor/test/support/ground.js';
 import type { MapSource } from '../../../src/content/map-source/index.js';
 import * as sources from '../../../src/content/map-source/index.js';
-import { openBlankMap, openMapForEditing, saveStamp, servedMap } from '../../../src/editor/save/open.js';
+import {
+  openBlankMap,
+  openMapForEditing,
+  saveStamp,
+  servedMap,
+  unpackedForEditing,
+} from '../../../src/editor/save/open.js';
+import type { DesktopZipUnpack } from '../../../src/view/platform/desktop-bridge.js';
 import { COPY_ID, MADE, PACK } from './support.js';
 
 /** Whether the library lists the served map as one the editor saved, whether the served map is a
@@ -130,6 +137,42 @@ describe('opening a map for editing', () => {
       release: 'dev',
       at: '2026-11-25T16:00:07Z',
     });
+  });
+});
+
+describe('a map the desktop serves from a zip, on its way into the editor', () => {
+  /** A maps folder that serves the maps of `zips` from a zip until `unpack` turns one into a folder,
+   *  or ends as `ending` says. */
+  const foldersOf = (zips: readonly string[], ending: DesktopZipUnpack | Error = 'unpacked') => {
+    const zipped = new Set(zips);
+    const unpacked = new Set<string>();
+    return {
+      unpacked,
+      scan: async () => ({
+        zips: new Map([...zipped].map((mapId) => [mapId, `${mapId}.zip`])),
+        problems: [],
+      }),
+      unpack: async (mapId: string): Promise<DesktopZipUnpack> => {
+        if (ending instanceof Error) throw ending;
+        if (ending === 'unpacked' && zipped.delete(mapId)) unpacked.add(mapId);
+        return ending;
+      },
+    };
+  };
+
+  it('is unpacked into a folder of its own first, and any other map opens as it lies', async () => {
+    const folder = foldersOf([MAP_ID]);
+    expect(await unpackedForEditing(COPY_ID, folder)).toBe('ready');
+    expect(folder.unpacked).toEqual(new Set());
+    expect(await unpackedForEditing(MAP_ID, folder)).toBe('ready');
+    expect(folder.unpacked).toEqual(new Set([MAP_ID]));
+    expect(await unpackedForEditing(MAP_ID, null)).toBe('ready');
+  });
+
+  it('does not open while its zip stays where it lay, and says why', async () => {
+    expect(await unpackedForEditing(MAP_ID, foldersOf([MAP_ID], 'full'))).toBe('full');
+    expect(await unpackedForEditing(MAP_ID, foldersOf([MAP_ID], 'changed'))).toBe('changed');
+    expect(await unpackedForEditing(MAP_ID, foldersOf([MAP_ID], new Error('busy')))).toBe('failed');
   });
 });
 
