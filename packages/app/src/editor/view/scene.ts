@@ -1,8 +1,7 @@
 import { type ContentSet, HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
 import { type MapModel, NO_OBJECT, scopeOf } from '@open-northland/editor/model';
-import { drawnScript } from '@open-northland/editor/rules';
 import { type GroundRules, groundRules } from '@open-northland/editor/terrain';
-import { groundView, type LoweredScript, type ScriptDocument } from '@open-northland/map-format';
+import { groundView } from '@open-northland/map-format';
 import type { ElevationField, TerrainTextureSet, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadGuiStrings, type UiString, uiStringLookup } from '../../content/gui/gfx.js';
@@ -10,7 +9,6 @@ import { landscapeRecordsByName } from '../../content/ir/joins.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { groundMaterials, mapGroundTable } from '../../content/map/ground.js';
 import { loadGroundWaves } from '../../content/map/ground-waves.js';
-import { lowerMapScript, MapScriptUnreadable } from '../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { walkFootprintReach } from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';
@@ -42,10 +40,11 @@ import { createDrawnLandscape, type DrawnLandscape } from './landscape.js';
 import { createTribeArt, createWorldGate, type WorldGate } from './tribe-art.js';
 import { withWallLooks } from './wall-looks.js';
 import { createDrawnWaves, type DrawnWaves } from './waves.js';
-import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
-import { createEditorWorldHost, type EditorWorldHost } from './world/index.js';
-import type { EditorWorldRequest } from './world/rebuild.js';
-import { createTerrainOutbox } from './world/terrain-post.js';
+import { EDITOR_WORLD_SEED } from './world/build.js';
+import type { StampedWorld } from './world/documents.js';
+import type { EditorWorldHost } from './world/index.js';
+import type { EditorWorldContent } from './world/rebuild.js';
+import { type BuiltWorld, loweredScript, startWorld } from './world/start.js';
 
 /** The map drawn into a renderer from its model, with what the view's input and the bridge read. */
 export interface MapScene {
@@ -61,6 +60,10 @@ export interface MapScene {
   /** The editor world on the renderer, and the worker that builds it again. */
   readonly world: DrawnWorld;
   readonly worldHost: EditorWorldHost;
+  /** The newest world the worker built, which may wait for its people's art before it is drawn. */
+  newestWorld(): StampedWorld;
+  /** What every world of the scene is built on. */
+  readonly worldContent: EditorWorldContent;
   /** The ground's colours from the map's own pages; null under a presentation pack's ground. */
   readonly colours: GroundColours | null;
   /** The rules the ground tools bake by, and the colour of each ground they paint, none under a
@@ -89,89 +92,6 @@ export function groundRulesOf(ir: ContentIr): GroundRules {
     trianglePatternTypes: ir.trianglePatternTypes ?? [],
   });
   return groundRules(view, ir.gfxPatternTransitions ?? []);
-}
-
-/** The script of the main map or sub-map `subMap` as the world build reads it (`drawnScript`), null for
- *  one the content cannot lower: the loader has warned, and the map draws without its script. */
-function loweredScript(model: MapModel, subMap: SubMapId | null, ir: ContentIr): LoweredScript | null {
-  const scope = scopeOf(model, subMap);
-  try {
-    const script = drawnScript(scope.script);
-    return lowerMapScript(script, ir, { texts: scope.texts, meta: model.meta });
-  } catch (err) {
-    if (!(err instanceof MapScriptUnreadable)) throw err;
-    return null;
-  }
-}
-
-/** A world built in the worker, with the request it was built from and the documents' units then. */
-interface BuiltWorld {
-  readonly world: EditorWorld;
-  readonly request: EditorWorldRequest;
-  readonly units: readonly ScriptDocument['units'][number][];
-}
-
-/** The world of the documents of the main map or sub-map `subMap` as they stand, built off the main
- *  thread; `onLater` takes every world after the first. */
-function startWorld(
-  model: MapModel,
-  subMap: SubMapId | null,
-  ir: ContentIr,
-  content: ContentSet | null,
-  onLater: (built: BuiltWorld) => void,
-): {
-  readonly host: EditorWorldHost;
-  readonly first: Promise<BuiltWorld>;
-} {
-  const terrain = createTerrainOutbox(model, subMap);
-  /** The units of the documents each request was read from. */
-  const unitsOf = new WeakMap<EditorWorldRequest, BuiltWorld['units']>();
-  let settled = false;
-  let resolve: (first: BuiltWorld) => void = () => undefined;
-  let reject: (error: Error) => void = () => undefined;
-  const first = new Promise<BuiltWorld>((onWorld, onError) => {
-    resolve = onWorld;
-    reject = onError;
-  });
-  // A boot that halts before it awaits the world must not report the world's failure as unhandled.
-  first.catch(() => undefined);
-  const host = createEditorWorldHost({
-    ir,
-    content,
-    read() {
-      const lowered = loweredScript(model, subMap, ir);
-      const request = {
-        terrain: terrain.take(),
-        script: lowered?.script ?? null,
-        entities: lowered?.entities ?? null,
-      };
-      unitsOf.set(request, scopeOf(model, subMap).script.units);
-      return request;
-    },
-    onWorld(world, request) {
-      const built = { world, request, units: unitsOf.get(request) ?? [] };
-      if (settled) onLater(built);
-      else resolve(built);
-      settled = true;
-    },
-    onFailure(error) {
-      // The documents as they stand build no world: the view keeps the one it draws.
-      if (settled) diag.warn('content', `the editor world was not built (${error.message})`);
-      else reject(error);
-      settled = true;
-    },
-  });
-  host.request();
-  return {
-    host: {
-      ...host,
-      dispose() {
-        terrain.dispose();
-        host.dispose();
-      },
-    },
-    first,
-  };
 }
 
 /**
@@ -226,7 +146,9 @@ export async function buildMapScene(
       },
       tribes,
     );
-    gate = createWorldGate(art, ({ world, request, units }) => drawn?.show(world, request, units));
+    gate = createWorldGate(art, ({ world, request, documents }) =>
+      drawn?.show(world, request, documents.script.units),
+    );
     const bodies = worldBodySheet(growing.sheet, pack, terrain, ir);
     await boot.begin('terrain');
     let textures: TerrainTextureSet;
@@ -238,7 +160,7 @@ export async function buildMapScene(
       return null;
     }
     await boot.begin('world');
-    const [{ world, request, units }, strings] = await Promise.all([
+    const [{ world, request, documents }, strings] = await Promise.all([
       first,
       loadGuiStrings(localeParam(params)),
     ]);
@@ -305,7 +227,7 @@ export async function buildMapScene(
       },
       world,
       request,
-      units,
+      documents.script.units,
     );
     const materials = groundMaterials(ir);
     const naming = content ?? sandboxContent();
@@ -319,6 +241,8 @@ export async function buildMapScene(
       waves,
       world: drawn,
       worldHost: host,
+      newestWorld: () => started.newest() ?? { world, documents },
+      worldContent: { ir, content },
       colours,
       groundRules: rules,
       groundSwatches,

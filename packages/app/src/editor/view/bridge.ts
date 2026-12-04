@@ -9,6 +9,7 @@ import type { GroundScene } from './ground.js';
 import { type GroundColours, joinedBox } from './ground-colours.js';
 import type { DrawnLandscape } from './landscape.js';
 import type { DrawnWaves } from './waves.js';
+import { WORLD_LANES } from './world/documents.js';
 import type { EditorWorldHost } from './world/index.js';
 
 /** What the bridge draws a model's changes on. */
@@ -161,7 +162,7 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
           schedule();
         }
         if (drawn !== null && LIFT_OR_SHADE_LANES.has(change.lane)) moved = joinedBox(moved, drawn.box);
-        if (WORLD_CELL_LANES.has(change.lane)) lag();
+        if (WORLD_LANES.has(change.lane)) lag();
         return;
       }
       case 'nodes':
@@ -277,9 +278,6 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
 
 /** The cell lanes that move a cell's lift or its brightness, which an object standing there takes. */
 const LIFT_OR_SHADE_LANES: ReadonlySet<string> = new Set(['groundA', 'groundB', 'elevation', 'shade']);
-
-/** The cell lanes the sim's terrain reads: the ground, the heights and the tints. */
-const WORLD_CELL_LANES: ReadonlySet<string> = new Set(['groundA', 'groundB', 'elevation', 'tints']);
 
 /** A history that tells whether a group (a stroke or a dialog's change) is open. */
 export interface SettlingHistory extends History {
