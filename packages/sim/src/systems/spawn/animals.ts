@@ -3,6 +3,7 @@ import {
   AnimalFlags,
   addWildlife,
   Health,
+  isValidPlayer,
   Livestock,
   MoveStepPeriod,
   Position,
@@ -18,6 +19,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import { positionOfNode } from '../../nav/halfcell.js';
 import type { NodeId } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
+import { slowedTicks } from '../economy/work-slowdown.js';
 import { dynamicBlockOverlay } from '../footprint/index.js';
 import { ANIMAL_ADULT_AGE_TICKS } from '../livestock/growth.js';
 import { ruledUnitPool } from '../match/strength-rules.js';
@@ -106,7 +108,12 @@ export function spawnAnimalHerd(
     const e = world.create();
     world.add(e, Position, positionOfNode(x, y));
     stampAnimalBody(world, ctx, e, command.tribe, ruledUnitPool(world, command.owner, hitpoints));
-    if (young) world.add(e, YoungAnimal, { adultAt: ctx.tick + ANIMAL_ADULT_AGE_TICKS });
+    if (young) {
+      // An owned young one grows up at the work slowdown, as a farm-bred one does; wildlife keeps its pace.
+      const owned = command.owner !== undefined && isValidPlayer(command.owner);
+      const growth = owned ? slowedTicks(world, ANIMAL_ADULT_AGE_TICKS) : ANIMAL_ADULT_AGE_TICKS;
+      world.add(e, YoungAnimal, { adultAt: ctx.tick + growth });
+    }
     // Every member of an authored herd answers to the same id: an id names a group, not one creature.
     stampMissionId(world, e, command.missionId);
     // A `setanimal` names the wild slot for game and a real player for a tended herd; only the latter

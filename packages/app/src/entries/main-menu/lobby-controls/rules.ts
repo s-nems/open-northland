@@ -474,7 +474,6 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     (value) => options.onChange({ papers: value }),
     'advanced',
   );
-  /** A multiplier rule: one segment per factor, the first for null, the content's own amounts. */
   /** A segment strip over `offered` and the `standard` value, ascending; null stands for the standard.
    *  `label` names a value, and `id` is the segment a value stands in. */
   function stripRule<V extends number>(
@@ -499,6 +498,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     return { ...control, id, label: (value: V | null): string => label(value ?? standard) };
   }
 
+  /** A multiplier rule: one segment per factor, the standard one for null, the content's own amounts. */
   function factorRule<F extends number>(
     text: FactorRuleText,
     factors: readonly F[],

@@ -690,12 +690,14 @@
   opacity: 0.4;
 }
 
-/* Reset and Done stay in view under a window that scrolls its many rules. */
+/* Reset and Done stay in view under a window that scrolls its many rules. The bar reaches over the
+ * window's bottom padding and is opaque, so no row shows under or below the buttons. */
 .main-menu__advanced-actions {
   position: sticky;
-  bottom: 0;
-  padding-top: calc(var(--u) * 16);
-  background: inherit;
+  bottom: calc(var(--u) * -32);
+  margin-bottom: calc(var(--u) * -32);
+  padding: calc(var(--u) * 16) 0 calc(var(--u) * 32);
+  background: rgb(12 20 32);
 }
 
 /* A percent rule's slider (lobby-controls/number-rules.ts) in the game settings' slider look, narrowed to
