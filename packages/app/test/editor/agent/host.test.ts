@@ -9,7 +9,7 @@ import { CONTENT_NAMES, openedFixture, SUB_MAP } from '../../../../editor/test/f
 import { rulesScript } from '../../../../editor/test/fixtures/rules.js';
 import { GROUND_VIEW } from '../../../../editor/test/support/ground.js';
 import { type AgentActivity, createAgentActivity } from '../../../src/editor/agent/activity.js';
-import { BUSY_WAIT_MS, type BusySource, editorBusy } from '../../../src/editor/agent/busy.js';
+import { BUSY_POLL_MS, BUSY_WAIT_MS, type BusySource, editorBusy } from '../../../src/editor/agent/busy.js';
 import { createEditorAgentHosts, type LoadedContent } from '../../../src/editor/agent/host.js';
 import type { AgentViewSource } from '../../../src/editor/agent/view.js';
 import type { MapProblems } from '../../../src/editor/check/problems.js';
@@ -42,12 +42,13 @@ afterEach(() => {
 
 const VISIBLE: NodeBox = { minHx: 4, maxHx: 30, minHy: 2, maxHy: 18 };
 
-/** A view the player looks at, which tests change between calls. */
+/** A view the player looks at, which tests change between calls; none shows while one is `building`. */
 interface FixtureView {
   scope: SubMapId | null;
   content: object;
   selected: readonly string[];
   held: EditorHeld | null;
+  building: boolean;
 }
 
 const FIXTURE_LOADED: LoadedContent = {
@@ -84,18 +85,23 @@ function attachedMap(
   );
   const history = createHistory();
   const problems = fixtureProblems(model, history);
-  const shown: FixtureView = { scope: null, content: {}, selected: [], held: null };
+  const shown: FixtureView = { scope: null, content: {}, selected: [], held: null, building: false };
   const loads: object[] = [];
-  const view = (): AgentViewSource<object> => ({
-    scope: shown.scope,
-    content: shown.content,
-    visible: () => VISIBLE,
-    selected: () => shown.selected,
-    held: () => shown.held,
-    newestWorld: () => {
-      throw new Error('the fixture builds no world');
-    },
-  });
+  /** How many times the host let go the worlds built for scopes its view does not show. */
+  const worldsLetGo = { count: 0 };
+  const view = (): AgentViewSource<object> | null =>
+    shown.building
+      ? null
+      : {
+          scope: shown.scope,
+          content: shown.content,
+          visible: () => VISIBLE,
+          selected: () => shown.selected,
+          held: () => shown.held,
+          newestWorld: () => {
+            throw new Error('the fixture builds no world');
+          },
+        };
   const host = createEditorAgentHosts(options.onOff, options.activity ?? createAgentActivity()).open({
     model,
     history,
@@ -103,7 +109,13 @@ function attachedMap(
     busy: options.busy ?? [],
     view,
     settled: async () => undefined,
-    scopes: { current: async () => null, release: () => undefined, dispose: () => undefined },
+    scopes: {
+      current: async () => null,
+      release: () => undefined,
+      dispose: () => {
+        worldsLetGo.count += 1;
+      },
+    },
     load: async (content) => {
       loads.push(content);
       return FIXTURE_LOADED;
@@ -117,7 +129,15 @@ function attachedMap(
       host.close();
     },
   });
-  return { model, history, shown, loads };
+  return { model, history, shown, loads, worldsLetGo };
+}
+
+/** Closes every map the tests attached, as their sessions end. */
+function closeMaps(): void {
+  for (const { problems, detach } of opened.splice(0)) {
+    detach();
+    problems.dispose();
+  }
 }
 
 const PROBE_RULE = {
@@ -160,10 +180,7 @@ describe('the editor agent host of the page', () => {
     });
     attachedMap();
     expect((await answerEditorAgent('read_script', {})).isError).toBe(false);
-    opened.splice(0).forEach(({ problems, detach }) => {
-      detach();
-      problems.dispose();
-    });
+    closeMaps();
     expect((await answerEditorAgent('read_script', {})).text).toMatch(/^noMap {2}No map is open/);
   });
 
@@ -325,10 +342,14 @@ describe('what the host tells the page about the agent', () => {
       note: 'Break it',
       ops: [{ op: 'delete', type: 'rule', id: 'r999' }],
     });
+    closeMaps();
+    // The page's own refusal, with no map open, is logged too.
+    await answerEditorAgent('read_script', {});
     expect(activity.calls).toEqual([
-      { at: 0, tool: 'read_script', write: null },
-      { at: 0, tool: 'apply_edits', write: { note: 'Add a probe rule', outcome: 'applied' } },
-      { at: 0, tool: 'apply_edits', write: { note: 'Break it', outcome: 'refused' } },
+      { at: 0, tool: 'read_script', outcome: 'read', note: '' },
+      { at: 0, tool: 'apply_edits', outcome: 'applied', note: 'Add a probe rule' },
+      { at: 0, tool: 'apply_edits', outcome: 'refused', note: 'Break it' },
+      { at: 0, tool: 'read_script', outcome: 'refused', note: '' },
     ]);
     expect(activity.working).toBe(false);
   });
@@ -371,15 +392,36 @@ describe('what the host tells the page about the agent', () => {
     expect([activity.calls, activity.steps()]).toEqual([[], null]);
   });
 
+  it('keeps a write in flight as the switch goes off out of the fresh log and its anchor', async () => {
+    let switchedOff = (): void => undefined;
+    let holding = true;
+    const activity = createAgentActivity();
+    const { model } = attachedMap({
+      activity,
+      busy: [() => (holding ? 'an edit' : null)],
+      onOff: (listener) => {
+        switchedOff = listener;
+        return () => undefined;
+      },
+    });
+    vi.useFakeTimers();
+    const rules = ruleCount(model);
+    const written = answerEditorAgent('apply_edits', PROBE_RULE);
+    await vi.advanceTimersByTimeAsync(BUSY_POLL_MS);
+    switchedOff();
+    holding = false;
+    await vi.advanceTimersByTimeAsync(BUSY_POLL_MS);
+    expect((await written).isError).toBe(false);
+    expect(ruleCount(model)).toBe(rules + 1);
+    expect([activity.calls, activity.steps(), activity.working]).toEqual([[], null, false]);
+  });
+
   it('lets the anchor go when the map closes', async () => {
     const activity = createAgentActivity();
     attachedMap({ activity });
     await answerEditorAgent('apply_edits', PROBE_RULE);
     expect(activity.steps()).toEqual({ agent: 1, player: 0 });
-    opened.splice(0).forEach(({ problems, detach }) => {
-      detach();
-      problems.dispose();
-    });
+    closeMaps();
     expect([activity.steps(), activity.rollBack(), activity.calls.length]).toEqual([null, null, 1]);
   });
 });

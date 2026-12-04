@@ -30,7 +30,7 @@ function agentStep(activity: ReturnType<typeof createAgentActivity>, history: Hi
 }
 
 describe('the agent activity of the page', () => {
-  it('tells how each write ended: a step, nothing changed, a refusal or a failure of the host', () => {
+  it('tells how each call ended: a step, nothing changed, a refusal or a failure of the host, a read too', () => {
     const activity = createAgentActivity(() => 0);
     const map = openMap();
     activity.attach(map);
@@ -43,9 +43,14 @@ describe('the agent activity of the page', () => {
     write({ isError: false }, false);
     write({ isError: true }, false);
     write('threw', false);
-    expect(activity.calls.map((row) => row.write?.outcome)).toEqual([
+    for (const end of [{ isError: false }, { isError: true }, 'threw'] as const)
+      activity.begin('read_script', {}, false)(end);
+    expect(activity.calls.map((row) => row.outcome)).toEqual([
       'applied',
       'unchanged',
+      'refused',
+      'failed',
+      'read',
       'refused',
       'failed',
     ]);
@@ -67,7 +72,7 @@ describe('the agent activity of the page', () => {
     agentStep(activity, map.history);
     ended({ isError: false, text: 'map "m" | scope main\nApplied 2 ops as one undo step: Gather wood' });
     activity.begin('apply_edits', { note: 'Refused', dry_run: true }, true)({ isError: true, text: 'no' });
-    expect(activity.calls.map((row) => row.write)).toEqual([
+    expect(activity.calls.map(({ note, outcome }) => ({ note, outcome }))).toEqual([
       { note: 'Gather wood', outcome: 'checked' },
       { note: 'Gather wood', outcome: 'applied' },
       { note: 'Refused', outcome: 'refused' },
@@ -87,8 +92,8 @@ describe('the agent activity of the page', () => {
     expect(activity.calls).toHaveLength(MAX_LOGGED_CALLS);
     expect(activity.calls[0]?.tool).toBe('read_3');
     expect(activity.calls.slice(-2)).toEqual([
-      { at: 0, tool: 'apply_edits', write: { note: 'x'.repeat(MAX_LOGGED_NOTE), outcome: 'refused' } },
-      { at: 0, tool: 'apply_edits', write: { note: '', outcome: 'refused' } },
+      { at: 0, tool: 'apply_edits', outcome: 'refused', note: 'x'.repeat(MAX_LOGGED_NOTE) },
+      { at: 0, tool: 'apply_edits', outcome: 'refused', note: '' },
     ]);
   });
 
@@ -104,6 +109,24 @@ describe('the agent activity of the page', () => {
     activity.begin('read_script', {}, false)({ isError: false });
     await Promise.resolve();
     expect([activity.working, listener.mock.calls.length]).toEqual([false, 2]);
+  });
+
+  it('ends a call that came before the switch went off unheard: no row, no step, no anchor', () => {
+    const activity = createAgentActivity(() => 0);
+    const map = openMap();
+    activity.attach(map);
+    const late = activity.begin('apply_edits', { note: 'Before the switch' }, true);
+    activity.switchedOff();
+    expect(activity.working).toBe(false);
+    agentStep(activity, map.history);
+    late({ isError: false });
+    expect([activity.calls, activity.steps()]).toEqual([[], null]);
+    // A call of the new chat logs and anchors as ever.
+    const next = activity.begin('apply_edits', { note: 'After it' }, true);
+    agentStep(activity, map.history);
+    next({ isError: false });
+    expect(activity.calls.map(({ outcome, note }) => [outcome, note])).toEqual([['applied', 'After it']]);
+    expect(activity.steps()).toEqual({ agent: 1, player: 0 });
   });
 
   it('lets the anchor go when another map is attached, and keeps the log', () => {

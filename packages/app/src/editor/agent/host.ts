@@ -9,8 +9,10 @@ import { systems } from '@open-northland/sim';
 import { type GuiStrings, loadGuiStrings } from '../../content/gui/gfx.js';
 import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index.js';
 import {
+  type EditorAgentCallLog,
   type EditorAgentHost,
   type EditorAgentReply,
+  logEditorAgentCalls,
   onEditorAgentOff,
 } from '../../view/platform/editor-agent.js';
 import type { MapProblems } from '../check/problems.js';
@@ -70,11 +72,12 @@ const reportingSteps = (session: AgentSession, activity: AgentActivity): AgentSe
 
 /** The hosts of one page: one agent session while the page lasts, so the call after another map opened
  *  says the map changed, and one call at a time over every map. Switching the server off ends the
- *  session: a chat after it starts with no memory of the one before. Every call and step is told to
- *  `activity`. */
+ *  session: a chat after it starts with no memory of the one before. Every call the page serves
+ *  (`logCalls`) and every step is told to `activity`. */
 export function createEditorAgentHosts(
   onOff: (listener: () => void) => () => void = onEditorAgentOff,
   activity: AgentActivity = pageAgentActivity,
+  logCalls: (log: EditorAgentCallLog) => () => void = logEditorAgentCalls,
 ): {
   open<C extends object>(source: EditorAgentSource<C>): OpenEditorAgentHost;
 } {
@@ -83,6 +86,7 @@ export function createEditorAgentHosts(
     session = reportingSteps(createAgentSession(), activity);
     activity.switchedOff();
   });
+  logCalls((name, args) => activity.begin(name, args, WRITE_TOOLS.has(name)));
   let queue: Promise<unknown> = Promise.resolve();
   return {
     open<C extends object>(source: EditorAgentSource<C>): OpenEditorAgentHost {
@@ -135,17 +139,17 @@ export function createEditorAgentHosts(
         ports = loaded;
         return loading;
       };
-      const answer = async (name: string, args: unknown): Promise<EditorAgentReply> => {
+      const answer = async (chat: AgentSession, name: string, args: unknown): Promise<EditorAgentReply> => {
         const agentPorts = await portsOf(await contentNow());
         if (WRITE_TOOLS.has(name)) await waitWhileBusy(busy);
-        return callTool(agentPorts, session, name, args);
+        return callTool(agentPorts, chat, name, args);
       };
       return {
         call(name, args) {
-          const ended = activity.begin(name, args, WRITE_TOOLS.has(name));
-          const reply = queue.then(() => answer(name, args));
+          // A call is answered in the session it came in, though the switch goes off while it waits.
+          const chat = session;
+          const reply = queue.then(() => answer(chat, name, args));
           queue = reply.catch(() => undefined);
-          reply.then(ended, () => ended('threw'));
           return reply;
         },
         close() {

@@ -9,6 +9,7 @@ import {
   type EditorAgentStatus,
   HOST_OPENING_WAIT_MS,
   holdOpeningMap,
+  logEditorAgentCalls,
   onEditorAgentOff,
   type ShellEditorAgent,
   serveEditorAgent,
@@ -85,6 +86,43 @@ describe('answerEditorAgent', () => {
     expect(await reply).toEqual(ANSWER);
     releaseNext();
     expect((await answerEditorAgent('get_map_overview', {})).text).toMatch(NO_MAP);
+  });
+});
+
+describe('the call log', () => {
+  it("logs each call as it comes and as it ends, the page's own refusals included, while a log is set", async () => {
+    const logged: string[] = [];
+    const stop = logEditorAgentCalls((name) => {
+      logged.push(`came ${name}`);
+      return (end) => logged.push(`${name} ${end === 'threw' ? 'threw' : (end.text.split('  ')[0] ?? '')}`);
+    });
+    await answerEditorAgent('read_script', {});
+    const map = opening();
+    const releaseOpening = attachEditorAgentHost(map.pending);
+    const waited = answerEditorAgent('get_map_overview', {});
+    expect(logged.at(-1)).toBe('came get_map_overview');
+    await vi.advanceTimersByTimeAsync(HOST_OPENING_WAIT_MS);
+    await waited;
+    releaseOpening();
+    const releaseFailing = attachEditorAgentHost(
+      Promise.resolve({
+        call: async () => {
+          throw new Error('broken');
+        },
+      }),
+    );
+    expect((await answerEditorAgent('apply_edits', {})).text).toMatch(/^internal {2}/);
+    releaseFailing();
+    stop();
+    await answerEditorAgent('read_script', {});
+    expect(logged).toEqual([
+      'came read_script',
+      'read_script noMap',
+      'came get_map_overview',
+      'get_map_overview mapOpening',
+      'came apply_edits',
+      'apply_edits threw',
+    ]);
   });
 });
 

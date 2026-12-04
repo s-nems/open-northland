@@ -81,6 +81,19 @@ let leaving: ReturnType<typeof setTimeout> | undefined;
 let served = false;
 const offListeners = new Set<() => void>();
 
+/** Logs a call the page serves: the answer takes its reply, or 'threw' when answering it failed. */
+export type EditorAgentCallLog = (name: string, args: unknown) => (end: EditorAgentReply | 'threw') => void;
+let callLog: EditorAgentCallLog | null = null;
+
+/** Logs every call that comes from now on through `log`, in place of the log before; the answer
+ *  stops it. Before any log is set, as before the editor's agent modules loaded, calls go unlogged. */
+export function logEditorAgentCalls(log: EditorAgentCallLog): () => void {
+  callLog = log;
+  return () => {
+    if (callLog === log) callLog = null;
+  };
+}
+
 function shellEditorAgent(): ShellEditorAgent | null {
   return typeof window === 'undefined' ? null : (window.desktop?.editorAgent ?? null);
 }
@@ -114,15 +127,24 @@ async function attachedHost(): Promise<EditorAgentHost | 'opening' | null> {
   }
 }
 
-/** The answer to an agent's call: the attached host's, that a map is still opening, or that none is. */
-export async function answerEditorAgent(name: string, args: unknown): Promise<EditorAgentReply> {
+/** The attached host's reply, that a map is still opening or that none is; 'threw' when the host or
+ *  the opening map failed. */
+async function hostReply(name: string, args: unknown): Promise<EditorAgentReply | 'threw'> {
   try {
     const attached = await attachedHost();
     if (attached === 'opening') return OPENING;
     return attached === null ? NO_MAP : await attached.call(name, args);
   } catch {
-    return FAILED;
+    return 'threw';
   }
+}
+
+/** The answer to an agent's call, logged as it came and as it ended. */
+export async function answerEditorAgent(name: string, args: unknown): Promise<EditorAgentReply> {
+  const ended = callLog?.(name, args);
+  const reply = await hostReply(name, args);
+  ended?.(reply);
+  return reply === 'threw' ? FAILED : reply;
 }
 
 /** Serves the agent's calls from this page, once; a browser has no shell to serve. */

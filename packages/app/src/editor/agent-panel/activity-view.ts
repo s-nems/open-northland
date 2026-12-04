@@ -5,10 +5,11 @@ import type { AnchorSteps } from '../agent/anchor.js';
 
 type ActivityWords = EditorMessages['agent']['activity'];
 
-/** What a log entry was: reads, or a write by how it ended. */
+/** What a log entry was: reads answered, or a call by how it ended. */
 export type AgentCallKind = 'read' | 'change' | 'check' | 'unchanged' | 'refused' | 'failed';
 
-const WRITE_KINDS: Readonly<Record<AgentCallOutcome, AgentCallKind>> = {
+const CALL_KINDS: Readonly<Record<AgentCallOutcome, AgentCallKind>> = {
+  read: 'read',
   applied: 'change',
   checked: 'check',
   unchanged: 'unchanged',
@@ -16,7 +17,8 @@ const WRITE_KINDS: Readonly<Record<AgentCallOutcome, AgentCallKind>> = {
   failed: 'failed',
 };
 
-/** One entry of the call log as the popover shows it: a write, or a run of reads one after another. */
+/** One entry of the call log as the popover shows it: a write, a refused or failed read, or a run of
+ *  reads answered one after another. */
 export interface AgentLogEntry {
   readonly kind: AgentCallKind;
   /** The time of the entry's newest call. */
@@ -64,8 +66,8 @@ export function agentActivityView(
   };
 }
 
-/** The call log as the popover shows it, newest first, reads in a row folded into one entry so the
- *  writes stand out. */
+/** The call log as the popover shows it, newest first, reads answered in a row folded into one entry
+ *  so the writes and the refusals stand out. */
 export function agentLogEntries(
   calls: readonly AgentCallRow[],
   words: ActivityWords,
@@ -91,19 +93,13 @@ export function agentLogEntries(
   for (let index = calls.length - 1; index >= 0; index--) {
     const call = calls[index];
     if (call === undefined) continue;
-    if (call.write === null) {
+    if (call.outcome === 'read') {
       reads.push(call);
       continue;
     }
     foldReads();
-    const kind = WRITE_KINDS[call.write.outcome];
-    entries.push({
-      kind,
-      time: time(call.at),
-      tag: words.kinds[kind],
-      tool: call.tool,
-      note: call.write.note,
-    });
+    const kind = CALL_KINDS[call.outcome];
+    entries.push({ kind, time: time(call.at), tag: words.kinds[kind], tool: call.tool, note: call.note });
   }
   foldReads();
   return entries;

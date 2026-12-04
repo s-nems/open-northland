@@ -7,17 +7,18 @@ import {
   type RolledBack,
 } from './anchor.js';
 
-/** How a write ended: it recorded a step, was a dry run that checked a batch, changed nothing (a write
- *  of what stood), was refused, or the editor failed while answering. */
-export type AgentCallOutcome = 'applied' | 'checked' | 'unchanged' | 'refused' | 'failed';
+/** How a call ended: a read answered, a write that recorded a step, a dry run that checked a batch, a
+ *  write that changed nothing (of what stood), a refusal of either, or a failure of the editor. */
+export type AgentCallOutcome = 'read' | 'applied' | 'checked' | 'unchanged' | 'refused' | 'failed';
 
 /** One row of the call log. It never holds a call's arguments or its answer. */
 export interface AgentCallRow {
   /** When the call came, in ms of the page's clock. */
   readonly at: number;
   readonly tool: string;
-  /** A write's note, which names its undo step, and how it ended; null for a read. */
-  readonly write: { readonly note: string; readonly outcome: AgentCallOutcome } | null;
+  readonly outcome: AgentCallOutcome;
+  /** A write's note, which names its undo step; empty for a read and a write without one. */
+  readonly note: string;
 }
 
 /** How a call's answer came: a reply with its text, a refusal among them, or a failure of the host. */
@@ -33,11 +34,13 @@ export interface AgentActivityMap {
 /**
  * What an AI agent did on this page, for the AI popover: the newest calls, whether one is being
  * answered, and the anchor of the open map with its rollback. Page memory only: switching the server
- * off forgets it all, another map or a closed one lets the anchor go.
+ * off forgets it all, and a call that came before ends unheard; another map or a closed one lets the
+ * anchor go.
  */
 export interface AgentActivity {
   /** Oldest first, at most {@link MAX_LOGGED_CALLS}. */
   readonly calls: readonly AgentCallRow[];
+  /** Whether a call that came since the switch last went off is being answered. */
   readonly working: boolean;
   steps(): AnchorSteps | null;
   rollBack(): RolledBack | null;
@@ -47,7 +50,7 @@ export interface AgentActivity {
   attach(map: AgentActivityMap): () => void;
   /** A call came; the answer takes how it ended. */
   begin(tool: string, args: unknown, write: boolean): (end: AgentCallEnd) => void;
-  /** The agent recorded a step on `history`. */
+  /** The call being answered recorded a step on `history`. */
   wrote(history: History, states: AgentStepStates): void;
   switchedOff(): void;
 }
@@ -60,6 +63,9 @@ const MAX_LOGGED_TOOL = 64;
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
+
+/** Whether a write's arguments ask for a dry run, which checks a batch and writes nothing. */
+export const isDryRun = (args: unknown): boolean => isRecord(args) && args.dry_run === true;
 
 const noteOf = (args: unknown): string => {
   const note = isRecord(args) ? args.note : undefined;
@@ -76,10 +82,21 @@ const appliedNoteOf = (end: AgentCallEnd): string | null => {
   return note === undefined ? null : note.slice(0, MAX_LOGGED_NOTE);
 };
 
+/** How a call that ended as `end` is logged, `stepped` when it recorded a step. */
+function outcomeOf(end: AgentCallEnd, write: boolean, dryRun: boolean, stepped: boolean): AgentCallOutcome {
+  if (stepped) return 'applied';
+  if (end === 'threw') return 'failed';
+  if (end.isError) return 'refused';
+  if (!write) return 'read';
+  return dryRun ? 'checked' : 'unchanged';
+}
+
 export function createAgentActivity(now: () => number = Date.now): AgentActivity {
   let calls: readonly AgentCallRow[] = [];
+  /** How many times the switch went off: a call that came before the last time ends unheard. */
+  let offs = 0;
   /** The calls not answered yet, in the order they run: one at a time, the oldest first. */
-  const pending: { stepped: boolean }[] = [];
+  const pending: { stepped: boolean; readonly offs: number }[] = [];
   let open: { readonly map: AgentActivityMap; readonly anchor: AgentAnchor; stop(): void } | null = null;
   const listeners = new Set<() => void>();
   let told = false;
@@ -102,7 +119,7 @@ export function createAgentActivity(now: () => number = Date.now): AgentActivity
       return calls;
     },
     get working() {
-      return pending.length > 0;
+      return pending.some((call) => call.offs === offs);
     },
     steps: () => open?.anchor.steps() ?? null,
     rollBack() {
@@ -130,40 +147,30 @@ export function createAgentActivity(now: () => number = Date.now): AgentActivity
     },
     begin(tool, args, write) {
       const at = now();
-      const note = write ? noteOf(args) : null;
-      const dryRun = write && isRecord(args) && args.dry_run === true;
-      const call = { stepped: false };
+      const call = { stepped: false, offs };
       pending.push(call);
       tell();
       return (end) => {
         pending.splice(pending.indexOf(call), 1);
-        const outcome: AgentCallOutcome = call.stepped
-          ? 'applied'
-          : end === 'threw'
-            ? 'failed'
-            : end.isError
-              ? 'refused'
-              : dryRun
-                ? 'checked'
-                : 'unchanged';
-        const row: AgentCallRow = {
-          at,
-          tool: tool.slice(0, MAX_LOGGED_TOOL),
-          write:
-            note === null
-              ? null
-              : { note: (outcome === 'applied' ? appliedNoteOf(end) : null) ?? note, outcome },
-        };
-        calls = [...calls.slice(1 - MAX_LOGGED_CALLS), row];
         tell();
+        if (call.offs !== offs) return;
+        const outcome = outcomeOf(end, write, isDryRun(args), call.stepped);
+        const note = write ? ((outcome === 'applied' ? appliedNoteOf(end) : null) ?? noteOf(args)) : '';
+        const row: AgentCallRow = { at, tool: tool.slice(0, MAX_LOGGED_TOOL), outcome, note };
+        calls = [...calls.slice(1 - MAX_LOGGED_CALLS), row];
       };
     },
     wrote(history, states) {
       const running = pending[0];
-      if (running !== undefined) running.stepped = true;
+      if (running !== undefined) {
+        // A step of a call that came before the switch last went off belongs to no chat it shows.
+        if (running.offs !== offs) return;
+        running.stepped = true;
+      }
       if (open?.map.history === history) open.anchor.wrote(states);
     },
     switchedOff() {
+      offs += 1;
       calls = [];
       open?.anchor.clear();
       tell();
