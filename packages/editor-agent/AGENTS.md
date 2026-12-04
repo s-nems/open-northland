@@ -22,9 +22,9 @@ apply.
 
 ## Session
 
-The layer keeps no state but one session per host (`src/session/`): the open map and, per scope, the
-rules and things as it last saw or wrote them, so the response header reports the player's edits and
-never the layer's own.
+The layer keeps no state but one session per host (`src/session/`): the open map, its rev, the
+layer's own undo steps and, per scope, the rules, things, texts and pages as it last saw or wrote
+them, so the response header reports the player's edits and undos and never the layer's own.
 
 ## Layout
 
@@ -39,8 +39,9 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
   signature, template and a schema-valid example, the data pack's names, traits, concepts, and the
   search over them.
 - `edits/`: the `apply_edits` tool: a batch of ops validated whole and committed as one undo step,
-  one handler per entity type (`rule`, `folder`, the script things rules name, `text`), the line ops
-  that edit one rule's lines in place, every refusal code with its meaning in `codes.ts`. A point or
+  one handler per entity type (`rule`, `folder`, the script things rules name, `text`, briefing
+  `page`s in `pages/`, and `check` for the warnings the author marks intended), the line ops that edit
+  one rule's lines in place, every refusal code with its meaning in `codes.ts`. A point or
   area written where nobody may stand earns a note naming the nearest node that takes a person.
 - `ports/`: what the host gives the layer. The placement port gives each scope's ground as the
   editor's placement reads it (`StartGround`, the walking ground, the bare ground); it is async, null
