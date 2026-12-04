@@ -198,10 +198,14 @@ describe('content name stage', () => {
     ]);
   });
 
-  it('refuses a rule that lays a chest without its contents, or contents for an object that is no chest', () => {
+  it('refuses a rule that lays contents for an object that is no chest, and warns of a chest laid without them', () => {
     const places = [{ id: 'p1', kind: 'point', hx: 2, hy: 2 }];
-    const laid = (actions: readonly Readonly<Record<string, unknown>>[]) =>
-      refusalsOf(draft({ script: scriptWithRules([rule('r1', [], actions)], { places }) }));
+    const drafted = (actions: readonly Readonly<Record<string, unknown>>[]) =>
+      draft({ script: scriptWithRules([rule('r1', [], actions)], { places }) });
+    const laid = (actions: readonly Readonly<Record<string, unknown>>[]) => [
+      ...refusalsOf(drafted(actions)),
+      ...warningsOf(drafted(actions)),
+    ];
     const chest = {
       kind: 'placeChest',
       point: 'p1',
@@ -218,8 +222,10 @@ describe('content name stage', () => {
       ]),
     ).toEqual([
       'contentNames.notChest @ script folders.0.rules.0.actions.0.object',
-      'contentNames.chestWithoutContents @ script folders.0.rules.0.actions.1.object',
+      'script.chestWithoutContents @ script folders.0.rules.0.actions.1.object',
     ]);
+    const original = { ...drafted([{ ...tree, object: 'chest wooden' }]), meta: originalMeta() };
+    expect([...refusalsOf(original), ...warningsOf(original)]).toEqual([]);
   });
 
   it('refuses a missing name once, where the map first holds it', () => {
@@ -251,7 +257,7 @@ describe('content name stage', () => {
     expect(warningsOf(original)).toEqual(['terrain.unknownObjectType @ terrain objects.names.1']);
   });
 
-  it('refuses contents named for an object that is no chest, and a chest whose contents are not named', () => {
+  it('refuses contents named for an object that is no chest, and warns of a chest whose contents are not named', () => {
     // A tree on node 3, (3, 0), and a wooden chest on node 6, (2, 1).
     const chestsOn = (chests: readonly { hx: number; hy: number; contents: string }[]) =>
       terrain({
@@ -269,8 +275,9 @@ describe('content name stage', () => {
     expect(refusalsOf(draft({ terrain: chestsOn([{ hx: 3, hy: 0, contents: 'food' }, wolves]) }))).toEqual([
       'contentNames.notChest @ terrain objects.chests.0',
     ]);
-    expect(refusalsOf(draft({ terrain: chestsOn([]) }))).toEqual([
-      'contentNames.chestWithoutContents @ terrain objects.nodes.1',
+    expect(refusalsOf(draft({ terrain: chestsOn([]) }))).toEqual([]);
+    expect(warningsOf(draft({ terrain: chestsOn([]) }))).toEqual([
+      'terrain.chestWithoutContents @ terrain objects.nodes.1',
     ]);
   });
 

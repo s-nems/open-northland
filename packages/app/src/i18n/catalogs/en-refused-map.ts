@@ -76,7 +76,6 @@ export const enRefusedMap = {
     unfitBody: 'A child (“{job}”) has hit points or a size of its own, but a child has those of its age.',
     notEquipment: 'A rule gives people “{good}”, which no slot of their equipment takes.',
     notChest: 'The map names chest contents for “{name}”, which is no chest.',
-    chestWithoutContents: 'A chest “{name}” on the map has no contents.',
     offMap: 'Something on the map stands outside its edges.',
     unlistedModuleSeat: 'An add-on of the map names player {seat}, whom the map does not have.',
     pageTextTooLong: 'A briefing page’s text is too long.',

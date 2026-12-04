@@ -119,7 +119,7 @@ const HOUSE_LEVEL_FIELD = 'level';
 const EQUIPPING = { kind: 'equipPeople', field: 'good' } as const;
 /** The field of the graphic a line lays: a closed chest's on the line that names its contents, any
  *  other graphic's on the line that lays objects. */
-const LAID_OBJECT = 'object';
+export const LAID_OBJECT = 'object';
 
 /**
  * A placed person's own goods and body, at `path`: each good the pack has fills its slot and is one
@@ -152,7 +152,7 @@ function ownFieldRefusals(
 
 /**
  * The chests of `terrain` against the pack's chest graphics: contents named for an object that is no
- * chest, and a chest whose contents are not named. A name the pack lacks is refused as a name.
+ * chest. A name the pack lacks is refused as a name; a chest without contents is a warning.
  */
 function chestRefusals(
   { width, objects }: DecodedTerrain,
@@ -161,20 +161,10 @@ function chestRefusals(
   refusals: Findings<MapRefusal>,
 ): void {
   const nodeWidth = width * HALF_CELLS_PER_CELL;
-  const named = new Set<number>();
   for (const [row, { hx, hy }] of objects.chests.entries()) {
-    const node = hy * nodeWidth + hx;
-    named.add(node);
-    const name = objects.names[objects.types[objectIndexAt(objects.nodes, node)] ?? -1];
+    const name = objects.names[objects.types[objectIndexAt(objects.nodes, hy * nodeWidth + hx)] ?? -1];
     if (name !== undefined && index.landscape.has(name) && !index.chests.has(name))
       refusals.push(refusal('contentNames.notChest', at, ['objects', 'chests', row], { name }));
-  }
-  const chestTypes = objects.names.map((name) => index.chests.has(name));
-  for (let i = 0; i < objects.nodes.length; i++) {
-    const type = objects.types[i] ?? 0;
-    const name = objects.names[type];
-    if (name === undefined || chestTypes[type] !== true || named.has(objects.nodes[i] ?? 0)) continue;
-    refusals.push(refusal('contentNames.chestWithoutContents', at, ['objects', 'nodes', i], { name }));
   }
 }
 
@@ -310,8 +300,7 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
  * Stage 7: every content name the documents hold is one the running data pack has. Each missing name
  * is refused once, at the first place that holds it. A placed person's goods each fill their slot and
  * are ones his job may hold, his own hit points and size are a grown person's, a line that gives
- * people a good gives one a slot takes, and the terrain and the rules name the contents of their
- * chests and of nothing else.
+ * people a good gives one a slot takes, and the terrain and the rules name contents for chests alone.
  */
 export function contentNameRefusals(
   map: MapDocuments,
@@ -371,14 +360,10 @@ export function contentNameRefusals(
       const good = line.kind === EQUIPPING.kind ? line[EQUIPPING.field] : undefined;
       if (typeof good === 'string' && index.goods.has(good) && !index.equipSlots.has(good))
         refusals.push(refusal('contentNames.notEquipment', at, [...path, EQUIPPING.field], { good }));
-      if (line.kind !== 'placeObject' && line.kind !== 'placeChest') return;
+      if (line.kind !== 'placeChest') return;
       const name = line[LAID_OBJECT];
-      if (name === null || !index.landscape.has(name)) return;
-      const where = [...path, LAID_OBJECT];
-      if (line.kind === 'placeChest' && !index.chests.has(name))
-        refusals.push(refusal('contentNames.notChest', at, where, { name }));
-      if (line.kind === 'placeObject' && index.chests.has(name))
-        refusals.push(refusal('contentNames.chestWithoutContents', at, where, { name }));
+      if (name !== null && index.landscape.has(name) && !index.chests.has(name))
+        refusals.push(refusal('contentNames.notChest', at, [...path, LAID_OBJECT], { name }));
     });
   }
   return refusals;

@@ -286,8 +286,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))("the editor's check of the 
     expect(noisy).toEqual([]);
   });
 
-  it("blocks play on no editor's copy of a shipped map for its players, who start as the map's do", () => {
-    const refused = maps.filter(({ copyRefusals }) => copyRefusals.some((row) => row.startsWith('playable')));
+  it("blocks play on no editor's copy of a shipped map, which plays as the map does", () => {
+    const refused = maps.filter(({ copyRefusals }) => copyRefusals.length > 0);
     expect(refused.map(({ id, copyRefusals }) => `${id}: ${copyRefusals.join(', ')}`)).toEqual([]);
   });
 

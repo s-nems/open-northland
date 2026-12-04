@@ -149,6 +149,8 @@ export const check = {
         few: '{count} places lie off the map: the rules that use them find nothing there.',
         many: '{count} places lie off the map: the rules that use them find nothing there.',
       },
+      chestWithoutContents:
+        'A rule lays the chest "{name}" without named contents: opened, it gives nothing.',
       endingFolderGone:
         'The folder of rules the editor wrote for how the match ends is gone: the choice in "How the match ends" has no rules of its own any more.',
       noWayToWin: 'No rule the game plays gives a win: the game loads the map, but nobody can win it.',
@@ -238,6 +240,7 @@ export const check = {
     objects: {
       unknownObjectType:
         'The map places the object "{name}", which this version of the game does not know: the game does not place it.',
+      chestWithoutContents: 'The chest "{name}" has no named contents: opened, it gives nothing.',
       fishOffWater: {
         one: '{count} fish shoal lies off the water: no fisher catches it.',
         few: '{count} fish shoals lie off the water: no fisher catches them.',

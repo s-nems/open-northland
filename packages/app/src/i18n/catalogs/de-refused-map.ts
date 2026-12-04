@@ -76,7 +76,6 @@ export const deRefusedMap = {
       'Ein Kind („{job}“) hat eigene Lebenspunkte oder eine eigene Größe, aber ein Kind hat die seines Alters.',
     notEquipment: 'Eine Regel gibt Leuten „{good}“, das in keinen Platz ihrer Ausrüstung passt.',
     notChest: 'Die Karte nennt einen Kisteninhalt für „{name}“, das keine Kiste ist.',
-    chestWithoutContents: 'Eine Kiste „{name}“ auf der Karte hat keinen Inhalt.',
     offMap: 'Etwas auf der Karte steht außerhalb ihres Randes.',
     unlistedModuleSeat: 'Eine Spielmechanik der Karte nennt Spieler {seat}, den es auf der Karte nicht gibt.',
     pageTextTooLong: 'Der Text einer Einleitungsseite ist zu lang.',

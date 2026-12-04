@@ -73,7 +73,6 @@ export const plRefusedMap = {
       'Dziecko („{job}”) ma własne punkty życia albo rozmiar, a dziecko ma takie jak każde w jego wieku.',
     notEquipment: 'Reguła daje ludziom „{good}”, czego nie da się nosić w żadnym miejscu ekwipunku.',
     notChest: 'Mapa podaje zawartość skrzyni dla „{name}”, a to nie jest skrzynia.',
-    chestWithoutContents: 'Skrzynia „{name}” na mapie nie ma podanej zawartości.',
     offMap: 'Coś na mapie stoi poza jej brzegiem.',
     unlistedModuleSeat: 'Dodatek mapy wskazuje gracza {seat}, którego na mapie nie ma.',
     pageTextTooLong: 'Tekst strony odprawy jest za długi.',

@@ -141,6 +141,7 @@ export const check = {
         few: '{count} 個地點位於地圖之外：使用它們的規則在那裡什麼也找不到。',
         many: '{count} 個地點位於地圖之外：使用它們的規則在那裡什麼也找不到。',
       },
+      chestWithoutContents: '一條規則放置了未指定內容的箱子「{name}」：打開後什麼也得不到。',
       endingFolderGone:
         '編輯器為遊戲結束方式寫下的規則資料夾不見了：「遊戲如何結束」的選項不再有對應的規則。',
       noWayToWin: '遊戲執行的規則中沒有一條會帶來勝利：遊戲會載入地圖，但沒有人能贏。',
@@ -225,6 +226,7 @@ export const check = {
     },
     objects: {
       unknownObjectType: '地圖放置了這個遊戲版本不認識的物件「{name}」：遊戲不會放置它。',
+      chestWithoutContents: '箱子「{name}」沒有指定內容：打開後什麼也得不到。',
       fishOffWater: {
         one: '{count} 個魚群位於水域之外：漁夫無法捕撈。',
         few: '{count} 個魚群位於水域之外：漁夫無法捕撈。',

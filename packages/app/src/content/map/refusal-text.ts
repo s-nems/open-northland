@@ -188,10 +188,6 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
       const name = stringParam(params, 'name');
       return name === undefined ? reasons.damaged : formatMessage(reasons.notChest, { name });
     }
-    case 'contentNames.chestWithoutContents': {
-      const name = stringParam(params, 'name');
-      return name === undefined ? reasons.damaged : formatMessage(reasons.chestWithoutContents, { name });
-    }
     case 'fit.offMap':
       return reasons.offMap;
     case 'fit.unlistedModuleSeat':

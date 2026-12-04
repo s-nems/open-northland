@@ -359,7 +359,10 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
   removed, and tests pin it.
 - **Chests**: `objects.chests` names the contents of each closed chest, one entry on the node of each
   object whose graphic is a chest kind's (`[GfxLandscape]` of the `chest_wooden` or `chest_magical`
-  landscape type), none on another object. The names are the chest table (`CHEST_TYPES`,
+  landscape type), none on another object. A chest without one, or laid by a `placeObject` line, still
+  plays: it opens to what its level or size names, nothing for a number the table lacks, as a converted
+  original keeps one. On any other map the validator warns of it (`terrain.chestWithoutContents`,
+  `script.chestWithoutContents`). The names are the chest table (`CHEST_TYPES`,
   `packages/data/src/catalog/chest-types.ts`; `chestTypes` in `contract.json`), which also gives the
   original's number each lowers to; a row is added, never renamed, renumbered or removed. What a
   contents type hands out is the sim's (`packages/sim/src/systems/chests/contents.ts`); a magical chest
@@ -1093,7 +1096,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`); any other origin no `modules.siege` (`shape.originalOnly`) |
 | 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff` and a module's seats once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
-| 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `chests` entry on an object the pack draws as no chest (`contentNames.notChest`), a chest without one (`contentNames.chestWithoutContents`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
+| 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
 | 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`modules/fit.ts`); an editor page's text at most 4096 paragraphs per language |
 | 9. Assets | only on install or room delivery (hashing 24 MiB takes over 100 ms): every listed file present, length equal to `bytes`, SHA-256 starting with the id, the type's suffix and signature (PNG signature, `RIFF` form of type `WEBP`, Ogg capture pattern). A PNG's IHDR gives the listed `width`, `height`. A WebP gives them only when its whole container reads (RFC 9649): RIFF size equals the file's, no chunk runs past it, and it is one `VP8 ` or `VP8L` bitstream alone, or a `VP8X` header without animation and one bitstream with the canvas's sides; else `assets.wrongSize`. Unlisted files are ignored |
 | 10. Playable | unless `origin.kind` is `original`: the main map lists at least one seat a person may take ("Seats and the lobby"), and each such seat owns at least one unit, never dies (`neverDies`), or is made a unit or handed one by an action of a rule the game plays (`spawn*`, `transfer*`) |
@@ -1111,7 +1114,7 @@ Warnings never stop a load. The validator's (`<document>.<camelCase>`): `script.
 `script.placeOffMap`, `script.repeatWithoutTime`, `script.victoryWithoutLobby`,
 `texts.missingMainLanguage`, `meta.missingMainLanguage`, `meta.unreferencedAsset`,
 `terrain.unknownMaterial`, `terrain.unknownPattern`, `terrain.unknownTransition`,
-`terrain.unknownObjectType`. Warnings and the editor's own checks (`packages/editor/src/check/ids.ts`)
+`terrain.unknownObjectType`, `terrain.chestWithoutContents`, `script.chestWithoutContents`. Warnings and the editor's own checks (`packages/editor/src/check/ids.ts`)
 are outside the frozen contract.
 
 ## Fingerprints and saves

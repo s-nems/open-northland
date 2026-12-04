@@ -71,7 +71,6 @@ export const chsRefusedMap = {
     unfitBody: '儿童（“{job}”）有自己的生命值或大小，但儿童的生命值和大小取决于其年龄。',
     notEquipment: '某条规则给人员“{good}”，但他们的任何装备栏都放不下它。',
     notChest: '地图为“{name}”指定了箱子内容，但它不是箱子。',
-    chestWithoutContents: '地图上的箱子“{name}”没有指定内容。',
     offMap: '地图上有东西位于地图边界之外。',
     unlistedModuleSeat: '地图的某个机制指向了玩家 {seat}，但地图上没有这位玩家。',
     pageTextTooLong: '某个简报页面的文字太长。',

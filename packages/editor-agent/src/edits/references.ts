@@ -58,7 +58,6 @@ const HINTS: { readonly [Reason in CheckedReason]: (refusal: MapRefusal) => stri
   'contentNames.unfitBody': () => 'Leave hit points and size to the body his job keeps.',
   'contentNames.notEquipment': () => 'Give a good that fills an equipment slot.',
   'contentNames.notChest': () => 'Lay a closed chest with placeChest, or another object with placeObject.',
-  'contentNames.chestWithoutContents': () => 'Lay a closed chest with placeChest, which holds contents.',
   'fit.offMap': () => 'Use a node of the map; read_terrain gives its size.',
   'fit.unlistedModuleSeat': () => 'Name only seats the scope lists.',
   'fit.pageTextTooLong': (refusal) => {

@@ -115,8 +115,6 @@ export interface RefusalParams {
   'contentNames.notEquipment': { readonly good: string };
   /** The terrain names contents for an object of graphic `name`, which is no chest. */
   'contentNames.notChest': { readonly name: string };
-  /** A chest of graphic `name` whose contents the terrain does not name. */
-  'contentNames.chestWithoutContents': { readonly name: string };
   'fit.offMap': { readonly hx: number; readonly hy: number };
   'fit.unlistedModuleSeat': OfSeat;
   /** A language of an editor page's text holds more paragraphs than the book sets. */
@@ -180,7 +178,6 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'contentNames.unfitBody': true,
   'contentNames.notEquipment': true,
   'contentNames.notChest': true,
-  'contentNames.chestWithoutContents': true,
   'fit.offMap': true,
   'fit.unlistedModuleSeat': true,
   'fit.pageTextTooLong': true,
@@ -216,6 +213,12 @@ export interface WarningParams {
   'terrain.unknownPattern': { readonly name: string };
   'terrain.unknownTransition': { readonly name: string };
   'terrain.unknownObjectType': { readonly name: string };
+  /** A closed chest of graphic `name` whose contents the terrain does not name: it opens to what its
+   *  level's number names, nothing for a number the chest table lacks. */
+  'terrain.chestWithoutContents': { readonly name: string };
+  /** A `placeObject` line laying a closed chest of graphic `name`, which names no contents: the chest
+   *  opens to what its size's number names, nothing for a number the chest table lacks. */
+  'script.chestWithoutContents': { readonly name: string };
 }
 export type WarningId = Prefixed<keyof WarningParams, MapDocumentKind>;
 

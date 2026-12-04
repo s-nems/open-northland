@@ -27,6 +27,8 @@ const WARNING_CHECKS: { readonly [Id in WarningId]: EditorCheckId } = {
   'terrain.unknownPattern': 'terrain.unknownPattern',
   'terrain.unknownTransition': 'terrain.unknownTransition',
   'terrain.unknownObjectType': 'objects.unknownObjectType',
+  'terrain.chestWithoutContents': 'objects.chestWithoutContents',
+  'script.chestWithoutContents': 'rules.chestWithoutContents',
 };
 
 /** What the game's stages and the format's warnings found: the findings they list, and at least how
@@ -128,6 +130,8 @@ function warningMessage(warning: MapWarning): CatalogueText {
     case 'terrain.unknownPattern':
     case 'terrain.unknownTransition':
     case 'terrain.unknownObjectType':
+    case 'terrain.chestWithoutContents':
+    case 'script.chestWithoutContents':
       return text(WARNING_CHECKS[warning.warning], { name: warning.params.name });
     case 'script.placeOffMap':
     case 'script.repeatWithoutTime':

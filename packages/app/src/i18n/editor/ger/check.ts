@@ -158,6 +158,8 @@ export const check = {
         few: '{count} Orte liegen außerhalb der Karte: Die Regeln, die sie nutzen, finden dort nichts.',
         many: '{count} Orte liegen außerhalb der Karte: Die Regeln, die sie nutzen, finden dort nichts.',
       },
+      chestWithoutContents:
+        'Eine Regel stellt die Kiste „{name}“ ohne angegebenen Inhalt auf: Geöffnet gibt sie nichts.',
       endingFolderGone:
         'Der Regelordner, den der Editor für das Spielende geschrieben hat, ist weg: Die Wahl unter „Wie das Spiel endet“ hat keine eigenen Regeln mehr.',
       noWayToWin:
@@ -248,6 +250,7 @@ export const check = {
     objects: {
       unknownObjectType:
         'Die Karte setzt das Objekt „{name}“, das diese Spielversion nicht kennt: Das Spiel setzt es nicht.',
+      chestWithoutContents: 'Die Kiste „{name}“ hat keinen angegebenen Inhalt: Geöffnet gibt sie nichts.',
       fishOffWater: {
         one: '{count} Fischschwarm liegt außerhalb des Wassers: Kein Fischer fängt ihn.',
         few: '{count} Fischschwärme liegen außerhalb des Wassers: Kein Fischer fängt sie.',

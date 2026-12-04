@@ -151,6 +151,8 @@ export const check = {
         few: '{count} luoghi sono fuori dalla mappa: le regole che li usano non vi trovano nulla.',
         many: '{count} luoghi sono fuori dalla mappa: le regole che li usano non vi trovano nulla.',
       },
+      chestWithoutContents:
+        'Una regola colloca la cassa «{name}» senza un contenuto indicato: aperta, non darà nulla.',
       endingFolderGone:
         "La cartella di regole che l'editor ha scritto per la fine della partita non c'è più: la scelta in «Come finisce la partita» non ha più regole sue.",
       noWayToWin:
@@ -241,6 +243,7 @@ export const check = {
     objects: {
       unknownObjectType:
         "La mappa colloca l'oggetto «{name}», che questa versione del gioco non conosce: il gioco non lo colloca.",
+      chestWithoutContents: 'La cassa «{name}» non ha un contenuto indicato: aperta, non darà nulla.',
       fishOffWater: {
         one: "{count} banco di pesci è fuori dall'acqua: nessun pescatore lo pesca.",
         few: "{count} banchi di pesci sono fuori dall'acqua: nessun pescatore li pesca.",

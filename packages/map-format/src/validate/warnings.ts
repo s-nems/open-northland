@@ -1,9 +1,10 @@
-import { mapHoldsNode } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, mapHoldsNode } from '@open-northland/data';
 import type { MapDocuments } from '../files.js';
 import { computerSeats } from '../script/computer.js';
 import type { ScriptDocument } from '../script/document.js';
 import { holdsTime, SEAT_VALUES, storedIn } from '../script/lines.js';
-import type { ContentNameIndex } from './content.js';
+import type { DecodedTerrain } from '../terrain/decoded.js';
+import { type ContentNameIndex, LAID_OBJECT } from './content.js';
 import {
   type FindingDocument,
   type FindingPath,
@@ -77,7 +78,7 @@ export function mapWarnings(
     if (original) {
       unknown('terrain.unknownPattern', ['ground', 'names'], terrain.ground.names, index.patterns);
       unknown('terrain.unknownObjectType', ['objects', 'names'], terrain.objects.names, index.landscape);
-    }
+    } else chestWarnings(terrain, script, subMap, index, warnings);
 
     for (const [id, record] of Object.entries(texts.texts)) {
       if (record[language] === undefined) {
@@ -88,6 +89,37 @@ export function mapWarnings(
     scriptWarnings(script, ids, { document: 'script', subMap }, terrain, warnings);
   }
   return warnings;
+}
+
+/**
+ * The closed chests of a scope that name no contents, laid by the terrain or by a `placeObject` line:
+ * each opens to what its number names, nothing for one the chest table lacks, as the conversion of an
+ * original keeps it. Looked for on every map but a converted original, which no author edits.
+ */
+function chestWarnings(
+  { width, objects }: DecodedTerrain,
+  script: ScriptDocument,
+  subMap: string | null,
+  index: ContentNameIndex,
+  warnings: Findings<MapWarning>,
+): void {
+  const ground: FindingDocument = { document: 'terrain', subMap };
+  const nodeWidth = width * HALF_CELLS_PER_CELL;
+  const named = new Set(objects.chests.map(({ hx, hy }) => hy * nodeWidth + hx));
+  const chestTypes = objects.names.map((name) => index.chests.has(name));
+  for (let i = 0; i < objects.nodes.length; i++) {
+    const type = objects.types[i] ?? 0;
+    const name = objects.names[type];
+    if (name === undefined || chestTypes[type] !== true || named.has(objects.nodes[i] ?? 0)) continue;
+    warnings.push(warning('terrain.chestWithoutContents', ground, ['objects', 'nodes', i], { name }));
+  }
+  const rules: FindingDocument = { document: 'script', subMap };
+  forEachRuleLine(script, ({ path, line }) => {
+    // A line of size 0 clears its point and lays nothing.
+    const name = line.kind === 'placeObject' && line.size !== 0 ? line[LAID_OBJECT] : null;
+    if (name !== null && index.chests.has(name))
+      warnings.push(warning('script.chestWithoutContents', rules, [...path, LAID_OBJECT], { name }));
+  });
 }
 
 function scriptWarnings(
