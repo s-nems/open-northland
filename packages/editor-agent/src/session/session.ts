@@ -7,13 +7,14 @@ import {
   type ScopeDocuments,
   scopeOf,
 } from '@open-northland/editor/model';
+import { roomOffers, seatControl } from '@open-northland/editor/players';
 import type { FolderId, ScriptDocument } from '@open-northland/map-format';
 import { type StepStates, stepStands } from './steps.js';
 
 export type EditKind = 'changed' | 'added' | 'deleted';
 
 /** A rule, folder, thing, text or page of a scope that changed since the layer's last call on it, or a
- *  part of its players: `seat 1`, `seat 1 plan`, `stance 1->0`, `start papers`, `module deathDrops`,
+ *  part of its players: `seat 1`, `seat 1 control`, `seat 1 plan`, `stance 1->0`, `start papers`, `module deathDrops`,
  *  and on the main map `ending` and `module mode`. */
 export interface PlayerEdit {
   readonly id: string;
@@ -103,7 +104,14 @@ function playerParts(
   main: boolean,
   things: Map<string, unknown>,
 ): void {
-  for (const entry of script.seats) things.set(`seat ${entry.seat}`, entry);
+  for (const entry of script.seats) {
+    things.set(`seat ${entry.seat}`, entry);
+    // The lobby decides who plays a seat beside its entry; a seat's plan ops depend on it.
+    things.set(
+      `seat ${entry.seat} control`,
+      `${seatControl(script, entry)} ${JSON.stringify(roomOffers(script, entry))}`,
+    );
+  }
   for (const plan of script.computer) things.set(`seat ${plan.seat} plan`, plan);
   for (const row of script.relations) things.set(`stance ${row.from}->${row.to}`, row.stance);
   for (const [list, rows] of Object.entries(script.start)) things.set(`start ${list}`, rows);

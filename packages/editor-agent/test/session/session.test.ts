@@ -95,6 +95,18 @@ describe('the agent session', () => {
     ]);
   });
 
+  it("reports the player's change of who plays a seat in the lobby as the seat's control", () => {
+    const model = agentModel(undefined, { subMaps: false });
+    const session = createAgentSession();
+    session.begin(at(model), null);
+    editScript(model, null, (script) => ({
+      ...script,
+      lobby: { offers: [{ seat: 0, allowed: ['human', 'computer', 'none'] }] },
+    }));
+
+    expect(session.begin(at(model), null).playerEdits).toEqual([{ id: 'seat 0 control', kind: 'changed' }]);
+  });
+
   it("reports the player's moved and new units", () => {
     const model = agentModel(undefined, { subMaps: false });
     const session = createAgentSession();
