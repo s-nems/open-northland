@@ -15,6 +15,7 @@ import {
 import { FOLDER_HANDLER } from './folders.js';
 import { GROUP_HANDLER } from './groups.js';
 import type { Draft, EntityHandler, EntityType, HandlerDocuments, Validation } from './handler.js';
+import { missionNotes } from './mission-notes.js';
 import { PAGE_HANDLER } from './pages/pages.js';
 import { AREA_HANDLER, POINT_HANDLER, SQUARE_HANDLER } from './places.js';
 import { ENDING_HANDLER } from './players/ending.js';
@@ -409,6 +410,7 @@ export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanRe
   // A check's mark reads the map as every other op leaves it, so it marks the warnings they raise.
   const marks = sorted.filter(({ type }) => type === 'check').map(({ edit }) => edit);
   const writes = sorted.filter(({ type }) => type !== 'check').map(({ edit }) => edit);
-  const ordered = [...writes, ...(labels === null ? [] : [labels]), ...marks];
+  const notes = (draft: Draft) => draft.notes.push(...missionNotes(batch, draft));
+  const ordered = [...writes, ...(labels === null ? [] : [labels]), notes, ...marks];
   return { ok: true, plan: { edits: ordered, names, created: allocated.created } };
 }

@@ -61,6 +61,17 @@ function emptiedLines(script: ScriptDocument, id: FolderId, batch: Batch): numbe
   return count;
 }
 
+/** That played rules outside the ending's own folder declare a win or a loss beside an ending the
+ *  editor wrote, which decides the match too; null where none does or the author's rules decide. */
+export function verdictNote(draft: Pick<Draft, 'script' | 'editor'>): string | null {
+  const { won, lost } = verdictRules(draft.script);
+  const own = draft.editor.ending.folder;
+  const ownRules = draft.script.folders.find((folder) => folder.id === own)?.rules.length ?? 0;
+  const others = won + lost - ownRules;
+  if (draft.editor.ending.choice === 'ownRules' || others <= 0) return null;
+  return `A win (winMatch) or a loss (loseMatch) is still declared in ${counted(others, 'other played rule')} beside the ending "${draft.editor.ending.choice}", which decides the match too; the ending leaves them as they are.`;
+}
+
 /** What the result says beside the ending's sentence: what went with the last choice, what stays
  *  deciding beside the new one. */
 function endingNotes(
@@ -78,14 +89,8 @@ function endingNotes(
     notes.push('The ending rules the author changed stay, as an ordinary folder.');
   if (edit.removed.rows > 0)
     notes.push(`Victory table rows that counted goods or people went: ${edit.removed.rows}.`);
-  const { won, lost } = verdictRules(draft.script);
-  const own = draft.editor.ending.folder;
-  const ownRules = draft.script.folders.find((folder) => folder.id === own)?.rules.length ?? 0;
-  const others = won + lost - ownRules;
-  if (draft.editor.ending.choice !== 'ownRules' && others > 0)
-    notes.push(
-      `A win (winMatch) or a loss (loseMatch) is still declared in ${counted(others, 'other played rule')}; the ending leaves them as they are.`,
-    );
+  const verdicts = verdictNote(draft);
+  if (verdicts !== null) notes.push(verdicts);
   if (draft.editor.kind === 'skirmish' && draft.script.lobby !== undefined)
     notes.push(
       endsByLastStanding(draft.script)

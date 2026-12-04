@@ -46,7 +46,8 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
   row at a time through the editor's plan functions), the line ops that edit one rule's lines in
   place, every refusal code with its meaning in `codes.ts`. A point or area written where nobody may
   stand earns a note naming the nearest node that takes a person; a plan earns notes on rows the game
-  would not run as written.
+  would not run as written, and the rules and units a batch writes notes on a mission that cannot
+  work (`mission-notes.ts`). Before committing, the format's reference check runs on the draft.
 - `players/`: `read_players` (seats, stances, the ending in the editor's terms, modules, start lists,
   a seat's plan with each row's index, slot and sentence), and the texts and etags the player
   writes in `edits/players/` share with it.

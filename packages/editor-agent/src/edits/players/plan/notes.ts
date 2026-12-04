@@ -14,9 +14,10 @@ function writtenRows<Row>(rows: readonly Row[], stored: readonly Row[] | undefin
 
 /** Whether anything in the scope can make `seat` hold another seat as enemy during the match: a
  *  stance of the start, a setStance task of its plan, a rule's setStance action. */
-function canTurnHostile(script: ScriptDocument, plan: ComputerSeat): boolean {
-  if (script.relations.some((row) => row.from === plan.seat && row.stance === ENEMY)) return true;
-  if (plan.tasks.some((task) => task.kind === 'setStance' && task.stance === ENEMY)) return true;
+export function canTurnHostile(script: ScriptDocument, seat: Seat): boolean {
+  if (script.relations.some((row) => row.from === seat && row.stance === ENEMY)) return true;
+  const tasks = planOf(script, seat)?.tasks ?? [];
+  if (tasks.some((task) => task.kind === 'setStance' && task.stance === ENEMY)) return true;
   return script.folders.some((folder) =>
     folder.rules.some((rule) =>
       rule.actions.some((line) => line.kind === 'setStance' && Reflect.get(line, 'stance') === ENEMY),
@@ -66,7 +67,7 @@ export function planNotes(
         `tasks[${index}] defends with min ${row.soldiers.min} and no max: a defence without a cap takes men only when its min is 0, so it takes nobody. Give it a max.`,
       );
   }
-  const hostile = canTurnHostile(script, plan);
+  const hostile = canTurnHostile(script, seat);
   for (const { row, index } of tasks) {
     if (row.kind !== 'attack' || row.area === null || hostile) continue;
     const place = script.places.find((each) => each.id === row.area);

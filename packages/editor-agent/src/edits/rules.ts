@@ -36,10 +36,14 @@ function writeNotes(id: RuleId, write: RuleWrite, linesWritten: boolean): string
   return [...(readBack === null ? [] : [`${id}: ${readBack.message}`]), ...(idle ? [noActionsNote(id)] : [])];
 }
 
-/** The folder a create without `folder` puts its rule in: the script's last folder the batch keeps,
- *  else the first one it creates. */
+/** The folder a create without `folder` puts its rule in: the script's last folder the batch keeps
+ *  but the one the editor wrote for the ending, which its next replace rewrites, else the first one
+ *  the batch creates. */
 function defaultFolder(batch: Batch): FolderId | undefined {
-  const kept = batch.documents.script.folders.filter((folder) => !batch.deleted.has(folder.id));
+  const ending = batch.editor.ending.folder;
+  const kept = batch.documents.script.folders.filter(
+    (folder) => !batch.deleted.has(folder.id) && folder.id !== ending,
+  );
   const created = [...batch.batchNames.values()].filter((entry) => entry.type === 'folder');
   // A created folder's id was allocated with the folder prefix.
   return kept.at(-1)?.id ?? (created[0]?.id as FolderId | undefined);

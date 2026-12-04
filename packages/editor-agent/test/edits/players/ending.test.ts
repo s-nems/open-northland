@@ -29,7 +29,7 @@ describe('apply_edits ending', () => {
     expect(reply.isError).toBe(false);
     expect(reply.text).toContain('ending: Player 0 wins once it has 40 soldiers.');
     expect(reply.text).toContain(
-      'A win (winMatch) or a loss (loseMatch) is still declared in 1 other played rule; the ending leaves them as they are.',
+      'A win (winMatch) or a loss (loseMatch) is still declared in 1 other played rule beside the ending "soldiers", which decides the match too; the ending leaves them as they are.',
     );
     expect(map.model.editor.ending).toEqual({ choice: 'soldiers', folder: 'f3' });
     expect(map.model.main.script.folders).toHaveLength(folders + 1);
