@@ -237,6 +237,7 @@ removes one. The pipeline stops on a pack without the file or with one that brea
 | record and type | named by at most one look |
 | `mapOnly` | the look is placed by maps and scripts, never offered in a build menu |
 | upgrade | the upgrade target of a type in a set is in the set |
+| variant lines | a look's family body holds the body of every look its variant line reaches up the upgrade chain (below) |
 | unnamed look | a pair's look without `variant` is its first look that is not `mapOnly` |
 | stages | a look with more than one stage draws a type on no upgrade chain |
 | sets without a nation | their types have no workers, recipes, stock, shelter, vehicle or collect action |

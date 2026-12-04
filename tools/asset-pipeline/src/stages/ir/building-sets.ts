@@ -11,7 +11,12 @@ import { z } from 'zod';
 import { BUILDING_SETS_FILE } from '../../data-layout.js';
 import { errorMessage } from '../../errors.js';
 import { readSourceFile, resolveSourceFile, type SourceRoots } from '../../roots.js';
-import { checkLookValues, type LookValueSources, withLookValues } from './building-look-values.js';
+import {
+  checkLookValues,
+  checkVariantLinesFit,
+  type LookValueSources,
+  withLookValues,
+} from './building-look-values.js';
 
 const BUILDING_SETS_VERSION = 1;
 const KEY_SEPARATOR = '\u0000';
@@ -179,6 +184,7 @@ export function parseBuildingSets(json: unknown, sources: BuildingSetSources): B
   checkTribesComplete(setOfTribe, buildingSets, buildingLooks, sources, slugOf, fail);
   const valuedLooks = withLookValues(buildingLooks, sources);
   checkLookValues(valuedLooks, slugOf, fail);
+  checkVariantLinesFit(valuedLooks, sources.buildings, slugOf, fail);
   return {
     buildingSets,
     buildingLooks: valuedLooks,

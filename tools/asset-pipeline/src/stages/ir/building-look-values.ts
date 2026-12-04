@@ -3,6 +3,7 @@ import {
   type BuildingLook,
   type BuildingType,
   defaultLook,
+  variantLook,
 } from '@open-northland/data';
 import { type HouseRecordLevels, upgradeChains, widenFootprint } from '@open-northland/formats/ini';
 
@@ -84,5 +85,42 @@ export function checkLookValues(
     if (odd === undefined || ofType.every(bare)) continue;
     const name = `${odd.set}/${slugOf(typeId)}${odd.variant === undefined ? '' : `#${odd.variant}`}`;
     fail(`look "${name}" lacks the footprint or hit points another look of its type has`);
+  }
+}
+
+/** A look's family body holds the body of each look its variant line takes up its type's upgrade chain
+ *  ({@link variantLook}), so an upgrade never grows onto ground the house left to others. The widening
+ *  above ensures it for the default looks; a named line has to fit by its records. */
+export function checkVariantLinesFit(
+  looks: readonly BuildingLook[],
+  buildings: LookValueSources['buildings'],
+  slugOf: (typeId: number) => string,
+  fail: (why: string) => never,
+): void {
+  const pairs = new Map<string, BuildingLook[]>();
+  for (const look of looks) {
+    const pair = key(look.set, look.typeId);
+    pairs.set(pair, [...(pairs.get(pair) ?? []), look]);
+  }
+  const upgradeOf = new Map(buildings.map((b) => [b.typeId, b.upgradeTarget]));
+  const nameOf = (look: BuildingLook) =>
+    `${look.set}/${slugOf(look.typeId)}${look.variant === undefined ? '' : `#${look.variant}`}`;
+  for (const look of looks) {
+    const familyBody = new Set((look.footprint?.familyBody ?? []).map((c) => key(c.dx, c.dy)));
+    const climbed = new Set([look.typeId]);
+    let at = look;
+    for (let tier = upgradeOf.get(look.typeId); tier !== undefined && !climbed.has(tier); ) {
+      climbed.add(tier);
+      const next = variantLook(pairs.get(key(look.set, tier)) ?? [], at.variant);
+      if (next === undefined) break;
+      if (
+        look.footprint !== undefined &&
+        next.footprint?.blocked.some((c) => !familyBody.has(key(c.dx, c.dy)))
+      ) {
+        fail(`look "${nameOf(look)}" upgrades into "${nameOf(next)}", whose body leaves its family body`);
+      }
+      at = next;
+      tier = upgradeOf.get(tier);
+    }
   }
 }

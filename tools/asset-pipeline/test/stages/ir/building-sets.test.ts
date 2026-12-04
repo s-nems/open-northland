@@ -242,6 +242,32 @@ describe('building sets', () => {
     expect(tower?.hitpoints).toBe(HOME_0_HP);
   });
 
+  it('refuses a variant line whose next body leaves the family body of the look it upgrades from', () => {
+    const towerLine = (upperGround: BuildingFootprint): BuildingSetSources => ({
+      ...SOURCES,
+      buildingBobs: [
+        ...SOURCES.buildingBobs,
+        { tribeId: VIKING, editName: 'viking tower', level: 0, typeId: HOME_0 },
+        { tribeId: VIKING, editName: 'viking tower', level: 1, typeId: HOME_1 },
+      ],
+      houseRecords: [
+        ...SOURCES.houseRecords,
+        record('viking tower', HOME_0, [[FIRST_LEVEL, TOWER_GROUND, HALL_HP]]),
+        record('viking tower', HOME_1, [[SECOND_LEVEL, upperGround, HALL_HP]]),
+      ],
+    });
+    const withTowers = doc();
+    vikingLooks(withTowers).push(
+      viking('viking tower', 'home_level_00', { variant: 'tower', mapOnly: true }),
+      viking('viking tower', 'home_level_01', { variant: 'tower', mapOnly: true }),
+    );
+
+    expect(() => parseBuildingSets(withTowers, towerLine(TOWER_GROUND))).not.toThrow();
+    expect(() => parseBuildingSets(withTowers, towerLine(ground(cell(7, 7))))).toThrow(
+      /look "viking\/home_level_00#tower" upgrades into "viking\/home_level_01#tower", whose body leaves its family body/,
+    );
+  });
+
   it('refuses a look without the footprint or hit points another look of its type has', () => {
     const withoutHall = {
       ...SOURCES,
