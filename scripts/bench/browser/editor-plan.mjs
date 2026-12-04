@@ -9,7 +9,8 @@ import { quantile } from './gpu-plan.mjs';
  * most hexes they draw) and at 100 %; a panning window holds the arrow keys, so the layers draw again
  * as the view leaves what they drew. The `heights` windows pan with „Wysokości” on, at the farthest
  * zoom, where its wash covers the most cells, and at the zoom from which it numbers them (`numbers`).
- * Each is held to the same target.
+ * The `labels` windows pan at the farthest zoom „Podpisy” labels at (`labels`, the most things it
+ * labels), without it and with it, so the two give its cost. Each is held to the same target.
  */
 const HEX_LAYERS = ['walk', 'occupied', 'owners'];
 export const WINDOWS = {
@@ -21,6 +22,8 @@ export const WINDOWS = {
   panTakenHexes: { zoom: 'hexes', weather: 'snow', layers: HEX_LAYERS, pan: true, targetP95Ms: 20 },
   panWideHeights: { zoom: 'farthest', weather: 'snow', layers: ['heights'], pan: true, targetP95Ms: 20 },
   panNumberedHeights: { zoom: 'numbers', weather: 'snow', layers: ['heights'], pan: true, targetP95Ms: 20 },
+  panLabelZoom: { zoom: 'labels', weather: 'snow', layers: [], pan: true, targetP95Ms: 20 },
+  panLabels: { zoom: 'labels', weather: 'snow', layers: ['labels'], pan: true, targetP95Ms: 20 },
 };
 
 /** `ON_BENCH_EDITOR_WINDOWS`: the windows to measure, comma-separated, as `[name, window]` pairs in the

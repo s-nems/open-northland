@@ -798,6 +798,19 @@
   border: 2px solid #ff8f7a;
   border-radius: 50%;
 }
+/* „Podpisy”: a label's dark plate with its light words, and one edged in a player's colour. */
+.on-hud .editor-legend__row:is([data-sign="labels"], [data-sign="labelOwned"]) .editor-legend__sign {
+  width: 22px;
+  height: 11px;
+  margin-top: 4px;
+  border-color: transparent;
+  background:
+    linear-gradient(var(--text-hi), var(--text-hi)) 5px 4px / 12px 2px no-repeat,
+    #0f1512;
+}
+.on-hud .editor-legend__row[data-sign="labelOwned"] .editor-legend__sign {
+  border-color: #e0563a;
+}
 /* „Drogowskazy”, as the game's overlay draws them: a reach, a faint fill in a player's colour inside its
    outline; a link, a line between two of its dark rings; and round a held signpost the ground it could
    not stand on, dimmed as the game's placement dims it. */

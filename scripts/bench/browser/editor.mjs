@@ -567,11 +567,18 @@ try {
   await page.goto(url.origin);
   const { zooms, hardware } = await page.evaluate(async () => {
     const { EDITOR_ZOOM_RANGE } = await import('/src/editor/view/camera.ts');
-    const { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM } = await import('/src/editor/layers/catalogue.ts');
+    const { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM, LABELS_FROM_ZOOM } = await import(
+      '/src/editor/layers/catalogue.ts'
+    );
     const gl = document.createElement('canvas').getContext('webgl2');
     const ext = gl?.getExtension('WEBGL_debug_renderer_info');
     return {
-      zooms: { farthest: EDITOR_ZOOM_RANGE.min, hexes: GRID_FROM_ZOOM, numbers: HEIGHT_NUMBERS_FROM_ZOOM },
+      zooms: {
+        farthest: EDITOR_ZOOM_RANGE.min,
+        hexes: GRID_FROM_ZOOM,
+        numbers: HEIGHT_NUMBERS_FROM_ZOOM,
+        labels: LABELS_FROM_ZOOM,
+      },
       hardware: {
         userAgent: navigator.userAgent,
         hardwareConcurrency: navigator.hardwareConcurrency,

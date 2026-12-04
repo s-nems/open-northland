@@ -6,6 +6,7 @@ export const VIEW_LAYERS = [
   'heights',
   'walk',
   'grid',
+  'labels',
   'flat',
   'seeThrough',
   'starts',
@@ -42,7 +43,9 @@ export const AMOUNTS_FROM_ZOOM = 0.5;
 export const TINT_MARKS_FROM_ZOOM = GRID_FROM_ZOOM;
 /** „Właściciele” writes the owner's number in a pennant from this zoom. An editor design value. */
 export const OWNER_NUMBERS_FROM_ZOOM = 0.5;
-
+/** „Podpisy” writes its labels from this zoom, where a building is still wider than its label's words.
+ *  An editor design value. */
+export const LABELS_FROM_ZOOM = 0.3;
 
 /** The zoom from which a layer draws its outlines, marks or numbers, which its tooltip names and its
  *  legend says while the view is farther out. */
@@ -54,6 +57,7 @@ export const DRAWS_FROM_ZOOM: Readonly<Partial<Record<ViewLayerId, number>>> = {
   walk: HEX_MARKS_FROM_ZOOM,
   occupied: GRID_FROM_ZOOM,
   owners: OWNER_NUMBERS_FROM_ZOOM,
+  labels: LABELS_FROM_ZOOM,
 };
 
 /** A legend row's sign, named as its words are. */
@@ -71,6 +75,7 @@ export const LEGEND_ROWS: Readonly<Record<ViewLayerId, readonly LegendSign[]>> =
   starts: ['ring'],
   flat: ['flat'],
   seeThrough: ['seeThrough'],
+  labels: ['labels', 'labelOwned'],
   signposts: ['signpostReach', 'signpostLinks'],
 };
 

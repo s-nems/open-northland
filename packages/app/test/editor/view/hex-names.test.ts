@@ -11,6 +11,8 @@ const OFF_ROSTER = 3;
 const HOUSE = 1;
 const SIGNPOST = 2;
 const HEAP = 4;
+const PILE = 7;
+const MIXED_PILE = 8;
 const TREE = 3;
 const BEECH = 5;
 const STONE = 6;
@@ -66,12 +68,26 @@ async function editorNames() {
       },
       { id: SIGNPOST, components: { Signpost: { links: [] }, Owner: { player: 0 } } },
       { id: HEAP, components: { GroundDrop: { goodType: wood.typeId } } },
+      // Goods laid on the ground: five of one, and two of one with one of another.
+      { id: PILE, components: { Stockpile: { amounts: [[wood.typeId, 5]] } } },
+      {
+        id: MIXED_PILE,
+        components: {
+          Stockpile: {
+            amounts: [
+              [wood.typeId, 2],
+              [stone.typeId, 1],
+            ],
+          },
+        },
+      },
     ],
   };
   // One meadow cell, then one of the old water set.
   const ground = { width: 2, height: 1, names: ['meadow 01', 'water 01'], a: [0, 1], b: [0, 1] };
   return {
     words,
+    world,
     names: createHexNames({
       world,
       resourceGoods: new Map([
@@ -104,6 +120,28 @@ describe('the hex names', () => {
     expect(names.thing({ kind: 'landscape', typeId: ROCK })?.name).toBe(words.shell.hexLine.landscape);
     // A kind the line does not name leaves the hex to its ground.
     expect(names.thing({ kind: 'entity', id: HEAP })).toBeNull();
+  });
+
+  it('labels a building with its level and owner, and goods on the ground by their good and units', async () => {
+    const { names, world } = await editorNames();
+    const thing = (id: number) => {
+      const found = world.entities.find((entity) => entity.id === id);
+      if (found === undefined) throw new Error(`no entity ${id}`);
+      return names.label(found);
+    };
+    expect(thing(HOUSE)).toMatchObject({
+      kind: 'building',
+      name: expect.stringMatching(/, poziom 2$/),
+      owner: 1,
+    });
+    expect(thing(SIGNPOST)).toEqual({ kind: 'signpost', name: 'Drogowskaz', count: 1, owner: 0 });
+    expect(thing(PILE)).toEqual({ kind: 'goods', name: 'Drewno', count: 5, owner: null });
+    expect(thing(MIXED_PILE)).toEqual({
+      kind: 'goods',
+      name: '2 × Drewno, 1 × Kamień',
+      count: 1,
+      owner: null,
+    });
   });
 
   it('tells a growing resource from a mined one, a building from any other thing', async () => {

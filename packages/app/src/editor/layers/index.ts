@@ -8,6 +8,7 @@ import {
 } from '@open-northland/render';
 import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import { Container, Graphics } from 'pixi.js';
+import type { SnapshotEntity } from '../../game/snapshot/index.js';
 import { nodeBounds, type Tile } from '../../view/picking.js';
 import { type AmountSource, createAmountsLayer } from './amounts.js';
 import {
@@ -16,6 +17,7 @@ import {
   HEIGHT_NUMBERS_FROM_ZOOM,
   HEX_LAYERS,
   HEX_MARKS_FROM_ZOOM,
+  LABELS_FROM_ZOOM,
   OWNER_NUMBERS_FROM_ZOOM,
   TINT_MARKS_FROM_ZOOM,
   type ViewLayerId,
@@ -25,6 +27,8 @@ import { createFlatLayer, type FlatColours } from './flat.js';
 import { drawGrid, GRID_THICK_FROM_ZOOM, nodeCentre } from './grid.js';
 import { createHeightsLayer } from './heights.js';
 import { createHoverOutline } from './hover.js';
+import type { ThingLabel } from './label-layout.js';
+import { createLabelsLayer } from './labels.js';
 import type { HeightRange } from './land-heights.js';
 import { createOccupiedLayer } from './occupied.js';
 import { createOwnersLayer } from './owners.js';
@@ -47,7 +51,7 @@ import { createWalkLayer } from './walk.js';
 /** The parts that draw the ground's lanes or lie on its heights, and the ones that draw the editor
  *  world. */
 const GROUND_PARTS: readonly LayerPart[] = ['flat', 'picks', 'wash', 'numbers', 'grid', 'amounts'];
-const WORLD_PARTS: readonly LayerPart[] = ['walk', 'marks', 'occupied', 'owners', 'starts'];
+const WORLD_PARTS: readonly LayerPart[] = ['walk', 'marks', 'occupied', 'owners', 'starts', 'labels'];
 const TINT_PARTS: readonly LayerPart[] = ['tints'];
 const PICKS_PARTS: readonly LayerPart[] = ['picks'];
 const ROUGHNESS_PARTS: readonly LayerPart[] = ['marks'];
@@ -81,7 +85,8 @@ type LayerPart =
   | 'marks'
   | 'occupied'
   | 'owners'
-  | 'starts';
+  | 'starts'
+  | 'labels';
 const PARTS_OF: Readonly<Record<ViewLayerId, readonly LayerPart[]>> = {
   grid: ['grid'],
   heights: ['wash', 'numbers'],
@@ -91,6 +96,7 @@ const PARTS_OF: Readonly<Record<ViewLayerId, readonly LayerPart[]>> = {
   occupied: ['occupied'],
   owners: ['owners'],
   starts: ['starts'],
+  labels: ['labels'],
   flat: ['flat', 'picks'],
   // The world's renderer fades its own sprites; the layers draw nothing for it.
   seeThrough: [],
@@ -142,6 +148,10 @@ export interface ViewLayersDeps {
   readonly hexes: () => NodeFactsAnswer;
   /** The editor world as it now stands, whose owned things carry the pennants. */
   readonly world: () => WorldSnapshot;
+  /** What „Podpisy” writes at a thing of that world; null leaves it unlabelled. */
+  readonly labelOf: (thing: SnapshotEntity) => ThingLabel | null;
+  /** The words of a label that stands for several things. */
+  readonly counted: () => string;
   /** An owner's pennant colour. */
   readonly ownerColour: (player: number) => number;
   /** The deposits' and shoals' amounts, which „Zasoby złóż” writes beside them. */
@@ -193,6 +203,8 @@ export function createViewLayers({
   flatColours,
   hexes,
   world,
+  labelOf,
+  counted,
   ownerColour,
   amounts,
   tints,
@@ -226,6 +238,7 @@ export function createViewLayers({
   // pennant marks a thing, and the cursor's hex shows under a tree or a roof.
   const owners = createOwnersLayer(world, elevation, ownerColour);
   const amountNumbers = createAmountsLayer(amounts, elevation);
+  const labels = createLabelsLayer({ world, labelOf, ownerColour, counted, elevation });
   const tinted = createTintsLayer(cells, tints.lane, tints.table);
   const picked = createPicksLayer(cells, handFixed);
   const overSprites = new Container();
@@ -237,6 +250,7 @@ export function createViewLayers({
     occupied.container,
     owners.container,
     amountNumbers.container,
+    labels.container,
     surroundings.marks,
     hovered.container,
   );
@@ -300,6 +314,13 @@ export function createViewLayers({
     if (taken) keep('occupied', visible, (range) => occupied.draw(range));
     owners.container.visible = on.has('owners');
     if (on.has('owners')) keep('owners', visible, (range) => owners.draw(range));
+    const labelled = on.has('labels') && scale >= LABELS_FROM_ZOOM;
+    labels.container.visible = labelled;
+    if (labelled) {
+      // A label keeps its size on screen, so the zoom merges and places them anew.
+      if (scale !== sizedFor) drawn.delete('labels');
+      keep('labels', visible, (range) => labels.draw(range, scale));
+    }
     surroundings.wash.visible = on.has('starts');
     surroundings.marks.visible = on.has('starts');
     if (on.has('starts')) {
@@ -374,6 +395,7 @@ export function createViewLayers({
       occupied.dispose();
       owners.dispose();
       amountNumbers.dispose();
+      labels.dispose();
       tinted.dispose();
       picked.dispose();
       surroundings.dispose();

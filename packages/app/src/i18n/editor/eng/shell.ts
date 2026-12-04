@@ -205,6 +205,11 @@ export const shell = {
       tip: "The fields tinted with a colour of the game's table. The marks show from {zoom} zoom",
       later: 'The marks show from {zoom} zoom (now {now}).',
     },
+    labels: {
+      name: 'Labels',
+      tip: 'A label at every building (with its level), settler, animal, vehicle, signpost, chest (with what it holds) and good lying on the ground; several alike side by side share one label with their count. Labels show from {zoom} zoom',
+      later: 'Labels show from {zoom} zoom (now {now}).',
+    },
     signposts: {
       name: 'Signposts',
       tip: "Each player's signpost reach in the player's colour and the links between the signposts, as the game's \"Signposts\" overlay shows them",
@@ -235,6 +240,8 @@ export const shell = {
     startRing: "gold dashed line: the selected start's ground, which should stay free to build on",
     ghostRing: 'dashed line round the start being placed: the ground its kit takes',
     gapRing: "thin red line: {gap} hexes from another player's start, no start stands closer",
+    labels: 'label: what stands here; “3 × …”: that many alike side by side',
+    labelOwned: "edge in a player's colour: it belongs to that player",
     signpostReach:
       "area in a player's colour: the reach of their signposts, where settlers look for goods; each network has its own outline",
     signpostLinks:
@@ -247,6 +254,10 @@ export const shell = {
     walk: 'walking only',
     blocked: 'no way through',
     water: 'water, ships only',
+  },
+  captions: {
+    counted: '{count} × {name}',
+    chest: '{chest}: {contents}',
   },
   hexLine: {
     rough: {

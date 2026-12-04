@@ -204,6 +204,11 @@ export const shell = {
       tip: 'Pola zabarwione kolorem z tabeli barw gry. Znaki widać od powiększenia {zoom}',
       later: 'Znaki pojawią się od powiększenia {zoom} (teraz {now}).',
     },
+    labels: {
+      name: 'Podpisy',
+      tip: 'Podpis przy każdym budynku (z poziomem), osadniku, zwierzęciu, wehikule, drogowskazie, skrzyni (z zawartością) i towarze leżącym na ziemi; kilka takich samych obok siebie ma jeden podpis z liczbą. Podpisy widać od powiększenia {zoom}',
+      later: 'Podpisy pojawią się od powiększenia {zoom} (teraz {now}).',
+    },
     signposts: {
       name: 'Drogowskazy',
       tip: 'Zasięg drogowskazów każdego gracza w jego kolorze i połączenia między nimi, jak w nakładce „Drogowskazy” w grze',
@@ -235,6 +240,8 @@ export const shell = {
     startRing: 'złota przerywana linia: teren wybranego startu, który powinien zostać do zabudowy',
     ghostRing: 'przerywana linia wokół stawianego startu: teren, który zajmie jego zestaw',
     gapRing: 'cienka czerwona linia: {gap} hexów od startu innego gracza, bliżej start nie stanie',
+    labels: 'podpis: co tu stoi; „3 × …”: tyle takich samych obok siebie',
+    labelOwned: 'obwódka w kolorze gracza: należy do tego gracza',
     signpostReach:
       'pole w kolorze gracza: zasięg jego drogowskazów, w którym osadnicy szukają towaru; każda sieć ma własny obrys',
     signpostLinks:
@@ -247,6 +254,10 @@ export const shell = {
     walk: 'tylko chodzenie',
     blocked: 'nie do przejścia',
     water: 'woda, tylko statki',
+  },
+  captions: {
+    counted: '{count} × {name}',
+    chest: '{chest}: {contents}',
   },
   hexLine: {
     rough: {

@@ -199,6 +199,11 @@ export const shell = {
       tip: '用遊戲色調表中的顏色著色的地塊。縮放達到 {zoom} 時顯示標記',
       later: '縮放達到 {zoom} 時顯示標記（目前 {now}）。',
     },
+    labels: {
+      name: '標籤',
+      tip: '在每座建築（含等級）、每個居民、動物、載具、路標、箱子（含內容）和地上的貨物旁顯示標籤；幾個相同的挨在一起時共用一個帶數量的標籤。縮放達到 {zoom} 時顯示標籤',
+      later: '縮放達到 {zoom} 時顯示標籤（目前 {now}）。',
+    },
     signposts: {
       name: '路標',
       tip: '每位玩家的路標範圍（以該玩家的顏色顯示）和路標之間的連線，與遊戲中的「路標」疊加層相同',
@@ -229,6 +234,8 @@ export const shell = {
     startRing: '金色虛線：所選起點的地面，應留作建造用地',
     ghostRing: '正在放置的起點周圍的虛線：它的配置佔用的地面',
     gapRing: '紅色細線：距其他玩家起點 {gap} 格，起點不能離得更近',
+    labels: '標籤：這裡有什麼；「3 × …」：挨在一起的相同物體數量',
+    labelOwned: '玩家顏色的邊框：屬於該玩家',
     signpostReach: '玩家顏色的區域：其路標的範圍，居民在其中尋找貨物；每個網路都有自己的輪廓',
     signpostLinks: '路標之間的線：它們連成一個網路；沒有圓點的圓圈：沒有與任何路標相連的路標',
     signpostBand: '變暗的地面：玩家無法在這裡豎立這個路標，例如離自己的另一個路標不到 {spacing} 格',
@@ -238,6 +245,10 @@ export const shell = {
     walk: '只能通行',
     blocked: '無法通過',
     water: '水域，只能行船',
+  },
+  captions: {
+    counted: '{count} × {name}',
+    chest: '{chest}：{contents}',
   },
   hexLine: {
     rough: {

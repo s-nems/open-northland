@@ -205,6 +205,11 @@ export const shell = {
       tip: 'Felder, die mit einer Farbe aus der Farbtabelle des Spiels getönt sind. Die Zeichen sind ab Zoom {zoom} zu sehen',
       later: 'Die Zeichen erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
+    labels: {
+      name: 'Beschriftungen',
+      tip: 'Eine Beschriftung an jedem Gebäude (mit seiner Stufe), Siedler, Tier, Fahrzeug, Wegweiser, an jeder Kiste (mit ihrem Inhalt) und jeder Ware am Boden; mehrere gleiche nebeneinander teilen sich eine Beschriftung mit ihrer Anzahl. Die Beschriftungen erscheinen ab Zoom {zoom}',
+      later: 'Die Beschriftungen erscheinen ab Zoom {zoom} (jetzt {now}).',
+    },
     signposts: {
       name: 'Wegweiser',
       tip: 'Die Reichweite der Wegweiser jedes Spielers in seiner Farbe und die Verbindungen zwischen den Wegweisern, wie die Anzeige „Wegweiser“ im Spiel sie zeigt',
@@ -237,6 +242,8 @@ export const shell = {
     ghostRing: 'gestrichelte Linie um den Start, der gesetzt wird: Gelände, das seine Ausstattung belegt',
     gapRing:
       'dünne rote Linie: {gap} Hexfelder vom Start eines anderen Spielers, näher kann kein Start stehen',
+    labels: 'Beschriftung: was hier steht; „3 × …“: so viele gleiche nebeneinander',
+    labelOwned: 'Rand in der Farbe eines Spielers: gehört diesem Spieler',
     signpostReach:
       'Fläche in der Farbe eines Spielers: die Reichweite seiner Wegweiser, in der Siedler nach Waren suchen; jedes Netz hat einen eigenen Umriss',
     signpostLinks:
@@ -249,6 +256,10 @@ export const shell = {
     walk: 'nur Gehen',
     blocked: 'kein Durchkommen',
     water: 'Wasser, nur Schiffe',
+  },
+  captions: {
+    counted: '{count} × {name}',
+    chest: '{chest}: {contents}',
   },
   hexLine: {
     rough: {

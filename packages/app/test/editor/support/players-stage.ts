@@ -127,6 +127,7 @@ export const WORLD: ReturnType<PlayersMap['world']> = {
     material: () => 'meadow green',
     ownerColour: () => 'czerwony',
     unitName: (kind: string) => (kind === 'animal' ? 'Wilk' : null),
+    label: () => null,
   },
 };
 

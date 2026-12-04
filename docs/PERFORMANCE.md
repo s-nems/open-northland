@@ -463,6 +463,7 @@ The windows run under a whole-map snowfall. Each one's RAF p95 has a 20 ms desig
 | `closeHexes` | All three layers at 100 %. |
 | `panWideHexes`, `panTakenHexes` | As `wideHexes` and `takenHexes`, panning 1.5 s each way. |
 | `panWideHeights`, `panNumberedHeights` | „Wysokości” on, panning, at the farthest zoom and at 150 % where cells are numbered. |
+| `panLabelZoom`, `panLabels` | Panning at 30 %, the farthest zoom „Podpisy” labels at, without it and with it. |
 
 The other parts run under a clear sky.
 

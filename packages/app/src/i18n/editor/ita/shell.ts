@@ -204,6 +204,11 @@ export const shell = {
       tip: 'Le caselle tinte con un colore della tabella del gioco. I segni si vedono con un ingrandimento di almeno {zoom}',
       later: 'I segni compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
+    labels: {
+      name: 'Etichette',
+      tip: "Un'etichetta su ogni edificio (con il suo livello), colono, animale, veicolo, cartello, cassa (con il suo contenuto) e merce a terra; più oggetti uguali vicini condividono un'etichetta con il loro numero. Le etichette si vedono con un ingrandimento di almeno {zoom}",
+      later: 'Le etichette compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
+    },
     signposts: {
       name: 'Cartelli',
       tip: 'La portata dei cartelli indicatori di ogni giocatore nel suo colore e i collegamenti tra i cartelli, come li mostra la vista «Cartelli» del gioco',
@@ -238,6 +243,8 @@ export const shell = {
       'linea tratteggiata attorno alla partenza che stai posando: il terreno che occuperà la sua dotazione',
     gapRing:
       'linea rossa sottile: {gap} esagoni dalla partenza di un altro giocatore, più vicino non può stare nessuna partenza',
+    labels: 'etichetta: cosa si trova qui; «3 × …»: tanti uguali vicini',
+    labelOwned: 'bordo nel colore di un giocatore: appartiene a quel giocatore',
     signpostReach:
       'area nel colore di un giocatore: la portata dei suoi cartelli indicatori, dove i coloni cercano le merci; ogni rete ha il suo contorno',
     signpostLinks:
@@ -250,6 +257,10 @@ export const shell = {
     walk: 'solo passaggio',
     blocked: 'non si passa',
     water: 'acqua, solo navi',
+  },
+  captions: {
+    counted: '{count} × {name}',
+    chest: '{chest}: {contents}',
   },
   hexLine: {
     rough: {

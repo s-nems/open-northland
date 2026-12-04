@@ -1,9 +1,10 @@
-import type { ContentSet, LoweredMapScript } from '@open-northland/data';
+import type { ChestKind, ContentSet, LoweredMapScript } from '@open-northland/data';
 import { type GroundPatterns, type MaterialTable, nodeMaterial } from '@open-northland/map-format';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
 import type { UiString } from '../../content/gui/gfx.js';
 import { playerColour } from '../../game/map/roster.js';
 import {
+  chestContentsOf,
   chestKindOf,
   isBuilding,
   isPalisade,
@@ -18,13 +19,18 @@ import {
   settlerTribeOf,
 } from '../../game/snapshot/index.js';
 import { buildingTitleAndTier } from '../../hud/details-panel/model/building.js';
+import { liveAmounts } from '../../hud/details-panel/model/building-materials.js';
 import { jobDisplayName, vehicleTitle } from '../../hud/details-panel/model/context.js';
 import { palisadeTitle } from '../../hud/hover-card/palisade.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../i18n/index.js';
+import { buildingLabelsFromContent } from '../../view/game-tool-panel.js';
+import { chestRewardLabel } from '../../view/unit-controls/action-hint/chest-contents.js';
+import { goodLabel } from '../../view/unit-controls/action-hint/counted-label.js';
 import { chestName, creatureName, resourceName } from '../../view/unit-controls/action-hint/nature-name.js';
 import { contentLookups } from '../../view/unit-controls/right-click/context.js';
 import type { HexTaker } from '../layers/hexes.js';
+import type { LabelKind, ThingLabel } from '../layers/label-layout.js';
 
 /** What a thing that takes a hex is: a tree or another plant, a deposit, a building, or anything else. */
 export type ThingKind = 'plant' | 'deposit' | 'building' | 'other';
@@ -39,6 +45,8 @@ export interface NamedThing {
 /** What the hex line names: the things of the editor world and the map's ground. */
 export interface HexNames {
   thing(taker: HexTaker): NamedThing | null;
+  /** What „Podpisy” writes at a thing of the world; null for a kind it leaves unlabelled. */
+  label(thing: SnapshotEntity): ThingLabel | null;
   /** What the thing is: a resource by its good, a living or farmed one a plant, another a deposit. */
   kind(taker: HexTaker): ThingKind;
   /** The landscape graphic the thing stands as, by its content index: a placement's own, a resource
@@ -104,6 +112,44 @@ export function createHexNames({
     if (isWildlife(thing) && tribe !== undefined) return creatureName(content, tribe);
     return isSettler(thing) ? jobDisplayName(content, settlerJobType(thing)) : null;
   };
+  const buildingLabels = buildingLabelsFromContent(content);
+  // A chest's reward is named as the game hands it out with papers allowed, as Obiekty names it.
+  const chestNaming = {
+    content,
+    uiString,
+    buildingLabel: (typeId: number) => buildingLabels.get(typeId),
+    papersBanned: () => false,
+  };
+  const { captions } = words.shell;
+  /** A pile of goods on the ground: one good with its units, or each of several counted. */
+  const pileLabel = (thing: SnapshotEntity): ThingLabel | null => {
+    const goods = [...liveAmounts(thing.components.Stockpile)].filter(([, amount]) => amount > 0);
+    const [first] = goods;
+    if (first === undefined) return null;
+    if (goods.length === 1)
+      return { kind: 'goods', name: goodLabel(content, first[0]), count: first[1], owner: null };
+    const name = goods
+      .map(([good, amount]) =>
+        formatMessage(captions.counted, { count: amount, name: goodLabel(content, good) }),
+      )
+      .join(words.shell.hexLine.joint);
+    return { kind: 'goods', name, count: 1, owner: null };
+  };
+  const chestLabel = (thing: SnapshotEntity, kind: ChestKind): ThingLabel => {
+    const chest = chestName(uiString, kind);
+    const contents = chestContentsOf(thing);
+    const reward = contents === undefined ? null : chestRewardLabel(chestNaming, kind, contents);
+    const name = reward === null ? chest : formatMessage(captions.chest, { chest, contents: reward });
+    return { kind: 'chest', name, count: 1, owner: null };
+  };
+  const labelKind = (thing: SnapshotEntity): LabelKind | null => {
+    if (isBuilding(thing)) return 'building';
+    if (isVehicle(thing)) return 'vehicle';
+    if (isSignpost(thing)) return 'signpost';
+    if (isWildlife(thing)) return 'animal';
+    if (isSettler(thing)) return 'person';
+    return null;
+  };
   const tribeIds = new Map(content.tribes.map((row) => [row.id, row.typeId]));
   const vehicleIds = new Map(content.vehicles.map((row) => [row.id, row.typeId]));
   const materialAt = (hx: number, hy: number): string | null =>
@@ -122,6 +168,14 @@ export function createHexNames({
       const thing = entityById(world, taker.id);
       const name = thing === undefined ? null : entityName(thing);
       return thing === undefined || name === null ? null : { name, owner: ownerPlayerOf(thing) ?? null };
+    },
+    label(thing) {
+      const chest = chestKindOf(thing);
+      if (chest !== undefined) return chestLabel(thing, chest);
+      const kind = labelKind(thing);
+      if (kind === null) return thing.components.Stockpile === undefined ? null : pileLabel(thing);
+      const name = entityName(thing);
+      return name === null ? null : { kind, name, count: 1, owner: ownerPlayerOf(thing) ?? null };
     },
     graphic: (taker) =>
       taker.kind === 'landscape' ? taker.typeId : (resourceGraphics.get(taker.id) ?? null),

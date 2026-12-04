@@ -92,6 +92,8 @@ export function createMapLayers(deps: MapLayersDeps): MapLayers {
     flatColours,
     hexes: () => deps.world().hexes,
     world: () => deps.world().snapshot,
+    labelOf: (thing) => deps.world().hexNames.label(thing),
+    counted: () => deps.words.captions.counted,
     ownerColour: deps.ownerColour,
     amounts: deps.amounts,
     starts: () => deps.world().starts,

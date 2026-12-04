@@ -37,6 +37,10 @@ export const LAYER_GLYPH: Readonly<Record<ViewLayerId, string>> = {
   tints: lineGlyph(
     '<circle cx="9" cy="9.5" r="5"/><circle cx="15" cy="9.5" r="5"/><circle cx="12" cy="15" r="5"/>',
   ),
+  /* A tag on a string: a thing's label. */
+  labels: lineGlyph(
+    '<path d="M3.5 4h9l8 8-8.5 8.5-8.5-8.5Z"/><circle cx="8" cy="8.5" r="1.6"/><path d="M11 13.5h5M9.5 16.5h3"/>',
+  ),
 };
 
 /** „Plany komputera”: an arrow into a dashed hex, a task's target. */

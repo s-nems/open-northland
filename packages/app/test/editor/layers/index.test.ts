@@ -64,6 +64,8 @@ function layers() {
     flatColours: () => flatColoursOf(terrain as unknown as SceneTerrain, null),
     hexes: () => ({ width: 0, height: 0, facts: new Uint8Array(0) }) as never,
     world: () => ({ tick: 0, entities: [], events: [] }) as never,
+    labelOf: () => null,
+    counted: () => '{count} × {name}',
     ownerColour: () => 0,
     amounts: (range) => asked.push(range),
     tints: { lane: new Uint8Array(CELLS * CELLS), table: () => null },
