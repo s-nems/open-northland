@@ -32,6 +32,19 @@ describe('apply_edits stance', () => {
     expect(stanceOf(map.model.main.script, 1, 0)).toBe('friend');
   });
 
+  it('records no undo step for a stance the pair holds already, a missing row reading neutral', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const state = map.history.state;
+
+    const reply = await apply(ports, [
+      { op: 'patch', type: 'stance', id: '2->0', value: { stance: 'neutral', mutual: true } },
+    ]);
+
+    expect(reply.text).toContain('nothing changed, so no undo step was recorded');
+    expect(map.history.state).toBe(state);
+  });
+
   it('refuses a seat the scope does not list and a stance the format lacks', async () => {
     const reply = await apply(portsOf(), [
       { op: 'patch', type: 'stance', id: '2->5', value: { stance: 'enemy' } },

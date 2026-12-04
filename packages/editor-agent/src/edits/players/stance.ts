@@ -56,7 +56,10 @@ const patch: OpHandler<'patch'> = {
     return {
       ok: true,
       apply(draft) {
-        const next = setStance(draft.script, from, to, stance.data, mutual);
+        const held =
+          stanceOf(draft.script, from, to) === stance.data &&
+          (!mutual || stanceOf(draft.script, to, from) === stance.data);
+        const next = held ? draft.script : setStance(draft.script, from, to, stance.data, mutual);
         const changed = next !== draft.script;
         if (changed) {
           draft.script = next;

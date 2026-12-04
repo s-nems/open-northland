@@ -39,6 +39,26 @@ describe('apply_edits module', () => {
     expect(map.model.main.script.modules.gearSchedule).toBeUndefined();
   });
 
+  it('records no undo step for a replace or patch that leaves the module as it is', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const gear = { seats: [1], steps: [{ atSeconds: 600, grants: [{ goods: ['sword'] }] }] };
+    await apply(ports, [{ op: 'replace', type: 'module', id: 'gearSchedule', if_match: OFF, value: gear }]);
+    const state = map.history.state;
+    const held = map.model.main.script.modules.gearSchedule;
+
+    const replaced = await apply(ports, [
+      { op: 'replace', type: 'module', id: 'gearSchedule', if_match: settingEtag(held), value: held ?? {} },
+    ]);
+    const patched = await apply(ports, [
+      { op: 'patch', type: 'module', id: 'gearSchedule', value: { seats: [1] } },
+    ]);
+
+    for (const reply of [replaced, patched])
+      expect(reply.text).toContain('nothing changed, so no undo step was recorded');
+    expect(map.history.state).toBe(state);
+  });
+
   it('refuses the siege by name, a seat the scope lacks and a good the pack lacks', async () => {
     const reply = await apply(portsOf(), [
       { op: 'delete', type: 'module', id: 'siege' },

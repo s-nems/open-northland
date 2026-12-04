@@ -1,3 +1,4 @@
+import { jsonFingerprint } from '@open-northland/data';
 import type { EditableMeta } from '@open-northland/editor/model';
 import {
   type DeathDrops,
@@ -34,20 +35,30 @@ type Checked =
   | { readonly ok: true; readonly value: object }
   | { readonly ok: false; readonly problems: readonly Problem[] };
 
-function issueProblems(issues: readonly z.core.$ZodIssue[], skip: number, path: JsonPath): Problem[] {
+/** The format's issues of a value parsed under `under`, each at its path inside the value. */
+function issueProblems(
+  issues: readonly z.core.$ZodIssue[],
+  under: readonly string[],
+  path: JsonPath,
+): Problem[] {
   return issues.map((issue) => {
-    const keys = issue.path.slice(skip).filter((key): key is string | number => typeof key !== 'symbol');
+    const keys = issue.path
+      .slice(under.length)
+      .filter((key): key is string | number => typeof key !== 'symbol');
     return problem([...path, ...keys], 'invalidValue', `${issue.message.replace(/\.$/u, '')}.`);
   });
 }
+
+/** Where the meta document holds the mode. */
+const MODE_PATH = ['listing', MODE] as const;
 
 /** The mode `value` as the meta document takes it, and not of the map itself. */
 function checkedMode(value: object, meta: EditableMeta, path: JsonPath): Checked {
   const parsed = MetaDocument.safeParse({ ...meta, listing: { ...meta.listing, mode: value } });
   const issues = parsed.success
     ? []
-    : parsed.error.issues.filter((issue) => issue.path[0] === 'listing' && issue.path[1] === MODE);
-  if (issues.length > 0) return { ok: false, problems: issueProblems(issues, 2, path) };
+    : parsed.error.issues.filter((issue) => MODE_PATH.every((key, at) => issue.path[at] === key));
+  if (issues.length > 0) return { ok: false, problems: issueProblems(issues, MODE_PATH, path) };
   const mode = parsed.success ? parsed.data.listing.mode : undefined;
   if (mode === undefined) return { ok: true, value };
   if (mode.of === meta.header.map)
@@ -106,7 +117,7 @@ function namesProblems(name: WrittenModule, value: object, path: JsonPath, batch
 function checked(name: WrittenModule, value: object, path: JsonPath, batch: Batch): Checked {
   if (name === MODE) return checkedMode(value, batch.meta, path);
   const parsed = Modules.safeParse({ [name]: value });
-  if (!parsed.success) return { ok: false, problems: issueProblems(parsed.error.issues, 1, path) };
+  if (!parsed.success) return { ok: false, problems: issueProblems(parsed.error.issues, [name], path) };
   const stored: object | undefined = parsed.data[name];
   if (stored === undefined)
     return { ok: false, problems: [problem(path, 'invalidValue', `got ${sent(value)}.`)] };
@@ -143,8 +154,8 @@ function writing(
     ok: true,
     apply(draft) {
       const before = moduleValue(draft, name);
-      switched(draft, name, value);
-      const same = JSON.stringify(before) === JSON.stringify(moduleValue(draft, name));
+      const same = jsonFingerprint(before ?? null) === jsonFingerprint(value);
+      if (!same) switched(draft, name, value);
       draft.touched.push({ type: 'module', id, change: same ? 'unchanged' : change });
     },
   };

@@ -1,3 +1,4 @@
+import { jsonFingerprint } from '@open-northland/data';
 import { type PlanStep, planEdit, planOf } from '@open-northland/editor/players';
 import type { ComputerSeat } from '@open-northland/map-format';
 import type { Batch } from '../../batch.js';
@@ -54,7 +55,9 @@ export function planWrite(
   return {
     ok: true,
     apply(draft: Draft) {
-      const edit = planEdit(draft.script, next, step, at, draft.script, held.held);
+      const was = planOf(draft.script, next.seat);
+      const same = was !== undefined && jsonFingerprint(was) === jsonFingerprint(next);
+      const edit = planEdit(draft.script, same ? was : next, step, at, draft.script, held.held);
       const swap = edit.swaps.find((each) => each.document === 'script');
       const written = swap?.document === 'script' && swap.next !== draft.script;
       if (swap?.document === 'script' && written) {

@@ -3,7 +3,7 @@ import { conditionRef, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../../../src/edits/index.js';
-import { readPlayers, settingEtag } from '../../../../src/players/index.js';
+import { planEtag, readPlayers, settingEtag } from '../../../../src/players/index.js';
 import type { MapPort } from '../../../../src/ports/index.js';
 import { type AgentSession, createAgentSession } from '../../../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../../../support/agent-map.js';
@@ -219,6 +219,32 @@ describe('apply_edits plan', () => {
     expect(replaced.isError, replaced.text).toBe(false);
     expect(planOf(map.model.main.script, 1)?.conditions.map(conditionRef)).toEqual(['sg1', 'c4', 'c5']);
     expect(planOf(map.model.main.script, 1)?.tasks).toEqual([{ kind: 'disband', condition: 'c5' }]);
+  });
+
+  it('records no undo step for a plan written as it stands, whole or by a row', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const plan = planOf(map.model.main.script, 1);
+    if (plan === undefined) throw new Error('test: seat 1 has no plan');
+    const { seat: _, ...value } = plan;
+    const state = map.history.state;
+
+    const replies = [
+      await apply(ports, [{ op: 'replace', type: 'plan', id: '1', if_match: planEtag(plan), value }]),
+      await apply(ports, [
+        {
+          op: 'set_task',
+          id: 1,
+          index: 0,
+          expect: { kind: 'defend' },
+          set: { weight: plan.tasks[0]?.weight },
+        },
+      ]),
+    ];
+
+    for (const reply of replies)
+      expect(reply.text).toContain('nothing changed, so no undo step was recorded');
+    expect(map.history.state).toBe(state);
   });
 
   it('switches a flag on and off again, the format holding it only while it is on', async () => {
