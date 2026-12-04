@@ -35,9 +35,12 @@ import {
   type SeatDraft,
   seatDraft,
   seatOf,
+  seatTribe,
+  seatTribeNote,
+  takesSeatTribe,
 } from './state.js';
 import { parseCondition, parseTask, type RefScope, resolveRow, rowProblems } from './values.js';
-import { planWrite } from './write.js';
+import { planWrite, withNotes } from './write.js';
 
 type List = 'conditions' | 'tasks';
 
@@ -75,10 +78,8 @@ function refusalProblem(
 /** The editor's defaults for a new row of `seat`'s plan: the seat's tribe, its first rival, no job,
  *  so a spawn task must name one, and the signal a signal condition waits for. */
 function defaultsOf(batch: Batch, seat: Seat, signal: SignalId | null): RowDefaults {
-  const { seats } = batch.documents.script;
-  const tribe = seats.find((entry) => entry.seat === seat)?.tribe ?? '';
-  const other = seats.find((entry) => entry.seat !== seat)?.seat ?? seat;
-  return { seat, other, tribe, job: '', signal };
+  const other = batch.documents.script.seats.find((entry) => entry.seat !== seat)?.seat ?? seat;
+  return { seat, other, tribe: seatTribe(batch, seat), job: '', signal };
 }
 
 /** Flags the format writes only as true, which a write of false takes off, as the editor does. */
@@ -266,14 +267,9 @@ const add_task: OpHandler<'add_task'> = {
     const found = rowProblems(parsed.row, path, batch);
     if (found.length > 0) return refused(found);
     const index = plan.tasks.length;
-    return planWrite(
-      batch,
-      held,
-      { ...plan, tasks: [...plan.tasks, parsed.row] },
-      'taskAdd',
-      'patched',
-      index,
-    );
+    const next = { ...plan, tasks: [...plan.tasks, parsed.row] };
+    const notes = takesSeatTribe(op.value) ? [seatTribeNote(index, seat, seatTribe(batch, seat))] : [];
+    return withNotes(planWrite(batch, held, next, 'taskAdd', 'patched', index), notes);
   },
 };
 

@@ -187,6 +187,38 @@ describe('apply_edits plan', () => {
     expect(reply.text).toContain('ops[2].set.condition  unknownSlot  got 40.');
   });
 
+  it("gives a spawn task without a tribe the seat's, in a row op and in a replace, and says so", async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const spawn = {
+      kind: 'spawnPeople',
+      weight: 5,
+      condition: 'always',
+      job: 'carrier',
+      point: 'p1',
+      count: 3,
+    };
+    const added = await apply(ports, [{ op: 'add_task', id: 1, value: spawn }]);
+    expect(added.isError, added.text).toBe(false);
+    expect(planOf(map.model.main.script, 1)?.tasks.at(-1)).toMatchObject({ tribe: 'viking' });
+    expect(added.text).toContain(
+      'note: tasks[2] spawnPeople left tribe out, so it takes seat 1\'s tribe "viking".',
+    );
+
+    const read = await readPlayers(ports, createAgentSession(), { seat: 1, detail: 'full' });
+    const etag = /plan of seat 1 \| etag (\w+)/.exec(read.text)?.[1];
+    const stored = planOf(map.model.main.script, 1);
+    if (etag === undefined || stored === undefined) throw new Error('test: seat 1 has a plan');
+    const { seat: _, ...value } = { ...stored, tasks: [...stored.tasks, spawn] };
+    const replaced = await apply(ports, [{ op: 'replace', type: 'plan', id: '1', if_match: etag, value }]);
+
+    expect(replaced.isError, replaced.text).toBe(false);
+    expect(planOf(map.model.main.script, 1)?.tasks.at(-1)).toMatchObject({ tribe: 'viking' });
+    expect(replaced.text).toContain(
+      'note: tasks[3] spawnPeople left tribe out, so it takes seat 1\'s tribe "viking".',
+    );
+  });
+
   it("replaces a seat's plan whole with its etag, and reports the player's later edit of it in the header", async () => {
     const ports = portsOf();
     const map = mapOf(ports);

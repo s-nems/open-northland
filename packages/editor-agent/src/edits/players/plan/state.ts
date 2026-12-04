@@ -92,6 +92,24 @@ export function seatOf(id: string): Seat {
   return seat;
 }
 
+/** `seat`'s tribe, which a new row of its plan takes where the row names none; empty for a seat the
+ *  scope lacks, which its own refusal names. */
+export function seatTribe(batch: Batch, seat: Seat): string {
+  return batch.documents.script.seats.find((entry) => entry.seat === seat)?.tribe ?? '';
+}
+
+/** The task kind whose tribe a row may leave out. */
+export const SPAWN_TASK = 'spawnPeople';
+const TRIBE = 'tribe';
+
+/** Whether a written task row leaves its tribe to the seat. */
+export const takesSeatTribe = (row: Readonly<Record<string, unknown>>): boolean =>
+  row.kind === SPAWN_TASK && row[TRIBE] === undefined;
+
+/** The note on task `index`, written without a tribe, which took `seat`'s. */
+export const seatTribeNote = (index: number, seat: Seat, tribe: string): string =>
+  `tasks[${index}] spawnPeople left tribe out, so it takes seat ${seat}'s tribe "${tribe}".`;
+
 /** Why `seat`'s plan is not the agent's to write, as the editor's Players stage would not offer it. */
 export function notOfferedProblem(batch: Batch, seat: number, path: JsonPath): Problem | null {
   const { offered, control } = offersPlan(batch.documents.script, seat);
