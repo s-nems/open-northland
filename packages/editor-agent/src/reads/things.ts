@@ -28,11 +28,16 @@ import {
 
 export { FOUND_KINDS, type FoundKind, TEXT_ROW_CHARS } from './thing-rows.js';
 
-const SeatFilter = z.union([z.number().int().min(0), z.literal('wild')]);
-const BlocksFilter = z.union([
-  z.array(z.number().int().min(0)),
-  z.strictObject({ from: z.number().int().min(0), to: z.number().int().min(0) }),
-]);
+const SEAT_FORMS = 'a seat is a number from 0, or "wild" for wild animals';
+const BLOCKS_FORMS = 'blocks are a list of block indexes, [145], or a range, {"from": 140, "to": 150}';
+const SeatFilter = z.union([z.number().int().min(0), z.literal('wild')], { error: SEAT_FORMS });
+const BlocksFilter = z.union(
+  [
+    z.array(z.number().int().min(0)),
+    z.strictObject({ from: z.number().int().min(0), to: z.number().int().min(0) }),
+  ],
+  { error: BLOCKS_FORMS },
+);
 
 export const FindThingsArgs = z.strictObject({
   scope: z.string().optional(),

@@ -245,4 +245,15 @@ describe('find_things', () => {
       'otherKind  "r1" is a rule, which this does not take; read_script ids reads it.',
     );
   });
+
+  it('names the forms a seat, a node and a block filter take when one fits none', () => {
+    const lines = find({ scope: 'main', seat: 'every', within: { node: 'a,b', distance: 1 }, blocks: 'all' })
+      .text.split('\n')
+      .slice(2, 5);
+    expect(lines).toEqual([
+      'badArgument  seat: a seat is a number from 0, or "wild" for wild animals.',
+      'badArgument  within.node: a node is "hx,hy", {"hx": n, "hy": n}, {"x": n, "y": n}, [hx, hy] or {"node": "hx,hy"}.',
+      'badArgument  blocks: blocks are a list of block indexes, [145], or a range, {"from": 140, "to": 150}.',
+    ]);
+  });
 });
