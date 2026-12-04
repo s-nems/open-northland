@@ -75,7 +75,9 @@ const PRESET_IDS = [
   'conifers',
   'beeches',
   'palms',
+  'deadTrees',
   'mushrooms',
+  'justMushrooms',
   'herbs',
   'rubble',
   'bigRocks',
@@ -164,6 +166,14 @@ const ROCK_REMAINS: LandscapePart['kinds'] = {
   meadow: [...SMALL_ROCKS, ...MEDIUM_ROCKS].map((number) => `stones ${number} khaki rest`),
   snow: [...SMALL_ROCKS, ...MEDIUM_ROCKS].map((number) => `stones ${number} Snow rest`),
 };
+/** Of the pack's dead trees 48% stand on desert sand, 17% on desert stone, 17% on snow or ice, 12% on
+ *  meadow and 3% on mud. */
+const DEAD_TREES: LandscapePart['kinds'] = Object.fromEntries(
+  (['desert', 'desertStone', 'snow', 'meadow', 'mud'] as const).map((ground) => [
+    ground,
+    numbered('tree_dead #', 1, 3),
+  ]),
+);
 const MUSHROOMS = ['agaric', 'agaric brown', 'agaric green', 'grey', 'green', 'red'].flatMap((family) =>
   numbered(`mushroom ${family} #`, 1, 6),
 );
@@ -180,6 +190,8 @@ const NEARLY_ALL = 6;
 const TREE_SHARE = 0.2;
 /** Of a palm: 14 of 113. */
 const PALM_SHARE = 0.12;
+/** Of a dead tree: 5 of 113, a quarter as many as of a living tree in the same count. */
+const DEAD_TREE_SHARE = 0.05;
 /** Of a mushroom: 13 of 113, and as many of a bush. */
 const MUSHROOM_SHARE = 0.12;
 /** Of a herb to gather: 5 of 113; the meadow's flowers and blooming herbs add as many again. */
@@ -267,6 +279,15 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     steepest: PLANT_STEEPEST,
   },
   {
+    id: 'deadTrees',
+    sows: 'landscape',
+    category: 'plants',
+    parts: [{ weight: LEADS, kinds: DEAD_TREES }],
+    share: DEAD_TREE_SHARE,
+    clumping: LOOSE_CLUMPING,
+    steepest: PLANT_STEEPEST,
+  },
+  {
     id: 'mushrooms',
     sows: 'landscape',
     category: 'plants',
@@ -278,6 +299,15 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
       },
       { weight: SELDOM, kinds: BUSHES },
     ],
+    share: MUSHROOM_SHARE,
+    clumping: MUSHROOM_CLUMPING,
+    steepest: PLANT_STEEPEST,
+  },
+  {
+    id: 'justMushrooms',
+    sows: 'landscape',
+    category: 'plants',
+    parts: [{ weight: LEADS, kinds: { meadow: MUSHROOMS, mud: MUSHROOMS }, word: 'mushrooms' }],
     share: MUSHROOM_SHARE,
     clumping: MUSHROOM_CLUMPING,
     steepest: PLANT_STEEPEST,
