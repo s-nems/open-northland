@@ -379,14 +379,17 @@ export function createWindow({
   ipcMain.on(EDITOR_AGENT_REPLY_CHANNEL, (event, message: unknown) => {
     if (fromGame(event)) bridge.reply(message);
   });
-  // The page that took a call, and its editor, are gone once another document loads, it crashes or the
-  // window closes.
+  // The page that took a call, and its editor, are gone once the main frame commits another document
+  // (`did-navigate`) or an error page (`did-fail-load`, which Electron does not emit for an aborted load),
+  // it crashes or the window closes. A navigation that `will-navigate` cancels, one answered with no
+  // content and one within the page keep the document, which would not announce itself again.
   const pageGone = (): void => {
     bridge.pageGone();
     void lifetime.setEditorOpen(false);
   };
-  win.webContents.on('did-start-navigation', (details) => {
-    if (details.isMainFrame && !details.isSameDocument) pageGone();
+  win.webContents.on('did-navigate', pageGone);
+  win.webContents.on('did-fail-load', (_event, _code, _description, _url, isMainFrame) => {
+    if (isMainFrame) pageGone();
   });
   win.webContents.on('render-process-gone', pageGone);
   win.webContents.on('destroyed', pageGone);
