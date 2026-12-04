@@ -268,8 +268,9 @@ Group code by user-facing concern, one feature folder each:
   a stage: `controls/`, `units/`, `marks/`, `reading/` (how the editor names the map's content and
   rules), `rule-lines/` (a rule's lines and slot pickers, which the players' plan also edits),
   `agent/` (the ports an AI agent's tools read the open map and its ground through, and the host
-  that answers the desktop shell's agent calls on the open session); its words are in
-  `i18n/editor/<lang>/`;
+  that answers the desktop shell's agent calls on the open session), `agent-panel/` (the top bar's AI
+  switch and how to connect a client; a browser build says the connection needs the desktop
+  version); its words are in `i18n/editor/<lang>/`;
 - `session/`: the host interface the runtime reads the world through, the inline host, the worker host
   (`session/worker/`) and the last-answer cache;
 - `view/runtime/`: frame loop, game view and the host's cached answers, `view/runtime/world/` a

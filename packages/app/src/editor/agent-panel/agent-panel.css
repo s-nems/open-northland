@@ -1,0 +1,166 @@
+/* The top bar's AI button: a ring while off, a filled green seal and green edge while the connection
+   runs, a red seal when it did not start. The seal's fill tells the states apart, not only colour. */
+.on-hud .editor-agent {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: #fff6de;
+  font: 700 13px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.on-hud .editor-agent:hover,
+.on-hud .editor-agent[aria-expanded="true"] {
+  border-color: #8d7549;
+  background: rgb(0 0 0 / 0.22);
+}
+.on-hud .editor-agent__mark {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #c1baa8;
+  border-radius: 50%;
+}
+.on-hud .editor-agent:is([data-state="on"], [data-state="moved"]) {
+  border-color: var(--wax-ok);
+  background: rgb(111 143 90 / 0.28);
+  color: #e4f0d2;
+}
+.on-hud .editor-agent:is([data-state="on"], [data-state="moved"]) .editor-agent__mark {
+  border-color: #e4f0d2;
+  background: radial-gradient(circle, #9fd37a 0 4px, var(--wax-ok) 5px);
+}
+.on-hud .editor-agent[data-state="failed"] .editor-agent__mark {
+  border-color: #fff6de;
+  background: var(--wax-danger);
+}
+
+.on-hud .editor-popover.editor-agent__panel {
+  display: grid;
+  gap: 10px;
+  width: 460px;
+}
+.on-hud .editor-agent__switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--editor-min-target);
+  color: var(--text-hi);
+  font-weight: 700;
+  cursor: pointer;
+}
+/* A pill whose knob sits right and turns green when on. */
+.on-hud .editor-agent__switch input {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 11px;
+  background: #0006;
+  appearance: none;
+  cursor: pointer;
+}
+.on-hud .editor-agent__switch input::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #c1baa8;
+  content: "";
+}
+.on-hud .editor-agent__switch input:checked {
+  border-color: var(--wax-ok);
+  background: var(--wax-ok);
+}
+.on-hud .editor-agent__switch input:checked::after {
+  left: 20px;
+  background: #f4fbe9;
+}
+.on-hud .editor-agent__switch input:focus-visible {
+  outline: 3px solid #ffe9a8;
+  outline-offset: 2px;
+}
+.on-hud .editor-agent__notice--warning {
+  color: var(--warning);
+}
+.on-hud .editor-agent__live {
+  display: grid;
+  gap: 10px;
+}
+.on-hud .editor-agent__live:empty {
+  display: none;
+}
+.on-hud .editor-agent__heading,
+.on-hud .editor-agent__caption {
+  margin: 0;
+  color: var(--text-hi);
+  font-size: 13px;
+}
+.on-hud .editor-agent__heading {
+  padding-top: 8px;
+  border-top: 1px solid var(--bronze-lo);
+}
+.on-hud .editor-agent__client {
+  display: grid;
+  gap: 4px;
+}
+.on-hud .editor-agent__code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px;
+}
+.on-hud .editor-agent__text {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: #0008;
+  color: var(--text-hi);
+  font:
+    12.5px ui-monospace,
+    Menlo,
+    monospace;
+  /* Wrapped where it must, so the whole line shows; a copy takes the text as written. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+/* Both labels share the cell, so the button keeps its width whichever shows. */
+.on-hud .editor-agent__copy {
+  display: grid;
+  min-height: var(--editor-min-target);
+  padding: 4px 10px;
+}
+.on-hud .editor-agent__copy > span {
+  grid-area: 1 / 1;
+}
+.on-hud .editor-agent__copy .editor-agent__copy-done,
+.on-hud .editor-agent__copy[data-copied] .editor-agent__copy-idle {
+  visibility: hidden;
+}
+.on-hud .editor-agent__copy[data-copied] .editor-agent__copy-done {
+  visibility: visible;
+}
+.on-hud .editor-agent__copy-failed {
+  grid-column: 1 / -1;
+  color: var(--warning);
+}
+.on-hud .editor-agent__copy-failed[hidden],
+.on-hud .editor-agent__notice[hidden] {
+  display: none;
+}
+.on-hud .editor-agent__download {
+  justify-self: start;
+  text-decoration: none;
+}

@@ -1,3 +1,4 @@
+import { agent } from './agent.js';
 import { check } from './check.js';
 import { first } from './first.js';
 import { help } from './help.js';
@@ -26,6 +27,7 @@ export const editorMessages = {
   texts,
   check,
   subMaps,
+  agent,
 } as const;
 
 type Strings<T> = { readonly [K in keyof T]: T[K] extends string ? string : Strings<T[K]> };
@@ -34,6 +36,6 @@ type Strings<T> = { readonly [K in keyof T]: T[K] extends string ? string : Stri
  *  panel, `mapFile` for a map saved to a file and read from one, `first` for the first screen and
  *  "New map", `help` for the help's pages,
  *  then one entry per stage, which opens with the stage's tab label `name`,
- *  and `subMaps` for the sub-maps every stage meets.
+ *  `subMaps` for the sub-maps every stage meets, and `agent` for the top bar's AI agent connection.
  *  Every other language `satisfies` it, so a missing key is a compile error. */
 export type EditorMessages = Strings<typeof editorMessages>;

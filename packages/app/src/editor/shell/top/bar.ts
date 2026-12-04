@@ -11,7 +11,7 @@ import { typedMapName } from '../map-text.js';
 
 /**
  * The top bar: „Moje mapy”, the stage tabs, the map's name as a field with its versions button, the
- * sub-map switch, the save state, „Zagraj”, help and, at its right end, the editor's menu. The way back to the
+ * sub-map switch, the save state, the AI agent switch, „Zagraj”, help and, at its right end, the editor's menu. The way back to the
  * game's menu sits behind „Moje mapy”, help and the menu, never on the bar itself.
  */
 export interface TopBar {
@@ -24,6 +24,8 @@ export interface TopBar {
   readonly scope: HTMLButtonElement;
   /** The save state, which `save-state.ts` fills and answers. */
   readonly save: HTMLButtonElement;
+  /** The AI agent switch, which `agent-panel/panel.ts` fills and answers. */
+  readonly agent: HTMLButtonElement;
   /** „Zagraj”, which `play.ts` answers. */
   readonly play: HTMLButtonElement;
   readonly help: HTMLButtonElement;
@@ -100,6 +102,7 @@ export function createTopBar(
   setHidden(scope, true);
 
   const save = button('editor-top__save editor-save');
+  const agent = button('editor-top__agent editor-agent');
 
   const play = button('on-button on-button--primary on-button--rounded editor-top__play', SHELL_GLYPH.play);
   const playLabel = element('span', '');
@@ -115,7 +118,7 @@ export function createTopBar(
   menu.setAttribute('aria-label', words.menu.open);
   setTip(menu, words.menu.open);
 
-  bar.append(library, tabs, map, scope, save, play, help, menu);
+  bar.append(library, tabs, map, scope, save, agent, play, help, menu);
   return {
     element: bar,
     library,
@@ -123,6 +126,7 @@ export function createTopBar(
     versionsLabel,
     scope,
     save,
+    agent,
     play,
     help,
     menu,

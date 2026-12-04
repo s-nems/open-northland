@@ -4,10 +4,17 @@ export interface EditorAgentReply {
   readonly isError: boolean;
 }
 
-/** Whether the shell's server for an agent runs, and its port; null while it holds none. */
+/** Why a server the player switched on holds no port: every port it tried was taken, or it failed. */
+export type EditorAgentFailure = 'portsTaken' | 'notStarted';
+
+/** The shell's switch for an agent's server, as `packages/desktop` reports it. */
 export interface EditorAgentStatus {
   readonly enabled: boolean;
+  /** The port the server listens on; null while it holds none. */
   readonly port: number | null;
+  /** The port the player's clients were told; a `port` beside it means the address changed. */
+  readonly defaultPort: number;
+  readonly failed?: EditorAgentFailure;
 }
 
 /** `window.desktop.editorAgent`: the shell's local server an AI agent calls the editor's tools through.
@@ -15,6 +22,10 @@ export interface EditorAgentStatus {
 export interface DesktopEditorAgent {
   serve(handler: (name: string, args: unknown) => Promise<EditorAgentReply>): void;
   status(): Promise<EditorAgentStatus>;
+  /** Switches the server on or off, remembered across launches; answers the new status. */
+  setEnabled(on: boolean): Promise<EditorAgentStatus>;
+  /** Calls `listener` with each new status; the answer stops it. */
+  subscribe(listener: (status: EditorAgentStatus) => void): () => void;
 }
 
 /** What answers the agent's calls while a map is open in the editor. */
@@ -33,6 +44,7 @@ const FAILED: EditorAgentReply = {
 
 let host: EditorAgentHost | null = null;
 let served = false;
+const offListeners = new Set<() => void>();
 
 export function desktopEditorAgent(): DesktopEditorAgent | null {
   return typeof window === 'undefined' ? null : (window.desktop?.editorAgent ?? null);
@@ -49,6 +61,24 @@ export function serveEditorAgent(): void {
   if (agent === null || served) return;
   served = true;
   agent.serve(answerEditorAgent);
+  let enabled = false;
+  agent.subscribe((status) => {
+    const switchedOff = enabled && !status.enabled;
+    enabled = status.enabled;
+    if (switchedOff) for (const listener of offListeners) listener();
+  });
+  void agent.status().then((status) => {
+    enabled ||= status.enabled;
+  });
+}
+
+/** Calls `listener` each time the player switches the agent's server off, which ends the agent's
+ *  session on this page; the answer stops it. */
+export function onEditorAgentOff(listener: () => void): () => void {
+  offListeners.add(listener);
+  return () => {
+    offListeners.delete(listener);
+  };
 }
 
 /** `next` answers the agent's calls until the returned function detaches it. */
