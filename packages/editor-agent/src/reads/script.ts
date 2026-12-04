@@ -92,6 +92,19 @@ function fullText(held: Held, reading: RuleReading, own: ReturnType<typeof ownGr
   return lines.join('\n');
 }
 
+/** `held` with each folder's rules together, folders in the order of their first rule and rules in
+ *  their order within it: a ranked query keeps its order inside a folder, whose heading then prints
+ *  once with a count of the rules under it. */
+function byFolder(held: readonly Held[]): readonly Held[] {
+  const folders = new Map<string, Held[]>();
+  for (const entry of held) {
+    const listed = folders.get(entry.folder.id);
+    if (listed === undefined) folders.set(entry.folder.id, [entry]);
+    else listed.push(entry);
+  }
+  return [...folders.values()].flat();
+}
+
 /** `read_script`: rules as labels, sentences, or with their JSON and etag, filtered and paged. */
 export function readScript(ports: AgentPorts, session: AgentSession, args: unknown): ToolReply {
   const parsed = parseArgs(ReadScriptArgs, args, ['filters', 'details']);
@@ -170,8 +183,9 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
   const selected = selectRules(all, reading, filters);
   const likeId = picked.similarTo?.ok ? picked.similarTo.ids[0] : undefined;
   const like = likeId === undefined ? undefined : all.find(({ rule }) => rule.id === likeId);
-  const held =
-    like === undefined ? selected.held : selected.held.filter(({ rule }) => sameShape(rule, like.rule));
+  const held = byFolder(
+    like === undefined ? selected.held : selected.held.filter(({ rule }) => sameShape(rule, like.rule)),
+  );
   const shaped = like === undefined ? all : all.filter(({ rule }) => sameShape(rule, like.rule));
   const siblings = siblingNote(shaped, reading, filters, held.length);
   const notes = [

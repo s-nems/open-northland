@@ -122,6 +122,43 @@ describe('read_script', () => {
     expect(lines.flatMap((line) => /^(main:r\d+) /.exec(line)?.[1] ?? [])).toEqual(['main:r5']);
   });
 
+  it('prints each folder once under a ranked query, its rules in rank order and its count adding up', () => {
+    const script = rulesScript();
+    const win = [{ kind: 'winMatch', seat: 0 }] as const;
+    const best: Rule = { id: 'r6', label: 'Alpha beta', require: 'all', conditions: [], actions: [...win] };
+    const label: Rule = {
+      id: 'r7',
+      label: 'Alpha',
+      require: 'all',
+      conditions: [],
+      actions: [{ kind: 'removeObject', point: 'p1' }],
+    };
+    const sentence: Rule = {
+      id: 'r8',
+      require: 'all',
+      conditions: [],
+      actions: [{ kind: 'sendGroup', group: 'gp200', point: 'p1' }],
+    };
+    const ranked = ScriptDocument.parse({
+      ...script,
+      places: script.places.map((place) => (place.id === 'p1' ? { ...place, label: 'Beta' } : place)),
+      groups: script.groups.map((group) => (group.id === 'gp200' ? { ...group, label: 'Alpha' } : group)),
+      folders: [
+        { id: 'f1', label: 'One', rules: [label] },
+        { id: 'f2', label: 'Two', rules: [best, sentence] },
+      ],
+    });
+    const ports = agentPorts(agentMapPort(agentModel(ranked, { subMaps: false })));
+    const lines = read({ query: 'alpha beta', detail: 'labels' }, ports).text.split('\n');
+    expect(lines.filter((line) => /^(f\d|r\d)/.test(line))).toEqual([
+      'f2 "Two" (2 of 2 rules match)',
+      'r6 [off] "Alpha beta": winMatch',
+      'r8 [off]: sendGroup',
+      'f1 "One" (1 of 1 rules match)',
+      'r7 [off] "Alpha": removeObject',
+    ]);
+  });
+
   it('reads an id in a query as the rules naming it, and offers the nearest rules when none holds all', () => {
     const lines = read({ scope: 'main', query: 'gp200 tribute', detail: 'labels' }).text.split('\n');
     expect(lines[2]).toBe(
