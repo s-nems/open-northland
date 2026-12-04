@@ -6,7 +6,7 @@ import {
   terrainMapToScene,
   terrainWorldBounds,
 } from '@open-northland/render';
-import { adminCommand, type Simulation } from '@open-northland/sim';
+import { adminCommand, components, type Simulation } from '@open-northland/sim';
 import { buildingFootprints } from '../../content/ir/joins.js';
 import { loadIr } from '../../content/ir/load.js';
 import { groundMaterials } from '../../content/map/ground.js';
@@ -17,7 +17,7 @@ import { loadMapObjects, type MapObjectsData } from '../../content/object-gfx/ob
 import { diag, hashTraceFor, setDiagGameSession } from '../../diag/index.js';
 import type { MissionBriefSource } from '../../game/map/mission-brief.js';
 import { matchIsContested } from '../../game/match/participants.js';
-import { applySessionRuleOverrides } from '../../game/match/session-rules.js';
+import { applySessionRuleOverrides, customRulesSetup } from '../../game/match/session-rules.js';
 import { sceneSession } from '../../game/match/session-url.js';
 import { ownerPlayerOf } from '../../game/snapshot/index.js';
 import { messages, sceneCopy, scenePages, sceneStrings } from '../../i18n/index.js';
@@ -153,7 +153,13 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
   });
   // The session rule flags override the scene's own rules: a named divergence from the headless twin,
   // requested by the human watching it. A restored world keeps the saved rules instead.
-  if (stagedSave === null) applySessionRuleOverrides(sim, session.rules);
+  if (stagedSave === null) {
+    applySessionRuleOverrides(sim, session.rules);
+    // A scene has placed its units already; the custom rules reach only what comes after.
+    const machineSeats = sceneMachineSeats(sim);
+    const custom = customRulesSetup(session.rules, machineSeats);
+    if (custom !== null) sim.enqueueSetup(custom);
+  }
   await boot.begin('sprites');
   // Goods are global sandbox content, not scene-local data.
   const pack = presentationPack(params);
@@ -292,4 +298,13 @@ function sceneBriefSource(scene: SceneDefinition): MissionBriefSource {
     },
     skirmishGoal: matchIsContested(scene.participants ?? []) ? messages().hud.skirmishGoal : null,
   };
+}
+
+/** The seats a scene stood up as machine players, whose units the custom AI rules cover. */
+function sceneMachineSeats(sim: Simulation): number[] {
+  const seats: number[] = [];
+  for (let player = 0; player < components.MAX_PLAYERS; player++) {
+    if (components.isMachinePlayer(sim.world, player)) seats.push(player);
+  }
+  return seats;
 }

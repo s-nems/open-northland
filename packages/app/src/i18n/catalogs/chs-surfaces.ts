@@ -198,18 +198,69 @@ export const chsSurfaces = {
         on: '开启',
         off: '关闭',
       },
+      custom: {
+        aiDamage: {
+          label: 'AI单位伤害',
+          detail: '电脑玩家和地图AI的单位造成的伤害。',
+        },
+        playerDamage: {
+          label: '玩家单位伤害',
+          detail: '人类玩家的单位造成的伤害。',
+        },
+        buildingCost: {
+          label: '建造成本',
+          detail: '成倍提高每座建筑所需的材料。',
+          factor: '×{factor}',
+        },
+        buildingHitpoints: {
+          label: '建筑耐久',
+          detail: '每座建筑的耐久值。',
+        },
+        aiHitpoints: {
+          label: 'AI单位耐久',
+          detail: '电脑玩家和地图AI的单位的生命值。',
+        },
+        playerHitpoints: {
+          label: '玩家单位耐久',
+          detail: '人类玩家的单位的生命值。',
+        },
+        needsRate: {
+          label: '需求增长速度',
+          detail: '居民饥饿、疲劳及产生其他需求的速度。',
+        },
+        workSlowdown: {
+          label: '工作减速',
+          detail: '每项工作所需时间按此倍数延长。',
+          factor: '×{factor}',
+        },
+        populationLimit: {
+          label: '人口上限',
+          detail: '每位玩家最多可拥有的居民数。',
+          off: '无',
+        },
+        learningSlowdown: {
+          label: '职业学习减速',
+          detail: '学会一门职业所需的经验按此倍数增加。',
+          factor: '×{factor}',
+        },
+        percent: '{percent}%',
+      },
       advanced: {
         label: '高级',
         title: '高级设置',
         standard: '标准',
         changed: '已更改',
         rulesGroup: '游戏规则',
+        settlersGroup: '居民',
+        economyGroup: '经济',
+        combatGroup: '战斗',
         resourcesGroup: '资源',
         worldGroup: '世界',
         reset: '恢复默认',
         done: '完成',
         close: '关闭',
         hostOnly: '这些设置只能由房间创建者更改。',
+        more: '另有 {count} 项',
       },
       peace: {
         label: '和平时间',

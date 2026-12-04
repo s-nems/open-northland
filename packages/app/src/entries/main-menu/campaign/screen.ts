@@ -192,6 +192,8 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
   const rules = readCampaignRules(storage);
   const rulesCard = lobbyOptionsCard(rules, false, {
     entryOnly: true,
+    // The campaigns play the standard game's custom rules.
+    offersCustomRules: false,
     standardOreYield: () => CAMPAIGN_ORE_YIELD,
     onChange: () => rememberCampaignRules(storage, rules),
   });

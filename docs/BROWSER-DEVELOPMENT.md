@@ -37,9 +37,14 @@ Common options:
 | `weathermode=map\|variable\|winter\|off` | Match weather; default `map` |
 | `daynight=map\|on\|off` | Match day and night cycle; default `map` |
 | `peace=30\|45\|60\|75\|90\|120\|180` | Minutes of peace from the match start among the human, idle and lobby computer seats; default none |
-| `storage=2\|3\|5` | Multiply the headquarters' and storehouses' slots; default the content's sizes |
-| `basicyield=2\|3\|5`, `oreyield=2\|3\|5` | Multiply the stock of the map-placed wood, mushrooms, clay and stone, or iron and gold; default the authored stock |
+| `storage=2\|3\|5\|10` | Multiply the headquarters' and storehouses' slots; default the content's sizes |
+| `basicyield=2\|3\|5\|10`, `oreyield=2\|3\|5\|10` | Multiply the stock of the map-placed wood, mushrooms, clay and stone, or iron and gold; default the authored stock |
 | `papers=on\|off` | `off` bans papers for every player but a starting headquarters paper; default on |
+| `aidamage=<pct>`, `playerdamage=<pct>` | Damage of the computer and map AI seats' units, or of everyone else's, 10 to 300 in steps of 10; default 100 |
+| `aihp=<pct>`, `playerhp=<pct>`, `buildinghp=<pct>` | Hitpoints of those units or of every building, 10 to 500 in steps of 10; default 100 |
+| `needsrate=<pct>` | How fast needs run down, 10 to 300 in steps of 10; default 100 |
+| `buildcost=2\|3\|5\|10`, `workslowdown=2\|3\|5`, `learnslowdown=2\|3\|5\|10` | Multiply building materials, work time or the experience a profession needs; default 1 |
+| `poplimit=<n>` | The most settlers a player may hold, 10 to 9999; default none |
 | `weather=rain\|snow\|sand\|clear[:percent]` | View-only weather; default intensity 30; leaves simulation weather unchanged |
 | `weather=ambient[:percent]` | Hold the game's weather; 100 is light, 300 is a storm |
 | `tint=<palette index>` | Hold a view-only map tint |

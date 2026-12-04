@@ -1,6 +1,8 @@
 import { MAX_VERSION_LABEL_CHARS } from '@open-northland/data';
 import {
+  CUSTOM_RULE_CHOICES as LOCKSTEP_CUSTOM_RULE_CHOICES,
   PEACE_MINUTES as LOCKSTEP_PEACE_MINUTES,
+  POPULATION_LIMIT_RANGE as LOCKSTEP_POPULATION_LIMIT_RANGE,
   RESOURCE_YIELD_FACTORS as LOCKSTEP_RESOURCE_YIELD_FACTORS,
   STORAGE_CAPACITY_FACTORS as LOCKSTEP_STORAGE_CAPACITY_FACTORS,
 } from '@open-northland/lockstep';
@@ -13,11 +15,13 @@ import {
 } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import {
+  CUSTOM_RULE_CHOICES,
   ENVELOPE_VERSION,
   FOG_MODES,
   MAX_MAP_VERSION_LABEL_LENGTH,
   MAX_SEATS,
   PEACE_MINUTES,
+  POPULATION_LIMIT_RANGE,
   RESOURCE_YIELD_FACTORS,
   STORAGE_CAPACITY_FACTORS,
   SYNC_DOMAINS,
@@ -34,10 +38,12 @@ it('carries the same tick rate, seat count, envelope version, digest domains and
   expect([...FOG_MODES].sort()).toEqual(Object.values(FOG_MODE).sort());
 });
 
-it("carries the lobby descriptor's peace lengths, storage factors and yield factors", () => {
+it("carries the lobby descriptor's peace lengths, storage, yield and custom rule choices", () => {
   expect(PEACE_MINUTES).toEqual(LOCKSTEP_PEACE_MINUTES);
   expect(STORAGE_CAPACITY_FACTORS).toEqual(LOCKSTEP_STORAGE_CAPACITY_FACTORS);
   expect(RESOURCE_YIELD_FACTORS).toEqual(LOCKSTEP_RESOURCE_YIELD_FACTORS);
+  expect(CUSTOM_RULE_CHOICES).toEqual(LOCKSTEP_CUSTOM_RULE_CHOICES);
+  expect(POPULATION_LIMIT_RANGE).toEqual(LOCKSTEP_POPULATION_LIMIT_RANGE);
 });
 
 it("caps a room's map version label as the map format caps it", () => {

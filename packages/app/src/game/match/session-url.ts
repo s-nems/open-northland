@@ -1,6 +1,7 @@
 import { isCivilizationTribe, type MapsIndexPlayerSlot, SubMapId } from '@open-northland/data';
 import {
   type ComputerDifficulty,
+  CUSTOM_RULE_NAMES,
   DEFAULT_LOCAL_PLAYER,
   type GameSession,
   type LocalSeat,
@@ -22,7 +23,7 @@ import {
 } from '../../view/address/params.js';
 import { fogModeName } from '../fog.js';
 import { playerColour } from '../map/roster.js';
-import { RESOURCE_YIELD_PARAMS, sessionRuleOverrides } from './session-rules.js';
+import { CUSTOM_RULE_PARAMS, RESOURCE_YIELD_PARAMS, sessionRuleOverrides } from './session-rules.js';
 
 /**
  * The URL adapter for a session: a `?map=` or `?scene=` search parses into a {@link GameSession}, and
@@ -203,6 +204,10 @@ export function writeSessionRuleParams(params: URLSearchParams, rules: SessionRu
   for (const rule of ['basicYield', 'oreYield'] as const) {
     const factor = rules[rule];
     if (factor !== null) params.set(RESOURCE_YIELD_PARAMS[rule], String(factor));
+  }
+  for (const rule of CUSTOM_RULE_NAMES) {
+    const value = rules[rule];
+    if (value !== null) params.set(CUSTOM_RULE_PARAMS[rule], String(value));
   }
 }
 

@@ -199,18 +199,69 @@ export const plSurfaces = {
         on: 'Włączone',
         off: 'Wyłączone',
       },
+      custom: {
+        aiDamage: {
+          label: 'Obrażenia jednostek AI',
+          detail: 'Obrażenia zadawane przez jednostki graczy komputerowych i AI mapy.',
+        },
+        playerDamage: {
+          label: 'Obrażenia jednostek graczy',
+          detail: 'Obrażenia zadawane przez jednostki graczy-ludzi.',
+        },
+        buildingCost: {
+          label: 'Koszt budowy',
+          detail: 'Mnoży materiały potrzebne do postawienia każdego budynku.',
+          factor: '×{factor}',
+        },
+        buildingHitpoints: {
+          label: 'Wytrzymałość budynków',
+          detail: 'Punkty wytrzymałości każdego budynku.',
+        },
+        aiHitpoints: {
+          label: 'Wytrzymałość jednostek AI',
+          detail: 'Punkty życia jednostek graczy komputerowych i AI mapy.',
+        },
+        playerHitpoints: {
+          label: 'Wytrzymałość jednostek graczy',
+          detail: 'Punkty życia jednostek graczy-ludzi.',
+        },
+        needsRate: {
+          label: 'Tempo spadku potrzeb',
+          detail: 'Jak szybko osadnicy głodnieją, męczą się i odczuwają pozostałe potrzeby.',
+        },
+        workSlowdown: {
+          label: 'Spowolnienie pracy',
+          detail: 'Każda praca trwa tyle razy dłużej.',
+          factor: '×{factor}',
+        },
+        populationLimit: {
+          label: 'Limit ludności',
+          detail: 'Najwięcej osadników, ilu może mieć każdy gracz.',
+          off: 'Brak',
+        },
+        learningSlowdown: {
+          label: 'Spowolnienie nauki zawodów',
+          detail: 'Nauka zawodu wymaga tyle razy więcej doświadczenia.',
+          factor: '×{factor}',
+        },
+        percent: '{percent}%',
+      },
       advanced: {
         label: 'Zaawansowane',
         title: 'Ustawienia zaawansowane',
         standard: 'Standardowe',
         changed: 'Zmienione',
         rulesGroup: 'Zasady gry',
+        settlersGroup: 'Osadnicy',
+        economyGroup: 'Gospodarka',
+        combatGroup: 'Walka',
         resourcesGroup: 'Surowce',
         worldGroup: 'Świat',
         reset: 'Przywróć domyślne',
         done: 'Gotowe',
         close: 'Zamknij',
         hostOnly: 'Te ustawienia zmienia twórca pokoju.',
+        more: 'i jeszcze {count}',
       },
       peace: {
         label: 'Czas pokoju',

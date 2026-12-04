@@ -1,7 +1,8 @@
 import { components } from '@open-northland/sim';
+import { type CustomSessionRules, parseCustomRules, STANDARD_CUSTOM_RULES } from './custom-rules.js';
 import { type InitialSaveIdentity, parseInitialSaveIdentity } from './initial-save.js';
 
-const { COMPUTER_DIFFICULTIES, isValidPlayer, isFogMode } = components;
+const { COMPUTER_DIFFICULTIES, isValidPlayer, isFogMode, MAX_STORAGE_CAPACITY_FACTOR } = components;
 
 /** How hard a computer seat plays; the sim's own difficulty ids. */
 export type ComputerDifficulty = (typeof COMPUTER_DIFFICULTIES)[number];
@@ -68,17 +69,21 @@ export const PEACE_MINUTES = [30, 45, 60, 75, 90, 120, 180] as const;
 export type PeaceMinutes = (typeof PEACE_MINUTES)[number];
 
 /** The storage capacity factors a session may choose beyond the content's own sizes (`setStorageCapacity`). */
-export const STORAGE_CAPACITY_FACTORS = [2, 3, 5] as const;
+export const STORAGE_CAPACITY_FACTORS = [2, 3, 5, MAX_STORAGE_CAPACITY_FACTOR] as const;
 
 export type StorageCapacityFactor = (typeof STORAGE_CAPACITY_FACTORS)[number];
 
+/** The largest factor a session may multiply the stock of map-placed resources by. */
+const MAX_RESOURCE_YIELD_FACTOR = 10;
+
 /** The factors a session may multiply the stock of map-placed resources by, beyond their authored amounts. */
-export const RESOURCE_YIELD_FACTORS = [2, 3, 5] as const;
+export const RESOURCE_YIELD_FACTORS = [2, 3, 5, MAX_RESOURCE_YIELD_FACTOR] as const;
 
 export type ResourceYieldFactor = (typeof RESOURCE_YIELD_FACTORS)[number];
 
-/** The world rules the session overrides; null keeps whatever the world set for itself. */
-export interface SessionRules {
+/** The world rules the session overrides; null keeps whatever the world set for itself, and for a custom
+ *  rule plays the standard game. */
+export interface SessionRules extends CustomSessionRules {
   /** A `FOG_MODE` id. */
   readonly fog: number | null;
   /** Sets `ProgressionRules.professionProgressionEnabled`, which defines its reach. */
@@ -117,6 +122,7 @@ export const NO_RULE_OVERRIDES: SessionRules = Object.freeze({
   basicYield: null,
   oreYield: null,
   papers: null,
+  ...STANDARD_CUSTOM_RULES,
 });
 
 /**
@@ -297,6 +303,7 @@ function parseRules(value: unknown): SessionRules {
     basicYield: parseResourceYield(raw.basicYield, 'basicYield'),
     oreYield: parseResourceYield(raw.oreYield, 'oreYield'),
     papers: nullableBoolean(raw.papers, 'rules.papers'),
+    ...parseCustomRules(raw),
   };
 }
 

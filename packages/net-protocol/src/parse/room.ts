@@ -1,5 +1,7 @@
 import type {
   ComputerDifficulty,
+  CustomRuleName,
+  CustomSessionRules,
   DayNightMode,
   PeaceMinutes,
   ResourceYieldFactor,
@@ -10,6 +12,7 @@ import type {
   WeatherMode,
 } from '@open-northland/lockstep';
 import {
+  CUSTOM_RULE_CHOICES,
   FOG_MODES,
   MAX_LOADING_PROGRESS,
   MAX_MAP_VERSION_LABEL_LENGTH,
@@ -23,6 +26,7 @@ import {
   MAX_TRIBE_ID,
   MAX_WORLD_ID_LENGTH,
   PEACE_MINUTES,
+  POPULATION_LIMIT_RANGE,
   RESOURCE_YIELD_FACTORS,
   STORAGE_CAPACITY_FACTORS,
 } from '../limits.js';
@@ -194,7 +198,37 @@ function parseSessionRules(value: unknown, at: string): SessionRules {
     basicYield: raw.basicYield === null ? null : parseResourceYield(raw.basicYield, `${at}.basicYield`),
     oreYield: raw.oreYield === null ? null : parseResourceYield(raw.oreYield, `${at}.oreYield`),
     papers: raw.papers === null ? null : asBoolean(raw.papers, `${at}.papers`),
+    ...parseCustomRules(raw, at),
   };
+}
+
+function parseCustomRules(raw: Record<string, unknown>, at: string): CustomSessionRules {
+  const read = <K extends CustomRuleName>(rule: K): CustomSessionRules[K] => {
+    const value = raw[rule];
+    if (!offersCustomRule(rule, value)) throw new Error(`${at}.${rule}: ${String(value)} is not offered`);
+    return value;
+  };
+  return {
+    aiDamage: read('aiDamage'),
+    playerDamage: read('playerDamage'),
+    buildingCost: read('buildingCost'),
+    buildingHitpoints: read('buildingHitpoints'),
+    aiHitpoints: read('aiHitpoints'),
+    playerHitpoints: read('playerHitpoints'),
+    needsRate: read('needsRate'),
+    workSlowdown: read('workSlowdown'),
+    populationLimit: read('populationLimit'),
+    learningSlowdown: read('learningSlowdown'),
+  };
+}
+
+/** Null, the standard game, or a value the session descriptor offers for `rule`. */
+function offersCustomRule<K extends CustomRuleName>(rule: K, value: unknown): value is CustomSessionRules[K] {
+  if (value === null) return true;
+  if (typeof value !== 'number' || !Number.isInteger(value)) return false;
+  if (rule === 'populationLimit')
+    return value >= POPULATION_LIMIT_RANGE.least && value <= POPULATION_LIMIT_RANGE.most;
+  return CUSTOM_RULE_CHOICES[rule as Exclude<CustomRuleName, 'populationLimit'>].includes(value);
 }
 
 function parseResourceYield(value: unknown, at: string): ResourceYieldFactor {

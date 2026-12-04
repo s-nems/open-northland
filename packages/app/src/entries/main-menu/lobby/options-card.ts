@@ -1,7 +1,11 @@
-import type { ResourceYieldFactor } from '@open-northland/lockstep';
+import {
+  CUSTOM_RULE_NAMES,
+  type CustomSessionRules,
+  type ResourceYieldFactor,
+} from '@open-northland/lockstep';
 import { fogModeName, LOBBY_FOG_MODES } from '../../../game/fog.js';
 import { messages } from '../../../i18n/index.js';
-import { gameRuleControls } from '../lobby-controls/rules.js';
+import { type GameRules, gameRuleControls } from '../lobby-controls/rules.js';
 import { type LobbyOptions, lobbyRules } from './model.js';
 
 export interface LobbyOptionsCardExtras {
@@ -14,6 +18,8 @@ export interface LobbyOptionsCardExtras {
   /** Shows only an entry named after the settings, whose window holds every rule, for a screen with no
    *  room for the card. */
   readonly entryOnly?: boolean;
+  /** False leaves the host's custom rules out, for games that play them standard. */
+  readonly offersCustomRules?: boolean;
 }
 
 /**
@@ -59,6 +65,7 @@ export function lobbyOptionsCard(
     oreYield: lobby.oreYield,
     ...(extras.standardOreYield === undefined ? {} : { standardOreYield: extras.standardOreYield }),
     ...(multiplayerMap ? { peace: lobby.peace } : {}),
+    ...(extras.offersCustomRules === false ? {} : { custom: lobby.custom }),
     advanced: entryOnly
       ? { ...lobby.advanced, label: lobby.settingsTitle, title: lobby.settingsTitle }
       : lobby.advanced,
@@ -78,6 +85,7 @@ export function lobbyOptionsCard(
       if (change.basicYield !== undefined) options.basicYield = change.basicYield;
       if (change.oreYield !== undefined) options.oreYield = change.oreYield;
       if (change.papers != null) options.papers = change.papers;
+      options.custom = { ...options.custom, ...customRulesOf(change) };
       paint();
       extras.onChange?.();
     },
@@ -90,4 +98,11 @@ export function lobbyOptionsCard(
     card.append(title, ...(extras.modePanel == null ? [] : [extras.modePanel]), ...controls.basicElements);
   card.append(...controls.advancedElements);
   return { element: card, paint, dispose: controls.dispose };
+}
+
+/** The custom rules a change names. */
+function customRulesOf(change: Partial<GameRules>): Partial<CustomSessionRules> {
+  return Object.fromEntries(
+    CUSTOM_RULE_NAMES.flatMap((rule) => (rule in change ? [[rule, change[rule]]] : [])),
+  );
 }

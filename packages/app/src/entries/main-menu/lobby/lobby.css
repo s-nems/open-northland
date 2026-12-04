@@ -690,6 +690,60 @@
   opacity: 0.4;
 }
 
+/* Reset and Done stay in view under a window that scrolls its many rules. */
+.main-menu__advanced-actions {
+  position: sticky;
+  bottom: 0;
+  padding-top: calc(var(--u) * 16);
+  background: inherit;
+}
+
+/* A percent rule's slider (lobby-controls/number-rules.ts) in the game settings' slider look, narrowed to
+ * sit beside a rule's name and detail. */
+.main-menu__advanced .main-menu__rule-slider {
+  flex: none;
+  width: calc(var(--u) * 300);
+  min-height: calc(var(--u) * 36);
+}
+
+.main-menu__advanced .main-menu__rule-slider .main-menu__settings-value {
+  width: calc(var(--u) * 64);
+  font-size: calc(var(--u) * 20);
+}
+
+/* The population limit: a switch and, while it is on, the number beside it. */
+.main-menu__rule-limit {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+}
+
+.main-menu__rule-limit .main-menu__toggle {
+  order: 0;
+}
+
+.main-menu__rule-number {
+  box-sizing: border-box;
+  width: calc(var(--u) * 110);
+  padding: calc(var(--u) * 6) calc(var(--u) * 10);
+  border: 1px solid rgb(var(--accent-rgb) / 0.4);
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.25);
+  font: 500 calc(var(--u) * 20) / 1.2 var(--font-body);
+  color: var(--text-body);
+  text-align: right;
+}
+
+.main-menu__rule-number:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.main-menu__rule-number[hidden] {
+  display: none;
+}
+
 /* A viewer who cannot change the rules reads each one's choice as text in place of its control
  * (lobby-controls/rules.ts); a rule the standard game plays otherwise stands out. */
 .main-menu__rule-value {
@@ -711,6 +765,8 @@
 .is-readonly .main-menu__toggle,
 .is-readonly .main-menu__seg,
 .is-readonly .main-menu__dropdown,
+.is-readonly .main-menu__rule-slider,
+.is-readonly .main-menu__rule-limit,
 .is-readonly .main-menu__rule-note {
   display: none;
 }

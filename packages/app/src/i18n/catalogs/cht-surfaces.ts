@@ -198,18 +198,69 @@ export const chtSurfaces = {
         on: '啟用',
         off: '停用',
       },
+      custom: {
+        aiDamage: {
+          label: 'AI單位傷害',
+          detail: '電腦玩家和地圖AI的單位造成的傷害。',
+        },
+        playerDamage: {
+          label: '玩家單位傷害',
+          detail: '人類玩家的單位造成的傷害。',
+        },
+        buildingCost: {
+          label: '建造成本',
+          detail: '成倍提高每座建築所需的材料。',
+          factor: '×{factor}',
+        },
+        buildingHitpoints: {
+          label: '建築耐久',
+          detail: '每座建築的耐久值。',
+        },
+        aiHitpoints: {
+          label: 'AI單位耐久',
+          detail: '電腦玩家和地圖AI的單位的生命值。',
+        },
+        playerHitpoints: {
+          label: '玩家單位耐久',
+          detail: '人類玩家的單位的生命值。',
+        },
+        needsRate: {
+          label: '需求增長速度',
+          detail: '居民飢餓、疲勞及產生其他需求的速度。',
+        },
+        workSlowdown: {
+          label: '工作減速',
+          detail: '每項工作所需時間按此倍數延長。',
+          factor: '×{factor}',
+        },
+        populationLimit: {
+          label: '人口上限',
+          detail: '每位玩家最多可擁有的居民數。',
+          off: '無',
+        },
+        learningSlowdown: {
+          label: '職業學習減速',
+          detail: '學會一門職業所需的經驗按此倍數增加。',
+          factor: '×{factor}',
+        },
+        percent: '{percent}%',
+      },
       advanced: {
         label: '進階',
         title: '進階設定',
         standard: '標準',
         changed: '已變更',
         rulesGroup: '遊戲規則',
+        settlersGroup: '居民',
+        economyGroup: '經濟',
+        combatGroup: '戰鬥',
         resourcesGroup: '資源',
         worldGroup: '世界',
         reset: '恢復預設值',
         done: '完成',
         close: '關閉',
         hostOnly: '這些設定只能由房間建立者變更。',
+        more: '另有 {count} 項',
       },
       peace: {
         label: '和平時間',

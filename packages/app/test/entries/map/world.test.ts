@@ -41,6 +41,10 @@ const STARTING_PAPERS = [
   { player: 0, kind: 3, param: HEADQUARTERS },
 ];
 
+/** Custom rules a session sets: AI units at 250 percent hitpoints and a population limit. */
+const AI_HITPOINTS_PCT = 250;
+const POPULATION_LIMIT = 120;
+
 describe('buildMapWorld', () => {
   it.each([null, FOG_MODE.OFF, FOG_MODE.RECON_FOG_OF_WAR])(
     'starts enabled scripts under classic fog unless overridden (%s)',
@@ -228,6 +232,28 @@ describe('buildMapWorld', () => {
     expect(sim.assistantUpgradesTools(1)).toBe(false);
   });
 
+  it('sets the custom rules before the map places its units, the machine seats under the AI rules', () => {
+    const { Building, CustomRules, Settler } = components;
+    const { sim } = buildMapWorld({
+      ...NO_SESSION_FLAGS,
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
+      ir: AUTHORED_IR,
+      machineSeats: [2],
+      aiHitpoints: AI_HITPOINTS_PCT,
+      populationLimit: POPULATION_LIMIT,
+    });
+    // Setup commands apply in order within a tick, so a carrier minted before every placed unit was
+    // there when each of them was placed.
+    const carrier = sim.world.lowestEntityWith(CustomRules);
+    const placed = [...sim.world.query(Building), ...sim.world.query(Settler)];
+    expect(placed.length).toBeGreaterThan(0);
+    expect(placed.every((entity) => carrier !== null && carrier < entity)).toBe(true);
+    expect(components.unitHitpointsPct(sim.world, 2)).toBe(AI_HITPOINTS_PCT);
+    expect(components.unitHitpointsPct(sim.world, 0)).toBe(components.STANDARD_RULE_PCT);
+    expect(components.populationLimit(sim.world)).toBe(POPULATION_LIMIT);
+  });
+
   it("leaves the world's own rules alone when no flag is set", () => {
     const { sim } = buildMapWorld({
       ...NO_SESSION_FLAGS,
@@ -238,6 +264,8 @@ describe('buildMapWorld', () => {
     expect(sim.fogMode()).toBe(FOG_MODE.OFF);
     expect(sim.professionProgressionEnabled()).toBe(true);
     expect(sim.assistantGrants(0)).toEqual([]);
+    // A standard game sets no custom rule at all.
+    expect(sim.world.lowestEntityWith(components.CustomRules)).toBeNull();
   });
 
   it("seeds the sim's diplomacy table from the script rows before the placement tick", () => {

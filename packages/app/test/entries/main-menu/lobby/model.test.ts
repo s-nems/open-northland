@@ -1,4 +1,5 @@
 import { MAP_TYPE, type MapsIndexPlayerSlot, WEREWOLF_TRIBE } from '@open-northland/data';
+import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
 import { describe, expect, it } from 'vitest';
 import {
   initialLobbyOptions,
@@ -116,6 +117,7 @@ describe('initialLobbyOptions', () => {
       basicYield: null,
       oreYield: null,
       papers: true,
+      custom: STANDARD_CUSTOM_RULES,
     });
     expect(
       initialLobbyOptions(
@@ -136,6 +138,7 @@ describe('initialLobbyOptions', () => {
       basicYield: null,
       oreYield: null,
       papers: false,
+      custom: STANDARD_CUSTOM_RULES,
     });
     expect(initialLobbyOptions(new URLSearchParams('weathermode=bogus'), true).weather).toBe('map');
     // The revealed map is a debug-menu pick, never a lobby one.
@@ -180,6 +183,7 @@ const OPTIONS = {
   basicYield: null,
   oreYield: null,
   papers: true,
+  custom: STANDARD_CUSTOM_RULES,
 } as const;
 
 /** The offered seats the launched session declares as AI, which is what `?computer=` carries. */
@@ -396,6 +400,7 @@ describe('lobbyStartEntry', () => {
           basicYield: null,
           oreYield: null,
           papers: false,
+          custom: STANDARD_CUSTOM_RULES,
         },
         SEED,
       ),

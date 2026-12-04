@@ -1,3 +1,4 @@
+import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
 import { describe, expect, it } from 'vitest';
 import { campaignMissionQuery } from '../../../../src/campaign/launch.js';
 import {
@@ -25,6 +26,15 @@ describe('the campaign rules', () => {
     };
     rememberCampaignRules(storage, chosen);
     expect(lobbyRules(readCampaignRules(storage))).toEqual(lobbyRules(chosen));
+  });
+
+  it('play the standard game in every custom rule, whatever the stored choice names', () => {
+    const storage = memoryStorage();
+    rememberCampaignRules(storage, {
+      ...readCampaignRules(storage),
+      custom: { ...STANDARD_CUSTOM_RULES, aiDamage: 200, populationLimit: 50 },
+    });
+    expect(readCampaignRules(storage).custom).toEqual(STANDARD_CUSTOM_RULES);
   });
 
   it('launch a mission under them', () => {

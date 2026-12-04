@@ -12,13 +12,17 @@ export function isMapMode(value: string): value is MapModeName {
 }
 
 /** A choice is requested when it differs from the last one requested, so a change the room has not
- *  acknowledged yet can still be taken back. */
-export function ruleChoiceState<T>(choices: readonly T[], change: (value: T) => void) {
+ *  acknowledged yet can still be taken back. `choices` lists the values offered, or tells one apart. */
+export function ruleChoiceState<T>(
+  choices: readonly T[] | ((value: T) => boolean),
+  change: (value: T) => void,
+) {
+  const offered = typeof choices === 'function' ? choices : (value: T) => choices.includes(value);
   let current: T | undefined;
   let requested: T | undefined;
   let disabled = true;
   const claim = (value: T): boolean => {
-    if (disabled || !choices.includes(value) || value === requested) return false;
+    if (disabled || !offered(value) || value === requested) return false;
     requested = value;
     return true;
   };

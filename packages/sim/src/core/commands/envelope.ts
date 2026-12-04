@@ -156,6 +156,7 @@ export const COMMAND_ISSUER: {
   placeSignpost: 'seat',
   setAlliedVision: 'trusted',
   setStorageCapacity: 'trusted',
+  setCustomRules: 'trusted',
   setPapersEnabled: 'trusted',
   setBioGroundWaived: 'trusted',
   setAssistantCounter: 'seat',

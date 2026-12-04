@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CUSTOM_RULE_CHOICES,
+  CUSTOM_RULE_NAMES,
   DAY_NIGHT_MODES,
   type GameSession,
   humanSeatsOf,
@@ -8,6 +10,7 @@ import {
   NO_RULE_OVERRIDES,
   orderedSeats,
   PEACE_MINUTES,
+  POPULATION_LIMIT_RANGE,
   parseGameSession,
   RESOURCE_YIELD_FACTORS,
   STORAGE_CAPACITY_FACTORS,
@@ -195,6 +198,29 @@ describe('game session descriptor', () => {
       expect(() => parseGameSession({ ...session(), rules })).toThrow(new RegExp(`rules.${field}`));
     },
   );
+
+  it('reads every custom rule at its offered values and null, and refuses a value off its steps', () => {
+    for (const rule of CUSTOM_RULE_NAMES) {
+      const offered = rule === 'populationLimit' ? [POPULATION_LIMIT_RANGE.most] : CUSTOM_RULE_CHOICES[rule];
+      for (const value of [...offered, null]) {
+        expect(roundTrip(session({ rules: { ...session().rules, [rule]: value } })).rules[rule]).toBe(value);
+      }
+      const { [rule]: _rule, ...rules } = session().rules;
+      expect(() => parseGameSession({ ...session(), rules })).toThrow(new RegExp(`rules.${rule}`));
+    }
+    // The standard game is null, never its own number; a percent keeps to its steps.
+    for (const [rule, value] of [
+      ['aiDamage', 100],
+      ['playerHitpoints', 105],
+      ['needsRate', 310],
+      ['buildingCost', 4],
+      ['populationLimit', POPULATION_LIMIT_RANGE.least - 1],
+    ] as const) {
+      expect(() => parseGameSession({ ...session(), rules: { ...session().rules, [rule]: value } })).toThrow(
+        new RegExp(`rules.${rule}`),
+      );
+    }
+  });
 
   it('reads the roster the way the entry consumes it', () => {
     const colourOf = seatColourOf(session());

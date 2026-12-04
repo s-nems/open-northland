@@ -6,6 +6,7 @@ import type {
   TerrainEntities,
   TerrainMapFile,
 } from '@open-northland/data';
+import { customRulesPatch } from '@open-northland/lockstep';
 import {
   components,
   type Entity,
@@ -184,13 +185,20 @@ function runWorld(
   terrain: TerrainMap | null,
 ): { sim: Simulation; kind: MapWorldKind } {
   const { ir, seed, content } = options;
+  // The machine seats' units take the AI rules; set before the placements, which stamp them.
+  const customRules = customRulesPatch(options, options.machineSeats);
+  const custom = customRules === null ? {} : { customRules };
   if (terrain === null) {
-    const demo = { ...content, ...(options.demoOwner !== undefined ? { owner: options.demoOwner } : {}) };
+    const demo = {
+      ...content,
+      ...(options.demoOwner !== undefined ? { owner: options.demoOwner } : {}),
+      ...custom,
+    };
     return { sim: runDemoWorld(seed, PLACEMENT_DRAIN_TICKS, demo), kind: 'demo' };
   }
   const rows = options.diplomacy ?? options.script?.diplomacy ?? [];
   const roster = (options.playerRoster ?? []).map((row) => row.player);
-  const script = { ...options.script, diplomacy: withNeutralRosterPairs(roster, rows) };
+  const script = { ...options.script, diplomacy: withNeutralRosterPairs(roster, rows), ...custom };
   if (options.entities !== undefined && ir !== null) {
     const authored = runAuthoredMap(
       seed,

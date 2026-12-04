@@ -13,6 +13,7 @@ import {
   ASSISTANT_COUNTER_KINDS,
   ASSISTANT_GRANT_GROUPS,
 } from '../../components/assistant.js';
+import { CUSTOM_RULE_NUMBERS, type CustomRuleNumber } from '../../components/custom-rules.js';
 import { HOUSE_RECORD_NAME_MAX_CHARS } from '../../components/economy/infrastructure.js';
 import { MISC_EQUIP_SLOTS } from '../../components/equipment.js';
 import { MAX_MATCH_GOALS, type MatchGoal } from '../../components/match.js';
@@ -398,6 +399,16 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
   placeSignpost: { required: { entity: 'integer', ...NODE }, optional: QUEUED },
   setAlliedVision: { required: { enabled: 'boolean' } },
   setStorageCapacity: { required: { factor: 'integer' } },
+  setCustomRules: {
+    required: {},
+    optional: {
+      ...(Object.fromEntries(CUSTOM_RULE_NUMBERS.map((rule) => [rule, 'integer' as const])) as Record<
+        CustomRuleNumber,
+        'integer'
+      >),
+      aiSeats: { arrayOf: 'integer', maxLength: MAX_PLAYERS },
+    },
+  },
   setPapersEnabled: { required: { enabled: 'boolean' } },
   setAssistantCounter: {
     required: {

@@ -85,7 +85,7 @@ describe('the resource richness rules', () => {
     const wished = (oreYield: number) => mapOreYield({ oreYield });
     expect([undefined, {}].map((defaults) => mapOreYield(defaults))).toEqual([null, null]);
     // A factor of 1 is the authored stock, which the room names as none.
-    expect([1, 2, 3, 4, 5, 10].map(wished)).toEqual([null, 2, 3, 3, 5, 5]);
+    expect([1, 2, 3, 4, 5, 7, 8, 10].map(wished)).toEqual([null, 2, 3, 3, 5, 5, 10, 10]);
   });
 
   it('multiplies each group of goods by its own factor and leaves a null group out', () => {
@@ -96,5 +96,25 @@ describe('the resource richness rules', () => {
       stone: 2,
     });
     expect(depositYieldOf({ basicYield: null, oreYield: 3 })).toEqual({ iron: 3, gold: 3 });
+  });
+});
+
+describe('the custom rules', () => {
+  it('read a launch param only at a value the session offers, else the standard game', () => {
+    const read = (search: string) => sessionRuleOverrides(new URLSearchParams(search));
+    expect(read('needsrate=250&poplimit=9999&workslowdown=5')).toMatchObject({
+      needsRate: 250,
+      populationLimit: 9999,
+      workSlowdown: 5,
+    });
+    // The standard percent, a percent off its steps, a limit under its range, an unoffered factor and a
+    // number spelled another way.
+    expect(read('needsrate=100&aihp=105&poplimit=9&buildcost=4&playerdamage=1e2')).toMatchObject({
+      needsRate: null,
+      aiHitpoints: null,
+      populationLimit: null,
+      buildingCost: null,
+      playerDamage: null,
+    });
   });
 });

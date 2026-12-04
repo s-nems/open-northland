@@ -52,6 +52,9 @@ export interface MapScriptWorld {
   readonly modules?: MapModules;
   /** The seats the match counts, from the roster: every seat in use except the `playerneverdies` ones. */
   readonly participants?: readonly number[];
+  /** The session's custom rules, which the world sets before its first placement, so whatever a
+   *  placement stamps already reads them. A session adds them; a map never does. */
+  readonly customRules?: components.CustomRulesPatch;
 }
 
 /**
@@ -112,6 +115,7 @@ export function newWorldSim(
     sim.enqueueSetup({ kind: 'setDiplomacy', from: row.from, to: row.to, state: row.state });
   }
   for (const row of script.tradeAgreements ?? []) sim.enqueueSetup({ kind: 'addTradeAgreement', ...row });
+  if (script.customRules !== undefined) sim.enqueueSetup({ kind: 'setCustomRules', ...script.customRules });
   const dropped = diplomacy.filter(
     (r) => !components.isValidPlayer(r.from) || !components.isValidPlayer(r.to),
   ).length;

@@ -1,6 +1,7 @@
 import { isMultiplayerMapType } from '@open-northland/data';
 import {
   type ComputerDifficulty,
+  type CustomSessionRules,
   type DayNightMode,
   DEFAULT_DAY_NIGHT_MODE,
   DEFAULT_LOCAL_PLAYER,
@@ -21,6 +22,7 @@ import {
   type LobbyFogModeName,
 } from '../../../game/fog.js';
 import {
+  customRuleParams,
   dayNightModeParam,
   mapOreYield,
   onOffParam,
@@ -69,11 +71,13 @@ export interface LobbyOptions {
   /** Null keeps the authored stock of the map's iron and gold. */
   oreYield: ResourceYieldFactor | null;
   papers: boolean;
+  /** The host's custom rules, each null for the standard game. */
+  custom: CustomSessionRules;
 }
 
 /** Progression, needs and papers default on, so only an explicit `off` in the URL clears the box. Allied vision
  *  is not carried between menu visits: the caller picks it for the kind of game. Every lobby starts
- *  without a peace. */
+ *  without a peace. A custom rule the URL does not name plays the standard game. */
 export function initialLobbyOptions(params: URLSearchParams, alliedVision: boolean): LobbyOptions {
   const fog = params.get('fog');
   return {
@@ -88,6 +92,7 @@ export function initialLobbyOptions(params: URLSearchParams, alliedVision: boole
     basicYield: resourceYieldParam(params, 'basicYield'),
     oreYield: resourceYieldParam(params, 'oreYield'),
     papers: onOffParam(params, 'papers') !== false,
+    custom: customRuleParams(params),
   };
 }
 
@@ -105,6 +110,7 @@ export function lobbyRules(options: LobbyOptions): SessionRules {
     basicYield: options.basicYield,
     oreYield: options.oreYield,
     papers: options.papers,
+    ...options.custom,
   };
 }
 

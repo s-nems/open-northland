@@ -11,15 +11,19 @@ const TEXT: AdvancedText = {
   standard: 'Standard',
   changed: 'Changed',
   rulesGroup: 'Game rules',
+  settlersGroup: 'Settlers',
+  economyGroup: 'Economy',
+  combatGroup: 'Combat',
   resourcesGroup: 'Resources',
   worldGroup: 'World',
   reset: 'Restore defaults',
   done: 'Done',
   close: 'Close',
   hostOnly: 'Only the room creator changes these settings.',
+  more: 'and {count} more',
 };
 
-function mount() {
+function mount(extraRows: readonly HTMLElement[] = []) {
   // jsdom lays nothing out; as a browser does, a hidden element and a closed list's rows draw no box.
   const proto = Element.prototype;
   const original = proto.getClientRects;
@@ -45,7 +49,7 @@ function mount() {
   field.append(rule, list);
   const advanced = advancedSettings({
     text: TEXT,
-    groups: [{ title: TEXT.rulesGroup, rows: [field] }],
+    groups: [{ title: TEXT.rulesGroup, rows: [field, ...extraRows] }],
     reset: () => undefined,
   });
   const screen = document.createElement('div');
@@ -88,6 +92,40 @@ describe('the advanced settings window', () => {
     key(rule, 'Escape');
     expect(shade()).toBeNull();
     expect(document.activeElement).toBe(entry);
+  });
+
+  it('steps through a slider and a number field like its buttons', () => {
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    const limit = document.createElement('input');
+    limit.type = 'number';
+    const { advanced, entry, rule, button, key } = mount([slider, limit]);
+    advanced.update([], false, '');
+    entry.click();
+    key(rule, 'Tab');
+    expect(document.activeElement).toBe(slider);
+    key(slider, 'Tab');
+    expect(document.activeElement).toBe(limit);
+    key(limit, 'Tab');
+    expect(document.activeElement).toBe(button(TEXT.done));
+  });
+
+  it('names the first few changes and counts the rest, keeping the whole list as its title', () => {
+    const { advanced, summary } = mount();
+    const changes = [
+      'Needs rate: 150%',
+      'Building cost: ×2',
+      'Population limit: 300',
+      'Papers: Off',
+      'Ore: ×3',
+    ];
+    advanced.update(changes, false, '');
+    expect(summary?.textContent).toBe(
+      'Needs rate: 150% · Building cost: ×2 · Population limit: 300 · and 2 more',
+    );
+    expect(summary?.getAttribute('title')).toBe(changes.join('\n'));
+    advanced.update(changes.slice(0, 2), false, '');
+    expect(summary?.textContent).toBe('Needs rate: 150% · Building cost: ×2');
   });
 
   it('steps on from an open list as from its closed field, never out of the window', () => {

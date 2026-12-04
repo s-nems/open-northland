@@ -44,6 +44,7 @@ export function roomSettings(deps: NetworkRoomDeps) {
     oreYield: lobby.oreYield,
     // A room plays a map with a multiplayer lobby, so it always offers the peace.
     peace: lobby.peace,
+    custom: lobby.custom,
     advanced: lobby.advanced,
     onChange(change) {
       queue.change({ rules: change });

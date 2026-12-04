@@ -1,4 +1,4 @@
-import type { ResourceYieldFactor } from '@open-northland/lockstep';
+import { type ResourceYieldFactor, STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
 import { onOffParam } from '../../../game/match/session-rules.js';
 import { writeSessionRuleParams } from '../../../game/match/session-url.js';
 import { initialLobbyOptions, type LobbyOptions, lobbyRules } from '../lobby/model.js';
@@ -15,8 +15,13 @@ export const CAMPAIGN_ORE_YIELD: ResourceYieldFactor = 2;
 const CAMPAIGN_ALLIED_VISION = false;
 
 /** The rules this viewer last chose for the campaigns, else the campaign defaults. Storage that is
- *  missing or throws reads as no choice. */
+ *  missing or throws reads as no choice. The campaigns play the standard game's custom rules, whatever
+ *  the stored choice says. */
 export function readCampaignRules(storage: RulesStorage | undefined): LobbyOptions {
+  return { ...storedCampaignRules(storage), custom: STANDARD_CUSTOM_RULES };
+}
+
+function storedCampaignRules(storage: RulesStorage | undefined): LobbyOptions {
   let stored: string | null = null;
   try {
     stored = storage?.getItem(CAMPAIGN_RULES_KEY) ?? null;

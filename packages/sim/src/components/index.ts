@@ -18,6 +18,7 @@ export * from './ai/strategy.js';
 export * from './assistant.js';
 export * from './chest.js';
 export * from './combat.js';
+export * from './custom-rules.js';
 export * from './defence.js';
 export * from './economy/index.js';
 export * from './equipment.js';

@@ -1,4 +1,9 @@
-import type { PeaceMinutes, ResourceYieldFactor, StorageCapacityFactor } from '@open-northland/lockstep';
+import type {
+  CustomRuleName,
+  PeaceMinutes,
+  ResourceYieldFactor,
+  StorageCapacityFactor,
+} from '@open-northland/lockstep';
 
 /** One frame per sim tick; equal to the sim's `TICKS_PER_SECOND`, which a test pins. */
 export const TICKS_PER_SECOND = 12;
@@ -33,9 +38,40 @@ export const FOG_MODES: readonly number[] = [0, 1, 2, 3, 4];
 /** The session descriptor's `PEACE_MINUTES`, the lengths a room's peace may take, which a test pins. */
 export const PEACE_MINUTES: readonly PeaceMinutes[] = [30, 45, 60, 75, 90, 120, 180];
 /** The session descriptor's `STORAGE_CAPACITY_FACTORS`, which a test pins. */
-export const STORAGE_CAPACITY_FACTORS: readonly StorageCapacityFactor[] = [2, 3, 5];
+export const STORAGE_CAPACITY_FACTORS: readonly StorageCapacityFactor[] = [2, 3, 5, 10];
 /** The session descriptor's `RESOURCE_YIELD_FACTORS`, which a test pins. */
-export const RESOURCE_YIELD_FACTORS: readonly ResourceYieldFactor[] = [2, 3, 5];
+export const RESOURCE_YIELD_FACTORS: readonly ResourceYieldFactor[] = [2, 3, 5, 10];
+const MIN_RULE_PERCENT = 10;
+const STANDARD_RULE_PERCENT = 100;
+const RULE_PERCENT_STEP = 10;
+const MAX_DAMAGE_PERCENT = 300;
+const MAX_HITPOINTS_PERCENT = 500;
+const MAX_NEEDS_RATE_PERCENT = 300;
+
+function percentChoices(most: number): readonly number[] {
+  const choices: number[] = [];
+  for (let pct = MIN_RULE_PERCENT; pct <= most; pct += RULE_PERCENT_STEP) {
+    if (pct !== STANDARD_RULE_PERCENT) choices.push(pct);
+  }
+  return choices;
+}
+
+/** The session descriptor's `CUSTOM_RULE_CHOICES`, which a test pins. */
+export const CUSTOM_RULE_CHOICES: Readonly<
+  Record<Exclude<CustomRuleName, 'populationLimit'>, readonly number[]>
+> = {
+  aiDamage: percentChoices(MAX_DAMAGE_PERCENT),
+  playerDamage: percentChoices(MAX_DAMAGE_PERCENT),
+  buildingCost: [2, 3, 5, 10],
+  buildingHitpoints: percentChoices(MAX_HITPOINTS_PERCENT),
+  aiHitpoints: percentChoices(MAX_HITPOINTS_PERCENT),
+  playerHitpoints: percentChoices(MAX_HITPOINTS_PERCENT),
+  needsRate: percentChoices(MAX_NEEDS_RATE_PERCENT),
+  workSlowdown: [2, 3, 5],
+  learningSlowdown: [2, 3, 5, 10],
+};
+/** The session descriptor's `POPULATION_LIMIT_RANGE`, which a test pins. */
+export const POPULATION_LIMIT_RANGE = { least: 10, most: 9999 } as const;
 /** The widest tribe id a seat may carry, a sanity bound: which ids name a civilization is the
  *  content's to say, and the relay holds no content. */
 export const MAX_TRIBE_ID = 0xff;

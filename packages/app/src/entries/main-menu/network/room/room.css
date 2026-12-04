@@ -578,6 +578,19 @@
 .network-room .main-menu__advanced .main-menu__dropdown {
   width: calc(var(--u) * 180);
 }
+.network-room .main-menu__advanced .main-menu__rule-slider {
+  width: calc(var(--u) * 230);
+}
+.network-room .main-menu__advanced .main-menu__rule-slider .main-menu__settings-value {
+  font-size: calc(var(--u) * 16);
+}
+.network-room .main-menu__rule-number {
+  width: calc(var(--u) * 90);
+  border-color: var(--wood-hi);
+  border-radius: 3px;
+  font-size: calc(var(--u) * 16);
+  color: var(--text);
+}
 .network-room .main-menu__advanced-note {
   margin-bottom: calc(var(--u) * 16);
   font-size: calc(var(--u) * 15);

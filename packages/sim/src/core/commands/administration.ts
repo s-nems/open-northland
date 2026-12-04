@@ -1,3 +1,4 @@
+import type { CustomRulesPatch } from '../../components/custom-rules.js';
 import type { MatchGoal, MatchVictory } from '../../components/match.js';
 import type { Paper } from '../../components/players/papers.js';
 import type { DiplomacyState } from '../../components/rules.js';
@@ -50,6 +51,11 @@ export type RulesCommand =
       readonly kind: 'setStorageCapacity';
       readonly factor: number;
     }
+  | ({
+      /** Change the host's custom match rules (`CustomRules`): each field named replaces its rule, and
+       *  a field `setCustomRules` rejects is skipped alone. Every rule defaults to the standard game. */
+      readonly kind: 'setCustomRules';
+    } & CustomRulesPatch)
   | {
       /** Allow or ban papers for every player (`PaperRules`); a ban also takes the papers already held
        *  but a headquarters paper. Default on. */

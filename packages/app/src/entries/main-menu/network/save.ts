@@ -1,5 +1,9 @@
 import { mapLobbySlots } from '@open-northland/data';
 import {
+  CUSTOM_RULE_SIM_FIELDS,
+  type CustomRuleName,
+  type CustomSessionRules,
+  offersCustomRule,
   PEACE_MINUTES,
   type PeaceMinutes,
   STORAGE_CAPACITY_FACTORS,
@@ -95,6 +99,29 @@ export async function validateNetworkSave(save: SaveGame, handle: VerifiedMapDoc
     basicYield: savedResourceYield(save, 'basicYield'),
     oreYield: savedResourceYield(save, 'oreYield'),
     papers: components.papersEnabled(sim.world),
+    ...savedCustomRules(sim),
+  };
+}
+
+/** The custom rules the saved world plays, so the room shows them; a rule at the standard game, or at a
+ *  value no session offers, reads null. */
+function savedCustomRules(sim: Simulation): CustomSessionRules {
+  const held = components.customRulesOf(sim.world);
+  const read = <K extends CustomRuleName>(rule: K): CustomSessionRules[K] => {
+    const value = held[CUSTOM_RULE_SIM_FIELDS[rule]];
+    return offersCustomRule(rule, value) ? value : null;
+  };
+  return {
+    aiDamage: read('aiDamage'),
+    playerDamage: read('playerDamage'),
+    buildingCost: read('buildingCost'),
+    buildingHitpoints: read('buildingHitpoints'),
+    aiHitpoints: read('aiHitpoints'),
+    playerHitpoints: read('playerHitpoints'),
+    needsRate: read('needsRate'),
+    workSlowdown: read('workSlowdown'),
+    populationLimit: read('populationLimit'),
+    learningSlowdown: read('learningSlowdown'),
   };
 }
 

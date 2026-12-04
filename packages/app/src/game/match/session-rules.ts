@@ -1,8 +1,12 @@
 import type { RoomDefaults } from '@open-northland/data';
 import { RESOURCE_YIELD_GOODS } from '@open-northland/data';
 import {
+  type CustomRuleName,
+  type CustomSessionRules,
+  customRulesPatch,
   DAY_NIGHT_MODES,
   type DayNightMode,
+  offersCustomRule,
   PEACE_MINUTES,
   type PeaceMinutes,
   RESOURCE_YIELD_FACTORS,
@@ -13,6 +17,7 @@ import {
   WEATHER_MODES,
   type WeatherMode,
 } from '@open-northland/lockstep';
+import type { Command } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { fogModeParam } from '../fog.js';
 import type { WorldSetup } from '../world/index.js';
@@ -110,8 +115,52 @@ export function depositYieldOf(
   );
 }
 
+/** The launch param that carries each custom rule, a whole percent or factor, or the population limit. */
+export const CUSTOM_RULE_PARAMS: Readonly<Record<CustomRuleName, string>> = {
+  aiDamage: 'aidamage',
+  playerDamage: 'playerdamage',
+  buildingCost: 'buildcost',
+  buildingHitpoints: 'buildinghp',
+  aiHitpoints: 'aihp',
+  playerHitpoints: 'playerhp',
+  needsRate: 'needsrate',
+  workSlowdown: 'workslowdown',
+  populationLimit: 'poplimit',
+  learningSlowdown: 'learnslowdown',
+};
+
+/** A custom rule's launch param; null for absent or a value the session does not offer, which plays the
+ *  standard game. */
+export function customRuleParam<K extends CustomRuleName>(
+  params: URLSearchParams,
+  rule: K,
+): CustomSessionRules[K] | null {
+  const raw = params.get(CUSTOM_RULE_PARAMS[rule]);
+  if (raw === null || !/^\d+$/.test(raw)) return null;
+  const value = Number(raw);
+  return offersCustomRule(rule, value) ? value : null;
+}
+
+/** Every custom rule's launch param as the session's custom rules. */
+export function customRuleParams(params: URLSearchParams): CustomSessionRules {
+  const read = <K extends CustomRuleName>(rule: K) => customRuleParam(params, rule);
+  return {
+    aiDamage: read('aiDamage'),
+    playerDamage: read('playerDamage'),
+    buildingCost: read('buildingCost'),
+    buildingHitpoints: read('buildingHitpoints'),
+    aiHitpoints: read('aiHitpoints'),
+    playerHitpoints: read('playerHitpoints'),
+    needsRate: read('needsRate'),
+    workSlowdown: read('workSlowdown'),
+    populationLimit: read('populationLimit'),
+    learningSlowdown: read('learningSlowdown'),
+  };
+}
+
 /** The `?fog=`, `?progression=`, `?needs=`, `?weathermode=`, `?daynight=`, `?alliedvision=`, `?peace=`,
- *  `?storage=`, `?basicyield=`, `?oreyield=` and `?papers=` flags as the session's rule overrides. */
+ *  `?storage=`, `?basicyield=`, `?oreyield=`, `?papers=` and {@link CUSTOM_RULE_PARAMS} flags as the
+ *  session's rule overrides. */
 export function sessionRuleOverrides(params: URLSearchParams): SessionRules {
   return {
     fog: fogModeParam(params),
@@ -125,11 +174,23 @@ export function sessionRuleOverrides(params: URLSearchParams): SessionRules {
     basicYield: resourceYieldParam(params, 'basicYield'),
     oreYield: resourceYieldParam(params, 'oreYield'),
     papers: onOffParam(params, 'papers'),
+    ...customRuleParams(params),
   };
 }
 
 /** The rules the world applies; weather and day and night are presentation only. */
 export type SimSessionRules = Omit<SessionRules, 'weather' | 'dayNight'>;
+
+/** The `setCustomRules` setup that plays `rules` with `aiSeats` as the machine seats; null for the
+ *  standard game, which enqueues nothing. A map world enqueues it before its first placement, so what a
+ *  placement stamps already reads the rules. */
+export function customRulesSetup(
+  rules: CustomSessionRules,
+  aiSeats: readonly number[],
+): Extract<Command, { kind: 'setCustomRules' }> | null {
+  const patch = customRulesPatch(rules, aiSeats);
+  return patch === null ? null : { kind: 'setCustomRules', ...patch };
+}
 
 /**
  * Apply the overrides to a freshly built sim. The queue is FIFO and these land after the world's own
@@ -139,7 +200,7 @@ export type SimSessionRules = Omit<SessionRules, 'weather' | 'dayNight'>;
  */
 export function applySessionRuleOverrides(
   sim: WorldSetup,
-  overrides: Omit<SimSessionRules, 'peace' | 'basicYield' | 'oreYield' | 'papers'>,
+  overrides: Omit<SimSessionRules, 'peace' | 'basicYield' | 'oreYield' | 'papers' | keyof CustomSessionRules>,
 ): void {
   if (overrides.fog !== null) sim.enqueueSetup({ kind: 'setFogMode', mode: overrides.fog });
   if (overrides.progression !== null) {

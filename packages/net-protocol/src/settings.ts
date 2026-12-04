@@ -29,6 +29,16 @@ const RULE_FIELDS = keysOf<keyof SessionRules>({
   basicYield: true,
   oreYield: true,
   papers: true,
+  aiDamage: true,
+  playerDamage: true,
+  buildingCost: true,
+  buildingHitpoints: true,
+  aiHitpoints: true,
+  playerHitpoints: true,
+  needsRate: true,
+  workSlowdown: true,
+  populationLimit: true,
+  learningSlowdown: true,
 });
 
 export function sameSessionRules(a: SessionRules, b: SessionRules): boolean {

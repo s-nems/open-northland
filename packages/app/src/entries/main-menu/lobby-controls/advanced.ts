@@ -1,3 +1,4 @@
+import { formatMessage } from '../../../i18n/index.js';
 import { dismissOnBackdropClick } from '../../../view/backdrop-dismiss.js';
 import { node } from '../dom.js';
 
@@ -10,6 +11,9 @@ export interface AdvancedText {
   /** The entry's state while one differs. */
   readonly changed: string;
   readonly rulesGroup: string;
+  readonly settlersGroup: string;
+  readonly economyGroup: string;
+  readonly combatGroup: string;
   readonly resourcesGroup: string;
   readonly worldGroup: string;
   readonly reset: string;
@@ -18,6 +22,8 @@ export interface AdvancedText {
   readonly close: string;
   /** Why a room guest only reads the window. */
   readonly hostOnly: string;
+  /** The summary's tail for the changes it does not name, with `{count}`. */
+  readonly more: string;
 }
 
 interface AdvancedGroup {
@@ -30,6 +36,19 @@ interface AdvancedGroup {
 const WINDOW_HOSTS = ['.network-room', '.main-menu__screen'] as const;
 
 let windowIds = 0;
+
+/** The changes the entry's summary names before it counts the rest. */
+const SUMMARY_NAMED_CHANGES = 3;
+
+/** The summary line under the entry: the first changes by name, the rest as a count. */
+export function changesSummary(changes: readonly string[], more: string): string {
+  const named = changes.slice(0, SUMMARY_NAMED_CHANGES);
+  const rest = changes.length - named.length;
+  return rest > 0 ? [...named, formatMessage(more, { count: rest })].join(' · ') : named.join(' · ');
+}
+
+/** What the window's focus steps through: its buttons, sliders and number fields. */
+type Focusable = HTMLButtonElement | HTMLInputElement;
 
 /**
  * The advanced match rules behind one entry on the settings card: a modal window grouping rules most
@@ -61,11 +80,13 @@ export function advancedSettings(options: {
   title.id = `lobby-advanced-${id}`;
   box.setAttribute('aria-labelledby', title.id);
   const note = node('p', 'main-menu__advanced-note');
-  const groups = options.groups.map((group) => {
-    const section = node('section', 'main-menu__advanced-group');
-    section.append(node('h3', 'main-menu__advanced-group-title', group.title), ...group.rows);
-    return section;
-  });
+  const groups = options.groups
+    .filter((group) => group.rows.length > 0)
+    .map((group) => {
+      const section = node('section', 'main-menu__advanced-group');
+      section.append(node('h3', 'main-menu__advanced-group-title', group.title), ...group.rows);
+      return section;
+    });
   const reset = node('button', 'main-menu__ghost', text.reset);
   reset.type = 'button';
   reset.addEventListener('click', options.reset);
@@ -78,9 +99,9 @@ export function advancedSettings(options: {
   shade.append(box);
   dismissOnBackdropClick([shade], () => close());
 
-  const focusable = (): HTMLButtonElement[] =>
-    [...box.querySelectorAll<HTMLButtonElement>('button')].filter(
-      (button) => !button.disabled && button.getClientRects().length > 0,
+  const focusable = (): Focusable[] =>
+    [...box.querySelectorAll<Focusable>('button, input')].filter(
+      (field) => !field.disabled && field.getClientRects().length > 0,
     );
   // Capture phase, so the screen's own keys stay behind the window. An open choice list keeps its
   // other keys, and Escape there closes only the list.
@@ -101,7 +122,8 @@ export function advancedSettings(options: {
       const all = focusable();
       const active =
         list === null ? document.activeElement : all.find((b) => b.parentElement?.contains(list) === true);
-      const at = active instanceof HTMLButtonElement ? all.indexOf(active) : -1;
+      const at =
+        active instanceof HTMLButtonElement || active instanceof HTMLInputElement ? all.indexOf(active) : -1;
       const next = event.shiftKey ? (at <= 0 ? all.length - 1 : at - 1) : (at + 1) % all.length;
       event.preventDefault();
       event.stopPropagation();
@@ -137,7 +159,9 @@ export function advancedSettings(options: {
       if (document.activeElement === reset && (frozen || !resettable)) done.focus();
       state.textContent = changed ? text.changed : text.standard;
       entry.classList.toggle('is-changed', changed);
-      summary.textContent = changes.join(' · ');
+      summary.textContent = changesSummary(changes, text.more);
+      // The whole list, one change a line, for a summary that counts some of them.
+      summary.title = changes.join('\n');
       summary.hidden = !changed;
       note.textContent = why;
       note.hidden = !frozen || why === '';

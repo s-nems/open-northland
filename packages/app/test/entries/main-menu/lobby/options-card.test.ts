@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
@@ -32,7 +33,11 @@ describe('lobbyOptionsCard', () => {
     pick(dayNightLabel, dayNightModes.on.label);
     pick(weatherLabel, weatherModes.off.label);
     const tripled = formatMessage(storage.factor, { factor: 3 });
-    [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
+    const storageStrip = [...document.querySelectorAll('.main-menu__advanced [role="group"]')].find(
+      (group) =>
+        document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent === storage.label,
+    );
+    [...(storageStrip?.querySelectorAll('button') ?? [])]
       .find((button) => button.textContent === tripled)
       ?.click();
     document.querySelector<HTMLButtonElement>(`button[role="switch"][aria-label="${papers.label}"]`)?.click();
@@ -128,6 +133,53 @@ describe('lobbyOptionsCard', () => {
       .find((button) => button.textContent === advanced.reset)
       ?.click();
     expect(held.fog).toBe('classic-fow');
+    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
+  });
+
+  it('takes a custom rule from its slider and its limit field, the reset restoring the standard game', () => {
+    const held: LobbyOptions = initialLobbyOptions(new URLSearchParams(), false);
+    const card = lobbyOptionsCard(held, false).element;
+    document.body.append(card);
+    onTestFinished(() => card.remove());
+    const { advanced, custom } = messages().mainMenu.lobby;
+    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
+    const slider = document.querySelector<HTMLInputElement>(
+      `.main-menu__advanced input[type="range"][aria-label="${custom.needsRate.label}"]`,
+    );
+    if (slider === null) throw new Error('the needs rate has a slider');
+    slider.value = '150';
+    slider.dispatchEvent(new Event('change'));
+    document
+      .querySelector<HTMLButtonElement>(`button[role="switch"][aria-label="${custom.populationLimit.label}"]`)
+      ?.click();
+    const limit = document.querySelector<HTMLInputElement>('.main-menu__advanced .main-menu__rule-number');
+    if (limit === null) throw new Error('the population limit has a number field');
+    limit.value = '350';
+    limit.dispatchEvent(new Event('change'));
+    expect([held.custom.needsRate, held.custom.populationLimit]).toEqual([150, 350]);
+    // A number the limit cannot take keeps the held one.
+    limit.value = '5';
+    limit.dispatchEvent(new Event('change'));
+    expect([held.custom.populationLimit, limit.value]).toEqual([350, '350']);
+    expect(card.querySelector('.main-menu__advanced-summary')?.textContent).toContain(
+      `${custom.needsRate.label}: 150%`,
+    );
+
+    [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
+      .find((button) => button.textContent === advanced.reset)
+      ?.click();
+    expect(held.custom).toEqual(STANDARD_CUSTOM_RULES);
+    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
+  });
+
+  it('offers no custom rule where the caller turns them off', () => {
+    const card = lobbyOptionsCard(initialLobbyOptions(new URLSearchParams(), false), false, {
+      offersCustomRules: false,
+    }).element;
+    document.body.append(card);
+    onTestFinished(() => card.remove());
+    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
+    expect(document.querySelector('.main-menu__advanced input')).toBeNull();
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 

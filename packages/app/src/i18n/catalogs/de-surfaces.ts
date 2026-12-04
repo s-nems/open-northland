@@ -231,18 +231,69 @@ export const deSurfaces = {
         on: 'Aktiviert',
         off: 'Deaktiviert',
       },
+      custom: {
+        aiDamage: {
+          label: 'Schaden der KI-Einheiten',
+          detail: 'Schaden, den die Einheiten der Computerspieler und der Karten-KI anrichten.',
+        },
+        playerDamage: {
+          label: 'Schaden der Spielereinheiten',
+          detail: 'Schaden, den die Einheiten der menschlichen Spieler anrichten.',
+        },
+        buildingCost: {
+          label: 'Baukosten',
+          detail: 'Vervielfacht das Material, das jedes Gebäude braucht.',
+          factor: '×{factor}',
+        },
+        buildingHitpoints: {
+          label: 'Haltbarkeit der Gebäude',
+          detail: 'Trefferpunkte jedes Gebäudes.',
+        },
+        aiHitpoints: {
+          label: 'Haltbarkeit der KI-Einheiten',
+          detail: 'Trefferpunkte der Einheiten der Computerspieler und der Karten-KI.',
+        },
+        playerHitpoints: {
+          label: 'Haltbarkeit der Spielereinheiten',
+          detail: 'Trefferpunkte der Einheiten der menschlichen Spieler.',
+        },
+        needsRate: {
+          label: 'Tempo der Bedürfnisse',
+          detail: 'Wie schnell Siedler hungrig und müde werden und ihre anderen Bedürfnisse spüren.',
+        },
+        workSlowdown: {
+          label: 'Verlangsamte Arbeit',
+          detail: 'Jede Arbeit dauert so viel Mal länger.',
+          factor: '×{factor}',
+        },
+        populationLimit: {
+          label: 'Bevölkerungsgrenze',
+          detail: 'Höchstzahl der Siedler je Spieler.',
+          off: 'Keine',
+        },
+        learningSlowdown: {
+          label: 'Verlangsamtes Lernen der Berufe',
+          detail: 'Ein Beruf braucht so viel Mal mehr Erfahrung.',
+          factor: '×{factor}',
+        },
+        percent: '{percent}%',
+      },
       advanced: {
         label: 'Erweitert',
         title: 'Erweiterte Einstellungen',
         standard: 'Standard',
         changed: 'Geändert',
         rulesGroup: 'Spielregeln',
+        settlersGroup: 'Siedler',
+        economyGroup: 'Wirtschaft',
+        combatGroup: 'Kampf',
         resourcesGroup: 'Rohstoffe',
         worldGroup: 'Welt',
         reset: 'Standardwerte wiederherstellen',
         done: 'Fertig',
         close: 'Schließen',
         hostOnly: 'Diese Einstellungen ändert nur der Raumersteller.',
+        more: 'und {count} weitere',
       },
       peace: {
         label: 'Friedenszeit',

@@ -220,18 +220,69 @@ export const itSurfaces = {
         on: 'Attivi',
         off: 'Disattivati',
       },
+      custom: {
+        aiDamage: {
+          label: 'Danni delle unità IA',
+          detail: "Danni inflitti dalle unità dei giocatori del computer e dell'IA della mappa.",
+        },
+        playerDamage: {
+          label: 'Danni delle unità dei giocatori',
+          detail: 'Danni inflitti dalle unità dei giocatori umani.',
+        },
+        buildingCost: {
+          label: 'Costo degli edifici',
+          detail: 'Moltiplica i materiali che servono a ogni edificio.',
+          factor: '×{factor}',
+        },
+        buildingHitpoints: {
+          label: 'Resistenza degli edifici',
+          detail: 'Punti struttura di ogni edificio.',
+        },
+        aiHitpoints: {
+          label: 'Resistenza delle unità IA',
+          detail: "Punti vita delle unità dei giocatori del computer e dell'IA della mappa.",
+        },
+        playerHitpoints: {
+          label: 'Resistenza delle unità dei giocatori',
+          detail: 'Punti vita delle unità dei giocatori umani.',
+        },
+        needsRate: {
+          label: 'Ritmo dei bisogni',
+          detail: 'Quanto in fretta i coloni hanno fame, si stancano e sentono gli altri bisogni.',
+        },
+        workSlowdown: {
+          label: 'Lavoro rallentato',
+          detail: 'Ogni lavoro dura altrettante volte di più.',
+          factor: '×{factor}',
+        },
+        populationLimit: {
+          label: 'Limite di popolazione',
+          detail: 'Il numero massimo di coloni di ogni giocatore.',
+          off: 'Nessuno',
+        },
+        learningSlowdown: {
+          label: 'Apprendimento rallentato',
+          detail: 'Imparare una professione richiede altrettante volte più esperienza.',
+          factor: '×{factor}',
+        },
+        percent: '{percent}%',
+      },
       advanced: {
         label: 'Avanzate',
         title: 'Impostazioni avanzate',
         standard: 'Standard',
         changed: 'Modificate',
         rulesGroup: 'Regole di gioco',
+        settlersGroup: 'Coloni',
+        economyGroup: 'Economia',
+        combatGroup: 'Combattimento',
         resourcesGroup: 'Risorse',
         worldGroup: 'Mondo',
         reset: 'Ripristina predefiniti',
         done: 'Fatto',
         close: 'Chiudi',
         hostOnly: 'Solo il creatore della stanza può cambiare queste impostazioni.',
+        more: 'e altre {count}',
       },
       peace: {
         label: 'Tregua iniziale',

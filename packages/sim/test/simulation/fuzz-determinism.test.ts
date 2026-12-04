@@ -5,6 +5,8 @@ import {
   AssistantWeaponVetoes,
   Building,
   Chest,
+  CUSTOM_RULE_BOUNDS,
+  CUSTOM_RULE_NUMBERS,
   FOG_MODE,
   FROST_FULL,
   JobAssignment,
@@ -542,7 +544,7 @@ function nextCommand(rng: Rng): Command {
   const y = rng.int(NODE_H);
   // Every roll is an explicit case, so a modulus that drifts past the case list throws below instead
   // of silently dropping a command kind from the stream.
-  const roll = rng.int(88);
+  const roll = rng.int(89);
   switch (roll) {
     case 31:
       // An AI-seat flip: valid players (the AiControl carrier created/updated/destroyed - the
@@ -1270,9 +1272,23 @@ function nextCommand(rng: Rng): Command {
         target: (rng.int(TARGET_ID_RANGE) + 1) as Entity,
         points: pick(rng, [0, FROST_FULL / 4, FROST_FULL]),
       };
+    case 88:
+      // The custom match rules: a patch of one rule, in range or one past either bound (the skip path),
+      // with the AI seats now and then; the rules' readers see the singleton change mid-stream.
+      return customRulesPatch(rng);
     default:
       throw new Error(`fuzz roll ${roll} has no case: widen the switch or the modulus above`);
   }
+}
+
+/** One `setCustomRules` patch for {@link nextCommand}: a single rule at a value from one under its
+ *  least to one over its most, and sometimes the AI seats. */
+function customRulesPatch(rng: Rng): Command {
+  const rule = pick(rng, CUSTOM_RULE_NUMBERS);
+  const { least, most } = CUSTOM_RULE_BOUNDS[rule];
+  const value = least - 1 + rng.int(most - least + 3);
+  const seats = rng.int(2) === 0 ? { aiSeats: [pick(rng, OWNERS)] } : {};
+  return { kind: 'setCustomRules', [rule]: value, ...seats };
 }
 
 /** A group order's members with each repeated entity after its first dropped, as the parser requires. */

@@ -292,6 +292,24 @@ describe('client messages', () => {
       /rules\.oreYield/,
     ],
     [
+      "a hitpoint percent off the lobby's steps",
+      {
+        kind: 'createRoom',
+        settings: { ...settings, rules: { ...settings.rules, aiHitpoints: 105 } },
+        seats: [],
+      },
+      /rules\.aiHitpoints/,
+    ],
+    [
+      'a population limit past its range',
+      {
+        kind: 'createRoom',
+        settings: { ...settings, rules: { ...settings.rules, populationLimit: 10_000 } },
+        seats: [],
+      },
+      /rules\.populationLimit/,
+    ],
+    [
       'rules without a weather mode',
       {
         kind: 'createRoom',

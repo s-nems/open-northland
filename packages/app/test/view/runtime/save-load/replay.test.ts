@@ -1,3 +1,4 @@
+import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
 import { adminCommand, exportSaveGame, Simulation, serializeSaveGame } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../../sim/test/fixtures/content.js';
@@ -35,6 +36,7 @@ function descriptorOf(mapId: string) {
       basicYield: null,
       oreYield: null,
       papers: null,
+      ...STANDARD_CUSTOM_RULES,
     },
     speed: 1,
   };

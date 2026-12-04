@@ -18,7 +18,7 @@ import {
   resolveWorldContent,
   type WorldContentOptions,
 } from '../sandbox/index.js';
-import { enqueuePlacements, newWorldSim } from './build.js';
+import { enqueuePlacements, type MapScriptWorld, newWorldSim } from './build.js';
 
 /**
  * The demo world: a 6×1 grass strip carrying HQ, joinery, a wood gatherer, a carrier and two wood nodes.
@@ -54,6 +54,8 @@ export function terrainSceneFor(map?: TerrainMapFile): SceneTerrain {
 export interface DemoWorldOptions extends WorldContentOptions {
   /** Tags the demo entities to a player so they are selectable; omitted leaves them neutral. */
   readonly owner?: number;
+  /** The session's custom rules, set before the strip's placements. */
+  readonly customRules?: MapScriptWorld['customRules'];
 }
 
 /** The strip's content and terrain. The restore path resolves the same base without running the
@@ -65,7 +67,12 @@ export function demoWorldBase(options: DemoWorldOptions): { content: ContentSet;
 /** Build the demo simulation and run it `ticks` ticks; the returned sim sits at a tick boundary. */
 export function runDemoWorld(seed: number, ticks: number, options: DemoWorldOptions = {}): Simulation {
   const { content, terrain } = demoWorldBase(options);
-  const sim = newWorldSim(seed, terrain, content);
+  const sim = newWorldSim(
+    seed,
+    terrain,
+    content,
+    options.customRules === undefined ? {} : { customRules: options.customRules },
+  );
   const cellAt = (i: number): { x: number; y: number } => {
     const c = STRIP_CELLS[i];
     if (c === undefined) throw new Error(`the strip has no placement cell ${i}`);

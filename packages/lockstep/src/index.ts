@@ -7,6 +7,28 @@ export {
 export { LOOPBACK_DELAY_TICKS, LoopbackTransport } from './loopback.js';
 export { ReplayDriver, type ReplayDriverOptions, ReplayTransport } from './replay.js';
 export {
+  BUILDING_COST_FACTORS,
+  type BuildingCostFactor,
+  CUSTOM_RULE_CHOICES,
+  CUSTOM_RULE_NAMES,
+  CUSTOM_RULE_SIM_FIELDS,
+  type CustomRuleName,
+  type CustomSessionRules,
+  customRulesPatch,
+  DAMAGE_PERCENTS,
+  HITPOINT_PERCENTS,
+  LEARNING_SLOWDOWN_FACTORS,
+  type LearningSlowdownFactor,
+  NEEDS_RATE_PERCENTS,
+  offersCustomRule,
+  PERCENT_RULE_RANGES,
+  POPULATION_LIMIT_RANGE,
+  RULE_PERCENT_STEP,
+  STANDARD_CUSTOM_RULES,
+  WORK_SLOWDOWN_FACTORS,
+  type WorkSlowdownFactor,
+} from './session/custom-rules.js';
+export {
   absentSeatsOf,
   type ComputerDifficulty,
   DAY_NIGHT_MODES,

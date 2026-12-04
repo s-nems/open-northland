@@ -541,6 +541,25 @@ describe('room guidance and chat', () => {
     expect(mapRow?.querySelector('.main-menu__rule-value')?.textContent).toBe(
       messages().networkRoom.authored,
     );
+    // A custom rule reads its value too, its slider and limit field hidden with the controls.
+    room.update(
+      {
+        ...explicit,
+        creator: 'Bjorn',
+        settings: {
+          ...explicit.settings,
+          rules: { ...explicit.settings.rules, aiDamage: 200, populationLimit: 150 },
+        },
+      },
+      true,
+    );
+    const readValue = (label: string): string | null | undefined =>
+      room.element
+        .querySelector(`[aria-label="${label}"]`)
+        ?.closest('.main-menu__lobby-option-row')
+        ?.querySelector('.main-menu__rule-value')?.textContent;
+    expect(readValue(lobbyCopy.custom.aiDamage.label)).toBe('200%');
+    expect(readValue(lobbyCopy.custom.populationLimit.label)).toBe('150');
   });
 
   it("restores the standard game in one change and leaves a rule kept at the map's own", () => {

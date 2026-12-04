@@ -1,6 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
+  components,
   countedBy,
   entitiesWith,
   entityById,
@@ -129,6 +130,31 @@ export function storageCapacityFactorOf(snapshot: WorldSnapshot): number {
     | { capacityFactor?: unknown }
     | undefined;
   return typeof rules?.capacityFactor === 'number' ? rules.capacityFactor : 1;
+}
+
+const STANDARD_CUSTOM_RULES: Readonly<components.CustomRuleValues> = Object.freeze(
+  components.standardCustomRules(),
+);
+/** Each held `CustomRules` value's reading, kept while the mirror keeps the component's object. */
+const customRulesRead = new WeakMap<object, Readonly<components.CustomRuleValues>>();
+
+/** The host's custom match rules, the sim's `CustomRules`; a rule absent or malformed reads as the
+ *  standard game. The sim's `unitDamagePct`, `unitHitpointsPct` and `populationLimit` say how to read
+ *  the AI seats and the population limit's none. */
+export function customRulesIn(snapshot: WorldSnapshot): Readonly<components.CustomRuleValues> {
+  const held = entitiesWith(snapshot, 'CustomRules')[0]?.components.CustomRules as
+    | Partial<Record<keyof components.CustomRuleValues, unknown>>
+    | undefined;
+  if (held === undefined) return STANDARD_CUSTOM_RULES;
+  const known = customRulesRead.get(held);
+  if (known !== undefined) return known;
+  const rules = components.standardCustomRules();
+  for (const key of Object.keys(rules) as (keyof components.CustomRuleValues)[]) {
+    const value = held[key];
+    if (typeof value === 'number') rules[key] = value;
+  }
+  customRulesRead.set(held, rules);
+  return rules;
 }
 
 /** Whether wells and hives may stand off grass: the sim's `BioGroundRules` waiver, off while absent. */

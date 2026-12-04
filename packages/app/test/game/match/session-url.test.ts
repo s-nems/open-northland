@@ -42,7 +42,8 @@ function session(search: string) {
 describe('mapSession', () => {
   it('reads the world, the seat, the seed, the rules and the tempo', () => {
     const parsed = session(
-      'map=magiczny_las&player=1&seed=42&fog=recon-fow&needs=off&storage=3&basicyield=2&oreyield=5&speed=2',
+      'map=magiczny_las&player=1&seed=42&fog=recon-fow&needs=off&storage=3&basicyield=2&oreyield=5&speed=2' +
+        '&aidamage=150&buildinghp=40&buildcost=10&poplimit=300',
     );
     expect(parsed.world).toEqual({ kind: 'map', mapId: 'magiczny_las' });
     expect(parsed.localSeat).toBe(1);
@@ -54,6 +55,10 @@ describe('mapSession', () => {
       storageCapacity: 3,
       basicYield: 2,
       oreYield: 5,
+      aiDamage: 150,
+      buildingHitpoints: 40,
+      buildingCost: 10,
+      populationLimit: 300,
     });
     expect(parsed.speed).toBe(2);
   });

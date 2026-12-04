@@ -91,12 +91,18 @@ mode is a map of its own, so a room playing one names the mode's map id. Allianc
 come from the map's diplomacy and in-game diplomacy; while the rules' `alliedVision` is on, the sim joins
 mutual friends into one fog mask and follows later stance changes, so allies explore, see and meet as one
 in every fog mode. The rules' `peace` (30, 45, 60, 75, 90, 120 or 180 minutes, or null) opens a peace from the
-match start among every human, idle and lobby computer seat. The rules' `storageCapacity` (2, 3 or 5, or null for
+match start among every human, idle and lobby computer seat. The rules' `storageCapacity` (2, 3, 5 or 10, or null for
 the content's sizes) multiplies the slots of every storage building, the headquarters and the storehouses. The
-rules' `basicYield` and `oreYield` (2, 3 or 5, or null for the authored stock) multiply what the map's wood,
+rules' `basicYield` and `oreYield` (2, 3, 5 or 10, or null for the authored stock) multiply what the map's wood,
 mushroom, clay and stone nodes, and its iron and gold deposits, start with when each client builds the world.
 The rules' `papers` false bans papers for every player: a seat keeps only a headquarters paper the map starts
 it with, and no chest, map or command hands one out; true and null keep them.
+The custom rules play the standard game at null: `aiDamage` and `playerDamage` (10 to 300 percent in steps of
+10), `buildingHitpoints`, `aiHitpoints` and `playerHitpoints` (10 to 500 percent in steps of 10), `needsRate`
+(10 to 300 percent in steps of 10), `buildingCost` (2, 3, 5 or 10), `workSlowdown` (2, 3 or 5),
+`learningSlowdown` (2, 3, 5 or 10) and `populationLimit` (a whole number from 10 to 9999). A percent of 100
+and a factor of 1 are the standard game and travel as null. Each client sets them in the sim's `CustomRules`
+before the map places its units; the AI rules cover the seats the session starts as computer or map AI.
 `seats` lists the world's seats in ascending order:
 
 | Field | Meaning |

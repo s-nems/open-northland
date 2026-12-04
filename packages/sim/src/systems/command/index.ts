@@ -9,6 +9,7 @@ import {
   Settler,
   setAlliedVision,
   setBioGroundWaived,
+  setCustomRules,
   setDiplomacyStance,
   setFogMode,
   setMatchParticipants,
@@ -630,6 +631,9 @@ function applyCommand(
       return;
     case 'setStorageCapacity':
       setStorageCapacityFactor(world, command.factor);
+      return;
+    case 'setCustomRules':
+      setCustomRules(world, command);
       return;
     case 'setPapersEnabled':
       setPaperRule(world, ctx, command.enabled);

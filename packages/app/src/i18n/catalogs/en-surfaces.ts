@@ -204,18 +204,69 @@ export const enSurfaces = {
         on: 'Enabled',
         off: 'Disabled',
       },
+      custom: {
+        aiDamage: {
+          label: 'AI unit damage',
+          detail: "Damage dealt by the units of computer players and the map's AI.",
+        },
+        playerDamage: {
+          label: 'Player unit damage',
+          detail: 'Damage dealt by the units of the human players.',
+        },
+        buildingCost: {
+          label: 'Building cost',
+          detail: 'Multiplies the materials every building needs.',
+          factor: '×{factor}',
+        },
+        buildingHitpoints: {
+          label: 'Building durability',
+          detail: 'Hitpoints of every building.',
+        },
+        aiHitpoints: {
+          label: 'AI unit durability',
+          detail: "Hitpoints of the units of computer players and the map's AI.",
+        },
+        playerHitpoints: {
+          label: 'Player unit durability',
+          detail: 'Hitpoints of the units of the human players.',
+        },
+        needsRate: {
+          label: 'Needs rate',
+          detail: 'How fast settlers grow hungry, tired and feel their other needs.',
+        },
+        workSlowdown: {
+          label: 'Work slowdown',
+          detail: 'Every piece of work takes this many times longer.',
+          factor: '×{factor}',
+        },
+        populationLimit: {
+          label: 'Population limit',
+          detail: 'The most settlers each player may have.',
+          off: 'None',
+        },
+        learningSlowdown: {
+          label: 'Profession learning slowdown',
+          detail: 'Learning a profession takes this many times more experience.',
+          factor: '×{factor}',
+        },
+        percent: '{percent}%',
+      },
       advanced: {
         label: 'Advanced',
         title: 'Advanced settings',
         standard: 'Standard',
         changed: 'Changed',
         rulesGroup: 'Game rules',
+        settlersGroup: 'Settlers',
+        economyGroup: 'Economy',
+        combatGroup: 'Combat',
         resourcesGroup: 'Resources',
         worldGroup: 'World',
         reset: 'Restore defaults',
         done: 'Done',
         close: 'Close',
         hostOnly: 'Only the room creator changes these settings.',
+        more: 'and {count} more',
       },
       peace: {
         label: 'Peace time',
