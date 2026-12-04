@@ -4,6 +4,7 @@ import {
   type LoweredMapScript,
   type MissionPoint,
   type MissionResult,
+  UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import type { GameSession } from '@open-northland/lockstep';
 
@@ -54,9 +55,6 @@ export interface SeatFlows {
    *  later spawns, never what the save already holds. */
   readonly played: ReadonlySet<number>;
 }
-
-/** "No id": a handover of it reaches every id-less human, which only the handover itself can tell apart. */
-const NO_MISSION_ID = 0;
 
 /**
  * The seats the session plays as another civilization than the map's roster row names. A monster seat
@@ -127,7 +125,9 @@ function handWholeSeats(flows: FlowBuilder, lines: readonly MissionResult[]): vo
 function handIds(flows: FlowBuilder, lines: readonly MissionResult[]): void {
   const hand = (kind: FlowKind, id: number, to: number): void => {
     const change = flows.seats.get(to);
-    if (change === undefined || id === NO_MISSION_ID) return;
+    // Id 0 hands every unit of the kind never given an id, of every seat, born in play included: nothing
+    // can be staged for it ahead, so the handover itself decides.
+    if (change === undefined || id === UNTAGGED_GROUP_NUMBER) return;
     const ids = flows.ids[kind];
     const seats = ids.get(id) ?? [];
     if (!seats.includes(change)) ids.set(id, [...seats, change]);
