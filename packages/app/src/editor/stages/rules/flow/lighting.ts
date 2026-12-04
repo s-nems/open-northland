@@ -114,32 +114,42 @@ export function planTargetAt(node: Element): PlanSpot | null {
   };
 }
 
-/** What lights the board: the pointer's rest, or the open card or plan, which lights more quietly. */
-export type LitBy = 'hover' | 'selection';
-
 export interface FlowLightsDeps {
   readonly context: () => LitContext | null;
-  /** Show `lit`, by the hover or the selection, or nothing for null. */
-  readonly show: (lit: Lit | null, by: LitBy) => void;
+  /** Show `lit`, or nothing for null. */
+  readonly show: (lit: Lit | null) => void;
   /** The pointer came to rest on `target`, or left every target for null. */
   readonly hovered: (target: FlowTarget | null) => void;
 }
 
-/** The lighting of the board: what the pointer rests on, else the selection, read once per selection
- *  and per flow, never per move. */
+/** The lighting of the board: what the pointer rests on, else what a click on the board lit, else the
+ *  selection, read once per selection and per flow, never per move. A click on the empty board lights
+ *  nothing until the next click or selection. */
 export interface FlowLights {
   /** What the hover lights, null while it lights nothing. */
   hovered(): Lit | null;
   /** What shows lit now. */
   shown(): Lit | null;
   hover(next: Lit | null): void;
+  /** Keep `lit`, what a click lit, once the pointer leaves it. */
+  pin(lit: Lit): void;
+  /** Light nothing once the pointer leaves, until the next click or selection. */
+  release(): void;
   /** Light open rule `id`'s card while no hover does and the pane holds no plan; null for none open. */
   selectRule(id: RuleId | null): void;
   /** Light `seat`'s whole plan, which the pane holds, over the open rule, while its card shows; null
    *  once it holds none. */
   selectPlan(seat: Seat | null): void;
-  /** The flow, its plans or the links drawn changed: the selection's lighting is read again. */
+  /** The flow, its plans or the links drawn changed: the selection's lighting is read again and a
+   *  click's gives way to it. */
   reread(): void;
+}
+
+/** Whether `lit` is of the rule or the plan the selection lights. */
+function litOf(lit: Lit, rule: RuleId | null, plan: Seat | null): boolean {
+  return plan !== null
+    ? lit.target.kind === 'plan' && lit.target.seat === plan
+    : lit.target.kind === 'rule' && lit.target.rule === rule;
 }
 
 export function createFlowLights(deps: FlowLightsDeps): FlowLights {
@@ -147,7 +157,9 @@ export function createFlowLights(deps: FlowLightsDeps): FlowLights {
   let rule: RuleId | null = null;
   let plan: Seat | null = null;
   let selectedLit: Lit | null = null;
-  let shown: { readonly lit: Lit | null; readonly by: LitBy } = { lit: null, by: 'hover' };
+  let pinned: Lit | null = null;
+  let released = false;
+  let shown: Lit | null = null;
   const read = (): Lit | null => {
     const context = deps.context();
     if (context === null) return null;
@@ -156,37 +168,50 @@ export function createFlowLights(deps: FlowLightsDeps): FlowLights {
     return rule !== null && context.flow.cards.has(rule) ? cardLit(context, rule) : null;
   };
   const apply = (): void => {
-    const next =
-      hovered === null
-        ? { lit: selectedLit, by: 'selection' as const }
-        : { lit: hovered, by: 'hover' as const };
-    if (next.lit === shown.lit && next.by === shown.by) return;
+    const next = hovered ?? (released ? null : (pinned ?? selectedLit));
+    if (next === shown) return;
     shown = next;
-    deps.show(next.lit, next.by);
+    deps.show(next);
+  };
+  /** The selection changed: a click's lighting stays only while it is of the new selection. */
+  const selected = (): void => {
+    selectedLit = read();
+    if (pinned !== null && !litOf(pinned, rule, plan)) pinned = null;
+    released = false;
+    apply();
   };
   return {
     hovered: () => hovered,
-    shown: () => shown.lit,
+    shown: () => shown,
     hover(next) {
       if (hovered?.key === next?.key) return;
       hovered = next;
       apply();
       deps.hovered(next?.target ?? null);
     },
+    pin(lit) {
+      pinned = lit;
+      released = false;
+      apply();
+    },
+    release() {
+      pinned = null;
+      released = true;
+      apply();
+    },
     selectRule(id) {
       if (id === rule) return;
       rule = id;
-      selectedLit = read();
-      apply();
+      selected();
     },
     selectPlan(seat) {
       if (seat === plan) return;
       plan = seat;
-      selectedLit = read();
-      apply();
+      selected();
     },
     reread() {
       selectedLit = read();
+      pinned = null;
       apply();
     },
   };
@@ -206,11 +231,19 @@ export interface HoverDeps {
   /** The rule whose card holds `node`. */
   readonly ruleAt: (node: Element) => RuleId | undefined;
   readonly light: (lit: Lit | null) => void;
+  /** A click lit `lit`, or for null fell on the empty board. */
+  readonly clicked: (lit: Lit | null) => void;
   /** Whether the pointer of `event` may light what it rests on: not before it moved in the view. */
   readonly awake: (event: PointerEvent) => boolean;
 }
 
-/** Light what the pointer rests on: the element under it, or at the overview the bar the spot follows. */
+/** The empty board under a click: the scrolled view, the canvas or a column's separator line. */
+function onEmptyBoard(node: Element, deps: Pick<HoverDeps, 'canvas' | 'scroll'>): boolean {
+  return node === deps.scroll || node === deps.canvas || node.closest('.editor-flow__separators') !== null;
+}
+
+/** Light what the pointer rests on: the element under it, or at the overview the bar the spot follows;
+ *  a click keeps what it lit. */
 export function watchHover(deps: HoverDeps): void {
   const litAt = (node: Element): Lit | null => {
     const context = deps.context();
@@ -246,6 +279,13 @@ export function watchHover(deps: HoverDeps): void {
     if (target === null) deps.light(null);
     else if (target.kind === 'plan') deps.light(planLit(context.plans, target.seat, null));
     else deps.light(ruleLit(context, target.rule, deps.spot.element));
+  });
+  // After the click opened what it fell on, which the gestures answer on the canvas. The overview lights
+  // on a hover alone, and the second click of a double click is the double click's.
+  deps.scroll.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element) || deps.overview() || event.detail >= 2) return;
+    const lit = onEmptyBoard(event.target, deps) ? null : litAt(event.target);
+    if (lit !== null || onEmptyBoard(event.target, deps)) deps.clicked(lit);
   });
   deps.canvas.addEventListener('pointerleave', () => {
     deps.spot.hide();

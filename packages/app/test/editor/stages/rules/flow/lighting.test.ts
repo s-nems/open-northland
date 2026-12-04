@@ -29,6 +29,8 @@ afterEach(() => {
 });
 
 const flow = () => document.querySelector<HTMLElement>('.editor-flow') as HTMLElement;
+const lit = () => flow().hasAttribute('data-lit');
+const board = () => document.querySelector('.editor-flow__scroll') as HTMLElement;
 const card = (rule: string) =>
   document.querySelector<HTMLElement>(`.editor-flow__card[data-rule="${rule}"]`) as HTMLElement;
 const litRules = () =>
@@ -43,23 +45,38 @@ const leave = () =>
   document.querySelector('.editor-flow__canvas')?.dispatchEvent(new MouseEvent('pointerleave'));
 
 describe('the lighting of the „Przebieg” board', () => {
-  it("keeps the open card's links lit, a hover showing its own until the pointer leaves", async () => {
+  it("keeps a clicked card's links lit, a hover showing its own until the pointer leaves, until a click on the empty board", async () => {
     await open();
     click(buttonNamed('Przebieg'));
     showFlowLevel('full');
-    expect(flow().dataset.lit).toBeUndefined();
+    expect(lit()).toBe(false);
 
+    hover(card('r2'));
     click(card('r2'));
-    // r1 switches r2 on, r2 r3 and raises seat 1's signal: lit as on a hover, more quietly.
-    expect(flow().dataset.lit).toBe('selection');
+    leave();
+    // r1 switches r2 on, r2 r3 and raises seat 1's signal: lit as on a hover.
+    expect(lit()).toBe(true);
     expect(litRules()).toEqual(['r1', 'r2', 'r3']);
     expect(document.querySelectorAll('.editor-flow__arrow.is-lit')).toHaveLength(3);
 
     hover(card('r4'));
-    expect(flow().dataset.lit).toBe('hover');
     expect(litRules()).toEqual(['r3', 'r4']);
     leave();
-    expect(flow().dataset.lit).toBe('selection');
+    expect(litRules()).toEqual(['r1', 'r2', 'r3']);
+
+    // The empty board lets go, the rule staying open; a hover still lights.
+    click(board());
+    expect([lit(), litRules()]).toEqual([false, []]);
+    expect(card('r2').getAttribute('aria-current')).toBe('true');
+    hover(card('r4'));
+    expect(litRules()).toEqual(['r3', 'r4']);
+    leave();
+    expect(lit()).toBe(false);
+    // A click on the open card lights it again, though the selection stays; a double click's second
+    // click on the board lets nothing go.
+    click(card('r2'));
+    click(board(), { detail: 2 });
+    leave();
     expect(litRules()).toEqual(['r1', 'r2', 'r3']);
 
     // r4 waits for r3 across a stub pair: both stubs stay lit while r4 is open.
@@ -80,7 +97,7 @@ describe('the lighting of the „Przebieg” board', () => {
     const plan = document.querySelector<HTMLElement>('.editor-flow__plan[data-plan="1"]') as HTMLElement;
     click(plan);
     leave();
-    expect(flow().dataset.lit).toBe('selection');
+    expect(lit()).toBe(true);
     expect(litRules()).toEqual(['r2']);
     expect(plan.classList.contains('is-lit')).toBe(true);
     click(buttonNamed('Przebieg'));

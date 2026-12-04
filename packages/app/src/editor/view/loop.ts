@@ -24,10 +24,12 @@ export interface MapViewLoopDeps {
   readonly afterFrame: () => void;
   /** Whether the frame fades the buildings and trees, as the game's see-through view does. */
   readonly seesThrough: () => boolean;
+  /** Whether the interface hides the whole map: the frame draws nothing, the last one staying shown. */
+  readonly covered: () => boolean;
 }
 
 /**
- * Draw the map every animation frame. Real time runs as match ticks at normal speed, so the people, the
+ * Draw the map every animation frame the interface leaves it in sight. Real time runs as match ticks at normal speed, so the people, the
  * decor, the water and the weather move as in a match while no simulation steps; a window resize keeps
  * the world point at the centre of the view. After the canvas gets its WebGL context back the world
  * waits, as a match's does, until its programs are linked again. A frame that throws stops the loop and
@@ -41,6 +43,7 @@ export function startMapViewLoop({
   signal,
   afterFrame,
   seesThrough,
+  covered,
 }: MapViewLoopDeps): RafLoop {
   let width = app.screen.width;
   let height = app.screen.height;
@@ -69,7 +72,7 @@ export function startMapViewLoop({
       stage = 'render';
       const ticks = ((nowMs - startMs) / MS_PER_SECOND) * TICKS_PER_SECOND;
       tick = Math.floor(ticks);
-      if (!worldHeld())
+      if (!worldHeld() && !covered())
         renderer.update({
           snapshot: world(),
           camera: camera.camera(),

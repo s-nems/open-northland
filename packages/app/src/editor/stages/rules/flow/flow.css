@@ -24,10 +24,6 @@
   --editor-flow-heads: 26px;
 }
 .on-hud .editor-flow {
-  /* What the open card or plan leaves unlit fades this far, so the board stays readable beside the
-     pane; a hover fades the rest further. Editor design values. */
-  --editor-flow-selection-dim: 0.6;
-  --editor-flow-selection-line: 0.3;
   position: relative;
   display: flex;
   flex: 1;
@@ -222,13 +218,15 @@
   stroke: var(--editor-flow-kind);
   stroke-width: 2;
 }
-.on-hud .editor-flow:where([data-lit="selection"]) .editor-flow__arrow {
-  opacity: var(--editor-flow-selection-line);
-}
 .on-hud .editor-flow[data-dense] .editor-flow__arrow {
   opacity: 0.22;
 }
-.on-hud .editor-flow[data-lit="hover"] .editor-flow__arrow {
+/* A dense flow lights at once: a fade of its hundreds of cards and arrows on every change of the lighting
+   costs frames. */
+.on-hud .editor-flow[data-dense] :is(.editor-flow__arrow, .editor-flow__card, .editor-flow__plan) {
+  transition: none;
+}
+.on-hud .editor-flow[data-lit] .editor-flow__arrow:not(.is-lit, .is-selected) {
   opacity: 0.06;
 }
 .on-hud .editor-flow .editor-flow__arrow.is-lit {
@@ -257,11 +255,8 @@
   width: 12px;
   height: 12px;
 }
-.on-hud .editor-flow:where([data-lit="selection"]) .editor-flow__eye {
-  opacity: var(--editor-flow-selection-dim);
-}
 .on-hud .editor-flow[data-dense] .editor-flow__eye,
-.on-hud .editor-flow[data-lit="hover"] .editor-flow__eye {
+.on-hud .editor-flow[data-lit] .editor-flow__eye {
   opacity: 0.3;
 }
 .on-hud .editor-flow .editor-flow__eye.is-lit {
@@ -287,10 +282,6 @@
 }
 .on-hud .editor-flow__card:hover {
   border-color: #ffffff66;
-}
-/* What the open card leaves unlit fades less than what a hover leaves (below). */
-.on-hud .editor-flow:where([data-lit="selection"]) .editor-flow__card:where(:not(.is-lit)) {
-  opacity: var(--editor-flow-selection-dim);
 }
 .on-hud .editor-flow__card[aria-current="true"] {
   border-color: var(--bronze-hi);
@@ -455,10 +446,7 @@
 .on-hud .editor-flow__back.is-lit {
   box-shadow: 0 0 0 1px currentColor;
 }
-.on-hud .editor-flow:where([data-lit="selection"]) .editor-flow__back:where(:not(.is-lit)) {
-  opacity: var(--editor-flow-selection-dim);
-}
-.on-hud .editor-flow[data-lit="hover"] .editor-flow__back:not(.is-lit) {
+.on-hud .editor-flow[data-lit] .editor-flow__back:not(.is-lit) {
   opacity: 0.45;
 }
 .on-hud .editor-flow__back--fold {
@@ -573,10 +561,9 @@
 .on-hud .editor-flow__plan-count {
   margin-left: auto;
 }
-.on-hud .editor-flow:where([data-lit="selection"]) .editor-flow__plan:where(:not(.is-lit)) {
-  opacity: var(--editor-flow-selection-dim);
-}
-.on-hud .editor-flow[data-lit="hover"] .editor-flow__plan:not(.is-lit) {
+.on-hud
+  .editor-flow[data-lit]:not([data-search])
+  .editor-flow__plan:not(.is-lit, .is-found, :has(.is-found)) {
   opacity: 0.35;
 }
 /* The plan the pane holds, what the search does not find and the find stepped to. */
@@ -818,8 +805,9 @@
   font-size: 11px;
 }
 
-/* ---------- a hovered card's links, and the search: the rest fade ---------- */
-.on-hud .editor-flow[data-lit="hover"] .editor-flow__card:not(.is-lit),
+/* ---------- what the pointer or a click lit, and the search: the rest fade, the search alone while it
+   narrows ---------- */
+.on-hud .editor-flow[data-lit]:not([data-search]) .editor-flow__card:not(.is-lit, .is-found, .is-refused),
 .on-hud .editor-flow .editor-flow__card.is-dim {
   opacity: 0.35;
 }

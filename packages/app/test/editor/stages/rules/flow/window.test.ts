@@ -288,9 +288,9 @@ describe('the „Przebieg” window', () => {
     const { model, history, presences } = await open(undefined, undefined, undefined, undefined, guest);
     openCards();
     const pane = document.querySelector<HTMLElement>('.editor-flow-pane') as HTMLElement;
-    const lit = () => document.querySelector<HTMLElement>('.editor-flow')?.dataset.lit;
+    const lit = () => document.querySelector<HTMLElement>('.editor-flow')?.hasAttribute('data-lit');
     click(planCard(1)?.querySelector('.editor-flow__plan-head') as HTMLElement);
-    expect([pane.contains(guest.element), lit()]).toEqual([true, 'selection']);
+    expect([pane.contains(guest.element), lit()]).toEqual([true, true]);
     // Its last tasks deleted in the pane, seat 1 has no card; the stage draws its plan anew.
     const script = model.main.script;
     const plan = script.computer[0];
@@ -300,7 +300,7 @@ describe('the „Przebieg” window', () => {
     expect(planCard(1)).toBeNull();
     expect([pane.contains(guest.element), presences.at(-1)]).toEqual([true, { kind: 'plan', seat: 1 }]);
     // No card is marked, and nothing on the board lights or dims for it.
-    expect([markedPlans(), lit()]).toEqual([[], undefined]);
+    expect([markedPlans(), lit()]).toEqual([[], false]);
     // The whole map shown, the pane closes.
     guest.select(null);
     expect([guest.homeBox.contains(guest.element), presences.at(-1)]).toEqual([true, { kind: 'open' }]);
@@ -769,13 +769,14 @@ describe('the „Przebieg” window', () => {
     click(buttonNamed('Przebieg'));
   });
 
-  it('opens maximised between the bars, restores with its button and leaves the dock as it maximises', async () => {
+  it('opens maximised between the bars over the whole map, restores with its button and leaves the dock as it maximises', async () => {
     // The frame and the map view are the page here: no bars, 1600 by 900.
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1600);
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(900);
     document.body.getBoundingClientRect = () => new DOMRect(0, 0, 1600, 900);
-    await open();
+    const { stage } = await open();
     const press = buttonNamed('Przebieg');
+    expect(stage.flowCoversMap()).toBe(false);
     click(press);
     const box = () => {
       const style = flowWindow()?.style;
@@ -784,10 +785,10 @@ describe('the „Przebieg” window', () => {
     const maximise = buttonNamed('Powiększ okno');
     const dock = buttonNamed('pokaż mapę');
     expect(box()).toEqual(['0px', '0px', '1600px', '900px']);
-    expect(maximise.getAttribute('aria-pressed')).toBe('true');
+    expect([maximise.getAttribute('aria-pressed'), stage.flowCoversMap()]).toEqual(['true', true]);
     click(maximise);
     expect(box()).toEqual(['200px', '112.5px', '1200px', '675px']);
-    expect(maximise.getAttribute('aria-pressed')).toBe('false');
+    expect([maximise.getAttribute('aria-pressed'), stage.flowCoversMap()]).toEqual(['false', false]);
     click(dock);
     expect(dock.getAttribute('aria-pressed')).toBe('true');
     click(maximise);
@@ -801,5 +802,6 @@ describe('the „Przebieg” window', () => {
     expect(box()).toEqual(['200px', '112.5px', '1200px', '675px']);
     click(maximise);
     click(press);
+    expect(stage.flowCoversMap()).toBe(false);
   });
 });

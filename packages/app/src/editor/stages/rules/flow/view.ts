@@ -31,7 +31,7 @@ import {
   type VisibleRange,
   visibleRange,
 } from './layout.js';
-import { createFlowLights, type FlowTarget, type LitBy, type LitContext, watchHover } from './lighting.js';
+import { createFlowLights, type FlowTarget, type LitContext, watchHover } from './lighting.js';
 import { createOverviewLayer, DIM_BAR, overviewLook, watchPixelRatio } from './overview.js';
 import { watchPan } from './pan.js';
 import { arrowArea } from './plans/band.js';
@@ -535,16 +535,15 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
 
   const stopWheel = watchWheelZoom(scroll, (factor, anchor) => setScale(scale * factor, anchor));
 
-  // ---------- lighting: what the pointer rests on, else the open card or plan, lights what it leads to ----------
+  // ---------- lighting: what the pointer rests on, a click or the open card or plan lights what it leads to ----------
   const litContext = (): LitContext | null => {
     const flow = shown();
     return flow === null ? null : { flow, plans: plans.links(), offShown };
   };
   const lights = createFlowLights({
     context: litContext,
-    show(next, by: LitBy) {
-      if (next === null) delete root.dataset.lit;
-      else root.dataset.lit = by;
+    show(next) {
+      root.toggleAttribute('data-lit', next !== null);
       cards.dress();
       plans.dress(next);
       arrows.light(next?.links ?? null);
@@ -583,6 +582,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
     context: litContext,
     ruleAt: cardAt,
     light: lights.hover,
+    clicked: (lit) => (lit === null ? lights.release() : lights.pin(lit)),
     // A drag of the board lights nothing it passes over.
     awake: (event) => !panning.panning() && awake(event),
   });
@@ -640,6 +640,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
     focus: setFocus,
     match(next) {
       found = next;
+      root.toggleAttribute('data-search', next !== null);
       cards.dress();
       if (level === 'overview') repaint();
     },

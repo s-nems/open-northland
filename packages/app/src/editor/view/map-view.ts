@@ -395,6 +395,8 @@ function mountMapView(
     },
     lifetime.signal,
   );
+  /** The last frame found the map covered, its position cleared. */
+  let covered = false;
   const loop = startMapViewLoop({
     app,
     renderer,
@@ -402,8 +404,16 @@ function mountMapView(
     world: () => world.shown().snapshot,
     signal: lifetime.signal,
     seesThrough: () => shell.seesThrough(),
+    covered: () => shell.mapCovered(),
     afterFrame: () => {
       shell.afterFrame();
+      // Under a window over the whole map the pointer is never on it; reading so costs a hit test.
+      if (shell.mapCovered()) {
+        if (!covered) shell.showPosition(null, null);
+        covered = true;
+        return;
+      }
+      covered = false;
       const moved = pointer.moved();
       if (moved !== undefined) shell.showPosition(moved.position, moved.beyond);
     },

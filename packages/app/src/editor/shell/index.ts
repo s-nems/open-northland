@@ -291,6 +291,8 @@ export interface EditorShell {
   afterFrame(): void;
   /** Whether the world draws its buildings and trees faded, as the game's see-through view does. */
   seesThrough(): boolean;
+  /** Whether a window hides the whole map, which then needs no drawing. */
+  mapCovered(): boolean;
   /** „Zagraj” on the open map. */
   play(): void;
   /** Opens Sprawdzenie with its first row that blocks play marked, the keyboard on the row's fix. */
@@ -1261,6 +1263,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     // The clean view shows the world whole, as the game's hidden interface does.
     seesThrough: () => viewBar.isOn(SEE_THROUGH_LAYER) && !cleanView.shown(),
+    // The „Przebieg” window shows over Reguły and Gracze alone, and the clean view hides it.
+    mapCovered: () =>
+      (stage === 'rules' || stage === 'players') && !cleanView.shown() && rules.flowCoversMap(),
     afterFrame() {
       tips.refresh();
       deps.signposts.frame(!cleanView.shown());

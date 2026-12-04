@@ -157,6 +157,8 @@ export interface RulesStage {
   /** After an undo or redo of a Reguły step: open the rule it changed and put the keyboard on the
    *  first line that changed, or on the rule's name. */
   travelled(): void;
+  /** Whether the „Przebieg” window is open maximised, over the whole map. */
+  flowCoversMap(): boolean;
   /** Open group `id` of the main map in „Grupy”, the keyboard in its form; any other id is left alone. */
   openGroup(id: string): void;
   /** The rule open on the Reguły tab; null while another tab shows or no rule is open. */
@@ -775,6 +777,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     },
     openPopover,
     openFlowPlan: (seat, opener) => flowWindow.openPlan(seat, opener),
+    flowCoversMap: () => flowWindow.coversMap(),
     opened: () => ending?.opened(),
     left() {
       deps.sounds.stop();

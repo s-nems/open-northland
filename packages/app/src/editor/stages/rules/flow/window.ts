@@ -97,6 +97,8 @@ export interface FlowWindow {
   openPlan(seat: Seat, opener: HTMLElement): void;
   /** Another stage opened and hid the window: what its pointer lit on the map goes. */
   left(): void;
+  /** Whether the window is open maximised, over the whole map. */
+  coversMap(): boolean;
   dispose(): void;
 }
 
@@ -329,6 +331,7 @@ export function createFlowWindow(deps: FlowWindowDeps): FlowWindow {
       window?.element.focus();
     },
     left: () => view.unlight(),
+    coversMap: () => window?.isOpen() === true && session.places.at === 'maximised',
     dispose() {
       cancelAnimationFrame(reopening);
       holder?.dispose();
