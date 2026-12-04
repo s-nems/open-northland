@@ -10,7 +10,6 @@ import {
   type Start,
   type StartChoice,
   seatControl,
-  seatEligibility,
   seatHeadquarters,
   setKit,
   startEdit,
@@ -130,8 +129,8 @@ export function createStartBlock(
       shown(first.hx, first.hy);
       return line;
     }
-    // A seat a person may take that owns no unit is a refusal of the game: the line says the fix.
-    write(where, seatEligibility(view.script, entry).claimable && !closed ? own.noUnit : own.nowhere);
+    // A seat a person may take that starts with nothing is a refusal of the game: the line says the fix.
+    write(where, view.unitless.has(seat) ? own.noUnit : own.nowhere);
     return line;
   }
 

@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import { roomOffers, seatEligibility, shownControl, teamOf } from '@open-northland/editor/players';
+import { roomOffers, shownControl, teamOf } from '@open-northland/editor/players';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { element, setAttribute, setStyleVar, setTip, write } from '../../../hud/dom/parts/dom.js';
@@ -99,9 +99,9 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, select: () => voi
         ].join(ctx.words.shell.partJoiner),
       );
 
-      // A seat a person may take needs a unit to start with, a headquarters or not; the map's own
+      // A seat a person may take needs something to start with, a headquarters or not; the map's own
       // computer may start with none.
-      const needsStart = !view.holdings.has(seat) && !closed && seatEligibility(view.script, entry).claimable;
+      const needsStart = view.unitless.has(seat);
       state.innerHTML = closed ? GLYPH.lock : needsStart ? GLYPH.warning : '';
       state.append(closed ? own.teams.closedTag : needsStart ? own.row.noStart : '');
       setAttribute(state, 'data-warning', String(needsStart));

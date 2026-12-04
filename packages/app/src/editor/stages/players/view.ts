@@ -8,7 +8,12 @@ import {
   teamsOf,
 } from '@open-northland/editor/players';
 import { hasEmptyField } from '@open-northland/editor/rules';
-import type { MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/map-format';
+import {
+  type MetaDocument,
+  type ScriptDocument,
+  type TextsDocument,
+  unitlessPersonSeats,
+} from '@open-northland/map-format';
 import { shownMapText } from '../../shell/map-text.js';
 import { seatColourName } from '../../shell/seat-ink.js';
 import type { PlayerChoices } from '../../units/choices.js';
@@ -27,6 +32,8 @@ export interface PlayersView {
   readonly language: Language;
   /** What each seat that owns a unit owns. */
   readonly holdings: ReadonlyMap<Seat, SeatHoldings>;
+  /** The seats a person may take that start with nothing to play, which the game refuses a main map for. */
+  readonly unitless: ReadonlySet<Seat>;
   /** Each seat's start, of a seat with a headquarters. */
   readonly starts: ReadonlyMap<Seat, Start>;
   readonly teams: readonly (readonly Seat[])[];
@@ -51,8 +58,19 @@ export function createViewReader(
   let teams: readonly (readonly Seat[])[] = [];
   let folders: ScriptDocument['folders'] | undefined;
   let unfilled = 0;
+  let unitlessOf: Pick<ScriptDocument, 'units' | 'seats' | 'folders' | 'lobby'> | undefined;
+  let unitless: ReadonlySet<Seat> = new Set();
   return () => {
     const { script, texts } = scope;
+    if (
+      script.units !== unitlessOf?.units ||
+      script.seats !== unitlessOf.seats ||
+      script.folders !== unitlessOf.folders ||
+      script.lobby !== unitlessOf.lobby
+    ) {
+      unitlessOf = script;
+      unitless = new Set(unitlessPersonSeats(script));
+    }
     if (script.units !== units) {
       units = script.units;
       holdings = seatHoldings(units);
@@ -82,6 +100,7 @@ export function createViewReader(
       kind: editor.kind,
       language: meta.language,
       holdings,
+      unitless,
       starts,
       teams,
       unfilled,

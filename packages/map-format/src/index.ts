@@ -292,6 +292,7 @@ export {
   type ValidationStage,
   type WarningId,
 } from './validate/findings.js';
+export { unitlessPersonSeats } from './validate/playable.js';
 export { assetReferences, referenceRefusals } from './validate/references.js';
 export { scopesOf as validatedScopes } from './validate/scope.js';
 export { subMapReach } from './validate/sub-map-loops.js';

@@ -1079,21 +1079,29 @@ describe('the Players stage', () => {
   });
 
   it("a person's player without a unit says the fix, and the game's refusal opens it on its kits", async () => {
-    const { stage } = await openPlayersStage(
-      { seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')], units: [] },
-      'scenario',
-    );
+    const seats = [
+      seatRow(0, 'blue', { control: 'human' }),
+      seatRow(1, 'red'),
+      seatRow(2, 'purple', { control: 'human', neverDies: true }),
+    ];
+    const { stage } = await openPlayersStage({ seats, units: [] }, 'scenario');
+    const mark = (seat: number) =>
+      document.querySelector(`.editor-seat[data-seat="${seat}"] .editor-seat__state`)?.textContent;
+    expect([mark(0), mark(1), mark(2)]).toEqual(['bez startu', '', '']);
     stage.openSeat(0, 'start');
     await drawn();
     expect(document.querySelector('.editor-players__position')?.textContent).toContain(
       'Gracz bez jednostek: gra nie wczyta mapy. Wybierz zestaw.',
     );
     expect(document.activeElement?.getAttribute('data-key')).toBe('start.kit.none');
-    // A computer's player without a unit loads: its line says only where it stands.
-    stage.openSeat(1, 'start');
-    await drawn();
-    expect(document.querySelector('.editor-players__position')?.textContent).toContain(
-      'Bez miejsca na mapie.',
-    );
+    // A computer's player without a unit loads, and so does a person's that never dies: its line says
+    // only where it stands.
+    for (const seat of [1, 2]) {
+      stage.openSeat(seat, 'start');
+      await drawn();
+      expect(document.querySelector('.editor-players__position')?.textContent).toContain(
+        'Bez miejsca na mapie.',
+      );
+    }
   });
 });

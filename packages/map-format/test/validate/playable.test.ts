@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draft, meta, PERSON, refusalsOf, SEAT, script, subMap } from './fixture.js';
+import { draft, meta, PERSON, refusalsOf, rule, SEAT, script, subMap } from './fixture.js';
 
 const seat = (number: number, control: string) => ({ ...SEAT, seat: number, control });
 const lobby = (offers: object[]) => ({ offers });
@@ -28,6 +28,28 @@ describe('playable stage', () => {
     const seats = [seat(0, 'human'), seat(1, 'human'), seat(2, 'computer'), seat(3, 'human')];
     const units = [PERSON, { id: 'u2', kind: 'signpost', hx: 2, hy: 2, seat: 3 }];
     expect(refused({ seats, units })).toEqual(['playable.personSeatWithoutUnit @ script seats.1']);
+  });
+
+  it('asks no unit of a seat that never dies or that a rule the game plays gives one', () => {
+    const seats = [
+      seat(0, 'human'),
+      { ...seat(1, 'human'), neverDies: true },
+      seat(2, 'human'),
+      seat(3, 'human'),
+    ];
+    const group = { kind: 'transferGroup', group: 'gp1', to: 2 };
+    const everything = { kind: 'transferEverything', from: 0, to: 3 };
+    const groups = [{ id: 'gp1', kind: 'people' }];
+    const folders = (skip: boolean) => [
+      {
+        id: 'f1',
+        rules: [rule('r1', [], [group]), rule('r2', [], [everything], skip ? { skip: true } : {})],
+      },
+    ];
+    expect(refused({ seats, groups, folders: folders(false) })).toEqual([]);
+    expect(refused({ seats, groups, folders: folders(true) })).toEqual([
+      'playable.personSeatWithoutUnit @ script seats.3',
+    ]);
   });
 
   it('asks nothing of the seats of a sub-map', () => {

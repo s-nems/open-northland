@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import { seatControl, seatEligibility } from '@open-northland/editor/players';
+import { seatControl } from '@open-northland/editor/players';
 import { readEnding } from '@open-northland/editor/rules';
 import { button, element, setHidden, write } from '../../../hud/dom/parts/dom.js';
 import { joinSentences } from '../../../i18n/editor/index.js';
@@ -101,10 +101,8 @@ export function createMapWide(deps: MapWideDeps): MapWide {
   /** What waits to be put right, as sentences; empty for nothing. */
   function waiting(view: PlayersView): string[] {
     const tag = bcp47Tag();
-    // The game starts a player at its first unit, so only a person's player with none blocks the load.
-    const empty = view.script.seats.filter(
-      (entry) => seatEligibility(view.script, entry).claimable && !view.holdings.has(entry.seat),
-    ).length;
+    // The game starts a player at its first unit, so only a person's player with nothing blocks the load.
+    const empty = view.unitless.size;
     const parts: string[] = [];
     if (empty > 0) parts.push(countText(own.count.withoutUnits, empty, tag));
     // A closed person's seat reads closed, so it counts as none.
