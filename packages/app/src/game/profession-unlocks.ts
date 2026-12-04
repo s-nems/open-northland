@@ -32,24 +32,24 @@ export interface UnmetGoodRequirement {
 /**
  * The first `needforgood` row for `goodType` the settler has not met in repeats, or null once it has
  * earned the good. Goods are civilian, so the progression toggle lifts them all with no fighter
- * carve-out.
+ * carve-out. `learningGate` is the match's learning slowdown the thresholds are multiplied by, null while
+ * progression gates nothing.
  */
 export function unmetGoodRequirement(
   content: UnlockContent,
-  progressionEnabled: boolean,
+  learningGate: number | null,
   tribe: number | undefined,
   experience: ReadonlyMap<number, number>,
   goodType: number,
 ): UnmetGoodRequirement | null {
-  if (!progressionEnabled) return null;
+  if (learningGate === null) return null;
   const tribeType = content.tribes.find((t) => t.typeId === tribe);
   if (tribeType === undefined) return null; // no requirement table - nothing thresholds it
   for (const req of tribeType.jobRequirements) {
     if (req.requirement !== 'need' || req.target !== 'good' || req.targetId !== goodType) continue;
     const current = systems.requirementRepeats(content.jobExperience, experience, req.experienceTypes);
-    if (current < req.amount) {
-      return { current, required: req.amount, experienceTypes: req.experienceTypes };
-    }
+    const required = systems.neededRepeats(req, learningGate);
+    if (current < required) return { current, required, experienceTypes: req.experienceTypes };
   }
   return null;
 }

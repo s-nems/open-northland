@@ -7,7 +7,7 @@ import {
   type UnitSelectionCommand,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { num, ownerPlayerOf, progressionGatesSettler } from '../../../game/snapshot/index.js';
+import { learningGateOf, num, ownerPlayerOf } from '../../../game/snapshot/index.js';
 import { technologyReason } from '../../../game/technology.js';
 import { goodLabel, type UnitPanelModelContext } from '../../../hud/details-panel/model/context.js';
 import {
@@ -58,7 +58,7 @@ export function professionGates(deps: ProfessionGateDeps): ProfessionGates {
     const ent = entityById(snapshot, id);
     return ent === undefined
       ? undefined
-      : settlerGoodGate(goodsContext, ent.components, progressionGatesSettler(snapshot, ent));
+      : settlerGoodGate(goodsContext, ent.components, learningGateOf(snapshot, ent));
   };
 
   return {

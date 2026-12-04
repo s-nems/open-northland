@@ -157,6 +157,12 @@ export function customRulesIn(snapshot: WorldSnapshot): Readonly<components.Cust
   return rules;
 }
 
+/** What a settler's `needfor*` thresholds are multiplied by: the match's learning slowdown, or null while
+ *  progression gates nothing for it ({@link progressionGatesSettler}). */
+export function learningGateOf(snapshot: WorldSnapshot, e: SnapshotEntity): number | null {
+  return progressionGatesSettler(snapshot, e) ? customRulesIn(snapshot).learningSlowdownFactor : null;
+}
+
 /** Whether wells and hives may stand off grass: the sim's `BioGroundRules` waiver, off while absent. */
 export function bioGroundRuleWaived(snapshot: WorldSnapshot): boolean {
   const rules = entitiesWith(snapshot, 'BioGroundRules')[0]?.components.BioGroundRules as

@@ -1,5 +1,11 @@
 import type { ContentSet, JobRequirement, JobRequirementTarget } from '@open-northland/data';
-import { ownerOf, professionProgressionEnabled, Settler, SettlerProgress } from '../../components/index.js';
+import {
+  learningSlowdownFactor,
+  ownerOf,
+  professionProgressionEnabled,
+  Settler,
+  SettlerProgress,
+} from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { ContentContext } from '../context.js';
@@ -17,17 +23,25 @@ export * from './availability.js';
  * is a school course, not a threshold.
  *
  * Approximated: whether a two-`expType` line means "sum both" or "either alone" has no readable oracle,
- * so summing the named tracks is the deterministic reading.
+ * so summing the named tracks is the deterministic reading. `slowdown` is the match's learning slowdown.
  */
 export function experienceRequirementMet(
   ctx: ContentContext,
   experience: ReadonlyMap<number, number>,
   requirement: JobRequirement,
+  slowdown: number,
 ): boolean {
   if (requirement.requirement !== 'need') return true;
   if (requirement.experienceTypes.length === 0) return true;
   const repeats = requirementRepeats(ctx.content.jobExperience, experience, requirement.experienceTypes);
-  return repeats >= requirement.amount;
+  return repeats >= neededRepeats(requirement, slowdown);
+}
+
+/** The repeats a `needfor*` row asks for under the match's learning slowdown: its amount times the
+ *  slowdown. Every reader of a threshold, the sim's gate, the computer player and the HUD, goes through
+ *  here. The slowdown is a project rule a host picks, not the original's. */
+export function neededRepeats(requirement: { readonly amount: number }, slowdown: number): number {
+  return requirement.amount * slowdown;
 }
 
 /** Who is asking a `needfor*` gate. */
@@ -88,8 +102,9 @@ export function settlerMeetsNeed(
   if (tribeType === undefined) return true;
   const rows = needRowsOf(tribeType.jobRequirements)[target].get(targetId);
   if (rows === undefined) return true;
+  const slowdown = learningSlowdownFactor(world);
   for (const req of rows) {
-    if (!experienceRequirementMet(ctx, experience, req)) return false;
+    if (!experienceRequirementMet(ctx, experience, req, slowdown)) return false;
   }
   return true;
 }

@@ -1,5 +1,5 @@
 import { entityById, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
-import { num, progressionGatesSettler, type SnapshotEntity } from '../../../game/snapshot/index.js';
+import { learningGateOf, num, type SnapshotEntity } from '../../../game/snapshot/index.js';
 import { technologyLabel } from '../../../game/technology.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import {
@@ -53,7 +53,7 @@ export function settlerProductSelection(
   snapshot: WorldSnapshot,
   ent: SnapshotEntity,
 ): ProductSelection | null {
-  const { production } = settlerWork(ctx, snapshot, ent.components, progressionGatesSettler(snapshot, ent));
+  const { production } = settlerWork(ctx, snapshot, ent.components, learningGateOf(snapshot, ent));
   const open = production?.rows.filter((row) => row.locked === null) ?? [];
   const running = open.filter((row) => row.count > 0);
   if (running.length === 0) return null;
@@ -92,7 +92,7 @@ function selectionInputs(snapshot: WorldSnapshot, ent: SnapshotEntity): unknown[
   return [
     ...SELECTION_COMPONENTS.map((name) => ent.components[name]),
     ...placeBuildings(snapshot, ent.components),
-    progressionGatesSettler(snapshot, ent),
+    learningGateOf(snapshot, ent),
   ];
 }
 
@@ -151,8 +151,7 @@ export function createProductionModelCache(
   version: () => number,
 ): (snapshot: WorldSnapshot, ent: SnapshotEntity) => SettlerProductionModel | null {
   return createCachedRead(
-    (snapshot, ent) =>
-      settlerWork(ctx, snapshot, ent.components, progressionGatesSettler(snapshot, ent)).production,
+    (snapshot, ent) => settlerWork(ctx, snapshot, ent.components, learningGateOf(snapshot, ent)).production,
     version,
   );
 }
@@ -175,7 +174,7 @@ export function settlerWork(
   ctx: UnitPanelModelContext,
   snapshot: WorldSnapshot,
   comps: Comp,
-  progressionGated: boolean,
+  learningGate: number | null,
 ): SettlerWorkModel {
   const training = comps.TrainingOrder as
     | { house?: unknown; drillTicksLeft?: number; lesson?: { kind: 'job' | 'good'; typeId: number } }
@@ -202,7 +201,7 @@ export function settlerWork(
   const jobType = num(settlerComp?.jobType);
   const tribe = num(settlerComp?.tribe) ?? 0;
   const owner = num((comps.Owner as { player?: unknown } | undefined)?.player);
-  const experienceGate = settlerGoodGate(ctx, comps, progressionGated);
+  const experienceGate = settlerGoodGate(ctx, comps, learningGate);
   const counters = productionCounters(comps);
   // A trade the player cannot set the production of (the hunter) lists no products: the sim ignores
   // its counters, so a row would promise a choice that changes nothing.

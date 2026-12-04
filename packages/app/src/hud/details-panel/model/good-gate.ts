@@ -13,7 +13,7 @@ export type GoodGate = (goodType: number) => string | null | typeof HIDDEN;
 export function settlerGoodGate(
   ctx: UnitPanelModelContext,
   comps: Comp,
-  progressionGated: boolean,
+  learningGate: number | null,
 ): GoodGate {
   const settler = comps.Settler as { tribe?: unknown } | undefined;
   const tribe = num(settler?.tribe) ?? 0;
@@ -22,7 +22,7 @@ export function settlerGoodGate(
   return (goodType) => {
     if (!(ctx.goodAllowed?.(goodType, tribe, owner) ?? true)) return HIDDEN;
     if (learned.includes(goodType)) return null;
-    return goodExperienceLock(ctx, comps, progressionGated, goodType);
+    return goodExperienceLock(ctx, comps, learningGate, goodType);
   };
 }
 

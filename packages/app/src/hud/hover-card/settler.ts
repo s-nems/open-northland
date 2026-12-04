@@ -3,7 +3,7 @@ import { settlerName } from '../../game/character-names/index.js';
 import {
   isSettler,
   isWildlife,
-  progressionGatesSettler,
+  learningGateOf,
   type SnapshotEntity,
   settlerJobType,
 } from '../../game/snapshot/index.js';
@@ -81,7 +81,7 @@ function trainingFacts(
   const hidden = trainedRows.length - EXPERIENCE_FACTS_MAX;
   if (hidden > 0)
     facts.push({ label: formatMessage(messages().hud.settlerPanel.moreRows, { count: hidden }), value: '' });
-  const nextJob = unlockProgress(ctx, ent.components, progressionGatesSettler(snapshot, ent)).find(
+  const nextJob = unlockProgress(ctx, ent.components, learningGateOf(snapshot, ent)).find(
     (row) => row.target === 'job',
   );
   if (nextJob !== undefined) {

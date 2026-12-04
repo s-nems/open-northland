@@ -16,7 +16,7 @@ export interface UnlockProgressRowModel {
   readonly track: string;
   /** Summed repeats across the requirement's experience tracks. */
   readonly current: number;
-  /** The requirement's `amount`. */
+  /** The requirement's `amount` times the match's learning slowdown. */
   readonly required: number;
 }
 
@@ -34,18 +34,18 @@ const UPCOMING_UNLOCK_ROWS_MAX = 3;
 export function unlockProgressRows(
   ctx: UnitPanelModelContext,
   comps: Comp,
-  progressionEnabled: boolean,
+  learningGate: number | null,
 ): UnlockProgressRowModel[] {
-  return unlockProgress(ctx, comps, progressionEnabled).slice(0, UPCOMING_UNLOCK_ROWS_MAX);
+  return unlockProgress(ctx, comps, learningGate).slice(0, UPCOMING_UNLOCK_ROWS_MAX);
 }
 
 /** Every row {@link unlockProgressRows} picks from, nearest first. */
 export function unlockProgress(
   ctx: UnitPanelModelContext,
   comps: Comp,
-  progressionEnabled: boolean,
+  learningGate: number | null,
 ): UnlockProgressRowModel[] {
-  if (!progressionEnabled) return [];
+  if (learningGate === null) return [];
   const s = (comps.Settler ?? {}) as Comp;
   const jobType = num(s.jobType);
   const tribe = num(s.tribe);
@@ -70,7 +70,8 @@ export function unlockProgress(
     const reachable = tracks.findIndex((t) => t?.jobType === jobType);
     if (reachable < 0) continue;
     const current = systems.requirementRepeats(ctx.jobExperience, points, req.experienceTypes);
-    if (current >= req.amount) continue;
+    const required = systems.neededRepeats(req, learningGate);
+    if (current >= required) continue;
     // The row names the track this settler actually trains toward, not the line's first.
     const trackType = req.experienceTypes[reachable];
     const trackLabel =
@@ -82,7 +83,7 @@ export function unlockProgress(
       unlocks: req.target === 'job' ? jobDisplayName(ctx, req.targetId) : goodLabel(ctx, req.targetId),
       track: trackLabel,
       current,
-      required: req.amount,
+      required,
       // Ties break jobs before goods, then by id, so the list holds still between ticks.
       order: (req.target === 'job' ? 0 : ORDER_TARGET_SPAN) + req.targetId,
     });
@@ -105,11 +106,11 @@ const ORDER_TARGET_SPAN = 1_000_000;
 export function goodExperienceLock(
   ctx: UnitPanelModelContext,
   comps: Comp,
-  progressionEnabled: boolean,
+  learningGate: number | null,
   goodType: number,
 ): string | null {
   const tribe = num(((comps.Settler ?? {}) as Comp).tribe);
-  const unmet = unmetGoodRequirement(ctx, progressionEnabled, tribe, settlerExperienceOf(comps), goodType);
+  const unmet = unmetGoodRequirement(ctx, learningGate, tribe, settlerExperienceOf(comps), goodType);
   if (unmet === null) return null;
   const trackType = unmet.experienceTypes[0];
   const track =

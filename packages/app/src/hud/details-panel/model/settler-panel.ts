@@ -8,12 +8,12 @@ import {
   isFemale,
   isPlayerControllable,
   isVehicle,
+  learningGateOf,
   lostGoalOf,
   needsRuleEnabled,
   num,
   ownerPlayerOf,
   positionOf,
-  progressionGatesSettler,
   regeneratesInWorld,
   type SnapshotEntity,
   settlerJobType,
@@ -240,8 +240,8 @@ export function settlerPanelModel(
   const foreign = ownedByAnotherSeat(owner, seat);
   const controllable = !foreign && isPlayerControllable(ent);
   const control: SeatControl = controllable ? true : messages().hud.settlerPanel.scripted;
-  const progressionGated = progressionGatesSettler(snapshot, ent);
-  const work = settlerWork(ctx, snapshot, comps, progressionGated);
+  const learningGate = learningGateOf(snapshot, ent);
+  const work = settlerWork(ctx, snapshot, comps, learningGate);
   const trade = foreign ? null : tradePanelModel(ctx, snapshot, ent.id);
   const state = settlerStatus(ctx, snapshot, ent.id, comps);
   const awaitsOrders = state === 'idle' && ctx.workStatus?.(ent.id)?.kind === 'awaitingOrders';
@@ -320,7 +320,7 @@ export function settlerPanelModel(
         : null,
     trade,
     experience: trains ? experienceRows(ctx, comps) : [],
-    upcomingUnlocks: trains ? unlockProgressRows(ctx, comps, progressionGated) : [],
+    upcomingUnlocks: trains ? unlockProgressRows(ctx, comps, learningGate) : [],
     equipmentRows: equipmentRows(ctx, comps),
   };
 }

@@ -1,6 +1,7 @@
 import {
   Building,
   JobAssignment,
+  learningSlowdownFactor,
   playerPlacementTribes,
   professionProgressionEnabled,
   Settler,
@@ -13,7 +14,7 @@ import { isAllocatableMan } from '../../ai-shared/workforce/pool.js';
 import type { SystemContext } from '../../context.js';
 import { heldGatherGood } from '../../economy/gather-goods.js';
 import { liveWorkFlag } from '../../economy/work-flag.js';
-import { goodEnabled, jobEnabled, requirementRepeats } from '../../progression/index.js';
+import { goodEnabled, jobEnabled, neededRepeats, requirementRepeats } from '../../progression/index.js';
 import { seatBaseOf } from '../base.js';
 import { DEFAULT_BUILD_ORDER, lineStatuses, seatBuildOrder } from '../build-order/index.js';
 import type { LineStatuses } from '../build-order/order/entries.js';
@@ -208,6 +209,7 @@ function pickApprentices(
 ): ReadonlyMap<DiscoveryGate, Candidate> {
   const best = new Map<DiscoveryGate, Candidate>();
   const tracks = ctx.content.jobExperience;
+  const slowdown = learningSlowdownFactor(world);
   const settlers = homeSettlers(world, ctx, player);
   for (let i = 0; i < settlers.length; i++) {
     const e = settlers[i] as Entity;
@@ -229,7 +231,7 @@ function pickApprentices(
         const row = gate.needs[k];
         if (row === undefined) continue;
         score += Math.min(
-          row.amount,
+          neededRepeats(row, slowdown),
           requirementRepeats(
             tracks,
             experience,

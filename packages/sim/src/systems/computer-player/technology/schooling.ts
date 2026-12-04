@@ -2,6 +2,7 @@ import {
   Building,
   Carrying,
   JobAssignment,
+  learningSlowdownFactor,
   ProductionCounters,
   playerPlacementTribes,
   productionCountOf,
@@ -25,6 +26,7 @@ import { unclaimedSeats } from '../../orders/training-seats.js';
 import {
   goodEnabled,
   jobEnabled,
+  neededRepeats,
   needSubjectOf,
   requirementRepeats,
   settlerMeetsNeed,
@@ -170,7 +172,12 @@ export class Schooling {
       if (gate === undefined || gate.school === null || !goodEnabled(world, ctx, player, tribe, good))
         continue;
       if (schoolMethodJob(ctx.content, tribe, good, job) !== job) continue;
-      const missing = missingRepeats(ctx, world.get(operator, SettlerProgress).experience, gate);
+      const missing = missingRepeats(
+        ctx,
+        world.get(operator, SettlerProgress).experience,
+        gate,
+        learningSlowdownFactor(world),
+      );
       if (best === undefined || missing > bestMissing || (missing === bestMissing && good < best)) {
         best = good;
         bestMissing = missing;
@@ -238,6 +245,7 @@ function missingRepeats(
   ctx: SystemContext,
   experience: ReadonlyMap<number, number>,
   gate: DiscoveryGate,
+  slowdown: number,
 ): number {
   let missing = 0;
   for (const row of gate.needs) {
@@ -246,7 +254,7 @@ function missingRepeats(
       experience,
       row.tracks.map((t) => t.track),
     );
-    missing += Math.max(0, row.amount - repeats);
+    missing += Math.max(0, neededRepeats(row, slowdown) - repeats);
   }
   return missing;
 }

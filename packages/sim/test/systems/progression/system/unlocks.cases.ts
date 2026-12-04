@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   AiControl,
   computerModuleEnables,
+  STANDARD_RULE_FACTOR,
+  setCustomRules,
   setProfessionProgression,
 } from '../../../../src/components/index.js';
 import { Simulation } from '../../../../src/index.js';
@@ -21,6 +23,9 @@ const HUMAN_PLAYER = 0;
 const AI_PLAYER = 1;
 /** The fixture's `soldier_unarmed` - a job the content classifies as a fighter. */
 const SOLDIER_JOB = 31;
+const STANDARD_LEARNING = STANDARD_RULE_FACTOR;
+/** A learning slowdown a host may pick. */
+const TRIPLE_LEARNING = 3;
 
 /** Flag `player`'s seat AI-driven, the state the `setAiControl` command lands (no tick needed). */
 function makeAiSeat(sim: Simulation, player: number): void {
@@ -48,18 +53,24 @@ describe('experienceRequirementMet - a single needfor XP threshold', () => {
   const ctx = ctxOf(new Simulation({ seed: 1, content: testContent() }));
 
   it('is unmet below the threshold and met at/above it (repeats = raw XP / factor)', () => {
-    expect(experienceRequirementMet(ctx, new Map([[WOOD_TRACK, 29 * WOOD_FACTOR]]), need)).toBe(false);
-    expect(experienceRequirementMet(ctx, new Map([[WOOD_TRACK, 30 * WOOD_FACTOR]]), need)).toBe(true); // exact
-    expect(experienceRequirementMet(ctx, new Map([[WOOD_TRACK, 50 * WOOD_FACTOR]]), need)).toBe(true);
+    expect(
+      experienceRequirementMet(ctx, new Map([[WOOD_TRACK, 29 * WOOD_FACTOR]]), need, STANDARD_LEARNING),
+    ).toBe(false);
+    expect(
+      experienceRequirementMet(ctx, new Map([[WOOD_TRACK, 30 * WOOD_FACTOR]]), need, STANDARD_LEARNING),
+    ).toBe(true); // exact
+    expect(
+      experienceRequirementMet(ctx, new Map([[WOOD_TRACK, 50 * WOOD_FACTOR]]), need, STANDARD_LEARNING),
+    ).toBe(true);
   });
 
   it('does not clear a repeats threshold with raw XP alone (the pre-repeats reading)', () => {
     // 30 raw XP is only 3 completed works on a factor-10 track - far short of 30 repeats.
-    expect(experienceRequirementMet(ctx, new Map([[WOOD_TRACK, 30]]), need)).toBe(false);
+    expect(experienceRequirementMet(ctx, new Map([[WOOD_TRACK, 30]]), need, STANDARD_LEARNING)).toBe(false);
   });
 
   it('treats a missing track as zero accrued XP', () => {
-    expect(experienceRequirementMet(ctx, new Map(), need)).toBe(false);
+    expect(experienceRequirementMet(ctx, new Map(), need, STANDARD_LEARNING)).toBe(false);
   });
 
   it('sums REPEATS across all named experience types, each at its own factor', () => {
@@ -67,7 +78,7 @@ describe('experienceRequirementMet - a single needfor XP threshold', () => {
     // same raw XP is worth different repeats per track, so the sum must divide per track, not add
     // raw XP. Both are good-SPECIFIC tracks (a general one would widen to its whole job, below).
     const twoTracks: JobRequirement = { ...need, experienceTypes: [1, 4] };
-    expect(experienceRequirementMet(ctx, new Map([[1, 200]]), twoTracks)).toBe(false); // 20 < 30
+    expect(experienceRequirementMet(ctx, new Map([[1, 200]]), twoTracks, STANDARD_LEARNING)).toBe(false); // 20 < 30
     expect(
       experienceRequirementMet(
         ctx,
@@ -76,23 +87,24 @@ describe('experienceRequirementMet - a single needfor XP threshold', () => {
           [4, 70], // 10 repeats
         ]),
         twoTracks,
+        STANDARD_LEARNING,
       ),
     ).toBe(true); // 20 + 10 >= 30
   });
 
   it('a general requirement reads its own counter without adding specializations', () => {
     const generalKeyed: JobRequirement = { ...need, experienceTypes: [2] };
-    expect(experienceRequirementMet(ctx, new Map([[1, 300]]), generalKeyed)).toBe(false);
-    expect(experienceRequirementMet(ctx, new Map([[2, 29]]), generalKeyed)).toBe(false);
-    expect(experienceRequirementMet(ctx, new Map([[2, 30]]), generalKeyed)).toBe(true);
+    expect(experienceRequirementMet(ctx, new Map([[1, 300]]), generalKeyed, STANDARD_LEARNING)).toBe(false);
+    expect(experienceRequirementMet(ctx, new Map([[2, 29]]), generalKeyed, STANDARD_LEARNING)).toBe(false);
+    expect(experienceRequirementMet(ctx, new Map([[2, 30]]), generalKeyed, STANDARD_LEARNING)).toBe(true);
   });
 
   it('counts each track once when a row names a general track beside its own specific', () => {
     // Track 2 is woodcutter-GENERAL, track 1 its wood specific - the general's whole-job widening
     // must not credit the wood repeats a second time for being named directly.
     const both: JobRequirement = { ...need, experienceTypes: [2, 1] };
-    expect(experienceRequirementMet(ctx, new Map([[1, 290]]), both)).toBe(false); // 29, not 58
-    expect(experienceRequirementMet(ctx, new Map([[1, 300]]), both)).toBe(true); // exactly 30
+    expect(experienceRequirementMet(ctx, new Map([[1, 290]]), both, STANDARD_LEARNING)).toBe(false); // 29, not 58
+    expect(experienceRequirementMet(ctx, new Map([[1, 300]]), both, STANDARD_LEARNING)).toBe(true); // exactly 30
   });
 
   it('counts raw XP as repeats for an expType with no track record (rate-1 buckets)', () => {
@@ -100,17 +112,19 @@ describe('experienceRequirementMet - a single needfor XP threshold', () => {
     // XP already is the repeat count.
     const TRACKLESS = 77;
     const bucket: JobRequirement = { ...need, amount: 5, experienceTypes: [TRACKLESS] };
-    expect(experienceRequirementMet(ctx, new Map([[TRACKLESS, 4]]), bucket)).toBe(false);
-    expect(experienceRequirementMet(ctx, new Map([[TRACKLESS, 5]]), bucket)).toBe(true);
+    expect(experienceRequirementMet(ctx, new Map([[TRACKLESS, 4]]), bucket, STANDARD_LEARNING)).toBe(false);
+    expect(experienceRequirementMet(ctx, new Map([[TRACKLESS, 5]]), bucket, STANDARD_LEARNING)).toBe(true);
   });
 
   it('skips a train requirement (a schooling cost, not an accrued-XP threshold)', () => {
     const train: JobRequirement = { ...need, requirement: 'train', amount: 999 };
-    expect(experienceRequirementMet(ctx, new Map(), train)).toBe(true); // vacuously met
+    expect(experienceRequirementMet(ctx, new Map(), train, STANDARD_LEARNING)).toBe(true); // vacuously met
   });
 
   it('is vacuously met when the requirement names no experience type', () => {
-    expect(experienceRequirementMet(ctx, new Map(), { ...need, experienceTypes: [] })).toBe(true);
+    expect(
+      experienceRequirementMet(ctx, new Map(), { ...need, experienceTypes: [] }, STANDARD_LEARNING),
+    ).toBe(true);
   });
 });
 
@@ -134,6 +148,14 @@ describe('settlerMeetsNeed - all needfor thresholds gating a target', () => {
     const ctx = ctxOf(sim);
     expect(settlerMeetsNeed(sim.world, ctx, human(299), 'good', PLANK)).toBe(false);
     expect(settlerMeetsNeed(sim.world, ctx, human(300), 'good', PLANK)).toBe(true);
+  });
+
+  it('multiplies the threshold by the learning slowdown', () => {
+    const sim = new Simulation({ seed: 1, content: testContent() });
+    setCustomRules(sim.world, { learningSlowdownFactor: TRIPLE_LEARNING });
+    const ctx = ctxOf(sim);
+    expect(settlerMeetsNeed(sim.world, ctx, human(300 * TRIPLE_LEARNING - 1), 'good', PLANK)).toBe(false);
+    expect(settlerMeetsNeed(sim.world, ctx, human(300 * TRIPLE_LEARNING), 'good', PLANK)).toBe(true);
   });
 
   it('ignores the train requirement on the same target (only need thresholds apply)', () => {

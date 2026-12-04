@@ -8,6 +8,7 @@ import {
   Position,
   Settler,
   SettlerProgress,
+  setCustomRules,
   setMapPermission,
   TrainingOrder,
   UnderConstruction,
@@ -38,6 +39,8 @@ const PLANK = 2;
 const WOOD_TRACK = 1;
 /** Long enough to walk to the school door and serve a one-point lesson, with slack. */
 const FOUNDATION_WAIT_TICKS = 200;
+/** A learning slowdown a host may pick. */
+const TRIPLE_LEARNING = 3;
 
 /** Run the drill rung once for `pupil`, standing away from the school door. */
 function planLessonStep(sim: Simulation, pupil: Entity): void {
@@ -453,6 +456,17 @@ it('keeps a walk Shift-queued behind the lesson through the trade it teaches', (
   expect(sim.world.get(pupil, Settler).jobType).toBe(CARPENTER);
   for (let i = 0; i < FOUNDATION_WAIT_TICKS && !sim.world.has(pupil, PlayerOrder); i++) sim.step();
   expect(sim.world.has(pupil, PlayerOrder)).toBe(true);
+});
+
+it('stretches a course by the learning slowdown', () => {
+  const standard = carpentrySchool(WOODCUTTER);
+  learnCarpentry(standard.sim, standard.pupil, standard.school);
+  const slow = carpentrySchool(WOODCUTTER);
+  setCustomRules(slow.sim.world, { learningSlowdownFactor: TRIPLE_LEARNING });
+  learnCarpentry(slow.sim, slow.pupil, slow.school);
+  const standardTicks = standard.sim.world.get(standard.pupil, TrainingOrder).drillTicksLeft;
+  expect(standardTicks).toBeGreaterThan(0);
+  expect(slow.sim.world.get(slow.pupil, TrainingOrder).drillTicksLeft).toBe(standardTicks * TRIPLE_LEARNING);
 });
 
 it("starts a lesson at its own player's school of another tribe", () => {

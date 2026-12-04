@@ -1,6 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import {
   Building,
+  learningSlowdownFactor,
   ownerOf,
   Settler,
   type SettlerIdentity,
@@ -117,7 +118,14 @@ export function learn(world: World, ctx: SystemContext, command: Extract<Command
   const pending = world.tryGet(entity, TrainingOrder);
   if (pending?.house === house && pending.lesson?.kind === target && pending.lesson.typeId === typeId) return;
   if (pending?.house !== house && !mayWalkToDrill(world, ctx, entity, house)) return;
-  startDrill(world, ctx, entity, house, schoolLessonTicks(ctx.content, settler, points));
+  // The learning slowdown stretches the course as it raises the thresholds.
+  startDrill(
+    world,
+    ctx,
+    entity,
+    house,
+    schoolLessonTicks(ctx.content, settler, points) * learningSlowdownFactor(world),
+  );
   world.mut(entity, TrainingOrder).lesson = { kind: target, typeId };
 }
 

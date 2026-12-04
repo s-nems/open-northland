@@ -2,7 +2,7 @@ import type { ContentSet } from '@open-northland/data';
 import { systems, type UnlockStatus, type WorldSnapshot } from '@open-northland/sim';
 import { professionDefForJob } from '../catalog/professions.js';
 import { formatMessage, messages, professionLabel } from '../i18n/index.js';
-import { settlerExperienceOf, settlersOfTrade, settlerTribeOf } from './snapshot/index.js';
+import { customRulesIn, settlerExperienceOf, settlersOfTrade, settlerTribeOf } from './snapshot/index.js';
 
 /** How far the best-trained person of the discovering trades is toward a missing good's `needforgood`
  *  threshold, in the requirement's repeats. */
@@ -62,6 +62,7 @@ export function discoveryProgressOf(
   tribe: number,
 ): DiscoveryProgressRead {
   const requirements = content.tribes.find((t) => t.typeId === tribe)?.jobRequirements ?? [];
+  const slowdown = customRulesIn(snapshot).learningSlowdownFactor;
   return (good, jobs) => {
     for (const requirement of requirements) {
       if (requirement.requirement !== 'need' || requirement.target !== 'good') continue;
@@ -79,7 +80,8 @@ export function discoveryProgressOf(
           current = Math.max(current, repeats);
         }
       }
-      if (current < requirement.amount) return { current, required: requirement.amount };
+      const required = systems.neededRepeats(requirement, slowdown);
+      if (current < required) return { current, required };
     }
     return null;
   };
