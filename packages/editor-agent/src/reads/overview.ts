@@ -1,19 +1,20 @@
-import { HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, hexDistanceBetween, type SubMapId } from '@open-northland/data';
 import { buildProblemReport, countProblems } from '@open-northland/editor/check';
 import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
-import { headquartersOf, planOf, shownControl, unitsStart } from '@open-northland/editor/players';
+import { planOf, shownControl } from '@open-northland/editor/players';
 import {
   continentLabels,
   groundLatticeOf,
   MIN_CONTINENT_NODES,
   NO_CONTINENT,
-  type Rule,
 } from '@open-northland/map-format';
 import { z } from 'zod';
 import { type Call, openCall, refusedOnMap, type ToolReply } from '../call/index.js';
 import { controlsText, PLAN_NEEDS_CONTROL, roomSeatsText, seatTitle, stancesText } from '../players/index.js';
 import type { AgentPorts } from '../ports/index.js';
+import { everyRule, type ScopedRule } from '../script/index.js';
 import { type AgentSession, MAIN_SCOPE, qualifiedId, scopeNames } from '../session/index.js';
+import { MAX_AROUND, seatStart } from '../terrain/index.js';
 import { mapLanguages, readText } from '../words/index.js';
 import { parseArgs } from './args.js';
 import { type Continent, continentsOf } from './continents.js';
@@ -52,11 +53,6 @@ function latticeOf(ports: AgentPorts, { terrain }: MapScopeModel): Lattice {
   return { nodeWidth, nodeHeight, labels, continents: continentsOf(kinds, labels, nodeWidth, nodeHeight) };
 }
 
-interface SeatStart {
-  readonly node: { readonly hx: number; readonly hy: number };
-  readonly by: 'headquarters' | 'first unit';
-}
-
 function seatLines(
   call: Call,
   scope: MapScopeModel,
@@ -69,21 +65,13 @@ function seatLines(
   const { script } = scope;
   const onContinent = new Map<number, number[]>();
   const lines = script.seats.map((entry) => {
-    const own = script.units.filter((unit) => unit.seat === entry.seat);
-    const headquarters = headquartersOf(own, entry.seat, call.ports.content.checks.isHeadquarters);
-    const first = unitsStart(own);
-    const start: SeatStart | null =
-      headquarters !== undefined
-        ? { node: headquarters, by: 'headquarters' }
-        : first !== undefined
-          ? { node: first, by: 'first unit' }
-          : null;
+    const start = seatStart(script.units, entry.seat, call.ports.content.checks.isHeadquarters);
     let where = 'no start (owns no unit)';
     if (start !== null) {
-      const { hx, hy } = start.node;
+      const { hx, hy } = start.unit;
       const label = lattice.labels[hy * lattice.nodeWidth + hx] ?? NO_CONTINENT;
       const continent = label === NO_CONTINENT ? '' : ` on ${qualifiedId(model, call.scope, `c${label}`)}`;
-      where = `start ${nodeText(start.node)} (${start.by})${continent}`;
+      where = `start ${nodeText(start.unit)} (${start.by})${continent}`;
       if (label !== NO_CONTINENT) onContinent.set(label, [...(onContinent.get(label) ?? []), entry.seat]);
     }
     const control = shownControl(script, model.editor.kind, entry);
@@ -95,6 +83,19 @@ function seatLines(
 
 function stanceLines({ script }: MapScopeModel): string {
   return `Teams: the format has none; each ordered seat pair has a stance, neutral unless written. Stances: ${stancesText(script)}. read_players prints the stances, the ending, modules, start settings and each seat's plan.`;
+}
+
+/** The read_terrain arguments that show `continent`, named `near`, whole: round its centre as far as
+ *  its box reaches, at most the widest around. */
+export function aroundArgs({ centre, box }: Continent, near: string) {
+  const corners = [
+    [box.minHx, box.minHy],
+    [box.maxHx, box.minHy],
+    [box.minHx, box.maxHy],
+    [box.maxHx, box.maxHy],
+  ] as const;
+  const reach = Math.max(...corners.map(([hx, hy]) => hexDistanceBetween(centre.hx, centre.hy, hx, hy)));
+  return { around: { near, distance: Math.min(reach, MAX_AROUND) } };
 }
 
 function continentLines(call: Call, lattice: Lattice, onContinent: ReadonlyMap<number, readonly number[]>) {
@@ -125,8 +126,13 @@ function continentLines(call: Call, lattice: Lattice, onContinent: ReadonlyMap<n
         .slice(0, MAX_NAMED_SMALL)
         .map((each) => `${qualifiedId(call.map.model, call.scope, `c${each.label}`)} ${each.nodes}`);
       const unnamed = rest.length - named.length;
+      const [first] = rest;
+      const shows =
+        first === undefined
+          ? ''
+          : `; read_terrain ${JSON.stringify(aroundArgs(first, qualifiedId(call.map.model, call.scope, `c${first.label}`)))} shows the first`;
       lines.push(
-        `and ${rest.length} smaller (${rest.reduce((sum, each) => sum + each.nodes, 0)} nodes in all): ${named.join(', ')}${unnamed > 0 ? ` and ${unnamed} more` : ''}; read_terrain around {"near": id} shows one.`,
+        `and ${rest.length} smaller (${rest.reduce((sum, each) => sum + each.nodes, 0)} nodes in all): ${named.join(', ')}${unnamed > 0 ? ` and ${unnamed} more` : ''}${shows}.`,
       );
     }
   }
@@ -172,19 +178,8 @@ function folderLines(call: Call, { script }: MapScopeModel): readonly string[] {
   return lines;
 }
 
-/** Every rule of every scope with its scope, main first. */
-function everyRule(model: MapModel): readonly { readonly scope: SubMapId | null; readonly rule: Rule }[] {
-  const scopes: (SubMapId | null)[] = [null, ...model.meta.subMaps.map(({ id }) => id)];
-  return scopes.flatMap((scope) =>
-    scopeOf(model, scope).script.folders.flatMap((folder) => folder.rules.map((rule) => ({ scope, rule }))),
-  );
-}
-
 /** `main:r12 "Enter the cave", s2:r4 and 1 more`, or `no rule`. */
-function travelRules(
-  model: MapModel,
-  rules: readonly { readonly scope: SubMapId | null; readonly rule: Rule }[],
-) {
+function travelRules(model: MapModel, rules: readonly ScopedRule[]) {
   if (rules.length === 0) return 'no rule';
   const named = rules.slice(0, MAX_TRAVEL_RULES).map(({ scope, rule }) => {
     const label = rule.label === undefined ? '' : ` ${JSON.stringify(rule.label)}`;

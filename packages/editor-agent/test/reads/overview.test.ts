@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
-import { getMapOverview } from '../../src/reads/overview.js';
+import { aroundArgs, getMapOverview } from '../../src/reads/overview.js';
 import { createAgentSession } from '../../src/session/index.js';
+import { ReadTerrainArgs } from '../../src/terrain/index.js';
 import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
 
 const overview = (ports = agentPorts(), args: unknown = {}) =>
@@ -40,6 +41,20 @@ describe('get_map_overview', () => {
       Problems on the whole map: 5 block play, 3 warnings, 1 to do. get_problems lists them.
       Player: looking at scope main, nodes 0,0 to 40,30; selected main:u1, main:gp200."
     `);
+  });
+
+  it('names a read_terrain call that shows a smaller continent whole', () => {
+    const continent = {
+      label: 17,
+      kind: 'land',
+      nodes: 83,
+      box: { minHx: 10, minHy: 20, maxHx: 24, maxHy: 30 },
+      centre: { hx: 16, hy: 25 },
+      compass: 'middle',
+    } as const;
+    const args = aroundArgs(continent, 'main:c17');
+    expect(ReadTerrainArgs.safeParse(args).success).toBe(true);
+    expect(args).toEqual({ around: { near: 'main:c17', distance: 10 } });
   });
 
   it('defaults to the main map on a map with sub-maps, and reads a sub-map named', async () => {
