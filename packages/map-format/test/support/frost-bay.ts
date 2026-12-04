@@ -210,7 +210,7 @@ const mainScript = {
       hy: 9,
       seat: 2,
       species: 'bogwight',
-      group: 'g1',
+      group: 'gp200',
       behavior: ['passive'],
       hitpoints: 500,
       scalePct: 120,

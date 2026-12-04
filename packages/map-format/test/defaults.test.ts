@@ -153,7 +153,7 @@ describe('format defaults', () => {
     // A building and a line that puts one up, each at the first stage of its look.
     const home = { houseType: 'home', set: 'frank' };
     const units = [PERSON, { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0, ...home }];
-    const spawn = { kind: 'spawnBuilding', seat: 0, ...home, built: true, point: 'p1', buildings: 'none' };
+    const spawn = { kind: 'spawnBuilding', seat: 0, ...home, built: true, point: 'p1', into: 'none' };
     const folders = [{ id: 'f1', rules: [casualties, rule('r2', [], [spawn])] }];
     const places = [
       { id: 'a1', kind: 'area', hx: 2, hy: 2, range: 3 },

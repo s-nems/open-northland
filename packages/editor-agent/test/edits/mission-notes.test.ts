@@ -60,7 +60,7 @@ describe('apply_edits notes on a mission that cannot work', () => {
     model.setDocument(null, 'script', { ...model.main.script, lobby }, ['seats']);
     const notes = await notesOf(ports, [
       rule({
-        actions: [{ kind: 'spawnPeople', seat: 0, tribe: 'viking', job: 'carrier', point: 'p1', count: 3 }],
+        actions: [{ kind: 'spawnPeople', seat: 0, figure: { profession: 'carrier' }, point: 'p1', count: 3 }],
       }),
     ]);
     expect(notes).toContain(
@@ -85,7 +85,7 @@ describe('apply_edits notes on a mission that cannot work', () => {
       { op: 'create', type: 'unit', value: { kind: 'person', seat: 0, job: 'carrier', at: '6,10' } },
       rule({
         actions: [
-          { kind: 'spawnPeople', seat: 0, tribe: 'viking', job: 'carrier', point: '$gate', count: 1 },
+          { kind: 'spawnPeople', seat: 0, figure: { profession: 'carrier' }, point: '$gate', count: 1 },
         ],
       }),
     ]);

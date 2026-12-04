@@ -121,7 +121,7 @@ export function reachOf(
   if (found !== undefined) return found.reach;
   const through = new Set<number>();
   if (building !== null) {
-    const footprint = start.footprint(building.house, building.level, building);
+    const footprint = start.footprint(building, building);
     for (const wall of [building, ...(footprint?.walls ?? [])])
       through.add(wall.hy * walking.width + wall.hx);
   }
@@ -134,7 +134,7 @@ export function reachOf(
 /** The node of `building` a walk comes to first: its door, else its nearest wall; its anchor where it
  *  has no footprint. */
 export function buildingGoal(ground: PlacementGround, reach: Reach, building: Building): MapNode {
-  const footprint = ground.start.footprint(building.house, building.level, building);
+  const footprint = ground.start.footprint(building, building);
   if (footprint === null) return building;
   const { door } = footprint;
   if (door !== undefined && reach.reaches(door)) return door;

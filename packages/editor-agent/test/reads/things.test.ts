@@ -17,9 +17,9 @@ describe('find_things', () => {
       'main:a2 area at 30,32 range 8. used by seat 1 plan',
       'main:gp200 people group "Bjarni", 1 member of seat 0. used by main:r2, main:r3, seat 1 plan',
       'main:go300 buildings group, 1 member of seat 1. used by nothing',
-      'main:u1 person seat 0 viking carrier at 2,2, group main:gp200',
-      'main:u2 building seat 1 viking hq level 0 at 4,4, group main:go300',
-      'main:u3 person seat 1 viking carrier at 6,6',
+      'main:u1 person seat 0 carrier at 2,2, group main:gp200',
+      'main:u2 building seat 1 viking hq of set viking at 4,4, group main:go300',
+      'main:u3 person seat 1 carrier at 6,6',
       'main:sg1 signal slot 1 "Atak", sent to seat 1. used by main:r2, seat 1 plan',
     ]);
   });
@@ -190,8 +190,8 @@ describe('find_things', () => {
   it('filters by seat, distance, label and what a rule names', () => {
     expect(rowsOf({ scope: 'main', seat: 1 })).toEqual([
       'main:go300 buildings group, 1 member of seat 1. used by nothing',
-      'main:u2 building seat 1 viking hq level 0 at 4,4, group main:go300',
-      'main:u3 person seat 1 viking carrier at 6,6',
+      'main:u2 building seat 1 viking hq of set viking at 4,4, group main:go300',
+      'main:u3 person seat 1 carrier at 6,6',
     ]);
     const near = rowsOf({ scope: 'main', within: { node: '5,5', distance: 2 } });
     expect(near.map((row) => row.split(' ')[0])).toEqual(['main:go300', 'main:u2', 'main:u3']);
@@ -242,14 +242,14 @@ describe('find_things', () => {
       new RegExp(`^2422 units match, more than ${MAX_UNIT_ROWS}: .*Narrow with seat, within or label_like`),
     );
     expect(lines.slice(3)).toEqual([
-      'seat 0 person viking carrier: 808',
-      'seat 1 person viking carrier: 807',
-      'seat 2 person viking carrier: 807',
+      'seat 0 person carrier: 808',
+      'seat 1 person carrier: 807',
+      'seat 2 person carrier: 807',
     ]);
     const few = find({ kinds: ['unit'], within: { node: { hx: 10, hy: 3 }, distance: 1 } }, ports).text.split(
       '\n',
     );
-    expect(few[2]).toMatch(/^u\d+ person seat \d viking carrier at \d+,\d+, group gp\d+$/);
+    expect(few[2]).toMatch(/^u\d+ person seat \d carrier at \d+,\d+, group gp\d+$/);
   });
 
   it('refuses a uses_of that is no rule, and an id of a kind it does not list with the tool that reads it', () => {

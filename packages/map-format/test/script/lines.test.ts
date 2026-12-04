@@ -779,7 +779,6 @@ describe('lowering a typed line', () => {
     chestContents: maskNames(CHEST_CONTENTS, NUMBER),
     buildingTrait: nameOfBit(BUILDING_TRAITS, NUMBER),
     sound: logicSoundName(NUMBER),
-    animalAge: 'adult',
     casualtySince: 'start',
   };
   /** A line of `fields` whose every field holds what the original decodes of a line of sevens. */

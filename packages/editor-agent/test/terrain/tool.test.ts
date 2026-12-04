@@ -17,8 +17,8 @@ describe('read_terrain', () => {
       ground land, material "meadow green", height 4, continent c1
       road: none
       object: none anchored here
-      standing here: the door of u1 (building seat 0 viking hq level 0 at 8,14)
-      may stand here: person no (blocked by the door of u1, a building viking hq level 0 of seat 0); building walls yes (find_spots checks a whole building); cart yes; ship no (not water)
+      standing here: the door of u1 (building seat 0 headquarters of set viking at 8,14)
+      may stand here: person no (blocked by the door of u1, a building headquarters of set viking of seat 0); building walls yes (find_spots checks a whole building); cart yes; ship no (not water)
       places covering it: none"
     `);
   });
@@ -33,13 +33,15 @@ describe('read_terrain', () => {
     const steep = await read({ at: '7,19' });
     expect(steep.text).toContain('person no (too steep)');
     const building = await read({ at: '8,14' });
-    expect(building.text).toContain('standing here: u1 building seat 0 viking hq level 0');
-    expect(building.text).toContain('person no (blocked by u1, a building viking hq level 0 of seat 0)');
+    expect(building.text).toContain('standing here: u1 building seat 0 headquarters of set viking');
+    expect(building.text).toContain(
+      'person no (blocked by u1, a building headquarters of set viking of seat 0)',
+    );
   });
 
   it('names what blocks a node: a unit, a building or an object', async () => {
     const carrier = await read({ at: '10,16' });
-    expect(carrier.text).toContain('person no (blocked by u2, a person viking carrier of seat 0)');
+    expect(carrier.text).toContain('person no (blocked by u2, a person carrier of seat 0)');
     const tree = await read({ at: '13,8' });
     expect(tree.text).toMatch(/person no \(blocked by the object "tree 01"\)/);
     expect(tree.text).toContain('building walls no (trees: "tree 01")');
@@ -57,7 +59,7 @@ describe('read_terrain', () => {
       continents here: c3 land 105, c2 water 64, c1 land 11
       objects anchored here: none
       densest trees: 5 of the 91 nodes within 5 hexes of 16,10 anchor one (5%)
-      units of seat 1 (1): person viking carrier ×1
+      units of seat 1 (1): person carrier ×1
       places with their node here: p2 point "Bay" at 20,14; a1 area "Camp" at 31,18 range 2"
     `);
   });
@@ -73,8 +75,8 @@ describe('read_terrain', () => {
       continents here: c1 land 127
       objects anchored here: tree 01 ×5
       densest trees: 12 of the 91 nodes within 5 hexes of 8,8 anchor one (13%)
-      units of seat 0 (2): building viking hq level 0 ×1, person viking carrier ×1
-      buildings: u1 seat 0 viking hq level 0 at 8,14
+      units of seat 0 (2): building headquarters of set viking ×1, person carrier ×1
+      buildings: u1 seat 0 headquarters of set viking at 8,14
       places with their node here: p1 point "Hill" at 6,10
       grid: nodes 2,8 to 14,20, 13 x 13 characters, 1 node each
       Legend: . land a person may stand on, = road a person may stand on, # blocked (an object, a building's ground or a unit stands there), ^ too steep (or ground nobody walks), ~ water, 0-9 A-F a unit of that seat, ! a wild unit, H a building's walls, + its door, a-z a place's node (key below), * more places, a space off the map.
@@ -96,7 +98,7 @@ describe('read_terrain', () => {
       19 ^^..^^^......
       20 ^^..^^^......
       places: a p1 point "Hill" at 6,10
-      buildings: u1 seat 0 viking hq level 0 at 8,14, door 8,16"
+      buildings: u1 seat 0 headquarters of set viking at 8,14, door 8,16"
     `);
   });
 

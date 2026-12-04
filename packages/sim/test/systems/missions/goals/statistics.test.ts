@@ -363,8 +363,7 @@ describe('the counting goals that tag what they counted', () => {
     });
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
-      tribe: VIKING,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       x: POINT.hx + 4,
       y: POINT.hy,
       owner: 2,

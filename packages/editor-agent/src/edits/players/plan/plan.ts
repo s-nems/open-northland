@@ -22,17 +22,9 @@ import { type JsonPath, type Problem, problem, sent } from '../../problems.js';
 import { valuePath } from '../../things.js';
 import { unknownSeatsRefusal } from '../seats.js';
 import { ROW_OPS } from './ops.js';
-import {
-  batchSignal,
-  notOfferedProblem,
-  seatDraft,
-  seatOf,
-  seatTribe,
-  seatTribeNote,
-  takesSeatTribe,
-} from './state.js';
+import { batchSignal, notOfferedProblem, seatDraft, seatOf } from './state.js';
 import { type RefScope, resolveRow, rowProblems } from './values.js';
-import { planWrite, withNotes } from './write.js';
+import { planWrite } from './write.js';
 
 const ID_FORM = 'the number of a seat of the scope, as read_players prints it';
 
@@ -86,16 +78,13 @@ function planProblems(plan: ComputerSeat, path: JsonPath, batch: Batch): Problem
   return problems;
 }
 
-/** The plan a replace writes, its places and groups resolved, a spawn task without a tribe given the
- *  seat's with a note, and every row parsed; or its problems. */
+/** The plan a replace writes, its places and groups resolved and every row parsed; or its problems. */
 function replacedPlan(
   value: Readonly<Record<string, unknown>>,
   seat: number,
   path: JsonPath,
   batch: Batch,
-):
-  | { readonly plan: ComputerSeat; readonly notes: readonly string[] }
-  | { readonly problems: readonly Problem[] } {
+): { readonly plan: ComputerSeat } | { readonly problems: readonly Problem[] } {
   if (value.seat !== undefined && value.seat !== seat)
     return {
       problems: [
@@ -118,17 +107,13 @@ function replacedPlan(
   );
   const scope: RefScope = { seat, refs, batch };
   const problems: Problem[] = [];
-  const notes: string[] = [];
-  const tribe = seatTribe(batch, seat);
   const rows = (list: 'conditions' | 'tasks') =>
     (Array.isArray(value[list]) ? (value[list] as unknown[]) : []).map((row, index) => {
       if (typeof row !== 'object' || row === null || Array.isArray(row)) return row;
       const written = row as Record<string, unknown>;
       const resolved = resolveRow(written, [...path, list, index], scope);
       problems.push(...resolved.problems);
-      if (list !== 'tasks' || !takesSeatTribe(written)) return resolved.row;
-      notes.push(seatTribeNote(index, seat, tribe));
-      return { ...resolved.row, tribe };
+      return resolved.row;
     });
   const idle =
     typeof value.idleArea === 'string' ? batch.resolve(value.idleArea, 'place', [...path, 'idleArea']) : null;
@@ -156,7 +141,7 @@ function replacedPlan(
       }),
     };
   const found = planProblems(parsed.data, path, batch);
-  return found.length > 0 ? { problems: found } : { plan: parsed.data, notes };
+  return found.length > 0 ? { problems: found } : { plan: parsed.data };
 }
 
 const replace: OpHandler<'replace'> = {
@@ -167,8 +152,7 @@ const replace: OpHandler<'replace'> = {
     if (refused !== null) return { ok: false, problems: [refused] };
     const result = replacedPlan(op.value, seat, path, batch);
     if ('problems' in result) return { ok: false, problems: result.problems };
-    const written = planWrite(batch, seatDraft(batch, seat), result.plan, 'planSwitch', 'replaced');
-    return withNotes(written, result.notes);
+    return planWrite(batch, seatDraft(batch, seat), result.plan, 'planSwitch', 'replaced');
   },
 };
 

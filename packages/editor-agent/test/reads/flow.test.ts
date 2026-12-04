@@ -76,8 +76,7 @@ const MAIN_RULES: readonly Rule[] = [
       {
         kind: 'spawnPeople',
         seat: 1,
-        tribe: 'viking',
-        job: 'carrier',
+        figure: { profession: 'carrier' },
         point: 'p1',
         into: 'none',
         behavior: [],

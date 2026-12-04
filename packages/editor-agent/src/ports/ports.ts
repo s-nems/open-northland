@@ -1,8 +1,8 @@
-import type { MapNode, NodeBox, SubMapId } from '@open-northland/data';
+import type { MapNode, NodeBox, PeopleIndex, SubMapId } from '@open-northland/data';
 import type { CheckContent, Finding } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
-import type { TradeRules } from '@open-northland/editor/objects';
+import type { BuildingHouse, TradeRules } from '@open-northland/editor/objects';
 import type { StartGround, WalkingGround } from '@open-northland/editor/players';
 import type { RuleVocabulary } from '@open-northland/editor/rules';
 import type { GroundTable, MapContentNames, ScriptDocument } from '@open-northland/map-format';
@@ -54,6 +54,8 @@ export type ObjectKind = (typeof OBJECT_KINDS)[number];
 /** What the layer reads of the data pack. */
 export interface ContentPort {
   readonly names: MapContentNames;
+  /** Who each job of the content is and the jobs each people plays a person as. */
+  readonly people: PeopleIndex;
   readonly checks: CheckContent;
   /** The triangle grounds that continents and the ground checks read. */
   readonly ground: GroundTable;
@@ -132,20 +134,15 @@ export type NodeTaker =
   | { readonly kind: 'object'; readonly name: string }
   | { readonly kind: 'unit'; readonly at: MapNode };
 
-/** A house record and the level a building of it stands at. */
-export interface HouseLevel {
-  readonly house: string;
-  readonly level: number;
-}
-
 export interface PlacementPort {
   /** The ground of `scope` as its documents stand; null while the host has none to give, such as while
    *  its world is still building. */
   ground(scope: SubMapId | null): Promise<PlacementGround | null>;
   /** Why {@link ground} answers null, in English, for the refusal. */
   readonly unavailable: string;
-  /** The house record people `tribe` raise building type `houseType` as; undefined where they have none. */
-  houseOf(houseType: string, tribe: string): HouseLevel | undefined;
+  /** The look people `tribe` raise building type `houseType` as, at the stage they put it up at;
+   *  undefined where they have none. */
+  houseOf(houseType: string, tribe: string): BuildingHouse | undefined;
   /** Whether vehicle type `vehicle` sails, as a ship does on water alone. */
   sails(vehicle: string): boolean;
 }

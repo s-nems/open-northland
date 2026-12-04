@@ -33,7 +33,6 @@ export const checkContent = (links: LinkRules = UNKNOWN_LINKS): CheckContent => 
   isHeadquarters: ({ houseType }) => houseType === HQ,
   links,
   houseNation: ({ set }) => SET_TRIBES[set],
-  houseType: (house, level) => `${house} ${level}`,
   isMonster: (tribe) => tribe === MONSTER,
 });
 

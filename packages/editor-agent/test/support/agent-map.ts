@@ -3,6 +3,7 @@ import { createHistory } from '@open-northland/editor/history';
 import { decodedTerrainOf, type MapModel, openMapModel } from '@open-northland/editor/model';
 import { groundTable, type ScriptDocument } from '@open-northland/map-format';
 import { CONTENT_NAMES, openedFixture } from '../../../editor/test/fixtures/map.js';
+import { PEOPLE } from '../../../editor/test/fixtures/people.js';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { checkContent } from '../../../editor/test/support/check-findings.js';
 import { GROUND_VIEW } from '../../../editor/test/support/ground.js';
@@ -11,7 +12,7 @@ import type { AgentPorts, HostPort, HostView, MapPort, PlacementPort } from '../
 
 const CHECKS = checkContent();
 /** Trades that let a person hold every good and keep his own body. */
-const HOLDS_ANYTHING = { holds: () => true, takesBody: () => true };
+const HOLDS_ANYTHING = { holds: () => true, takesBody: () => true, people: PEOPLE };
 
 /** The editor's fixture map with `script` as its main script; with `subMaps` false its sub-map `s1`
  *  is left out. */
@@ -72,6 +73,7 @@ export function agentPorts(open: MapPort | null = agentMapPort(), placement = NO
     },
     content: {
       names: CONTENT_NAMES,
+      people: PEOPLE,
       checks: CHECKS,
       ground: groundTable(GROUND_VIEW),
       checkSeconds: CHECK_SECONDS,

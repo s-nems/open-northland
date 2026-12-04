@@ -179,6 +179,7 @@ export {
   jobOfPerson,
   pairOfFigure,
   pairOfUnit,
+  personAs,
   placedAs,
 } from './played.js';
 export {

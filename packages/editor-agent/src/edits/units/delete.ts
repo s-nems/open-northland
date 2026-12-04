@@ -22,7 +22,7 @@ export const LEAVE_EMPTY_KEY = '"uses": "leave_empty"';
  *  starts without it with the units it owns, as the editor warns its author before. */
 export function lastHeadquarters(unit: Unit, batch: Batch): boolean {
   const { isHeadquarters } = batch.ports.content.checks;
-  if (unit.kind !== 'building' || !isHeadquarters(unit.house, unit.level)) return false;
+  if (unit.kind !== 'building' || !isHeadquarters(unit)) return false;
   if (createsHeadquarters(batch, unit.seat)) return false;
   const lost = startsLost(batch.documents.script, leavingUnits(batch), isHeadquarters);
   return lost.some((start) => start.seat === unit.seat);

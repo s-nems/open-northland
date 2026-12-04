@@ -1,5 +1,7 @@
 import type { ContentPort, DisplayedContent } from '../ports/index.js';
 import { NEAREST_COUNT, similarity } from '../words/index.js';
+import { isRecord } from './envelope.js';
+import { type JsonPath, type Problem, problem } from './problems.js';
 
 /** The fewest letters a word part matches the start of another part with: a shorter stem says little.
  *  An agent design value. */
@@ -91,4 +93,27 @@ export function nearestNames(
     ...(display === undefined ? {} : { display }),
   });
   return `Nearest: ${near.map((name) => shownName(content, kind, name)).join(', ')}.`;
+}
+
+/** The parts of a figure or an identity that hold a content name, each with the pack's names of it. */
+const WHO_PARTS: Readonly<Record<string, (content: ContentPort) => readonly string[]>> = {
+  tribe: ({ names, people }) => names.tribes.filter((tribe) => people.isPeople(tribe)),
+  profession: ({ people }) => people.professions,
+  hero: ({ people }) => people.heroes,
+  species: ({ people }) => people.species,
+};
+const TRIBE_PART = 'tribe';
+
+/** Why figure or identity `who`, written at `path`, names a tribe, profession, hero or monster species
+ *  the pack lacks; null for one that names none, or a value of another form, which its schema refuses. */
+export function whoNameProblem(who: unknown, path: JsonPath, content: ContentPort): Problem | null {
+  if (!isRecord(who)) return null;
+  for (const [part, poolOf] of Object.entries(WHO_PARTS)) {
+    const written = who[part];
+    const pool = poolOf(content);
+    if (typeof written !== 'string' || pool.includes(written)) continue;
+    const hint = nearestNames(content, part === TRIBE_PART ? 'tribe' : undefined, written, pool);
+    return problem([...path, part], 'contentNames.missing', `got "${written}". ${hint}`);
+  }
+  return null;
 }

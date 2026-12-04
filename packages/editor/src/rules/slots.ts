@@ -351,9 +351,12 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
   }
 }
 
+/** What a slot edit reads of the script's seats: the tribe each plays. */
+type SeatTribes = Pick<LinePeople, 'seatTribe'>;
+
 /** Whether the tribe a line of `slot` always stores beside its seat is left out: unfilled while the
  *  seat is, or the seat's own. */
-function tribeAtRest(slot: SlotLine, names: LinePeople): boolean {
+function tribeAtRest(slot: SlotLine, names: SeatTribes): boolean {
   if (rowOf(slot).optional?.[TRIBE_FIELD] !== SEAT_TRIBE) return false;
   const stored = fieldsOf(slot).find((field) => field.name === TRIBE_FIELD);
   if (stored === undefined || stored.optional === true) return false;
@@ -371,7 +374,7 @@ function tribeAtRest(slot: SlotLine, names: LinePeople): boolean {
 export function filledSlot<Slot extends SlotLine>(
   slot: Slot,
   values: Readonly<Record<string, unknown>>,
-  names: LinePeople,
+  names: SeatTribes,
 ): Slot {
   const fields = fieldsOf(slot);
   const filled: Readonly<Record<string, unknown>> = { ...slot.line, ...values };
@@ -531,7 +534,7 @@ export function switchedSlot<Slot extends SlotLine>(slot: Slot, kind: string, sc
  * lines"), a tribe beside a seat that seat's own tribe, or null while the seat is unfilled. Throws for
  * a field no optional part of the line holds.
  */
-export function restingSlot<Slot extends SlotLine>(slot: Slot, name: string, names: LinePeople): Slot {
+export function restingSlot<Slot extends SlotLine>(slot: Slot, name: string, names: SeatTribes): Slot {
   const neutral = rowOf(slot).optional?.[name];
   if (neutral === undefined) throw new Error(`rules: ${slot.line.kind} has no optional ${name}`);
   if (neutral !== SEAT_TRIBE) return filledSlot(slot, { [name]: neutral }, names);

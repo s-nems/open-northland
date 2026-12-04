@@ -1,4 +1,5 @@
 import {
+  type Figure,
   MAP_AI_COMBINED_CONDITIONS,
   MAP_AI_CONDITION_SLOTS,
   MAX_SCHEDULE_SECONDS,
@@ -131,8 +132,7 @@ const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
   rally: { type: 'point', key: valueKey('point') },
   point: { type: 'point', key: valueKey('point') },
   orders: { type: quoted(AI_ATTACK_ORDERS) },
-  tribe: { type: 'tribe', key: valueKey('tribe') },
-  job: { type: 'job', key: valueKey('job') },
+  figure: { type: 'figure', key: valueKey('figure') },
   into: { type: `people group id "${GROUP_ID_PREFIXES.people}<n>"|"none"` },
   victim: SEAT,
   attacker: SEAT,
@@ -315,8 +315,8 @@ export function planEntries(context: SentenceContext, names: MapContentNames): r
   const defaults: RowDefaults = {
     seat: EXAMPLE_SEAT,
     other: OTHER_SEAT,
-    tribe: String(values.tribe),
-    job: String(values.job),
+    // The example's figure passes the format's figure schema.
+    figure: values.figure as Figure,
     good: String(values.good),
     house: String(values.houseType),
     signal: EXAMPLE_SIGNAL,

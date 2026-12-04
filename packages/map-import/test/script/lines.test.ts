@@ -272,7 +272,7 @@ describe('typed lines', () => {
         seat: 0,
         vehicleType: 'handcart',
         point: 'p1',
-        vehicles: 'none',
+        into: 'none',
         withCaptain: false,
       },
       {
@@ -281,7 +281,7 @@ describe('typed lines', () => {
         tribe: 'frank',
         vehicleType: 'handcart',
         point: 'p1',
-        vehicles: 'none',
+        into: 'none',
         withCaptain: false,
       },
       // The roster lists no seat 1.
@@ -291,7 +291,7 @@ describe('typed lines', () => {
         tribe: 'viking',
         vehicleType: 'handcart',
         point: 'p1',
-        vehicles: 'none',
+        into: 'none',
         withCaptain: false,
       },
     ]);
@@ -542,7 +542,7 @@ describe('a line no typed line holds', () => {
       { kind: 'groupGone', group: 'untaggedVehicles' },
       { kind: 'peopleAboard', people: 'untaggedPeople', vehicles: 'gv40' },
       { kind: 'peopleAboard', people: 'gp7', vehicles: 'untaggedVehicles' },
-      { kind: 'peopleHaveJob', people: 'untaggedPeople', job: 'collector' },
+      { kind: 'peopleHaveProfession', people: 'untaggedPeople', identity: { profession: 'collector' } },
     ]);
     expect(rule?.actions).toMatchObject([
       { kind: 'regroupVehicles', vehicles: 'untaggedVehicles', into: 'gv3' },

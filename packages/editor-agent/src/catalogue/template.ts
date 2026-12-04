@@ -1,3 +1,4 @@
+import type { PeopleIndex } from '@open-northland/data';
 import type {
   RuleVocabulary,
   Sentence,
@@ -11,11 +12,10 @@ import { agentVocabulary } from '../script/index.js';
 const ONE = 1;
 
 /** Names for a sentence of a line nobody filled: nothing of a map, content by its name. */
-const NO_MAP: SentenceNames = {
+const NO_MAP: Omit<SentenceNames, 'people'> = {
   seatName: () => undefined,
   seatTribe: () => undefined,
   content: (_kind, name) => name,
-  building: (house) => house,
   stance: (stance) => stance,
   sound: () => undefined,
   chestType: (contents) => contents,
@@ -30,11 +30,16 @@ const NO_MAP: SentenceNames = {
   text: () => undefined,
 };
 
-/** The context a catalogue template is rendered in: the English words, no map. */
-export function templateContext(vocabulary: RuleVocabulary, checkSeconds: number): SentenceContext {
+/** The context a catalogue template is rendered in: the English words, no map, and the content's
+ *  `people`, which say the job a line's figure is played as. */
+export function templateContext(
+  vocabulary: RuleVocabulary,
+  checkSeconds: number,
+  people: PeopleIndex,
+): SentenceContext {
   return {
     vocabulary: agentVocabulary(vocabulary),
-    names: NO_MAP,
+    names: { ...NO_MAP, people },
     plural: (count, forms) => (count === ONE ? forms.one : forms.many),
     checkSeconds,
   };

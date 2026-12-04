@@ -11,11 +11,11 @@ export const negated = {
   inhabitantCount: plural('玩家 {seat} 的居民少于 {count} 名'),
   soldierCount: plural('玩家 {seat} 的士兵少于 {count} 名'),
   personCount: {
-    join: plural('玩家 {seat} 职业为{job}的人少于 {count} 名[，计入的人加入群组 {into}]'),
-    leave: plural('玩家 {seat} 职业为{job}的人少于 {count} 名[，计入的人退出{into}]'),
+    join: plural('玩家 {seat} 职业为{identity}的人少于 {count} 名[，计入的人加入群组 {into}]'),
+    leave: plural('玩家 {seat} 职业为{identity}的人少于 {count} 名[，计入的人退出{into}]'),
   },
   housedCount: plural('玩家 {seat} 有住所的成人少于 {count} 名'),
-  workerCount: plural('玩家 {seat} 职业为{job}且有工作场所的人少于 {count} 名'),
+  workerCount: plural('玩家 {seat} 职业为{identity}且有工作场所的人少于 {count} 名'),
   groupGone: {
     people: '群组 {group}中仍有人存活',
     vehicles: '群组 {group}中仍剩有载具',

@@ -1,6 +1,7 @@
 import { type ScriptDocument, Start } from '@open-northland/map-format';
 import { isStartList, START_LISTS, type StartList, settingEtag } from '../../players/index.js';
 import type { Batch } from '../batch.js';
+import { whoNameProblem } from '../content-names.js';
 import { unknownKeys } from '../envelope.js';
 import type { EntityHandler, OpHandler } from '../handler.js';
 import { type JsonPath, type Problem, problem, sent } from '../problems.js';
@@ -11,12 +12,11 @@ import { seatProblem } from './seats.js';
 /** The key of a start list's value: `{"rows": [...]}`. */
 const ROWS = 'rows';
 
-/** The content field of a paper or ban row, and the pool it names. */
+/** The content field of a paper or ban row, and the pool it names; the people and the identity a row
+ *  names are checked as a figure's. */
 const CONTENT_FIELDS = [
   { field: 'houseType', pool: 'buildings', shown: 'houseType' },
-  { field: 'job', pool: 'jobs', shown: 'job' },
   { field: 'good', pool: 'goods', shown: 'good' },
-  { field: 'tribe', pool: 'tribes', shown: 'tribe' },
 ] as const;
 
 const listOf = (id: string): StartList => {
@@ -39,6 +39,8 @@ function rowProblems(rows: readonly object[], path: JsonPath, batch: Batch): Pro
       const checked = contentIn(fields[field], names[pool], shown, [...path, at, field], batch);
       if (!checked.ok) problems.push(...checked.problems);
     }
+    const who = whoNameProblem(fields, [...path, at], batch.ports.content);
+    if (who !== null) problems.push(who);
   }
   return problems;
 }

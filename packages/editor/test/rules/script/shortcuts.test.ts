@@ -104,9 +104,9 @@ describe('shortcuts', () => {
   });
 
   it('switches a row to another kind of its family whole: a pair to the pair the new kind starts', () => {
-    const job: ActionLine = { kind: 'allowJob', seat: 1, tribe: 'viking', job: null };
+    const job: ActionLine = { kind: 'allowProfession', seat: 1, figure: null };
     const unlocked = setLine(withActions([allow, enable, won]), 'r4', 0, { list: 'actions', line: job });
-    expect(actionsOf(unlocked.script)).toEqual([job, { ...job, kind: 'discoverJob' }, won]);
+    expect(actionsOf(unlocked.script)).toEqual([job, { ...job, kind: 'discoverProfession' }, won]);
     expect(unlocked.step.key).toBe('rules.steps.changeAction');
     const people = ActionLine.parse({ ...blankResult('spawnPeople'), seat: 0, into: 'gp9', count: 3 });
     const mead = ActionLine.parse({ kind: 'equipPeople', people: 'gp9', good: 'mead' });

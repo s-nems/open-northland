@@ -1,3 +1,4 @@
+import { houseOf } from '@open-northland/editor/objects';
 import type { PlacedShape } from '@open-northland/editor/players';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
@@ -29,9 +30,11 @@ async function blocking(host: AgentHost): Promise<number> {
 function shapeOf(unit: Unit, host: AgentHost): PlacedShape {
   switch (unit.kind) {
     case 'building':
-      return { kind: 'building', house: unit.house, level: unit.level };
+      return { kind: 'building', ...houseOf(unit) };
     case 'vehicle':
       return { kind: 'vehicle', sails: host.ports.placement.sails(unit.vehicleType) };
+    case 'monster':
+      return { kind: 'person' };
     default:
       return { kind: unit.kind };
   }

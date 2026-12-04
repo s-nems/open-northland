@@ -6,6 +6,7 @@ import {
   type MapNode,
 } from '@open-northland/data';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import type { BuildingHouse } from '@open-northland/editor/objects';
 import { type BuildingGround, offsetNode, type StartGround } from '@open-northland/editor/players';
 import {
   type DecodedTerrain,
@@ -43,7 +44,9 @@ const ROAD_FROM = 6;
 const ROAD_TO = 11;
 const EARTH_ROAD: MapNode = { hx: 12, hy: 12 };
 export const HQ: MapNode = { hx: 8, hy: 14 };
-const HQ_HOUSE = 'viking hq';
+/** The headquarters' look: the one house type of the test map, in the vikings' set. */
+const HQ_TYPE = 'headquarters';
+const HQ_LOOK = { houseType: HQ_TYPE, set: 'viking' } as const;
 /** The headquarters' walls on its anchor and the node east, a kept ring round them, its door south. */
 const HQ_WALLS = [
   { dx: 0, dy: 0 },
@@ -127,9 +130,9 @@ export function terrainScript(): ScriptDocument {
     signals: [],
     tributes: [],
     units: [
-      { id: 'u1', kind: 'building', hx: HQ.hx, hy: HQ.hy, seat: 0, house: HQ_HOUSE, level: 0 },
-      { id: 'u2', kind: 'person', hx: 10, hy: 16, seat: 0, tribe: 'viking', job: 'carrier' },
-      { id: 'u3', kind: 'person', hx: 30, hy: 14, seat: 1, tribe: 'viking', job: 'carrier' },
+      { id: 'u1', kind: 'building', hx: HQ.hx, hy: HQ.hy, seat: 0, ...HQ_LOOK },
+      { id: 'u2', kind: 'person', hx: 10, hy: 16, seat: 0, profession: 'carrier' },
+      { id: 'u3', kind: 'person', hx: 30, hy: 14, seat: 1, profession: 'carrier' },
       { id: 'u4', kind: 'animal', hx: 32, hy: 8, seat: 'wild', species: 'wolf' },
     ],
     families: [],
@@ -152,8 +155,8 @@ export function terrainModel(script: ScriptDocument = terrainScript()): MapModel
   });
 }
 
-const footprint = (house: string, _level: number, at: MapNode): BuildingGround | null =>
-  house === HQ_HOUSE
+const footprint = (house: BuildingHouse, at: MapNode): BuildingGround | null =>
+  house.houseType === HQ_TYPE
     ? {
         kept: HQ_KEPT.map((cell) => offsetNode(at, cell)),
         walls: HQ_WALLS.map((cell) => offsetNode(at, cell)),
@@ -194,7 +197,7 @@ export function handGround(model: MapModel): PlacementGround {
         takers.set(node(unit.hx, unit.hy), taker);
         continue;
       }
-      const taken = footprint(unit.house, unit.level, unit);
+      const taken = footprint(unit, unit);
       for (const wall of taken?.walls ?? [unit]) blocked.add(node(wall.hx, wall.hy));
       for (const each of taken?.kept ?? []) kept.add(node(each.hx, each.hy));
       for (const each of [...(taken?.kept ?? []), ...(taken?.walls ?? [unit])])
@@ -237,7 +240,7 @@ export function handPlacement(ground: PlacementGround | null): PlacementPort {
   return {
     ground: async (scope) => (scope === null ? ground : null),
     unavailable: 'The test host has no ground for this scope.',
-    houseOf: (houseType) => (houseType === 'headquarters' ? { house: HQ_HOUSE, level: 0 } : undefined),
+    houseOf: (houseType) => (houseType === HQ_TYPE ? HQ_LOOK : undefined),
     sails: (vehicle) => vehicle === 'longship',
   };
 }
@@ -250,10 +253,12 @@ export function terrainPorts(model: MapModel = terrainModel()): TestPorts {
     content: {
       ...ports.content,
       objectKind: (name) => (name === OBJECTS[0] ? 'tree' : undefined),
+      checks: { ...ports.content.checks, isHeadquarters: ({ houseType }) => houseType === HQ_TYPE },
       names: {
         ...ports.content.names,
-        buildings: ['headquarters'],
-        houses: [{ name: HQ_HOUSE, levels: [0] }],
+        buildings: [HQ_TYPE],
+        buildingSets: [HQ_LOOK.set],
+        buildingLooks: [{ ...HQ_LOOK, stages: 1 }],
         vehicles: ['longship', 'cart'],
       },
     },

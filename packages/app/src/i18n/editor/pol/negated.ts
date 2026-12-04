@@ -20,14 +20,14 @@ export const negated = {
   ),
   personCount: {
     join: plural(
-      'gracz {seat} ma mniej niż {count} człowieka w zawodzie {job}[, a policzeni ludzie trafiają do grupy {into}]',
-      'gracz {seat} ma mniej niż {count} ludzi w zawodzie {job}[, a policzeni ludzie trafiają do grupy {into}]',
-      'gracz {seat} ma mniej niż {count} ludzi w zawodzie {job}[, a policzeni ludzie trafiają do grupy {into}]',
+      'gracz {seat} ma mniej niż {count} człowieka w zawodzie {identity}[, a policzeni ludzie trafiają do grupy {into}]',
+      'gracz {seat} ma mniej niż {count} ludzi w zawodzie {identity}[, a policzeni ludzie trafiają do grupy {into}]',
+      'gracz {seat} ma mniej niż {count} ludzi w zawodzie {identity}[, a policzeni ludzie trafiają do grupy {into}]',
     ),
     leave: plural(
-      'gracz {seat} ma mniej niż {count} człowieka w zawodzie {job}[, a policzeni ludzie opuszczają {into}]',
-      'gracz {seat} ma mniej niż {count} ludzi w zawodzie {job}[, a policzeni ludzie opuszczają {into}]',
-      'gracz {seat} ma mniej niż {count} ludzi w zawodzie {job}[, a policzeni ludzie opuszczają {into}]',
+      'gracz {seat} ma mniej niż {count} człowieka w zawodzie {identity}[, a policzeni ludzie opuszczają {into}]',
+      'gracz {seat} ma mniej niż {count} ludzi w zawodzie {identity}[, a policzeni ludzie opuszczają {into}]',
+      'gracz {seat} ma mniej niż {count} ludzi w zawodzie {identity}[, a policzeni ludzie opuszczają {into}]',
     ),
   },
   housedCount: plural(
@@ -36,9 +36,9 @@ export const negated = {
     'gracz {seat} ma mniej niż {count} dorosłych, którzy mieszkają w domu',
   ),
   workerCount: plural(
-    'gracz {seat} ma mniej niż {count} człowieka w zawodzie {job}, który ma miejsce pracy',
-    'gracz {seat} ma mniej niż {count} ludzi w zawodzie {job}, którzy mają miejsce pracy',
-    'gracz {seat} ma mniej niż {count} ludzi w zawodzie {job}, którzy mają miejsce pracy',
+    'gracz {seat} ma mniej niż {count} człowieka w zawodzie {identity}, który ma miejsce pracy',
+    'gracz {seat} ma mniej niż {count} ludzi w zawodzie {identity}, którzy mają miejsce pracy',
+    'gracz {seat} ma mniej niż {count} ludzi w zawodzie {identity}, którzy mają miejsce pracy',
   ),
   groupGone: {
     people: 'ktoś z grupy {group} jeszcze żyje',

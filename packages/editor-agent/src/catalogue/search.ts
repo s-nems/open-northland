@@ -94,8 +94,8 @@ export function catalogueIndex(ports: Pick<AgentPorts, 'words' | 'content'>): Ca
   const known = byContent.get(ports.content);
   if (known !== undefined) return known;
   const { vocabulary } = ports.words;
-  const { names, checkSeconds } = ports.content;
-  const context = templateContext(vocabulary, checkSeconds);
+  const { names, checkSeconds, people } = ports.content;
+  const context = templateContext(vocabulary, checkSeconds, people);
   const entries = [
     ...lineEntries(context, names),
     ...planEntries(context, names),

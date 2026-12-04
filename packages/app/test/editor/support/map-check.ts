@@ -22,7 +22,6 @@ export const FIXTURE_CHECK_CONTENT = {
 export const FIXTURE_EDITOR_CHECKS: CheckContent = {
   isHeadquarters: () => false,
   houseNation: () => undefined,
-  houseType: () => undefined,
   isMonster: () => false,
   links: { building: () => undefined, person: () => ({ home: false, work: false }), jobOf: JOB_OF },
 };

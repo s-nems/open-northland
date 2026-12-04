@@ -101,7 +101,7 @@ describe('a slot of the opened rule', () => {
   });
 
   it('adds the first player from the seat of a map without players, filling the slot in one step', async () => {
-    const blank = { kind: 'spawnPeople', seat: null, tribe: null, job: null, point: null, into: 'none' };
+    const blank = { kind: 'spawnPeople', seat: null, figure: null, point: null, into: 'none' };
     const { model, history } = await openRulesStage({
       ...withActions({ ...blank, behavior: [], count: 1 }),
       seats: [],
@@ -111,7 +111,7 @@ describe('a slot of the opened rule', () => {
     expect(menu()?.textContent).toContain('Mapa nie ma jeszcze graczy.');
     click(buttonNamed('Dodaj gracza'));
     expect(model.main.script.seats).toMatchObject([{ seat: 0, control: 'human', tribe: 'viking' }]);
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ seat: 0, tribe: 'viking' });
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ seat: 0, figure: null });
     expect(history.nextUndo?.name.key).toBe('players.steps.addPlayer');
     history.undo();
     expect(model.main.script.seats).toEqual([]);
@@ -436,17 +436,23 @@ describe('a slot of the opened rule', () => {
     const vehicle = choices[1];
     if (vehicle === undefined) throw new Error('no vehicle entry');
     click(vehicle);
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({
+    // A vehicle without a tribe is of the people of its seat.
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({
       kind: 'spawnVehicle',
       seat: 0,
-      tribe: 'viking',
       point: 'p1',
       vehicleType: null,
+      into: 'none',
+      withCaptain: null,
     });
     expect(history.nextUndo?.name.key).toBe('rules.steps.changeAction');
     expect(document.activeElement).toBe(control('actions:3:family'));
     history.undo();
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ kind: 'spawnPeople', job: 'carrier', count: 4 });
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({
+      kind: 'spawnPeople',
+      figure: { profession: 'carrier' },
+      count: 4,
+    });
   });
 
   it('flips a flag its words read, and sets a field its reading leaves out of the sentence', async () => {

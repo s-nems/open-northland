@@ -105,13 +105,7 @@ const IMPORTED_ONLY = ['ChangeMissionIdOfHumanInRange'];
 /** The action kinds that run the result of another kind, by the result. */
 const RUNS_ANOTHER_KIND = { placeChest: 'SetLandscape' };
 /** The kinds whose name by the scheme is the original's, but for the case of its first letter. */
-const NAMED_AS_THE_ORIGINAL = [
-  'addTributeGoods',
-  'allowGood',
-  'playSound',
-  'setWeather',
-  'startEarthquake',
-];
+const NAMED_AS_THE_ORIGINAL = ['addTributeGoods', 'allowGood', 'playSound', 'setWeather', 'startEarthquake'];
 /** The names of the fields that read several kinds of group: the first, and a second beside it. */
 const GROUP_FIELD_NAMES = ['group', 'otherGroup'];
 /** The names a boolean field never takes: it is named for the state it holds. */

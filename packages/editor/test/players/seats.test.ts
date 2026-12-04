@@ -80,7 +80,7 @@ describe('seat settings', () => {
   const at = { hx: 2, hy: 2, seat: 0 } as const;
   const carrier = { kind: 'person', ...at, profession: 'carrier' } as const;
   const hero = { kind: 'person', ...at, profession: 'hero', hero: 'unarmed' } as const;
-  const spawn = (figure: object) => ({ seat: 0, figure, point: 'p1', people: 'none', behavior: [] });
+  const spawn = (figure: object) => ({ seat: 0, figure, point: 'p1', into: 'none', behavior: [], count: 1 });
   const ban = (fields: object) => ({ seat: 0, ...fields, kind: 'houseType', houseType: 'tower' });
   const cartLine = (fields: object) => ({
     kind: 'spawnVehicle',
@@ -88,7 +88,7 @@ describe('seat settings', () => {
     ...fields,
     vehicleType: 'cart',
     point: 'p1',
-    vehicles: 'none',
+    into: 'none',
     withCaptain: false,
   });
   /** The fixture's people, but the saracens take up no druid. */
@@ -129,11 +129,11 @@ describe('seat settings', () => {
               require: 'all',
               conditions: [{ kind: 'always' }],
               actions: [
-                { kind: 'spawnPerson', ...spawn({ tribe: 'saracen', profession: 'carrier' }) },
-                { kind: 'spawnPerson', ...spawn({ tribe: 'saracen', profession: 'carrier' }), seat: 1 },
-                { kind: 'spawnPerson', ...spawn({ species: 'werewolf' }) },
+                { kind: 'spawnPeople', ...spawn({ tribe: 'saracen', profession: 'carrier' }) },
+                { kind: 'spawnPeople', ...spawn({ tribe: 'saracen', profession: 'carrier' }), seat: 1 },
+                { kind: 'spawnPeople', ...spawn({ species: 'werewolf' }) },
                 cartLine({ tribe: 'saracen' }),
-                { kind: 'spawnPerson', ...spawn({ profession: 'druid' }) },
+                { kind: 'spawnPeople', ...spawn({ profession: 'druid' }) },
                 cartLine({}),
               ],
             },
@@ -151,6 +151,7 @@ describe('seat settings', () => {
               condition: 'always',
               figure: { profession: 'carrier' },
               point: 'p1',
+              into: 'none',
               count: 2,
             },
           ],
@@ -183,7 +184,7 @@ describe('seat settings', () => {
     expect(actions[0]).toMatchObject({ figure: { profession: 'carrier' } });
     expect(actions[0]).not.toHaveProperty('figure.tribe');
     expect(actions[1]).toMatchObject({ figure: { tribe: 'saracen' } });
-    expect(actions[2]).toEqual({ kind: 'spawnPerson', ...spawn({ species: 'werewolf' }) });
+    expect(actions[2]).toEqual({ kind: 'spawnPeople', ...spawn({ species: 'werewolf' }) });
     expect(actions[3]).not.toHaveProperty('tribe');
     expect(actions[4]).toMatchObject({ figure: { tribe: 'viking', profession: 'druid' } });
     expect(actions[5]).not.toHaveProperty('tribe');

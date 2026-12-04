@@ -1,5 +1,6 @@
 import { isLanguage, type Language, type Seat, textReadingOrder } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
+import type { BuildingHouse } from '@open-northland/editor/objects';
 import { groupMembers, signalLines } from '@open-northland/editor/rules';
 import { textUses } from '@open-northland/editor/texts';
 import {
@@ -9,6 +10,7 @@ import {
   type Page,
   type PageBlock,
   type PageView,
+  type Person,
   type Place,
   type TextId,
   type Unit,
@@ -126,16 +128,34 @@ function namedText(context: ThingContext, id: TextId): string {
   return `named ${words} (${context.reading.qualified(id)})`;
 }
 
+/** `soldier sword_short`, `civilian child female`, `hero bjarni`: who a person is, as the document
+ *  names him, a soldier's weapon after his profession. */
+export function personWho({ profession, hero, stage, sex, equipment }: Person): string {
+  return [profession, hero, stage, sex, equipment?.weapon].filter((part) => part !== undefined).join(' ');
+}
+
+/** `barracks of set viking stage 1`: the look a building stands as, its variant and a stage past the
+ *  first named. */
+export function buildingWho({ houseType, set, variant, stage }: BuildingHouse): string {
+  const variantText = variant === undefined ? '' : ` variant ${variant}`;
+  const stageText = stage === undefined ? '' : ` stage ${stage}`;
+  return `${houseType} of set ${set}${variantText}${stageText}`;
+}
+
 export function unitWhat(unit: Unit): string {
   switch (unit.kind) {
-    case 'person':
-      return unit.noPeople === true ? 'no people' : `${unit.tribe} ${unit.job}`;
+    case 'person': {
+      const people = unit.tribe === undefined ? '' : `${unit.tribe} `;
+      return unit.noPeople === true ? 'no people' : `${people}${personWho(unit)}`;
+    }
+    case 'monster':
+      return unit.species;
     case 'building':
-      return `${unit.house} level ${unit.level}`;
+      return buildingWho(unit);
     case 'animal':
       return unit.species;
     case 'vehicle':
-      return `${unit.tribe} ${unit.vehicleType}`;
+      return unit.tribe === undefined ? unit.vehicleType : `${unit.tribe} ${unit.vehicleType}`;
     case 'signpost':
       return 'signpost';
   }

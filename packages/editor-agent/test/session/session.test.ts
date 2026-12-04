@@ -5,8 +5,12 @@ import { seatPlan, setStance, setTaskField } from '@open-northland/editor/player
 import { addFolder, setFolderLabel } from '@open-northland/editor/rules';
 import type { Place, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import { PEOPLE } from '../../../editor/test/fixtures/people.js';
 import { createAgentSession, type OpenMap, type SeenDocuments } from '../../src/session/session.js';
 import { agentModel } from '../support/agent-map.js';
+
+/** Seat 1 of the fixture plays the vikings. */
+const SEAT_ONE_PEOPLE = { people: PEOPLE, seatTribe: 'viking' };
 
 const histories = new WeakMap<MapModel, History>();
 /** `model` open with a history of its own, the same one each time. */
@@ -84,7 +88,13 @@ describe('the agent session', () => {
     session.begin(at(model), null);
     editScript(model, null, (script) => {
       const plan = seatPlan(script, 1);
-      return setStance(withPlanTask(script, setTaskField(plan, 0, 'weight', 5)), 0, 1, 'enemy', false);
+      return setStance(
+        withPlanTask(script, setTaskField(plan, 0, 'weight', 5, SEAT_ONE_PEOPLE)),
+        0,
+        1,
+        'enemy',
+        false,
+      );
     });
     model.setEditor({ ...model.editor, ending: { choice: 'eliminate' } }, ['rules']);
 

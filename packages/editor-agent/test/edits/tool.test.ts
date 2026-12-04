@@ -1,6 +1,6 @@
 import { openMapModel } from '@open-northland/editor/model';
 import * as editorRules from '@open-northland/editor/rules';
-import { type MapContentNames, ScriptDocument, TextsDocument } from '@open-northland/map-format';
+import { ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
@@ -220,14 +220,13 @@ describe('apply_edits', () => {
 
   it('refuses a content name the data pack lacks with its nearest names', async () => {
     const ports = portsOf();
-    const names: MapContentNames = ports.content.names;
-    const job = names.jobs[0] ?? 'carrier';
-    const typo = `${job}x`;
-    const spawn = { kind: 'spawnPeople', seat: 1, tribe: 'viking', job: typo, point: 'p1', count: 2 };
+    const profession = ports.content.people.professions.at(-1) ?? 'carrier';
+    const typo = `${profession}x`;
+    const spawn = { kind: 'spawnPeople', seat: 1, figure: { profession: typo }, point: 'p1', count: 2 };
     const reply = await apply(ports, { note: 'Spawn', ops: [line({ actions: [spawn] })] });
     expect(reply.text).toMatch(
       new RegExp(
-        `ops\\[0\\]\\.value\\.actions\\[0\\]\\.job  contentNames\\.missing  got "${typo}"\\. Nearest: [^\\n]*${job}`,
+        `ops\\[0\\]\\.value\\.actions\\[0\\]\\.figure\\.profession  contentNames\\.missing  got "${typo}"\\. Nearest: [^\\n]*${profession}`,
       ),
     );
   });

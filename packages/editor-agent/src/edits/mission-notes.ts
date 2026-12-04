@@ -48,7 +48,7 @@ const sameNode = (a: MapNode, b: MapNode): boolean => a.hx === b.hx && a.hy === 
 function unitNodes(unit: Unit, batch: Batch): readonly MapNode[] {
   const own = { hx: unit.hx, hy: unit.hy };
   if (unit.kind !== 'building' || batch.units?.ok !== true) return [own];
-  const ground = batch.units.ground.start.footprint(unit.house, unit.level, own);
+  const ground = batch.units.ground.start.footprint(unit, own);
   return ground === null ? [own] : [own, ...ground.kept, ...ground.walls];
 }
 

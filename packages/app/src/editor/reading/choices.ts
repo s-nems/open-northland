@@ -154,7 +154,6 @@ export function repeatedNames(list: readonly Pick<ContentChoice, 'name'>[]): Rea
   return repeated;
 }
 
-
 export function contentChoices(
   content: ContentSet,
   names: ContentNames,

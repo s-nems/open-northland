@@ -1,3 +1,4 @@
+import { UNARMED_SOLDIER_JOB } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../../src/edits/index.js';
@@ -26,7 +27,8 @@ function body(text: string): string[] {
 function soldierPorts(): TestPorts {
   const ports = terrainPorts();
   const { names } = ports.content;
-  return { ...ports, content: { ...ports.content, names: { ...names, jobs: [...names.jobs, 'soldier'] } } };
+  const jobs = [...names.jobs, UNARMED_SOLDIER_JOB];
+  return { ...ports, content: { ...ports.content, names: { ...names, jobs } } };
 }
 
 describe('apply_edits patching units', () => {
@@ -49,7 +51,7 @@ describe('apply_edits patching units', () => {
     const reply = await apply([patch('u1', { at: '9,14' })]);
     expect(body(reply.text)).toMatchInlineSnapshot(`
       [
-        "u1 viking hq level 0 of seat 0 at 9,14 | moved from 8,14",
+        "u1 headquarters of set viking of seat 0 at 9,14 | moved from 8,14",
       ]
     `);
     const { without: _, ...held } = handGround(terrainModel());
@@ -57,7 +59,7 @@ describe('apply_edits patching units', () => {
     const kept = await apply([patch('u1', { at: '9,14' })], ports);
     expect(body(kept.text)).toMatchInlineSnapshot(`
       [
-        "ops[0].value.at  cannotStand  got "9,14": a building of house viking hq level 0 may not stand there (blocked). Nearest node that takes it: 9,12 (door 9,14); find_spots gives more.",
+        "ops[0].value.at  cannotStand  got "9,14": a headquarters of set viking may not stand there (blocked). Nearest node that takes it: 9,12 (door 9,14); find_spots gives more.",
       ]
     `);
   });
@@ -67,7 +69,7 @@ describe('apply_edits patching units', () => {
     const reply = await apply(
       [
         { op: 'create', type: 'group', as: '$guard', value: { kind: 'people', label: 'Guard' } },
-        patch('u2', { seat: 1, job: 'soldier', label: 'Ulf', group: '$guard' }),
+        patch('u2', { seat: 1, job: UNARMED_SOLDIER_JOB, label: 'Ulf', group: '$guard' }),
       ],
       ports,
     );
@@ -75,7 +77,7 @@ describe('apply_edits patching units', () => {
       [
         "names: $guard=gp1",
         "gp1 people group "Guard" | new | etag 3578d2f8b408",
-        "u2 "Ulf" soldier of seat 1 at 10,16 group gp1 | seat 0 -> 1, job carrier -> soldier, label "" -> "Ulf", group none -> gp1",
+        "u2 "Ulf" soldier of seat 1 at 10,16 group gp1 | seat 0 -> 1, job carrier -> soldier_unarmed, label "" -> "Ulf", group none -> gp1",
       ]
     `);
     expect(ports.open?.model.main.script.units.find((unit) => unit.id === 'u2')).toMatchInlineSnapshot(`
@@ -84,11 +86,10 @@ describe('apply_edits patching units', () => {
         "hx": 10,
         "hy": 16,
         "id": "u2",
-        "job": "soldier",
         "kind": "person",
         "label": "Ulf",
+        "profession": "soldier",
         "seat": 1,
-        "tribe": "viking",
       }
     `);
   });
@@ -100,9 +101,9 @@ describe('apply_edits patching units', () => {
     ]);
     expect(body(reply.text)).toMatchInlineSnapshot(`
       [
-        "ops[0].value.kind  unknownKey  got key "kind". A unit keeps its kind, people and type; delete it and create another. Keys: at, seat, group, level, job, label.",
-        "ops[0].value.tribe  unknownKey  got key "tribe". A unit keeps its kind, people and type; delete it and create another. Keys: at, seat, group, level, job, label.",
-        "ops[0].value  missingField  A unit's patch writes at, seat, group, level, job, label.",
+        "ops[0].value.kind  unknownKey  got key "kind". A unit keeps its kind, people and type; delete it and create another. Keys: at, seat, group, stage, job, label.",
+        "ops[0].value.tribe  unknownKey  got key "tribe". A unit keeps its kind, people and type; delete it and create another. Keys: at, seat, group, stage, job, label.",
+        "ops[0].value  missingField  A unit's patch writes at, seat, group, stage, job, label.",
         "ops[1].value.at  invalidValue  u4 is an animal; the editor places animals as herds, and a patch writes only its group and label.",
         "Read search_catalogue concept "ops" (missingField).",
       ]

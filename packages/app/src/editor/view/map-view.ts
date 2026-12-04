@@ -234,7 +234,6 @@ function mountMapView(
       houseWater: choices.houseWater,
       links: choices.linkRules,
       houseNation: choices.houseNation,
-      houseType: (house, level) => choices.houseType(house, level)?.building,
       isMonster: choices.isMonster,
     },
     converted?.notes ?? null,

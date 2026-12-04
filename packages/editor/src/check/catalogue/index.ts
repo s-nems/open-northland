@@ -8,7 +8,7 @@ import { scopeIndexes } from './finding.js';
 import { ignoredLinks } from './links.js';
 import { staleMarks } from './marks.js';
 import { firstSteps, foreignBuildings, planTraps, seatChecks } from './players.js';
-import { endingFolderGone, type HouseTypeOf, matchEnding, ruleTraps, unusedThings } from './rules.js';
+import { endingFolderGone, matchEnding, ruleTraps, unusedThings } from './rules.js';
 import { description, missingTranslations } from './texts.js';
 
 /** What the editor's own checks read of the content. */
@@ -19,7 +19,6 @@ export interface CheckContent {
   /** The people whose building set `house` is of; undefined for a set every nation shares and for a
    *  house the content lacks. */
   readonly houseNation: (house: BuildingHouse) => string | undefined;
-  readonly houseType: HouseTypeOf;
   readonly isMonster: MonsterTest;
 }
 
@@ -35,7 +34,7 @@ export function mapChecks(model: MapModel, content: CheckContent): Check<MapMode
     planTraps,
     matchEnding,
     endingFolderGone,
-    ruleTraps(indexOf, content.houseType),
+    ruleTraps(indexOf),
     unusedThings(indexOf),
     ignoredLinks(content.links),
     description,

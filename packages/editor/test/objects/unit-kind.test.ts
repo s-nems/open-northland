@@ -148,7 +148,7 @@ describe('what a placed unit is', () => {
       hy: 2,
       seat: 0,
       species: 'weresnake_bear',
-      group: 'g1',
+      group: 'gp1',
       behavior: ['needsFrozen'],
       hitpoints: 900,
     };

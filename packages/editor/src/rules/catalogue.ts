@@ -897,8 +897,8 @@ export const GOAL_FAMILIES = {
 export const RESULT_FAMILIES = {
   spawn: ['spawnPeople', 'spawnVehicle', 'spawnBuilding', 'spawnAnimal', 'placeObject', 'placeChest'],
   transfer: ['transferGroup', 'transferEverything', 'transferEverythingInArea', 'transferAnimalsInArea'],
-  allow: ['allowHouseType', 'allowJob', 'allowGood'],
-  discover: ['discoverHouseType', 'discoverJob', 'discoverGood'],
+  allow: ['allowHouseType', 'allowProfession', 'allowGood'],
+  discover: ['discoverHouseType', 'discoverProfession', 'discoverGood'],
   grouping: [
     'groupPeopleInArea',
     'groupPeopleOfSeat',

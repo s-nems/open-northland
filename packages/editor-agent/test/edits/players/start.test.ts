@@ -21,11 +21,11 @@ describe('apply_edits start', () => {
     const ports = portsOf();
     const map = mapOf(ports);
     const etag = settingEtag(map.model.main.script.start.bans);
-    const ban = { seat: 1, tribe: 'viking', kind: 'job', job: 'carrier' };
+    const ban = { seat: 1, kind: 'profession', profession: 'carrier' };
     const written = await apply(ports, [
       { op: 'replace', type: 'start', id: 'bans', if_match: etag, value: { rows: [ban] } },
     ]);
-    expect(written.isError).toBe(false);
+    expect(written.isError, written.text).toBe(false);
     expect(map.model.main.script.start.bans).toEqual([ban]);
 
     const refused = await apply(ports, [
@@ -34,10 +34,10 @@ describe('apply_edits start', () => {
         type: 'start',
         id: 'bans',
         if_match: settingEtag(map.model.main.script.start.bans),
-        value: { rows: [{ ...ban, seat: 9, job: 'carier' }] },
+        value: { rows: [{ ...ban, seat: 9, profession: 'carier' }] },
       },
     ]);
     expect(refused.text).toContain('ops[0].value.rows[0].seat  unknownSeat  got 9.');
-    expect(refused.text).toContain('ops[0].value.rows[0].job  contentNames.missing  got "carier".');
+    expect(refused.text).toContain('ops[0].value.rows[0].profession  contentNames.missing  got "carier".');
   });
 });

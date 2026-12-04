@@ -1,11 +1,12 @@
 import type { MapNode } from '@open-northland/data';
-import { type OwnedUnit, ownedRefusal, unitsNear } from '@open-northland/editor/objects';
+import { houseOf, type OwnedUnit, ownedRefusal, unitsNear } from '@open-northland/editor/objects';
 import {
   MAX_LONG_LIST_ENTRIES,
   NO_CONTINENT,
   type ScriptDocument,
   type UnitId,
 } from '@open-northland/map-format';
+import { buildingWho } from '../../reads/thing-rows.js';
 import { bareId, qualifiedId } from '../../session/index.js';
 import { DEFAULT_MAX_DISTANCE, MAX_DISTANCE, missCounts, type Spot, searchSpots } from '../../spots/index.js';
 import {
@@ -21,13 +22,13 @@ import {
 import type { Batch } from '../batch.js';
 import { type JsonPath, type Problem, problem } from '../problems.js';
 import type { UnitPlacing } from './ground.js';
-import { AT, LEVEL, type Parsed, UNIT_TYPE } from './value.js';
+import { AT, type Parsed, STAGE, UNIT_TYPE } from './value.js';
 
 type Unit = ScriptDocument['units'][number];
 export type ReadyPlacing = Extract<UnitPlacing, { readonly ok: true }>;
 
 /** A unit to stand and how its placement reads it: the shape the editor judges, the fit a search for
- *  it asks, and how a refusal names it (`a person`, `a headquarters of seat 1 (house viking hq level 0)`). */
+ *  it asks, and how a refusal names it (`a person`, `a building headquarters of set viking`). */
 export interface Standing {
   readonly unit: OwnedUnit;
   readonly fitting: Fitting;
@@ -41,8 +42,8 @@ export function standingOf(unit: OwnedUnit): Standing {
     case 'building':
       return {
         unit,
-        fitting: { kind: 'building', house: unit.house, level: unit.level, seat: unit.seat },
-        text: `a building of house ${unit.house} level ${unit.level}`,
+        fitting: { kind: 'building', seat: unit.seat, ...houseOf(unit) },
+        text: `a ${buildingWho(unit)}`,
       };
     case 'vehicle':
       return {
@@ -51,6 +52,7 @@ export function standingOf(unit: OwnedUnit): Standing {
         text: `a ${unit.vehicleType}`,
       };
     case 'person':
+    case 'monster':
     case 'signpost':
       return { unit, fitting: { kind: 'person' }, text: `a ${unit.kind}` };
   }
@@ -58,7 +60,7 @@ export function standingOf(unit: OwnedUnit): Standing {
 
 /**
  * The units of a batch as its ops leave them, over the scope's ground: the stored units but those the
- * batch deletes, moves or raises to another level, whose ground is waived where the host can, and the
+ * batch deletes, moves or raises to another stage, whose ground is waived where the host can, and the
  * units its creates and moves stand, where they end. Each placement stands among those, so units of one
  * batch never stand on each other; the host's ground stays as it was built.
  */
@@ -88,14 +90,14 @@ const missed = (batch: Batch): void => {
 };
 const UNSEARCHED = `${MAX_MISSED_SEARCHES} placements of this batch found no node already; fix those, then send this one again.`;
 
-/** The stored units the batch's ops take off their nodes: deleted, moved, or raised to another level. */
+/** The stored units the batch's ops take off their nodes: deleted, moved, or raised to another stage. */
 function leavingIds(batch: Batch): ReadonlySet<string> {
   const ids = new Set<string>();
   for (const op of batch.ops) {
     if (op === null || op.type !== UNIT_TYPE) continue;
     const leaves =
       op.op === 'delete' ||
-      (op.op === 'patch' && (op.value[AT] !== undefined || op.value[LEVEL] !== undefined));
+      (op.op === 'patch' && (op.value[AT] !== undefined || op.value[STAGE] !== undefined));
     if (!leaves) continue;
     const bare = bareId(batch.scope, op.id);
     if (bare.ok) ids.add(bare.id);

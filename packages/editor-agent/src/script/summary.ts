@@ -52,7 +52,7 @@ export function ruleReading(
   const index = scriptIndex(documents);
   const context: SentenceContext = {
     vocabulary: agentVocabulary(ports.words.vocabulary),
-    names: agentNames(map, scope, index),
+    names: agentNames(map, scope, index, ports.content.people),
     plural: englishPlural,
     checkSeconds: ports.content.checkSeconds,
   };

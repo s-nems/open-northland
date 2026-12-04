@@ -1,6 +1,6 @@
 import { type MapNode, SEAT_MAX, type Seat } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
-import { headquartersOf, unitsStart } from '@open-northland/editor/players';
+import { type HeadquartersTest, headquartersOf, unitsStart } from '@open-northland/editor/players';
 import type { Place, ScriptDocument } from '@open-northland/map-format';
 import { z } from 'zod';
 import { type Call, refusalLine } from '../call/index.js';
@@ -61,7 +61,7 @@ export interface SeatStart {
 export function seatStart(
   units: readonly Unit[],
   seat: Seat,
-  isHeadquarters: (house: string, level: number) => boolean,
+  isHeadquarters: HeadquartersTest,
 ): SeatStart | null {
   const own = units.filter((unit) => unit.seat === seat);
   const headquarters = headquartersOf(own, seat, isHeadquarters);

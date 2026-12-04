@@ -30,7 +30,7 @@ import { VALUE_TEXTS } from '../catalogue/values.js';
 import type { DisplayedContent } from '../ports/index.js';
 import { nearestWords } from '../words/index.js';
 import { type Batch, isGroupKind, type Resolved } from './batch.js';
-import { nearestNames } from './content-names.js';
+import { nearestNames, whoNameProblem } from './content-names.js';
 import { isRecord } from './envelope.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
 import { TEXT_SHORTCUT } from './rule-value.js';
@@ -58,9 +58,6 @@ const SEAT_FORMS: { readonly [V in LineValue]?: string } = {
 };
 /** The tribe field that names an animal species, which a refusal offers the nearest of. */
 const SPECIES_FIELD = 'species';
-/** The field that picks the building on a `house` field's chain. */
-const LEVEL_FIELD = 'level';
-
 /** The names of the pack each content field takes, and the name space they are renamed in. */
 const CONTENT: {
   readonly [V in LineValue]?: {
@@ -71,11 +68,10 @@ const CONTENT: {
   };
 } = {
   tribe: { names: (names) => names.tribes, space: 'tribes', shown: 'tribe' },
-  job: { names: (names) => names.jobs, space: 'jobs', shown: 'job' },
   vehicleType: { names: (names) => names.vehicles, space: 'vehicles', shown: 'vehicleType' },
   good: { names: (names) => names.goods, space: 'goods', shown: 'good' },
   houseType: { names: (names) => names.buildings, space: 'buildings', shown: 'houseType' },
-  house: { names: (names) => names.houses.map((house) => house.name), space: 'houses' },
+  building: { names: (names) => names.buildings, space: 'buildings', shown: 'houseType' },
   landscape: { names: (names) => names.landscape, space: 'landscape' },
 };
 
@@ -126,7 +122,7 @@ function omittedFields(batch: Batch, list: LineList, kind: string, fields: reado
   const { blank, sentence } = blankOf(
     list,
     kind,
-    templateContext(vocabulary, batch.ports.content.checkSeconds),
+    templateContext(vocabulary, batch.ports.content.checkSeconds, batch.ports.content.people),
   );
   const optional = optionalFields(sentence);
   const omitted: Omitted = new Map(
@@ -274,15 +270,7 @@ function contentProblem(
   const { names } = batch.ports.content;
   if (field.value === 'landscape' && names.landscape.includes(value))
     return laidObjectProblem(line.kind, value, path, names.chests);
-  if (field.value === 'house') {
-    const house = names.houses.find((each) => each.name === value);
-    const level = line[LEVEL_FIELD];
-    if (house !== undefined && typeof level === 'number' && !house.levels.includes(level)) {
-      const message = `got level ${level} of "${value}". Its chain has levels ${house.levels.join(', ')}.`;
-      return problem([...path.slice(0, -1), LEVEL_FIELD], 'contentNames.missingHouseLevel', message);
-    }
-    if (house !== undefined) return null;
-  } else if (content.names(names).includes(value)) return null;
+  if (content.names(names).includes(value)) return null;
   const pool = field.name === SPECIES_FIELD ? names.species : content.names(names);
   const renamed = currentName(names.aliases, content.space, value);
   const hint = nearestNames(
@@ -294,6 +282,9 @@ function contentProblem(
   );
   return problem(path, 'contentNames.missing', `got "${value}". ${hint}`);
 }
+
+/** The fields holding a figure or an identity, whose parts name content. */
+const WHO_VALUES: ReadonlySet<LineValue> = new Set(['figure', 'identity']);
 
 /** Why a field naming a thing names none the scope holds once the batch is applied: its one referent, or
  *  each entry of its list. */
@@ -411,7 +402,7 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
       const neutral = omitted.get(field.name);
       if (neutral === null) seatTribes.push(field);
       else if (neutral !== undefined) filled[field.name] = Array.isArray(neutral) ? [...neutral] : neutral;
-      else if (!('default' in field)) refuse(field, missing(field));
+      else if (field.optional !== true && !('default' in field)) refuse(field, missing(field));
     } else if (written === null) {
       filled[field.name] = null;
       const unfilled = previous?.kind === kind && storedIn(previous, field) === null;
@@ -463,7 +454,11 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
   for (const field of fields) {
     if (reported.has(field.name) || held(field) || inline.has(filled[field.name])) continue;
     const at = [...path, field.name];
-    const content = contentProblem(field, filled, at, batch);
+    const content =
+      contentProblem(field, filled, at, batch) ??
+      (WHO_VALUES.has(field.value)
+        ? whoNameProblem(valueIn(filled, field), at, batch.ports.content)
+        : null);
     problems.push(...(content === null ? referenceProblems(field, filled, at, batch) : [content]));
   }
   if (!parsed.success || problems.length > 0) return { line: null, problems };

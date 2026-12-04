@@ -28,7 +28,18 @@ export const EDIT_CODES = {
   wrongKind: 'An id of another kind than the field takes.',
   unknownKind: 'A line kind the list does not have.',
   'contentNames.missing': 'A content name the data pack does not have.',
-  'contentNames.missingHouseLevel': "A house level the house's chain does not have.",
+  'contentNames.buildingNotInSet': 'A house type the building set has no look of.',
+  'contentNames.buildingVariantRequired':
+    'A building without the variant every look of its type in its set has.',
+  'contentNames.unknownBuildingVariant': 'A variant the building set has no look of for the house type.',
+  'contentNames.buildingStageOutOfRange': "A stage past the look's last.",
+  'contentNames.buildingNotStaged': 'A stage above 0 on a look of one stage.',
+  'contentNames.unofferedFigure': 'A person his people has no job for, or one no people plays.',
+  'contentNames.notAPeople': 'A person of a tribe of monsters or animals.',
+  'contentNames.noOwnPeople': 'A person without a tribe on a seat whose tribe is no people.',
+  'references.noSeatTribe':
+    'A person, vehicle, ban or figure without a tribe on a seat the scope does not list.',
+  'references.ownTribeNamed': 'A tribe written beside a seat of that tribe, which the format leaves out.',
   'contentNames.notChest': 'An object a placeChest line lays that is no closed chest.',
   'contentNames.unfitEquipment':
     "A placed person's good in a slot it does not fill, or one his job may not hold.",

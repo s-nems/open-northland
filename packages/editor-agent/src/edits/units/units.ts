@@ -1,4 +1,5 @@
 import type { ScriptDocument } from '@open-northland/map-format';
+import { buildingWho, personWho } from '../../reads/thing-rows.js';
 import { etagOf } from '../../script/index.js';
 import { nodeText } from '../../terrain/index.js';
 import type { EntityHandler, Touch } from '../handler.js';
@@ -15,17 +16,20 @@ export const UNIT_PREFIX = 'u';
 const unitIn = (script: ScriptDocument, id: string): Unit | undefined =>
   script.units.find((unit) => unit.id === id);
 
-/** `soldier_sword_short of seat 1`, `viking hq level 0 of seat 0`, `wolf wild`: what a unit is and whose,
- *  its people named where they are not its seat's. */
+/** `soldier sword_short of seat 1`, `headquarters of set viking of seat 0`, `wolf wild`: what a unit is
+ *  and whose, its people named where they are not its seat's. */
 export function unitWords(unit: Unit, script: ScriptDocument): string {
   const owner = unit.seat === 'wild' ? 'wild' : `of seat ${unit.seat}`;
   const seatTribe = script.seats.find((entry) => entry.seat === unit.seat)?.tribe;
-  const people = (tribe: string) => (tribe === seatTribe ? '' : `${tribe} `);
+  const people = (tribe: string | undefined) =>
+    tribe === undefined || tribe === seatTribe ? '' : `${tribe} `;
   switch (unit.kind) {
     case 'person':
-      return `${unit.noPeople === true ? 'man of no people' : `${people(unit.tribe)}${unit.job}`} ${owner}`;
+      return `${unit.noPeople === true ? 'man of no people' : `${people(unit.tribe)}${personWho(unit)}`} ${owner}`;
+    case 'monster':
+      return `${unit.species} ${owner}`;
     case 'building':
-      return `${unit.house} level ${unit.level} ${owner}`;
+      return `${buildingWho(unit)} ${owner}`;
     case 'vehicle':
       return `${people(unit.tribe)}${unit.vehicleType} ${owner}`;
     case 'animal':

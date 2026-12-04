@@ -279,7 +279,7 @@ describe('the entries of a slot list', () => {
       { ...from, choices: { ...from.choices, offersOf } },
       {
         list: 'actions',
-        line: { kind: 'spawnPerson', seat: 0 } as ActionLine,
+        line: { kind: 'spawnPeople', seat: 0 } as ActionLine,
       },
     );
     const named = entries?.filter((entry) => entry.label === 'Niemowlę').slice(0, 2);

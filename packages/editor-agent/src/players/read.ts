@@ -116,7 +116,8 @@ function seatLines(call: Call, scope: MapScopeModel, entry: SeatEntry, json: boo
     .map((other) => pairText(script, seat, other.seat));
   const papers = papersOf(script, seat).map(({ row, index }) => `[${index}] ${JSON.stringify(row)}`);
   const bans = bansOf(script, seat).map(
-    ({ row, index }) => `[${index}] ${row.kind} ${bannedName(row)} (${row.tribe})`,
+    ({ row, index }) =>
+      `[${index}] ${row.kind} ${bannedName(row, call.ports.content.people)}${row.tribe === undefined ? '' : ` (${row.tribe})`}`,
   );
   const lines = [
     seatLine(call, script, entry),

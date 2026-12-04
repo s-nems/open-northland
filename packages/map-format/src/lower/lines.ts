@@ -31,8 +31,8 @@ import {
   GOAL_PICKS,
   type LineField,
   type LinePick,
-  linePick,
   type LineValue,
+  linePick,
   NAMED_FORMS,
   RESULT_FIELDS,
   RESULT_PICKS,
@@ -143,9 +143,6 @@ function lowerField(
         params[WEAPON_PARAM] = nameRef(identity.weapon);
       return;
     }
-    case 'animalAge':
-      params[first] = nameRef(ANIMAL_AGE_JOBS[value as AnimalAge]);
-      return;
     case 'tribe': {
       // Only a tribe a line may leave out is absent here: it is the people of the line's seat.
       const tribe = value ?? ownTribe();

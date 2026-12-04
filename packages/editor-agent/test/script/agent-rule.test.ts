@@ -123,8 +123,7 @@ describe('the agent rule', () => {
     const people: ActionLine = {
       kind: 'spawnPeople',
       seat: 0,
-      tribe: 'viking',
-      job: 'carrier',
+      figure: { profession: 'carrier' },
       point: 'p1',
       into: 'gp9',
       behavior: [],

@@ -39,9 +39,9 @@ function productionText(production: NonNullable<ReturnType<NonNullable<ContentPo
  *  English name the game shows and what a building type makes where the content port knows them. */
 export function contentEntries(
   names: MapContentNames,
-  content: Pick<ContentPort, 'displayName' | 'production' | 'otherNames'> = {},
+  content: Partial<Pick<ContentPort, 'displayName' | 'production' | 'otherNames' | 'people'>> = {},
 ): readonly CatalogueEntry[] {
-  const { displayName, production, otherNames } = content;
+  const { displayName, production, otherNames, people } = content;
   const species = new Set(names.species);
   const shown = (
     kind: DisplayedContent,
@@ -86,11 +86,20 @@ export function contentEntries(
     ...names.tribes.map((tribe) =>
       shown('tribe', tribe, species.has(tribe) ? 'an animal species' : 'a civilization or monster'),
     ),
-    ...names.jobs.map((job) => shown('job', job)),
+    ...names.jobs.map((job) => {
+      // A job a person is played as says the fields a unit or a figure names him by.
+      const identity = people?.identityOf(job);
+      return shown('job', job, identity === undefined ? '' : JSON.stringify(identity));
+    }),
     ...names.vehicles.map((vehicle) => shown('vehicleType', vehicle)),
     ...names.goods.map(good),
     ...names.buildings.map(houseType),
-    ...names.houses.map(({ name, levels }) => named('house', name, `levels ${levels.join(', ')}`)),
+    ...names.buildingLooks.map(({ set, houseType, variant, stages }) => {
+      const look = { houseType, set, ...(variant === undefined ? {} : { variant }) };
+      const name = `${houseType} of ${set}${variant === undefined ? '' : ` ${variant}`}`;
+      const terms = [houseType, set, ...(variant === undefined ? [] : [variant])];
+      return named('house', name, `${JSON.stringify(look)}, stages 0-${stages - 1}`, terms);
+    }),
   ];
 }
 

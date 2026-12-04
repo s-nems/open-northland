@@ -1,10 +1,12 @@
 import { type MapNode, SEAT_MAX, type Seat } from '@open-northland/data';
-import { MIN_CONTINENT_NODES, NO_CONTINENT } from '@open-northland/map-format';
+import { type BuildingHouse, houseOf } from '@open-northland/editor/objects';
+import { FIRST_BUILDING_STAGE, MIN_CONTINENT_NODES, NO_CONTINENT } from '@open-northland/map-format';
 import { z } from 'zod';
 import { openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/index.js';
 import { type AgentPorts, OBJECT_KINDS, type ObjectKind } from '../ports/index.js';
 import { listedSchema, parseArgs } from '../reads/args.js';
 import { answered } from '../reads/reply.js';
+import { buildingWho } from '../reads/thing-rows.js';
 import type { AgentSession } from '../session/index.js';
 import {
   ANCHOR_FORMS,
@@ -55,7 +57,9 @@ const SpotFor = z.union(
     z.enum(['person', 'point']),
     z.strictObject({
       building: z.string(),
-      level: z.number().int().min(0).optional(),
+      set: z.string().optional(),
+      variant: z.string().optional(),
+      stage: z.number().int().min(0).optional(),
       seat: Seated.optional(),
     }),
     z.strictObject({ vehicle: z.string(), seat: Seated.optional() }),
@@ -63,7 +67,7 @@ const SpotFor = z.union(
   ],
   {
     error:
-      'for is "person", "point", {"building": type, "level"?, "seat"?}, {"vehicle": type, "seat"?} or {"area": range}',
+      'for is "person", "point", {"building": type, "set"?, "variant"?, "stage"?, "seat"?}, {"vehicle": type, "seat"?} or {"area": range}',
   },
 );
 
@@ -178,29 +182,36 @@ function wantedOf(view: TerrainView, args: Args, near: Anchor, nearSeat: Seat | 
     };
   }
   if (onWater) return refusal('badArgument', 'on: a building never stands on water.');
-  const record = names.houses.find((house) => house.name === what.building);
-  if (record !== undefined) {
-    const level = what.level ?? record.levels[0] ?? 0;
-    if (!record.levels.includes(level))
+  if (!names.buildings.includes(what.building)) {
+    const nearest = nearestWords(what.building, names.buildings).join(', ');
+    return refusal('unknownName', `for.building: no houseType "${what.building}". Nearest: ${nearest}.`);
+  }
+  /** The look `house` at the written stage, or why it has none. */
+  const staged = (house: BuildingHouse, whose: string) => {
+    const look = names.buildingLooks.find(
+      (each) =>
+        each.set === house.set && each.houseType === house.houseType && each.variant === house.variant,
+    );
+    const stage = what.stage ?? FIRST_BUILDING_STAGE;
+    if (look === undefined || stage >= look.stages)
       return refusal(
         'badArgument',
-        `for.level: house ${what.building} has levels ${record.levels.join(', ')}.`,
+        look === undefined
+          ? `for.set: set ${house.set} has no look of ${house.houseType}${house.variant === undefined ? '' : ` variant ${house.variant}`}; search_catalogue in "house" lists the looks.`
+          : `for.stage: ${whose} of set ${house.set} has stages 0-${look.stages - 1}.`,
       );
+    const fitted = houseOf({ ...house, stage });
     return {
-      ok: true,
+      ok: true as const,
       value: {
-        fitting: { kind: 'building', house: record.name, level, seat: seat ?? ANY_SEAT },
-        text: `a building of house ${record.name} level ${level}`,
+        fitting: { kind: 'building' as const, seat: seat ?? ANY_SEAT, ...fitted },
+        text: `${whose} (${buildingWho(fitted)})`,
       },
     };
-  }
-  if (!names.buildings.includes(what.building)) {
-    const known = [...names.buildings, ...names.houses.map((house) => house.name)];
-    const nearest = nearestWords(what.building, known).join(', ');
-    return refusal(
-      'unknownName',
-      `for.building: no houseType or house "${what.building}". Nearest: ${nearest}.`,
-    );
+  };
+  if (what.set !== undefined) {
+    const house = { houseType: what.building, set: what.set, variant: what.variant };
+    return staged(house, `a ${what.building}`);
   }
   if (seat === undefined)
     return refusal(
@@ -212,20 +223,7 @@ function wantedOf(view: TerrainView, args: Args, near: Anchor, nearSeat: Seat | 
   const house = ports.placement.houseOf(what.building, tribe);
   if (house === undefined)
     return refusal('noHouse', `for.building: people ${tribe} (seat ${seat}) raise no ${what.building}.`);
-  const level = what.level ?? house.level;
-  const levels = names.houses.find((each) => each.name === house.house)?.levels ?? [house.level];
-  if (!levels.includes(level))
-    return refusal(
-      'badArgument',
-      `for.level: a ${what.building} of seat ${seat} is house ${house.house}, of levels ${levels.join(', ')}.`,
-    );
-  return {
-    ok: true,
-    value: {
-      fitting: { kind: 'building', house: house.house, level, seat },
-      text: `a ${what.building} of seat ${seat} (house ${house.house} level ${level})`,
-    },
-  };
+  return staged(house, `a ${what.building} of seat ${seat}`);
 }
 
 /** The continent label `written` names: a continent id, or the continent of an anchor's node. */
@@ -260,7 +258,7 @@ export function missCounts(search: SpotSearch): string {
 function footprintText(view: TerrainView, wanted: Wanted, near: MapNode): string | null {
   const { fitting } = wanted;
   if (fitting.kind !== 'building') return null;
-  const footprint = view.ground.start.footprint(fitting.house, fitting.level, near);
+  const footprint = view.ground.start.footprint(fitting, near);
   if (footprint === null) return null;
   return `It takes ${footprint.kept.length} nodes, ${footprint.walls.length} under its walls: a node is rejected when any of them is taken or its ground takes no building, counted under the first such node.`;
 }

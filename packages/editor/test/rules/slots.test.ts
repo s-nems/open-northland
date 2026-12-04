@@ -218,7 +218,13 @@ describe('a slot edit', () => {
 
 describe('a line switched within its family', () => {
   it('keeps each value the field of the same name takes, the rest starting as a new line', () => {
-    const counted = condition({ kind: 'personCount', seat: 1, job: 'carrier', count: 4, into: 'gp2' });
+    const counted = condition({
+      kind: 'personCount',
+      seat: 1,
+      identity: { profession: 'carrier' },
+      count: 4,
+      into: 'gp2',
+    });
     expect(switchedSlot(counted, 'soldierCount', script).line).toEqual({
       kind: 'soldierCount',
       seat: 1,
@@ -242,18 +248,14 @@ describe('a line switched within its family', () => {
     expect(switchedSlot(near(0), 'animalCountInArea', script).line).toMatchObject({ count: 1 });
   });
 
-  it('keeps a point and a seat with its tribe, but not an object a chest cannot show', () => {
+  it('keeps a point and a seat, but not an object a chest cannot show', () => {
     const people = action({
       ...blankResult('spawnPeople'),
       seat: 1,
-      tribe: 'viking',
+      figure: { tribe: 'viking', profession: 'carrier' },
       point: 'p1',
     } as ActionLine);
-    expect(switchedSlot(people, 'spawnVehicle', script).line).toMatchObject({
-      seat: 1,
-      tribe: 'viking',
-      point: 'p1',
-    });
+    expect(switchedSlot(people, 'spawnVehicle', script).line).toMatchObject({ seat: 1, point: 'p1' });
     const tree = action({ ...blankResult('placeObject'), point: 'p1', object: 'tree' } as ActionLine);
     expect(switchedSlot(tree, 'placeChest', script).line).toMatchObject({ point: 'p1', object: null });
   });

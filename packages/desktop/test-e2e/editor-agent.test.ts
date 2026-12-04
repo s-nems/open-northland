@@ -217,7 +217,9 @@ test('an agent reads and edits the map open in the editor over the shell server'
     const standing = await page.evaluate(
       ({ hx, hy, job }) =>
         (window.__opennorthlandEditor?.model.main.script.units ?? [])
-          .filter((unit) => unit.hx === hx && unit.hy === hy && unit.kind === 'person' && unit.job === job)
+          .filter(
+            (unit) => unit.hx === hx && unit.hy === hy && unit.kind === 'person' && unit.profession === job,
+          )
           .map((unit) => unit.id),
       { ...spot, job: UNIT_JOB },
     );

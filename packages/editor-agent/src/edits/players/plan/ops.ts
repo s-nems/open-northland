@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data';
+import { type Seat, SOLDIER_PROFESSION } from '@open-northland/data';
 import {
   addCondition,
   addTask,
@@ -38,13 +38,10 @@ import {
   type SeatDraft,
   seatDraft,
   seatOf,
-  seatTribe,
-  seatTribeNote,
   signalsText,
-  takesSeatTribe,
 } from './state.js';
 import { parseCondition, parseTask, type RefScope, resolveRow, rowProblems } from './values.js';
-import { planWrite, withNotes } from './write.js';
+import { planWrite } from './write.js';
 
 type List = 'conditions' | 'tasks';
 
@@ -82,13 +79,13 @@ function refusalProblem(
   }
 }
 
-/** The editor's defaults for a new row of `seat`'s plan: the seat's tribe, its first rival, no job or
- *  good, so a spawn task or a stock condition must name one, the signal a signal condition waits for and
+/** The editor's defaults for a new row of `seat`'s plan: its first rival, the plain soldier of its
+ *  people, no good, so a stock condition must name one, the signal a signal condition waits for and
  *  the script's first counter. */
 function defaultsOf(batch: Batch, seat: Seat, signal: SignalId | null): RowDefaults {
   const other = batch.documents.script.seats.find((entry) => entry.seat !== seat)?.seat ?? seat;
   const counter = batch.documents.script.counters?.[0]?.id ?? null;
-  return { seat, other, tribe: seatTribe(batch, seat), job: '', good: '', house: '', signal, counter };
+  return { seat, other, figure: { profession: SOLDIER_PROFESSION }, good: '', house: '', signal, counter };
 }
 
 /** The soldier cap that stands for none, as the editor's plan tab writes it. */
@@ -299,8 +296,7 @@ const add_task: OpHandler<'add_task'> = {
     if (found.length > 0) return refused(found);
     const index = plan.tasks.length;
     const next = { ...plan, tasks: [...plan.tasks, parsed.row] };
-    const notes = takesSeatTribe(op.value) ? [seatTribeNote(index, seat, seatTribe(batch, seat))] : [];
-    return withNotes(planWrite(batch, held, next, 'taskAdd', 'patched', index), notes);
+    return planWrite(batch, held, next, 'taskAdd', 'patched', index);
   },
 };
 

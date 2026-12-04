@@ -52,8 +52,20 @@ const HINTS: { readonly [Reason in CheckedReason]: (refusal: MapRefusal) => stri
     'A sub-map cannot start itself: start another sub-map, or go back with returnToMainMap.',
   'references.subMapCycle': () =>
     'Its starts lead back to this sub-map, which would nest without end: start one that does not.',
+  'references.noSeatTribe': () => 'Name the tribe, or the seat the scope lists.',
+  'references.ownTribeNamed': () => "Leave the tribe out where it is the seat's own.",
   'contentNames.missing': () => 'Use a name of the data pack; search_catalogue gives them.',
-  'contentNames.missingHouseLevel': () => "Use a level of the house's chain; search_catalogue gives them.",
+  'contentNames.buildingNotInSet': () =>
+    'Name a house type the set has a look of; search_catalogue in "house" lists the looks.',
+  'contentNames.buildingVariantRequired': () =>
+    'Name one of the variants the set has for the house type; search_catalogue in "house" lists them.',
+  'contentNames.unknownBuildingVariant': () =>
+    'Name a variant the set has for the house type, or none where it has one look of it.',
+  'contentNames.buildingStageOutOfRange': () => "Use a stage from 0 to the look's last.",
+  'contentNames.buildingNotStaged': () => 'Leave the stage out: the look has one stage.',
+  'contentNames.unofferedFigure': () => 'Name a person his people has a job for; search_catalogue in "job".',
+  'contentNames.notAPeople': () => 'Name a tribe that builds, or the monster by its species.',
+  'contentNames.noOwnPeople': () => "Name the person's tribe: his seat plays monsters or animals.",
   'contentNames.unfitEquipment': () => 'Give the person goods his job may hold, each in the slot it fills.',
   'contentNames.unfitBody': () => 'Leave hit points and size to the body his job keeps.',
   'contentNames.notEquipment': () => 'Give a good that fills an equipment slot.',
@@ -152,7 +164,14 @@ function entityAt(map: MapContent, refusal: MapRefusal): { readonly entity: stri
  *  name alone. */
 const ONCE_PER_MAP: ReadonlySet<CheckedReason> = new Set([
   'contentNames.missing',
-  'contentNames.missingHouseLevel',
+  'contentNames.buildingNotInSet',
+  'contentNames.buildingVariantRequired',
+  'contentNames.unknownBuildingVariant',
+  'contentNames.buildingStageOutOfRange',
+  'contentNames.buildingNotStaged',
+  'contentNames.unofferedFigure',
+  'contentNames.notAPeople',
+  'contentNames.noOwnPeople',
 ]);
 
 interface Found {

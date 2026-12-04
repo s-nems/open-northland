@@ -27,7 +27,8 @@ const NAMES: MapContentNames = {
   goods: ['wood'],
   vehicles: ['ship_small'],
   buildings: ['barracks'],
-  houses: [{ name: 'viking barracks', levels: [0, 1] }],
+  buildingSets: ['viking'],
+  buildingLooks: [{ set: 'viking', houseType: 'barracks', stages: 2 }],
   landscape: [...CONTENT_NAMES.landscape, CHEST],
   chests: [CHEST],
 };
@@ -81,7 +82,7 @@ function emptyBatch(
   );
 }
 
-const SPAWN = { kind: 'spawnPeople', job: 'carrier', point: 'p1', count: 1 };
+const SPAWN = { kind: 'spawnPeople', figure: { profession: 'carrier' }, point: 'p1', count: 1 };
 
 describe('a line an agent writes', () => {
   it('refuses a seat the map does not list, naming its seats, and never blames the tribe beside it', () => {
@@ -95,7 +96,8 @@ describe('a line an agent writes', () => {
         message: 'got 9, a seat this map does not list. Its seats: 0 (viking), 1 (viking), 2 (frank).',
       },
     ]);
-    expect(check({ ...SPAWN, seat: 9, tribe: 'viking' }).map((each) => each.code)).toEqual(['unknownSeat']);
+    const viking = { tribe: 'viking', profession: 'carrier' };
+    expect(check({ ...SPAWN, seat: 9, figure: viking }).map((each) => each.code)).toEqual(['unknownSeat']);
     expect(check(SPAWN).map((each) => [each.path?.at(-1), each.code])).toEqual([['seat', 'missingField']]);
     expect(check({ ...SPAWN, seat: 2 })).toEqual([]);
     expect(check({ ...SPAWN, seat: 'wild' }).map((each) => [each.path?.at(-1), each.code])).toEqual([
@@ -196,13 +198,15 @@ describe('a line an agent writes', () => {
 
   it('offers the content names sharing a word part with a plain English guess', () => {
     const batch = emptyBatch();
-    const problems = checkLine(
-      { raw: { ...SPAWN, seat: 2, job: 'swordsman' }, path: ['actions', 0], list: 'actions' },
-      batch,
-    ).problems;
-    expect(problems.map((each) => each.message)).toEqual([
-      'got "swordsman". Nearest: soldier_sword_short, carrier, adult_animal.',
-    ]);
+    const ship = {
+      kind: 'spawnVehicle',
+      seat: 2,
+      vehicleType: 'small ship',
+      point: 'p1',
+      withCaptain: false,
+    };
+    const problems = checkLine({ raw: ship, path: ['actions', 0], list: 'actions' }, batch).problems;
+    expect(problems.map((each) => each.message)).toEqual(['got "small ship". Nearest: ship_small.']);
   });
 
   it('may leave out every optional field of a catalogue example and then holds the documented value', () => {
@@ -236,7 +240,9 @@ describe('a line an agent writes', () => {
         if (text === undefined) continue;
         delete example[field.name];
         const seat = documents.script.seats.find((each) => each.seat === example.seat);
-        expected.set(field.name, text === SEAT_TRIBE_TEXT ? seat?.tribe : JSON.parse(text));
+        // A tribe the line may leave out is left out for the seat's own; a required one is filled.
+        const seatTribe = field.optional === true ? undefined : seat?.tribe;
+        expected.set(field.name, text === SEAT_TRIBE_TEXT ? seatTribe : JSON.parse(text));
         left.fields += 1;
         if (text === SEAT_TRIBE_TEXT) left.seatTribes += 1;
       }

@@ -130,7 +130,7 @@ export function headquarters(named: string): Reader<GroupChoice> {
     const { units } = context.batch.documents.script;
     const { isHeadquarters } = context.batch.ports.content.checks;
     const isOwn = (unit: (typeof units)[number]) =>
-      unit.kind === 'building' && unit.seat === owner && isHeadquarters(unit.house, unit.level);
+      unit.kind === 'building' && unit.seat === owner && isHeadquarters(unit);
     const own = units.filter(isOwn);
     if (own.length === 0) {
       const message = `got ${owner}; seat ${owner} has no headquarters on the map. Name a group of its buildings in "buildings" instead.`;

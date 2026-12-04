@@ -173,8 +173,8 @@ describe('a recipe op', () => {
       hx: 8,
       hy: 8,
       seat: 0,
-      house: 'viking hq',
-      level: 0,
+      houseType: 'viking hq',
+      set: 'viking',
       group: 'go300',
     };
     model.setDocument(null, 'script', ScriptDocument.parse({ ...script, units: [...script.units, beside] }), [
@@ -200,7 +200,15 @@ describe('a recipe op', () => {
       const ports = recipePorts();
       const { model } = mapOf(ports);
       const { script } = model.main;
-      const second = { id: 'u9', kind: 'building', hx: 8, hy: 8, seat: 1, house: 'viking hq', level: 0 };
+      const second = {
+        id: 'u9',
+        kind: 'building',
+        hx: 8,
+        hy: 8,
+        seat: 1,
+        houseType: 'viking hq',
+        set: 'viking',
+      };
       const units = [
         ...script.units.map((unit) => (unit.id === 'u2' ? { ...unit, group: u2Group } : unit)),
         second,

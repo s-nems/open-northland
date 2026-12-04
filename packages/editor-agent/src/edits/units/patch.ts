@@ -1,16 +1,27 @@
 import type { MapNode, Seat } from '@open-northland/data';
-import { isOwnedUnit, type OwnedUnit, setJob, setOwner, setUnitLabel } from '@open-northland/editor/objects';
+import {
+  type BuildingHouse,
+  fittedToJob,
+  houseStage,
+  isOwnedUnit,
+  type OwnedUnit,
+  pairOfUnit,
+  personAs,
+  setOwner,
+  setUnitLabel,
+  withHouse,
+} from '@open-northland/editor/objects';
 import { groupOf } from '@open-northland/editor/players';
 import { joinGroup, leaveGroup } from '@open-northland/editor/rules';
-import type { GroupId, ScriptDocument, UnitId } from '@open-northland/map-format';
-import { z } from 'zod';
+import { type GroupId, type ScriptDocument, seatTribes, type UnitId } from '@open-northland/map-format';
 import { qualifiedId } from '../../session/index.js';
 import { nodeText } from '../../terrain/index.js';
 import type { Batch } from '../batch.js';
 import { unknownKeys } from '../envelope.js';
 import type { Draft, OpHandler, OpOf, Validation } from '../handler.js';
-import { type JsonPath, type Problem, problem, sent } from '../problems.js';
+import { type JsonPath, type Problem, problem } from '../problems.js';
 import { LABEL, type LabelWrite, labelOf, valuePath } from '../things.js';
+import { stageIn } from './create.js';
 import { LEAVE_EMPTY_KEY, lastHeadquarters } from './delete.js';
 import { type ReadyPlacing, standingOf, standNear, standOn } from './layout.js';
 import { groupWritten, writeGroup, writeHeadquarters, writeReseated } from './left.js';
@@ -23,11 +34,11 @@ import {
   groupIn,
   JOB,
   KIND,
-  LEVEL,
   type Parsed,
   type Position,
   positionIn,
   SEAT,
+  STAGE,
   seatIn,
   TRIBE,
   VEHICLE,
@@ -35,10 +46,9 @@ import {
 
 type Unit = ScriptDocument['units'][number];
 
-const PATCH_KEYS = [AT, SEAT, GROUP, LEVEL, JOB, LABEL];
+const PATCH_KEYS = [AT, SEAT, GROUP, STAGE, JOB, LABEL];
 /** The keys a patch refuses because a unit keeps them. */
 const KEPT: ReadonlySet<string> = new Set([KIND, TRIBE, BUILDING, VEHICLE]);
-const Level = z.number().int().min(0);
 
 const refused = (...problems: readonly Problem[]): Validation => ({ ok: false, problems });
 const keptHint = (key: string): string =>
@@ -47,28 +57,24 @@ const keptHint = (key: string): string =>
 /** What a patch writes to a unit, each part checked where written. */
 interface UnitWrite {
   readonly node: MapNode | null;
-  readonly level: number | null;
+  readonly house: BuildingHouse | null;
   readonly seat: Seat | null;
   readonly job: string | null;
   readonly group: GroupWrite;
   readonly label: LabelWrite;
 }
 
-/** The level a patch raises building `unit` to, a level of its house's chain. */
-function levelIn(written: unknown, unit: Unit, path: JsonPath, batch: Batch): Parsed<number> {
+/** The look a patch raises building `unit` to: its own at a stage it has. */
+function stageOf(written: unknown, unit: Unit, path: JsonPath, batch: Batch): Parsed<BuildingHouse> {
   if (unit.kind !== 'building')
     return {
       ok: false,
-      problems: [problem(path, 'invalidValue', `${unit.id} is a ${unit.kind}; only a building has a level.`)],
+      problems: [problem(path, 'invalidValue', `${unit.id} is a ${unit.kind}; only a building has a stage.`)],
     };
-  const chain = batch.ports.content.names.houses.find((house) => house.name === unit.house)?.levels ?? [];
-  const level = Level.safeParse(written);
-  if (level.success && chain.includes(level.data)) return { ok: true, value: level.data };
-  const message = `got ${sent(written)}. House ${unit.house} has levels ${chain.join(', ')}.`;
-  return { ok: false, problems: [problem(path, 'contentNames.missingHouseLevel', message)] };
+  return stageIn(written, unit, path, batch);
 }
 
-/** The job a patch gives person `unit`, a job of the data pack. */
+/** The job a patch gives person `unit`, a job his people plays a person as. */
 function jobIn(written: unknown, unit: Unit, path: JsonPath, batch: Batch): Parsed<string> {
   if (unit.kind !== 'person' || unit.noPeople === true) {
     const what = unit.kind === 'person' ? 'a man of no people, who takes up no trade' : `a ${unit.kind}`;
@@ -79,11 +85,34 @@ function jobIn(written: unknown, unit: Unit, path: JsonPath, batch: Batch): Pars
       ],
     };
   }
-  return contentIn(written, batch.ports.content.names.jobs, 'job', path, batch);
+  const job = contentIn(written, batch.ports.content.names.jobs, 'job', path, batch);
+  if (!job.ok) return job;
+  const { script } = batch.documents;
+  const seatTribe = seatTribes(script)(unit.seat);
+  const tribe = unit.tribe ?? seatTribe;
+  const pair = { tribe: tribe ?? '', job: job.value };
+  if (tribe !== undefined && personAs(unit, pair, seatTribe, batch.ports.content.people) !== undefined)
+    return job;
+  const message = `people ${tribe ?? 'none'} play no person as ${job.value}; search_catalogue in "job".`;
+  return { ok: false, problems: [problem(path, 'contentNames.unofferedFigure', message)] };
+}
+
+/** `script` with person `id` played as job `job` of his people, without what the job may not take; the
+ *  very script where he is played as it already. */
+function withJob(script: ScriptDocument, id: UnitId, job: string, batch: Batch): ScriptDocument {
+  const { trade, people } = batch.ports.content;
+  const person = script.units.find((unit) => unit.id === id);
+  if (person?.kind !== 'person') return script;
+  const seatTribe = seatTribes(script)(person.seat);
+  const tribe = person.tribe ?? seatTribe;
+  const played = tribe === undefined ? undefined : personAs(person, { tribe, job }, seatTribe, people);
+  if (played === undefined) return script;
+  const fitted = fittedToJob(played, job, trade);
+  return { ...script, units: script.units.map((unit) => (unit.id === id ? fitted : unit)) };
 }
 
 /** The node `position` moves `unit` to, standing where the editor's placement takes it among the
- *  batch's units; a level alone stands it anew on its own node. */
+ *  batch's units; a stage alone stands it anew on its own node. */
 function standAnew(
   batch: Batch,
   placing: ReadyPlacing,
@@ -94,7 +123,7 @@ function standAnew(
   const standing = standingOf(unit);
   if (position === null || position.kind === 'node') {
     const at = position?.node ?? unit;
-    const refusal = standOn(batch, placing, standing, at, [...path, position === null ? LEVEL : AT]);
+    const refusal = standOn(batch, placing, standing, at, [...path, position === null ? STAGE : AT]);
     return refusal === null
       ? { ok: true, value: { hx: at.hx, hy: at.hy } }
       : { ok: false, problems: [refusal] };
@@ -121,23 +150,30 @@ function written(draft: Draft, id: UnitId, write: UnitWrite, batch: Batch): stri
   const before = draft.script.units.find((unit) => unit.id === id);
   if (before === undefined) throw new Error(`apply_edits: unit ${id} is gone`);
   let script = draft.script;
-  if (write.node !== null || write.level !== null) {
+  if (write.node !== null || write.house !== null) {
     const node = write.node ?? before;
-    const level = before.kind === 'building' && write.level !== null ? { level: write.level } : {};
-    const moved = { ...before, hx: node.hx, hy: node.hy, ...level };
+    const placed = { ...before, hx: node.hx, hy: node.hy };
+    const moved =
+      placed.kind === 'building' && write.house !== null ? withHouse(placed, write.house) : placed;
     script = { ...script, units: script.units.map((unit) => (unit.id === id ? moved : unit)) };
     if (write.node !== null && nodeText(write.node) !== nodeText(before))
       rows.push(`moved from ${nodeText(before)}`);
-    if (before.kind === 'building' && write.level !== null && write.level !== before.level)
-      rows.push(`level ${before.level} -> ${write.level}`);
+    if (before.kind === 'building' && write.house !== null) {
+      const [was, now] = [houseStage(before), houseStage(write.house)];
+      if (was !== now) rows.push(`stage ${was} -> ${now}`);
+    }
   }
   if (write.seat !== null && before.seat !== write.seat) {
     script = setOwner(script, new Set([id]), write.seat);
     rows.push(`seat ${before.seat} -> ${write.seat}`);
   }
-  if (write.job !== null && before.kind === 'person' && before.job !== write.job) {
-    script = setJob(script, id, write.job, batch.ports.content.trade);
-    rows.push(`job ${before.job ?? 'none'} -> ${write.job}`);
+  if (write.job !== null && before.kind === 'person') {
+    const { people } = batch.ports.content;
+    const was = pairOfUnit(before, seatTribes(script)(before.seat), people)?.job;
+    if (was !== write.job) {
+      script = withJob(script, id, write.job, batch);
+      rows.push(`job ${was ?? 'none'} -> ${write.job}`);
+    }
   }
   if (write.label.written && write.label.label !== before.label) {
     script = setUnitLabel(script, id, write.label.label ?? '');
@@ -172,7 +208,7 @@ export function regroup(draft: Draft, id: UnitId, group: GroupId | undefined, ba
 function reseat(unit: Unit, seat: Seat, op: OpOf<'patch'>, batch: Batch): void {
   writeReseated(batch, unit.id);
   const { isHeadquarters } = batch.ports.content.checks;
-  if (unit.kind !== 'building' || !isHeadquarters(unit.house, unit.level)) return;
+  if (unit.kind !== 'building' || !isHeadquarters(unit)) return;
   writeHeadquarters(batch, seat);
   if (op.uses === 'leave_empty') return;
   batch.deferred.push(() => {
@@ -183,8 +219,8 @@ function reseat(unit: Unit, seat: Seat, op: OpOf<'patch'>, batch: Batch): void {
   });
 }
 
-/** Moves a unit, raises a building to another level, gives a unit to another seat, a person another
- *  job, and writes a unit's group and label; a move stands where the editor's placement takes it. */
+/** Moves a unit, raises a building to another stage of its look, gives a unit to another seat, a person
+ *  another job, and writes a unit's group and label; a move stands where the editor's placement takes it. */
 export const UNIT_PATCH: OpHandler<'patch'> = {
   validate(op, id, batch) {
     const path = valuePath(op.index);
@@ -214,7 +250,7 @@ export const UNIT_PATCH: OpHandler<'patch'> = {
         : unit.kind === 'animal'
           ? animal(SEAT)
           : seatIn(value[SEAT], [...path, SEAT], batch);
-    const level = value[LEVEL] === undefined ? null : levelIn(value[LEVEL], unit, [...path, LEVEL], batch);
+    const level = value[STAGE] === undefined ? null : stageOf(value[STAGE], unit, [...path, STAGE], batch);
     const job = value[JOB] === undefined ? null : jobIn(value[JOB], unit, [...path, JOB], batch);
     for (const each of [label, group, at, seat, level, job]) {
       if (each === null) continue;
@@ -239,8 +275,7 @@ export const UNIT_PATCH: OpHandler<'patch'> = {
         const message = `${placing?.ok === false ? placing.unavailable : 'The host gave no ground.'} A unit moves only where the editor's placement takes it; its group and label can be patched now.`;
         return refused(problem(['ops', op.index], 'terrainUnavailable', message));
       }
-      const moving: OwnedUnit =
-        unit.kind === 'building' && raised !== null ? { ...unit, level: raised } : unit;
+      const moving: OwnedUnit = unit.kind === 'building' && raised !== null ? withHouse(unit, raised) : unit;
       const stood = standAnew(batch, placing, moving, position, path);
       if (!stood.ok) return refused(...stood.problems);
       node = position === null ? null : stood.value;
@@ -250,7 +285,7 @@ export const UNIT_PATCH: OpHandler<'patch'> = {
     if (given !== null && given !== unit.seat) reseat(unit, given, op, batch);
     const write: UnitWrite = {
       node,
-      level: raised,
+      house: raised,
       seat: seat === null || 'code' in seat || !seat.ok ? null : seat.value.seat,
       job: job === null || !job.ok ? null : job.value,
       group: group.value,

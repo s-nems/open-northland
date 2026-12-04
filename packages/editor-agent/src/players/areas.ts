@@ -1,6 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import { type HeadquartersTest, planOf, stanceOf } from '@open-northland/editor/players';
 import type { AiTask, ComputerSeat, ScriptDocument } from '@open-northland/map-format';
+import { personWho } from '../reads/thing-rows.js';
 import { placeCovers } from '../terrain/index.js';
 
 /** How many seats an area's contents name, and how many jobs of one seat; the rest are counted. Agent
@@ -12,11 +13,12 @@ const ENEMY = 'enemy';
 
 type Unit = ScriptDocument['units'][number];
 
-/** `8 soldier_sword, 4 carrier and 2 more`: a seat's people by job, the most numerous first. */
+/** `8 soldier sword_long, 4 carrier and 2 more`: a seat's people by who they are, the most numerous
+ *  first. */
 function jobsText(people: readonly Unit[]): string {
   const counts = new Map<string, number>();
   for (const unit of people) {
-    const job = unit.kind === 'person' ? (unit.job ?? 'no job') : unit.kind;
+    const job = unit.kind === 'person' ? personWho(unit) : unit.kind;
     counts.set(job, (counts.get(job) ?? 0) + 1);
   }
   const sorted = [...counts].sort((a, b) => b[1] - a[1]);
@@ -25,13 +27,13 @@ function jobsText(people: readonly Unit[]): string {
   return `${named.join(', ')}${rest > 0 ? ` and ${rest} more` : ''}`;
 }
 
-/** `seat 1: headquarters u47, 6 other buildings, 12 people (8 soldier_sword, 4 carrier)`. */
+/** `seat 1: headquarters u47, 6 other buildings, 12 people (8 soldier sword_long, 4 carrier)`. */
 function seatHolds(seat: Seat | 'wild', units: readonly Unit[], isHeadquarters: HeadquartersTest): string {
   const buildings = units.filter((unit) => unit.kind === 'building');
-  const seats = buildings.filter(
-    (unit) => unit.kind === 'building' && isHeadquarters(unit.house, unit.level),
+  const seats = buildings.filter((unit) => unit.kind === 'building' && isHeadquarters(unit));
+  const people = units.filter(
+    (unit) => unit.kind === 'person' || unit.kind === 'monster' || unit.kind === 'animal',
   );
-  const people = units.filter((unit) => unit.kind === 'person' || unit.kind === 'animal');
   const vehicles = units.filter((unit) => unit.kind === 'vehicle').length;
   const others = buildings.length - seats.length;
   const parts = [

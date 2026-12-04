@@ -1,5 +1,12 @@
 import type { MapNode } from '@open-northland/data';
-import { type NewOwnedUnit, type OwnedUnit, setUnitLabel } from '@open-northland/editor/objects';
+import {
+  type BuildingHouse,
+  houseOf,
+  type NewOwnedUnit,
+  type OwnedUnit,
+  placedAs,
+  setUnitLabel,
+} from '@open-northland/editor/objects';
 import { joinGroup } from '@open-northland/editor/rules';
 import { UnitId } from '@open-northland/map-format';
 import type { DisplayedContent } from '../../ports/index.js';
@@ -25,7 +32,6 @@ import {
   isPlacedKind,
   JOB,
   KIND,
-  LEVEL,
   type Parsed,
   PLACED_KINDS,
   type PlacedKind,
@@ -33,6 +39,7 @@ import {
   positionIn,
   SEAT,
   type SeatEntry,
+  STAGE,
   seatIn,
   TRIBE,
   VEHICLE,
@@ -42,11 +49,11 @@ const COMMON_KEYS = [KIND, SEAT, AT, GROUP, LABEL] as const;
 /** The keys each kind takes beside the common ones. */
 const KIND_KEYS: Readonly<Record<PlacedKind, readonly string[]>> = {
   person: [JOB, TRIBE, COUNT],
-  building: [BUILDING, LEVEL],
+  building: [BUILDING, STAGE],
   vehicle: [VEHICLE, TRIBE],
   signpost: [],
 };
-const CREATE_KEYS = [...COMMON_KEYS, JOB, TRIBE, COUNT, BUILDING, LEVEL, VEHICLE];
+const CREATE_KEYS = [...COMMON_KEYS, JOB, TRIBE, COUNT, BUILDING, STAGE, VEHICLE];
 const KIND_TEXT = PLACED_KINDS.map((kind) => `"${kind}"`).join(', ');
 
 const refused = (...problems: readonly Problem[]): Validation => ({ ok: false, problems });
@@ -80,50 +87,48 @@ function otherKindKeys(
   );
 }
 
-/** The house and level of a building of `seat` that `written` names: a houseType the seat's people
- *  raise, or a house record. */
+/** The look of a building of `seat` that `value` names: the look the seat's people raise the house
+ *  type `building` as, at the stage written, its first left out. */
 function houseIn(
   value: Readonly<Record<string, unknown>>,
   seat: SeatEntry,
   placing: ReadyPlacing,
   path: JsonPath,
   batch: Batch,
-): Parsed<{ readonly house: string; readonly level: number }> {
+): Parsed<BuildingHouse> {
   const { names } = batch.ports.content;
   const written = value[BUILDING];
   const at = [...path, BUILDING];
   if (written === undefined)
-    return {
-      ok: false,
-      problems: [problem(at, 'missingField', 'building is needed: a houseType, or a house with its level.')],
-    };
-  const record = names.houses.find((house) => house.name === written);
-  let house = record?.name;
-  let level = record?.levels[0];
-  if (record === undefined) {
-    const named = contentIn(
-      written,
-      [...names.buildings, ...names.houses.map((each) => each.name)],
-      'houseType',
-      at,
-      batch,
-    );
-    if (!named.ok) return named;
-    const raised = placing.houseOf(named.value, seat.tribe);
-    if (raised === undefined) {
-      const message = `people ${seat.tribe} (seat ${seat.seat}) raise no ${named.value}. A house record of another people stands too: search_catalogue in "house".`;
-      return { ok: false, problems: [problem(at, 'noHouse', message)] };
-    }
-    house = raised.house;
-    level = raised.level;
+    return { ok: false, problems: [problem(at, 'missingField', 'building is needed: a houseType.')] };
+  const named = contentIn(written, names.buildings, 'houseType', at, batch);
+  if (!named.ok) return named;
+  const raised = placing.houseOf(named.value, seat.tribe);
+  if (raised === undefined) {
+    const message = `people ${seat.tribe} (seat ${seat.seat}) raise no ${named.value}; the looks of every set are in search_catalogue "house".`;
+    return { ok: false, problems: [problem(at, 'noHouse', message)] };
   }
-  const chain = names.houses.find((each) => each.name === house)?.levels ?? [];
-  const wanted = value[LEVEL] ?? level;
-  if (house === undefined || typeof wanted !== 'number' || !chain.includes(wanted)) {
-    const message = `got ${sent(value[LEVEL])}. House ${house ?? sent(written)} has levels ${chain.join(', ')}.`;
-    return { ok: false, problems: [problem([...path, LEVEL], 'contentNames.missingHouseLevel', message)] };
+  return stageIn(value[STAGE], raised, [...path, STAGE], batch);
+}
+
+/** `house` at the stage `written`, its first left out; refused past the look's last stage. */
+export function stageIn(
+  written: unknown,
+  house: BuildingHouse,
+  path: JsonPath,
+  batch: Batch,
+): Parsed<BuildingHouse> {
+  const { houseType, set, variant } = house;
+  const look = batch.ports.content.names.buildingLooks.find(
+    (each) => each.set === set && each.houseType === houseType && each.variant === variant,
+  );
+  const stages = look?.stages ?? 1;
+  if (written === undefined) return { ok: true, value: houseOf(house) };
+  if (typeof written !== 'number' || !Number.isInteger(written) || written < 0 || written >= stages) {
+    const message = `got ${sent(written)}. The look of ${houseType} in set ${set} has stages 0 to ${stages - 1}.`;
+    return { ok: false, problems: [problem(path, 'contentNames.buildingStageOutOfRange', message)] };
   }
-  return { ok: true, value: { house, level: wanted } };
+  return { ok: true, value: houseOf({ ...house, stage: written }) };
 }
 
 /** The unit a create of `kind` for `seat` stands, its id and node not yet given; its names are checked
@@ -136,7 +141,7 @@ function unitOf(
   path: JsonPath,
   batch: Batch,
 ): Parsed<NewOwnedUnit | null> {
-  const { names } = batch.ports.content;
+  const { names, people } = batch.ports.content;
   const species = new Set(names.species);
   const peoples = names.tribes.filter((tribe) => !species.has(tribe));
   const tribe: Parsed<string | null> =
@@ -161,22 +166,26 @@ function unitOf(
       const job = named(JOB, names.jobs, 'job', 'a job name; search_catalogue in "job"');
       if (!tribe.ok || !job.ok) return { ok: false, problems: both(tribe, job) };
       if (seat === null || tribe.value === null) return { ok: true, value: null };
-      return { ok: true, value: { kind, seat: seat.seat, tribe: tribe.value, job: job.value } };
+      const placed = placedAs({ tribe: tribe.value, job: job.value }, seat.seat, seat.tribe, people);
+      if (placed !== undefined) return { ok: true, value: placed };
+      const message = `people ${tribe.value} have no ${job.value}; search_catalogue in "job".`;
+      return { ok: false, problems: [problem([...path, JOB], 'contentNames.unofferedFigure', message)] };
     }
     case 'vehicle': {
       const vehicle = named(VEHICLE, names.vehicles, 'vehicleType', 'a vehicleType name');
       if (!tribe.ok || !vehicle.ok) return { ok: false, problems: both(tribe, vehicle) };
       if (seat === null || tribe.value === null) return { ok: true, value: null };
-      return { ok: true, value: { kind, seat: seat.seat, tribe: tribe.value, vehicleType: vehicle.value } };
+      const own = tribe.value === seat.tribe;
+      return {
+        ok: true,
+        value: { kind, seat: seat.seat, ...(own ? {} : { tribe: tribe.value }), vehicleType: vehicle.value },
+      };
     }
     case 'building': {
       if (seat === null || placing === null) return { ok: true, value: null };
       const house = houseIn(value, seat, placing, path, batch);
       if (!house.ok) return house;
-      return {
-        ok: true,
-        value: { kind, seat: seat.seat, house: house.value.house, level: house.value.level },
-      };
+      return { ok: true, value: { kind, seat: seat.seat, ...house.value } };
     }
     case 'signpost':
       return { ok: true, value: seat === null ? null : { kind, seat: seat.seat } };
@@ -311,7 +320,7 @@ export const UNIT_CREATE: OpHandler<'create'> = {
     }));
     for (const unit of units) writeGroup(batch, unit.id, group.value.written ? group.value.group : undefined);
     const built = standing.unit;
-    if (built.kind === 'building' && batch.ports.content.checks.isHeadquarters(built.house, built.level))
+    if (built.kind === 'building' && batch.ports.content.checks.isHeadquarters(built))
       writeHeadquarters(batch, built.seat);
     return {
       ok: true,

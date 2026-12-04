@@ -68,7 +68,7 @@ describe('find_spots', () => {
     const reply = await find({ for: { building: 'headquarters' }, near: { seat: 1 }, count: 3 });
     expect(reply.text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
-      Spots for a headquarters of seat 1 (house viking hq level 0) near seat 1's first unit u3 at 30,14 (it has no headquarters), within 30 hexes.
+      Spots for a headquarters of seat 1 (headquarters of set viking) near seat 1's first unit u3 at 30,14 (it has no headquarters), within 30 hexes.
       3 of 3 asked, nearest first:
       1. 30,13  1 hex, c3 (land, 462 nodes), door 30,15
       2. 28,15  2 hexes, c3 (land, 462 nodes), door 28,17
@@ -142,7 +142,7 @@ describe('find_spots', () => {
   it('names the forms of what to fit where for or avoid is none of them', async () => {
     const reply = await find({ for: 'x', near: '1,1', avoid: [{ defended: 1 }] });
     expect(reply.text).toContain(
-      'badArgument  for: for is "person", "point", {"building": type, "level"?, "seat"?}, {"vehicle": type, "seat"?} or {"area": range}.',
+      'badArgument  for: for is "person", "point", {"building": type, "set"?, "variant"?, "stage"?, "seat"?}, {"vehicle": type, "seat"?} or {"area": range}.',
     );
     expect(reply.text).toContain(
       'badArgument  avoid[0]: an avoid entry is {"near": anchor, "distance"?: hexes} or {"defended_by": seat | "others"}.',
@@ -213,11 +213,11 @@ describe('find_spots', () => {
     const unknown = await find({ for: { building: 'hedquarters' }, near: { seat: 0 } });
     expect(unknown.isError).toBe(true);
     expect(unknown.text).toContain(
-      'unknownName  for.building: no houseType or house "hedquarters". Nearest: headquarters',
+      'unknownName  for.building: no houseType "hedquarters". Nearest: headquarters.',
     );
-    const level = await find({ for: { building: 'headquarters', level: 3 }, near: { seat: 1 } });
-    expect(level.text).toContain(
-      'badArgument  for.level: a headquarters of seat 1 is house viking hq, of levels 0.',
+    const stage = await find({ for: { building: 'headquarters', stage: 3 }, near: { seat: 1 } });
+    expect(stage.text).toContain(
+      'badArgument  for.stage: a headquarters of seat 1 of set viking has stages 0-0.',
     );
     const noSeat = await find({ for: { building: 'headquarters' }, near: 'p1' });
     expect(noSeat.text).toContain('seatNeeded  for.seat:');

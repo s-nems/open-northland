@@ -1,12 +1,16 @@
 import { planOf, seatControl, setTaskField } from '@open-northland/editor/players';
 import { conditionRef, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import { PEOPLE } from '../../../../../editor/test/fixtures/people.js';
 import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../../../src/edits/index.js';
 import { planEtag, readPlayers, settingEtag } from '../../../../src/players/index.js';
 import type { MapPort } from '../../../../src/ports/index.js';
 import { type AgentSession, createAgentSession } from '../../../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../../../support/agent-map.js';
+
+/** Seat 1 of the fixture plays the vikings. */
+const SEAT_ONE_PEOPLE = { people: PEOPLE, seatTribe: 'viking' };
 
 const portsOf = () => agentPorts(agentMapPort(agentModel(rulesScript(), { subMaps: false })));
 
@@ -318,23 +322,28 @@ describe('apply_edits plan', () => {
     );
   });
 
-  it("gives a spawn task without a tribe the seat's, in a row op and in a replace, and says so", async () => {
+  it("keeps a spawn task's figure without a tribe for the seat's own people, and refuses a name the pack lacks", async () => {
     const ports = portsOf();
     const map = mapOf(ports);
     const spawn = {
       kind: 'spawnPeople',
       weight: 5,
       condition: 'always',
-      job: 'carrier',
+      figure: { profession: 'carrier' },
       point: 'p1',
       into: 'none',
       count: 3,
     };
     const added = await apply(ports, [{ op: 'add_task', id: 1, value: spawn }]);
     expect(added.isError, added.text).toBe(false);
-    expect(planOf(map.model.main.script, 1)?.tasks.at(-1)).toMatchObject({ tribe: 'viking' });
-    expect(added.text).toContain(
-      'note: tasks[2] spawnPeople left tribe out, so it takes seat 1\'s tribe "viking".',
+    expect(planOf(map.model.main.script, 1)?.tasks.at(-1)).toMatchObject({
+      figure: { profession: 'carrier' },
+    });
+    expect(planOf(map.model.main.script, 1)?.tasks.at(-1)).not.toHaveProperty('figure.tribe');
+    const typo = { ...spawn, figure: { profession: 'carier' } };
+    const refused = await apply(ports, [{ op: 'add_task', id: 1, value: typo }]);
+    expect(refused.text).toContain(
+      'ops[0].value.figure.profession  contentNames.missing  got "carier". Nearest: carrier',
     );
 
     const read = await readPlayers(ports, createAgentSession(), { seat: 1, detail: 'full' });
@@ -345,10 +354,7 @@ describe('apply_edits plan', () => {
     const replaced = await apply(ports, [{ op: 'replace', type: 'plan', id: '1', if_match: etag, value }]);
 
     expect(replaced.isError, replaced.text).toBe(false);
-    expect(planOf(map.model.main.script, 1)?.tasks.at(-1)).toMatchObject({ tribe: 'viking' });
-    expect(replaced.text).toContain(
-      'note: tasks[3] spawnPeople left tribe out, so it takes seat 1\'s tribe "viking".',
-    );
+    expect(planOf(map.model.main.script, 1)?.tasks.at(-1)).toEqual({ ...spawn });
   });
 
   it("replaces a seat's plan whole with its etag, and reports the player's later edit of it in the header", async () => {
@@ -373,7 +379,7 @@ describe('apply_edits plan', () => {
     const plan = planOf(map.model.main.script, 1);
     if (plan === undefined) throw new Error('test: seat 1 keeps its plan');
     const script = map.model.main.script;
-    const edited = setTaskField(plan, 0, 'weight', 4);
+    const edited = setTaskField(plan, 0, 'weight', 4, SEAT_ONE_PEOPLE);
     map.model.setDocument(
       null,
       'script',

@@ -157,7 +157,7 @@ describe('content name stage', () => {
       { ...SWORDSMAN, id: 'u6', tribe: 'saracen' },
     ];
     const identity = { profession: 'soldier', weapon: 'wood' };
-    const conditions = [{ kind: 'personCount', seat: 0, identity, count: 1, people: 'none' }];
+    const conditions = [{ kind: 'personCount', seat: 0, identity, count: 1, into: 'none' }];
     const result = validateMap(
       filesOf(draft({ script: scriptWithRules([rule('r1', conditions, [])], { units }) })),
       NAMES,

@@ -22,8 +22,7 @@ const MORE: readonly Rule[] = [
       {
         kind: 'spawnPeople',
         seat: 1,
-        tribe: 'viking',
-        job: 'carrier',
+        figure: { profession: 'carrier' },
         point: 'p1',
         into: 'gp201',
         behavior: [],
@@ -33,8 +32,9 @@ const MORE: readonly Rule[] = [
       {
         kind: 'spawnBuilding',
         seat: 1,
-        house: 'viking hq',
-        level: 2,
+        houseType: 'viking hq',
+        set: 'viking',
+        stage: 2,
         built: true,
         point: 'p1',
         into: 'go300',
@@ -79,7 +79,7 @@ describe('the rule summary', () => {
       'main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendGroup group="Bjarni" (main:gp200) point="Plaża" (main:p1) (people), then switchOffRule rule=main:r2. Repeat.',
       'main:r4 [on, visible, objective main:t1 "Witaj"]: When ruleLastHeld rule=main:r3: winMatch seat=0. Once.',
       'main:r5 [on]: On switch: setWeather square=40, 42 (whole map) (main:sq1) density=50% ("density": 5000) (snow), then switchOnRule rule=main:r5, then sendGroup group=0 (untagged people) ("group": "untaggedPeople") point=… (people). Once.',
-      'main:r6 [on, repeat 300s] "Fala": Every 5 min, when seatDefeated seat=2: spawnPeople seat=1 job=carrier point="Plaża" (main:p1) into=no. 201 (main:gp201) count=5 equipment=mail, then spawnBuilding seat=1 house=viking hq at level 2 point="Plaża" (main:p1) into=no. 300 (main:go300) (on), then travelToMap map="Jaskinia" (s1) (subMap). Repeat.',
+      'main:r6 [on, repeat 300s] "Fala": Every 5 min, when seatDefeated seat=2: spawnPeople seat=1 figure=carrier point="Plaża" (main:p1) into=no. 201 (main:gp201) count=5 equipment=mail, then spawnBuilding seat=1 houseType=viking hq point="Plaża" (main:p1) into=no. 300 (main:go300) (on), then travelToMap map="Jaskinia" (s1) (subMap). Repeat.',
       'main:r7 [off, skip]: When groupInArea group="Bjarni" (main:gp200) area=main:a9 (people): bothWays from=0 to=2 stance=enemy. Once.',
     ]);
   });
@@ -100,8 +100,7 @@ describe('the rule summary', () => {
     const spawn: ActionLine = {
       kind: 'spawnPeople',
       seat: 1,
-      tribe: 'viking',
-      job: 'carrier',
+      figure: { profession: 'carrier' },
       point: 'p1',
       into: 'gp201',
       behavior: [],
@@ -115,7 +114,7 @@ describe('the rule summary', () => {
     };
     const model = agentModel(goldenScript(), { subMaps: false });
     const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
-    expect(summary).toContain(': actions[0..2]: 3 × spawnPeople seat=1 job=carrier');
+    expect(summary).toContain(': actions[0..2]: 3 × spawnPeople seat=1 figure=carrier');
     expect(summary).toContain(
       'actions[3..5]: 3 × showInfoText seat={seat} infoLine={infoLine} text="Witaj" (t1) (seat) ({seat} | {infoLine}: 0 | 1 ("infoLine": 0); 1 | 2 ("infoLine": 1); 2 | 3 ("infoLine": 2))',
     );
@@ -131,8 +130,7 @@ describe('the rule summary', () => {
         {
           kind: 'spawnPeople',
           seat: 1,
-          tribe: 'viking',
-          job: 'carrier',
+          figure: { profession: 'carrier' },
           point: 'p1',
           into: 'gp201',
           behavior: ['passive', 'bit10', 'bit12'],

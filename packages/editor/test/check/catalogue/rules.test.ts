@@ -170,7 +170,7 @@ describe('the rule traps', () => {
       { id: 'gv60', kind: 'vehicles' },
     ];
     const units = [
-      { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'farm', level: 0, group: 'go300' },
+      { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, houseType: 'farm', set: 'viking', group: 'go300' },
     ];
     const gone = (group: string) => ({ kind: 'groupGone', group });
     const rows = trapRows([rule('r1', { conditions: [gone('go300'), gone('go301'), gone('gv60')] })], {
@@ -229,7 +229,7 @@ describe('the rule traps', () => {
       { id: 'gp200', kind: 'people' },
     ];
     const units = [
-      { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'farm', level: 0, group: 'go300' },
+      { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, houseType: 'farm', set: 'viking', group: 'go300' },
       {
         id: 'u2',
         kind: 'vehicle',
@@ -240,7 +240,7 @@ describe('the rule traps', () => {
         vehicleType: 'cart',
         group: 'gv60',
       },
-      { id: 'u3', kind: 'person', hx: 6, hy: 2, seat: 0, tribe: 'viking', job: 'carrier', group: 'gp200' },
+      { id: 'u3', kind: 'person', hx: 6, hy: 2, seat: 0, profession: 'carrier', group: 'gp200' },
     ];
     const buildings = (houseType: string, into: string) => ({
       kind: 'buildingCount',
@@ -253,12 +253,12 @@ describe('the rule traps', () => {
       [
         rule('r1', {
           conditions: [
-            buildings('farm 0', 'none'),
-            buildings('farm 0', 'keep'),
-            buildings('mill 0', 'none'),
+            buildings('farm', 'none'),
+            buildings('farm', 'keep'),
+            buildings('mill', 'none'),
             { kind: 'vehicleCount', seat: 0, vehicleType: 'cart', count: 1, into: 'none' },
-            { kind: 'personCount', seat: 0, job: 'carrier', count: 1, into: 'none' },
-            { kind: 'personCount', seat: 1, job: 'carrier', count: 1, into: 'none' },
+            { kind: 'personCount', seat: 0, identity: { profession: 'carrier' }, count: 1, into: 'none' },
+            { kind: 'personCount', seat: 1, identity: { profession: 'carrier' }, count: 1, into: 'none' },
           ],
         }),
       ],
@@ -301,7 +301,6 @@ describe('a check run again', () => {
         isHeadquarters: () => false,
         links: UNKNOWN_LINKS,
         houseNation: () => undefined,
-        houseType: () => undefined,
         isMonster: () => false,
       }),
     );

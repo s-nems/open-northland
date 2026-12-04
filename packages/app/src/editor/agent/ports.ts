@@ -25,6 +25,8 @@ export interface AgentPortsSource {
   readonly english: EditorMessages;
   readonly content: {
     readonly names: MapContentNames;
+    /** The player choices' people: the job each identity is played as. */
+    readonly people: ContentPort['people'];
     readonly checks: CheckContent;
     readonly ground: GroundTable;
     /** What each trade lets its person hold: the player choices' equipment holds and body takes. */

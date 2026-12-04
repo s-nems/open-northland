@@ -94,7 +94,7 @@ describe('apply_edits deleting units', () => {
     ]);
     expect(body(rebuilt.text)).toMatchInlineSnapshot(`
       [
-        "u5 viking hq level 0 of seat 0 at 8,14 | new",
+        "u5 headquarters of set viking of seat 0 at 8,14 | new",
         "u1 deleted",
       ]
     `);

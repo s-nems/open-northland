@@ -1,5 +1,12 @@
-import { hexDistanceBetween, type MapNode, type Seat } from '@open-northland/data';
-import { type OwnedScope, type OwnedUnit, ownedRefusal, unitsNear } from '@open-northland/editor/objects';
+import { CIVILIAN_PROFESSION, hexDistanceBetween, type MapNode, type Seat } from '@open-northland/data';
+import {
+  type BuildingHouse,
+  houseOf,
+  type OwnedScope,
+  type OwnedUnit,
+  ownedRefusal,
+  unitsNear,
+} from '@open-northland/editor/objects';
 import type { BuildingGround } from '@open-northland/editor/players';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import type { ContentPort, PlacementGround, PlacementPort } from '../ports/index.js';
@@ -9,11 +16,11 @@ import type { ScopeLattice } from './lattice.js';
 /** Which side of the shore a point or an area lies on. */
 export type Side = 'land' | 'water';
 
-/** What must fit on a node: a person, a building of a house record, a vehicle, any node of a side, or an
- *  area whose every node is on its side round a centre that fits a person or a ship. */
+/** What must fit on a node: a person, a building of a look, a vehicle, any node of a side, or an area
+ *  whose every node is on its side round a centre that fits a person or a ship. */
 export type Fitting =
   | { readonly kind: 'person' }
-  | { readonly kind: 'building'; readonly house: string; readonly level: number; readonly seat: Seat }
+  | ({ readonly kind: 'building'; readonly seat: Seat } & BuildingHouse)
   | { readonly kind: 'vehicle'; readonly vehicle: string; readonly seat: Seat }
   | { readonly kind: 'point'; readonly on: Side | null }
   | { readonly kind: 'area'; readonly range: number; readonly on: Side };
@@ -104,8 +111,7 @@ export const personProbe = ({ hx, hy }: MapNode): OwnedUnit => ({
   hx,
   hy,
   seat: ANY_SEAT,
-  tribe: '',
-  job: '',
+  profession: CIVILIAN_PROFESSION,
 });
 
 /** Why a person or a cart may not stand on `at` by its ground, or null where the editor's placement
@@ -174,7 +180,7 @@ export function buildingSearch(
   near: MapNode,
   overlaps: (nodes: readonly MapNode[]) => boolean,
 ): BuildingSearch {
-  const walls = context.ground.start.footprint(fitting.house, fitting.level, near)?.walls ?? [];
+  const walls = context.ground.start.footprint(fitting, near)?.walls ?? [];
   return { anchorTaken: walls.some(({ hx, hy }) => hx === near.hx && hy === near.hy), overlaps };
 }
 
@@ -204,7 +210,7 @@ export function buildingFit(
     if (!bare.builds(at.hx, at.hy)) return { fits: false, miss: 'noBuild' };
     if (!start.walls(at.hx, at.hy)) return blocked(at);
   }
-  const footprint = start.footprint(fitting.house, fitting.level, at);
+  const footprint = start.footprint(fitting, at);
   const nodes = footprint === null ? [at] : [...footprint.kept, ...footprint.walls];
   if (search.overlaps(nodes)) return { fits: false, miss: 'spacing' };
   if (nodes.some(({ hx, hy }) => !lattice.onMap(hx, hy))) return { fits: false, miss: 'edge' };
@@ -223,8 +229,7 @@ export function buildingFit(
     hx: at.hx,
     hy: at.hy,
     seat: fitting.seat,
-    house: fitting.house,
-    level: fitting.level,
+    ...houseOf(fitting),
   };
   const refusal = ownedRefusal(probe, null, context.owned);
   if (refusal === null) return { fits: true, footprint };

@@ -895,8 +895,7 @@ export const rules = {
         ),
       },
       moveCamera: '将视角移到点 {point}',
-      spawnPeople:
-        '玩家 {seat} 在点 {point} 获得：{count} × {figure}[，群组：{into}][，行为：{behavior}]',
+      spawnPeople: '玩家 {seat} 在点 {point} 获得：{count} × {figure}[，群组：{into}][，行为：{behavior}]',
       setBuildingOverlay: {
         on: '在群组 {buildings}的建筑上显示叠加层 {overlay}',
         off: '隐藏群组 {buildings}的建筑上的叠加层 {overlay}',

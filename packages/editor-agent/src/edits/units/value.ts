@@ -23,7 +23,7 @@ export const COUNT = 'count';
 export const TRIBE = 'tribe';
 export const JOB = 'job';
 export const BUILDING = 'building';
-export const LEVEL = 'level';
+export const STAGE = 'stage';
 export const VEHICLE = 'vehicle';
 export const GROUP = 'group';
 const NEAR = 'near';
@@ -37,6 +37,7 @@ export const isPlacedKind = (kind: unknown): kind is PlacedKind => PLACED_KINDS.
 /** The group kind each unit kind joins; a signpost joins none. */
 export const MEMBER_GROUPS: Readonly<Record<UnitKind, GroupKind | null>> = {
   person: 'people',
+  monster: 'people',
   building: 'buildings',
   vehicle: 'vehicles',
   animal: 'animals',

@@ -18,7 +18,7 @@ const problems = (args: unknown, ports = agentPorts()) => getProblems(ports, cre
 describe('get_problems', () => {
   it('counts first, then prints each row with its severity, check, sentence, subjects and fixes', async () => {
     const lines = (await problems({})).text.split('\n');
-    expect(lines[1]).toBe('Problems of the whole map: 5 block play, 3 warnings, 1 to do, 0 intended.');
+    expect(lines[1]).toBe('Problems of the whole map: 6 block play, 3 warnings, 1 to do, 0 intended.');
     expect(lines).toContain(
       '[warning] rules.placeOffMap: check.problems.rules.placeOffMap {"count":4,"subjects":4}',
     );

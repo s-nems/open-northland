@@ -60,12 +60,12 @@ describe('read_players', () => {
       stances: 1<->0 neutral; 1<->2 neutral
       papers (index in start papers): none
       bans (index in start bans): none
-      plan of seat 1 | etag f7d08bf591e4 | idle soldiers at a2
+      plan of seat 1 | etag c3f5a8b89cd5 | idle soldiers at a2
       conditions (1):
         [0] sg1 signalRaised: signal="Atak" (sg1)
       tasks (2):
         [0] defend: while sg1: defend area=30, 32 (range 8 hexes) (a2) min=2 max=10 weight=1; its area holds no unit at the start
-        [1] spawnPeople: at once: create count=4 job=carrier point="Plaża" (p1) group="Bjarni" (gp200) +once"
+        [1] spawnPeople: at once: create count=4 figure=carrier point="Plaża" (p1) group="Bjarni" (gp200) +once"
     `);
   });
 

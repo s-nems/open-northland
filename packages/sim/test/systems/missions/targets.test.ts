@@ -10,6 +10,7 @@ import {
   missionMembers,
 } from '../../../src/systems/missions/targets.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
   firingSim,
@@ -45,8 +46,7 @@ function house(sim: Simulation, spot: number, owner: number, missionId?: number)
   const { hx, hy } = at(spot);
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: HUT_LARGE,
-    tribe: VIKING,
+    ...placing(sim.content, HUT_LARGE, VIKING),
     x: hx,
     y: hy,
     owner,

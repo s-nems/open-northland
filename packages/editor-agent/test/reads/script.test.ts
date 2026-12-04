@@ -35,8 +35,7 @@ describe('read_script', () => {
     const spawn: ActionLine = {
       kind: 'spawnPeople',
       seat: 1,
-      tribe: 'viking',
-      job: 'carrier',
+      figure: { profession: 'carrier' },
       point: 'p1',
       into: 'gp201',
       behavior: [],

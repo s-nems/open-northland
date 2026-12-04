@@ -12,10 +12,10 @@ export const negated = {
   soldierCount: plural('Spieler {seat} hat weniger als {count} Soldaten'),
   personCount: {
     join: plural(
-      'Spieler {seat} hat weniger als {count} Menschen mit dem Beruf {job}[, wobei die gezählten Menschen in Gruppe {into} kommen]',
+      'Spieler {seat} hat weniger als {count} Menschen mit dem Beruf {identity}[, wobei die gezählten Menschen in Gruppe {into} kommen]',
     ),
     leave: plural(
-      'Spieler {seat} hat weniger als {count} Menschen mit dem Beruf {job}[, wobei die gezählten Menschen {into} verlassen]',
+      'Spieler {seat} hat weniger als {count} Menschen mit dem Beruf {identity}[, wobei die gezählten Menschen {into} verlassen]',
     ),
   },
   housedCount: plural(
@@ -23,8 +23,8 @@ export const negated = {
     'Spieler {seat} hat weniger als {count} Erwachsene, die ein Zuhause haben',
   ),
   workerCount: plural(
-    'Spieler {seat} hat weniger als {count} Menschen mit dem Beruf {job}, der einen Arbeitsplatz hat',
-    'Spieler {seat} hat weniger als {count} Menschen mit dem Beruf {job}, die einen Arbeitsplatz haben',
+    'Spieler {seat} hat weniger als {count} Menschen mit dem Beruf {identity}, der einen Arbeitsplatz hat',
+    'Spieler {seat} hat weniger als {count} Menschen mit dem Beruf {identity}, die einen Arbeitsplatz haben',
   ),
   groupGone: {
     people: 'in Gruppe {group} lebt noch jemand',

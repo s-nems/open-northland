@@ -246,14 +246,7 @@ describe('the name spaces a map names content in', () => {
     // The chests are landscape names, renamed as those.
     type Renamable = Exclude<
       keyof MapContentNames,
-      | 'species'
-      | 'people'
-      | 'equipment'
-      | 'bodies'
-      | 'aliases'
-      | 'chests'
-      | 'buildingSets'
-      | 'buildingLooks'
+      'species' | 'people' | 'equipment' | 'bodies' | 'aliases' | 'chests' | 'buildingSets' | 'buildingLooks'
     >;
     expectTypeOf<ContentNameSpace>().toEqualTypeOf<Renamable>();
   });

@@ -19,6 +19,7 @@ import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { actionRowSentence } from '../../../src/rules/sentences/rule.js';
 import { sentenceText } from '../../../src/rules/sentences/sentence.js';
+import { PEOPLE } from '../../fixtures/people.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { testContext } from '../../support/rule-vocabulary.js';
 
@@ -60,6 +61,8 @@ const actionsOf = (script: ScriptDocument) => ruleOf(script, 'r4').actions;
 const rows = (script: ScriptDocument) =>
   actionRows(actionsOf(script), ownGroups(script)).map(({ index, count }) => [index, count]);
 const slotOfLine = (line: ActionLine) => ({ list: 'actions', line }) as const;
+/** Every seat of the fixture plays the vikings. */
+const seatTribe = { seatTribe: () => 'viking', people: PEOPLE };
 
 describe('the equipment of a line that gives people', () => {
   it('folds the equip lines right after the one line that gives its own group people, as a map opens', () => {

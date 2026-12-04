@@ -18,12 +18,12 @@ export const negated = {
   ),
   personCount: {
     join: plural(
-      'il giocatore {seat} ha meno di {count} persona con la professione {job}[ (le persone contate entrano nel gruppo {into})]',
-      'il giocatore {seat} ha meno di {count} persone con la professione {job}[ (le persone contate entrano nel gruppo {into})]',
+      'il giocatore {seat} ha meno di {count} persona con la professione {identity}[ (le persone contate entrano nel gruppo {into})]',
+      'il giocatore {seat} ha meno di {count} persone con la professione {identity}[ (le persone contate entrano nel gruppo {into})]',
     ),
     leave: plural(
-      'il giocatore {seat} ha meno di {count} persona con la professione {job}[ (le persone contate lasciano {into})]',
-      'il giocatore {seat} ha meno di {count} persone con la professione {job}[ (le persone contate lasciano {into})]',
+      'il giocatore {seat} ha meno di {count} persona con la professione {identity}[ (le persone contate lasciano {into})]',
+      'il giocatore {seat} ha meno di {count} persone con la professione {identity}[ (le persone contate lasciano {into})]',
     ),
   },
   housedCount: plural(
@@ -31,8 +31,8 @@ export const negated = {
     "il giocatore {seat} ha meno di {count} adulti che vivono in un'abitazione",
   ),
   workerCount: plural(
-    'il giocatore {seat} ha meno di {count} persona con la professione {job} che ha un luogo di lavoro',
-    'il giocatore {seat} ha meno di {count} persone con la professione {job} che hanno un luogo di lavoro',
+    'il giocatore {seat} ha meno di {count} persona con la professione {identity} che ha un luogo di lavoro',
+    'il giocatore {seat} ha meno di {count} persone con la professione {identity} che hanno un luogo di lavoro',
   ),
   groupGone: {
     people: 'qualcuno del gruppo {group} è ancora vivo',

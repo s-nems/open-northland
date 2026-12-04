@@ -5,6 +5,8 @@ import {
   LOGIC_SOUND_NAMES,
   MISSION_SPAWN_HUMANS,
   MISSION_TRIBUTE_GOODS,
+  peopleIndex,
+  SOLDIER_PROFESSION,
 } from '@open-northland/data';
 import {
   type ActionKind,
@@ -24,6 +26,7 @@ import {
 import {
   ActionLine,
   ConditionLine,
+  FIRST_BUILDING_STAGE,
   GOAL_FIELDS,
   type Group,
   LINE_CHOICES,
@@ -109,7 +112,7 @@ export const EXAMPLE_SEAT = 2;
 export const OTHER_SEAT = 0;
 /** Fields that name a second seat beside the line's first. */
 const SECOND_SEATS: ReadonlySet<string> = new Set(['to', 'b', 'seen', 'partner', 'victim']);
-/** The level an example building or level change names, where the example house's chain has it. */
+/** The level an example level change names. */
 const EXAMPLE_LEVEL = 1;
 /** The separate map an example names. */
 const EXAMPLE_CAMPAIGN = 1;
@@ -161,7 +164,7 @@ const PREFERRED = {
   vehicleType: 'ship_small',
   good: 'wood',
   houseType: 'barracks',
-  house: 'viking barracks',
+  set: 'viking',
 } as const;
 
 const pick = (names: readonly string[], preferred: string): string =>
@@ -169,19 +172,28 @@ const pick = (names: readonly string[], preferred: string): string =>
 
 /** What an example writes in a field of each value type, content names from the data pack. */
 export function exampleValues(names: MapContentNames): { readonly [V in LineValue]: unknown } {
+  const identity = peopleIndex(names.people).identityOf(pick(names.jobs, PREFERRED.job)) ?? {
+    profession: SOLDIER_PROFESSION,
+  };
+  const houseType = pick(names.buildings, PREFERRED.houseType);
+  const look =
+    names.buildingLooks.find((each) => each.houseType === houseType && each.set === PREFERRED.set) ??
+    names.buildingLooks.find((each) => each.houseType === houseType) ??
+    names.buildingLooks[0];
   return {
     seat: EXAMPLE_SEAT,
     wildSeat: EXAMPLE_SEAT,
     everySeat: EXAMPLE_SEAT,
     tribe: pick(names.tribes, PREFERRED.tribe),
-    job: pick(names.jobs, PREFERRED.job),
     vehicleType: pick(names.vehicles, PREFERRED.vehicleType),
     good: pick(names.goods, PREFERRED.good),
-    houseType: pick(names.buildings, PREFERRED.houseType),
-    house: pick(
-      names.houses.map((house) => house.name),
-      PREFERRED.house,
-    ),
+    houseType,
+    figure: identity,
+    identity,
+    building: look?.houseType ?? houseType,
+    buildingSet: look?.set ?? PREFERRED.set,
+    buildingVariant: look?.variant,
+    buildingStage: FIRST_BUILDING_STAGE,
     landscape: names.landscape.find((name) => !names.chests.includes(name)) ?? ANY_OBJECT,
     point: 'p1',
     pointOrClear: 'p1',
@@ -305,8 +317,7 @@ function groupKindOf(field: LineField): Group['kind'] | undefined {
 
 /**
  * The example line of `kind`: the blank line's values, every field it leaves unfilled filled. A seat
- * or a group a field before names already, a later one names another, and a level the example house's
- * chain has.
+ * or a group a field before names already, a later one names another.
  */
 function exampleLine(parts: KindParts, optional: ReadonlySet<string>, names: MapContentNames) {
   const { kind, fields, slot } = parts;
@@ -325,11 +336,9 @@ function exampleLine(parts: KindParts, optional: ReadonlySet<string>, names: Map
       else if (group !== undefined) value = SECOND_GROUPS[group];
     }
     if (SEAT_VALUES.has(field.value) || group !== undefined) named.add(value);
-    example[field.name] = value;
+    // The format leaves a field at its default out.
+    if (!('default' in field) || value !== field.default) example[field.name] = value;
   }
-  const house = names.houses.find((each) => each.name === example.house);
-  if (house !== undefined && 'level' in example && !house.levels.includes(EXAMPLE_LEVEL))
-    example.level = house.levels[0] ?? EXAMPLE_LEVEL;
   return example;
 }
 

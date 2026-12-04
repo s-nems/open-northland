@@ -6,6 +6,7 @@ import { commitScriptEdit, ruleStep } from '@open-northland/editor/rules';
 import { groundTable } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, openedFixture, SUB_MAP } from '../../../../editor/test/fixtures/map.js';
+import { PEOPLE } from '../../../../editor/test/fixtures/people.js';
 import { rulesScript } from '../../../../editor/test/fixtures/rules.js';
 import { GROUND_VIEW } from '../../../../editor/test/support/ground.js';
 import { type AgentActivity, createAgentActivity } from '../../../src/editor/agent/activity.js';
@@ -55,9 +56,10 @@ const FIXTURE_LOADED: LoadedContent = {
   english: editorMessages,
   content: {
     names: CONTENT_NAMES,
+    people: PEOPLE,
     checks: FIXTURE_EDITOR_CHECKS,
     ground: groundTable(GROUND_VIEW),
-    trade: { holds: () => true, takesBody: () => true },
+    trade: { holds: () => true, takesBody: () => true, people: PEOPLE },
   },
   placing: { footprint: () => null, houseOf: () => undefined, sails: () => false },
 };

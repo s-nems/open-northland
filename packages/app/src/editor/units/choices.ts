@@ -88,6 +88,9 @@ export interface PlayerChoices {
   /** The people whose building set `house` is of; undefined for a set every nation shares and for a
    *  house the content lacks. */
   houseNation(house: BuildingHouse): string | undefined;
+  /** The look `tribe` puts building `slug` up as, from its own set or one every nation shares: at its
+   *  first stage, a wonder at its last, the finished wonder. */
+  houseOfType(slug: string, tribe: string): BuildingHouse | undefined;
   /** The building sets, in the pack's order. */
   readonly buildingSets: readonly BuildingSetChoice[];
   /** The building types set `set` has a look of, in the pack's order of their first looks. */
@@ -493,6 +496,7 @@ export function playerChoices(
       const look = looks.resolve(house);
       return 'miss' in look || look.nation === undefined ? undefined : tribeSlugs.get(look.nation);
     },
+    houseOfType,
     buildingSets,
     typesIn(set) {
       return [...new Set(looks.looksOf(set).map((look) => look.houseType))];

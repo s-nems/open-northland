@@ -302,9 +302,20 @@ function concepts(checkSeconds: number): readonly Concept[] {
         "Each level of a building chain is its own houseType; an upgraded building turns into the next level's type, so buildingCount of the base type no longer counts it.",
       facts: [
         'buildingCount and buildingCountInArea take a houseType and count finished buildings of exactly that type: to count every level, write one condition per level under require "any", or count the highest level asked for.',
-        'house names a look with its levels (search_catalogue in "house") and only spawnBuilding takes it; houseType is what a building is.',
+        'A building stands as a look of a building set: houseType, set, variant where the set has several looks of the type, and stage from 0 (search_catalogue in "house"); a unit and spawnBuilding name all four, houseType is what a building is.',
       ],
-      terms: ['upgrade', 'level', 'tier', 'buildingCount', 'houseType', 'house', 'chain'],
+      terms: [
+        'upgrade',
+        'level',
+        'tier',
+        'buildingCount',
+        'houseType',
+        'house',
+        'look',
+        'set',
+        'stage',
+        'chain',
+      ],
     },
     {
       name: 'texts',

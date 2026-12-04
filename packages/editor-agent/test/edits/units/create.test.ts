@@ -89,7 +89,7 @@ describe('apply_edits creating units over the ground', () => {
     const reply = await apply([building, person('6,10', { count: huge })]);
     expect(reply.isError).toBe(true);
     expect(body(reply.text)).toEqual([
-      'ops[0].value.count  invalidValue  A building takes no count; it takes kind, seat, at, group, label, building, level.',
+      'ops[0].value.count  invalidValue  A building takes no count; it takes kind, seat, at, group, label, building, stage.',
       `ops[1].value.count  invalidValue  got ${huge}. count takes 1 to 50 people.`,
     ]);
   });
@@ -129,7 +129,7 @@ describe('apply_edits creating units over the ground', () => {
     const near = await apply([building({ near: { seat: 1 } })]);
     expect(body(near.text)).toMatchInlineSnapshot(`
       [
-        "u5 viking hq level 0 of seat 1 at 30,13 | new",
+        "u5 headquarters of set viking of seat 1 at 30,13 | new",
         "note: u5 stands at 30,13, the nearest node to seat 1's first unit u3 at 30,14 (it has no headquarters) that takes it.",
       ]
     `);
@@ -137,7 +137,7 @@ describe('apply_edits creating units over the ground', () => {
     expect(over.isError).toBe(true);
     expect(body(over.text)).toMatchInlineSnapshot(`
       [
-        "ops[0].value.at  cannotStand  got "9,14": a building of house viking hq level 0 may not stand there (blocked: u1 stands in its way). Nearest node that takes it: 9,12 (door 9,14); find_spots gives more.",
+        "ops[0].value.at  cannotStand  got "9,14": a headquarters of set viking may not stand there (blocked: u1 stands in its way). Nearest node that takes it: 9,12 (door 9,14); find_spots gives more.",
       ]
     `);
   });

@@ -102,8 +102,7 @@ function contentUnderTest(): Promise<HostContent> {
       checks: {
         isHeadquarters: choices.isHeadquarters,
         links: choices.linkRules,
-        houseTribe: choices.houseTribe,
-        houseType: (house: string, level: number) => choices.houseType(house, level)?.building,
+        houseNation: choices.houseNation,
         isMonster: choices.isMonster,
       },
       choices,
@@ -208,9 +207,10 @@ export async function openAgentHost(mapId: string): Promise<AgentHost> {
     english: editorMessages,
     content: {
       names,
+      people: choices.played,
       checks,
       ground: groundTable(ground),
-      trade: { holds: choices.equipment.holds, takesBody: choices.body.takes },
+      trade: { holds: choices.equipment.holds, takesBody: choices.body.takes, people: choices.played },
       ...(english === null ? {} : { displayName: englishNames(content.content, english) }),
       ...(others.length === 0 ? {} : { otherNames: otherNames(content.content, others) }),
       production: buildingProduction(content.content),

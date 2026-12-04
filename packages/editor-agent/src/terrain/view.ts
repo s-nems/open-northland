@@ -93,7 +93,7 @@ export function buildingParts(view: TerrainView, box: NodeBox): ReadonlyMap<numb
       unit.hy >= box.minHy - FOOTPRINT_REACH_NODES &&
       unit.hy <= box.maxHy + FOOTPRINT_REACH_NODES;
     if (!near) continue;
-    const footprint = view.ground.start.footprint(unit.house, unit.level, unit);
+    const footprint = view.ground.start.footprint(unit, unit);
     const walls = footprint === null ? [unit] : footprint.walls;
     for (const node of walls)
       if (inBox(node)) parts.set(node.hy * nodeWidth + node.hx, { building: unit, part: 'walls' });

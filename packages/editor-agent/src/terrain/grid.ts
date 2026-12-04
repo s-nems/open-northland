@@ -154,7 +154,7 @@ export function gridText(view: TerrainView, region: Region): string {
 
 function buildingsKey(view: TerrainView, buildings: readonly Building[]): string {
   const shown = buildings.slice(0, MAX_KEY_BUILDINGS).map((building) => {
-    const door = view.ground.start.footprint(building.house, building.level, building)?.door;
+    const door = view.ground.start.footprint(building, building)?.door;
     const doorText = door === undefined ? '' : `, door ${nodeText(door)}`;
     return `${view.qualified(building.id)} seat ${building.seat} ${unitWhat(building)} at ${nodeText(building)}${doorText}`;
   });

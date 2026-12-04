@@ -79,6 +79,7 @@ export const CHOICES: PlayerChoices = {
   houseTribe: ({ houseType }) => (houseType === HQ ? 'viking' : houseType === FRANK_HQ ? 'frank' : undefined),
   houseNation: ({ houseType }) =>
     houseType === HQ ? 'viking' : houseType === FRANK_HQ ? 'frank' : undefined,
+  houseOfType: () => undefined,
   buildingSets: [],
   typesIn: () => [],
   setsWith: () => [],

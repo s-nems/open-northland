@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data';
+import type { PeopleIndex, SubMapId } from '@open-northland/data';
 import { type MapContent, scopeOf } from '@open-northland/editor/model';
 import type { CountForms, ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import { idNumber, type RuleId, type TextId } from '@open-northland/map-format';
@@ -21,9 +21,14 @@ const byId = <Row extends { readonly id: string }>(rows: readonly Row[]): Readon
  * What the sentences of `scope`'s rules name, as the agent writes it: a content name, a stance and a
  * sound as stored, a seat by its number alone, the map's things by their labels and its texts in the
  * map's main language, a text without it marked by the language it is read in. A rule without a label
- * reads as its id: its run number is in no JSON.
+ * reads as its id: its run number is in no JSON. A figure reads as the job `people` plays it as.
  */
-export function agentNames(map: MapContent, scope: SubMapId | null, index: ScriptIndex): SentenceNames {
+export function agentNames(
+  map: MapContent,
+  scope: SubMapId | null,
+  index: ScriptIndex,
+  people: PeopleIndex,
+): SentenceNames {
   const { script, texts, briefing } = scopeOf(map, scope);
   const { language, subMaps } = map.meta;
   const places = byId(script.places);
@@ -39,10 +44,10 @@ export function agentNames(map: MapContent, scope: SubMapId | null, index: Scrip
     seatName: () => undefined,
     seatTribe: (seat) => script.seats.find((entry) => entry.seat === seat)?.tribe,
     content: (_kind, name) => name,
-    building: (house, level) => (level === null ? house : `${house} at level ${level}`),
     stance: (stance) => stance,
     sound: () => undefined,
     chestType: (contents) => contents,
+    people,
     place: (id) => places.get(id),
     group: (id) => groups.get(id),
     rule(id) {

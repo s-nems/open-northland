@@ -5,6 +5,7 @@ import { callTool } from '@open-northland/editor-agent/tools';
 import { groundTable } from '@open-northland/map-format';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CONTENT_NAMES, openedFixture } from '../../../../editor/test/fixtures/map.js';
+import { PEOPLE } from '../../../../editor/test/fixtures/people.js';
 import { rulesScript } from '../../../../editor/test/fixtures/rules.js';
 import { GROUND_VIEW } from '../../../../editor/test/support/ground.js';
 import { agentMapPort, agentPortsOf } from '../../../src/editor/agent/ports.js';
@@ -37,9 +38,10 @@ function englishAgent() {
     english: editorMessages,
     content: {
       names: CONTENT_NAMES,
+      people: PEOPLE,
       checks: FIXTURE_EDITOR_CHECKS,
       ground: groundTable(GROUND_VIEW),
-      trade: { holds: () => true, takesBody: () => true },
+      trade: { holds: () => true, takesBody: () => true, people: PEOPLE },
     },
     map: () => mapPort,
     host: { busy: () => null, view: () => null },

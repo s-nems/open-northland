@@ -44,7 +44,6 @@ const EXAMPLE_VALUES = {
   /** A swordsman of the seat's own people. */
   figure: { profession: SOLDIER_PROFESSION, weapon: 'sword_short' },
   identity: { profession: SOLDIER_PROFESSION, weapon: 'sword_short' },
-  animalAge: 'adult',
   vehicleType: 'ship_small',
   good: 'wood',
   houseType: 'barracks',
@@ -114,6 +113,7 @@ const EXAMPLE_VALUES = {
   film: 0,
   overlay: 1,
   tint: 8,
+  animalAge: 'adult',
   chestType: 'smallHealingPotion',
   personHitpoints: 800,
   personScale: 150,

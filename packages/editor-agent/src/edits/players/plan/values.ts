@@ -3,6 +3,7 @@ import type { PlanCondition, PlanTask } from '@open-northland/editor/players';
 import { AiCondition, AiTask } from '@open-northland/map-format';
 import type { z } from 'zod';
 import type { Batch } from '../../batch.js';
+import { whoNameProblem } from '../../content-names.js';
 import type { JsonPath, Problem } from '../../problems.js';
 import { problem, sent } from '../../problems.js';
 import { contentIn } from '../../units/value.js';
@@ -74,6 +75,8 @@ const SIGNAL_FIELD = 'signal';
 /** The script things a field of a plan row names by its own name: a counter condition's counter and the
  *  rule a task switches on. */
 const THING_FIELDS = { counter: 'counter', rule: 'rule' } as const;
+/** Whom a spawn task makes. */
+const FIGURE_FIELD = 'figure';
 const SEAT_FIELDS = ['seat', 'from', 'to', 'seer', 'seen', 'victim', 'attacker', 'target'] as const;
 /** The seat form of a range condition that counts every seat but the plan's own. */
 const OTHER_SEATS = 'others';
@@ -194,18 +197,14 @@ export function rowProblems(row: PlanCondition | PlanTask, path: JsonPath, batch
     if (found !== null) problems.push(found);
   }
   const { names } = batch.ports.content;
-  const content = (
-    key: string,
-    pool: readonly string[],
-    shown: 'tribe' | 'job' | 'houseType' | 'good' | 'vehicleType',
-  ) => {
+  const who = whoNameProblem(fields[FIGURE_FIELD], [...path, FIGURE_FIELD], batch.ports.content);
+  if (who !== null) problems.push(who);
+  const content = (key: string, pool: readonly string[], shown: 'houseType' | 'good' | 'vehicleType') => {
     const written = fields[key];
     if (written === undefined) return;
     const checked = contentIn(written, pool, shown, [...path, key], batch);
     if (!checked.ok) problems.push(...checked.problems);
   };
-  content('tribe', names.tribes, 'tribe');
-  content('job', names.jobs, 'job');
   content('houseType', names.buildings, 'houseType');
   content('good', names.goods, 'good');
   content('vehicleType', names.vehicles, 'vehicleType');

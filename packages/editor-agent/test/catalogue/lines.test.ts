@@ -40,9 +40,11 @@ describe('line kinds', () => {
   it('names every field with its value type and marks the optional ones with their neutral value', () => {
     const spawn = entries.find((entry) => entry.name === 'spawnPeople');
     expect(spawn?.signature).toBe(
-      `{seat: seat, tribe?: tribe = the seat's tribe, job: job, point: point, into?: newPeople = "none", behavior?: personTraits = [], count: count}`,
+      `{seat: seat, figure: figure, point: point, into?: newPeople = "none", behavior?: personTraits = [], count: count}`,
     );
-    expect(spawn?.sentence).toContain('{job}');
+    expect(spawn?.sentence).toContain('{figure}');
+    const vehicle = entries.find((entry) => entry.name === 'spawnVehicle');
+    expect(vehicle?.signature).toContain(`tribe?: tribe = the seat's tribe`);
     expect(spawn?.legend).toContain('value:newPeople');
     for (const entry of section('conditions')) {
       for (const field of GOAL_FIELDS[entry.name as keyof typeof GOAL_FIELDS])
@@ -52,13 +54,19 @@ describe('line kinds', () => {
 
   it('writes an example the content takes, reading the sentence of that example', () => {
     const ports = agentPorts();
-    const names = { ...ports.content.names, houses: [{ name: 'viking barracks', levels: [0] }] };
+    const names = {
+      ...ports.content.names,
+      buildings: ['barracks'],
+      buildingSets: ['viking'],
+      buildingLooks: [{ houseType: 'barracks', set: 'viking', stages: 2 }],
+    };
     const index = catalogueIndex({ ...ports, content: { ...ports.content, names } });
     const example = (name: string): unknown => {
       const entry = index.entries.find((item) => item.entry.name === name)?.entry;
       return JSON.parse(entry?.example ?? 'null');
     };
-    expect(example('spawnBuilding')).toMatchObject({ house: 'viking barracks', level: 0 });
+    expect(example('spawnBuilding')).toMatchObject({ houseType: 'barracks', set: 'viking' });
+    expect(example('spawnBuilding')).not.toHaveProperty('stage');
     expect(example('tradedGoodsAmount')).toMatchObject({ seat: 2, from: 0 });
     expect(example('regroupVehicles')).toMatchObject({ vehicles: 'gv1', into: 'gv2' });
     expect(example('unlockMap')).toEqual({ kind: 'unlockMap', map: { campaign: 1, mission: 3 } });

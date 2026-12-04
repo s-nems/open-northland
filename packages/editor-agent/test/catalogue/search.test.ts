@@ -118,7 +118,7 @@ describe('searchCatalogue', () => {
     expect(listing.hits).toHaveLength(3);
     expect(listing.legend).toEqual([]);
     const jobs = searchCatalogue(ports, { query: '', in: 'job' });
-    expect(renderCatalogueHits(jobs)).toBe('job (1):\ncarrier');
+    expect(renderCatalogueHits(jobs)).toBe('job (1):\ncarrier ({"profession":"carrier"})');
     const sections = searchCatalogue(ports, { query: ' ' });
     expect(sections.match).toBe('sections');
     expect(sections.hits.map((hit) => hit.name)).toEqual([...CATALOGUE_SECTIONS]);
@@ -131,7 +131,7 @@ describe('searchCatalogue', () => {
       content: { ...ports.content, displayName: (_: string, slug: string) => english[slug] },
     };
     expect(renderCatalogueHits(searchCatalogue(named, { query: '', in: 'job' }))).toBe(
-      'job (1):\ncarrier (Porter)',
+      'job (1):\ncarrier (Porter, {"profession":"carrier"})',
     );
     expect(searchCatalogue(ports, { query: 'porter', in: 'job' }).match).toBe('nearest');
     const found = searchCatalogue(named, { query: 'porter', in: 'job' });
@@ -205,7 +205,7 @@ describe('renderCatalogueHits', () => {
     const text = renderCatalogueHits(searchCatalogue(ports, { query: 'spawn', in: 'actions' }));
     const lines = text.split('\n');
     expect(lines).toContain(
-      `action spawnPeople {seat: seat, tribe?: tribe = the seat's tribe, job: job, point: point, into?: newPeople = "none", behavior?: personTraits = [], count: count}`,
+      `action spawnPeople {seat: seat, figure: figure, point: point, into?: newPeople = "none", behavior?: personTraits = [], count: count}`,
     );
     expect(lines.filter((line) => line.startsWith('  example: {"kind":"spawnPeople"'))).toHaveLength(1);
     expect(lines.filter((line) => line === 'Legend:')).toHaveLength(1);

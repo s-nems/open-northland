@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data';
+import type { PersonIdentity, SubMapId } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
@@ -11,6 +11,7 @@ import {
   untaggedKind,
 } from '@open-northland/map-format';
 import type { MapModel, MapScopeModel } from '../../model/index.js';
+import { identityOf } from '../../objects/played.js';
 import { NO_GROUP } from '../../rules/catalogue.js';
 import { readEnding } from '../../rules/script/ending.js';
 import { forEachTypedLine } from '../../rules/script/references.js';
@@ -59,10 +60,6 @@ const WINS = 'winMatch';
 /** The action that adds a price to a tribute. */
 const PRICES = 'addTributeGoods';
 
-/** The building slug a count of buildings names house record `house` at `level` by; undefined for a
- *  record the content lacks. */
-export type HouseTypeOf = (house: string, level: number) => string | undefined;
-
 const rulesOf = (script: ScriptDocument): readonly Rule[] => script.folders.flatMap((folder) => folder.rules);
 const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
   scopeSubject(subMap, { kind: 'id', id: rule.id });
@@ -76,10 +73,7 @@ const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
  * it, which the game drops, and a count that takes what it counts out of the groups the seat's placed
  * units of that kind are in. A rule „Pomiń w grze” plays as nothing and is no trap.
  */
-export function ruleTraps(
-  indexOf: (scope: MapScopeModel) => ScriptIndex,
-  houseType: HouseTypeOf,
-): Check<MapModel> {
+export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check<MapModel> {
   return {
     ids: [
       'rules.neverSwitchedOn',
@@ -92,7 +86,7 @@ export function ruleTraps(
       'rules.countUngroups',
     ],
     run(model) {
-      return scopesOf(model).flatMap((scope) => trapsIn(model, scope, indexOf(scope), houseType));
+      return scopesOf(model).flatMap((scope) => trapsIn(model, scope, indexOf(scope)));
     },
   };
 }
@@ -105,14 +99,9 @@ type LineCheck =
   | 'rules.countUngroups';
 
 /** What {@link ruleTraps} finds in the rules of `scope`. */
-function trapsIn(
-  model: MapModel,
-  { subMap, script }: MapScopeModel,
-  index: ScriptIndex,
-  houseType: HouseTypeOf,
-): Finding[] {
+function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: ScriptIndex): Finding[] {
   const filled = filledGroups(script);
-  const grouped = groupedUnitKeys(script.units, houseType);
+  const grouped = groupedUnitKeys(script.units);
   const pricing = pricingRules(script);
   const findings: Finding[] = [];
   for (const rule of rulesOf(script)) {
@@ -210,28 +199,33 @@ function heard(script: ScriptDocument, seat: number | null, signal: string | nul
 type CountedKind = 'person' | 'vehicle' | 'building';
 const countedKey = (kind: CountedKind, seat: number | null, type: string | null) => `${kind}|${seat}|${type}`;
 
-/** The key a count names `unit` by: its kind, seat and profession, vehicle type or building; undefined
- *  for a unit no count names, or one without its type. */
-function countedKeyOf(unit: Unit, houseType: HouseTypeOf): string | undefined {
+/** The type a count of people names a person of `identity` by: who he is, a soldier's weapon
+ *  included, since a count without a weapon counts the unarmed soldier alone. */
+const identityType = ({ profession, hero, stage, sex, weapon }: PersonIdentity): string =>
+  JSON.stringify([profession, hero ?? null, stage ?? null, sex ?? null, weapon ?? null]);
+
+/** The key a count names `unit` by: its kind, seat and identity, vehicle type or house type; undefined
+ *  for a unit no count names, or a man of no people. */
+function countedKeyOf(unit: Unit): string | undefined {
   switch (unit.kind) {
-    case 'person':
-      return unit.job === undefined ? undefined : countedKey(unit.kind, unit.seat, unit.job);
+    case 'person': {
+      const identity = identityOf(unit);
+      return identity === undefined ? undefined : countedKey(unit.kind, unit.seat, identityType(identity));
+    }
     case 'vehicle':
       return countedKey(unit.kind, unit.seat, unit.vehicleType);
-    case 'building': {
-      const type = houseType(unit.house, unit.level);
-      return type === undefined ? undefined : countedKey(unit.kind, unit.seat, type);
-    }
+    case 'building':
+      return countedKey(unit.kind, unit.seat, unit.houseType);
     default:
       return undefined;
   }
 }
 
 /** The key of each kind, seat and type a placed unit in a group is of. */
-function groupedUnitKeys(units: readonly Unit[], houseType: HouseTypeOf): ReadonlySet<string> {
+function groupedUnitKeys(units: readonly Unit[]): ReadonlySet<string> {
   const keys = new Set<string>();
   for (const unit of units) {
-    const key = 'group' in unit && unit.group !== undefined ? countedKeyOf(unit, houseType) : undefined;
+    const key = 'group' in unit && unit.group !== undefined ? countedKeyOf(unit) : undefined;
     if (key !== undefined) keys.add(key);
   }
   return keys;
@@ -242,7 +236,11 @@ function groupedUnitKeys(units: readonly Unit[], houseType: HouseTypeOf): Readon
 function takesFromGroups(line: ConditionLine | ActionLine, grouped: ReadonlySet<string>): boolean {
   switch (line.kind) {
     case 'personCount':
-      return line.into === NO_GROUP && grouped.has(countedKey('person', line.seat, line.job));
+      return (
+        line.into === NO_GROUP &&
+        line.identity !== null &&
+        grouped.has(countedKey('person', line.seat, identityType(line.identity)))
+      );
     case 'vehicleCount':
       return line.into === NO_GROUP && grouped.has(countedKey('vehicle', line.seat, line.vehicleType));
     case 'buildingCount':

@@ -17,12 +17,12 @@ export const negated = {
   ),
   personCount: {
     join: plural(
-      'player {seat} has fewer than {count} person with the profession {job}[, the counted people joining group {into}]',
-      'player {seat} has fewer than {count} people with the profession {job}[, the counted people joining group {into}]',
+      'player {seat} has fewer than {count} person with the profession {identity}[, the counted people joining group {into}]',
+      'player {seat} has fewer than {count} people with the profession {identity}[, the counted people joining group {into}]',
     ),
     leave: plural(
-      'player {seat} has fewer than {count} person with the profession {job}[, the counted people leaving {into}]',
-      'player {seat} has fewer than {count} people with the profession {job}[, the counted people leaving {into}]',
+      'player {seat} has fewer than {count} person with the profession {identity}[, the counted people leaving {into}]',
+      'player {seat} has fewer than {count} people with the profession {identity}[, the counted people leaving {into}]',
     ),
   },
   housedCount: plural(
@@ -30,8 +30,8 @@ export const negated = {
     'player {seat} has fewer than {count} adults who live in a home',
   ),
   workerCount: plural(
-    'player {seat} has fewer than {count} person with the profession {job} who has a workplace',
-    'player {seat} has fewer than {count} people with the profession {job} who have a workplace',
+    'player {seat} has fewer than {count} person with the profession {identity} who has a workplace',
+    'player {seat} has fewer than {count} people with the profession {identity} who have a workplace',
   ),
   groupGone: {
     people: 'someone in group {group} is still alive',

@@ -1062,7 +1062,16 @@ describe('the Players stage', () => {
   it("says how many of a seat's units stay outside its start, and what a seat without a headquarters starts with", async () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, houseType: HQ, set: 'viking' },
-      { id: 'u2', kind: 'person', hx: 42, hy: 40, seat: 0, profession: 'civilian', sex: 'female', group: 'gp1' },
+      {
+        id: 'u2',
+        kind: 'person',
+        hx: 42,
+        hy: 40,
+        seat: 0,
+        profession: 'civilian',
+        sex: 'female',
+        group: 'gp1',
+      },
       { id: 'u3', kind: 'person', hx: 40, hy: 150, seat: 0, profession: 'civilian', sex: 'female' },
       { id: 'u4', kind: 'person', hx: 120, hy: 120, seat: 1, profession: 'civilian', sex: 'female' },
     ];

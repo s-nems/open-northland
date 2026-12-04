@@ -240,6 +240,7 @@ const RECIPES = {
           subMap,
           { player, text: goal, active, ask: asked, reward: given, after },
           named(labels, folder),
+          fields.context.batch.ports.content.people,
         );
     },
   },
@@ -365,14 +366,20 @@ const RECIPES = {
       const values = { player, tribe, troops, arrival, ship: null, trigger: when, camera, page: shown };
       return (map, subMap, folder) =>
         // By land the recipe names no ship, nor its men, landing or arrival rules.
-        reinforcements(map, subMap, values, {
-          ...named(labels, folder),
-          men: '',
-          ship: '',
-          ashore: '',
-          arrived: '',
-          landing: '',
-        });
+        reinforcements(
+          map,
+          subMap,
+          values,
+          {
+            ...named(labels, folder),
+            men: '',
+            ship: '',
+            ashore: '',
+            arrived: '',
+            landing: '',
+          },
+          fields.context.batch.ports.content.people,
+        );
     },
   },
   takeOver: {
@@ -484,13 +491,19 @@ const RECIPES = {
       const numbered = labels.numbered ?? '';
       const armed = labels.armed ?? '';
       return (map, subMap, folder) =>
-        attackWaves(map, subMap, values, {
-          folder,
-          wave: labels.wave ?? '',
-          first: labels.first ?? '',
-          numbered: (n) => numbered.replace('{n}', String(n)),
-          armed: (job) => armed.replace('{job}', job),
-        });
+        attackWaves(
+          map,
+          subMap,
+          values,
+          {
+            folder,
+            wave: labels.wave ?? '',
+            first: labels.first ?? '',
+            numbered: (n) => numbered.replace('{n}', String(n)),
+            armed: (job) => armed.replace('{job}', job),
+          },
+          fields.context.batch.ports.content.people,
+        );
     },
   },
   tributeReward: {
@@ -530,12 +543,18 @@ const RECIPES = {
       if (sameSeat(fields, 'seller', buyer, seller, 'A tribute is paid to another seat.')) return undefined;
       const values = { buyer, seller, text: said, price, reward: given, repeat, trigger: when };
       return (map, subMap, folder) =>
-        tributeReward(map, subMap, values, {
-          folder,
-          opening: labels.opening ?? '',
-          paid: labels.paid ?? '',
-          tribute: labels.tribute ?? '',
-        });
+        tributeReward(
+          map,
+          subMap,
+          values,
+          {
+            folder,
+            opening: labels.opening ?? '',
+            paid: labels.paid ?? '',
+            tribute: labels.tribute ?? '',
+          },
+          fields.context.batch.ports.content.people,
+        );
     },
   },
   meeting: {
@@ -601,6 +620,7 @@ const RECIPES = {
             paid: labels.paid ?? '',
             tribute: labels.tribute ?? '',
           },
+          fields.context.batch.ports.content.people,
         );
     },
   },
@@ -738,10 +758,16 @@ const RECIPES = {
       }
       const values = { at, chest: { name: chest, stands: true, full: false }, player, reward: given, after };
       return (map, subMap, folder) =>
-        chestReward(map, subMap, values, {
-          ...named(labels, folder),
-          place: labels.place ?? '',
-        });
+        chestReward(
+          map,
+          subMap,
+          values,
+          {
+            ...named(labels, folder),
+            place: labels.place ?? '',
+          },
+          fields.context.batch.ports.content.people,
+        );
     },
   },
 } as const satisfies Readonly<Record<string, RecipeDef>>;

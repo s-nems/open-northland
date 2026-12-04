@@ -36,8 +36,7 @@ export const planVocabulary = {
     defend: '{condition}: защищай область {area} силами от {min} до {max} солдат, вес {weight}',
     attack:
       '{condition}: атакуй область {area} силами от {min} до {max} солдат, вес {weight}, сбор в точке {rally}, режим: {orders}',
-    spawnPeople:
-      '{condition}: этот игрок получает {count} × {figure} в точке {point}[, группа: {into}]',
+    spawnPeople: '{condition}: этот игрок получает {count} × {figure} в точке {point}[, группа: {into}]',
     setStance: '{condition}: настрой к игроку {to}: {stance}, один раз',
     disband: '{condition}: этот игрок отпускает всех своих людей, один раз',
     setParts: '{condition}: компьютер {on}: {parts}',

@@ -7,7 +7,6 @@ export type {
   HostBusy,
   HostPort,
   HostView,
-  HouseLevel,
   MapPort,
   NodeTaker,
   ObjectKind,

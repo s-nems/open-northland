@@ -2,7 +2,7 @@ import { MISSION_TELEPORT_HUMANS } from '@open-northland/data';
 import type { ActionLine, ConditionLine } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { TRAIT_PRESETS } from '../../../src/rules/catalogue.js';
-import { blankResult } from '../../../src/rules/script/lines.js';
+import { blankResult } from '../../../src/rules/script/blank.js';
 import {
   entrySentence,
   goalSentence,
@@ -93,7 +93,7 @@ describe('line sentences', () => {
         seat: 2,
         identity: { profession: 'civilian', sex: 'female' },
         count: 3,
-        people: 'none',
+        into: 'none',
       }),
     ).toContain('identity=job:woman');
   });
