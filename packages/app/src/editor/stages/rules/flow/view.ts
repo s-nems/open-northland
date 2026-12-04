@@ -1,0 +1,587 @@
+import type { Seat } from '@open-northland/data';
+import {
+  flowNeighbourhood,
+  type Neighbourhood,
+  type PlanCard,
+  type RuleFlow,
+  type ShortForm,
+} from '@open-northland/editor/rules';
+import type { RuleId } from '@open-northland/map-format';
+import { element, setStyleVar } from '../../../../hud/dom/parts/dom.js';
+import type { RuleRowView } from '../../../reading/reading.js';
+import { createArrowLayer } from './arrows.js';
+import { createBoardPlace } from './board-place.js';
+import type { CardFacts, CardSource } from './card.js';
+import { createCardLayer } from './card-layer.js';
+import { createFlowEditing, type FlowEdits } from './editing/editing.js';
+import { watchFlowGestures } from './gestures.js';
+import { drawHeads } from './heads.js';
+import { heldFinder } from './held.js';
+import {
+  cardRect,
+  editable,
+  FLOW_ZOOMS,
+  type FlowGrid,
+  type FlowMetrics,
+  type FlowZoom,
+  flowGrid,
+  flowSize,
+  overviewMetrics,
+  revealScroll,
+  rulesIn,
+  type ScrollBox,
+  sameBox,
+  sameMetrics,
+  sameRange,
+  type VisibleRange,
+  visibleRange,
+} from './layout.js';
+import { createFlowLights, type FlowTarget, type LitBy, type LitContext, watchHover } from './lighting.js';
+import { createOverviewLayer, DIM_BAR, overviewLook } from './overview.js';
+import { arrowArea } from './plans/band.js';
+import { createBandView, type FlowPlans } from './plans/band-view.js';
+import type { PlanCardSource } from './plans/card.js';
+import { createPlanLayer } from './plans/layer.js';
+import { createFlowRouting } from './routing.js';
+import { createOverviewSpot } from './spot.js';
+import { createCardSpotlight, FLASH_MS } from './spotlight.js';
+import { watchWheelZoom } from './wheel.js';
+
+/** Editor design value: past this many lines a flow draws its arrows faint until a card is hovered. */
+const DENSE_LINES = 120;
+
+export interface FlowViewSource extends CardSource, PlanCardSource {
+  /** What rule `id`'s row in the list shows. */
+  row(id: RuleId): RuleRowView;
+  short(id: RuleId): ShortForm;
+  /** Open rule `id` as a click on its row in the list does. */
+  open(id: RuleId): void;
+  /** Put the keyboard in the open rule's name, its text selected. */
+  focusName(): void;
+  /** The pointer came to rest on `target`, or left every target for null. */
+  hovered(target: FlowTarget | null): void;
+  readonly edits: FlowEdits;
+}
+
+/** What the view tells its holder of the author's own changes to it. */
+export interface FlowViewEvents {
+  zoomed(zoom: FlowZoom): void;
+  /** The neighbourhood shown, or null for the whole flow again. */
+  focused(neighbourhood: Neighbourhood | null): void;
+  /** The author opened rule `id` from its card, `clicked` for a click on it, or a gesture made it. */
+  opened(id: RuleId, clicked: boolean): void;
+  /** A double click on rule `id`'s card showed its neighbourhood. */
+  doubled(id: RuleId): void;
+  /** A click on `seat`'s plan card opened it, on its condition at `condition` in the plan's list. */
+  planOpened(seat: Seat, condition: number | null): void;
+  /** Drawing a link that switches a rule off turned on the links that switch rules off. */
+  offShown(): void;
+}
+
+/** A point of the scrolled view in design px from its top left corner. */
+export interface ViewPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The flow of a script: its rules' cards in columns with arrows among them and its computer plans in
+ *  a band to their right, built only for the part scrolled into view. It stands on its own, so a window
+ *  or a panel may hold it. */
+export interface RuleFlowView {
+  readonly element: HTMLElement;
+  readonly plans: FlowPlans;
+  /** Show `flow` and `plans`, whose cards read the documents in `reads`: a new flow or a changed
+   *  document builds it anew, the same ones keep what is built. */
+  show(flow: RuleFlow, plans: readonly PlanCard[], reads: readonly unknown[]): void;
+  /** Mark rule `id`'s card as the open one, scrolled into view with `reveal`. */
+  markOpen(id: RuleId | null, reveal: boolean): void;
+  /** Draw the links that switch rules off too. */
+  showOff(shown: boolean): void;
+  /** Show the cards at `zoom`, the grid under `anchor` kept under it; without one, the open rule's card
+   *  while it is in view, else the match stepped to, else the card at the view's middle. */
+  zoom(zoom: FlowZoom, anchor?: ViewPoint): void;
+  /** Show rule `id`'s neighbourhood alone, or the whole flow again for null. */
+  focus(id: RuleId | null): void;
+  /** Dim every rule shown but `found`; null dims none. */
+  match(found: ReadonlySet<RuleId> | null): void;
+  /** Mark rule `id` as the match stepped to, scrolled into view. */
+  markFound(id: RuleId | null): void;
+  /** Let go of what the pointer lit, as its leaving does. */
+  unlight(): void;
+  /** Light nothing under the pointer until it moves: the view just showed under it. */
+  rest(): void;
+  /** Scroll rule `id`'s card into view, centred, when it is not wholly in it. */
+  reveal(id: RuleId): void;
+  /** Run `change`, which resizes the view, the author's place on the board kept. */
+  keepPlace(change: () => void): void;
+  /** Bring the cards of `ids` into view after an edit, the first and the rest when they fit beside it,
+   *  and flash them. */
+  spotlight(ids: readonly RuleId[]): void;
+  /** Whether an arrow is selected. */
+  linkSelected(): boolean;
+  /** Let go of the selected arrow. */
+  dropLink(): void;
+  /** The rules shown, column by column, each top down. */
+  order(): readonly RuleId[];
+  listen(events: FlowViewEvents): void;
+  dispose(): void;
+}
+
+export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
+  const words = source.words.flow;
+  const root = element('div', 'editor-flow');
+  root.setAttribute('aria-label', words.title);
+  setStyleVar(root, '--editor-flow-flash-ms', `${FLASH_MS}ms`);
+  const heads = element('div', 'editor-flow__heads');
+  const headRow = element('div', 'editor-flow__headrow');
+  heads.append(headRow);
+  const body = element('div', 'editor-flow__body');
+  const overview = createOverviewLayer();
+  const scroll = element('div', 'editor-flow__scroll');
+  const canvas = element('div', 'editor-flow__canvas');
+  const separators = element('div', 'editor-flow__separators');
+  const arrows = createArrowLayer(words.shownMark);
+  const spot = createOverviewSpot(scroll, (target) =>
+    target.kind === 'rule' ? source.title(target.rule) : source.seatText(target.seat),
+  );
+  canvas.append(separators, arrows.svg, arrows.marks, spot.element);
+  const plans = createPlanLayer(source, canvas);
+  scroll.append(canvas);
+  body.append(overview.canvas, scroll);
+  root.append(heads, body);
+
+  let events: FlowViewEvents | null = null;
+  let whole: RuleFlow | null = null;
+  let near: Neighbourhood | null = null;
+  let reads: readonly unknown[] = [];
+  let zoom: FlowZoom = 'full';
+  /** The rule columns alone, and grown by the plan band, which the canvas is. */
+  let ruleGrid: FlowGrid | null = null;
+  let grid: FlowGrid | null = null;
+  const routing = createFlowRouting();
+  let offShown = false;
+  let open: RuleId | null = null;
+  let found: ReadonlySet<RuleId> | null = null;
+  let current: RuleId | null = null;
+  let shownRange: VisibleRange | null = null;
+  let shownPlans = '';
+  let shownBox: ScrollBox | null = null;
+  const followHeads = (): void => {
+    headRow.style.transform = `translateX(${-scroll.scrollLeft}px)`;
+  };
+  const board = createBoardPlace({
+    scroll,
+    grid: () => grid,
+    box: () => box(),
+    scrolled() {
+      followHeads();
+      paint(false);
+    },
+  });
+  /** Run `change`, the author's place on the board kept, on the open card while it shows. */
+  const keepPlace = (change: () => void): void => board.keep(change, { prefer: [open] });
+  const spotlights = createCardSpotlight({
+    scroll,
+    grid: () => grid,
+    box: () => box(),
+    card: (id) => cards.mounted(id),
+    dress: (ids) => cards.dress(ids),
+    scrollTo: board.to,
+  });
+  const { spotlight } = spotlights;
+  const cards = createCardLayer(source, canvas, {
+    open: () => open,
+    lit: (id) => lights.shown()?.rules.has(id) === true,
+    litLink: (link) => lights.shown()?.links.has(link) === true,
+    dim: (id) => found !== null && !found.has(id),
+    found: () => current,
+    flashing: (id) => spotlights.flashing(id),
+  });
+  const openCard = (id: RuleId, clicked = false): void => {
+    source.open(id);
+    if (zoom !== 'overview') events?.opened(id, clicked);
+  };
+  const editing = createFlowEditing({
+    words,
+    edits: source.edits,
+    root,
+    canvas,
+    scroll,
+    arrows,
+    grid: () => grid,
+    flow: () => shown(),
+    open: () => open,
+    cardAt: (node) => cards.ruleAt(node),
+    card: (id) => cards.mounted(id),
+    select: (id) => openCard(id),
+    focusName: () => source.focusName(),
+    spotlight: (ids) => spotlight(ids),
+    offDrawn() {
+      setOffShown(true);
+      events?.offShown();
+    },
+  });
+  const cardAt = (target: EventTarget | null): RuleId | undefined => {
+    if (!(target instanceof Element)) return undefined;
+    if (target.closest('.editor-flow__spot') === null) return editing.ruleAt(target) ?? cards.ruleAt(target);
+    const spotted = spot.target();
+    return spotted?.kind === 'rule' ? spotted.rule : undefined;
+  };
+  /** The bar fills of the overview, read per flow shown. */
+  const fills = new Map<RuleId, string>();
+
+  const shown = (): RuleFlow | null => near?.flow ?? whole;
+  const dimmed = (id: RuleId): boolean => found !== null && !found.has(id);
+  const box = (): ScrollBox => ({
+    left: scroll.scrollLeft,
+    top: scroll.scrollTop,
+    width: scroll.clientWidth,
+    height: scroll.clientHeight,
+  });
+
+  function factsOf(id: RuleId): CardFacts | null {
+    const flow = shown();
+    const card = flow?.cards.get(id);
+    const place = grid?.places.get(id);
+    if (flow === null || grid === null || card === undefined || place === undefined) return null;
+    const row = source.row(id);
+    // A rule without a name reads its short form in its row already.
+    const short = row.short ?? source.short(id);
+    return { grid, place, card, row, short, stubs: routing.stubsAt(id) };
+  }
+
+  // ---------- the overview: one canvas under the scrolled grid ----------
+  const seatFill = (seat: Seat | undefined): string =>
+    (seat === undefined ? undefined : source.seatChip(seat)?.fill) ?? overview.tone('--editor-flow-bar');
+  const look = overviewLook({
+    tone: overview.tone,
+    fill(id) {
+      const known = fills.get(id);
+      if (known !== undefined) return known;
+      const fill = seatFill(shown()?.cards.get(id)?.seats[0]);
+      fills.set(id, fill);
+      return fill;
+    },
+    faded: (id) => dimmed(id) || shown()?.cards.get(id)?.skip === true,
+    lit: () => lights.hovered(),
+    found: () => current,
+    open: () => open,
+    dense: () => root.hasAttribute('data-dense'),
+  });
+  function sizeOverview(): void {
+    if (zoom !== 'overview') return;
+    // Device px over the frame's design px, the frame's scale times the screen's.
+    const scale = scroll.getBoundingClientRect().width / scroll.offsetWidth || 1;
+    overview.resize(scroll.clientWidth, scroll.clientHeight, scale * devicePixelRatio);
+  }
+
+  /** Build what the scrolled view and its margin show, and take away what left it. */
+  function paint(force: boolean): void {
+    if (grid === null) return;
+    const now = box();
+    const range = visibleRange(grid, now);
+    if (zoom === 'overview') {
+      if (!force && sameBox(shownBox, now)) return;
+      shownBox = now;
+      overview.draw(
+        grid,
+        now,
+        rulesIn(grid, range),
+        routing.shapesIn(grid, range),
+        look,
+        plans.overview(grid, range, now, lights.hovered(), seatFill, DIM_BAR),
+      );
+      return;
+    }
+    const plansKey = plans.mount(grid, now);
+    if (!force && shownRange !== null && sameRange(range, shownRange) && plansKey === shownPlans) return;
+    shownRange = range;
+    shownPlans = plansKey;
+    cards.mount(new Set(rulesIn(grid, range)), factsOf);
+    const area = arrowArea(grid, plans.band(), range, now);
+    arrows.draw(routing.shapesIn(grid, range), plans.lines(grid, range, now), area, editable(zoom));
+  }
+  let frame = 0;
+  const schedule = (): void => {
+    if (frame !== 0) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      paint(false);
+    });
+  };
+  /** Redraw the overview once this frame, as a look of it changed. */
+  const repaint = (): void => {
+    shownBox = null;
+    schedule();
+  };
+  scroll.addEventListener('scroll', () => {
+    followHeads();
+    schedule();
+  });
+  const resized = new ResizeObserver(() => {
+    const fit = fitted();
+    if (fit !== undefined && grid !== null && !sameMetrics(fit, grid.metrics)) keepPlace(relayout);
+    sizeOverview();
+    repaint();
+  });
+  resized.observe(scroll);
+
+  /** Every built card forgotten, the visible ones built again, the keyboard kept on the one it was on. */
+  function rebuild(): void {
+    const held = heldFinder({
+      canvas,
+      ruleAt: cards.ruleAt,
+      card: cards.mounted,
+      plan: plans.mounted,
+    });
+    cards.forget();
+    plans.forget();
+    fills.clear();
+    shownRange = null;
+    shownBox = null;
+    paint(true);
+    if (held !== null && !canvas.contains(document.activeElement)) held()?.focus({ preventScroll: true });
+  }
+
+  /** The arrows draw faint while the lines they draw outnumber `DENSE_LINES`, each line counted once. */
+  function markDensity(): void {
+    const flow = shown();
+    if (flow === null || grid === null) return;
+    const placed = grid;
+    let lines = routing.lines(flow);
+    for (const link of plans.links().all) if (!link.bundled && placed.places.has(link.from)) lines += 1;
+    root.toggleAttribute('data-dense', lines > DENSE_LINES);
+  }
+
+  /** The plan band laid out anew over the rule columns, the canvas sized to both. */
+  function placeBand(): void {
+    if (ruleGrid === null) return;
+    grid = plans.place(ruleGrid, zoom);
+    canvas.style.width = `${grid.width}px`;
+    canvas.style.height = `${grid.height}px`;
+  }
+
+  /** The overview's metrics fitted to the view, the plan band counted as one more column. */
+  function fitted(): FlowMetrics | undefined {
+    const flow = shown();
+    if (zoom !== 'overview' || flow === null) return undefined;
+    const size = flowSize(flow);
+    const columns = size.columns + Number(plans.any());
+    return overviewMetrics(columns, size.rows, scroll.clientWidth, scroll.clientHeight);
+  }
+  function reroute(): void {
+    const flow = shown();
+    if (flow !== null && grid !== null) routing.route(flow, grid, offShown);
+  }
+
+  /** The grid laid out anew for the flow shown at the zoom, everything on it built again. */
+  function relayout(): void {
+    const flow = shown();
+    if (flow === null) return;
+    ruleGrid = flowGrid(flow, zoom, near?.startKept ?? true, fitted());
+    placeBand();
+    if (grid === null) return;
+    reroute();
+    plans.file(grid);
+    root.dataset.zoom = zoom;
+    markDensity();
+    const overviewShown = zoom === 'overview';
+    arrows.svg.style.display = overviewShown ? 'none' : '';
+    arrows.marks.hidden = overviewShown;
+    if (overviewShown) sizeOverview();
+    else overview.clear();
+    spot.hide();
+    const placed = grid;
+    // A neighbourhood closes its columns up: a column's step is its first rule's in the whole flow.
+    drawHeads(headRow, separators, grid, plans.band(), words, (at) => {
+      const first = placed.columns[at]?.rules[0];
+      return (first === undefined ? undefined : whole?.cards.get(first)?.column) ?? at;
+    });
+    lights.hover(null);
+    lights.reread();
+    rebuild();
+    editing.relaid();
+  }
+
+  const band = createBandView({
+    layer: plans,
+    source,
+    grid: () => grid,
+    box,
+    placeBand,
+    rebuild,
+    keepPlace,
+    scrollTo: board.to,
+    opened: (seat) => lights.selectPlan(seat),
+  });
+
+  /** Scroll rule `id`'s card into view, centred, when it is not wholly in it. */
+  function reveal(id: RuleId): void {
+    const place = grid?.places.get(id);
+    if (grid === null || place === undefined) return;
+    board.to(revealScroll(cardRect(grid, place), box()));
+  }
+  function setZoom(next: FlowZoom, anchor?: ViewPoint): void {
+    if (next === zoom) return;
+    board.keep(
+      () => {
+        zoom = next;
+        relayout();
+      },
+      { prefer: [open, current], point: anchor },
+    );
+    events?.zoomed(next);
+  }
+  function setFocus(id: RuleId | null): void {
+    const was = near?.rule ?? null;
+    if (whole === null || id === was) return;
+    const wasInside = root.contains(document.activeElement);
+    near = id === null || !whole.cards.has(id) ? null : flowNeighbourhood(whole, id);
+    relayout();
+    const centre = near?.rule ?? was;
+    if (centre !== null) {
+      reveal(centre);
+      spotlights.keyboardTo(centre, wasInside);
+    }
+    events?.focused(near);
+  }
+
+  function setOffShown(next: boolean): void {
+    if (next === offShown) return;
+    keepPlace(() => {
+      offShown = next;
+      lights.hover(null);
+      reroute();
+      markDensity();
+      lights.reread();
+      if (grid !== null) rebuild();
+    });
+  }
+
+  watchWheelZoom(scroll, (step, anchor) => {
+    const next = FLOW_ZOOMS[FLOW_ZOOMS.indexOf(zoom) + step];
+    if (next !== undefined) setZoom(next, anchor);
+  });
+
+  // ---------- lighting: what the pointer rests on, else the open card or plan, lights what it leads to ----------
+  const litContext = (): LitContext | null => {
+    const flow = shown();
+    return flow === null ? null : { flow, plans: plans.links(), offShown };
+  };
+  const lights = createFlowLights({
+    context: litContext,
+    show(next, by: LitBy) {
+      if (next === null) delete root.dataset.lit;
+      else root.dataset.lit = by;
+      cards.dress();
+      plans.dress(next);
+      arrows.light(next?.links ?? null);
+      if (zoom === 'overview') repaint();
+    },
+    hovered(target) {
+      source.hovered(target);
+      editing.hovered(target?.kind === 'rule' ? target.rule : null);
+    },
+  });
+  /** Where the pointer stood when the view showed under it, until it moved; `moved` once it did. */
+  let resting: ViewPoint | null | 'moved' = 'moved';
+  const awake = (event: PointerEvent): boolean => {
+    if (resting === 'moved') return true;
+    if (resting === null) resting = { x: event.clientX, y: event.clientY };
+    else if (event.clientX !== resting.x || event.clientY !== resting.y) resting = 'moved';
+    return resting === 'moved';
+  };
+  watchHover({
+    canvas,
+    scroll,
+    spot,
+    overview: () => zoom === 'overview',
+    compact: () => zoom === 'compact',
+    grid: () => grid,
+    band: () => plans.band(),
+    context: litContext,
+    ruleAt: cardAt,
+    light: lights.hover,
+    awake,
+  });
+  watchFlowGestures({
+    canvas,
+    spot,
+    zoom: () => zoom,
+    grid: () => grid,
+    band: () => plans.band(),
+    box,
+    cardAt,
+    setZoom,
+    focus: setFocus,
+    openCard,
+    open: (id) => source.open(id),
+    toggleFold: band.toggleFold,
+    openPlanAt: (seat, ref) => events?.planOpened(seat, plans.conditionOf(seat, ref)),
+    doubled: (id) => events?.doubled(id),
+    scrollTo: board.to,
+  });
+
+  return {
+    element: root,
+    plans: band,
+    show(next, nextPlans, nextReads) {
+      const newPlans = plans.show(nextPlans);
+      const newFlow = next !== whole || newPlans;
+      if (!newFlow && !nextReads.some((read, at) => read !== reads[at])) return;
+      whole = next;
+      reads = nextReads;
+      if (!newFlow) {
+        rebuild();
+        return;
+      }
+      const focusOn = near?.rule;
+      near = focusOn !== undefined && next.cards.has(focusOn) ? flowNeighbourhood(next, focusOn) : null;
+      keepPlace(relayout);
+      if (focusOn !== undefined && near === null) events?.focused(null);
+    },
+    markOpen(id, revealIt) {
+      const before = open;
+      open = id;
+      cards.dress([before, id]);
+      lights.selectRule(id);
+      editing.relaid();
+      if (zoom === 'overview') repaint();
+      if (revealIt && id !== null) reveal(id);
+    },
+    showOff: setOffShown,
+    zoom: setZoom,
+    focus: setFocus,
+    match(next) {
+      found = next;
+      cards.dress();
+      if (zoom === 'overview') repaint();
+    },
+    markFound(id) {
+      const before = current;
+      current = id;
+      cards.dress([before, id]);
+      if (zoom === 'overview') repaint();
+      if (id !== null) reveal(id);
+    },
+    unlight: () => lights.hover(null),
+    rest() {
+      resting = null;
+      lights.hover(null);
+    },
+    reveal,
+    keepPlace,
+    spotlight,
+    linkSelected: () => editing.linkSelected(),
+    dropLink: () => editing.dropLink(),
+    order: () => ruleGrid?.columns.flatMap((column) => column.rules) ?? [],
+    listen(next) {
+      events = next;
+    },
+    dispose() {
+      editing.dispose();
+      resized.disconnect();
+      cancelAnimationFrame(frame);
+    },
+  };
+}

@@ -56,6 +56,9 @@ export interface ViewBar {
   heightsMoved(): void;
   /** Whether the wheel over the map sizes the armed brush rather than zooming. */
   wheelSizes(): boolean;
+  /** Put `control` before the wheel toggle, walked with the arrows while it shows; what it gives shows
+   *  or hides it. */
+  addControl(control: HTMLButtonElement): (shown: boolean) => void;
   dispose(): void;
 }
 
@@ -173,14 +176,18 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
   };
   showTips();
 
-  /** The bar's controls in sight, which the arrows walk: the toggles it has room for, then the list's. */
+  /** Controls a caller added before the wheel toggle. */
+  const added: HTMLButtonElement[] = [];
+  /** The bar's controls in sight, which the arrows walk: the toggles it has room for, then the list's,
+   *  the added ones that show and the wheel. */
   const walked = (): HTMLButtonElement[] => [
     ...toggles.filter((toggle) => !toggle.inert),
     ...(more.hidden ? [] : [more]),
+    ...added.filter((control) => !control.hidden),
     wheel,
   ];
   const holdTabStop = (stop: HTMLButtonElement | undefined): void => {
-    for (const control of [...toggles, more, wheel]) control.tabIndex = control === stop ? 0 : -1;
+    for (const control of [...toggles, more, ...added, wheel]) control.tabIndex = control === stop ? 0 : -1;
   };
   /** A toggle any part of which lies outside the strip, wrapped onto its hidden line or past its edge,
    *  has no room: it leaves the tab order and the walk, the keyboard on it goes to the list's button,
@@ -250,6 +257,16 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
     setLayerRows: (layer, signs) => legend.setLayerRows(layer, signs),
     heightsMoved: () => legend.show(on),
     wheelSizes: () => wheelSizes,
+    addControl(control) {
+      added.push(control);
+      wheel.before(control);
+      control.tabIndex = -1;
+      return (shown) => {
+        setHidden(control, !shown);
+        // A hidden control hands the bar's tab stop to the first in sight.
+        if (!shown && control.tabIndex === 0) holdTabStop(walked()[0]);
+      };
+    },
     dispose() {
       observer.disconnect();
       legend.dispose();

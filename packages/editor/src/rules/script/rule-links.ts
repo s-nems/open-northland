@@ -1,5 +1,6 @@
 import type { Group, Place, RuleId } from '@open-northland/map-format';
 import type { SentenceNames } from '../sentences/values.js';
+import type { LineUse } from './thing-lines.js';
 import type { ScriptIndex } from './used-by.js';
 
 /** How another rule's line names a rule: it switches the rule on or off, shows it in the mission
@@ -20,13 +21,18 @@ const ACTION_LINKS: Readonly<Record<string, LinkKind>> = {
   setRuleVisible: 'shown',
 };
 
+/** How line `use`, which names a rule, links to it; undefined for a line that names it otherwise. */
+export function linkKindOf(use: LineUse): LinkKind | undefined {
+  return use.list === 'conditions' ? 'waits' : ACTION_LINKS[use.kind];
+}
+
 /** The rules whose lines name rule `id`, by how they name it, each
  *  once and in run order; its own lines are left out. */
 export function ruleLinks(index: ScriptIndex, id: RuleId): ReadonlyMap<LinkKind, readonly RuleLink[]> {
   const links = new Map<LinkKind, RuleLink[]>();
   for (const use of index.usesOf(id)) {
     if (use.where !== 'line' || use.rule === id) continue;
-    const kind = use.list === 'conditions' ? 'waits' : ACTION_LINKS[use.kind];
+    const kind = linkKindOf(use);
     if (kind === undefined) continue;
     const listed = links.get(kind) ?? [];
     if (!listed.some((link) => link.rule === use.rule)) listed.push({ rule: use.rule, skipped: use.skipped });

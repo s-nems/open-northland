@@ -2,6 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
+import { flow } from './flow.js';
 import { groups } from './groups.js';
 import { negated } from './negated.js';
 import { places } from './places.js';
@@ -35,6 +36,9 @@ export const rules = {
     pause: '重复间隔',
     newCondition: '新建条件',
     newAction: '新建动作',
+    newLink: '新建连接',
+    deleteLink: '删除连接',
+    moveLink: '改接连接',
     changeCondition: '修改条件',
     changeAction: '修改动作',
     deleteCondition: '删除条件',
@@ -1055,4 +1059,5 @@ export const rules = {
   places,
   groups,
   recipes,
+  flow,
 } as const satisfies EditorMessages['rules'];

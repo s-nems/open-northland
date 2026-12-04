@@ -24,7 +24,7 @@ import { isFieldKey } from '../../../../hud/hotkeys.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { folderName } from '../../../reading/names.js';
-import type { RuleReading } from '../../../reading/reading.js';
+import type { RuleReading, RuleRowView } from '../../../reading/reading.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { letterOf } from '../../../shell/keys.js';
 import { shownMapText } from '../../../shell/map-text.js';
@@ -65,7 +65,17 @@ export interface ListPanelDeps
 /** The Reguły tab's part of the left column: its tools, the count line and the rule list. */
 export interface ListPanel {
   readonly element: HTMLElement;
+  /** „Przebieg”, which the stage wires to the flow's window. */
+  readonly flowButton: HTMLButtonElement;
   draw(): void;
+  /** What rule `id`'s row shows, without the search's marks. */
+  facts(id: RuleId): RuleRowView;
+  /** The rules the list's search would find for `search`, without its filters. */
+  matches(search: string): ReadonlySet<RuleId>;
+  /** The rules whose name holds `search`, or whose number it is. */
+  named(search: string): ReadonlySet<RuleId>;
+  /** The rules the list shows while its search or a filter narrows it, else null. */
+  listShown(): ReadonlySet<RuleId> | null;
   showRecipes(shown: boolean): void;
   warn(rows: readonly ProblemRow[]): void;
   /** Open rule `id` alone, shown in the list: a search or a filter that hides it lets go, and its folder
@@ -125,6 +135,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
   const root = element('div', 'editor-rules__panel');
   const tools = createRuleToolbar(
     list,
+    words.rules.flow,
     () => onSearch(),
     () => ruleList.focus(),
   );
@@ -165,16 +176,17 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
 
   const emptyNote = element('div', 'editor-rules__empty');
   let items: readonly ListItem[] = [];
+  const rowOf = (id: RuleId, phrase: string): RuleRowView =>
+    reading.row(id, {
+      selected: id === selection.open(),
+      picked: picked.has(id),
+      warnings: warningsOf(id),
+      phrase,
+    });
   const ruleList = createRuleList(
     list,
     {
-      rule: (id) =>
-        reading.row(id, {
-          selected: id === selection.open(),
-          picked: picked.has(id),
-          warnings: warningsOf(id),
-          phrase: matching.marked(query().search),
-        }),
+      rule: (id) => rowOf(id, matching.marked(query().search)),
       folder: (item) => {
         const folder = script().folders[item.at];
         const warned = folder?.rules.filter((rule) => warningsOf(rule.id) > 0).length ?? 0;
@@ -552,7 +564,15 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
 
   return {
     element: root,
+    flowButton: tools.flow,
     draw,
+    facts: (id) => rowOf(id, ''),
+    matches: (typed) => matching.shown(matching.query(typed, new Set(), null)),
+    named: (typed) => matching.named(matching.query(typed, new Set(), null).search),
+    listShown() {
+      const current = query();
+      return isFiltering(current) ? matching.shown(current) : null;
+    },
     showRecipes: (shown) => setAttribute(tools.recipes, 'aria-pressed', String(shown)),
     warn(rows) {
       warnings = ruleWarnings(rows, scope.subMap);

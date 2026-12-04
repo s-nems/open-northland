@@ -85,6 +85,11 @@ export const planWords = {
   blank:
     'Bez planu komputer prowadzi gracza sam. Pierwsza zmiana zapisze plan i ustawi sterowanie „{mapAi}”.',
   unfilledGo: 'Pokaż pierwsze',
+  map: {
+    soldiers: '{min}-{max}',
+    soldiersFrom: '{min}+',
+    spawn: '+{count}',
+  },
   switches: {
     title: 'Co robi komputer',
     key: 'Klucz w skrypcie: {key}',

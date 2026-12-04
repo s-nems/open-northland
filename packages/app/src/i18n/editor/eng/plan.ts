@@ -86,6 +86,11 @@ export const planWords = {
   blank:
     'Without a plan the computer runs the player on its own. The first change writes the plan and sets the control “{mapAi}”.',
   unfilledGo: 'Show the first one',
+  map: {
+    soldiers: '{min}-{max}',
+    soldiersFrom: '{min}+',
+    spawn: '+{count}',
+  },
   switches: {
     title: 'What the computer does',
     key: 'Script key: {key}',

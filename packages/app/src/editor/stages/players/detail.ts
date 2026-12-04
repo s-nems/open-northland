@@ -82,6 +82,8 @@ export interface SeatDetail {
   show(view: PlayersView, entry: SeatEntry): void;
   /** Open `tab`; the detail shows it at the next `show`. */
   openTab(tab: DetailTab): void;
+  /** Open „Zadania” unless a tab of the plan's lines is open. */
+  openPlanLines(): void;
   /** Open the tab that holds the control of `key` and hand it the keyboard; whether there is one. */
   reveal(key: string): boolean;
   /** Hand the keyboard to the open tab's first control. */
@@ -316,6 +318,9 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
     show,
     openTab(next) {
       tab = next;
+    },
+    openPlanLines() {
+      if (!LINE_TABS.has(tab)) tab = 'tasks';
     },
     reveal,
     popover: () => identity.popover(),

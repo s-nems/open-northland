@@ -51,6 +51,7 @@ import { createLibrary, type LibraryDeps } from '../library/view.js';
 import { createOpenMapExport } from '../map-file/export.js';
 import type { MarksLayer } from '../marks/layer.js';
 import type { RulesMap } from '../marks/rule-marks.js';
+import { createRulePlans } from '../marks/rule-plans.js';
 import { createEditorSettings } from '../menu/settings.js';
 import type { ContentChoices } from '../reading/choices.js';
 import type { ContentNames } from '../reading/content-names.js';
@@ -62,6 +63,7 @@ import type { MapSaver } from '../save/saver.js';
 import type { ObjectClipboard } from '../stages/objects/select/clipboard.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
 import { createPlayersStage } from '../stages/players/stage.js';
+import type { FlowPresence } from '../stages/rules/flow/window.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import type { GroundPlay } from '../stages/terrain/ground-play.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
@@ -321,6 +323,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   // The opening stage is entered from the editor's first, as a switch to it would be.
   let stage: StageId = OPENING_STAGE;
+  /** What „Przebieg” shows, which the map's layers follow on Reguły and Gracze. */
+  let flow: FlowPresence = 'closed';
 
   // The open stage's tab pressed again folds its panel away; pressed while folded, it shows the panel.
   const tabs = createStageTabs(words, (next) => {
@@ -395,6 +399,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const mapOver = (layer: MarksLayer): RulesMap => ({
     show: (shown) => layer.show(shown),
     preview: (mark) => layer.preview(mark),
+    previewPlan: (marks) => planSeats.preview(marks),
     reveal: (hx, hy) => fit.revealNode(hx, hy),
     fit: (box) => fit.fitNodes(box),
     keepView: () => fit.keepView(),
@@ -505,6 +510,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     clothing: deps.clothing,
     maps: deps.ruleMaps,
     frame: () => frame.element,
+    mapView: () => frame.view,
     toast: (text, actions) => toasts.show(text, actions),
     undo: () => travel('undo'),
     openStage: (next) => openStage(next),
@@ -514,6 +520,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     subMaps: subMapList.element,
     trail: (label, back) => trail.show(label, 'rules', { steps: [], back }),
     map: mapOver(overlays.marks),
+    plan: () => players.planHost,
+    flowPresence(shown) {
+      flow = shown;
+      overlays.showFor(stage, flow);
+    },
+    keyboardBack: () => panels.focusFirst(stage),
   });
   const objects = createObjectsStage({
     words,
@@ -631,11 +643,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     ruleContent: deps.ruleContent,
     ruleChoices: deps.ruleChoices,
     planMap: mapOver(overlays.planMarks),
+    planTasks: (marks) => overlays.planTasks.show(marks),
     objectMeasure: deps.objects.measure,
     frame: () => frame.element,
     trail: (label, back) => {
       trail.show(label, 'players', { steps: [], back });
     },
+    openFlow: (seat, opener) => rules.openFlowPlan(seat, opener),
     map: {
       arm: (pick) => armed.arm(pick),
       cancel: () => armed.cancel(),
@@ -939,6 +953,17 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   menus.register(scopeSwitch.popover, top.scope);
   menus.register(viewBar.list, viewBar.more);
+  // „Plany komputera”: the plans of the seats the view bar picks, drawn on the Reguły stage.
+  const planSeats = createRulePlans({
+    words,
+    model: deps.model,
+    scope: deps.scope,
+    ownerColour: deps.ownerColour,
+    layer: overlays.rulePlanTasks,
+    frame: frame.element,
+    place: (control) => viewBar.addControl(control),
+  });
+  menus.register(planSeats.list, planSeats.control);
   top.library.addEventListener('click', showLibrary);
 
   function openStage(next: StageId): void {
@@ -955,7 +980,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     const entering = next !== stage;
     stage = next;
     terrain.shown(next === 'terrain');
-    overlays.showFor(next);
+    overlays.showFor(next, flow);
+    planSeats.setShown(next === 'rules');
     frame.setStage(next, panels.stretches(next));
     panels.show(next);
     showProblems();
@@ -996,6 +1022,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     shown: deps.scope.subMap,
     stage: () => stage,
     openStage: (next) => openStage(next),
+    holds: (of) => of === 'players' && stage === 'rules' && flow === 'plan',
     trailBack: links.trailBack,
     showScope: (subMap, notice) => showScope(subMap, notice),
     subMapTitle: (subMap) => scopeSwitch.nameOf(subMap),
@@ -1080,6 +1107,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         keys.openPopover() === undefined,
       picking: () => armed.current() !== null,
       spaceGrabs: () => camera.spaceGrabs(),
+      claims(x, y) {
+        const node = stage === 'rules' ? deps.nodeAt(x, y) : null;
+        return node !== null && rules.placeClicked(node.col, node.row);
+      },
       thingAt: worldReads.thingAt,
       jump: (thing) => links.jumpTo(thing),
     },
@@ -1258,6 +1289,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       stopProblems();
       terrain.dispose();
       stopMarkedLanes();
+      planSeats.dispose();
       rules.dispose();
       texts.dispose();
       objects.dispose();

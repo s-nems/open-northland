@@ -85,6 +85,11 @@ export const planWords = {
   blank:
     'Без плана компьютер ведёт игрока сам. Первое изменение запишет план и установит управление «{mapAi}».',
   unfilledGo: 'Показать первое',
+  map: {
+    soldiers: '{min}-{max}',
+    soldiersFrom: '{min}+',
+    spawn: '+{count}',
+  },
   switches: {
     title: 'Что делает компьютер',
     key: 'Ключ в скрипте: {key}',

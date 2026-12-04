@@ -18,6 +18,7 @@ import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, countText, formatMessage, messages } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
+import { type PlanMark, planMarks } from '../../../marks/plan-marks.js';
 import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
@@ -45,10 +46,14 @@ export interface PlanViewDeps {
   readonly scale: () => number;
   readonly map: GuardedMap;
   readonly marks: RuleMarks;
+  /** Draw what the plan's tasks do on the map; none to clear. */
+  readonly tasks: (marks: readonly PlanMark[]) => void;
   /** Leave the trail `label` in the status bar, whose way back `back` runs here. */
   readonly trail: (label: string, back: { readonly label: string; readonly run: () => void }) => void;
   /** Open tab `tab` of the player's detail and show the plan on it. */
   readonly openTab: (tab: PlanTab) => void;
+  /** Open „Przebieg” on the shown seat's plan, `opener` taking the keyboard back. */
+  readonly openFlow: (opener: HTMLElement) => void;
 }
 
 /** The plan of one computer-run seat, shown on three tabs of its detail. */
@@ -203,6 +208,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   const lists = createPlanLists({
     ctx,
     reading,
+    openFlow: deps.openFlow,
     choices: deps.choices,
     marks: deps.marks,
     scale: deps.scale,
@@ -236,8 +242,15 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   panes.computer.append(blank, switches.element);
   showOriginals();
 
-  /** The places the plan names, drawn on the map with their names. */
+  /** What the plan's tasks do, in the seat's colour, and the places the plan names with their names; a
+   *  place a task outlines is marked by its name alone. */
   function showPlaces(current: ComputerSeat): void {
+    const tasks = planMarks(current, ctx.scope.script, deps.map.ownerColour(current.seat), {
+      map: own.map,
+      vocabulary: words.rules.vocabulary,
+    });
+    deps.tasks(tasks);
+    const outlined = new Set(tasks.flatMap((mark) => (mark.kind === 'area' ? [mark.place] : [])));
     const ids = new Set(
       computerReferences(current).flatMap((reference) =>
         reference.names === 'place' && reference.value !== null ? [reference.value] : [],
@@ -246,10 +259,10 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     const places = ctx.scope.script.places
       .filter((place) => ids.has(place.id))
       .map((place) => ({
-        kind: place.kind,
+        kind: outlined.has(place.id) ? ('point' as const) : place.kind,
         hx: place.hx,
         hy: place.hy,
-        size: place.kind === 'area' ? place.range : place.kind === 'square' ? place.range : 0,
+        size: place.kind === 'point' || outlined.has(place.id) ? 0 : place.range,
         label: place.label ?? placeName(place),
         lit: false,
       }));
@@ -303,6 +316,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       lists.closeAdding();
       links.close();
       deps.marks.showTab({ kind: 'none' });
+      deps.tasks([]);
     },
     dispose() {
       focus.dispose();
@@ -310,6 +324,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       lists.closeAdding();
       links.close();
       deps.marks.showTab({ kind: 'none' });
+      deps.tasks([]);
     },
   };
 }

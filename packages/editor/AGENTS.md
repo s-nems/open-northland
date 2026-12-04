@@ -102,7 +102,8 @@ mirror `src/` under `test/`.
 - `terrain/`: strokes, fills, cell fixes, weather areas, `region/`, `resize/`, blank maps.
 - `objects/`: landscape, herds, shoals, a seat's units, selections, eraser, census.
 - `players/`: seats, relations, starts, offers, room presets, `plan/`, `comparison/`.
-- `rules/`: `script/`, `sentences/`, line catalogue and slots, `recipes/`, `modules/`.
+- `rules/`: `script/`, `sentences/`, line catalogue and slots, `recipes/`, `modules/`, `flow/` (step
+  columns and links of a script's rules).
 - `texts/`: texts per language, briefing pages with their rows, changes and converted view, record
   writes.
 - `assets/`: pictures and recordings.

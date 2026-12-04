@@ -1,0 +1,107 @@
+import type { AiTask, ComputerSeat, ConditionRef, Place } from '@open-northland/map-format';
+
+/** When a task runs: always (a standing order), while a condition holds, or never (`inactive`, or under
+ *  `'never'`). A conditional task whose condition is unfilled names none. */
+export type TaskHold =
+  | { readonly kind: 'standing' }
+  | { readonly kind: 'conditional'; readonly condition: ConditionRef | null }
+  | { readonly kind: 'inactive' };
+
+/** A place a drawing stands on: its id, its node and its reach in hexes, 0 for a point. */
+export interface PlanSpot {
+  readonly place: string;
+  readonly hx: number;
+  readonly hy: number;
+  readonly range: number;
+}
+
+/** The soldiers a task keeps or sends: at least `min` or none, at most `max`, absent no cap. */
+export type SoldierBounds = Readonly<Extract<AiTask, { kind: 'defend' }>['soldiers']>;
+
+/** What one part of a computer plan does on the map, in the plan's order; `task` is the task's index. */
+export type PlanDrawing =
+  | { readonly kind: 'idleArea'; readonly area: PlanSpot }
+  | {
+      readonly kind: 'defend';
+      readonly task: number;
+      readonly hold: TaskHold;
+      readonly area: PlanSpot;
+      readonly soldiers: SoldierBounds;
+    }
+  | {
+      readonly kind: 'attack';
+      readonly task: number;
+      readonly hold: TaskHold;
+      /** Where the band gathers; null while unfilled or deleted. */
+      readonly rally: PlanSpot | null;
+      readonly target: PlanSpot;
+      readonly soldiers: SoldierBounds;
+    }
+  | {
+      readonly kind: 'spawnPeople';
+      readonly task: number;
+      readonly hold: TaskHold;
+      readonly point: PlanSpot;
+      readonly count: number;
+    };
+
+/** When `task` runs. */
+export function holdOf(task: AiTask): TaskHold {
+  const { condition } = task;
+  if ((task.kind !== 'disband' && task.inactive === true) || condition === 'never')
+    return { kind: 'inactive' };
+  return condition === 'always' ? { kind: 'standing' } : { kind: 'conditional', condition };
+}
+
+function spotOf(place: Place): PlanSpot {
+  return { place: place.id, hx: place.hx, hy: place.hy, range: place.kind === 'point' ? 0 : place.range };
+}
+
+/**
+ * What `plan` does on the map with the script's `places`: its idle soldiers' post, then each task that
+ * stands on a place. A task whose place is unfilled or deleted, an attack without its target, and the
+ * tasks that stand on no place (`setStance`, `disband`) draw nothing.
+ */
+export function planDrawings(plan: ComputerSeat, places: readonly Place[]): readonly PlanDrawing[] {
+  const byId = new Map(places.map((place) => [place.id, place]));
+  const spot = (id: Place['id'] | null | undefined): PlanSpot | null => {
+    const place = id === null || id === undefined ? undefined : byId.get(id);
+    return place === undefined ? null : spotOf(place);
+  };
+  const drawings: PlanDrawing[] = [];
+  const post = spot(plan.idleArea);
+  if (post !== null) drawings.push({ kind: 'idleArea', area: post });
+  for (const [task, row] of plan.tasks.entries()) {
+    switch (row.kind) {
+      case 'defend': {
+        const area = spot(row.area);
+        if (area !== null)
+          drawings.push({ kind: 'defend', task, hold: holdOf(row), area, soldiers: row.soldiers });
+        break;
+      }
+      case 'attack': {
+        const target = spot(row.area);
+        if (target !== null)
+          drawings.push({
+            kind: 'attack',
+            task,
+            hold: holdOf(row),
+            rally: spot(row.rally),
+            target,
+            soldiers: row.soldiers,
+          });
+        break;
+      }
+      case 'spawnPeople': {
+        const point = spot(row.point);
+        if (point !== null)
+          drawings.push({ kind: 'spawnPeople', task, hold: holdOf(row), point, count: row.count });
+        break;
+      }
+      case 'setStance':
+      case 'disband':
+        break;
+    }
+  }
+  return drawings;
+}

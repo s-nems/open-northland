@@ -2,7 +2,8 @@ import type { MapScopeModel } from '@open-northland/editor/model';
 import { hasEmptyField, outOfPlay, type Referent, type ScriptIndex } from '@open-northland/editor/rules';
 import type { Rule, RuleId } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { foldPhrase } from '../../../controls/search-words.js';
+import { foldPhrase, phraseAt } from '../../../controls/search-words.js';
+import { shownLabel } from '../../../reading/names.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import {
   type ListQuery,
@@ -27,6 +28,8 @@ export interface RuleMatchingDeps {
 export interface RuleMatching {
   query(search: string, filters: ReadonlySet<RuleFilter>, uses: UseCandidate | null): ListQuery;
   shown(current: ListQuery): ReadonlySet<RuleId>;
+  /** The rules whose name holds the search's phrase, or whose number it is. */
+  named(search: SearchQuery): ReadonlySet<RuleId>;
   /** What a row marks of the search: the phrase, or for a seat its running text, as its lines name it. */
   marked(search: SearchQuery): string;
 }
@@ -71,6 +74,18 @@ export function createRuleMatching(deps: RuleMatchingDeps): RuleMatching {
         scope.script.folders
           .flatMap((folder) => folder.rules)
           .filter((rule, run) => matchesQuery(current, factsOf(rule, run, users, seatUsers)))
+          .map((rule) => rule.id),
+      );
+    },
+    named({ number, phrase }) {
+      return new Set(
+        scope.script.folders
+          .flatMap((folder) => folder.rules)
+          .filter(
+            (rule, run) =>
+              run + 1 === number ||
+              (phrase !== '' && phraseAt(foldPhrase(shownLabel(rule.label) ?? ''), phrase) >= 0),
+          )
           .map((rule) => rule.id),
       );
     },

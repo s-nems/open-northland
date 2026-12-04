@@ -14,6 +14,7 @@ import {
   click,
   FIXTURE_GROUNDS,
   fakeMap,
+  fakePlanGuest,
   NO_EQUIPMENT,
   STORED_NAMES,
   stubRulesLayout,
@@ -88,6 +89,7 @@ export async function openAddons(
   const history = createHistory();
   const toasts: string[] = [];
   const stages: string[] = [];
+  const guest = fakePlanGuest();
   const stage = createRulesStage({
     words,
     model,
@@ -100,6 +102,7 @@ export async function openAddons(
     grounds: FIXTURE_GROUNDS,
     maps,
     frame: () => document.body,
+    mapView: () => document.body,
     scale: () => 1,
     toast: (text) => toasts.push(text),
     undo: () => history.undo(),
@@ -111,6 +114,9 @@ export async function openAddons(
     sounds: testSoundPlayer(),
     subMaps: document.createElement('div'),
     trail: () => ({ leave() {} }),
+    plan: () => guest,
+    flowPresence: () => {},
+    keyboardBack: () => {},
   });
   document.body.append(stage.element);
   const addons = tabs().at(-1);

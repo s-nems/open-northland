@@ -1095,7 +1095,7 @@
   border-radius: 16px;
   font: 700 13px var(--font-body);
 }
-.on-hud .editor-viewbar__more[hidden] {
+.on-hud :is(.editor-viewbar__more, .editor-viewbar__plans)[hidden] {
   display: none;
 }
 /* The list of every layer by name: a row each, pressed in gold as the toggles are. */
@@ -1136,6 +1136,15 @@
 }
 .on-hud .editor-viewbar__name {
   flex: 1;
+}
+/* A seat's row in „Plany komputera”: the colour its plan is drawn in. */
+.on-hud .editor-viewbar__seat {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--editor-plan-seat);
 }
 .on-hud .editor-viewbar__key {
   padding: 0 5px;

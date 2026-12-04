@@ -1,0 +1,85 @@
+/* A window over the editor that leaves the rest working. It lies over the shell's bars, panel, legend
+   and minimap, and under the editor's popovers, toasts, tips and dialogs. Its body fills the size the
+   author gave it; its head drags it and its edges and corners size it. */
+.on-hud .on-window.editor-floating {
+  --editor-floating-edge: 8px;
+  --editor-floating-rim: 7px;
+  --editor-floating-reach: calc(-1 * (var(--editor-floating-rim) + var(--editor-floating-edge)));
+  --editor-floating-corner: calc(3 * var(--editor-floating-edge));
+  z-index: 50;
+  max-width: none;
+}
+.on-hud .editor-floating > .on-window__head {
+  cursor: grab;
+  touch-action: none;
+  gap: 10px;
+}
+.on-hud .editor-floating > .on-window__head:active {
+  cursor: grabbing;
+}
+.on-hud .editor-floating__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+  cursor: auto;
+}
+.on-hud .editor-floating > .on-window__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The edges' strips straddle the window's outer edge, reaching `--editor-floating-edge` past it on
+   either side; past the frame they are cut. They stand in the padding box, so they start outside the
+   rim (`--editor-floating-rim`, the window's border). The corners' squares stand over both strips. */
+.on-hud .editor-floating__edge {
+  position: absolute;
+  z-index: 4;
+  touch-action: none;
+}
+.on-hud :is(.editor-floating__edge--n, .editor-floating__edge--s) {
+  right: calc(var(--editor-floating-reach) + var(--editor-floating-corner));
+  left: calc(var(--editor-floating-reach) + var(--editor-floating-corner));
+  height: calc(2 * var(--editor-floating-edge));
+  cursor: ns-resize;
+}
+.on-hud :is(.editor-floating__edge--e, .editor-floating__edge--w) {
+  top: calc(var(--editor-floating-reach) + var(--editor-floating-corner));
+  bottom: calc(var(--editor-floating-reach) + var(--editor-floating-corner));
+  width: calc(2 * var(--editor-floating-edge));
+  cursor: ew-resize;
+}
+.on-hud :is(.editor-floating__edge--n, .editor-floating__edge--ne, .editor-floating__edge--nw) {
+  top: var(--editor-floating-reach);
+}
+.on-hud :is(.editor-floating__edge--s, .editor-floating__edge--se, .editor-floating__edge--sw) {
+  bottom: var(--editor-floating-reach);
+}
+.on-hud :is(.editor-floating__edge--e, .editor-floating__edge--ne, .editor-floating__edge--se) {
+  right: var(--editor-floating-reach);
+}
+.on-hud :is(.editor-floating__edge--w, .editor-floating__edge--nw, .editor-floating__edge--sw) {
+  left: var(--editor-floating-reach);
+}
+.on-hud
+  :is(
+    .editor-floating__edge--ne,
+    .editor-floating__edge--se,
+    .editor-floating__edge--sw,
+    .editor-floating__edge--nw
+  ) {
+  z-index: 5;
+  width: var(--editor-floating-corner);
+  height: var(--editor-floating-corner);
+}
+.on-hud :is(.editor-floating__edge--ne, .editor-floating__edge--sw) {
+  cursor: nesw-resize;
+}
+.on-hud :is(.editor-floating__edge--se, .editor-floating__edge--nw) {
+  cursor: nwse-resize;
+}

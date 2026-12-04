@@ -147,6 +147,12 @@ export const shell = {
   zoomTip: 'Zoom. Strg + 0 stellt 100% ein',
   viewLabel: 'Ansicht der Karte',
   layersAll: 'Alle Ansichtsebenen',
+  plans: {
+    name: 'Computerpläne',
+    tip: 'Zeigt auf der Karte, was die Computerpläne der gewählten Spieler tun: eine durchgezogene Linie gilt immer, eine gestrichelte unter der Bedingung auf ihrem Schild',
+    title: 'Computerpläne auf der Karte',
+    none: 'Kein Spieler hat einen Computerplan.',
+  },
   layersMore: '+{count}',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name} ({key})\n{tip}',

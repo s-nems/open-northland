@@ -29,12 +29,15 @@ export function lineOf(use: LineUse): ThingLine {
   return { rule: use.rule, list: use.list, index: use.index, skipped: use.skipped };
 }
 
-/** How many rules name `id` in their lines or their goal text, each once. */
-export function rulesNaming(index: ScriptIndex, id: string): number {
+/** The rules that name `id` in their lines or their goal text. */
+export function namingRules(index: ScriptIndex, id: string): ReadonlySet<RuleId> {
   const rules = new Set<RuleId>();
   for (const use of index.usesOf(id)) if (use.where !== 'computer') rules.add(use.rule);
-  return rules.size;
+  return rules;
 }
+
+/** How many rules name `id` in their lines or their goal text, each once. */
+export const rulesNaming = (index: ScriptIndex, id: string): number => namingRules(index, id).size;
 
 /** The seats whose computer plan names `id`, each once, in seat order. */
 export function computerUsers(index: ScriptIndex, id: string): readonly number[] {

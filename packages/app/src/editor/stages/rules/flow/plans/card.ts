@@ -1,0 +1,111 @@
+import type { Seat } from '@open-northland/data';
+import { TASK_KINDS } from '@open-northland/editor/players';
+import { HUB_LINKS, type PlanCard, type PlanRow, type TaskCounts } from '@open-northland/editor/rules';
+import {
+  button,
+  element,
+  setAttribute,
+  setStyleVar,
+  setTip,
+  write,
+} from '../../../../../hud/dom/parts/dom.js';
+import { countText, formatMessage } from '../../../../../i18n/index.js';
+import type { CardSource } from '../card.js';
+import type { PlanPlace } from './band.js';
+
+/** What a plan card reads beyond the plan itself. */
+export interface PlanCardSource extends Pick<CardSource, 'words' | 'tag' | 'seatChip'> {
+  /** „gracz 2 (czerwony)” */
+  seatText(seat: Seat): string;
+  /** The condition of `row` of `seat`'s plan, as the Players stage phrases it. */
+  condition(seat: Seat, row: PlanRow): string;
+}
+
+/** „18 × obrona, 2 × posiłki” */
+export function tasksText(source: Pick<PlanCardSource, 'words'>, counts: TaskCounts): string {
+  const { plans } = source.words.flow;
+  return TASK_KINDS.flatMap((kind) => {
+    const count = counts[kind];
+    return count === undefined ? [] : [formatMessage(plans.task, { count, task: plans.tasks[kind] })];
+  }).join(source.words.vocabulary.values.list);
+}
+
+function seatDot(source: PlanCardSource, seat: Seat): HTMLElement {
+  const dot = element('i', 'editor-flow__seat');
+  const colours = source.seatChip(seat);
+  if (colours !== undefined) setStyleVar(dot, '--editor-seat', colours.fill);
+  return dot;
+}
+
+/** A plan card at `place`: at the full level its seat, its standing tasks and its rows, those past
+ *  `place.listed` behind the fold, which `unfolded` opens; at the compact level its seat and its count of
+ *  rows on one line. Its root carries `data-plan`, each row `data-condition`. */
+export function planCardView(
+  source: PlanCardSource,
+  card: PlanCard,
+  place: PlanPlace,
+  compact: boolean,
+  unfolded: boolean,
+): HTMLElement {
+  const { plans } = source.words.flow;
+  const root = compact
+    ? button('editor-flow__plan editor-flow__plan--compact')
+    : element('div', 'editor-flow__plan');
+  root.dataset.plan = String(card.seat);
+  const colours = source.seatChip(card.seat);
+  if (colours !== undefined) setStyleVar(root, '--editor-seat', colours.fill);
+  root.style.left = `${place.rect.x}px`;
+  root.style.top = `${place.rect.y}px`;
+  root.style.width = `${place.rect.w}px`;
+  root.style.height = `${place.rect.h}px`;
+  const name = element('b', 'editor-flow__plan-name');
+  write(name, source.seatText(card.seat));
+
+  if (compact) {
+    const count = element('span', 'editor-flow__plan-count');
+    write(count, String(card.rows.length));
+    root.append(seatDot(source, card.seat), name, count);
+    setTip(root, `${source.seatText(card.seat)}\n${countText(plans.rows, card.rows.length, source.tag)}`);
+    return root;
+  }
+
+  const head = button('editor-flow__plan-line editor-flow__plan-head');
+  head.append(seatDot(source, card.seat), name);
+  setTip(head, plans.open);
+  root.append(head);
+  if (place.standing) {
+    const standing = element('span', 'editor-flow__plan-line editor-flow__plan-standing');
+    write(standing, formatMessage(plans.standing, { tasks: tasksText(source, card.standing) }));
+    root.append(standing);
+  }
+  for (const row of card.rows.slice(0, place.listed)) {
+    const line = button('editor-flow__plan-line editor-flow__plan-row');
+    line.dataset.condition = row.ref;
+    const when = element('span', 'editor-flow__plan-when');
+    const sentence = source.condition(card.seat, row);
+    write(when, sentence);
+    const tasks = element('span', 'editor-flow__plan-tasks');
+    const counts = tasksText(source, row.tasks);
+    write(tasks, counts);
+    line.append(tasks, when);
+    setTip(line, `${counts}\n${sentence}`);
+    if (row.raisedBy.length > HUB_LINKS) {
+      const hub = element('span', 'editor-flow__hub');
+      hub.dataset.kind = 'plan';
+      write(hub, String(row.raisedBy.length));
+      setTip(hub, countText(plans.raisers, row.raisedBy.length, source.tag));
+      line.append(hub);
+    }
+    root.append(line);
+  }
+  if (place.folds) {
+    const fold = button('editor-flow__plan-line editor-flow__plan-fold');
+    const hidden = card.rows.length - place.listed;
+    // Open, the fold folds the rows back: a sign, which needs no words.
+    write(fold, unfolded ? '−' : formatMessage(plans.more, { count: hidden }));
+    setAttribute(fold, 'aria-expanded', String(unfolded));
+    if (!unfolded) setTip(fold, plans.moreTip);
+    root.append(fold);
+  }
+  return root;
+}

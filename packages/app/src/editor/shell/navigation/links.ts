@@ -101,7 +101,8 @@ export function createStageLinks(deps: StageLinksDeps): StageLinks {
       },
       openPlan(use, back) {
         openStage('players');
-        stages().players.openPlan(use.seat, use.path);
+        // An empty path opens the plan at its start.
+        stages().players.openPlan(use.seat, use.path.length === 0 ? undefined : use.path);
         trailBack('rules', words.players.plan.trail, back);
       },
       openText(text, trail, back) {

@@ -122,6 +122,23 @@ describe('the view bar', () => {
     ]);
   });
 
+  it('walks an added control while it shows, and hands the tab stop on when it hides', async () => {
+    focusArrivesBy('keyboard');
+    const { bar, toggles, strip, wheel } = await viewBar();
+    const added = document.createElement('button');
+    const show = bar.addControl(added);
+    layOut(strip, toggles, toggles.length * TOGGLE_PX);
+    toggles.at(-1)?.focus();
+    expect(pressOnFocus('ArrowRight')).toBe(true);
+    expect(document.activeElement).toBe(added);
+    expect(added.tabIndex).toBe(0);
+    show(false);
+    expect([added.tabIndex, toggles[0]?.tabIndex]).toEqual([-1, 0]);
+    toggles.at(-1)?.focus();
+    expect(pressOnFocus('ArrowRight')).toBe(true);
+    expect(document.activeElement).toBe(wheel);
+  });
+
   it('leaves no toggle in the tab order once the strip has no room at all', async () => {
     const { bar, toggles, strip } = await viewBar();
     layOut(strip, toggles, 0);

@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data';
+import type { Seat, SubMapId } from '@open-northland/data';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
 import { groundTable, type Rule, type ScriptDocument } from '@open-northland/map-format';
@@ -13,6 +13,8 @@ import type { GameSoundPlayer } from '../../../src/editor/shell/game-sound.js';
 import type { BannerPick } from '../../../src/editor/shell/map/armed.js';
 import type { MapPlace } from '../../../src/editor/shell/map/show-on-map.js';
 import type { EquipmentContent } from '../../../src/editor/stages/objects/owned/equipment.js';
+import type { PlanGuest } from '../../../src/editor/stages/rules/flow/editing/form-pane.js';
+import type { FlowPresence } from '../../../src/editor/stages/rules/flow/window.js';
 import { createRulesStage, type RulesStage } from '../../../src/editor/stages/rules/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { stubClothing } from './clothing.js';
@@ -133,6 +135,7 @@ export function fakeMap(): FakeMap {
     preview: (mark) => {
       previewed = mark;
     },
+    previewPlan: () => undefined,
     reveal: (hx, hy) => {
       revealed.push([hx, hy]);
     },
@@ -201,17 +204,43 @@ export interface OpenedStage {
     readonly back: { readonly label: string; readonly run: () => void };
     left: boolean;
   }[];
+  /** What „Przebieg” told the map's layers it shows, in order. */
+  readonly presences: FlowPresence[];
+}
+
+/** A stand-in for the Gracze stage's plan editor: its element at home in a box of its own, and each seat
+ *  and path it was asked to show. */
+export interface FakePlanGuest extends PlanGuest {
+  readonly homeBox: HTMLElement;
+  readonly shows: { readonly seat: Seat; readonly path: readonly (string | number)[] | null }[];
+}
+
+export function fakePlanGuest(): FakePlanGuest {
+  const homeBox = document.createElement('div');
+  const element = document.createElement('div');
+  element.className = 'test-plan-guest';
+  homeBox.append(element);
+  const shows: FakePlanGuest['shows'] = [];
+  return {
+    element,
+    homeBox,
+    shows,
+    home: () => homeBox.append(element),
+    show: (seat, path) => shows.push({ seat, path }),
+    popover: () => false,
+  };
 }
 
 /** The Rules stage in Polish over the fixture's rules script, folder „Start” r1 to r3 and folder
  *  „Koniec” r4, r5, or over `script`, offering `choices` from the content and equipping people with
  *  `equipment`; on the fixture's sub-map `subMap`, whose script has one folder without rules, where one
- *  is given. */
+ *  is given; „Przebieg” holds `guest` as the plan editor. */
 export async function openRulesStage(
   script: ScriptDocument = rulesScript(),
   choices: ContentChoices = NO_CHOICES,
   subMap: SubMapId | null = null,
   equipment: EquipmentContent = NO_EQUIPMENT,
+  guest: PlanGuest = fakePlanGuest(),
 ): Promise<OpenedStage> {
   const words = await loadEditorMessages('pol');
   const { model } = openWithScript(script);
@@ -222,6 +251,7 @@ export async function openRulesStage(
   const map = fakeMap();
   const sounds = testSoundPlayer(choices.sounds);
   const trails: OpenedStage['trails'] = [];
+  const presences: FlowPresence[] = [];
   const stage = createRulesStage({
     words,
     model,
@@ -234,6 +264,7 @@ export async function openRulesStage(
     grounds: FIXTURE_GROUNDS,
     maps: [],
     frame: () => document.body,
+    mapView: () => document.body,
     scale: () => 1,
     toast: (text) => toasts.push(text),
     undo: () => history.undo(),
@@ -259,10 +290,13 @@ export async function openRulesStage(
         },
       };
     },
+    plan: () => guest,
+    flowPresence: (shown) => presences.push(shown),
+    keyboardBack: () => {},
   });
   document.body.append(stage.element);
   stage.showProblems([]);
-  return { words, model, history, stage, toasts, opens, travels, map, sounds, trails };
+  return { words, model, history, stage, toasts, opens, travels, map, sounds, trails, presences };
 }
 
 export const ruleRows = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-rules__row')];
@@ -315,6 +349,12 @@ export function pickChoice(key: string, label: string, root: ParentNode = docume
 }
 export const click = (node: Element, keys: MouseEventInit = {}) =>
   node.dispatchEvent(new MouseEvent('click', { bubbles: true, ...keys }));
+/** Move the pointer over `node` of the open flow, which lights nothing under a pointer that has not moved
+ *  since the window opened. */
+export function movePointer(node: Element): void {
+  for (const clientX of [1, 2])
+    node.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX }));
+}
 export const key = (target: Element, init: KeyboardEventInit) =>
   target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
 /** Type `text` into the rule list's search. */

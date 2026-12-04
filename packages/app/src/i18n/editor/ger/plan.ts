@@ -85,6 +85,11 @@ export const planWords = {
   blank:
     'Ohne Plan steuert der Computer den Spieler auf eigene Faust. Die erste Änderung schreibt den Plan und stellt die Steuerung „{mapAi}“ ein.',
   unfilledGo: 'Das erste zeigen',
+  map: {
+    soldiers: '{min}-{max}',
+    soldiersFrom: '{min}+',
+    spawn: '+{count}',
+  },
   switches: {
     title: 'Was der Computer tut',
     key: 'Schlüssel im Skript: {key}',

@@ -5,6 +5,7 @@ import {
   goalSentence,
   type NamingLine,
   type RuleKinds,
+  type RuleSituation,
   resultSentence,
   ruleKinds,
   ruleSentence,
@@ -116,6 +117,8 @@ export interface RuleReading {
   /** The text the player reads of `rule` in the mission objectives; empty for none. */
   goal(rule: Rule): string;
   row(id: RuleId, marks: RowMarks): RuleRowView;
+  /** What `rule` waits for and its first action, as a row without a name shows it. */
+  short(rule: Rule): ShortForm;
   /** „#12 „Fala 2””, or „#12” for a rule without a name. */
   title(id: RuleId): string;
   /** A line of another rule with its rule's title: „#7 „Fala 1”: włącz regułę „Fala 2””. */
@@ -192,6 +195,9 @@ export function ruleReading(
           : null;
     return sentence === null ? null : sentenceText(sentence, GAP);
   };
+  const shortIn = (rule: Rule, situation: RuleSituation): ShortForm =>
+    shortForm(rule, situation, ruleSentence(rule, situation, brief), brief, GAP, tag);
+  const short = (rule: Rule): ShortForm => shortIn(rule, index.situation(rule.id));
   const title = (id: RuleId): string => {
     const found = index.rule(id);
     if (found === undefined) return id;
@@ -216,10 +222,7 @@ export function ruleReading(
       return {
         number: run + 1,
         label: shownLabel(rule.label),
-        short:
-          rule.label === undefined
-            ? shortForm(rule, situation, ruleSentence(rule, situation, brief), brief, GAP, tag)
-            : null,
+        short: rule.label === undefined ? shortIn(rule, situation) : null,
         sentence: text.plain,
         divider: divider === undefined ? null : shownMapText(divider),
         kinds: ruleKinds(rule),
@@ -232,6 +235,7 @@ export function ruleReading(
         ...marks,
       };
     },
+    short,
     title,
     namingLine(line) {
       const text = lineText(line);

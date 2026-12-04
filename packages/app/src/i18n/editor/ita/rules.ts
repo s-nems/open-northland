@@ -2,6 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
+import { flow } from './flow.js';
 import { groups } from './groups.js';
 import { negated } from './negated.js';
 import { places } from './places.js';
@@ -38,6 +39,9 @@ export const rules = {
     pause: 'intervallo tra le ripetizioni',
     newCondition: 'nuova condizione',
     newAction: 'nuova azione',
+    newLink: 'nuovo collegamento',
+    deleteLink: 'eliminazione di un collegamento',
+    moveLink: 'spostamento di un collegamento',
     changeCondition: 'modifica di una condizione',
     changeAction: "modifica di un'azione",
     deleteCondition: 'eliminazione di una condizione',
@@ -1227,4 +1231,5 @@ export const rules = {
   places,
   groups,
   recipes,
+  flow,
 } as const satisfies EditorMessages['rules'];

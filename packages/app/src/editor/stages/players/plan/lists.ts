@@ -22,7 +22,7 @@ import {
 import { GAP, planConditionSentence, planTaskSentence, sentenceText } from '@open-northland/editor/rules';
 import { type ComputerSeat, conditionRef, type ScriptDocument } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import { createNote, noteLine } from '../../../controls/note.js';
@@ -56,7 +56,7 @@ const ROW_STEPS: Readonly<Record<LineList, Readonly<Record<RowEdit, PlanStep>>>>
 };
 
 export interface PlanListsDeps
-  extends Pick<PlanViewDeps, 'ctx' | 'reading' | 'choices' | 'marks' | 'scale'>,
+  extends Pick<PlanViewDeps, 'ctx' | 'reading' | 'choices' | 'marks' | 'scale' | 'openFlow'>,
     Pick<PlanSlotDeps, 'commit' | 'area'> {
   readonly shown: ShownPlan;
   readonly slots: PlanSlots;
@@ -271,15 +271,21 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
     );
     focus.line(list, at, true);
   }
-  /** Under a list, where its next line goes: what the list refused, and the button that adds a line, as
-   *  „Dodaj gracza” adds a player, which stays in view while the list runs past the column. */
+  /** Under a list, where its next line goes: what the list refused, the button that adds a line, as
+   *  „Dodaj gracza” adds a player, and „Przebieg”, which stay in view while the list runs past the column. */
   const addRow = (list: LineList, text: string): HTMLElement => {
     const row = element('div', 'editor-plan__add');
     const control = button('on-button on-button--primary', GLYPH.plus);
     control.append(text);
     control.dataset.focus = ADD_KEYS[list];
     control.addEventListener('click', () => openAdding(list));
-    row.append(notes[list].element, control);
+    const flow = button('on-button editor-plan__flow');
+    write(flow, words.rules.flow.open);
+    setTip(flow, words.rules.flow.openTip);
+    flow.addEventListener('click', () => deps.openFlow(flow));
+    const buttons = element('div', 'editor-plan__buttons');
+    buttons.append(control, flow);
+    row.append(notes[list].element, buttons);
     return row;
   };
   /** The one line an author needs about a list, over it. */

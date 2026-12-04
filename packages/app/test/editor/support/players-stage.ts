@@ -162,6 +162,9 @@ export interface Opened {
 export interface StageOptions {
   readonly terrain?: DecodedTerrain;
   readonly objectMeasure?: ObjectMeasure;
+  /** Another stage's map and history, which the stage edits in place of the fixture's. */
+  readonly on?: { readonly model: MapModel; readonly history: History };
+  readonly openFlow?: (seat: number, opener: HTMLElement) => void;
 }
 
 export async function openPlayersStage(
@@ -173,12 +176,14 @@ export async function openPlayersStage(
   const { map } = openedFixture();
   const terrain = options.terrain ?? map.main.terrain;
   const editor = { ...editorDocument(), kind };
-  const model = openMapModel({
-    ...map,
-    editor,
-    main: { ...map.main, terrain, script: playersScript(fields) },
-  });
-  const history = createHistory();
+  const model =
+    options.on?.model ??
+    openMapModel({
+      ...map,
+      editor,
+      main: { ...map.main, terrain, script: playersScript(fields) },
+    });
+  const history = options.on?.history ?? createHistory();
   const toasts: { text: string; action: string | undefined }[] = [];
   const unfilledOpened = { count: 0 };
   const unitsOpened: UnitId[] = [];
@@ -240,9 +245,11 @@ export async function openPlayersStage(
     ruleContent: STORED_NAMES,
     ruleChoices: NO_CHOICES,
     planMap,
+    planTasks: () => {},
     objectMeasure: options.objectMeasure ?? (() => undefined),
     frame: () => document.body,
     trail: (label, back) => trails.push({ label, back }),
+    openFlow: options.openFlow ?? (() => {}),
   });
   document.body.append(stage.element);
   return {

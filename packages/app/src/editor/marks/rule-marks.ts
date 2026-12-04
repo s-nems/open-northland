@@ -1,4 +1,4 @@
-import { type MapNode, NAMED_SEAT_PLAYER } from '@open-northland/data';
+import { hexDistanceBetween, type MapNode, NAMED_SEAT_PLAYER } from '@open-northland/data';
 import { groupMembers, placeSize, type ScriptIndex, usedThings } from '@open-northland/editor/rules';
 import {
   type Group,
@@ -18,6 +18,7 @@ import type { BannerPick, MapPick } from '../shell/map/armed.js';
 import { type MapPlace, nodePlace, placeAround, type ShowPlace } from '../shell/map/show-on-map.js';
 import { areaRuns, runsBox, squareRuns } from './coverage.js';
 import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from './layer.js';
+import type { PlanMark } from './plan-marks.js';
 
 /** A point of a form and its name, as the map draws it while the form shows. */
 export interface FormPoint {
@@ -31,6 +32,8 @@ export interface RulesMap {
   show(marks: MapMarks): void;
   /** Draw `mark`, a place picked or typed now, apart from the others; null for none. */
   preview(mark: PlaceMark | null): void;
+  /** Draw `marks`, a plan's the author rests on elsewhere, in place of the plans picked; null for none. */
+  previewPlan(marks: readonly PlanMark[] | null): void;
   /** Bring node `(hx, hy)` into view where the map does not show it. */
   reveal(hx: number, hy: number): void;
   /** Bring the nodes of `box` wholly into view where the map does not show them, zooming out as far as
@@ -93,6 +96,7 @@ export function guardPicks(
   return {
     show: (marks) => map.show(marks),
     preview: (mark) => map.preview(mark),
+    previewPlan: (marks) => map.previewPlan(marks),
     reveal: (hx, hy) => map.reveal(hx, hy),
     fit: (box) => map.fit(box),
     shows: (box) => map.shows(box),
@@ -196,6 +200,10 @@ export function markPlace(spot: Spot, nodes: NodeGrid): MapPlace {
 
 export const mapPlaceOf = (place: Place, nodes: NodeGrid): MapPlace => markPlace(spotOf(place), nodes);
 
+/** How far from a place's centre, in hexes, a click on the map still lands on its mark, an editor
+ *  design value: its diamond covers about one node either way. */
+const MARK_REACH_HEXES = 1;
+
 /** The unit kinds a dot marks round; the others are squares. */
 const ROUND_KINDS: ReadonlySet<string> = new Set(['person', 'animal']);
 
@@ -230,6 +238,11 @@ export interface RuleMarksDeps {
 export interface RuleMarks {
   /** Show the places and groups of rule `id`, none for null. */
   showRule(id: RuleId | null): void;
+  /** Show rule `id`'s places and groups lit in place of what shows, while the author rests on it
+   *  elsewhere; null shows what showed before. */
+  hoverRule(id: RuleId | null): void;
+  /** The place whose mark, drawn now, stands at node `(hx, hy)`; null for none. */
+  placeAt(hx: number, hy: number): Place | null;
   /** Bring the first place or placed member rule `id` names into view, unless the view shows one of
    *  them already. */
   frameRule(id: RuleId): void;
@@ -270,6 +283,9 @@ export function membersByGroup(): (units: ScriptDocument['units']) => ReadonlyMa
  */
 export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   let rule: RuleId | null = null;
+  let hovered: RuleId | null = null;
+  /** The places with their own mark drawn now. */
+  let drawnPlaces: readonly Place[] = [];
   let lit: string | null = null;
   /** The group the author rests on in a list, lit over `lit`. */
   let peeked: string | null = null;
@@ -349,21 +365,31 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   };
 
   const draw = (): void => {
-    const from = [rule, deps.script(), peeked ?? lit, tabSource(tab)];
+    const hovering = hovered !== null && deps.index.rule(hovered) !== undefined ? hovered : null;
+    const from = [rule, deps.script(), peeked ?? lit, tabSource(tab), hovering];
     if (from.every((each, at) => each === drawnFrom[at])) return;
     drawnFrom = from;
-    if (tab !== null) {
+    if (tab !== null && hovering === null) {
+      drawnPlaces = tab.kind === 'place' ? [tab.place] : [];
       deps.map.show(tabMarks(tab));
       return;
     }
+    const shownRule = hovering ?? rule;
     const places: PlaceMark[] = [];
+    const named: Place[] = [];
     const groups: Group[] = [];
     const things =
-      rule === null || deps.index.rule(rule) === undefined ? [] : usedThings(deps.index, deps.names, rule);
+      shownRule === null || deps.index.rule(shownRule) === undefined
+        ? []
+        : usedThings(deps.index, deps.names, shownRule);
     for (const thing of things) {
-      if (thing.kind === 'place') places.push(placeMark(thing.place, placeLabel(thing.place), false));
-      else groups.push(thing.group);
+      if (thing.kind === 'group') groups.push(thing.group);
+      else {
+        places.push(placeMark(thing.place, placeLabel(thing.place), hovering !== null));
+        named.push(thing.place);
+      }
     }
+    drawnPlaces = named;
     const lighting = peeked ?? lit;
     const litGroup = lighting === null ? undefined : deps.names.group(lighting);
     if (litGroup !== undefined && !groups.includes(litGroup)) groups.push(litGroup);
@@ -375,6 +401,19 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     showRule(id) {
       rule = id;
       draw();
+    },
+    hoverRule(id) {
+      hovered = id;
+      draw();
+    },
+    placeAt(hx, hy) {
+      let nearest: { readonly place: Place; readonly hexes: number } | null = null;
+      for (const place of drawnPlaces) {
+        const hexes = hexDistanceBetween(place.hx, place.hy, hx, hy);
+        if (hexes <= MARK_REACH_HEXES && (nearest === null || hexes < nearest.hexes))
+          nearest = { place, hexes };
+      }
+      return nearest?.place ?? null;
     },
     frameRule(id) {
       if (deps.index.rule(id) === undefined) return;

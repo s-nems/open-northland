@@ -3,6 +3,7 @@ import type { Rule } from '@open-northland/map-format';
 import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
+import { flow } from './flow.js';
 import { groups } from './groups.js';
 import { negated } from './negated.js';
 import { places } from './places.js';
@@ -38,6 +39,9 @@ export const rules = {
     pause: 'pause between repeats',
     newCondition: 'new condition',
     newAction: 'new action',
+    newLink: 'new link',
+    deleteLink: 'deleting a link',
+    moveLink: 'moving a link',
     changeCondition: 'changing a condition',
     changeAction: 'changing an action',
     deleteCondition: 'deleting a condition',
@@ -1204,4 +1208,5 @@ export const rules = {
   places,
   groups,
   recipes,
+  flow,
 } as const;

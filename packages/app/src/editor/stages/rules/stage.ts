@@ -1,3 +1,4 @@
+import type { Seat } from '@open-northland/data';
 import type { ProblemRow } from '@open-northland/editor/check';
 import { createStepWatch, type History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, type StageId, touchesScope } from '@open-northland/editor/model';
@@ -7,10 +8,14 @@ import {
   commitScriptAndTextsEdit,
   commitScriptEdit,
   declaresVerdict,
+  GAP,
   labelTaken,
+  namingRules,
   outOfPlay,
   type PlanUse,
+  planFlow,
   readEnding,
+  ruleFlow,
   type ScriptEdit,
   scriptIndex,
   type TextScriptEdit,
@@ -18,6 +23,7 @@ import {
 } from '@open-northland/editor/rules';
 import {
   type GroundTable,
+  idNumber,
   type PageId,
   type Rule,
   RuleId,
@@ -30,6 +36,7 @@ import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import { createTabRow } from '../../controls/tab-row.js';
 import type { ToastActions } from '../../controls/toast.js';
+import { planMarks } from '../../marks/plan-marks.js';
 import {
   createRuleMarks,
   type FormPoint,
@@ -40,6 +47,8 @@ import {
 import type { ContentChoices } from '../../reading/choices.js';
 import type { ContentNames } from '../../reading/content-names.js';
 import type { MapChoice } from '../../reading/map-choices.js';
+import { shownLabel } from '../../reading/names.js';
+import { conditionReading } from '../../reading/plan-names.js';
 import { ruleReading } from '../../reading/reading.js';
 import { placeWhere } from '../../rule-lines/entries.js';
 import type { LineList } from '../../rule-lines/lines.js';
@@ -48,10 +57,14 @@ import { RULES_LIST_MIN_PX, RULES_OPENED_MIN_PX } from '../../shell/frame/layout
 import { noteCard } from '../../shell/frame/panels.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import { nodePlace } from '../../shell/map/show-on-map.js';
+import { shownMapText } from '../../shell/map-text.js';
 import type { Clothing } from '../../units/clothing.js';
 import type { EquipmentContent } from '../objects/owned/equipment.js';
 import { type Addon, createAddonsTab } from './addons/tab.js';
 import { createEndingLine } from './ending/line.js';
+import type { PlanGuest } from './flow/editing/form-pane.js';
+import { createRuleFlowView } from './flow/view.js';
+import { createFlowWindow, type FlowPresence } from './flow/window.js';
 import { createListPanel } from './list/panel.js';
 import type { RuleFilter } from './list/query.js';
 import { createRuleSelection } from './list/selection.js';
@@ -83,6 +96,8 @@ export interface RulesStageDeps {
   readonly maps: readonly MapChoice[];
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
+  /** The part of the frame where the map shows. */
+  readonly mapView: () => HTMLElement;
   /** A passing note at the bottom of the window, with the actions it carries. */
   readonly toast: (text: string, actions?: ToastActions) => void;
   /** Undo the last step of the history, as a toast's „Cofnij” does. */
@@ -106,6 +121,12 @@ export interface RulesStageDeps {
   readonly sounds: GameSoundPlayer;
   /** The „Mapy podrzędne” list, which stands under the add-ons. */
   readonly subMaps: HTMLElement;
+  /** The Gracze stage's plan editor, which „Przebieg” holds in its pane to edit a plan there. */
+  readonly plan: () => PlanGuest;
+  /** What „Przebieg” shows now, which the map's layers follow. */
+  readonly flowPresence: (shown: FlowPresence) => void;
+  /** Hand the keyboard to the open stage's panel. */
+  readonly keyboardBack: () => void;
   /** Leave the trail `label` in the status bar, whose way back `back` runs inside this stage; what it
    *  gives takes the trail away. */
   readonly trail: (
@@ -143,8 +164,14 @@ export interface RulesStage {
   openedRule(): RuleId | null;
   /** Open add-on `addon` in „Mechaniki”, the keyboard in its form. */
   openAddon(addon: Addon): void;
+  /** A click on the map at node `(hx, hy)`: while „Przebieg” is open, a place's mark there narrows it to
+   *  the rules that name the place; whether the click landed on one. */
+  placeClicked(hx: number, hy: number): boolean;
   /** The stage's popover or dialog that is open, which takes the keys. */
   openPopover(): { close(): void } | undefined;
+  /** Open „Przebieg” on `seat`'s plan card, its plan in the pane; its closing gives the keyboard to
+   *  `opener`. */
+  openFlowPlan(seat: Seat, opener: HTMLElement): void;
   /** The author opened Reguły: a match ending that waited for players is written now. */
   opened(): void;
   /** Another stage opened: no sound plays on out of view. */
@@ -284,7 +311,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     index,
     map,
     marks,
-    area: () => right,
+    area: () => flowWindow.formArea() ?? right,
     sounds: deps.sounds,
     nothingOpen,
     equipment: deps.equipment,
@@ -427,6 +454,89 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     },
     changed: render,
   });
+  const planMarkWords = { map: words.players.plan.map, vocabulary: words.rules.vocabulary };
+  const stageKey = (event: KeyboardEvent): void => {
+    if (tab === 'rules') listPanel.stageKey(event);
+  };
+  /** The problem rows last read, which the flow's cards count as the list does. */
+  let problemRows: readonly ProblemRow[] = [];
+  const flowWindow = createFlowWindow({
+    words: words.rules.flow,
+    listWords: words.rules.list,
+    tag: bcp47Tag(),
+    frame: deps.frame,
+    mapView: deps.mapView,
+    button: listPanel.flowButton,
+    matches: (search) => listPanel.matches(search),
+    named: (search) => listPanel.named(search),
+    listShown: () => listPanel.listShown(),
+    title: (id) => reading.title(id),
+    place(id) {
+      const place = reading.names.place(id);
+      if (place === undefined) return null;
+      const name = shownLabel(place.label) ?? placeWhere(place, { reading, words: words.rules });
+      return { rules: namingRules(index, id), name };
+    },
+    view: createRuleFlowView({
+      words: words.rules,
+      tag: bcp47Tag(),
+      seatChip: (seat) => reading.names.seatChip(seat),
+      seatText: (seat) => reading.names.seatText(seat),
+      condition(seat, row) {
+        const plan = script().computer.find((each) => each.seat === seat);
+        return plan === undefined ? GAP : (conditionReading(script(), plan, row.ref, reading.context) ?? GAP);
+      },
+      title: (id) => reading.title(id),
+      tribute(id) {
+        const tribute = script().tributes.find((each) => each.id === id);
+        const slot = String(idNumber(id));
+        const name =
+          tribute?.label === undefined
+            ? formatMessage(words.rules.slots.slot, { slot })
+            : formatMessage(words.rules.vocabulary.values.quoted, { text: shownMapText(tribute.label) });
+        return { slot, name };
+      },
+      row: (id) => listPanel.facts(id),
+      short(id) {
+        const found = index.rule(id);
+        if (found === undefined) throw new Error(`rules: the flow shows a rule ${id} the script lacks`);
+        return reading.short(found.rule);
+      },
+      open(id) {
+        tab = 'rules';
+        listPanel.select(id);
+        // A rule chosen again brings its places back into view too.
+        marks.frameRule(id);
+      },
+      focusName: () => opened.focusName(),
+      hovered(target) {
+        marks.hoverRule(target?.kind === 'rule' ? target.rule : null);
+        const plan =
+          target?.kind === 'plan' ? script().computer.find((each) => each.seat === target.seat) : undefined;
+        map.previewPlan(
+          target?.kind !== 'plan' || plan === undefined
+            ? null
+            : planMarks(plan, script(), map.ownerColour(plan.seat), planMarkWords, target.ref ?? undefined),
+        );
+      },
+      edits: { index, script, commit, refused: () => deps.toast(words.shell.noFreeId) },
+    }),
+    read: () => ({
+      flow: ruleFlow(script(), index),
+      plans: planFlow(script(), index),
+      // A card's short form names texts, briefing pages and sub-maps too.
+      reads: [script(), scope.texts, scope.briefing, model.meta, problemRows],
+    }),
+    open: () => selection.open(),
+    form: {
+      guest: { element: opened.element, home: () => right.prepend(opened.element) },
+      popover: () => openPopover() !== undefined,
+    },
+    plan: deps.plan,
+    presence: deps.flowPresence,
+    keyboardBack: deps.keyboardBack,
+    stageKey,
+  });
   left.append(
     ending?.element ?? endingNote,
     tabs.element,
@@ -515,6 +625,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     scrolledFor = selected;
     if (lost) listPanel.focus();
     keepFocus(() => (selected !== null && tab === 'rules' ? opened.focusName() : listPanel.focus()));
+    flowWindow.update();
   }
   function drawTabs(): void {
     // Back on the rule the trail leads to, however the author came, the trail has said its part.
@@ -564,9 +675,42 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     recipesClosed = true;
     render();
   }
-  root.addEventListener('keydown', (event) => {
-    if (tab === 'rules') listPanel.stageKey(event);
-  });
+  root.addEventListener('keydown', stageKey);
+  function travelled(): void {
+    const before = steps.before();
+    const picks = listPanel.picksOf(before.script, script());
+    if (picks !== null && tab === 'rules') {
+      listPanel.pickAgain(picks);
+      return;
+    }
+    const changed = changedByStep(before, scope, index, (text) => writtenFrom.get(text), selection.open());
+    // The tab open answers first, so a step it changed lands where the author is.
+    const order = [...things.all].sort(([a], [b]) => Number(b === tab) - Number(a === tab));
+    for (const [own, thingTab] of order)
+      if (thingTab.travelled(before.script, script(), tab === own, changed?.id ?? null)) return;
+    if (tab !== 'rules') return;
+    const folder = changed === null ? changedFolder(before.script, script()) : null;
+    if (folder !== null) {
+      listPanel.focusFolder(folder);
+      return;
+    }
+    if (changed === null || index.rule(changed.id) === undefined) return;
+    if (selection.open() !== changed.id) listPanel.select(changed.id);
+    const { focus } = changed;
+    if (focus === null) opened.focusName();
+    else if (typeof focus === 'string') opened.focusControl(focus);
+    else opened.focusLine(focus.list, focus.at, focus.field);
+  }
+  function openPopover(): { close(): void } | undefined {
+    if (dialog !== null) return dialog;
+    for (const [, thingTab] of things.all) {
+      const open = thingTab.dialog();
+      if (open !== null) return open;
+    }
+    const picker = opened.picker();
+    if (picker !== null) return picker;
+    return listPanel.popover();
+  }
 
   // The list follows the main map's documents in place, an undo or redo of another stage's step
   // included: the script, and the texts, briefing and meta document its sentences read.
@@ -583,6 +727,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     head: opened.head,
     openedRule: () => (tab === 'rules' ? selection.open() : null),
     showProblems(rows) {
+      problemRows = rows;
       listPanel.warn(rows);
       opened.showProblems(rows);
       render();
@@ -612,50 +757,26 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     },
     showUnfilled: () => showFiltered('unfilled'),
     openRecipe: (recipe) => showRecipes(recipe),
-    travelled() {
-      const before = steps.before();
-      const picks = listPanel.picksOf(before.script, script());
-      if (picks !== null && tab === 'rules') {
-        listPanel.pickAgain(picks);
-        return;
-      }
-      const changed = changedByStep(before, scope, index, (text) => writtenFrom.get(text), selection.open());
-      // The tab open answers first, so a step it changed lands where the author is.
-      const order = [...things.all].sort(([a], [b]) => Number(b === tab) - Number(a === tab));
-      for (const [own, thingTab] of order)
-        if (thingTab.travelled(before.script, script(), tab === own, changed?.id ?? null)) return;
-      if (tab !== 'rules') return;
-      const folder = changed === null ? changedFolder(before.script, script()) : null;
-      if (folder !== null) {
-        listPanel.focusFolder(folder);
-        return;
-      }
-      if (changed === null || index.rule(changed.id) === undefined) return;
-      if (selection.open() !== changed.id) listPanel.select(changed.id);
-      const { focus } = changed;
-      if (focus === null) opened.focusName();
-      else if (typeof focus === 'string') opened.focusControl(focus);
-      else opened.focusLine(focus.list, focus.at, focus.field);
-    },
+    travelled: () => flowWindow.keepKeyboard(travelled),
     openGroup: (id) => things.groups.open(id),
     openAddon(addon) {
       tab = 'addons';
       drawTabs();
       addons.open(addon);
     },
-    openPopover() {
-      if (dialog !== null) return dialog;
-      for (const [, thingTab] of things.all) {
-        const open = thingTab.dialog();
-        if (open !== null) return open;
-      }
-      const picker = opened.picker();
-      if (picker !== null) return picker;
-      return listPanel.popover();
+    placeClicked(hx, hy) {
+      const place = marks.placeAt(hx, hy);
+      return place !== null && flowWindow.filterPlace(place.id);
     },
+    openPopover,
+    openFlowPlan: (seat, opener) => flowWindow.openPlan(seat, opener),
     opened: () => ending?.opened(),
-    left: () => deps.sounds.stop(),
+    left() {
+      deps.sounds.stop();
+      flowWindow.left();
+    },
     dispose() {
+      flowWindow.dispose();
       opened.dispose();
       unlisten();
       addons.dispose();

@@ -283,7 +283,9 @@ Group code by user-facing concern, one feature folder each:
   `agent/` (the ports an AI agent's tools read the open map and its ground through, and the host
   that answers the desktop shell's agent calls on the open session), `agent-panel/` (the top bar's AI
   switch and its popover: the address, a tab per client with its numbered steps, the agent's calls
-  and the undo of its changes; a browser build says the connection needs the desktop version); its words are in `i18n/editor/<lang>/`;
+  and the undo of its changes; a browser build says the connection needs the desktop version); its words are in `i18n/editor/<lang>/`. Reguły builds the one „Przebieg” window
+  (`stages/rules/flow/`), shown over Reguły and Gracze; its pane borrows Reguły's rule form or Gracze's
+  player detail (`stages/players/plan/host.ts`) and gives each back to its stage;
 - `session/`: the host interface the runtime reads the world through, the inline host, the worker host
   (`session/worker/`) and the last-answer cache;
 - `view/runtime/`: frame loop, game view and the host's cached answers, `view/runtime/world/` a

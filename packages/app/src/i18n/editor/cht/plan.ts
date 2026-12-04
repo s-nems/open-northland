@@ -82,6 +82,11 @@ export const planWords = {
   ),
   blank: '沒有計畫時，電腦會自行操控這位玩家。第一次修改會寫入計畫，並把控制方設為「{mapAi}」。',
   unfilledGo: '顯示第一個',
+  map: {
+    soldiers: '{min}-{max}',
+    soldiersFrom: '{min}+',
+    spawn: '+{count}',
+  },
   switches: {
     title: '電腦做什麼',
     key: '腳本中的鍵：{key}',

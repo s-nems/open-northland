@@ -146,6 +146,12 @@ export const shell = {
   zoomTip: 'Powiększenie. Ctrl + 0 ustawia 100%',
   viewLabel: 'Widok mapy',
   layersAll: 'Wszystkie warstwy widoku',
+  plans: {
+    name: 'Plany komputera',
+    tip: 'Rysuje na mapie, co robią plany komputera wybranych graczy: linia ciągła działa zawsze, przerywana pod warunkiem z plakietki',
+    title: 'Plany komputera na mapie',
+    none: 'Żaden gracz nie ma planu komputera.',
+  },
   layersMore: '+{count}',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name} ({key})\n{tip}',

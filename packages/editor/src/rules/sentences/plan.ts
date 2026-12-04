@@ -225,7 +225,7 @@ const FIRST_NUMBER = 1;
  *  which stays the condition's while the list around it changes. */
 export function conditionNames(
   plan: ComputerSeat,
-  context: SentenceContext,
+  context: Pick<SentenceContext, 'vocabulary'>,
 ): (ref: ConditionRef) => string | undefined {
   const { values, plan: words } = context.vocabulary;
   const named = new Map(

@@ -47,46 +47,104 @@ export interface RowParts {
   folderLine(item: FolderItem, view: FolderHeadingView): HTMLElement[];
 }
 
+type ListWords = EditorMessages['rules']['list'];
+
+/** A seat in a short form: its number on its lobby colour. */
+function seatChipView(source: Pick<RuleListSource, 'seatChip'>, seat: number): HTMLElement {
+  const chip = element('i', 'editor-rules__seat');
+  write(chip, String(seat));
+  const colours = source.seatChip(seat);
+  if (colours !== undefined) {
+    setStyleVar(chip, '--editor-seat', colours.fill);
+    setStyleVar(chip, '--editor-seat-ink', colours.ink);
+  }
+  return chip;
+}
+
+/** A cause or an effect of the short form, cut on its own. */
+function segment(
+  source: Pick<RuleListSource, 'seatChip'>,
+  className: string,
+  pieces: readonly ShortPiece[],
+): HTMLElement {
+  const node = element('span', className);
+  for (const piece of pieces)
+    node.append(piece.kind === 'text' ? piece.text : seatChipView(source, piece.seat));
+  return node;
+}
+
+/** „+2”: the lines a segment stands for besides the one it reads; nothing for none. */
+function moreLines(words: ListWords, count: number): HTMLElement[] {
+  if (count === 0) return [];
+  const more = element('small', 'editor-rules__more editor-rules__moreLines');
+  write(more, formatMessage(words.more, { count }));
+  return [more];
+}
+
+/** What a rule waits for and its first action, cut apart by the list's arrow. */
+export function shortView(
+  words: ListWords,
+  source: Pick<RuleListSource, 'seatChip'>,
+  { lead, moreConditions, action, moreActions }: ShortForm,
+): HTMLElement {
+  const node = element('span', 'editor-rules__short');
+  node.append(segment(source, 'editor-rules__cause', lead), ...moreLines(words, moreConditions));
+  if (action === null) return node;
+  const arrow = element('span', 'editor-rules__arrow');
+  write(arrow, words.arrow);
+  node.append(arrow, segment(source, 'editor-rules__effect', action), ...moreLines(words, moreActions));
+  return node;
+}
+
+/** A tag; `dashed` for a rule the game leaves out, `warn` for one the player will miss. */
+function tagView(text: string, tip: string, look: 'dashed' | 'warn' | null = null): HTMLElement {
+  const node = element(
+    'span',
+    look === null ? 'editor-rules__tag' : `editor-rules__tag editor-rules__tag--${look}`,
+  );
+  write(node, text);
+  setTip(node, tip);
+  return node;
+}
+
+function warningMark(count: number, tip: string): HTMLElement {
+  const node = element('span', 'editor-mark');
+  paintMark(node, 'warnings', String(count));
+  setTip(node, tip);
+  return node;
+}
+
+/** A rule's tags as its row shows them: repeat, goal, off at the start, skipped and its warnings. */
+export function ruleTags(
+  words: ListWords,
+  view: Pick<RuleRowView, 'repeat' | 'goal' | 'goalEmpty' | 'offAtStart' | 'skipped' | 'warnings'>,
+  tag: string,
+): HTMLElement {
+  const tags = element('span', 'editor-rules__tags');
+  if (view.repeat !== null) {
+    const glyph = element('span', 'editor-rules__tag editor-rules__tag--glyph', GLYPH.replay);
+    glyph.setAttribute('role', 'img');
+    glyph.setAttribute('aria-label', view.repeat);
+    setTip(glyph, view.repeat);
+    tags.append(glyph);
+  }
+  if (view.goalEmpty) tags.append(tagView(words.tags.goal, words.tags.goalEmptyTip, 'warn'));
+  else if (view.goal) tags.append(tagView(words.tags.goal, words.tags.goalTip));
+  if (view.offAtStart) tags.append(tagView(words.tags.offAtStart, words.tags.offAtStartTip));
+  if (view.skipped) tags.append(tagView(words.tags.skipped, words.tags.skippedTip, 'dashed'));
+  if (view.warnings > 0)
+    tags.append(warningMark(view.warnings, countText(words.tags.warnings, view.warnings, tag)));
+  return tags;
+}
+
 export function createRowParts(
-  words: EditorMessages['rules']['list'],
+  words: ListWords,
   source: Pick<RuleListSource, 'seatChip' | 'kindName'>,
   events: Pick<RuleListEvents, 'rule' | 'duplicate' | 'folder' | 'removeFolder'>,
   rename: (id: FolderId) => void,
 ): RowParts {
   const tag = bcp47Tag();
 
-  const seatChip = (seat: number): HTMLElement => {
-    const chip = element('i', 'editor-rules__seat');
-    write(chip, String(seat));
-    const colours = source.seatChip(seat);
-    if (colours !== undefined) {
-      setStyleVar(chip, '--editor-seat', colours.fill);
-      setStyleVar(chip, '--editor-seat-ink', colours.ink);
-    }
-    return chip;
-  };
-  /** A cause or an effect of the short form, cut on its own. */
-  const segment = (className: string, pieces: readonly ShortPiece[]): HTMLElement => {
-    const node = element('span', className);
-    for (const piece of pieces) node.append(piece.kind === 'text' ? piece.text : seatChip(piece.seat));
-    return node;
-  };
-  /** „+2”: the lines a segment stands for besides the one it reads; nothing for none. */
-  const moreLines = (count: number): HTMLElement[] => {
-    if (count === 0) return [];
-    const more = element('small', 'editor-rules__more editor-rules__moreLines');
-    write(more, formatMessage(words.more, { count }));
-    return [more];
-  };
-  const shortView = ({ lead, moreConditions, action, moreActions }: ShortForm): HTMLElement => {
-    const node = element('span', 'editor-rules__short');
-    node.append(segment('editor-rules__cause', lead), ...moreLines(moreConditions));
-    if (action === null) return node;
-    const arrow = element('span', 'editor-rules__arrow');
-    write(arrow, words.arrow);
-    node.append(arrow, segment('editor-rules__effect', action), ...moreLines(moreActions));
-    return node;
-  };
   const kindGlyph = (kind: RuleCategory): HTMLElement => {
     const node = element('span', 'editor-rules__kind', KIND_GLYPH[kind]);
     const name = source.kindName(kind);
@@ -133,23 +191,6 @@ export function createRowParts(
     node.append(hit.before, marked(hit.match), hit.after);
     return node;
   };
-  /** A tag; `dashed` for a rule the game leaves out, `warn` for one the player will miss. */
-  const tagView = (text: string, tip: string, look: 'dashed' | 'warn' | null = null): HTMLElement => {
-    const node = element(
-      'span',
-      look === null ? 'editor-rules__tag' : `editor-rules__tag editor-rules__tag--${look}`,
-    );
-    write(node, text);
-    setTip(node, tip);
-    return node;
-  };
-  const warningMark = (count: number, tip: string): HTMLElement => {
-    const node = element('span', 'editor-mark');
-    paintMark(node, 'warnings', String(count));
-    setTip(node, tip);
-    return node;
-  };
-
   /** A divider an author wrote between rules: a line across the row, its title in the middle. */
   const dividerView = (title: string): HTMLElement => {
     const line = element('span', 'editor-rules__divider');
@@ -191,26 +232,11 @@ export function createRowParts(
     } else {
       // The short form cuts the rule's lines; its whole sentence is a hover away.
       setTip(title, view.sentence);
-      if (inside === null) title.append(shortView(view.short));
+      if (inside === null) title.append(shortView(words, source, view.short));
     }
     // A rule without a name is found by the words around the phrase, which stand for its short form.
     if (inside !== null) title.append(hitView(inside));
-    const tags = element('span', 'editor-rules__tags');
-    if (view.repeat !== null) {
-      const glyph = element('span', 'editor-rules__tag editor-rules__tag--glyph', GLYPH.replay);
-      glyph.setAttribute('role', 'img');
-      glyph.setAttribute('aria-label', view.repeat);
-      setTip(glyph, view.repeat);
-      tags.append(glyph);
-    }
-    if (view.goalEmpty) tags.append(tagView(words.tags.goal, words.tags.goalEmptyTip, 'warn'));
-    else if (view.goal) tags.append(tagView(words.tags.goal, words.tags.goalTip));
-    if (view.offAtStart) tags.append(tagView(words.tags.offAtStart, words.tags.offAtStartTip));
-    if (view.skipped) tags.append(tagView(words.tags.skipped, words.tags.skippedTip, 'dashed'));
-    if (view.warnings > 0) {
-      const tip = countText(words.tags.warnings, view.warnings, tag);
-      tags.append(warningMark(view.warnings, tip));
-    }
+    const tags = ruleTags(words, view, tag);
     content.append(number, title, tags, kindsView(view.kinds));
     return row;
   }

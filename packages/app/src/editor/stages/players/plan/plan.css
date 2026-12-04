@@ -35,6 +35,15 @@
 .on-hud .editor-plan__add .editor-fieldnote {
   margin: 0;
 }
+.on-hud .editor-plan__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Inside the „Przebieg” window's pane the plan already stands in the window. */
+.on-hud .editor-flow-pane .editor-plan__flow {
+  display: none;
+}
 /* The column keeps a line the keyboard lands on clear of that foot, about its height. */
 .on-hud .editor-players__detailbody:has(> .editor-players__pane:not([hidden]) .editor-plan__add) {
   scroll-padding-bottom: 72px;

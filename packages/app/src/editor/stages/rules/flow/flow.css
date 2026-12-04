@@ -1,0 +1,750 @@
+/* The „Przebieg” window and the flow it holds. Kind colours are editor design values, one per kind
+   of link, shared by an arrow, its head, a back mark and a count. */
+.on-hud .editor-flow-window {
+  container: editor-flow-window / inline-size;
+  --editor-flow-search-least: 90px;
+  --editor-flow-search-most: 320px;
+  --editor-flow-chip-least: 112px;
+}
+/* One window serves Reguły and Gracze; another stage hides it, open, until the author comes back. */
+.on-hud .editor-frame:not([data-stage="rules"], [data-stage="players"]) > .editor-flow-window {
+  display: none;
+}
+.on-hud :is(.editor-flow, .editor-flow__legend) {
+  --editor-flow-on: var(--bronze-hi);
+  --editor-flow-off: #e88a76;
+  --editor-flow-shown: #8fc3e8;
+  --editor-flow-waits: #d4d9cf;
+  --editor-flow-tribute: #a6d68f;
+  --editor-flow-plan: #c4a6ec;
+  --editor-flow-bar: #8d9b93;
+  --editor-flow-open: var(--bronze-hi);
+  --editor-flow-found: #ffffff;
+  --editor-flow-heads: 26px;
+}
+.on-hud .editor-flow {
+  /* What the open card or plan leaves unlit fades this far, so the board stays readable beside the
+     pane; a hover fades the rest further. Editor design values. */
+  --editor-flow-selection-dim: 0.6;
+  --editor-flow-selection-line: 0.3;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background: #121a17;
+}
+.on-hud :is(.editor-flow, .editor-flow__legend) [data-kind="on"] {
+  --editor-flow-kind: var(--editor-flow-on);
+}
+.on-hud :is(.editor-flow, .editor-flow__legend) [data-kind="off"] {
+  --editor-flow-kind: var(--editor-flow-off);
+}
+.on-hud :is(.editor-flow, .editor-flow__legend) [data-kind="shown"] {
+  --editor-flow-kind: var(--editor-flow-shown);
+}
+.on-hud :is(.editor-flow, .editor-flow__legend) [data-kind="waits"] {
+  --editor-flow-kind: var(--editor-flow-waits);
+}
+.on-hud :is(.editor-flow, .editor-flow__legend) [data-kind="tribute"] {
+  --editor-flow-kind: var(--editor-flow-tribute);
+}
+.on-hud :is(.editor-flow, .editor-flow__legend) [data-kind="plan"] {
+  --editor-flow-kind: var(--editor-flow-plan);
+}
+.on-hud .editor-flow__toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  white-space: nowrap;
+  border: 1px solid #fff4;
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+}
+.on-hud .editor-flow__toggle[aria-pressed="true"] {
+  border-color: var(--editor-flow-off, #e88a76);
+  background: #e88a7626;
+  color: var(--text-hi);
+}
+
+/* ---------- column heads, moved with the grid's sideways scroll ---------- */
+.on-hud .editor-flow__heads {
+  position: relative;
+  flex: none;
+  height: var(--editor-flow-heads);
+  overflow: hidden;
+  border-bottom: 1px solid #ffffff1a;
+}
+.on-hud .editor-flow__headrow {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.on-hud .editor-flow__heading {
+  position: absolute;
+  top: 0;
+  min-width: 1ch;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: var(--editor-flow-heads);
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.on-hud .editor-flow__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* The overview's canvas stands still under the scrolled grid, the size of its visible part. */
+.on-hud .editor-flow__overview {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.on-hud .editor-flow:not([data-zoom="overview"]) .editor-flow__overview {
+  display: none;
+}
+.on-hud .editor-flow__scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+}
+/* The board holds the keyboard after an arrow is taken out: a quiet ring inside its edge, in place of
+   the editor's ring, whose outer edge the board's own clipping cuts to a line under the headings. */
+.on-hud.editor .editor-flow__scroll:focus {
+  outline: none;
+  box-shadow: none;
+}
+.on-hud.editor .editor-flow__scroll:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--bronze-hi) 45%, transparent);
+  outline-offset: -2px;
+}
+.on-hud .editor-flow__spot {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  outline: 1px solid #ffffffcc;
+  outline-offset: 1px;
+  background: none;
+}
+.on-hud .editor-flow__canvas {
+  position: relative;
+}
+.on-hud .editor-flow__separator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid #ffffff10;
+}
+.on-hud .editor-flow__separator--never,
+.on-hud .editor-flow__separator--plans {
+  border-left: 1px dashed #ffffff30;
+}
+
+/* ---------- arrows: under the cards, faint in a dense flow until a card lights them ---------- */
+.on-hud .editor-flow__arrows {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+.on-hud .editor-flow__arrow {
+  fill: none;
+  stroke: var(--editor-flow-kind);
+  stroke-width: 1.6;
+  opacity: 0.85;
+  transition: opacity 120ms;
+}
+.on-hud .editor-flow__arrow[data-kind="waits"] {
+  stroke-dasharray: 6 4;
+}
+.on-hud .editor-flow__arrow[data-kind="tribute"] {
+  stroke-dasharray: 1.5 4;
+  stroke-linecap: round;
+  stroke-width: 2.2;
+}
+.on-hud .editor-flow__arrow[data-kind="plan"] {
+  stroke-dasharray: 1 3.5;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+.on-hud .editor-flow__arrowhead path {
+  fill: var(--editor-flow-kind);
+  stroke: var(--editor-flow-kind);
+  stroke-width: 2;
+}
+.on-hud .editor-flow:where([data-lit="selection"]) .editor-flow__arrow {
+  opacity: var(--editor-flow-selection-line);
+}
+.on-hud .editor-flow[data-dense] .editor-flow__arrow {
+  opacity: 0.22;
+}
+.on-hud .editor-flow[data-lit="hover"] .editor-flow__arrow {
+  opacity: 0.06;
+}
+.on-hud .editor-flow .editor-flow__arrow.is-lit {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+.on-hud .editor-flow__marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.on-hud .editor-flow__eye {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--editor-flow-shown);
+  border-radius: 50%;
+  background: #121a17;
+  color: var(--editor-flow-shown);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+.on-hud .editor-flow__eye .on-glyph {
+  width: 12px;
+  height: 12px;
+}
+.on-hud .editor-flow:where([data-lit="selection"]) .editor-flow__eye {
+  opacity: var(--editor-flow-selection-dim);
+}
+.on-hud .editor-flow[data-dense] .editor-flow__eye,
+.on-hud .editor-flow[data-lit="hover"] .editor-flow__eye {
+  opacity: 0.3;
+}
+.on-hud .editor-flow .editor-flow__eye.is-lit {
+  opacity: 1;
+}
+
+/* ---------- cards: one size each, so their places are arithmetic (`layout.ts`) ---------- */
+.on-hud .editor-flow__card {
+  position: absolute;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 20px 18px 18px;
+  gap: 2px 0;
+  padding: 5px 8px;
+  border: 1px solid #ffffff2a;
+  border-radius: 4px;
+  background: #1b2722;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.3;
+  text-align: left;
+  transition: opacity 120ms;
+}
+.on-hud .editor-flow__card:hover {
+  border-color: #ffffff66;
+}
+/* What the open card leaves unlit fades less than what a hover leaves (below). */
+.on-hud .editor-flow:where([data-lit="selection"]) .editor-flow__card:where(:not(.is-lit)) {
+  opacity: var(--editor-flow-selection-dim);
+}
+.on-hud .editor-flow__card[aria-current="true"] {
+  border-color: var(--bronze-hi);
+  background: #2c3326;
+  box-shadow:
+    0 0 0 1px var(--bronze-hi),
+    0 0 12px #efd28f40;
+}
+.on-hud .editor-flow__card[data-skipped] {
+  border-style: dashed;
+  background: #17201c;
+}
+.on-hud .editor-flow__head {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.on-hud .editor-flow__head .editor-rules__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.on-hud .editor-flow__card[data-skipped] .editor-rules__name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.on-hud .editor-flow__head .editor-rules__tags {
+  flex: none;
+}
+/* At full cards what a rule waits for takes the second line whole and what it does the third, which
+   ends in the card's loops, counts and tributes. */
+.on-hud .editor-flow__card .editor-rules__short {
+  display: contents;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.on-hud .editor-flow__card .editor-rules__cause {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  max-width: none;
+}
+.on-hud .editor-flow__card .editor-rules__short .editor-rules__arrow {
+  grid-row: 3;
+  grid-column: 1;
+  padding: 0 5px 0 0;
+}
+.on-hud .editor-flow__card .editor-rules__effect {
+  grid-row: 3;
+  grid-column: 2;
+  max-width: none;
+}
+/* A card's three lines have no cell for the count of the lines its short form leaves out. */
+.on-hud .editor-flow__card .editor-rules__moreLines {
+  display: none;
+}
+.on-hud .editor-flow__foot {
+  display: flex;
+  grid-row: 3;
+  grid-column: 3;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-left: 4px;
+  white-space: nowrap;
+}
+.on-hud .editor-flow__foot:empty {
+  display: none;
+}
+.on-hud .editor-flow__seat {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #000a;
+  border-radius: 50%;
+  background: var(--editor-seat, #999);
+}
+.on-hud .editor-flow__loop,
+.on-hud .editor-flow__tribute {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--muted);
+}
+.on-hud .editor-flow__loop .on-glyph,
+.on-hud .editor-flow__tribute .on-glyph {
+  width: 14px;
+  height: 14px;
+}
+.on-hud .editor-flow__tribute {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 3px 0 1px;
+  border: 1px dotted var(--editor-flow-tribute);
+  border-radius: 3px;
+  color: var(--editor-flow-tribute);
+  font-size: 11px;
+  line-height: 15px;
+}
+/* A kind's short arrow (`link-glyph.ts`): its line in the kind's dash, its head filled. */
+.on-hud .editor-flow__glyph {
+  display: block;
+  width: 16px;
+  height: 10px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.on-hud .editor-flow__glyph .on-fill {
+  fill: currentColor;
+  stroke-width: 1;
+}
+.on-hud .editor-flow__glyph circle {
+  fill: #121a17;
+}
+/* A count of bundled links: its kind's short arrow and the number, framed in the kind's line. */
+.on-hud .editor-flow__hub {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 0 5px 0 4px;
+  border: 1px solid var(--editor-flow-kind);
+  border-radius: 8px;
+  color: var(--editor-flow-kind);
+  font-size: 11px;
+  line-height: 15px;
+}
+.on-hud .editor-flow__hub[data-kind="waits"] {
+  border-style: dashed;
+}
+.on-hud .editor-flow__hub[data-kind="tribute"],
+.on-hud .editor-flow__hub[data-kind="plan"] {
+  border-style: dotted;
+}
+.on-hud .editor-flow__hub .editor-flow__glyph {
+  width: 12px;
+}
+
+/* A stub: one end of a link drawn as a pair, its kind's short arrow on the edge its card leaves by or
+   is entered by, its top set per slot (`backSlots`), never over the arrow port; past an edge's room the
+   rest fold into one with their count. A hover lights both ends. */
+.on-hud .editor-flow__back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 16px;
+  height: 14px;
+  padding: 0 1px;
+  border-radius: 3px;
+  background: #121a17;
+  color: var(--editor-flow-kind, var(--muted));
+}
+.on-hud .editor-flow__back .editor-flow__glyph {
+  width: 13px;
+}
+.on-hud .editor-flow__back.is-lit {
+  box-shadow: 0 0 0 1px currentColor;
+}
+.on-hud .editor-flow:where([data-lit="selection"]) .editor-flow__back:where(:not(.is-lit)) {
+  opacity: var(--editor-flow-selection-dim);
+}
+.on-hud .editor-flow[data-lit="hover"] .editor-flow__back:not(.is-lit) {
+  opacity: 0.45;
+}
+.on-hud .editor-flow__back--fold {
+  display: flex;
+  gap: 1px;
+  padding: 0 2px 0 1px;
+  font-size: 10px;
+  line-height: 12px;
+}
+.on-hud .editor-flow__back--edge {
+  position: absolute;
+}
+.on-hud .editor-flow__back--edge.editor-flow__back--out {
+  left: calc(100% + 2px);
+}
+.on-hud .editor-flow__back--edge.editor-flow__back--in {
+  right: calc(100% + 2px);
+}
+
+/* ---------- plan cards: lines of one height each, so a row's place is arithmetic (`plans/band.ts`) ---------- */
+.on-hud .editor-flow__plan {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  padding: 5px 0;
+  border: 1px solid #ffffff2a;
+  border-left: 3px solid var(--editor-seat, var(--editor-flow-plan));
+  border-radius: 4px;
+  background: #1c2129;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  transition: opacity 120ms;
+}
+.on-hud .editor-flow__plan-line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 20px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 20px;
+  text-align: left;
+  white-space: nowrap;
+}
+.on-hud .editor-flow__plan-name,
+.on-hud .editor-flow__plan-standing,
+.on-hud .editor-flow__plan-when {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.on-hud .editor-flow__plan-standing,
+.on-hud .editor-flow__plan-when,
+.on-hud .editor-flow__plan-fold,
+.on-hud .editor-flow__plan-count {
+  color: var(--muted);
+}
+.on-hud .editor-flow__plan-when {
+  flex: 1 1 auto;
+}
+.on-hud .editor-flow__plan-tasks {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.on-hud .editor-flow__plan--compact {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+.on-hud button.editor-flow__plan-line:hover,
+.on-hud .editor-flow__plan--compact:hover {
+  background: #ffffff12;
+}
+.on-hud .editor-flow__plan-row.is-lit {
+  background: #c4a6ec22;
+  box-shadow: inset 2px 0 0 var(--editor-flow-plan);
+}
+.on-hud .editor-flow__plan--compact .editor-flow__seat {
+  width: 8px;
+  height: 8px;
+}
+.on-hud .editor-flow__plan-count {
+  margin-left: auto;
+}
+.on-hud .editor-flow:where([data-lit="selection"]) .editor-flow__plan:where(:not(.is-lit)) {
+  opacity: var(--editor-flow-selection-dim);
+}
+.on-hud .editor-flow[data-lit="hover"] .editor-flow__plan:not(.is-lit) {
+  opacity: 0.35;
+}
+/* The plan the pane holds, what the search does not find and the find stepped to. */
+.on-hud .editor-flow__plan[aria-current="true"] {
+  box-shadow: 0 0 0 2px var(--editor-flow-open);
+}
+.on-hud .editor-flow .editor-flow__plan.is-dim,
+.on-hud .editor-flow .editor-flow__plan-row.is-dim {
+  opacity: 0.35;
+}
+.on-hud .editor-flow .editor-flow__plan.is-found,
+.on-hud .editor-flow .editor-flow__plan-row.is-found {
+  box-shadow: inset 0 0 0 1px var(--editor-flow-found);
+  opacity: 1;
+}
+
+/* ---------- the window head's controls: one line down to the window's least width ---------- */
+.on-hud .editor-flow-window > .on-window__head > .on-window__heading {
+  flex: none;
+}
+.on-hud .editor-flow-window .editor-floating__tools,
+.on-hud .editor-flow__tools {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+.on-hud .editor-flow__tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.on-hud .editor-flow__search {
+  flex: 1 1 var(--editor-flow-search-most);
+  min-width: var(--editor-flow-search-least);
+  max-width: var(--editor-flow-search-most);
+  min-height: 26px;
+  padding-block: 0;
+}
+.on-hud .editor-flow__toggle > .on-glyph {
+  display: none;
+  width: 15px;
+  height: 15px;
+}
+/* A toggle named by its tip alone shows its glyph at every width. */
+.on-hud .editor-flow__toggle--glyph {
+  padding: 2px 7px;
+}
+.on-hud .editor-flow__toggle--glyph > .on-glyph {
+  display: block;
+}
+/* Below this window width, `ICON_TOGGLES`, the head's toggles show their glyphs alone, named by their
+   tips; below `NO_TITLE` the title leaves its room to the controls. */
+@container editor-flow-window (max-width: 720px) {
+  .on-hud .editor-flow__toggle:has(> .editor-flow__toggle-label) {
+    padding: 2px 7px;
+  }
+  .on-hud .editor-flow__toggle > .on-glyph {
+    display: block;
+  }
+  .on-hud .editor-flow__toggle-label {
+    display: none;
+  }
+}
+@container editor-flow-window (max-width: 600px) {
+  .on-hud .editor-flow-window > .on-window__head > .on-window__heading {
+    display: none;
+  }
+  .on-hud .editor-flow-window .editor-floating__tools,
+  .on-hud .editor-flow__tools {
+    gap: 4px;
+  }
+}
+.on-hud .editor-flow__count {
+  flex: none;
+  min-width: 2ch;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.on-hud .editor-flow__zooms {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 1px;
+  border: 1px solid #fff3;
+  border-radius: 13px;
+}
+.on-hud .editor-flow__icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--muted);
+}
+.on-hud .editor-flow__icon .on-glyph {
+  width: 15px;
+  height: 15px;
+}
+.on-hud .editor-flow__icon:hover {
+  color: var(--text-hi);
+}
+.on-hud .editor-flow__icon[aria-pressed="true"] {
+  background: #ffffff26;
+  color: var(--text-hi);
+}
+/* The head's controls set their own display, which a hidden one gives up. */
+.on-hud .editor-flow__tools [hidden] {
+  display: none;
+}
+.on-hud .editor-flow__focus {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: var(--editor-flow-chip-least);
+  max-width: 260px;
+  padding: 0 2px 0 8px;
+  border: 1px solid var(--bronze-hi);
+  border-radius: 12px;
+  font-size: 12.5px;
+}
+.on-hud .editor-flow__focus--place {
+  flex: none;
+}
+.on-hud .editor-flow__focus[hidden] {
+  display: none;
+}
+.on-hud .editor-flow__focus-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-flow__focus-out {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---------- the compact level: one line per card ---------- */
+.on-hud .editor-flow[data-zoom="compact"] .editor-flow__card {
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  font-size: 12.5px;
+}
+.on-hud .editor-flow[data-zoom="compact"] .editor-flow__head {
+  flex: 1;
+  gap: 4px;
+}
+.on-hud .editor-flow[data-zoom="compact"] .editor-rules__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.on-hud .editor-flow[data-zoom="compact"] .editor-flow__seat {
+  width: 8px;
+  height: 8px;
+}
+.on-hud .editor-flow[data-zoom="compact"] .editor-flow__hub {
+  padding: 0 4px 0 3px;
+  font-size: 10px;
+  line-height: 13px;
+}
+.on-hud .editor-flow[data-zoom="compact"] .editor-flow__arrow {
+  stroke-width: 1.2;
+}
+.on-hud .editor-flow[data-zoom="compact"] .editor-flow__eye {
+  width: 14px;
+  height: 14px;
+}
+.on-hud .editor-flow[data-zoom="compact"] .editor-flow__eye .on-glyph {
+  width: 10px;
+  height: 10px;
+}
+/* The overview's bars are narrower than a column's name: the name runs on over the next columns. */
+.on-hud .editor-flow[data-zoom="overview"] .editor-flow__heading {
+  font-size: 11px;
+}
+
+/* ---------- a hovered card's links, and the search: the rest fade ---------- */
+.on-hud .editor-flow[data-lit="hover"] .editor-flow__card:not(.is-lit),
+.on-hud .editor-flow .editor-flow__card.is-dim {
+  opacity: 0.35;
+}
+.on-hud .editor-flow .editor-flow__card.is-found {
+  border-color: var(--editor-flow-found);
+  box-shadow: 0 0 0 1px var(--editor-flow-found);
+  opacity: 1;
+}
+.on-hud .editor-flow[data-lit] .editor-flow__card.is-lit {
+  border-color: #ffffff99;
+}
+
+/* ---------- the key: one line per mark, its sample and a word or two ---------- */
+.on-hud .editor-popover.editor-flow__legend:not([hidden]) {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 5px 10px;
+  align-items: center;
+  padding: 10px 14px 10px 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.on-hud .editor-flow__legend-row {
+  display: contents;
+}
+.on-hud .editor-flow__legend-sample {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 18px;
+  color: var(--editor-flow-kind, var(--muted));
+}
+.on-hud .editor-flow__legend .editor-flow__link-swatch .editor-flow__glyph {
+  width: 22px;
+}
+.on-hud .editor-popover.editor-flow__legend .editor-flow__legend-sample .editor-flow__back {
+  border: 1px solid #ffffff24;
+}
+.on-hud .editor-flow__eye--sample {
+  position: static;
+  width: 16px;
+  height: 16px;
+  transform: none;
+}
+.on-hud :is(.editor-flow__head, .editor-flow__legend) .editor-flow__seat + .editor-flow__seat {
+  margin-left: -3px;
+}

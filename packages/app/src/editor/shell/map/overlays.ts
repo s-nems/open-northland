@@ -4,10 +4,12 @@ import { nodeBounds } from '../../../view/picking.js';
 import { type BrushOutline, createBrushOutline } from '../../brush/outline.js';
 import type { CellGrid } from '../../layers/cells.js';
 import { createMarksLayer, type MarksLayer } from '../../marks/layer.js';
+import { createPlanTaskMarks, type PlanTaskMarks } from '../../marks/plan-tasks.js';
 import { createStartMarks, type StartMarks } from '../../marks/starts.js';
 import { createObjectGhost, type ObjectGhost } from '../../stages/objects/ghost.js';
 import { createObjectMarks, type ObjectMarks } from '../../stages/objects/marks.js';
 import { createRingSizes } from '../../stages/objects/ring-sizes.js';
+import type { FlowPresence } from '../../stages/rules/flow/window.js';
 import { type CellOutline, createCellOutline } from '../../stages/terrain/cell-outline.js';
 import { createRegionOverlay, type RegionOverlay } from '../../stages/terrain/region/region-overlay.js';
 import { createRoadMarks, type RoadMarks } from '../../stages/terrain/road-marks.js';
@@ -34,6 +36,10 @@ export interface MapOverlays {
   readonly marks: MarksLayer;
   /** The places a computer plan names, shown on the Gracze stage while its plan is open. */
   readonly planMarks: MarksLayer;
+  /** What the open plan's tasks do, shown on the Gracze stage while its plan is open. */
+  readonly planTasks: PlanTaskMarks;
+  /** What the plans of the seats „Plany komputera” picks do, shown on the Reguły stage. */
+  readonly rulePlanTasks: PlanTaskMarks;
   readonly brushOutline: BrushOutline;
   readonly weatherOutline: WeatherOutline;
   readonly cellOutline: CellOutline;
@@ -48,8 +54,8 @@ export interface MapOverlays {
   /** The Obiekty stage's ghost and marks go over the view's layers too, which are drawn by now. */
   addOverLayers(): void;
   /** The rules' marks show on the Reguły stage, the plan's and the starts' on Gracze, and cost nothing
-   *  otherwise. */
-  showFor(stage: StageId): void;
+   *  otherwise; while „Przebieg” is open over either, the other's marks it ties to the map show too. */
+  showFor(stage: StageId, flow: FlowPresence): void;
   /** After the view moved: `shown` is the world box the uncovered part of the screen shows, at `scale`. */
   frame(shown: Viewport, scale: number): void;
   /** After each drawn frame, with the uncovered part of the view. */
@@ -62,6 +68,11 @@ export interface MapOverlays {
 export function createMapOverlays(deps: MapOverlaysDeps): MapOverlays {
   const { renderer, cells, elevation, fit } = deps;
   const placeMarker = createPlaceMarker(deps.camera);
+  // A plan's tasks lie under the places and names the stages mark.
+  const planTasks = createPlanTaskMarks((hx, hy) => fit.worldOf(hx, hy));
+  renderer.addViewMarks(planTasks.container);
+  const rulePlanTasks = createPlanTaskMarks((hx, hy) => fit.worldOf(hx, hy));
+  renderer.addViewMarks(rulePlanTasks.container);
   const marks = createMarksLayer(cells, elevation);
   renderer.addViewMarks(marks.container);
   const planMarks = createMarksLayer(cells, elevation);
@@ -96,6 +107,8 @@ export function createMapOverlays(deps: MapOverlaysDeps): MapOverlays {
     placeMarker,
     marks,
     planMarks,
+    planTasks,
+    rulePlanTasks,
     brushOutline,
     weatherOutline,
     cellOutline,
@@ -108,14 +121,20 @@ export function createMapOverlays(deps: MapOverlaysDeps): MapOverlays {
       renderer.addViewMarks(ghost.container);
       renderer.addViewMarks(objectMarks.container);
     },
-    showFor(stage) {
-      marks.setShown(stage === 'rules');
-      planMarks.setShown(stage === 'players');
+    showFor(stage, flow) {
+      const rulesTied = stage === 'rules' || (stage === 'players' && flow !== 'closed');
+      const planTied = stage === 'players' || (stage === 'rules' && flow === 'plan');
+      marks.setShown(rulesTied);
+      planMarks.setShown(planTied);
+      planTasks.setShown(planTied);
+      rulePlanTasks.setShown(rulesTied);
       startMarks.setShown(stage === 'players');
     },
     frame(shown, scale) {
       marks.frame(shown, scale);
       planMarks.frame(shown, scale);
+      planTasks.frame(shown, scale);
+      rulePlanTasks.frame(shown, scale);
       ghost.frame(shown, scale);
       startMarks.frame(shown, scale);
       objectMarks.frame(shown, scale);
@@ -142,6 +161,8 @@ export function createMapOverlays(deps: MapOverlaysDeps): MapOverlays {
       roadMarks.dispose();
       marks.dispose();
       planMarks.dispose();
+      planTasks.dispose();
+      rulePlanTasks.dispose();
       startMarks.dispose();
     },
   };

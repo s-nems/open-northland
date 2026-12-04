@@ -16,6 +16,8 @@ export interface UndoTravelDeps {
   /** The stage open now. */
   readonly stage: () => StageId;
   readonly openStage: (stage: StageId) => void;
+  /** The stage open now holds the editor of `stage`'s steps, as „Przebieg” holds a plan: no travel. */
+  readonly holds: (stage: StageId) => boolean;
   readonly trailBack: StageLinks['trailBack'];
   /** Shows the main map or sub-map `subMap` in place of the one shown, saying `notice` as it opens. */
   readonly showScope: (subMap: SubMapId | null, notice: ShellNotice) => void;
@@ -82,15 +84,15 @@ export function createUndoTravel(deps: UndoTravelDeps): (direction: 'undo' | 're
     const said = formatMessage(direction === 'undo' ? shell.trailUndone : shell.trailRedone, {
       stage: where,
     });
-    if (step.stage !== from) {
+    // The stage is named only where the step took the author to it.
+    const here = step.stage === from || deps.holds(step.stage);
+    if (!here) {
       // The way back gives the keyboard back to the control the step was pressed on.
       const left = document.activeElement;
       deps.openStage(step.stage);
       travelled = { entry: deps.trailBack(from, said, keyboardBackTo(left)), on: step.stage };
     } else if (travelled?.on === step.stage && travelled.entry.current) travelled.entry.relabel(said);
     deps.travelled(step);
-    // The stage is named only where the step took the author to it.
-    const here = step.stage === from;
     const template =
       direction === 'undo'
         ? here

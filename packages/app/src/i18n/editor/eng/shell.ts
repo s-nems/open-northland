@@ -147,6 +147,12 @@ export const shell = {
   zoomTip: 'Zoom. Ctrl + 0 sets 100%',
   viewLabel: 'Map view',
   layersAll: 'All view layers',
+  plans: {
+    name: 'Computer plans',
+    tip: 'Draws on the map what the computer plans of the chosen players do: a solid line runs always, a dashed one under the condition its badge names',
+    title: 'Computer plans on the map',
+    none: 'No player has a computer plan.',
+  },
   layersMore: '+{count}',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name} ({key})\n{tip}',

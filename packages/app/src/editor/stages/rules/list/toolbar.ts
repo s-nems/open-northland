@@ -5,14 +5,16 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { createSearchField } from '../../../controls/search-field.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 
-/** The row over the list: search, „Filtry”, „Dodaj regułę”, „Gotowe reguły” and the „Nowy folder” glyph,
- *  kept on one line. */
+/** The row over the list: search, „Filtry”, „Dodaj regułę”, „Gotowe reguły”, „Przebieg” and the
+ *  „Nowy folder” glyph, kept on one line. */
 export interface RuleToolbar {
   readonly element: HTMLElement;
   readonly search: HTMLInputElement;
   readonly filters: HTMLButtonElement;
   readonly add: HTMLButtonElement;
   readonly recipes: HTMLButtonElement;
+  /** Opens and closes the window of the script's flow. */
+  readonly flow: HTMLButtonElement;
   readonly newFolder: HTMLButtonElement;
   /** Name on „Filtry” how many filters are on. */
   showFilters(active: number): void;
@@ -21,6 +23,7 @@ export interface RuleToolbar {
 /** The tools over the rule list; Esc in the empty search gives the keyboard to `leave`. */
 export function createRuleToolbar(
   words: EditorMessages['rules']['list'],
+  flowWords: EditorMessages['rules']['flow'],
   onSearch: () => void,
   leave: () => void,
 ): RuleToolbar {
@@ -39,16 +42,21 @@ export function createRuleToolbar(
   setTip(add, words.addTip);
   const recipes = button('on-button');
   write(recipes, words.recipes);
+  const flow = button('on-button');
+  write(flow, flowWords.open);
+  setTip(flow, flowWords.openTip);
+  setAttribute(flow, 'aria-pressed', 'false');
   const newFolder = button('on-button editor-rules__newfolder', SHELL_GLYPH.newFolder);
   newFolder.setAttribute('aria-label', words.newFolder);
   setTip(newFolder, words.newFolder);
-  bar.append(field, filters, add, recipes, newFolder);
+  bar.append(field, filters, add, recipes, flow, newFolder);
   return {
     element: bar,
     search,
     filters,
     add,
     recipes,
+    flow,
     newFolder,
     showFilters(active) {
       write(

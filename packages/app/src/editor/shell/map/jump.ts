@@ -14,6 +14,9 @@ export interface MapJumpDeps<Thing> {
   readonly picking: () => boolean;
   /** Whether a held Space gives the left button to grabbing the map. */
   readonly spaceGrabs: () => boolean;
+  /** Whether a mark the open stage draws over the map at the client point takes the click before any
+   *  thing under it. */
+  readonly claims: (clientX: number, clientY: number) => boolean;
   /** The thing drawn front-most under the client point in a picture `leastPx` px or more on the screen;
    *  null for none. */
   readonly thingAt: (clientX: number, clientY: number, leastPx: number) => Thing | null;
@@ -47,7 +50,7 @@ export function watchMapJumps<Thing>(deps: MapJumpDeps<Thing>, signal: AbortSign
       pressed = null;
       if (press === null || press.pointer !== event.pointerId || event.button !== LEFT_BUTTON) return;
       if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > CLICK_TOLERANCE_PX) return;
-      if (!free()) return;
+      if (!free() || deps.claims(event.clientX, event.clientY)) return;
       const thing = deps.thingAt(event.clientX, event.clientY, JUMP_TARGET_PX);
       if (thing !== null) deps.jump(thing);
     },

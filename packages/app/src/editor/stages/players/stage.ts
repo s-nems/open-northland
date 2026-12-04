@@ -19,6 +19,7 @@ import { nodeBounds } from '../../../view/picking.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import type { ToastActions } from '../../controls/toast.js';
 import { keyboardFocusWithin } from '../../controls/walk.js';
+import type { PlanMark } from '../../marks/plan-marks.js';
 import { createRuleMarks, guardPicks, type RulesMap } from '../../marks/rule-marks.js';
 import type { ContentChoices } from '../../reading/choices.js';
 import type { ContentNames } from '../../reading/content-names.js';
@@ -34,6 +35,7 @@ import type { PlayersContext, PlayersMap } from './context.js';
 import { createSeatDetail } from './detail.js';
 import { COMPARE_KEY, createMapWide, ENDING_KEY } from './map-wide.js';
 import { createStartPlacing } from './placing.js';
+import { createPlanHost, type PlanHost } from './plan/host.js';
 import { createPlanView } from './plan/view.js';
 import { removeSeat } from './remove.js';
 import { createRoster, type Selection, WHOLE_MAP } from './roster.js';
@@ -104,12 +106,16 @@ export interface PlayersStageDeps {
   readonly ruleChoices: ContentChoices;
   /** The map the plan draws its places on and picks new ones from. */
   readonly planMap: RulesMap;
+  /** Draw what the open plan's tasks do on the map; none to clear. */
+  readonly planTasks: (marks: readonly PlanMark[]) => void;
   /** What each landscape object is to „Porównanie startów”. */
   readonly objectMeasure: ObjectMeasure;
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
   /** Leave the trail `label` in the status bar, whose way back `back` runs inside this stage. */
   readonly trail: (label: string, back: { readonly label: string; readonly run: () => void }) => void;
+  /** Open „Przebieg” on `seat`'s plan, `opener` taking the keyboard back as it closes. */
+  readonly openFlow: (seat: Seat, opener: HTMLElement) => void;
 }
 
 /** The Gracze stage. */
@@ -138,6 +144,7 @@ export interface PlayersStage {
   left(): void;
   /** The popover or dialog open in the stage, which takes the keys. */
   openPopover(): { close(): void } | undefined;
+  readonly planHost: PlanHost;
   dispose(): void;
 }
 
@@ -275,10 +282,15 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     scale: deps.scale,
     map: planMap,
     marks: planMarks,
+    tasks: deps.planTasks,
     trail: deps.trail,
     openTab(tab) {
       detail.openTab(tab);
       render();
+    },
+    openFlow(opener) {
+      const seat = planView.seat();
+      if (seat !== null) deps.openFlow(seat, opener);
     },
   });
   const detail = createSeatDetail({
@@ -387,6 +399,19 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     if (path !== undefined) planView.focusPath(path);
     else planView.focusStart();
   }
+
+  const planHost = createPlanHost({
+    detail,
+    side,
+    openPlan,
+    select(seat) {
+      closeCompare();
+      if (placing.armed() !== null) deps.map.cancel();
+      selected = seat;
+      render();
+    },
+    popover: () => planView.popover() !== null || detail.popover() !== null,
+  });
 
   /** After `seat` went: the keyboard goes to the next player's row, else the one before, else to the
    *  question that asks for players. */
@@ -519,6 +544,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     },
     left: () => comparison.release(),
     openPopover: () => planView.popover() ?? detail.popover() ?? undefined,
+    planHost,
     dispose() {
       unlisten();
       comparison.release();

@@ -1,6 +1,7 @@
 /* The Gracze stage: the list of players beside what it selects, each column scrolling alone. Widths are
    editor design values in design px of the HUD plane. */
-.on-hud :is(.editor-players, .editor-players *)[hidden] {
+/* The player's detail keeps this when „Przebieg” holds it in its pane, outside the stage. */
+.on-hud :is(.editor-players, .editor-players *, .editor-players__detail *)[hidden] {
   display: none;
 }
 .on-hud .editor-players {
@@ -211,6 +212,14 @@
   flex-direction: column;
   min-height: 0;
 }
+/* Lent to „Przebieg”, the detail fills the pane as it fills its column: its head and tabs stay while its
+   body scrolls under them. */
+.on-hud .editor-flow-pane__area:has(> .editor-players__detail) {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 0 0;
+  overflow: hidden;
+}
 .on-hud .editor-players__detailhead {
   display: flex;
   flex-shrink: 0;
@@ -342,7 +351,7 @@
   color: var(--muted);
 }
 /* An option's detail (what the lobby shows, a record's key) reads quieter than its name. */
-.on-hud .editor-players .on-res-select-option-detail {
+.on-hud :is(.editor-players, .editor-players__detail) .on-res-select-option-detail {
   color: var(--muted);
   font-weight: normal;
 }

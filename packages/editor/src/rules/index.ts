@@ -13,6 +13,47 @@ export {
   type Shortcut,
   TRAIT_PRESETS,
 } from './catalogue.js';
+export {
+  addFollowing,
+  derivedLink,
+  drawableKinds,
+  drawLink,
+  drawnLine,
+  listedKinds,
+  namedEnd,
+  type OrderDrop,
+  orderDrop,
+  type Retarget,
+  type RuleLinkEnds,
+  removableLink,
+  removeLink,
+  retargetLink,
+  retargetOutcome,
+  startDrop,
+} from './flow/edits.js';
+export {
+  type FlowCard,
+  type FlowHub,
+  type FlowLink,
+  HUB_LINKS,
+  type RuleFlow,
+  ruleFlow,
+} from './flow/flow.js';
+export { FLOW_LINK_KINDS, type FlowLinkKind, type TributeEnd } from './flow/links.js';
+export {
+  flowNeighbourhood,
+  type Neighbourhood,
+} from './flow/neighbourhood.js';
+export { type PlanCard, type PlanRaiser, type PlanRow, planFlow, type TaskCounts } from './flow/plans.js';
+export {
+  ARC_LANES,
+  ARC_ROWS,
+  type CurveLimits,
+  type FlowRoute,
+  type FlowRoutes,
+  type FlowStub,
+  flowRoutes,
+} from './flow/routes.js';
 export { type RuleKinds, ruleKinds } from './kinds.js';
 export {
   blankDeathDrops,
@@ -227,7 +268,7 @@ export {
   takesNoSecondTime,
   withPause,
 } from './script/repeat.js';
-export { LINK_KINDS, ruleLinks, shownBy, usedThings } from './script/rule-links.js';
+export { LINK_KINDS, type LinkKind, ruleLinks, shownBy, usedThings } from './script/rule-links.js';
 export { type DropPlace, moveEdit, stepPlace } from './script/rule-moves.js';
 export { ownText, setObjective } from './script/rule-texts.js';
 export {
@@ -245,6 +286,7 @@ export {
   computerUsers,
   type LineUse,
   lineOf,
+  namingRules,
   type PlanUse,
   planUses,
   rulesNaming,

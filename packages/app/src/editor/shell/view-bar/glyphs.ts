@@ -42,3 +42,8 @@ export const LAYER_GLYPH: Readonly<Record<ViewLayerId, string>> = {
     '<path d="M3 11h18v9H3ZM3 11V8.5A4 4 0 0 1 7 4.5h10a4 4 0 0 1 4 4V11"/><path fill="currentColor" d="M10 9.5h4v4h-4Z"/>',
   ),
 };
+
+/** „Plany komputera”: an arrow into a dashed hex, a task's target. */
+export const PLANS_GLYPH = lineGlyph(
+  '<path stroke-dasharray="2.4 1.8" d="M15 3.5 20.5 6.75v6.5L15 16.5 9.5 13.25v-6.5Z"/><path d="M2.5 21.5 10 14M6 14h4v4"/>',
+);

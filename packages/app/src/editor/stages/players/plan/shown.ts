@@ -1,9 +1,10 @@
 import type { Seat } from '@open-northland/data';
 import { type PlanRefusal, seatPlan } from '@open-northland/editor/players';
-import { conditionNames, type PlanNames } from '@open-northland/editor/rules';
-import { type ComputerSeat, idNumber } from '@open-northland/map-format';
+import type { PlanNames } from '@open-northland/editor/rules';
+import type { ComputerSeat } from '@open-northland/map-format';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
-import { bcp47Tag, messages } from '../../../../i18n/index.js';
+import { bcp47Tag } from '../../../../i18n/index.js';
+import { planNames } from '../../../reading/plan-names.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import type { PlayersContext } from '../context.js';
 import { planRefusalText } from './refusals.js';
@@ -28,20 +29,8 @@ export function shownPlan(ctx: PlayersContext, reading: RuleReading, seat: () =>
   const { words } = ctx;
   const own = words.players.plan;
   const tag = bcp47Tag();
-  const hud = messages().hud;
   const plan = (): ComputerSeat => seatPlan(ctx.scope.script, seat() ?? 0);
-  const names = (): PlanNames => {
-    const current = plan();
-    const { signals } = ctx.scope.script;
-    return {
-      condition: conditionNames(current, reading.context),
-      signal: (id) => {
-        const signal = signals.find((each) => each.id === id);
-        return signal === undefined ? undefined : { label: signal.label, number: idNumber(signal.id) };
-      },
-      orders: (orders) => hud[orders],
-    };
-  };
+  const names = (): PlanNames => planNames(ctx.scope.script, plan(), reading.context);
   return {
     seat,
     plan,

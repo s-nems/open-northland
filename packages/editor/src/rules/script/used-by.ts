@@ -61,7 +61,7 @@ export interface ScriptIndex {
 /** The action that switches a rule on. */
 const SWITCH_ON: ActionKind = 'switchOnRule';
 /** The condition that judges another rule's conditions whether that rule is on or not. */
-const ASK: ConditionKind = 'ruleHolds';
+export const ASK: ConditionKind = 'ruleHolds';
 /** The holder of every use in the computer seats. */
 const COMPUTER = Symbol('computer seats');
 type Holder = RuleId | typeof COMPUTER;

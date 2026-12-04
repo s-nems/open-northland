@@ -22,6 +22,7 @@ function watched() {
       jumps: () => state.jumps,
       picking: () => state.picking,
       spaceGrabs: () => false,
+      claims: () => false,
       thingAt: (x, _y, leastPx) => DRAWN.find((each) => each.x === x && each.px >= leastPx)?.name ?? null,
       jump: (thing) => jumped.push(thing),
     },

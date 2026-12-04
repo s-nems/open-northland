@@ -141,6 +141,12 @@ export const shell = {
   zoomTip: '缩放。Ctrl + 0 设为 100%',
   viewLabel: '地图视图',
   layersAll: '全部视图图层',
+  plans: {
+    name: '电脑计划',
+    tip: '在地图上显示所选玩家的电脑计划会做什么：实线始终执行，虚线在其标签所示的条件下执行',
+    title: '地图上的电脑计划',
+    none: '没有玩家有电脑计划。',
+  },
   layersMore: '+{count}',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name}（{key}）\n{tip}',
