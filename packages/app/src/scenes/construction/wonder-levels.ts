@@ -45,14 +45,11 @@ function placeWonder(sim: Simulation, typeId: number, level: number, x: number, 
   const node = cellAnchorNode(x, y);
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(node.hx, node.hy));
-  sim.world.add(e, Building, {
-    // Every people raises a wonder from the shared wonder set.
-    ...systems.standingHouse(sim.content, typeId, VIKING),
-    built: ONE,
-    level,
-  });
+  // Every people raises a wonder from the shared wonder set.
+  const house = systems.standingHouse(sim.content, typeId, VIKING);
+  sim.world.add(e, Building, { ...house, built: ONE, level });
   sim.world.add(e, Stockpile, { amounts: new Map() });
-  const hitpoints = sim.content.buildings.find((b) => b.typeId === typeId)?.hitpoints;
+  const hitpoints = sim.content.buildingLooks[house.look]?.hitpoints;
   if (hitpoints !== undefined) sim.world.add(e, Health, { hitpoints, max: hitpoints });
   sim.world.add(e, Owner, { player: HUMAN_PLAYER });
 }

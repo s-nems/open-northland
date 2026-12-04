@@ -28,12 +28,10 @@ export {
   rampAliasMap,
 } from './ini/bindings/index.js';
 export {
-  type ByTribe,
   extractBuildingBobs,
   extractBuildingChimneyPoints,
   extractBuildingDoors,
   extractBuildingFlagPoints,
-  extractBuildingFootprints,
   extractBuildingGraphics,
   extractBuildingHolyFirePoints,
   extractBuildingLandscapeOverlays,
@@ -42,16 +40,12 @@ export {
   extractConstructionCosts,
   extractConstructionLayers,
   extractHouseDrawnBobs,
-  extractHouseHitpoints,
   extractHouseRecordLevels,
-  extractRecordFootprints,
   extractUpgradeTargets,
   gfxHouseRecords,
   type HouseRecordLevels,
-  type RecordFootprint,
   upgradeChains,
   widenFootprint,
-  widenRecordFootprints,
 } from './ini/buildings-gfx/index.js';
 export type { RuleSection } from './ini/grammar.js';
 export {

@@ -26,9 +26,6 @@ const building = (typeId: number, id: string): ContentBuilding => ({
   canEnableDefenceMode: false,
   ignoreContinents: false,
   shelterCapacity: 0,
-  footprint: FOOTPRINT,
-  tribeVariants: [],
-  recordFootprints: [],
 });
 
 const VIKING = 1;

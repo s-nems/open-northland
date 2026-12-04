@@ -42,9 +42,7 @@ it.runIf(hasRealIr())('loads the ripe fields around the starting farm as workabl
   expect(farm).toBeDefined();
   expect(wheat).toBeDefined();
   if (farm === undefined || wheat === undefined) return;
-  const footprint = content.buildings.find(
-    (building) => building.typeId === sim.world.get(farm, components.Building).buildingType,
-  )?.footprint;
+  const footprint = content.buildingLooks[sim.world.get(farm, components.Building).look]?.footprint;
   expect(footprint).toBeDefined();
   if (footprint === undefined) return;
   const farmZone = new Set(

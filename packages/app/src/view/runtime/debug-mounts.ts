@@ -230,15 +230,17 @@ function mountAdminPanel(
   });
 }
 
-/** Every building type with a look to stand but a workshop's hidden vehicle site, in the language's
- *  alphabetical order. */
+/** Every building type with a look that stands on a footprint, but a workshop's hidden vehicle site, in the
+ *  language's alphabetical order. */
 function standingBuildings(host: SessionHost): BuildingEntry[] {
-  const looked = new Set(host.content.buildingLooks.map((look) => look.typeId));
+  const looked = new Set(
+    host.content.buildingLooks.filter((look) => look.footprint !== undefined).map((look) => look.typeId),
+  );
   const lang = currentLocale();
   const labels = buildingLabelsFromContent(host.content, lang);
   const compare = compareLabels(bcp47Tag(lang));
   return host.content.buildings
-    .filter((b) => b.kind !== BUILDING_KIND.vehicle && b.footprint !== undefined && looked.has(b.typeId))
+    .filter((b) => b.kind !== BUILDING_KIND.vehicle && looked.has(b.typeId))
     .map((b) => ({ typeId: b.typeId, label: labels.get(b.typeId) ?? b.id }))
     .sort((a, b) => compare(a.label, b.label) || a.typeId - b.typeId);
 }

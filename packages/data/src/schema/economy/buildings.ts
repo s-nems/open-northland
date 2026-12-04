@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { AtomicId, Provenance, TypeId } from '../record.js';
-import { BuildingFootprint } from './building-footprint.js';
 import { GoodQuantity } from './goods.js';
 
 export const StockSlot = z.strictObject({
@@ -59,31 +58,6 @@ export const PRAYER_SITE = {
 } as const;
 export type PrayerSite = (typeof PRAYER_SITE)[keyof typeof PRAYER_SITE];
 
-/**
- * What another tribe's own `[GfxHouse]` record gives a building `typeId`. The type's top-level `footprint`
- * and `hitpoints` are the lowest `LogicTribeType`'s; every other tribe that describes the type carries its
- * own values here, since a saracen palace and a viking longhouse share a `typeId` but not a body.
- */
-export const BuildingTribeVariant = z.strictObject({
-  tribe: TypeId,
-  footprint: BuildingFootprint.optional(),
-  hitpoints: z.number().int().positive().optional(),
-});
-export type BuildingTribeVariant = z.infer<typeof BuildingTribeVariant>;
-
-/** A named `[GfxHouse]` record whose own footprint differs from its tribe's default for the type: a map
- *  places the record by `EditName`, and a placement may choose it, such as the viking headquarters' hall
- *  beside the default ship. */
-export const BuildingRecordFootprint = z.strictObject({
-  tribe: TypeId,
-  editName: z.string(),
-  footprint: BuildingFootprint,
-  /** Only the base house table defines the record, which the game's own house table leaves out: it stands
-   *  for the maps that name it, and no placement offers it. */
-  mapOnly: z.boolean().default(false),
-});
-export type BuildingRecordFootprint = z.infer<typeof BuildingRecordFootprint>;
-
 export const BuildingType = z.strictObject({
   typeId: TypeId,
   id: z.string(), // e.g. "headquarters"
@@ -127,21 +101,6 @@ export const BuildingType = z.strictObject({
    * the extractor skips.
    */
   upgradeTarget: TypeId.optional(),
-  /**
-   * Max hitpoints from the graphics table's `[GfxHouse]` `logichitpoints` line, the lowest tribe's record;
-   * each level of a home's chain resolves its own tier. Absent when the graphics table has no record for
-   * the type, which simply leaves it with no life pool. Read through `buildingHitpointsFor`.
-   */
-  hitpoints: z.number().int().positive().optional(),
-  /**
-   * Ground footprint from the graphics table's `[GfxHouse]` record, the lowest tribe's. Absent when the
-   * graphics table has no record for the type. Read through `buildingFootprintFor`.
-   */
-  footprint: BuildingFootprint.optional(),
-  /** The other tribes' own {@link BuildingTribeVariant}s, ascending by tribe. */
-  tribeVariants: z.array(BuildingTribeVariant).default([]),
-  /** The named records that stand on another footprint than their tribe's default. */
-  recordFootprints: z.array(BuildingRecordFootprint).default([]),
   /**
    * Extracted `logichousetype` `logicbuildonbiopattern`: the building's walk-block body must stand on
    * ground carrying the vegetation regrow/plant flags. The source sets it for wells and hives.

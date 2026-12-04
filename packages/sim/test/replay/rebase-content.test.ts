@@ -134,8 +134,7 @@ describe('rebaseContent', () => {
 
     const changed = rebaseContent(
       rawContent((c) => {
-        const hq = c.buildings.find((b) => b.id === 'headquarters');
-        if (hq !== undefined) hq.hitpoints = HQ_HITPOINTS;
+        for (const look of c.buildingLooks) if (look.typeId === HEADQUARTERS) look.hitpoints = HQ_HITPOINTS;
       }),
       { seed: 7, map: grassMap(6, 1), log, untilTick: 80 },
     );

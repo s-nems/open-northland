@@ -170,6 +170,7 @@ export interface SandboxBuildingRow {
   schoolSize?: number;
   stock?: readonly StockSlot[];
   construction?: readonly { goodType: number; amount: number }[];
+  /** Every look's max hit points; the content's building row keeps none. */
   hitpoints?: number;
   recipes?: readonly {
     inputs: readonly { goodType: number; amount: number }[];
@@ -179,6 +180,7 @@ export interface SandboxBuildingRow {
   /** The goods this workplace makes (`logicproduction`); a field-farmed good has no `recipes`. */
   produces?: readonly number[];
   workers?: readonly { jobType: number; count: number }[];
+  /** Every look's ground footprint; the content's building row keeps none. */
   footprint?: BuildingFootprint;
   upgradeTarget?: number;
   buildOnBioPattern?: boolean;

@@ -1,4 +1,3 @@
-import { buildingFootprintFor } from '@open-northland/data';
 import { components, fx, nodeOfPosition, ONE, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { PRIMARY_TRIBE } from '../../../src/game/rules.js';
@@ -22,7 +21,11 @@ const CARRIER = jobOf('carrier');
 const shelter = content.buildings.find((b) => (b.shelterCapacity ?? 0) > 0);
 if (shelter === undefined) throw new Error('no defence-capable building in the sandbox content');
 const noShelter = content.buildings.find((b) => (b.shelterCapacity ?? 0) === 0);
-const doored = content.buildings.find((b) => buildingFootprintFor(b, PRIMARY_TRIBE)?.door !== undefined);
+const doored = content.buildings.find(
+  (b) =>
+    systems.houseFootprintOf(content, systems.placingHouse(content, b.typeId, PRIMARY_TRIBE))?.door !==
+    undefined,
+);
 if (doored === undefined) throw new Error('no building with a door in the sandbox content');
 if (noShelter === undefined) throw new Error('no building without defence mode in the sandbox content');
 const store = content.buildings.find((b) => b.kind === 'storage' && (b.shelterCapacity ?? 0) === 0);

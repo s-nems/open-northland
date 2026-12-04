@@ -83,11 +83,12 @@ function buildScenario(
   const actors = resolveActors(content, speciesId);
   const sim = new Simulation({ seed: SEED, content, map: uniformMap(MAP_CELLS, TERRAIN_OPEN) });
   const anchor = cellAnchorNode(FARM_AT.x, FARM_AT.y);
-  const door = doorNode(actors.farm.footprint, anchor);
+  const house = standingHouse(sim.content, actors.farm.typeId, actors.tribe.typeId);
+  const door = doorNode(sim.content.buildingLooks[house.look]?.footprint, anchor);
   const farm = sim.world.create();
   sim.world.add(farm, Position, positionOfNode(anchor.hx, anchor.hy));
   sim.world.add(farm, Building, {
-    ...standingHouse(sim.content, actors.farm.typeId, actors.tribe.typeId),
+    ...house,
     built: ONE,
     level: 0,
   });

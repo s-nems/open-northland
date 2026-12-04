@@ -375,15 +375,19 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
           .map((c): readonly [number, number] => [c.dx, c.dy])
           .sort((a, b) => a[0] - b[0] || a[1] - b[1]),
       );
-    for (const b of real.buildings) {
-      if (b.upgradeTarget === undefined) continue;
-      const target = byTypeId.get(b.upgradeTarget);
-      expect(target, `'${b.id}' upgradeTarget ${b.upgradeTarget} missing from content`).toBeDefined();
+    const defaultLook = (set: string, typeId: number) =>
+      real.buildingLooks.find((look) => look.set === set && look.typeId === typeId && look.mapOnly !== true);
+    for (const look of real.buildingLooks) {
+      const b = byTypeId.get(look.typeId);
+      if (b?.upgradeTarget === undefined || look !== defaultLook(look.set, look.typeId)) continue;
+      const target = defaultLook(look.set, b.upgradeTarget);
+      const name = `${look.set}: '${b.id}' → ${b.upgradeTarget}`;
+      expect(target, `${name} has no look in the set`).toBeDefined();
       if (target === undefined) continue;
-      expect(cellKey(b.footprint?.familyBody), `'${b.id}' → '${target.id}' familyBody differs`).toBe(
+      expect(cellKey(look.footprint?.familyBody), `${name} familyBody differs`).toBe(
         cellKey(target.footprint?.familyBody),
       );
-      expect(cellKey(b.footprint?.reserved), `'${b.id}' → '${target.id}' reserved differs`).toBe(
+      expect(cellKey(look.footprint?.reserved), `${name} reserved differs`).toBe(
         cellKey(target.footprint?.reserved),
       );
     }

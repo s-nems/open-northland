@@ -1,4 +1,4 @@
-import { buildingFootprintFor, type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -21,14 +21,14 @@ import {
 } from '../../src/index.js';
 import { positionOfNode } from '../../src/nav/halfcell.js';
 import { shipWaterWorkshopsOf } from '../../src/simulation/probe-answers.js';
-import { doorNodeOf } from '../../src/systems/footprint/geometry.js';
+import { doorNodeOf, houseFootprintOf } from '../../src/systems/footprint/geometry.js';
 import {
   chainShipHouse,
   SHIP_SITE_RINGS,
   shipWaterWithin,
   vehicleSiteWorkPoint,
 } from '../../src/systems/footprint/placement/vehicle-site.js';
-import { lookBuiltBy, standingHouse } from '../fixtures/buildings.js';
+import { lookBuiltBy, placing, standingHouse } from '../fixtures/buildings.js';
 import { withLooks } from '../fixtures/content/looks.js';
 import { testContent } from '../fixtures/content.js';
 import { SHIP_DOOR, SHIP_HULL, SHIP_WORK_AREA } from '../fixtures/ship-yard.js';
@@ -311,7 +311,7 @@ describe('shipWaterGrid', () => {
     const grid = s.shipWaterGrid(lookBuiltBy(s.content, SHIP_WRIGHT, VIKING).id, area, P0);
     expect(terrain === undefined || house === null || grid === null).toBe(false);
     if (terrain === undefined || house === null || grid === null) return;
-    const shop = buildingFootprintFor(contentIndex(content).buildings.get(SHIP_WRIGHT) ?? never(), VIKING);
+    const shop = houseFootprintOf(content, placing(content, SHIP_WRIGHT, VIKING));
     let accepted = 0;
     let sampled = 0;
     for (let hy = 0; hy <= area.maxHy; hy += SAMPLE_STEP) {
@@ -393,8 +393,4 @@ const SAMPLE_STEP = 5;
 
 function gridOf(s: Simulation, buildingType: number): NodeGridAnswer | null {
   return s.shipWaterGrid(lookBuiltBy(s.content, buildingType, VIKING).id, WHOLE_MAP, P0);
-}
-
-function never(): never {
-  throw new Error('fixture row missing');
 }

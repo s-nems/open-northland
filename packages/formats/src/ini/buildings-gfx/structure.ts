@@ -1,8 +1,7 @@
 /**
- * `[GfxHouse]` structural overlays keyed by building `typeId`, read from the mod's readable
- * `DataCnmd/budynki12/houses/houses.ini`. The source is multi-valued per tribe and per size level: the
- * footprint and hitpoints keep one value per `(typeId, tribe)`, the cost and upgrade chain collapse to one
- * value per typeId.
+ * `[GfxHouse]` structural values, read from the mod's readable `DataCnmd/budynki12/houses/houses.ini`. The
+ * source is multi-valued per tribe and per size level: footprints and hitpoints stay per house record and
+ * level, the cost and upgrade chain collapse to one value per typeId.
  */
 import type { BuildingFootprint, FootprintCell } from '@open-northland/data';
 import type { RuleSection } from '../grammar.js';
@@ -40,53 +39,16 @@ class GfxHouseWinners<T> {
   }
 }
 
-/** One value per tribe that describes a building type, ascending by `LogicTribeType`; a record without a
- *  tribe keys on `Infinity`. */
-export type ByTribe<T> = ReadonlyMap<number, T>;
-
-/** {@link GfxHouseWinners} run once per tribe: within a tribe the lowest `sizeIdx` wins, and every tribe
- *  keeps its own value. */
-class TribeGfxHouseWinners<T> {
-  private readonly byTribe = new Map<number, GfxHouseWinners<T>>();
-
-  offer(typeId: number, tribeType: number, sizeIdx: number, read: () => T | undefined): void {
-    let winners = this.byTribe.get(tribeType);
-    if (winners === undefined) {
-      winners = new GfxHouseWinners<T>();
-      this.byTribe.set(tribeType, winners);
-    }
-    winners.offer(typeId, tribeType, sizeIdx, read);
-  }
-
-  collapse(): Map<number, ByTribe<T>> {
-    const out = new Map<number, Map<number, T>>();
-    for (const tribe of [...this.byTribe.keys()].sort((a, b) => a - b)) {
-      for (const [typeId, value] of this.byTribe.get(tribe)?.collapse() ?? []) {
-        const tribes = out.get(typeId) ?? new Map<number, T>();
-        tribes.set(tribe, value);
-        out.set(typeId, tribes);
-      }
-    }
-    return out;
-  }
-}
-
-/** The ranking {@link collectGfxHouseWinner} feeds: one value per typeId, or one per `(typeId, tribe)`. */
-interface Winners<T, R> {
-  offer(typeId: number, tribeType: number, sizeIdx: number, read: () => T | undefined): void;
-  collapse(): R;
-}
-
 /**
  * Pairs each `key` line to its level's `typeId` through the record's own `LogicType <sizeIdx> <typeId>`
  * table, ranking each candidate through `winners`.
  */
-function collectGfxHouseWinner<T, R>(
+function collectGfxHouseWinner<T>(
   sections: readonly RuleSection[],
   key: string,
-  winners: Winners<T, R>,
+  winners: GfxHouseWinners<T>,
   readValue: (values: readonly string[]) => T | undefined,
-): R {
+): Map<number, T> {
   for (const { rec, tribeType, typeByLevel } of gfxHouseLogicRecords(sections)) {
     for (const p of findProps(rec, key)) {
       const sizeIdx = Number.parseInt(p.values[0] ?? '', 10);
@@ -120,21 +82,6 @@ export function extractConstructionCosts(
       .filter((n) => !Number.isNaN(n));
     return tallyIds(ids);
   });
-}
-
-/**
- * Extracts each building type's max hitpoints per tribe, `logichitpoints <sizeIdx> <value>`, joined to a
- * `typeId` through the record's `LogicType <sizeIdx> <typeId>` table.
- */
-export function extractHouseHitpoints(sections: readonly RuleSection[]): Map<number, ByTribe<number>> {
-  // Reject a non-positive/malformed HP so it never wins a typeId.
-  const winners = new TribeGfxHouseWinners<number>();
-  return collectGfxHouseWinner(
-    sections,
-    'logichitpoints',
-    winners,
-    (values) => hitpointsLine(values)?.hitpoints,
-  );
 }
 
 /**
@@ -185,15 +132,6 @@ function levelAreaCells(rec: RuleSection, key: string): Map<number, FootprintCel
   return byLevel;
 }
 
-/** One house record's footprint at one size level: the candidate both footprint tables rank. */
-interface RecordFootprintRow {
-  readonly typeId: number;
-  readonly tribeType: number;
-  readonly sizeIdx: number;
-  readonly editName: string | undefined;
-  readonly footprint: BuildingFootprint;
-}
-
 /**
  * One house record's ground footprint at each size level of its `LogicType <sizeIdx> <typeId>` table,
  * from four key families: `LogicWalkBlockArea <sizeIdx> <x> <y> <run>`, `LogicDoorPoint <sizeIdx> <x> <y>`,
@@ -239,16 +177,6 @@ function recordLevelFootprints(
   }));
 }
 
-/** Every house record's {@link recordLevelFootprints}, as the candidates both footprint tables rank. */
-function* recordFootprintRows(sections: readonly RuleSection[]): Generator<RecordFootprintRow> {
-  for (const { rec, tribeType, typeByLevel } of gfxHouseLogicRecords(sections)) {
-    const editName = getStr(rec, 'EditName');
-    for (const { sizeIdx, typeId, footprint } of recordLevelFootprints(rec, typeByLevel)) {
-      yield { typeId, tribeType, sizeIdx, editName, footprint };
-    }
-  }
-}
-
 /** A `logichitpoints <sizeIdx> <value>` line's level and positive value; undefined for a malformed or
  *  non-positive line, which never wins a level. */
 function hitpointsLine(values: readonly string[]): { sizeIdx: number; hitpoints: number } | undefined {
@@ -256,52 +184,6 @@ function hitpointsLine(values: readonly string[]): { sizeIdx: number; hitpoints:
   const hitpoints = Number.parseInt(values[1] ?? '', 10);
   if (Number.isNaN(sizeIdx) || Number.isNaN(hitpoints) || hitpoints <= 0) return undefined;
   return { sizeIdx, hitpoints };
-}
-
-/** Extracts each building type's ground footprint per tribe: the {@link GfxHouseWinners} pick over every
- *  record's {@link recordFootprintRows}. */
-export function extractBuildingFootprints(
-  sections: readonly RuleSection[],
-): Map<number, ByTribe<BuildingFootprint>> {
-  const winners = new TribeGfxHouseWinners<BuildingFootprint>();
-  for (const row of recordFootprintRows(sections)) {
-    winners.offer(row.typeId, row.tribeType, row.sizeIdx, () => row.footprint);
-  }
-  return widenAcrossUpgradeChains(winners.collapse(), extractUpgradeTargets(sections));
-}
-
-/** One named house record's own footprint for a building type and tribe. */
-export interface RecordFootprint {
-  readonly tribe: number;
-  readonly editName: string;
-  readonly footprint: BuildingFootprint;
-  /** Set where only the base house table defines the record (`BuildingRecordFootprint.mapOnly`). */
-  readonly mapOnly?: boolean;
-}
-
-/**
- * Extracts every named house record's own footprint by building `typeId`, at the record's lowest size
- * level for that type, one per `(tribe, EditName)`. Several records can draw one type for one tribe (the
- * viking headquarters' beached ship and its hall); a map names the record it places. The family body and
- * reserved zone are the record's own: {@link widenRecordFootprints} extends them over the upgrade chain
- * once every source is merged.
- */
-export function extractRecordFootprints(sections: readonly RuleSection[]): Map<number, RecordFootprint[]> {
-  const lowest = new Map<string, RecordFootprintRow>();
-  for (const row of recordFootprintRows(sections)) {
-    if (row.editName === undefined || !Number.isFinite(row.tribeType)) continue;
-    const key = `${row.typeId}\u0000${row.tribeType}\u0000${row.editName}`;
-    const standing = lowest.get(key);
-    if (standing === undefined || row.sizeIdx < standing.sizeIdx) lowest.set(key, row);
-  }
-  const out = new Map<number, RecordFootprint[]>();
-  for (const { typeId, tribeType, editName, footprint } of lowest.values()) {
-    if (editName === undefined) continue;
-    const records = out.get(typeId) ?? [];
-    records.push({ tribe: tribeType, editName, footprint });
-    out.set(typeId, records);
-  }
-  return out;
 }
 
 /** One named house record's own footprint and max hitpoints for one building type, by size level. */
@@ -369,58 +251,6 @@ export function widenFootprint(
     familyBody: canonicalCells(members.flatMap((m) => m.familyBody)),
     reserved: canonicalCells(members.flatMap((m) => m.reserved)),
   };
-}
-
-/**
- * Widens each record's family body and reserved zone with the tribe's default footprints of the other
- * members of its type's upgrade chain, so a record house keeps the ground its chain grows into. Those
- * defaults are already chain-wide, so a record never reserves less than the type's default does.
- */
-export function widenRecordFootprints(
-  records: ReadonlyMap<number, readonly RecordFootprint[]>,
-  defaults: ReadonlyMap<number, ByTribe<BuildingFootprint>>,
-  upgradeTargets: ReadonlyMap<number, number>,
-): Map<number, RecordFootprint[]> {
-  const chainOf = upgradeChains(upgradeTargets);
-  const out = new Map<number, RecordFootprint[]>();
-  for (const [typeId, list] of records) {
-    out.set(
-      typeId,
-      list.map((record) => {
-        const { tribe, footprint } = record;
-        const others = (chainOf.get(typeId) ?? [])
-          .filter((member) => member !== typeId)
-          .flatMap((member) => defaults.get(member)?.get(tribe) ?? []);
-        return { ...record, footprint: widenFootprint(footprint, others) };
-      }),
-    );
-  }
-  return out;
-}
-
-/**
- * Widens each tribe's `familyBody` and `reserved` to the whole upgrade chain its type sits on. A record's
- * own levels already share them, but the saracen and egyptian homes describe each level in a record of its
- * own, so a tent would otherwise reserve none of the residence the shared chain grows it into.
- * Approximation: those homes carry no chain in the source; they follow the lowest tribe's chain, as
- * `extractUpgradeTargets` collapses it.
- */
-function widenAcrossUpgradeChains(
-  footprints: ReadonlyMap<number, ByTribe<BuildingFootprint>>,
-  upgradeTargets: ReadonlyMap<number, number>,
-): Map<number, ByTribe<BuildingFootprint>> {
-  const chainOf = upgradeChains(upgradeTargets);
-  const out = new Map<number, ByTribe<BuildingFootprint>>();
-  for (const [typeId, byTribe] of footprints) {
-    const chain = chainOf.get(typeId) ?? [typeId];
-    const widened = new Map<number, BuildingFootprint>();
-    for (const [tribe, footprint] of byTribe) {
-      const members = chain.flatMap((member) => footprints.get(member)?.get(tribe) ?? []);
-      widened.set(tribe, widenFootprint(footprint, members));
-    }
-    out.set(typeId, widened);
-  }
-  return out;
 }
 
 /** Each chained typeId → every typeId of its upgrade chain, bottom level first. */

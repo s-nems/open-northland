@@ -104,14 +104,11 @@ function buildScenario(
   const { worker, workplace, tribe } = resolveActors(content, goodId);
   const sim = new Simulation({ seed: SEED, content, map: uniformMap(MAP_CELLS, terrain) });
   const anchor = cellAnchorNode(FARM_AT.x, FARM_AT.y);
-  const door = doorNode(workplace.footprint, anchor);
+  const house = standingHouse(sim.content, workplace.typeId, tribe.typeId);
+  const door = doorNode(sim.content.buildingLooks[house.look]?.footprint, anchor);
   const workplaceEntity = sim.world.create();
   sim.world.add(workplaceEntity, Position, positionOfNode(anchor.hx, anchor.hy));
-  sim.world.add(workplaceEntity, Building, {
-    ...standingHouse(sim.content, workplace.typeId, tribe.typeId),
-    built: ONE,
-    level: 0,
-  });
+  sim.world.add(workplaceEntity, Building, { ...house, built: ONE, level: 0 });
   sim.world.add(workplaceEntity, Stockpile, { amounts: new Map() });
   const workerEntity = sim.world.create();
   sim.world.add(workerEntity, Position, positionOfNode(door.hx, door.hy));
@@ -136,7 +133,10 @@ function standingFields(sim: Simulation): number {
 describe.runIf(hasRealIr())('field-farming cycle over merged real content', () => {
   it('the starting herb worker harvests ripe map herbs outside the hut footprint', async () => {
     const { merge } = await loadContentUnderTest();
-    const { crop, workplace } = resolveActors(merge.content, 'herb');
+    const { crop, workplace, tribe } = resolveActors(merge.content, 'herb');
+    const footprint =
+      merge.content.buildingLooks[standingHouse(merge.content, workplace.typeId, tribe.typeId).look]
+        ?.footprint;
     const ir = rawIrUnderTest() as ContentIr;
     const gfxIndex = ir.gatheringPipeline?.find((row) => row.goodId === 'herb')?.harvest?.gfxIndices[0];
     expect(gfxIndex).toBeDefined();
@@ -144,11 +144,11 @@ describe.runIf(hasRealIr())('field-farming cycle over merged real content', () =
     const { sim, workplaceEntity } = buildScenario(merge.content, 'herb');
     const terrain = sim.terrain;
     expect(terrain).toBeDefined();
-    expect(workplace.footprint).toBeDefined();
-    if (terrain === undefined || workplace.footprint === undefined) return;
+    expect(footprint).toBeDefined();
+    if (terrain === undefined || footprint === undefined) return;
     const anchor = cellAnchorNode(FARM_AT.x, FARM_AT.y);
     const zone = new Set(
-      workplace.footprint.reserved.map(
+      footprint.reserved.map(
         (cell) => `${anchor.hx + footprintCellDx(anchor.hy, cell)},${anchor.hy + cell.dy}`,
       ),
     );

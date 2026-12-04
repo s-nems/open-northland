@@ -14,7 +14,7 @@ import {
 } from '../landscape.js';
 import { buildSandboxAnimals } from './catalog/animals.js';
 import { buildSandboxAtomicAnimations } from './catalog/atomic-animations.js';
-import { buildSandboxBuildingLooks } from './catalog/building-looks.js';
+import { buildSandboxBuildingLooks, withoutLookValues } from './catalog/building-looks.js';
 import { buildSandboxGoods } from './catalog/goods.js';
 import { buildSandboxJobs } from './catalog/jobs.js';
 import { buildSandboxTribes } from './catalog/tribes.js';
@@ -67,7 +67,7 @@ export function sandboxContent(map?: TerrainTypeIds, extras: SandboxContentExtra
     goods,
     vehicles: buildSandboxVehicles(goods.filter(hasTypeId), [...jobs.keys()]),
     jobs: [...jobs.values()],
-    buildings: buildingRows,
+    buildings: buildingRows.map(withoutLookValues),
     buildingSets: looks.buildingSets,
     buildingLooks: looks.buildingLooks,
     buildingBobs: looks.buildingBobs,

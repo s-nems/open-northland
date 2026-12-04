@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { BuildingType, buildingFootprintFor } from '@open-northland/data';
+import { BuildingType } from '@open-northland/data';
 import { decodeCifStringArray } from '@open-northland/formats/cif';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
@@ -85,17 +85,18 @@ describe('base-only houses', () => {
       ['saracen palace', PALACE],
     ]);
 
-    const [tent, palace] = applyBuildingGraphicsOverlays(
+    const [, palace] = applyBuildingGraphicsOverlays(
       [
         BuildingType.parse({ typeId: TENT, id: 'tent', kind: 'home' }),
         BuildingType.parse({ typeId: PALACE, id: 'palace', kind: 'home' }),
       ],
       tables.buildingGraphicsOverlays,
     );
-    expect(tent?.hitpoints).toBe(20000);
-    expect(palace?.hitpoints).toBe(20000);
     expect(palace?.construction).toEqual([{ goodType: 3, amount: 2 }]);
-    expect(palace && buildingFootprintFor(palace, SARACEN)?.door).toEqual({ dx: 1, dy: 1 });
+    const record = (name: string) => tables.houseRecords.find((row) => row.editName === name);
+    expect(record('saracen tent')?.hitpoints.get(0)).toBe(20000);
+    expect(record('saracen palace')?.hitpoints.get(0)).toBe(20000);
+    expect(record('saracen palace')?.footprints.get(0)?.door).toEqual({ dx: 1, dy: 1 });
   });
 
   it('reads the base table through its CIF corrections', async () => {
@@ -118,11 +119,8 @@ describe('base-only houses', () => {
     const roots = { data: tree.game, corrections };
     const tables = await extractIniTables(roots, await resolveIniSources(roots));
 
-    const [palace] = applyBuildingGraphicsOverlays(
-      [BuildingType.parse({ typeId: PALACE, id: 'palace', kind: 'home' })],
-      tables.buildingGraphicsOverlays,
-    );
-    expect(palace?.hitpoints).toBe(45000);
+    const palace = tables.houseRecords.find((row) => row.editName === 'saracen palace');
+    expect(palace?.hitpoints.get(0)).toBe(45000);
     expect(() => corrections.assertApplied()).not.toThrow();
   });
 

@@ -1,6 +1,5 @@
-import type { BuildingFootprint, GoodQuantity } from '@open-northland/data';
+import type { GoodQuantity } from '@open-northland/data';
 import {
-  type ByTribe,
   extractAnimals,
   extractArmor,
   extractAtomicAnimations,
@@ -9,7 +8,6 @@ import {
   extractBuildingChimneyPoints,
   extractBuildingDoors,
   extractBuildingFlagPoints,
-  extractBuildingFootprints,
   extractBuildingHolyFirePoints,
   extractBuildingLandscapeOverlays,
   extractBuildingOverlays,
@@ -21,30 +19,26 @@ import {
   extractGfxInHousePrograms,
   extractGfxWalkAtomics,
   extractGoods,
-  extractHouseHitpoints,
   extractHouseRecordLevels,
   extractJobExperience,
   extractJobs,
   extractLandscape,
   extractRawFrameAtomics,
   extractRawFrameGaits,
-  extractRecordFootprints,
   extractTribes,
   extractUpgradeTargets,
   extractVehicles,
   extractWeapons,
   type HouseRecordLevels,
   iniBytesToSections,
-  type RecordFootprint,
   type RuleSection,
   type SourceRef,
-  widenRecordFootprints,
 } from '@open-northland/formats/ini';
 import { BASE_BUILDING_GRAPHICS_FILE, BUILDING_GRAPHICS_FILE } from '../../data-layout.js';
 import { readSourceFile, type SourceRoots } from '../../roots.js';
 import { loadBaseOnlyHouseRecords } from '../base-houses.js';
 import { withBigShipCartSlot } from './big-ship-cart-slot.js';
-import { type BuildingGraphicsOverlays, fillBaseRecordFootprints } from './building-overlays.js';
+import type { BuildingGraphicsOverlays } from './building-overlays.js';
 import { withShipHitpoints } from './ship-hitpoints.js';
 import type { IniSource } from './sources.js';
 
@@ -56,15 +50,6 @@ function foldOverlay<V>(into: Map<number, V>, rows: ReadonlyMap<number, V>): voi
 /** Adds a fallback layer's overlay rows for the typeIds no earlier source described. */
 function fillOverlay<V>(into: Map<number, V>, rows: ReadonlyMap<number, V>): void {
   for (const [typeId, value] of rows) if (!into.has(typeId)) into.set(typeId, value);
-}
-
-/** {@link fillOverlay} per `(typeId, tribe)`: a fallback tribe joins a type other tribes describe. */
-function fillTribeOverlay<V>(into: Map<number, ByTribe<V>>, rows: ReadonlyMap<number, ByTribe<V>>): void {
-  for (const [typeId, byTribe] of rows) {
-    const merged = new Map(into.get(typeId));
-    for (const [tribe, value] of byTribe) if (!merged.has(tribe)) merged.set(tribe, value);
-    into.set(typeId, merged);
-  }
 }
 
 /**
@@ -103,10 +88,7 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
   const houseRecords: HouseRecordLevels[] = [];
   const buildingGraphicsOverlays = {
     constructionCosts: new Map<number, GoodQuantity[]>(),
-    hitpoints: new Map<number, ByTribe<number>>(),
     upgradeTargets: new Map<number, number>(),
-    footprints: new Map<number, ByTribe<BuildingFootprint>>(),
-    recordFootprints: new Map<number, RecordFootprint[]>(),
   } satisfies BuildingGraphicsOverlays;
   const pushHouseVisuals = (sections: readonly RuleSection[], src: SourceRef): void => {
     buildingBobs.push(...extractBuildingBobs(sections, src));
@@ -144,10 +126,7 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
     rawFrameGaits.push(...extractRawFrameGaits(sections));
     pushHouseVisuals(sections, src);
     foldOverlay(buildingGraphicsOverlays.constructionCosts, extractConstructionCosts(sections));
-    foldOverlay(buildingGraphicsOverlays.hitpoints, extractHouseHitpoints(sections));
     foldOverlay(buildingGraphicsOverlays.upgradeTargets, extractUpgradeTargets(sections));
-    foldOverlay(buildingGraphicsOverlays.footprints, extractBuildingFootprints(sections));
-    foldOverlay(buildingGraphicsOverlays.recordFootprints, extractRecordFootprints(sections));
     houseRecords.push(...extractHouseRecordLevels(sections));
   }
 
@@ -156,16 +135,8 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
   const baseHouses = await loadBaseOnlyHouseRecords(roots, ruleHouses);
   pushHouseVisuals(baseHouses, { file: BASE_BUILDING_GRAPHICS_FILE, layer: 'base' });
   fillOverlay(buildingGraphicsOverlays.constructionCosts, extractConstructionCosts(baseHouses));
-  fillTribeOverlay(buildingGraphicsOverlays.hitpoints, extractHouseHitpoints(baseHouses));
   fillOverlay(buildingGraphicsOverlays.upgradeTargets, extractUpgradeTargets(baseHouses));
-  fillTribeOverlay(buildingGraphicsOverlays.footprints, extractBuildingFootprints(baseHouses));
-  fillBaseRecordFootprints(buildingGraphicsOverlays.recordFootprints, extractRecordFootprints(baseHouses));
   houseRecords.push(...extractHouseRecordLevels(baseHouses));
-  const recordFootprints = widenRecordFootprints(
-    buildingGraphicsOverlays.recordFootprints,
-    buildingGraphicsOverlays.footprints,
-    buildingGraphicsOverlays.upgradeTargets,
-  );
 
   return {
     goods,
@@ -194,7 +165,7 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
     buildingSoldierFlagPoints,
     buildingHolyFirePoints,
     buildingChimneyPoints,
-    buildingGraphicsOverlays: { ...buildingGraphicsOverlays, recordFootprints },
+    buildingGraphicsOverlays,
     houseRecords,
   };
 }

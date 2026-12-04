@@ -78,19 +78,15 @@ export function placeBuiltSandboxBuildingAtNode(
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(node.hx, node.hy));
   const level = buildingLevelForType(sim.content, typeId);
-  sim.world.add(e, Building, {
-    ...systems.standingHouse(sim.content, typeId, opts.tribe ?? PRIMARY_TRIBE),
-    built: ONE,
-    level,
-  });
+  const house = systems.standingHouse(sim.content, typeId, opts.tribe ?? PRIMARY_TRIBE);
+  sim.world.add(e, Building, { ...house, built: ONE, level });
   const amounts = new Map<number, number>();
   if (opts.fillStock === true) {
     for (const slot of def?.stock ?? []) if (slot.capacity > 0) amounts.set(slot.goodType, slot.capacity);
   }
   sim.world.add(e, Stockpile, { amounts });
-  if (def?.hitpoints !== undefined) {
-    sim.world.add(e, Health, { hitpoints: def.hitpoints, max: def.hitpoints });
-  }
+  const hitpoints = sim.content.buildingLooks[house.look]?.hitpoints;
+  if (hitpoints !== undefined) sim.world.add(e, Health, { hitpoints, max: hitpoints });
   sim.world.add(e, Owner, { player: owner });
   return e;
 }
@@ -111,19 +107,16 @@ export function placeSandboxSite(
 ): Entity {
   const { Building, Health, Owner, Position, Stockpile, UnderConstruction } = components;
   const typeId = typeof ref === 'number' ? ref : resolveVikingBuilding(ref).typeId;
-  const def = buildingDef(sim, typeId);
   const node = cellAnchorNode(x, y);
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(node.hx, node.hy));
   const level = buildingLevelForType(sim.content, typeId);
-  sim.world.add(e, Building, {
-    ...systems.standingHouse(sim.content, typeId, opts.tribe ?? PRIMARY_TRIBE),
-    built: NONE,
-    level,
-  });
+  const house = systems.standingHouse(sim.content, typeId, opts.tribe ?? PRIMARY_TRIBE);
+  sim.world.add(e, Building, { ...house, built: NONE, level });
   sim.world.add(e, UnderConstruction, { labor: NONE });
   sim.world.add(e, Stockpile, { amounts: new Map<number, number>() });
-  if (def?.hitpoints !== undefined) sim.world.add(e, Health, { hitpoints: 1, max: def.hitpoints });
+  const max = sim.content.buildingLooks[house.look]?.hitpoints;
+  if (max !== undefined) sim.world.add(e, Health, { hitpoints: 1, max });
   sim.world.add(e, Owner, { player: owner });
   return e;
 }
@@ -136,8 +129,8 @@ export function buildingDef(
 }
 
 /**
- * The cell anchor plus the footprint's door offset, where a staffed building's crew stands. Read from
- * loaded content, so the approximate and the extracted footprint both land the door.
+ * The cell anchor plus the door offset of the look the primary tribe builds, where a staffed building's
+ * crew stands. Read from loaded content, so the approximate and the extracted footprint both land the door.
  */
 export function buildingDoorNode(
   sim: Simulation,
@@ -153,7 +146,8 @@ function doorNodeFrom(
   typeId: number,
   anchor: { hx: number; hy: number },
 ): { hx: number; hy: number } {
-  const door = buildingDef(sim, typeId)?.footprint?.door;
+  const house = systems.placingHouse(sim.content, typeId, PRIMARY_TRIBE);
+  const door = systems.houseFootprintOf(sim.content, house)?.door;
   if (door === undefined) return { hx: anchor.hx, hy: anchor.hy };
   return { hx: anchor.hx + footprintCellDx(anchor.hy, door), hy: anchor.hy + door.dy };
 }

@@ -1,10 +1,8 @@
 import type {
   BuildingChimneyPoint,
-  BuildingFootprint,
   BuildingHolyFirePoint,
   BuildingLandscapeOverlay,
   BuildingLook,
-  BuildingRecordFootprint,
   BuildingSet,
   EquipClass,
   GfxInHouseProgram,
@@ -267,18 +265,14 @@ export interface ContentIr {
   /** The per-logicType ground classes (`trianglepatterntypes.cif`) - the walk/build flags the map-collision
    *  join classes real ground by. */
   readonly trianglePatternTypes?: readonly TrianglePatternType[];
-  /** The building type rows, with the extracted ground `footprint` (collision body, build-exclusion zone,
-   *  and door) and the prayer sites whose holy fire always burns. */
+  /** The building type rows, with the prayer sites whose holy fire always burns. */
   readonly buildings?: readonly {
     typeId?: number;
     id?: string;
     kind?: string;
-    footprint?: BuildingFootprint;
     prayerSite?: string;
     upgradeTarget?: number;
     vehicleType?: number;
-    /** The house records a tribe stands the type as on a footprint of their own. */
-    recordFootprints?: readonly BuildingRecordFootprint[];
   }[];
   /** The `weapontype` rows, narrowed to the keys a shot's drawn look joins by and the good a people
    *  fights its soldier class with. */

@@ -102,13 +102,13 @@ it('offers each building type with a look to stand, but a workshop vehicle site'
   const SHIP = 902;
   const FOOTPRINT = { cells: [] };
   const UNLOOKED = 903;
-  const look = (typeId: number) => ({ typeId });
+  const look = (typeId: number) => ({ typeId, footprint: FOOTPRINT });
   const { debug, plane, enterStanding } = mounts(true, {
     buildings: [
-      { typeId: WONDER, id: 'test_wonder', kind: BUILDING_KIND.wonder, footprint: FOOTPRINT },
-      { typeId: HALL, id: 'test_hall', kind: BUILDING_KIND.workplace, footprint: FOOTPRINT },
-      { typeId: SHIP, id: 'test_ship', kind: BUILDING_KIND.vehicle, footprint: FOOTPRINT },
-      { typeId: UNLOOKED, id: 'test_unlooked', kind: BUILDING_KIND.workplace, footprint: FOOTPRINT },
+      { typeId: WONDER, id: 'test_wonder', kind: BUILDING_KIND.wonder },
+      { typeId: HALL, id: 'test_hall', kind: BUILDING_KIND.workplace },
+      { typeId: SHIP, id: 'test_ship', kind: BUILDING_KIND.vehicle },
+      { typeId: UNLOOKED, id: 'test_unlooked', kind: BUILDING_KIND.workplace },
     ],
     buildingLooks: [look(WONDER), look(HALL), look(SHIP)],
   });

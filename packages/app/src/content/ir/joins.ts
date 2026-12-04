@@ -102,12 +102,13 @@ export function servedShadowStem(shadowBmd: string | undefined): string | undefi
   return `${shadowBmd.slice(shadowBmd.lastIndexOf('/') + 1).replace(/\.bmd$/i, '')}.shadow`;
 }
 
-/** The extracted building ground footprints from the served IR, by typeId; empty when the IR is absent or
- *  carries no footprints. */
+/** The extracted building ground footprints from the served IR, by typeId: each type's first look outside
+ *  maps in pack order (the first nation's set leads); empty when the IR is absent or carries no looks. */
 export function buildingFootprints(ir: ContentIr | null): Map<number, BuildingFootprint> {
   const out = new Map<number, BuildingFootprint>();
-  for (const b of ir?.buildings ?? []) {
-    if (b.typeId !== undefined && b.footprint !== undefined) out.set(b.typeId, b.footprint);
+  for (const look of ir?.buildingLooks ?? []) {
+    if (look.mapOnly !== true && look.footprint !== undefined && !out.has(look.typeId))
+      out.set(look.typeId, look.footprint);
   }
   return out;
 }

@@ -1,4 +1,4 @@
-import type { FootprintCell, LandscapeBlockArea } from './schema/index.js';
+import type { BuildingFootprint, FootprintCell, LandscapeBlockArea } from './schema/index.js';
 
 /** Any odd anchor row: only its parity matters. */
 const ODD_ROW = 1;
@@ -71,4 +71,25 @@ export function levelBlockAreaCells(
     }
   }
   return out;
+}
+
+/** Whether two footprints hold the same cells, door and work area, in any order. */
+export function sameFootprintCells(a: BuildingFootprint, b: BuildingFootprint): boolean {
+  return footprintKey(a) === footprintKey(b);
+}
+
+function footprintKey(footprint: BuildingFootprint): string {
+  const cells = (list: readonly FootprintCell[]): string =>
+    list
+      .map((cell) => `${cell.dx},${cell.dy}`)
+      .sort()
+      .join(';');
+  const door = footprint.door === undefined ? '' : `${footprint.door.dx},${footprint.door.dy}`;
+  return [
+    cells(footprint.blocked),
+    cells(footprint.familyBody),
+    cells(footprint.reserved),
+    door,
+    cells(footprint.workArea),
+  ].join('|');
 }

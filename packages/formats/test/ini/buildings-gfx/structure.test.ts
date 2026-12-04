@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  extractBuildingFootprints,
   extractConstructionCosts,
-  extractHouseHitpoints,
   extractHouseRecordLevels,
-  extractRecordFootprints,
   extractUpgradeTargets,
   parseIniSections,
-  widenRecordFootprints,
 } from '../../../src/ini.js';
 import { HOUSES_INI } from '../../fixtures/ini-sources.js';
 
@@ -121,64 +117,29 @@ LogicConstructionGoods 1 3
   });
 });
 
-describe('extractHouseHitpoints', () => {
+describe('extractHouseRecordLevels hitpoints', () => {
+  const hitpointsOf = (ini: string, name: string) =>
+    extractHouseRecordLevels(parseIniSections(ini)).find((r) => r.editName === name)?.hitpoints;
+
   it('joins per-level logichitpoints onto typeId, splitting lumped multi-house brackets', () => {
-    const hp = extractHouseHitpoints(parseIniSections(GFXHOUSE_LUMPED_INI));
-    expect(hp.get(50)?.get(7)).toBe(60000);
-    expect(hp.get(51)?.get(7)).toBe(25000);
-  });
-
-  it('rejects a malformed or non-positive HP line so it never wins the typeId', () => {
-    const hp = extractHouseHitpoints(
-      parseIniSections(`[GfxHouse]
-EditName "broken"
-LogicTribeType 1
-LogicType 0 60
-LogicType 1 61
-logichitpoints 0 0
-logichitpoints 1 x
-`),
-    );
-    expect(hp.size).toBe(0);
-  });
-
-  it('keeps each tribe its own pool, a malformed line leaving only that tribe without one', () => {
-    const hp = extractHouseHitpoints(
-      parseIniSections(`[GfxHouse]
-EditName "saracen tower"
-LogicTribeType 4
-LogicType 0 60
-logichitpoints 0 41000
-[GfxHouse]
-EditName "viking tower"
-LogicTribeType 1
-LogicType 0 60
-logichitpoints 0 x
-[GfxHouse]
-EditName "frank tower"
-LogicTribeType 2
-LogicType 0 60
-logichitpoints 0 52000
-`),
-    );
-    expect([...(hp.get(60) ?? [])]).toEqual([
-      [2, 52000],
-      [4, 41000],
+    const records = extractHouseRecordLevels(parseIniSections(GFXHOUSE_LUMPED_INI));
+    expect(records.map((r) => [r.editName, r.typeId, [...r.hitpoints]])).toEqual([
+      ['egypt tower', 50, [[0, 60000]]],
+      ['egypt farm', 51, [[0, 25000]]],
     ]);
   });
 
-  it('keeps a standing level when a lower level of the same tribe rejects its line', () => {
-    const hp = extractHouseHitpoints(
-      parseIniSections(`[GfxHouse]
+  it('rejects a malformed or non-positive HP line, keeping a standing level beside it', () => {
+    const broken = `[GfxHouse]
 EditName "viking tower"
 LogicTribeType 1
 LogicType 0 60
 LogicType 1 60
 logichitpoints 1 30000
 logichitpoints 0 x
-`),
-    );
-    expect(hp.get(60)?.get(1)).toBe(30000);
+logichitpoints 0 0
+`;
+    expect(hitpointsOf(broken, 'viking tower')).toEqual(new Map([[1, 30000]]));
   });
 });
 
@@ -248,11 +209,11 @@ LogicConstructionWorkArea 0 -2 -2 1
 LogicConstructionWorkArea 1 -3 0 1
 `;
 
-describe('extractBuildingFootprints', () => {
+describe('extractHouseRecordLevels footprints', () => {
   it('expands area runs, keys walk-block/door by level, and shares the build zone family-wide', () => {
-    const footprints = extractBuildingFootprints(parseIniSections(GFXHOUSE_FOOTPRINT_INI));
-    const level0 = footprints.get(2)?.get(1);
-    const level1 = footprints.get(3)?.get(1);
+    const records = extractHouseRecordLevels(parseIniSections(GFXHOUSE_FOOTPRINT_INI));
+    const level0 = records.find((r) => r.typeId === 2)?.footprints.get(0);
+    const level1 = records.find((r) => r.typeId === 3)?.footprints.get(1);
     expect(level0).toBeDefined();
     expect(level1).toBeDefined();
     // Level 0's body: rows (-1,-1)x2 and (-1,0)x3, canonical (y then x) order.
@@ -286,106 +247,19 @@ describe('extractBuildingFootprints', () => {
     expect(level1?.workArea).toEqual([{ dx: -3, dy: 0 }]);
   });
 
-  it('keeps each tribe its own footprint for a shared typeId', () => {
-    const otherTribe = `[GfxHouse]
-EditName "saracen hut"
-LogicTribeType 4
-LogicType 0 2
-LogicBuildBlockArea -9 -9 1
-LogicWalkBlockArea 0 -9 -9 1
-LogicDoorPoint 0 -9 -8
-`;
-    const footprints = extractBuildingFootprints(
-      parseIniSections(`${otherTribe}\n${GFXHOUSE_FOOTPRINT_INI}`),
-    );
-    expect([...(footprints.get(2)?.keys() ?? [])]).toEqual([1, 4]);
-    expect(footprints.get(2)?.get(1)?.door).toEqual({ dx: -1, dy: 1 });
-    expect(footprints.get(2)?.get(4)).toEqual({
-      blocked: [{ dx: -9, dy: -9 }],
-      familyBody: [{ dx: -9, dy: -9 }],
-      reserved: [{ dx: -9, dy: -9 }],
-      door: { dx: -9, dy: -8 },
-      workArea: [],
-    });
-  });
-
-  it("widens a tribe's family body and reserve over an upgrade chain split across its records", () => {
-    // Tribe 1 chains 2 -> 3 in one record; tribe 4 describes each level in a record of its own, the
-    // saracen homes' layout, so its level 0 would otherwise reserve none of its level 1 body.
-    const splitLevels = `[GfxHouse]
-EditName "saracen tent"
-LogicTribeType 4
-LogicType 0 2
-LogicBuildBlockArea 0 -1 1
-LogicWalkBlockArea 0 0 0 1
-[GfxHouse]
-EditName "saracen residence"
-LogicTribeType 4
-LogicType 0 3
-LogicBuildBlockArea 5 -1 1
-LogicWalkBlockArea 0 4 0 2
-`;
-    const footprints = extractBuildingFootprints(
-      parseIniSections(`${GFXHOUSE_FOOTPRINT_INI}\n${splitLevels}`),
-    );
-    const tent = footprints.get(2)?.get(4);
-    const residence = footprints.get(3)?.get(4);
-    expect(tent?.blocked).toEqual([{ dx: 0, dy: 0 }]);
-    expect(tent?.familyBody).toEqual([
-      { dx: 0, dy: 0 },
-      { dx: 4, dy: 0 },
-      { dx: 5, dy: 0 },
-    ]);
-    expect(residence?.familyBody).toEqual(tent?.familyBody);
-    expect(tent?.reserved).toEqual([
-      { dx: 0, dy: -1 },
-      { dx: 5, dy: -1 },
-      { dx: 0, dy: 0 },
-      { dx: 4, dy: 0 },
-      { dx: 5, dy: 0 },
-    ]);
-    expect(residence?.reserved).toEqual(tent?.reserved);
-    // The chain's own record already shares its family body, so widening leaves tribe 1 as it was.
-    expect(footprints.get(2)?.get(1)).toEqual(
-      extractBuildingFootprints(parseIniSections(GFXHOUSE_FOOTPRINT_INI)).get(2)?.get(1),
-    );
-  });
-
-  it('skips a record with no collision data and returns an empty map without [GfxHouse]', () => {
+  it('skips a record with no collision data or hitpoints, and every source without [GfxHouse]', () => {
     const noAreas = `[GfxHouse]
 EditName "cart"
 LogicTribeType 1
 LogicType 0 40
 `;
-    expect(extractBuildingFootprints(parseIniSections(noAreas)).size).toBe(0);
-    expect(extractBuildingFootprints(parseIniSections(HOUSES_INI)).size).toBe(0);
+    expect(extractHouseRecordLevels(parseIniSections(noAreas))).toEqual([]);
+    expect(extractHouseRecordLevels(parseIniSections(HOUSES_INI))).toEqual([]);
   });
 });
 
 // Mirrors the real construction-layer grammar: `GfxBobConstructionLayer <sizeIdx> <upgrade> <bobId>
 // <shadowBobId|-1> <fromPct> <toPct>`, joined to typeIds via `LogicType` and fanned out per palette.
-
-describe('widenRecordFootprints', () => {
-  it("widens a named record over its type's upgrade chain with the tribe's defaults", () => {
-    const hall = `[GfxHouse]
-EditName "viking hall"
-LogicTribeType 1
-LogicType 0 2
-LogicWalkBlockArea 0 7 7 1
-`;
-    const sections = parseIniSections(`${GFXHOUSE_FOOTPRINT_INI}\n${hall}`);
-    const records = widenRecordFootprints(
-      extractRecordFootprints(sections),
-      extractBuildingFootprints(sections),
-      extractUpgradeTargets(sections),
-    );
-    const widened = records.get(2)?.find((r) => r.editName === 'viking hall')?.footprint;
-    expect(widened?.blocked).toEqual([{ dx: 7, dy: 7 }]);
-    // Level 1's growth cell, which the hall's type upgrades into, is kept clear.
-    expect(widened?.familyBody).toContainEqual({ dx: 0, dy: 1 });
-    expect(widened?.familyBody).toContainEqual({ dx: 7, dy: 7 });
-  });
-});
 
 describe('extractHouseRecordLevels', () => {
   it("keeps each named record's own footprint and hitpoints per type and level, unwidened", () => {

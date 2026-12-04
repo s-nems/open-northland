@@ -3,7 +3,7 @@
 **Area:** pipeline, data, sim · **Priority:** P2
 **Needs user:** observe Saracen and Egyptian home construction in the running original.
 
-Footprints and hitpoints already resolve per `(tribe, typeId)` (`BuildingType.tribeVariants`). The
+Footprints and hitpoints already resolve per look of a nation's building set (`buildingLooks`). The
 construction cost and the upgrade chain still collapse to the lowest `LogicTribeType`
 (`extractConstructionCosts`, `extractUpgradeTargets` in
 `packages/formats/src/ini/buildings-gfx/structure.ts`), so every civilization builds homes

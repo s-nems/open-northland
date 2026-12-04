@@ -25,6 +25,12 @@ interface LookedBuilding {
   readonly upgradeTarget?: number;
 }
 
+/** `building` as the content's building row: the footprint and hit points stand on its looks. */
+export function withoutLookValues<B extends LookedBuilding>(building: B): Omit<B, 'footprint' | 'hitpoints'> {
+  const { footprint: _footprint, hitpoints: _hitpoints, ...row } = building;
+  return row;
+}
+
 export interface SandboxBuildingLooks {
   readonly buildingSets: readonly { readonly id: string; readonly nation?: number }[];
   readonly buildingLooks: readonly object[];
