@@ -36,7 +36,6 @@ import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import { createTabRow } from '../../controls/tab-row.js';
 import type { ToastActions } from '../../controls/toast.js';
-import { planMarks } from '../../marks/plan-marks.js';
 import {
   createRuleMarks,
   type FormPoint,
@@ -48,7 +47,7 @@ import type { ContentChoices } from '../../reading/choices.js';
 import type { ContentNames } from '../../reading/content-names.js';
 import type { MapChoice } from '../../reading/map-choices.js';
 import { shownLabel } from '../../reading/names.js';
-import { conditionReading, taskReading } from '../../reading/plan-names.js';
+import { keptPlanReaders, type PlanReader } from '../../reading/plan-names.js';
 import { ruleReading } from '../../reading/reading.js';
 import { placeWhere } from '../../rule-lines/entries.js';
 import type { LineList } from '../../rule-lines/lines.js';
@@ -454,12 +453,17 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     },
     changed: render,
   });
-  const planMarkWords = { map: words.players.plan.map, vocabulary: words.rules.vocabulary };
   const stageKey = (event: KeyboardEvent): void => {
     if (tab === 'rules') listPanel.stageKey(event);
   };
   /** The problem rows last read, which the flow's cards count as the list does. */
   let problemRows: readonly ProblemRow[] = [];
+  const planOf = (seat: Seat) => script().computer.find((each) => each.seat === seat);
+  const planReaders = keptPlanReaders(reading.context);
+  const planReaderOf = (seat: Seat): PlanReader | undefined => {
+    const plan = planOf(seat);
+    return plan === undefined ? undefined : planReaders(script(), plan);
+  };
   const flowWindow = createFlowWindow({
     words: words.rules.flow,
     listWords: words.rules.list,
@@ -482,15 +486,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       tag: bcp47Tag(),
       seatChip: (seat) => reading.names.seatChip(seat),
       seatText: (seat) => reading.names.seatText(seat),
-      condition(seat, row) {
-        const plan = script().computer.find((each) => each.seat === seat);
-        return plan === undefined ? GAP : (conditionReading(script(), plan, row.ref, reading.context) ?? GAP);
-      },
-      task(seat, at) {
-        const plan = script().computer.find((each) => each.seat === seat);
-        const read = plan === undefined ? undefined : taskReading(script(), plan, at, reading.context);
-        return read ?? { line: GAP, sentence: GAP };
-      },
+      condition: (seat, row) => planReaderOf(seat)?.condition(row.ref) ?? GAP,
+      task: (seat, at) => planReaderOf(seat)?.task(at) ?? { line: GAP, sentence: GAP },
+      tasks: (seat) => planOf(seat)?.tasks,
       title: (id) => reading.title(id),
       tribute(id) {
         const tribute = script().tributes.find((each) => each.id === id);
@@ -516,25 +514,26 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       focusName: () => opened.focusName(),
       hovered(target) {
         marks.hoverRule(target?.kind === 'rule' ? target.rule : null);
-        const plan =
-          target?.kind === 'plan' ? script().computer.find((each) => each.seat === target.seat) : undefined;
-        map.previewPlan(
-          target?.kind !== 'plan' || plan === undefined
-            ? null
-            : planMarks(plan, script(), map.ownerColour(plan.seat), planMarkWords, target.ref ?? undefined),
-        );
+        map.previewPlan(target?.kind === 'plan' ? { seat: target.seat, only: target.ref } : null);
       },
       edits: { index, script, commit, refused: () => deps.toast(words.shell.noFreeId) },
     }),
     read: () => ({
-      flow: ruleFlow(script(), index),
-      plans: planFlow(script(), index),
+      flow: ruleFlow(index),
+      plans: planFlow(index),
       // A card's short form names texts, briefing pages and sub-maps too.
       reads: [script(), scope.texts, scope.briefing, model.meta, problemRows],
     }),
     open: () => selection.open(),
     form: {
-      guest: { element: opened.element, home: () => right.prepend(opened.element) },
+      guest: {
+        element: opened.element,
+        home() {
+          right.prepend(opened.element);
+          // At home the form shows on the Reguły tab alone.
+          setHidden(opened.element, tab !== 'rules');
+        },
+      },
       popover: () => openPopover() !== undefined,
     },
     plan: deps.plan,
@@ -650,7 +649,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     });
     setHidden(listPanel.element, tab !== 'rules');
     setHidden(addons.list, tab !== 'addons');
-    setHidden(opened.element, tab !== 'rules');
+    // In „Przebieg”'s pane the open rule's form shows whatever tab the panel shows.
+    setHidden(opened.element, tab !== 'rules' && flowWindow.formArea() === null);
     setHidden(addons.detail, tab !== 'addons');
     for (const [own, thingTab] of things.all) {
       setHidden(thingTab.list, tab !== own);

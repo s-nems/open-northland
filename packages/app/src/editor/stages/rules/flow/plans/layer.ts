@@ -1,7 +1,8 @@
 import type { Seat } from '@open-northland/data';
 import type { PlanCard } from '@open-northland/editor/rules';
 import { ConditionRef } from '@open-northland/map-format';
-import type { FlowGrid, FlowZoom, ScrollBox, VisibleRange } from '../layout.js';
+import { takeOff } from '../card-layer.js';
+import type { FlowGrid, FlowLevel, ScrollBox, VisibleRange } from '../layout.js';
 import type { Lit } from '../lighting.js';
 import type { OverviewPlans } from '../overview.js';
 import {
@@ -36,8 +37,8 @@ export interface PlanLayer {
   /** Whether a plan card shows. */
   any(): boolean;
   band(): PlanBand | null;
-  /** Lay the band out beside `rules`, the rule columns at `zoom`; the grid grown to hold it. */
-  place(rules: FlowGrid, zoom: FlowZoom): FlowGrid;
+  /** Lay the band out beside `rules`, the rule columns at `level`; the grid grown to hold it. */
+  place(rules: FlowGrid, level: FlowLevel): FlowGrid;
   /** File the lines into the band over `grid`, which `place` gave. */
   file(grid: FlowGrid): void;
   /** Mount the cards `now` shows on `grid` and take away the rest; what tells one view's cards from
@@ -73,12 +74,13 @@ function current(node: HTMLElement, held: boolean): void {
   else node.removeAttribute('aria-current');
 }
 
-export function createPlanLayer(source: PlanCardSource, canvas: HTMLElement): PlanLayer {
+/** The plan cards of `source` on `canvas`; `home` takes the keyboard of a card taken away. */
+export function createPlanLayer(source: PlanCardSource, canvas: HTMLElement, home: HTMLElement): PlanLayer {
   let cards: readonly PlanCard[] = [];
   let bySeat = new Map<Seat, PlanCard>();
   let band: PlanBand | null = null;
   let filed: PlanLinkColumns = [];
-  let zoom: FlowZoom = 'full';
+  let level: FlowLevel = 'full';
   let lit: Lit | null = null;
   let marks: PlanMarks = { open: null, found: null, matched: null };
   /** The seats whose cards list every row. */
@@ -90,8 +92,15 @@ export function createPlanLayer(source: PlanCardSource, canvas: HTMLElement): Pl
     const known = built.get(place.seat);
     if (known !== undefined) return known;
     const card = bySeat.get(place.seat);
-    if (card === undefined) return null;
-    const node = planCardView(source, card, place, zoom === 'compact', unfolded.has(place.seat));
+    if (card === undefined || band === null) return null;
+    const node = planCardView(
+      source,
+      card,
+      place,
+      band.metrics,
+      level === 'compact',
+      unfolded.has(place.seat),
+    );
     built.set(place.seat, node);
     return node;
   }
@@ -127,7 +136,7 @@ export function createPlanLayer(source: PlanCardSource, canvas: HTMLElement): Pl
   };
   const forget = (): void => {
     built.clear();
-    for (const node of mounted.values()) node.remove();
+    for (const node of mounted.values()) takeOff(node, home);
     mounted.clear();
   };
 
@@ -143,7 +152,7 @@ export function createPlanLayer(source: PlanCardSource, canvas: HTMLElement): Pl
     any: () => cards.length > 0,
     band: () => band,
     place(rules, next) {
-      zoom = next;
+      level = next;
       band = planBand(rules, cards, unfolded);
       return withBand(rules, band);
     },
@@ -151,11 +160,11 @@ export function createPlanLayer(source: PlanCardSource, canvas: HTMLElement): Pl
       filed = planLinkColumns(grid, planLinks(cards).all);
     },
     mount(grid, now) {
-      const wanted = band === null || zoom === 'overview' ? [] : placesIn(band, now, grid.metrics.margin);
+      const wanted = band === null || level === 'overview' ? [] : placesIn(band, now, grid.metrics.margin);
       const seats = new Set(wanted.map((place) => place.seat));
       for (const [seat, node] of mounted)
         if (!seats.has(seat)) {
-          node.remove();
+          takeOff(node, home);
           mounted.delete(seat);
         }
       for (const place of wanted) {

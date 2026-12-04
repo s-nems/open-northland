@@ -1,5 +1,6 @@
 import type { Seat } from '@open-northland/data';
 import type { GroupId, Place, Rule, RuleId, ScriptDocument, TextId } from '@open-northland/map-format';
+import { isDivider } from '../script/divider.js';
 import type { ScriptIndex } from '../script/used-by.js';
 import { type FlowEntry, placeRules } from './columns.js';
 import { FLOW_LINK_KINDS, type FlowLinkKind, type LineLink, readLinks, type TributeEnd } from './links.js';
@@ -45,7 +46,8 @@ export interface FlowCard {
   readonly skip: boolean;
 }
 
-/** A script's rules in step columns with the links among them. */
+/** A script's rules in step columns with the links among them. A divider between rules is no step: it
+ *  has no card, and no line links it. */
 export interface RuleFlow {
   /** Each column's rules in run order. */
   readonly steps: readonly (readonly RuleId[])[];
@@ -57,8 +59,9 @@ export interface RuleFlow {
 
 const flows = new WeakMap<ScriptDocument, RuleFlow>();
 
-/** The flow of `script`, which `index` indexes; built once per script object. */
-export function ruleFlow(script: ScriptDocument, index: ScriptIndex): RuleFlow {
+/** The flow of the script `index` reads now; built once per script object. */
+export function ruleFlow(index: ScriptIndex): RuleFlow {
+  const script = index.script();
   const known = flows.get(script);
   if (known !== undefined) return known;
   const flow = buildFlow(script, index);
@@ -67,7 +70,7 @@ export function ruleFlow(script: ScriptDocument, index: ScriptIndex): RuleFlow {
 }
 
 function buildFlow(script: ScriptDocument, index: ScriptIndex): RuleFlow {
-  const rules = script.folders.flatMap((folder) => folder.rules);
+  const rules = script.folders.flatMap((folder) => folder.rules).filter((rule) => !isDivider(index, rule));
   const read = readLinks(script, index, rules, HUB_LINKS);
   const placements = placeRules(rules, read.switchesOn, read.asks);
   const outs: LinkCounts = new Map();

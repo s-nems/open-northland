@@ -1,5 +1,5 @@
 import type { RuleId } from '@open-northland/map-format';
-import { cardRect, type FlowGrid, type ScrollBox, zoomScroll } from './layout.js';
+import { cardRect, type FlowGrid, gridPointScroll, type ScrollBox } from './layout.js';
 import type { ViewPoint } from './view.js';
 
 /** Scroll offsets in board px. */
@@ -74,7 +74,7 @@ export function anchoredScroll(
   const middle = anchor.kind === 'card' ? middleOf(after, anchor.rule) : null;
   if (middle === null) {
     const point = { x: was.left + anchor.at.x, y: was.top + anchor.at.y };
-    return zoomScroll(before, after, point, at, size);
+    return gridPointScroll(before, after, point, at, size);
   }
   const within = (value: number, most: number): number => Math.max(0, Math.min(value, most));
   return {

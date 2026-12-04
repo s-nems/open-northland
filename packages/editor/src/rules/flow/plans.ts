@@ -50,9 +50,10 @@ export interface PlanCard {
 
 const cards = new WeakMap<ScriptDocument, readonly PlanCard[]>();
 
-/** The plan cards of `script`, which `index` indexes, in seat order: one per seat with a task that can
+/** The plan cards of the script `index` reads now, in seat order: one per seat with a task that can
  *  run. Built once per script object. */
-export function planFlow(script: ScriptDocument, index: ScriptIndex): readonly PlanCard[] {
+export function planFlow(index: ScriptIndex): readonly PlanCard[] {
+  const script = index.script();
   const known = cards.get(script);
   if (known !== undefined) return known;
   const built = script.computer.flatMap((plan) => planCard(plan, index) ?? []);

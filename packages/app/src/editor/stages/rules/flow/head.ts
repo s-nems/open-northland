@@ -15,14 +15,14 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { createSearchField } from '../../../controls/search-field.js';
 import { lineGlyph } from '../../../shell/glyphs.js';
-import type { FlowZoom } from './layout.js';
+import type { FlowLevel } from './layout.js';
 import type { FlowTarget } from './lighting.js';
 import { spotKey } from './plans/search.js';
 import { FLOW_SCALE, SLIDER_STEPS, sliderPosition, sliderScale, steppedScale } from './scale.js';
 import type { RuleFlowView } from './view.js';
 
 /** The levels of detail, nearest first, each by its glyph. */
-const LEVEL_GLYPHS: readonly (readonly [FlowZoom, string])[] = [
+const LEVEL_GLYPHS: readonly (readonly [FlowLevel, string])[] = [
   /* Two cards one over the other. */
   ['full', lineGlyph('<path d="M4 4h16v7H4zM4 14h16v7H4z"/>')],
   /* Four lines. */
@@ -87,7 +87,7 @@ export interface FlowHeadDeps {
   readonly title: (id: RuleId) => string;
   /** The zoom (`scale.ts`) and the level of detail shown first. */
   readonly scale: number;
-  readonly level: FlowZoom;
+  readonly level: FlowLevel;
   /** Where the keyboard goes when Esc leaves an empty search field. */
   readonly leave: () => void;
 }
@@ -98,7 +98,10 @@ export interface FlowHead {
   readonly element: HTMLElement;
   /** Read the search again over a changed script or list. */
   update(): void;
-  zoomed(scale: number, level: FlowZoom): void;
+  /** The zoom shown is `scale` (`scale.ts`). */
+  zoomed(scale: number): void;
+  /** The level of detail shown is `level`. */
+  levelShown(level: FlowLevel): void;
   focused(neighbourhood: Neighbourhood | null): void;
   /** Dim every rule that does not name place `id`, chosen on the map; false for a place the script lacks. */
   filterPlace(id: string): boolean;
@@ -258,10 +261,12 @@ export function createFlowHead(deps: FlowHeadDeps): FlowHead {
 
   // ---------- the level of detail, then the zoom: out, the slider, in ----------
   const levels = element('span', 'editor-flow__levels');
+  levels.setAttribute('role', 'group');
+  levels.setAttribute('aria-label', words.levelLabel);
   const levelButtons = LEVEL_GLYPHS.map(([level, glyph]) => {
     const press = button('editor-flow__icon', glyph);
-    setAttribute(press, 'aria-label', words.zooms[level]);
-    setTip(press, words.zooms[level]);
+    setAttribute(press, 'aria-label', words.levels[level]);
+    setTip(press, words.levels[level]);
     press.addEventListener('click', () => view.setLevel(level));
     levels.append(press);
     return { level, press };
@@ -296,10 +301,12 @@ export function createFlowHead(deps: FlowHeadDeps): FlowHead {
   });
   zooms.append(zoomOut, slider, zoomIn);
   const percent = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
-  const zoomed = (scale: number, level: FlowZoom): void => {
-    shown = scale;
+  const levelShown = (level: FlowLevel): void => {
     for (const { level: each, press } of levelButtons)
       setAttribute(press, 'aria-pressed', String(each === level));
+  };
+  const zoomed = (scale: number): void => {
+    shown = scale;
     const text = percent.format(scale);
     setTip(slider, text);
     setValue(slider, String(sliderPosition(scale)));
@@ -307,7 +314,8 @@ export function createFlowHead(deps: FlowHeadDeps): FlowHead {
     setDisabled(zoomOut, scale <= FLOW_SCALE.least);
     setDisabled(zoomIn, scale >= FLOW_SCALE.most);
   };
-  zoomed(deps.scale, deps.level);
+  levelShown(deps.level);
+  zoomed(deps.scale);
 
   root.append(focusBar, placeBar, listBar, field.element, count, band, levels, zooms);
   update();
@@ -316,6 +324,7 @@ export function createFlowHead(deps: FlowHeadDeps): FlowHead {
     element: root,
     update,
     zoomed,
+    levelShown,
     focused(neighbourhood) {
       setHidden(focusBar, neighbourhood === null);
       if (neighbourhood !== null) {

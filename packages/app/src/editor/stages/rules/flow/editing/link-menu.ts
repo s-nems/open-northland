@@ -19,7 +19,6 @@ export interface LinkMenuDeps {
 
 /** The menu a link drawn onto a card opens at the drop: which link it makes. */
 export interface LinkMenu {
-  readonly element: HTMLElement;
   close(): void;
 }
 
@@ -95,5 +94,5 @@ export function openLinkMenu(host: HTMLElement, at: ViewPoint, deps: LinkMenuDep
   // With every link drawn already, the menu itself holds the keyboard until Esc.
   menu.tabIndex = -1;
   (enabled()[0] ?? menu).focus({ preventScroll: true });
-  return { element: menu, close: dismiss };
+  return { close: dismiss };
 }

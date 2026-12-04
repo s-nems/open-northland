@@ -38,7 +38,8 @@ export interface MapOverlays {
   readonly planMarks: MarksLayer;
   /** What the open plan's tasks do, shown on the Gracze stage while its plan is open. */
   readonly planTasks: PlanTaskMarks;
-  /** What the plans of the seats „Plany komputera” picks do, shown on the Reguły stage. */
+  /** What the plans of the seats „Plany komputera” picks do, shown on the Reguły stage, but the plan
+   *  `planTasks` draws. */
   readonly rulePlanTasks: PlanTaskMarks;
   readonly brushOutline: BrushOutline;
   readonly weatherOutline: WeatherOutline;
@@ -122,8 +123,8 @@ export function createMapOverlays(deps: MapOverlaysDeps): MapOverlays {
       renderer.addViewMarks(objectMarks.container);
     },
     showFor(stage, flow) {
-      const rulesTied = stage === 'rules' || (stage === 'players' && flow !== 'closed');
-      const planTied = stage === 'players' || (stage === 'rules' && flow === 'plan');
+      const rulesTied = stage === 'rules' || (stage === 'players' && flow.kind !== 'closed');
+      const planTied = stage === 'players' || (stage === 'rules' && flow.kind === 'plan');
       marks.setShown(rulesTied);
       planMarks.setShown(planTied);
       planTasks.setShown(planTied);

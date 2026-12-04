@@ -4,7 +4,7 @@ import type { LineUse } from './thing-lines.js';
 import type { ScriptIndex } from './used-by.js';
 
 /** How another rule's line names a rule: it switches the rule on or off, shows it in the mission
- *  objectives or hides it, or waits for it. */
+ *  objectives, or waits for it. */
 export type LinkKind = 'on' | 'off' | 'shown' | 'waits';
 export const LINK_KINDS: readonly LinkKind[] = ['on', 'off', 'shown', 'waits'];
 
@@ -21,9 +21,14 @@ const ACTION_LINKS: Readonly<Record<string, LinkKind>> = {
   setRuleVisible: 'shown',
 };
 
-/** How line `use`, which names a rule, links to it; undefined for a line that names it otherwise. */
-export function linkKindOf(use: LineUse): LinkKind | undefined {
-  return use.list === 'conditions' ? 'waits' : ACTION_LINKS[use.kind];
+/** How line `use` of the script `index` indexes, which names a rule, links to it; undefined for a line
+ *  that names it otherwise, as one that hides it from the mission objectives. */
+export function linkKindOf(index: ScriptIndex, use: LineUse): LinkKind | undefined {
+  if (use.list === 'conditions') return 'waits';
+  const kind = ACTION_LINKS[use.kind];
+  if (kind !== 'shown') return kind;
+  const line = index.rule(use.rule)?.rule.actions[use.index];
+  return line?.kind === 'setRuleVisible' && line.visible ? kind : undefined;
 }
 
 /** The rules whose lines name rule `id`, by how they name it, each
@@ -32,7 +37,7 @@ export function ruleLinks(index: ScriptIndex, id: RuleId): ReadonlyMap<LinkKind,
   const links = new Map<LinkKind, RuleLink[]>();
   for (const use of index.usesOf(id)) {
     if (use.where !== 'line' || use.rule === id) continue;
-    const kind = linkKindOf(use);
+    const kind = linkKindOf(index, use);
     if (kind === undefined) continue;
     const listed = links.get(kind) ?? [];
     if (!listed.some((link) => link.rule === use.rule)) listed.push({ rule: use.rule, skipped: use.skipped });
@@ -46,9 +51,8 @@ export function ruleLinks(index: ScriptIndex, id: RuleId): ReadonlyMap<LinkKind,
 export function shownBy(index: ScriptIndex, id: RuleId): readonly RuleId[] {
   const rules: RuleId[] = [];
   for (const use of index.usesOf(id)) {
-    if (use.where !== 'line' || use.rule === id || use.skipped || use.list !== 'actions') continue;
-    const line = index.rule(use.rule)?.rule.actions[use.index];
-    if (line?.kind === 'setRuleVisible' && line.visible && !rules.includes(use.rule)) rules.push(use.rule);
+    if (use.where !== 'line' || use.rule === id || use.skipped) continue;
+    if (linkKindOf(index, use) === 'shown' && !rules.includes(use.rule)) rules.push(use.rule);
   }
   return rules;
 }

@@ -87,9 +87,37 @@ export interface DashTarget {
   lineTo(x: number, y: number): unknown;
 }
 
-/** `graphics` with the closed outline through `points` laid as dashes `dash` long and `gap` apart, to be
- *  stroked; with `within`, only what of the dashes lies inside that box, each where the whole outline
- *  puts it. */
+/** A segment of world px: `x0, y0` to `x1, y1`. */
+export type Segment = readonly [number, number, number, number];
+
+/** `graphics` with `segment` laid as dashes `dash` long and `gap` apart from its start, to be stroked;
+ *  with `within`, only what of the dashes lies inside that box, each where the whole segment puts it. */
+export function dashedSegment<Target extends DashTarget>(
+  graphics: Target,
+  [x0, y0, x1, y1]: Segment,
+  dash: number,
+  gap: number,
+  within?: WorldBox,
+): Target {
+  const length = Math.hypot(x1 - x0, y1 - y0);
+  const shown: readonly [number, number] | null =
+    within === undefined ? [0, 1] : clipped(x0, y0, x1, y1, within);
+  if (shown === null || length === 0) return graphics;
+  const period = dash + gap;
+  const [first, last] = shown;
+  for (let start = Math.floor((first * length) / period) * period; start < last * length; start += period) {
+    // A dash the box cuts is drawn to its edge alone.
+    const from = Math.max(start, first * length);
+    const to = Math.min(length, start + dash, last * length);
+    if (from >= to) continue;
+    graphics.moveTo(x0 + ((x1 - x0) * from) / length, y0 + ((y1 - y0) * from) / length);
+    graphics.lineTo(x0 + ((x1 - x0) * to) / length, y0 + ((y1 - y0) * to) / length);
+  }
+  return graphics;
+}
+
+/** `graphics` with the closed outline through `points` laid as dashes `dash` long and `gap` apart, each
+ *  edge from its first corner, to be stroked; with `within`, only what of them lies inside that box. */
 export function dashedOutline<Target extends DashTarget>(
   graphics: Target,
   points: readonly number[],
@@ -98,25 +126,14 @@ export function dashedOutline<Target extends DashTarget>(
   within?: WorldBox,
 ): Target {
   const corners = points.length / 2;
-  const period = dash + gap;
   for (let at = 0; at < corners; at++) {
-    const x0 = points[2 * at] ?? 0;
-    const y0 = points[2 * at + 1] ?? 0;
-    const x1 = points[(2 * at + 2) % points.length] ?? 0;
-    const y1 = points[(2 * at + 3) % points.length] ?? 0;
-    const length = Math.hypot(x1 - x0, y1 - y0);
-    const shown: readonly [number, number] | null =
-      within === undefined ? [0, 1] : clipped(x0, y0, x1, y1, within);
-    if (shown === null || length === 0) continue;
-    const [first, last] = shown;
-    for (let start = Math.floor((first * length) / period) * period; start < last * length; start += period) {
-      // A dash the box cuts is drawn to its edge alone.
-      const from = Math.max(start, first * length);
-      const to = Math.min(length, start + dash, last * length);
-      if (from >= to) continue;
-      graphics.moveTo(x0 + ((x1 - x0) * from) / length, y0 + ((y1 - y0) * from) / length);
-      graphics.lineTo(x0 + ((x1 - x0) * to) / length, y0 + ((y1 - y0) * to) / length);
-    }
+    const edge: Segment = [
+      points[2 * at] ?? 0,
+      points[2 * at + 1] ?? 0,
+      points[(2 * at + 2) % points.length] ?? 0,
+      points[(2 * at + 3) % points.length] ?? 0,
+    ];
+    dashedSegment(graphics, edge, dash, gap, within);
   }
   return graphics;
 }

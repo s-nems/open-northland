@@ -12,7 +12,7 @@ import {
   WARM_LABEL_BACK,
 } from '../layers/map-label.js';
 import { DRAWN_MARGIN } from '../layers/range.js';
-import { dashedOutline, hexagonCorners, type NodeWorld, type WorldBox } from './hexagon.js';
+import { dashedOutline, dashedSegment, hexagonCorners, type NodeWorld, type WorldBox } from './hexagon.js';
 import type { PlanLook, PlanMark } from './plan-marks.js';
 
 /** The marks' look in screen px. Editor design values. */
@@ -225,23 +225,23 @@ export function createPlanTaskMarks(world: NodeWorld): PlanTaskMarks {
       made.box.x = x + ((main.width + made.width) * HALF + 2 * LABEL_PAD_X_PX + BADGE_GAP_PX) / scale;
   };
 
-  /** Lay the line along `points` (closed, or open for a segment), dashed for a conditional look. */
-  const lay = (points: readonly number[], look: PlanLook, closed: boolean, scale: number): void => {
+  /** Lay the line along `points` (closed, or open for a segment), dashed for a conditional look; a
+   *  dashed line only where it crosses `within`, as a large area's outline runs mostly off the view. */
+  const lay = (
+    points: readonly number[],
+    look: PlanLook,
+    closed: boolean,
+    scale: number,
+    within: WorldBox,
+  ): void => {
     if (look !== 'conditional') {
       shapes.poly([...points], closed);
       return;
     }
-    if (closed) dashedOutline(shapes, points, DASH_PX / scale, GAP_PX / scale);
+    if (closed) dashedOutline(shapes, points, DASH_PX / scale, GAP_PX / scale, within);
     else {
       const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = points;
-      const length = Math.hypot(x1 - x0, y1 - y0);
-      const dash = DASH_PX / scale;
-      const period = dash + GAP_PX / scale;
-      for (let start = 0; start < length; start += period) {
-        const end = Math.min(length, start + dash);
-        shapes.moveTo(x0 + ((x1 - x0) * start) / length, y0 + ((y1 - y0) * start) / length);
-        shapes.lineTo(x0 + ((x1 - x0) * end) / length, y0 + ((y1 - y0) * end) / length);
-      }
+      dashedSegment(shapes, [x0, y0, x1, y1], DASH_PX / scale, GAP_PX / scale, within);
     }
   };
 
@@ -252,32 +252,33 @@ export function createPlanTaskMarks(world: NodeWorld): PlanTaskMarks {
     look: PlanLook,
     closed: boolean,
     scale: number,
+    within: WorldBox,
   ) => {
     if (look === 'post') {
-      lay(points, look, closed, scale);
+      lay(points, look, closed, scale, within);
       shapes.stroke({ color: colour, width: POST_LINE_PX / scale, alpha: POST_ALPHA });
       return;
     }
-    lay(points, look, closed, scale);
+    lay(points, look, closed, scale, within);
     shapes.stroke({ color: INK, width: (LINE_PX + INK_PX) / scale });
-    lay(points, look, closed, scale);
+    lay(points, look, closed, scale, within);
     shapes.stroke({ color: colour, width: LINE_PX / scale });
   };
 
-  const drawOne = (each: Placed, scale: number): void => {
+  const drawOne = (each: Placed, scale: number, within: WorldBox): void => {
     switch (each.kind) {
       case 'area': {
         const { mark } = each;
         if (mark.look === 'standing')
           shapes.poly(each.corners).fill({ color: mark.colour, alpha: STANDING_FILL_ALPHA });
-        line(each.corners, mark.colour, mark.look, true, scale);
+        line(each.corners, mark.colour, mark.look, true, scale, within);
         // Under the centre, where the Gracze stage names the place above it.
         words(each.x, each.y + LABEL_UNDER_PX / scale, mark.label, mark.badge, scale);
         return;
       }
       case 'arrow': {
         const { mark, from, to } = each;
-        line([...from, ...to], mark.colour, mark.look, false, scale);
+        line([...from, ...to], mark.colour, mark.look, false, scale, within);
         const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
         const head = Math.min(length, ARROW_HEAD_PX / scale);
         const ux = (to[0] - from[0]) / length;
@@ -326,7 +327,7 @@ export function createPlanTaskMarks(world: NodeWorld): PlanTaskMarks {
     for (const each of pool) each.box.visible = false;
     used = 0;
     const markReach = MARK_REACH_PX / scale;
-    for (const each of placed) if (meets(grown(each.box, markReach), reach)) drawOne(each, scale);
+    for (const each of placed) if (meets(grown(each.box, markReach), reach)) drawOne(each, scale, reach);
     drawn = { box: reach, scale };
     stale = false;
   };

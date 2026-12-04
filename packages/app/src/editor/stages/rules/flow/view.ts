@@ -21,7 +21,7 @@ import {
   cardRect,
   editable,
   type FlowGrid,
-  type FlowZoom,
+  type FlowLevel,
   flowGrid,
   revealScroll,
   rulesIn,
@@ -32,7 +32,7 @@ import {
   visibleRange,
 } from './layout.js';
 import { createFlowLights, type FlowTarget, type LitBy, type LitContext, watchHover } from './lighting.js';
-import { createOverviewLayer, DIM_BAR, overviewLook } from './overview.js';
+import { createOverviewLayer, DIM_BAR, overviewLook, watchPixelRatio } from './overview.js';
 import { watchPan } from './pan.js';
 import { arrowArea } from './plans/band.js';
 import { createBandView, type FlowPlans } from './plans/band-view.js';
@@ -62,8 +62,10 @@ export interface FlowViewSource extends CardSource, PlanCardSource {
 
 /** What the view tells its holder of the author's own changes to it. */
 export interface FlowViewEvents {
-  /** The zoom changed to `scale` (`scale.ts`) or the level of detail to `level`. */
-  zoomed(scale: number, level: FlowZoom): void;
+  /** The zoom changed to `scale` (`scale.ts`). */
+  zoomed(scale: number): void;
+  /** The level of detail changed to `level`. */
+  levelShown(level: FlowLevel): void;
   /** The neighbourhood shown, or null for the whole flow again. */
   focused(neighbourhood: Neighbourhood | null): void;
   /** The author opened rule `id` from its card, `clicked` for a click on it, or a gesture made it. */
@@ -101,7 +103,7 @@ export interface RuleFlowView {
   zoom(scale: number, anchor?: ViewPoint): void;
   /** Show the cards at `level` at the same zoom, the open rule's card kept in place while it is in view,
    *  else the match stepped to, else the card at the view's middle. */
-  setLevel(level: FlowZoom): void;
+  setLevel(level: FlowLevel): void;
   /** Show rule `id`'s neighbourhood alone, or the whole flow again for null. */
   focus(id: RuleId | null): void;
   /** Dim every rule shown but `found`; null dims none. */
@@ -140,6 +142,9 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
   const body = element('div', 'editor-flow__body');
   const overview = createOverviewLayer();
   const scroll = element('div', 'editor-flow__scroll');
+  // The view takes the keyboard where no card holds it: an arrow selected, a menu closed, the card that
+  // held it taken away.
+  scroll.tabIndex = -1;
   const canvas = element('div', 'editor-flow__canvas');
   const separators = element('div', 'editor-flow__separators');
   const arrows = createArrowLayer(words.shownMark);
@@ -150,7 +155,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
   const controls = element('div', 'editor-flow__controls');
   controls.append(spot.element);
   canvas.append(separators, arrows.svg, arrows.marks, controls);
-  const plans = createPlanLayer(source, canvas);
+  const plans = createPlanLayer(source, canvas, scroll);
   /** The board's drawn size, which the scroll extends to: a change of the canvas's scale alone may
    *  leave the browser's scroll size stale while nothing on the board is laid out anew. */
   const extent = element('div', 'editor-flow__extent');
@@ -164,8 +169,8 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
   let reads: readonly unknown[] = [];
   /** The author's zoom, the level shown and the factor that level's board is drawn at. */
   let scale = NATURAL_SCALE;
-  let zoom: FlowZoom = 'compact';
-  let drawn = boardScale(scale, zoom);
+  let level: FlowLevel = 'compact';
+  let drawn = boardScale(scale, level);
   /** The rule columns alone, and grown by the plan band, which the canvas is. */
   let ruleGrid: FlowGrid | null = null;
   let grid: FlowGrid | null = null;
@@ -202,7 +207,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
     scrollTo: board.to,
   });
   const { spotlight } = spotlights;
-  const cards = createCardLayer(source, canvas, {
+  const cards = createCardLayer(source, canvas, scroll, {
     open: () => open,
     lit: (id) => lights.shown()?.rules.has(id) === true,
     litLink: (link) => lights.shown()?.links.has(link) === true,
@@ -212,7 +217,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
   });
   const openCard = (id: RuleId, clicked = false): void => {
     source.open(id);
-    if (zoom !== 'overview') events?.opened(id, clicked);
+    if (level !== 'overview') events?.opened(id, clicked);
   };
   const editing = createFlowEditing({
     words,
@@ -283,11 +288,21 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
     open: () => open,
     dense: () => root.hasAttribute('data-dense'),
   });
-  function sizeOverview(): void {
-    if (zoom !== 'overview') return;
+  /** Follows the screen's pixel ratio once the overview showed. */
+  let stopRatio: (() => void) | null = null;
+  /** Size the overview's canvas to the view while it shows; whether that cleared it. */
+  function sizeOverview(): boolean {
+    if (level !== 'overview') return false;
+    stopRatio ??= watchPixelRatio(refit);
     // Device px over the frame's design px, the frame's scale times the screen's.
     const onScreen = scroll.getBoundingClientRect().width / scroll.offsetWidth || 1;
-    overview.resize(scroll.clientWidth, scroll.clientHeight, onScreen * devicePixelRatio);
+    return overview.resize(scroll.clientWidth, scroll.clientHeight, onScreen * devicePixelRatio);
+  }
+  /** The view changed size or the screen its ratio: a canvas sized anew is blank, so the overview draws
+   *  again in the same turn, never a frame later. */
+  function refit(): void {
+    if (sizeOverview()) paint(true);
+    else schedule();
   }
   function sizeExtent(): void {
     if (grid === null) return;
@@ -310,7 +325,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
     if (grid === null) return;
     const now = box();
     const range = visibleRange(grid, now);
-    if (zoom === 'overview') {
+    if (level === 'overview') {
       if (!force && sameBox(shownBox, now)) return;
       shownBox = now;
       overview.draw(
@@ -330,7 +345,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
     shownPlans = plansKey;
     cards.mount(new Set(rulesIn(grid, range)), factsOf);
     const area = arrowArea(grid, plans.band(), range, now);
-    arrows.draw(routing.shapesIn(grid, range), plans.lines(grid, range, now), area, editable(zoom));
+    arrows.draw(routing.shapesIn(grid, range), plans.lines(grid, range, now), area, editable(level));
   }
   let frame = 0;
   const schedule = (): void => {
@@ -349,10 +364,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
     followHeads();
     schedule();
   });
-  const resized = new ResizeObserver(() => {
-    sizeOverview();
-    repaint();
-  });
+  const resized = new ResizeObserver(refit);
   resized.observe(scroll);
 
   /** Every built card forgotten, which the next paint builds anew. */
@@ -363,7 +375,8 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
     shownRange = null;
     shownBox = null;
   }
-  /** Run `change`, which builds the cards anew, the keyboard kept on the card or plan line it was on. */
+  /** Run `change`, which builds the cards anew, the keyboard kept on the card or plan line it was on,
+   *  else in the view where that one is built no more. */
   function keepingKeyboard(change: () => void): void {
     const held = heldFinder({
       canvas,
@@ -372,7 +385,8 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
       plan: plans.mounted,
     });
     change();
-    if (held !== null && !canvas.contains(document.activeElement)) held()?.focus({ preventScroll: true });
+    if (held !== null && !canvas.contains(document.activeElement))
+      (held() ?? scroll).focus({ preventScroll: true });
   }
   /** Every built card forgotten and the visible ones built again. */
   function rebuild(): void {
@@ -395,7 +409,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
   /** The plan band laid out anew over the rule columns, the canvas sized to both. */
   function placeBand(): void {
     if (ruleGrid === null) return;
-    grid = plans.place(ruleGrid, zoom);
+    grid = plans.place(ruleGrid, level);
     canvas.style.width = `${grid.width}px`;
     canvas.style.height = `${grid.height}px`;
     sizeExtent();
@@ -411,14 +425,14 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
   function layOut(): boolean {
     const flow = shown();
     if (flow === null) return false;
-    ruleGrid = flowGrid(flow, zoom, near?.startKept ?? true);
+    ruleGrid = flowGrid(flow, level, near?.startKept ?? true);
     placeBand();
     if (grid === null) return false;
     reroute();
     plans.file(grid);
-    root.dataset.zoom = zoom;
+    root.dataset.level = level;
     markDensity();
-    const overviewShown = zoom === 'overview';
+    const overviewShown = level === 'overview';
     arrows.svg.style.display = overviewShown ? 'none' : '';
     arrows.marks.hidden = overviewShown;
     if (overviewShown) sizeOverview();
@@ -467,22 +481,22 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
     board.keep(
       () => {
         scale = target;
-        drawn = boardScale(scale, zoom);
+        drawn = boardScale(scale, level);
         applyScale();
       },
       { prefer: [open, current], point: anchor },
     );
     paint(false);
-    events?.zoomed(scale, zoom);
+    events?.zoomed(scale);
   }
   /** Show `level`: the board is laid out at it and built anew. */
-  function setLevel(level: FlowZoom): void {
-    if (level === zoom) return;
+  function setLevel(next: FlowLevel): void {
+    if (next === level) return;
     keepingKeyboard(() => {
       board.keep(
         () => {
-          zoom = level;
-          drawn = boardScale(scale, zoom);
+          level = next;
+          drawn = boardScale(scale, level);
           if (layOut()) forgetBuilt();
           applyScale();
         },
@@ -491,7 +505,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
       paint(false);
     });
     editing.relaid();
-    events?.zoomed(scale, zoom);
+    events?.levelShown(level);
   }
   function setFocus(id: RuleId | null): void {
     const was = near?.rule ?? null;
@@ -534,7 +548,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
       cards.dress();
       plans.dress(next);
       arrows.light(next?.links ?? null);
-      if (zoom === 'overview') repaint();
+      if (level === 'overview') repaint();
     },
     hovered(target) {
       source.hovered(target);
@@ -562,8 +576,8 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
     canvas,
     scroll,
     spot,
-    overview: () => zoom === 'overview',
-    compact: () => zoom === 'compact',
+    overview: () => level === 'overview',
+    compact: () => level === 'compact',
     grid: () => grid,
     band: () => plans.band(),
     context: litContext,
@@ -575,7 +589,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
   watchFlowGestures({
     canvas,
     spot,
-    zoom: () => zoom,
+    level: () => level,
     grid: () => grid,
     band: () => plans.band(),
     box,
@@ -603,6 +617,9 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
         rebuild();
         return;
       }
+      // A drag or a menu under way was judged on the script shown before.
+      editing.cancel();
+      if (newPlans) band.reread();
       const focusOn = near?.rule;
       near = focusOn !== undefined && next.cards.has(focusOn) ? flowNeighbourhood(next, focusOn) : null;
       keepPlace(relayout);
@@ -614,7 +631,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
       cards.dress([before, id]);
       lights.selectRule(id);
       editing.relaid();
-      if (zoom === 'overview') repaint();
+      if (level === 'overview') repaint();
       if (revealIt && id !== null) reveal(id);
     },
     showOff: setOffShown,
@@ -624,13 +641,13 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
     match(next) {
       found = next;
       cards.dress();
-      if (zoom === 'overview') repaint();
+      if (level === 'overview') repaint();
     },
     markFound(id) {
       const before = current;
       current = id;
       cards.dress([before, id]);
-      if (zoom === 'overview') repaint();
+      if (level === 'overview') repaint();
       if (id !== null) reveal(id);
     },
     unlight: () => lights.hover(null),
@@ -652,6 +669,7 @@ export function createRuleFlowView(source: FlowViewSource): RuleFlowView {
       panning.cancel();
       stopWheel();
       resized.disconnect();
+      stopRatio?.();
       cancelAnimationFrame(frame);
     },
   };

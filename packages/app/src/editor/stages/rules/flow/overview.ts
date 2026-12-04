@@ -83,12 +83,29 @@ export function overviewLook(state: LookState): OverviewLook {
   };
 }
 
+/** Tell `changed` each time the device px a CSS px holds change, as a move to another screen or the
+ *  browser's zoom changes them; returns the way to stop. */
+export function watchPixelRatio(changed: () => void): () => void {
+  let query: MediaQueryList | null = null;
+  const listen = (): void => {
+    query = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    query.addEventListener('change', moved, { once: true });
+  };
+  function moved(): void {
+    listen();
+    changed();
+  }
+  listen();
+  return () => query?.removeEventListener('change', moved);
+}
+
 /** The overview: every bar and line in view drawn on one canvas that stands still under the scrolled
  *  grid, as many device px as the view shows. */
 export interface OverviewLayer {
   readonly canvas: HTMLCanvasElement;
-  /** The view's size in design px and the device px one of them holds. */
-  resize(width: number, height: number, ratio: number): void;
+  /** Size the canvas to the view, `width` by `height` design px of `ratio` device px each; whether its
+   *  size changed, which clears it. */
+  resize(width: number, height: number, ratio: number): boolean;
   /** Draw what `box` shows of `grid`, the board drawn at `scale`. */
   draw(
     grid: FlowGrid,
@@ -115,6 +132,8 @@ export function createOverviewLayer(): OverviewLayer {
     return made;
   };
   let ratio = 1;
+  /** The view's size and ratio the canvas was last sized to. */
+  let sized = '';
   /** Colours read from the stylesheet once the canvas is in the document, by custom property. */
   const tones = new Map<string, string>();
   const tone = (property: string): string => {
@@ -161,11 +180,15 @@ export function createOverviewLayer(): OverviewLayer {
   return {
     canvas,
     resize(width, height, next) {
+      const size = `${width} ${height} ${next}`;
+      if (size === sized) return false;
+      sized = size;
       ratio = next;
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
+      return true;
     },
     draw(grid, box, rules, links, look, plans, scale) {
       const context = contextOf();

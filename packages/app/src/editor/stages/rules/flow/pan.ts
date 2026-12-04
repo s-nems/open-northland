@@ -1,5 +1,6 @@
 import { element } from '../../../../hud/dom/parts/dom.js';
 import { LEFT_BUTTON, LEFT_HELD, MIDDLE_BUTTON, MIDDLE_HELD } from '../../../controls/pointer-buttons.js';
+import { escapeCancels } from './escape.js';
 
 /** Client px a press travels before it drags the board, an editor design value that keeps a click on
  *  the empty board a click. */
@@ -40,9 +41,10 @@ export interface Pan {
 }
 
 /** Dragging the board with the mouse: the left button from its empty room, the middle button from
- *  anywhere on it, cards and arrows included. A press that never travels `pans` stays a click. The
- *  page follows the press, not a pointer capture, whose start restyles the whole board; a cover over
- *  the view holds the cursor and keeps the pointer off the cards it passes. */
+ *  anywhere on it, cards and arrows included. A press that never travels `pans` stays a click; Esc
+ *  ends a drag where it took the board. The page follows the press, not a pointer capture, whose start
+ *  restyles the whole board; a cover over the view holds the cursor and keeps the pointer off the cards
+ *  it passes. */
 export function watchPan(deps: PanDeps): Pan {
   const { scroll, root } = deps;
   const cover = element('div', 'editor-flow__pan-cover');
@@ -61,6 +63,7 @@ export function watchPan(deps: PanDeps): Pan {
   } | null = null;
   /** A drag just ended, so the click its release makes is not a click on the board. */
   let dragged = false;
+  let stopEscape: (() => void) | null = null;
 
   /** Whether the press of `event` lands on the view's scrollbars, which scroll it themselves. */
   const onScrollbar = (event: PointerEvent, scale: number): boolean => {
@@ -84,6 +87,7 @@ export function watchPan(deps: PanDeps): Pan {
       press.panning = true;
       root.dataset.panning = '';
       cover.hidden = false;
+      stopEscape = escapeCancels(end);
       deps.began();
     }
     scroll.scrollLeft = press.left - dx / press.scale;
@@ -101,6 +105,8 @@ export function watchPan(deps: PanDeps): Pan {
   };
   function end(): void {
     if (press?.panning === true) delete root.dataset.panning;
+    stopEscape?.();
+    stopEscape = null;
     cover.hidden = true;
     press = null;
     window.removeEventListener('pointermove', moved);

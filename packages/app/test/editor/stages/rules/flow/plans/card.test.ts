@@ -40,11 +40,13 @@ describe('a plan card', () => {
       seatText: (seat) => `gracz ${seat}`,
       condition: () => 'warunek',
       task: (_, at) => ({ line: `zadanie ${at}`, sentence: `gdy warunek: zadanie ${at}` }),
+      tasks: () => undefined,
     };
     const flow: RuleFlow = { steps: [['r1']], never: [], links: [], cards: new Map() };
-    const place = planBand(flowGrid(flow, 'full'), [card], new Set())?.places[0];
-    if (place === undefined) throw new Error('no place');
-    const node = planCardView(source, card, place, false, false);
+    const band = planBand(flowGrid(flow, 'full'), [card], new Set());
+    const place = band?.places[0];
+    if (band === null || place === undefined) throw new Error('no place');
+    const node = planCardView(source, card, place, band.metrics, false, false);
     const lines = [...node.querySelectorAll<HTMLElement>('[data-task]')];
     const listed = PLAN_TASK_LINES - 1;
     expect(lines.map((line) => [line.textContent, line.dataset.task, line.dataset.condition])).toEqual([
@@ -52,6 +54,8 @@ describe('a plan card', () => {
       [`+${TASKS - listed}`, String(listed), 'c0'],
     ]);
     expect(lines[0]?.dataset.tip).toBe('gdy warunek: zadanie 0');
+    // The stylesheet draws the lines at the height the band places them by.
+    expect(node.style.getPropertyValue('--editor-flow-plan-line')).toBe(`${band.metrics.line}px`);
     // The lines drawn fill the height the band gave the card: the seat, the row and its task lines.
     expect(node.querySelectorAll('.editor-flow__plan-line')).toHaveLength(2 + PLAN_TASK_LINES);
   });

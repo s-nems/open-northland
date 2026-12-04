@@ -49,6 +49,8 @@ interface IndexedRule {
 
 /** What names what in one script. Each answer reads the script as it stands at the question. */
 export interface ScriptIndex {
+  /** The script the answers read now: its scope's. */
+  script(): ScriptDocument;
   rule(id: RuleId): IndexedRule | undefined;
   /** Every use of `referent`: in rules in run order, each rule's lines in order and its goal text
    *  last, then in computer seats in seat order. */
@@ -146,6 +148,7 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
     holder === COMPUTER ? Number.POSITIVE_INFINITY : (runs.get(holder) ?? Number.POSITIVE_INFINITY);
 
   return {
+    script: () => scope.script,
     rule(id) {
       catchUp();
       const entry = rules.get(id);

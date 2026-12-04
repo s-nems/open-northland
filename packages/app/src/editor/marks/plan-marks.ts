@@ -1,3 +1,4 @@
+import type { Seat } from '@open-northland/data';
 import {
   type PlanDrawing,
   planDrawings,
@@ -48,6 +49,12 @@ export type PlanMark =
       readonly colour: number;
       readonly look: PlanLook;
     };
+
+/** A plan the author rests on: `seat`'s, only the tasks that wait for condition `only` where it is set. */
+export interface PlanPreview {
+  readonly seat: Seat;
+  readonly only: ConditionRef | null;
+}
 
 export interface PlanMarkWords {
   readonly map: EditorMessages['players']['plan']['map'];

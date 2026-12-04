@@ -6,6 +6,7 @@ import {
   type ScriptDocument,
 } from '@open-northland/map-format';
 import type { IdRefusal } from '../../model/index.js';
+import { isDivider } from '../script/divider.js';
 import { ruleStep, type ScriptEdit } from '../script/edit.js';
 import { addLine, type ListedLine, withoutLine } from '../script/lines.js';
 import { replaceReferents } from '../script/references.js';
@@ -50,13 +51,20 @@ export const derivedLink = (from: RuleId, to: RuleId, kind: LinkKind): RuleLinkE
 export const listedKinds = (from: RuleId, to: RuleId): readonly LinkKind[] =>
   from === to ? SELF_KINDS : LINK_KINDS;
 
+/** Whether rule `id` is one the flow shows: in the script and no divider, which a line would turn into
+ *  an ordinary rule. */
+function inFlow(index: ScriptIndex, id: RuleId): boolean {
+  const found = index.rule(id);
+  return found !== undefined && !isDivider(index, found.rule);
+}
+
 /** The kinds of `listedKinds` a link drawn from rule `from` to rule `to` may add: those whose line
- *  `from` does not hold yet. */
+ *  `from` does not hold yet, none where either end is not in the flow. */
 export function drawableKinds(index: ScriptIndex, from: RuleId, to: RuleId): readonly LinkKind[] {
-  if (index.rule(from) === undefined || index.rule(to) === undefined) return [];
+  if (!inFlow(index, from) || !inFlow(index, to)) return [];
   const held = new Set<LinkKind | undefined>();
   for (const use of index.usesOf(to))
-    if (use.where === 'line' && use.rule === from) held.add(linkKindOf(use));
+    if (use.where === 'line' && use.rule === from) held.add(linkKindOf(index, use));
   return listedKinds(from, to).filter((kind) => !held.has(kind));
 }
 
@@ -91,7 +99,12 @@ export function linkLines(index: ScriptIndex, link: RuleLinkEnds): LinkLines {
   const list: ListedLine['list'] = waits ? 'conditions' : 'actions';
   const lines: { index: number; field: string }[] = [];
   for (const use of index.usesOf(named)) {
-    if (use.where === 'line' && use.rule === holder && use.list === list && linkKindOf(use) === link.kind)
+    if (
+      use.where === 'line' &&
+      use.rule === holder &&
+      use.list === list &&
+      linkKindOf(index, use) === link.kind
+    )
       lines.push({ index: use.index, field: use.field });
   }
   return { holder, named, list, lines };
@@ -167,16 +180,17 @@ export function retargetLink(
 }
 
 /**
- * A new rule right after rule `from` in its folder, off at the start, which `from` switches on as its
- * last action: one step. Refused, the script as it was, once the rule ids ran out.
+ * A new rule right after rule `from` of the flow in its folder, off at the start, which `from` switches
+ * on as its last action: one step. Refused, the script as it was, once the rule ids ran out.
  */
 export function addFollowing(
   script: ScriptDocument,
+  index: ScriptIndex,
   from: RuleId,
 ): ScriptEdit & { readonly rule: RuleId | null; readonly refused: IdRefusal | null } {
   const step = ruleStep('newRule');
   const folder = script.folders.find((each) => each.rules.some((rule) => rule.id === from));
-  if (folder === undefined) throw new Error(`rules: the script has no rule ${from}`);
+  if (folder === undefined || !inFlow(index, from)) throw new Error(`rules: the flow has no rule ${from}`);
   const at = folder.rules.findIndex((rule) => rule.id === from) + 1;
   const made = addRule(script, { folder: folder.id, at });
   if (made.rule === null) return { ...ruleEdit(script, script, step), rule: null, refused: made.refused };

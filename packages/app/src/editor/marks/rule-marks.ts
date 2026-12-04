@@ -18,7 +18,7 @@ import type { BannerPick, MapPick } from '../shell/map/armed.js';
 import { type MapPlace, nodePlace, placeAround, type ShowPlace } from '../shell/map/show-on-map.js';
 import { areaRuns, runsBox, squareRuns } from './coverage.js';
 import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from './layer.js';
-import type { PlanMark } from './plan-marks.js';
+import type { PlanPreview } from './plan-marks.js';
 
 /** A point of a form and its name, as the map draws it while the form shows. */
 export interface FormPoint {
@@ -32,8 +32,8 @@ export interface RulesMap {
   show(marks: MapMarks): void;
   /** Draw `mark`, a place picked or typed now, apart from the others; null for none. */
   preview(mark: PlaceMark | null): void;
-  /** Draw `marks`, a plan's the author rests on elsewhere, in place of the plans picked; null for none. */
-  previewPlan(marks: readonly PlanMark[] | null): void;
+  /** Draw `plan`, one the author rests on elsewhere, in place of the plans picked; null for none. */
+  previewPlan(plan: PlanPreview | null): void;
   /** Bring node `(hx, hy)` into view where the map does not show it. */
   reveal(hx: number, hy: number): void;
   /** Bring the nodes of `box` wholly into view where the map does not show them, zooming out as far as
@@ -96,7 +96,7 @@ export function guardPicks(
   return {
     show: (marks) => map.show(marks),
     preview: (mark) => map.preview(mark),
-    previewPlan: (marks) => map.previewPlan(marks),
+    previewPlan: (plan) => map.previewPlan(plan),
     reveal: (hx, hy) => map.reveal(hx, hy),
     fit: (box) => map.fit(box),
     shows: (box) => map.shows(box),

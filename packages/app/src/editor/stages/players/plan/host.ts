@@ -10,6 +10,12 @@ export interface PlanHost {
   show(seat: Seat, path: readonly (string | number)[] | null): void;
   /** A popover or dialog of the detail is open, whose Esc the shell answers. */
   popover(): boolean;
+  /** The seat the detail shows, null while it shows none. */
+  seat(): Seat | null;
+  /** Tell `changed` each time the stage drew the detail anew. */
+  listen(changed: () => void): void;
+  /** The stage drew the detail anew, which may show another seat or none. */
+  drawn(): void;
 }
 
 export interface PlanHostDeps {
@@ -21,11 +27,14 @@ export interface PlanHostDeps {
   /** Select `seat` and draw the stage, the keyboard left where it is. */
   readonly select: (seat: Seat) => void;
   readonly popover: () => boolean;
+  /** The seat the stage selects, whose detail shows; null for none. */
+  readonly selected: () => Seat | null;
 }
 
 /** The Gracze stage's one detail lent to „Przebieg”: the same editor, its edits the stage's steps. */
 export function createPlanHost(deps: PlanHostDeps): PlanHost {
   const { detail } = deps;
+  let changed: (() => void) | null = null;
   return {
     element: detail.element,
     home: () => deps.side.prepend(detail.element),
@@ -38,5 +47,10 @@ export function createPlanHost(deps: PlanHostDeps): PlanHost {
       deps.select(seat);
     },
     popover: deps.popover,
+    seat: deps.selected,
+    listen(next) {
+      changed = next;
+    },
+    drawn: () => changed?.(),
   };
 }

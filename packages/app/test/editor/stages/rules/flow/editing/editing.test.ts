@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
+import { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import { LEFT_HELD } from '../../../../../../src/editor/controls/pointer-buttons.js';
-import type { FlowZoom } from '../../../../../../src/editor/stages/rules/flow/layout.js';
+import type { FlowLevel } from '../../../../../../src/editor/stages/rules/flow/layout.js';
 import { NATURAL_SCALE, steppedScale } from '../../../../../../src/editor/stages/rules/flow/scale.js';
 import {
   buttonNamed,
@@ -44,16 +46,16 @@ afterEach(() => {
 });
 
 /** The levels that edit, each zoomed off its natural size: every gesture makes the same edit at both. */
-const EDITING_LEVELS: readonly { readonly level: FlowZoom; readonly scale: number }[] = [
+const EDITING_LEVELS: readonly { readonly level: FlowLevel; readonly scale: number }[] = [
   { level: 'full', scale: steppedScale(NATURAL_SCALE, 1) },
   { level: 'compact', scale: steppedScale(NATURAL_SCALE, -1) },
 ];
 
-/** The flow window open over the fixture at `level` and `scale`, whose cards carry the editing tools.
- *  jsdom lays out nothing: the grid's board px are client px, and the scrolled view covers the top left
- *  of the page. */
-async function openFlow({ level, scale }: (typeof EDITING_LEVELS)[number]) {
-  const opened = await open();
+/** The flow window open over the fixture, or `script`, at `level` and `scale`, whose cards carry the
+ *  editing tools. jsdom lays out nothing: the grid's board px are client px, and the scrolled view
+ *  covers the top left of the page. */
+async function openFlow({ level, scale }: (typeof EDITING_LEVELS)[number], script?: ScriptDocument) {
+  const opened = await open(script);
   click(buttonNamed('Przebieg'));
   showFlowLevel(level);
   zoomFlow(scale);
@@ -338,6 +340,79 @@ describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', (view
     pointer('pointerup', scroll, middle('r3'));
     expect(card('r3').classList.contains('is-refused')).toBe(false);
     expect(history.nextUndo).toBe(drawn);
+  });
+
+  it('lets go of a selected arrow at the overview, which edits nothing', async () => {
+    const { model, scroll } = await openFlow(viewed);
+    click(document.querySelectorAll('.editor-flow__hit')[0] as Element);
+    expect(document.querySelector<HTMLElement>('.editor-flow__unlink')?.hidden).toBe(false);
+    showFlowLevel('overview');
+    expect(document.querySelector<HTMLElement>('.editor-flow__unlink')?.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>('.editor-flow__grip')?.hidden).toBe(true);
+    key(scroll, { key: 'Delete' });
+    expect(ruleOf(model, 'r1').actions).toContainEqual({ kind: 'switchOnRule', rule: 'r2' });
+    // Back at a level that edits, nothing is selected.
+    showFlowLevel(viewed.level);
+    expect(document.querySelectorAll('.editor-flow__arrow.is-selected')).toHaveLength(0);
+  });
+
+  it('ends a drag or a band under way once the script changes, making nothing on release', async () => {
+    const { history, scroll } = await openFlow(viewed);
+    const step = history.nextUndo;
+    hover('r2');
+    click(buttonNamed('Potem…'));
+    // r6 dragged, then taken out by an undo before the release.
+    const from = middle('r6');
+    pointer('pointerdown', card('r6'), from);
+    pointer('pointermove', scroll, { clientX: from.clientX, clientY: from.clientY + PAST_THRESHOLD });
+    expect(document.querySelector('.editor-flow__ghost')).not.toBeNull();
+    history.undo();
+    expect(document.querySelector('.editor-flow__ghost')).toBeNull();
+    pointer('pointerup', scroll, middle('r1'));
+    expect(history.nextUndo).toBe(step);
+    // A band drawn from r4 when a redo changes the script draws nothing.
+    hover('r4');
+    pointer('pointerdown', document.querySelector('.editor-flow__link-handle') as HTMLElement, middle('r4'));
+    pointer('pointermove', scroll, middle('r2'));
+    expect(document.querySelector('.editor-flow__band')).not.toBeNull();
+    history.redo();
+    expect(document.querySelector('.editor-flow__band')).toBeNull();
+    pointer('pointerup', scroll, middle('r2'));
+    expect(document.querySelector('.editor-flow__link-menu')).toBeNull();
+    history.undo();
+    expect(history.nextUndo).toBe(step);
+  });
+
+  it('takes the dragged mark off a card scrolled away during its drag', async () => {
+    const LONG_COLUMN = 150;
+    const rules = Array.from({ length: LONG_COLUMN }, (_, at) => ({
+      id: `r${at + 1}`,
+      active: true,
+      require: 'all',
+      conditions: [],
+      actions: [],
+    }));
+    const { scroll } = await openFlow(
+      viewed,
+      ScriptDocument.parse({ ...rulesScript(), folders: [{ id: 'f1', rules }] }),
+    );
+    const scrolledTo = async (top: number) => {
+      scroll.scrollTop = top;
+      scroll.dispatchEvent(new Event('scroll'));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    };
+    const top = scroll.scrollTop;
+    const dragged = card(document.querySelector<HTMLElement>('.editor-flow__card')?.dataset.rule ?? '');
+    const from = middle(dragged.dataset.rule ?? '');
+    pointer('pointerdown', dragged, from);
+    pointer('pointermove', scroll, { clientX: from.clientX, clientY: from.clientY + PAST_THRESHOLD });
+    expect(dragged.classList.contains('is-dragged')).toBe(true);
+    // Down past the column's end, which takes every card away, then back once Esc ended the drag.
+    await scrolledTo(LONG_COLUMN * from.clientY);
+    expect(dragged.isConnected).toBe(false);
+    key(document.body, { key: 'Escape' });
+    await scrolledTo(top);
+    expect([dragged.isConnected, dragged.classList.contains('is-dragged')]).toEqual([true, false]);
   });
 
   it('moves a card up or down its column in the rule order of its folder, in one step', async () => {

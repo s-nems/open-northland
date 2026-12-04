@@ -7,10 +7,11 @@ import {
 } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { escapeCancels } from '../escape.js';
 import { cardRect, type FlowGrid } from '../layout.js';
 import type { ViewPoint } from '../view.js';
 import { createRubberBand, ruleUnder } from './band.js';
-import { canvasPoint, createDragScroll, escapeCancels, overView } from './drag.js';
+import { canvasPoint, createDragScroll, overView } from './drag.js';
 import type { FlowEdits } from './editing.js';
 import { type LinkMenu, openLinkMenu } from './link-menu.js';
 

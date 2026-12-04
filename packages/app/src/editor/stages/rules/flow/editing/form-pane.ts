@@ -30,6 +30,10 @@ export interface PlanGuest extends PaneGuest {
   show(seat: Seat, path: readonly (string | number)[] | null): void;
   /** A popover or dialog of the plan is open, whose Esc the shell answers. */
   popover(): boolean;
+  /** The seat whose plan the editor shows, null while it shows none. */
+  seat(): Seat | null;
+  /** Tell `changed` each time the editor's stage drew it anew, which may show another seat or none. */
+  listen(changed: () => void): void;
 }
 
 export interface FormPaneDeps {
@@ -137,6 +141,9 @@ export interface FormHolder {
   openPlan(seat: Seat, path: readonly (string | number)[] | null): void;
   /** Hold the form or give it back, as the window or the open rule changed. */
   place(): void;
+  /** The plan editor shows `seat` now, as its stage selected another seat or none: a pane holding the
+   *  plan follows it, or closes for null. */
+  followPlan(seat: Seat | null): void;
   /** Close the pane until a card opens a rule again. */
   close(): void;
   dispose(): void;
@@ -156,16 +163,21 @@ export function createFormHolder(deps: FormHolderDeps): FormHolder {
     const open = deps.open();
     if (open !== null) deps.reveal(open);
   };
+  /** The seat whose plan the pane held at the last report, null while it held none. */
+  let reportedSeat: Seat | null = null;
   /** The pane holds the form while it is wanted and a rule is open; as it opens, the open card is
-   *  scrolled into the room left of it. */
+   *  scrolled into the room left of it. A change of the guest or of the plan's seat is reported: the
+   *  plan editor is one guest for every seat. */
   const placeForm = (): void => {
     const shown = deps.shown();
     const hold = planSeat === null && paneWanted && shown && deps.open() !== null;
     const opening = hold && !paneShown;
     paneShown = hold;
     const guest = hold ? deps.form : planSeat !== null && shown ? deps.plan() : null;
-    if (guest === pane.holding()) return;
-    deps.keepPlace(() => pane.hold(guest));
+    const seat = guest === null ? null : planSeat;
+    if (guest === pane.holding() && seat === reportedSeat) return;
+    if (guest !== pane.holding()) deps.keepPlace(() => pane.hold(guest));
+    reportedSeat = seat;
     deps.changed();
     if (opening && revealTimer === undefined) revealOpen();
   };
@@ -185,14 +197,19 @@ export function createFormHolder(deps: FormHolderDeps): FormHolder {
     },
   });
   // The second click of a card's double click that lands on the pane its first click opened is the
-  // card's: the pane closes again and the neighbourhood shows.
+  // card's: the pane closes again and the neighbourhood shows. Every other press is the pane's.
   const doubleOnPane = (event: MouseEvent): void => {
-    if (clickOpenedAt === null || performance.now() - clickOpenedAt > DOUBLE_CLICK_MS) return;
+    if (clickOpenedAt === null) return;
+    if (event.detail < 2 || performance.now() - clickOpenedAt > DOUBLE_CLICK_MS) {
+      // A press the browser counts afresh, or one past the wait, ends the card's double click.
+      if (event.type === 'mousedown') clickOpenedAt = null;
+      return;
+    }
     event.stopPropagation();
     // A pointerdown let through still gives the mousedown that counts the clicks.
     if (event.type !== 'pointerdown') event.preventDefault();
     const open = deps.open();
-    if (event.type !== 'mousedown' || event.detail < 2 || open === null) return;
+    if (event.type !== 'mousedown' || open === null) return;
     closePane();
     deps.focus(open);
   };
@@ -228,6 +245,15 @@ export function createFormHolder(deps: FormHolderDeps): FormHolder {
       deps.plan().show(seat, path);
     },
     place: placeForm,
+    followPlan(seat) {
+      if (planSeat === null || seat === planSeat) return;
+      if (seat === null) {
+        closePane();
+        return;
+      }
+      planSeat = seat;
+      placeForm();
+    },
     close: closePane,
     dispose() {
       clearTimeout(revealTimer);

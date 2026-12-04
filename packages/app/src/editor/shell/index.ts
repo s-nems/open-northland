@@ -112,7 +112,7 @@ import { mapNameOf, shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import { createLanding, type ShellLanding, type ShellNotice } from './navigation/landing.js';
 import { createStageLinks } from './navigation/links.js';
-import { createUndoTravel } from './navigation/travel.js';
+import { createUndoTravel, flowHolds } from './navigation/travel.js';
 import { createStatusBar } from './status/bar.js';
 import { hexLineText } from './status/hex-line.js';
 import { watchMouseHint } from './status/mouse-hint.js';
@@ -324,7 +324,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // The opening stage is entered from the editor's first, as a switch to it would be.
   let stage: StageId = OPENING_STAGE;
   /** What „Przebieg” shows, which the map's layers follow on Reguły and Gracze. */
-  let flow: FlowPresence = 'closed';
+  let flow: FlowPresence = { kind: 'closed' };
 
   // The open stage's tab pressed again folds its panel away; pressed while folded, it shows the panel.
   const tabs = createStageTabs(words, (next) => {
@@ -399,7 +399,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const mapOver = (layer: MarksLayer): RulesMap => ({
     show: (shown) => layer.show(shown),
     preview: (mark) => layer.preview(mark),
-    previewPlan: (marks) => planSeats.preview(marks),
+    previewPlan: (plan) => planSeats.preview(plan),
     reveal: (hx, hy) => fit.revealNode(hx, hy),
     fit: (box) => fit.fitNodes(box),
     keepView: () => fit.keepView(),
@@ -524,6 +524,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     flowPresence(shown) {
       flow = shown;
       overlays.showFor(stage, flow);
+      // The plan the pane holds draws on the open plan's layer, never again among the picked ones.
+      planSeats.hold(flow.kind === 'plan' ? flow.seat : null);
     },
     keyboardBack: () => panels.focusFirst(stage),
   });
@@ -1022,7 +1024,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     shown: deps.scope.subMap,
     stage: () => stage,
     openStage: (next) => openStage(next),
-    holds: (of) => of === 'players' && stage === 'rules' && flow === 'plan',
+    holding: () => flowHolds(stage, flow, () => deps.scope.script),
     trailBack: links.trailBack,
     showScope: (subMap, notice) => showScope(subMap, notice),
     subMapTitle: (subMap) => scopeSwitch.nameOf(subMap),

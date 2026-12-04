@@ -25,6 +25,11 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+/** Client px over design px of a frame drawn at twice its size. */
+const FRAME_SCALE = 2;
+/** Design px of the view's scrollbar. */
+const SCROLLBAR = 20;
+
 /** A board in its view with one card on it, watched for drags; the view scrolled to (`START`). */
 function board() {
   const root = document.createElement('div');
@@ -90,5 +95,48 @@ describe('dragging the flow board', () => {
     expect([scroll.scrollLeft, began.mock.calls.length]).toEqual([START.x, 0]);
     drag(card, DRAG, MIDDLE_BUTTON, MIDDLE_HELD);
     expect([scroll.scrollLeft, began.mock.calls.length]).toEqual([START.x + DRAG, 1]);
+  });
+
+  it('moves the board by design px in a scaled frame, and leaves a press on a scrollbar to it', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(VIEW);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(VIEW - SCROLLBAR);
+    const { scroll, canvas, began } = board();
+    const onScreen = VIEW * FRAME_SCALE;
+    scroll.getBoundingClientRect = () => new DOMRect(0, 0, onScreen, onScreen);
+    drag(canvas, DRAG, LEFT_BUTTON, LEFT_HELD);
+    expect(scroll.scrollLeft).toBe(START.x + DRAG / FRAME_SCALE);
+    // A press on the scrollbar, past the view's client width on screen, drags nothing.
+    const onScrollbar = (VIEW - SCROLLBAR / 2) * FRAME_SCALE;
+    pointer('pointerdown', canvas, onScrollbar, LEFT_BUTTON, LEFT_HELD);
+    pointer('pointermove', document.body, onScrollbar - DRAG, LEFT_BUTTON, LEFT_HELD);
+    pointer('pointerup', document.body, onScrollbar - DRAG, LEFT_BUTTON, 0);
+    expect([scroll.scrollLeft, began.mock.calls.length]).toEqual([START.x + DRAG / FRAME_SCALE, 1]);
+  });
+
+  it('ends a drag whose release the page never heard, and one Esc ends where it took the board', () => {
+    const { root, scroll, canvas } = board();
+    const panning = () => root.hasAttribute('data-panning');
+    const cover = () => root.querySelector<HTMLElement>('.editor-flow__pan-cover');
+    // The button came up outside the page: the next move holds none.
+    pointer('pointerdown', canvas, START.x, LEFT_BUTTON, LEFT_HELD);
+    pointer('pointermove', document.body, START.x - DRAG, LEFT_BUTTON, LEFT_HELD);
+    expect([panning(), cover()?.hidden]).toEqual([true, false]);
+    pointer('pointermove', document.body, START.x - 2 * DRAG, LEFT_BUTTON, 0);
+    expect([panning(), cover()?.hidden, scroll.scrollLeft]).toEqual([false, true, START.x + DRAG]);
+
+    // Esc ends the drag before the window hears it; the board stays where the drag took it.
+    const windowKeys = vi.fn();
+    root.addEventListener('keydown', windowKeys);
+    pointer('pointerdown', canvas, START.x, LEFT_BUTTON, LEFT_HELD);
+    pointer('pointermove', document.body, START.x - DRAG, LEFT_BUTTON, LEFT_HELD);
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    root.dispatchEvent(esc);
+    expect([esc.defaultPrevented, windowKeys.mock.calls.length]).toEqual([true, 0]);
+    expect([panning(), cover()?.hidden, scroll.scrollLeft]).toEqual([false, true, START.x + 2 * DRAG]);
+    pointer('pointermove', document.body, START.x - 2 * DRAG, LEFT_BUTTON, LEFT_HELD);
+    expect(scroll.scrollLeft).toBe(START.x + 2 * DRAG);
+    // Esc with no drag under way is the window's.
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(windowKeys.mock.calls.length).toBe(1);
   });
 });

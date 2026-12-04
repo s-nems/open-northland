@@ -10,8 +10,10 @@ import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, setAttribute, setTip } from '../../../../../hud/dom/parts/dom.js';
 import { isTypingTarget } from '../../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
+import { DELETE_NAME } from '../../../../shell/keys.js';
 import { type ArrowLayer, linkKey } from '../arrows.js';
-import type { FlowGrid } from '../layout.js';
+import { editable, type FlowGrid } from '../layout.js';
 import type { FlowEdits } from './editing.js';
 import { createLinkGrip } from './link-grip.js';
 
@@ -37,23 +39,31 @@ export interface ArrowPickDeps {
 
 /** The arrow selected by a click on it: marked, with a remove mark at its middle and a grip on its
  *  named end (`createLinkGrip`), taken out with Delete or Backspace, let go with a click elsewhere or
- *  the window's Esc. Only an arrow whose lines may be taken out selects (`removableLink`). */
+ *  the window's Esc. Only an arrow whose lines may be taken out selects (`removableLink`), and only at
+ *  a level that edits. */
 export interface ArrowPick {
-  /** Follow a flow laid out anew: the selection goes once its link or its arrow did. */
+  /** Follow a flow laid out anew: the selection goes once its link or its arrow did, or the level
+   *  edits no more. */
   relaid(): void;
   selected(): boolean;
   clear(): void;
-  dispose(): void;
+  /** End a drag of the grip. */
+  cancel(): void;
 }
 
 export function createArrowPick(deps: ArrowPickDeps): ArrowPick {
   const { canvas, scroll, arrows, words } = deps;
   const remove = button('editor-flow__unlink', GLYPH.close);
-  setAttribute(remove, 'aria-label', words.removeLink);
-  setTip(remove, words.removeLink);
+  const removeLabel = formatMessage(words.removeLink, { key: DELETE_NAME });
+  setAttribute(remove, 'aria-label', removeLabel);
+  setTip(remove, removeLabel);
   remove.hidden = true;
   deps.controls.append(remove);
   let selected: RuleLinkEnds | null = null;
+  const levelEdits = (): boolean => {
+    const grid = deps.grid();
+    return grid !== null && editable(grid.level);
+  };
   const grip = createLinkGrip({
     ...deps,
     relinked(link) {
@@ -82,7 +92,7 @@ export function createArrowPick(deps: ArrowPickDeps): ArrowPick {
   }
 
   canvas.addEventListener('click', (event) => {
-    if (!(event.target instanceof Element) || remove.contains(event.target)) return;
+    if (!(event.target instanceof Element) || remove.contains(event.target) || !levelEdits()) return;
     const link = arrows.pick(event.target);
     if (link === null || !removableLink(link)) {
       if (selected !== null) select(null);
@@ -96,7 +106,7 @@ export function createArrowPick(deps: ArrowPickDeps): ArrowPick {
     removeSelected();
   });
   scroll.addEventListener('keydown', (event) => {
-    if (selected === null || event.defaultPrevented || isTypingTarget(event.target)) return;
+    if (selected === null || event.defaultPrevented || isTypingTarget(event.target) || !levelEdits()) return;
     if (!REMOVE_KEYS.has(event.key)) return;
     event.preventDefault();
     removeSelected();
@@ -106,13 +116,13 @@ export function createArrowPick(deps: ArrowPickDeps): ArrowPick {
     relaid() {
       if (selected === null) return;
       const key = linkKey(selected);
-      const link = deps.flow()?.links.find((each) => linkKey(each) === key);
+      const link = levelEdits() ? deps.flow()?.links.find((each) => linkKey(each) === key) : undefined;
       // A link laid out anew as stubs, or off the view, has no arrow left to hold the selection.
       if (link === undefined || !removableLink(link) || arrows.shape(key) === null) select(null);
       else select(link);
     },
     selected: () => selected !== null,
     clear: () => select(null),
-    dispose: () => grip.cancel(),
+    cancel: () => grip.cancel(),
   };
 }

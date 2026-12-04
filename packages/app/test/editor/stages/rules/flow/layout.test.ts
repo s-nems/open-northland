@@ -8,13 +8,13 @@ import {
   cardRect,
   FLOW_METRICS,
   flowGrid,
+  gridPointScroll,
   linkColumns,
   linksIn,
   placeAt,
   revealScroll,
   rulesIn,
   visibleRange,
-  zoomScroll,
 } from '../../../../../src/editor/stages/rules/flow/layout.js';
 
 const FULL = FLOW_METRICS.full;
@@ -54,9 +54,15 @@ describe('the flow grid', () => {
     expect(flowGrid(flowOf(), 'full', false).columns[0]?.kind).toBe('step');
   });
 
+  it('gives a script without rules its room round the grid alone, never a negative size', () => {
+    const empty = flowGrid({ steps: [], never: [], links: [], cards: new Map() }, 'compact');
+    const { pad } = FLOW_METRICS.compact;
+    expect([empty.width, empty.height]).toEqual([2 * pad, 2 * pad]);
+  });
+
   it('shrinks from full cards to rows, and lays the overview bars where the rows stand', () => {
-    const [full, compact, overview] = (['full', 'compact', 'overview'] as const).map((zoom) =>
-      flowGrid(flowOf(), zoom),
+    const [full, compact, overview] = (['full', 'compact', 'overview'] as const).map((level) =>
+      flowGrid(flowOf(), level),
     );
     expect(compact?.height).toBeLessThan(full?.height ?? 0);
     expect(overview?.width).toBe(compact?.width);
@@ -145,13 +151,16 @@ describe('the flow grid', () => {
     const under = placeAt(full, point.x, point.y);
     expect(under).not.toBeNull();
     // The same grid scrolls back to where the point stood under `at`.
-    const back = zoomScroll(full, full, point, at, size);
+    const back = gridPointScroll(full, full, point, at, size);
     expect([back.left, back.top].map(Math.round)).toEqual([point.x - at.x, point.y - at.y]);
     const compact = flowGrid(flowOf(), 'compact');
-    const there = zoomScroll(full, compact, point, at, size);
+    const there = gridPointScroll(full, compact, point, at, size);
     expect(placeAt(compact, there.left + at.x, there.top + at.y)).toEqual(under);
     // A grid smaller than the view stands unscrolled.
-    expect(zoomScroll(full, compact, point, at, { width: 5000, height: 5000 })).toEqual({ left: 0, top: 0 });
+    expect(gridPointScroll(full, compact, point, at, { width: 5000, height: 5000 })).toEqual({
+      left: 0,
+      top: 0,
+    });
   });
 
   it('stacks stubs above and below the arrow port, nearest it first, never over it, and folds the rest', () => {

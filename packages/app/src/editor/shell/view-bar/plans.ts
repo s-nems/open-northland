@@ -30,6 +30,8 @@ export interface PlanSeats {
   readonly list: Popover;
   /** The seats picked; a seat that holds no plan any more stays picked and draws nothing. */
   picked(): ReadonlySet<Seat>;
+  /** The seats' plans changed, as an edit or an undo changes them: the toggle reads them again. */
+  seatsChanged(): void;
   setShown(shown: boolean): void;
   dispose(): void;
 }
@@ -47,9 +49,10 @@ export function createPlanSeats(deps: PlanSeatsDeps): PlanSeats {
   setTip(control, `${words.name}\n${words.tip}`);
   const list = createPopover(deps.frame, control, 'editor-viewbar__list', words.title, { host: deps.frame });
   const picked = new Set<Seat>();
+  let shownNow = false;
 
   const showPressed = (): void => {
-    const any = deps.seats().some((each) => picked.has(each.seat));
+    const any = picked.size > 0 && deps.seats().some((each) => picked.has(each.seat));
     setAttribute(control, 'aria-pressed', String(any));
   };
   const drawRows = (): void => {
@@ -92,7 +95,12 @@ export function createPlanSeats(deps: PlanSeatsDeps): PlanSeats {
     control,
     list,
     picked: () => picked,
+    seatsChanged() {
+      // A hidden toggle reads them as it shows.
+      if (shownNow) showPressed();
+    },
     setShown(shown) {
+      shownNow = shown;
       if (!shown) list.close();
       else showPressed();
       show(shown);

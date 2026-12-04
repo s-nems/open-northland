@@ -1,7 +1,7 @@
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { scriptIndex } from '../../../src/rules/index.js';
-import { ruleLinks, usedThings } from '../../../src/rules/script/rule-links.js';
+import { ruleLinks, shownBy, usedThings } from '../../../src/rules/script/rule-links.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { testNames } from '../../support/rule-vocabulary.js';
 
@@ -47,6 +47,24 @@ describe("the opened rule's links", () => {
       shown: [{ rule: 'r4', skipped: false }],
       waits: [{ rule: 'r4', skipped: false }],
     });
+  });
+
+  it('lists a rule that hides it from the objectives as no link', () => {
+    const base = rulesScript();
+    const hide = { kind: 'setRuleVisible', rule: 'r2', visible: false };
+    const script = ScriptSchema.parse({
+      ...base,
+      folders: base.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) =>
+          rule.id === 'r4' ? { ...rule, actions: [...rule.actions, hide] } : rule,
+        ),
+      })),
+    });
+    const index = scriptIndex({ script });
+    expect(ruleLinks(index, 'r2').has('shown')).toBe(false);
+    expect(shownBy(index, 'r2')).toEqual([]);
+    expect(shownBy(scriptIndex({ script: linked() }), 'r2')).toEqual(['r4']);
   });
 
   it('leaves out its own lines', () => {

@@ -9,10 +9,11 @@ import {
 import type { Folder, RuleId } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { LEFT_BUTTON, LEFT_HELD } from '../../../../controls/pointer-buttons.js';
+import { escapeCancels } from '../escape.js';
 import { cardRect, editable, type FlowGrid, type GridPlace } from '../layout.js';
 import type { ViewPoint } from '../view.js';
 import { type CardDrop, cardDrop, createDropMarks } from './card-drop.js';
-import { canvasPoint, createDragScroll, escapeCancels, overView } from './drag.js';
+import { canvasPoint, createDragScroll, overView } from './drag.js';
 import type { FlowEdits } from './editing.js';
 
 /** Client px a press on a card travels before it drags the card, an editor design value that keeps a
@@ -36,11 +37,13 @@ export interface CardDragDeps {
   readonly spotlight: (ids: readonly RuleId[]) => void;
 }
 
-/** A card being dragged: from where, its folder, and the drop it would make now with its judgement. */
+/** A card being dragged: from where, its folder, its card, which may be scrolled away meanwhile, and
+ *  the drop it would make now with its judgement. */
 interface Drag {
   readonly id: RuleId;
   readonly from: GridPlace;
   readonly folder: Folder | undefined;
+  readonly node: HTMLElement;
   readonly ghost: HTMLElement;
   drop: CardDrop;
   order: OrderDrop | null;
@@ -104,7 +107,7 @@ export function watchCardDrag(deps: CardDragDeps): { cancel(): void } {
     ghost.tabIndex = -1;
     // Looked up once per drag, never per move.
     const folder = deps.edits.script().folders.find((each) => each.rules.some((rule) => rule.id === id));
-    drag = { id, from, folder, ghost, drop: null, order: null };
+    drag = { id, from, folder, node, ghost, drop: null, order: null };
     marks.begin(canvas, grid, from, card.entry === 'start');
     canvas.append(ghost);
     node.classList.add('is-dragged');
@@ -119,7 +122,7 @@ export function watchCardDrag(deps: CardDragDeps): { cancel(): void } {
     stopEscape?.();
     stopEscape = null;
     if (drag !== null) {
-      deps.card(drag.id)?.classList.remove('is-dragged');
+      drag.node.classList.remove('is-dragged');
       drag.ghost.remove();
       marks.end();
       delete root.dataset.dragging;
@@ -151,7 +154,7 @@ export function watchCardDrag(deps: CardDragDeps): { cancel(): void } {
     const id = deps.cardAt(event.target);
     const grid = deps.grid();
     const place = id === undefined ? undefined : grid?.places.get(id);
-    if (id === undefined || grid === null || !editable(grid.zoom) || place === undefined) return;
+    if (id === undefined || grid === null || !editable(grid.level) || place === undefined) return;
     const at = canvasPoint(canvas, event.clientX, event.clientY);
     const rect = cardRect(grid, place);
     pressed = {

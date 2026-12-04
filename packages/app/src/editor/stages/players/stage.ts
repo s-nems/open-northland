@@ -411,6 +411,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       render();
     },
     popover: () => planView.popover() !== null || detail.popover() !== null,
+    selected: selectedSeat,
   });
 
   /** After `seat` went: the keyboard goes to the next player's row, else the one before, else to the
@@ -424,7 +425,12 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     else roster.focus(next);
   }
 
+  /** Draw the stage, then tell „Przebieg”, whose pane may hold the detail. */
   function render(): void {
+    draw();
+    planHost.drawn();
+  }
+  function draw(): void {
     const view = read();
     const empty = view.script.seats.length === 0;
     if (selected !== WHOLE_MAP && !view.script.seats.some((entry) => entry.seat === selected))

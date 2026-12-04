@@ -50,14 +50,14 @@ export const hubKey = (hub: FlowHub): string => `${hub.kind} ${hub.direction}`;
 const stubLinks = new WeakMap<Element, readonly FlowLink[]>();
 export const linksOfStub = (stub: Element): readonly FlowLink[] => stubLinks.get(stub) ?? [];
 
-/** A rule's card at its grid's zoom. A full card shows its number, name, seats and tags on its first
+/** A rule's card at its grid's level. A full card shows its number, name, seats and tags on its first
  *  line, what it waits for on the second and what it does on the third, ending in its loops, its counts
  *  of bundled links and its tributes; a compact card its number, name, seats, loops and counts on one
  *  line. Its stubs stand on its edges, out on the right and in on the left, or at its line's ends. */
 export function flowCardView(source: CardSource, facts: CardFacts): HTMLButtonElement {
   const { words } = source;
   const { card, row, grid } = facts;
-  const compact = grid.zoom !== 'full';
+  const compact = grid.level !== 'full';
   const node = button('editor-flow__card');
   node.dataset.rule = card.rule;
   if (row.skipped) node.dataset.skipped = '';

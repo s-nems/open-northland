@@ -28,7 +28,21 @@ export interface CardLayer {
   forget(): void;
 }
 
-export function createCardLayer(source: CardSource, canvas: HTMLElement, marks: CardMarks): CardLayer {
+/** Take `node` off the board; the keyboard it held goes to `home`, the scrolled view, so the window
+ *  keeps hearing its keys. */
+export function takeOff(node: Element, home: HTMLElement): void {
+  if (node.contains(document.activeElement)) home.focus({ preventScroll: true });
+  node.remove();
+}
+
+/** The cards of `source` on `canvas`, marked as `marks` say; `home` takes the keyboard of a card taken
+ *  away. */
+export function createCardLayer(
+  source: CardSource,
+  canvas: HTMLElement,
+  home: HTMLElement,
+  marks: CardMarks,
+): CardLayer {
   const built = new Map<RuleId, HTMLButtonElement>();
   const mounted = new Map<RuleId, HTMLButtonElement>();
   const ruleOf = new WeakMap<Element, RuleId>();
@@ -49,7 +63,7 @@ export function createCardLayer(source: CardSource, canvas: HTMLElement, marks: 
     mount(wanted, facts) {
       for (const [id, node] of mounted)
         if (!wanted.has(id)) {
-          node.remove();
+          takeOff(node, home);
           mounted.delete(id);
         }
       for (const id of wanted) {
@@ -82,7 +96,7 @@ export function createCardLayer(source: CardSource, canvas: HTMLElement, marks: 
     },
     forget() {
       built.clear();
-      for (const node of mounted.values()) node.remove();
+      for (const node of mounted.values()) takeOff(node, home);
       mounted.clear();
     },
   };

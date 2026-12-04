@@ -10,7 +10,8 @@
 .on-hud .editor-frame:not([data-stage="rules"], [data-stage="players"]) > .editor-flow-window {
   display: none;
 }
-.on-hud :is(.editor-flow, .editor-flow__legend) {
+/* The window's head shares the palette: a pressed toggle takes the colour of the links „wyłączenia” draws. */
+.on-hud :is(.editor-flow-window, .editor-flow, .editor-flow__legend) {
   --editor-flow-on: var(--bronze-hi);
   --editor-flow-off: #e88a76;
   --editor-flow-shown: #8fc3e8;
@@ -67,8 +68,8 @@
   font-size: 12.5px;
 }
 .on-hud .editor-flow__toggle[aria-pressed="true"] {
-  border-color: var(--editor-flow-off, #e88a76);
-  background: #e88a7626;
+  border-color: var(--editor-flow-off);
+  background: color-mix(in srgb, var(--editor-flow-off) 15%, transparent);
   color: var(--text-hi);
 }
 
@@ -110,7 +111,7 @@
   left: 0;
   pointer-events: none;
 }
-.on-hud .editor-flow:not([data-zoom="overview"]) .editor-flow__overview {
+.on-hud .editor-flow:not([data-level="overview"]) .editor-flow__overview {
   display: none;
 }
 /* The empty board is grabbed to drag it (`pan.ts`); what stands on it keeps its own cursor, but for a
@@ -478,11 +479,12 @@
 }
 
 /* ---------- plan cards: lines of one height each, so a row's place is arithmetic (`plans/band.ts`) ---------- */
+/* The card's line and inset come from `PLAN_METRICS`; the inset holds the card's 1px border. */
 .on-hud .editor-flow__plan {
   position: absolute;
   display: flex;
   flex-direction: column;
-  padding: 5px 0;
+  padding: calc(var(--editor-flow-plan-inset) - 1px) 0;
   border: 1px solid #ffffff2a;
   border-left: 3px solid var(--editor-seat, var(--editor-flow-plan));
   border-radius: 4px;
@@ -499,13 +501,13 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  height: 20px;
+  height: var(--editor-flow-plan-line);
   padding: 0 8px;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  line-height: 20px;
+  line-height: var(--editor-flow-plan-line);
   text-align: left;
   white-space: nowrap;
 }
@@ -561,7 +563,7 @@
   background: #ffffff12;
 }
 .on-hud .editor-flow__plan-row.is-lit {
-  background: #c4a6ec22;
+  background: color-mix(in srgb, var(--editor-flow-plan) 13%, transparent);
   box-shadow: inset 2px 0 0 var(--editor-flow-plan);
 }
 .on-hud .editor-flow__plan--compact .editor-flow__seat {
@@ -777,42 +779,42 @@
 }
 
 /* ---------- the compact level: one line per card ---------- */
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__card {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__card {
   display: flex;
   align-items: center;
   padding: 0 6px;
   font-size: 12.5px;
 }
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__head {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__head {
   flex: 1;
   gap: 4px;
 }
-.on-hud .editor-flow[data-zoom="compact"] .editor-rules__name {
+.on-hud .editor-flow[data-level="compact"] .editor-rules__name {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__seat {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__seat {
   width: 8px;
   height: 8px;
 }
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__hub {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__hub {
   padding: 0 4px 0 3px;
   font-size: 10px;
   line-height: 13px;
 }
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__arrow {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__arrow {
   stroke-width: 1.2;
 }
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__eye {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__eye {
   width: 14px;
   height: 14px;
 }
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__eye .on-glyph {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__eye .on-glyph {
   width: 10px;
   height: 10px;
 }
 /* The overview's bars are narrower than a column's name: the name runs on over the next columns. */
-.on-hud .editor-flow[data-zoom="overview"] .editor-flow__heading {
+.on-hud .editor-flow[data-level="overview"] .editor-flow__heading {
   font-size: 11px;
 }
 

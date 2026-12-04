@@ -3,10 +3,10 @@ import type { RuleId } from '@open-northland/map-format';
 import type { Rect } from '../../../../hud/geometry.js';
 
 /** How near the flow is seen, its level of detail: full cards, one-line cards, or bars without text. */
-export type FlowZoom = 'full' | 'compact' | 'overview';
+export type FlowLevel = 'full' | 'compact' | 'overview';
 
-/** Whether the board takes editing gestures at `zoom`: full cards and rows do, the overview is read only. */
-export const editable = (zoom: FlowZoom): boolean => zoom !== 'overview';
+/** Whether the board takes editing gestures at `level`: full cards and rows do, the overview is read only. */
+export const editable = (level: FlowLevel): boolean => level !== 'overview';
 
 /** One level's grid in board px, which the board's scale (`scale.ts`) draws larger or smaller. Every
  *  card of a level has one size, so where a card, an arrow or the scrolled view stands is arithmetic. */
@@ -65,7 +65,7 @@ const ROWS: FlowMetrics = {
  *  cards of a column between, and over about the rows its window shows, so a curve's two ends show
  *  together. The overview lays its bars where the rows stand, drawn smaller (`scale.ts`), so a bar takes
  *  a row's place as the level changes, and draws every link as a line. */
-export const FLOW_METRICS: Readonly<Record<FlowZoom, FlowMetrics>> = {
+export const FLOW_METRICS: Readonly<Record<FlowLevel, FlowMetrics>> = {
   full: {
     cardWidth: 240,
     cardHeight: 78,
@@ -95,7 +95,7 @@ export interface GridPlace {
 }
 
 export interface FlowGrid {
-  readonly zoom: FlowZoom;
+  readonly level: FlowLevel;
   readonly metrics: FlowMetrics;
   readonly columns: readonly FlowColumn[];
   readonly places: ReadonlyMap<RuleId, GridPlace>;
@@ -107,11 +107,13 @@ export interface FlowGrid {
 
 const columnStep = (metrics: FlowMetrics): number => metrics.cardWidth + metrics.columnGap;
 const rowStep = (metrics: FlowMetrics): number => metrics.cardHeight + metrics.rowGap;
+/** The room `count` things take at `step` apart, the `gap` after the last left out; none for none. */
+const span = (count: number, step: number, gap: number): number => (count === 0 ? 0 : count * step - gap);
 
-/** The step columns of `flow` at `zoom`, then its never-switched-on column while it holds a rule.
+/** The step columns of `flow` at `level`, then its never-switched-on column while it holds a rule.
  *  `startKept`: its first step column is the script's first, as a part of a flow may not be. */
-export function flowGrid(flow: RuleFlow, zoom: FlowZoom, startKept = true): FlowGrid {
-  const metrics = FLOW_METRICS[zoom];
+export function flowGrid(flow: RuleFlow, level: FlowLevel, startKept = true): FlowGrid {
+  const metrics = FLOW_METRICS[level];
   const columns: FlowColumn[] = flow.steps.map((rules, at) => ({
     kind: at === 0 && startKept ? 'start' : 'step',
     rules,
@@ -124,13 +126,13 @@ export function flowGrid(flow: RuleFlow, zoom: FlowZoom, startKept = true): Flow
     rows = Math.max(rows, column.rules.length);
   });
   return {
-    zoom,
+    level,
     metrics,
     columns,
     places,
     rows,
-    width: 2 * metrics.pad + columns.length * columnStep(metrics) - metrics.columnGap,
-    height: 2 * metrics.pad + rows * rowStep(metrics) - metrics.rowGap,
+    width: 2 * metrics.pad + span(columns.length, columnStep(metrics), metrics.columnGap),
+    height: 2 * metrics.pad + span(rows, rowStep(metrics), metrics.rowGap),
   };
 }
 
@@ -294,7 +296,7 @@ export function revealScroll(
 /** The scroll offsets of `to`, seen in a view of `size`, that put under `at` of the view the same
  *  column and row, and the same share of them, as grid point `point` of `from`, as far as `to` scrolls;
  *  `size` and `at` in board px of `to`. */
-export function zoomScroll(
+export function gridPointScroll(
   from: FlowGrid,
   to: FlowGrid,
   point: { readonly x: number; readonly y: number },

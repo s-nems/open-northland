@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import { TASK_KINDS } from '@open-northland/editor/players';
 import { HUB_LINKS, type PlanCard, type PlanRow, type TaskCounts } from '@open-northland/editor/rules';
-import type { ConditionRef } from '@open-northland/map-format';
+import type { AiTask, ConditionRef } from '@open-northland/map-format';
 import {
   button,
   element,
@@ -12,7 +12,7 @@ import {
 } from '../../../../../hud/dom/parts/dom.js';
 import { countText, formatMessage } from '../../../../../i18n/index.js';
 import type { CardSource } from '../card.js';
-import { PLAN_TASK_LINES, type PlanPlace, tasksListed } from './band.js';
+import { PLAN_TASK_LINES, type PlanMetrics, type PlanPlace, tasksListed } from './band.js';
 
 /** What a plan card reads beyond the plan itself. */
 export interface PlanCardSource extends Pick<CardSource, 'words' | 'tag' | 'seatChip'> {
@@ -22,6 +22,8 @@ export interface PlanCardSource extends Pick<CardSource, 'words' | 'tag' | 'seat
   condition(seat: Seat, row: PlanRow): string;
   /** Task `at` of `seat`'s plan: what it does on its line, and its whole sentence. */
   task(seat: Seat, at: number): { readonly line: string; readonly sentence: string };
+  /** The tasks of `seat`'s plan, which a task line's place indexes; undefined for a seat without one. */
+  tasks(seat: Seat): readonly AiTask[] | undefined;
 }
 
 /** „18 × obrona, 2 × posiłki” */
@@ -76,14 +78,15 @@ function taskLines(
   return lines;
 }
 
-/** A plan card at `place`: at the full level its seat, its standing tasks and its rows, each with its
- *  tasks under it, the rows past `place.listed` behind the fold, which `unfolded` opens; at the compact
- *  level its seat and its count of rows on one line. Its root carries `data-plan`, each row
- *  `data-condition`. */
+/** A plan card at `place`, its lines `metrics` apart: at the full level its seat, its standing tasks
+ *  and its rows, each with its tasks under it, the rows past `place.listed` behind the fold, which
+ *  `unfolded` opens; at the compact level its seat and its count of rows on one line. Its root carries
+ *  `data-plan`, each row `data-condition`. */
 export function planCardView(
   source: PlanCardSource,
   card: PlanCard,
   place: PlanPlace,
+  metrics: PlanMetrics,
   compact: boolean,
   unfolded: boolean,
 ): HTMLElement {
@@ -92,6 +95,9 @@ export function planCardView(
     ? button('editor-flow__plan editor-flow__plan--compact')
     : element('div', 'editor-flow__plan');
   root.dataset.plan = String(card.seat);
+  // The band places the rows by these, which the stylesheet draws the lines at.
+  setStyleVar(root, '--editor-flow-plan-line', `${metrics.line}px`);
+  setStyleVar(root, '--editor-flow-plan-inset', `${metrics.inset}px`);
   const colours = source.seatChip(card.seat);
   if (colours !== undefined) setStyleVar(root, '--editor-seat', colours.fill);
   root.style.left = `${place.rect.x}px`;

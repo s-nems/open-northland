@@ -56,7 +56,7 @@ function scriptWith(conditions: readonly object[], tasks: readonly object[]): Sc
   });
 }
 
-const planOf = (script: ScriptDocument) => planFlow(script, scriptIndex({ script }));
+const planOf = (script: ScriptDocument) => planFlow(scriptIndex({ script }));
 
 describe('the plan cards of a script', () => {
   it('counts and lists standing tasks apart from conditional ones and leaves out tasks and seats that never run', () => {

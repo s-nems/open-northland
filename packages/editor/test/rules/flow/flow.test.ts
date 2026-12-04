@@ -6,6 +6,7 @@ import { rulesScript } from '../../fixtures/rules.js';
 interface RuleShape {
   readonly active?: true;
   readonly skip?: true;
+  readonly label?: string;
   readonly conditions?: readonly object[];
   readonly actions?: readonly object[];
 }
@@ -33,8 +34,11 @@ const on = (rule: string) => ({ kind: 'switchOnRule', rule });
 const off = (rule: string) => ({ kind: 'switchOffRule', rule });
 
 function flowOf(script: ScriptDocument) {
-  return ruleFlow(script, scriptIndex({ script }));
+  return ruleFlow(scriptIndex({ script }));
 }
+
+const linksOf = (script: ScriptDocument) =>
+  flowOf(script).links.map((link) => `${link.from}>${link.to} ${link.kind}`);
 
 describe('the flow of rules', () => {
   it('lays rules in columns by the shortest switching path, the rest after them', () => {
@@ -110,6 +114,45 @@ describe('the flow of rules', () => {
     });
   });
 
+  it('marks a link a rule the game leaves out holds, which brings no rule into play', () => {
+    const flow = flowOf(
+      scriptOf({
+        r1: { active: true, actions: [on('r2')] },
+        r2: { skip: true, actions: [on('r3')] },
+        r3: {},
+      }),
+    );
+    expect(flow.links.map(({ from, to, skipped }) => ({ from, to, skipped }))).toEqual([
+      { from: 'r1', to: 'r2', skipped: false },
+      { from: 'r2', to: 'r3', skipped: true },
+    ]);
+    expect(flow.never).toEqual(['r3']);
+  });
+
+  it('draws no link for a line that hides a rule from the mission objectives', () => {
+    const shows = (visible: boolean) => ({ kind: 'setRuleVisible', rule: 'r2', visible });
+    expect(linksOf(scriptOf({ r1: { active: true, actions: [shows(false)] }, r2: {} }))).toEqual([]);
+    expect(linksOf(scriptOf({ r1: { active: true, actions: [shows(false), shows(true)] }, r2: {} }))).toEqual(
+      ['r1>r2 shown'],
+    );
+  });
+
+  it('leaves out a divider between rules, but not a rule labelled like one that a line names', () => {
+    const divider = { label: '----- Wave -----', conditions: [{ kind: 'never' }] };
+    const flow = flowOf(
+      scriptOf({
+        r1: { active: true, actions: [on('r3')] },
+        r2: divider,
+        r3: {},
+        r4: divider,
+        r5: { actions: [on('r4')] },
+      }),
+    );
+    expect(flow.steps).toEqual([['r1'], ['r3']]);
+    expect(flow.never).toEqual(['r4', 'r5']);
+    expect(flow.cards.has('r2')).toBe(false);
+  });
+
   it(`bundles a kind of links into or out of a rule past ${HUB_LINKS}`, () => {
     /** r1 switches on `count` rules, each of which switches the last one on. */
     const fan = (count: number) => {
@@ -167,6 +210,21 @@ describe('the flow of rules', () => {
     expect(past.cards.get('r6')?.tributes).toEqual([{ tribute: 'tr1', role: 'paid' }]);
   });
 
+  it('counts against that cut-off only the pairs of two rules', () => {
+    // Each rule opens tribute tr1 and waits for its payment: a rule paired with itself links nothing.
+    const rules = 3;
+    expect(rules * rules > HUB_LINKS && rules * (rules - 1) <= HUB_LINKS).toBe(true);
+    const both = {
+      active: true,
+      actions: [{ kind: 'openTribute', tribute: 'tr1', from: 0, to: 1, text: 't1' }],
+      conditions: [{ kind: 'tributePaid', tribute: 'tr1' }],
+    } as const;
+    const ids = Array.from({ length: rules }, (_, at) => `r${at + 1}`);
+    const flow = flowOf(scriptOf(Object.fromEntries(ids.map((id) => [id, both]))));
+    expect(flow.links.filter((link) => link.kind === 'tribute')).toHaveLength(rules * (rules - 1));
+    expect([...flow.cards.values()].every((card) => card.tributes.length === 0)).toBe(true);
+  });
+
   it('keeps an empty first column while no rule is on at the start, and none for an empty script', () => {
     const flow = flowOf(scriptOf({ r1: { actions: [on('r2')] }, r2: {} }));
     expect(flow.steps).toEqual([[]]);
@@ -187,13 +245,15 @@ describe('the flow of rules', () => {
     expect(flow.cards.get('r4')).toMatchObject({ seats: [0], visible: true, objective: 't1', repeat: false });
   });
 
-  it('is built once per script and anew after an edit', () => {
+  it('is built once per script, of the script its index reads, and anew after an edit', () => {
     const scope = { script: scriptOf({ r1: { active: true, actions: [on('r2')] }, r2: {} }) };
     const index = scriptIndex(scope);
-    const first = ruleFlow(scope.script, index);
-    expect(ruleFlow(scope.script, index)).toBe(first);
+    const first = ruleFlow(index);
+    expect(ruleFlow(index)).toBe(first);
 
+    const before = scope.script;
     scope.script = scriptOf({ r1: { active: true }, r2: {} });
-    expect(ruleFlow(scope.script, index).never).toEqual(['r2']);
+    expect(ruleFlow(index).never).toEqual(['r2']);
+    expect(ruleFlow(scriptIndex({ script: before }))).toBe(first);
   });
 });

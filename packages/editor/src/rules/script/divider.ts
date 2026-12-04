@@ -1,6 +1,6 @@
 import type { ConditionLine, Rule } from '@open-northland/map-format';
 import { separatorTitle } from '@open-northland/map-import';
-import type { RuleSituation } from './used-by.js';
+import type { RuleSituation, ScriptIndex } from './used-by.js';
 
 /** The condition a rule that can never fire holds; a divider's author wrote none. */
 const NEVER = 'never';
@@ -13,4 +13,10 @@ const NEVER = 'never';
  */
 export function dividerTitle(rule: Rule, { named }: Pick<RuleSituation, 'named'>): string | undefined {
   return named ? undefined : separatorTitle(rule, (line: ConditionLine) => line.kind !== NEVER);
+}
+
+/** Whether `rule`, of the script `index` indexes, is a divider between rules (`dividerTitle`). */
+export function isDivider(index: ScriptIndex, rule: Rule): boolean {
+  if (dividerTitle(rule, { named: false }) === undefined) return false;
+  return !index.usesOf(rule.id).some((use) => use.where === 'line');
 }

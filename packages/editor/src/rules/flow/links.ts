@@ -38,8 +38,8 @@ export interface ReadLinks {
 }
 
 /** The links among `rules`, the script's rules in run order, which `index` indexes. A tribute links
- *  each rule that opens it to each that waits for its payment while those pairs number at most
- *  `tributePairs`; past that it links none and stands on those rules as a `TributeEnd`. */
+ *  each rule that opens it to each other rule that waits for its payment while those pairs number at
+ *  most `tributePairs`; past that it links none and stands on those rules as a `TributeEnd`. */
 export function readLinks(
   script: ScriptDocument,
   index: ScriptIndex,
@@ -63,7 +63,7 @@ export function readLinks(
   for (const { id } of rules) {
     for (const use of index.usesOf(id)) {
       if (use.where !== 'line') continue;
-      const kind = linkKindOf(use);
+      const kind = linkKindOf(index, use);
       if (kind === undefined) continue;
       if (use.rule === id) {
         if (kind === 'on') switchesItselfOn.add(id);
@@ -83,7 +83,10 @@ export function readLinks(
     const openers = lines.get('opens') ?? [];
     const payerRules = new Set(payers.map((line) => line.rule));
     const openerRules = new Set(openers.map((line) => line.rule));
-    if (openerRules.size * payerRules.size > tributePairs) {
+    // A rule that opens the tribute and waits for its payment links no pair with itself.
+    let both = 0;
+    for (const rule of openerRules) if (payerRules.has(rule)) both += 1;
+    if (openerRules.size * payerRules.size - both > tributePairs) {
       for (const rule of openerRules) listUnder(tributeEnds, rule, { tribute: id, role: 'opens' });
       for (const rule of payerRules) listUnder(tributeEnds, rule, { tribute: id, role: 'paid' });
       continue;

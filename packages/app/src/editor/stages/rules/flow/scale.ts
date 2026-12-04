@@ -1,4 +1,4 @@
-import type { FlowZoom } from './layout.js';
+import type { FlowLevel } from './layout.js';
 
 /** The author's zoom of the board, a magnification of whichever level shows: 1 draws the level at its
  *  natural size. Editor design values: the least and the largest zoom. */
@@ -19,7 +19,7 @@ export const clampScale = (scale: number): number =>
   Math.min(FLOW_SCALE.most, Math.max(FLOW_SCALE.least, scale));
 
 /** The factor the board of `level` is drawn at for the zoom `scale`. */
-export const boardScale = (scale: number, level: FlowZoom): number =>
+export const boardScale = (scale: number, level: FlowLevel): number =>
   level === 'overview' ? scale * OVERVIEW_BASE : scale;
 
 /** `scale` one step in (1) or out (-1). */

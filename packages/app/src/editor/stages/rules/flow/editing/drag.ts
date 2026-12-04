@@ -58,16 +58,3 @@ export function createDragScroll(scroll: HTMLElement, scrolled: () => void): Dra
     },
   };
 }
-
-/** Listen for Esc before anything else on the page while a drag lasts: it cancels the drag and no
- *  window or shell hears it. Returns the way to stop listening. */
-export function escapeCancels(cancel: () => void): () => void {
-  const listener = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    event.stopPropagation();
-    cancel();
-  };
-  window.addEventListener('keydown', listener, { capture: true });
-  return () => window.removeEventListener('keydown', listener, { capture: true });
-}

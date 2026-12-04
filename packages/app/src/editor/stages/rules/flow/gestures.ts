@@ -2,7 +2,7 @@ import type { Seat } from '@open-northland/data';
 import type { RuleId } from '@open-northland/map-format';
 import { LEFT_BUTTON } from '../../../controls/pointer-buttons.js';
 import type { ScrollOffsets } from './board-place.js';
-import { cardRect, centreScroll, type FlowGrid, type FlowZoom, type ScrollBox } from './layout.js';
+import { cardRect, centreScroll, type FlowGrid, type FlowLevel, type ScrollBox } from './layout.js';
 import { planTargetAt } from './lighting.js';
 import type { PlanBand } from './plans/band.js';
 import type { PlanSpot } from './plans/search.js';
@@ -11,13 +11,13 @@ import type { OverviewSpot } from './spot.js';
 export interface FlowGestureDeps {
   readonly canvas: HTMLElement;
   readonly spot: OverviewSpot;
-  readonly zoom: () => FlowZoom;
+  readonly level: () => FlowLevel;
   readonly grid: () => FlowGrid | null;
   readonly band: () => PlanBand | null;
   readonly box: () => ScrollBox;
   /** The rule whose card or overview bar holds `target`. */
   readonly cardAt: (target: EventTarget | null) => RuleId | undefined;
-  readonly setLevel: (level: FlowZoom) => void;
+  readonly setLevel: (level: FlowLevel) => void;
   /** Show rule `id`'s neighbourhood alone. */
   readonly focus: (id: RuleId) => void;
   /** Open rule `id` from its card, `clicked` for a click on it. */
@@ -78,7 +78,7 @@ export function watchFlowGestures(deps: FlowGestureDeps): void {
   replayLostClicks(canvas);
 
   /** From the overview, the rows at the same zoom centred on rule `id`'s card or on `seat`'s plan card. */
-  function zoomInOn(target: { readonly rule: RuleId } | { readonly seat: Seat }): void {
+  function showRowsOn(target: { readonly rule: RuleId } | { readonly seat: Seat }): void {
     deps.setLevel('compact');
     const grid = deps.grid();
     const rect =
@@ -92,22 +92,22 @@ export function watchFlowGestures(deps: FlowGestureDeps): void {
     deps.scrollTo(centreScroll(rect, deps.box()));
   }
 
-  /** The click a double click begins was on the overview, which zoomed in under the second. */
+  /** The click a double click begins was on the overview, which showed the rows under the second. */
   let doubleFromOverview = false;
   canvas.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
-    const zoom = deps.zoom();
-    if (event.detail < 2) doubleFromOverview = zoom === 'overview';
+    const level = deps.level();
+    if (event.detail < 2) doubleFromOverview = level === 'overview';
     const fold = event.target.closest('.editor-flow__plan-fold');
     const plan = planTargetAt(event.target);
     const spotted = event.target.closest('.editor-flow__spot') === null ? null : spot.target();
     if (fold !== null && plan !== null) deps.toggleFold(plan.seat);
     else if (plan !== null)
-      deps.openPlanAt(zoom === 'compact' ? { seat: plan.seat, ref: null, task: null } : plan);
-    else if (spotted?.kind === 'plan') zoomInOn({ seat: spotted.seat });
+      deps.openPlanAt(level === 'compact' ? { seat: plan.seat, ref: null, task: null } : plan);
+    else if (spotted?.kind === 'plan') showRowsOn({ seat: spotted.seat });
     else if (spotted?.kind === 'rule') {
       deps.open(spotted.rule);
-      zoomInOn({ rule: spotted.rule });
+      showRowsOn({ rule: spotted.rule });
     } else {
       const id = deps.cardAt(event.target);
       // The second click of a double click is the double click's.

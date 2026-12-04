@@ -1,4 +1,5 @@
 import type { Seat } from '@open-northland/data';
+import type { AiTask } from '@open-northland/map-format';
 import type { Rect } from '../../../../../hud/geometry.js';
 import type { ScrollOffsets } from '../board-place.js';
 import { type FlowGrid, revealScroll, type ScrollBox } from '../layout.js';
@@ -10,6 +11,8 @@ import { findPlans, type PlanFinds, type PlanSpot } from './search.js';
 export interface FlowPlans {
   /** Whether a plan card shows. */
   any(): boolean;
+  /** Whether `seat`'s plan card shows. */
+  has(seat: Seat): boolean;
   find(search: string): PlanFinds;
   /** Dim the cards and rows whose keys `found` lacks; null dims none. */
   match(found: ReadonlySet<string> | null): void;
@@ -44,13 +47,17 @@ export interface BandView extends FlowPlans {
   /** A click on a card's line at `spot` opens its plan: the line shows as open while the pane holds the
    *  plan. The field of the plan the pane opens on, null for its start. */
   openAt(spot: PlanSpot): readonly (string | number)[] | null;
+  /** The plan cards were read anew: a task line stays open only while its plan's tasks are those it
+   *  was clicked on, as a task is known by its place alone; else its card does. */
+  reread(): void;
 }
 
 export function createBandView(deps: BandViewDeps): BandView {
   const { layer, scrollTo } = deps;
   let marks: PlanMarks = { open: null, found: null, matched: null };
-  /** The line a click opened its plan at last. */
+  /** The line a click opened its plan at last, and its plan's tasks then. */
   let clicked: PlanSpot | null = null;
+  let clickedTasks: readonly AiTask[] | undefined;
   const mark = (next: Partial<PlanMarks>): void => {
     marks = { ...marks, ...next };
     layer.mark(marks);
@@ -76,6 +83,7 @@ export function createBandView(deps: BandViewDeps): BandView {
 
   return {
     any: () => layer.any(),
+    has: (seat) => layer.cards().some((card) => card.seat === seat),
     find: (search) => findPlans(deps.source, layer.cards(), search),
     match: (matched) => mark({ matched }),
     markFound(found) {
@@ -105,9 +113,16 @@ export function createBandView(deps: BandViewDeps): BandView {
     },
     openAt(spot) {
       clicked = spot;
+      clickedTasks = deps.source.tasks(spot.seat);
       // The pane may hold the plan already, so no new open marks the line.
       if (marks.open?.seat === spot.seat) mark({ open: spot });
       return layer.pathOf(spot);
+    },
+    reread() {
+      if (clicked === null || clicked.task === null || deps.source.tasks(clicked.seat) === clickedTasks)
+        return;
+      clicked = { seat: clicked.seat, ref: null, task: null };
+      if (marks.open?.seat === clicked.seat) mark({ open: clicked });
     },
   };
 }

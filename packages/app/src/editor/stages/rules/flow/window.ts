@@ -12,7 +12,7 @@ import { createFormHolder, type FormHolder, type PaneGuest, type PlanGuest } fro
 import { flowEscape } from './escape.js';
 import { createFloatingWindow, type FloatingWindow } from './floating-window.js';
 import { createFlowHead, flipToggle } from './head.js';
-import type { FlowZoom } from './layout.js';
+import type { FlowLevel } from './layout.js';
 import { createFlowLegend, type FlowLegend } from './legend.js';
 import { NATURAL_SCALE, steppedScale } from './scale.js';
 import type { RuleFlowView } from './view.js';
@@ -27,7 +27,7 @@ const LEAST = { width: 520, height: 300 } as const;
 const OFF_GLYPH = lineGlyph('<path d="M3 12h15M14 8l4 4-4 4M6 5l12 14"/>');
 
 /** Session view state, kept while the page lives across the editor's rebuilds and never saved. */
-const session: { places: WindowPlaces; open: boolean; offShown: boolean; scale: number; level: FlowZoom } = {
+const session: { places: WindowPlaces; open: boolean; offShown: boolean; scale: number; level: FlowLevel } = {
   places: firstPlaces(),
   open: false,
   offShown: false,
@@ -35,8 +35,11 @@ const session: { places: WindowPlaces; open: boolean; offShown: boolean; scale: 
   level: 'compact',
 };
 
-/** What the window shows, which the map's layers follow: closed, open, or open with a plan in its pane. */
-export type FlowPresence = 'closed' | 'open' | 'plan';
+/** What the window shows, which the map's layers follow: closed, open, or open with `seat`'s plan in its
+ *  pane. */
+export type FlowPresence =
+  | { readonly kind: 'closed' | 'open' }
+  | { readonly kind: 'plan'; readonly seat: Seat };
 
 export interface FlowWindowDeps {
   readonly words: EditorMessages['rules']['flow'];
@@ -111,7 +114,13 @@ export function createFlowWindow(deps: FlowWindowDeps): FlowWindow {
    *  left of it, as an opened rule's card does. */
   const report = (): void => {
     const plan = window?.isOpen() === true ? (holder?.plan() ?? null) : null;
-    deps.presence(window?.isOpen() !== true ? 'closed' : plan === null ? 'open' : 'plan');
+    deps.presence(
+      window?.isOpen() !== true
+        ? { kind: 'closed' }
+        : plan === null
+          ? { kind: 'open' }
+          : { kind: 'plan', seat: plan },
+    );
     view.plans.markOpen(plan, plan !== reported);
     reported = plan;
   };
@@ -146,6 +155,15 @@ export function createFlowWindow(deps: FlowWindowDeps): FlowWindow {
       reveal: (id) => view.reveal(id),
       focus: (id) => view.focus(id),
       keepPlace: (change) => view.keepPlace(change),
+    });
+    // The plan editor's stage may select another seat or none behind the pane: a seat with a plan card
+    // stays in the pane, marked, any other closes it.
+    deps.plan().listen(() => {
+      if (formHolder.plan() === null) return;
+      const seat = deps.plan().seat();
+      const keyboardInPane = formHolder.pane.element.contains(document.activeElement);
+      formHolder.followPlan(seat !== null && view.plans.has(seat) ? seat : null);
+      if (keyboardInPane && !formHolder.pane.element.contains(document.activeElement)) made.element.focus();
     });
     const made = createFloatingWindow({
       title: words.title,
@@ -186,10 +204,13 @@ export function createFlowWindow(deps: FlowWindowDeps): FlowWindow {
       leave: () => made.element.focus(),
     });
     view.listen({
-      zoomed(scale, level) {
+      zoomed(scale) {
         session.scale = scale;
+        tools.zoomed(scale);
+      },
+      levelShown(level) {
         session.level = level;
-        tools.zoomed(scale, level);
+        tools.levelShown(level);
       },
       focused(neighbourhood) {
         focusedOn = neighbourhood?.rule ?? null;
@@ -304,7 +325,6 @@ export function createFlowWindow(deps: FlowWindowDeps): FlowWindow {
       opener = from;
       if (window?.isOpen() !== true) show();
       holder?.openPlan(seat, null);
-      view.plans.markOpen(seat, true);
       // The opener moved into the pane with the plan editor, where it hides.
       window?.element.focus();
     },

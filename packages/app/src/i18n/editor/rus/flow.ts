@@ -2,9 +2,9 @@ import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
 
 export const flow = {
-  open: 'Ход',
+  open: 'Схема',
   openTip: 'Все правила и их связи в одном окне',
-  title: 'Ход',
+  title: 'Схема',
   start: 'С начала',
   never: 'Никогда не включаются',
   offToggle: 'выключения',
@@ -14,12 +14,13 @@ export const flow = {
   loopOff: 'Выключает само себя',
   opensTribute: 'Открывает дань {name}',
   paidTribute: 'Ждёт уплаты дани {name}',
+  levelLabel: 'Детализация',
   zoomLabel: 'Масштаб',
-  zooms: { full: 'Карточки', compact: 'Строки', overview: 'Обзор' },
+  levels: { full: 'Карточки', compact: 'Строки', overview: 'Обзор' },
   zoomIn: 'Приблизить',
   zoomOut: 'Отдалить',
   search: 'Поиск, #41',
-  searchLabel: 'Поиск в ходе',
+  searchLabel: 'Поиск по схеме',
   searchTip:
     'Правила как в списке, планы по игроку, задаче и условию. Enter: следующее, Shift+Enter: предыдущее',
   matchAt: '{at}/{count}',
@@ -46,7 +47,7 @@ export const flow = {
   linkTip: 'Перетащите на правило, чтобы связать их',
   links: { on: 'включает', off: 'выключает', shown: 'показывает как цель', waits: 'ждёт' },
   linksLabel: 'Связь',
-  removeLink: 'Удалить связь (Delete)',
+  removeLink: 'Удалить связь ({key})',
   relinkTip: 'Перетащите на другое правило, чтобы перенести связь',
   otherFolder: 'Другая папка',
   plans: {

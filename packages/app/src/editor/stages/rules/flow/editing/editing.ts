@@ -53,6 +53,8 @@ export interface FlowEditing {
   hovered(id: RuleId | null): void;
   /** The grid, the flow or the open rule changed. */
   relaid(): void;
+  /** End every drag and menu under way: the script they were judged on changed. */
+  cancel(): void;
   /** Whether an arrow is selected. */
   linkSelected(): boolean;
   /** Let go of the selected arrow. */
@@ -61,9 +63,7 @@ export interface FlowEditing {
 }
 
 export function createFlowEditing(deps: FlowEditingDeps): FlowEditing {
-  const { edits, scroll } = deps;
-  // The view takes the keyboard while an arrow is selected or a menu closed.
-  scroll.tabIndex = -1;
+  const { edits } = deps;
   let hovered: RuleId | null = null;
   let busy = false;
   const setBusy = (on: boolean): void => {
@@ -73,7 +73,7 @@ export function createFlowEditing(deps: FlowEditingDeps): FlowEditing {
   const toolsDeps: CardToolsDeps = {
     words: deps.words,
     follow(id) {
-      const made = addFollowing(edits.script(), id);
+      const made = addFollowing(edits.script(), edits.index, id);
       if (made.rule === null) {
         edits.refused();
         return;
@@ -97,7 +97,7 @@ export function createFlowEditing(deps: FlowEditingDeps): FlowEditing {
    *  drags. */
   function place(): void {
     const grid = deps.grid();
-    const shown = busy || grid === null || !editable(grid.zoom) ? null : grid;
+    const shown = busy || grid === null || !editable(grid.level) ? null : grid;
     const over = (tools: CardTools, id: RuleId | null): void => {
       const at = id === null ? undefined : shown?.places.get(id);
       tools.show(id, shown === null || at === undefined ? null : cardRect(shown, at));
@@ -105,6 +105,12 @@ export function createFlowEditing(deps: FlowEditingDeps): FlowEditing {
     const open = deps.open();
     over(openTools, open);
     over(hoverTools, hovered === open ? null : hovered);
+  }
+
+  function cancel(): void {
+    links.cancel();
+    drags.cancel();
+    arrows.cancel();
   }
 
   return {
@@ -118,12 +124,9 @@ export function createFlowEditing(deps: FlowEditingDeps): FlowEditing {
       arrows.relaid();
       place();
     },
+    cancel,
     linkSelected: () => arrows.selected(),
     dropLink: () => arrows.clear(),
-    dispose() {
-      links.cancel();
-      drags.cancel();
-      arrows.dispose();
-    },
+    dispose: cancel,
   };
 }

@@ -67,12 +67,12 @@
 }
 /* A row is too low for a pill on its edge: „Potem…” hangs under the handle in the gap beside the next
    rows, never over one. The round grips take presses a few px past what they draw. */
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__link-handle {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__link-handle {
   width: 10px;
   height: 10px;
   margin: -5px 0 0 -5px;
 }
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__follow {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__follow {
   top: calc(50% + 7px);
   right: auto;
   left: calc(100% + 2px);
@@ -211,7 +211,7 @@
 .on-hud .editor-flow__grip:hover {
   background: var(--text-hi);
 }
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__grip {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__grip {
   width: 10px;
   height: 10px;
 }
@@ -367,14 +367,14 @@
 }
 
 /* ---------- a selected arrow at rows: a thinner hit stroke among the closer arcs, a smaller remove mark ---------- */
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__hit {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__hit {
   stroke-width: 8;
 }
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__unlink {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__unlink {
   width: 16px;
   height: 16px;
 }
-.on-hud .editor-flow[data-zoom="compact"] .editor-flow__unlink .on-glyph {
+.on-hud .editor-flow[data-level="compact"] .editor-flow__unlink .on-glyph {
   width: 10px;
   height: 10px;
 }

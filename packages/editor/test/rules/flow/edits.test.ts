@@ -19,6 +19,8 @@ import { rulesScript } from '../../fixtures/rules.js';
 
 interface RuleShape {
   readonly active?: true;
+  readonly repeat?: true;
+  readonly label?: string;
   readonly conditions?: readonly object[];
   readonly actions?: readonly object[];
 }
@@ -44,7 +46,15 @@ function scriptOf(rules: Readonly<Record<string, RuleShape>>): ScriptDocument {
 
 const blankRule = (id: string) => ({ id, require: 'all', conditions: [], actions: [] });
 const on = (rule: string) => ({ kind: 'switchOnRule', rule });
-const flowOf = (script: ScriptDocument) => ruleFlow(script, scriptIndex({ script }));
+const shows = (rule: string, visible: boolean) => ({ kind: 'setRuleVisible', rule, visible });
+const waitsFor = (rule: string) => ({ kind: 'ruleLastHeld', rule });
+const MINUTE_SECONDS = 60;
+/** A repeating rule's pause, as the editor writes it last. */
+const pause = { kind: 'timePassed', seconds: MINUTE_SECONDS };
+/** The largest rule id a script may hold. */
+const LAST_RULE = 'r999999999';
+const divider: RuleShape = { label: '----- Wave -----', conditions: [{ kind: 'never' }] };
+const flowOf = (script: ScriptDocument) => ruleFlow(scriptIndex({ script }));
 const linksOf = (script: ScriptDocument) =>
   flowOf(script).links.map((link) => `${link.from}>${link.to} ${link.kind}`);
 
@@ -106,7 +116,7 @@ describe('editing the flow', () => {
 
   it('adds a rule after the one it follows, off at the start and switched on by it, in one step', () => {
     const script = scriptOf({ r1: { active: true }, r2: {} });
-    const made = addFollowing(script, 'r1');
+    const made = addFollowing(script, scriptIndex({ script }), 'r1');
     expect(made.rule).toBe('r3');
     expect(made.step.key).toBe('rules.steps.newRule');
     const rules = made.script.folders[0]?.rules ?? [];
@@ -114,6 +124,71 @@ describe('editing the flow', () => {
     expect(rules[1]?.active).toBeUndefined();
     expect(rules[0]?.actions).toEqual([on('r3')]);
     expect(flowOf(made.script).cards.get('r3')).toMatchObject({ column: 1, entry: 'switched' });
+
+    const full = scriptOf({ r1: { active: true }, [LAST_RULE]: {} });
+    expect(addFollowing(full, scriptIndex({ script: full }), 'r1')).toMatchObject({
+      script: full,
+      rule: null,
+      refused: 'noFreeId',
+    });
+  });
+
+  it('neither links nor follows a divider between rules, which a line would turn into an ordinary rule', () => {
+    const script = scriptOf({ r1: { active: true, actions: [on('r3')] }, r2: divider, r3: {} });
+    const index = scriptIndex({ script });
+    expect(drawableKinds(index, 'r1', 'r2')).toEqual([]);
+    expect(drawableKinds(index, 'r2', 'r1')).toEqual([]);
+    expect(retargetLink(script, index, { from: 'r1', to: 'r3', kind: 'on' }, 'r2').kind).toBe('refused');
+    expect(() => addFollowing(script, index, 'r2')).toThrow();
+  });
+
+  it('reads a line that hides a rule as no link: a show link is drawn beside it and taken out or moved alone', () => {
+    const hidden = scriptOf({ r1: { active: true, actions: [shows('r2', false)] }, r2: {} });
+    expect(drawableKinds(scriptIndex({ script: hidden }), 'r1', 'r2')).toEqual([
+      'on',
+      'off',
+      'shown',
+      'waits',
+    ]);
+
+    const script = scriptOf({
+      r1: { active: true, actions: [shows('r2', false), shows('r2', true)] },
+      r2: {},
+      r3: {},
+    });
+    const index = scriptIndex({ script });
+    expect(drawableKinds(index, 'r1', 'r2')).toEqual(['on', 'off', 'waits']);
+    const shown = { from: 'r1', to: 'r2', kind: 'shown' } as const;
+    expect(removeLink(script, index, shown).script.folders[0]?.rules[0]?.actions).toEqual([
+      shows('r2', false),
+    ]);
+    const moved = retargetLink(script, index, shown, 'r3');
+    if (moved.kind !== 'edit') throw new Error('r1 may show r3');
+    expect(moved.edit.script.folders[0]?.rules[0]?.actions).toEqual([shows('r2', false), shows('r3', true)]);
+  });
+
+  it('draws a wait into a repeating rule before its pause, which stays last', () => {
+    const script = scriptOf({
+      r1: { active: true },
+      r2: { repeat: true, conditions: [{ kind: 'always' }, pause] },
+    });
+    const drawn = drawLink(script, 'r2', 'r1', 'waits');
+    expect(drawn.script.folders[0]?.rules[1]?.conditions).toEqual([
+      { kind: 'always' },
+      waitsFor('r1'),
+      pause,
+    ]);
+    expect(drawn.pause).toBeNull();
+  });
+
+  it("takes a repeating rule's wait out as its form deletes the line: the pause alone paces it", () => {
+    const script = scriptOf({
+      r1: { active: true },
+      r2: { repeat: true, conditions: [waitsFor('r1'), pause] },
+    });
+    const unwaited = removeLink(script, scriptIndex({ script }), { from: 'r1', to: 'r2', kind: 'waits' });
+    expect(unwaited.script.folders[0]?.rules[1]?.conditions).toEqual([pause]);
+    expect(unwaited.pause).toBeNull();
   });
 
   it('switches a rule on at the start only where a drop changes it', () => {
@@ -163,6 +238,22 @@ describe('editing the flow', () => {
     expect(retargetLink(script, index, { ...switched, kind: 'shown' }, 'r3').kind).toBe('refused');
   });
 
+  it('hooks a switch onto its own holder as a mark on its card, but never a wait', () => {
+    const script = scriptOf({
+      r1: { active: true, actions: [on('r2')] },
+      r2: { conditions: [waitsFor('r1')] },
+    });
+    const index = scriptIndex({ script });
+    const moved = retargetLink(script, index, { from: 'r1', to: 'r2', kind: 'on' }, 'r1');
+    if (moved.kind !== 'edit') throw new Error('r1 may switch itself on');
+    expect(moved.link).toEqual({ from: 'r1', to: 'r1', kind: 'on' });
+    const flow = flowOf(moved.edit.script);
+    expect(flow.cards.get('r1')?.switchesItselfOn).toBe(true);
+    expect(flow.links.map((link) => `${link.from}>${link.to} ${link.kind}`)).toEqual(['r1>r2 waits']);
+    // r2 holds the wait for r1; a rule may not wait for itself.
+    expect(retargetLink(script, index, { from: 'r1', to: 'r2', kind: 'waits' }, 'r2').kind).toBe('refused');
+  });
+
   it('drops a card in its column just before the card below the line, within its folder only', () => {
     const script = ScriptSchema.parse({
       ...scriptOf({}),
@@ -175,19 +266,21 @@ describe('editing the flow', () => {
     if (first === undefined || second === undefined) throw new Error('two folders');
     // The column holds r1, r2, r4 and r5: r3 stands in another column.
     const column: readonly RuleId[] = ['r1', 'r2', 'r4', 'r5'];
-    const order = (drop: ReturnType<typeof orderDrop>) =>
-      drop.kind === 'move'
-        ? moveRule(script, 'r2', drop.to).script.folders.flatMap((folder) =>
+    const order = (id: RuleId, line: number) => {
+      const drop = orderDrop(first, id, column, line);
+      return drop.kind === 'move'
+        ? moveRule(script, id, drop.to).script.folders.flatMap((folder) =>
             folder.rules.map((rule) => rule.id),
           )
         : drop.kind;
-    expect(order(orderDrop(first, 'r2', column, 0))).toEqual(['r2', 'r1', 'r3', 'r4', 'r5']);
+    };
+    expect(order('r2', 0)).toEqual(['r2', 'r1', 'r3', 'r4', 'r5']);
     // Below the folder's last card in the column the rule follows it, before the next folder's.
-    expect(order(orderDrop(first, 'r2', column, 3))).toEqual(['r1', 'r3', 'r4', 'r2', 'r5']);
-    // Just before the card below the line, past rules of other columns.
-    expect(order(orderDrop(first, 'r2', ['r1', 'r4', 'r2'], 1))).toEqual(['r1', 'r3', 'r2', 'r4', 'r5']);
-    expect(order(orderDrop(first, 'r2', column, 1))).toBe('none');
-    expect(order(orderDrop(first, 'r2', column, 2))).toBe('none');
+    expect(order('r2', 3)).toEqual(['r1', 'r3', 'r4', 'r2', 'r5']);
+    // Just before the card below the line, past r3 of another column.
+    expect(order('r1', 2)).toEqual(['r2', 'r3', 'r1', 'r4', 'r5']);
+    expect(order('r2', 1)).toBe('none');
+    expect(order('r2', 2)).toBe('none');
     // Between two cards of the other folder, or past the column's end there, the drop is refused.
     expect(orderDrop(first, 'r2', column, 4).kind).toBe('refused');
     expect(orderDrop(second, 'r5', column, 0).kind).toBe('refused');

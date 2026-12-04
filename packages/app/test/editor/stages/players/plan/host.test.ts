@@ -1,8 +1,17 @@
 // @vitest-environment jsdom
 
+import { commitPlayersEdit, playerStep, scriptEdit } from '@open-northland/editor/players';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlanGuest } from '../../../../../src/editor/stages/rules/flow/editing/form-pane.js';
-import { DETAIL_TAB, openDetailTab, openPlayersStage } from '../../../support/players-stage.js';
+import {
+  DETAIL_TAB,
+  drawn,
+  openDetailTab,
+  openPlayersStage,
+  selectSeat,
+  selectWholeMap,
+} from '../../../support/players-stage.js';
 import {
   click,
   key,
@@ -10,6 +19,7 @@ import {
   resetFlowView,
   showFlowLevel,
   stubRulesLayout,
+  twoPlansScript,
 } from '../../../support/rules-stage.js';
 
 /** Wide enough for the fixture's every column. */
@@ -37,20 +47,23 @@ const inPane = () => pane()?.contains(detail) === true;
 const planCard = (seat: number) =>
   document.querySelector<HTMLElement>(`.editor-flow__plan[data-plan="${seat}"]`);
 
-/** The Reguły and Gracze stages over the rules fixture's one map, linked as the shell links them. */
-async function openBoth() {
+/** The Reguły and Gracze stages over one map of the rules fixture, `script` its script, linked as the
+ *  shell links them. */
+async function openBoth(script?: ScriptDocument) {
   let host: PlanGuest | null = null;
   const lent = (): PlanGuest => {
     if (host === null) throw new Error('the Players stage is not open yet');
     return host;
   };
-  const rules = await openRulesStage(undefined, undefined, undefined, undefined, {
+  const rules = await openRulesStage(script, undefined, undefined, undefined, {
     get element() {
       return lent().element;
     },
     home: () => lent().home(),
     show: (seat, path) => lent().show(seat, path),
     popover: () => lent().popover(),
+    seat: () => lent().seat(),
+    listen: (changed) => lent().listen(changed),
   });
   const players = await openPlayersStage({}, 'scenario', {
     on: { model: rules.model, history: rules.history },
@@ -115,5 +128,35 @@ describe('the plan editor in „Przebieg”', () => {
     expect(flowWindow()?.hidden).toBe(true);
     expect(atHome()).toBe(true);
     expect(rules.stage.element.contains(document.querySelector('.editor-rules__opened'))).toBe(true);
+  });
+
+  it('follows the seat Gracze selects behind the pane, and closes for the whole map or a seat taken out', async () => {
+    const { rules } = await openBoth(twoPlansScript());
+    const marked = () =>
+      [...document.querySelectorAll<HTMLElement>('.editor-flow__plan[aria-current="true"]')].map(
+        (each) => each.dataset.plan,
+      );
+    rules.stage.openFlowPlan(1, document.body);
+    expect([marked(), inPane()]).toEqual([['1'], true]);
+    // Another seat with a plan selected in the roster stays in the pane, its card marked in place of 1's.
+    selectSeat(2);
+    expect([marked(), inPane()]).toEqual([['2'], true]);
+    // „Cała mapa” shows no seat: the pane closes and the detail goes home.
+    selectWholeMap();
+    expect([marked(), pane()?.hidden, atHome()]).toEqual([[], true, true]);
+
+    // A step that takes the seat out selects none: the pane closes as well.
+    rules.stage.openFlowPlan(2, document.body);
+    expect([marked(), inPane()]).toEqual([['2'], true]);
+    const script = rules.model.main.script;
+    const without = {
+      ...script,
+      seats: script.seats.filter((entry) => entry.seat !== 2),
+      computer: script.computer.filter((plan) => plan.seat !== 2),
+    };
+    commitPlayersEdit(rules.model, rules.history, scriptEdit(playerStep('deleteSeat'), script, without));
+    await drawn();
+    expect([marked(), pane()?.hidden, atHome()]).toEqual([[], true, true]);
+    click(flowWindow()?.querySelector('.on-window__close') as HTMLElement);
   });
 });

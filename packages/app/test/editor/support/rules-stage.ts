@@ -14,7 +14,7 @@ import type { BannerPick } from '../../../src/editor/shell/map/armed.js';
 import type { MapPlace } from '../../../src/editor/shell/map/show-on-map.js';
 import type { EquipmentContent } from '../../../src/editor/stages/objects/owned/equipment.js';
 import type { PlanGuest } from '../../../src/editor/stages/rules/flow/editing/form-pane.js';
-import type { FlowZoom } from '../../../src/editor/stages/rules/flow/layout.js';
+import type { FlowLevel } from '../../../src/editor/stages/rules/flow/layout.js';
 import { sliderPosition } from '../../../src/editor/stages/rules/flow/scale.js';
 import type { FlowPresence } from '../../../src/editor/stages/rules/flow/window.js';
 import { createRulesStage, type RulesStage } from '../../../src/editor/stages/rules/stage.js';
@@ -82,13 +82,20 @@ class NoResizes {
   disconnect(): void {}
 }
 
+/** A screen whose pixel ratio never changes. */
+const STILL_SCREEN = (): Pick<MediaQueryList, 'addEventListener' | 'removeEventListener'> => ({
+  addEventListener: () => {},
+  removeEventListener: () => {},
+});
+
 /**
- * What jsdom lacks for the Rules stage: a size for the rule list's view, no resize observer, a modal
- * dialog that opens and closes, and scrolling into view. Call in `beforeEach`; `vi.restoreAllMocks()`
- * and `vi.unstubAllGlobals()` undo it.
+ * What jsdom lacks for the Rules stage: a size for the rule list's view, no resize observer, a screen
+ * that keeps its pixel ratio, a modal dialog that opens and closes, and scrolling into view. Call in
+ * `beforeEach`; `vi.restoreAllMocks()` and `vi.unstubAllGlobals()` undo it.
  */
 export function stubRulesLayout(): void {
   vi.stubGlobal('ResizeObserver', NoResizes);
+  vi.stubGlobal('matchMedia', STILL_SCREEN);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(VIEW_HEIGHT);
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.open = true;
@@ -210,11 +217,13 @@ export interface OpenedStage {
   readonly presences: FlowPresence[];
 }
 
-/** A stand-in for the Gracze stage's plan editor: its element at home in a box of its own, and each seat
- *  and path it was asked to show. */
+/** A stand-in for the Gracze stage's plan editor: its element at home in a box of its own, each seat
+ *  and path it was asked to show, and a way to select another seat or none behind the pane. */
 export interface FakePlanGuest extends PlanGuest {
   readonly homeBox: HTMLElement;
   readonly shows: { readonly seat: Seat; readonly path: readonly (string | number)[] | null }[];
+  /** Its stage selects `seat`, or none for null, and draws it. */
+  select(seat: Seat | null): void;
 }
 
 export function fakePlanGuest(): FakePlanGuest {
@@ -223,14 +232,36 @@ export function fakePlanGuest(): FakePlanGuest {
   element.className = 'test-plan-guest';
   homeBox.append(element);
   const shows: FakePlanGuest['shows'] = [];
+  let selected: Seat | null = null;
+  let changed = (): void => {};
   return {
     element,
     homeBox,
     shows,
     home: () => homeBox.append(element),
-    show: (seat, path) => shows.push({ seat, path }),
+    show(seat, path) {
+      shows.push({ seat, path });
+      selected = seat;
+      changed();
+    },
     popover: () => false,
+    seat: () => selected,
+    listen(next) {
+      changed = next;
+    },
+    select(seat) {
+      selected = seat;
+      changed();
+    },
   };
+}
+
+/** The fixture's rules script with seat 2 running seat 1's plan too: two plan cards. */
+export function twoPlansScript(): ScriptDocument {
+  const script = rulesScript();
+  const plan = script.computer[0];
+  if (plan === undefined) throw new Error('the fixture has no plan');
+  return { ...script, computer: [plan, { ...plan, seat: 2 }] };
 }
 
 /** The Rules stage in Polish over the fixture's rules script, folder „Start” r1 to r3 and folder
@@ -373,13 +404,13 @@ export function unzoomFlow(): void {
   key(flowWindow, { key: '0', ctrlKey: true });
 }
 /** The head's level buttons by the level each shows. */
-const LEVEL_BUTTONS: Readonly<Record<FlowZoom, string>> = {
+const LEVEL_BUTTONS: Readonly<Record<FlowLevel, string>> = {
   full: 'Karty',
   compact: 'Wiersze',
   overview: 'Przegląd',
 };
 /** Show `level` in the open „Przebieg” window with its button in the head. */
-export function showFlowLevel(level: FlowZoom): void {
+export function showFlowLevel(level: FlowLevel): void {
   click(buttonNamed(LEVEL_BUTTONS[level]));
 }
 /** The open „Przebieg” window back at rows at 100 %, for the tests after: the level and the zoom

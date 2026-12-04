@@ -37,15 +37,32 @@ export function planNames(
   };
 }
 
-/** What the condition `ref` names in `plan` tests, in the sentence the Players stage reads it with; one
- *  that joins or waits for other conditions reads what they test in place of their names. Undefined for
- *  a condition the plan lacks. */
-export function conditionReading(
+/** What leads a named line of a plan before its sentence, as the Players stage reads it. */
+const NAME_LEAD = ': ';
+
+/** How a task reads on a plan card: `line` what it does, led by its name, without when it runs, which
+ *  its heading says; `sentence` the whole of it as the Players stage reads it. */
+export interface TaskReading {
+  readonly line: string;
+  readonly sentence: string;
+}
+
+/** The lines of one computer seat's plan as a plan card reads them, in the sentences of the Players
+ *  stage. */
+export interface PlanReader {
+  /** What condition `ref` tests; one that joins or waits for other conditions reads what they test in
+   *  place of their names. Undefined for a condition the plan lacks. */
+  condition(ref: ConditionRef): string | undefined;
+  /** Task `at`; undefined for one the plan lacks. */
+  task(at: number): TaskReading | undefined;
+}
+
+/** The reader of `plan`, a computer seat's plan of `script`, its names made once for every line. */
+export function planReader(
   script: Pick<ScriptDocument, 'signals'>,
   plan: ComputerSeat,
-  ref: ConditionRef,
   context: SentenceContext,
-): string | undefined {
+): PlanReader {
   const names = planNames(script, plan, context);
   const held = new Map<ConditionRef, AiCondition>();
   for (const row of plan.conditions) {
@@ -65,33 +82,34 @@ export function conditionReading(
       return text;
     },
   };
-  return held.has(ref) ? joined.condition(ref) : undefined;
-}
-
-/** What leads a named line of a plan before its sentence, as the Players stage reads it. */
-const NAME_LEAD = ': ';
-
-/** How a task reads on a plan card: `line` what it does, led by its name, without when it runs, which
- *  its heading says; `sentence` the whole of it as the Players stage reads it. */
-export interface TaskReading {
-  readonly line: string;
-  readonly sentence: string;
-}
-
-/** Task `at` of `plan`, a computer seat's plan of `script`, on a plan card; undefined for one the plan
- *  lacks. */
-export function taskReading(
-  script: Pick<ScriptDocument, 'signals'>,
-  plan: ComputerSeat,
-  at: number,
-  context: SentenceContext,
-): TaskReading | undefined {
-  const task = plan.tasks[at];
-  if (task === undefined) return undefined;
-  const names = planNames(script, plan, context);
-  const lead = task.label === undefined ? '' : `${task.label}${NAME_LEAD}`;
   return {
-    line: lead + sentenceText(planTaskDeed(task, plan.seat, context, names), GAP),
-    sentence: lead + sentenceText(planTaskSentence(task, plan.seat, context, names), GAP),
+    condition: (ref) => (held.has(ref) ? joined.condition(ref) : undefined),
+    task(at) {
+      const task = plan.tasks[at];
+      if (task === undefined) return undefined;
+      const lead = task.label === undefined ? '' : `${task.label}${NAME_LEAD}`;
+      return {
+        line: lead + sentenceText(planTaskDeed(task, plan.seat, context, names), GAP),
+        sentence: lead + sentenceText(planTaskSentence(task, plan.seat, context, names), GAP),
+      };
+    },
+  };
+}
+
+/** `planReader` of each plan kept while the plan and its script's signals stay the same, so a card's
+ *  lines read one plan's names once. */
+export function keptPlanReaders(
+  context: SentenceContext,
+): (script: Pick<ScriptDocument, 'signals'>, plan: ComputerSeat) => PlanReader {
+  const kept = new WeakMap<
+    ComputerSeat,
+    { readonly signals: ScriptDocument['signals']; readonly reader: PlanReader }
+  >();
+  return (script, plan) => {
+    const known = kept.get(plan);
+    if (known?.signals === script.signals) return known.reader;
+    const reader = planReader(script, plan, context);
+    kept.set(plan, { signals: script.signals, reader });
+    return reader;
   };
 }

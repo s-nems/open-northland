@@ -7,14 +7,14 @@ import {
   cardRect,
   columnLeft,
   type FlowGrid,
-  type FlowZoom,
+  type FlowLevel,
   rangeRect,
   type ScrollBox,
   type VisibleRange,
 } from '../layout.js';
 import type { PlanLink } from './links.js';
 
-/** One zoom level's plan cards in design px: the band's width, one line of a card (its seat, its
+/** One level's plan cards in design px: the band's width, one line of a card (its seat, its
  *  standing tasks, a row or the fold), the room above and below a card's lines, and between cards. */
 export interface PlanMetrics {
   readonly width: number;
@@ -25,7 +25,7 @@ export interface PlanMetrics {
 
 /** Editor design values of each level. A compact card is one line; an overview bar has a line for its
  *  seat and one per row, so an arrow reaches its row's height on it, and takes the rule bars' width. */
-export const PLAN_METRICS: Readonly<Record<FlowZoom, PlanMetrics>> = {
+export const PLAN_METRICS: Readonly<Record<FlowLevel, PlanMetrics>> = {
   full: { width: 340, line: 20, inset: 6, gap: 12 },
   compact: { width: 220, line: 22, inset: 0, gap: 4 },
   overview: { width: 36, line: 4, inset: 0, gap: 6 },
@@ -75,14 +75,14 @@ export function planBand(
   if (cards.length === 0) return null;
   // The overview's bars are as wide as its rule bars.
   const metrics =
-    grid.zoom === 'overview'
+    grid.level === 'overview'
       ? { ...PLAN_METRICS.overview, width: grid.metrics.cardWidth }
-      : PLAN_METRICS[grid.zoom];
+      : PLAN_METRICS[grid.level];
   const left = columnLeft(grid, grid.columns.length);
   const top = grid.metrics.pad;
   let y = top;
   const places = cards.map((card) => {
-    const place = placeCard(card, grid.zoom, metrics, { x: left, y }, unfolded.has(card.seat));
+    const place = placeCard(card, grid.level, metrics, { x: left, y }, unfolded.has(card.seat));
     y += place.rect.h + metrics.gap;
     return place;
   });
@@ -96,7 +96,7 @@ export function planBand(
 
 function placeCard(
   card: PlanCard,
-  zoom: FlowZoom,
+  level: FlowLevel,
   { width, line, inset }: PlanMetrics,
   at: { readonly x: number; readonly y: number },
   unfolded: boolean,
@@ -105,11 +105,11 @@ function placeCard(
   const taskY = new Map<number, number>();
   const middleOf = (lineAt: number): number => at.y + inset + (lineAt + 1 / 2) * line;
   const unlisted = { standing: false, listed: 0, folds: false, rowY, taskY };
-  if (zoom === 'compact') {
+  if (level === 'compact') {
     for (const { ref } of card.rows) rowY.set(ref, middleOf(0));
     return { seat: card.seat, rect: { ...at, w: width, h: line }, ...unlisted };
   }
-  if (zoom === 'overview') {
+  if (level === 'overview') {
     // The bar's first line stands for the seat, each next one for a row.
     for (const [row, { ref }] of card.rows.entries()) rowY.set(ref, middleOf(1 + row));
     const h = (1 + card.rows.length) * line;
