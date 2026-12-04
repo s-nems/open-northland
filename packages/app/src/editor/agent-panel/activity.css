@@ -66,6 +66,10 @@
   background: var(--wax-ok);
   color: #f4fbe9;
 }
+.on-hud .editor-agent__call[data-kind="check"] .editor-agent__call-tag {
+  border-color: var(--bronze);
+  color: var(--bronze-hi);
+}
 .on-hud .editor-agent__call[data-kind="unchanged"] .editor-agent__call-tag {
   border-style: dashed;
 }

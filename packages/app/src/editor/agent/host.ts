@@ -143,10 +143,7 @@ export function createEditorAgentHosts(
           const ended = activity.begin(name, args, WRITE_TOOLS.has(name));
           const reply = queue.then(() => answer(name, args));
           queue = reply.catch(() => undefined);
-          reply.then(
-            ({ isError }) => ended({ isError }),
-            () => ended('threw'),
-          );
+          reply.then(ended, () => ended('threw'));
           return reply;
         },
         close() {

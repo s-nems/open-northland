@@ -7,9 +7,9 @@ import {
   type RolledBack,
 } from './anchor.js';
 
-/** How a write ended: it recorded a step, changed nothing (a dry run, a write of what stood), was
- *  refused, or the editor failed while answering. */
-export type AgentCallOutcome = 'applied' | 'unchanged' | 'refused' | 'failed';
+/** How a write ended: it recorded a step, was a dry run that checked a batch, changed nothing (a write
+ *  of what stood), was refused, or the editor failed while answering. */
+export type AgentCallOutcome = 'applied' | 'checked' | 'unchanged' | 'refused' | 'failed';
 
 /** One row of the call log. It never holds a call's arguments or its answer. */
 export interface AgentCallRow {
@@ -20,8 +20,8 @@ export interface AgentCallRow {
   readonly write: { readonly note: string; readonly outcome: AgentCallOutcome } | null;
 }
 
-/** How a call's answer came: a reply, a refusal among them, or a failure of the host. */
-export type AgentCallEnd = { readonly isError: boolean } | 'threw';
+/** How a call's answer came: a reply with its text, a refusal among them, or a failure of the host. */
+export type AgentCallEnd = { readonly isError: boolean; readonly text?: string } | 'threw';
 
 /** The open map as the activity follows it. */
 export interface AgentActivityMap {
@@ -58,9 +58,22 @@ export const MAX_LOGGED_NOTE = 160;
 /** The longest tool name the log keeps: a client may send any name, which the tools then refuse. */
 const MAX_LOGGED_TOOL = 64;
 
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null;
+
 const noteOf = (args: unknown): string => {
-  const note = typeof args === 'object' && args !== null && 'note' in args ? args.note : undefined;
+  const note = isRecord(args) ? args.note : undefined;
   return typeof note === 'string' ? note.slice(0, MAX_LOGGED_NOTE) : '';
+};
+
+/** The line of an applied write's answer that names its undo step, which a batch applied as an earlier
+ *  dry run checked it carries though its call has no note. */
+const APPLIED_NOTE = /^Applied \d+ ops? as one undo step: (.*)$/m;
+
+const appliedNoteOf = (end: AgentCallEnd): string | null => {
+  const text = end === 'threw' ? undefined : end.text;
+  const note = text === undefined ? undefined : APPLIED_NOTE.exec(text)?.[1];
+  return note === undefined ? null : note.slice(0, MAX_LOGGED_NOTE);
 };
 
 export function createAgentActivity(now: () => number = Date.now): AgentActivity {
@@ -118,6 +131,7 @@ export function createAgentActivity(now: () => number = Date.now): AgentActivity
     begin(tool, args, write) {
       const at = now();
       const note = write ? noteOf(args) : null;
+      const dryRun = write && isRecord(args) && args.dry_run === true;
       const call = { stepped: false };
       pending.push(call);
       tell();
@@ -129,11 +143,16 @@ export function createAgentActivity(now: () => number = Date.now): AgentActivity
             ? 'failed'
             : end.isError
               ? 'refused'
-              : 'unchanged';
+              : dryRun
+                ? 'checked'
+                : 'unchanged';
         const row: AgentCallRow = {
           at,
           tool: tool.slice(0, MAX_LOGGED_TOOL),
-          write: note === null ? null : { note, outcome },
+          write:
+            note === null
+              ? null
+              : { note: (outcome === 'applied' ? appliedNoteOf(end) : null) ?? note, outcome },
         };
         calls = [...calls.slice(1 - MAX_LOGGED_CALLS), row];
         tell();

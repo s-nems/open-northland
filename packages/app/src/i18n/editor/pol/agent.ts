@@ -123,7 +123,14 @@ export const agent = {
     log: 'Wywołania agenta',
     empty:
       'Tu pojawią się wywołania agenta: co odczytał i każda zmiana z jego opisem. Każda zmiana to zwykły krok, który cofniesz jak własny.',
-    kinds: { read: 'odczyt', change: 'zmiana', unchanged: 'bez zmian', refused: 'odrzucone', failed: 'błąd' },
+    kinds: {
+      read: 'odczyt',
+      change: 'zmiana',
+      unchanged: 'bez zmian',
+      refused: 'odrzucone',
+      failed: 'błąd',
+      check: 'sprawdzenie',
+    },
     reads: { one: '{count} odczyt', few: '{count} odczyty', many: '{count} odczytów' },
     changed: {
       one: 'Agent zmienił mapę w {count} kroku.',

@@ -51,6 +51,29 @@ describe('the agent activity of the page', () => {
     ]);
   });
 
+  it('labels a dry run a check, and names an applied batch by its answer, a checked one without a note included', () => {
+    const activity = createAgentActivity(() => 0);
+    const map = openMap();
+    activity.attach(map);
+    activity.begin(
+      'apply_edits',
+      { note: 'Gather wood', dry_run: true, ops: [] },
+      true,
+    )({
+      isError: false,
+      text: 'map "m" | scope main\nDry run: nothing was applied.\napply it as checked: {"apply": "t1"}',
+    });
+    const ended = activity.begin('apply_edits', { apply: 't1' }, true);
+    agentStep(activity, map.history);
+    ended({ isError: false, text: 'map "m" | scope main\nApplied 2 ops as one undo step: Gather wood' });
+    activity.begin('apply_edits', { note: 'Refused', dry_run: true }, true)({ isError: true, text: 'no' });
+    expect(activity.calls.map((row) => row.write)).toEqual([
+      { note: 'Gather wood', outcome: 'checked' },
+      { note: 'Gather wood', outcome: 'applied' },
+      { note: 'Refused', outcome: 'refused' },
+    ]);
+  });
+
   it('keeps the newest calls only, a clipped note and nothing else of the arguments', () => {
     const activity = createAgentActivity(() => 0);
     for (let at = 0; at <= MAX_LOGGED_CALLS; at += 1)

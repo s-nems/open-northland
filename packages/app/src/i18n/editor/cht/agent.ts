@@ -120,7 +120,14 @@ export const agent = {
     log: '智慧代理呼叫紀錄',
     empty:
       '智慧代理的呼叫會顯示在這裡：它讀取了什麼，以及每次修改和它的說明。每次修改都是普通的一步，可以像你自己的一樣復原。',
-    kinds: { read: '讀取', change: '修改', unchanged: '無變更', refused: '已拒絕', failed: '錯誤' },
+    kinds: {
+      read: '讀取',
+      change: '修改',
+      unchanged: '無變更',
+      refused: '已拒絕',
+      failed: '錯誤',
+      check: '檢查',
+    },
     reads: { one: '{count} 次讀取', few: '{count} 次讀取', many: '{count} 次讀取' },
     changed: {
       one: '智慧代理以 {count} 步修改了地圖。',

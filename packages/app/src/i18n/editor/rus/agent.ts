@@ -128,6 +128,7 @@ export const agent = {
       unchanged: 'без изменений',
       refused: 'отклонено',
       failed: 'ошибка',
+      check: 'проверка',
     },
     reads: { one: '{count} чтение', few: '{count} чтения', many: '{count} чтений' },
     changed: {

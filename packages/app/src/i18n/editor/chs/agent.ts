@@ -120,7 +120,14 @@ export const agent = {
     log: '智能体调用记录',
     empty:
       '智能体的调用会显示在这里：它读取了什么，以及每次修改和它的说明。每次修改都是普通的一步，可以像你自己的一样撤销。',
-    kinds: { read: '读取', change: '修改', unchanged: '无变化', refused: '已拒绝', failed: '出错' },
+    kinds: {
+      read: '读取',
+      change: '修改',
+      unchanged: '无变化',
+      refused: '已拒绝',
+      failed: '出错',
+      check: '检查',
+    },
     reads: { one: '{count} 次读取', few: '{count} 次读取', many: '{count} 次读取' },
     changed: {
       one: '智能体用 {count} 步修改了地图。',

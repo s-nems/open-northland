@@ -123,7 +123,14 @@ export const agent = {
     log: 'Agent calls',
     empty:
       "The agent's calls will appear here: what it read, and each change with its note. Every change is an ordinary step you can undo like your own.",
-    kinds: { read: 'read', change: 'change', unchanged: 'no change', refused: 'refused', failed: 'failed' },
+    kinds: {
+      read: 'read',
+      change: 'change',
+      unchanged: 'no change',
+      refused: 'refused',
+      failed: 'failed',
+      check: 'check',
+    },
     reads: { one: '{count} read', few: '{count} reads', many: '{count} reads' },
     changed: {
       one: 'The agent changed the map in {count} step.',

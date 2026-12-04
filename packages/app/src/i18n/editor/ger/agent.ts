@@ -131,6 +131,7 @@ export const agent = {
       unchanged: 'unverändert',
       refused: 'abgelehnt',
       failed: 'Fehler',
+      check: 'Prüfung',
     },
     reads: { one: '{count} Lesezugriff', few: '{count} Lesezugriffe', many: '{count} Lesezugriffe' },
     changed: {

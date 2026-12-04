@@ -6,10 +6,11 @@ import type { AnchorSteps } from '../agent/anchor.js';
 type ActivityWords = EditorMessages['agent']['activity'];
 
 /** What a log entry was: reads, or a write by how it ended. */
-export type AgentCallKind = 'read' | 'change' | 'unchanged' | 'refused' | 'failed';
+export type AgentCallKind = 'read' | 'change' | 'check' | 'unchanged' | 'refused' | 'failed';
 
 const WRITE_KINDS: Readonly<Record<AgentCallOutcome, AgentCallKind>> = {
   applied: 'change',
+  checked: 'check',
   unchanged: 'unchanged',
   refused: 'refused',
   failed: 'failed',

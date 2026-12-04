@@ -57,9 +57,11 @@ describe('agentLogEntries', () => {
       write('apply_edits', 'Move the hall', 'refused'),
       write('apply_edits', '', 'failed'),
       write('apply_edits', 'Rename', 'unchanged'),
+      write('apply_edits', 'Gather wood', 'checked'),
     ];
     const entries = agentLogEntries(calls, words, callTime(TAG), TAG);
     expect(entries.map(({ kind, tag, tool, note }) => [kind, tag, tool, note])).toEqual([
+      ['check', 'sprawdzenie', 'apply_edits', 'Gather wood'],
       ['unchanged', 'bez zmian', 'apply_edits', 'Rename'],
       ['failed', 'błąd', 'apply_edits', ''],
       ['refused', 'odrzucone', 'apply_edits', 'Move the hall'],
