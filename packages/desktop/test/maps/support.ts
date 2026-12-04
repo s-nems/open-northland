@@ -34,6 +34,7 @@ export function failingDisk(step: number, crash: boolean) {
       fails() ? Promise.reject(fullDisk()) : change(...args);
   const disk: MapDisk = {
     mkdir: guard(nodeMapDisk.mkdir),
+    makeFolder: guard(nodeMapDisk.makeFolder),
     create: async (path, data) => {
       if (!fails()) return nodeMapDisk.create(path, data);
       if (calls === step)
@@ -49,6 +50,8 @@ export function failingDisk(step: number, crash: boolean) {
     rename: guard(nodeMapDisk.rename),
     flushFolder: guard(nodeMapDisk.flushFolder),
     remove: guard(nodeMapDisk.remove),
+    removeFile: guard(nodeMapDisk.removeFile),
+    removeFolder: guard(nodeMapDisk.removeFolder),
   };
   return { disk, calls: () => calls };
 }

@@ -26,6 +26,7 @@ export const library = {
     damaged: 'ZIP 文件已损坏，或游戏无法读取。',
     newer: '来自更新版本游戏的地图。请更新游戏以读取它。',
     foreignId: '这张地图的标识属于另一类地图。请在编辑器中用“从文件载入”载入它，以生成一份副本。',
+    journal: '这里有一个不是游戏写入的 .saving.json 文件。删除它后，游戏会重新读取这张地图。',
     unreadable: '无法从磁盘读取。',
     link: '不支持符号链接。',
     linkFile: '文件 {file} 是符号链接，游戏不支持。',

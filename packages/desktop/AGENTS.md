@@ -82,13 +82,17 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   - Every entry it cannot use is listed by name with a reason (`folders/problems.ts`): not a map,
     several maps, a link, too large, a damaged zip, a newer format, a foreign id, a missing file,
     a JSON error with file, line and column, a document error with file and path, the same map as
-    another entry, or unreadable from the disk.
+    another entry, a journal the game did not write, or unreadable from the disk.
   - A record keeps the page's revision while the folder holds the files that write left; otherwise its
     revision is named by the digest of the files, so a write over a folder somebody changed answers
     `changed`.
-  - A save stages each changed file under a hidden name, flushes it and the folder, writes the journal
-    `.saving.json`, renames, deletes the files the map no longer has and deletes the journal. A start or
-    a read finds a whole journal and finishes it, or without one deletes the staged files.
+  - A save stages each changed file and then its journal under hidden names, flushes them and the
+    folder, gives the journal its name `.saving.json` in one rename, renames the files (the meta document
+    first), deletes the map files the map no longer has and deletes the journal. It writes and deletes
+    only `<mapId><map file suffix>` and its own staged files, regular files only, never recursively.
+    A read of a folder holding one map's meta document finishes a journal that names nothing else, or
+    without one deletes the staged files. Any other journal is no save of the game's: the folder is
+    listed as `journal` and left as it lies; no other folder's journal is read.
   - A folder name is the title through the shared file-name rules, at most 60 UTF-16 units, ` (2)`
     beside a name taken, case and Unicode forms folded. It is shortened so the longest file and
     version path stays within Windows' 259 characters; a maps folder too deep for any name refuses the

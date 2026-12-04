@@ -28,6 +28,7 @@ export const library = {
     newer: 'Mapa z nowszej wersji gry. Zaktualizuj grę, żeby ją odczytać.',
     foreignId:
       'Identyfikator tej mapy należy do innego rodzaju map. Wczytaj ją w edytorze przyciskiem „Wczytaj z pliku”, a powstanie jej kopia.',
+    journal: 'Tu jest plik .saving.json, którego gra nie zapisała. Usuń go, a gra znów odczyta tę mapę.',
     unreadable: 'Nie udało się tego odczytać z dysku.',
     link: 'Dowiązania symboliczne nie są obsługiwane.',
     linkFile: 'Plik {file} jest dowiązaniem symbolicznym, a tych gra nie obsługuje.',

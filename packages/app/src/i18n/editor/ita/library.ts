@@ -28,6 +28,8 @@ export const library = {
     newer: 'Una mappa di una versione più recente del gioco. Aggiorna il gioco per leggerla.',
     foreignId:
       "L'identificativo di questa mappa appartiene a un altro tipo di mappe. Caricala nell'editor con «Carica da file» per farne una copia.",
+    journal:
+      "Qui c'è un file .saving.json che il gioco non ha scritto. Eliminalo e il gioco leggerà di nuovo questa mappa.",
     unreadable: 'Non è stato possibile leggerlo dal disco.',
     link: 'I collegamenti simbolici non sono supportati.',
     linkFile: 'Il file {file} è un collegamento simbolico, che il gioco non supporta.',

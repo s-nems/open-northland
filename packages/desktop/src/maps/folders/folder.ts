@@ -52,6 +52,21 @@ export function contentRevision(digest: string): string {
   return [...parts, digest.slice(20, 32)].join('-');
 }
 
+/** The map ids whose meta document `<mapId>.meta.json` is among `names`. */
+const metaIdsIn = (names: readonly string[]): string[] =>
+  names.flatMap((name) => {
+    const mapId = name.endsWith(META) ? name.slice(0, -META.length) : '';
+    return MapId.safeParse(mapId).success ? [mapId] : [];
+  });
+
+/** The map whose one meta document, a regular file, `folder` holds; null for a folder with none or
+ *  several. */
+export async function soleMapId(folder: string): Promise<string | null> {
+  const [mapId, ...others] = metaIdsIn(await readdir(folder));
+  if (mapId === undefined || others.length > 0) return null;
+  return (await presentEntry(join(folder, mapFileName(mapId, META))))?.isFile() === true ? mapId : null;
+}
+
 /**
  * The map `folder` holds, by its one meta document `<mapId>.meta.json`, and the files of that map as
  * `lstat` sees them: every regular file named `<mapId>` and a map file suffix. Anything else in the
@@ -63,13 +78,9 @@ export async function mapFilesIn(folder: string): Promise<{
   readonly stats: ReadonlyMap<MapFileSuffix, { size: number; mtimeMs: number }>;
 }> {
   const names = await readdir(folder);
-  const metas = names.filter(
-    (name) => name.endsWith(META) && MapId.safeParse(name.slice(0, -META.length)).success,
-  );
-  const [meta, ...others] = metas;
-  if (meta === undefined) throw new ForeignFolder({ reason: 'notMap' });
+  const [mapId, ...others] = metaIdsIn(names);
+  if (mapId === undefined) throw new ForeignFolder({ reason: 'notMap' });
   if (others.length > 0) throw new ForeignFolder({ reason: 'severalMaps' });
-  const mapId = meta.slice(0, -META.length);
   const stats = new Map<MapFileSuffix, { size: number; mtimeMs: number }>();
   for (const name of names) {
     const suffix = name.startsWith(`${mapId}.`) ? name.slice(mapId.length) : null;

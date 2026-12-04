@@ -28,6 +28,8 @@ export const library = {
     newer: 'Eine Karte aus einer neueren Version des Spiels. Aktualisiere das Spiel, um sie zu lesen.',
     foreignId:
       'Die Kennung dieser Karte gehört zu einer anderen Art von Karten. Lade sie im Editor mit „Aus Datei laden“, dann entsteht eine Kopie.',
+    journal:
+      'Hier liegt eine Datei .saving.json, die das Spiel nicht geschrieben hat. Entferne sie, dann liest das Spiel diese Karte wieder.',
     unreadable: 'Das ließ sich nicht vom Datenträger lesen.',
     link: 'Symbolische Links werden nicht unterstützt.',
     linkFile: 'Die Datei {file} ist ein symbolischer Link, und die unterstützt das Spiel nicht.',

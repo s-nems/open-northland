@@ -13,11 +13,19 @@ import type { MapCopyVerdict } from '@open-northland/map-import/map-compare';
  * - `newer`: a map of a newer format than this build reads;
  * - `foreignId`: a map id no editor map takes, or a converted original, which no file plays under its id;
  * - `sameMap`: a second place of the map that `sameAs` holds, and how its copy stands to that one;
+ * - `journal`: a map folder with a `.saving.json` no save of this build wrote, left as it lies;
  * - `unreadable`: the disk refused a read.
  */
 export type EntryProblem =
   | {
-      readonly reason: 'notMap' | 'severalMaps' | 'damaged' | 'newer' | 'foreignId' | 'unreadable';
+      readonly reason:
+        | 'notMap'
+        | 'severalMaps'
+        | 'damaged'
+        | 'newer'
+        | 'foreignId'
+        | 'journal'
+        | 'unreadable';
     }
   | { readonly reason: 'link' | 'tooLarge'; readonly file: string | null }
   | {

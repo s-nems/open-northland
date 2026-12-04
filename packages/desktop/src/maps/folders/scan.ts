@@ -17,7 +17,7 @@ import {
   metaFactsOf,
   sameStats,
 } from './folder.js';
-import { rollForward } from './journal.js';
+import { finishSave, JOURNAL } from './journal.js';
 import { folderNameBudget, namedFrom, VERSIONS_FOLDER } from './naming.js';
 import type { EntryProblem, MapsFolderProblem } from './problems.js';
 import { mapRecord, storedFilesOf } from './record.js';
@@ -55,31 +55,41 @@ export interface Scanned {
 
 const problem = (found: EntryProblem): FoundEntry => ({ kind: 'problem', problem: found });
 
-/** What the names, sizes and times of a folder's files were, its versions left out: unchanged, the
- *  folder holds what it held. */
+/** What the names, sizes and times of a folder's files were, its versions and hidden files but a
+ *  journal left out: unchanged, the folder holds what it held. */
 async function folderSignature(path: string): Promise<string> {
   const lines: string[] = [];
   for (const name of (await readdir(path)).sort()) {
-    if (name.startsWith('.') || name === VERSIONS_FOLDER) continue;
+    if ((name.startsWith('.') && name !== JOURNAL) || name === VERSIONS_FOLDER) continue;
     const entry = await presentEntry(join(path, name));
     if (entry !== null) lines.push(`${name}\0${entry.isDirectory() ? 'dir' : entry.size}\0${entry.mtimeMs}`);
   }
   return lines.join('\n');
 }
 
+/** Finishes a save of the game's own in the folder at `path`; the problem of a map folder whose
+ *  journal no save of this build wrote, null otherwise. */
+async function settled(disk: MapDisk, path: string): Promise<EntryProblem | null> {
+  try {
+    await finishSave(disk, path);
+    return null;
+  } catch (error) {
+    if (error instanceof ForeignFolder) return error.problem;
+    throw error;
+  }
+}
+
 /**
- * The folder `name` of `root` as a map: `cached` while its map files keep their sizes and times,
- * with only the changed files hashed again while the content is the same, else read and checked
- * whole. A whole journal is finished first, as any read of the folder does.
+ * The folder `name` of `root` as a map, its journal finished: `cached` while its map files keep their
+ * sizes and times, with only the changed files hashed again while the content is the same, else read
+ * and checked whole.
  */
-export async function readFolderEntry(
+async function readFolderEntry(
   root: string,
   name: string,
   cached: FolderEntry | undefined,
-  disk: MapDisk,
 ): Promise<FoundEntry> {
   const path = join(root, name);
-  await rollForward(disk, path);
   let listed: Awaited<ReturnType<typeof mapFilesIn>>;
   try {
     listed = await mapFilesIn(path);
@@ -122,11 +132,11 @@ async function readEntry(
     if (before?.signature === fileSignature(stat)) return problem(before.problem);
     return readZipEntry(path, name, stat, known?.kind === 'zip' ? known : undefined);
   }
-  if (before !== undefined) {
-    await rollForward(disk, path);
-    if ((await folderSignature(path)) === before.signature) return problem(before.problem);
-  }
-  return readFolderEntry(root, name, known?.kind === 'folder' ? known : undefined, disk);
+  const blocked = await settled(disk, path);
+  if (blocked !== null) return problem(blocked);
+  if (before !== undefined && (await folderSignature(path)) === before.signature)
+    return problem(before.problem);
+  return readFolderEntry(root, name, known?.kind === 'folder' ? known : undefined);
 }
 
 const fileSignature = (stat: { readonly size: number; readonly mtimeMs: number }): string =>

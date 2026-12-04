@@ -1,6 +1,6 @@
 import type { Stats } from 'node:fs';
 import { constants } from 'node:fs';
-import { copyFile, link, lstat, mkdir, open, rename, rm } from 'node:fs/promises';
+import { copyFile, link, lstat, mkdir, open, rename, rm, rmdir, unlink } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 /** What Windows answers a rename over a file another process holds open for a moment, such as an
@@ -75,6 +75,8 @@ export async function syncFolder(sync: () => Promise<void>): Promise<void> {
 export interface MapDisk {
   /** Makes the folder and any missing parent. */
   mkdir(path: string): Promise<void>;
+  /** Makes one new folder, refusing one that exists with `EEXIST`. */
+  makeFolder(path: string): Promise<void>;
   /** Makes a new file, refusing one that exists. */
   create(path: string, data: Uint8Array | string): Promise<void>;
   /** Gives the file at `existing` a second name. */
@@ -88,11 +90,19 @@ export interface MapDisk {
   flushFolder(path: string): Promise<void>;
   /** Deletes a file or a folder with its contents; a missing one is not an error. */
   remove(path: string): Promise<void>;
+  /** Deletes the entry at `path` only while `lstat` sees a regular file there; a missing one or any
+   *  other kind is left without an error. */
+  removeFile(path: string): Promise<void>;
+  /** Deletes an empty folder; one that holds anything stays and rejects. */
+  removeFolder(path: string): Promise<void>;
 }
 
 export const nodeMapDisk: MapDisk = {
   async mkdir(path) {
     await mkdir(path, { recursive: true });
+  },
+  async makeFolder(path) {
+    await mkdir(path);
   },
   async create(path, data) {
     const file = await open(path, 'wx');
@@ -126,4 +136,11 @@ export const nodeMapDisk: MapDisk = {
     }
   },
   remove: (path) => rm(path, { recursive: true, force: true }),
+  async removeFile(path) {
+    if ((await presentEntry(path))?.isFile() !== true) return;
+    await unlink(path).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+  },
+  removeFolder: (path) => rmdir(path),
 };

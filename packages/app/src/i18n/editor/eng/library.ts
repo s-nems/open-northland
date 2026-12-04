@@ -28,6 +28,8 @@ export const library = {
     newer: 'A map from a newer version of the game. Update the game to read it.',
     foreignId:
       'This map\'s id belongs to another kind of map. Load it in the editor with "Load from file" to make a copy.',
+    journal:
+      'There is a file .saving.json here that the game did not write. Remove it, and the game reads this map again.',
     unreadable: 'This could not be read from the disk.',
     link: 'Symbolic links are not supported.',
     linkFile: 'The file {file} is a symbolic link, which the game does not support.',

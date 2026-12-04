@@ -149,6 +149,36 @@ describe('what a person puts into the maps folder', () => {
     expect(await readdir(join(root, 'Dobra', 'Versions', 'Auto'))).toEqual(['zła.zip']);
   });
 
+  it('finishes no journal outside a map folder and none it did not write, and lists the map back once it goes', async () => {
+    const hostile = JSON.stringify({ renames: [], removes: ['Versions', 'Notatki'] });
+    const dropped = join(root, 'Od kolegi');
+    await mkdir(join(dropped, 'Versions'), { recursive: true });
+    await mkdir(join(dropped, 'Notatki'));
+    await writeFile(join(dropped, '.saving.json'), hostile);
+    await writeFile(join(dropped, '.saving-0123456789ab'), 'x');
+    const lake = join(root, 'Jezioro');
+    await putFolder(lake, mapFiles(LAKE, 'Jezioro'), LAKE);
+    await mkdir(join(lake, 'Versions'));
+    await writeFile(join(lake, '.saving.json'), hostile);
+    const store = storeOf();
+    expect((await store.rescan()).problems).toEqual([
+      { name: 'Jezioro', reason: 'journal' },
+      { name: 'Od kolegi', reason: 'notMap' },
+    ]);
+    expect((await readdir(dropped)).sort()).toEqual([
+      '.saving-0123456789ab',
+      '.saving.json',
+      'Notatki',
+      'Versions',
+    ]);
+    expect(await readFile(join(lake, '.saving.json'), 'utf8')).toBe(hostile);
+    expect(await readdir(join(lake, 'Versions'))).toEqual([]);
+    expect(await store.list()).toEqual([]);
+    await rm(join(lake, '.saving.json'));
+    expect((await store.rescan()).problems).toEqual([{ name: 'Od kolegi', reason: 'notMap' }]);
+    expect(await idsOf(store)).toEqual([LAKE]);
+  });
+
   it('takes a hand edit at the next scan, lists a broken one with its line, and takes the map back once fixed', async () => {
     await putFolder(join(root, 'Jezioro'), mapFiles(LAKE, 'Jezioro'), LAKE);
     const store = storeOf();

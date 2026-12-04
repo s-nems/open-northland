@@ -119,6 +119,29 @@ describe("the author's maps as folders", () => {
     expect(await revisionOf(storeOf(), LAKE)).toBe(moved);
   });
 
+  it("deletes only the map's own files on a save and a rename, whatever else a person keeps beside them", async () => {
+    const store = storeOf();
+    const lake = wholeMap(LAKE, 'Jezioro');
+    await store.commit([], [lake]);
+    const folder = join(root, 'Jezioro');
+    await writeFile(join(folder, 'notatki.txt'), 'moje');
+    await writeFile(join(folder, 'szkic.png'), 'png');
+    await mkdir(join(folder, '.git'));
+    await writeFile(join(folder, '.git', 'HEAD'), 'ref');
+    const lacking = SUFFIXES.filter((suffix) => suffix !== '.texts.json');
+    const write = {
+      ...metaWrite(LAKE, 'Jezioro Bodeńskie', lake.record.revision),
+      keep: { revision: lake.record.revision, suffixes: lacking.filter((suffix) => suffix !== '.meta.json') },
+    };
+    expect(await store.commit([], [write])).toBe('committed');
+    await store.renameAfterTitle(LAKE);
+    const renamed = join(root, 'Jezioro Bodeńskie');
+    expect((await readdir(renamed)).sort()).toEqual(
+      ['.git', 'notatki.txt', 'szkic.png', ...lacking.map((suffix) => `${LAKE}${suffix}`)].sort(),
+    );
+    expect(await readFile(join(renamed, '.git', 'HEAD'), 'utf8')).toBe('ref');
+  });
+
   it('refuses a maps folder too deep for any name, and shortens one that leaves less room', async () => {
     root = join(profile, 'x'.repeat(200 - profile.length), 'Maps');
     await expect(storeOf().commit([], [wholeMap(LAKE, 'Jezioro')])).rejects.toThrow(MapsFolderTooDeep);

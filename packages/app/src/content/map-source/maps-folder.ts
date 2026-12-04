@@ -4,7 +4,16 @@ import { desktopMaps } from '../../view/platform/desktop-bridge.js';
 /** Why the desktop's maps folder holds an entry the game cannot use, as the shell tells it
  *  (`packages/desktop/src/maps/folders/problems.ts`); every reason names the entry, never a path. */
 export type MapsFolderProblem = { readonly name: string } & (
-  | { readonly reason: 'notMap' | 'severalMaps' | 'damaged' | 'newer' | 'foreignId' | 'unreadable' }
+  | {
+      readonly reason:
+        | 'notMap'
+        | 'severalMaps'
+        | 'damaged'
+        | 'newer'
+        | 'foreignId'
+        | 'journal'
+        | 'unreadable';
+    }
   | { readonly reason: 'link' | 'tooLarge'; readonly file: string | null }
   | {
       readonly reason: 'json';
@@ -24,7 +33,15 @@ export interface MapsFolderListing {
   readonly problems: readonly MapsFolderProblem[];
 }
 
-const PLAIN_REASONS = new Set(['notMap', 'severalMaps', 'damaged', 'newer', 'foreignId', 'unreadable']);
+const PLAIN_REASONS = new Set([
+  'notMap',
+  'severalMaps',
+  'damaged',
+  'newer',
+  'foreignId',
+  'journal',
+  'unreadable',
+]);
 const VERDICTS: readonly MapCopyVerdict[] = ['newer', 'older', 'identical', 'diverged'];
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>

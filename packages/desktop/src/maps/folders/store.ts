@@ -32,7 +32,7 @@ import {
   sameStats,
   sha256,
 } from './folder.js';
-import { rollForward, writeLooseFiles } from './journal.js';
+import { finishSave, writeLooseFiles } from './journal.js';
 import { folderNameBudget, freeFolderName, namedFrom, VERSIONS_FOLDER } from './naming.js';
 import type { MapsFolderListing, MapsFolderProblem } from './problems.js';
 import { emptyScanMemory, scanMapsFolder } from './scan.js';
@@ -130,8 +130,9 @@ export function createAuthorMapStore(
     if (entry.kind === 'zip') {
       if (stat?.isFile() === true && stat.size === entry.size && stat.mtimeMs === entry.mtimeMs) return entry;
     } else if (stat?.isDirectory() === true) {
-      await rollForward(disk, path);
-      const listed = await mapFilesIn(path).catch(() => null);
+      const listed = await finishSave(disk, path)
+        .then(() => mapFilesIn(path))
+        .catch(() => null);
       if (listed?.mapId === mapId && sameStats(entry.files, listed.stats)) return entry;
     }
     return (await scan()).get(mapId) ?? null;
@@ -215,6 +216,7 @@ export function createAuthorMapStore(
       await writeLooseFiles(
         disk,
         path,
+        map.mapId,
         new Map(map.files.map(([suffix, bytes]) => [mapFileName(map.mapId, suffix), bytes])),
         [...present.keys()]
           .filter((suffix) => !kept.has(suffix))
@@ -271,6 +273,7 @@ export function createAuthorMapStore(
       await writeLooseFiles(
         disk,
         path,
+        mapId,
         new Map([...files].map(([suffix, file]) => [mapFileName(mapId, suffix), file])),
         [],
       );

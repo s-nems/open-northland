@@ -11,6 +11,7 @@ export function folderProblemText(problem: MapsFolderProblem, editorWords: Edito
     case 'damaged':
     case 'newer':
     case 'foreignId':
+    case 'journal':
     case 'unreadable':
       return words[problem.reason];
     case 'link':
