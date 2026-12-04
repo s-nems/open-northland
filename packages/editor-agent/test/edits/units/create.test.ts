@@ -67,6 +67,18 @@ describe('apply_edits creating units over the ground', () => {
     `);
   });
 
+  it('names a new unit by its $name in the answer, and refuses the name where a stored unit is taken', async () => {
+    const named = { ...person('6,10'), as: '$u' };
+    const reply = await apply([named]);
+    const used = await apply([named, { op: 'patch', type: 'unit', id: '$u', value: { label: 'Bjorn' } }]);
+
+    expect(reply.text.split('\n')[2]).toBe('names: $u=u5');
+    expect(body(used.text)).toEqual([
+      'ops[1].id  newInBatch  "$u" is the unit ops[0] creates; write it whole in that create.',
+      'Read search_catalogue concept "ops" (newInBatch).',
+    ]);
+  });
+
   it('refuses a count past the cap or on a kind that takes none before it gives ids', async () => {
     const huge = 200_000;
     const building = {

@@ -48,11 +48,12 @@ export interface PageChecker {
   run(map: MapContent): readonly Finding[];
 }
 
-/** A `$name` of the batch: the entity a create gives it. */
+/** A `$name` of the batch: the entity a create gives it, and the target it stands for in a field; a
+ *  unit's names no field takes, and tells the answer the unit's new id. */
 export interface BatchName {
   readonly name: string;
   readonly type: EntityType;
-  readonly target: RefTarget;
+  readonly target?: RefTarget;
   readonly id: string;
   /** The index of the create that gives it. */
   readonly op: number;
@@ -174,8 +175,8 @@ const takesGroup = (target: RefTarget): boolean => target === 'group' || isGroup
 
 /** Whether a $name of `named` may stand where `target` is taken: a group of any kind where a field of
  *  several kinds takes one, whose kind `missing` then holds to the field's. */
-const fits = (named: RefTarget, target: RefTarget): boolean =>
-  named === target || (target === 'group' && isGroupKind(named));
+const fits = (named: RefTarget | undefined, target: RefTarget): boolean =>
+  named !== undefined && (named === target || (target === 'group' && isGroupKind(named)));
 
 /** The indefinite article before `word`. */
 const article = (word: string): string => (/^[aeiou]/.test(word) ? 'an' : 'a');

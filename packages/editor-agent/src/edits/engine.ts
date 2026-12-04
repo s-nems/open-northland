@@ -261,9 +261,8 @@ function allocate(
     }
     created.set(op.index, id);
     if (rest.length > 0) more.set(op.index, rest);
-    const named = handler.named?.(op) ?? (handler.target === undefined ? null : { target: handler.target });
-    if (op.as !== undefined && named !== null)
-      names.set(op.as, { name: op.as, type: op.type, id, op: op.index, ...named });
+    const named = handler.named?.(op) ?? (handler.target === undefined ? {} : { target: handler.target });
+    if (op.as !== undefined) names.set(op.as, { name: op.as, type: op.type, id, op: op.index, ...named });
   }
   return { names, created, more, problems };
 }
