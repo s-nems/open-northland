@@ -221,12 +221,15 @@ async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): P
   try {
     written = await write(session, session.map, edited, session.stored, order, preview, deps);
   } catch (error) {
-    const known = session.stored === null ? null : metaRevision(session.stored.saved);
-    if (!(error instanceof InstalledMapChangedError) || known === null) throw error;
+    const last = session.stored;
+    const known = last === null ? null : metaRevision(last.saved);
+    if (!(error instanceof InstalledMapChangedError) || last === null || known === null) throw error;
     // The record moved under the save: the map is gone, in the bin, written by somebody else, or
     // written again with the documents it had, as a move into the bin and back writes it. Only in
     // that last case the same save goes on over it.
-    session.stored = await readStored(session, known, restore);
+    const again = await readStored(session, known, restore);
+    if (textsKey(again.saved.stored) !== textsKey(last.saved.stored)) throw new InstalledMapChangedError();
+    session.stored = again;
     written = await write(session, session.map, edited, session.stored, order, preview, deps);
   }
   if (written !== null) session.stored = written;
@@ -433,6 +436,10 @@ async function write(
     throw new SaveRefused(storeFailure(error, session.save.fullOf, record.size));
   }
 }
+
+/** The key of every document `stored` holds, the editor's included, as they are. */
+const textsKey = (stored: StoredMap): string =>
+  JSON.stringify([...storedTexts(stored)].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 
 /**
  * The key of the documents `stored` holds as two copies of one revision compare them: every

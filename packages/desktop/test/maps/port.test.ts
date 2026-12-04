@@ -3,17 +3,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createShellMapStores } from '../../src/maps/combined.js';
 import { type MapPort, serveMapPort } from '../../src/maps/port.js';
-import { createDesktopMapStore } from '../../src/maps/store.js';
-import { createDesktopVersionStore } from '../../src/maps/versions.js';
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
 /** The shell's stores of a profile in `root`. */
-const stores = (root: string) => ({
-  maps: createDesktopMapStore(root),
-  versions: createDesktopVersionStore(join(root, 'versions'), (path) => rm(path, { recursive: true })),
-});
+const stores = (root: string) => createShellMapStores(root, (path) => rm(path, { recursive: true }));
 
 /** A port as the shell holds one, and the asking side of it. */
 function portPair() {

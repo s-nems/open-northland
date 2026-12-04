@@ -1,8 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { readdir, readFile, utimes } from 'node:fs/promises';
-import { join, sep } from 'node:path';
+import { dirname, join } from 'node:path';
 import { MapId } from '@open-northland/map-format';
-import { isDeviceName } from '@open-northland/map-import/file-name';
 import {
   AUTO_VERSION_REASONS,
   AUTO_VERSIONS_FOLDER,
@@ -19,11 +18,9 @@ import {
 } from '@open-northland/map-import/map-versions';
 import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
 import { isFullDisk, type MapDisk, nodeMapDisk, presentEntry } from './disk.js';
+import { VERSIONS_FOLDER } from './folders/naming.js';
 import { object, storageFolder } from './manifest.js';
 
-/** What a map's folder takes after a Windows device's name (`con`, `aux`, ...), which a map id may
- *  be: no map id holds it, so no two maps share a folder. */
-const DEVICE_FOLDER_MARK = '~';
 /** The last instant a `Date` holds, ms since the epoch: ±100,000,000 days. */
 const LAST_DATE_MS = 8.64e15;
 const MS_PER_SECOND = 1000;
@@ -35,7 +32,7 @@ const STAGED_EXTENSION = '.part';
 /** What no version's file name holds: what Windows refuses, the separators and control characters. */
 const NOT_IN_VERSION_NAMES = /[<>:"/\\|?*\p{Cc}]/u;
 
-/** Where a version lies in its map's folder: named at its root, automatic in `Auto/`. */
+/** Where a version lies in its map's `Versions/`: named at its root, automatic in `Auto/`. */
 type VersionFolder = 'manual' | 'auto';
 
 /** A version's file as the store reads it, without the folder it lies in. */
@@ -86,43 +83,47 @@ function parseName(value: unknown): { readonly folder: VersionFolder; readonly f
   return placed;
 }
 
-const mapFolderName = (mapId: string): string =>
-  isDeviceName(mapId) ? `${mapId}${DEVICE_FOLDER_MARK}` : mapId;
-
 type ReadFacts = MapZipVersion | null;
 
+/** Where the versions of a map lie: the queue they share with the map's folder, and that folder,
+ *  asked within the queue; null for a map with no folder. */
+export interface VersionPlaces {
+  serial<T>(run: () => Promise<T>): Promise<T>;
+  folderOf(mapId: string): Promise<string | null>;
+}
+
 /**
- * The versions of the author's maps as zip files under `root`, one folder per map id: named ones at
- * its root as `<title> <label>.zip`, automatic ones in `Auto/` as `<local time> <reason>.zip`. The
- * disk is the truth: a list reads the folders and each zip's meta document, cached by size and time.
+ * The versions of the author's maps as zip files in `Versions/` of each map's folder: named ones as
+ * `<title> <label>.zip`, automatic ones in `Versions/Auto/` as `<local time> <reason>.zip`. The disk
+ * is the truth: a list reads the folders and each zip's meta document, cached by size and time.
  * A file is written under a hidden name, flushed and renamed, never over another; its time is the
- * version's.
+ * version's. A map with no folder holds no version and takes none.
  * A removal goes through `trash`, the system's trash; one it refuses stays where it lay. Every call
- * shares one queue, and none follows a symbolic link.
+ * shares the queue of the maps' folders, and none follows a symbolic link.
  */
 export function createDesktopVersionStore(
-  root: string,
+  places: VersionPlaces,
   trash: (path: string) => Promise<void>,
   disk: MapDisk = nodeMapDisk,
 ) {
-  let pending: Promise<unknown> = Promise.resolve();
-  const serial = <T>(run: () => Promise<T>): Promise<T> => {
-    const result = pending.then(run);
-    pending = result.catch(() => undefined);
-    return result;
-  };
+  const { serial } = places;
   const known = new Map<
     string,
     { readonly size: number; readonly mtimeMs: number; readonly facts: ReadFacts }
   >();
-  const mapFolder = (mapId: string): string => join(root, mapFolderName(mapId));
-  const folderOf = (mapId: string, folder: VersionFolder): string =>
-    folder === 'manual' ? mapFolder(mapId) : join(mapFolder(mapId), AUTO_VERSIONS_FOLDER);
-  /** Whether the folders down to `folder` of `mapId` are there; a symbolic link among them refuses. */
-  const holds = async (mapId: string, folder: VersionFolder): Promise<boolean> =>
-    (await storageFolder(root)) &&
-    (await storageFolder(mapFolder(mapId))) &&
-    (folder === 'manual' || (await storageFolder(folderOf(mapId, folder))));
+  /** The folder `folder` of map `mapId`'s versions; null for a map with no folder. */
+  const folderOf = async (mapId: string, folder: VersionFolder): Promise<string | null> => {
+    const map = await places.folderOf(mapId);
+    if (map === null) return null;
+    const versions = join(map, VERSIONS_FOLDER);
+    return folder === 'manual' ? versions : join(versions, AUTO_VERSIONS_FOLDER);
+  };
+  /** The folder `folder` of `mapId`'s versions while it is there; a symbolic link on its way refuses. */
+  const held = async (mapId: string, folder: VersionFolder): Promise<string | null> => {
+    const path = await folderOf(mapId, folder);
+    if (path === null || !(await storageFolder(dirname(path)))) return null;
+    return (await storageFolder(path)) ? path : null;
+  };
   const factsOf = async (path: string, size: number, mtimeMs: number): Promise<ReadFacts> => {
     const cached = known.get(path);
     if (cached !== undefined && cached.size === size && cached.mtimeMs === mtimeMs) return cached.facts;
@@ -131,8 +132,8 @@ export function createDesktopVersionStore(
     return facts;
   };
   const listFolder = async (mapId: string, folder: VersionFolder): Promise<MapVersionEntry[]> => {
-    if (!(await holds(mapId, folder))) return [];
-    const path = folderOf(mapId, folder);
+    const path = await held(mapId, folder);
+    if (path === null) return [];
     const listed: MapVersionEntry[] = [];
     for (const file of await readdir(path)) {
       if (!isVersionFile(file)) continue;
@@ -177,11 +178,11 @@ export function createDesktopVersionStore(
           kind.kind === 'manual'
             ? manualVersionName(title, described.label, described.revision)
             : autoVersionName(new Date(madeAt), kind.reason);
-        const path = folderOf(mapId, folder);
+        const path = await folderOf(mapId, folder);
+        if (path === null) throw new Error('No folder holds the map');
         let staged: string | undefined;
         try {
-          for (const each of [root, mapFolder(mapId), path])
-            if (!(await storageFolder(each))) await disk.mkdir(each);
+          for (const each of [dirname(path), path]) if (!(await storageFolder(each))) await disk.mkdir(each);
           const file = freeVersionName(
             wanted.split(VERSION_NAME_SEPARATOR).at(-1) ?? wanted,
             await readdir(path),
@@ -208,8 +209,9 @@ export function createDesktopVersionStore(
       const mapId = parseMapId(rawId);
       const { folder, file } = parseName(rawName);
       return serial(async () => {
-        if (!(await holds(mapId, folder))) return null;
-        const path = join(folderOf(mapId, folder), file);
+        const versions = await held(mapId, folder);
+        if (versions === null) return null;
+        const path = join(versions, file);
         const entry = await presentEntry(path);
         if (entry === null) return null;
         if (!entry.isFile() || entry.size > MAX_MAP_ZIP_BYTES) throw new Error('Not a version file');
@@ -220,8 +222,9 @@ export function createDesktopVersionStore(
       const mapId = parseMapId(rawId);
       const { folder, file } = parseName(rawName);
       return serial(async () => {
-        if (!(await holds(mapId, folder))) return 'removed';
-        const path = join(folderOf(mapId, folder), file);
+        const versions = await held(mapId, folder);
+        if (versions === null) return 'removed';
+        const path = join(versions, file);
         const entry = await presentEntry(path);
         if (entry === null) return 'removed';
         if (!entry.isFile()) throw new Error('Not a version file');
@@ -234,18 +237,6 @@ export function createDesktopVersionStore(
         return 'removed';
       });
     },
-    /** Moves the versions of maps that left the installed store into the trash; a folder the trash
-     *  refuses stays. Called by the shell alone, after the store published the change. */
-    removeMapVersions: (mapIds: readonly string[]): Promise<void> =>
-      serial(async () => {
-        for (const mapId of mapIds) {
-          const path = mapFolder(mapId);
-          if (!MapId.safeParse(mapId).success || !(await storageFolder(root)) || !(await storageFolder(path)))
-            continue;
-          await trash(path).catch(() => undefined);
-          for (const file of known.keys()) if (file.startsWith(`${path}${sep}`)) known.delete(file);
-        }
-      }),
   };
 }
 

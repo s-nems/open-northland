@@ -20,6 +20,7 @@ import {
   DROP_LOCAL_MAP_CHANNEL,
   LIST_MAP_VERSIONS_CHANNEL,
   LIST_MAPS_CHANNEL,
+  MAP_CLOSED_CHANNEL,
   MAPS_PORT_CHANNEL,
   PICK_LOCAL_MAP_CHANNEL,
   PUT_MAP_VERSION_CHANNEL,
@@ -29,16 +30,14 @@ import {
   READ_MAP_VERSION_CHANNEL,
   REMOVE_MAP_VERSION_CHANNEL,
   SAVE_MAP_FILE_CHANNEL,
+  SHOW_MAPS_FOLDER_CHANNEL,
   SHOW_UNREADABLE_MAPS_CHANNEL,
   UNREADABLE_MAPS_CHANNEL,
 } from '../maps/channels.js';
-import { nodeMapDisk } from '../maps/disk.js';
+import { createShellMapStores } from '../maps/combined.js';
 import { createLocalMapPicker } from '../maps/local-input.js';
-import { MANIFEST_VERSION } from '../maps/manifest.js';
 import { createMapFileSaver } from '../maps/map-file.js';
 import { serveMapPort } from '../maps/port.js';
-import { createDesktopMapStore } from '../maps/store.js';
-import { createDesktopVersionStore } from '../maps/versions.js';
 import { ORIGINAL_GAME_STATUS_CHANNEL, PICK_ORIGINAL_GAME_CHANNEL } from '../original-game/channels.js';
 import {
   folderPickProperties,
@@ -69,10 +68,8 @@ const STAY_BUTTON = 1;
 
 export interface WindowSetup {
   readonly statePath: string;
-  /** `installedMapsRoot` of the profile. */
-  readonly mapsRoot: string;
-  /** `mapVersionsRoot` of the profile. */
-  readonly versionsRoot: string;
+  /** Electron's `userData`, the profile the map stores keep their folders in. */
+  readonly userData: string;
   /** The first page, the game URL with any override the environment set. */
   readonly startUrl: string;
   readonly originalGame: OriginalGameRecord;
@@ -84,8 +81,7 @@ export interface WindowSetup {
 
 export function createWindow({
   statePath,
-  mapsRoot,
-  versionsRoot,
+  userData,
   startUrl,
   originalGame,
   faults,
@@ -204,8 +200,7 @@ export function createWindow({
     });
     return picking;
   });
-  const versions = createDesktopVersionStore(versionsRoot, (path) => shell.trashItem(path));
-  const maps = createDesktopMapStore(mapsRoot, nodeMapDisk, MANIFEST_VERSION, versions.removeMapVersions);
+  const { maps, versions, authors } = createShellMapStores(userData, (path) => shell.trashItem(path));
   const localPicker = createLocalMapPicker(async (kind) => {
     const selected = await dialog.showOpenDialog(win, {
       properties: kind === 'folder' ? ['openDirectory', 'dontAddToRecent'] : ['openFile', 'dontAddToRecent'],
@@ -285,6 +280,15 @@ export function createWindow({
     if (!fromGame(event)) throw new Error('Refused');
     const failure = await shell.openPath(maps.folder);
     if (failure !== '') throw new Error(failure);
+  });
+  ipcMain.handle(SHOW_MAPS_FOLDER_CHANNEL, async (event) => {
+    if (!fromGame(event)) throw new Error('Refused');
+    const failure = await shell.openPath(await authors.shownFolder());
+    if (failure !== '') throw new Error(failure);
+  });
+  ipcMain.handle(MAP_CLOSED_CHANNEL, (event, mapId: unknown) => {
+    if (!fromGame(event)) throw new Error('Refused');
+    return authors.renameAfterTitle(mapId);
   });
   ipcMain.on(MAPS_PORT_CHANNEL, (event) => {
     const [port] = event.ports;

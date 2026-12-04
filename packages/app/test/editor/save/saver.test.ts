@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { SubMapId } from '@open-northland/data';
@@ -22,10 +22,9 @@ import {
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createShellMapStores } from '../../../../desktop/src/maps/combined.js';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
 import { serveMapPort } from '../../../../desktop/src/maps/port.js';
-import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
-import { createDesktopVersionStore } from '../../../../desktop/src/maps/versions.js';
 import { CONTENT_NAMES, SUB_MAP, subMapDocuments } from '../../../../editor/test/fixtures/map.js';
 import { MapStorageFullError } from '../../../src/content/map-source/installed.js';
 import { desktopInstalledMapStorage } from '../../../src/content/map-source/storage.js';
@@ -869,7 +868,7 @@ describe('saving the open map into the desktop library', () => {
 
   /** The shell's store on channels, as a worker of the page reaches it. */
   function shell(disk: MapDisk = nodeMapDisk) {
-    const store = createDesktopMapStore(root, disk);
+    const stores = createShellMapStores(root, (path) => rm(path, { recursive: true }), disk);
     const ports: MessagePort[] = [];
     const connect = () => {
       const { port1, port2 } = new MessageChannel();
@@ -881,12 +880,7 @@ describe('saving the open map into the desktop library', () => {
           postMessage: (message) => port2.postMessage(message),
           start: () => port2.start(),
         },
-        {
-          maps: store,
-          versions: createDesktopVersionStore(join(root, 'versions'), (path) =>
-            rm(path, { recursive: true }),
-          ),
-        },
+        stores,
       );
       return desktopMapStoreOver(port1);
     };
@@ -953,6 +947,23 @@ describe('saving the open map into the desktop library', () => {
       expect(await other.save()).toMatchObject({ saved: true, mapId: COPY_ID });
       expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
       expect((await storedMap(desktop.storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
+    } finally {
+      desktop.close();
+    }
+  });
+  it("refuses to save over a document somebody changed by hand in the map's folder, and leaves it", async () => {
+    const desktop = shell();
+    try {
+      const model = copiedModel();
+      const saver = saverOf(model, false, () => directLink(desktop.open));
+      await saver.save();
+      const [folder] = await readdir(join(root, 'Maps'));
+      const meta = join(root, 'Maps', String(folder), `${COPY_ID}.meta.json`);
+      const edited = (await readFile(meta, 'utf8')).replace('"Dolina"', '"Dolina ręczna"');
+      await writeFile(meta, edited);
+      raise(model, 77);
+      expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
+      expect(await readFile(meta, 'utf8')).toBe(edited);
     } finally {
       desktop.close();
     }

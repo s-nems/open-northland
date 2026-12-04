@@ -27,9 +27,10 @@ export interface DesktopMapWrite {
   readonly files: readonly (readonly [string, Uint8Array])[];
   readonly keep?: { readonly revision: string; readonly suffixes: readonly string[] };
 }
-/** A full disk, and a stored map that left the revision a write keeps files from, are answers rather
- *  than rejections, whose message alone would reach the page. */
-export type DesktopMapCommit = 'committed' | 'full' | 'changed';
+/** A full disk, a stored map that left the revision a write keeps files from, and an author's map the
+ *  system's trash refused, are answers rather than rejections, whose message alone would reach the
+ *  page. */
+export type DesktopMapCommit = 'committed' | 'full' | 'changed' | 'notTrashed';
 
 /** The shell's versions of the author's maps: zips on disk by map id, never a path to the page. The
  *  shell checks every argument; a full disk is an answer, any other failure a rejection. */
@@ -82,6 +83,10 @@ export interface DesktopMaps extends DesktopMapStore {
   unreadableCopies(): Promise<number>;
   /** Opens the shell's folder that holds them in the system's file manager. */
   showUnreadableCopies(): Promise<void>;
+  /** Opens the folder of the author's maps in the system's file manager. */
+  showFolder(): Promise<void>;
+  /** Tells the shell the editor closed author's map `mapId`, whose folder then takes its title. */
+  closed(mapId: string): Promise<void>;
 }
 
 export function desktopMaps(): DesktopMaps | null {

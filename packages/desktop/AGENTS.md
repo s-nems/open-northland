@@ -12,8 +12,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   Its preload exposes only `window.desktop.fullscreen` (read, set, subscribe),
   `window.desktop.cursorConfine` (set the mode; present only where the shell holds the cursor),
   `window.desktop.originalGame` (status, pick a folder), `window.desktop.maps` (local picks, records,
-  snapshots, commits, a map's file, the folders kept unread, a map's versions; never a path to the
-  page) and
+  snapshots, commits, a map's file, the folders kept unread, a map's versions, showing the maps
+  folder, an author's map closed; never a path to the page) and
   `window.desktop.faults` (pending faults, clear by id, build versions and machine facts, how the
   previous run ended), which the app feature-detects. A page's worker writes maps over the
   `MessagePort` the preload forwards (`src/maps/port.ts`). Keep that bridge narrow, validate every
@@ -32,7 +32,9 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
 - Serve the app and generated content through `app://` as read-only static files. Installed maps use
   the snapshot IPC: the app's map-source store serves their logical `/maps/` URLs from those bytes.
 - The shell owns installed records and immutable file generations in the profile's `installed-maps/`
-  (`src/maps/store.ts`); the app owns the record schema. There is no aggregate storage budget.
+  (`src/maps/store.ts`) for downloaded and converted maps; the app owns the record schema. There is no
+  aggregate storage budget. `src/maps/combined.ts` is the one store the page sees: a write of an
+  author's map (`source: 'editor'`) goes to the maps folder, any other to `installed-maps/`.
   - The shell validates IPC shapes, paths, revisions and per-request sizes. Native picks enforce the
     shared import limits before reading and refuse symlinks.
   - One atomic manifest replacement publishes a pack, after its files and folders are flushed. Tests
@@ -46,13 +48,36 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   - An older manifest's generations stay until this build's first commit; without a manifest every
     generation is kept unread, so a first commit publishes a manifest before it stages anything.
   - Original input paths are metadata; retained bytes use numeric file slots in immutable generations.
-- `src/maps/versions.ts` keeps the versions of the author's maps as zip files in the profile's
-  `map-versions/<mapId>/` (`<title> <label>.zip`, `Auto/<local time> <reason>.zip`), outside the manifest.
-  The disk is the truth: a list reads the folders and each zip's meta document. A name is free or
-  takes ` (2)`; a write never replaces a file. A removed version, and the versions of a map a commit
-  removed, go to the system's trash (`shell.trashItem`); one the trash refuses stays where it lay.
-- The shell writes only window state, `original-game.json`, installed-map storage, map versions,
-  recorded faults and its run file in its profile; Electron's crash reporter keeps local minidumps. Saves
+- `src/maps/folders/` keeps the author's maps in the profile's `Maps/`, one folder per map named after
+  its title in the map's own language, its files loose and named as in the map's zip. These are the
+  player's own files: the shell never deletes one, and a folder it cannot read stays as it lies.
+  - The disk is the truth. At its first call the store lists `Maps/*/` and reads each folder's one
+    `<mapId>.meta.json`; a folder without one, a second folder of one map id or a link is skipped and
+    logged. `maps-folder.json` in the profile caches records, sizes, times and digests and may be
+    deleted: the store makes each record again from the folder, and the page lists it anew.
+  - A record keeps the page's revision while the folder holds the files that write left; otherwise its
+    revision is named by the digest of the files, so a write over a folder somebody changed answers
+    `changed`.
+  - A save stages each changed file under a hidden name, flushes it and the folder, writes the journal
+    `.saving.json`, renames, deletes the files the map no longer has and deletes the journal. A start or
+    a read finds a whole journal and finishes it, or without one deletes the staged files.
+  - A folder name is the title through the shared file-name rules, at most 60 UTF-16 units, ` (2)`
+    beside a name taken, case and Unicode forms folded. It is shortened so the longest file and
+    version path stays within Windows' 259 characters; a maps folder too deep for any name refuses the
+    map. A folder the game named takes the map's new title when the editor closes the map; one a
+    person renamed keeps its name, and a refused rename is tried at the next close.
+  - Removing a map sends its folder, versions and all, to the system's trash (`shell.trashItem`); a
+    refusal leaves it and answers `notTrashed`. The desktop shows no in-app bin.
+  - Not yet read: a zip or a hand-made folder put into `Maps/`, and the folder again after the first
+    call; `load` in `src/maps/folders/store.ts` is the seam of that scan.
+- `src/maps/versions.ts` keeps the versions of an author's map as zip files in its folder's
+  `Versions/` (`<title> <label>.zip`) and `Versions/Auto/` (`<local time> <reason>.zip`). It shares the
+  maps folder's queue; a map without a folder keeps no version. The disk is the truth: a list reads
+  the folders and each zip's meta document. A name is free or takes ` (2)`; a write never replaces a
+  file. A removed version goes to the system's trash; one the trash refuses stays where it lay. A
+  served map reads its loose files alone, never `Versions/`.
+- The shell writes only window state, `original-game.json`, installed-map storage, the maps folder and
+  its cache, recorded faults and its run file in its profile; Electron's crash reporter keeps local minidumps. Saves
   remain in the page's IndexedDB.
 - `src/faults/` records renderer crashes and hangs, GPU process deaths and main-process errors as one
   JSON file each in the profile's `faults/`, the newest 20 kept, home directory redacted, until the
@@ -72,8 +97,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
 - `src/paths.ts` owns where the trees are: the packaged app's `resources/app` and
   `resources/content` (the `extraResources` of `electron-builder.yml`), else the checkout's
   `packages/app/dist` and `content/` with `ON_CONTENT_DIR` honoured like Vite does, and the
-  profile's `installed-maps/` for installed maps, `map-versions/` for the author's versions and `faults/` for
-  recorded faults. Do not duplicate that choice elsewhere.
+  profile's `installed-maps/` for installed maps, `Maps/` and `maps-folder.json` for the author's maps
+  and `faults/` for recorded faults. Do not duplicate that choice elsewhere.
 - Keep `main.ts` and `window/create.ts` free of logic worth a unit test; routing, containment and
   path rules live in modules that import nothing from `electron` at run time. Only `main.ts`,
   `preload.ts`, `application-menu.ts`, `protocol/scheme.ts`, `window/create.ts` and `faults/watch.ts`
@@ -83,9 +108,11 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
 
 - `src/` root: the bundle entries `main.ts` and `preload.ts`, `paths.ts`, `gpu-info.ts`,
   `application-menu.ts`.
-- `src/maps/`: installed-map IPC channels, storage, its manifest across versions, disk writes, the
-  page worker's port, a map's file saved to disk, the versions of the author's maps, and native
-  local-map input.
+- `src/maps/`: map IPC channels, installed-map storage, its manifest across versions, the store the
+  page sees, disk writes, the page worker's port, a map's file saved to disk, the versions of the
+  author's maps, and native local-map input.
+- `src/maps/folders/`: the author's maps folder: folder names, the journaled save, reading a folder,
+  its records, the cache and the store.
 - `src/protocol/`: the `app://` scheme, its routing and static-file responses.
 - `src/window/`: the game window, its saved state, fullscreen control and leave prompt.
 - `src/cursor/`: holding the cursor inside the game window, its native calls and IPC channels.

@@ -12,9 +12,8 @@ import {
 } from '@open-northland/map-format';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createShellMapStores } from '../../../../desktop/src/maps/combined.js';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
-import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
-import { createDesktopVersionStore } from '../../../../desktop/src/maps/versions.js';
 import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../editor/test/fixtures/map.js';
 import { SHOWN_REFUSALS } from '../../../src/content/map/refusal-text.js';
 import {
@@ -525,7 +524,7 @@ async function authoredAcrossALayoutChange(storage: InstalledMapStorage): Promis
 
   // The player removes a record kept unread for good: it goes with its files, and nothing else does.
   const second = inOlderLayout({ ...userRecord('kept-2', 'kept-2', 'editor'), revision: revision(3) });
-  await storage.commit([], [{ record: second as never, files: new Map([['.json', text('kept')]]) }], {
+  await storage.commit([], [{ record: second as never, files: new Map([['.meta.json', text('kept')]]) }], {
     drop: [],
   });
   await expect(unlifted.removeKept('cn-x')).rejects.toBeInstanceOf(InstalledMapChangedError);
@@ -801,15 +800,20 @@ describe('a one-document update over the web storage', () => {
 
 describe('an installed map store over the desktop shell', () => {
   /** The page's bridge to a shell store rooted in `root`, writing through `disk`. */
-  const bridge = (root: string, disk: MapDisk = nodeMapDisk): DesktopMaps => ({
-    ...createDesktopMapStore(root, disk),
-    ...createDesktopVersionStore(join(root, 'versions'), (path) => rm(path, { recursive: true })),
-    pick: async () => ({ kind: 'cancelled' }),
-    drop: async () => ({ kind: 'cancelled' }),
-    cancelPick: async () => {},
-    saveFile: async () => ({ kind: 'cancelled' }),
-    showUnreadableCopies: async () => {},
-  });
+  const bridge = (root: string, disk: MapDisk = nodeMapDisk): DesktopMaps => {
+    const { maps, versions } = createShellMapStores(root, (path) => rm(path, { recursive: true }), disk);
+    return {
+      ...maps,
+      ...versions,
+      pick: async () => ({ kind: 'cancelled' }),
+      drop: async () => ({ kind: 'cancelled' }),
+      cancelPick: async () => {},
+      saveFile: async () => ({ kind: 'cancelled' }),
+      showUnreadableCopies: async () => {},
+      showFolder: async () => {},
+      closed: async () => {},
+    };
+  };
   const fullDisk: MapDisk = {
     ...nodeMapDisk,
     create: async () => {
@@ -821,6 +825,44 @@ describe('an installed map store over the desktop shell', () => {
     const root = await mkdtemp(join(tmpdir(), 'on-app-desktop-layout-'));
     try {
       await authoredAcrossALayoutChange(desktopInstalledMapStorage(bridge(root)));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("lists an author's map again from its folder once the shell's cache is gone", async () => {
+    const root = await mkdtemp(join(tmpdir(), 'on-app-desktop-cache-'));
+    try {
+      const authored = authoredMap();
+      const { editor } = authored.record;
+      if (editor === undefined) throw new Error('the fixture is no author map');
+      await createInstalledMapStore(desktopInstalledMapStorage(bridge(root)), { budget: null }).install(
+        MAP_ID,
+        [authored],
+      );
+      await rm(join(root, 'maps-folder.json'));
+      const { fingerprint, irVersion, languages, index } = authored.record;
+      const relist = {
+        running: { build: editor.check.build, irVersion },
+        rebuilt: async () => ({ fingerprint, irVersion, languages, index, check: editor.check }),
+      };
+      const store = createInstalledMapStore(desktopInstalledMapStorage(bridge(root)), {
+        budget: null,
+        relist,
+      });
+      // The record made from the folder lists at once, the caches of its documents made behind it.
+      expect(await store.list()).toMatchObject([{ mapId: MAP_ID, source: 'editor' }]);
+      await vi.waitFor(async () =>
+        expect(await store.list()).toMatchObject([{ mapId: MAP_ID, source: 'editor', fingerprint, index }]),
+      );
+      const [listed] = await store.list();
+      const opened = await loadMapDocuments(
+        MAP_ID,
+        CONTENT_NAMES,
+        store.fetchFor(listed as InstalledMapRecord),
+        true,
+      );
+      expect(opened.map?.subMaps.size).toBe(1);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

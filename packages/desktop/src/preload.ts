@@ -14,6 +14,7 @@ import {
   DROP_LOCAL_MAP_CHANNEL,
   LIST_MAP_VERSIONS_CHANNEL,
   LIST_MAPS_CHANNEL,
+  MAP_CLOSED_CHANNEL,
   MAPS_PORT_CHANNEL,
   MAPS_PORT_MESSAGE,
   PICK_LOCAL_MAP_CHANNEL,
@@ -24,6 +25,7 @@ import {
   READ_MAP_VERSION_CHANNEL,
   REMOVE_MAP_VERSION_CHANNEL,
   SAVE_MAP_FILE_CHANNEL,
+  SHOW_MAPS_FOLDER_CHANNEL,
   SHOW_UNREADABLE_MAPS_CHANNEL,
   UNREADABLE_MAPS_CHANNEL,
 } from './maps/channels.js';
@@ -99,6 +101,12 @@ contextBridge.exposeInMainWorld('desktop', {
     unreadableCopies: (): Promise<number> => ipcRenderer.invoke(UNREADABLE_MAPS_CHANNEL),
     showUnreadableCopies: async (): Promise<void> => {
       await ipcRenderer.invoke(SHOW_UNREADABLE_MAPS_CHANNEL);
+    },
+    showFolder: async (): Promise<void> => {
+      await ipcRenderer.invoke(SHOW_MAPS_FOLDER_CHANNEL);
+    },
+    closed: async (mapId: unknown): Promise<void> => {
+      await ipcRenderer.invoke(MAP_CLOSED_CHANNEL, mapId);
     },
   },
   faults: {

@@ -17,6 +17,10 @@ export const DROP_LOCAL_MAP_CHANNEL = 'maps:drop';
  *  the system's file manager; the page names no path. */
 export const UNREADABLE_MAPS_CHANNEL = 'maps:unreadable';
 export const SHOW_UNREADABLE_MAPS_CHANNEL = 'maps:show-unreadable';
+/** Shows the author's maps folder in the system's file manager; the page names no path. */
+export const SHOW_MAPS_FOLDER_CHANNEL = 'maps:show-folder';
+/** Tells the shell the editor closed an author's map, whose folder may then take the map's title. */
+export const MAP_CLOSED_CHANNEL = 'maps:closed';
 /** Asks where to save a map's file and writes it there. */
 export const SAVE_MAP_FILE_CHANNEL = 'maps:save-file';
 

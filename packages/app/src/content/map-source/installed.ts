@@ -464,6 +464,14 @@ export class MigrationNotKeptError extends Error {
   }
 }
 
+/** A removal of an author's map the system's trash refused on the desktop: the map stays where it lay. */
+export class MapNotTrashedError extends Error {
+  constructor() {
+    super('The system trash refused the map');
+    this.name = 'MapNotTrashedError';
+  }
+}
+
 /** The one error a full store reaches the page as, on every platform: the web budget, the browser's
  *  quota or a full disk under the desktop store. */
 export class MapStorageFullError extends Error {

@@ -1,8 +1,8 @@
-import type { createDesktopMapStore } from './store.js';
+import type { DesktopMapStore } from './combined.js';
 import type { DesktopVersionStore } from './versions.js';
 
 interface Stores {
-  readonly maps: ReturnType<typeof createDesktopMapStore>;
+  readonly maps: DesktopMapStore;
   readonly versions: DesktopVersionStore;
 }
 

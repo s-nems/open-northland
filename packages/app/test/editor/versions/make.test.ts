@@ -6,9 +6,8 @@ import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/map-form
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createShellMapStores } from '../../../../desktop/src/maps/combined.js';
 import { serveMapPort } from '../../../../desktop/src/maps/port.js';
-import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
-import { createDesktopVersionStore } from '../../../../desktop/src/maps/versions.js';
 import { MAP_ID, storedFiles } from '../../../../editor/test/fixtures/map.js';
 import { STORED_STAMP } from '../../../../editor/test/support/save-stamps.js';
 import { diag } from '../../../src/diag/log.js';
@@ -126,6 +125,14 @@ describe('making a version of a map', () => {
 
     it("does the same through the shell's port, as a worker reaches it", async () => {
       const { port1, port2 } = new MessageChannel();
+      const stores = createShellMapStores(root, (path) => rm(path, { recursive: true }));
+      // A version lies in its map's folder, which the map's first save makes.
+      const files = [...servedFiles()];
+      const record = { mapId: MAP_ID, source: 'editor', revision: crypto.randomUUID() };
+      await stores.maps.commit(
+        [],
+        [{ record: { ...record, suffixes: files.map(([suffix]) => suffix) }, files }],
+      );
       serveMapPort(
         {
           on: (_event, listener) =>
@@ -133,12 +140,7 @@ describe('making a version of a map', () => {
           postMessage: (message) => port2.postMessage(message),
           start: () => port2.start(),
         },
-        {
-          maps: createDesktopMapStore(join(root, 'maps')),
-          versions: createDesktopVersionStore(join(root, 'versions'), (path) =>
-            rm(path, { recursive: true }),
-          ),
-        },
+        stores,
       );
       try {
         await roundTrip(desktopMapVersionStore(desktopMapStoreOver(port1)));

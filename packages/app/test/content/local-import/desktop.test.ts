@@ -3,8 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zipSync } from 'fflate';
 import { expect, it } from 'vitest';
-import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
-import { createDesktopVersionStore } from '../../../../desktop/src/maps/versions.js';
+import { createShellMapStores } from '../../../../desktop/src/maps/combined.js';
 import { CONVERSION_VIEW, plaintextMap } from '../../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../../map-import/test/support/opus.js';
 import { prepareLocalImport } from '../../../src/content/local-import/convert.js';
@@ -19,15 +18,17 @@ import type { DesktopMaps } from '../../../src/view/platform/desktop-bridge.js';
 it('round-trips the web source contract through desktop storage and rebuilds with stable map ids', async () => {
   const root = await mkdtemp(join(tmpdir(), 'on-desktop-adapter-'));
   try {
-    const shell = createDesktopMapStore(root);
+    const { maps, versions } = createShellMapStores(root, (path) => rm(path, { recursive: true }));
     const bridge: DesktopMaps = {
-      ...shell,
-      ...createDesktopVersionStore(join(root, 'versions'), (path) => rm(path, { recursive: true })),
+      ...maps,
+      ...versions,
       pick: async () => ({ kind: 'cancelled' }),
       drop: async () => ({ kind: 'cancelled' }),
       cancelPick: async () => {},
       saveFile: async () => ({ kind: 'cancelled' }),
       showUnreadableCopies: async () => {},
+      showFolder: async () => {},
+      closed: async () => {},
     };
     const store = createInstalledMapStore(desktopInstalledMapStorage(bridge), { budget: null });
     const files = Object.fromEntries(
@@ -61,7 +62,7 @@ it('round-trips the web source contract through desktop storage and rebuilds wit
     };
     expect(await localInputToDesktop(localInputFromDesktop(folder))).toEqual(folder);
     await store.remove(prepared.source.record.entryId);
-    expect(await shell.list()).toEqual([]);
+    expect(await maps.list()).toEqual([]);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

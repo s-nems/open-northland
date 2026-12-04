@@ -1,0 +1,228 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { type MapDisk, nodeMapDisk } from '../../../src/maps/disk.js';
+import { createAuthorMapStore, MapsFolderTooDeep } from '../../../src/maps/folders/store.js';
+import { encode } from '../support.js';
+
+const LAKE = '0b5f3c1e-2d4a-4c6b-8e9f-1a2b3c4d5e6f';
+const HILL = '7c9d2e4f-1a3b-4c5d-9e8f-0a1b2c3d4e5f';
+const PICTURE = '.asset-0123456789abcdef.png';
+
+const meta = (mapId: string, title: string, revision = 1) =>
+  `${JSON.stringify(
+    {
+      header: { document: 'meta', format: MAP_FORMAT_VERSION, map: mapId },
+      language: 'pol',
+      title: { pol: title },
+      identity: { revision },
+    },
+    null,
+    2,
+  )}\n`;
+const terrain = (mapId: string) =>
+  `${JSON.stringify({ header: { document: 'terrain', format: MAP_FORMAT_VERSION, map: mapId }, width: 8, height: 6 })}\n`;
+
+/** A whole author's map as the page writes it: a new record and every file. */
+function wholeMap(mapId: string, title: string) {
+  const files = [
+    ['.meta.json', encode(meta(mapId, title))],
+    ['.terrain.json', encode(terrain(mapId))],
+    [PICTURE, encode('picture')],
+  ] as const;
+  const record = {
+    mapId,
+    entryId: mapId,
+    source: 'editor',
+    revision: randomUUID(),
+    suffixes: files.map(([suffix]) => suffix),
+  };
+  return { record, files };
+}
+
+/** A write over map `mapId` at `base` that changes its meta document alone. */
+function metaWrite(mapId: string, title: string, base: string, revision = 2) {
+  const record = {
+    mapId,
+    entryId: mapId,
+    source: 'editor',
+    revision: randomUUID(),
+    suffixes: ['.meta.json', '.terrain.json', PICTURE],
+  };
+  return {
+    record,
+    files: [['.meta.json', encode(meta(mapId, title, revision))]] as const,
+    keep: { revision: base, suffixes: ['.terrain.json', PICTURE] },
+  };
+}
+
+describe("the author's maps as folders", () => {
+  let profile: string;
+  let root: string;
+  let cache: string;
+  let trashed: string[];
+  let logged: string[];
+  const trash = async (path: string) => {
+    trashed.push(path);
+    await rm(path, { recursive: true });
+  };
+  const storeOf = (disk: MapDisk = nodeMapDisk, trashWith = trash) =>
+    createAuthorMapStore(root, cache, trashWith, disk, (message) => logged.push(message));
+  const revisionOf = async (store: ReturnType<typeof storeOf>, mapId: string) =>
+    (await store.list()).find((record) => record.mapId === mapId)?.revision;
+  beforeEach(async () => {
+    profile = await mkdtemp(join(tmpdir(), 'on-author-maps-'));
+    root = join(profile, 'Maps');
+    cache = join(profile, 'maps-folder.json');
+    trashed = [];
+    logged = [];
+  });
+  afterEach(() => rm(profile, { recursive: true, force: true }));
+
+  it('keeps a map as loose files named as in its zip, in a folder named after its title', async () => {
+    const store = storeOf();
+    const lake = wholeMap(LAKE, 'Wielka Kolonizacja');
+    expect(await store.commit([], [lake])).toBe('committed');
+    expect(await readdir(root)).toEqual(['Wielka Kolonizacja']);
+    expect((await readdir(join(root, 'Wielka Kolonizacja'))).sort()).toEqual([
+      `${LAKE}${PICTURE}`,
+      `${LAKE}.meta.json`,
+      `${LAKE}.terrain.json`,
+    ]);
+    expect(await readFile(join(root, 'Wielka Kolonizacja', `${LAKE}.meta.json`), 'utf8')).toBe(
+      meta(LAKE, 'Wielka Kolonizacja'),
+    );
+    expect(await store.list()).toEqual([lake.record]);
+
+    expect(await store.commit([], [metaWrite(LAKE, 'Wielka Kolonizacja', lake.record.revision)])).toBe(
+      'committed',
+    );
+    const read = await storeOf().readMap(LAKE);
+    expect(read.files.map(([suffix]) => suffix).sort()).toEqual([
+      '.asset-0123456789abcdef.png',
+      '.meta.json',
+      '.terrain.json',
+    ]);
+  });
+
+  it('numbers a second map of one title, and skips what is no folder of one map', async () => {
+    await mkdir(join(root, 'Notatki'), { recursive: true });
+    await writeFile(join(root, 'Notatki', 'plan.txt'), 'x');
+    await writeFile(join(root, 'Mapa od kolegi.zip'), 'zip');
+    const store = storeOf();
+    await store.commit([], [wholeMap(LAKE, 'Wyspa')]);
+    await store.commit([], [wholeMap(HILL, 'wyspa')]);
+    expect((await readdir(root)).sort()).toEqual(['Mapa od kolegi.zip', 'Notatki', 'Wyspa', 'wyspa (2)']);
+    // A copy of a folder holds a map id a folder before it holds: it is left as it lies.
+    await mkdir(join(root, 'Wyspa kopia'));
+    for (const name of await readdir(join(root, 'Wyspa')))
+      await writeFile(join(root, 'Wyspa kopia', name), await readFile(join(root, 'Wyspa', name)));
+    const started = storeOf();
+    expect((await started.list()).map((record) => record.mapId).sort()).toEqual([HILL, LAKE].sort());
+    expect(logged.some((line) => line.includes('Notatki'))).toBe(true);
+    expect(logged.some((line) => line.includes('Wyspa kopia'))).toBe(true);
+    expect(await readdir(join(root, 'Notatki'))).toEqual(['plan.txt']);
+  });
+
+  it('makes each record again from the disk once the cache is gone, and serves the same files', async () => {
+    const lake = wholeMap(LAKE, 'Jezioro');
+    await storeOf().commit([], [lake]);
+    await rm(cache);
+    const rebuilt = storeOf();
+    const [record] = await rebuilt.list();
+    expect(record).toMatchObject({
+      mapId: LAKE,
+      entryId: LAKE,
+      source: 'editor',
+      mapFormat: MAP_FORMAT_VERSION,
+      suffixes: [PICTURE, '.meta.json', '.terrain.json'].sort(),
+      editor: { width: 8, height: 6, copyOf: null, binnedAt: null },
+    });
+    expect(record?.revision).not.toBe(lake.record.revision);
+    const read = await rebuilt.readMap(LAKE);
+    expect(read.record).toEqual(record);
+    expect(new TextDecoder().decode(read.files.find(([suffix]) => suffix === '.meta.json')?.[1])).toBe(
+      meta(LAKE, 'Jezioro'),
+    );
+    // A record the page stores over the one made from the folder keeps its revision.
+    const relisted = { ...record, fingerprint: 'f'.repeat(64) };
+    const keep = { revision: String(record?.revision), suffixes: record?.suffixes };
+    expect(await rebuilt.commit([], [{ record: relisted, files: [], keep }])).toBe('committed');
+    expect(await storeOf().list()).toEqual([relisted]);
+  });
+
+  it('answers changed to a write over files somebody changed by hand, and leaves them', async () => {
+    const store = storeOf();
+    const lake = wholeMap(LAKE, 'Jezioro');
+    await store.commit([], [lake]);
+    const edited = meta(LAKE, 'Jezioro poprawione ręcznie');
+    await writeFile(join(root, 'Jezioro', `${LAKE}.meta.json`), edited);
+    expect(await store.commit([], [metaWrite(LAKE, 'Jezioro', lake.record.revision)])).toBe('changed');
+    expect(await readFile(join(root, 'Jezioro', `${LAKE}.meta.json`), 'utf8')).toBe(edited);
+    const moved = await revisionOf(store, LAKE);
+    expect(moved).not.toBe(lake.record.revision);
+    // The same files give the same revision at the next start.
+    expect(await revisionOf(storeOf(), LAKE)).toBe(moved);
+  });
+
+  it('refuses a maps folder too deep for any name, and shortens one that leaves less room', async () => {
+    root = join(profile, 'x'.repeat(200 - profile.length), 'Maps');
+    await expect(storeOf().commit([], [wholeMap(LAKE, 'Jezioro')])).rejects.toThrow(MapsFolderTooDeep);
+    await expect(readdir(root)).rejects.toThrow();
+    // 259 = root + 1 + name + 1 + the longest version path, 139 units.
+    root = join(profile, 'y'.repeat(100 - profile.length), 'Maps');
+    await storeOf().commit([], [wholeMap(LAKE, 'Bardzo długi tytuł mapy z wieloma słowami')]);
+    const [folder] = await readdir(root);
+    expect(root.length + 1 + String(folder).length + 1 + 139).toBeLessThanOrEqual(259);
+    expect(folder).toBe('Bardzo długi');
+  });
+
+  it('renames a folder the game named after the title at close, never one a person named', async () => {
+    let refuse = true;
+    const refusing: MapDisk = {
+      ...nodeMapDisk,
+      rename: (from, to) =>
+        refuse && !from.includes('.saving') && !from.endsWith('.part')
+          ? Promise.reject(new Error('busy'))
+          : nodeMapDisk.rename(from, to),
+    };
+    const store = storeOf(refusing);
+    const lake = wholeMap(LAKE, 'Jezioro');
+    await store.commit([], [lake]);
+    await store.commit([], [metaWrite(LAKE, 'Jezioro Bodeńskie', lake.record.revision)]);
+    await store.renameAfterTitle(LAKE);
+    expect(await readdir(root)).toEqual(['Jezioro']);
+    refuse = false;
+    await store.renameAfterTitle(LAKE);
+    expect(await readdir(root)).toEqual(['Jezioro Bodeńskie']);
+    expect((await store.readMap(LAKE)).record?.mapId).toBe(LAKE);
+
+    await store.commit([], [wholeMap(HILL, 'Wzgórze')]);
+    await rename(join(root, 'Wzgórze'), join(root, 'Moja kampania'));
+    await rm(cache);
+    const started = storeOf();
+    const hill = (await started.list()).find((record) => record.mapId === HILL);
+    await started.commit([], [metaWrite(HILL, 'Wzgórze 2', String(hill?.revision))]);
+    await started.renameAfterTitle(HILL);
+    expect((await readdir(root)).sort()).toEqual(['Jezioro Bodeńskie', 'Moja kampania']);
+  });
+
+  it('sends a removed map to the system trash with its versions, and keeps one the trash refuses', async () => {
+    const lake = wholeMap(LAKE, 'Jezioro');
+    const refused = storeOf(nodeMapDisk, () => Promise.reject(new Error('no trash here')));
+    await refused.commit([], [lake]);
+    await mkdir(join(root, 'Jezioro', 'Versions', 'Auto'), { recursive: true });
+    expect(await refused.commit([LAKE], [])).toBe('notTrashed');
+    expect(await readdir(root)).toEqual(['Jezioro']);
+    expect(await refused.list()).toEqual([lake.record]);
+
+    const store = storeOf();
+    expect(await store.commit([LAKE], [])).toBe('committed');
+    expect(trashed).toEqual([join(root, 'Jezioro')]);
+    expect(await readdir(root)).toEqual([]);
+    expect(await store.list()).toEqual([]);
+  });
+});

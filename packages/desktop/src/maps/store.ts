@@ -26,7 +26,7 @@ import {
 const PARTIAL_MANIFEST = `${MANIFEST}.partial`;
 /** Bounds one IPC request, not the total installed collection. */
 const MAX_COMMIT_BYTES = 512 * 1024 * 1024;
-const MAX_COMMIT_MAPS = 5000;
+export const MAX_COMMIT_MAPS = 5000;
 
 /** What a commit answers the page. A full disk, and a stored map that left the revision a write keeps
  *  files from, are answers, not failures: an IPC rejection reaches the page with its message alone. */
@@ -37,7 +37,7 @@ interface KeptFiles {
   readonly revision: string;
   readonly suffixes: readonly MapFileSuffix[];
 }
-interface MapWrite {
+export interface MapWrite {
   readonly mapId: string;
   readonly record: Record<string, unknown>;
   readonly files: readonly (readonly [MapFileSuffix, Uint8Array])[];
@@ -55,7 +55,8 @@ function keptFiles(raw: unknown): KeptFiles {
     throw new Error('Invalid kept map files');
   return { revision: value.revision, suffixes: value.suffixes.map(parseInstalledMapSuffix) };
 }
-function writes(raw: unknown, sourceBytes = 0): MapWrite[] {
+/** The map writes of one commit from the page, checked; `sourceBytes` counts toward its size cap. */
+export function parseMapWrites(raw: unknown, sourceBytes = 0): MapWrite[] {
   if (!Array.isArray(raw) || raw.length > MAX_COMMIT_MAPS) throw new Error('Invalid map batch');
   let total = sourceBytes;
   const ids = new Set<string>();
@@ -113,13 +114,11 @@ function keptPaths(
  * flushed before the manifest replaces the previous one. Reads and writes share a queue so cleanup
  * cannot remove a generation while a snapshot reads it. `version` is the manifest version the store
  * reads and writes; a test passes a later one to read this build's manifest as a later build does.
- * `released` hears the maps a published commit removed, so their versions follow them.
  */
 export function createDesktopMapStore(
   root: string,
   disk: MapDisk = nodeMapDisk,
   version: number = MANIFEST_VERSION,
-  released: (mapIds: readonly string[]) => Promise<void> = async () => undefined,
 ) {
   let pending: Promise<unknown> = Promise.resolve();
   // One shell owns this profile. Listing thumbnails must not reparse the whole manifest per image.
@@ -220,7 +219,7 @@ export function createDesktopMapStore(
       if (!Array.isArray(rawDrop) || rawDrop.length > MAX_COMMIT_MAPS)
         throw new Error('Invalid map removals');
       const drop = new Set(rawDrop.map(parseInstalledMapId));
-      const put = writes(
+      const put = parseMapWrites(
         rawPut,
         sourcePut === undefined
           ? 0
@@ -301,8 +300,6 @@ export function createDesktopMapStore(
         // keep, and a failed cleanup to the next one; neither reports a failed installation.
         await disk.flushFolder(root).catch(() => undefined);
         await clean(current).catch(() => undefined);
-        const gone = [...drop].filter((mapId) => !put.some((map) => map.mapId === mapId));
-        if (gone.length > 0) await released(gone).catch(() => undefined);
         return 'committed';
       });
     },

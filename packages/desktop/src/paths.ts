@@ -7,8 +7,10 @@ const CONTENT_RESOURCE_DIR = 'content';
 /** The folder under Electron's `userData` that holds downloaded and converted maps. Not `maps`: Windows
  *  and macOS take that for the `Maps` folder of the author's maps. */
 const INSTALLED_MAPS_DIR = 'installed-maps';
-/** The folder under Electron's `userData` that holds the versions of the author's maps. */
-const MAP_VERSIONS_DIR = 'map-versions';
+/** The folder under Electron's `userData` that holds the author's maps, one folder per map; and the
+ *  cache of what the shell read there, which it may lose. */
+const AUTHOR_MAPS_DIR = 'Maps';
+const AUTHOR_MAPS_CACHE = 'maps-folder.json';
 /** The folder under Electron's `userData` that holds the faults the shell recorded for the page. */
 const FAULTS_DIR = 'faults';
 
@@ -50,10 +52,15 @@ export function installedMapsRoot(userDataPath: string): string {
   return join(userDataPath, INSTALLED_MAPS_DIR);
 }
 
-/** Where the versions of the author's maps lie, outside the installed maps' manifest:
- *  `<userData>/map-versions/<mapId>/<label>.zip`, and `.../<mapId>/Auto/<time> <reason>.zip`. */
-export function mapVersionsRoot(userDataPath: string): string {
-  return join(userDataPath, MAP_VERSIONS_DIR);
+/** Where the author's maps lie as loose files, a folder per map named after its title:
+ *  `Maps/<title>/<mapId><suffix>`, its versions in `Maps/<title>/Versions/` and `.../Versions/Auto/`. */
+export function authorMapsRoot(userDataPath: string): string {
+  return join(userDataPath, AUTHOR_MAPS_DIR);
+}
+
+/** Where the shell caches what it read of the author's maps folder: records, sizes, times, digests. */
+export function authorMapsCache(userDataPath: string): string {
+  return join(userDataPath, AUTHOR_MAPS_CACHE);
 }
 
 /** Where recorded shell faults wait for the page: `<userData>/faults/<id>.json`. */

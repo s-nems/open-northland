@@ -7,6 +7,7 @@ import { localSourceRecord } from '../local-import/source.js';
 import {
   type InstallableMap,
   InstalledMapChangedError,
+  MapNotTrashedError,
   MapStorageFullError,
   storedRevision,
 } from './installed.js';
@@ -289,6 +290,7 @@ export function desktopInstalledMapStorage(maps: DesktopMapStore): InstalledMapS
       );
       if (outcome === 'full') throw new MapStorageFullError();
       if (outcome === 'changed') throw new InstalledMapChangedError();
+      if (outcome === 'notTrashed') throw new MapNotTrashedError();
     },
   };
 }

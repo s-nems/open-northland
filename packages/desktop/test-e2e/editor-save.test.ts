@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ElectronApplication, Page } from 'playwright';
 import { test } from 'vitest';
-import { installedMapsRoot } from '../src/paths.js';
+import { authorMapsRoot, installedMapsRoot } from '../src/paths.js';
 import { launchShell, START_URL } from './launch.js';
 
 const MAP = 'magiczny_las';
@@ -100,15 +100,15 @@ test('saves a copy of a game map through the shell and opens it again after a re
     assert.equal(second?.mapId, mapId);
     assert.notEqual(second?.revision, first?.revision);
     assert.deepEqual([...(second?.suffixes ?? [])].sort(), [...(first?.suffixes ?? [])].sort());
-    const root = installedMapsRoot(profile);
-    const manifest = JSON.parse(await readFile(join(root, 'installed.json'), 'utf8')) as {
-      maps: { mapId: string; folder: string }[];
-    };
+    // The author's map lies as loose files in one folder of the maps folder, none in installed-maps.
+    const [folder, ...folders] = await readdir(authorMapsRoot(profile));
+    assert.deepEqual(folders, []);
+    const files = await readdir(join(authorMapsRoot(profile), String(folder)));
     assert.deepEqual(
-      manifest.maps.map((map) => map.mapId),
-      [mapId],
+      files.filter((name) => name.startsWith(mapId)).sort(),
+      [...(second?.suffixes ?? [])].map((suffix) => `${mapId}${suffix}`).sort(),
     );
-    assert.deepEqual(await readdir(join(root, 'files')), [manifest.maps[0]?.folder]);
+    assert.deepEqual(await readdir(join(installedMapsRoot(profile), 'files')).catch(() => []), []);
     assert.deepEqual(errors, []);
   } finally {
     await desktop?.close();
