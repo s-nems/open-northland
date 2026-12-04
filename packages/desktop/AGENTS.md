@@ -31,7 +31,7 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   `ON_DESKTOP_CURSOR_CONFINE=1`, so a test window never takes the cursor of whoever shares the machine.
 - Serve the app and generated content through `app://` as read-only static files. Installed maps use
   the snapshot IPC: the app's map-source store serves their logical `/maps/` URLs from those bytes.
-- The shell owns installed records and immutable file generations in the profile's `maps/`
+- The shell owns installed records and immutable file generations in the profile's `installed-maps/`
   (`src/maps/store.ts`); the app owns the record schema. There is no aggregate storage budget.
   - The shell validates IPC shapes, paths, revisions and per-request sizes. Native picks enforce the
     shared import limits before reading and refuse symlinks.
@@ -72,7 +72,7 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
 - `src/paths.ts` owns where the trees are: the packaged app's `resources/app` and
   `resources/content` (the `extraResources` of `electron-builder.yml`), else the checkout's
   `packages/app/dist` and `content/` with `ON_CONTENT_DIR` honoured like Vite does, and the
-  profile's `maps/` for installed maps, `map-versions/` for the author's versions and `faults/` for
+  profile's `installed-maps/` for installed maps, `map-versions/` for the author's versions and `faults/` for
   recorded faults. Do not duplicate that choice elsewhere.
 - Keep `main.ts` and `window/create.ts` free of logic worth a unit test; routing, containment and
   path rules live in modules that import nothing from `electron` at run time. Only `main.ts`,

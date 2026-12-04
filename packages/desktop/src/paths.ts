@@ -4,8 +4,9 @@ import { join, resolve } from 'node:path';
 const APP_RESOURCE_DIR = 'app';
 const CONTENT_RESOURCE_DIR = 'content';
 
-/** The folder under Electron's `userData` that holds the maps a player installed from the catalogue. */
-const INSTALLED_MAPS_DIR = 'maps';
+/** The folder under Electron's `userData` that holds downloaded and converted maps. Not `maps`: Windows
+ *  and macOS take that for the `Maps` folder of the author's maps. */
+const INSTALLED_MAPS_DIR = 'installed-maps';
 /** The folder under Electron's `userData` that holds the versions of the author's maps. */
 const MAP_VERSIONS_DIR = 'map-versions';
 /** The folder under Electron's `userData` that holds the faults the shell recorded for the page. */
@@ -43,8 +44,8 @@ export function resolveShellRoots(inputs: ShellRootInputs): ShellRoots {
   };
 }
 
-/** Where installed catalogue maps live: `<userData>/maps/<mapId>/<mapId><suffix>`, written by the shell
- *  and served under `/maps/` after the app and content roots. */
+/** Where downloaded and converted maps live: the manifest `installed.json` and one immutable folder of
+ *  files per write, `files/<uuid>/<mapId><suffix>`, which the page serves under `/maps/`. */
 export function installedMapsRoot(userDataPath: string): string {
   return join(userDataPath, INSTALLED_MAPS_DIR);
 }
