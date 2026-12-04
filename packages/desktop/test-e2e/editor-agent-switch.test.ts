@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFile, rm } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import { join } from 'node:path';
 import type { ElectronApplication, Page } from 'playwright';
 import { test } from 'vitest';
 import { EDITOR_AGENT_SETTINGS_FILE, EDITOR_AGENT_SETTINGS_VERSION } from '../src/editor-agent/settings.js';
 import { DEFAULT_AGENT_PORT, EDITOR_AGENT_PORT_ENV } from '../src/editor-agent/switch.js';
 import { ORIGINAL_GAME_CHECK_ENV } from '../src/original-game/detect.js';
-import { launchShell, MENU, openProfile, unexpectedConsoleError } from './launch.js';
+import { freePort, launchShell, MENU, openProfile, unexpectedConsoleError } from './launch.js';
 
 const MAP = 'magiczny_las';
 const OPEN_TIMEOUT_MS = 120_000;
@@ -20,18 +19,6 @@ const MENU_ITEM = '[data-nav-id="newGame"]';
 const EDITOR_MENU = '.editor-top__menu';
 const LEAVE = '.on-system-menu__quit';
 const POLL_MS = 100;
-
-/** A port nothing listens on now, which the run names as the server's first port. */
-const freePort = (): Promise<number> =>
-  new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const address = probe.address();
-      const port = typeof address === 'object' && address !== null ? address.port : 0;
-      probe.close(() => resolve(port));
-    });
-  });
 
 /** The tools the server lists, or null when nothing answers at `port`. */
 async function listedTools(port: number): Promise<readonly string[] | null> {

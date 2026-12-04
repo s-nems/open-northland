@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { strFromU8, unzipSync } from 'fflate';
@@ -11,7 +10,7 @@ import { CLAUDE_BUNDLE_NAME } from '../src/editor-agent/claude-desktop/bundle.js
 import { EDITOR_AGENT_PROFILE_ENV } from '../src/editor-agent/claude-desktop/proxy.js';
 import { EDITOR_AGENT_SETTINGS_FILE, EDITOR_AGENT_SETTINGS_VERSION } from '../src/editor-agent/settings.js';
 import { ORIGINAL_GAME_CHECK_ENV } from '../src/original-game/detect.js';
-import { launchShell, MENU, openProfile, unexpectedConsoleError } from './launch.js';
+import { freePort, launchShell, MENU, openProfile, unexpectedConsoleError } from './launch.js';
 
 const MAP = 'magiczny_las';
 const OPEN_TIMEOUT_MS = 120_000;
@@ -20,18 +19,6 @@ const TEST_TIMEOUT_MS = 300_000;
 const LEGACY = '2025-11-25';
 const BUTTON = '.editor-top__agent';
 const SAVE = '.editor-agent__save';
-
-/** A port nothing listens on now, which the profile names as the server's. */
-const freePort = (): Promise<number> =>
-  new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const address = probe.address();
-      const port = typeof address === 'object' && address !== null ? address.port : 0;
-      probe.close(() => resolve(port));
-    });
-  });
 
 type Json = Record<string, unknown>;
 

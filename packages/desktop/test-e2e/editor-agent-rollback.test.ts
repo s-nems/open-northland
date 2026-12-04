@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { mkdir, rm } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import { join } from 'node:path';
 import type { ElectronApplication, Page } from 'playwright';
 import { test } from 'vitest';
 import { EDITOR_AGENT_PORT_ENV } from '../src/editor-agent/switch.js';
 import { ORIGINAL_GAME_CHECK_ENV } from '../src/original-game/detect.js';
-import { launchShell, openProfile, START_URL, unexpectedConsoleError } from './launch.js';
+import { freePort, launchShell, openProfile, portFree, START_URL, unexpectedConsoleError } from './launch.js';
 
 const MAP = 'magiczny_las';
 const OPEN_TIMEOUT_MS = 120_000;
@@ -21,24 +20,6 @@ const FIRST_NOTE = 'Add the first rule';
 const SECOND_NOTE = 'Add the second rule';
 /** `ON_E2E_SHOTS=<dir>` keeps pictures of the popover and the rollback's question there. */
 const SHOTS = process.env.ON_E2E_SHOTS;
-
-const freePort = (): Promise<number> =>
-  new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const address = probe.address();
-      const port = typeof address === 'object' && address !== null ? address.port : 0;
-      probe.close(() => resolve(port));
-    });
-  });
-
-const portFree = (port: number): Promise<boolean> =>
-  new Promise((resolve) => {
-    const probe = createServer();
-    probe.once('error', () => resolve(false));
-    probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
-  });
 
 /** A tool call as a command-line client sends it; its text and whether it is a refusal. */
 async function callTool(

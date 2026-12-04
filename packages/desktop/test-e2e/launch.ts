@@ -1,9 +1,11 @@
 import { mkdtemp, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron, type ConsoleMessage, type ElectronApplication } from 'playwright';
 import { CURSOR_CONFINE_ENV } from '../src/cursor/confine.js';
+import { LOOPBACK_ADDRESS } from '../src/editor-agent/http.js';
 import { API_URL_ENV, initialGameUrl, SITE_URL_ENV } from '../src/protocol/routing.js';
 import { WINDOW_STATE_FILE, WINDOW_STATE_VERSION } from '../src/window/state.js';
 
@@ -56,3 +58,23 @@ export function launchShell(
     timeout: 30_000,
   });
 }
+
+/** A loopback port nothing listens on now, for a run to name as the editor agent's. */
+export const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once('error', reject);
+    probe.listen(0, LOOPBACK_ADDRESS, () => {
+      const address = probe.address();
+      const port = typeof address === 'object' && address !== null ? address.port : 0;
+      probe.close(() => resolve(port));
+    });
+  });
+
+/** Whether nothing listens on the loopback `port`, as after a shell let its server's port go. */
+export const portFree = (port: number): Promise<boolean> =>
+  new Promise((resolve) => {
+    const probe = createServer();
+    probe.once('error', () => resolve(false));
+    probe.listen(port, LOOPBACK_ADDRESS, () => probe.close(() => resolve(true)));
+  });

@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { rm } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import type { ElectronApplication, Page } from 'playwright';
 import { test } from 'vitest';
 import { EDITOR_AGENT_ENV, EDITOR_AGENT_PORT_ENV } from '../src/editor-agent/switch.js';
 import { ORIGINAL_GAME_CHECK_ENV } from '../src/original-game/detect.js';
-import { launchShell, MENU, openProfile, unexpectedConsoleError } from './launch.js';
+import { launchShell, MENU, openProfile, portFree, unexpectedConsoleError } from './launch.js';
 
 const MAP = 'magiczny_las';
 const OPEN_TIMEOUT_MS = 120_000;
@@ -71,13 +70,6 @@ async function listedLines(page: Page): Promise<number> {
   assert.ok(size !== null, 'the rules list is drawn');
   return Number(size);
 }
-
-const portFree = (port: number): Promise<boolean> =>
-  new Promise((resolve) => {
-    const probe = createServer();
-    probe.once('error', () => resolve(false));
-    probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
-  });
 
 test('an agent reads and edits the map open in the editor over the shell server', {
   timeout: TEST_TIMEOUT_MS,
