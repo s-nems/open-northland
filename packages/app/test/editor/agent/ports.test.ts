@@ -99,7 +99,8 @@ describe('the agent ports in the editor English', () => {
         etag 6d4bb305a95b | new
       checks after the write: 1 new
       + rules.neverSwitchedOn r6: 1 rule is off at the start and no other rule switches it on: it never fires.
-      hint: where the player wants a new warning as it is, mark it intended: {"op":"patch","type":"check","id":"rules.neverSwitchedOn","value":{"intended":true}}"
+      fix for r6: add {"kind": "switchOnRule", "rule": "r6"} to a rule that runs, one line per rule, or patch the rule {"active": true}.
+      hint: where the player wants a new warning as it is, mark it intended: {"op":"patch","type":"check","id":"rules.neverSwitchedOn","value":{"intended":true,"subjects":["r6"]}}"
     `);
     const step = history.nextUndo;
     expect(step === null ? null : ports.words.text(step.name)).toBe('AI agent: Add the beach reward');

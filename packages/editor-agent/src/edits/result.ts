@@ -367,7 +367,7 @@ function deltaText(outcome: Outcome): string[] {
 /** `fix: ...`: what would clear a new warning, for the warnings whose cure an op states; by subject. */
 const FIX_HINTS: Readonly<Partial<Record<string, (ids: readonly string[]) => string>>> = {
   'rules.neverSwitchedOn': (ids) =>
-    `fix: ${listed(ids)} ${ids.length === 1 ? 'is' : 'are'} off and no rule switches ${ids.length === 1 ? 'it' : 'them'} on, so ${ids.length === 1 ? 'it never runs' : 'they never run'}: add {"kind": "switchOnRule", "rule": "${ids[0] ?? ''}"} to a rule that runs, or patch the rule {"active": true}.`,
+    `fix for ${listed(ids)}: add {"kind": "switchOnRule", "rule": "${ids[0] ?? ''}"} to a rule that runs, one line per rule, or patch the rule {"active": true}.`,
 };
 
 function fixHints(added: readonly Finding[]): string[] {

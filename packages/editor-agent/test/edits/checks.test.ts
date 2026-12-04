@@ -42,7 +42,7 @@ describe('apply_edits checks', () => {
     ]);
     expect(written.text.split('\n').slice(-3)).toEqual([
       `+ ${NEVER_ON} r6: check.problems.${NEVER_ON}`,
-      'fix: r6 is off and no rule switches it on, so it never runs: add {"kind": "switchOnRule", "rule": "r6"} to a rule that runs, or patch the rule {"active": true}.',
+      'fix for r6: add {"kind": "switchOnRule", "rule": "r6"} to a rule that runs, one line per rule, or patch the rule {"active": true}.',
       `hint: where the player wants a new warning as it is, mark it intended: ${JSON.stringify({ ...mark(true), value: { intended: true, subjects: ['r6'] } })}`,
     ]);
 
