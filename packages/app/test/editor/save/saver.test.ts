@@ -13,10 +13,12 @@ import {
   resizeFrame,
 } from '@open-northland/editor/model';
 import {
+  EDITOR_DOCUMENT_SUFFIX,
   type MapContentNames,
   type MapFileSuffix,
   type MetaDocument,
   mapStageRefusals,
+  subMapDocumentSuffix,
   validateMap,
 } from '@open-northland/map-format';
 import { readMapZip } from '@open-northland/map-import/map-zip';
@@ -26,15 +28,19 @@ import { createShellMapStores } from '../../../../desktop/src/maps/combined.js';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
 import { serveMapPort } from '../../../../desktop/src/maps/port.js';
 import { CONTENT_NAMES, SUB_MAP, subMapDocuments } from '../../../../editor/test/fixtures/map.js';
+import type { MapSource } from '../../../src/content/map-source/index.js';
+import * as sources from '../../../src/content/map-source/index.js';
 import { MapStorageFullError } from '../../../src/content/map-source/installed.js';
 import { desktopInstalledMapStorage } from '../../../src/content/map-source/storage.js';
 import { createInstalledMapStore, type InstalledMapStorage } from '../../../src/content/map-source/store.js';
 import type { ZipExport } from '../../../src/editor/map-file/refusal.js';
 import { copyTitle } from '../../../src/editor/save/copy-name.js';
+import { openMapForEditing } from '../../../src/editor/save/open.js';
 import type { SaveStore } from '../../../src/editor/save/serve.js';
 import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
 import { desktopMapVersionStore } from '../../../src/editor/versions/desktop.js';
 import { desktopMapStoreOver } from '../../../src/view/platform/desktop-bridge.js';
+import { libraryClientOver } from '../library/support.js';
 import {
   COPY_ID,
   copiedModel,
@@ -107,7 +113,10 @@ describe('saving the open map into the web library', () => {
     vi.stubGlobal('indexedDB', new IDBFactory());
     vi.stubGlobal('IDBKeyRange', IDBKeyRange);
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('stores a copy as an editor map of its own, then writes only the documents that changed', async () => {
     const { storage, commits, open } = watchedStorage();
@@ -676,6 +685,46 @@ describe('saving the open map into the web library', () => {
     await library.update(restored, new Map(), binned.revision);
     expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Wróciła' });
+  });
+
+  it('saves a map whose store revision moved without its documents, by the key its real open read', async () => {
+    const { storage, open } = watchedStorage();
+    await saverOf(copiedModel(), false, () => directLink(open)).save();
+    const library = createInstalledMapStore(storage, { budget: null });
+    const [record] = await library.list();
+    if (record === undefined) throw new Error('the copy is not stored');
+    expect(record.suffixes).toEqual(
+      expect.arrayContaining([subMapDocumentSuffix(SUB_MAP, 'terrain'), EDITOR_DOCUMENT_SUFFIX]),
+    );
+    const ref = {
+      entryId: record.entryId,
+      fingerprint: record.fingerprint,
+      irVersion: 0,
+      revision: record.revision,
+    };
+    vi.spyOn(sources, 'findMapSource').mockResolvedValue({
+      editor: true,
+      entry: {},
+      local: ref,
+    } as MapSource);
+    const worker = libraryClientOver(open);
+    const opened = await openMapForEditing(
+      COPY_ID,
+      CONTENT_NAMES,
+      () => null,
+      (id) => worker.load(id),
+    );
+    if (opened.model === null) throw new Error(opened.why);
+    expect(opened.model.subMaps.has(SUB_MAP)).toBe(true);
+    const saver = saverOf(opened.model, true, () => directLink(open), {
+      storeRevision: opened.storeRevision ?? null,
+      storeKey: opened.storeKey ?? null,
+    });
+    // A rename of its folder or a trip into the bin and back gives the record another revision only.
+    await library.update({ ...record, revision: storeRevision() }, new Map(), record.revision);
+    retitle(opened.model, 'Przeniesiona');
+    expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Przeniesiona' });
   });
 
   it('refuses a map somebody else wrote since it went into the bin and back', async () => {
