@@ -30,8 +30,6 @@ const START_RINGS: readonly LegendSign[] = ['startRing'];
 const PLACING_RINGS: readonly LegendSign[] = ['startRing', 'ghostRing', 'gapRing'];
 /** The layer the Gracze stage switches on, „Okolice startów”. */
 const STARTS_LAYER: ViewLayerId = 'starts';
-/** The layer that marks the map's chests on the minimap, „Skrzynie”. */
-const CHESTS_LAYER: ViewLayerId = 'chests';
 /** The layer of the game's signpost overlay, „Drogowskazy”. */
 const SIGNPOSTS_LAYER: ViewLayerId = 'signposts';
 
@@ -52,8 +50,6 @@ export interface MapLayersDeps
     Pick<ViewLayersDeps, 'amounts'> {
   /** The view bar's wheel toggle switched. */
   readonly onWheel: () => void;
-  /** „Skrzynie” switched on or off. */
-  readonly onChests: () => void;
 }
 
 /** The view's layers over the map, the view bar that switches them and the legend's rows of what the
@@ -63,8 +59,6 @@ export interface MapLayers {
   readonly bar: ViewBar;
   /** The tint of the cell whose vertex lies nearest a node. */
   tintAt(node: Tile): CellTint;
-  /** Whether „Skrzynie” is on, which marks the map's chests on the minimap. */
-  showsChests(): boolean;
   /** A change of the map: the layers and the legend follow the lanes of the scope shown. */
   lanesChanged(change: ModelChange): void;
   /** The map's objects changed in `box`: the layers hear once a task. */
@@ -127,7 +121,6 @@ export function createMapLayers(deps: MapLayersDeps): MapLayers {
     heights: () => layers.heights,
     onLayer: (layer, on) => {
       layers.set(layer, on);
-      if (layer === CHESTS_LAYER) deps.onChests();
       if (layer === SIGNPOSTS_LAYER) {
         deps.signposts.showAll(on);
         if (signpostHeld) showSignpostRows();
@@ -163,7 +156,6 @@ export function createMapLayers(deps: MapLayersDeps): MapLayers {
       const entry = shown.lanes.tints[at.row * shown.width + at.column] ?? NO_TINT;
       return { entry, colour: tintTable === null ? null : (tintTable[entry] ?? null) };
     },
-    showsChests: () => bar.isOn(CHESTS_LAYER),
     lanesChanged(change) {
       if (change.subMap !== deps.scope.subMap) return;
       if (change.kind === 'nodes' && change.lane === 'roughness') {

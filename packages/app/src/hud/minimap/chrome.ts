@@ -28,6 +28,7 @@ import {
   type MinimapScope,
 } from './filters.js';
 import type { MinimapFrame } from './frames.js';
+import { minimapIcon as icon, MINIMAP_FILTERS_ICON, MINIMAP_LAYER_ICONS } from './icons.js';
 import type { MinimapSize } from './model.js';
 import './chrome.css';
 
@@ -85,13 +86,11 @@ const tipWithKey = (text: string, key: string | null): string => (key === null ?
 const tipWithKeys = (text: string, keys: readonly string[]): string =>
   keys.length === 0 ? text : `${text} · ${keys.join(' / ')}`;
 
-const icon = (paths: string): string =>
-  `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">${paths}</svg>`;
 const ICONS = {
   minus: icon('<path d="M5 10h10"/>'),
   plus: icon('<path d="M5 10h10M10 5v10"/>'),
   reset: icon('<path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4"/><rect x="7" y="7" width="6" height="6"/>'),
-  filters: icon('<path d="M3 5h14M3 10h14M3 15h14"/><path d="M7 3v4M13 8v4M8 13v4"/>'),
+  filters: MINIMAP_FILTERS_ICON,
   // A pin headed by a round shield with its boss, over a ground ring: the ping's own mark.
   signal: icon(
     '<path d="M7.6 10.4 10 15.6l2.4-5.2" fill="currentColor" stroke-linejoin="round"/><circle cx="10" cy="6.6" r="4.6"/><circle cx="10" cy="6.6" r="1.3" fill="currentColor"/>' +
@@ -104,27 +103,6 @@ const ICONS = {
   ),
   colours: icon('<circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 0 0 14z" fill="currentColor"/>'),
 };
-const LAYER_ICONS: Readonly<Record<MinimapLayer, string>> = {
-  civilians: icon('<circle cx="10" cy="5" r="2.5"/><path d="M5 17v-4a5 5 0 0 1 10 0v4M8 17v-4m4 4v-4"/>'),
-  soldiers: icon('<path d="M10 2 4 4.5V9c0 4 2.6 6.6 6 9 3.4-2.4 6-5 6-9V4.5z"/><path d="M10 6v8M7 9h6"/>'),
-  heroes: icon('<path d="M3 15h14M4 15 3 6l4 3 3-5 3 5 4-3-1 9"/>'),
-  buildings: icon('<path d="m2 9 8-6 8 6M5 8v9h10V8M8 17v-5h4v5"/>'),
-  vehicles: icon('<path d="M2 13h16l-3 4H5zM10 3v10"/><path d="M10 4l5 7h-5"/>'),
-  animals: icon(
-    '<circle cx="10" cy="13" r="3"/><circle cx="4.5" cy="8.5" r="1.5"/><circle cx="8" cy="5" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="15.5" cy="8.5" r="1.5"/>',
-  ),
-  roads: icon('<path d="M7 2 4 18M13 2l3 16M10 3v2m0 4v2m0 4v2"/>'),
-  signposts: icon('<path d="M6 18V2M6 3h9l-2 3 2 3H6"/>'),
-  // A chest with a rounded lid and its lock on the seam.
-  chests: icon(
-    '<path d="M3 9h14v8H3zM3 9V7.5A3.5 3.5 0 0 1 6.5 4h7A3.5 3.5 0 0 1 17 7.5V9"/><rect x="8.5" y="7.5" width="3" height="3.5" fill="currentColor"/>',
-  ),
-  // A small square in a dashed halo.
-  selection: icon(
-    '<rect x="8" y="8" width="4" height="4" fill="currentColor"/><circle cx="10" cy="10" r="6.5" stroke-dasharray="3 2"/>',
-  ),
-};
-
 interface RadioChoices<T extends string> {
   readonly group: HTMLElement;
   /** Check `chosen` and make it the group's one tab stop. */
@@ -302,7 +280,7 @@ export function createMinimapChrome(
     input.addEventListener('change', () => callbacks.onLayer(layer));
     const text = element('span', 'on-minimap-chrome__filter-text');
     text.textContent = copy.layers[layer];
-    const symbol = element('span', 'on-minimap-chrome__filter-symbol', LAYER_ICONS[layer]);
+    const symbol = element('span', 'on-minimap-chrome__filter-symbol', MINIMAP_LAYER_ICONS[layer]);
     symbol.setAttribute('aria-hidden', 'true');
     row.append(symbol, text, input);
     setTip(row, copy.layerTips[layer]);

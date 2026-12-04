@@ -69,6 +69,22 @@ describe('a popover', () => {
     expect([popover.body.style.left, popover.body.style.maxWidth]).toEqual(['552px', '484px']);
   });
 
+  it('stands left of what it is beside where it would cover it', () => {
+    const frame = document.body.appendChild(document.createElement('div'));
+    const anchor = frame.appendChild(document.createElement('button'));
+    const minimap = frame.appendChild(document.createElement('div'));
+    Object.defineProperties(frame, { offsetWidth: { value: 1000 }, offsetHeight: { value: 700 } });
+    frame.getBoundingClientRect = () => box(0, 700) as DOMRect;
+    // Its control on the bar under the minimap's left edge, the minimap 760 to 1000 px across and 460 down.
+    anchor.getBoundingClientRect = () => ({ ...box(670, 700), left: 770, right: 800 }) as DOMRect;
+    minimap.getBoundingClientRect = () => ({ ...box(460, 670), left: 760, right: 1000 }) as DOMRect;
+    const popover = createPopover(frame, anchor, 'menu', 'Menu', { beside: () => minimap });
+    Object.defineProperties(popover.body, { offsetHeight: { value: 300 }, offsetWidth: { value: 260 } });
+    popover.toggle();
+    // Above its control, it would reach over the minimap: it moves left of it, 4 px apart.
+    expect([popover.body.style.left, popover.body.style.top]).toEqual(['496px', '366px']);
+  });
+
   it('closes when the focus leaves it, and hands the keyboard back when its control closes it', () => {
     const { anchor, after, popover, leave } = framed();
     popover.toggle();

@@ -205,10 +205,6 @@ export const shell = {
       tip: 'Felder, die mit einer Farbe aus der Farbtabelle des Spiels getönt sind. Die Zeichen sind ab Zoom {zoom} zu sehen',
       later: 'Die Zeichen erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
-    chests: {
-      name: 'Kisten',
-      tip: 'Jede Kiste der Karte, auf der Minikarte als goldenes Kästchen markiert',
-    },
     signposts: {
       name: 'Wegweiser',
       tip: 'Die Reichweite der Wegweiser jedes Spielers in seiner Farbe und die Verbindungen zwischen den Wegweisern, wie die Anzeige „Wegweiser“ im Spiel sie zeigt',
@@ -241,7 +237,6 @@ export const shell = {
     ghostRing: 'gestrichelte Linie um den Start, der gesetzt wird: Gelände, das seine Ausstattung belegt',
     gapRing:
       'dünne rote Linie: {gap} Hexfelder vom Start eines anderen Spielers, näher kann kein Start stehen',
-    chests: 'goldenes Kästchen auf der Minikarte: eine Kiste',
     signpostReach:
       'Fläche in der Farbe eines Spielers: die Reichweite seiner Wegweiser, in der Siedler nach Waren suchen; jedes Netz hat einen eigenen Umriss',
     signpostLinks:

@@ -30,6 +30,8 @@ interface PopoverPlace {
   /** The focus is leaving the popover for elsewhere; false keeps it open. */
   readonly leaving?: () => boolean;
   readonly hidden?: () => void;
+  /** What it stands beside rather than over: a popover that would cover it moves to its left. */
+  readonly beside?: () => HTMLElement;
 }
 
 export function createPopover(
@@ -81,9 +83,20 @@ export function createPopover(
     const leftmost = Math.max(0, (area.left - box.left) / scale) + FRAME_EDGE;
     const rightmost = Math.min(frame.offsetWidth, (area.right - box.left) / scale) - FRAME_EDGE;
     body.style.maxWidth = within === undefined ? '' : `${Math.max(0, rightmost - leftmost)}px`;
-    const left = Math.min((at.left - box.left) / scale, rightmost - body.offsetWidth);
-    body.style.left = `${Math.max(leftmost, left)}px`;
-    body.style.top = `${Math.max(FRAME_EDGE, top)}px`;
+    let left = Math.max(leftmost, Math.min((at.left - box.left) / scale, rightmost - body.offsetWidth));
+    const placedTop = Math.max(FRAME_EDGE, top);
+    const beside = where.beside?.();
+    if (beside !== undefined && !beside.hidden) {
+      const kept = beside.getBoundingClientRect();
+      const keptLeft = (kept.left - box.left) / scale;
+      const covers =
+        left + body.offsetWidth > keptLeft &&
+        placedTop + body.offsetHeight > (kept.top - box.top) / scale &&
+        placedTop < (kept.bottom - box.top) / scale;
+      if (covers) left = Math.max(leftmost, keptLeft - ANCHOR_GAP - body.offsetWidth);
+    }
+    body.style.left = `${left}px`;
+    body.style.top = `${placedTop}px`;
   };
   const hide = (): void => {
     if (body.hidden) return;

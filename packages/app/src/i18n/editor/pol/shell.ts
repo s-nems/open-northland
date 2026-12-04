@@ -204,10 +204,6 @@ export const shell = {
       tip: 'Pola zabarwione kolorem z tabeli barw gry. Znaki widać od powiększenia {zoom}',
       later: 'Znaki pojawią się od powiększenia {zoom} (teraz {now}).',
     },
-    chests: {
-      name: 'Skrzynie',
-      tip: 'Każda skrzynia mapy zaznaczona na minimapie złotą skrzynką',
-    },
     signposts: {
       name: 'Drogowskazy',
       tip: 'Zasięg drogowskazów każdego gracza w jego kolorze i połączenia między nimi, jak w nakładce „Drogowskazy” w grze',
@@ -239,7 +235,6 @@ export const shell = {
     startRing: 'złota przerywana linia: teren wybranego startu, który powinien zostać do zabudowy',
     ghostRing: 'przerywana linia wokół stawianego startu: teren, który zajmie jego zestaw',
     gapRing: 'cienka czerwona linia: {gap} hexów od startu innego gracza, bliżej start nie stanie',
-    chests: 'złota skrzynka na minimapie: skrzynia',
     signpostReach:
       'pole w kolorze gracza: zasięg jego drogowskazów, w którym osadnicy szukają towaru; każda sieć ma własny obrys',
     signpostLinks:

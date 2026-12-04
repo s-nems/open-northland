@@ -204,10 +204,6 @@ export const shell = {
       tip: 'Le caselle tinte con un colore della tabella del gioco. I segni si vedono con un ingrandimento di almeno {zoom}',
       later: 'I segni compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
-    chests: {
-      name: 'Casse',
-      tip: 'Ogni cassa della mappa, segnata sulla minimappa con una cassetta dorata',
-    },
     signposts: {
       name: 'Cartelli',
       tip: 'La portata dei cartelli indicatori di ogni giocatore nel suo colore e i collegamenti tra i cartelli, come li mostra la vista «Cartelli» del gioco',
@@ -242,7 +238,6 @@ export const shell = {
       'linea tratteggiata attorno alla partenza che stai posando: il terreno che occuperà la sua dotazione',
     gapRing:
       'linea rossa sottile: {gap} esagoni dalla partenza di un altro giocatore, più vicino non può stare nessuna partenza',
-    chests: 'cassetta dorata sulla minimappa: una cassa',
     signpostReach:
       'area nel colore di un giocatore: la portata dei suoi cartelli indicatori, dove i coloni cercano le merci; ogni rete ha il suo contorno',
     signpostLinks:

@@ -33,6 +33,7 @@ import {
 } from '../../hud/keybindings.js';
 import {
   DEFAULT_MINIMAP_FILTERS,
+  EDITOR_MINIMAP_FILTERS,
   type MinimapFilters,
   parseMinimapFilters,
 } from '../../hud/minimap/filters.js';
@@ -261,6 +262,8 @@ export interface MenuSettings {
   readonly editorAutosave: boolean;
   /** The size of the map editor's minimap. */
   readonly editorMinimapSize: EditorMinimapSize;
+  /** What the map editor's minimap marks, set from its layers popover. */
+  readonly editorMinimapFilters: MinimapFilters;
   /** The wheel over the map editor's map sizes the armed brush rather than zooming. */
   readonly editorWheelSizes: boolean;
   /** Which main-menu news columns the player folded, and what each last showed them. */
@@ -356,6 +359,7 @@ export function defaultSettings(): MenuSettings {
     autosaveCount: DEFAULT_AUTOSAVE_COUNT,
     editorAutosave: true,
     editorMinimapSize: 's',
+    editorMinimapFilters: EDITOR_MINIMAP_FILTERS,
     editorWheelSizes: false,
     menuNews: DEFAULT_MENU_NEWS,
   };
@@ -501,6 +505,7 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
       typeof record.editorAutosave === 'boolean' ? record.editorAutosave : defaults.editorAutosave,
     editorMinimapSize:
       EDITOR_MINIMAP_SIZES.find((size) => size === record.editorMinimapSize) ?? defaults.editorMinimapSize,
+    editorMinimapFilters: parseMinimapFilters(record.editorMinimapFilters, EDITOR_MINIMAP_FILTERS),
     editorWheelSizes:
       typeof record.editorWheelSizes === 'boolean' ? record.editorWheelSizes : defaults.editorWheelSizes,
     displayMode: record.displayMode === 'fullscreen' ? 'fullscreen' : 'window',

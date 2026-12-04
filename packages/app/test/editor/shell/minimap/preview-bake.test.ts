@@ -1,6 +1,6 @@
 import { mapPreviewSize } from '@open-northland/render';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPreviewBake } from '../../../../src/editor/shell/map/preview-bake.js';
+import { createPreviewBake } from '../../../../src/editor/shell/minimap/preview-bake.js';
 import type {
   MinimapBakeScene,
   MinimapGroundPicture,

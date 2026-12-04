@@ -94,8 +94,6 @@ const PARTS_OF: Readonly<Record<ViewLayerId, readonly LayerPart[]>> = {
   flat: ['flat', 'picks'],
   // The world's renderer fades its own sprites; the layers draw nothing for it.
   seeThrough: [],
-  // The minimap marks the chests (`shell/map/minimap.ts`); the map draws them as they are.
-  chests: [],
   // The game's own overlay draws the networks (`view/signposts.ts`).
   signposts: [],
 };

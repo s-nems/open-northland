@@ -15,6 +15,7 @@ import type {
   SceneTerrain,
   WorldRenderer,
 } from '@open-northland/render';
+import type { MinimapObjects } from '@open-northland/render/data';
 import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import { workerEnvelopes } from '../../content/transfer/index.js';
 import { localizedMapText } from '../../game/map/strings.js';
@@ -102,7 +103,6 @@ import { createCleanView } from './map/clean-view.js';
 import { watchHeldPointer } from './map/held-pointer.js';
 import { watchMapJumps } from './map/jump.js';
 import { createMapLayers } from './map/layers.js';
-import { createEditorMinimap } from './map/minimap.js';
 import { createMapOverlays } from './map/overlays.js';
 import { createMapResize } from './map/resize.js';
 import { createPlaceShower, placeAround } from './map/show-on-map.js';
@@ -110,6 +110,8 @@ import { createViewFit } from './map/view-fit.js';
 import { createWorldReads } from './map/world-reads.js';
 import { mapNameOf, shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
+import type { MinimapRoles } from './minimap/marks.js';
+import { createEditorMinimap } from './minimap/minimap.js';
 import { createLanding, type ShellLanding, type ShellNotice } from './navigation/landing.js';
 import { createStageLinks } from './navigation/links.js';
 import { createUndoTravel, flowHolds } from './navigation/travel.js';
@@ -195,6 +197,8 @@ export interface EditorShellDeps {
   readonly goodIcons: GoodIconPainter;
   /** An owner's pennant colour. */
   readonly ownerColour: (player: number) => number;
+  /** What the minimap reads to mark the world as the game's does. */
+  readonly minimapRoles: MinimapRoles;
   /** Load the art of the people of tribe type `tribe` the map draws. */
   readonly prepareTribe: (tribe: number) => void;
   /** The node under a client point of the map, or null off the map or over the interface. */
@@ -261,6 +265,8 @@ export interface ShellWorld {
   /** Each node's open `HEX_EDGE` bits: the ground lattice the world's walks step along. */
   readonly groundEdges: Uint8Array;
   readonly hexNames: HexNames;
+  /** The forest and ore the game's minimap draws of the world's resource nodes. */
+  readonly minimapObjects: MinimapObjects;
   /** The starts of the players in the match, which „Okolice startów” rings. */
   readonly starts: readonly WorldStart[];
 }
@@ -600,8 +606,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     envelopes: workerEnvelopes(),
     sounds,
   });
-  /** The world's starts on the minimap. */
-  function showMinimapStarts(): void {
+  /** The world's starts and things on the minimap. */
+  function showMinimapWorld(): void {
+    const shown = deps.world();
+    minimap.showWorld({ snapshot: shown.snapshot, objects: shown.minimapObjects });
     minimap.showStarts(
       deps.world().starts.map((start) => ({
         ...fit.worldOf(start.hx, start.hy),
@@ -610,15 +618,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       })),
     );
   }
-  /** The world's chests on the minimap while „Skrzynie” is on. */
-  function showMinimapChests(): void {
-    minimap.showChests(mapLayers.showsChests() ? deps.world().snapshot : null);
-  }
   /** What reads the world's entities and starts follows the world drawn. */
   function followWorld(): void {
     layers.changed('world');
     armed.refresh();
-    showMinimapStarts();
+    showMinimapWorld();
     players.worldShown();
   }
   /** F: the open stage's selection fills the view, else the whole map, zoomed in no closer than 100 %. */
@@ -775,10 +779,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     view: frame.view,
     seeThroughKey,
     onWheel: () => mouse.wheel(),
-    onChests: showMinimapChests,
   });
   const { layers, bar: viewBar } = mapLayers;
-  const stopMarkedLanes = deps.model.listen((change) => mapLayers.lanesChanged(change));
+  const stopMarkedLanes = deps.model.listen((change) => {
+    mapLayers.lanesChanged(change);
+    if (change.subMap === deps.scope.subMap && change.kind === 'nodes' && change.lane === 'roads')
+      minimap.roadsChanged(change.box);
+  });
   overlays.addOverLayers();
   /** The open stage's tool whose brush the wheel may size; null on a stage without one. */
   const brushStage = (): Pick<typeof terrain, 'brushed' | 'resizeBrush'> | null =>
@@ -802,10 +809,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     size: readStoredSettings().editorMinimapSize,
     keepSize: (size) => void patchStoredSettings({ editorMinimapSize: size }),
     controls: status.minimap,
+    frame: frame.element,
+    filters: readStoredSettings().editorMinimapFilters,
+    keepFilters: (filters) => void patchStoredSettings({ editorMinimapFilters: filters }),
+    roads: deps.scope.terrain.lanes.roads,
+    roles: deps.minimapRoles,
     onJump: (worldX, worldY) => camera.centreOn(worldX, worldY),
   });
   frame.view.append(viewBar.legend, minimap.element);
-  showMinimapStarts();
+  showMinimapWorld();
   const toasts = createToasts(frame.element);
   const hold = createEditorHold([frame.element, deps.canvas]);
   const pointerHeld = watchHeldPointer(window, lifetime.signal);
@@ -955,6 +967,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   menus.register(scopeSwitch.popover, top.scope);
   menus.register(viewBar.list, viewBar.more);
+  menus.register(minimap.filters.list, minimap.filters.button);
   // „Plany komputera”: the plans of the seats the view bar picks, drawn on the Reguły stage.
   const planSeats = createRulePlans({
     words,
@@ -1238,8 +1251,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     worldShown() {
       status.setWorldStale(false);
       followWorld();
-      // A world built anew is where a chest placed or taken away shows; drawn units move none.
-      showMinimapChests();
     },
     unitsShown: followWorld,
     play: () => play.start(),

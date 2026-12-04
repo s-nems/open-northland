@@ -1,3 +1,4 @@
+import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
 import type { RgbaImage } from '@open-northland/formats/image';
 import {
   type CellBox,
@@ -8,6 +9,7 @@ import {
   type Viewport,
   type WorldBounds,
 } from '@open-northland/render';
+import type { MinimapObjects } from '@open-northland/render/data';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { diag } from '../../../diag/index.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
@@ -15,18 +17,14 @@ import { button, element, setAttribute, setHidden, setStyleVar, setTip } from '.
 import {
   createInlineMinimapBaker,
   createWorkerMinimapBaker,
+  type MinimapBakeObjects,
   type MinimapGroundPicture,
   type MinimapPatchBaker,
   minimapBakeScene,
   pictureBands,
   RGBA,
 } from '../../../hud/minimap/bake.js';
-import { MinimapDotPlot } from '../../../hud/minimap/dots.js';
-import {
-  DEFAULT_MINIMAP_FILTERS,
-  type MinimapFilters,
-  withAllMinimapLayers,
-} from '../../../hud/minimap/filters.js';
+import type { MinimapFilters } from '../../../hud/minimap/filters.js';
 import {
   type MinimapLayout,
   minimapToWorld,
@@ -34,12 +32,13 @@ import {
   viewportRectOnMinimap,
   worldToMinimap,
 } from '../../../hud/minimap/model.js';
-import { type DotRaster, MARKER_SIZE_SCALES, stampMark } from '../../../hud/minimap/stamps.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { EDITOR_MINIMAP_SIZES, type EditorMinimapSize } from '../../../view/settings/store.js';
 import { LEFT_BUTTON } from '../../controls/pointer-buttons.js';
 import { minimapSizeGlyph } from '../glyphs.js';
+import { createMinimapFilters, type MinimapFilterControl } from './filters.js';
+import { createMinimapMarks, type MinimapRoles } from './marks.js';
 import { createPreviewBake } from './preview-bake.js';
 
 /** The minimap's longer side at each size, design px, each at most this share of the view's width and
@@ -61,39 +60,12 @@ const START_NUMBER_PX = 9;
 const START_NUMBER_FAMILY = '"Alegreya Sans", sans-serif';
 /** The large minimap's starts carry their numbers. */
 const NUMBERED_SIDE_PX = 300;
-/** The game minimap's chest layer alone, at the game's default marker size. */
-const CHESTS_ONLY: MinimapFilters = (() => {
-  const none = withAllMinimapLayers(DEFAULT_MINIMAP_FILTERS, false);
-  return { ...none, layers: { ...none.layers, chests: true } };
-})();
-const NO_JOB_ROLE = (): boolean => false;
-
-/**
- * Stamp every chest of `snapshot` into `raster` through the game minimap's plot, as a game without fog
- * marks them: the editor shows the whole map, so every chest the map places is one still to open.
- * `scale` is raster px per projected world px, `pxPerMinimapPx` raster px per design px.
- */
-function stampChests(
-  snapshot: WorldSnapshot,
-  raster: DotRaster,
-  bounds: WorldBounds,
-  scale: number,
-  pxPerMinimapPx: number,
-): void {
-  const plot = new MinimapDotPlot();
-  plot.start({
-    fog: null,
-    bounds,
-    scale,
-    filters: CHESTS_ONLY,
-    isFighterJob: NO_JOB_ROLE,
-    isHeroJob: NO_JOB_ROLE,
-    viewer: null,
-    stanceToward: () => 'neutral',
-  });
-  plot.step(snapshot, (x, y, mark, colour, part) =>
-    stampMark(raster, x, y, mark, colour, pxPerMinimapPx, MARKER_SIZE_SCALES[CHESTS_ONLY.markerSize], part),
-  );
+/** Whether two worlds' forest and ore stand alike, so a world built anew needs no new ground. */
+function sameObjects(a: MinimapObjects, b: MinimapObjects): boolean {
+  if (a.types !== b.types && a.types.join() !== b.types.join()) return false;
+  if (a.placements.length !== b.placements.length) return false;
+  for (let at = 0; at < a.placements.length; at++) if (a.placements[at] !== b.placements[at]) return false;
+  return true;
 }
 
 /** The map cell of cell `cell` of `box`, row-major over the box. */
@@ -137,14 +109,25 @@ export interface MinimapStart {
   readonly colour: number;
 }
 
+/** The world the minimap marks: its entities, and the forest and ore its ground shows. */
+export interface MinimapWorld {
+  readonly snapshot: WorldSnapshot;
+  readonly objects: MinimapObjects;
+}
+
 export interface EditorMinimap {
   readonly element: HTMLElement;
+  /** „Warstwy minimapy” on the status bar, which the shell joins to its popovers. */
+  readonly filters: MinimapFilterControl;
   /** The world box the view shows; draws its rectangle over the map. */
   showView(view: Viewport): void;
   /** The players' starts, each a disc in its colour. */
   showStarts(starts: readonly MinimapStart[]): void;
-  /** The chests of `snapshot`, marked as the game's minimap marks them; null marks none. */
-  showChests(snapshot: WorldSnapshot | null): void;
+  /** The world the view shows now: its things are marked as the game's minimap marks them, and its
+   *  forest and ore are baked into the ground. */
+  showWorld(world: MinimapWorld): void;
+  /** The road lane changed in `box`. */
+  roadsChanged(box: NodeBox): void;
   /** The ground or its colours changed in `box`: bake the picture again from the terrain as it stands. */
   redraw(box: CellBox): void;
   /** The terrain as the game's lists show a map without a picture of its own, as it stands; null
@@ -165,6 +148,14 @@ export interface EditorMinimapDeps {
   readonly keepSize: (size: EditorMinimapSize) => void;
   /** Where its size and show buttons stand: the status bar under it. */
   readonly controls: HTMLElement;
+  /** The editor's frame, which the list of its layers keeps inside. */
+  readonly frame: HTMLElement;
+  /** What it marks, as the author last picked it, and where a new pick is kept. */
+  readonly filters: MinimapFilters;
+  readonly keepFilters: (filters: MinimapFilters) => void;
+  /** The road lane the model edits, one entry per half-cell node. */
+  readonly roads: Uint8Array;
+  readonly roles: MinimapRoles;
   readonly onJump: (worldX: number, worldY: number) => void;
 }
 
@@ -184,18 +175,35 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   // The view's rectangle on a canvas of its own over the map's, so a camera move redraws only it.
   const viewCanvas = element('canvas', 'editor-minimap__view');
   viewCanvas.setAttribute('aria-hidden', 'true');
-  // The chests between them, stamped only when the world or the size changes.
-  const marksCanvas = element('canvas', 'editor-minimap__marks');
-  marksCanvas.setAttribute('aria-hidden', 'true');
-  root.append(canvas, marksCanvas, viewCanvas);
+  let filters = deps.filters;
+  // The roads and the world's markers between them, stamped only when they, the filters or the size change.
+  const marks = createMinimapMarks({
+    bounds,
+    roads: deps.roads,
+    nodeWidth: terrain.width * HALF_CELLS_PER_CELL,
+    roles: deps.roles,
+    filters,
+  });
+  root.append(canvas, ...marks.canvases, viewCanvas);
+  const filterControl = createMinimapFilters({
+    frame: deps.frame,
+    minimap: root,
+    filters,
+    onChange(next) {
+      const regraded = next.ground !== filters.ground;
+      filters = next;
+      deps.keepFilters(next);
+      marks.setFilters(next);
+      if (regraded && layout !== null) bake();
+    },
+  });
   const sizeButton = button('on-button editor-minimap__size');
   const shownButton = button('on-button editor-minimap__shown', GLYPH.map);
   shownButton.setAttribute('aria-label', hud.label);
-  deps.controls.append(sizeButton, shownButton);
+  deps.controls.append(filterControl.button, sizeButton, shownButton);
 
   const context = canvas.getContext('2d');
   const viewContext = viewCanvas.getContext('2d');
-  const marksContext = marksCanvas.getContext('2d');
   const colourOfCell = cellColourResolver(deps.cellColours, flatTileColour);
   let baker: MinimapPatchBaker = createWorkerMinimapBaker(minimapBakeScene(terrain, colourOfCell));
   const previewBake = createPreviewBake(terrain.width, terrain.height, () =>
@@ -257,18 +265,9 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     }
   };
 
-  /** The world whose chests the map marks, null while they are not marked. */
-  let chests: WorldSnapshot | null = null;
-  const drawChests = (): void => {
-    if (marksContext === null) return;
-    const { width, height } = marksCanvas;
-    marksContext.clearRect(0, 0, width, height);
-    if (chests === null || layout === null) return;
-    const marks = marksContext.createImageData(width, height);
-    const raster = { rgba: new Uint8Array(marks.data.buffer), width, height };
-    stampChests(chests, raster, bounds, width / bounds.width, width / layout.map.w);
-    marksContext.putImageData(marks, 0, 0);
-  };
+  /** The forest and ore the ground was last baked with, and the ones the next bake hands the baker. */
+  let objects: MinimapObjects | null = null;
+  let objectsDue: MinimapObjects | null = null;
 
   /** The size button's picture of the size, and its name with the next size. */
   const showSize = (): void => {
@@ -309,10 +308,10 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
       drawView();
       return;
     }
-    canvas.width = viewCanvas.width = marksCanvas.width = pxW;
-    canvas.height = viewCanvas.height = marksCanvas.height = pxH;
+    canvas.width = viewCanvas.width = pxW;
+    canvas.height = viewCanvas.height = pxH;
     drawView();
-    drawChests();
+    marks.resize(pxW, pxH, pxW / next.map.w);
     bake();
   };
   /** A whole picture in place of the ground, or the rows of one over it. */
@@ -336,7 +335,9 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     const from = baker;
     const pxW = canvas.width;
     const pxH = canvas.height;
-    void from.bake(pxW, pxH, 'natural').then(
+    const given: MinimapBakeObjects = objectsDue === null ? {} : { objects: objectsDue };
+    objectsDue = null;
+    void from.bake(pxW, pxH, filters.ground, given).then(
       (picture) => {
         if (!disposed && from === baker && canvas.width === pxW && canvas.height === pxH)
           paint(picture, pxW, pxH);
@@ -349,6 +350,8 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
         from.dispose();
         baker = createInlineMinimapBaker(minimapBakeScene(terrain, colourOfCell));
         inline = true;
+        // The new baker holds no forest or ore yet.
+        objectsDue = objects;
         bake();
       },
     );
@@ -384,8 +387,9 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   });
   const showShown = (): void => {
     setHidden(root, !shown);
-    // The size waits for the minimap it sizes.
+    // The size and the layers wait for the minimap they change.
     setHidden(sizeButton, !shown);
+    setHidden(filterControl.button, !shown);
     setAttribute(shownButton, 'aria-pressed', String(shown));
     setTip(shownButton, shown ? words.minimapHide : words.minimapShow);
   };
@@ -402,6 +406,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
 
   return {
     element: root,
+    filters: filterControl,
     showView(next) {
       view = next;
       drawView();
@@ -410,10 +415,13 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
       starts = next;
       drawView();
     },
-    showChests(next) {
-      chests = next;
-      drawChests();
+    showWorld(world) {
+      marks.showWorld(world.snapshot);
+      if (objects !== null && sameObjects(objects, world.objects)) return;
+      objects = objectsDue = world.objects;
+      if (layout !== null) bake();
     },
+    roadsChanged: (box) => marks.roadsChanged(box),
     redraw(box) {
       if (disposed) return;
       const part = minimapBakeScene(terrainOfBox(terrain, box), (cell, typeId) =>
@@ -430,6 +438,8 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
       baker.dispose();
       previewBake.dispose();
       root.remove();
+      filterControl.dispose();
+      filterControl.button.remove();
       sizeButton.remove();
       shownButton.remove();
     },

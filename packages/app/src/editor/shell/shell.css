@@ -148,6 +148,8 @@
     .editor-popover,
     .editor-minimap,
     .editor-minimap__size,
+    .editor-minimap__filters,
+    .editor-minimap__roads,
     .editor-mouse__hint,
     .editor-mouse__back,
     .editor-mouse__armed,
@@ -796,13 +798,6 @@
   border: 2px solid #ff8f7a;
   border-radius: 50%;
 }
-/* „Skrzynie”: the minimap's chest, a gold box wider than tall, its seam and rim dark. */
-.on-hud .editor-legend__row[data-sign="chests"] .editor-legend__sign {
-  height: 10px;
-  margin-top: 4px;
-  border: 2px solid #14110c;
-  background: linear-gradient(var(--editor-chest) 40%, #14110c 40% 60%, var(--editor-chest) 60%);
-}
 /* „Drogowskazy”, as the game's overlay draws them: a reach, a faint fill in a player's colour inside its
    outline; a link, a line between two of its dark rings; and round a held signpost the ground it could
    not stand on, dimmed as the game's placement dims it. */
@@ -855,6 +850,7 @@
   background: var(--deep);
 }
 .on-hud .editor-minimap__map,
+.on-hud .editor-minimap__roads,
 .on-hud .editor-minimap__marks,
 .on-hud .editor-minimap__view {
   position: absolute;
@@ -866,7 +862,7 @@
 .on-hud .editor-minimap__map {
   cursor: pointer;
 }
-.on-hud :is(.editor-minimap__marks, .editor-minimap__view) {
+.on-hud :is(.editor-minimap__roads, .editor-minimap__marks, .editor-minimap__view) {
   pointer-events: none;
 }
 
@@ -1113,6 +1109,73 @@
 }
 .on-hud .editor-viewbar__name {
   flex: 1;
+}
+/* „Warstwy minimapy”: the game minimap's layers as the list's rows, each with its symbol, then the ground
+   and the marker size as rows of choices, under small captions. */
+.on-hud .editor-popover.editor-minimap-filters {
+  width: 260px;
+}
+.on-hud .editor-minimap-filters__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 6px 8px;
+}
+.on-hud .editor-minimap-filters__title {
+  margin: 8px 0 4px 8px;
+  color: var(--bronze-hi);
+  font: 700 11.5px var(--font-caps);
+  letter-spacing: 0.08em;
+}
+.on-hud .editor-minimap-filters__head .editor-minimap-filters__title {
+  margin: 0;
+}
+.on-hud.editor .on-button.editor-minimap-filters__all {
+  padding: 2px 10px;
+  font-size: 12.5px;
+}
+.on-hud .editor-minimap-filters__sign {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+.on-hud .editor-minimap-filters__sign svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.on-hud .editor-minimap-filters__choices {
+  display: flex;
+  gap: 2px;
+  padding: 0 4px;
+}
+.on-hud.editor .on-button.editor-minimap-filters__choice {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--editor-min-target);
+  padding: 2px 4px;
+  font-size: 12.5px;
+}
+.on-hud.editor .on-button.editor-minimap-filters__choice[aria-checked="true"] {
+  border-color: var(--bronze);
+  background: linear-gradient(#e8c479, #b58a3f);
+  color: var(--ink);
+  font-weight: 700;
+}
+.on-hud.editor .on-button.editor-minimap__filters svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 /* A seat's row in „Plany komputera”: the colour its plan is drawn in. */
 .on-hud .editor-viewbar__seat {

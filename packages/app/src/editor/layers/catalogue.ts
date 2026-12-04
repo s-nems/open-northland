@@ -14,7 +14,6 @@ export const VIEW_LAYERS = [
   'signposts',
   'amounts',
   'tints',
-  'chests',
 ] as const;
 export type ViewLayerId = (typeof VIEW_LAYERS)[number];
 
@@ -44,6 +43,7 @@ export const TINT_MARKS_FROM_ZOOM = GRID_FROM_ZOOM;
 /** „Właściciele” writes the owner's number in a pennant from this zoom. An editor design value. */
 export const OWNER_NUMBERS_FROM_ZOOM = 0.5;
 
+
 /** The zoom from which a layer draws its outlines, marks or numbers, which its tooltip names and its
  *  legend says while the view is farther out. */
 export const DRAWS_FROM_ZOOM: Readonly<Partial<Record<ViewLayerId, number>>> = {
@@ -71,7 +71,6 @@ export const LEGEND_ROWS: Readonly<Record<ViewLayerId, readonly LegendSign[]>> =
   starts: ['ring'],
   flat: ['flat'],
   seeThrough: ['seeThrough'],
-  chests: ['chests'],
   signposts: ['signpostReach', 'signpostLinks'],
 };
 

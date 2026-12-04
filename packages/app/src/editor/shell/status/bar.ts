@@ -46,7 +46,7 @@ export interface StatusBar {
   readonly element: HTMLElement;
   /** The view's layers, which `shell/view-bar/bar.ts` fills. */
   readonly view: HTMLElement;
-  /** Where the minimap's buttons stand, beside the zoom under it, which `shell/map/minimap.ts` fills. */
+  /** Where the minimap's buttons stand, beside the zoom under it, which `shell/minimap/` fills. */
   readonly minimap: HTMLElement;
   /** The next steps to undo and redo, named in their tooltips; null when there is none. */
   setHistory(undo: string | null, redo: string | null): void;

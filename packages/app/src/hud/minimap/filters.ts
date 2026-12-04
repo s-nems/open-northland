@@ -67,9 +67,16 @@ export const DEFAULT_MINIMAP_FILTERS: MinimapFilters = {
   colours: 'players',
 };
 
-/** A stored blob back to filters; a missing or deformed field keeps its default. */
-export function parseMinimapFilters(value: unknown): MinimapFilters {
-  if (typeof value !== 'object' || value === null) return DEFAULT_MINIMAP_FILTERS;
+/** The map editor's minimap out of the box: the game's layers, and the chests an author places. An editor
+ *  design value. */
+export const EDITOR_MINIMAP_FILTERS: MinimapFilters = {
+  ...DEFAULT_MINIMAP_FILTERS,
+  layers: { ...DEFAULT_MINIMAP_FILTERS.layers, chests: true },
+};
+
+/** A stored blob back to filters; a missing or deformed field keeps its value in `defaults`. */
+export function parseMinimapFilters(value: unknown, defaults = DEFAULT_MINIMAP_FILTERS): MinimapFilters {
+  if (typeof value !== 'object' || value === null) return defaults;
   const record = value as {
     layers?: unknown;
     scope?: unknown;
@@ -81,20 +88,16 @@ export function parseMinimapFilters(value: unknown): MinimapFilters {
     typeof record.layers === 'object' && record.layers !== null
       ? (record.layers as Record<string, unknown>)
       : {};
-  const layers = defaultLayers();
+  const layers = { ...defaults.layers };
   for (const layer of MINIMAP_LAYERS) {
     const shown = stored[layer];
     if (typeof shown === 'boolean') layers[layer] = shown;
   }
-  const scope =
-    MINIMAP_SCOPES.find((candidate) => candidate === record.scope) ?? DEFAULT_MINIMAP_FILTERS.scope;
-  const ground =
-    MINIMAP_GROUND_MODES.find((candidate) => candidate === record.ground) ?? DEFAULT_MINIMAP_FILTERS.ground;
+  const scope = MINIMAP_SCOPES.find((candidate) => candidate === record.scope) ?? defaults.scope;
+  const ground = MINIMAP_GROUND_MODES.find((candidate) => candidate === record.ground) ?? defaults.ground;
   const markerSize =
-    MINIMAP_MARKER_SIZES.find((candidate) => candidate === record.markerSize) ??
-    DEFAULT_MINIMAP_FILTERS.markerSize;
-  const colours =
-    MINIMAP_COLOUR_MODES.find((candidate) => candidate === record.colours) ?? DEFAULT_MINIMAP_FILTERS.colours;
+    MINIMAP_MARKER_SIZES.find((candidate) => candidate === record.markerSize) ?? defaults.markerSize;
+  const colours = MINIMAP_COLOUR_MODES.find((candidate) => candidate === record.colours) ?? defaults.colours;
   return { layers, scope, ground, markerSize, colours };
 }
 

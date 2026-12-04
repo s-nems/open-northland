@@ -30,6 +30,7 @@ export function shellWorldOf(shown: ShownWorld, deps: ShellWorldDeps): ShellWorl
       words: deps.words,
       graphicLabel: deps.graphicLabel,
     }),
+    minimapObjects: shown.world.minimapObjects,
     // A closed player is not in the match, so its start is not either.
     starts: script.seats.flatMap((entry) => {
       const headquarters = headquartersOf(script.units, entry.seat, deps.isHeadquarters);

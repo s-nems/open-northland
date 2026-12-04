@@ -1,7 +1,6 @@
 import { MIN_START_GAP_HEXES } from '@open-northland/editor/players';
 import { components } from '@open-northland/sim';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { CHEST_DOT_COLOUR } from '../../../hud/minimap/dots.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import {
@@ -75,7 +74,6 @@ export function createLegend(
   for (const [state, wash] of Object.entries(HEX_WASH))
     legend.style.setProperty(`--editor-hex-${state}`, cssWash(wash));
   legend.style.setProperty('--editor-taken-rim', cssColour(TAKEN_RIM));
-  legend.style.setProperty('--editor-chest', cssColour(CHEST_DOT_COLOUR));
   legend.style.setProperty(
     '--editor-heights-ramp',
     `linear-gradient(90deg, ${HEIGHT_RAMP.map(cssColour).join(', ')})`,

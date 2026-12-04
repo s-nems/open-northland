@@ -8,18 +8,22 @@ import {
   type TerrainMapFile,
 } from '@open-northland/data';
 import { OBSERVER_SEAT } from '@open-northland/lockstep';
-import type {
-  LandscapeEditView,
-  MissionScript,
-  NodeFactsAnswer,
-  Simulation,
-  WorldSnapshot,
+import type { MinimapObjects } from '@open-northland/render/data';
+import {
+  type LandscapeEditView,
+  type MissionScript,
+  type NodeFactsAnswer,
+  nodeOfPosition,
+  type Simulation,
+  type WorldSnapshot,
 } from '@open-northland/sim';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import type { WorldTerrain } from '../../../entries/map/world.js';
 import { buildMapWorldFromInputs } from '../../../entries/map/world-inputs.js';
 import { mapSession } from '../../../game/match/session-url.js';
-import { num } from '../../../game/snapshot/index.js';
+import { num, positionOf } from '../../../game/snapshot/index.js';
+import { MINIMAP_OBJECT_TYPES } from '../../../hud/minimap/bake.js';
+import { minimapFeatureOfGoodTypes } from '../../../hud/minimap/live-objects.js';
 import { unitsAtRest, withoutEnemies } from './still.js';
 import { animalsOnStoredNodes } from './stored-animals.js';
 
@@ -57,6 +61,8 @@ export interface EditorWorld {
   readonly resourceGoods: ReadonlyMap<number, number>;
   /** The landscape graphic each of those nodes stands as, by entity id, where it names one. */
   readonly resourceGraphics: ReadonlyMap<number, number>;
+  /** The forest and ore of those nodes as the game's minimap draws them on its ground. */
+  readonly minimapObjects: MinimapObjects;
 }
 
 /** A built editor world with the terrain a later world of the same map and content takes over, and the
@@ -108,6 +114,8 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
     throw new Error('the editor world is built on a map, so its ground has edges');
   const resourceGoods = new Map<number, number>();
   const resourceGraphics = new Map<number, number>();
+  const featureOfGood = minimapFeatureOfGoodTypes(sim.content.goods);
+  const minimapPlacements: number[] = [];
   for (const entity of entities) {
     if (!statics.has(entity.id)) continue;
     const resource = entity.components.Resource as { goodType?: unknown; gfxIndex?: unknown } | undefined;
@@ -115,6 +123,11 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
     const graphic = num(resource?.gfxIndex);
     if (good !== undefined) resourceGoods.set(entity.id, good);
     if (graphic !== undefined) resourceGraphics.set(entity.id, graphic);
+    const feature = good === undefined ? undefined : featureOfGood.get(good);
+    const at = positionOf(entity);
+    if (feature === undefined || at === undefined) continue;
+    const { hx, hy } = nodeOfPosition(at.x, at.y);
+    minimapPlacements.push(hx, hy, MINIMAP_OBJECT_TYPES.indexOf(feature));
   }
   return {
     world: {
@@ -128,6 +141,7 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
       groundEdges: groundEdges instanceof Uint8Array ? groundEdges : Uint8Array.from(groundEdges),
       resourceGoods,
       resourceGraphics,
+      minimapObjects: { types: MINIMAP_OBJECT_TYPES, placements: Int32Array.from(minimapPlacements) },
     },
     terrain: built.terrain,
     sim,

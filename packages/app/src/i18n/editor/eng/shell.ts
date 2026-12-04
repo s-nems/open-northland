@@ -205,10 +205,6 @@ export const shell = {
       tip: "The fields tinted with a colour of the game's table. The marks show from {zoom} zoom",
       later: 'The marks show from {zoom} zoom (now {now}).',
     },
-    chests: {
-      name: 'Chests',
-      tip: 'Every chest of the map, marked on the minimap with a gold box',
-    },
     signposts: {
       name: 'Signposts',
       tip: "Each player's signpost reach in the player's colour and the links between the signposts, as the game's \"Signposts\" overlay shows them",
@@ -239,7 +235,6 @@ export const shell = {
     startRing: "gold dashed line: the selected start's ground, which should stay free to build on",
     ghostRing: 'dashed line round the start being placed: the ground its kit takes',
     gapRing: "thin red line: {gap} hexes from another player's start, no start stands closer",
-    chests: 'gold box on the minimap: a chest',
     signpostReach:
       "area in a player's colour: the reach of their signposts, where settlers look for goods; each network has its own outline",
     signpostLinks:

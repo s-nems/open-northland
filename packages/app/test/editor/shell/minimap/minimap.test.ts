@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 
 import type { CellBox } from '@open-northland/render';
+import { MINIMAP_GROUND_MODES } from '@open-northland/render/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createEditorMinimap } from '../../../../src/editor/shell/map/minimap.js';
+import { EDITOR_MINIMAP_LAYERS } from '../../../../src/editor/shell/minimap/filters.js';
+import { createEditorMinimap } from '../../../../src/editor/shell/minimap/minimap.js';
 import type { MinimapBakeScene, MinimapPatchBaker } from '../../../../src/hud/minimap/bake.js';
+import { EDITOR_MINIMAP_FILTERS, type MinimapFilters } from '../../../../src/hud/minimap/filters.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
 /** A baker the minimap made: on a worker or on the page's thread, the scene it was made with, the
@@ -12,16 +15,21 @@ interface MadeBaker {
   readonly thread: 'worker' | 'page';
   readonly scene: MinimapBakeScene;
   readonly pending: ((error: Error) => void)[];
+  /** The ground mode of each bake asked for. */
+  readonly modes: string[];
   readonly patches: { readonly box: CellBox; readonly part: MinimapBakeScene }[];
   disposed: boolean;
 }
 const bakers: MadeBaker[] = [];
 
 function recordedBaker(thread: MadeBaker['thread'], scene: MinimapBakeScene): MinimapPatchBaker {
-  const made: MadeBaker = { thread, scene, pending: [], patches: [], disposed: false };
+  const made: MadeBaker = { thread, scene, pending: [], modes: [], patches: [], disposed: false };
   bakers.push(made);
   return {
-    bake: () => new Promise((_resolve, reject) => made.pending.push(reject)),
+    bake: (_width, _height, mode) => {
+      made.modes.push(mode);
+      return new Promise((_resolve, reject) => made.pending.push(reject));
+    },
     patch: (box, part) => made.patches.push({ box, part }),
     dispose() {
       made.disposed = true;
@@ -37,6 +45,15 @@ vi.mock('../../../../src/hud/minimap/bake.js', async (importOriginal) => ({
 }));
 
 let resized = (): void => {};
+
+/** What every minimap here takes beside its terrain, words, view and controls. */
+const marking = {
+  frame: document.createElement('div'),
+  filters: EDITOR_MINIMAP_FILTERS,
+  keepFilters: () => {},
+  roads: new Uint8Array(4 * 4 * 4),
+  roles: { isFighterJob: () => false, isHeroJob: () => false, playerSlot: (player: number) => player },
+};
 
 beforeEach(() => {
   bakers.length = 0;
@@ -69,6 +86,7 @@ describe("the editor's minimap", () => {
       keepSize: () => {},
       controls: document.createElement('div'),
       onJump: () => {},
+      ...marking,
     });
     view.append(minimap.element);
     resized();
@@ -96,6 +114,7 @@ describe("the editor's minimap", () => {
       keepSize: () => {},
       controls: document.createElement('div'),
       onJump: () => {},
+      ...marking,
     });
     view.append(minimap.element);
     resized();
@@ -129,6 +148,7 @@ describe("the editor's minimap", () => {
       keepSize: () => {},
       controls: document.createElement('div'),
       onJump: () => {},
+      ...marking,
     });
     view.append(minimap.element);
     resized();
@@ -139,7 +159,7 @@ describe("the editor's minimap", () => {
     expect(rejections).toEqual([]);
   });
 
-  it('shows and hides by its switch on the status bar, whose size button waits for it, and refuses both while the map is hidden', async () => {
+  it('shows and hides by its switch on the status bar, whose layers and size buttons wait for it', async () => {
     const view = document.body.appendChild(document.createElement('div'));
     const controls = document.body.appendChild(document.createElement('div'));
     const minimap = createEditorMinimap({
@@ -151,21 +171,63 @@ describe("the editor's minimap", () => {
       keepSize: () => {},
       controls,
       onJump: () => {},
+      ...marking,
     });
     view.append(minimap.element);
-    const [size, shown] = [...controls.querySelectorAll('button')];
-    const state = () => [minimap.element.hidden, size?.hidden, shown?.getAttribute('aria-pressed')];
-    expect(state()).toEqual([false, false, 'true']);
+    const [layers, size, shown] = [...controls.querySelectorAll('button')];
+    const state = () => [
+      minimap.element.hidden,
+      layers?.hidden,
+      size?.hidden,
+      shown?.getAttribute('aria-pressed'),
+    ];
+    expect(state()).toEqual([false, false, false, 'true']);
     expect(shown?.dataset.tip).toBe('Hide the minimap');
 
     shown?.click();
-    expect(state()).toEqual([true, true, 'false']);
+    expect(state()).toEqual([true, true, true, 'false']);
     expect(shown?.dataset.tip).toBe('Show the minimap');
 
     shown?.click();
-    expect(state()).toEqual([false, false, 'true']);
+    expect(state()).toEqual([false, false, false, 'true']);
     minimap.dispose();
     expect(controls.children).toHaveLength(0);
+  });
+
+  it('keeps each pick of its layers as the view, not the map, and bakes its ground again in the ground picked', async () => {
+    const view = document.body.appendChild(document.createElement('div'));
+    const frame = document.body.appendChild(document.createElement('div'));
+    const kept: MinimapFilters[] = [];
+    const minimap = createEditorMinimap({
+      words: (await loadEditorMessages('eng')).shell,
+      terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
+      cellColours: null,
+      view,
+      size: 's',
+      keepSize: () => {},
+      controls: document.createElement('div'),
+      onJump: () => {},
+      ...marking,
+      frame,
+      keepFilters: (filters) => kept.push(filters),
+    });
+    view.append(minimap.element);
+    resized();
+    const rows = [...minimap.filters.list.body.querySelectorAll<HTMLButtonElement>('.editor-viewbar__row')];
+    const buildings = rows[EDITOR_MINIMAP_LAYERS.indexOf('buildings')];
+    expect(buildings?.getAttribute('aria-pressed')).toBe('true');
+    buildings?.click();
+    expect(buildings?.getAttribute('aria-pressed')).toBe('false');
+    // The ground's choices come first, in the game's order.
+    const choices = [...minimap.filters.list.body.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+    const dark = choices[MINIMAP_GROUND_MODES.indexOf('dark')];
+    dark?.click();
+    expect(kept.map((filters) => [filters.layers.buildings, filters.ground])).toEqual([
+      [false, 'natural'],
+      [false, 'dark'],
+    ]);
+    expect(bakers[0]?.modes).toEqual(['natural', 'dark']);
+    minimap.dispose();
   });
 
   it('steps through its three sizes from the one kept, keeping each pick and naming the next', async () => {
@@ -181,9 +243,10 @@ describe("the editor's minimap", () => {
       keepSize: (size) => kept.push(size),
       controls,
       onJump: () => {},
+      ...marking,
     });
     view.append(minimap.element);
-    const [size] = [...controls.querySelectorAll('button')];
+    const size = controls.querySelector<HTMLButtonElement>('.editor-minimap__size');
     expect(size?.dataset.tip).toBe('Minimap size: medium. Click for large');
     size?.click();
     size?.click();
@@ -203,6 +266,7 @@ describe("the editor's minimap", () => {
       keepSize: () => {},
       controls: document.createElement('div'),
       onJump: () => {},
+      ...marking,
     });
     view.append(minimap.element);
     const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });

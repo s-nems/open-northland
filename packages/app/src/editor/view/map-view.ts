@@ -283,6 +283,7 @@ function mountMapView(
     signposts,
     goodIcons: createGoodIconPainter(presentationPack(params), scene.content),
     ownerColour: scene.ownerColour,
+    minimapRoles: scene.minimapRoles,
     prepareTribe: (tribe) => scene.prepareTribe(tribe),
     nodeAt: (x, y) => pointer.nodeAt(x, y),
     worldAt: (x, y) => pointer.worldAt(x, y),

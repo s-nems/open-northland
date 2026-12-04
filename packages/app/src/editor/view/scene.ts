@@ -3,6 +3,7 @@ import { type MapModel, NO_OBJECT, scopeOf } from '@open-northland/editor/model'
 import { type GroundRules, groundRules } from '@open-northland/editor/terrain';
 import { groundView } from '@open-northland/map-format';
 import type { ElevationField, TerrainTextureSet, WorldRenderer } from '@open-northland/render';
+import { systems } from '@open-northland/sim';
 import type { Application } from 'pixi.js';
 import { loadGuiStrings, type UiString, uiStringLookup } from '../../content/gui/gfx.js';
 import { landscapeRecordsByName } from '../../content/ir/joins.js';
@@ -29,6 +30,7 @@ import {
 } from '../../view/runtime/world/bootstrap.js';
 import { loadGrowingWorldSpriteSheet, worldBodySheet } from '../../view/runtime/world/sheet.js';
 import { readStoredSettings } from '../../view/settings/store.js';
+import type { MinimapRoles } from '../shell/minimap/marks.js';
 import { type GroundPlay, groundPlays } from '../stages/terrain/ground-play.js';
 import { createDrawnWorld, type DrawnWorld, type ShownWorld } from './drawn-world.js';
 import { createGroundScene, type GroundScene } from './ground.js';
@@ -80,6 +82,8 @@ export interface MapScene {
   readonly uiString: UiString;
   /** An owner's pennant colour: its lobby colour as the team colour setting shows it. */
   readonly ownerColour: (player: number) => number;
+  /** What the minimap reads to mark the world as the game's does. */
+  readonly minimapRoles: MinimapRoles;
   /** Load the art of the people of tribe type `tribe`, before a unit of it is placed. */
   prepareTribe(tribe: number): void;
 }
@@ -275,6 +279,11 @@ export async function buildMapScene(
               },
       }),
       ownerColour: (player) => teamSwatch(playerColour(scriptNow(), player)),
+      minimapRoles: {
+        isFighterJob: (jobType) => systems.isFighterJob(naming, jobType),
+        isHeroJob: (jobType) => systems.isHeroJob(naming, jobType),
+        playerSlot: (player) => playerColour(scriptNow(), player),
+      },
       prepareTribe(tribe) {
         void art.ready([tribe]);
       },
