@@ -32,7 +32,7 @@ const ANSWER: EditorAgentReply = { text: 'answered', isError: false };
 const HOST: EditorAgentHost = { call: async () => ANSWER };
 const NO_MAP = /^noMap {2}No map is open/;
 const OPENING: EditorAgentReply = {
-  text: 'The editor is still opening a map. Call again in a moment.',
+  text: 'mapOpening  The editor is still opening a map. Call again in a moment.',
   isError: true,
 };
 

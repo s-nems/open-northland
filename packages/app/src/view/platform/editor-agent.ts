@@ -55,7 +55,7 @@ const NO_MAP: EditorAgentReply = {
   isError: true,
 };
 const OPENING: EditorAgentReply = {
-  text: 'The editor is still opening a map. Call again in a moment.',
+  text: 'mapOpening  The editor is still opening a map. Call again in a moment.',
   isError: true,
 };
 const FAILED: EditorAgentReply = {
