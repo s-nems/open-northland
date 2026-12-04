@@ -12,8 +12,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   Its preload exposes only `window.desktop.fullscreen` (read, set, subscribe),
   `window.desktop.cursorConfine` (set the mode; present only where the shell holds the cursor),
   `window.desktop.originalGame` (status, pick a folder), `window.desktop.maps` (local picks, records,
-  snapshots, commits, a map's file, the folders kept unread, a map's versions, showing the maps
-  folder, an author's map closed; never a path to the page) and
+  snapshots, commits, a map's file, the folders kept unread, a map's versions, showing, scanning and
+  unpacking in the maps folder, an author's map closed; never a path to the page) and
   `window.desktop.faults` (pending faults, clear by id, build versions and machine facts, how the
   previous run ended), which the app feature-detects. A page's worker writes maps over the
   `MessagePort` the preload forwards (`src/maps/port.ts`). Keep that bridge narrow, validate every
@@ -50,11 +50,39 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   - Original input paths are metadata; retained bytes use numeric file slots in immutable generations.
 - `src/maps/folders/` keeps the author's maps in the profile's `Maps/`, one folder per map named after
   its title in the map's own language, its files loose and named as in the map's zip. These are the
-  player's own files: the shell never deletes one, and a folder it cannot read stays as it lies.
-  - The disk is the truth. At its first call the store lists `Maps/*/` and reads each folder's one
-    `<mapId>.meta.json`; a folder without one, a second folder of one map id or a link is skipped and
-    logged. `maps-folder.json` in the profile caches records, sizes, times and digests and may be
-    deleted: the store makes each record again from the folder, and the page lists it anew.
+  player's own files: the shell never deletes one, renames no folder it did not name and writes into none
+  it cannot read. The tree:
+
+  ```
+  Maps/
+    Wielka Kolonizacja/             working copy: <mapId>.meta.json, .terrain.json, ... loose
+      Versions/  Wielka Kolonizacja 4.0.zip
+        Auto/    <local time> <reason>.zip
+    Mapa od kolegi.zip              dropped zip, played in place
+  ```
+
+  - The disk is the truth. The store scans `Maps/*.zip` and `Maps/*/` at its first call, whenever the
+    page lists maps (`maps:scan`, from the game's lists and „Moje mapy”), and when a map's files no
+    longer match their sizes and times before a read or a write. It never enters `Versions/`, skips
+    dot files and system files, and has no watcher. A folder's journal is finished first. An entry
+    whose sizes and times are unchanged is not read again; `maps-folder.json` (versioned) caches
+    records, sizes, times and digests per entry name and may be deleted: the store reads each entry
+    again, and the page lists it anew.
+  - A folder is a map when its files read as one map (`readMapDocuments`, the format's stages before
+    content); sub-folders other than `Versions` are ignored. A zip goes through the map zip reader
+    within the native-pick limits and is served from the zip, read-only: a write of its files answers
+    `changed`. `maps:unpack` turns it into a folder named after its title through the journaled write
+    and moves the zip into that folder's `Versions/`, under the manual version name when it has a
+    label, else its own name; a failed unpack removes the new folder and leaves the zip.
+  - A map keeps its id only when it is an editor map's (`isEditorMapId`) and not a converted original;
+    any other is listed as unreadable (`foreignId`), and „Wczytaj z pliku” takes a copy of it.
+  - One place plays a map id: a folder before a zip, then the place that held it before, then the
+    higher `identity.revision`, then the first name in code-unit order. Each other place is listed as
+    `sameMap` with the `compareMapCopies` verdict.
+  - Every entry it cannot use is listed by name with a reason (`folders/problems.ts`): not a map,
+    several maps, a link, too large, a damaged zip, a newer format, a foreign id, a missing file,
+    a JSON error with file, line and column, a document error with file and path, the same map as
+    another entry, or unreadable from the disk.
   - A record keeps the page's revision while the folder holds the files that write left; otherwise its
     revision is named by the digest of the files, so a write over a folder somebody changed answers
     `changed`.
@@ -68,8 +96,6 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
     person renamed keeps its name, and a refused rename is tried at the next close.
   - Removing a map sends its folder, versions and all, to the system's trash (`shell.trashItem`); a
     refusal leaves it and answers `notTrashed`. The desktop shows no in-app bin.
-  - Not yet read: a zip or a hand-made folder put into `Maps/`, and the folder again after the first
-    call; `load` in `src/maps/folders/store.ts` is the seam of that scan.
 - `src/maps/versions.ts` keeps the versions of an author's map as zip files in its folder's
   `Versions/` (`<title> <label>.zip`) and `Versions/Auto/` (`<local time> <reason>.zip`). It shares the
   maps folder's queue; a map without a folder keeps no version. The disk is the truth: a list reads
@@ -111,8 +137,9 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
 - `src/maps/`: map IPC channels, installed-map storage, its manifest across versions, the store the
   page sees, disk writes, the page worker's port, a map's file saved to disk, the versions of the
   author's maps, and native local-map input.
-- `src/maps/folders/`: the author's maps folder: folder names, the journaled save, reading a folder,
-  its records, the cache and the store.
+- `src/maps/folders/`: the author's maps folder: folder names, the journaled save, reading a folder
+  or a dropped zip, its documents and records, why an entry is no map, the scan, the cache and the
+  store.
 - `src/protocol/`: the `app://` scheme, its routing and static-file responses.
 - `src/window/`: the game window, its saved state, fullscreen control and leave prompt.
 - `src/cursor/`: holding the cursor inside the game window, its native calls and IPC channels.

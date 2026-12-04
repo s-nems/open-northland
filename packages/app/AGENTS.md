@@ -112,10 +112,17 @@ Paths below are under `editor/`.
 - „Moje mapy” (`library/`) reads records alone, never a map's files, and writes at the revision it
   showed, so two windows never undo each other. On the desktop it has no bin: „Usuń” sends the map's
   folder to the system's trash after a question, and it opens the maps folder (`mapsFolder`).
+- Every list of maps asks the desktop shell to scan its maps folder first (`scannedMapsFolder`), so
+  a map a person put there or edited by hand shows. „Moje mapy” shows a map played from a zip with
+  „Edytuj”, which unpacks it, and „Zagraj” alone, and lists each entry the shell cannot use by name
+  with its reason (`library/folder-problem.ts`); it never touches those entries. It draws once more
+  when the records it listed were made again behind it (`relisted`), and the first screen opens it
+  over such entries too.
 - A save retried after `changed` goes on only over the documents it last read; on the desktop a
   record's revision follows the folder's files, so a hand edit there answers `changed`. The
   editor's session tells the shell when it closes a stored map, which renames its folder.
-- A version (`versions/`) is the export zip of its map, kept by map id outside the map store: the
+- A version (`versions/`) is the export zip of its map, immutable, with a free-text label and no
+  branches, merges, diffs or notes; it is kept by map id outside the map store: the
   browser in the installed maps' database (`versions`, `version-files`), the shell as zip files in
   the map's folder. No serve of the map and no web budget reads it. It follows its map into the bin
   (the system's trash on the desktop) and leaves only when the map leaves the store; a prune removes
