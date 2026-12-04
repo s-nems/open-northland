@@ -2,7 +2,7 @@ import type { SubMapId } from '@open-northland/data';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import { GOAL_FIELDS, RESULT_FIELDS, type Rule, type TextId } from '@open-northland/map-format';
 import { refusalLine } from '../call/index.js';
-import { type RuleReading, ruleSentenceText } from '../script/index.js';
+import { agentLines, type RuleReading, ruleSentenceText } from '../script/index.js';
 import { bareId } from '../session/index.js';
 import { findsAny, isKeyword, splitWords, wordsOf } from '../words/index.js';
 import type { ThingKind } from './ids.js';
@@ -100,9 +100,7 @@ function haystackOf(rule: Rule, { reading, texts }: QueryReading): Haystack {
 function weightOf(term: Term, rule: Rule, haystack: () => Haystack): number {
   switch (term.kind) {
     case 'line':
-      return [...rule.conditions, ...rule.actions].some((line) => line.kind === term.lineKind)
-        ? EXACT_WEIGHT
-        : 0;
+      return agentLines(rule).some((line) => line.kind === term.lineKind) ? EXACT_WEIGHT : 0;
     case 'id':
       return term.rules.has(rule.id) ? EXACT_WEIGHT : 0;
     case 'word': {

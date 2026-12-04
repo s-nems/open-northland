@@ -1,23 +1,37 @@
+import type { SubMapId } from '@open-northland/data';
+import type { MapContent } from '@open-northland/editor/model';
 import {
   type ActionLine,
   type ConditionLine,
   type Folder,
   GOAL_FIELDS,
+  LINE_TARGETS,
+  LINE_VALUES,
   type LineField,
+  type LineValue,
   RESULT_FIELDS,
   type Rule,
 } from '@open-northland/map-format';
 import { z } from 'zod';
 import { refusalLine } from '../call/index.js';
-import { fieldNote } from '../catalogue/index.js';
-import type { RuleReading } from '../script/index.js';
+import { fieldNote, VALUE_TEXTS } from '../catalogue/index.js';
+import { agentLines, type RuleReading } from '../script/index.js';
 import { nearestWords, splitWords } from '../words/index.js';
+import { scopedId } from './ids.js';
 import { type QueryReading, selectByQuery } from './query.js';
 import { scriptUsers } from './uses.js';
 
 const Scalar = z.union([z.string(), z.number(), z.boolean()]);
+type Scalar = z.infer<typeof Scalar>;
 
-export const WhereArg = z.record(z.string(), z.union([Scalar, z.strictObject({ not: Scalar })]));
+/** Every form a `where` value is written in, which its refusal names. */
+const WHERE_FORMS =
+  'a where value is a string, a number or true/false (a string ending in * matches every value it starts), or {"not": value}';
+
+export const WhereArg = z.record(
+  z.string(),
+  z.union([Scalar, z.strictObject({ not: Scalar })], { error: WHERE_FORMS }),
+);
 export type Where = z.infer<typeof WhereArg>;
 
 export const StateArg = z.strictObject({
@@ -50,8 +64,6 @@ export interface Held {
   readonly folder: Folder;
   readonly run: number;
 }
-
-const linesOf = (rule: Rule): readonly TypedLine[] => [...rule.conditions, ...rule.actions];
 
 /** Whether `stored` is what `wanted` asks: the value, a start ending in `*`, or `{"not": value}`. */
 function fieldHolds(stored: unknown, wanted: Where[string]): boolean {
@@ -95,6 +107,80 @@ export function lineFilterRefusals(kinds: readonly string[] | undefined, where: 
   return refusals;
 }
 
+/** A string written for a number. */
+const NUMBER_TEXT = /^-?\d+$/;
+
+/** The value types field `name` holds in the line kinds of `kinds`, or in any kind without them. */
+function valuesOf(name: string, kinds: readonly string[] | undefined): readonly LineValue[] {
+  const listed = (kinds ?? []).filter((kind) => KIND_FIELDS.has(kind));
+  const of = listed.length === 0 ? [...KIND_FIELDS.keys()] : listed;
+  const fields = of.flatMap((kind) => KIND_FIELDS.get(kind) ?? []);
+  return [...new Set(fields.filter((field) => field.name === name).map((field) => field.value))];
+}
+
+/** Whether a field of `values` names an id of the call's scope, which an answer prints qualified. */
+const namesScopeIds = (values: readonly LineValue[]): boolean =>
+  values.some((value) => {
+    const target = LINE_TARGETS[value];
+    return target !== undefined && target !== 'subMap';
+  });
+
+/** Where a `where` value's ids are read: the map and the call's scope. */
+export interface WhereScope {
+  readonly map: MapContent;
+  readonly scope: SubMapId | null;
+}
+
+type ValueRead =
+  | { readonly ok: true; readonly value: Scalar }
+  | { readonly ok: false; readonly refusal: string };
+
+/**
+ * `written` as a line stores it in a field of `values`: an id of the scope bare, as a line holds it
+ * (one of another scope refused), and a number written as a string the number. A string no line holds
+ * in such a field is refused, as it would match nothing.
+ */
+function storedValue(name: string, written: Scalar, values: readonly LineValue[], at: WhereScope): ValueRead {
+  if (typeof written !== 'string' || values.length === 0) return { ok: true, value: written };
+  const holds = (value: unknown) => values.some((type) => LINE_VALUES[type].safeParse(value).success);
+  const ids = namesScopeIds(values);
+  const prefix = written.endsWith(PREFIX_MARK);
+  if (!prefix && holds(written)) return { ok: true, value: written };
+  if (ids) {
+    const bare = scopedId(at.map, at.scope, written);
+    if (!bare.ok)
+      return {
+        ok: false,
+        refusal: refusalLine(bare.refusal.code, `where "${name}": ${bare.refusal.message}`),
+      };
+    if (prefix || bare.id !== written) return { ok: true, value: bare.id };
+  }
+  if (prefix) return { ok: true, value: written };
+  if (NUMBER_TEXT.test(written) && holds(Number(written))) return { ok: true, value: Number(written) };
+  const takes = values.map((value) => `${value}: ${VALUE_TEXTS[value]}`).join('; ');
+  const message = `where "${name}" got ${JSON.stringify(written)}, which no line holds there. It takes ${takes}.`;
+  return { ok: false, refusal: refusalLine('badArgument', message) };
+}
+
+/** `where` with each value as the lines asked store it (see {@link storedValue}), and the refusals of
+ *  values none of them can hold. */
+export function readWhere(
+  kinds: readonly string[] | undefined,
+  where: Where,
+  at: WhereScope,
+): { readonly where: Where; readonly refusals: readonly string[] } {
+  const read: Record<string, Where[string]> = {};
+  const refusals: string[] = [];
+  for (const [name, wanted] of Object.entries(where)) {
+    const values = valuesOf(name, kinds);
+    const scalar = typeof wanted === 'object' ? wanted.not : wanted;
+    const stored = storedValue(name, scalar, values, at);
+    if (!stored.ok) refusals.push(stored.refusal);
+    else read[name] = typeof wanted === 'object' ? { not: stored.value } : stored.value;
+  }
+  return { where: read, refusals };
+}
+
 /** Whether `rule`'s own fields are what `state` asks; `repeat` true is any repeat. */
 function stateHolds(rule: Rule, state: State): boolean {
   const own = {
@@ -136,14 +222,14 @@ export function selectRules(
   const { kinds, where, state } = filters;
   if (state !== null) held = held.filter(({ rule }) => stateHolds(rule, state));
   if (kinds !== null || where !== null)
-    held = held.filter(({ rule }) => linesOf(rule).some((line) => lineMatches(line, kinds, where)));
+    held = held.filter(({ rule }) => agentLines(rule).some((line) => lineMatches(line, kinds, where)));
   if (filters.usesOf !== null) {
     const users = scriptUsers(reading.index, filters.usesOf);
     const rules = new Set(users.flatMap((user) => (user.kind === 'rule' ? [user.id] : [])));
     held = held.filter(({ rule }) => rules.has(rule.id));
     const plans = users.flatMap((user) => (user.kind === 'plan' ? [`seat ${user.seat}`] : []));
     if (plans.length > 0)
-      notes.push(`Also named by the plan of ${plans.join(', ')}, which no tool here reads yet.`);
+      notes.push(`Also named by the plan of ${plans.join(', ')}; read_players with seat reads a plan.`);
   }
   if (filters.query !== null) {
     const selected = selectByQuery(held, filters.query);

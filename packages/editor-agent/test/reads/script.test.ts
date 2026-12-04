@@ -96,7 +96,7 @@ describe('read_script', () => {
     const lines = read({ scope: 'main', uses_of: 'gp200' }).text.split('\n');
     expect(lines.slice(1, 4)).toEqual([
       '2 rules match.',
-      'Also named by the plan of seat 1, which no tool here reads yet.',
+      'Also named by the plan of seat 1; read_players with seat reads a plan.',
       'Labels for uses_of: call again with ids and detail "summary" for sentences, or "full" for JSON and etags.',
     ]);
     expect(lines.filter((line) => line.startsWith('main:r'))).toEqual([
@@ -152,6 +152,43 @@ describe('read_script', () => {
       'unknownKind  "spawnPeeple" is no line kind. Nearest: spawnPeople, spawnVehicle, spawnAnimal.',
       'unknownField  where "sat" is no field of any line kind. Nearest: seat, vehicleType, count.',
     ]);
+  });
+
+  it('reads a where id as the answers print it and a number written as a string, refusing what no line holds', () => {
+    const ids = (where: object) =>
+      read({ scope: 'main', where })
+        .text.split('\n')
+        .flatMap((line) => /^(main:r\d+) /.exec(line)?.[1] ?? []);
+    expect(ids({ rule: 'main:r2' })).toEqual(['main:r1', 'main:r3']);
+    expect(ids({ rule: { not: 'main:r2' } })).toEqual(['main:r2', 'main:r4', 'main:r5']);
+    expect(ids({ group: 'main:gp2*' })).toEqual(['main:r2', 'main:r3']);
+    expect(ids({ signal: 'sg1', seat: '1' })).toEqual(['main:r2']);
+    const refused = read({ scope: 'main', where: { rule: 's1:r1', seat: 'one', point: 'Plaża' } });
+    expect(refused.isError).toBe(true);
+    expect(refused.text.split('\n').slice(2)).toEqual([
+      'otherScope  where "rule": s1:r1 belongs to scope "s1", not "main". Call again with that scope.',
+      expect.stringMatching(
+        /^badArgument {2}where "seat" got "one", which no line holds there\. It takes seat: a seat 0\.\.\d+; /,
+      ),
+      expect.stringMatching(
+        /^badArgument {2}where "point" got "Plaża", which no line holds there\. It takes point: a point id "p<n>"/,
+      ),
+    ]);
+    expect(read({ where: { seat: [1] } }).text).toContain(
+      'badArgument  where.seat: a where value is a string, a number or true/false',
+    );
+  });
+
+  it('matches kinds and where against the lines the JSON prints, the pacing folded into repeat', () => {
+    const ids = (args: object) =>
+      read({ scope: 'main', detail: 'labels', ...args })
+        .text.split('\n')
+        .flatMap((line) => /^(main:r\d+) /.exec(line)?.[1] ?? []);
+    expect(ids({ kinds: ['timePassed'] })).toEqual(['main:r5']);
+    expect(ids({ where: { seconds: 60 } })).toEqual([]);
+    expect(read({ scope: 'main', ids: ['r3'], fields: ['seat'] }).text).toContain(
+      'main:r3: conditions[0] seatDefeated seat 2',
+    );
   });
 
   it("filters by a rule's own fields", () => {

@@ -18,3 +18,4 @@ export {
   DEFAULT_LISTING_LIMIT,
   searchCatalogue,
 } from './search.js';
+export { VALUE_TEXTS } from './values.js';

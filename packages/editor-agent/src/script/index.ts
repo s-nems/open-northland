@@ -3,6 +3,7 @@ export {
   type AgentRepeat,
   type AgentRule,
   agentLineIndex,
+  agentLines,
   foldedFirst,
   foldedRepeat,
   foldRule,

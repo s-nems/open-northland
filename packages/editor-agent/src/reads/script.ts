@@ -17,6 +17,7 @@ import {
   type Held,
   lineFilterRefusals,
   type RuleFilters,
+  readWhere,
   StateArg,
   selectRules,
   siblingNote,
@@ -116,6 +117,7 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
   const key = cursorKey('read_script', parsed.args);
   const page = readCursor(cursor, call.start.rev, key);
   const queried = query === undefined ? null : readQuery(query, call.scope, known, documents, reading);
+  const whereRead = where === undefined ? null : readWhere(kinds, where, { map: model, scope: call.scope });
   const flow = parsed.args.detail === 'flow';
   const notInFlow = flow ? NOT_IN_FLOW.filter((name) => parsed.args[name] !== undefined) : [];
   const refusals = [
@@ -124,6 +126,7 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
     ),
     ...Object.values(picked).flatMap((answer) => (answer === null || answer.ok ? [] : answer.refusals)),
     ...lineFilterRefusals(kinds, where),
+    ...(whereRead?.refusals ?? []),
     ...fieldRefusals(kinds, fields),
     ...(queried === null || queried.ok ? [] : [queried.refusal]),
     ...(page.ok ? [] : [page.refusal]),
@@ -138,7 +141,7 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
     ids: picked.ids?.ok ? picked.ids.ids : null,
     folder: picked.folder?.ok ? (picked.folder.ids[0] ?? null) : null,
     kinds: kinds === undefined ? null : new Set(kinds),
-    where: where ?? null,
+    where: whereRead?.where ?? null,
     state: state ?? null,
     usesOf: picked.usesOf?.ok ? (picked.usesOf.ids[0] ?? null) : null,
     query: queried?.ok ? queried.reading : null,

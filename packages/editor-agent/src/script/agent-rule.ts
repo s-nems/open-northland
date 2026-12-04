@@ -63,6 +63,13 @@ export function foldedRepeat(rule: Rule): Pick<AgentRule, 'repeat' | 'conditions
   return { repeat: true, conditions };
 }
 
+/** The lines of `rule` as the agent reads them, conditions first, the pacing condition folded into
+ *  `repeat`: what a filter by kind or field matches. */
+export const agentLines = (rule: Rule): readonly (ConditionLine | ActionLine)[] => [
+  ...foldedRepeat(rule).conditions,
+  ...rule.actions,
+];
+
 /** How many stored conditions come before the agent's first: the interval `repeat` folds, or none. */
 export const foldedFirst = (rule: Pick<AgentRule, 'repeat'>): number =>
   typeof rule.repeat === 'object' && 'every' in rule.repeat ? 1 : 0;
