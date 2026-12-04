@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PortsTakenError } from '../../src/editor-agent/http.js';
-import { type AgentListener, createEditorAgentLifetime } from '../../src/editor-agent/lifetime.js';
+import {
+  type AgentListener,
+  createEditorAgentLifetime,
+  type LifetimeProblem,
+} from '../../src/editor-agent/lifetime.js';
 import {
   EDITOR_AGENT_SETTINGS_VERSION,
   type EditorAgentSettings,
@@ -24,16 +28,25 @@ function lifetimeOver({
   overrides = NO_OVERRIDES,
   taken = new Set<number>(),
   broken = false,
+  unwritable = { failing: false },
 }: {
   saved?: EditorAgentSettings;
   overrides?: AgentOverrides;
   taken?: Set<number>;
   broken?: boolean;
+  /** While `failing`, each write throws as a rename held by another program does. */
+  unwritable?: { failing: boolean };
 } = {}) {
   const writes: EditorAgentSettings[] = [];
-  const log = { listening: new Set<number>(), stops: 0, reports: 0 };
+  const log = { listening: new Set<number>(), stops: 0, reports: [] as LifetimeProblem[] };
   const lifetime = createEditorAgentLifetime({
-    settings: { read: () => saved, write: (next) => writes.push(next) },
+    settings: {
+      read: () => saved,
+      write(next) {
+        if (unwritable.failing) throw new Error('EPERM: operation not permitted, rename');
+        writes.push(next);
+      },
+    },
     overrides,
     async listen(ports) {
       if (broken) throw new Error('no listing');
@@ -52,8 +65,8 @@ function lifetimeOver({
     stopCalls: () => {
       log.stops += 1;
     },
-    report: () => {
-      log.reports += 1;
+    report: (problem) => {
+      log.reports.push(problem);
     },
   });
   return { lifetime, writes, log };
@@ -119,7 +132,7 @@ describe('the editor agent lifetime', () => {
       defaultPort: DEFAULT_AGENT_PORT,
       failed: 'portsTaken',
     });
-    expect(log.reports).toBe(1);
+    expect(log.reports).toEqual(['notStarted']);
     taken.clear();
     expect(await lifetime.setEnabled(true)).toEqual({
       enabled: true,
@@ -142,6 +155,30 @@ describe('the editor agent lifetime', () => {
     expect((await named.lifetime.setEnabled(true)).port).toBe(NAMED_PORT);
     // The player's own choice is remembered; the port the environment named is not.
     expect(named.writes).toEqual([{ ...FIRST_AGENT_SETTINGS, enabled: true }]);
+  });
+
+  it('keeps the server and the status in step when the settings cannot be written, either way', async () => {
+    const unwritable = { failing: true };
+    const { lifetime, writes, log } = lifetimeOver({ unwritable });
+    expect(await lifetime.setEnabled(true)).toEqual({
+      enabled: true,
+      port: DEFAULT_AGENT_PORT,
+      defaultPort: DEFAULT_AGENT_PORT,
+    });
+    expect(log.listening).toEqual(new Set([DEFAULT_AGENT_PORT]));
+    expect(await lifetime.setEnabled(false)).toEqual({
+      enabled: false,
+      port: null,
+      defaultPort: DEFAULT_AGENT_PORT,
+    });
+    expect(log.listening.size).toBe(0);
+    expect(log.stops).toBe(1);
+    expect(writes).toEqual([]);
+    expect(log.reports.every((problem) => problem === 'notRemembered')).toBe(true);
+    // The choice not remembered is written by the next change that can write.
+    unwritable.failing = false;
+    await lifetime.setEnabled(true);
+    expect(writes).toEqual([{ ...FIRST_AGENT_SETTINGS, enabled: true }]);
   });
 
   it('starts one server however quickly the player switches', async () => {

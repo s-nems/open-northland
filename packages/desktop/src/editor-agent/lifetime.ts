@@ -8,6 +8,9 @@ import {
   SYSTEM_PICKED_PORT,
 } from './switch.js';
 
+/** What went wrong: a server did not start, or the player's choice was not remembered. */
+export type LifetimeProblem = 'notStarted' | 'notRemembered';
+
 /** A listening server as the lifetime holds it. */
 export interface AgentListener {
   readonly port: number;
@@ -22,8 +25,8 @@ export interface EditorAgentLifetimeSetup {
   readonly listen: (ports: readonly number[]) => Promise<AgentListener>;
   /** Answers the calls under way and waiting that the server stopped, before it stops listening. */
   readonly stopCalls: () => void;
-  /** Says why a server did not start, for the shell's log. */
-  readonly report: (error: unknown) => void;
+  /** Says why a server did not start, or why the settings were not written, for the shell's log. */
+  readonly report: (problem: LifetimeProblem, error: unknown) => void;
 }
 
 /** The server's switch: on at launch when remembered or forced, then as the player sets it. */
@@ -58,11 +61,17 @@ export function createEditorAgentLifetime(setup: EditorAgentLifetimeSetup): Edit
     defaultPort: expected,
     ...(failed === null ? {} : { failed }),
   });
+  /** Writes the settings; a write that fails leaves the server as it is and the choice unremembered,
+   *  so the next change tries again. */
   const remember = (next: Partial<Pick<EditorAgentSettings, 'enabled' | 'port'>>): void => {
     const changed = { ...remembered, ...next };
     if (changed.enabled === remembered.enabled && changed.port === remembered.port) return;
-    remembered = changed;
-    setup.settings.write(changed);
+    try {
+      setup.settings.write(changed);
+      remembered = changed;
+    } catch (error) {
+      setup.report('notRemembered', error);
+    }
   };
   const changed = (): EditorAgentStatus => {
     const now = status();
@@ -74,17 +83,19 @@ export function createEditorAgentLifetime(setup: EditorAgentLifetimeSetup): Edit
     if (listener !== null || closed) return;
     const first = firstPort();
     failed = null;
+    let started: AgentListener;
     try {
-      const started = await setup.listen(agentPorts(first));
-      listener = started;
-      expected = first === SYSTEM_PICKED_PORT ? started.port : first;
-      // A port the environment named is never remembered.
-      if (overrides.port === null) remember({ port: started.port });
+      started = await setup.listen(agentPorts(first));
     } catch (error) {
       expected = first;
       failed = error instanceof PortsTakenError ? 'portsTaken' : 'notStarted';
-      setup.report(error);
+      setup.report('notStarted', error);
+      return;
     }
+    listener = started;
+    expected = first === SYSTEM_PICKED_PORT ? started.port : first;
+    // A port the environment named is never remembered.
+    if (overrides.port === null) remember({ port: started.port });
   };
   const stop = async (): Promise<void> => {
     failed = null;
@@ -108,8 +119,8 @@ export function createEditorAgentLifetime(setup: EditorAgentLifetimeSetup): Edit
       inTurn(async () => {
         if (closed) return;
         enabled = on;
-        remember({ enabled: on });
         await (on ? start() : stop());
+        remember({ enabled: on });
       }),
     subscribe(each) {
       listeners.add(each);

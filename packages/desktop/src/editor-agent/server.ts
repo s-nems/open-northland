@@ -71,8 +71,13 @@ export function createEditorAgent({
       serving = false;
       bridge.stop(SWITCHED_OFF);
     },
-    report: (error) =>
-      console.error('The editor agent server did not start:', error instanceof Error ? error.message : error),
+    report: (problem, error) =>
+      console.error(
+        problem === 'notStarted'
+          ? 'The editor agent server did not start:'
+          : 'The editor agent switch was not remembered:',
+        error instanceof Error ? error.message : error,
+      ),
   });
   return { bridge, lifetime, claudeBundle: () => claudeDesktopBundle({ bundleDir, iconPath, version }) };
 }
