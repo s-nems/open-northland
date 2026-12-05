@@ -57,12 +57,8 @@ export const first = {
       picture: 'Immagine',
       map: 'Mappa',
       size: 'Immagine di {width} x {height} pixel',
-      template: 'Scarica il modello',
-      templateTip:
-        "Un'immagine PCX di {side} x {side} pixel: tutta prato, con una tavolozza dei colori della legenda, da dipingere in un programma di grafica",
-      templateFile: 'modello-mappa.pcx',
       legend: 'Legenda: colore e suolo',
-      colourTip: '{ground}: colore {hex}, numero {index} nella tavolozza del modello',
+      colourTip: '{ground}: colore {hex}, numero {index} in una tavolozza a 256 colori',
       strange:
         "{share} dell'immagine ha colori fuori dalla legenda. Quelle caselle ricevono il suolo «{ground}»; nell'anteprima della mappa sono rosa.",
       strangeTip: 'Un colore fuori dalla legenda: {hex}',
@@ -75,7 +71,7 @@ export const first = {
         broken: 'Impossibile leggere questa immagine: il file è danneggiato o incompleto.',
         side: "L'immagine è di {width} x {height} pixel, ma può averne da {least} a {most} per lato.",
         noLegendColour:
-          'Nessun pixel di questa immagine ha un colore della legenda. Dipingi con i colori della legenda o della tavolozza del modello.',
+          'Nessun pixel di questa immagine ha un colore della legenda. Dipingi con i colori della legenda.',
       },
     },
   },

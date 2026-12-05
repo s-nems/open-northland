@@ -7,7 +7,6 @@ import {
   planPicture,
   stretchedPlan,
 } from '@open-northland/editor/terrain';
-import { downloadFile } from '../../../diag/index.js';
 import {
   button,
   element,
@@ -22,12 +21,11 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, formatNumber } from '../../../i18n/index.js';
 import { groundName } from '../../stages/terrain/options.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
-import { DEFAULT_GROUND, DEFAULT_SIDE } from '../request.js';
-import { mapCanvas, pictureCanvas, STRANGE_PINK, templatePcx } from './draw.js';
+import { DEFAULT_GROUND } from '../request.js';
+import { mapCanvas, pictureCanvas, STRANGE_PINK } from './draw.js';
 import { MOST_PICTURE_MIB, type PictureReadRefusal, readMapPicture } from './read.js';
 import './picture.css';
 
-const PCX_TYPE = 'image/x-pcx';
 /** The legend's columns, read top to bottom so a family of grounds stays together. An editor design
  *  value the stylesheet's grid takes. */
 const LEGEND_COLUMNS = 4;
@@ -59,8 +57,7 @@ export interface PicturePanelDeps {
   readonly size: () => CellSize | null;
 }
 
-/** „Własny obraz”: the picture chosen and the map it lays, the way to choose one and the template,
- *  and the legend of colours with what share of the picture each takes. */
+/** „Własny obraz”: the picture chosen and the map it lays, the way to choose one, and the legend of colours with what share of the picture each takes. */
 export interface PicturePanel {
   readonly element: HTMLElement;
   /** The panel shows: its swatches load the first time. */
@@ -123,14 +120,11 @@ export function createPicturePanel(deps: PicturePanelDeps): PicturePanel {
   const choose = button('on-button on-button--primary');
   write(choose, own.choose);
   setTip(choose, own.chooseTip);
-  const template = button('on-button');
-  write(template, own.template);
-  setTip(template, formatMessage(own.templateTip, { side: DEFAULT_SIDE }));
   const input = element('input', '');
   input.type = 'file';
   input.accept = '.pcx,.png,image/png,image/x-pcx';
   input.hidden = true;
-  buttons.append(choose, template, input);
+  buttons.append(choose, input);
   about.append(file, summary, problem, buttons);
   top.append(previews, about);
 
@@ -280,9 +274,6 @@ export function createPicturePanel(deps: PicturePanelDeps): PicturePanel {
     const [chosen] = input.files ?? [];
     input.value = '';
     if (chosen !== undefined) void take(chosen);
-  });
-  template.addEventListener('click', () => {
-    downloadFile(own.templateFile, templatePcx(legend, DEFAULT_GROUND, DEFAULT_SIDE), PCX_TYPE);
   });
   // A picture dropped on the panel is the panel's: the first screen under the dialog reads dropped maps.
   root.addEventListener('dragover', (event) => {

@@ -57,12 +57,8 @@ export const first = {
       picture: 'Obraz',
       map: 'Mapa',
       size: 'Obraz {width} x {height} pikseli',
-      template: 'Pobierz wzór',
-      templateTip:
-        'Obraz PCX {side} x {side} pikseli: sama łąka i paleta z kolorami legendy, do malowania w programie graficznym',
-      templateFile: 'wzor-mapy.pcx',
       legend: 'Legenda: kolor i podłoże',
-      colourTip: '{ground}: kolor {hex}, w palecie wzoru numer {index}',
+      colourTip: '{ground}: kolor {hex}, w palecie 256 kolorów numer {index}',
       strange:
         '{share} obrazu ma kolory spoza legendy. Te pola dostaną podłoże „{ground}”; na podglądzie mapy są różowe.',
       strangeTip: 'Kolor spoza legendy: {hex}',
@@ -74,8 +70,7 @@ export const first = {
         pcxLayout: 'Tego PCX nie da się odczytać. Zapisz go ponownie albo jako PNG.',
         broken: 'Nie da się odczytać tego obrazu: plik jest uszkodzony albo niepełny.',
         side: 'Obraz ma {width} x {height} pikseli, a może mieć od {least} do {most} pikseli na bok.',
-        noLegendColour:
-          'Żaden piksel tego obrazu nie ma koloru z legendy. Maluj kolorami z legendy albo z palety wzoru.',
+        noLegendColour: 'Żaden piksel tego obrazu nie ma koloru z legendy. Maluj kolorami z legendy.',
       },
     },
   },

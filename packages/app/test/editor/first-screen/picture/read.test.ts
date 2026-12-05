@@ -1,7 +1,6 @@
 import { PICTURE_LEGEND, planPicture } from '@open-northland/editor/terrain';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { describe, expect, it } from 'vitest';
-import { templatePcx } from '../../../../src/editor/first-screen/picture/draw.js';
 import {
   MOST_PICTURE_BYTES,
   readMapPicture,
@@ -28,15 +27,18 @@ const forged = (write: (view: DataView, bytes: Uint8Array) => void): Uint8Array 
 const fileOf = (bytes: Uint8Array): Blob => new Blob([bytes.slice()]);
 
 describe('reading a map picture', () => {
-  it('reads an 8-bit PCX by its indexes, and the template it gives back as a field of meadow', async () => {
+  it('reads an 8-bit PCX by its indexes, a field of one index as one ground', async () => {
     expect(await readMapPicture(fileOf(pcx(SIDE + 1, SIDE)))).toMatchObject({
       kind: 'indexed',
       width: SIDE + 1,
       height: SIDE,
     });
-    const template = await readMapPicture(fileOf(templatePcx(PICTURE_LEGEND, 'meadow green', SIDE)));
-    if ('refused' in template) throw new Error(template.refused);
-    expect(planPicture(template, PICTURE_LEGEND)).toMatchObject({ names: ['meadow green'], unrecognised: 0 });
+    const field = await readMapPicture(fileOf(pcx()));
+    if ('refused' in field) throw new Error(field.refused);
+    expect(planPicture(field, PICTURE_LEGEND)).toMatchObject({
+      names: [PICTURE_LEGEND.find(({ index }) => index === MEADOW_INDEX)?.material],
+      unrecognised: 0,
+    });
   });
 
   it('reads an odd width in rows of the width alone, as some writers store it', () => {

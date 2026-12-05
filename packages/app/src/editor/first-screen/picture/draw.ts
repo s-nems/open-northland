@@ -4,13 +4,12 @@ import {
   type PicturePlan,
   UNRECOGNISED,
 } from '@open-northland/editor/terrain';
-import { encodePcx } from '@open-northland/formats/pcx';
 import { rgbChannels, rgbColour } from '../../layers/rgb.js';
 
 const CHANNELS = 4;
 const RGB = 3;
-const OPAQUE = 0xff;
 const PALETTE_ENTRIES = 0x100;
+const OPAQUE = 0xff;
 /** What the map preview paints a cell of a colour outside the legend with: a pink no ground has. An
  *  editor design value. */
 export const STRANGE_PINK = 0xff3fb4;
@@ -63,24 +62,4 @@ export function mapCanvas(
     const index = plan.cells[at] ?? UNRECOGNISED;
     return index === UNRECOGNISED ? STRANGE_PINK : (colours[index] ?? STRANGE_PINK);
   });
-}
-
-/**
- * The template „Pobierz wzór” gives: a PCX of `side x side` pixels all of the material `ground`,
- * whose palette holds every row of `legend` at its index, so a paint program offers the legend's
- * colours as its palette. The other entries stay black.
- */
-export function templatePcx(
-  legend: readonly PictureColour[],
-  ground: string,
-  side: number,
-): Uint8Array<ArrayBuffer> {
-  const palette = new Uint8Array(PALETTE_ENTRIES * RGB);
-  for (const { index, colour } of legend) {
-    palette.set(rgbChannels(colour), index * RGB);
-  }
-  const fill = legend.find((row) => row.material === ground)?.index ?? 0;
-  return new Uint8Array(
-    encodePcx({ width: side, height: side, pixels: new Uint8Array(side * side).fill(fill), palette }),
-  );
 }

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { PICTURE_LEGEND } from '@open-northland/editor/terrain';
+import { encodePcx } from '@open-northland/formats/pcx';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openNewMapDialog } from '../../../src/editor/first-screen/new-map-dialog.js';
-import { templatePcx } from '../../../src/editor/first-screen/picture/draw.js';
 import type { NewMapRequest } from '../../../src/editor/first-screen/request.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 
@@ -51,6 +51,16 @@ function open(): NewMapRequest[] {
   });
   return created;
 }
+
+const SAND_SIDE = 64;
+/** An 8-bit PCX of beach sand, the legend index of each of its pixels. */
+const sandPcx = encodePcx({
+  width: SAND_SIDE,
+  height: SAND_SIDE,
+  pixels: new Uint8Array(SAND_SIDE * SAND_SIDE).fill(
+    PICTURE_LEGEND.find(({ material }) => material === 'sand 2x2')?.index ?? 0,
+  ),
+}).slice();
 
 describe('„Nowa mapa”', () => {
   it('starts on a skirmish of the default size and ground, and creates it under the name typed', () => {
@@ -120,7 +130,7 @@ describe('„Nowa mapa”', () => {
     await vi.waitFor(() => expect(problem()?.hidden).toBe(false));
     expect(problem()?.textContent).toBe('To nie jest obraz PCX ani PNG.');
     expect(primary().getAttribute('aria-disabled')).toBe('true');
-    choose(new File([templatePcx(PICTURE_LEGEND, 'sand 2x2', 64)], 'Wyspa.pcx'));
+    choose(new File([sandPcx], 'Wyspa.pcx'));
     await vi.waitFor(() => expect(primary().getAttribute('aria-disabled')).toBeNull());
     expect(problem()?.hidden).toBe(true);
     expect(document.querySelector<HTMLInputElement>('.editor-first__nameinput')?.value).toBe('Wyspa');
@@ -144,7 +154,7 @@ describe('„Nowa mapa”', () => {
     type(width, '120');
     type(height, '90');
     tile('picture').click();
-    choose(new File([templatePcx(PICTURE_LEGEND, 'sand 2x2', 64)], 'Wyspa.pcx'));
+    choose(new File([sandPcx], 'Wyspa.pcx'));
     await vi.waitFor(() => expect(primary().getAttribute('aria-disabled')).toBeNull());
     expect([width.value, height.value]).toEqual(['120', '90']);
     primary().click();

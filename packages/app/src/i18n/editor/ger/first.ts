@@ -57,12 +57,8 @@ export const first = {
       picture: 'Bild',
       map: 'Karte',
       size: 'Bild mit {width} x {height} Pixeln',
-      template: 'Vorlage herunterladen',
-      templateTip:
-        'Ein PCX-Bild mit {side} x {side} Pixeln: nur Wiese, mit einer Palette aus den Farben der Legende, zum Bemalen in einem Malprogramm',
-      templateFile: 'kartenvorlage.pcx',
       legend: 'Legende: Farbe und Boden',
-      colourTip: '{ground}: Farbe {hex}, Nummer {index} in der Palette der Vorlage',
+      colourTip: '{ground}: Farbe {hex}, Nummer {index} in einer Palette mit 256 Farben',
       strange:
         '{share} des Bildes hat Farben außerhalb der Legende. Diese Felder bekommen den Boden „{ground}“; in der Kartenvorschau sind sie rosa.',
       strangeTip: 'Eine Farbe außerhalb der Legende: {hex}',
@@ -75,7 +71,7 @@ export const first = {
         broken: 'Dieses Bild lässt sich nicht lesen: Die Datei ist beschädigt oder unvollständig.',
         side: 'Das Bild hat {width} x {height} Pixel, darf aber nur {least} bis {most} Pixel je Seite haben.',
         noLegendColour:
-          'Kein Pixel dieses Bildes hat eine Farbe der Legende. Male mit den Farben der Legende oder der Palette der Vorlage.',
+          'Kein Pixel dieses Bildes hat eine Farbe der Legende. Male mit den Farben der Legende.',
       },
     },
   },

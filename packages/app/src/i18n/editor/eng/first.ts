@@ -57,12 +57,8 @@ export const first = {
       picture: 'Picture',
       map: 'Map',
       size: 'Picture of {width} x {height} pixels',
-      template: 'Download template',
-      templateTip:
-        'A PCX picture of {side} x {side} pixels: all meadow, with a palette of the legend colours, to paint in a paint program',
-      templateFile: 'map-template.pcx',
       legend: 'Legend: colour and ground',
-      colourTip: '{ground}: colour {hex}, number {index} in the template palette',
+      colourTip: '{ground}: colour {hex}, number {index} in a 256-colour palette',
       strange:
         '{share} of the picture has colours outside the legend. Those cells get the ground "{ground}"; they are pink in the map preview.',
       strangeTip: 'A colour outside the legend: {hex}',
@@ -74,8 +70,7 @@ export const first = {
         pcxLayout: 'This PCX cannot be read. Save it again or as PNG.',
         broken: 'This picture cannot be read: the file is damaged or incomplete.',
         side: 'The picture has {width} x {height} pixels, and it may have {least} to {most} pixels a side.',
-        noLegendColour:
-          'No pixel of this picture has a legend colour. Paint with the legend colours or the template palette.',
+        noLegendColour: 'No pixel of this picture has a legend colour. Paint with the legend colours.',
       },
     },
   },
