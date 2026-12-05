@@ -260,6 +260,16 @@ describe('a line switched within its family', () => {
     expect(switchedSlot(tree, 'placeChest', script).line).toMatchObject({ point: 'p1', object: null });
   });
 
+  it('gives a vehicle the people its figure named, and none where the figure named none', () => {
+    const spawned = (figure: Record<string, string>) =>
+      action({ ...blankResult('spawnPeople'), seat: 1, figure, point: 'p1' } as ActionLine);
+    const named = switchedSlot(spawned({ tribe: 'viking', profession: 'carrier' }), 'spawnVehicle', script);
+    expect(named.line).toMatchObject({ seat: 1, tribe: 'viking', point: 'p1' });
+    const own = switchedSlot(spawned({ profession: 'carrier' }), 'spawnVehicle', script);
+    expect(own.line).toMatchObject({ seat: 1, point: 'p1' });
+    expect(own.line).not.toHaveProperty('tribe');
+  });
+
   it('starts a field the line had not as a new line does, on the one seat a person plays', () => {
     const grouped = condition({ kind: 'goodsAmountInGroup', group: null, good: 'wood', amount: 5 });
     const played = playersScript({

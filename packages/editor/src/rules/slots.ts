@@ -526,7 +526,19 @@ export function switchedSlot<Slot extends SlotLine>(slot: Slot, kind: string, sc
     const value = storedIn(slot.line, to.name);
     if (from !== undefined && value !== null && keeps(slot, from, next, to, value)) kept[to.name] = value;
   }
+  const people = figurePeople(slot, was);
+  if (people !== undefined && fieldsOf(next).some((field) => field.name === TRIBE_FIELD))
+    kept[TRIBE_FIELD] = people;
   return startedSlot(filledSlot(next, kept, seatTribesOf(script)), script);
+}
+
+/** The people a line's figure names inside it, as a line naming a people in a field of its own takes it:
+ *  null for a figure that names none; undefined for a line without a filled figure. */
+function figurePeople(slot: SlotLine, fields: readonly LineField[]): string | null | undefined {
+  const field = fields.find((each) => each.value === 'figure');
+  const figure = field === undefined ? null : storedIn(slot.line, field.name);
+  if (figure === null || typeof figure !== 'object') return undefined;
+  return 'tribe' in figure && typeof figure.tribe === 'string' ? figure.tribe : null;
 }
 
 /**
