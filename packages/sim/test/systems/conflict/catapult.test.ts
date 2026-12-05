@@ -1,4 +1,9 @@
-import { type ContentSet, hexDistanceBetween, parseContentSet } from '@open-northland/data';
+import {
+  type ContentSet,
+  hexDistanceBetween,
+  MISSION_BEHAVIOUR,
+  parseContentSet,
+} from '@open-northland/data';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   addPerson,
@@ -18,6 +23,7 @@ import {
   Stance,
   seatPassenger,
   setDiplomacyStance,
+  stampMissionBehaviour,
   UnreachableTargets,
   Vehicle,
   VehicleDrive,
@@ -1598,6 +1604,8 @@ describe('the ground burst', () => {
     const house = houseAt(s, 22, 8, P2);
     const own = fighterAt(s, 22, 8, P1); // stands on the house's anchor node
     s.world.mut(own, Stance).mode = MILITARY_MODE.IGNORE;
+    // A civilization's man gains fight experience from the first stone, which would soften the second.
+    stampMissionBehaviour(s.world, own, MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE);
     order(s, catapult, P1, house);
     // Damage is summed blow by blow: a fed settler heals between two stones, and the heal of the blow's own
     // tick nets off one point.

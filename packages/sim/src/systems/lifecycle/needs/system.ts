@@ -82,8 +82,8 @@ export function isNearDeath(hitpoints: number, max: number): boolean {
  * Only a grown settler of a trading tribe carries needs. Original behavior for the age gate: neither
  * the per-tick drain nor the urgent-need check applies unless the human is an adult, so the child
  * eat and sleep clips `tribetypes.ini` binds (`setatomic 3/4 8/10`) are ones a child is played, never ones
- * it seeks. A person of a recorded tribe with no `jobEnables` is skipped on an approximation: the maps place
- * the monster tribes as a seat's soldiers no building can employ, so their bars would only ever pin.
+ * it seeks. A person of a recorded tribe that is no civilization is skipped on an approximation: the maps
+ * place the monster tribes as a seat's soldiers no building can employ, so their bars would only ever pin.
  *
  * Hitpoints move for everyone, fed or not: a settler whose hunger has pinned loses them until it eats or
  * the pool empties, and any other wounded settler regains them. With the needs rule off nobody hungers,

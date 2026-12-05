@@ -321,8 +321,8 @@ export function fightExperienceTypeFor(weaponMainType: number): number | undefin
   return weaponMainType === WEAPON_MAIN_TYPE.NONE ? undefined : FIGHT_EXPERIENCE_TYPE.PERSONAL;
 }
 
-/** Whether fighting may train `e` at all. Wildlife never levels, and a tribe with no `jobEnables` reaches
- *  no rung, so the points would be hashed state nothing reads. */
+/** Whether fighting may train `e` at all. Wildlife never levels, and a tribe that is no civilization
+ *  reaches no rung, so the points would be hashed state nothing reads. */
 function earnsFightExperience(world: World, ctx: SystemContext, e: Entity): boolean {
   const s = world.tryGet(e, Settler);
   return s !== undefined && !isWildlife(world, e) && !declaresNoTrades(ctx.content, s.tribe);

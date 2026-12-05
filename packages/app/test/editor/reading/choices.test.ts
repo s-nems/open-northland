@@ -20,7 +20,7 @@ const HOUSE_BODY = { tribeId: 1, typeId: 1, bmd: 'a', paletteName: 'house01' };
 describe('content choices of the add-on forms', () => {
   it('offers the playable tribes, the soldiers, the ships and the carts, each by name', () => {
     const choices = contentChoices(testContent(), NAMES, HOUSE_WORDS);
-    expect(slugs(choices.tribes)).toEqual(['viking']);
+    expect(slugs(choices.tribes)).toEqual(['frank', 'viking']);
     expect(slugs(choices.soldiers)).toEqual(['soldier_unarmed']);
     expect(slugs(choices.ships)).toEqual(['ship_small']);
     expect(slugs(choices.carts)).toEqual(['cart_no_ox', 'handcart', 'oxcart']);

@@ -21,6 +21,7 @@ import {
 import { contentIndex } from '../../core/content-index.js';
 import type { Component, Entity, World } from '../../ecs/world.js';
 import type { ContentContext, System } from '../context.js';
+import { declaresNoTrades } from '../readviews/index.js';
 import { personJobOfSettler } from '../readviews/people/stage.js';
 import {
   goodEnabled,
@@ -141,7 +142,7 @@ interface DiscoveryRead {
 }
 
 /** Read a settler's discovery input, or null when the sweep does not walk it: not a person, jobless, of
- *  a tribe whose professions enable nothing, or of one its seat has not unlocked. */
+ *  a tribe that is no civilization, or of one its seat has not unlocked. */
 function readSettler(
   world: World,
   content: ContentSet,
@@ -155,7 +156,7 @@ function readSettler(
   const jobType = personJobOfSettler(world, content, entity, settler);
   if (jobType === null) return null;
   const tribe = contentIndex(content).tribes.get(settler.tribe);
-  if (tribe === undefined || tribe.jobEnables.length === 0) return null;
+  if (tribe === undefined || declaresNoTrades(content, settler.tribe)) return null;
   const owner = ownerOf(world, entity);
   if (!tribeUnlockedFor(world, owner, settler.tribe)) return null;
   const progress = world.get(entity, SettlerProgress);
