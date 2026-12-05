@@ -20,6 +20,7 @@ import {
   type MapModel,
   mirroredRegion,
   NO_OBJECT,
+  NO_OBJECT_TINT,
   NO_OWNER,
   placedBox,
   placedNode,
@@ -63,6 +64,8 @@ function commit(model: MapModel, history: History, request: RegionRequest) {
   return edit;
 }
 
+/** A palette entry the region's objects are tinted with. */
+const OBJECT_TINT = 17;
 const paste = (region: Region, to: RegionPlace): RegionRequest => ({ region, from: null, to, objects: true });
 const near = (region: Region) => placeNear(region, ELSEWHERE.hx, ELSEWHERE.hy);
 /** The node index of `(hx, hy)` on the model's main map. */
@@ -298,6 +301,23 @@ describe('paste region', () => {
     );
     // The map's own wall keeps seat 1 as written; the pasted one stands without an owner.
     expect(walls.sort()).toEqual([1, NO_OWNER]);
+  });
+
+  it('pastes its objects in the tints they stood in', () => {
+    const { model, history } = regionMap(RULES);
+    const { lanes } = model.main.terrain;
+    const tint = model.editTerrain(null);
+    lanes.objectType.forEach((type, node) => {
+      if (type !== NO_OBJECT) tint.set('objectTint', node, OBJECT_TINT);
+    });
+    tint.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+    const tinted = () => lanes.objectTint.filter((entry) => entry !== NO_OBJECT_TINT).length;
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    const copied = region.nodes.objects.at.length;
+    expect(copied).toBeGreaterThan(0);
+    const before = tinted();
+    commit(model, history, paste(region, near(region)));
+    expect(tinted()).toBe(before + copied);
   });
 
   it('as a cut takes the region’s units, objects and shoals off, says what goes, and leaves the ground', () => {

@@ -15,8 +15,8 @@ import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, formatNumber, pluralForm } from '../../../../i18n/index.js';
 import { type AskingDialog, openEditorDialog } from '../../../controls/dialog.js';
+import { groundName } from '../../../reading/grounds.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
-import { groundName } from '../options.js';
 import { type FillChoices, groundForm, heightForm } from './fill-forms.js';
 import { writeFill } from './fill-run.js';
 

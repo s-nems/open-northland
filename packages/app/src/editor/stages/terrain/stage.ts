@@ -19,6 +19,7 @@ import { type Vertex, vertexOfNode } from '../../brush/path.js';
 import { noteLine } from '../../controls/note.js';
 import { withRecent } from '../../controls/recent.js';
 import { joinedRange, type NodeRange } from '../../layers/range.js';
+import { groundName } from '../../reading/grounds.js';
 import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
 import { type BannerPick, focusBack, type MapPick } from '../../shell/map/armed.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
@@ -35,14 +36,7 @@ import { createFixTool } from './fix/fix-tool.js';
 import { type GroundPlay, groundPlayText } from './ground-play.js';
 import { listenStageKeys } from './keys.js';
 import { toolMouse } from './mouse.js';
-import {
-  brushOf,
-  groundName,
-  materialsOf,
-  openingOptions,
-  steppedSize,
-  type TerrainOptions,
-} from './options.js';
+import { brushOf, materialsOf, openingOptions, steppedSize, type TerrainOptions } from './options.js';
 import { createGroundPalette, groupedGrounds } from './palette.js';
 import type { RegionOverlayView } from './region/region-overlay.js';
 import { createRegionTool } from './region/region-tool.js';

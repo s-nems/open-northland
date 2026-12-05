@@ -12,6 +12,8 @@ import { worldDocumentsOf } from '../../../src/editor/view/world/documents.js';
 
 const WIDTH = 20;
 const HEIGHT = 16;
+/** A palette entry an object is tinted with. */
+const OBJECT_TINT = 17;
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 
 /** A bridge over a flat meadow whose renderer, landscape, colours and world tell what they were asked;
@@ -141,6 +143,23 @@ describe('the bridge from the map model to the view', () => {
     rekind.finish(STEP);
     await Promise.resolve();
     expect(told).toEqual(['road kinds 9,7']);
+    expect(lags).toHaveLength(before);
+  });
+
+  it('redraws the objects whose tint changed, and leaves the world as it is', async () => {
+    const { model, told, lags } = bridged();
+    const edit = model.editTerrain(null);
+    const node = 7 * WIDTH * 2 + 9;
+    edit.set('objectType', node, edit.nameIndex('objects', 'tree'));
+    edit.finish(STEP);
+    await Promise.resolve();
+    const before = lags.length;
+    told.length = 0;
+    const tint = model.editTerrain(null);
+    tint.set('objectTint', node, OBJECT_TINT);
+    tint.finish(STEP);
+    await Promise.resolve();
+    expect(told).toEqual(['objects 9..9 x 7..7']);
     expect(lags).toHaveLength(before);
   });
 

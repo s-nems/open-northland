@@ -14,10 +14,11 @@ import { rovingGrid } from '../controls/grid.js';
 import { noteLine } from '../controls/note.js';
 import { walkStripWithArrows } from '../controls/walk.js';
 import { tintedSample } from '../layers/tints.js';
-import { groundName } from '../stages/terrain/options.js';
-import { paintSwatch } from '../stages/terrain/palette.js';
-import type { GroundSwatch } from '../view/ground-swatches.js';
+import '../controls/palette.css';
+import { groundName } from '../reading/grounds.js';
+import { type GroundSwatch, paintSwatch } from '../view/ground-swatches.js';
 import { TINT_GROUPS, type TintEffect, tintName, tintSwatches } from './tint-effect.js';
+import './tints.css';
 
 /** The swatches a row of the palette holds. An editor design value. */
 const TINT_COLUMNS = 10;

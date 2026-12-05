@@ -1,0 +1,84 @@
+/* A palette of swatches with its „Ostatnie” line: the grounds of Teren and the tints of Teren and
+   Obiekty. */
+
+.on-hud .editor-palette[hidden],
+.on-hud .editor-palette :is(.editor-swatch, .editor-palette__group)[hidden] {
+  display: none;
+}
+/* The palette takes the panel's free height and scrolls its grounds, so the brush stays in sight. */
+.on-hud .editor-palette {
+  display: flex;
+  flex: 1 1 190px;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 190px;
+}
+/* „Ostatnie” and its grounds share one line. */
+.on-hud .editor-palette__recent {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+.on-hud .editor-palette__recent .editor-terrain__label {
+  margin: 0;
+}
+.on-hud .editor-palette__recent-row {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.on-hud .editor-palette__recent-row:empty {
+  display: none;
+}
+/* A ground's swatch carries its name, which needs the panel's whole width: its recent grounds take the
+   line under „Ostatnie”. */
+.on-hud .editor-palette:not(.editor-tints) .editor-palette__recent {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.on-hud .editor-palette:not(.editor-tints) .editor-palette__recent-row {
+  flex-basis: 100%;
+}
+.on-hud .editor-palette__swatches {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.on-hud .editor-swatch {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  min-height: var(--editor-min-target);
+  padding: 3px 3px 4px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-swatch__chip {
+  height: 28px;
+  border: 1px solid #0009;
+  border-radius: 2px;
+  /* The ground's own pattern, scaled to cover the chip, over its mean colour. */
+  background-color: var(--editor-ground, #0004);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  box-shadow: inset 0 0 0 1px #fff2;
+}
+.on-hud .editor-swatch:hover {
+  border-color: var(--bronze-lo);
+}
+.on-hud .editor-swatch[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f26;
+  color: var(--text-hi);
+  font-weight: 700;
+}

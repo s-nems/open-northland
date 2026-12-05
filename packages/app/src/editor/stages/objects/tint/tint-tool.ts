@@ -9,6 +9,7 @@ import { brushOutlineShape, type OutlineShape } from '../../../brush/outline.js'
 import { stampSpacing, stampsAlong } from '../../../brush/path.js';
 import { ALT_NAME, LARGER_KEY, SMALLER_KEY } from '../../../shell/keys.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
+import { swatchEntryOf } from '../../../tints/tint-effect.js';
 import type { ObjectsMap } from '../map.js';
 
 /** What „Barwa” tints with now. */
@@ -26,6 +27,8 @@ export interface ObjectTintToolDeps {
   readonly scope: MapScopeModel;
   readonly history: History;
   readonly map: ObjectsMap;
+  /** The game's vertex colour table, null when the content has none. */
+  readonly tintTable: Promise<readonly number[] | null>;
   readonly options: () => ObjectTintOptions;
   /** Whether the stage is open with „Barwa” chosen, and nothing else holds the keys. */
   readonly tints: () => boolean;
@@ -60,6 +63,10 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
   let outlined = false;
   /** Where the last press began, which Alt + click reads the object drawn there from. */
   let pressed: { readonly x: number; readonly y: number } | null = null;
+  let table: readonly number[] | null = null;
+  void deps.tintTable.then((read) => {
+    table = read;
+  });
 
   const shapeOf = (): OutlineShape => brushOutlineShape({ size: deps.options().size, shape: 'circle' });
   const keys = (): readonly ToolHint[] => [
@@ -99,7 +106,10 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
         deps.toast(words.tint.noObject);
         return;
       }
-      const entry = objectTint[node] ?? NO_OBJECT_TINT;
+      // The swatch of the object's colour, so a twin entry of the table lights its swatch and a neutral
+      // one counts as no tint.
+      const entry =
+        table === null ? NO_OBJECT_TINT : swatchEntryOf(table, objectTint[node] ?? NO_OBJECT_TINT);
       if (entry === NO_OBJECT_TINT) deps.toast(words.tint.noTint);
       else deps.took(entry);
     },

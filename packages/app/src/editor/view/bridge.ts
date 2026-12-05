@@ -182,6 +182,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
           objectsSince = joinedNodes(objectsSince, change.box);
           schedule();
         }
+        // The world never reads an object's tint, which only the landscape layer draws.
+        if (change.lane === 'objectTint') return;
         // The world shown draws the road the documents lay before it is built again.
         if (change.lane === 'roads') {
           paved = joinedNodes(paved, change.box);

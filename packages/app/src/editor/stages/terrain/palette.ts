@@ -1,20 +1,13 @@
-import {
-  button,
-  element,
-  setAttribute,
-  setColourVar,
-  setHidden,
-  setTip,
-  write,
-} from '../../../hud/dom/parts/dom.js';
+import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { hasWords, searchWords } from '../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { rovingGrid } from '../../controls/grid.js';
 import { noteLine } from '../../controls/note.js';
+import '../../controls/palette.css';
 import { createSearchField } from '../../controls/search-field.js';
-import type { GroundSwatch } from '../../view/ground-swatches.js';
-import { groundName } from './options.js';
+import { groundName } from '../../reading/grounds.js';
+import { type GroundSwatch, paintSwatch } from '../../view/ground-swatches.js';
 
 type GroupId = keyof EditorMessages['terrain']['palette']['groups'];
 
@@ -88,22 +81,6 @@ export function groundSwatch(
   swatch.append(chip, name);
   swatch.addEventListener('click', () => pick(material));
   return swatch;
-}
-
-/** Shows `tile`'s ground as `swatches` give it, pressed when it is `chosen`. */
-export function paintSwatch(
-  tile: HTMLButtonElement,
-  swatches: ReadonlyMap<string, GroundSwatch>,
-  chosen: string,
-): void {
-  const material = tile.dataset.ground ?? '';
-  const swatch = swatches.get(material);
-  const chip = tile.firstElementChild;
-  if (swatch !== undefined && chip instanceof HTMLElement) {
-    if (swatch.colour !== undefined) setColourVar(chip, '--editor-ground', swatch.colour);
-    if (swatch.picture !== undefined) chip.style.backgroundImage = `url("${swatch.picture}")`;
-  }
-  setAttribute(tile, 'aria-pressed', String(material === chosen));
 }
 
 export interface GroundPalette {

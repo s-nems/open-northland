@@ -52,6 +52,6 @@ export function withWallLooks(loader: MapObjectLoader, ir: ContentIr): MapObject
       const level = drawn[at];
       if (look !== undefined && level !== undefined) drawn[at] = wallStateLevel(look, level);
     });
-    return loader({ types, placements, levels: drawn });
+    return loader({ ...objects, levels: drawn });
   };
 }

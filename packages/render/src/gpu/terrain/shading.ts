@@ -343,7 +343,8 @@ const VERTEX_VERTEX = `#version 300 es
     gl_Position = vec4((mvp * vec3(decorPosition, 1.0)).xy, 0.0, 1.0);
     vUV = uv;
     vBrightness = aBrightness;
-    float tint = floor(aTint + 0.5);
+    // The attribute holds the 24-bit integer exactly; a rounding add would round half to even past 2^23.
+    float tint = floor(aTint);
     vTint = vec3(floor(tint / 65536.0), mod(floor(tint / 256.0), 256.0), mod(tint, 256.0)) / ${TINT_NEUTRAL_CHANNEL.toFixed(1)};
     vPage = aPage;
     vLutRow = aLutRow;

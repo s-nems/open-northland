@@ -17,7 +17,7 @@ import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import { openEditorDialog } from '../controls/dialog.js';
 import { createNote } from '../controls/note.js';
-import { groundName } from '../stages/terrain/options.js';
+import { groundName } from '../reading/grounds.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import { createPicturePanel, type ReadPicture } from './picture/panel.js';
 import {

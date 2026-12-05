@@ -379,6 +379,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     scope,
     history: deps.history,
     map: deps.map,
+    tintTable: deps.tintTable,
     options: () => tinting,
     tints: () => open && tool === 'tint' && !deps.busy(),
     took(entry) {
@@ -626,10 +627,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     if (options.element.hidden) setHidden(options.owner, true);
     eraseOptions.show(eraser);
     tintOptions.show(tinting);
+    // The brush tool chosen refreshes after the ones put away, which clear the outline they share.
+    const brushTool = tool === 'erase' ? eraseTool : tool === 'tint' ? tintTool : null;
     placeTool.refresh();
-    eraseTool.refresh();
-    tintTool.refresh();
+    if (brushTool !== eraseTool) eraseTool.refresh();
+    if (brushTool !== tintTool) tintTool.refresh();
     scatter.show(brushing);
+    brushTool?.refresh();
     variants.show();
     showShoals();
     if (open) tellTool();
@@ -758,7 +762,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         );
       return;
     }
-    if (change.kind === 'fish' || (change.kind === 'nodes' && change.lane === 'objectType')) {
+    if (
+      change.kind === 'fish' ||
+      (change.kind === 'nodes' && (change.lane === 'objectType' || change.lane === 'objectTint'))
+    ) {
       const { minHx, maxHx, minHy, maxHy } = change.box;
       changed = { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy };
       foot.changed(changed);

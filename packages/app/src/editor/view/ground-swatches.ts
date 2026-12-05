@@ -1,6 +1,7 @@
 import type { GroundRules } from '@open-northland/editor/terrain';
 import { averagePatternColour, patternSrcRect, type TerrainTextureSet } from '@open-northland/render';
 import { fetchImageData } from '../../content/net.js';
+import { setAttribute, setColourVar } from '../../hud/dom/parts/dom.js';
 import { createStaticPictures } from '../../hud/dom/static-picture.js';
 
 /** How a ground shows in a palette: its own pattern, over its mean colour. */
@@ -67,4 +68,20 @@ export async function loadGroundSwatches(
     });
   }
   return swatches;
+}
+
+/** Shows `tile`'s ground as `swatches` give it, pressed when it is `chosen`. */
+export function paintSwatch(
+  tile: HTMLButtonElement,
+  swatches: ReadonlyMap<string, GroundSwatch>,
+  chosen: string,
+): void {
+  const material = tile.dataset.ground ?? '';
+  const swatch = swatches.get(material);
+  const chip = tile.firstElementChild;
+  if (swatch !== undefined && chip instanceof HTMLElement) {
+    if (swatch.colour !== undefined) setColourVar(chip, '--editor-ground', swatch.colour);
+    if (swatch.picture !== undefined) chip.style.backgroundImage = `url("${swatch.picture}")`;
+  }
+  setAttribute(tile, 'aria-pressed', String(material === chosen));
 }

@@ -2,7 +2,8 @@ import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { walkStripWithArrows } from '../../controls/walk.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
-import { groundSwatch, paintSwatch } from './palette.js';
+import { paintSwatch } from '../../view/ground-swatches.js';
+import { groundSwatch } from './palette.js';
 
 /** The waters in the order „Woda” lists them, the first the one it opens with; a water of the content
  *  this list leaves out follows them. Editor design values. */

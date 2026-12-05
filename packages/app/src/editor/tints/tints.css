@@ -1,0 +1,66 @@
+/* The tint palette of Teren's and Obiekty's „Barwa”. */
+
+/* A tint's swatch carries no name, so its recent line is as low as „Bez barwy”. */
+.on-hud .editor-tints .editor-palette__recent {
+  min-height: var(--editor-min-target);
+}
+/* The groups of swatches take the panel's free height and scroll under „Ostatnie” and „Bez barwy”; at
+   their least the brush's shape still shows at 768 px. */
+.on-hud .editor-tints {
+  flex: 1 1 255px;
+  min-height: 255px;
+}
+.on-hud .editor-tints__groups {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 4px 4px;
+  border: 1px solid var(--wood-lo);
+  background: #0003;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+/* The ground the swatches are shown on: its name beside the label, the map's grounds under it. */
+.on-hud .editor-tints__sample {
+  display: flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.on-hud .editor-tints__sample .editor-terrain__label {
+  margin: 0;
+}
+.on-hud .editor-tints__shown {
+  overflow: hidden;
+  color: var(--text-hi);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Every painted ground, the map's first: two rows and half the third show, so the rest are seen to
+   scroll. */
+.on-hud .editor-tints__grounds {
+  flex-shrink: 0;
+  max-height: calc(2.5 * var(--editor-min-target) + 8px);
+  margin-bottom: 4px;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .editor-tints__group .editor-terrain__label {
+  margin: 6px 0 4px;
+}
+.on-hud .editor-tints__grid {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+.on-hud .editor-swatch--tint {
+  padding: 2px;
+}
+.on-hud .editor-swatch--tint .editor-swatch__chip {
+  height: 24px;
+}
+.on-hud .editor-tints__none {
+  flex-shrink: 0;
+  margin-left: auto;
+}

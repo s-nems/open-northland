@@ -169,6 +169,18 @@ describe('terrain lanes', () => {
     );
   });
 
+  it('bounds object tints by the palette from 1 and puts each on an object', () => {
+    const stored = encodeTerrain(terrain());
+    const tinted = (nodes: readonly number[], values: readonly number[]) =>
+      refusal({
+        ...stored,
+        objects: { ...stored.objects, tints: { nodes: encodeIndexSet(nodes), values: encodeLane(values) } },
+      });
+    expect(tinted([9], [0])).toBe('objects.tints.values[0]: value 0 is outside 1..255');
+    expect(tinted([9], [256])).toBe('objects.tints.values[0]: value 256 is outside 1..255');
+    expect(tinted([10], [17])).toBe('objects.tints.nodes[0]: node 10 holds no object');
+  });
+
   it('reads road kinds back, leaves them out when every road is stone, and puts each on a road', () => {
     const kinds = {
       names: ['overlay road earth'],

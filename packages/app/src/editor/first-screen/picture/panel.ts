@@ -19,7 +19,7 @@ import {
 } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, formatNumber } from '../../../i18n/index.js';
-import { groundName } from '../../stages/terrain/options.js';
+import { groundName } from '../../reading/grounds.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import { DEFAULT_GROUND } from '../request.js';
 import { mapCanvas, pictureCanvas, STRANGE_PINK } from './draw.js';

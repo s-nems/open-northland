@@ -15,6 +15,7 @@ import {
 } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { StrokeButton } from '../../brush/brush-input.js';
+import { groundName } from '../../reading/grounds.js';
 import type { BrushToolId, ToolId } from './tools.js';
 
 /** What „Wysokość” does under the left button; the right does the other. */
@@ -129,12 +130,6 @@ export function brushToolOf(
     case 'smooth':
       return { kind: 'smooth', strength: options.strength, target: options.smoothTarget };
   }
-}
-
-/** A ground's name in the editor's words; a material the words lack keeps the content's name. */
-export function groundName(words: EditorMessages['terrain'], material: string): string {
-  const names: Readonly<Record<string, string>> = words.grounds;
-  return names[material] ?? material;
 }
 
 /** A road kind's name in the editor's words by its ground pattern; a kind the words lack keeps the

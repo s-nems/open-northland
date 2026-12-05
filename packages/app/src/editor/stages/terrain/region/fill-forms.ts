@@ -9,8 +9,8 @@ import { noteLine } from '../../../controls/note.js';
 import { createNumberField } from '../../../controls/number-field.js';
 import { createSlider } from '../../../controls/slider.js';
 import { lineWalk, rowWalk } from '../../../controls/walk.js';
+import { groundName } from '../../../reading/grounds.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
-import { groundName } from '../options.js';
 import { createGroundPalette } from '../palette.js';
 
 /** What the fills read of the stage and keep for it: the ground, the height and „Chroń ręcznie

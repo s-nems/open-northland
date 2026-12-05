@@ -194,13 +194,15 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
       active: held.name,
       onPick(name) {
         const kind = deps.kinds.get(name);
-        if (kind === undefined) return;
+        // Read as the object stands now: another tool may have tinted it since the row was drawn.
+        const now = fieldsAt(node);
+        if (kind === undefined || now === null) return;
         // The new kind keeps the level as far as it grows, a chest's contents, which a chest made of
         // another kind holds none of, an owner only where it takes one, and its tint.
         const fields = kind.chest
-          ? writtenFields(kind, held.chest ?? CHEST_TYPES.empty)
-          : writtenFields(kind, Math.min(Math.max(held.level, 1), kind.highest));
-        edit(node, { name, ...fields, owner: kind.ownable ? held.owner : null, tint: held.tint }, KEYS.kind);
+          ? writtenFields(kind, now.chest ?? CHEST_TYPES.empty)
+          : writtenFields(kind, Math.min(Math.max(now.level, 1), kind.highest));
+        edit(node, { name, ...fields, owner: kind.ownable ? now.owner : null, tint: now.tint }, KEYS.kind);
       },
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.kind);

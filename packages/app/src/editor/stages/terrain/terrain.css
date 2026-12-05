@@ -12,8 +12,7 @@
 .on-hud
   .editor-terrain
   :is(.editor-palette, .editor-terrain__section, .editor-terrain__row, .editor-slider)[hidden],
-.on-hud .editor-terrain .editor-note[hidden],
-.on-hud .editor-palette :is(.editor-swatch, .editor-palette__group)[hidden] {
+.on-hud .editor-terrain .editor-note[hidden] {
   display: none;
 }
 
@@ -143,15 +142,7 @@
   justify-self: start;
 }
 
-/* ---------- the ground palette ---------- */
-/* The palette takes the panel's free height and scrolls its grounds, so the brush stays in sight. */
-.on-hud .editor-palette {
-  display: flex;
-  flex: 1 1 190px;
-  flex-direction: column;
-  gap: 6px;
-  min-height: 190px;
-}
+/* ---------- the ground palette (its swatches: controls/palette.css) ---------- */
 .on-hud .editor-palette__search {
   flex: 0 0 34px;
 }
@@ -165,80 +156,6 @@
   scrollbar-color: var(--bronze-lo) transparent;
   scrollbar-width: thin;
 }
-/* „Ostatnie” and its grounds share one line. */
-.on-hud .editor-palette__recent {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
-  min-height: 52px;
-}
-.on-hud .editor-palette__recent .editor-terrain__label {
-  margin: 0;
-}
-.on-hud .editor-palette__recent-row {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px;
-}
-.on-hud .editor-palette__recent-row:empty {
-  display: none;
-}
-/* A tint's swatch carries no name, so its recent line is as low as „Bez barwy”. */
-.on-hud .editor-tints .editor-palette__recent {
-  min-height: var(--editor-min-target);
-}
-/* A ground's swatch carries its name, which needs the panel's whole width: its recent grounds take the
-   line under „Ostatnie”. */
-.on-hud .editor-palette:not(.editor-tints) .editor-palette__recent {
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
-.on-hud .editor-palette:not(.editor-tints) .editor-palette__recent-row {
-  flex-basis: 100%;
-}
-.on-hud .editor-palette__swatches {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-}
-.on-hud .editor-swatch {
-  display: grid;
-  gap: 3px;
-  align-content: start;
-  min-height: var(--editor-min-target);
-  padding: 3px 3px 4px;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  background: none;
-  color: var(--text);
-  font-size: 12px;
-  line-height: 1.1;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.on-hud .editor-swatch__chip {
-  height: 28px;
-  border: 1px solid #0009;
-  border-radius: 2px;
-  /* The ground's own pattern, scaled to cover the chip, over its mean colour. */
-  background-color: var(--editor-ground, #0004);
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-  box-shadow: inset 0 0 0 1px #fff2;
-}
-.on-hud .editor-swatch:hover {
-  border-color: var(--bronze-lo);
-}
-.on-hud .editor-swatch[aria-pressed="true"] {
-  border-color: var(--bronze-hi);
-  background: #efd28f26;
-  color: var(--text-hi);
-  font-weight: 700;
-}
-
 /* A group folds at its name, which carries how many grounds it holds. */
 .on-hud .editor-palette__group > summary {
   display: flex;
@@ -259,68 +176,6 @@
 }
 .on-hud .editor-palette__water[hidden] {
   display: none;
-}
-
-/* ---------- „Barwa” ---------- */
-/* The groups of swatches take the panel's free height and scroll under „Ostatnie” and „Bez barwy”; at
-   their least the brush's shape still shows at 768 px. */
-.on-hud .editor-tints {
-  flex: 1 1 255px;
-  min-height: 255px;
-}
-.on-hud .editor-tints__groups {
-  flex: 1;
-  min-height: 0;
-  padding: 2px 4px 4px;
-  border: 1px solid var(--wood-lo);
-  background: #0003;
-  overflow-y: auto;
-  scrollbar-color: var(--bronze-lo) transparent;
-  scrollbar-width: thin;
-}
-/* The ground the swatches are shown on: its name beside the label, the map's grounds under it. */
-.on-hud .editor-tints__sample {
-  display: flex;
-  flex-shrink: 0;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-}
-.on-hud .editor-tints__sample .editor-terrain__label {
-  margin: 0;
-}
-.on-hud .editor-tints__shown {
-  overflow: hidden;
-  color: var(--text-hi);
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* Every painted ground, the map's first: two rows and half the third show, so the rest are seen to
-   scroll. */
-.on-hud .editor-tints__grounds {
-  flex-shrink: 0;
-  max-height: calc(2.5 * var(--editor-min-target) + 8px);
-  margin-bottom: 4px;
-  overflow-y: auto;
-  scrollbar-color: var(--bronze-lo) transparent;
-  scrollbar-width: thin;
-}
-.on-hud .editor-tints__group .editor-terrain__label {
-  margin: 6px 0 4px;
-}
-.on-hud .editor-tints__grid {
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-}
-.on-hud .editor-swatch--tint {
-  padding: 2px;
-}
-.on-hud .editor-swatch--tint .editor-swatch__chip {
-  height: 24px;
-}
-.on-hud .editor-tints__none {
-  flex-shrink: 0;
-  margin-left: auto;
 }
 
 /* ---------- „Obszar pogody” ---------- */

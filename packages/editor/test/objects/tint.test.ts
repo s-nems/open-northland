@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { NO_OBJECT, NO_OBJECT_TINT } from '../../src/model/index.js';
-import { beginObjectTintStroke, eraseObjects } from '../../src/objects/index.js';
-import { node, opened, STEP, TREE, textsOf, WALL } from '../fixtures/object-set.js';
+import {
+  beginObjectTintStroke,
+  commitSetEdit,
+  eraseObjects,
+  planSetEdit,
+  type SetRequest,
+  shiftBetween,
+} from '../../src/objects/index.js';
+import { checksOf, copiedOf, FITS, node, opened, STEP, TREE, textsOf, WALL } from '../fixtures/object-set.js';
 
 const TINT = 17;
 const OTHER_TINT = 42;
@@ -53,7 +60,38 @@ describe('a stroke of „Barwa” on objects', () => {
   });
 });
 
+/** The tree tinted with `TINT`, then copied, moved or pasted by `request`: the tint at each tree. */
+function treeTintsAfter(request: (model: ReturnType<typeof opened>) => SetRequest): number[] {
+  const model = opened();
+  const history = createHistory();
+  const stroke = beginObjectTintStroke(model, history, null, TINT, STEP.name);
+  stroke.stamp([TREE_NODE]);
+  stroke.end();
+  const edit = planSetEdit(model, null, request(model), checksOf(model));
+  if (!('script' in edit)) throw new Error(`refused: ${JSON.stringify(edit)}`);
+  commitSetEdit(model, history, edit);
+  const { lanes, names } = model.main.terrain;
+  return [...lanes.objectType].flatMap((type, at) =>
+    names.objects[type] === 'tree' ? [lanes.objectTint[at] ?? NO_OBJECT_TINT] : [],
+  );
+}
+
 describe('a tinted object', () => {
+  it('keeps its tint pasted as a copy and moved', () => {
+    const tree = { nodes: new Set([TREE_NODE]), shoals: new Set<number>(), units: new Set<never>() };
+    expect(treeTintsAfter((model) => ({ kind: 'paste', copied: copiedOf(model, tree), at: FITS }))).toEqual([
+      TINT,
+      TINT,
+    ]);
+    expect(
+      treeTintsAfter(() => ({
+        kind: 'move',
+        set: tree,
+        by: shiftBetween(TREE, { hx: TREE.hx, hy: TREE.hy + 4 }),
+      })),
+    ).toEqual([TINT]);
+  });
+
   it('takes its tint with it when it is erased, so the next object on its node stands untinted', () => {
     const model = opened();
     const history = createHistory();

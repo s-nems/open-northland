@@ -219,6 +219,24 @@ describe('MapObjectLayer.move', () => {
     );
   });
 
+  it('rewrites a shaded record newly tinted where it lies, its tint written and uploaded', () => {
+    const from = decor(0, { source: PAGE_B, brightness: 1 });
+    const to = { ...from, tint: AUTHOR_TINT };
+    const moved = loaded([from]);
+    const before = buffersOf(moved.layer);
+    moved.layer.move(new Map([[from, to]]));
+    const tints = [...before].filter(([, held]) => held.name === 'aTint');
+    expect(tints).toHaveLength(1);
+    for (const [buffer, held] of tints) {
+      expect(new Set(buffer.data as Float32Array)).toEqual(new Set([AUTHOR_TINT]));
+      expect(buffer._updateID).toBeGreaterThan(held.updates);
+    }
+    const fresh = loaded([to]);
+    expect(layerState(moved.layer, moved.spriteLayer, [to])).toEqual(
+      layerState(fresh.layer, fresh.spriteLayer, [to]),
+    );
+  });
+
   it('moves a clip that already gave way to its resting still as a load of the moved clip would', () => {
     const still = decor(0, { source: PAGE_B, brightness: 1, lift: 3 });
     const clip = decor(0, {
