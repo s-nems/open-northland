@@ -12,6 +12,8 @@ import {
 } from '../../../../../src/entries/main-menu/network/room/index.js';
 import { formatClockTime, formatMessage, formatNumber, messages } from '../../../../../src/i18n/index.js';
 import { nickColor } from '../../../../../src/net/nick-color.js';
+import { STANDARD_PRESET_RULES } from '../../../../../src/view/settings/rule-presets.js';
+import { encodeSharedRules } from '../../../../../src/view/settings/rule-share.js';
 import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../support/catalog-maps.js';
 
 const mounted: Array<ReturnType<typeof mountNetworkRoom>> = [];
@@ -522,8 +524,12 @@ describe('room guidance and chat', () => {
     // A guest reads each rule's choice as text, the one the standard game plays otherwise marked.
     const lobbyCopy = messages().mainMenu.lobby;
     expect(room.element.querySelector('.main-menu__advanced')?.classList.contains('is-readonly')).toBe(true);
-    // A guest keeps the group tabs and their change counts, without the presets.
-    expect(room.element.querySelector<HTMLElement>('.main-menu__presets')?.hidden).toBe(true);
+    // A guest keeps the group tabs and their change counts, and of the presets bar only Copy.
+    const presetsBar = room.element.querySelector<HTMLElement>('.main-menu__presets');
+    const shownButtons = [...(presetsBar?.querySelectorAll<HTMLButtonElement>('button') ?? [])].filter(
+      (button) => button.closest('[hidden]') === null,
+    );
+    expect(shownButtons.map((button) => button.textContent)).toEqual([lobbyCopy.presets.copy]);
     const settlersTab = [...room.element.querySelectorAll('[role="tab"]')].find((tab) =>
       tab.textContent?.startsWith(messages().mainMenu.lobby.advanced.settlersGroup),
     );
@@ -595,6 +601,29 @@ describe('room guidance and chat', () => {
       expect.objectContaining({
         rules: expect.objectContaining({ progression: null, needs: true, storageCapacity: null }),
       }),
+    );
+  });
+
+  it('sends pasted rules to the room as one settings change', async () => {
+    const { room, client } = mount();
+    room.update(lobby(), true);
+    const shared = encodeSharedRules({ ...STANDARD_PRESET_RULES, needs: false, storageCapacity: 3 });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { readText: async () => shared },
+      configurable: true,
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    });
+    room.element.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
+    const sent = client.setSettings.mock.calls.length;
+    [...room.element.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
+      .find((b) => b.textContent === messages().mainMenu.lobby.presets.paste)
+      ?.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(client.setSettings).toHaveBeenCalledTimes(sent + 1);
+    expect(client.setSettings).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rules: expect.objectContaining({ needs: false, storageCapacity: 3 }) }),
     );
   });
 

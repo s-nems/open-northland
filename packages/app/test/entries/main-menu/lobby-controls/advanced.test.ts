@@ -170,8 +170,9 @@ describe('the advanced settings window', () => {
     expect(pane?.getAttribute('aria-labelledby')).toBe(settlers.id);
   });
 
-  it('names the first few changes and counts the rest, or names the rules as told', () => {
+  it('lists the changes one a line, counting those past its lines, or names the rules as told', () => {
     const { advanced, summary } = mount('tabs');
+    const lines = (): (string | null)[] => [...(summary?.children ?? [])].map((line) => line.textContent);
     const changes = [
       'Needs rate: 150%',
       'Building cost: ×2',
@@ -179,13 +180,14 @@ describe('the advanced settings window', () => {
       'Papers: Off',
       'Ore: ×3',
     ];
+    advanced.update({ ...STANDARD, changes: changes.slice(0, 4), resettable: true });
+    expect(lines()).toEqual(changes.slice(0, 4));
     advanced.update({ ...STANDARD, changes, resettable: true });
-    expect(summary?.textContent).toBe(
-      'Needs rate: 150% · Building cost: ×2 · Population limit: 300 · and 2 more',
-    );
-    expect(summary?.getAttribute('title')).toBe(changes.join('\n'));
+    expect(lines()).toEqual([...changes.slice(0, 3), 'and 2 more']);
+    // The count names what it leaves out on hover.
+    expect(summary?.querySelector<HTMLElement>('.is-count')?.dataset.tip).toBe('Papers: Off\nOre: ×3');
     advanced.update({ ...STANDARD, changes: changes.slice(0, 2), resettable: true, summary: 'Quick game' });
-    expect(summary?.textContent).toBe('Quick game');
+    expect(lines()).toEqual(['Quick game']);
   });
 
   it('steps on from an open list as from its closed field, never out of the window', () => {

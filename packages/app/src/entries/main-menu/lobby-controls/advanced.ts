@@ -25,7 +25,7 @@ export interface AdvancedText {
   readonly close: string;
   /** Why a room guest only reads the window. */
   readonly hostOnly: string;
-  /** The summary's tail for the changes it does not name, with `{count}`. */
+  /** The summary's last line, for the changes it does not name, with `{count}`. */
   readonly more: string;
 }
 
@@ -54,14 +54,38 @@ const WINDOW_HOSTS = ['.network-room', '.main-menu__screen'] as const;
 
 let windowIds = 0;
 
-/** The changes the entry's summary names before it counts the rest. */
-const SUMMARY_NAMED_CHANGES = 3;
+/** The most lines the entry's summary shows, one change a line; past it, the last line counts the
+ *  changes it leaves out. */
+const SUMMARY_LINES = 4;
 
-/** The summary line under the entry: the first changes by name, the rest as a count. */
-export function changesSummary(changes: readonly string[], more: string): string {
-  const named = changes.slice(0, SUMMARY_NAMED_CHANGES);
-  const rest = changes.length - named.length;
-  return rest > 0 ? [...named, formatMessage(more, { count: rest })].join(' · ') : named.join(' · ');
+/** The changes the entry's summary names, and those its last line counts instead. */
+function summaryLines(changes: readonly string[]): {
+  readonly named: readonly string[];
+  readonly counted: readonly string[];
+} {
+  if (changes.length <= SUMMARY_LINES) return { named: changes, counted: [] };
+  const named = changes.slice(0, SUMMARY_LINES - 1);
+  return { named, counted: changes.slice(named.length) };
+}
+
+/** One line of the entry's summary; `tip` shows on hover, else a line cut short shows its own text. */
+function summaryLine(text: string, tip?: string): HTMLLIElement {
+  const line = node('li', 'main-menu__advanced-summary-line main-menu__tip-host');
+  line.append(node('span', 'main-menu__advanced-summary-text', text));
+  if (tip !== undefined) {
+    line.classList.add('is-count');
+    line.dataset.tip = tip;
+  }
+  return line;
+}
+
+/** Gives a hovered summary line cut short by the column its full text as the tip. */
+function tipCutLine(event: Event): void {
+  const line = event.target instanceof Element ? event.target.closest('li') : null;
+  const text = line?.firstElementChild;
+  if (line === null || line.classList.contains('is-count') || !(text instanceof HTMLElement)) return;
+  if (text.scrollWidth > text.clientWidth) line.dataset.tip = text.textContent ?? '';
+  else delete line.dataset.tip;
 }
 
 /** What the window's focus steps through: its buttons, sliders and text fields. */
@@ -186,8 +210,9 @@ export function advancedSettings(options: {
   entry.setAttribute('aria-haspopup', 'dialog');
   const state = node('span', 'main-menu__advanced-entry-state');
   entry.append(node('span', 'main-menu__advanced-entry-name', text.label), state);
-  const summary = node('p', 'main-menu__advanced-summary');
+  const summary = node('ul', 'main-menu__advanced-summary');
   summary.id = `lobby-advanced-summary-${id}`;
+  summary.addEventListener('mouseover', tipCutLine);
   entry.setAttribute('aria-describedby', summary.id);
 
   const shade = node('div', 'main-menu__dialog-shade');
@@ -279,9 +304,16 @@ export function advancedSettings(options: {
       if (reset !== null && document.activeElement === reset && (frozen || !next.resettable)) done.focus();
       state.textContent = changed ? text.changed : text.standard;
       entry.classList.toggle('is-changed', changed);
-      summary.textContent = next.summary ?? changesSummary(changes, text.more);
-      // The whole list, one change a line, for a summary that counts some of them.
-      summary.title = changes.join('\n');
+      if (next.summary !== undefined) summary.replaceChildren(summaryLine(next.summary));
+      else {
+        const { named, counted } = summaryLines(changes);
+        summary.replaceChildren(
+          ...named.map((change) => summaryLine(change)),
+          ...(counted.length === 0
+            ? []
+            : [summaryLine(formatMessage(text.more, { count: counted.length }), counted.join('\n'))]),
+        );
+      }
       summary.hidden = !changed;
       layout.counts(groups.map((_, at) => next.groupChanges[shownGroups.indexOf(at)] ?? 0));
       note.textContent = next.why;

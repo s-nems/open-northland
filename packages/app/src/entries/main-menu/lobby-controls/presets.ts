@@ -6,6 +6,11 @@ import {
   type RulePreset,
   type RulePresets,
 } from '../../../view/settings/rule-presets.js';
+import {
+  decodeSharedRules,
+  encodeSharedRules,
+  type SharedRulesRefusal,
+} from '../../../view/settings/rule-share.js';
 import { node } from '../dom.js';
 import { menuSettings, updateSettings } from '../settings/state.js';
 import { OWN_ESCAPE_ATTRIBUTE } from './advanced.js';
@@ -13,7 +18,7 @@ import { OWN_ESCAPE_ATTRIBUTE } from './advanced.js';
 export interface PresetText {
   /** The bar's name. */
   readonly title: string;
-  /** The standard game's preset. */
+  /** The default game's preset, the standard game. */
   readonly standard: string;
   /** A slot's name until the player gives it one, with `{n}`. */
   readonly slot: string;
@@ -26,9 +31,31 @@ export interface PresetText {
   readonly editTip: string;
   readonly nameLabel: string;
   readonly save: string;
+  /** Empties a kept preset's slot. */
+  readonly remove: string;
   readonly cancel: string;
   /** Says what saving does. */
   readonly saveHint: string;
+  /** The button that copies the window's rules as a text to send. */
+  readonly copy: string;
+  readonly copyTip: string;
+  /** The button that applies rules from a copied text. */
+  readonly paste: string;
+  readonly pasteTip: string;
+  /** The rules text's field, for a clipboard the page cannot reach. */
+  readonly textLabel: string;
+  /** Asks to copy the selected text by hand. */
+  readonly copyByHand: string;
+  /** Asks to paste the text into the field; also the empty field's placeholder. */
+  readonly pasteByHand: string;
+  /** Applies the text pasted into the field. */
+  readonly apply: string;
+  /** Closes the copy field. */
+  readonly close: string;
+  readonly copied: string;
+  readonly pasted: string;
+  /** Why a pasted text changed nothing, by its refusal. */
+  readonly refused: Readonly<Record<SharedRulesRefusal, string>>;
 }
 
 /** The store's presets, read and written through the menu's settings session. */
@@ -53,10 +80,23 @@ function pencil(): SVGSVGElement {
 /** The marker of a slot whose rules the window shows: the standard game, or a slot's index. */
 type Matched = 'standard' | number | null;
 
+/** What the rules text's field is open for: a clipboard the page could not reach. */
+type TextField = 'copy' | 'paste';
+
+/** How long the message of a copy or a paste stays, by its tone. */
+const MESSAGE_SHOWN_MS = { done: 4000, refused: 10000 } as const;
+
+type MessageTone = keyof typeof MESSAGE_SHOWN_MS;
+
+/** The clipboard, where the page may reach it. */
+const clipboardOf = (): Clipboard | undefined => navigator.clipboard as Clipboard | undefined;
+
 /**
  * The presets bar of the advanced window: the standard game and the player's slots. A kept preset
  * applies on a press; an empty slot, or a kept one's edit button, opens a name field that saves the
- * window's current rules there. The preset whose rules the window shows is marked pressed.
+ * window's current rules there or empties the slot. The preset whose rules the window shows is marked
+ * pressed. Copy and paste carry the rules as a text (`rule-share.ts`), through a field where the
+ * clipboard cannot be reached; a pasted text applies as a preset does.
  */
 export function presetBar(options: {
   readonly text: PresetText;
@@ -74,8 +114,9 @@ export function presetBar(options: {
   const root = node('div', 'main-menu__presets');
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', text.title);
+  const title = node('span', 'main-menu__presets-title', text.title);
   const list = node('div', 'main-menu__presets-list');
-  root.append(node('span', 'main-menu__presets-title', text.title), list);
+  root.append(title, list);
 
   const editor = node('form', 'main-menu__preset-editor');
   editor.setAttribute(OWN_ESCAPE_ATTRIBUTE, '');
@@ -87,14 +128,74 @@ export function presetBar(options: {
   const hint = node('span', 'main-menu__preset-hint', text.saveHint);
   const save = node('button', 'main-menu__ghost is-accent', text.save);
   save.type = 'submit';
+  const remove = node('button', 'main-menu__ghost', text.remove);
+  remove.type = 'button';
   const cancel = node('button', 'main-menu__ghost', text.cancel);
   cancel.type = 'button';
-  editor.append(field, save, cancel, hint);
-  root.append(editor);
+  editor.append(field, save, remove, cancel, hint);
+
+  const textForm = node('form', 'main-menu__preset-editor');
+  textForm.setAttribute(OWN_ESCAPE_ATTRIBUTE, '');
+  textForm.hidden = true;
+  const textField = node('input', 'main-menu__preset-name main-menu__rules-text');
+  textField.type = 'text';
+  textField.spellcheck = false;
+  textField.autocomplete = 'off';
+  textField.setAttribute('aria-label', text.textLabel);
+  const applyText = node('button', 'main-menu__ghost is-accent', text.apply);
+  applyText.type = 'submit';
+  const textDone = node('button', 'main-menu__ghost');
+  textDone.type = 'button';
+  const textHint = node('span', 'main-menu__preset-hint');
+  textForm.append(textField, applyText, textDone, textHint);
+
+  const shareButton = (label: string, tip: string): HTMLButtonElement => {
+    const button = node('button', 'main-menu__preset main-menu__preset-share main-menu__tip-host', label);
+    button.type = 'button';
+    button.dataset.tip = tip;
+    // The label alone names it; the tip, drawn as generated content, would join the name.
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-description', tip);
+    return button;
+  };
+  const copy = shareButton(text.copy, text.copyTip);
+  const paste = shareButton(text.paste, text.pasteTip);
+  const share = node('div', 'main-menu__presets-share');
+  share.append(copy, paste);
+  const message = node('p', 'main-menu__presets-message');
+  message.setAttribute('role', 'status');
+  message.hidden = true;
+  root.append(editor, textForm, share, message);
 
   let presets = store.read();
   let editing: number | null = null;
+  let textOpen: TextField | null = null;
+  let readonly = false;
   let matched: Matched = null;
+  let messageTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Shows the part of the bar the open field and the viewer's rights leave: an open field stands
+   *  in the bar's place, and a viewer who cannot change the rules keeps only Copy. */
+  function lay(): void {
+    const fieldOpen = editing !== null || textOpen !== null;
+    title.hidden = readonly;
+    list.hidden = readonly || fieldOpen;
+    editor.hidden = editing === null;
+    textForm.hidden = textOpen === null;
+    share.hidden = fieldOpen;
+    paste.hidden = readonly;
+  }
+
+  /** What a copy or a paste did, in a bubble under the bar's end for a while. */
+  function say(text: string, tone: MessageTone): void {
+    clearTimeout(messageTimer);
+    message.textContent = text;
+    message.hidden = false;
+    message.classList.toggle('is-refused', tone === 'refused');
+    messageTimer = setTimeout(() => {
+      message.hidden = true;
+    }, MESSAGE_SHOWN_MS[tone]);
+  }
 
   const nameOf = (slot: number, preset: RulePreset | null): string =>
     preset !== null && preset.name !== '' ? preset.name : formatMessage(text.slot, { n: slot + 1 });
@@ -140,11 +241,12 @@ export function presetBar(options: {
   }
 
   function edit(slot: number): void {
+    closeText(null);
     editing = slot;
-    const name = nameOf(slot, presets.slots[slot] ?? null);
-    field.value = name;
-    list.hidden = true;
-    editor.hidden = false;
+    const preset = presets.slots[slot] ?? null;
+    field.value = nameOf(slot, preset);
+    remove.hidden = preset === null;
+    lay();
     field.focus();
     field.select();
   }
@@ -152,27 +254,112 @@ export function presetBar(options: {
   function endEdit(): void {
     const slot = editing;
     editing = null;
-    editor.hidden = true;
-    list.hidden = false;
+    lay();
     if (slot !== null) list.querySelector<HTMLElement>(`[data-preset="${slot}"]`)?.focus();
+  }
+
+  /** Keeps `preset` in the editor's slot, null emptying it, and closes the editor. */
+  function keep(preset: RulePreset | null): void {
+    const slot = editing;
+    if (slot === null) return;
+    presets = { ...presets, slots: presets.slots.map((kept, at) => (at === slot ? preset : kept)) };
+    store.write(presets);
+    // The focus stays on the slot's button: the update below paints the slot again and puts it back.
+    endEdit();
+    options.saved();
   }
 
   editor.addEventListener('submit', (event) => {
     event.preventDefault();
-    const slot = editing;
-    if (slot === null) return;
-    const kept: RulePreset = { name: presetName(field.value), rules: options.current() };
-    presets = { ...presets, slots: presets.slots.map((preset, at) => (at === slot ? kept : preset)) };
-    store.write(presets);
-    endEdit();
-    options.saved();
+    keep({ name: presetName(field.value), rules: options.current() });
   });
+  remove.addEventListener('click', () => keep(null));
   cancel.addEventListener('click', endEdit);
-  field.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
+
+  /** Opens the rules text's field over the bar: the copied text selected, or an empty field to paste
+   *  into. */
+  function openText(open: TextField, value: string): void {
+    if (editing !== null) endEdit();
+    textOpen = open;
+    textField.value = value;
+    textField.readOnly = open === 'copy';
+    textField.placeholder = open === 'paste' ? text.pasteByHand : '';
+    applyText.hidden = open === 'copy';
+    textDone.textContent = open === 'copy' ? text.close : text.cancel;
+    textHint.textContent = open === 'copy' ? text.copyByHand : text.pasteByHand;
+    message.hidden = true;
+    lay();
+    textField.focus();
+    textField.select();
+  }
+
+  /** Closes the rules text's field, the focus back on `focus`. */
+  function closeText(focus: HTMLElement | null): void {
+    if (textOpen === null) return;
+    textOpen = null;
+    lay();
+    focus?.focus();
+  }
+
+  /** Applies a shared text's rules as a preset's, or says why it changed nothing. */
+  function take(shared: string): boolean {
+    const read = decodeSharedRules(shared);
+    if (!read.ok) {
+      say(text.refused[read.refusal], 'refused');
+      return false;
+    }
+    options.apply(read.rules);
+    say(text.pasted, 'done');
+    return true;
+  }
+
+  async function copyRules(): Promise<void> {
+    const shared = encodeSharedRules(options.current());
+    const clipboard = clipboardOf();
+    const written =
+      clipboard?.writeText !== undefined &&
+      (await clipboard.writeText(shared).then(
+        () => true,
+        () => false,
+      ));
+    if (written) say(text.copied, 'done');
+    else openText('copy', shared);
+  }
+
+  async function pasteRules(): Promise<void> {
+    const clipboard = clipboardOf();
+    const read =
+      clipboard?.readText === undefined
+        ? null
+        : await clipboard.readText().then(
+            (shared) => shared,
+            () => null,
+          );
+    // The right to change the rules may have gone while the clipboard answered.
+    if (readonly) return;
+    if (read === null) openText('paste', '');
+    else take(read);
+  }
+
+  copy.addEventListener('click', () => void copyRules());
+  paste.addEventListener('click', () => void pasteRules());
+  textForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    endEdit();
+    const open = textOpen;
+    if (open === 'copy') closeText(copy);
+    else if (open === 'paste' && !readonly && take(textField.value)) closeText(paste);
   });
+  textDone.addEventListener('click', () => closeText(textOpen === 'copy' ? copy : paste));
+  for (const [input, close] of [
+    [field, endEdit],
+    [textField, () => textDone.click()],
+  ] as const) {
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      close();
+    });
+  }
 
   /** What the bar shows, so an update that changes none of it leaves the buttons, and the focus and
    *  hover on them, alone. */
@@ -180,11 +367,13 @@ export function presetBar(options: {
   return {
     root,
     /** Marks the preset the window shows and returns its name when it is one of the player's;
-     *  `standard` says the window shows the standard game. A viewer who cannot change the rules sees
-     *  no bar. */
-    update(standard: boolean, readonly: boolean): string | null {
-      if (readonly && editing !== null) endEdit();
-      root.hidden = readonly;
+     *  `standard` says the window shows the standard game. A viewer who cannot change the rules keeps
+     *  Copy alone. */
+    update(standard: boolean, frozen: boolean): string | null {
+      if (frozen && editing !== null) endEdit();
+      if (frozen && textOpen === 'paste') closeText(null);
+      readonly = frozen;
+      lay();
       presets = store.read();
       const slot = presets.slots.findIndex((preset) => preset !== null && options.shows(preset.rules));
       matched = standard ? 'standard' : slot === -1 ? null : slot;

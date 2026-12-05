@@ -620,10 +620,38 @@
   color: var(--accent-bright);
 }
 
+/* One change a line; a line too long for the column ends in an ellipsis, its full text the tip. */
 .main-menu__advanced-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   margin: calc(var(--u) * -6) 0 0;
+  padding: 0;
+  list-style: none;
   font: 400 calc(var(--u) * 18) / 1.35 var(--font-body);
   color: var(--text-muted);
+}
+
+.main-menu__advanced-summary[hidden] {
+  display: none;
+}
+
+.main-menu__advanced-summary-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main-menu__advanced-summary-line.is-count {
+  color: rgb(var(--accent-rgb) / 0.8);
+}
+
+/* The tip opens upwards: the entry stands low on its card. */
+.main-menu__advanced-summary .main-menu__tip-host[data-tip]::after {
+  top: auto;
+  bottom: calc(100% + var(--u) * 6);
+  white-space: pre-line;
 }
 
 /* The window keeps one size across its tabs, so switching groups never moves it; a group taller than
@@ -653,8 +681,10 @@
 /* The presets bar (lobby-controls/presets.ts): the standard game and the player's slots, the one the
  * window shows pressed; a slot's name field stands in the bar's place while it is open. */
 .main-menu__presets {
+  position: relative;
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--u) * 18);
   min-height: calc(var(--u) * 50);
@@ -665,7 +695,9 @@
 
 .main-menu__presets[hidden],
 .main-menu__presets-list[hidden],
-.main-menu__preset-editor[hidden] {
+.main-menu__preset-editor[hidden],
+.main-menu__presets-share[hidden],
+.main-menu__presets-message[hidden] {
   display: none;
 }
 
@@ -784,6 +816,51 @@
   min-width: 0;
   font: 400 calc(var(--u) * 18) / 1.3 var(--font-body);
   color: var(--text-muted);
+}
+
+/* The shared rules text runs long on one line; the field scrolls it. */
+.main-menu__rules-text {
+  width: calc(var(--u) * 520);
+}
+
+/* Copy and paste stand at the bar's end, their tips opening leftwards from it. */
+.main-menu__presets-share {
+  display: flex;
+  gap: calc(var(--u) * 12);
+  margin-left: auto;
+}
+
+.main-menu__preset-share {
+  color: var(--text-muted);
+}
+
+.main-menu__presets-share .main-menu__tip-host[data-tip]::after {
+  left: auto;
+  right: 0;
+  white-space: normal;
+}
+
+/* What the last copy or paste did: a bubble under the bar's end, over the rules for a while, so the
+ * window never moves for it. */
+.main-menu__presets-message {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% - var(--u) * 12);
+  right: 0;
+  max-width: calc(var(--u) * 700);
+  margin: 0;
+  padding: calc(var(--u) * 10) calc(var(--u) * 16);
+  border: 1px solid rgb(var(--accent-rgb) / 0.35);
+  border-radius: 6px;
+  background: var(--bg-base);
+  font: 400 calc(var(--u) * 19) / 1.3 var(--font-body);
+  color: var(--accent-bright);
+  pointer-events: none;
+}
+
+.main-menu__presets-message.is-refused {
+  border-color: var(--danger-border);
+  color: var(--danger-text);
 }
 
 .main-menu__advanced-body {
@@ -971,6 +1048,13 @@
   .main-menu__advanced-pane .main-menu__tip-host[data-tip]:is(:focus-visible, :has(:focus-visible))::after {
     opacity: 0;
   }
+}
+
+/* The bubble stands where the buttons' tips would. */
+.main-menu__presets:has(> .main-menu__presets-message:not([hidden]))
+  .main-menu__presets-share
+  .main-menu__tip-host[data-tip]::after {
+  display: none;
 }
 
 .main-menu__advanced-pane

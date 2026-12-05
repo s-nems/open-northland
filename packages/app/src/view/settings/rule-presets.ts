@@ -90,38 +90,51 @@ export function presetName(name: string): string {
   return Array.from(name.trim()).slice(0, RULE_PRESET_NAME_LENGTH).join('');
 }
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** One of `choices`, else `fallback`. */
-function oneOf<T>(choices: readonly T[], value: unknown, fallback: T): T {
-  return choices.find((choice) => choice === value) ?? fallback;
+const isOneOf = (choices: readonly unknown[], value: unknown): boolean =>
+  choices.some((choice) => choice === value);
+
+const isMapOwnSwitch = (value: unknown): boolean => value === null || typeof value === 'boolean';
+
+/** What each rule beside the custom ones may hold. */
+const OFFERED_PRESET_RULES: Readonly<
+  Record<Exclude<keyof PresetRules, CustomRuleName>, (value: unknown) => boolean>
+> = {
+  progression: isMapOwnSwitch,
+  needs: isMapOwnSwitch,
+  papers: (value) => typeof value === 'boolean',
+  storageCapacity: (value) => value === null || isOneOf(STORAGE_CAPACITY_FACTORS, value),
+  basicYield: (value) => value === null || isOneOf(RESOURCE_YIELD_FACTORS, value),
+  oreYield: (value) => isOneOf([...RESOURCE_YIELD_FACTORS, 'authored', 'standard'], value),
+  weather: (value) => isOneOf(WEATHER_MODES, value),
+  dayNight: (value) => isOneOf(DAY_NIGHT_MODES, value),
+};
+
+const isCustomRuleName = (rule: keyof PresetRules): rule is CustomRuleName =>
+  CUSTOM_RULE_NAMES.some((name) => name === rule);
+
+/** Whether a preset may hold `value` for `rule`. */
+export function offersPresetRule<K extends keyof PresetRules>(
+  rule: K,
+  value: unknown,
+): value is PresetRules[K] {
+  const name: keyof PresetRules = rule;
+  return isCustomRuleName(name) ? offersCustomRule(name, value) : OFFERED_PRESET_RULES[name](value);
 }
 
 /** A stored preset's rules; a value this build does not offer reads as the standard game's, rule by
  *  rule, so the rest of the preset stays. */
 function parsePresetRules(raw: Readonly<Record<string, unknown>>): PresetRules {
-  const standard = STANDARD_PRESET_RULES;
-  const custom: { -readonly [K in CustomRuleName]: CustomSessionRules[K] } = { ...STANDARD_CUSTOM_RULES };
-  const offered = <K extends CustomRuleName>(rule: K): void => {
+  const rules: { -readonly [K in keyof PresetRules]: PresetRules[K] } = { ...STANDARD_PRESET_RULES };
+  const offered = <K extends keyof PresetRules>(rule: K): void => {
     const value = raw[rule];
-    if (offersCustomRule(rule, value)) custom[rule] = value;
+    if (offersPresetRule(rule, value)) rules[rule] = value;
   };
-  for (const rule of CUSTOM_RULE_NAMES) offered(rule);
-  const mapOwn = (value: unknown, fallback: boolean): boolean | null =>
-    value === null || typeof value === 'boolean' ? value : fallback;
-  return {
-    ...custom,
-    progression: mapOwn(raw.progression, standard.progression),
-    needs: mapOwn(raw.needs, standard.needs),
-    papers: typeof raw.papers === 'boolean' ? raw.papers : standard.papers,
-    storageCapacity: oneOf<StorageCapacityFactor | null>(STORAGE_CAPACITY_FACTORS, raw.storageCapacity, null),
-    basicYield: oneOf<ResourceYieldFactor | null>(RESOURCE_YIELD_FACTORS, raw.basicYield, null),
-    oreYield: oneOf<PresetOreYield>([...RESOURCE_YIELD_FACTORS, 'authored'], raw.oreYield, standard.oreYield),
-    weather: oneOf(WEATHER_MODES, raw.weather, standard.weather),
-    dayNight: oneOf(DAY_NIGHT_MODES, raw.dayNight, standard.dayNight),
-  };
+  for (const rule of PRESET_RULE_NAMES) offered(rule);
+  return rules;
 }
 
 /** The stored presets; a record of another version, or none, reads as no presets. */
