@@ -7880,23 +7880,29 @@
                   "amount": 2,
                   "humanId": 0,
                   "job": {
-                    "name": "warden",
+                    "name": "soldier_unarmed",
                     "ref": "name"
                   },
                   "negated": true,
                   "opcode": "BuildHumans",
-                  "player": 0
+                  "player": 0,
+                  "weapon": {
+                    "name": "pike",
+                    "ref": "name"
+                  }
                 },
                 {
                   "amount": 2,
+                  "female": true,
                   "humanId": 12345,
                   "job": {
-                    "name": "warden",
+                    "name": "civilian",
                     "ref": "name"
                   },
                   "negated": true,
                   "opcode": "BuildHumans",
-                  "player": 0
+                  "player": 0,
+                  "stage": "child"
                 },
                 {
                   "amount": 2,
@@ -8419,9 +8425,13 @@
                   }
                 },
                 {
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
                   "humanId": 1,
                   "job": {
-                    "name": "warden",
+                    "name": "hero_unarmed",
                     "ref": "name"
                   },
                   "negated": true,

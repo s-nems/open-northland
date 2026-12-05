@@ -319,12 +319,31 @@
                     "type": "string",
                     "const": "learnPermit"
                   },
-                  "job": {
+                  "profession": {
+                    "$ref": "#/$defs/Label"
+                  },
+                  "hero": {
+                    "$ref": "#/$defs/Label"
+                  },
+                  "stage": {
+                    "type": "string",
+                    "enum": ["baby", "child"]
+                  },
+                  "sex": {
+                    "type": "string",
+                    "const": "female"
+                  },
+                  "weapon": {
                     "$ref": "#/$defs/Label"
                   }
                 },
-                "required": ["seat", "kind", "job"],
-                "additionalProperties": false
+                "required": ["seat", "kind", "profession"],
+                "additionalProperties": false,
+                "x-checks": [
+                  "names a hero exactly when its profession is hero",
+                  "gives a stage or a sex to another profession than civilian",
+                  "gives a weapon to another profession than soldier"
+                ]
               },
               {
                 "type": "object",
@@ -363,14 +382,29 @@
                   },
                   "kind": {
                     "type": "string",
-                    "const": "job"
+                    "const": "profession"
                   },
-                  "job": {
+                  "profession": {
                     "$ref": "#/$defs/Label"
+                  },
+                  "hero": {
+                    "$ref": "#/$defs/Label"
+                  },
+                  "stage": {
+                    "type": "string",
+                    "enum": ["baby", "child"]
+                  },
+                  "sex": {
+                    "type": "string",
+                    "const": "female"
                   }
                 },
-                "required": ["seat", "tribe", "kind", "job"],
-                "additionalProperties": false
+                "required": ["seat", "kind", "profession"],
+                "additionalProperties": false,
+                "x-checks": [
+                  "names a hero exactly when its profession is hero",
+                  "gives a stage or a sex to another profession than civilian"
+                ]
               },
               {
                 "type": "object",
@@ -389,7 +423,7 @@
                     "$ref": "#/$defs/Label"
                   }
                 },
-                "required": ["seat", "tribe", "kind", "houseType"],
+                "required": ["seat", "kind", "houseType"],
                 "additionalProperties": false
               },
               {
@@ -409,7 +443,7 @@
                     "$ref": "#/$defs/Label"
                   }
                 },
-                "required": ["seat", "tribe", "kind", "good"],
+                "required": ["seat", "kind", "good"],
                 "additionalProperties": false
               }
             ]
@@ -875,10 +909,10 @@
                               }
                             ]
                           },
-                          "job": {
+                          "identity": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Label"
+                                "$ref": "#/$defs/line.identity"
                               },
                               {
                                 "type": "null"
@@ -906,7 +940,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "job", "count", "into"],
+                        "required": ["kind", "seat", "identity", "count", "into"],
                         "additionalProperties": false
                       },
                       {
@@ -1804,7 +1838,7 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "jobDiscovered"
+                            "const": "professionDiscovered"
                           },
                           "not": {
                             "type": "boolean",
@@ -1820,20 +1854,10 @@
                               }
                             ]
                           },
-                          "tribe": {
+                          "figure": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Label"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "job": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Label"
+                                "$ref": "#/$defs/line.figure"
                               },
                               {
                                 "type": "null"
@@ -1841,7 +1865,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "tribe", "job"],
+                        "required": ["kind", "seat", "figure"],
                         "additionalProperties": false
                       },
                       {
@@ -1955,10 +1979,10 @@
                               }
                             ]
                           },
-                          "job": {
+                          "identity": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Label"
+                                "$ref": "#/$defs/line.identity"
                               },
                               {
                                 "type": "null"
@@ -1976,7 +2000,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "job", "count"],
+                        "required": ["kind", "seat", "identity", "count"],
                         "additionalProperties": false
                       },
                       {
@@ -2529,7 +2553,7 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "peopleHaveJob"
+                            "const": "peopleHaveProfession"
                           },
                           "not": {
                             "type": "boolean",
@@ -2545,10 +2569,10 @@
                               }
                             ]
                           },
-                          "job": {
+                          "identity": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Label"
+                                "$ref": "#/$defs/line.identity"
                               },
                               {
                                 "type": "null"
@@ -2556,7 +2580,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "people", "job"],
+                        "required": ["kind", "people", "identity"],
                         "additionalProperties": false
                       },
                       {
@@ -2830,20 +2854,10 @@
                               }
                             ]
                           },
-                          "tribe": {
+                          "figure": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Label"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "job": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Label"
+                                "$ref": "#/$defs/line.figure"
                               },
                               {
                                 "type": "null"
@@ -2891,7 +2905,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "tribe", "job", "point", "into", "behavior", "count"],
+                        "required": ["kind", "seat", "figure", "point", "into", "behavior", "count"],
                         "additionalProperties": false
                       },
                       {
@@ -2912,14 +2926,7 @@
                             ]
                           },
                           "tribe": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Label"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "$ref": "#/$defs/Label"
                           },
                           "vehicleType": {
                             "anyOf": [
@@ -2955,7 +2962,7 @@
                             "type": ["boolean", "null"]
                           }
                         },
-                        "required": ["kind", "seat", "tribe", "vehicleType", "point", "into", "withCaptain"],
+                        "required": ["kind", "seat", "vehicleType", "point", "into", "withCaptain"],
                         "additionalProperties": false
                       },
                       {
@@ -2975,7 +2982,7 @@
                               }
                             ]
                           },
-                          "house": {
+                          "houseType": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/Label"
@@ -2985,10 +2992,23 @@
                               }
                             ]
                           },
-                          "level": {
+                          "set": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Count"
+                                "$ref": "#/$defs/Label"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "variant": {
+                            "$ref": "#/$defs/Label"
+                          },
+                          "stage": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.buildingStage"
                               },
                               {
                                 "type": "null"
@@ -3019,7 +3039,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "house", "level", "built", "point", "into"],
+                        "required": ["kind", "seat", "houseType", "set", "built", "point", "into"],
                         "additionalProperties": false
                       },
                       {
@@ -3052,7 +3072,7 @@
                           "size": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.landscapeSize"
+                                "$ref": "#/$defs/line.buildingStage"
                               },
                               {
                                 "type": "null"
@@ -3630,7 +3650,7 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "allowJob"
+                            "const": "allowProfession"
                           },
                           "seat": {
                             "anyOf": [
@@ -3642,20 +3662,10 @@
                               }
                             ]
                           },
-                          "tribe": {
+                          "figure": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Label"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "job": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Label"
+                                "$ref": "#/$defs/line.figure"
                               },
                               {
                                 "type": "null"
@@ -3663,7 +3673,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "tribe", "job"],
+                        "required": ["kind", "seat", "figure"],
                         "additionalProperties": false
                       },
                       {
@@ -3819,7 +3829,7 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "discoverJob"
+                            "const": "discoverProfession"
                           },
                           "seat": {
                             "anyOf": [
@@ -3831,20 +3841,10 @@
                               }
                             ]
                           },
-                          "tribe": {
+                          "figure": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Label"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "job": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Label"
+                                "$ref": "#/$defs/line.figure"
                               },
                               {
                                 "type": "null"
@@ -3852,7 +3852,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "tribe", "job"],
+                        "required": ["kind", "seat", "figure"],
                         "additionalProperties": false
                       },
                       {
@@ -4756,7 +4756,7 @@
                           "tint": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.landscapeSize"
+                                "$ref": "#/$defs/line.buildingStage"
                               },
                               {
                                 "type": "null"
@@ -7247,11 +7247,8 @@
                         }
                       ]
                     },
-                    "tribe": {
-                      "$ref": "#/$defs/Label"
-                    },
-                    "job": {
-                      "$ref": "#/$defs/Label"
+                    "figure": {
+                      "$ref": "#/$defs/line.figure"
                     },
                     "point": {
                       "anyOf": [
@@ -7282,7 +7279,7 @@
                       "const": true
                     }
                   },
-                  "required": ["kind", "weight", "condition", "tribe", "job", "point", "into", "count"],
+                  "required": ["kind", "weight", "condition", "figure", "point", "into", "count"],
                   "additionalProperties": false
                 },
                 {
@@ -7801,21 +7798,21 @@
             "tribe": {
               "$ref": "#/$defs/Label"
             },
-            "jobMix": {
+            "soldierMix": {
               "minItems": 1,
               "maxItems": 50,
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
-                  "job": {
+                  "weapon": {
                     "$ref": "#/$defs/Label"
                   },
                   "weight": {
                     "$ref": "#/$defs/line.chance"
                   }
                 },
-                "required": ["job", "weight"],
+                "required": ["weight"],
                 "additionalProperties": false
               }
             },
@@ -8166,7 +8163,7 @@
                   "items": {
                     "type": "object",
                     "properties": {
-                      "job": {
+                      "weapon": {
                         "$ref": "#/$defs/Label"
                       },
                       "count": {
@@ -8175,7 +8172,7 @@
                         "maximum": 50
                       }
                     },
-                    "required": ["job", "count"],
+                    "required": ["count"],
                     "additionalProperties": false
                   }
                 }
@@ -8184,7 +8181,7 @@
               "additionalProperties": false
             }
           },
-          "required": ["stronghold", "tribe", "jobMix", "attacks", "guard"],
+          "required": ["stronghold", "tribe", "soldierMix", "attacks", "guard"],
           "additionalProperties": false,
           "x-checks": ["a check of its own"]
         },
@@ -8334,11 +8331,17 @@
               "seat": {
                 "$ref": "#/$defs/Seat"
               },
-              "house": {
+              "houseType": {
                 "$ref": "#/$defs/Label"
               },
-              "level": {
-                "$ref": "#/$defs/line.landscapeSize"
+              "set": {
+                "$ref": "#/$defs/Label"
+              },
+              "variant": {
+                "$ref": "#/$defs/Label"
+              },
+              "stage": {
+                "$ref": "#/$defs/line.buildingStage"
               },
               "group": {
                 "$ref": "#/$defs/GroupId"
@@ -8367,7 +8370,7 @@
                 "maximum": 99
               }
             },
-            "required": ["id", "kind", "hx", "hy", "seat", "house", "level"],
+            "required": ["id", "kind", "hx", "hy", "seat", "houseType", "set"],
             "additionalProperties": false
           },
           {
@@ -8404,8 +8407,19 @@
                   "tribe": {
                     "$ref": "#/$defs/Label"
                   },
-                  "job": {
+                  "profession": {
                     "$ref": "#/$defs/Label"
+                  },
+                  "hero": {
+                    "$ref": "#/$defs/Label"
+                  },
+                  "stage": {
+                    "type": "string",
+                    "enum": ["baby", "child"]
+                  },
+                  "sex": {
+                    "type": "string",
+                    "const": "female"
                   },
                   "group": {
                     "$ref": "#/$defs/GroupId"
@@ -8477,6 +8491,9 @@
                   "equipment": {
                     "type": "object",
                     "properties": {
+                      "weapon": {
+                        "$ref": "#/$defs/Label"
+                      },
                       "armor": {
                         "$ref": "#/$defs/Label"
                       },
@@ -8508,8 +8525,14 @@
                     "x-checks": ["full size is absent"]
                   }
                 },
-                "required": ["id", "kind", "hx", "hy", "seat", "tribe", "job"],
-                "additionalProperties": false
+                "required": ["id", "kind", "hx", "hy", "seat", "profession"],
+                "additionalProperties": false,
+                "x-checks": [
+                  "names a hero exactly when its profession is hero",
+                  "gives a stage or a sex to another profession than civilian",
+                  "gives a weapon to another profession than soldier",
+                  "names a hero without his people"
+                ]
               },
               {
                 "type": "object",
@@ -8544,7 +8567,16 @@
                   "tribe": {
                     "not": {}
                   },
-                  "job": {
+                  "profession": {
+                    "not": {}
+                  },
+                  "hero": {
+                    "not": {}
+                  },
+                  "stage": {
+                    "not": {}
+                  },
+                  "sex": {
                     "not": {}
                   },
                   "group": {
@@ -8617,6 +8649,9 @@
                   "equipment": {
                     "type": "object",
                     "properties": {
+                      "weapon": {
+                        "$ref": "#/$defs/Label"
+                      },
                       "armor": {
                         "$ref": "#/$defs/Label"
                       },
@@ -8649,9 +8684,78 @@
                   }
                 },
                 "required": ["id", "kind", "hx", "hy", "seat", "noPeople"],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "x-checks": ["gives a weapon to another profession than soldier"]
               }
             ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/UnitId"
+              },
+              "kind": {
+                "type": "string",
+                "const": "monster"
+              },
+              "label": {
+                "$ref": "#/$defs/Label"
+              },
+              "hx": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4096
+              },
+              "hy": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4096
+              },
+              "seat": {
+                "$ref": "#/$defs/Seat"
+              },
+              "species": {
+                "$ref": "#/$defs/Label"
+              },
+              "group": {
+                "$ref": "#/$defs/GroupId"
+              },
+              "behavior": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "x-checks": ["names no bit of the mask"],
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "needsFrozen", "idle", "passive", "invulnerable", "noMessages",
+                        "uncontrollable", "jobLocked", "imported", "walksAnywhere", "walksSlowly",
+                        "noJobExperience", "shoesLast", "hiddenFromAnimals", "ghost", "quietBlow",
+                        "spawnsDefending", "walksFast", "ageless", "glows"
+                      ]
+                    },
+                    {
+                      "pattern": "^bit(0|[1-9][0-9]?)$"
+                    }
+                  ]
+                },
+                "maxItems": 4096,
+                "x-checks": ["names a bit twice"]
+              },
+              "hitpoints": {
+                "$ref": "#/$defs/line.personHitpoints"
+              },
+              "scalePct": {
+                "type": "integer",
+                "minimum": 50,
+                "maximum": 200,
+                "x-checks": ["full size is absent"]
+              }
+            },
+            "required": ["id", "kind", "hx", "hy", "seat", "species"],
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -8761,7 +8865,7 @@
                 "maxItems": 4096
               }
             },
-            "required": ["id", "kind", "hx", "hy", "seat", "tribe", "vehicleType"],
+            "required": ["id", "kind", "hx", "hy", "seat", "vehicleType"],
             "additionalProperties": false
           },
           {
@@ -9019,6 +9123,11 @@
         }
       ]
     },
+    "line.buildingStage": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
     "line.buildingTrait": {
       "type": "string",
       "x-checks": ["names no bit of the mask"],
@@ -9102,6 +9211,52 @@
       "minimum": 0,
       "maximum": 100
     },
+    "line.figure": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "species": {
+              "$ref": "#/$defs/Label"
+            }
+          },
+          "required": ["species"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tribe": {
+              "$ref": "#/$defs/Label"
+            },
+            "profession": {
+              "$ref": "#/$defs/Label"
+            },
+            "hero": {
+              "$ref": "#/$defs/Label"
+            },
+            "stage": {
+              "type": "string",
+              "enum": ["baby", "child"]
+            },
+            "sex": {
+              "type": "string",
+              "const": "female"
+            },
+            "weapon": {
+              "$ref": "#/$defs/Label"
+            }
+          },
+          "required": ["profession"],
+          "additionalProperties": false,
+          "x-checks": [
+            "names a hero exactly when its profession is hero",
+            "gives a stage or a sex to another profession than civilian",
+            "gives a weapon to another profession than soldier", "names a hero without his people"
+          ]
+        }
+      ]
+    },
     "line.fishCount": {
       "type": "integer",
       "minimum": 1,
@@ -9114,15 +9269,39 @@
       "type": "string",
       "enum": ["points", "percent"]
     },
+    "line.identity": {
+      "type": "object",
+      "properties": {
+        "profession": {
+          "$ref": "#/$defs/Label"
+        },
+        "hero": {
+          "$ref": "#/$defs/Label"
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["baby", "child"]
+        },
+        "sex": {
+          "type": "string",
+          "const": "female"
+        },
+        "weapon": {
+          "$ref": "#/$defs/Label"
+        }
+      },
+      "required": ["profession"],
+      "additionalProperties": false,
+      "x-checks": [
+        "names a hero exactly when its profession is hero",
+        "gives a stage or a sex to another profession than civilian",
+        "gives a weapon to another profession than soldier"
+      ]
+    },
     "line.infoLine": {
       "type": "integer",
       "minimum": 0,
       "maximum": 4
-    },
-    "line.landscapeSize": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 255
     },
     "line.limit": {
       "anyOf": [

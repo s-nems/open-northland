@@ -4245,7 +4245,9 @@
               "kind": "personCount",
               "not": true,
               "seat": 0,
-              "job": "warden",
+              "identity": {
+                "profession": "warden"
+              },
               "count": 2,
               "into": "gp1"
             },
@@ -4253,7 +4255,10 @@
               "kind": "personCount",
               "not": true,
               "seat": 0,
-              "job": "warden",
+              "identity": {
+                "profession": "soldier",
+                "weapon": "pike"
+              },
               "count": 2,
               "into": "none"
             },
@@ -4261,7 +4266,11 @@
               "kind": "personCount",
               "not": true,
               "seat": 0,
-              "job": "warden",
+              "identity": {
+                "profession": "civilian",
+                "stage": "child",
+                "sex": "female"
+              },
               "count": 2,
               "into": "keep"
             },
@@ -4549,11 +4558,12 @@
               "attacker": 0
             },
             {
-              "kind": "jobDiscovered",
+              "kind": "professionDiscovered",
               "not": true,
               "seat": 0,
-              "tribe": "fjordfolk",
-              "job": "warden"
+              "figure": {
+                "profession": "warden"
+              }
             },
             {
               "kind": "goodProducible",
@@ -4573,7 +4583,9 @@
               "kind": "workerCount",
               "not": true,
               "seat": 0,
-              "job": "warden",
+              "identity": {
+                "profession": "warden"
+              },
               "count": 2
             },
             {
@@ -4671,10 +4683,13 @@
               "area": "a1"
             },
             {
-              "kind": "peopleHaveJob",
+              "kind": "peopleHaveProfession",
               "not": true,
               "people": "gp1",
-              "job": "warden"
+              "identity": {
+                "profession": "hero",
+                "hero": "unarmed"
+              }
             },
             {
               "kind": "goodsAmountInVehiclesInArea",
