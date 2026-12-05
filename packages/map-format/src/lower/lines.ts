@@ -14,6 +14,8 @@ import type {
 import {
   ANIMAL_AGE_JOBS,
   CHEST_TYPES,
+  CIVILIAN_PROFESSION,
+  FEMALE_SEX,
   INT32_MAX,
   KEEP_GROUP_NUMBER,
   logicSoundCode,
@@ -50,7 +52,7 @@ import {
   namesMask,
   PERSON_TRAITS,
 } from '../script/masks.js';
-import type { LoweringNames } from './names.js';
+import { type LoweringNames, professionOf } from './names.js';
 import { filled, named, ScriptNotLowered } from './refusal.js';
 
 /** What the lines of a script name by id. */
@@ -81,8 +83,11 @@ type Params = Record<string, unknown>;
 /** The parameters of ours a whole-map reveal and a cleared marker are said by. */
 const WHOLE_MAP_PARAM = 'wholeMap';
 const CLEAR_PARAM = 'clear';
-/** The parameter of ours a soldier's weapon good is named by, beside the job of his profession. */
+/** The parameters of ours a soldier's weapon good, a civilian's stage and a woman's sex are named by,
+ *  beside the job of the profession. */
 const WEAPON_PARAM = 'weapon';
+const STAGE_PARAM = 'stage';
+const FEMALE_PARAM = 'female';
 /** The amount the game reads as no limit. */
 const NO_LIMIT = 0;
 const ORIGIN: MissionPoint = { hx: 0, hy: 0 };
@@ -134,13 +139,20 @@ function lowerField(
       params[first] = nameRef(played.tribe);
       params[second] = nameRef(played.job);
       if (played.weapon !== undefined) params[WEAPON_PARAM] = nameRef(played.weapon);
+      if (played.stage !== undefined) params[STAGE_PARAM] = played.stage;
+      if (played.female === true) params[FEMALE_PARAM] = true;
       return;
     }
     case 'identity': {
+      // A line names the job of the profession, with a civilian's stage and a woman's sex beside it.
       const identity = value as PersonIdentity;
-      params[first] = nameRef(scope.identity(identity, where));
+      params[first] = nameRef(scope.identity(professionOf(identity), where));
       if (identity.profession === SOLDIER_PROFESSION && identity.weapon !== undefined)
         params[WEAPON_PARAM] = nameRef(identity.weapon);
+      if (identity.profession === CIVILIAN_PROFESSION) {
+        if (identity.stage !== undefined) params[STAGE_PARAM] = identity.stage;
+        if (identity.sex === FEMALE_SEX) params[FEMALE_PARAM] = true;
+      }
       return;
     }
     case 'tribe': {

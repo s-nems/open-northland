@@ -18,7 +18,7 @@
         },
         "people": {
           "bogwight soldier_unarmed": [5, 8],
-          "fjordfolk child_female": [1, 7],
+          "fjordfolk civilian": [1, 5],
           "fjordfolk hero_unarmed": [1, 10],
           "fjordfolk porter": [1, 1],
           "fjordfolk soldier_unarmed": [1, 8],
@@ -401,10 +401,12 @@
               "tribe": "fjordfolk"
             },
             {
+              "female": true,
               "hx": 8,
               "hy": 8,
               "player": 0,
-              "role": "child_female",
+              "role": "civilian",
+              "stage": "child",
               "tribe": "fjordfolk"
             },
             {
@@ -782,12 +784,14 @@
                   "range": 4
                 },
                 {
+                  "female": true,
                   "job": {
-                    "name": "child_female",
+                    "name": "civilian",
                     "ref": "name"
                   },
                   "opcode": "JobEnabled",
                   "player": 0,
+                  "stage": "child",
                   "tribe": {
                     "name": "fjordfolk",
                     "ref": "name"
@@ -2602,13 +2606,15 @@
                 },
                 {
                   "amount": 2,
+                  "female": true,
                   "humanId": 12345,
                   "job": {
-                    "name": "child_female",
+                    "name": "civilian",
                     "ref": "name"
                   },
                   "opcode": "BuildHumans",
-                  "player": 0
+                  "player": 0,
+                  "stage": "child"
                 }
               ],
               "other": [],

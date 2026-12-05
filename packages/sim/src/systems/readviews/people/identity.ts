@@ -1,4 +1,4 @@
-import { armedClassOf, armedJob, type ContentSet, takesArms } from '@open-northland/data';
+import { armedClassOf, armedJob, type ContentSet, foldsPerson, takesArms } from '@open-northland/data';
 import {
   Equipment,
   Settler,
@@ -8,12 +8,14 @@ import {
 } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
+import { personJobOfSettler } from './stage.js';
 
 /**
  * The pair `e`'s content lookups key by: its tribe and the job it is played as in `content`. A soldier is
- * played as the class his worn weapon names, the weapon row he holds, else the good in his weapon slot;
- * anyone else as the job he stores, read as his own component without allocating. A class identity is
- * shared per content, so the read allocates nothing either.
+ * played as the class his worn weapon names, the weapon row he holds, else the good in his weapon slot; a
+ * civilian as the job of his stage and sex (`personJobOf`); anyone else as the job he stores, read as his
+ * own component without allocating. A class or a staged identity is shared per content, so the read
+ * allocates nothing either.
  */
 export function settlerIdentity(world: World, content: ContentSet, e: Entity): SettlerIdentity {
   return identityOf(world, content, e, world.get(e, Settler));
@@ -63,7 +65,14 @@ export function classWeaponGood(world: World, content: ContentSet, e: Entity): n
 
 function identityOf(world: World, content: ContentSet, e: Entity, settler: SettlerView): SettlerIdentity {
   const job = settler.jobType;
-  if (job === null || !takesArms(content, job)) return settler as SettlerIdentity;
+  if (job === null) return settler as SettlerIdentity;
+  if (foldsPerson(content, job)) {
+    const person = personJobOfSettler(world, content, e, settler);
+    return person === job
+      ? (settler as SettlerIdentity)
+      : classIdentity(memoOf(content), settler.tribe, person);
+  }
+  if (!takesArms(content, job)) return settler as SettlerIdentity;
   const memo = memoOf(content);
   const row = world.tryGet(e, Weapon)?.weaponTypeId;
   if (row !== undefined) return armedIdentity(content, memo, memo.byRow, settler, job, row, undefined);
@@ -74,8 +83,9 @@ function identityOf(world: World, content: ContentSet, e: Entity, settler: Settl
 }
 
 /**
- * Per content, the identities a settler is played as when it is not its own component: each class
- * identity by {@link identityKey}, and the one a soldier's weapon plays him as by {@link armedKey}, by the
+ * Per content, the identities a settler is played as when it is not its own component: each class or
+ * staged identity by {@link identityKey} (a staged one keyed by the tribe and the job its profession,
+ * stage and sex fold into), and the one a soldier's weapon plays him as by {@link armedKey}, by the
  * weapon row he holds and by the good in his slot (null where it arms no class of his profession). A
  * soldier's read is one lookup and allocates nothing once his weapon was met.
  */

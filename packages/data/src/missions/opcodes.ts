@@ -1,3 +1,4 @@
+import type { PersonStage } from '../catalog/person-identities.js';
 import type {
   CounterComparison,
   MissionArgs,
@@ -331,19 +332,26 @@ interface AddedResultParams {
   readonly RemoveHPsOfHousesInAreaX: InPercent;
 }
 
-/** The weapon good a lowered line names beside a soldier's job, which then is his profession's. */
-type NamedWeapon = { readonly weapon?: MissionNameRef };
+/** What a lowered line names beside a person's job, which then is his profession's: a soldier's weapon
+ *  good, a person's stage of life before grown, and a woman's sex. Absent, a soldier is unarmed and a
+ *  person grown and a man. */
+type NamedPerson = {
+  readonly weapon?: MissionNameRef;
+  readonly stage?: PersonStage;
+  readonly female?: true;
+};
 
 /**
- * The parameter of ours a lowered line of the people it counts or makes carries: the original folds a
- * soldier's weapon into his job, so an original's line never holds it.
+ * The parameters of ours a lowered line of the people it counts or makes carries: the original folds a
+ * soldier's weapon, a person's stage and a woman's sex into the job, so an original's line never holds
+ * them.
  */
-interface LoweredWeaponParams {
-  readonly BuildHumans: NamedWeapon;
-  readonly CheckHumanJob: NamedWeapon;
-  readonly HumanAttachedToWorkHouse: NamedWeapon;
-  readonly SetHuman: NamedWeapon;
-  readonly SetHumanX: NamedWeapon;
+interface LoweredPersonParams {
+  readonly BuildHumans: NamedPerson;
+  readonly CheckHumanJob: NamedPerson;
+  readonly HumanAttachedToWorkHouse: NamedPerson;
+  readonly SetHuman: NamedPerson;
+  readonly SetHumanX: NamedPerson;
 }
 
 /** An unmatched opcode name resolves to index 0: goal `True`, result `None`. */
@@ -373,10 +381,10 @@ type WithOwnParams<Op, Params> = Op extends { readonly opcode: infer N }
   : never;
 
 /** A goal or result as the original's table reads a script line. */
-export type OriginalGoal = WithOwnParams<Decoded<typeof MISSION_GOALS>, LoweredWeaponParams>;
+export type OriginalGoal = WithOwnParams<Decoded<typeof MISSION_GOALS>, LoweredPersonParams>;
 export type OriginalResult = WithOwnParams<
   WithOwnParams<Decoded<typeof MISSION_RESULTS>, OwnResultParams>,
-  LoweredWeaponParams
+  LoweredPersonParams
 >;
 /** A goal or result the game runs: the original's, but {@link RESULTS_NOT_RUN}, or one of ours. */
 export type MissionGoal = (WithOwnParams<OriginalGoal, AddedGoalParams> | Own<OwnGoalArgs>) & GoalModifiers;

@@ -7,8 +7,8 @@
 /** No trade: the settler stands idle until assigned one. */
 export const JOB_IDLE = 0;
 
-// The life-stage classes and the two generic adults (`jobtypes.ini`/`logicdefines.inc` 1..6). Sex is
-// stamped from these slugs at spawn, and a girl matures into `woman`.
+// The civilian (`jobtypes.ini`/`logicdefines.inc` 6) and the jobs its stages and a woman are played as
+// (1..5): a person of them stores the civilian, with its stage and sex beside it.
 export const JOB_BABY_FEMALE = 1;
 export const JOB_BABY_MALE = 2;
 export const JOB_CHILD_FEMALE = 3;

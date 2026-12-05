@@ -4,7 +4,7 @@ import {
   type SettlerStateBinding,
   subClipKey,
 } from '@open-northland/render';
-import { components } from '@open-northland/sim';
+import { components, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { JOB_BABY_FEMALE, JOB_BABY_MALE, JOB_DRUID, JOB_FISHER } from '../../../src/catalog/jobs.js';
 import { inHouseProgramLookup } from '../../../src/content/ir/joins.js';
@@ -58,7 +58,7 @@ describe.runIf(hasRealIr())('everyday animation playback', () => {
       const jobs = new Map<number, number | null>(
         [...sim.world.query(components.Settler)].map((e) => [
           e,
-          sim.world.get(e, components.Settler).jobType,
+          systems.playedJobOf(sim.world, sim.content, e),
         ]),
       );
       const scene = buildSpriteScene(sim.snapshot(), { inHousePrograms: lookup });

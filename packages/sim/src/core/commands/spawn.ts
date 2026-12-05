@@ -1,3 +1,5 @@
+import type { PersonStage } from '@open-northland/data';
+
 /**
  * One equipped item in a {@link spawnSettler} `equipment` payload. `goodType` is the equip good's
  * `typeId`; `degreeOfUsePct` is the item's used-up fraction as a whole percent `0..100`, omitted for a
@@ -57,10 +59,16 @@ export type SpawnCommand =
        * is stamped a {@link Health} pool: a positive `hitpoints` sets its size, otherwise it is the
        * person's `HUMAN_HITPOINTS`. A soldier is spawned in the soldier's trade with his weapon good in
        * `equipment.weapon`, which plays him as its class; a soldier class's own job is refused for a
-       * people's person.
+       * people's person. A woman or a child is spawned in the civilian's trade with her `stage` and
+       * `female` beside it; the job they fold into is refused.
        */
       readonly kind: 'spawnSettler';
       readonly jobType: number;
+      /** The stage of life before grown the person starts at (stamps an `Age` at zero ticks); omit for a
+       *  grown one. */
+      readonly stage?: PersonStage;
+      /** A woman, a girl or a baby girl (stamps `Female`); omit or false for a man. */
+      readonly female?: boolean;
       readonly x: number;
       readonly y: number;
       readonly tribe: number;

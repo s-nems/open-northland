@@ -17,26 +17,11 @@ import { nodeHxOfPosition, nodeHyOfPosition, nodeOfPosition } from '../../nav/ha
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { MapContext } from '../context.js';
 import { interactionNodeId } from '../footprint/interaction.js';
-import { hasNoTrade, isFighterJob, isScoutJob, playedJobOf, stageOf } from '../readviews/index.js';
+import { hasNoTrade, isFighterJob, isScoutJob, playedJobOf } from '../readviews/index.js';
 import { type NavigationLimit, rankFromSpot } from '../signposts/index.js';
 import { settlementReachAt } from '../signposts/settlement-reach.js';
 import { rankLength, rankWalk } from '../spatial/walk-rank.js';
 import { isMinor } from './households.js';
-
-/**
- * The job `id` slugs that carry the female sex in `jobtypes.ini`. Matched by slug, not numeric id: a
- * synthetic fixture may reuse a low numeric id for an adult trade, and a slug cannot collide that way.
- */
-const FEMALE_JOB_IDS: ReadonlySet<string> = new Set([
-  'baby_female',
-  'child_female',
-  'woman',
-  'heroine_bow_xena',
-]);
-
-export function isFemaleJobId(id: string | undefined): boolean {
-  return id !== undefined && FEMALE_JOB_IDS.has(id);
-}
 
 /**
  * Whether a settler of `jobType` is away on a mission, a fighter or the scout: it does not marry, and
@@ -47,11 +32,10 @@ export function isOnMission(content: ContentSet, jobType: number | null): boolea
   return isFighterJob(content, jobType) || isScoutJob(content, jobType);
 }
 
-/** Whether `e` is a grown person: a {@link Person} with no {@link Age}, the born-young marker, and no
- *  age-class job. A claimed cow is a jobless {@link Settler} and would otherwise read as an adult. */
+/** Whether `e` is a grown person: a {@link Person} at no stage before grown ({@link Age}). A claimed cow is
+ *  a jobless {@link Settler} and would otherwise read as an adult. */
 export function isAdultSettler(world: World, e: Entity): boolean {
-  if (!world.has(e, Person) || world.has(e, Age)) return false;
-  return stageOf(world, e) === undefined;
+  return world.has(e, Person) && !world.has(e, Age);
 }
 
 /** Whether `e` currently counts as married: a {@link Marriage} to a living spouse, or a widowed parent

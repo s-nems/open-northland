@@ -8,13 +8,12 @@ import {
   ownerOf,
   Position,
   Resting,
-  Settler,
 } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../nav/terrain/index.js';
 import type { System, SystemContext } from '../../context.js';
-import { settlerIdentity } from '../../readviews/index.js';
+import { personJobOf, settlerIdentity } from '../../readviews/index.js';
 import { navigationLimitFor } from '../../signposts/index.js';
 import { endChat } from '../../social/index.js';
 import { cutOffCheckDue } from '../drives/cut-off.js';
@@ -66,11 +65,11 @@ function atomicPlanner(world: World, ctx: SystemContext, terrain: TerrainGraph):
       wakeIdle(world, e);
       continue;
     }
-    const jobType = world.get(e, Settler).jobType;
+    // The job of its stage and sex, whose atomics its ladder runs: a woman's is her own, not the civilian's.
+    const jobType = personJobOf(world, ctx.content, e);
     if (jobType === null) continue; // an unemployed settler has no job atomics to run
     const settler = settlerIdentity(world, ctx.content, e);
-    // Key on Age, not the age-class job ids: only a born-young settler carries one, so a fixture's
-    // adult job id colliding with an age-class id cannot misroute an adult here.
+    // A settler still growing up carries its stage in its Age.
     if (world.has(e, Age)) {
       planChild(pass, e, settler);
     } else {

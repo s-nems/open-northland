@@ -4,6 +4,7 @@ import {
   fogTileVisible,
   type HudModel,
   ONE,
+  type PersonJobOf,
   type PlacementOverlayCell,
 } from '@open-northland/render';
 import { anchorTileBox, type Viewport } from '@open-northland/render/data';
@@ -119,6 +120,7 @@ export function createSnapshotProjections(
   hearts: HeartProjectionInputs,
   signpostReach?: (player: number) => SignpostReachView | null,
   inventoryVersion?: () => number,
+  personJobOf?: PersonJobOf,
 ): {
   /** The seat's HUD figures: the summary bar's, the construction window's and the statistics'. */
   readonly hudModelFor: (snapshot: WorldSnapshot) => HudModel;
@@ -165,7 +167,7 @@ export function createSnapshotProjections(
   const hudModelFor = memoBySnapshot((snapshot: WorldSnapshot) => {
     const seat = viewer.seat();
     if (seat === null) return emptyHud(snapshot.tick);
-    return buildHud(snapshot, seat, signpostReach?.(seat));
+    return buildHud(snapshot, seat, signpostReach?.(seat), personJobOf);
   }, viewerVersion);
   const heartsMemo = (): ((
     snapshot: WorldSnapshot,

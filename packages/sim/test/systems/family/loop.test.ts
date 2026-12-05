@@ -45,7 +45,6 @@ import {
 import {
   ADULT_AGE_TICKS,
   ageTicksAt,
-  BABY_FEMALE,
   familiesOf,
   familyCountOf,
   familyOf,
@@ -56,6 +55,7 @@ import {
   NEED_DRAIN_UNITS_PER_TICK,
   navigationLimitFor,
   needBar,
+  playedJobOf,
 } from '../../../src/systems/index.js';
 import { PRAY_ATOMIC_ID } from '../../../src/systems/settlers/atomics/start.js';
 import { IDLE_REPLAN_PERIOD_TICKS } from '../../../src/systems/settlers/planner/idle-replan.js';
@@ -66,7 +66,7 @@ import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { stepToIdleReplan } from '../../fixtures/idle-replan.js';
-import { needsOf, setNeeds } from '../../fixtures/settler.js';
+import { needsOf, personSpawnFields, setNeeds } from '../../fixtures/settler.js';
 import { grassNodeMap as grassMap, waterColumnMap } from '../../fixtures/terrain.js';
 
 /**
@@ -87,6 +87,8 @@ const PLAYER = 0;
 const FOOD = 16; // slug `food_simple` - the `food_` prefix is what makes it edible (isFood)
 const FOOD_EXTRA = 17;
 const LARDER_SLOT = 5;
+/** The jobs the civilian's stage and sex fold into, as the pack numbers them. */
+const BABY_FEMALE = 1;
 const WOMAN = 5;
 const CIVILIST = 6;
 const WOODCUTTER = 7;
@@ -122,12 +124,16 @@ function familyContent(): ContentSet {
       ],
       jobs: [
         { typeId: 0, id: 'idle' },
-        { typeId: BABY_FEMALE, id: 'baby_female' },
-        { typeId: 2, id: 'baby_male' },
-        { typeId: 3, id: 'child_female' },
-        { typeId: 4, id: 'child_male' },
-        { typeId: WOMAN, id: 'woman' },
-        { typeId: CIVILIST, id: 'civilian' },
+        {
+          typeId: BABY_FEMALE,
+          id: 'baby_female',
+          plays: { profession: CIVILIST, stage: 'baby', female: true },
+        },
+        { typeId: 2, id: 'baby_male', plays: { profession: CIVILIST, stage: 'baby' } },
+        { typeId: 3, id: 'child_female', plays: { profession: CIVILIST, stage: 'child', female: true } },
+        { typeId: 4, id: 'child_male', plays: { profession: CIVILIST, stage: 'child' } },
+        { typeId: WOMAN, id: 'woman', plays: { profession: CIVILIST, female: true } },
+        { typeId: CIVILIST, id: 'civilian', plays: { profession: CIVILIST } },
         { typeId: WOODCUTTER, id: 'woodcutter' },
         // A smith's trade prays and needs religion, so its piety bar presses with no temple to serve it.
         { typeId: SMITH, id: 'smith', allowedAtomics: [PRAY_ATOMIC_ID], needsReligion: true },
@@ -186,14 +192,24 @@ function familySim(
 } {
   const sim = new Simulation({ seed, content, map: grassMap(28, 4) });
   sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: 10, y: 0 });
-  sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x: 2, y: 0, tribe: VIKING, owner: PLAYER });
+  sim.enqueueSetup({
+    kind: 'spawnSettler',
+    jobType: CIVILIST,
+    female: true,
+    x: 2,
+    y: 0,
+    tribe: VIKING,
+    owner: PLAYER,
+  });
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, x: 16, y: 0, tribe: VIKING, owner: PLAYER });
   // Loose food on the ground - the external source the wife hauls the child cost from.
   sim.enqueueSetup({ kind: 'dropGood', good: FOOD, x: 4, y: 2, amount: 3 });
   sim.step(); // apply the setup commands
   const settlers = [...sim.world.query(Settler)].sort((a, b) => a - b);
-  const woman = settlers.find((e) => sim.world.get(e, Settler).jobType === WOMAN);
-  const man = settlers.find((e) => sim.world.get(e, Settler).jobType === CIVILIST);
+  const woman = settlers.find((e) => sim.world.has(e, Female));
+  const man = settlers.find(
+    (e) => !sim.world.has(e, Female) && sim.world.get(e, Settler).jobType === CIVILIST,
+  );
   if (woman === undefined || man === undefined) throw new Error('setup: settlers missing');
   const homeEntity = homeOf(sim);
   return { sim, woman: () => woman, man: () => man, home: () => homeEntity };
@@ -211,7 +227,14 @@ function islandsSim(): { sim: Simulation; home: Entity; spawn: (jobType: number,
   sim.step();
   const spawn = (jobType: number, x: number): Entity => {
     const before = new Set(sim.world.query(Settler));
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType, x, y: 0, tribe: VIKING, owner: PLAYER });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      ...personSpawnFields(sim.content, jobType),
+      x,
+      y: 0,
+      tribe: VIKING,
+      owner: PLAYER,
+    });
     sim.step();
     const spawned = [...sim.world.query(Settler)].find((e) => !before.has(e));
     if (spawned === undefined) throw new Error('setup: settler missing');
@@ -306,7 +329,15 @@ const SHORT_LARDER_TICKS = 600;
 /** A matched pair a few ticks into its approach on an open strip: the lower-id woman walks, the man waits. */
 function approachingPair(): { sim: Simulation; woman: Entity; man: Entity } {
   const sim = new Simulation({ seed: 3, content: familyContent(), map: grassMap(60, 4) });
-  sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x: 20, y: 0, tribe: VIKING, owner: PLAYER });
+  sim.enqueueSetup({
+    kind: 'spawnSettler',
+    jobType: CIVILIST,
+    female: true,
+    x: 20,
+    y: 0,
+    tribe: VIKING,
+    owner: PLAYER,
+  });
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, x: 40, y: 0, tribe: VIKING, owner: PLAYER });
   sim.step();
   const [woman, man] = [...sim.world.query(Settler)].sort((a, b) => a - b);
@@ -400,7 +431,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     expect(child).not.toBeNull();
     const baby = child as Entity;
     expect(sim.world.get(man(), Marriage).child).toBe(baby);
-    expect(sim.world.get(baby, Settler).jobType).toBe(BABY_FEMALE); // the ordered sex
+    expect(playedJobOf(sim.world, sim.content, baby)).toBe(BABY_FEMALE); // the ordered sex, a baby
     expect(sim.world.has(baby, Female)).toBe(true);
     expect(ageTicksAt(sim.world.get(baby, Age), sim.tick)).toBe(1); // stamped 0 at birth, aged one tick since
     expect(sim.world.get(baby, Residence).home).toBe(home()); // part of the household
@@ -801,7 +832,15 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
   it('turns the walking partner toward the other at once, abandoning a walk it had under way', () => {
     const sim = new Simulation({ seed: 3, content: familyContent(), map: grassMap(60, 30) });
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x: 20, y: 0, tribe: VIKING, owner: PLAYER });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: CIVILIST,
+      female: true,
+      x: 20,
+      y: 0,
+      tribe: VIKING,
+      owner: PLAYER,
+    });
     // Off her row, so the approach crosses rows as well as columns.
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, x: 34, y: 20, tribe: VIKING, owner: PLAYER });
     sim.step();
@@ -940,7 +979,15 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: 10, y: 0 });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: 22, y: 0 });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, x: 16, y: 0, tribe: VIKING, owner: PLAYER });
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x: 2, y: 0, tribe: VIKING, owner: PLAYER });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: CIVILIST,
+      female: true,
+      x: 2,
+      y: 0,
+      tribe: VIKING,
+      owner: PLAYER,
+    });
     sim.step();
     const settlers = [...sim.world.query(Settler)].sort((a, b) => a - b);
     const [man, woman] = settlers;
@@ -981,11 +1028,19 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
   it('marry auto-cancels when no eligible partner exists (a soldier is on a mission)', () => {
     const sim = new Simulation({ seed: 5, content: familyContent(), map: grassMap(28, 4) });
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x: 2, y: 0, tribe: VIKING, owner: PLAYER });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: CIVILIST,
+      female: true,
+      x: 2,
+      y: 0,
+      tribe: VIKING,
+      owner: PLAYER,
+    });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: SOLDIER, x: 6, y: 0, tribe: VIKING, owner: PLAYER });
     sim.step();
     const settlers = [...sim.world.query(Settler)].sort((a, b) => a - b);
-    const woman = settlers.find((e) => sim.world.get(e, Settler).jobType === WOMAN) as Entity;
+    const woman = settlers.find((e) => sim.world.has(e, Female)) as Entity;
     sim.enqueueSetup({ kind: 'marry', entity: woman });
     for (let i = 0; i < 20; i++) sim.step();
     // The only man is a soldier (on a mission) - nobody to marry, the order dissolved into nothing.
@@ -1117,7 +1172,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
     // Age the baby to the eve of adulthood; it moves up one stage per tick, so the second step runs the real
     // graduation path.
-    sim.world.add(child, Age, { ticks: ADULT_AGE_TICKS - 1, asOf: null });
+    sim.world.add(child, Age, { ticks: ADULT_AGE_TICKS - 1, asOf: null, stage: 'child' });
     sim.run(2);
     expect(sim.world.has(child, Age)).toBe(false); // grown - the carve-out expired
     // The widowed father is released: the stale union dissolves, he vacates, and the slot is free.
@@ -1159,7 +1214,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     sim.enqueueSetup({ kind: 'debugKill', target: man() });
     runUntil(sim, () => !sim.world.isAlive(man()), 5, 'death');
 
-    sim.world.add(child, Age, { ticks: ADULT_AGE_TICKS - 1, asOf: null });
+    sim.world.add(child, Age, { ticks: ADULT_AGE_TICKS - 1, asOf: null, stage: 'child' });
     sim.run(2);
     // Same expiry, opposite sex: the stale union dissolves (she may remarry) but homes anchor on
     // women, so the widow keeps her slot and refills it by remarrying.
@@ -1208,14 +1263,24 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     // eats first, from the larder or the distant store, and still bears the child.
     const sim = new Simulation({ seed: 4, content: familyContent(), map: grassMap(60, 4) });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: 10, y: 0 });
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x: 10, y: 1, tribe: VIKING, owner: PLAYER });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: CIVILIST,
+      female: true,
+      x: 10,
+      y: 1,
+      tribe: VIKING,
+      owner: PLAYER,
+    });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, x: 11, y: 1, tribe: VIKING, owner: PLAYER });
     // The only food outside the home is a warehouse across the map - a long walk from the couple.
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, WAREHOUSE, VIKING), x: 54, y: 2 });
     sim.step();
     const settlers = [...sim.world.query(Settler)].sort((a, b) => a - b);
-    const woman = settlers.find((e) => sim.world.get(e, Settler).jobType === WOMAN) as Entity;
-    const man = settlers.find((e) => sim.world.get(e, Settler).jobType === CIVILIST) as Entity;
+    const woman = settlers.find((e) => sim.world.has(e, Female)) as Entity;
+    const man = settlers.find(
+      (e) => !sim.world.has(e, Female) && sim.world.get(e, Settler).jobType === CIVILIST,
+    ) as Entity;
     const home = homeOf(sim);
     const warehouse = [...sim.world.query(Building)].find(
       (e) => sim.world.get(e, Building).buildingType === WAREHOUSE,
@@ -1251,20 +1316,32 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     expect(minHunger).toBeLessThanOrEqual(
       fx.sub(peakHunger, fx.sub(MEAL, needBar(NEED_DRAIN_UNITS_PER_TICK))),
     );
-    expect(sim.world.get(sim.world.get(woman, Marriage).child as Entity, Settler).jobType).toBe(BABY_FEMALE);
+    expect(playedJobOf(sim.world, sim.content, sim.world.get(woman, Marriage).child as Entity)).toBe(
+      BABY_FEMALE,
+    );
   });
 
   it('a wife with no food to fetch searches once per retry period and resumes when a store fills', () => {
     const sim = new Simulation({ seed: 5, content: familyContent(), map: grassMap(40, 4) });
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: 10, y: 0 });
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x: 10, y: 1, tribe: VIKING, owner: PLAYER });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: CIVILIST,
+      female: true,
+      x: 10,
+      y: 1,
+      tribe: VIKING,
+      owner: PLAYER,
+    });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, x: 11, y: 1, tribe: VIKING, owner: PLAYER });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, WAREHOUSE, VIKING), x: 30, y: 2 });
     sim.step();
     const settlers = [...sim.world.query(Settler)].sort((a, b) => a - b);
-    const woman = settlers.find((e) => sim.world.get(e, Settler).jobType === WOMAN) as Entity;
-    const man = settlers.find((e) => sim.world.get(e, Settler).jobType === CIVILIST) as Entity;
+    const woman = settlers.find((e) => sim.world.has(e, Female)) as Entity;
+    const man = settlers.find(
+      (e) => !sim.world.has(e, Female) && sim.world.get(e, Settler).jobType === CIVILIST,
+    ) as Entity;
     const warehouse = [...sim.world.query(Building)].find(
       (e) => sim.world.get(e, Building).buildingType === WAREHOUSE,
     ) as Entity;
@@ -1315,13 +1392,23 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
   it('a player meal order outranks the child errand, which resumes after the meal', () => {
     const sim = new Simulation({ seed: 4, content: familyContent(), map: grassMap(40, 4) });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: 10, y: 0 });
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x: 10, y: 1, tribe: VIKING, owner: PLAYER });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: CIVILIST,
+      female: true,
+      x: 10,
+      y: 1,
+      tribe: VIKING,
+      owner: PLAYER,
+    });
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, x: 11, y: 1, tribe: VIKING, owner: PLAYER });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, WAREHOUSE, VIKING), x: 24, y: 2 });
     sim.step();
     const settlers = [...sim.world.query(Settler)].sort((a, b) => a - b);
-    const woman = settlers.find((e) => sim.world.get(e, Settler).jobType === WOMAN) as Entity;
-    const man = settlers.find((e) => sim.world.get(e, Settler).jobType === CIVILIST) as Entity;
+    const woman = settlers.find((e) => sim.world.has(e, Female)) as Entity;
+    const man = settlers.find(
+      (e) => !sim.world.has(e, Female) && sim.world.get(e, Settler).jobType === CIVILIST,
+    ) as Entity;
     const home = homeOf(sim);
     const warehouse = [...sim.world.query(Building)].find(
       (e) => sim.world.get(e, Building).buildingType === WAREHOUSE,
@@ -1418,7 +1505,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     const minor = [...sim.world.query(Settler)]
       .sort((a, b) => a - b)
       .find((e) => e !== woman() && e !== man()) as Entity;
-    sim.world.add(minor, Age, { ticks: 0, asOf: null }); // still growing up
+    sim.world.add(minor, Age, { ticks: 0, asOf: null, stage: 'child' }); // still growing up
     sim.world.add(minor, Residence, { home: home(), since: 0 });
     sim.enqueueSetup({ kind: 'unassignHouse', entity: minor });
     sim.step();
@@ -1442,12 +1529,21 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
       [WOMAN, 16],
       [CIVILIST, 18],
     ] as const) {
-      sim.enqueueSetup({ kind: 'spawnSettler', jobType: job, x, y: 0, tribe: VIKING, owner: PLAYER });
+      sim.enqueueSetup({
+        kind: 'spawnSettler',
+        ...personSpawnFields(sim.content, job),
+        x,
+        y: 0,
+        tribe: VIKING,
+        owner: PLAYER,
+      });
     }
     sim.step();
     const settlers = [...sim.world.query(Settler)].sort((a, b) => a - b);
-    const women = settlers.filter((e) => sim.world.get(e, Settler).jobType === WOMAN);
-    const men = settlers.filter((e) => sim.world.get(e, Settler).jobType === CIVILIST);
+    const women = settlers.filter((e) => sim.world.has(e, Female));
+    const men = settlers.filter(
+      (e) => !sim.world.has(e, Female) && sim.world.get(e, Settler).jobType === CIVILIST,
+    );
     const [wifeA, wifeB] = women as [Entity, Entity];
     const [manA, manB] = men as [Entity, Entity];
     sim.world.add(wifeA, Marriage, { spouse: manA, child: null });
@@ -1484,7 +1580,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     const { sim, woman } = familySim(15);
     sim.enqueueSetup({ kind: 'setJob', entity: woman(), jobType: SOLDIER });
     sim.step();
-    expect(sim.world.get(woman(), Settler).jobType).toBe(WOMAN); // the woman role is for life
+    expect(sim.world.get(woman(), Settler).jobType).toBe(CIVILIST); // her profession is for life
   });
 
   it('reserves a home for the family while it is still under construction', () => {
@@ -1524,8 +1620,24 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     const sim = new Simulation({ seed: 9, content: familyContent(), map: grassMap(28, 4) });
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: 10, y: 0 });
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x: 2, y: 0, tribe: VIKING, owner: PLAYER });
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x: 2, y: 0, tribe: VIKING, owner: PLAYER });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: CIVILIST,
+      female: true,
+      x: 2,
+      y: 0,
+      tribe: VIKING,
+      owner: PLAYER,
+    });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: CIVILIST,
+      female: true,
+      x: 2,
+      y: 0,
+      tribe: VIKING,
+      owner: PLAYER,
+    });
     sim.step();
     const [first, second] = [...sim.world.query(Female)].sort((a, b) => a - b);
     if (first === undefined || second === undefined) throw new Error('setup: women missing');
@@ -1573,7 +1685,15 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     const sim = new Simulation({ seed: 5, content: familyContent(), map: grassMap(40, 4) });
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: 10, y: 0 });
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x: 10, y: 1, tribe: VIKING, owner: PLAYER });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: CIVILIST,
+      female: true,
+      x: 10,
+      y: 1,
+      tribe: VIKING,
+      owner: PLAYER,
+    });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, WAREHOUSE, VIKING), x: 24, y: 2 });
     sim.step();
     const woman = [...sim.world.query(Female)][0] as Entity;
@@ -1682,7 +1802,14 @@ describe('marry matches the nearest partner', () => {
     sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
     const spawn = (jobType: number, x: number): Entity => {
       const before = new Set(sim.world.query(Settler));
-      sim.enqueueSetup({ kind: 'spawnSettler', jobType, x, y: ROW, tribe: VIKING, owner: PLAYER });
+      sim.enqueueSetup({
+        kind: 'spawnSettler',
+        ...personSpawnFields(sim.content, jobType),
+        x,
+        y: ROW,
+        tribe: VIKING,
+        owner: PLAYER,
+      });
       sim.step();
       const spawned = [...sim.world.query(Settler)].find((e) => !before.has(e));
       if (spawned === undefined) throw new Error('setup: settler missing');
@@ -1708,7 +1835,9 @@ describe('marry matches the nearest partner', () => {
     const { sim, woman, man } = familySim(3);
     sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, x: 4, y: 0, tribe: VIKING, owner: PLAYER });
     sim.step();
-    const men = [...sim.world.query(Settler)].filter((e) => sim.world.get(e, Settler).jobType === CIVILIST);
+    const men = [...sim.world.query(Settler)].filter(
+      (e) => !sim.world.has(e, Female) && sim.world.get(e, Settler).jobType === CIVILIST,
+    );
     const nearer = men.sort((a, b) => b - a)[0]; // the newest id is the one just spawned
     if (nearer === undefined) throw new Error('setup: second bachelor missing');
     expect(findPartnerFor(sim.world, sim.content, woman(), sim.terrain, null)).toBe(nearer);

@@ -7,8 +7,8 @@ import type { MissionResultOp } from '../script.js';
 type HumanSpawn = Extract<MissionResultOp, { opcode: 'SetHuman' | 'SetHumanX' }>;
 
 /** Spawn `count` humans on one point through the `spawnSettler` seam: `SetHuman` places one,
- *  `SetHumanX` repeats itself. Each carries the line's object id and behaviour mask, and a soldier the
- *  weapon good the line names. */
+ *  `SetHumanX` repeats itself. Each carries the line's object id and behaviour mask, a soldier the
+ *  weapon good the line names, and a civilian the stage and sex it names. */
 export function spawnScriptedHumans(pass: MissionPass, op: HumanSpawn, count: number): void {
   const wanted = Math.min(Math.max(count, 0), MISSION_SPAWN_HUMANS);
   for (let i = 0; i < wanted; i++) {
@@ -22,6 +22,8 @@ export function spawnScriptedHumans(pass: MissionPass, op: HumanSpawn, count: nu
       missionId: op.humanId,
       behaviourFlags: op.behaviour,
       ...(op.weapon === undefined ? {} : { equipment: { weapon: { goodType: op.weapon } } }),
+      ...(op.stage === undefined ? {} : { stage: op.stage }),
+      ...(op.female === true ? { female: true } : {}),
     });
   }
 }

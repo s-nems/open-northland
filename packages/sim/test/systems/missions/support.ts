@@ -1,4 +1,4 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, type PersonStage, parseContentSet } from '@open-northland/data';
 import { expect } from 'vitest';
 import { Health, missionRecords } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -169,6 +169,9 @@ export function holds(sim: Simulation): boolean {
 export interface SpawnSpec {
   readonly player?: number;
   readonly job?: number;
+  /** A civilian's stage before grown and a woman's sex, beside the job. */
+  readonly stage?: PersonStage;
+  readonly female?: true;
   readonly at?: { hx: number; hy: number };
   readonly missionId?: number;
   readonly behaviourFlags?: number;
@@ -181,6 +184,8 @@ export function spawn(sim: Simulation, spec: SpawnSpec): void {
   sim.enqueueSetup({
     kind: 'spawnSettler',
     jobType: spec.job ?? WOODCUTTER,
+    ...(spec.stage !== undefined ? { stage: spec.stage } : {}),
+    ...(spec.female === true ? { female: true } : {}),
     tribe: VIKING,
     x: at.hx,
     y: at.hy,

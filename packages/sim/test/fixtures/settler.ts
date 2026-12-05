@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, type PersonStage, stagedPersonOf } from '@open-northland/data';
 import {
   addPerson,
   addWildlife,
@@ -99,4 +99,19 @@ export function heldTrade(world: World, e: Entity, jobType: number): void {
   const progress = world.mut(e, SettlerProgress);
   progress.learned ??= { job: [], good: [] };
   progress.learned.job.push(jobType);
+}
+
+/** The `spawnSettler` fields of a person shown as `jobType`: the civilian at the stage and sex a woman's or
+ *  a child's job folds in (the content's person lane), any other job itself. */
+export function personSpawnFields(
+  content: ContentSet,
+  jobType: number,
+): { readonly jobType: number; readonly stage?: PersonStage; readonly female?: true } {
+  const staged = stagedPersonOf(content, jobType);
+  if (staged === undefined) return { jobType };
+  return {
+    jobType: staged.profession,
+    ...(staged.stage === undefined ? {} : { stage: staged.stage }),
+    ...(staged.female === true ? { female: true } : {}),
+  };
 }

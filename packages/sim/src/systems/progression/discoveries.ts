@@ -21,6 +21,7 @@ import {
 import { contentIndex } from '../../core/content-index.js';
 import type { Component, Entity, World } from '../../ecs/world.js';
 import type { ContentContext, System } from '../context.js';
+import { personJobOfSettler } from '../readviews/people/stage.js';
 import {
   goodEnabled,
   jobAwaitsDiscovery,
@@ -149,7 +150,10 @@ function readSettler(
 ): DiscoveryRead | null {
   if (!world.has(entity, Person)) return null;
   const settler = world.tryGet(entity, Settler);
-  if (settler === undefined || settler.jobType === null) return null;
+  if (settler === undefined) return null;
+  // The job of the settler's stage and sex: a child growing up is walked again as a trade change is.
+  const jobType = personJobOfSettler(world, content, entity, settler);
+  if (jobType === null) return null;
   const tribe = contentIndex(content).tribes.get(settler.tribe);
   if (tribe === undefined || tribe.jobEnables.length === 0) return null;
   const owner = ownerOf(world, entity);
@@ -158,13 +162,13 @@ function readSettler(
   const input: DiscoveryInput = {
     owner,
     tribe: settler.tribe,
-    jobType: settler.jobType,
+    jobType,
     experience: experienceSum(progress.experience),
     learnedJobs: progress.learned?.job.length ?? 0,
     learnedGoods: progress.learned?.good.length ?? 0,
     permissions,
   };
-  return { input, settler, progress, jobType: settler.jobType, tribe };
+  return { input, settler, progress, jobType, tribe };
 }
 
 /** The settlers whose input may have moved since the last pass, ascending and once each, or null when

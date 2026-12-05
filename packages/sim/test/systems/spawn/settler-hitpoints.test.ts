@@ -1,10 +1,10 @@
-import { PLACED_SCALE_FULL_PCT, PLACED_SCALE_MAX_PCT, parseContentSet } from '@open-northland/data';
+import { PLACED_SCALE_FULL_PCT, PLACED_SCALE_MAX_PCT } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Health, VisualScale } from '../../../src/components/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
 import { Rng } from '../../../src/core/rng.js';
 import { World } from '../../../src/ecs/world.js';
-import { CHILD_FEMALE } from '../../../src/systems/index.js';
+import { CIVILIST_JOB } from '../../../src/systems/index.js';
 import { createSettler, HUMAN_HITPOINTS } from '../../../src/systems/spawn/index.js';
 import { testContent } from '../../fixtures/content.js';
 
@@ -21,23 +21,14 @@ const spec = (tribe: number, hitpoints?: number) => ({
   ...(hitpoints !== undefined ? { hitpoints } : {}),
 });
 
-/** The shared fixture plus the age-class job row (the child stage is matched by SLUG) to spawn a child into. */
-function contentWithChildStage() {
-  const base = testContent();
-  return parseContentSet({ ...base, jobs: [...base.jobs, { typeId: CHILD_FEMALE, id: 'child_female' }] });
-}
-
 describe('createSettler - spawn hitpoints', () => {
   it('gives an adult and a child the 5000-point pool', () => {
     const world = new World();
     const e = createSettler(
       world,
-      contentWithChildStage(),
+      testContent(),
       new Rng(1),
-      {
-        ...spec(VIKING),
-        jobType: CHILD_FEMALE,
-      },
+      { ...spec(VIKING), jobType: CIVILIST_JOB, stage: 'child', female: true },
       new PersonalNames(1, []),
     );
     const adult = createSettler(world, testContent(), new Rng(1), spec(VIKING), new PersonalNames(1, []));

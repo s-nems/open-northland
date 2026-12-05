@@ -1,3 +1,4 @@
+import type { PersonStage } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Age,
@@ -19,10 +20,8 @@ import { type Fixed, fx, halfCellMapFromCells, type NodeId, ONE, Simulation } fr
 import {
   anchorOnlyFootprint,
   atomicSystem,
-  BABY_FEMALE,
   CHILD_AGE_TICKS,
-  CHILD_FEMALE,
-  CHILD_MALE,
+  CIVILIST_JOB,
   NEED_DRAIN_UNITS_PER_TICK,
   NEED_SATED_THRESHOLD,
   needBar,
@@ -479,32 +478,32 @@ describe('eat drive - pickup claims split the eaters over the stores', () => {
 });
 
 describe('eat drive - age classes (a growing settler is cared for, never self-feeding)', () => {
-  /** A born-young settler: the given age-class jobType plus the Age the GrowthSystem stamps at birth.
-   *  Authored hungry unless other needs are passed - nothing in play would raise its bars. */
+  /** A born-young civilian at `stage`, with the Age the GrowthSystem stamps at birth. Authored hungry
+   *  unless other needs are passed - nothing in play would raise its bars. */
   function youngAt(
     sim: Simulation,
     x: number,
     y: number,
-    jobType: number,
+    stage: PersonStage,
     ageTicks: number,
     needs: { hunger?: Fixed; fatigue?: Fixed } = { hunger: HUNGRY },
   ): Entity {
     const e = fixtureSettlerAt(sim, {
-      jobType,
+      jobType: CIVILIST_JOB,
       needs,
       position: { x: fx.fromInt(x), y: fx.fromInt(y) },
     });
-    sim.world.add(e, Age, { ticks: ageTicks, asOf: null });
+    sim.world.add(e, Age, { ticks: ageTicks, asOf: null, stage });
     return e;
   }
 
-  for (const [stage, jobType, ageTicks] of [
-    ['child', CHILD_FEMALE, CHILD_AGE_TICKS],
-    ['baby', BABY_FEMALE, 0],
+  for (const [stage, ageTicks] of [
+    ['child', CHILD_AGE_TICKS],
+    ['baby', 0],
   ] as const) {
     it(`a hungry ${stage} standing on a food store ignores it - its family feeds it`, () => {
       const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-      const young = youngAt(sim, 2, 0, jobType, ageTicks);
+      const young = youngAt(sim, 2, 0, stage, ageTicks);
       storeAt(sim, 2, 0, 3); // food right under it, still ignored
 
       plannerSystem(sim.world, ctxOf(sim));
@@ -515,7 +514,7 @@ describe('eat drive - age classes (a growing settler is cared for, never self-fe
 
   it('a hungry child away from food never walks to a store', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const child = youngAt(sim, 0, 0, CHILD_MALE, CHILD_AGE_TICKS);
+    const child = youngAt(sim, 0, 0, 'child', CHILD_AGE_TICKS);
     storeAt(sim, 3, 0, 2);
 
     plannerSystem(sim.world, ctxOf(sim));
@@ -526,7 +525,7 @@ describe('eat drive - age classes (a growing settler is cared for, never self-fe
 
   it('a tired child never beds down either - no needs rung runs while it is growing', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const child = youngAt(sim, 2, 0, CHILD_MALE, CHILD_AGE_TICKS, { fatigue: HUNGRY });
+    const child = youngAt(sim, 2, 0, 'child', CHILD_AGE_TICKS, { fatigue: HUNGRY });
 
     plannerSystem(sim.world, ctxOf(sim));
 

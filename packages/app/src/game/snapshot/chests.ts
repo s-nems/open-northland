@@ -1,6 +1,6 @@
 import { CHEST_KINDS, type ChestKind, type ContentSet } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
-import { type SnapshotEntity, settlerJobType } from './base.js';
+import { personJobType, type SnapshotEntity } from './base.js';
 import { isAdult } from './family.js';
 
 // Snapshot reads for the chest feature.
@@ -20,5 +20,5 @@ export function chestContentsOf(e: SnapshotEntity): number | undefined {
 
 /** Whether the settler may open a `kind` chest: grown, and of a trade the chest admits. */
 export function canOpenChest(e: SnapshotEntity, kind: ChestKind, content: ContentSet): boolean {
-  return isAdult(e) && systems.jobCanOpenChest(content, settlerJobType(e) ?? null, kind);
+  return isAdult(e) && systems.jobCanOpenChest(content, personJobType(content, e) ?? null, kind);
 }

@@ -25,7 +25,6 @@ import { grassNodeMap } from '../../fixtures/terrain.js';
 const VIKING = 1;
 const SMITH = 5;
 const COLLECTOR = 6;
-const CHILD = 7;
 const CARRIER = 8;
 const HOME = 2;
 const SMITHY = 3;
@@ -54,7 +53,6 @@ function attachContent(): ContentSet {
         { typeId: 0, id: 'idle' },
         { typeId: SMITH, id: 'smith' },
         { typeId: COLLECTOR, id: 'collector', allowedAtomics: [WOOD_HARVEST_ATOMIC] },
-        { typeId: CHILD, id: 'child_male' },
         { typeId: CARRIER, id: 'carrier' },
       ],
       buildings: [
@@ -182,7 +180,7 @@ describe('authored attachtohouse on spawn', () => {
   it('refuses to house a settler spawned as a child', () => {
     const sim = attachWorld(
       { type: HOME, x: NEAR_X },
-      settler(CHILD, 0, { home: { x: NEAR_X, y: 2 } }),
+      settler(SMITH, 0, { home: { x: NEAR_X, y: 2 }, stage: 'child' }),
       settler(SMITH, 1, { home: { x: NEAR_X, y: 2 } }),
     );
     const [child, adult] = settlers(sim) as [Entity, Entity];

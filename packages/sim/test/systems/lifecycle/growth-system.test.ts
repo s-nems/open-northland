@@ -1,8 +1,9 @@
-import { type ContentSet, MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
+import { type ContentSet, MISSION_BEHAVIOUR, type PersonStage, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Age,
   addPerson,
+  Female,
   Health,
   Position,
   Residence,
@@ -14,16 +15,11 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../src/index.js';
 import {
   ADULT_AGE_TICKS,
-  BABY_FEMALE,
-  BABY_MALE,
   CHILD_AGE_TICKS,
-  CHILD_FEMALE,
-  CHILD_MALE,
   CIVILIST_JOB,
   growthSystem,
   HUMAN_HITPOINTS,
-  isNonWorkingAge,
-  WOMAN_JOB,
+  stageOf,
 } from '../../../src/systems/index.js';
 import { stageAgeTicks } from '../../../src/systems/lifecycle/ageclass.js';
 import { withLooks } from '../../fixtures/content/looks.js';
@@ -32,9 +28,9 @@ import { nextTickCtxOf } from '../../fixtures/context.js';
 
 /**
  * GrowthSystem - a settler born young ({@link Age}-bearing) matures baby → child → adult over
- * two measured stages ({@link CHILD_AGE_TICKS}, {@link ADULT_AGE_TICKS}), sex preserved (a boy grows into a civilian, a girl into
- * the adult woman role), losing its Age component and its childhood home once grown. Adults never carry an Age, so
- * the system is a no-op for them (the goldens stay untouched).
+ * two measured stages ({@link CHILD_AGE_TICKS}, {@link ADULT_AGE_TICKS}), its profession and sex kept,
+ * losing its Age component and its childhood home once grown. Adults never carry an Age, so the system
+ * is a no-op for them (the goldens stay untouched).
  */
 
 const VIKING = 1;
@@ -64,20 +60,20 @@ function growthContent(): ContentSet {
   );
 }
 
-/** Add a settler in a given non-working age class WITH an Age component at `ticks`, on the pool a birth
- *  stamps. */
-function bornSettler(sim: Simulation, jobType: number, ticks: number): Entity {
+/** Add a civilian at `stage` and of the sex `female` says, aged `ticks`, on the pool a birth stamps. */
+function bornSettler(sim: Simulation, stage: PersonStage, female: boolean, ticks: number): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
   addPerson(sim.world, e, {
     tribe: VIKING,
-    jobType,
+    jobType: CIVILIST_JOB,
     hunger: fx.fromInt(0),
     fatigue: fx.fromInt(0),
     piety: fx.fromInt(0),
     enjoyment: fx.fromInt(0),
   });
-  sim.world.add(e, Age, { ticks, asOf: null });
+  if (female) sim.world.add(e, Female, { female: true });
+  sim.world.add(e, Age, { ticks, asOf: null, stage });
   sim.world.add(e, Health, { hitpoints: HUMAN_HITPOINTS, max: HUMAN_HITPOINTS });
   return e;
 }
@@ -92,38 +88,38 @@ function wound(sim: Simulation, e: Entity, hitpoints: number): void {
 }
 
 describe('GrowthSystem - non-working settlers mature into workers', () => {
-  it('a baby becomes a child of the same sex at CHILD_AGE_TICKS', () => {
+  it('a baby becomes a child at CHILD_AGE_TICKS, its profession and sex kept', () => {
     const sim = new Simulation({ seed: 1, content: growthContent() });
-    const she = bornSettler(sim, BABY_FEMALE, 0);
-    const he = bornSettler(sim, BABY_MALE, 0);
+    const she = bornSettler(sim, 'baby', true, 0);
+    const he = bornSettler(sim, 'baby', false, 0);
 
     run(sim, CHILD_AGE_TICKS - 1); // one short of the boundary: still babies
-    expect(sim.world.get(she, Settler).jobType).toBe(BABY_FEMALE);
-    expect(sim.world.get(he, Settler).jobType).toBe(BABY_MALE);
+    expect(stageOf(sim.world, she)).toBe('baby');
+    expect(stageOf(sim.world, he)).toBe('baby');
 
-    run(sim, 1); // crosses CHILD_AGE_TICKS: baby → child, sex preserved
-    expect(sim.world.get(she, Settler).jobType).toBe(CHILD_FEMALE);
-    expect(sim.world.get(he, Settler).jobType).toBe(CHILD_MALE);
-    expect(sim.world.has(she, Age)).toBe(true); // a child is still a non-working age
-    expect(isNonWorkingAge(sim.world.get(she, Settler).jobType)).toBe(true);
+    run(sim, 1); // crosses CHILD_AGE_TICKS: baby → child
+    expect(stageOf(sim.world, she)).toBe('child');
+    expect(stageOf(sim.world, he)).toBe('child');
+    expect(sim.world.has(she, Female)).toBe(true);
+    expect(sim.world.get(she, Settler).jobType).toBe(CIVILIST_JOB);
   });
 
-  it('a child grows up at ADULT_AGE_TICKS, losing Age and its home - a boy a civilian, a girl a woman', () => {
+  it('a child grows up at ADULT_AGE_TICKS, losing Age and its home, a civilian of its sex', () => {
     const sim = new Simulation({ seed: 1, content: growthContent() });
-    const she = bornSettler(sim, BABY_FEMALE, 0);
-    const he = bornSettler(sim, BABY_MALE, 0);
+    const she = bornSettler(sim, 'baby', true, 0);
+    const he = bornSettler(sim, 'baby', false, 0);
     const home = 999 as Entity; // any id - graduation must drop the binding regardless
     sim.world.add(she, Residence, { home, since: 0 });
     sim.world.add(he, Residence, { home, since: 0 });
 
     run(sim, ADULT_AGE_TICKS - 1); // one short of adulthood: children
-    expect(sim.world.get(she, Settler).jobType).toBe(CHILD_FEMALE);
-    expect(sim.world.has(she, Age)).toBe(true);
+    expect(stageOf(sim.world, she)).toBe('child');
     expect(sim.world.has(she, Residence)).toBe(true); // a minor lives with its parents
 
     run(sim, 1); // crosses ADULT_AGE_TICKS: child → adult
-    expect(sim.world.get(he, Settler).jobType).toBe(CIVILIST_JOB); // a grown boy is a civilian
-    expect(sim.world.get(she, Settler).jobType).toBe(WOMAN_JOB); // the adult woman role
+    expect(sim.world.get(he, Settler).jobType).toBe(CIVILIST_JOB);
+    expect(sim.world.get(she, Settler).jobType).toBe(CIVILIST_JOB);
+    expect(sim.world.has(she, Female)).toBe(true); // a grown girl is a woman
     expect(sim.world.has(she, Age)).toBe(false); // grown - no age bookkeeping
     expect(sim.world.has(he, Age)).toBe(false);
     expect(sim.world.has(she, Residence)).toBe(false); // moved out - its family slot frees
@@ -158,8 +154,8 @@ describe('GrowthSystem - non-working settlers mature into workers', () => {
 
   it('announces each graduation once, so the HUD can note a child reaching adulthood', () => {
     const sim = new Simulation({ seed: 1, content: growthContent() });
-    const she = bornSettler(sim, BABY_FEMALE, 0);
-    const he = bornSettler(sim, BABY_MALE, 0);
+    const she = bornSettler(sim, 'baby', true, 0);
+    const he = bornSettler(sim, 'baby', false, 0);
 
     run(sim, ADULT_AGE_TICKS - 1);
     expect(sim.events.current().filter((ev) => ev.kind === 'settlerGrewUp')).toEqual([]);
@@ -176,11 +172,11 @@ describe('GrowthSystem - non-working settlers mature into workers', () => {
 
   it('keeps its health across growing up: every person carries the same pool', () => {
     const sim = new Simulation({ seed: 1, content: growthContent() });
-    const he = bornSettler(sim, BABY_MALE, 0);
+    const he = bornSettler(sim, 'baby', false, 0);
     wound(sim, he, HUMAN_HITPOINTS / 2);
 
     run(sim, ADULT_AGE_TICKS);
-    expect(sim.world.get(he, Settler).jobType).toBe(CIVILIST_JOB);
+    expect(stageOf(sim.world, he)).toBeUndefined();
     expect(sim.world.get(he, Health)).toEqual({ hitpoints: HUMAN_HITPOINTS / 2, max: HUMAN_HITPOINTS });
   });
 
@@ -190,7 +186,7 @@ describe('GrowthSystem - non-working settlers mature into workers', () => {
     sim.world.add(adult, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
     addPerson(sim.world, adult, {
       tribe: VIKING,
-      jobType: 6, // an adult trade (civilian)
+      jobType: CIVILIST_JOB,
       hunger: fx.fromInt(0),
       fatigue: fx.fromInt(0),
       piety: fx.fromInt(0),
@@ -198,44 +194,42 @@ describe('GrowthSystem - non-working settlers mature into workers', () => {
     });
 
     run(sim, ADULT_AGE_TICKS * 2);
-    expect(sim.world.get(adult, Settler).jobType).toBe(6); // unchanged
+    expect(sim.world.get(adult, Settler).jobType).toBe(CIVILIST_JOB); // unchanged
     expect(sim.world.has(adult, Age)).toBe(false);
   });
 
   it('holds an ageless child at its age, and resumes from there once the bit clears', () => {
     const sim = new Simulation({ seed: 1, content: growthContent() });
-    const boy = bornSettler(sim, CHILD_MALE, CHILD_AGE_TICKS);
+    const boy = bornSettler(sim, 'child', false, CHILD_AGE_TICKS);
     setMissionBehaviour(sim.world, boy, MISSION_BEHAVIOUR.AGELESS, true);
     sim.run(ADULT_AGE_TICKS);
-    expect(sim.world.get(boy, Settler).jobType).toBe(CHILD_MALE);
-    expect(sim.world.get(boy, Age)).toEqual({ ticks: CHILD_AGE_TICKS, asOf: null });
+    expect(sim.world.get(boy, Age)).toEqual({ ticks: CHILD_AGE_TICKS, asOf: null, stage: 'child' });
 
     run(sim, 10);
     setMissionBehaviour(sim.world, boy, MISSION_BEHAVIOUR.AGELESS, false);
     sim.run(ADULT_AGE_TICKS - CHILD_AGE_TICKS - 1);
-    expect(sim.world.get(boy, Settler).jobType).toBe(CHILD_MALE);
+    expect(stageOf(sim.world, boy)).toBe('child');
     sim.run(1);
-    expect(sim.world.get(boy, Settler).jobType).toBe(CIVILIST_JOB);
+    expect(stageOf(sim.world, boy)).toBeUndefined();
   });
 
   it('counts on from an age a script writes mid-childhood', () => {
     const sim = new Simulation({ seed: 1, content: growthContent() });
-    const girl = bornSettler(sim, CHILD_FEMALE, CHILD_AGE_TICKS);
+    const girl = bornSettler(sim, 'child', true, CHILD_AGE_TICKS);
     run(sim, SCRIPT_AGE_CHANGE_AT);
-    sim.world.add(girl, Age, { ticks: ADULT_AGE_TICKS - 2, asOf: null });
+    sim.world.add(girl, Age, { ticks: ADULT_AGE_TICKS - 2, asOf: null, stage: 'child' });
     run(sim, 1);
-    expect(sim.world.get(girl, Settler).jobType).toBe(CHILD_FEMALE);
+    expect(stageOf(sim.world, girl)).toBe('child');
     run(sim, 1);
-    expect(sim.world.get(girl, Settler).jobType).toBe(WOMAN_JOB);
+    expect(stageOf(sim.world, girl)).toBeUndefined();
   });
 
   it('stops an anchored age where the ageless bit finds it', () => {
     const sim = new Simulation({ seed: 1, content: growthContent() });
-    const girl = bornSettler(sim, CHILD_FEMALE, CHILD_AGE_TICKS);
+    const girl = bornSettler(sim, 'child', true, CHILD_AGE_TICKS);
     sim.run(100);
     setMissionBehaviour(sim.world, girl, MISSION_BEHAVIOUR.AGELESS, true);
     sim.run(ADULT_AGE_TICKS);
-    expect(sim.world.get(girl, Settler).jobType).toBe(CHILD_FEMALE);
-    expect(sim.world.get(girl, Age)).toEqual({ ticks: CHILD_AGE_TICKS + 100, asOf: null });
+    expect(sim.world.get(girl, Age)).toEqual({ ticks: CHILD_AGE_TICKS + 100, asOf: null, stage: 'child' });
   });
 });

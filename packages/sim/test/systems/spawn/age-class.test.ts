@@ -5,93 +5,118 @@ import { PersonalNames } from '../../../src/core/personal-names.js';
 import { Rng } from '../../../src/core/rng.js';
 import { World } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
-import { ADULT_AGE_TICKS, CHILD_FEMALE, WOMAN_JOB } from '../../../src/systems/index.js';
+import { ADULT_AGE_TICKS, CIVILIST_JOB, stageOf } from '../../../src/systems/index.js';
 import { createSettler } from '../../../src/systems/spawn/index.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 
 /**
- * A settler spawned directly into a baby/child job - an authored map's `sethuman` children - carries an
- * `Age` at its stage's starting tick, exactly like a born baby: `Age` is what makes the renderer draw the
- * young body and the GrowthSystem mature it (source basis: the original's maps author children via the
- * age-class jobtypes, `jobtypes.ini` ids 1–4). Slug-matched, so a fixture's adult trade on a low numeric
- * id spawns Age-less as before.
+ * A settler spawned at a stage before grown - an authored map's `sethuman` children - is the civilian
+ * with an `Age` at its stage's starting tick, exactly like a born baby: `Age` is what makes the renderer
+ * draw the young body and the GrowthSystem mature it. A woman's and a child's own jobs are no profession.
  */
 
 const VIKING = 1;
+const CHILD_FEMALE_JOB = 3;
+const HERO_JOB = 42;
+const HEROINE_JOB = 47;
+/** The heroine's number in the heroes lane. */
+const XENA = 5;
 
-/** The real age-class id space (`logicdefines.inc`): ids 1–4 carry the baby/child slugs. */
-function ageClassContent(): ContentSet {
+/** The civilian with a girl's job beside it, as the pack folds them, and a heroine. */
+function personContent(): ContentSet {
   return parseContentSet(
     withLooks({
       manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-test-fixture' }, locale: 'eng' },
       goods: [{ typeId: 0, id: 'none' }],
       jobs: [
         { typeId: 0, id: 'idle' },
-        { typeId: 1, id: 'baby_female' },
-        { typeId: 2, id: 'baby_male' },
-        { typeId: 3, id: 'child_female' },
-        { typeId: 4, id: 'child_male' },
-        { typeId: 47, id: 'heroine_bow_xena' },
+        {
+          typeId: CHILD_FEMALE_JOB,
+          id: 'child_female',
+          plays: { profession: CIVILIST_JOB, stage: 'child', female: true },
+        },
+        { typeId: CIVILIST_JOB, id: 'civilian', plays: { profession: CIVILIST_JOB } },
+        { typeId: HERO_JOB, id: 'hero_unarmed', plays: { profession: HERO_JOB, hero: 1 } },
+        { typeId: HEROINE_JOB, id: 'heroine_bow_xena', plays: { profession: HERO_JOB, hero: XENA } },
+      ],
+      heroes: [
+        { typeId: 1, id: 'unarmed', playedJob: HERO_JOB },
+        { typeId: XENA, id: 'xena', playedJob: HEROINE_JOB, female: true },
       ],
       buildings: [],
     }),
   );
 }
 
-/** A fixture-style job table whose adult trade reuses a low age-class numeric id. */
-function collidingContent(): ContentSet {
-  return parseContentSet(
-    withLooks({
-      manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-test-fixture' }, locale: 'eng' },
-      goods: [{ typeId: 0, id: 'none' }],
-      jobs: [{ typeId: 1, id: 'woodcutter' }],
-      buildings: [],
-    }),
-  );
-}
+const spec = (jobType: number, person: { stage?: 'baby' | 'child'; female?: boolean } = {}) => ({
+  jobType,
+  x: 0,
+  y: 0,
+  tribe: VIKING,
+  ...person,
+});
 
-const spec = (jobType: number) => ({ jobType, x: 0, y: 0, tribe: VIKING });
-
-describe('createSettler stamps Age on the baby/child job slugs', () => {
-  it('a baby and a child both spawn at age 0', () => {
+describe('createSettler stamps a stage and a sex as state', () => {
+  it('a baby and a child both spawn at age 0 at their stage', () => {
     const world = new World();
-    const content = ageClassContent();
-    const baby = createSettler(world, content, new Rng(1), spec(2), new PersonalNames(1, [])); // baby_male
-    const child = createSettler(world, content, new Rng(1), spec(3), new PersonalNames(1, [])); // child_female
+    const content = personContent();
+    const names = new PersonalNames(1, []);
+    const baby = createSettler(world, content, new Rng(1), spec(CIVILIST_JOB, { stage: 'baby' }), names);
+    const child = createSettler(
+      world,
+      content,
+      new Rng(1),
+      spec(CIVILIST_JOB, { stage: 'child', female: true }),
+      names,
+    );
     if (baby === null || child === null) throw new Error('spawn failed');
-    expect(world.get(baby, Age)).toEqual({ ticks: 0, asOf: null });
+    expect(world.get(baby, Age)).toEqual({ ticks: 0, asOf: null, stage: 'baby' });
     expect(world.has(baby, Female)).toBe(false);
     // Original behavior: a placed child's age starts at 0 too, so it lives the whole span to adulthood.
-    expect(world.get(child, Age)).toEqual({ ticks: 0, asOf: null });
+    expect(world.get(child, Age)).toEqual({ ticks: 0, asOf: null, stage: 'child' });
     expect(world.has(child, Female)).toBe(true);
+    expect(world.get(child, Settler).jobType).toBe(CIVILIST_JOB);
   });
 
-  it('matches by slug, not numeric id - a fixture adult trade on id 1 spawns Age-less', () => {
+  it('refuses the job a stage and a sex fold into: a girl is the civilian at her stage', () => {
     const world = new World();
-    const adult = createSettler(world, collidingContent(), new Rng(1), spec(1), new PersonalNames(1, [])); // woodcutter
-    if (adult === null) throw new Error('spawn failed');
-    expect(world.has(adult, Age)).toBe(false);
+    expect(
+      createSettler(world, personContent(), new Rng(1), spec(CHILD_FEMALE_JOB), new PersonalNames(1, [])),
+    ).toBeNull();
   });
 
   it('stamps the female marker on the heroine so her voice and hit reactions use the female pools', () => {
     const world = new World();
-    const heroine = createSettler(world, ageClassContent(), new Rng(1), spec(47), new PersonalNames(1, []));
+    const heroine = createSettler(
+      world,
+      personContent(),
+      new Rng(1),
+      spec(HEROINE_JOB),
+      new PersonalNames(1, []),
+    );
     if (heroine === null) throw new Error('spawn failed');
     expect(world.has(heroine, Female)).toBe(true);
     expect(world.has(heroine, Age)).toBe(false);
   });
 
-  it('a map-spawned girl stays a child until her age reaches adulthood, then becomes a woman', () => {
-    const sim = new Simulation({ seed: 1, content: ageClassContent() });
-    const girl = createSettler(sim.world, ageClassContent(), new Rng(1), spec(3), new PersonalNames(1, [])); // child_female
+  it('a map-spawned girl stays a child until her age reaches adulthood, then is a grown woman', () => {
+    const content = personContent();
+    const sim = new Simulation({ seed: 1, content });
+    const girl = createSettler(
+      sim.world,
+      content,
+      new Rng(1),
+      spec(CIVILIST_JOB, { stage: 'child', female: true }),
+      new PersonalNames(1, []),
+    );
     if (girl === null) throw new Error('spawn failed');
-    expect(sim.world.get(girl, Settler).jobType).toBe(CHILD_FEMALE);
 
     sim.run(ADULT_AGE_TICKS - 1); // one short of adulthood: still a child, never demoted to a baby
-    expect(sim.world.get(girl, Settler).jobType).toBe(CHILD_FEMALE);
+    expect(stageOf(sim.world, girl)).toBe('child');
 
     sim.run(1); // crosses ADULT_AGE_TICKS of lifetime: grown up
-    expect(sim.world.get(girl, Settler).jobType).toBe(WOMAN_JOB);
     expect(sim.world.has(girl, Age)).toBe(false);
+    expect(sim.world.has(girl, Female)).toBe(true);
+    expect(sim.world.get(girl, Settler).jobType).toBe(CIVILIST_JOB);
   });
 });

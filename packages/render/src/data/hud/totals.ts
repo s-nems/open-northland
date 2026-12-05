@@ -1,3 +1,4 @@
+import type { PersonStage } from '@open-northland/data';
 import {
   type EntitySnapshot,
   type Fixed,
@@ -10,6 +11,7 @@ import {
   type SnapshotIndexSpec,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { readStage } from '../scene/snapshot-readers/unit-readers.js';
 import { readNumField, readPosition } from '../snapshot/index.js';
 
 import { adjustInventory, inventoryAmounts, ownedInventoryOf } from './inventory.js';
@@ -22,6 +24,13 @@ interface JobTally {
   female: number;
 }
 
+/** What a head-count keys by besides the job: a stage before grown, or a grown person's. */
+export type TallyStage = PersonStage | typeof GROWN;
+const GROWN = 'grown';
+
+/** Head-counts by job, then by stage; a job or stage nobody holds is absent. */
+type JobTallies = Map<number, Map<TallyStage, JobTally>>;
+
 interface Anchor {
   readonly node: HalfCellNode;
   count: number;
@@ -30,8 +39,7 @@ interface Anchor {
 /** One player's people, kept per change by {@link HUD_PEOPLE}; a player with nobody is absent. */
 interface People {
   population: number;
-  /** Head-counts by job; a job nobody holds is absent. */
-  readonly jobs: Map<number, JobTally>;
+  readonly jobs: JobTallies;
 }
 
 /** One player's reach over the ground heaps, kept per change by {@link HUD_REACH}. */
@@ -62,7 +70,9 @@ interface HudReach {
 /** The figures {@link hudTotalsOf} hands out, read-only. */
 export interface PlayerHudTotals {
   readonly population: number;
-  readonly jobs: ReadonlyMap<number, Readonly<JobTally>>;
+  /** Head-counts by trade, then by stage: a woman's or a child's job is its trade's, at its stage and
+   *  with its sex counted in `female`. */
+  readonly jobs: ReadonlyMap<number, ReadonlyMap<TallyStage, Readonly<JobTally>>>;
   /** Units by good in the player's own piles, upgrade stashes and hands; a zero total is absent. */
   readonly owned: ReadonlyMap<number, number>;
   readonly heapStock: ReadonlyMap<number, number>;
@@ -121,32 +131,40 @@ function countPerson(people: Map<number, People>, components: Components, sign: 
   }
   totals.population += sign;
   const jobType = jobTypeOf(components);
-  let tally = totals.jobs.get(jobType);
+  const stage = readStage(components) ?? GROWN;
+  let stages = totals.jobs.get(jobType);
+  if (stages === undefined) {
+    stages = new Map();
+    totals.jobs.set(jobType, stages);
+  }
+  let tally = stages.get(stage);
   if (tally === undefined) {
     tally = { count: 0, female: 0 };
-    totals.jobs.set(jobType, tally);
+    stages.set(stage, tally);
   }
   tally.count += sign;
   if ('Female' in components) tally.female += sign;
-  if (tally.count === 0) totals.jobs.delete(jobType);
+  if (tally.count === 0) stages.delete(stage);
+  if (stages.size === 0) totals.jobs.delete(jobType);
   if (totals.population === 0) people.delete(player);
 }
 
-/** A person counts by owner, job and sex, so a `Settler` rewrite that keeps the job (a need bar
- *  moving) leaves the tallies alone. */
+/** A person counts by owner, job, stage and sex, so a `Settler` rewrite that keeps the job (a need bar
+ *  moving) and an `Age` rewrite that keeps the stage leave the tallies alone. */
 function samePerson(was: Components, is: Components): boolean {
   return (
     was.Owner === is.Owner &&
     was.Person === is.Person &&
     was.Female === is.Female &&
-    (was.Settler === is.Settler || jobTypeOf(was) === jobTypeOf(is))
+    (was.Settler === is.Settler || jobTypeOf(was) === jobTypeOf(is)) &&
+    (was.Age === is.Age || readStage(was) === readStage(is))
   );
 }
 
 /** Every player's population and job tallies. */
 const HUD_PEOPLE: SnapshotIndexSpec<Map<number, People>> = {
   name: 'HUD people',
-  reads: { values: ['Owner', 'Settler'], presence: ['Person', 'Female'] },
+  reads: { values: ['Owner', 'Settler', 'Age'], presence: ['Person', 'Female'] },
   empty: () => new Map(),
   add: (people, entity) => countPerson(people, entity.components, ADD),
   remove: (people, entity) => countPerson(people, entity.components, SUBTRACT),

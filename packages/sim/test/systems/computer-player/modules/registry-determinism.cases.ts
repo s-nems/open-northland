@@ -11,6 +11,7 @@ import { replay, type Simulation } from '../../../../src/index.js';
 import { BUILDER_CAP } from '../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
+import { personSpawnFields } from '../../../fixtures/settler.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   aiSim,
@@ -48,7 +49,14 @@ describe('the full strategic registry - replay', () => {
     placeHq(sim);
     placeResources(sim);
     spawnMen(sim, 5);
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x: 20, y: 8, tribe: VIKING, owner: SEAT });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      ...personSpawnFields(sim.content, WOMAN),
+      x: 20,
+      y: 8,
+      tribe: VIKING,
+      owner: SEAT,
+    });
     sim.enqueueSetup({ kind: 'setAiControl', player: SEAT, enabled: true });
     sim.run(TICKS);
     return sim;

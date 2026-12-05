@@ -5,7 +5,7 @@ import type { SettlerEquipment } from '../../../src/core/commands/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
 import { Rng } from '../../../src/core/rng.js';
 import { World } from '../../../src/ecs/world.js';
-import { CHILD_FEMALE, CIVILIST_JOB, WOMAN_JOB } from '../../../src/systems/lifecycle/ageclass.js';
+import { CIVILIST_JOB } from '../../../src/systems/lifecycle/ageclass.js';
 import { playedJobOf } from '../../../src/systems/readviews/index.js';
 import { createSettler } from '../../../src/systems/spawn/index.js';
 import { mayStartWith } from '../../../src/systems/spawn/start-equipment.js';
@@ -233,17 +233,8 @@ describe('createSettler soldier weapon', () => {
 describe('createSettler equipment of a woman and a child', () => {
   it('drops the equipment a spawn payload hands a woman or a child', () => {
     const world = new World();
-    const base = testContent();
-    // The shared fixture lists no sex-tagged or child trade; the slugs are what stamp `Female` and `Age`.
-    const content = {
-      ...base,
-      jobs: [
-        ...base.jobs,
-        { typeId: CHILD_FEMALE, id: 'child_female', allowedAtomics: [], forbiddenAtomics: [] },
-        { typeId: WOMAN_JOB, id: 'woman', allowedAtomics: [], forbiddenAtomics: [] },
-      ],
-    };
-    const spawn = (jobType: number) =>
+    const content = testContent();
+    const spawn = (person: { stage?: 'child'; female?: boolean }) =>
       createSettler(
         world,
         content,
@@ -252,14 +243,15 @@ describe('createSettler equipment of a woman and a child', () => {
           x: 0,
           y: 0,
           tribe: VIKING,
-          jobType,
+          jobType: CIVILIST_JOB,
+          ...person,
           equipment: { boots: { goodType: SHOES_GOOD } },
         },
         new PersonalNames(1, []),
       );
-    const woman = spawn(WOMAN_JOB);
-    const girl = spawn(CHILD_FEMALE);
-    const man = spawn(CIVILIST_JOB);
+    const woman = spawn({ female: true });
+    const girl = spawn({ stage: 'child', female: true });
+    const man = spawn({});
     if (woman === null || girl === null || man === null) throw new Error('spawn failed');
 
     expect(world.has(woman, Equipment)).toBe(false);

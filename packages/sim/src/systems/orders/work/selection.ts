@@ -8,7 +8,6 @@ import {
   PRODUCTION_UNLIMITED,
   ProductionCounters,
   removeCurrentAtomic,
-  Settler,
   writeProductionCount,
   writeProductionGoods,
 } from '../../../components/index.js';
@@ -31,6 +30,7 @@ import {
 import { nearestWorkFlagPlacement } from '../../footprint/index.js';
 import { clearNavState } from '../../movement/nav-state.js';
 import { jobChangesProduction } from '../../readviews/jobs.js';
+import { personJobOf } from '../../readviews/people/stage.js';
 import { markIfPostedOutOfReach } from '../../settlers/drives/cut-off.js';
 import { navigationLimitFor } from '../../signposts/index.js';
 import { workplaceStocksGood, workplaceStoredGoods } from '../../stores/index.js';
@@ -70,7 +70,7 @@ export function setWorkFlag(
   const hauls = holdsHaulFlagPost(world, ctx, e);
   if (!hauls) {
     if (world.has(e, JobAssignment)) return;
-    const jobType = world.get(e, Settler).jobType;
+    const jobType = personJobOf(world, ctx.content, e);
     if (jobType === null || !jobUsesWorkFlag(ctx, jobType)) return;
   }
 
@@ -125,7 +125,7 @@ export function setGatherGood(
 ): void {
   const e = command.entity;
   if (!isOrderableSettler(world, e)) return;
-  const jobType = world.get(e, Settler).jobType;
+  const jobType = personJobOf(world, ctx.content, e);
   if (jobType === null || !jobChangesProduction(ctx.content, jobType)) return;
   if (jobGatherGoods(ctx, jobType).length === 0) return;
   const goodType = command.goodType;
@@ -156,7 +156,7 @@ export function setGatherGood(
  */
 function productionGoodsOf(world: World, ctx: SystemContext, e: Entity): readonly number[] | undefined {
   if (!isOrderableSettler(world, e)) return undefined;
-  const jobType = world.get(e, Settler).jobType;
+  const jobType = personJobOf(world, ctx.content, e);
   if (jobType === null || !jobChangesProduction(ctx.content, jobType)) return undefined;
   const gathered = jobGatherGoods(ctx, jobType);
   if (gathered.length > 0) return gathered;

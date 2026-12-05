@@ -9,6 +9,7 @@ import {
 import { loadRealTerrain } from '../content/map/terrain.js';
 import { loadHumanSpriteSheet, syntheticSpriteSheet } from '../content/sprite-sheet/index.js';
 import { HUMAN_PLAYER } from '../game/rules.js';
+import { personJobResolver } from '../game/snapshot/index.js';
 import { runDemoWorld, terrainSceneFor } from '../game/world/index.js';
 import { floatParam, intParam } from '../view/address/params.js';
 import { cameraFor } from '../view/camera/index.js';
@@ -68,10 +69,14 @@ export async function renderShot(canvas: HTMLCanvasElement): Promise<void> {
   const hud =
     params.get('hud') !== '0'
       ? {
-          placement: placeHud(layoutHud(buildHud(snap, HUMAN_PLAYER), hudLabels()), 'top-left', {
-            width: CANVAS_W,
-            height: CANVAS_H,
-          }),
+          placement: placeHud(
+            layoutHud(buildHud(snap, HUMAN_PLAYER, undefined, personJobResolver(sim.content)), hudLabels()),
+            'top-left',
+            {
+              width: CANVAS_W,
+              height: CANVAS_H,
+            },
+          ),
         }
       : undefined;
   renderer.update({ snapshot: snap, camera, tick: snap.tick, hud });

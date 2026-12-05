@@ -6,7 +6,6 @@ import {
   ownerOf,
   Person,
   Position,
-  Settler,
   WorkFlag,
 } from '../../../components/index.js';
 import { TICKS_PER_SECOND } from '../../../core/loop.js';
@@ -17,6 +16,7 @@ import type { ContentContext, SystemContext } from '../../context.js';
 import { jobCanHarvest } from '../../economy/work-flag.js';
 import { homeUsedBy } from '../../family/households.js';
 import { interactionNodeId } from '../../footprint/interaction.js';
+import { personJobOf } from '../../readviews/people/stage.js';
 import { confinedJob, type NavigationLimit, navigationLimitFor } from '../../signposts/index.js';
 import { isCarrierJob } from '../../stores/index.js';
 import { jobCanBuild } from '../atomics/start.js';
@@ -87,7 +87,7 @@ function hasWorkToReach(ctx: ContentContext, jobType: number): boolean {
  */
 export function cutOffCheckMayAct(world: World, ctx: ContentContext, e: Entity): boolean {
   if (world.has(e, LostWay)) return true;
-  const jobType = world.tryGet(e, Settler)?.jobType ?? null;
+  const jobType = personJobOf(world, ctx.content, e);
   if (jobType === null || !confinedJob(ctx.content, jobType)) return false;
   return (
     hasWorkToReach(ctx, jobType) ||

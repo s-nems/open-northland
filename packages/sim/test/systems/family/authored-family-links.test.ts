@@ -5,9 +5,11 @@ import type { Command } from '../../../src/core/commands/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
+import { personJobOf } from '../../../src/systems/index.js';
 import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
+import { personSpawnFields } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -18,7 +20,8 @@ import { grassNodeMap } from '../../fixtures/terrain.js';
 const VIKING = 1;
 const BABY_FEMALE = 1;
 const WOMAN = 5;
-const SMITH = 6;
+const CIVILIAN = 6;
+const SMITH = 13;
 const HOME = 2;
 const SMITHY = 3;
 const MAP_NODES = 40;
@@ -40,8 +43,13 @@ function familyContent(): ContentSet {
       goods: [{ typeId: 0, id: 'none' }],
       jobs: [
         { typeId: 0, id: 'idle' },
-        { typeId: BABY_FEMALE, id: 'baby_female' },
-        { typeId: WOMAN, id: 'woman' },
+        {
+          typeId: BABY_FEMALE,
+          id: 'baby_female',
+          plays: { profession: CIVILIAN, stage: 'baby', female: true },
+        },
+        { typeId: WOMAN, id: 'woman', plays: { profession: CIVILIAN, female: true } },
+        { typeId: CIVILIAN, id: 'civilian', plays: { profession: CIVILIAN } },
         { typeId: SMITH, id: 'smith' },
       ],
       buildings: [
@@ -68,9 +76,10 @@ const building = (buildingType: number, x: number): Setup => ({
   force: true,
 });
 
+/** A person shown as `jobType`: a woman or a baby is the civilian at her stage and sex. */
 const human = (jobType: number, x: number, extra: { home?: number; workplace?: number } = {}): Setup => ({
   kind: 'spawnSettler',
-  jobType,
+  ...personSpawnFields(familyContent(), jobType),
   ...node(x),
   tribe: VIKING,
   owner: 0,
@@ -91,9 +100,11 @@ function world(...setup: Setup[]): Simulation {
   return sim;
 }
 
-/** The settler `spawnSettler` placed on column `x`, by job; throws when absent so a dropped spawn fails. */
+/** The `nth` settler `spawnSettler` placed shown as `jobType`; throws when absent so a dropped spawn fails. */
 function placed(sim: Simulation, jobType: number, nth = 0): Entity {
-  const found = [...sim.world.query(Settler)].filter((e) => sim.world.get(e, Settler).jobType === jobType);
+  const found = [...sim.world.query(Settler)].filter(
+    (e) => personJobOf(sim.world, sim.content, e) === jobType,
+  );
   const e = found[nth];
   if (e === undefined) throw new Error(`no settler of job ${jobType}`);
   return e;

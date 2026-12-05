@@ -21,6 +21,7 @@ import { anchorNodeOf } from '../../../ai-shared/node-geometry.js';
 import { builderJobOf, isAllocatableMan, SpareForce } from '../../../ai-shared/workforce/pool.js';
 import { isAdultSettler } from '../../../family/eligibility.js';
 import { CIVILIST_JOB } from '../../../lifecycle/ageclass.js';
+import { personJobOf } from '../../../readviews/people/stage.js';
 import { passengerJobAllowed } from '../../../vehicles/crew.js';
 import { type Share, shareOf } from '../../difficulty.js';
 import { minutesToTicks } from '../../game-phase.js';
@@ -70,7 +71,7 @@ export function survivorsFor(env: ColonyEnv, ship: Entity): Entity[] {
   const state = world.tryGet(ship, Vehicle);
   const type = state === undefined ? undefined : contentIndex(ctx.content).vehicles.get(state.vehicleType);
   if (type === undefined) return [];
-  return colonists(env).filter((e) => passengerJobAllowed(type, world.get(e, Settler).jobType));
+  return colonists(env).filter((e) => passengerJobAllowed(type, personJobOf(world, ctx.content, e)));
 }
 
 /** Who goes home from the colony: its men past work but a husband whose wife lives there, as a couple split

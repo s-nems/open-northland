@@ -1,4 +1,10 @@
-import { type ContentSet, type EquipCategory, MISSION_BEHAVIOUR } from '@open-northland/data';
+import {
+  type ContentSet,
+  type EquipCategory,
+  isHeroineJob,
+  MISSION_BEHAVIOUR,
+  stagedPersonOf,
+} from '@open-northland/data';
 import {
   Age,
   Armor,
@@ -30,8 +36,6 @@ import { positionOfNode } from '../../nav/halfcell.js';
 import type { SystemContext } from '../context.js';
 import { holdToGatherGood } from '../economy/gather-goods.js';
 import { jobCanHarvestGood, syncWorkFlagToJob } from '../economy/work-flag.js';
-import { isFemaleJobId } from '../family/eligibility.js';
-import { ageClassOfJobId } from '../lifecycle/ageclass.js';
 import { rollInitialNeed } from '../lifecycle/needs/index.js';
 import { evictSettlerFromBlockedSpawn } from '../movement/evict.js';
 import { anchorAtFeet, stampDefaultStance } from '../orders/index.js';
@@ -42,6 +46,7 @@ import {
   isArmedClassJob,
   isHeroJob,
   mayChangeEquipment,
+  personJobOf,
 } from '../readviews/index.js';
 import { attachAuthoredBuildings, attachAuthoredVehicle } from './attach.js';
 
@@ -80,8 +85,9 @@ export const HERO_BEHAVIOUR =
 
 /**
  * Assemble a settler entity from a {@link SettlerSpec}, or return null for an unknown job id, an animal
- * tribe or a soldier class job for a people's person. Shared by the `spawnSettler` command handler and the sanctioned pre-tick-0 scene helpers; it emits
- * no event, because the birth event belongs to the runtime seam only.
+ * tribe, a soldier class job for a people's person, or the job a stage or a sex folds a profession into.
+ * Shared by the `spawnSettler` command handler and the sanctioned pre-tick-0 scene helpers; it emits no
+ * event, because the birth event belongs to the runtime seam only.
  *
  * Stamp set and order are hash-significant. It draws four values from `rng` to seed the starting needs
  * ({@link rollInitialNeed}) in the order hunger, fatigue, piety, enjoyment, which is part of the
@@ -101,6 +107,9 @@ export function createSettler(
   // A soldier class is no trade: a people's soldier is made as the soldier with the weapon in his hands.
   // A monster still takes the class job its form is played as.
   if (isArmedClassJob(content, spec.jobType) && !declaresNoTrades(content, spec.tribe)) return null;
+  // Nor is a stage or a sex: a woman or a child is made as the civilian with her stage and sex beside it.
+  if (stagedPersonOf(content, spec.jobType) !== undefined) return null;
+  const female = spec.female === true;
 
   const e = world.create();
   world.add(e, Position, positionOfNode(spec.x, spec.y));
@@ -120,19 +129,15 @@ export function createSettler(
       experience: new Map<number, number>(spec.experience ?? []),
     },
   );
-  // Sex is explicit because `jobType` loses it on adult trades: the sex-tagged job slugs stamp it at
-  // creation and every other spawn is male. Matched by the job's `id` slug, not its numeric id, because a
-  // fixture's adult trade may reuse a low id.
-  const jobId = contentIndex(content).commandJobs.get(spec.jobType)?.id;
-  if (isFemaleJobId(jobId)) {
+  // A heroine's sex is her hero's; anyone else's is the spawn's.
+  if (female || isHeroineJob(content, spec.jobType)) {
     world.add(e, Female, { female: true });
   }
   names.assign(world, e, spec.tribe, world.has(e, Female) ? 'female' : 'male');
-  // A settler spawned directly into a baby/child job (an authored map's `sethuman` children) starts its age
-  // at 0 like a born baby, whatever its stage; `Age` is what makes the GrowthSystem mature it.
-  // Slug-matched, like `Female` above.
-  if (ageClassOfJobId(jobId) !== 'adult') {
-    world.add(e, Age, { ticks: 0, asOf: null });
+  // A settler spawned at a stage before grown (an authored map's `sethuman` children) starts its age at 0
+  // like a born baby, whatever its stage; `Age` is what makes the GrowthSystem mature it.
+  if (spec.stage !== undefined) {
+    world.add(e, Age, { ticks: 0, asOf: null, stage: spec.stage });
   }
   // An explicit positive `hitpoints` wins over the person's pool; the owner's hitpoint rule sizes either.
   const stock =
@@ -218,8 +223,10 @@ export function spawnSettler(
   attachAuthoredBuildings(world, ctx, e, command);
   // An unposted gatherer or fisher is bound to a work flag planted at its feet the moment it is born.
   // Building-employed collectors instead bank their harvest into the building they are posted to.
-  syncWorkFlagToJob(world, ctx, e, command.jobType);
-  stampGatherGood(world, ctx, e, command);
+  // By the job of the person's stage and sex: a woman's is no gatherer's.
+  const job = personJobOf(world, ctx.content, e) ?? command.jobType;
+  syncWorkFlagToJob(world, ctx, e, job);
+  stampGatherGood(world, ctx, e, command, job);
   // After the flag: the attach order sets a carried load down and gives the workplace up, so a crewman
   // spawns exactly as a settler ordered aboard from a post would.
   attachAuthoredVehicle(world, ctx, e, command);
@@ -241,11 +248,12 @@ function stampGatherGood(
   ctx: SystemContext,
   e: Entity,
   command: Extract<Command, { kind: 'spawnSettler' }>,
+  job: number,
 ): void {
   const goodType = command.gatherGood;
   if (goodType === undefined) return;
-  if (!world.has(e, WorkFlag) || !jobCanHarvestGood(ctx, command.jobType, goodType)) return;
-  holdToGatherGood(world, ctx, e, command.jobType, goodType);
+  if (!world.has(e, WorkFlag) || !jobCanHarvestGood(ctx, job, goodType)) return;
+  holdToGatherGood(world, ctx, e, job, goodType);
 }
 
 function heroCarries(content: ContentSet, slot: SettlerEquipmentSlot | null): slot is SettlerEquipmentSlot {

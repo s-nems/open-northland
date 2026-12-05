@@ -151,6 +151,8 @@ function runOnce(
           owner: seat,
           ...(def.missionId !== 0 ? { missionId: def.missionId } : {}),
           ...(def.weaponGood === undefined ? {} : { equipment: { weapon: { goodType: def.weaponGood } } }),
+          ...(def.stage === undefined ? {} : { stage: def.stage }),
+          ...(def.female === true ? { female: true } : {}),
         });
       }
       return def.once;

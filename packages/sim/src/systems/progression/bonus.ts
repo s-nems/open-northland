@@ -1,8 +1,9 @@
 import type { HumanJobExperienceType } from '@open-northland/data';
-import { Settler, SettlerProgress } from '../../components/index.js';
+import { SettlerProgress } from '../../components/index.js';
 import { type Fixed, fx, ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
+import { personJobOf } from '../readviews/people/stage.js';
 import { isCarrierJob } from '../stores/index.js';
 import {
   FIGHT_EXPERIENCE_FULL_UNITS,
@@ -109,9 +110,9 @@ export function jobExperiencePercent(
   worker: Entity,
   goodType: number | null,
 ): number {
-  const s = world.tryGet(worker, Settler);
-  if (s === undefined || s.jobType === null || isCarrierJob(ctx, s.jobType)) return 0;
-  const track = goodType === null ? generalTrackFor(ctx, s.jobType) : trackFor(ctx, s.jobType, goodType);
+  const job = personJobOf(world, ctx.content, worker);
+  if (job === null || isCarrierJob(ctx, job)) return 0;
+  const track = goodType === null ? generalTrackFor(ctx, job) : trackFor(ctx, job, goodType);
   if (track === undefined) return 0;
   const xp = world.get(worker, SettlerProgress).experience.get(track.typeId) ?? 0;
   return experiencePercent(experiencePoints(xp));

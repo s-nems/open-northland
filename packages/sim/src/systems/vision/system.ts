@@ -1,5 +1,6 @@
 import type { ContentSet } from '@open-northland/data';
 import {
+  Age,
   Building,
   FOG_MODE,
   fogMode,
@@ -21,7 +22,6 @@ import type { Fixed } from '../../core/fixed.js';
 import type { Component, Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { System } from '../context.js';
-import { isNonWorkingAge } from '../lifecycle/ageclass.js';
 import {
   HEADQUARTERS_BUILDING_ID,
   isFighterJob,
@@ -66,13 +66,12 @@ export const CART_VISION_NODES = 20;
 export const SIEGE_VISION_NODES = 20;
 export const SHIP_VISION_NODES = 25;
 
-/** The vision radius in nodes of a settler of `jobType`; a jobless settler or a beast takes the civilian
- *  radius, a baby or child its own. */
+/** The vision radius in nodes of a grown settler of `jobType`; a jobless settler or a beast takes the
+ *  civilian radius. A baby or a child takes {@link CHILD_VISION_NODES} whatever its job. */
 export function visionRadiusForJob(content: ContentSet, jobType: number | null): number {
   if (isScoutJob(content, jobType)) return SCOUT_VISION_NODES;
   if (isHeroJob(content, jobType)) return HERO_VISION_NODES;
   if (isFighterJob(content, jobType)) return SOLDIER_VISION_NODES;
-  if (isNonWorkingAge(jobType)) return CHILD_VISION_NODES;
   return CIVILIAN_VISION_NODES;
 }
 
@@ -422,6 +421,7 @@ function visionRadiusOf(world: World, radii: EyeRadii, e: Entity): number | null
   const { content } = radii;
   const settler = trySettlerIdentity(world, content, e);
   if (settler !== undefined) {
+    if (world.has(e, Age)) return CHILD_VISION_NODES;
     const jobType = settler.jobType;
     let base = radii.jobs.get(jobType);
     if (base === undefined) {

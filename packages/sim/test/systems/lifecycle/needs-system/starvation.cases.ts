@@ -4,9 +4,7 @@ import { Health, Settler, setSettlerJob } from '../../../../src/components/index
 import type { Entity } from '../../../../src/ecs/world.js';
 import { type Fixed, fx, ONE, Simulation } from '../../../../src/index.js';
 import {
-  BABY_MALE,
   CHILD_AGE_TICKS,
-  CHILD_MALE,
   HUMAN_HITPOINTS,
   isNearDeath,
   REGENERATION_HITPOINTS_PER_TICK,
@@ -94,17 +92,15 @@ describe('needsSystem - starvation (a pinned hunger drains hitpoints)', () => {
     expect(pool(sim, e)).toBe(ORIGINAL_POOL);
   });
 
-  for (const [stage, jobType, ageTicks] of [
-    ['baby', BABY_MALE, 0],
-    ['child', CHILD_MALE, CHILD_AGE_TICKS],
+  for (const [stage, ageTicks] of [
+    ['baby', 0],
+    ['child', CHILD_AGE_TICKS],
   ] as const) {
     it(`heals a growing settler in the ${stage} stage even on a pinned bar - it carries no needs`, () => {
       const sim = new Simulation({ seed: 1, content: testContent() });
       // An authored pinned bar is the only way a growing settler reaches one: nothing in play moves it.
-      // Age matters - an adult fixture whose synthetic job id collides with an age class must still starve.
       const e = settlerWithPool(sim, ONE, OTHER_POOL, ORIGINAL_POOL);
-      setSettlerJob(sim.world, e, jobType);
-      sim.world.add(e, components.Age, { ticks: ageTicks, asOf: null });
+      sim.world.add(e, components.Age, { ticks: ageTicks, asOf: null, stage });
       for (let i = 0; i < SEVERAL_STEPS; i++) sim.step();
       expect(pool(sim, e)).toBe(OTHER_POOL + SEVERAL_STEPS * REGENERATION_HITPOINTS_PER_TICK);
     });

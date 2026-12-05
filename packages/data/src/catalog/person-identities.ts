@@ -8,6 +8,12 @@ export const HERO_PROFESSION = 'hero';
 /** The stages of life before a grown person's, youngest first. */
 export const PERSON_STAGES = ['baby', 'child'] as const;
 export type PersonStage = (typeof PERSON_STAGES)[number];
+
+/** Whether `value` names a {@link PersonStage}, as a read of untyped state checks it. */
+export function isPersonStage(value: unknown): value is PersonStage {
+  return (PERSON_STAGES as readonly unknown[]).includes(value);
+}
+
 /** The one sex a map writes; a man's is left out. */
 export const FEMALE_SEX = 'female';
 export type PersonSex = typeof FEMALE_SEX;
@@ -40,6 +46,19 @@ export const HERO_JOBS: readonly {
   { typeId: 4, hero: 'hatschi', job: 'hero_saber_hatschi' },
   { typeId: 5, hero: 'xena', job: 'heroine_bow_xena', female: true },
 ];
+
+/** The stage the job of slug `job` plays a civilian at, or undefined for every grown person's job. */
+export function stageOfJob(job: string | undefined): PersonStage | undefined {
+  return CIVILIAN_JOBS.find((row) => row.job === job)?.stage;
+}
+
+/** Whether the job of slug `job` plays a woman, a girl or a heroine. */
+export function playsFemale(job: string | undefined): boolean {
+  return (
+    CIVILIAN_JOBS.some((row) => row.job === job && row.sex === FEMALE_SEX) ||
+    HERO_JOBS.some((row) => row.job === job && row.female === true)
+  );
+}
 
 /** The soldier's job without a weapon, which every weapon class descends from. */
 export const UNARMED_SOLDIER_JOB = 'soldier_unarmed';

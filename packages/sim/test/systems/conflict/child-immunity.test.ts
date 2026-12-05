@@ -22,7 +22,7 @@ function setup(jobType: number, ticks: number) {
   const child = fighterAtNode(sim, 5, 4, OTHER, jobType, { hitpoints: 100 });
   sim.world.add(attacker, Owner, { player: 0 });
   sim.world.add(child, Owner, { player: 1 });
-  sim.world.add(child, Age, { ticks, asOf: null });
+  sim.world.add(child, Age, { ticks, asOf: null, stage: 'child' });
   return { sim, attacker, child };
 }
 

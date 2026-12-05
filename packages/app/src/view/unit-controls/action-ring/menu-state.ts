@@ -12,13 +12,13 @@ import {
   isPlayerControllable,
   marriageOf,
   ownerPlayerOf,
+  personJobType,
   pinnedSiteOf,
   populationFullIn,
   regeneratesInWorld,
   residenceHomeOf,
   ridesPinnedShip,
   type SnapshotEntity,
-  settlerJobType,
   settlersIn,
   stanceModeOf,
   trainingHouseOf,
@@ -150,7 +150,8 @@ function allows(
 ): boolean {
   // The sim drops every player order for a unit a script put beyond the player's reach.
   if (!isPlayerControllable(e)) return false;
-  const job = settlerJobType(e) ?? null;
+  // The job of the person's stage and sex, whose atomics the sim's drives run.
+  const job = personJobType(content, e) ?? null;
   switch (id) {
     case 'goTo':
       return true;

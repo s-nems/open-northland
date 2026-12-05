@@ -17,7 +17,7 @@ import { jobCanOpenChest, OPEN_CHEST_ATOMIC_ID } from '../chests/index.js';
 import type { System, SystemContext } from '../context.js';
 import { resourceWorkCell } from '../footprint/index.js';
 import { atomicClipName, atomicDurationForName } from '../readviews/animations.js';
-import { settlerIdentity } from '../readviews/index.js';
+import { personJobOf, settlerIdentity } from '../readviews/index.js';
 import { navigationLimitFor } from '../signposts/index.js';
 import { entityNode } from '../spatial/nodes.js';
 import { deferOrderDuringAtomic, isOrderableSettler } from './guards.js';
@@ -27,7 +27,7 @@ import { moveUnit } from './movement.js';
 function canOpenChest(world: World, ctx: SystemContext, settler: Entity, chest: Entity): boolean {
   if (!world.isAlive(chest) || !world.has(chest, Chest)) return false;
   if (!world.has(settler, Person) || world.has(settler, Age)) return false;
-  return jobCanOpenChest(ctx.content, world.get(settler, Settler).jobType, world.get(chest, Chest).kind);
+  return jobCanOpenChest(ctx.content, personJobOf(world, ctx.content, settler), world.get(chest, Chest).kind);
 }
 
 /**

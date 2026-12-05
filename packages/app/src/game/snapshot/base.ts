@@ -1,5 +1,14 @@
 import type { ContentSet, PlayedJobRows } from '@open-northland/data';
-import { armedClassOf, armedJob, MISSION_BEHAVIOUR, takesArms } from '@open-northland/data';
+import {
+  armedClassOf,
+  armedJob,
+  foldsPerson,
+  isPersonStage,
+  MISSION_BEHAVIOUR,
+  type PersonStage,
+  personJob,
+  takesArms,
+} from '@open-northland/data';
 import {
   components,
   countedBy,
@@ -476,7 +485,8 @@ export function isFinishedBuilding(e: SnapshotEntity): boolean {
 }
 
 /** The identity a snapshot settler's content lookups key by (`systems.settlerIdentity`), off its
- *  `components`: a soldier played as the class of the weapon he wields. Undefined for a non-settler. */
+ *  `components`: a soldier played as the class of the weapon he wields, a civilian as the job of his
+ *  stage and sex. Undefined for a non-settler. */
 export function settlerIdentityOf(
   content: PlayedJobRows,
   components: Readonly<Record<string, unknown>>,
@@ -496,11 +506,43 @@ export function settlerJobType(e: SnapshotEntity): number | undefined {
 }
 
 /** The job a settler is played as, which names him and draws him: a soldier's the class of the weapon
- *  he wields, anyone else's his trade ({@link settlerJobType}). */
+ *  he wields, a civilian's the job of his stage and sex, anyone else's his trade ({@link settlerJobType}). */
 export function playedJobType(content: PlayedJobRows, e: SnapshotEntity): number | undefined {
   const tribe = settlerTribeOf(e);
   if (tribe === undefined) return settlerJobType(e);
   return playedJobOfComponents(content, tribe, e.components) ?? undefined;
+}
+
+/** The job a settler's trade is at its stage and sex (`systems.personJobOf`): a woman's, a girl's, a
+ *  boy's or a baby's for the civilian, anyone else's his trade. What a rule keyed by the job a person holds
+ *  reads, such as the atomics it may run. */
+export function personJobType(content: PlayedJobRows, e: SnapshotEntity): number | undefined {
+  const jobType = settlerJobType(e);
+  return jobType === undefined ? undefined : personJobOfComponents(content, jobType, e.components);
+}
+
+/** {@link personJobType}'s fold over `content`, by numbers: what the render's looks and head-counts key a
+ *  settler's trade at its stage and sex by. */
+export function personJobResolver(
+  content: PlayedJobRows,
+): (jobType: number, stage: PersonStage | undefined, female: boolean) => number {
+  return (jobType, stage, female) => personJob(content, jobType, stage, female);
+}
+
+/** {@link personJobType} of a settler of trade `jobType` off its components. */
+function personJobOfComponents(
+  content: PlayedJobRows,
+  jobType: number,
+  components: Readonly<Record<string, unknown>>,
+): number {
+  if (!foldsPerson(content, jobType)) return jobType;
+  const stage = (components.Age as { stage?: unknown } | undefined)?.stage;
+  return personJob(
+    content,
+    jobType,
+    isPersonStage(stage) ? stage : undefined,
+    components.Female !== undefined,
+  );
 }
 
 /** The trades an order names for the jobs `jobs` lists, in order and each once: a soldier class's job is
@@ -515,14 +557,15 @@ export function tradesOfJobs(content: PlayedJobRows, jobs: readonly number[]): n
 }
 
 /** The job a settler of `tribe` is played as off its components: a soldier's the class of the weapon row
- *  he holds, else of the good in his weapon slot. */
+ *  he holds, else of the good in his weapon slot; a civilian's the job of his stage and sex. */
 function playedJobOfComponents(
   content: PlayedJobRows,
   tribe: number,
   components: Readonly<Record<string, unknown>>,
 ): number | null {
   const jobType = num((components.Settler as { jobType?: unknown } | undefined)?.jobType) ?? null;
-  if (jobType === null || !takesArms(content, jobType)) return jobType;
+  if (jobType === null) return null;
+  if (!takesArms(content, jobType)) return personJobOfComponents(content, jobType, components);
   const weaponTypeId = num((components.Weapon as { weaponTypeId?: unknown } | undefined)?.weaponTypeId);
   const slot = (components.Equipment as { weapon?: { goodType?: unknown } | null } | undefined)?.weapon;
   const weaponGood = weaponTypeId === undefined ? num(slot?.goodType) : undefined;

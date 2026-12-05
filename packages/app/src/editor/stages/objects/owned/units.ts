@@ -1,10 +1,9 @@
-import { peopleOnSeat } from '@open-northland/data';
+import { peopleOnSeat, playsFemale } from '@open-northland/data';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { commitUnitsEdit, houseOf, type OwnedUnit } from '@open-northland/editor/objects';
 import { mapTexts } from '@open-northland/editor/texts';
 import { type ScriptDocument, seatTribes, type TextId, type UnitId } from '@open-northland/map-format';
-import { systems } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, compareLabels, formatMessage } from '../../../../i18n/index.js';
@@ -110,7 +109,7 @@ export function ownedCatalogue(
     slug,
     name:
       (stageNames.get(name) ?? 0) > 1
-        ? formatMessage(words.stageSex[systems.isFemaleJobId(slug) ? 'female' : 'male'], { name })
+        ? formatMessage(words.stageSex[playsFemale(slug) ? 'female' : 'male'], { name })
         : name,
   }));
   const soldier = (slug: string): boolean => choices.equipment.wearer(slug) === 'fighter';

@@ -45,6 +45,7 @@ export class FigureScene {
     if (this.sheet !== undefined) {
       const scene = buildSpriteScene(snapshot, {
         playerColourOf: this.playerColourOf,
+        ...(this.sheet.personJobOf !== undefined ? { personJobOf: this.sheet.personJobOf } : {}),
         keepIndoorSettlers: true,
         keepAboardRiders: true,
         onlyRefs: new Set(subjects),

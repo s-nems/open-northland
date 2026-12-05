@@ -618,8 +618,8 @@ function classUnitsInReach(
 /**
  * Whether the assistant may take `e` for a drill: `player`'s adult, unmarried, trade-less man that no
  * other drive owns and no errand occupies; `mayDrillAt` re-checks the rest
- * per house. The civilian trade implies "adult man", the `jobType: null` shape does not, so women and
- * children are excluded explicitly.
+ * per house. {@link hasNoTrade} reads the civilian as a grown man, but the `jobType: null` shape is
+ * anyone's, so women and children are excluded explicitly.
  */
 function isFreeMan(world: World, e: Entity, player: number): boolean {
   if (ownerOf(world, e) !== player) return false;

@@ -1,6 +1,11 @@
 import type { TextureSource } from 'pixi.js';
 import type { CartRecipe, CharacterPalette } from '../../data/palettes/human-palettes.js';
-import type { FiringPostLookup, InHouseProgramLookup, ShotShapeLookup } from '../../data/scene/index.js';
+import type {
+  FiringPostLookup,
+  InHouseProgramLookup,
+  PersonJobOf,
+  ShotShapeLookup,
+} from '../../data/scene/index.js';
 import type {
   BuildTimeSheet,
   ByJobTable,
@@ -145,6 +150,8 @@ export interface SpriteSheet {
   readonly cartDrive?: CartDriveBinding;
   /** The indoor craft choreography the scene draws a working craftsman from. */
   readonly inHousePrograms?: InHouseProgramLookup;
+  /** The job a settler's look keys by at its stage and sex; absent, its trade. */
+  readonly personJobOf?: PersonJobOf;
   /** Persistent holy-fire effects anchored to mature homes. */
   readonly holyFire?: import('../../data/scene/holy-fire.js').HolyFireLookup;
   /** The measured firing posts garrison shots leave from. */

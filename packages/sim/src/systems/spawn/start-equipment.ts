@@ -1,7 +1,5 @@
-import type { EquipClass } from '@open-northland/data';
+import { type EquipClass, playsFemale, stageOfJob } from '@open-northland/data';
 import { isFighterRole, jobRoleOfId } from '../../core/content-index/jobs.js';
-import { isFemaleJobId } from '../family/eligibility.js';
-import { ageClassOfJobId } from '../lifecycle/ageclass.js';
 import { fighterMayWear, heroMayCarryClass } from '../readviews/equip-pick.js';
 
 /**
@@ -10,7 +8,7 @@ import { fighterMayWear, heroMayCarryClass } from '../readviews/equip-pick.js';
  * any good his trade may wear, a hero a bag good that works without needs, a woman or a child nothing.
  */
 export function mayStartWith(jobId: string, equip: EquipClass): boolean {
-  if (isFemaleJobId(jobId) || ageClassOfJobId(jobId) !== 'adult') return false;
+  if (playsFemale(jobId) || stageOfJob(jobId) !== undefined) return false;
   const role = jobRoleOfId(jobId);
   if (role === 'hero') return heroMayCarryClass(equip);
   return fighterMayWear(isFighterRole(role), equip.category);
@@ -22,5 +20,5 @@ export function mayStartWith(jobId: string, equip: EquipClass): boolean {
  * which his growing up would otherwise carry on into the grown man.
  */
 export function mayTakeOwnBody(jobId: string | undefined): boolean {
-  return ageClassOfJobId(jobId) === 'adult';
+  return stageOfJob(jobId) === undefined;
 }

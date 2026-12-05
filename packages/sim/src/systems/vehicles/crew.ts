@@ -41,6 +41,7 @@ import { recordAiOrder } from '../orders/ai-lifecycle.js';
 import { anchorAtFeet } from '../orders/combat.js';
 import { isOrderableSettler } from '../orders/guards.js';
 import { sendUnit } from '../orders/movement.js';
+import { personJobOf } from '../readviews/people/stage.js';
 import { isShipVehicle } from '../readviews/vehicles.js';
 import { atomicHoldsSettler } from '../settlers/atomics/busy.js';
 import { stepOffLanding } from '../settlers/drives/spacing.js';
@@ -74,7 +75,8 @@ export function canAttachToVehicle(world: World, ctx: MapContext, settler: Entit
   if (state === undefined || ownerOf(world, vehicle) !== ownerOf(world, settler)) return false;
   if (world.tryGet(settler, Rider)?.vehicle === vehicle) return true;
   const type = contentIndex(ctx.content).vehicles.get(state.vehicleType);
-  if (type === undefined || !passengerJobAllowed(type, world.get(settler, Settler).jobType)) return false;
+  if (type === undefined || !passengerJobAllowed(type, personJobOf(world, ctx.content, settler)))
+    return false;
   return seatOpenTo(world, ctx, vehicle, settler) && doorReachable(world, ctx, settler, vehicle);
 }
 
@@ -198,7 +200,7 @@ export function attachToVehicle(
   if (current?.vehicle === vehicle) return true;
   if (current !== undefined && !detachBeforeOrder(world, ctx, e)) return false;
   const type = contentIndex(ctx.content).vehicles.get(state.vehicleType);
-  if (type === undefined || !passengerJobAllowed(type, world.get(e, Settler).jobType)) {
+  if (type === undefined || !passengerJobAllowed(type, personJobOf(world, ctx.content, e))) {
     refuseRider(world, ctx, e, 'cannotEnter');
     return false;
   }

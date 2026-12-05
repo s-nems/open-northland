@@ -1238,12 +1238,14 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    rows. A building row keeps its four identity fields, `stage` explicit; the world build resolves
    them to one look of the pack (`buildingLooks`, `packages/data/src/building-looks.ts`) and hands the
    simulation that look's row and the stage. A `spawnBuilding` line lowers to the same look and
-   stage. A person lowers to the tribe and the job
-   his identity is played as (`peopleIndex().played`): the tribe he names or his seat's, and a soldier
-   the soldier's job with his weapon in his `equipment`. A person his people does not offer lowers by his
+   stage. A person lowers to the tribe he names or his seat's and the job of his profession
+   (`peopleIndex().played`): a soldier with his weapon in his `equipment`, a civilian with his `stage`
+   and a woman's `female` beside the job. A person his people does not offer lowers by his
    identity as a ban does; the loader refuses him on any map but a converted original. A monster
    lowers among the persons, in unit order, as the tribe and job of its species. A vehicle that names no tribe gets its seat's. A
-   `figure` or `identity` field of a line, a task or a paper lowers the same way.
+   `figure` or `identity` field of a line or a task lowers the same way, the weapon, the stage and the
+   sex as parameters of their own; a ban or a paper names the job its identity is played as, without
+   the weapon.
 4. **Seats and tables**: slugs to type ids; colors to ids 0..23 (0..9 the original's codes); `name`,
    `shortName` to texts; relation flags to the game's rows (`firstMeetingSilent` to
    `noseenfirstmessage`); `wonByRule`, `lostByRule` to `wonByMission`, `lostByMission`; computer kinds

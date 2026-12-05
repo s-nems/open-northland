@@ -1,8 +1,10 @@
-import type { CartDriveBinding, SpriteLayer, SpriteSheet } from '@open-northland/render';
+import type { PlayedJobRows } from '@open-northland/data';
+import type { CartDriveBinding, PersonJobOf, SpriteLayer, SpriteSheet } from '@open-northland/render';
 import { Texture } from 'pixi.js';
 import { JOB_CARRIER, JOB_TRADER } from '../../catalog/jobs.js';
 import { INDEXED_CHARACTER_PALETTE, PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
 import { VEHICLE_HANDCART, VEHICLE_OXCART } from '../../game/sandbox/ids/vehicles.js';
+import { personJobResolver } from '../../game/snapshot/index.js';
 import type { WorldTribes } from '../../game/world-tribes.js';
 import { loadAnimalCharacters } from '../animal-gfx/index.js';
 import { loadBobAtlasSet } from '../bob-atlases.js';
@@ -33,7 +35,7 @@ import {
   shadowStemsByAtlasStem,
 } from '../ir/joins.js';
 import { loadIr, loadLayer, MissingAtlasError } from '../ir/load.js';
-import { BODY_IMAGELIB } from '../ir/rows.js';
+import { BODY_IMAGELIB, type ContentIr } from '../ir/rows.js';
 import { loadedFamilyEffects, resolveFamilyEffects } from '../object-gfx/family-effects.js';
 import { loadedFootfall, resolveFootfall } from '../object-gfx/footfall.js';
 import {
@@ -110,6 +112,18 @@ export async function loadBaseHumanLayers(
   if (hasCharacters) return { body: UNDRAWN_LAYER };
   const [body, head] = await Promise.all([loadLayer(HUMAN_BODY_ATLAS), loadLayer(HUMAN_HEAD_ATLAS)]);
   return { body, head };
+}
+
+/** The job a settler's look keys by at its stage and sex, off the IR's person lane: a woman's, a girl's,
+ *  a boy's or a baby's for the civilian. */
+function personJobLookup(ir: ContentIr | null): PersonJobOf {
+  const rows: PlayedJobRows = {
+    jobs: (ir?.jobs ?? []).flatMap(({ typeId, plays }) => (typeId === undefined ? [] : [{ typeId, plays }])),
+    heroes: [],
+    species: [],
+    weapons: [],
+  };
+  return personJobResolver(rows);
 }
 
 /**
@@ -300,6 +314,7 @@ export async function loadGrowingHumanSpriteSheet(
       : {}),
     firingPosts: firingPostLookup(buildings.sources),
     shotShapes: shotShapeLookup(ir),
+    personJobOf: personJobLookup(ir),
     chimneys: chimneyLookup(ir),
     ...(characters !== undefined ? { characters } : {}),
     ...(vehicles.palette !== undefined ? { vehiclePalette: vehicles.palette } : {}),

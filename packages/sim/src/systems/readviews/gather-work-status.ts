@@ -8,7 +8,6 @@ import {
   Position,
   ProductionCounters,
   productionCountOf,
-  Settler,
   SiteAssignment,
   Stockpile,
   WorkFlag,
@@ -33,6 +32,7 @@ import { entityNode } from '../spatial/nodes.js';
 import { canonicalResources, resourcesNearNode } from '../spatial/resources.js';
 import { bankedSlot, workplaceStocksGood, workplaceStoredGoods } from '../stores/index.js';
 import { isFisherJob, isHunterJob } from './jobs.js';
+import { personJobOf } from './people/stage.js';
 import { storesOnlyOutOfReach } from './store-reach.js';
 import type { WorkStatus } from './work-status.js';
 
@@ -52,8 +52,7 @@ export function gatherWorkStatus(
   const stocked =
     stored === undefined ? gathered : gathered.filter((good) => workplaceStocksGood(ctx, stored, good));
   const wanted = stocked.filter((good) => productionCountOf(counters, good) > 0);
-  const settler = world.get(entity, Settler);
-  const jobType = settler.jobType;
+  const jobType = personJobOf(world, ctx.content, entity);
   const terrain = ctx.terrain;
   const position = world.tryGet(entity, Position);
   if (jobType === null || terrain === undefined || position === undefined)

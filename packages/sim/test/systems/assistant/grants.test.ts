@@ -32,7 +32,7 @@ import {
 import type { Entity } from '../../../src/ecs/world.js';
 import { type Fixed, fx, nodeHxOfPosition, nodeHyOfPosition, Simulation } from '../../../src/index.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
-import { CHILD_MALE, CIVILIST_JOB, WOMAN_JOB } from '../../../src/systems/lifecycle/ageclass.js';
+import { CIVILIST_JOB } from '../../../src/systems/lifecycle/ageclass.js';
 import { defaultStance } from '../../../src/systems/readviews/index.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
@@ -949,11 +949,11 @@ describe('assistant auto-equip - dispatch and reservation', () => {
   it('hands nothing to a woman, a child or a hero', () => {
     const sim = freshSim();
     const woman = ownedSettler(sim, 2, 2);
-    setSettlerJob(sim.world, woman, WOMAN_JOB);
+    setSettlerJob(sim.world, woman, CIVILIST_JOB);
     sim.world.add(woman, Female, { female: true });
     const child = ownedSettler(sim, 2, 3);
-    setSettlerJob(sim.world, child, CHILD_MALE);
-    sim.world.add(child, Age, { ticks: 0, asOf: null });
+    setSettlerJob(sim.world, child, CIVILIST_JOB);
+    sim.world.add(child, Age, { ticks: 0, asOf: null, stage: 'child' });
     const hero = ownedSettler(sim, 2, 4);
     setSettlerJob(sim.world, hero, HERO_JOB);
     const man = ownedSettler(sim, 2, 5);

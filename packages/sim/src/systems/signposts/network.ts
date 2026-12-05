@@ -28,7 +28,14 @@ import {
   type WalkLengths,
 } from '../../nav/node-circle.js';
 import { NO_COMPONENT, type NodeId, type TerrainGraph } from '../../nav/terrain/index.js';
-import { isCarrierJobRow, isDruidJob, isFighterJob, isHunterJob, isScoutJob } from '../readviews/index.js';
+import {
+  isCarrierJobRow,
+  isDruidJob,
+  isFighterJob,
+  isHunterJob,
+  isScoutJob,
+  personJobOfSettler,
+} from '../readviews/index.js';
 import type { RankFrom } from '../spatial/walk-rank.js';
 import { floodMayEnter, GenerationalCache, type WalkReach, walkReachLimitAt } from './reach.js';
 
@@ -269,7 +276,8 @@ export function navigationLimitFor(
   if (settler === undefined || owner === undefined || p === undefined) return null;
   const hx = nodeHxOfPosition(p.x, p.y);
   const hy = nodeHyOfPosition(p.x, p.y);
-  return computeNavigationLimit(world, content, terrain, settler.jobType, owner.player, hx, hy);
+  const jobType = personJobOfSettler(world, content, e, settler);
+  return computeNavigationLimit(world, content, terrain, jobType, owner.player, hx, hy);
 }
 
 /**

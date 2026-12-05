@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  Age,
   AttackOrder,
   addPerson,
   Building,
@@ -43,7 +44,6 @@ import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import {
   BUILDING_VISION_NODES,
   CART_VISION_NODES,
-  CHILD_VISION_NODES,
   CIVILIAN_VISION_NODES,
   exploreAround,
   FOG_STATE,
@@ -74,7 +74,6 @@ import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
 const VIKING = 1;
 const WOODCUTTER = 1; // fixture job 1 - carries test_axe (band [1,2]); id 1 is a baby to the age classes
 const CIVILIST = 6; // fixture job 6 `civilian` - a civilian eye
-const CHILD_MALE = 4; // the age-class job a boy holds
 const SOLDIER_JOB = 31; // fixture job 31 `soldier_unarmed`
 const HERO_JOB = 45; // fixture job 45 `hero_saber_hatschi`
 const HUNTER_JOB = 15; // fixture job 15 `hunter`
@@ -142,7 +141,7 @@ function rawState(sim: Simulation, player: number, x: number, y: number): number
 }
 
 describe('vision radii - the per-job classification', () => {
-  it('reads each trade its own radius, a child the shortest', () => {
+  it('reads each trade its own radius', () => {
     const content = testContent();
     expect(visionRadiusForJob(content, SCOUT_JOB)).toBe(SCOUT_VISION_NODES);
     expect(visionRadiusForJob(content, HERO_JOB)).toBe(HERO_VISION_NODES);
@@ -150,7 +149,6 @@ describe('vision radii - the per-job classification', () => {
     expect(visionRadiusForJob(content, HUNTER_JOB)).toBe(CIVILIAN_VISION_NODES);
     expect(visionRadiusForJob(content, CIVILIST)).toBe(CIVILIAN_VISION_NODES);
     expect(visionRadiusForJob(content, null)).toBe(CIVILIAN_VISION_NODES); // jobless adult or beast
-    expect(visionRadiusForJob(content, CHILD_MALE)).toBe(CHILD_VISION_NODES);
   });
 });
 
@@ -411,6 +409,19 @@ describe('stamp memo - a still eye stamps only what changed', () => {
     expect(sim.world.verifyCaches()).toEqual([]); // pending in the feed, so not yet a stale memo
     sim.run(VISION_CADENCE_TICKS);
     expect(rawState(sim, P0, 19, 4)).toBe(FOG_STATE.VISIBLE);
+    expect(sim.world.verifyCaches()).toEqual([]);
+  });
+
+  it('CLASSIC: a child sees the shortest, and a partial rebuild widens it once grown', () => {
+    const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
+    const child = unit(sim, 4, 4, P0);
+    sim.world.add(child, Age, { ticks: 0, asOf: null, stage: 'child' });
+    sim.run(1 + VISION_CADENCE_TICKS);
+    // 6 cells (12 nodes) east: beyond a child's eye, inside a grown civilian's.
+    expect(rawState(sim, P0, 10, 4)).toBe(FOG_STATE.UNEXPLORED);
+    sim.world.remove(child, Age);
+    sim.run(VISION_CADENCE_TICKS);
+    expect(rawState(sim, P0, 10, 4)).toBe(FOG_STATE.VISIBLE);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 

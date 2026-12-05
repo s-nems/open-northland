@@ -34,6 +34,7 @@ import {
   stepUntil,
 } from './colony-islands.js';
 import { ctxOf } from './context.js';
+import { personSpawnFields } from './settler.js';
 
 const SITE_DUE_TICKS = minutesToTicks(2);
 const SCOUT_DUE_TICKS = minutesToTicks(12);
@@ -92,7 +93,14 @@ export function idleBuilders(sim: Simulation): {
   if (site === undefined) throw new Error('setup: no site');
   const before = new Set(everySettlerOf(sim.world, SEAT));
   const spawn = (jobType: number, x: number): void =>
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType, x, y: site.hy, tribe: VIKING, owner: SEAT });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      ...personSpawnFields(sim.content, jobType),
+      x,
+      y: site.hy,
+      tribe: VIKING,
+      owner: SEAT,
+    });
   for (let i = 0; i < IDLE_MEN; i++) spawn(BUILDER, site.hx + IDLE_STEP * i);
   spawn(WOMAN, site.hx);
   sim.step();

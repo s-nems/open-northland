@@ -1,8 +1,8 @@
-import { JobAssignment, Settler, Stockpile, UnderConstruction } from '../../../../components/index.js';
+import { JobAssignment, Stockpile, UnderConstruction } from '../../../../components/index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { SystemContext } from '../../../context.js';
 import { jobCanHarvestGood } from '../../../economy/work-flag.js';
-import { exportedGoodForm } from '../../../readviews/index.js';
+import { exportedGoodForm, personJobOf } from '../../../readviews/index.js';
 import { bankedSlot } from '../../../stores/index.js';
 import type { PlannerContext } from '../../planner/context.js';
 import {
@@ -86,8 +86,8 @@ export function deliverableGoodProbe(plan: PlannerContext): (goodType: number) =
  * food. Source basis: observation of the original.
  */
 export function carriedGoodForm(world: World, ctx: SystemContext, settler: Entity, goodType: number): number {
-  const jobType = world.tryGet(settler, Settler)?.jobType;
-  if (jobType !== null && jobType !== undefined && jobCanHarvestGood(ctx, jobType, goodType)) {
+  const jobType = personJobOf(world, ctx.content, settler);
+  if (jobType !== null && jobCanHarvestGood(ctx, jobType, goodType)) {
     return goodType;
   }
   return exportedGoodForm(ctx, goodType);

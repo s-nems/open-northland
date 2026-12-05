@@ -10,6 +10,7 @@ import {
   type HouseLooks,
   houseFootprintIn,
   houseOf,
+  personJobResolver,
   playedJobType,
 } from '../../game/snapshot/index.js';
 import type { ViewerSeat } from '../../game/viewer-seat.js';
@@ -152,6 +153,7 @@ export async function createViewReadModels(deps: ViewReadModelDeps): Promise<Vie
       },
       deps.signpostReach,
       deps.inventoryVersion,
+      personJobResolver(host.content),
     ),
   };
 }

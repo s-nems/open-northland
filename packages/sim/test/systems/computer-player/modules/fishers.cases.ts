@@ -29,6 +29,7 @@ import { networkLimitAt } from '../../../../src/systems/signposts/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
+import { personSpawnFields } from '../../../fixtures/settler.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
 import {
   BUILDER,
@@ -140,7 +141,7 @@ function addWomen(sim: Simulation, count: number): void {
   for (let i = 0; i < count; i++)
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      jobType: WOMAN,
+      ...personSpawnFields(sim.content, WOMAN),
       x: 4 + 2 * i,
       y: HOMES_ROW - 4,
       tribe: VIKING,

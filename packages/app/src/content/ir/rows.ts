@@ -9,6 +9,7 @@ import type {
   GfxPattern,
   GfxPatternPointType,
   GfxPatternTransition,
+  JobPlays,
   LandscapeAttachArea,
   LandscapeBlockArea,
   ParticleGfx,
@@ -277,8 +278,15 @@ export interface ContentIr {
   /** The `weapontype` rows, narrowed to the keys a shot's drawn look joins by and the good a people
    *  fights its soldier class with. */
   readonly weapons?: readonly { tribeType?: number; goodType?: number; jobType?: number; id?: string }[];
-  /** `baseJob` is the `jobtypes.ini` parent a job's animation lookups fall back through. */
-  readonly jobs?: readonly { typeId?: number; id?: string; name?: string; baseJob?: number }[];
+  /** `baseJob` is the `jobtypes.ini` parent a job's animation lookups fall back through; `plays` the
+   *  profession, stage and sex the job draws. */
+  readonly jobs?: readonly {
+    typeId?: number;
+    id?: string;
+    name?: string;
+    baseJob?: number;
+    plays?: JobPlays;
+  }[];
   /** The `vehicletype` rows, narrowed to the join keys a mission script names a vehicle by, and the type a
    *  vehicle becomes once its draught animal is harnessed. */
   readonly vehicles?: readonly {

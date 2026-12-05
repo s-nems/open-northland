@@ -1,4 +1,9 @@
-import { type ContentSet, PLACED_HITPOINTS_MAX, PLACED_HITPOINTS_MIN } from '@open-northland/data';
+import {
+  type ContentSet,
+  type PersonStage,
+  PLACED_HITPOINTS_MAX,
+  PLACED_HITPOINTS_MIN,
+} from '@open-northland/data';
 import { type Command, systems } from '@open-northland/sim';
 import { VIKING } from '../../catalog/buildings.js';
 import { BYZANTINE, FRANK, SARACEN } from '../../catalog/civilizations.js';
@@ -11,8 +16,6 @@ import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
   JOB_BREEDER,
-  JOB_CHILD_FEMALE,
-  JOB_CHILD_MALE,
   JOB_CIVILIST,
   JOB_FARMER,
   JOB_HERO_SABER,
@@ -25,7 +28,6 @@ import {
   JOB_SOLDIER_SPEAR_WOODEN,
   JOB_SOLDIER_SWORD,
   JOB_SOLDIER_UNARMED,
-  JOB_WOMAN,
 } from '../../catalog/jobs.js';
 import {
   GATHERERS,
@@ -46,19 +48,21 @@ import {
  * soldier class or gatherer shows up here for free.
  */
 
-/** Who a person spawn is: the job decides the sex, and a child job the age. */
+/** Who a person spawn is: a civilian, at a stage of life before grown for a child, a woman or a girl. */
 export interface PersonPreset {
   readonly id: 'man' | 'woman' | 'boy' | 'girl';
   readonly jobType: number;
+  readonly stage?: PersonStage;
+  readonly female?: true;
   /** Takes professions, so the panel may spawn it with all of them learned. */
   readonly learns?: boolean;
 }
 
 export const PERSON_PRESETS: readonly PersonPreset[] = [
   { id: 'man', jobType: JOB_CIVILIST, learns: true },
-  { id: 'woman', jobType: JOB_WOMAN },
-  { id: 'boy', jobType: JOB_CHILD_MALE },
-  { id: 'girl', jobType: JOB_CHILD_FEMALE },
+  { id: 'woman', jobType: JOB_CIVILIST, female: true },
+  { id: 'boy', jobType: JOB_CIVILIST, stage: 'child' },
+  { id: 'girl', jobType: JOB_CIVILIST, stage: 'child', female: true },
 ];
 
 /** A soldier's weapon: the class it plays him as, whose body and attack he draws, and the weapon row he
@@ -134,6 +138,8 @@ export function personSpawnCommand(
   return {
     kind: 'spawnSettler',
     jobType: preset.jobType,
+    ...(preset.stage === undefined ? {} : { stage: preset.stage }),
+    ...(preset.female === true ? { female: true } : {}),
     x: opts.x,
     y: opts.y,
     tribe: opts.tribe,

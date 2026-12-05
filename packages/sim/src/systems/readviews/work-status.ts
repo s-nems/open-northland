@@ -52,6 +52,7 @@ import { gatherWorkStatus } from './gather-work-status.js';
 import { GoodSources } from './good-sources.js';
 import { type HerdHold, herdHoldOf } from './herd-hold.js';
 import { isScoutJob } from './jobs.js';
+import { personJobOf } from './people/stage.js';
 import { inputReach, type StoreReach, storeReach } from './store-reach.js';
 
 export interface MissingWorkInput {
@@ -133,7 +134,8 @@ export type WorkStatus =
 /** Read current workplace blockers and a bounded resource search for one selected person. */
 export function workStatus(world: World, ctx: SystemContext, entity: Entity): WorkStatus | undefined {
   if (!world.isAlive(entity) || !world.has(entity, Person)) return undefined;
-  const jobType = world.get(entity, Settler).jobType;
+  // A woman's or a child's job is no grown man's trade-less one.
+  const jobType = personJobOf(world, ctx.content, entity);
   if (jobType === null || jobType === CIVILIST_JOB) return { kind: 'noJob' };
   const assigned = world.tryGet(entity, JobAssignment)?.workplace;
   const workplace =
@@ -347,7 +349,7 @@ function landingOf(
   workplace: Entity,
   goodType: number,
 ): Entity | undefined {
-  const jobType = world.get(settler, Settler).jobType;
+  const jobType = personJobOf(world, ctx.content, settler);
   if (jobType === null) return undefined;
   const own = world.tryGet(settler, JobAssignment)?.workplace;
   const finished = own === undefined ? undefined : finishedWorkplace(world, own);

@@ -92,9 +92,10 @@ class SweepCandidates {
     readonly content: ContentSet,
   ) {
     this.ctx = { content };
+    // Age's stage, as the trade: a settler's cut-off check reads the job of its stage.
     this.feed = world.watchChanges(
       [Settler, Position, Owner, Age, DeliveryFlag, LostWay, HaulFlag, ...RELEASE_IDLE_MEMBERSHIP],
-      RELEASE_IDLE_VALUES,
+      [...RELEASE_IDLE_VALUES, Age],
     );
     this.rebuild();
   }

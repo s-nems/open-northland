@@ -260,6 +260,8 @@ function lowerTask(
         tribe: names.tribe(played.tribe, `${where}.figure`),
         job: names.job(played.job, `${where}.figure`),
         ...(played.weapon === undefined ? {} : { weaponGood: names.good(played.weapon, `${where}.figure`) }),
+        ...(played.stage === undefined ? {} : { stage: played.stage }),
+        ...(played.female === true ? { female: true } : {}),
         x: point.hx,
         y: point.hy,
         missionId:

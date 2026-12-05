@@ -1,5 +1,6 @@
 import type { SignpostReachView } from '@open-northland/sim';
 import { IDLE_JOB as SIM_IDLE_JOB, type WorldSnapshot } from '@open-northland/sim';
+import type { PersonJobOf } from '../scene/snapshot-readers/unit-readers.js';
 import { empireInventoryOf } from './inventory.js';
 import { hudPeopleTotalsOf, hudTotalsOf, type PlayerHudTotals } from './totals.js';
 
@@ -12,8 +13,9 @@ import { hudPeopleTotalsOf, hudTotalsOf, type PlayerHudTotals } from './totals.j
 export const IDLE_JOB = SIM_IDLE_JOB;
 
 export interface JobCount {
-  /** A real `JobType.typeId`, or {@link IDLE_JOB} for an unassigned adult. Keys 1-4 are the
-   *  non-working baby/child age classes, which the consumer partitions. */
+  /** A real `JobType.typeId`, or {@link IDLE_JOB} for an unassigned adult: through a person job resolver
+   *  the job of a trade at its stage and sex (the baby, child and woman jobs the consumer partitions),
+   *  without one the trade. */
   readonly jobType: number;
   readonly count: number;
   /** How many of `count` carry the sim's `Female` marker, so a consumer can split adults into women
@@ -45,16 +47,42 @@ export type HudPeople = Pick<HudModel, 'population' | 'jobs'>;
 
 const NO_PEOPLE: HudPeople = { population: 0, jobs: [] };
 
-function jobCounts(jobs: PlayerHudTotals['jobs']): JobCount[] {
-  return [...jobs.entries()]
+/** The head-counts by job, each trade's stages and sexes counted under the job `personJobOf` folds them
+ *  into; without one, under the trade. */
+function jobCounts(jobs: PlayerHudTotals['jobs'], personJobOf: PersonJobOf | undefined): JobCount[] {
+  const counts = new Map<number, { count: number; female: number }>();
+  const add = (jobType: number, count: number, female: number): void => {
+    if (count === 0) return;
+    const held = counts.get(jobType);
+    if (held === undefined) counts.set(jobType, { count, female });
+    else {
+      held.count += count;
+      held.female += female;
+    }
+  };
+  for (const [jobType, stages] of jobs) {
+    for (const [stage, { count, female }] of stages) {
+      if (personJobOf === undefined || jobType === IDLE_JOB) {
+        add(jobType, count, female);
+        continue;
+      }
+      const at = stage === 'grown' ? undefined : stage;
+      add(personJobOf(jobType, at, true), female, female);
+      add(personJobOf(jobType, at, false), count - female, 0);
+    }
+  }
+  return [...counts.entries()]
     .map(([jobType, { count, female }]) => ({ jobType, count, female }))
     .sort((a, b) => a.jobType - b.jobType);
 }
 
-/** `player`'s people off the maintained index alone; no stock reach is derived. */
-export function hudPeopleOf(snapshot: WorldSnapshot, player: number): HudPeople {
+/** `player`'s people off the maintained index alone; no stock reach is derived. Head-counts key by the
+ *  job `personJobOf` folds a trade's stage and sex into. */
+export function hudPeopleOf(snapshot: WorldSnapshot, player: number, personJobOf?: PersonJobOf): HudPeople {
   const people = hudPeopleTotalsOf(snapshot, player);
-  return people === undefined ? NO_PEOPLE : { population: people.population, jobs: jobCounts(people.jobs) };
+  return people === undefined
+    ? NO_PEOPLE
+    : { population: people.population, jobs: jobCounts(people.jobs, personJobOf) };
 }
 
 /** Live stock uses the sim's terrain reach. A snapshot-only caller keeps the mapless inventory estimate. */
@@ -62,11 +90,12 @@ export function buildHud(
   snapshot: WorldSnapshot,
   player: number,
   reach?: SignpostReachView | null,
+  personJobOf?: PersonJobOf,
 ): HudModel {
   const totals = hudTotalsOf(snapshot, player);
   if (totals === undefined) return { tick: snapshot.tick, player, population: 0, jobs: [], stocks: [] };
 
-  const jobs = jobCounts(totals.jobs);
+  const jobs = jobCounts(totals.jobs, personJobOf);
   const stockTotals = new Map(totals.owned);
   for (const [goodType, amount] of totals.heapStock) {
     stockTotals.set(goodType, (stockTotals.get(goodType) ?? 0) + amount);

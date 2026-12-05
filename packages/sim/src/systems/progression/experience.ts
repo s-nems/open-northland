@@ -19,7 +19,7 @@ import { TICKS_PER_SECOND } from '../../core/loop.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
 import { WEAPON_MAIN_TYPE } from '../readviews/combat.js';
-import { declaresNoTrades, isHeroJob, isTraderJob } from '../readviews/index.js';
+import { declaresNoTrades, isHeroJob, isTraderJob, personJobOf } from '../readviews/index.js';
 import { isCarrierJob, type WorkplaceOperators } from '../stores/index.js';
 
 /** Full fight experience, in points: a map's bounds read it as well. */
@@ -65,12 +65,12 @@ export function grantWorkExperience(
   units: number,
 ): void {
   if (units <= 0) return;
-  const s = world.tryGet(settler, Settler);
-  if (s === undefined || s.jobType === null) return;
-  const track = trackFor(ctx, s.jobType, goodType);
+  const job = personJobOf(world, ctx.content, settler);
+  if (job === null) return;
+  const track = trackFor(ctx, job, goodType);
   if (track === undefined) return;
   accrueTrack(world, settler, track, units);
-  const general = generalTrackFor(ctx, s.jobType);
+  const general = generalTrackFor(ctx, job);
   if (general !== undefined && general.typeId !== track.typeId) accrueTrack(world, settler, general, units);
 }
 
@@ -145,8 +145,8 @@ function accrueGeneralTrack(world: World, ctx: SystemContext, settler: Entity, j
 }
 
 export function grantProfessionExperience(world: World, ctx: SystemContext, entity: Entity): void {
-  const job = world.tryGet(entity, Settler)?.jobType;
-  if (job !== null && job !== undefined) accrueGeneralTrack(world, ctx, entity, job);
+  const job = personJobOf(world, ctx.content, entity);
+  if (job !== null) accrueGeneralTrack(world, ctx, entity, job);
 }
 
 /** Each completed batch trains one present operator in its general and product-specific tracks. */

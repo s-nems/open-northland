@@ -2,6 +2,7 @@ import {
   EQUIP_CATEGORIES,
   HomeQualityEffect,
   MAP_GOAL_GOODS_MAX,
+  PERSON_STAGES,
   PLACED_HITPOINTS_MAX,
   PLACED_HITPOINTS_MIN,
   PLACED_SCALE_MAX_PCT,
@@ -513,6 +514,8 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
   spawnSettler: {
     required: { jobType: 'integer', ...NODE, tribe: 'integer' },
     optional: {
+      stage: { oneOf: PERSON_STAGES },
+      female: 'boolean',
       missionId: 'integer',
       behaviourFlags: 'integer',
       nameStringId: 'integer',

@@ -1,4 +1,9 @@
-import { MISSION_BEHAVIOUR, PLACED_SCALE_FULL_PCT } from '@open-northland/data';
+import {
+  isPersonStage,
+  MISSION_BEHAVIOUR,
+  type PersonStage,
+  PLACED_SCALE_FULL_PCT,
+} from '@open-northland/data';
 import { ONE } from '@open-northland/sim';
 import { readNumField, readNumFieldOrNull } from '../../snapshot/index.js';
 import type { SpriteState } from '../draw-item.js';
@@ -208,10 +213,30 @@ export function readCarrying(components: Readonly<Record<string, unknown>>): { g
   return typeof c.goodType === 'number' ? { goodType: c.goodType } : {};
 }
 
-/** A settler's `Settler.jobType`, the per-character body/head join key, or `undefined` for a jobless
- *  settler. */
+/** A settler's `Settler.jobType`, its trade, or `undefined` for a jobless settler. */
 export function readJobType(components: Readonly<Record<string, unknown>>): number | undefined {
   return readNumField(components, 'Settler', 'jobType');
+}
+
+/** The job a settler's trade is at its stage and sex (a woman's, a girl's, a boy's or a baby's for the
+ *  civilian), as the app folds it from content: what a look and a head-count key by. */
+export type PersonJobOf = (jobType: number, stage: PersonStage | undefined, female: boolean) => number;
+
+/** A settler's stage before grown (`Age.stage`), or undefined for a grown one. */
+export function readStage(components: Readonly<Record<string, unknown>>): PersonStage | undefined {
+  const stage = (components.Age as { stage?: unknown } | undefined)?.stage;
+  return isPersonStage(stage) ? stage : undefined;
+}
+
+/** {@link readJobType} at the settler's stage and sex through `personJobOf`, the per-character body/head
+ *  join key; without one, the trade itself. */
+export function readPersonJob(
+  components: Readonly<Record<string, unknown>>,
+  personJobOf: PersonJobOf | undefined,
+): number | undefined {
+  const jobType = readJobType(components);
+  if (jobType === undefined || personJobOf === undefined) return jobType;
+  return personJobOf(jobType, readStage(components), 'Female' in components);
 }
 
 /** A settler's `Settler.tribe`: its civilization's look table, or the species key for a wildlife entity. */

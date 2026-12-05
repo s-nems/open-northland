@@ -60,6 +60,7 @@ export {
 } from './snapshot-index.js';
 export {
   depositVisualLevel,
+  type PersonJobOf,
   vehicleDrawTile,
 } from './snapshot-readers/index.js';
 export type { HouseBodyOf } from './temple-glow.js';

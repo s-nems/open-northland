@@ -174,7 +174,7 @@ describe('multiplayer goal table', () => {
     const populate = (sim: Simulation): void => {
       man(sim, 0, SOLDIER);
       sim.world.add(man(sim, 0, SOLDIER), Female, { female: true });
-      sim.world.add(man(sim, 0, SOLDIER), Age, { ticks: 0, asOf: null });
+      sim.world.add(man(sim, 0, SOLDIER), Age, { ticks: 0, asOf: null, stage: 'child' });
       man(sim, 1, SOLDIER);
       man(sim, 1, SOLDIER);
     };

@@ -44,7 +44,8 @@ function playerOf(seat: number | 'wild'): number {
 
 /**
  * A document's units and families as the authored placements the world build joins: each kind in
- * stored order, a person as his tribe and profession's job with a soldier's weapon in his hands, a
+ * stored order, a person as his tribe and profession's job with a soldier's weapon in his hands and a
+ * civilian's stage and a woman's sex beside it, a
  * monster as the tribe and job the content plays it as, a vehicle
  * without a tribe as one of its seat's people, a building's stage written out, a unit's group as its
  * mission object id, and every unit another names as the node it stands on. Throws `ScriptNotLowered`
@@ -153,6 +154,8 @@ export function lowerUnits(
         entities.humans.push({
           tribe: played.tribe,
           role: played.job,
+          ...(played.stage === undefined ? {} : { stage: played.stage }),
+          ...(played.female === true ? { female: true } : {}),
           player: unit.seat,
           hx,
           hy,

@@ -1,12 +1,4 @@
-/**
- * A settler's life stage is encoded as its `jobType`, not a separate field: the first five `jobtypes`
- * records are age/sex classes, pinned to `Data/GameSourceIncludes/logicdefines.inc`
- * (`JOB_TYPE_HUMAN_BABY_FEMALE = 1` .. `JOB_TYPE_HUMAN_WOMAN = 5`, `JOB_TYPE_HUMAN_CIVILIST = 6`) and the
- * matching `Data/logic/jobtypes.ini` records. A settler keeps the sex it was born with across every
- * promotion.
- */
-
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { MISSION_BEHAVIOUR, type PersonStage } from '@open-northland/data';
 import {
   Age,
   CustomRules,
@@ -15,50 +7,24 @@ import {
   Health,
   hasMissionBehaviour,
   MissionBehaviour,
+  notePlayedJobChange,
+  noteSettlerProgress,
   Person,
   Residence,
-  Settler,
   STANDARD_RULE_PCT,
-  setSettlerJob,
 } from '../../components/index.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
 import type { System } from '../context.js';
 import { parentsByChild, releaseWidowedParentsOf, settleWidowhood } from '../family/widowhood.js';
 
-/** The human age-class job ids (`logicdefines.inc` `JOB_TYPE_HUMAN_*`). */
-export const BABY_FEMALE = 1;
-export const BABY_MALE = 2;
-export const CHILD_FEMALE = 3;
-export const CHILD_MALE = 4;
-
-/** The adult female role (`JOB_TYPE_HUMAN_WOMAN = 5`) a girl matures into: an adult job the original
- * employs (domestic/`make_love`), not a non-working age class. */
-export const WOMAN_JOB = 5;
-
-/** The generic adult man (`JOB_TYPE_HUMAN_CIVILIST = 6`) a boy matures into. Authored: a grown boy is a
- * civilian the player re-trades, not an auto-employed jobless idler. */
+/** The civilian (`logicdefines.inc` `JOB_TYPE_HUMAN_CIVILIST = 6`): the profession of every person
+ *  without a trade, a woman and a child included; a grown boy is one the player re-trades. */
 export const CIVILIST_JOB = 6;
 
 /** Whether `jobType` is a man's trade-less shape: the civilian, or none. The assistant drafts these men,
  *  and a woman seeking a husband takes them only after every man with a trade. */
 export function isCivilianTrade(jobType: number | null): boolean {
   return jobType === CIVILIST_JOB || jobType === null;
-}
-
-function isBaby(jobType: number | null): boolean {
-  return jobType === BABY_FEMALE || jobType === BABY_MALE;
-}
-
-export function isChild(jobType: number | null): boolean {
-  return jobType === CHILD_FEMALE || jobType === CHILD_MALE;
-}
-
-/**
- * Whether a `jobType` is one of the stages with no adult trade. `woman` (id 5) is an adult role the
- * original does employ, so it is not one; `null` is a trade-less adult, not a born stage.
- */
-export function isNonWorkingAge(jobType: number | null): boolean {
-  return isBaby(jobType) || isChild(jobType);
 }
 
 /**
@@ -81,29 +47,9 @@ export function stageAgeTicks(line: number, growthPct: number): number {
 /** The age counter's ticks per year the original's selection panel shows a growing settler's age in. */
 export const TICKS_PER_AGE_YEAR = 270;
 
-/** A settler's life stage, the distinction the original draws over `JobType`. */
-export type AgeClass = 'adult' | 'baby' | 'child';
-
-/**
- * The life stage a job row names. Matched by job `id` slug rather than the `logicdefines.inc`
- * `JOB_TYPE_HUMAN_*` ids because a synthetic fixture's adult job id can collide with an age-class id.
- */
-export function ageClassOfJobId(jobId: string | undefined): AgeClass {
-  switch (jobId) {
-    case 'baby_female':
-    case 'baby_male':
-      return 'baby';
-    case 'child_female':
-    case 'child_male':
-      return 'child';
-    default:
-      return 'adult';
-  }
-}
-
-function isMaleStage(jobType: number | null): boolean {
-  return jobType === BABY_MALE || jobType === CHILD_MALE;
-}
+/** A settler's life stage, the distinction the original draws over `JobType`: a grown one or its
+ *  {@link Age} stage. */
+export type AgeClass = 'adult' | PersonStage;
 
 /** The age in ticks `age` stands at once the growth pass of `tick` has run, the reading for a snapshot of
  *  `tick`. An age no pass has counted yet still reads as stored. */
@@ -154,20 +100,20 @@ export const growthSystem: System = (world, ctx) => {
       continue;
     }
     const ticks = countGrowthPass(world, e, ctx.tick);
-    const jobType = world.get(e, Settler).jobType;
-    const line = nextStageAge(jobType, growthPct);
-    if (line === null) continue;
+    const stage = world.get(e, Age).stage;
+    const line = nextStageAge(stage, growthPct);
     if (ticks < line) {
       schedule.wakeAt(e, ctx.tick + (line - ticks));
       continue;
     }
-    const male = isMaleStage(jobType);
-    if (isChild(jobType)) {
-      setSettlerJob(world, e, male ? CIVILIST_JOB : WOMAN_JOB);
+    // The job the person is played as moves on with the stage, its profession staying the civilian's.
+    noteSettlerProgress(world, e);
+    notePlayedJobChange(world, e);
+    if (stage === 'child') {
       graduated.push(e);
       continue;
     }
-    setSettlerJob(world, e, male ? CHILD_MALE : CHILD_FEMALE);
+    world.mut(e, Age).stage = 'child';
     schedule.wakeAt(e, ctx.tick + Math.max(1, stageAgeTicks(ADULT_AGE_TICKS, growthPct) - ticks));
   }
   const parents = graduated.length > 1 ? parentsByChild(world, graduated) : undefined;
@@ -186,11 +132,10 @@ export const growthSystem: System = (world, ctx) => {
   schedule.settle(ctx.tick);
 };
 
-/** The `Age.ticks` at which a settler of `jobType` moves up a stage at the growing-up percent
- *  `growthPct`, or null for a job no age promotes. */
-function nextStageAge(jobType: number | null, growthPct: number): number | null {
-  if (isBaby(jobType)) return stageAgeTicks(CHILD_AGE_TICKS, growthPct);
-  return isChild(jobType) ? stageAgeTicks(ADULT_AGE_TICKS, growthPct) : null;
+/** The `Age.ticks` at which a person at `stage` moves on at the growing-up percent `growthPct`: a baby
+ *  to a child, a child to grown. */
+function nextStageAge(stage: PersonStage, growthPct: number): number {
+  return stageAgeTicks(stage === 'baby' ? CHILD_AGE_TICKS : ADULT_AGE_TICKS, growthPct);
 }
 
 /** Moves whenever the match rules do, whose growing-up percent places every stage line. */
@@ -199,10 +144,10 @@ function rulesGeneration(world: World): number {
 }
 
 /**
- * The growing settlers a pass must read: those whose Age, Person, Settler or behaviour mask changed since
- * the last pass, and those reaching a stage line this tick; everyone after a match rule change, which may
- * move the lines. Between those a settler's age class holds and its stored Age needs no write, so the pass
- * would change nothing for it.
+ * The growing settlers a pass must read: those whose Age, Person or behaviour mask changed since the last
+ * pass, and those reaching a stage line this tick; everyone after a match rule change, which may move the
+ * lines. Between those a settler's age class holds and its stored Age needs no write, so the pass would
+ * change nothing for it.
  */
 class GrowthSchedule {
   private readonly feed: ChangeFeed;
@@ -219,10 +164,7 @@ class GrowthSchedule {
   };
 
   constructor(world: World) {
-    this.feed = world.watchChanges(
-      [Age, Person, Settler, MissionBehaviour],
-      [Age, Settler, MissionBehaviour],
-    );
+    this.feed = world.watchChanges([Age, Person, MissionBehaviour], [Age, MissionBehaviour]);
   }
 
   /** The settlers the pass of `tick` reads in the {@link Age} query's order, or null for all of them. */
@@ -276,8 +218,7 @@ class GrowthSchedule {
         if (world.get(e, Age).asOf !== null) stale++;
         continue;
       }
-      const line = nextStageAge(world.get(e, Settler).jobType, growthPct);
-      if (line === null) continue;
+      const line = nextStageAge(world.get(e, Age).stage, growthPct);
       const ticks = ageTicksAt(world.get(e, Age), passed + 1);
       const due = this.dueOf.get(e);
       const expected = passed + Math.max(1, line - ticks + 1);

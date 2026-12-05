@@ -9,6 +9,7 @@ import {
 } from '../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
+import { personSpawnFields } from '../../../fixtures/settler.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   aiSim,
@@ -200,7 +201,7 @@ describe('scout module (guideBuild) - the livestock round-up', () => {
       for (let i = 0; i < 20; i++) {
         sim.enqueueSetup({
           kind: 'spawnSettler',
-          jobType: WOMAN,
+          ...personSpawnFields(sim.content, WOMAN),
           x: 4 + 2 * i,
           y: 28,
           tribe: VIKING,

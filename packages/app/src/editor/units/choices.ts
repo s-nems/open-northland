@@ -13,7 +13,9 @@ import {
   type PersonIdentity,
   peopleIndex,
   peopleTable,
+  playsFemale,
   SOLDIER_PROFESSION,
+  stageOfJob,
   variantLook,
 } from '@open-northland/data';
 import type { HouseWaterOf } from '@open-northland/editor/check';
@@ -687,8 +689,8 @@ function linkRulesOf(
     person(slug) {
       const job = jobs.get(slug);
       if (job === undefined) return { home: false, work: false };
-      const grown = !systems.isNonWorkingAge(job.typeId) && !systems.isHeroJob(content, job.typeId);
-      return { home: grown, work: grown && !systems.isFemaleJobId(slug) };
+      const grown = stageOfJob(slug) === undefined && !systems.isHeroJob(content, job.typeId);
+      return { home: grown, work: grown && !playsFemale(slug) };
     },
   };
 }
@@ -703,8 +705,8 @@ function familyRulesOf(content: ContentSet, jobOf: JobOf): FamilyRules {
       const job = jobs.get(slug);
       if (job === undefined) return undefined;
       return {
-        female: systems.isFemaleJobId(slug),
-        grown: !systems.isNonWorkingAge(job),
+        female: playsFemale(slug),
+        grown: stageOfJob(slug) === undefined,
         fighter: systems.isOnMission(content, job),
       };
     },

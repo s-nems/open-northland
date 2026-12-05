@@ -191,16 +191,18 @@ function standUpSettlers(
   ctx: SystemContext,
   player: number,
   tribe: number,
-  who: { readonly jobType: number; readonly weaponGood?: number },
+  who: { readonly jobType: number; readonly weaponGood?: number; readonly female?: true },
   count: number,
   at: HalfCellNode,
 ): void {
   const weapon = who.weaponGood === undefined ? {} : { equipment: { weapon: { goodType: who.weaponGood } } };
+  const sex = who.female === true ? { female: true } : {};
   for (let i = 0; i < count; i++) {
     spawnSettler(world, ctx, {
       kind: 'spawnSettler',
       jobType: who.jobType,
       ...weapon,
+      ...sex,
       x: at.hx,
       y: at.hy,
       tribe,

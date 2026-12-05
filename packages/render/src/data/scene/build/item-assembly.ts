@@ -8,6 +8,7 @@ import type { LaunchContext } from '../projectiles/launch.js';
 import type { SettlerPose } from '../settler-pose.js';
 import {
   assignStaticFields,
+  type PersonJobOf,
   readHaulingCartDriver,
   readOwnerPlayer,
   readRoadSiteClaimed,
@@ -33,6 +34,7 @@ export interface SceneBuild {
   readonly playerColourOf: ((player: number) => number) | undefined;
   readonly palisades: PalisadeLayout;
   readonly launch: LaunchContext;
+  readonly personJobOf: PersonJobOf | undefined;
 }
 
 export function assembleItem(
@@ -52,7 +54,14 @@ export function assembleItem(
   const item = newDrawItem(kind, entity.id, screen.x, screen.y, 0, pose.state);
   switch (kind) {
     case 'settler':
-      assignSettlerFields(item, components, pose.actingAtomic, pose.targetFacing, build.snapshot.tick);
+      assignSettlerFields(
+        item,
+        components,
+        pose.actingAtomic,
+        pose.targetFacing,
+        build.snapshot.tick,
+        build.personJobOf,
+      );
       readHaulingCartDriver(item, components, build.snapshot);
       break;
     case 'vehicle':

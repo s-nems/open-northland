@@ -116,6 +116,7 @@ export {
   type InHouseProgramLookup,
   indoorHouseOf,
   isIndoorSettler,
+  type PersonJobOf,
   palisadeColumnShiftX,
   type SceneGround,
   type SceneRoadKinds,

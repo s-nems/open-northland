@@ -36,7 +36,7 @@ import {
 } from '../settler-pose.js';
 import { signpostLinkIds } from '../signpost-boards.js';
 import { isIndoorSettler, targetPositionsOf } from '../snapshot-index.js';
-import { classify, readPosition, vehicleDrawTile } from '../snapshot-readers/index.js';
+import { classify, type PersonJobOf, readPosition, vehicleDrawTile } from '../snapshot-readers/index.js';
 import { pushEffectItems, pushGhostItems } from './collect-fields.js';
 import { CullAnchors } from './cull-anchors.js';
 import type { SpriteDepthOrder } from './depth-order.js';
@@ -126,6 +126,8 @@ export interface SpriteSceneOptions {
   readonly firingPosts?: FiringPostLookup | undefined;
   /** The arrow each trade looses; absent draws every arrow as authored. */
   readonly shotShapes?: ShotShapeLookup | undefined;
+  /** The job a settler's look keys by at its stage and sex; absent, its trade. */
+  readonly personJobOf?: PersonJobOf | undefined;
 }
 
 /**
@@ -404,6 +406,7 @@ function collectScene(
     holyFire,
     firingPosts,
     shotShapes,
+    personJobOf,
   } = opts;
   const list = order?.list ?? new DrawList();
   list.begin();
@@ -421,6 +424,7 @@ function collectScene(
     playerColourOf,
     palisades: palisadeLayoutOf(snapshot, elevation),
     launch: { snapshot, posts: firingPosts, shapes: shotShapes, held: incremental?.launches },
+    personJobOf,
   };
   incremental?.launches.forgetLanded(snapshot);
 

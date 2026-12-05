@@ -289,7 +289,7 @@ describe('a growing settler with nothing to shed', () => {
   it('is visited on its idle beat, and on every tick while it holds a shelter to walk into', () => {
     const world = new World();
     const child = settler(world);
-    world.add(child, Age, { ticks: 0, asOf: null });
+    world.add(child, Age, { ticks: 0, asOf: null, stage: 'child' });
     const onBeat = idleReplanTick(world, child, 0);
     expect(swept(world, CONTENT, NO_SHELTERS, onBeat)).toEqual([child]);
     expect(swept(world, CONTENT, NO_SHELTERS, onBeat + 1)).toEqual([]);

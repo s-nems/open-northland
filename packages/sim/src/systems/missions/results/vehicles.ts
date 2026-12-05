@@ -5,7 +5,6 @@ import {
   Position,
   Rider,
   restampMissionId,
-  Settler,
   stampOwner,
   Vehicle,
 } from '../../../components/index.js';
@@ -17,6 +16,7 @@ import { vehicleAnchor, vehicleDoorNode, vehicleStandNode } from '../../footprin
 import { removeSettlerSilently } from '../../lifecycle/death.js';
 import { resizeUnitPoolForOwner } from '../../match/strength-rules.js';
 import { clearNavState } from '../../movement/nav-state.js';
+import { personJobOf } from '../../readviews/people/stage.js';
 import { spawnSettler } from '../../spawn/index.js';
 import { createVehicle } from '../../vehicles/create.js';
 import {
@@ -138,7 +138,7 @@ export function attachScriptedHumans(pass: MissionPass, humanId: number, vehicle
   const owner = ownerOf(world, vehicle);
   for (const e of missionHumans(world, humanId)) {
     if (ownerOf(world, e) !== owner) continue;
-    if (!passengerJobAllowed(type, world.tryGet(e, Settler)?.jobType ?? null)) continue;
+    if (!passengerJobAllowed(type, personJobOf(world, ctx.content, e))) continue;
     if (!world.get(vehicle, Vehicle).passengers.includes(null)) break; // full: nobody else fits
     attachToVehicle(world, ctx, { kind: 'attachToVehicle', entity: e, vehicle });
   }

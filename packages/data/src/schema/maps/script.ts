@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PERSON_STAGES } from '../../catalog/person-identities.js';
 import { MapModules } from '../../map-modules/schema.js';
 import type { MissionGoal, MissionResult } from '../../missions/opcodes.js';
 import { COUNTER_COMPARISONS } from '../../missions/params.js';
@@ -434,6 +435,9 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     job: z.number().int(),
     /** The weapon good a soldier holds beside his profession's job; a lowered task alone names it. */
     weaponGood: z.number().int().optional(),
+    /** A person's stage and a woman's sex beside the civilian's job; a lowered task alone names them. */
+    stage: z.enum(PERSON_STAGES).optional(),
+    female: z.literal(true).optional(),
     x: mapPoint,
     y: mapPoint,
     missionId: z.number().int(),

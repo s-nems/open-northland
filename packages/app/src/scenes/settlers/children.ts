@@ -30,7 +30,7 @@ function spawnYoung(
   hunger: Fixed,
 ): Entity {
   const e = spawnSettlerDirect(sim, jobType, x, y);
-  sim.world.add(e, Age, { ticks: ageTicks, asOf: null });
+  sim.world.mut(e, Age).ticks = ageTicks;
   systems.mutNeeds(sim.world, e, sim.tick).hunger = hunger;
   return e;
 }
@@ -49,7 +49,7 @@ function youngByStage(sim: Simulation): { children: Entity[]; babies: Entity[] }
   const children: Entity[] = [];
   const babies: Entity[] = [];
   for (const e of sim.world.query(Age, Settler)) {
-    if (systems.isChild(systems.playedJobOf(sim.world, sim.content, e))) children.push(e);
+    if (systems.stageOf(sim.world, e) === 'child') children.push(e);
     else babies.push(e);
   }
   return { children, babies };

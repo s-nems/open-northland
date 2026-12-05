@@ -45,7 +45,7 @@ export const grownUpTrainingScene: SceneDefinition = {
     placeBuiltSandboxBuilding(sim, BUILDING_BARRACKS, BARRACKS_AT.x, BARRACKS_AT.y);
     for (const at of BOYS_AT) {
       const boy = spawnSettlerDirect(sim, JOB_CHILD_MALE, at.x, at.y);
-      sim.world.add(boy, Age, { ticks: systems.ADULT_AGE_TICKS - GROWS_UP_IN_TICKS, asOf: null });
+      sim.world.mut(boy, Age).ticks = systems.ADULT_AGE_TICKS - GROWS_UP_IN_TICKS;
     }
     sim.enqueueSetup({
       kind: 'setAssistantCounter',

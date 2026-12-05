@@ -39,6 +39,7 @@ import {
 } from '../../../src/game/sandbox/ids/index.js';
 import { sandboxContent } from '../../../src/game/sandbox/index.js';
 import { resourceCommand } from '../../../src/game/sandbox/place/index.js';
+import { playedJobType } from '../../../src/game/snapshot/index.js';
 import { createSceneSim } from '../../../src/scenes/index.js';
 import { sandboxScene } from '../../../src/scenes/sandbox/index.js';
 import {
@@ -75,11 +76,11 @@ describe('admin spawn command mapping', () => {
   };
 
   it('offers a man, a woman and both children, the woman and the girl spawning female', () => {
-    expect(PERSON_PRESETS.map(({ id, jobType }) => [id, jobType])).toEqual([
-      ['man', JOB_CIVILIST],
-      ['woman', JOB_WOMAN],
-      ['boy', JOB_CHILD_MALE],
-      ['girl', JOB_CHILD_FEMALE],
+    expect(PERSON_PRESETS.map(({ id, jobType, stage }) => [id, jobType, stage])).toEqual([
+      ['man', JOB_CIVILIST, undefined],
+      ['woman', JOB_CIVILIST, undefined],
+      ['boy', JOB_CIVILIST, 'child'],
+      ['girl', JOB_CIVILIST, 'child'],
     ]);
     const sim = createSceneSim(sandboxScene);
     const before = new Set(sim.snapshot().entities.map((e) => e.id));
@@ -91,6 +92,12 @@ describe('admin spawn command mapping', () => {
       .entities.filter((e) => !before.has(e.id) && e.components.Settler !== undefined)
       .sort((a, b) => a.id - b.id);
     expect(spawned.map((e) => e.components.Female !== undefined)).toEqual([false, true, false, true]);
+    expect(spawned.map((e) => playedJobType(sim.content, e))).toEqual([
+      JOB_CIVILIST,
+      JOB_WOMAN,
+      JOB_CHILD_MALE,
+      JOB_CHILD_FEMALE,
+    ]);
   });
 
   it('a soldier wields its weapon and wears its armor, both also in its equipment slots', () => {

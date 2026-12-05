@@ -6,6 +6,7 @@ import {
   peopleIndex,
   peopleTable,
   SOLDIER_PROFESSION,
+  stagedPersonOf,
 } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
@@ -80,11 +81,11 @@ describe.runIf(hasRealIr())('job roles over the real IR', () => {
         systems.isSoldierJob(real, typeId),
       );
       expect(row.profession === HERO_PROFESSION, `hero: ${row.job}`).toBe(systems.isHeroJob(real, typeId));
-      expect(row.stage === 'child', `child: ${row.job}`).toBe(systems.isChild(typeId));
-      expect(row.stage !== undefined, `not grown: ${row.job}`).toBe(systems.isNonWorkingAge(typeId));
-      // The sim knows the one heroine as a woman by her job; a map names her as a hero, by name.
+      // The sim folds a civilian's stage and sex into a job by the IR's person lane.
+      const staged = stagedPersonOf(real, typeId);
+      expect(row.stage, `stage: ${row.job}`).toBe(staged?.stage);
       if (row.profession === CIVILIAN_PROFESSION) {
-        expect(row.sex === FEMALE_SEX, `sex: ${row.job}`).toBe(systems.isFemaleJobId(row.job));
+        expect(row.sex === FEMALE_SEX, `sex: ${row.job}`).toBe(staged?.female === true);
       }
     }
   });

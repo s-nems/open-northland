@@ -58,8 +58,7 @@ import { syncWorkFlagToJob } from '../work-flag.js';
  */
 export function applyTradeChange(world: World, ctx: SystemContext, e: Entity, jobType: number): void {
   // A script may fix a unit's trade (`MISSIONS.md`, behaviour bit 6). It holds against every player order
-  // and drill, but a soldier taking the soldier's trade again keeps it. Growing out of an age class still
-  // reclasses the settler.
+  // and drill, but a soldier taking the soldier's trade again keeps it.
   const soldierAgain = isSoldier(world, ctx.content, e) && isSoldierJob(ctx.content, jobType);
   if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.JOB_LOCKED) && !soldierAgain) return;
   // A man who takes the soldier's trade with a weapon in hand fights with it.

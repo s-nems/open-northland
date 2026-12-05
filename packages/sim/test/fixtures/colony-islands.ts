@@ -44,6 +44,7 @@ import { aiContent } from './ai-content.js';
 import { placing } from './buildings.js';
 import { withLooks } from './content/looks.js';
 import { ctxOf } from './context.js';
+import { personSpawnFields } from './settler.js';
 
 export const SMALL_SHIP = 3;
 export const BIG_SHIP = 4;
@@ -358,7 +359,7 @@ export function colonyWorld(
   const person = (jobType: number, i: number) =>
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      jobType,
+      ...personSpawnFields(sim.content, jobType),
       x: SPAWN_LEFT + SPAWN_STEP * (i % SPAWN_ROW),
       y: SPAWN_TOP + SPAWN_STEP * Math.floor(i / SPAWN_ROW),
       tribe: VIKING,

@@ -46,7 +46,7 @@ import { WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
-import { settlerAt } from '../../fixtures/settler.js';
+import { personSpawnFields, settlerAt } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -189,7 +189,14 @@ export function spawnMen(sim: Simulation, count: number, jobType = CIVILIST): vo
   for (let i = 0; i < count; i++) {
     const x = 4 + 2 * (i % 28);
     const y = 4 + 2 * Math.floor(i / 28);
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType, x, y, tribe: VIKING, owner: SEAT });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      ...personSpawnFields(sim.content, jobType),
+      x,
+      y,
+      tribe: VIKING,
+      owner: SEAT,
+    });
   }
 }
 

@@ -121,7 +121,7 @@ const RESOURCE_GFX_INDEX = 200;
 
 /** The fixture content plus the footprinted hut, the home, the woman job, and the footprinted wood
  *  resource - all fuzz-local so the golden fixtures stay untouched (a footprint on a shared type would
- *  re-gate the goldens' pinned placements; a female slug would re-sex their spawns). */
+ *  re-gate the goldens' pinned placements). */
 function fuzzContent() {
   const base = testContent();
   assertFreeIds('building', base.buildings, [FOOTPRINTED_TYPE, HOME_TYPE, HOME_TIER2_TYPE, SHELTER_TYPE]);
@@ -133,7 +133,7 @@ function fuzzContent() {
       ...base,
       jobs: [
         ...base.jobs,
-        { typeId: WOMAN_TYPE, id: 'woman' },
+        { typeId: WOMAN_TYPE, id: 'woman', plays: { profession: CIVILIST, female: true } },
         { typeId: CATAPULT_JOB, id: 'vehicle_catapult' },
       ],
       // The catapult's stone (`weapons.ini` type 21's shape), so a crewed catapult in the stream fires and
@@ -274,10 +274,12 @@ function assertFreeIds(
   }
 }
 
-/** A `woman`-slug job added on top of the fixture tables (see {@link fuzzContent}): a spawn with it
- *  stamps {@link import('../../src/components/index.js').Female}, so `marry` can find opposite-sex
- *  pairs and `makeChild`/the hoard rung run their accept paths - the fixture's own jobs are all male. */
+/** The job a woman is played as, added on top of the fixture tables (see {@link fuzzContent}): a pick of it
+ *  spawns the civilian with `female`, so `marry` can find opposite-sex pairs and `makeChild`/the hoard
+ *  rung run their accept paths; as a trade it is refused. */
 const WOMAN_TYPE = 8;
+/** The fixture's civilian, the profession a woman holds. */
+const CIVILIST = 6;
 /** Job types: idle / woodcutter / carpenter / hunter / scout / soldier (a catapult's crew) / carrier / woman /
  *  unknown. */
 const JOB_TYPES = [0, 1, 2, 15, 27, 31, 36, WOMAN_TYPE, INVALID_TYPE] as const;
@@ -628,9 +630,10 @@ function nextCommand(rng: Rng, content: ContentSet): Command {
       // Every third settler is a combatant (Health + armor + a specific weapon + a walk pace) so the
       // fuzz reaches the combat/movement stamps, not just the economy.
       const combatant = rng.int(3) === 0;
+      const job = pick(rng, JOB_TYPES);
       return {
         kind: 'spawnSettler',
-        jobType: pick(rng, JOB_TYPES),
+        ...(job === WOMAN_TYPE ? { jobType: CIVILIST, female: true } : { jobType: job }),
         x,
         y,
         tribe: VIKING,
@@ -1395,7 +1398,8 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
   for (let i = 0; i < 3; i++) {
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      jobType: WOMAN_TYPE,
+      jobType: CIVILIST,
+      female: true,
       x: 6 + 4 * i,
       y: 6,
       tribe: VIKING,

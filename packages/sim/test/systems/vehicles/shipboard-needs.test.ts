@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Building,
   ensureEquipment,
+  Female,
   Health,
   MealBreak,
   NoRegeneration,
@@ -206,9 +207,11 @@ describe('needs aboard a ship', () => {
     const store = storeWithFood(s);
     const ship = vehicle(s, SHIP_SMALL, SHIP_X);
     stockVehicleGoods(s.world, ship, s.content, FOOD_SIMPLE, HOLD_FOOD);
-    // The commander restocks the hold from the shore, so the rule is read off the rider beside it.
+    // The commander restocks the hold from the shore, so the rule is read off the rider beside it: a woman,
+    // who is no cargo hand to go ashore for the hold either.
     const [, rider] = passengers(s, ship, 2);
     if (rider === undefined) throw new Error('no rider');
+    s.world.add(rider, Female, { female: true });
     fighterAt(s, ENEMY_TILE.x, ENEMY_TILE.y, FRANK, WOODCUTTER, { owner: P1 });
     s.step(); // the crew's seat sees the enemy from the next vision pass
     setBars(s, rider, { hunger: ONE });

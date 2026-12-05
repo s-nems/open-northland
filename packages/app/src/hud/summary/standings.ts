@@ -1,5 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
-import { hudPeopleOf } from '@open-northland/render';
+import { hudPeopleOf, type PersonJobOf } from '@open-northland/render';
 import {
   countedBy,
   type EntitySnapshot,
@@ -49,10 +49,11 @@ export function seatStandings(
   snapshot: WorldSnapshot,
   seats: readonly number[],
   outcomeOf: (player: number) => MatchOutcome,
+  personJobOf?: PersonJobOf,
 ): SeatStanding[] {
   const buildingsByOwner = indexesOf(snapshot).get(FINISHED_BUILDINGS_BY_OWNER);
   return seats.map((player) => {
-    const people = summaryPopulation(hudPeopleOf(snapshot, player));
+    const people = summaryPopulation(hudPeopleOf(snapshot, player, personJobOf));
     const buildings = buildingsByOwner.get(player) ?? 0;
     return { player, people, buildings, status: statusOf(outcomeOf(player), people, buildings) };
   });

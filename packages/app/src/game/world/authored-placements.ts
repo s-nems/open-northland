@@ -4,6 +4,7 @@ import {
   type MapHumanName,
   type MapHumanPalette,
   NO_PEOPLE_TRIBE,
+  type PersonStage,
   type TerrainEntities,
 } from '@open-northland/data';
 import { ofNoPeople } from '@open-northland/map-format';
@@ -47,7 +48,10 @@ export type AuthoredPlacement =
     }
   | {
       kind: 'human';
+      /** The person's profession, with a civilian's stage and a woman's sex beside it. */
       jobType: number;
+      stage?: PersonStage;
+      female?: true;
       tribe: number;
       x: number;
       y: number;
@@ -270,6 +274,8 @@ export function resolveAuthoredPlacements(
     placements.push({
       kind: 'human',
       jobType,
+      ...(h.stage !== undefined ? { stage: h.stage } : {}),
+      ...(h.female === true ? { female: true } : {}),
       tribe,
       x: h.hx,
       y: h.hy,

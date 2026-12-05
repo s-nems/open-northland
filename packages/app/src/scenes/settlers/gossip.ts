@@ -78,12 +78,12 @@ function build(sim: Simulation): void {
   spawnActor(sim, JOB_CIVILIST, SLEEPY_SPOT.x, SLEEPY_SPOT.y, { fatigue: PRESSING });
 }
 
-/** The `Settler` values of every settler working `jobType`. */
+/** The need levels of every settler played as `jobType`: a woman as hers, not the civilian's. */
 function ofJob(sim: Simulation, jobType: number): { enjoyment: Fixed; hunger: Fixed; fatigue: Fixed }[] {
   const out: { enjoyment: Fixed; hunger: Fixed; fatigue: Fixed }[] = [];
   for (const e of sim.world.query(Settler)) {
-    const s = sim.world.get(e, Settler);
-    if (s.jobType === jobType) out.push(systems.needLevels(sim.world.get(e, SettlerNeeds), sim.tick));
+    if (systems.playedJobOf(sim.world, sim.content, e) === jobType)
+      out.push(systems.needLevels(sim.world.get(e, SettlerNeeds), sim.tick));
   }
   return out;
 }

@@ -104,7 +104,7 @@ export const familyScene: SceneDefinition = {
         for (const e of sim.world.query(Age, Settler)) {
           // She is born around tick 875, so by tick 2500 she is deterministically past
           // CHILD_AGE_TICKS (1441) and short of ADULT_AGE_TICKS (2881).
-          if (!systems.isChild(systems.playedJobOf(sim.world, sim.content, e))) return false;
+          if (systems.stageOf(sim.world, e) !== 'child') return false;
           if (!sim.world.has(e, Female)) return false;
           return sim.world.tryGet(e, Residence)?.home === HOME_ENTITY;
         }

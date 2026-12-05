@@ -3,10 +3,13 @@ import {
   type BuildingIdentity,
   type BuildingLookRows,
   buildingLooks,
+  CIVILIAN_PROFESSION,
   contentJoins,
+  FEMALE_SEX,
   type Figure,
   type PeopleRows,
   type PersonIdentity,
+  type PersonStage,
   type PlayedPair,
   peopleIndex,
   peopleTable,
@@ -59,10 +62,12 @@ export function loweringRowsOf(ir: LoweringRows): LoweringRows {
   return rows;
 }
 
-/** The tribe and job, by their slugs, a figure is placed as: a soldier's job is his profession's, and
- *  the weapon good that arms him is named apart. */
+/** The tribe and job, by their slugs, a figure is placed as: a person's job is his profession's, and the
+ *  weapon good that arms a soldier, a civilian's stage of life and a woman's sex are named apart. */
 export interface LoweredFigure extends PlayedPair {
   readonly weapon?: string;
+  readonly stage?: PersonStage;
+  readonly female?: true;
 }
 
 /** The type id each kind of name lowers to; each throws for a name the content has no record for. */
@@ -75,8 +80,8 @@ export interface LoweringNames {
    *  offer as a ban names him: throws for a figure that names no people on a seat without one, as for
    *  an id that names nothing. */
   figure(figure: Figure, seatTribe: string | undefined, where: string): LoweredFigure;
-  /** The slug of the job of `identity`'s profession, of whatever people; a soldier's weapon is no part
-   *  of it. */
+  /** The slug of the job of `identity`, of whatever people: its profession's at its stage and sex, a
+   *  soldier's weapon no part of it. */
   identity(identity: PersonIdentity, where: string): string;
   /** The type id of the job of slug `name`. */
   job(name: string, where: string): number;
@@ -94,6 +99,12 @@ function unarmed(identity: PersonIdentity): PersonIdentity {
   return rest;
 }
 
+/** `identity` as its profession alone: without a soldier's weapon, a stage or a sex. */
+export function professionOf(identity: PersonIdentity): PersonIdentity {
+  const { stage: _stage, sex: _sex, ...rest } = unarmed(identity);
+  return rest;
+}
+
 /** The names of `rows`, joined as the importer joined them when it wrote the slugs. */
 export function loweringNames(rows: LoweringRows): LoweringNames {
   const joins = contentJoins(rows);
@@ -103,12 +114,23 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
   for (const { typeId, id } of rows.jobExperience ?? []) {
     if (typeId !== undefined && id !== undefined && !tracks.has(id)) tracks.set(id, typeId);
   }
-  /** `pair` with a soldier's weapon named apart from his profession's job. */
-  const armedApart = (pair: PlayedPair, figure: Figure): LoweredFigure => {
-    if ('species' in figure || figure.profession !== SOLDIER_PROFESSION || figure.weapon === undefined)
-      return pair;
-    const job = people.jobOf(unarmed(figure), pair.tribe);
-    return job === undefined ? pair : { tribe: pair.tribe, job, weapon: figure.weapon };
+  /** `pair` as the job of the figure's profession, with a soldier's weapon, a civilian's stage and a
+   *  woman's sex named apart. */
+  const apart = (pair: PlayedPair, figure: Figure): LoweredFigure => {
+    if ('species' in figure) return pair;
+    const armed = figure.profession === SOLDIER_PROFESSION && figure.weapon !== undefined;
+    const civilian = figure.profession === CIVILIAN_PROFESSION;
+    const { stage, sex } = figure;
+    if (!armed && !(civilian && (stage !== undefined || sex !== undefined))) return pair;
+    const job = people.jobOf(professionOf(figure), pair.tribe);
+    if (job === undefined) return pair;
+    return {
+      tribe: pair.tribe,
+      job,
+      ...(armed && figure.weapon !== undefined ? { weapon: figure.weapon } : {}),
+      ...(civilian && stage !== undefined ? { stage } : {}),
+      ...(civilian && sex === FEMALE_SEX ? { female: true } : {}),
+    };
   };
   const known =
     (join: (name: string) => number | undefined) =>
@@ -122,12 +144,12 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
     tribe: known((name) => joins.tribe(name) ?? joins.species(name)),
     figure(figure, seatTribe, where) {
       const played = people.played(figure, seatTribe);
-      if (!('miss' in played)) return armedApart(played, figure);
+      if (!('miss' in played)) return apart(played, figure);
       // The loader's check refuses him on any map but a converted original, whose settler the world
       // build placed by his tribe and job alone.
       if (played.miss === 'unoffered' && !('species' in figure)) {
         const job = people.jobOf(figure, played.tribe);
-        if (job !== undefined) return armedApart({ tribe: played.tribe, job }, figure);
+        if (job !== undefined) return apart({ tribe: played.tribe, job }, figure);
       }
       throw new ScriptNotLowered(
         played.miss === 'noTribe' ? 'danglingReference' : 'unknownName',

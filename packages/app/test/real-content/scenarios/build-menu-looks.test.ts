@@ -1,5 +1,6 @@
 import { cellAnchorNode, components, playerCommand, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { JOB_CIVILIST } from '../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { houseLooksFromContent } from '../../../src/view/game-tool-panel.js';
 import { hasRealIr, loadContentUnderTest, uniformMap } from '../helpers.js';
@@ -21,8 +22,6 @@ describe.runIf(hasRealIr())('the build menu over real content', () => {
     const nations = content.tribes.flatMap((tribe) =>
       tribe.buildingSet === undefined ? [] : [tribe.typeId],
     );
-    const job = content.jobs[0]?.typeId;
-    if (job === undefined) throw new Error('real content lost its jobs');
     const mismatches: string[] = [];
     let offered = 0;
     for (const nation of nations) {
@@ -35,7 +34,7 @@ describe.runIf(hasRealIr())('the build menu over real content', () => {
           // A settler of the seat beside the anchor puts it within the seat's site reach.
           sim.enqueueSetup({
             kind: 'spawnSettler',
-            jobType: job,
+            jobType: JOB_CIVILIST,
             x: ANCHOR.hx - SETTLER_OFFSET_NODES,
             y: ANCHOR.hy,
             tribe: nation,

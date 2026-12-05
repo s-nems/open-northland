@@ -33,7 +33,7 @@ import {
 } from '../../lifecycle/needs/index.js';
 import { noteOrderedMealUnserved } from '../../orders/meal-break.js';
 import { atomicDuration } from '../../readviews/animations.js';
-import { isEdibleFoodIn, jobNeedsReligion } from '../../readviews/index.js';
+import { isEdibleFoodIn, jobNeedsReligion, personJobOfSettler } from '../../readviews/index.js';
 import { type NavigationLimit, rankFromSpot } from '../../signposts/index.js';
 import type { SupplyTally } from '../../stores/index.js';
 import { MEAL_UNITS } from '../atomics/effects/goods/index.js';
@@ -82,8 +82,8 @@ export function anyNeedPressing(world: World, ctx: SystemContext, e: Entity): bo
     needLevel(needs, 'hunger', ctx.tick) >= NEED_DRIVE_THRESHOLD ||
     needLevel(needs, 'fatigue', ctx.tick) >= NEED_DRIVE_THRESHOLD ||
     (needs.piety >= NEED_DRIVE_THRESHOLD &&
-      jobCanPray(ctx.content.jobs, settler.jobType) &&
-      jobNeedsReligion(ctx.content, settler.jobType))
+      jobCanPray(ctx.content.jobs, personJobOfSettler(world, ctx.content, e, settler)) &&
+      jobNeedsReligion(ctx.content, personJobOfSettler(world, ctx.content, e, settler)))
   );
 }
 

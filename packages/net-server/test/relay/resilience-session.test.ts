@@ -72,7 +72,7 @@ async function buildWorldWithNewborn(session: GameSession): Promise<Simulation> 
     piety: fx.fromInt(0),
     enjoyment: fx.fromInt(0),
   });
-  sim.world.add(newborn, components.Age, { ticks: 0, asOf: null });
+  sim.world.add(newborn, components.Age, { ticks: 0, asOf: null, stage: 'baby' });
   return sim;
 }
 

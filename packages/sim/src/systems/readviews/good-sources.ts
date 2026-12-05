@@ -6,6 +6,7 @@ import { JournaledCaptures } from '../../ecs/journaled-captures.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { ContentContext } from '../context.js';
 import { jobGatherGoods } from '../economy/gather-goods.js';
+import { personJobOfSettler } from './people/stage.js';
 
 /** The goods one entity may bring into its side's economy, and the side it brings them to. */
 interface SourceCapture {
@@ -106,7 +107,8 @@ function sourceCaptureOf(world: World, ctx: ContentContext, e: Entity): SourceCa
   const settler = world.tryGet(e, Settler);
   let goods: readonly number[] | undefined;
   if (settler !== undefined) {
-    goods = settler.jobType === null ? undefined : jobSourceGoods(ctx, settler.jobType);
+    const job = personJobOfSettler(world, ctx.content, e, settler);
+    goods = job === null ? undefined : jobSourceGoods(ctx, job);
   } else {
     const building = world.tryGet(e, Building);
     if (building !== undefined) goods = refilledGoods(ctx.content, building.buildingType);

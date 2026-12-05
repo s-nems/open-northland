@@ -582,7 +582,7 @@ describe('the ownership results', () => {
     spawn(sim, { player: 2, at: { hx: POINT.hx + 6, hy: POINT.hy + 2 }, missionId: 79 });
     sim.step();
     const [mother, father] = [stamped(sim, 78), stamped(sim, 79)];
-    sim.world.add(moved, Age, { ticks: 0, asOf: null });
+    sim.world.add(moved, Age, { ticks: 0, asOf: null, stage: 'child' });
     sim.world.add(mother, Marriage, { spouse: father, child: moved });
     sim.world.add(father, Marriage, { spouse: mother, child: moved });
     sim.world.add(moved, TradeRoute, {

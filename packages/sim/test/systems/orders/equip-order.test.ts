@@ -33,7 +33,7 @@ import type { Fixed } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, nodeOfPosition, positionOfNode, Simulation } from '../../../src/index.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
-import { WOMAN_JOB } from '../../../src/systems/lifecycle/ageclass.js';
+import { CIVILIST_JOB } from '../../../src/systems/lifecycle/ageclass.js';
 import { equipGood, unequipGood } from '../../../src/systems/orders/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { EQUIP_FETCH_SEARCHES_PER_PASS } from '../../../src/systems/settlers/planner/pass.js';
@@ -831,7 +831,7 @@ describe('order validation (recoverable no-ops)', () => {
     expect(sim.world.has(settler, EquipOrder)).toBe(false);
 
     const child = ownedSettler(sim, 3, 2);
-    sim.world.add(child, Age, { ticks: 0, asOf: null });
+    sim.world.add(child, Age, { ticks: 0, asOf: null, stage: 'child' });
     equipGood(sim.world, ctx, { kind: 'equipGood', entity: child, group: 'boots', slot: 0, goodType: SHOES });
     expect(sim.world.has(child, EquipOrder)).toBe(false);
   });
@@ -1039,7 +1039,7 @@ describe('enlisting - a fighter trade keeps no tool', () => {
   it('refuses every equip order on a woman and offers her no pick list', () => {
     const sim = freshSim();
     const woman = ownedSettler(sim, 2, 2);
-    setSettlerJob(sim.world, woman, WOMAN_JOB);
+    setSettlerJob(sim.world, woman, CIVILIST_JOB);
     sim.world.add(woman, Female, { female: true });
     pileAt(sim, 12, 2, SHOES, 1);
     pileAt(sim, 12, 4, MEAD, 1);
@@ -1270,10 +1270,10 @@ describe('equipPicksForSelection - the selection menu read view', () => {
     const hero = ownedSettler(sim, 3, 2);
     setSettlerJob(sim.world, hero, HERO_JOB);
     const woman = ownedSettler(sim, 4, 2);
-    setSettlerJob(sim.world, woman, WOMAN_JOB);
+    setSettlerJob(sim.world, woman, CIVILIST_JOB);
     sim.world.add(woman, Female, { female: true });
     const child = ownedSettler(sim, 5, 2);
-    sim.world.add(child, Age, { ticks: 0, asOf: null });
+    sim.world.add(child, Age, { ticks: 0, asOf: null, stage: 'child' });
     pileAt(sim, 8, 2, SHOES, 1);
     pileAt(sim, 8, 4, MEAD, 1);
     pileAt(sim, 10, 4, HEAL_POTION, 1);

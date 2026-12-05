@@ -1,4 +1,5 @@
 import {
+  Age,
   Building,
   Owner,
   Position,
@@ -10,8 +11,10 @@ import {
 import type { ChangeFeed, Component, Entity, World } from '../../ecs/world.js';
 import { type NodeMoveFeed, watchNodeMoves } from '../spatial/node-moves.js';
 
-// Everything an eye's footprint reads besides its node: which kinds it is, its owner, and its radius.
+// Everything an eye's footprint reads besides its node: which kinds it is, its owner, and its radius (a
+// settler's by its job, or a young one's by its Age).
 const EYE_MEMBERSHIP: readonly Component<unknown>[] = [
+  Age,
   Settler,
   Building,
   Vehicle,

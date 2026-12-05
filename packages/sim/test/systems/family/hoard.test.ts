@@ -16,6 +16,7 @@ import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { stepToIdleReplan } from '../../fixtures/idle-replan.js';
+import { personSpawnFields } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -27,6 +28,7 @@ const VIKING = 1;
 const PLAYER = 0;
 const FOOD = 16; // `food_simple`: the `food_` prefix is what makes it edible
 const WOMAN = 5;
+const CIVILIAN = 6;
 const HOME = 2;
 const HALL = 7;
 const LARDER_SLOT = 5;
@@ -49,7 +51,8 @@ function hoardContent(): ContentSet {
       ],
       jobs: [
         { typeId: 0, id: 'idle' },
-        { typeId: WOMAN, id: 'woman' },
+        { typeId: WOMAN, id: 'woman', plays: { profession: CIVILIAN, female: true } },
+        { typeId: CIVILIAN, id: 'civilian', plays: { profession: CIVILIAN } },
       ],
       landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
       buildings: [
@@ -81,7 +84,7 @@ function hoardSim(): { sim: Simulation; woman: Entity; home: Entity; buried: Ent
   sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HALL, VIKING), x: HALL_X, y: ROW });
   sim.enqueueSetup({
     kind: 'spawnSettler',
-    jobType: WOMAN,
+    ...personSpawnFields(sim.content, WOMAN),
     x: WOMAN_X,
     y: ROW,
     tribe: VIKING,

@@ -1,6 +1,7 @@
-import { type ContentSet, KEEP_GROUP_NUMBER } from '@open-northland/data';
+import { type ContentSet, isHeroineJob, KEEP_GROUP_NUMBER } from '@open-northland/data';
 import {
   Building,
+  Female,
   JobAssignment,
   ownerOf,
   Person,
@@ -13,29 +14,33 @@ import { ONE } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { ownedSettlers } from '../../ai-shared/seat-roster.js';
 import { isMinor } from '../../family/households.js';
-import { classWeaponGood, isSoldier } from '../../readviews/index.js';
+import { classWeaponGood, isSoldier, stageOf } from '../../readviews/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
 import { someMissionMember } from '../targets.js';
 import { countReaches } from './count.js';
 
+/** Who a counting line names: a trade, and the weapon good a soldier holds, the stage of life a civilian
+ *  stands at and a woman's sex beside it. */
+type NamedPerson = Pick<
+  Extract<MissionGoalOp, { opcode: 'BuildHumans' }>,
+  'job' | 'weapon' | 'stage' | 'female'
+>;
+
 /**
- * Whether `e` is the person a line names by trade `job` and, for a soldier, `weapon`: a man of the trade,
- * played as the class of the weapon good where one is named. A soldier's trade alone names the unarmed
- * soldier, as in the original, whose unarmed soldier is a job of its own (reading).
+ * Whether `e` is the person a line names, exact on every axis: of the trade's job, at the named stage and
+ * of the named sex (a heroine's is her hero's), and for a soldier played as the class of the weapon good
+ * where one is named. A line's trade alone names a grown man unarmed, as in the original, whose woman,
+ * children and unarmed soldier are jobs of their own (reading).
  */
-function isNamedPerson(
-  world: World,
-  content: ContentSet,
-  e: Entity,
-  job: number,
-  weapon: number | undefined,
-): boolean {
-  if (world.get(e, Settler).jobType !== job) return false;
-  return classWeaponGood(world, content, e) === weapon;
+function isNamedPerson(world: World, content: ContentSet, e: Entity, named: NamedPerson): boolean {
+  if (world.get(e, Settler).jobType !== named.job || stageOf(world, e) !== named.stage) return false;
+  const female = named.female === true || isHeroineJob(content, named.job);
+  if (world.has(e, Female) !== female) return false;
+  return classWeaponGood(world, content, e) === named.weapon;
 }
 
-/** Holds once the player fields `amount` humans of the trade and weapon, and stamps the goal's object id
+/** Holds once the player fields `amount` humans the line names, and stamps the goal's object id
  *  on every one it counted, so a later line can address exactly the group that satisfied it; the keep
  *  number stamps nothing. */
 export function buildHumansHolds(
@@ -43,9 +48,7 @@ export function buildHumansHolds(
   op: Extract<MissionGoalOp, { opcode: 'BuildHumans' }>,
 ): boolean {
   const { world, ctx } = pass;
-  const matches = playerHumans(world, op.player, (e) =>
-    isNamedPerson(world, ctx.content, e, op.job, op.weapon),
-  );
+  const matches = playerHumans(world, op.player, (e) => isNamedPerson(world, ctx.content, e, op));
   if (op.humanId !== KEEP_GROUP_NUMBER) tagMatches(world, matches, op.humanId);
   return countReaches(matches.length, op.amount);
 }
@@ -106,7 +109,7 @@ export function humansWithHomeHolds(world: World, player: number, amount: number
   return countReaches(housed, amount);
 }
 
-/** Humans of the player of the trade and weapon that hold a post in a workplace. */
+/** Humans of the player the line names that hold a post in a workplace. */
 export function attachedToWorkHouseHolds(
   pass: MissionPass,
   op: Extract<MissionGoalOp, { opcode: 'HumanAttachedToWorkHouse' }>,
@@ -115,21 +118,19 @@ export function attachedToWorkHouseHolds(
   const posted = countPlayerHumans(
     world,
     op.player,
-    (e) => isNamedPerson(world, ctx.content, e, op.job, op.weapon) && world.has(e, JobAssignment),
+    (e) => isNamedPerson(world, ctx.content, e, op) && world.has(e, JobAssignment),
   );
   return countReaches(posted, op.amount);
 }
 
-/** Whether any human stamped with the id is of the trade and weapon; with id 0, any human of any
+/** Whether any human stamped with the id is the one the line names; with id 0, any human of any
  *  player never given an id, which on most maps holds once anyone has the job. */
 export function humanJobHolds(
   pass: MissionPass,
   op: Extract<MissionGoalOp, { opcode: 'CheckHumanJob' }>,
 ): boolean {
   const { world, ctx } = pass;
-  return someMissionMember(world, 'human', op.humanId, (e) =>
-    isNamedPerson(world, ctx.content, e, op.job, op.weapon),
-  );
+  return someMissionMember(world, 'human', op.humanId, (e) => isNamedPerson(world, ctx.content, e, op));
 }
 
 /** A count needs no array: these goals run over the player's people every pass, off his roster. */

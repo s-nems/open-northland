@@ -1,6 +1,7 @@
 import { ArmorType, JobType, TribeType, WeaponType } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  Age,
   Armor,
   Equipment,
   Obstructed,
@@ -22,8 +23,6 @@ describe('human walk modifiers', () => {
   const content = {
     ...testContent(),
     jobs: [
-      JobType.parse({ typeId: 101, id: 'baby_male' }),
-      JobType.parse({ typeId: 102, id: 'child_female' }),
       JobType.parse({ typeId: 103, id: 'soldier_spear_wooden' }),
       JobType.parse({ typeId: 104, id: 'hero_bjarni' }),
     ],
@@ -39,16 +38,16 @@ describe('human walk modifiers', () => {
     armor: [ArmorType.parse({ typeId: 1, id: 'chain', goodType: 503, weight: 3 })],
   };
 
-  it('reads age classes by content identity without fixed numeric ids', () => {
+  it("reads the walk's age class off the settler's stage", () => {
     const sim = new Simulation({ seed: 1, content });
-    const modifiers = (tribe: number, jobType: number) => {
-      const e = settlerAt(sim, { tribe, jobType });
+    const modifiers = (stage?: 'baby' | 'child') => {
+      const e = settlerAt(sim, { tribe: 201, jobType: 103 });
+      if (stage !== undefined) sim.world.add(e, Age, { ticks: 0, asOf: null, stage });
       return walkStepModifiersOf(sim.world, e, content, sim.tick);
     };
-    expect(modifiers(201, 101)).toMatchObject({ age: 'baby' });
-    expect(modifiers(202, 102)).toMatchObject({ age: 'child' });
-    expect(modifiers(201, 103)).toMatchObject({ age: 'adult', equipmentWeight: 1 });
-    expect(modifiers(201, 104)).toMatchObject({ age: 'adult' });
+    expect(modifiers('baby')).toMatchObject({ age: 'baby' });
+    expect(modifiers('child')).toMatchObject({ age: 'child' });
+    expect(modifiers()).toMatchObject({ age: 'adult', equipmentWeight: 1 });
   });
 
   it('resolves combined worn weight, tribe-scoped weapons, class fallbacks and hero exemption', () => {

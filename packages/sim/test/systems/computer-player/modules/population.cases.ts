@@ -6,6 +6,7 @@ import {
   BuildMode,
   ChildOrder,
   type ComputerDifficulty,
+  Female,
   JobAssignment,
   Marriage,
   Owner,
@@ -24,6 +25,7 @@ import { builderCap } from '../../../../src/systems/computer-player/workforce/st
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
+import { personSpawnFields } from '../../../fixtures/settler.js';
 import {
   aiSim,
   BUILDER,
@@ -82,7 +84,7 @@ describe('population module (homeExpansion)', () => {
     for (let i = 0; i < 2; i++) {
       sim.enqueueSetup({
         kind: 'spawnSettler',
-        jobType: WOMAN,
+        ...personSpawnFields(sim.content, WOMAN),
         x: 6 + 2 * i,
         y: 8,
         tribe: VIKING,
@@ -95,9 +97,7 @@ describe('population module (homeExpansion)', () => {
   }
 
   function womenOf(sim: Simulation): Entity[] {
-    return [...sim.world.query(Settler)]
-      .filter((e) => sim.world.get(e, Settler).jobType === WOMAN)
-      .sort((a, b) => a - b);
+    return [...sim.world.query(Settler)].filter((e) => sim.world.has(e, Female)).sort((a, b) => a - b);
   }
 
   it('lets its homes burn holy oil once, when the content has it', () => {
@@ -264,7 +264,7 @@ describe('population module (homeExpansion)', () => {
     for (const c of counters(medium)) medium.enqueueSetup(c);
     medium.enqueueSetup({
       kind: 'spawnSettler',
-      jobType: BABY_MALE,
+      ...personSpawnFields(medium.content, BABY_MALE),
       x: 6,
       y: 10,
       tribe: VIKING,

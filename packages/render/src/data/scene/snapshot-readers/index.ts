@@ -27,6 +27,7 @@ export {
 export { readStockpile } from './stockpile-readers.js';
 export {
   type CraftPerformance,
+  type PersonJobOf,
   readActingAtomic,
   readAtomicClipTicks,
   readAtomicDuration,
@@ -47,6 +48,7 @@ export {
   readFrozenPose,
   readJobType,
   readOwnerPlayer,
+  readPersonJob,
   readScriptedLook,
   readSettlerTribe,
   readShelfPerformance,

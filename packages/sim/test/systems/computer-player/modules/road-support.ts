@@ -9,6 +9,7 @@ import { layRoad } from '../../../../src/systems/roads/index.js';
 import { ownedRoadSites, roadSitesByNode } from '../../../../src/systems/roads/site-index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
+import { personSpawnFields } from '../../../fixtures/settler.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { BUILDER, ctxOf, HOME_TYPE, HQ_TYPE, HQ_X, HQ_Y, SEAT, spawnMen, VIKING } from '../support.js';
 
@@ -31,7 +32,14 @@ export function spawnBabies(sim: Simulation, count: number): void {
   for (let i = 0; i < count; i++) {
     const x = 2 * (i % BABIES_PER_ROW);
     const y = 2 * Math.floor(i / BABIES_PER_ROW);
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: BABY, x, y, tribe: VIKING, owner: SEAT });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      ...personSpawnFields(sim.content, BABY),
+      x,
+      y,
+      tribe: VIKING,
+      owner: SEAT,
+    });
   }
 }
 

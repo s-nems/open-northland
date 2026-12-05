@@ -164,7 +164,7 @@ export { jobCanHarvestGood, jobUsesWorkFlag } from './economy/work-flag.js';
 export { HEALING_DRAUGHT_BELOW_PCT } from './equipment/draughts.js';
 export { BARE_HANDS_WORK_FACTOR_PCT, scaledTakenDamage } from './equipment/effects.js';
 export { CARRYING_WEAR_FACTOR } from './equipment/wear.js';
-export { isFemaleJobId, isOnMission } from './family/eligibility.js';
+export { isOnMission } from './family/eligibility.js';
 export { houseFootprintOf } from './footprint/geometry.js';
 export { footprintCellsOf } from './footprint/resource-footprint-cells.js';
 export {
@@ -173,14 +173,7 @@ export {
   stampResourceFootprintOrFallback,
 } from './footprint/resources.js';
 export { LANDSCAPE_GROWTH_PERIOD_TICKS } from './landscape/growth-clock.js';
-export {
-  ADULT_AGE_TICKS,
-  ageTicksAt,
-  CHILD_AGE_TICKS,
-  isChild,
-  isNonWorkingAge,
-  TICKS_PER_AGE_YEAR,
-} from './lifecycle/ageclass.js';
+export { ADULT_AGE_TICKS, ageTicksAt, CHILD_AGE_TICKS, TICKS_PER_AGE_YEAR } from './lifecycle/ageclass.js';
 // The need levels the HUD marks its bars and bubbles against, so presentation cannot drift from the
 // level the drives fire at, the near-death line its warning reads, and the derivation of a stored bar.
 export {
@@ -372,6 +365,8 @@ export {
 export { firstLandscapeGfxOf, MEAT_LANDSCAPE_SLUG } from './readviews/landscape.js';
 // The identity a settler's content lookups key by, for a reader that holds a snapshot or names a job.
 export { playedIdentity, playedJobOf, settlerIdentity } from './readviews/people/identity.js';
+// The job a settler's trade is at its stage and sex, and the stage, for a scene that asks a live world.
+export { personJobOf, stageOf } from './readviews/people/stage.js';
 export { productionAtomic } from './readviews/production-atomic.js';
 export { MILITARY_MODE } from './readviews/stances.js';
 // Exported so the app's livestock-heart projection keys on the same content read as the capture drive,

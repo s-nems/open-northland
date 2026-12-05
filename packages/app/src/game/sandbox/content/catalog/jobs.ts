@@ -1,3 +1,4 @@
+import type { JobPlays, PersonStage } from '@open-northland/data';
 import {
   ATTACK_ATOMIC,
   BUILD_GUIDE_ATOMIC,
@@ -68,13 +69,22 @@ export interface SandboxJob {
   readonly changesProduction?: boolean;
   /** `jobtypes.ini` `mustHaveWorkHouseFlag`, 1 on the farmer among the sandbox's harvesting trades. */
   readonly needsWorkHouse?: boolean;
-  /** Who the job draws: a soldier class is played by the soldier whose weapon arms it, as the IR's
-   *  person lane says. */
-  readonly plays?: { readonly profession: number; readonly armed: true };
+  /** Who the job draws, as the IR's person lane says: a soldier class is played by the soldier whose
+   *  weapon arms it, a woman's and a child's job by the civilian of that stage and sex. */
+  readonly plays?: JobPlays;
 }
 
 /** Extracted `jobtypes.ini` 15 `allowatomic 33/81`; the rebase-exempt hunter slot shares it by identity. */
 const HUNTER_JOB_ATOMICS = [HARVEST_CADAVER_ATOMIC, ATTACK_ATOMIC];
+
+/** The person lane of the civilian's job at `stage` and of the sex `female` says. */
+function civilianAt(stage: PersonStage | undefined, female: boolean): JobPlays {
+  return {
+    profession: JOB_CIVILIST,
+    ...(stage === undefined ? {} : { stage }),
+    ...(female ? { female: true } : {}),
+  };
+}
 
 /** `jobtypes.ini` / `logicdefines.inc` baby_animal pseudo-job; the adult lane is `ADULT_ANIMAL_JOB`. */
 const BABY_ANIMAL_JOB = 48;
@@ -83,13 +93,18 @@ export function buildSandboxJobs(extras: SandboxContentExtras): Map<number, Sand
   const jobs = new Map<number, SandboxJob>();
   for (const job of [
     { typeId: JOB_IDLE, id: 'idle', name: professionLabel('idle') },
-    // Sex is stamped from these slugs at spawn, and a girl matures into `woman`.
-    { typeId: JOB_BABY_FEMALE, id: 'baby_female' },
-    { typeId: JOB_BABY_MALE, id: 'baby_male' },
-    { typeId: JOB_CHILD_FEMALE, id: 'child_female' },
-    { typeId: JOB_CHILD_MALE, id: 'child_male' },
-    { typeId: JOB_WOMAN, id: 'woman' },
-    { typeId: JOB_CIVILIST, id: 'civilian', allowedAtomics: [PRAY_ATOMIC] },
+    // The civilian at each stage and sex, as the IR's person lane plays them.
+    { typeId: JOB_BABY_FEMALE, id: 'baby_female', plays: civilianAt('baby', true) },
+    { typeId: JOB_BABY_MALE, id: 'baby_male', plays: civilianAt('baby', false) },
+    { typeId: JOB_CHILD_FEMALE, id: 'child_female', plays: civilianAt('child', true) },
+    { typeId: JOB_CHILD_MALE, id: 'child_male', plays: civilianAt('child', false) },
+    { typeId: JOB_WOMAN, id: 'woman', plays: civilianAt(undefined, true) },
+    {
+      typeId: JOB_CIVILIST,
+      id: 'civilian',
+      allowedAtomics: [PRAY_ATOMIC],
+      plays: civilianAt(undefined, false),
+    },
     // One trade on every harvest atomic, because the original's single collector fells, mines and picks.
     {
       typeId: JOB_COLLECTOR,

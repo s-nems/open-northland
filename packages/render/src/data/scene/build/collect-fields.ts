@@ -11,6 +11,7 @@ import { SIGNPOST_BOARD_FRAMES, signpostBoardSteps, signpostBoards } from '../si
 import {
   assignStaticFields,
   copyStaticFields,
+  type PersonJobOf,
   readAtomicClipTicks,
   readAtomicDuration,
   readAtomicElapsed,
@@ -25,8 +26,8 @@ import {
   readFacing,
   readFrost,
   readFrozenPose,
-  readJobType,
   readOwnerPlayer,
+  readPersonJob,
   readProducing,
   readProjectileAim,
   readProjectileMunition,
@@ -49,6 +50,7 @@ export function assignSettlerFields(
   actingAtomic: number | null,
   targetFacing: number | undefined,
   tick: number,
+  personJobOf: PersonJobOf | undefined,
 ): void {
   if (actingAtomic !== null) {
     item.atomicId = actingAtomic;
@@ -85,7 +87,7 @@ export function assignSettlerFields(
     item.carrying = true;
     if (carrying.goodType !== undefined) item.carryGood = carrying.goodType;
   }
-  const jobType = readJobType(components);
+  const jobType = readPersonJob(components, personJobOf);
   if (jobType !== undefined) item.jobType = jobType;
   const tribe = readSettlerTribe(components);
   if (tribe !== undefined) item.tribe = tribe;
@@ -95,8 +97,6 @@ export function assignSettlerFields(
   if (armorGood !== undefined) item.armorGood = armorGood;
   const player = readOwnerPlayer(components);
   if (player !== undefined) item.player = player;
-  // Only a born-young settler carries `Age`, which is what separates the age-class `jobType` ids 1..4
-  // from colliding synthetic adult ids.
   if ('Age' in components) item.young = true;
   if (readBehaviourGlow(components)) item.glow = true;
   if (readBehaviourGhost(components)) item.translucent = true;

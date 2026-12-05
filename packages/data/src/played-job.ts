@@ -18,7 +18,11 @@ export interface PersonView {
 /** The content rows {@link playedJob} reads, as structural picks so a parsed set and a raw IR qualify. */
 export interface PlayedJobRows {
   readonly jobs: readonly { readonly typeId: number; readonly plays?: JobPlays | undefined }[];
-  readonly heroes: readonly { readonly typeId: number; readonly playedJob: number }[];
+  readonly heroes: readonly {
+    readonly typeId: number;
+    readonly playedJob: number;
+    readonly female?: true | undefined;
+  }[];
   readonly species: readonly { readonly typeId: number; readonly playedJob: number }[];
   readonly weapons: readonly {
     readonly tribeType?: number | undefined;
@@ -34,11 +38,24 @@ export interface ArmedClass {
   readonly weaponGood: number;
 }
 
+/** A profession at a stage of life before grown, or a woman's: what a staged job folds in. */
+export interface StagedPerson {
+  readonly profession: number;
+  readonly stage?: PersonStage;
+  readonly female?: true;
+}
+
 interface PlayedJobIndex {
   readonly heroJob: ReadonlyMap<number, number>;
   readonly speciesJob: ReadonlyMap<number, number>;
   /** The job a profession's stage and sex fold into, by {@link foldKey}. */
   readonly folded: ReadonlyMap<number, number>;
+  /** The professions a stage or a sex folds into another job of. */
+  readonly foldingProfessions: ReadonlySet<number>;
+  /** Each job a profession's stage or sex folds into, with what it folds. */
+  readonly staged: ReadonlyMap<number, StagedPerson>;
+  /** The jobs a heroine is played as. */
+  readonly heroineJobs: ReadonlySet<number>;
   /** The armed class each worn weapon row plays, by tribe then row; the last row in file order wins, as
    *  the combat weapon does. */
   readonly classByWeapon: ReadonlyMap<number, ReadonlyMap<number, number>>;
@@ -101,12 +118,24 @@ function indexOf(rows: PlayedJobRows): PlayedJobIndex {
 
 function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
   const folded = new Map<number, number>();
+  const staged = new Map<number, StagedPerson>();
   const classProfession = new Map<number, number>();
   for (const job of rows.jobs) {
     const plays = job.plays;
     if (plays === undefined || plays.hero !== undefined) continue;
-    if (plays.armed === true) classProfession.set(job.typeId, plays.profession);
-    else folded.set(foldKey(plays.profession, plays.stage, plays.female === true), job.typeId);
+    if (plays.armed === true) {
+      classProfession.set(job.typeId, plays.profession);
+      continue;
+    }
+    const { profession, stage } = plays;
+    const female = plays.female === true;
+    folded.set(foldKey(profession, stage, female), job.typeId);
+    if (stage !== undefined || female)
+      staged.set(job.typeId, {
+        profession,
+        ...(stage === undefined ? {} : { stage }),
+        ...(female ? { female: true } : {}),
+      });
   }
   const classByWeapon = new Map<number, Map<number, number>>();
   // The first row of each (tribe, good) and of each (tribe, class) decides, whatever it arms.
@@ -148,6 +177,9 @@ function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
     heroJob: new Map(rows.heroes.map((hero) => [hero.typeId, hero.playedJob])),
     speciesJob: new Map(rows.species.map((species) => [species.typeId, species.playedJob])),
     folded,
+    foldingProfessions: new Set([...staged.values()].map((person) => person.profession)),
+    staged,
+    heroineJobs: new Set(rows.heroes.flatMap((hero) => (hero.female === true ? [hero.playedJob] : []))),
     classByWeapon,
     classByGood,
     classProfession,
@@ -172,9 +204,39 @@ export function playedJob(rows: PlayedJobRows, who: PersonView): number | null {
   if (profession === null) return null;
   return (
     armedJob(rows, who.tribe, profession, who.weaponTypeId, who.weaponGood) ??
-    index.folded.get(foldKey(profession, who.stage, who.female === true)) ??
-    profession
+    personJob(rows, profession, who.stage, who.female === true)
   );
+}
+
+/**
+ * The job a person of `profession` is at `stage` and of the sex `female` says: the job the content folds
+ * them into (a woman's, a girl's, a boy's or a baby's for the civilian), else the profession's own.
+ * {@link playedJob}'s civilian step without the weapon, taking numbers so a hot caller allocates nothing.
+ */
+export function personJob(
+  rows: PlayedJobRows,
+  profession: number,
+  stage: PersonStage | undefined,
+  female: boolean,
+): number {
+  return indexOf(rows).folded.get(foldKey(profession, stage, female)) ?? profession;
+}
+
+/** Whether a stage or a sex folds `profession` into another job: a caller may skip reading them for any
+ *  other profession, whose {@link personJob} is its own. */
+export function foldsPerson(rows: PlayedJobRows, profession: number | null): boolean {
+  return profession !== null && indexOf(rows).foldingProfessions.has(profession);
+}
+
+/** The profession, stage and sex `job` folds when it is a staged or a woman's job; undefined for every
+ *  other job, a profession's own included. */
+export function stagedPersonOf(rows: PlayedJobRows, job: number | null): StagedPerson | undefined {
+  return job === null ? undefined : indexOf(rows).staged.get(job);
+}
+
+/** Whether `job` is the job a heroine is played as. */
+export function isHeroineJob(rows: PlayedJobRows, job: number | null): boolean {
+  return job !== null && indexOf(rows).heroineJobs.has(job);
 }
 
 /**

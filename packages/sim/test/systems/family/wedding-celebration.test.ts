@@ -1,6 +1,7 @@
 import { parseContentSet } from '@open-northland/data';
 import { expect, it } from 'vitest';
 import {
+  Age,
   addCurrentAtomic,
   Carrying,
   CurrentAtomic,
@@ -26,7 +27,6 @@ it('celebrates only with living, free adult civilian neighbours of the wedding o
       jobs: [
         { typeId: 6, id: 'civilian' },
         { typeId: 31, id: 'soldier_unarmed' },
-        { typeId: 4, id: 'child_male' },
       ],
       tribes: [
         { typeId: 1, id: 'viking', atomicBindings: [{ jobType: 6, atomicId: 17, animation: 'enjoy' }] },
@@ -45,7 +45,9 @@ it('celebrates only with living, free adult civilian neighbours of the wedding o
   const b = guest(11, 10);
   const nearby = guest(12, 10);
   const boundary = guest(18, 10);
-  const excluded = [a, b, guest(19, 10), guest(12, 11, 31), guest(12, 11, 4), guest(12, 11, 6, 1)];
+  const child = guest(12, 11);
+  sim.world.add(child, Age, { ticks: 0, asOf: null, stage: 'child' });
+  const excluded = [a, b, guest(19, 10), guest(12, 11, 31), child, guest(12, 11, 6, 1)];
   const worker = guest(12, 11);
   addCurrentAtomic(sim.world, worker, {
     atomicId: 39,

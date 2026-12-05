@@ -120,7 +120,7 @@ export {
   isSoldier,
   monsterRulesOfSettler,
 } from './people/roles.js';
-export { hasNoTrade, stageOf } from './people/stage.js';
+export { hasNoTrade, personJobOf, personJobOfSettler, stageOf } from './people/stage.js';
 export { productionAtomic } from './production-atomic.js';
 export {
   defaultStance,

@@ -7,7 +7,6 @@ import {
   Position,
   Resource,
   ResourceLayers,
-  Settler,
   Stump,
   WorkFlag,
 } from '../../../../../components/index.js';
@@ -23,6 +22,7 @@ import { schedulePickRegrowth, scheduleTreeRegrowth } from '../../../../economy/
 import { toolWorkFactorPct } from '../../../../equipment/index.js';
 import { stampResourceFootprintOrFallback, unstampResourceFootprint } from '../../../../footprint/index.js';
 import { jobExperiencePercent, strokesPerUnit, workRepeatsFor } from '../../../../progression/index.js';
+import { personJobOf } from '../../../../readviews/people/stage.js';
 import { addCarry } from './carry.js';
 import { dropGroundPile } from './piles.js';
 
@@ -48,7 +48,7 @@ export function harvestStrokesPerUnit(
   goodType: number,
 ): number {
   return strokesPerUnit(
-    workRepeatsFor(ctx, world.tryGet(settler, Settler)?.jobType ?? null, goodType),
+    workRepeatsFor(ctx, personJobOf(world, ctx.content, settler), goodType),
     jobExperiencePercent(world, ctx, settler, goodType),
     toolWorkFactorPct(world, ctx, settler),
   );

@@ -1,3 +1,4 @@
+import type { PersonStage } from '@open-northland/data';
 import type { AtomicEffect } from '../core/atomic-effect.js';
 import type { Command } from '../core/commands/index.js';
 import { type Fixed, fx } from '../core/fixed.js';
@@ -23,7 +24,8 @@ export interface SettlerIdentity {
 /** An autonomous individual; `jobType` constrains which atomics it may run (`jobtypes.allowatomic`). */
 export const Settler = defineComponent<{
   readonly tribe: number;
-  /** Written only through {@link setSettlerJob}. */
+  /** A person's profession: the civilian for one without a trade, whatever its stage ({@link Age}) or
+   *  sex (`Female`). Written only through {@link setSettlerJob}. */
   readonly jobType: number | null;
 }>('Settler', 'settlers');
 
@@ -367,12 +369,16 @@ export const ForageClaim = defineComponent<{ bush: Entity }>('ForageClaim', 'set
 export const JobAssignment = defineComponent<{ workplace: Entity }>('JobAssignment', 'settlers');
 
 /**
- * A settler's age in whole ticks while it is still a non-working life stage: `ticks` as of the growth pass
- * of tick `asOf`, null until a growth pass first counts it. Every later pass adds one without a write, so
- * read the age through `ageTicksAt`. The GrowthSystem promotes the age-class `jobType` at each stage
- * boundary and removes the component at adult-eligibility, so an adult carries none.
+ * A person still at a stage of life before grown, `stage`, and its age in whole ticks: `ticks` as of the
+ * growth pass of tick `asOf`, null until a growth pass first counts it. Every later pass adds one without
+ * a write, so read the age through `ageTicksAt`. The GrowthSystem moves the stage on at each boundary and
+ * removes the component when the person is grown, so a grown person carries none. The stage is stored:
+ * a child a map places starts at zero ticks like a newborn.
  */
-export const Age = defineComponent<{ ticks: number; asOf: number | null }>('Age', 'settlers');
+export const Age = defineComponent<{ ticks: number; asOf: number | null; stage: PersonStage }>(
+  'Age',
+  'settlers',
+);
 
 /**
  * A player move order in flight on a settler: the planner's economy branch and the combat auto-drives leave

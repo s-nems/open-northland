@@ -1,5 +1,6 @@
 import type { ContentSet, VehicleType } from '@open-northland/data';
 import {
+  Female,
   VEHICLE_STOCK_BYTE_MAX,
   Vehicle,
   VehicleStock,
@@ -13,7 +14,7 @@ import {
 import { isFighterRole, jobRoleOfId } from '../../core/content-index/jobs.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
-import { isAdultSettler, isFemaleJobId } from '../family/eligibility.js';
+import { isAdultSettler } from '../family/eligibility.js';
 import { edibleGoodFormOf } from '../readviews/food.js';
 import { playedJobOf } from '../readviews/index.js';
 
@@ -66,16 +67,20 @@ export function isCargoHand(world: World, content: ContentSet, vehicle: Entity, 
 
 /** A grown man of a loading trade: the cargo hand that fetches from anywhere its signpost area reaches. */
 export function isLoaderRider(world: World, content: ContentSet, rider: Entity): boolean {
-  return isAdultSettler(world, rider) && isLoaderJob(content, playedJobOf(world, content, rider));
+  return (
+    isAdultSettler(world, rider) &&
+    !world.has(rider, Female) &&
+    isLoaderJob(content, playedJobOf(world, content, rider))
+  );
 }
 
 /**
- * Whether a grown person's trade loads and unloads a vehicle it rides: every man's trade but the
- * soldier's, hero's, scout's and druid's (owner's choice; the original loads with its carriers only).
+ * Whether a grown man's trade loads and unloads a vehicle he rides: every trade but the soldier's,
+ * hero's, scout's and druid's (owner's choice; the original loads with its carriers only).
  */
 export function isLoaderJob(content: ContentSet, jobType: number | null): boolean {
   const job = jobType === null ? undefined : contentIndex(content).jobs.get(jobType);
-  if (job === undefined || isFemaleJobId(job.id)) return false;
+  if (job === undefined) return false;
   const role = jobRoleOfId(job.id);
   return !isFighterRole(role) && role !== 'scout' && role !== 'druid';
 }

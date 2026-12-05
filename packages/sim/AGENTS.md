@@ -178,6 +178,12 @@ without a trade) is asked of the settler through that folder's accessors, and wh
 `armedWith` (`systems/conflict/weapons.ts`); `Settler.jobType` is read directly for the trade it works.
 `setWornWeapon` is the one writer of `Weapon`.
 
+A person without a trade stores the civilian, whatever its stage or sex: the stage is `Age.stage`, present
+only before grown, and the sex the `Female` marker. The job a civilian is played as folds both in (the
+IR's `plays` lane). A rule keyed by the job a person holds (its allowed atomics, needs, the vehicles it may
+board) reads `personJobOf`, the trade at its stage and sex; growing up moves `Age.stage` on and removes
+`Age`, never writing the trade, and reports to the trade logs as a change of played job does.
+
 A soldier stores the soldier's profession whatever he holds; the weapon decides the class he is played
 as: the `Weapon` row he wields, else the good in his weapon slot (the IR's `plays` lane). A weapon is
 taken up or laid down through `wieldWeaponGood` and `unwieldWeapon`

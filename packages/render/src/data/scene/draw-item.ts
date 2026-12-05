@@ -170,8 +170,9 @@ export interface DrawItem extends Readonly<StaticDrawFields> {
   readonly engaged?: boolean;
   /** A moving animal using its authored fast gait. */
   readonly running?: boolean;
-  /** For a settler: its `Settler.jobType`, the body/head look key (the original's `[jobbasegraphics]`
-   *  job → body/head join). Omitted when the settler has no job. */
+  /** For a settler: its trade at its stage and sex (a woman's, a girl's, a boy's or a baby's job for the
+   *  civilian), the body/head look key (the original's `[jobbasegraphics]` job → body/head join). Omitted
+   *  when the settler has no job. */
   readonly jobType?: number;
   /**
    * For a settler: the `typeId` of the good in its `Equipment.weapon` slot, so the drawn weapon follows
@@ -182,8 +183,7 @@ export interface DrawItem extends Readonly<StaticDrawFields> {
   readonly weaponGood?: number | null;
   /** {@link weaponGood}'s twin for the `Equipment.armor` slot, the armor-recolor key, same tri-state. */
   readonly armorGood?: number | null;
-  /** For a settler: born young (`Age` present), the only thing separating the age-class `jobType` ids
-   *  1..4 from a synthetic fixture's colliding adult job ids. */
+  /** For a settler: born young (`Age` present), which keys the young bodies' table. */
   readonly young?: boolean;
   /** For a settler: its mission behaviour mask asks for the hero glow, whatever its job. */
   readonly glow?: boolean;

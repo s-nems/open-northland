@@ -52,12 +52,13 @@ export function aiContent(vehicles: readonly unknown[] = []): ContentSet {
       ],
       jobs: [
         { typeId: 0, id: 'idle' },
-        { typeId: 1, id: 'baby_female' },
-        { typeId: 2, id: 'baby_male' },
-        { typeId: 3, id: 'child_female' },
-        { typeId: 4, id: 'child_male' },
-        { typeId: 5, id: 'woman' },
-        { typeId: 6, id: 'civilian' },
+        // The civilian at each stage and sex, as the IR's person lane plays them.
+        { typeId: 1, id: 'baby_female', plays: { profession: 6, stage: 'baby', female: true } },
+        { typeId: 2, id: 'baby_male', plays: { profession: 6, stage: 'baby' } },
+        { typeId: 3, id: 'child_female', plays: { profession: 6, stage: 'child', female: true } },
+        { typeId: 4, id: 'child_male', plays: { profession: 6, stage: 'child' } },
+        { typeId: 5, id: 'woman', plays: { profession: 6, female: true } },
+        { typeId: 6, id: 'civilian', plays: { profession: 6 } },
         // The builder: the house-building atomic (39) is what `builderJobOf` resolves on.
         { typeId: 7, id: 'builder', allowedAtomics: [39] },
         // The collector harvests all four collected goods (wood 24, stone 25, iron 26, mud 32).

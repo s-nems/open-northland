@@ -4,17 +4,17 @@ import { fx } from '../../core/fixed.js';
 import type { PersonalNames } from '../../core/personal-names.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { settleIn } from '../family/households.js';
-import { BABY_FEMALE, BABY_MALE } from '../lifecycle/ageclass.js';
+import { CIVILIST_JOB } from '../lifecycle/ageclass.js';
 import { ruledUnitPool } from '../match/strength-rules.js';
 import { stampDefaultStance } from '../orders/index.js';
 import { playedJobOf } from '../readviews/index.js';
 import { HUMAN_HITPOINTS } from './settlers.js';
 
 /**
- * Assemble a newborn of the ordered `sex` at its mother's door. Deliberately not a `createSettler` call: it
- * rolls no RNG (a birth must not perturb the seeded stream), takes its sex and life stage from the parents'
- * order rather than a job slug, and starts on the full {@link HUMAN_HITPOINTS} pool every person carries,
- * sized by its seat's hitpoint rule.
+ * Assemble a newborn of the ordered `sex` at its mother's door, a baby of the civilian's profession.
+ * Deliberately not a `createSettler` call: it rolls no RNG (a birth must not perturb the seeded stream),
+ * takes its sex from the parents' order, and starts on the full {@link HUMAN_HITPOINTS} pool every person
+ * carries, sized by its seat's hitpoint rule.
  * It emits nothing, and the stamp order is hash-significant.
  */
 export function spawnNewborn(
@@ -31,7 +31,7 @@ export function spawnNewborn(
   world.add(baby, Position, { x: p.x, y: p.y });
   addPerson(world, baby, {
     tribe: world.get(mother, Settler).tribe,
-    jobType: sex === 'male' ? BABY_MALE : BABY_FEMALE,
+    jobType: CIVILIST_JOB,
     hunger: fx.fromInt(0),
     fatigue: fx.fromInt(0),
     piety: fx.fromInt(0),
@@ -39,7 +39,7 @@ export function spawnNewborn(
   });
   if (sex === 'female') world.add(baby, Female, { female: true });
   names.assign(world, baby, world.get(mother, Settler).tribe, sex);
-  world.add(baby, Age, { ticks: 0, asOf: null });
+  world.add(baby, Age, { ticks: 0, asOf: null, stage: 'baby' });
   const owner = world.tryGet(mother, Owner)?.player;
   const hitpoints = ruledUnitPool(world, owner, HUMAN_HITPOINTS);
   world.add(baby, Health, { hitpoints, max: hitpoints });

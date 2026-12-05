@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PERSON_STAGES } from '../../catalog/person-identities.js';
 import { PlacedConditionPct, PlacedHitpoints, PlacedScalePct } from '../actors/body.js';
 import { EQUIP_MISC_PLACES } from '../actors/equipment.js';
 
@@ -61,12 +62,15 @@ export const TerrainEntities = z.strictObject({
       }),
     )
     .default([]),
-  /** `sethuman` placements: tribe + `[jobtype]` role names; `player` is the verb's first value (0-based). */
+  /** `sethuman` placements: tribe + `[jobtype]` role names; `player` is the verb's first value (0-based). A
+   *  person's role is his profession's job, with his stage and a woman's sex named beside it. */
   humans: z
     .array(
       z.strictObject({
         tribe: z.string(),
         role: z.string(),
+        stage: z.enum(PERSON_STAGES).optional(),
+        female: z.literal(true).optional(),
         player: z.number().int().nonnegative(),
         hx: z.number().int().nonnegative(),
         hy: z.number().int().nonnegative(),

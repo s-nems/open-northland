@@ -8,8 +8,10 @@ import { buildStringCif } from '../../../../../packages/formats/test/fixtures/ci
 import { conversionTables } from '../../../../../packages/map-import/src/index.js';
 import { CONVERSION_VIEW, groundedMapDat } from '../../../../../packages/map-import/test/support/maps.js';
 import {
+  Age,
   addPerson,
   Building,
+  Female,
   MissionObjectId,
   Owner,
   Position,
@@ -26,11 +28,13 @@ import { makeTempDir } from '../../support/game-tree.js';
 import { servedScript } from '../../support/served-script.js';
 import { shipBaseMaps } from '../../support/shipped-maps.js';
 
-/** The trades the correction's goals name, which the conversion must know to type them, under the
- *  numbers the simulation's test content gives them. */
+/** The civilian, whose babies the correction's goals count, at the number the simulation's test content
+ *  gives it; and the babies' own jobs, which the conversion must know to type the goals. */
+const CIVILIAN = 6;
 const BABIES = [
   { typeId: 1, id: 'baby_female' },
   { typeId: 2, id: 'baby_male' },
+  { typeId: CIVILIAN, id: 'civilian' },
 ];
 const BABY_NUMBERS = new Set(BABIES.map((job) => job.typeId));
 const TABLES = conversionTables({
@@ -97,11 +101,12 @@ async function correctedScript() {
   }
 }
 
-function person(sim: Simulation, jobType: number, player: number, alias: number, home: Entity): Entity {
+/** A housed civilian of `player` by the old coordinate; a baby girl with `baby`. */
+function person(sim: Simulation, player: number, alias: number, home: Entity, baby = false): Entity {
   const e = sim.world.create();
   addPerson(sim.world, e, {
     tribe: 1,
-    jobType,
+    jobType: CIVILIAN,
     hunger: fx.fromInt(0),
     fatigue: fx.fromInt(0),
     piety: fx.fromInt(0),
@@ -111,6 +116,10 @@ function person(sim: Simulation, jobType: number, player: number, alias: number,
   sim.world.add(e, Position, positionOfNode(127, 189));
   sim.world.add(e, MissionObjectId, { id: alias });
   sim.world.add(e, Residence, { home, since: 0 });
+  if (baby) {
+    sim.world.add(e, Female, { female: true });
+    sim.world.add(e, Age, { ticks: 0, asOf: null, stage: 'baby' });
+  }
   return e;
 }
 
@@ -122,10 +131,10 @@ describe('tutorial child goal correction', () => {
       const sim = new Simulation({ seed: 7, content: testContent(), missions: scripts.corrected });
       const home = sim.world.create();
       sim.world.add(home, Building, { ...standingHouse(sim.content, 1, 1), built: ONE, level: 0 });
-      const adults = Array.from({ length: 6 }, (_, n) => person(sim, 6, 0, 10 + n, home));
+      const adults = Array.from({ length: 6 }, (_, n) => person(sim, 0, 10 + n, home));
       const mother = adults[0];
       if (mother === undefined) throw new Error('missing mother');
-      const originalBaby = person(sim, 1, 0, 3, home);
+      const originalBaby = person(sim, 0, 3, home, true);
       sim.enqueueSetup({ kind: 'setMissionsEnabled', enabled: true });
       sim.step();
       expect(sim.world.get(originalBaby, Owner).player).toBe(1);
@@ -138,8 +147,8 @@ describe('tutorial child goal correction', () => {
         built: ONE,
         level: 0,
       });
-      for (let n = 0; n < 6; n++) person(original, 6, 0, 10 + n, originalHome);
-      person(original, 1, 0, 3, originalHome);
+      for (let n = 0; n < 6; n++) person(original, 0, 10 + n, originalHome);
+      person(original, 0, 3, originalHome, true);
       original.enqueueSetup({ kind: 'setMissionsEnabled', enabled: true });
       original.step();
       expect(original.missionBriefingHistory()).toEqual([5]);

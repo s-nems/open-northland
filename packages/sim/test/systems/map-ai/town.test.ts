@@ -53,6 +53,7 @@ import { wallList, wallRebuildOrders } from '../../../src/systems/map-ai/walls.j
 import { aiContent } from '../../fixtures/ai-content.js';
 import { nationOf, placedType, placing, typedPlacement } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
+import { personSpawnFields } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -215,7 +216,7 @@ function spawn(
   for (let i = 0; i < count; i++) {
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      jobType,
+      ...personSpawnFields(sim.content, jobType),
       x: at.x + 2 * (i % 8),
       y: at.y + 2 * Math.floor(i / 8),
       tribe: VIKING,

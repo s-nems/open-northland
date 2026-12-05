@@ -12,7 +12,6 @@ import {
   Owner,
   Person,
   Position,
-  Settler,
 } from '../../../../components/index.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
@@ -25,7 +24,7 @@ import type { SystemContext } from '../../../context.js';
 import { jobGatherGoods } from '../../../economy/gather-goods.js';
 import { ownedFightersOf } from '../../../movement/collision/owned-fighters.js';
 import { combatClassOfType } from '../../../readviews/buildings.js';
-import { buildingCombatClass, isFighterJob } from '../../../readviews/index.js';
+import { buildingCombatClass, isFighterJob, personJobOf } from '../../../readviews/index.js';
 import { playerSeesNode } from '../../../vision/gates.js';
 import {
   type BelievedBuildings,
@@ -316,8 +315,8 @@ export function visibleGatherers(world: World, ctx: SystemContext, seat: number,
 export function isGatherer(world: World, ctx: SystemContext, e: Entity): boolean {
   if (!world.has(e, Person) || world.has(e, Militia) || (world.tryGet(e, Health)?.hitpoints ?? 0) <= 0)
     return false;
-  const jobType = world.tryGet(e, Settler)?.jobType;
-  if (jobType === undefined || jobType === null || isFighterJob(ctx.content, jobType)) return false;
+  const jobType = personJobOf(world, ctx.content, e);
+  if (jobType === null || isFighterJob(ctx.content, jobType)) return false;
   return jobGatherGoods(ctx, jobType).length > 0;
 }
 

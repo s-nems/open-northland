@@ -78,7 +78,7 @@ function buildBlock(sim: Simulation, player: number): void {
   const family = home(COLUMN.family);
   const mother = spawnResident(sim, JOB_WOMAN, family.at, w, player);
   const son = spawnResident(sim, JOB_CHILD_MALE, family.at, c, player);
-  sim.world.add(son, Age, { ticks: CHILD_SPAWN_AGE_TICKS, asOf: null });
+  sim.world.mut(son, Age).ticks = CHILD_SPAWN_AGE_TICKS;
   marry(sim, mother, spawnResident(sim, JOB_CIVILIST, family.at, h, player), son);
   sim.enqueueSetup({ kind: 'assignHouse', entity: mother, house: family.house });
 

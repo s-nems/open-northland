@@ -126,7 +126,7 @@ function furnish(sim: Simulation, home: Entity, lodging = PIECE): void {
 
 function childAt(sim: Simulation, x: number): Entity {
   const e = adultAt(sim, x, false);
-  sim.world.add(e, Age, { ticks: 0, asOf: null });
+  sim.world.add(e, Age, { ticks: 0, asOf: null, stage: 'child' });
   return e;
 }
 

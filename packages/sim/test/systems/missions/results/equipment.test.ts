@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Equipment, Health, MISC_EQUIP_SLOTS, Settler, Stance } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
-import { WOMAN_JOB } from '../../../../src/systems/lifecycle/ageclass.js';
+import { CIVILIST_JOB } from '../../../../src/systems/lifecycle/ageclass.js';
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import { equipScriptedHumans } from '../../../../src/systems/missions/results/equipment.js';
 import { MILITARY_MODE, playedJobOf, WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
@@ -25,7 +25,7 @@ const BOW_WEAPON = 90;
 /** One tick places the fixture. */
 const SETUP_TICKS = 1;
 
-/** The fixture with a woman's trade and a bowman armed by a bow, which the shared one lists none of. */
+/** The fixture with a bowman armed by a bow, which the shared one lists none of. */
 function content() {
   const base = testContent();
   return parseContentSet({
@@ -33,7 +33,6 @@ function content() {
     goods: [...base.goods, { typeId: BOW, id: 'bow_short', weight: 0, equip: { category: 'weapon' } }],
     jobs: [
       ...base.jobs,
-      { typeId: WOMAN_JOB, id: 'woman', allowedAtomics: [], forbiddenAtomics: [] },
       { typeId: BOWMAN, id: 'soldier_bow_short', plays: { profession: SOLDIER, armed: true } },
     ],
     weapons: [
@@ -52,10 +51,16 @@ function content() {
   });
 }
 
+/** A woman of the group, the civilian of her sex. */
+const WOMAN = { job: CIVILIST_JOB, female: true } as const;
+
 /** The world after setup, with the people `jobs` of the group placed in that order and one man outside it. */
-function placed(jobs: readonly number[]): { sim: Simulation; people: Entity[] } {
+function placed(jobs: readonly (number | typeof WOMAN)[]): { sim: Simulation; people: Entity[] } {
   const sim = scriptedSim([], content());
-  for (const job of jobs) spawn(sim, { player: OWNER, job, missionId: GROUP });
+  for (const job of jobs) {
+    const person = typeof job === 'number' ? { job } : job;
+    spawn(sim, { player: OWNER, ...person, missionId: GROUP });
+  }
   spawn(sim, { player: OWNER, job: SOLDIER });
   sim.run(SETUP_TICKS);
   const people = [...sim.world.query(Settler)].sort((a, b) => a - b);
@@ -91,7 +96,7 @@ const held = (sim: Simulation, e: Entity) => {
 
 describe('EquipHumans', () => {
   it("gives the group's living members the good in its slot, as each may hold it, and nobody else", () => {
-    const { sim, people } = placed([SOLDIER, WOODCUTTER, WOMAN_JOB, SOLDIER]);
+    const { sim, people } = placed([SOLDIER, WOODCUTTER, WOMAN, SOLDIER]);
     const [soldier, woodcutter, woman, dying, outsider] = people;
     if (soldier === undefined || woodcutter === undefined || woman === undefined) throw new Error('unplaced');
     if (dying === undefined || outsider === undefined) throw new Error('unplaced');

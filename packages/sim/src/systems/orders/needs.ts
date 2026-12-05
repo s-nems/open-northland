@@ -15,7 +15,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
 import { carriesNeeds } from '../lifecycle/needs/index.js';
 import { clearNavState } from '../movement/nav-state.js';
-import { isHero } from '../readviews/index.js';
+import { isHero, personJobOf } from '../readviews/index.js';
 import { isOrderableSettler, supersedeStandingOrders } from './guards.js';
 
 /**
@@ -36,7 +36,7 @@ export function orderNeed(
   if (!carriesNeeds(world, ctx.content, e)) return;
   // Nor does a jobless settler, which the planner never visits; its order would also hold its queue.
   if (world.get(e, Settler).jobType === null) return;
-  if (command.need === 'piety' && !jobCanPray(ctx.content.jobs, world.get(e, Settler).jobType)) return;
+  if (command.need === 'piety' && !jobCanPray(ctx.content.jobs, personJobOf(world, ctx.content, e))) return;
   world.add(e, NeedOrder, { need: command.need });
   // A retry left by an earlier failed search or an obeyed walk says nothing about this order.
   if (command.need === 'hunger') world.remove(e, MealBreakRetry);

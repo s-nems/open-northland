@@ -199,6 +199,8 @@ export function enqueuePlacements(sim: Simulation, placements: readonly Authored
       sim.enqueueSetup({
         kind: 'spawnSettler',
         jobType: p.jobType,
+        ...(p.stage !== undefined ? { stage: p.stage } : {}),
+        ...(p.female === true ? { female: true } : {}),
         x: p.x,
         y: p.y,
         tribe: p.tribe,

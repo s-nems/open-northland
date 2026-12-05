@@ -3,9 +3,7 @@ import * as components from '../../../../src/components/index.js';
 import { SettlerNeeds, setSettlerJob } from '../../../../src/components/index.js';
 import { fx, ONE, Simulation } from '../../../../src/index.js';
 import {
-  BABY_MALE,
   CHILD_AGE_TICKS,
-  CHILD_MALE,
   NEED_CRITICAL_THRESHOLD,
   NEED_DRAIN_UNITS_PER_TICK,
   needBar,
@@ -152,15 +150,14 @@ describe('needsSystem: a person of a tribe that declares no trades', () => {
 });
 
 describe('needsSystem - a settler still growing carries no needs', () => {
-  for (const [stage, jobType, ageTicks] of [
-    ['baby', BABY_MALE, 0],
-    ['child', CHILD_MALE, CHILD_AGE_TICKS],
+  for (const [stage, ageTicks] of [
+    ['baby', 0],
+    ['child', CHILD_AGE_TICKS],
   ] as const) {
     it(`freezes every need of an Age carrier in the ${stage} stage (its family feeds and rests it)`, () => {
       const sim = new Simulation({ seed: 1, content: testContent() });
       const young = settlerWithHunger(sim, fx.fromInt(0));
-      setSettlerJob(sim.world, young, jobType);
-      sim.world.add(young, components.Age, { ticks: ageTicks, asOf: null });
+      sim.world.add(young, components.Age, { ticks: ageTicks, asOf: null, stage });
 
       for (let i = 0; i < 100; i++) needsSystem(sim.world, nextTickCtxOf(sim));
       const settler = needsOf(sim, young);
@@ -169,15 +166,6 @@ describe('needsSystem - a settler still growing carries no needs', () => {
       expect(settler.enjoyment).toBe(fx.fromInt(0));
     });
   }
-
-  it('rises the needs of an ADULT fixture whose synthetic job id collides with a baby id (no Age)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const adult = settlerWithHunger(sim, fx.fromInt(0));
-    setSettlerJob(sim.world, adult, BABY_MALE); // an adult trade in some fixtures - no Age carried
-
-    needsSystem(sim.world, nextTickCtxOf(sim));
-    expect(needsOf(sim, adult).hunger).toBe(DRAIN);
-  });
 });
 
 describe('needsSystem - piety no longer rises over time', () => {

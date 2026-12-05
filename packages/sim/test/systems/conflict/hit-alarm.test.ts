@@ -460,7 +460,7 @@ describe('hit alarm - a computer seat strikes back at an unarmed raider', () => 
     const victim = unit(s, VICTIM_AT, P0, MILITARY_MODE.IGNORE, WOMAN);
     const raider = unit(s, VICTIM_AT - 1, P1, MILITARY_MODE.IGNORE, WOMAN);
     const child = unit(s, VICTIM_AT + 1, P0, MILITARY_MODE.IGNORE, WOMAN);
-    s.world.add(child, Age, { ticks: 0, asOf: null });
+    s.world.add(child, Age, { ticks: 0, asOf: null, stage: 'child' });
     const grownUp = unit(s, VICTIM_AT + BESIDE, P0, MILITARY_MODE.IGNORE, WOMAN);
 
     resolveCombatHit(s.world, ctxOf(s), raider, victim, BLOW, [], 'melee');

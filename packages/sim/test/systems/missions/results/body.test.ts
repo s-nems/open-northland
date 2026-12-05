@@ -1,9 +1,8 @@
-import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Health, Settler, VisualScale } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
-import { CHILD_MALE } from '../../../../src/systems/lifecycle/ageclass.js';
+import { CIVILIST_JOB } from '../../../../src/systems/lifecycle/ageclass.js';
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import {
   setScriptedHumansHitpoints,
@@ -21,19 +20,12 @@ const FULL_PCT = 100;
 /** One tick places the fixture. */
 const SETUP_TICKS = 1;
 
-/** The fixture with a boy's stage, which the shared one lists none of. */
-function content() {
-  const base = testContent();
-  return parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: CHILD_MALE, id: 'child_male', allowedAtomics: [], forbiddenAtomics: [] }],
-  });
-}
-
 /** A soldier, a boy and a dead soldier in the group and a soldier outside it, in that order. */
 function placed(): { readonly sim: Simulation; readonly people: Entity[] } {
-  const sim = scriptedSim([], content());
-  for (const job of [SOLDIER, CHILD_MALE, SOLDIER]) spawn(sim, { player: OWNER, job, missionId: GROUP });
+  const sim = scriptedSim([], testContent());
+  spawn(sim, { player: OWNER, job: SOLDIER, missionId: GROUP });
+  spawn(sim, { player: OWNER, job: CIVILIST_JOB, stage: 'child', missionId: GROUP });
+  spawn(sim, { player: OWNER, job: SOLDIER, missionId: GROUP });
   spawn(sim, { player: OWNER, job: SOLDIER });
   sim.run(SETUP_TICKS);
   const people = [...sim.world.query(Settler)].sort((a, b) => a - b);

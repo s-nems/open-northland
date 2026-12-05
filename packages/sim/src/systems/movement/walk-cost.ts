@@ -16,10 +16,10 @@ import { type ContentIndex, contentIndex } from '../../core/content-index.js';
 import { ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { carriedStepTicksSaved } from '../equipment/index.js';
-import { type AgeClass, ageClassOfJobId } from '../lifecycle/ageclass.js';
+import type { AgeClass } from '../lifecycle/ageclass.js';
 import { needLevel } from '../lifecycle/needs/levels.js';
 import { NEED_DRIVE_THRESHOLD } from '../lifecycle/needs/scale.js';
-import { trySettlerIdentity } from '../readviews/index.js';
+import { stageOf, trySettlerIdentity } from '../readviews/index.js';
 import { isHeroJob } from '../readviews/jobs.js';
 import { cartDragTicks } from '../vehicles/drag.js';
 import { haulingCartSpeedLossPercent } from '../vehicles/hauling-cart.js';
@@ -173,7 +173,7 @@ export function walkStepModifiersOf(
   out.tired = fatigue !== undefined && fatigue >= NEED_DRIVE_THRESHOLD;
   out.walksSlowly = (flags & MISSION_BEHAVIOUR.WALKS_SLOWLY) !== 0;
   out.walksFast = (flags & MISSION_BEHAVIOUR.WALKS_FAST) !== 0;
-  out.age = ageClassOfJobId(job === null ? undefined : index.jobs.get(job)?.id);
+  out.age = stageOf(world, e) ?? 'adult';
   out.equipmentWeight =
     settler === undefined || isHeroJob(content, job)
       ? 0

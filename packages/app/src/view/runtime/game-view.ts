@@ -63,7 +63,7 @@ import type { MissionBriefSource } from '../../game/map/mission-brief.js';
 import type { LocalizedMapString } from '../../game/map/strings.js';
 import type { ObserverSeatEntry } from '../../game/match/observer-seats.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { customRulesIn, papersRuleEnabled } from '../../game/snapshot/index.js';
+import { customRulesIn, papersRuleEnabled, personJobResolver } from '../../game/snapshot/index.js';
 import { technologyName, vehicleLabel } from '../../game/technology.js';
 import {
   fixedViewerSeat,
@@ -757,8 +757,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       // snapshot would otherwise never relist for.
       () => viewer.version() + answers.versions.technology() + Number(residentsProducts !== undefined),
     );
+    const personJobOf = personJobResolver(host.content);
     const standingsFor = memoBySnapshot((snapshot: WorldSnapshot) =>
-      seatStandings(snapshot, sightSeats, (seat) => host.matchOutcome(seat)),
+      seatStandings(snapshot, sightSeats, (seat) => host.matchOutcome(seat), personJobOf),
     );
     const assistantBookingsFor = memoBySnapshot(
       (snapshot: WorldSnapshot) => seatBookingsOf(snapshot, viewer.seat()),

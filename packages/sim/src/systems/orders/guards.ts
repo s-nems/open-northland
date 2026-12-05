@@ -33,8 +33,8 @@ export function isOrderableSettler(world: World, e: Entity): boolean {
 }
 
 /** Whether the player may set `e`'s trade or post it to a workplace. Beyond {@link isOrderableSettler}: a
- *  still-growing child ({@link Age}) is the GrowthSystem's to class, not the player's, and a woman keeps
- *  the woman role for life. Authored, faithful to the original's male-only trade model; a woman's work is
+ *  still-growing child ({@link Age}) is the GrowthSystem's to grow, not the player's, and a woman keeps
+ *  the civilian's trade for life. Authored, faithful to the original's male-only trade model; a woman's work is
  *  the household, hoarding food home and bearing children. A hero keeps his class for life too, and
  *  `jobtypes.ini` lets no hero class hold a workplace (`canHaveWorkHouseFlag 0`). */
 export function isTradeAssignable(world: World, content: ContentSet, e: Entity): boolean {

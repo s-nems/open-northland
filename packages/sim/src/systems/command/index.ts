@@ -6,7 +6,6 @@ import {
   continueMatch,
   endMatchContinuation,
   Rider,
-  Settler,
   setAlliedVision,
   setBioGroundWaived,
   setCustomRules,
@@ -97,6 +96,7 @@ import { setStorageMinimum } from '../orders/storage-minimum.js';
 import { setStorePriority } from '../orders/store-priority.js';
 import { setPalisadeGateMode } from '../palisades/gate-control.js';
 import { convertPalisadeGate, placePalisade, setPalisadeGate } from '../palisades/index.js';
+import { personJobOf } from '../readviews/people/stage.js';
 import { cancelRoadSite, placeRoadSite } from '../roads/sites.js';
 import { wakeIdle } from '../settlers/planner/idle-replan.js';
 import { marryPlaced, parentPlacedChild, spawnAnimalHerd, spawnSettler } from '../spawn/index.js';
@@ -206,7 +206,7 @@ function applyCommand(
   if (
     command.kind === 'orderNeed' &&
     command.need === 'piety' &&
-    !jobCanPray(ctx.content.jobs, world.tryGet(command.entity, Settler)?.jobType ?? null)
+    !jobCanPray(ctx.content.jobs, personJobOf(world, ctx.content, command.entity))
   )
     return;
   // Nobody is sent, and nothing built, at a peace partner's door. A computer seat's planner hears no note.

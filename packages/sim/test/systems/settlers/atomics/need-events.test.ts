@@ -12,7 +12,7 @@ import {
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { type Fixed, fx, ONE, positionOfNode, Simulation } from '../../../../src/index.js';
-import { atomicSystem, CHILD_MALE, interactionNode, needBar } from '../../../../src/systems/index.js';
+import { atomicSystem, CIVILIST_JOB, interactionNode, needBar } from '../../../../src/systems/index.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
@@ -195,8 +195,8 @@ describe('atomic need events - away from home', () => {
   it('moves no bar at all on a settler that is still growing', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(3, 1) });
     const child = needsSettlerAt(sim, 0, 0, {});
-    setSettlerJob(sim.world, child, CHILD_MALE);
-    sim.world.add(child, Age, { ticks: 0, asOf: null });
+    setSettlerJob(sim.world, child, CIVILIST_JOB);
+    sim.world.add(child, Age, { ticks: 0, asOf: null, stage: 'child' });
 
     playClip(sim, child, CHOP_ATOMIC, CHOP_CLIP_TICKS);
 

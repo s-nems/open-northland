@@ -8,9 +8,9 @@ import type { WorkClock } from './work-clock.js';
  */
 
 /**
- * Marks a female settler - present means female, absent means male. Stamped at creation from the sex-tagged
- * age-class/woman job ids or the parents' `makeChild` choice and never removed, so it outlives `jobType`,
- * which is where the original encodes sex and which an adult trade overwrites.
+ * Marks a female settler - present means female, absent means male: the only state a person's sex is. Stamped
+ * at creation from the spawn's `female`, a heroine's hero or the parents' `makeChild` choice, and never
+ * removed. The original encodes sex in the job, which an adult trade overwrites.
  */
 export const Female = defineComponent<{ readonly female: true }>('Female', 'settlers');
 

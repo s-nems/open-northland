@@ -34,6 +34,7 @@ import { placing, retribeHouse, standingHouse } from '../../fixtures/buildings.j
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
+import { personSpawnFields } from '../../fixtures/settler.js';
 import { grassNodeMap as grassMap } from '../../fixtures/terrain.js';
 
 /**
@@ -256,7 +257,14 @@ describe('assignHouseGroup - send a group to one home', () => {
     for (const x of [8, 30])
       sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x, y: 0 });
     for (const x of [10, 12, 14, 16]) {
-      sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOMAN, x, y: 0, tribe: VIKING, owner: PLAYER });
+      sim.enqueueSetup({
+        kind: 'spawnSettler',
+        ...personSpawnFields(sim.content, WOMAN),
+        x,
+        y: 0,
+        tribe: VIKING,
+        owner: PLAYER,
+      });
     }
     sim.step();
     sim.step(); // the homes finish on the setup tick's system run
