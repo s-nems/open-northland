@@ -7,6 +7,7 @@ import type { ElevationField } from '../../../src/data/terrain/index.js';
 import { DeflectionLayer } from '../../../src/gpu/overlays/deflection-layer.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import type { SpriteAtlas, SpriteSheet } from '../../../src/index.js';
+import { entity, snapshotOf } from '../../support/fixtures.js';
 
 /** The drawn glance: the arrow's heading frame and shape, the cull and fog, and its retirement. The
  *  fixture sheet's TextureSource is never sampled. */
@@ -102,5 +103,26 @@ describe('DeflectionLayer', () => {
     expect(spriteLayer.children).toHaveLength(0);
     arrows.draw({ elevation: FLAT, viewport: VIEW_ALL, renderTime: TICK });
     expect(shown(spriteLayer)).toHaveLength(1);
+  });
+
+  it('draws the arrow of the class his weapon plays the shooter as', () => {
+    const SHORT = { length: 1, thickness: 1 };
+    const SOLDIER = 31;
+    const LONG_BOWMAN = 41;
+    const LONG_BOW_ROW = 7;
+    const spriteLayer = new Container();
+    const arrows = new DeflectionLayer(spriteLayer, new TextureCache(), {
+      ...sheet,
+      shotShapes: (_tribe, job) => (job === LONG_BOWMAN ? LONG : SHORT),
+      playedJobOf: (who) => (who.weaponTypeId === LONG_BOW_ROW ? LONG_BOWMAN : who.jobType),
+    });
+    const bowman = entity(3, 1, 1, {
+      Settler: { tribe: 1, jobType: SOLDIER },
+      Weapon: { weaponTypeId: LONG_BOW_ROW },
+    });
+    arrows.ingest([blocked(2)], TICK, snapshotOf([bowman]));
+    arrows.draw({ elevation: FLAT, viewport: VIEW_ALL, renderTime: TICK });
+    const [arrow] = shown(spriteLayer);
+    expect(Math.max(arrow?.scale.x ?? 0, arrow?.scale.y ?? 0)).toBeCloseTo(LONG.length);
   });
 });

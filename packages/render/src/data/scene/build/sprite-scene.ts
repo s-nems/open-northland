@@ -36,7 +36,7 @@ import {
 } from '../settler-pose.js';
 import { signpostLinkIds } from '../signpost-boards.js';
 import { isIndoorSettler, targetPositionsOf } from '../snapshot-index.js';
-import { classify, type PersonJobOf, readPosition, vehicleDrawTile } from '../snapshot-readers/index.js';
+import { classify, type PlayedJobOf, readPosition, vehicleDrawTile } from '../snapshot-readers/index.js';
 import { pushEffectItems, pushGhostItems } from './collect-fields.js';
 import { CullAnchors } from './cull-anchors.js';
 import type { SpriteDepthOrder } from './depth-order.js';
@@ -126,8 +126,8 @@ export interface SpriteSceneOptions {
   readonly firingPosts?: FiringPostLookup | undefined;
   /** The arrow each trade looses; absent draws every arrow as authored. */
   readonly shotShapes?: ShotShapeLookup | undefined;
-  /** The job a settler's look keys by at its stage and sex; absent, its trade. */
-  readonly personJobOf?: PersonJobOf | undefined;
+  /** The job a settler is played as, which its look, palette and arrow key by; absent, its trade. */
+  readonly playedJobOf?: PlayedJobOf | undefined;
 }
 
 /**
@@ -406,7 +406,7 @@ function collectScene(
     holyFire,
     firingPosts,
     shotShapes,
-    personJobOf,
+    playedJobOf,
   } = opts;
   const list = order?.list ?? new DrawList();
   list.begin();
@@ -423,8 +423,8 @@ function collectScene(
     elevation,
     playerColourOf,
     palisades: palisadeLayoutOf(snapshot, elevation),
-    launch: { snapshot, posts: firingPosts, shapes: shotShapes, personJobOf, held: incremental?.launches },
-    personJobOf,
+    launch: { snapshot, posts: firingPosts, shapes: shotShapes, playedJobOf, held: incremental?.launches },
+    playedJobOf,
   };
   incremental?.launches.forgetLanded(snapshot);
 
@@ -475,9 +475,9 @@ function collectScene(
     const hiddenIndoors = indoorSettler && keepIndoorSettlers !== true;
     const outdoorSettler = kind === 'settler' && !indoorSettler && aboard === null;
     const craft = hiddenIndoors
-      ? craftAnchorOf(components, posByRef, snapshot.tick)
+      ? craftAnchorOf(components, posByRef, snapshot.tick, playedJobOf)
       : outdoorSettler
-        ? shelfAnchorOf(components, posByRef, snapshot.tick, inHousePrograms, elevation)
+        ? shelfAnchorOf(components, posByRef, snapshot.tick, inHousePrograms, elevation, playedJobOf)
         : undefined;
     if (hiddenIndoors && craft === undefined && !isPortrait) return;
     // A driving vehicle draws part-way along its leg; everything else stands on its Position.

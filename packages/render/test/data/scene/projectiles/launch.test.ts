@@ -104,12 +104,17 @@ describe('shot launch', () => {
     expect(arrowAt(later).lift).toBeLessThan(first.lift ?? 0);
   });
 
-  it("draws the arrow of its shooter's trade, kept after the shooter dies", () => {
+  it('draws the arrow of the class his weapon plays the shooter as, kept after the shooter dies', () => {
     const long = { length: 1.3, thickness: 1.2 };
     const short = { length: 0.8, thickness: 1 };
+    const SOLDIER = 31;
     const LONG_BOWMAN = 41;
+    const LONG_BOW_ROW = 7;
     const TRIBE = 2;
-    const archer = entity(30, 1, 1, { Settler: { tribe: TRIBE, jobType: LONG_BOWMAN } });
+    const archer = entity(30, 1, 1, {
+      Settler: { tribe: TRIBE, jobType: SOLDIER },
+      Weapon: { weaponTypeId: LONG_BOW_ROW },
+    });
     const shot = entity(31, 1, 1, {
       Projectile: {
         source: 30,
@@ -127,7 +132,10 @@ describe('shot launch', () => {
     const shapeIn = (snapshot: ReturnType<typeof snapshotOf>, incremental?: IncrementalScene) =>
       collectSpriteScene(
         snapshot,
-        { shotShapes: (tribe, job) => (tribe === TRIBE && job === LONG_BOWMAN ? long : short) },
+        {
+          shotShapes: (tribe, job) => (tribe === TRIBE && job === LONG_BOWMAN ? long : short),
+          playedJobOf: (who) => (who.weaponTypeId === LONG_BOW_ROW ? LONG_BOWMAN : who.jobType),
+        },
         undefined,
         undefined,
         incremental,

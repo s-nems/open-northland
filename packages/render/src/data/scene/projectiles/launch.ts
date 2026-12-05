@@ -4,9 +4,9 @@ import { tileToScreen } from '../../projection/index.js';
 import { readNumField } from '../../snapshot/index.js';
 import { gfxDirToFacing } from '../../sprites/settler.js';
 import {
-  type PersonJobOf,
+  type PlayedJobOf,
   readBuildingLook,
-  readPersonJob,
+  readPlayedJob,
   readProjectileCover,
   readProjectileSiege,
 } from '../snapshot-readers/index.js';
@@ -116,10 +116,24 @@ export interface ShotShape {
 }
 
 /**
- * The arrow a shooter's trade looses; one shared record per shape. Both ids are undefined for a shooter
- * that is no settler, a building firing from its walls or one that died since.
+ * The arrow a shooter looses by his tribe and the job he is played as, which names his weapon's class;
+ * one shared record per shape. Both ids are undefined for a shooter that is no settler, a building firing
+ * from its walls or one that died since.
  */
 export type ShotShapeLookup = (tribe: number | undefined, job: number | undefined) => ShotShape;
+
+/** The arrow `shooter` looses as `snapshot` holds him, by the job he is played as through `playedJobOf`
+ *  (absent, his trade): a flight's shape and a blocked arrow's. */
+export function shooterShotShape(
+  snapshot: WorldSnapshot,
+  shooter: number | undefined,
+  shapes: ShotShapeLookup,
+  playedJobOf: PlayedJobOf | undefined,
+): ShotShape {
+  const components = shooter === undefined ? undefined : entityById(snapshot, shooter)?.components;
+  if (components === undefined) return shapes(undefined, undefined);
+  return shapes(readNumField(components, 'Settler', 'tribe'), readPlayedJob(components, playedJobOf));
+}
 
 /** How a shot in flight draws: where it leaves from and its shape, absent for the authored frame. */
 export interface ShotLook {
@@ -134,8 +148,8 @@ export interface LaunchContext {
   readonly snapshot: WorldSnapshot;
   readonly posts: FiringPostLookup | undefined;
   readonly shapes: ShotShapeLookup | undefined;
-  /** The job a shooter's look keys by as his hero (`PersonJobOf`); absent, his trade. */
-  readonly personJobOf: PersonJobOf | undefined;
+  /** The job a shooter is played as, which his arrow keys by; absent, his trade. */
+  readonly playedJobOf: PlayedJobOf | undefined;
   /** The looks kept across builds; absent, each build reads the shooter as it stands now. */
   readonly held: ShotLaunches | undefined;
 }
@@ -169,9 +183,7 @@ function resolveShape(
 ): ShotShape | undefined {
   if (ctx.shapes === undefined) return undefined;
   const source = readNumField(components, 'Projectile', 'source');
-  const shooter = source === undefined ? undefined : entityById(ctx.snapshot, source)?.components;
-  if (shooter === undefined) return ctx.shapes(undefined, undefined);
-  return ctx.shapes(readNumField(shooter, 'Settler', 'tribe'), readPersonJob(shooter, ctx.personJobOf));
+  return shooterShotShape(ctx.snapshot, source, ctx.shapes, ctx.playedJobOf);
 }
 
 function resolveLaunch(

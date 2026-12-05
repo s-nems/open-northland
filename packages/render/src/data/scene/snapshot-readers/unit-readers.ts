@@ -3,6 +3,7 @@ import {
   MISSION_BEHAVIOUR,
   type PersonJobView,
   type PersonStage,
+  type PersonView,
   PLACED_SCALE_FULL_PCT,
 } from '@open-northland/data';
 import { ONE } from '@open-northland/sim';
@@ -220,9 +221,15 @@ export function readJobType(components: Readonly<Record<string, unknown>>): numb
 }
 
 /** The job a settler's trade is at its stage and sex and as its hero (a woman's, a girl's, a boy's or a
- *  baby's for the civilian, a hero's his hero's), as the app folds it from content: what a look and a
- *  head-count key by. A caller may hand a view it reuses, so the resolver keeps no hold of it. */
+ *  baby's for the civilian, a hero's his hero's), as the app folds it from content: what a head-count
+ *  keys by. A caller may hand a view it reuses, so the resolver keeps no hold of it. */
 export type PersonJobOf = (who: PersonJobView) => number;
+
+/** The job a settler is played as, as the app folds it from content: {@link PersonJobOf}'s job, a soldier's
+ *  the class of the weapon he wields. What a look, a palette, an arrow and a wielder's sounds key by; null
+ *  for a job the content does not play. A caller may hand a view it reuses, so the resolver keeps no hold
+ *  of it. */
+export type PlayedJobOf = (who: PersonView) => number | null;
 
 /** A settler's stage before grown (`Age.stage`), or undefined for a grown one. */
 export function readStage(components: Readonly<Record<string, unknown>>): PersonStage | undefined {
@@ -235,7 +242,7 @@ export function readHero(components: Readonly<Record<string, unknown>>): number 
   return readNumField(components, 'Hero', 'hero');
 }
 
-/** The view {@link readPersonJob} hands the resolver, filled again per settler so a scene build allocates
+/** The view {@link readPersonView} hands out, filled again per settler so a pass over the scene allocates
  *  none. */
 const personView: {
   jobType: number;
@@ -256,15 +263,54 @@ export function readPersonView(components: Readonly<Record<string, unknown>>): P
   return personView;
 }
 
-/** {@link readJobType} at the settler's stage and sex and as its hero through `personJobOf`, the
- *  per-character body/head join key; without one, the trade itself. */
-export function readPersonJob(
+/** The view {@link readPlayedJob} hands the resolver, filled again per settler so a scene build allocates
+ *  none. */
+const playedView: {
+  tribe: number;
+  jobType: number;
+  weaponTypeId: number | undefined;
+  weaponGood: number | undefined;
+  stage: PersonStage | undefined;
+  female: boolean;
+  hero: number | undefined;
+} = {
+  tribe: 0,
+  jobType: 0,
+  weaponTypeId: undefined,
+  weaponGood: undefined,
+  stage: undefined,
+  female: false,
+  hero: undefined,
+};
+
+/** A settler's tribe, trade, worn weapon (the `Weapon` row, else the good in its weapon slot), stage, sex
+ *  and hero, the view a {@link PlayedJobOf} folds: a shared view filled again per call, so a caller reads it
+ *  before the next. Undefined for a jobless or tribeless settler. */
+function readPlayedView(components: Readonly<Record<string, unknown>>): PersonView | undefined {
+  const jobType = readJobType(components);
+  const tribe = readSettlerTribe(components);
+  if (jobType === undefined || tribe === undefined) return undefined;
+  const weaponTypeId = readNumField(components, 'Weapon', 'weaponTypeId');
+  playedView.tribe = tribe;
+  playedView.jobType = jobType;
+  playedView.weaponTypeId = weaponTypeId;
+  playedView.weaponGood =
+    weaponTypeId === undefined ? (readEquipmentWeaponGood(components) ?? undefined) : undefined;
+  playedView.stage = readStage(components);
+  playedView.female = 'Female' in components;
+  playedView.hero = readHero(components);
+  return playedView;
+}
+
+/** The job a settler is played as through `playedJobOf`, the per-character look key; without one, the
+ *  trade itself. */
+export function readPlayedJob(
   components: Readonly<Record<string, unknown>>,
-  personJobOf: PersonJobOf | undefined,
+  playedJobOf: PlayedJobOf | undefined,
 ): number | undefined {
-  if (personJobOf === undefined) return readJobType(components);
-  const who = readPersonView(components);
-  return who === undefined ? undefined : personJobOf(who);
+  if (playedJobOf === undefined) return readJobType(components);
+  const who = readPlayedView(components);
+  return who === undefined ? undefined : (playedJobOf(who) ?? undefined);
 }
 
 /** A settler's `Settler.tribe`: its civilization's look table, or the species key for a wildlife entity. */

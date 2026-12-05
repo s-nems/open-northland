@@ -3,7 +3,7 @@ import type { CartRecipe, CharacterPalette } from '../../data/palettes/human-pal
 import type {
   FiringPostLookup,
   InHouseProgramLookup,
-  PersonJobOf,
+  PlayedJobOf,
   ShotShapeLookup,
 } from '../../data/scene/index.js';
 import type {
@@ -150,8 +150,8 @@ export interface SpriteSheet {
   readonly cartDrive?: CartDriveBinding;
   /** The indoor craft choreography the scene draws a working craftsman from. */
   readonly inHousePrograms?: InHouseProgramLookup;
-  /** The job a settler's look keys by at its stage and sex; absent, its trade. */
-  readonly personJobOf?: PersonJobOf;
+  /** The job a settler is played as, which its look, palette and arrow key by; absent, its trade. */
+  readonly playedJobOf?: PlayedJobOf;
   /** Persistent holy-fire effects anchored to mature homes. */
   readonly holyFire?: import('../../data/scene/holy-fire.js').HolyFireLookup;
   /** The measured firing posts garrison shots leave from. */

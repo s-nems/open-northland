@@ -8,7 +8,7 @@ import type { LaunchContext } from '../projectiles/launch.js';
 import type { SettlerPose } from '../settler-pose.js';
 import {
   assignStaticFields,
-  type PersonJobOf,
+  type PlayedJobOf,
   readHaulingCartDriver,
   readOwnerPlayer,
   readRoadSiteClaimed,
@@ -34,7 +34,7 @@ export interface SceneBuild {
   readonly playerColourOf: ((player: number) => number) | undefined;
   readonly palisades: PalisadeLayout;
   readonly launch: LaunchContext;
-  readonly personJobOf: PersonJobOf | undefined;
+  readonly playedJobOf: PlayedJobOf | undefined;
 }
 
 export function assembleItem(
@@ -60,13 +60,13 @@ export function assembleItem(
         pose.actingAtomic,
         pose.targetFacing,
         build.snapshot.tick,
-        build.personJobOf,
+        build.playedJobOf,
       );
-      readHaulingCartDriver(item, components, build.snapshot);
+      readHaulingCartDriver(item, components, build.snapshot, build.playedJobOf);
       break;
     case 'vehicle':
       readVehicleFields(item, components); // its `state` came with the pose
-      readVehicleDriver(item, components, build.snapshot);
+      readVehicleDriver(item, components, build.snapshot, build.playedJobOf);
       break;
     case 'building':
       assignBuildingFields(item, components);

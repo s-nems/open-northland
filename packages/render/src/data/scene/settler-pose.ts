@@ -15,10 +15,11 @@ import { TARGET_FACING_ATOMIC_IDS } from './snapshot-index.js';
 import {
   type CraftPerformance,
   facingTowardTile,
+  type PlayedJobOf,
   readActingAtomic,
   readAtomicTargetEntity,
   readCraftPerformance,
-  readJobType,
+  readPlayedJob,
   readPosition,
   readSettlerTribe,
   readShelfPerformance,
@@ -92,16 +93,17 @@ export interface InHouseDraw {
 /**
  * Where a settler performing a craft anchors, or `undefined` when it runs none or its workplace has left
  * the snapshot. Reads components only, so the caller can cull on the returned tile before paying for the
- * choreography lookup.
+ * choreography lookup. The choreography keys by the job the settler is played as (`playedJobOf`).
  */
 export function craftAnchorOf(
   components: Readonly<Record<string, unknown>>,
   positions: ReadonlyMap<number, { x: number; y: number }>,
   tick: number,
+  playedJobOf: PlayedJobOf | undefined,
 ): CraftAnchor | undefined {
   const craft = readCraftPerformance(components, tick);
   if (craft === null) return undefined; // the common indoor case: no craft, no further reads
-  return performanceAnchor(components, positions, craft);
+  return performanceAnchor(components, positions, craft, playedJobOf);
 }
 
 /**
@@ -115,11 +117,12 @@ export function shelfAnchorOf(
   tick: number,
   lookup: InHouseProgramLookup | undefined,
   elevation: ElevationField | undefined,
+  playedJobOf: PlayedJobOf | undefined,
 ): CraftAnchor | undefined {
   if (lookup === undefined) return undefined;
   const lift = readShelfPerformance(components, tick);
   if (lift === null) return undefined;
-  const anchor = performanceAnchor(components, positions, lift);
+  const anchor = performanceAnchor(components, positions, lift, playedJobOf);
   const at = readPosition(components);
   if (anchor === undefined || at === null) return undefined;
   if (lookup(anchor.tribe, anchor.job, anchor.action) === undefined) return undefined;
@@ -136,10 +139,11 @@ function performanceAnchor(
   components: Readonly<Record<string, unknown>>,
   positions: ReadonlyMap<number, { x: number; y: number }>,
   performance: CraftPerformance,
+  playedJobOf: PlayedJobOf | undefined,
 ): CraftAnchor | undefined {
   const action = readActingAtomic(components);
   const tribe = readSettlerTribe(components);
-  const job = readJobType(components);
+  const job = readPlayedJob(components, playedJobOf);
   if (action === null || tribe === undefined || job === undefined) return undefined;
   const at = positions.get(performance.workplace);
   if (at === undefined) return undefined;

@@ -117,6 +117,7 @@ export {
   indoorHouseOf,
   isIndoorSettler,
   type PersonJobOf,
+  type PlayedJobOf,
   palisadeColumnShiftX,
   type SceneGround,
   type SceneRoadKinds,

@@ -1,4 +1,4 @@
-import { entityById, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
+import type { SimEvent, WorldSnapshot } from '@open-northland/sim';
 import { type Container, Sprite } from 'pixi.js';
 import {
   type Deflection,
@@ -13,8 +13,7 @@ import {
   rowStagger,
   type Viewport,
 } from '../../data/projection/index.js';
-import { type ShotShape, screenDepth } from '../../data/scene/index.js';
-import { readNumField } from '../../data/snapshot/index.js';
+import { type ShotShape, screenDepth, shooterShotShape } from '../../data/scene/index.js';
 import { headingValency, particleFrame, valencyHeading } from '../../data/sprites/index.js';
 import { type ElevationField, terrainLiftAtNode } from '../../data/terrain/index.js';
 import { layeredLayerFor } from '../sprite-pool/layers/layered.js';
@@ -64,9 +63,8 @@ export class DeflectionLayer {
   private readonly shapeOf = (shooter: number): ShotShape | undefined => {
     const shapes = this.sheet?.shotShapes;
     if (shapes === undefined) return undefined;
-    const settler = this.snapshot === undefined ? undefined : entityById(this.snapshot, shooter)?.components;
-    if (settler === undefined) return shapes(undefined, undefined);
-    return shapes(readNumField(settler, 'Settler', 'tribe'), readNumField(settler, 'Settler', 'jobType'));
+    if (this.snapshot === undefined) return shapes(undefined, undefined);
+    return shooterShotShape(this.snapshot, shooter, shapes, this.sheet?.playedJobOf);
   };
 
   draw(frame: DeflectionFrame): void {

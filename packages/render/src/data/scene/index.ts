@@ -39,7 +39,13 @@ export {
   PROJECTILE_ARC_PEAK_MAX_PX,
   SHOT_STRIKE_HEIGHT_PX,
 } from './projectiles/arc.js';
-export type { FiringPost, FiringPostLookup, ShotShape, ShotShapeLookup } from './projectiles/launch.js';
+export {
+  type FiringPost,
+  type FiringPostLookup,
+  type ShotShape,
+  type ShotShapeLookup,
+  shooterShotShape,
+} from './projectiles/launch.js';
 export {
   readSiegeShot,
   type ShotPath,
@@ -61,6 +67,7 @@ export {
 export {
   depositVisualLevel,
   type PersonJobOf,
+  type PlayedJobOf,
   vehicleDrawTile,
 } from './snapshot-readers/index.js';
 export type { HouseBodyOf } from './temple-glow.js';

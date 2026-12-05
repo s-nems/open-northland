@@ -10,7 +10,7 @@ import { rowStagger } from '../../projection/iso.js';
 import { readNumField } from '../../snapshot/index.js';
 import { gfxDirToFacing } from '../../sprites/settler.js';
 import type { MutableDrawItem, StaticDrawFields, VehicleDrawTask } from '../draw-item.js';
-import { readJobType, readOwnerPlayer, readSettlerTribe } from './unit-readers.js';
+import { type PlayedJobOf, readOwnerPlayer, readPlayedJob, readSettlerTribe } from './unit-readers.js';
 
 const { NODE_PROGRESS_FULL } = simComponents;
 
@@ -148,20 +148,21 @@ function worldColumn(tileX: number, tileY: number): number {
 }
 
 /**
- * The commander riding inside the vehicle (the last seat, `inside`), read off his own `Settler`; nothing
- * while the seat is empty or its rider walks outside.
+ * The commander riding inside the vehicle (the last seat, `inside`), read off his own `Settler` as the job
+ * he is played as through `playedJobOf`; nothing while the seat is empty or its rider walks outside.
  */
 export function readVehicleDriver(
   item: MutableDrawItem,
   components: Readonly<Record<string, unknown>>,
   snapshot: WorldSnapshot,
+  playedJobOf: PlayedJobOf | undefined,
 ): void {
   const v = components.Vehicle as { passengers?: unknown } | undefined;
   if (v === undefined || !Array.isArray(v.passengers)) return;
   const seat = v.passengers[v.passengers.length - 1] as { entity?: unknown; inside?: unknown } | null;
   if (seat === null || seat === undefined || seat.inside !== true || typeof seat.entity !== 'number') return;
   const rider = entityById(snapshot, seat.entity);
-  const jobType = rider === undefined ? undefined : readJobType(rider.components);
+  const jobType = rider === undefined ? undefined : readPlayedJob(rider.components, playedJobOf);
   if (rider === undefined || jobType === undefined) return;
   const tribe = readSettlerTribe(rider.components);
   item.driver = {
@@ -181,12 +182,13 @@ export function readHaulingCartDriver(
   item: MutableDrawItem,
   components: Readonly<Record<string, unknown>>,
   snapshot: WorldSnapshot,
+  playedJobOf: PlayedJobOf | undefined,
 ): void {
   const held = components.HaulingCart as { vehicle?: unknown; taken?: unknown } | undefined;
   if (held === undefined || held.taken !== true || typeof held.vehicle !== 'number') return;
   const cart = entityById(snapshot, held.vehicle);
   const typeId = cart === undefined ? undefined : readNumField(cart.components, 'Vehicle', 'vehicleType');
-  const jobType = readJobType(components);
+  const jobType = readPlayedJob(components, playedJobOf);
   if (typeId === undefined || jobType === undefined) return;
   const tribe = readSettlerTribe(components);
   item.typeId = typeId;

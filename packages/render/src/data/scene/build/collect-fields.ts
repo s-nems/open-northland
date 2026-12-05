@@ -11,7 +11,7 @@ import { SIGNPOST_BOARD_FRAMES, signpostBoardSteps, signpostBoards } from '../si
 import {
   assignStaticFields,
   copyStaticFields,
-  type PersonJobOf,
+  type PlayedJobOf,
   readAtomicClipTicks,
   readAtomicDuration,
   readAtomicElapsed,
@@ -27,7 +27,7 @@ import {
   readFrost,
   readFrozenPose,
   readOwnerPlayer,
-  readPersonJob,
+  readPlayedJob,
   readProducing,
   readProjectileAim,
   readProjectileMunition,
@@ -50,7 +50,7 @@ export function assignSettlerFields(
   actingAtomic: number | null,
   targetFacing: number | undefined,
   tick: number,
-  personJobOf: PersonJobOf | undefined,
+  playedJobOf: PlayedJobOf | undefined,
 ): void {
   if (actingAtomic !== null) {
     item.atomicId = actingAtomic;
@@ -87,7 +87,7 @@ export function assignSettlerFields(
     item.carrying = true;
     if (carrying.goodType !== undefined) item.carryGood = carrying.goodType;
   }
-  const jobType = readPersonJob(components, personJobOf);
+  const jobType = readPlayedJob(components, playedJobOf);
   if (jobType !== undefined) item.jobType = jobType;
   const tribe = readSettlerTribe(components);
   if (tribe !== undefined) item.tribe = tribe;
