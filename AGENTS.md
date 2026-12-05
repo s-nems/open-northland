@@ -110,6 +110,8 @@ player's own maps:
   lifted one step per record version (`packages/app/AGENTS.md`); one a build cannot read stays
   stored, counted and exportable. Only a download or a conversion whose original is kept is dropped
   and rebuilt.
+- A player's named rule presets are read rule by rule: a rule or value a build does not offer plays
+  the standard game in that preset, and the rest of the preset stays.
 - Do not keep a code path only so an old golden, state hash, component shape, or hand-made test
   fixture survives. Fix the fixture and move the golden in the same commit, naming the behavior change.
 - Generated content is gated, not migrated; `packages/data/AGENTS.md` owns that gate.
