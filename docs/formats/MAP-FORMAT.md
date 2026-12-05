@@ -686,7 +686,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | --- | --- | --- |
 | `seat`; `wildSeat`; `everySeat` | seat 0..15; or `'wild'`, the owner of wild animals; or `'every'` | the seat; named forms 20 |
 | `tribe`, `vehicleType`, `good`, `houseType` | content slug | type id, joined at load |
-| `figure` | a figure ("Content names"): `{ species }`, or an identity with `tribe`, absent for the people of the line's first seat | the tribe and the job it is played as |
+| `figure` | a figure ("Content names"): `{ species }`, or an identity with `tribe`, absent for the people of the line's first seat | the tribe and the job it is played as; a line that makes a monster, the tribe and its species alone |
 | `identity` | an identity ("Content names"), a person of whatever people | the one job every people plays it as |
 | `building`, `buildingSet`, `buildingVariant`, `buildingStage` | a building's `houseType`, `set`, `variant` (the one field a line may leave out) and `stage` ("Content names") | the look's house type, the tribe of its record and the record level its stage stands at |
 | `landscape` | `[GfxLandscape]` EditName | |
@@ -1243,22 +1243,22 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    and a woman's `female` beside the job, a hero as the `hero` profession's job (`hero_unarmed`) with
    his `hero` beside it. A person his people does not offer lowers by his
    identity as a ban does; the loader refuses him on any map but a converted original. A monster
-   lowers among the persons, in unit order, as the tribe and job of its species with its `species`
-   beside them; the game reads the species, and the monster holds no profession. A person who names a
+   lowers among the persons, in unit order, as its `species` and the species' tribe, with no job: the
+   monster holds no profession. A person who names a
    tribe, a hero, a man of no people and a monster lower `pinned` (`figureMembership` in
    `packages/data/src/own-people.ts`): he is of that people, while one who names none is of his seat's
    and follows a seat's change of nation ([MISSIONS.md](MISSIONS.md) "Seats played as another
    civilization"). A vehicle that names no tribe gets its seat's. A `figure` or `identity` field of a
    line or a task lowers the same way, the weapon, the stage, the sex, the hero and a monster's species
-   as parameters of their own; a line or a task that makes people carries `pinned` by the same rule, a
-   vehicle line for its captain where it names a tribe; a ban or a paper names the job its identity is
-   played as, without the weapon.
+   as parameters of their own, a line or a task that makes a monster with no job; a line or a task
+   that makes people carries `pinned` by the same rule, a vehicle line for its captain where it names
+   a tribe; a ban or a paper names the job of its profession, and of a stage, a sex or a hero the job
+   the pack's permission table names it by, never a weapon class.
 4. **Seats and tables**: slugs to type ids; colors to ids 0..23 (0..9 the original's codes); `name`,
    `shortName` to texts; relation flags to the game's rows (`firstMeetingSilent` to
    `noseenfirstmessage`); `wonByRule`, `lostByRule` to `wonByMission`, `lostByMission`; computer kinds
-   to the game's, seconds to ticks, condition, signal and tribute ids to their slots. A ban of the
-   `soldier` becomes one row per soldier job of its tribe, in job number order, at the row's place. A
-   siege's `soldierMix` and tower posts become the jobs of its tribe's classes. Absent flags become
+   to the game's, seconds to ticks, condition, signal and tribute ids to their slots. A siege's
+   `soldierMix` and tower posts become the soldier's job with each weapon good. Absent flags become
    false, absent lists empty, value defaults explicit: the game never interprets absence.
 5. **Terrain**: decode lanes; compute continents, brightness, roughness; apply exceptions; place fish;
    lay walkable `roads` nodes into the road network before the first tick.

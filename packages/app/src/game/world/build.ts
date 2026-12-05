@@ -21,7 +21,6 @@ import {
   type TerrainMap,
 } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
-import { weaponEquipmentFor } from '../sandbox/index.js';
 import type { AuthoredFamilyLink, AuthoredPlacement } from './authored-placements.js';
 
 /** Decoded map setup and resolved mission definitions. */
@@ -188,21 +187,21 @@ export function enqueuePlacements(sim: Simulation, placements: readonly Authored
         ...(p.conditionPct !== undefined ? { conditionPct: p.conditionPct } : {}),
       });
     } else {
-      // A warrior placement carries its class weapon in the equipment slot, so its drawn weapon and its
-      // Weapon row agree; the map's own goods fill the other slots.
-      const classWeapon = weaponEquipmentFor(p.jobType, sim.content.goods);
-      const equipment =
-        classWeapon === undefined && p.equipment === undefined
-          ? undefined
-          : { ...classWeapon, ...p.equipment };
-      const experience = systems.startingExperience(sim.content, p.jobType, p.experience ?? []);
+      // A soldier's weapon is among the map's own goods, beside the other slots.
+      const equipment = p.equipment;
+      const experience =
+        p.jobType === undefined ? [] : systems.startingExperience(sim.content, p.jobType, p.experience ?? []);
       sim.enqueueSetup({
         kind: 'spawnSettler',
-        jobType: p.jobType,
+        // A monster is made of its species alone.
+        ...(p.species !== undefined
+          ? { species: p.species }
+          : p.jobType !== undefined
+            ? { jobType: p.jobType }
+            : {}),
         ...(p.stage !== undefined ? { stage: p.stage } : {}),
         ...(p.female === true ? { female: true } : {}),
         ...(p.hero !== undefined ? { hero: p.hero } : {}),
-        ...(p.species !== undefined ? { species: p.species } : {}),
         x: p.x,
         y: p.y,
         tribe: p.tribe,

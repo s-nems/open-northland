@@ -83,7 +83,7 @@ function unitKey(unit: Unit, jobOf: UnitPreviewDeps['jobOf']): string {
       return placedKey(unit.kind, unit.hx, unit.hy, role);
     }
     case 'monster':
-      return placedKey(placedKindOf(unit), unit.hx, unit.hy, jobOf(unit) ?? unit.species);
+      return placedKey(placedKindOf(unit), unit.hx, unit.hy, unit.species);
     case 'vehicle':
       return placedKey(unit.kind, unit.hx, unit.hy, unit.vehicleType);
     case 'animal':
@@ -97,7 +97,8 @@ function unitKey(unit: Unit, jobOf: UnitPreviewDeps['jobOf']): string {
 function worldKeys(entities: TerrainEntities): ReadonlySet<string> {
   return new Set([
     ...entities.buildings.map((row) => placedKey('building', row.hx, row.hy, houseKey(loweredHouse(row)))),
-    ...entities.humans.map((row) => placedKey('person', row.hx, row.hy, row.role)),
+    // A monster's row names its species and no role.
+    ...entities.humans.map((row) => placedKey('person', row.hx, row.hy, row.species ?? row.role ?? '')),
     ...entities.vehicles.map((row) => placedKey('vehicle', row.hx, row.hy, row.type)),
     ...entities.animals.map((row) => placedKey('animal', row.hx, row.hy, row.species)),
     ...entities.guides.map((row) => placedKey('signpost', row.hx, row.hy, '')),

@@ -18,7 +18,6 @@ import {
   JOB_HERO_SPEAR,
   JOB_HERO_SWORD,
   JOB_HEROINE_BOW,
-  JOB_IDLE,
   JOB_SOLDIER,
   JOB_SOLDIER_BROADSWORD,
   JOB_SOLDIER_SPEAR,
@@ -280,7 +279,6 @@ export function creatureSpawnCommand(
   if (row === undefined) return null;
   return {
     kind: 'spawnSettler',
-    jobType: JOB_IDLE,
     species: row.typeId,
     x: opts.x,
     y: opts.y,

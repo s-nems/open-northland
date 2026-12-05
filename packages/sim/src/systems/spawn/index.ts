@@ -6,5 +6,6 @@ export {
   HUMAN_HITPOINTS,
   IDLE_JOB_TYPE,
   type SettlerSpec,
+  spawnedWho,
   spawnSettler,
 } from './settlers.js';

@@ -69,29 +69,29 @@ function sim(): Simulation {
 
 function spawn(
   s: Simulation,
-  fields: { jobType: number; tribe: number; species?: number; stage?: 'child'; behaviourFlags?: number },
+  fields: { jobType?: number; tribe: number; species?: number; stage?: 'child'; behaviourFlags?: number },
   x = 2,
 ): Entity | null {
   return spawnSettler(s.world, ctxOf(s), { kind: 'spawnSettler', x, y: 2, owner: P0, ...fields });
 }
 
 describe('a monster of a species', () => {
-  it('refuses a species beside a profession or a stage, one of another tribe or unknown, and a monster tribe without one', () => {
+  it('refuses a species beside a job or a stage, one of another tribe or unknown, and a monster tribe without one', () => {
     const s = sim();
     expect(spawn(s, { jobType: SOLDIER, tribe: WERESNAKE_TRIBE, species: SPECIES.weresnake })).toBeNull();
-    expect(
-      spawn(s, { jobType: IDLE, tribe: WERESNAKE_TRIBE, species: SPECIES.weresnake, stage: 'child' }),
-    ).toBeNull();
-    expect(spawn(s, { jobType: IDLE, tribe: OTHER_MONSTER_TRIBE, species: SPECIES.weresnake })).toBeNull();
-    expect(spawn(s, { jobType: IDLE, tribe: WERESNAKE_TRIBE, species: 99 })).toBeNull();
+    expect(spawn(s, { jobType: IDLE, tribe: WERESNAKE_TRIBE, species: SPECIES.weresnake })).toBeNull();
+    expect(spawn(s, { tribe: WERESNAKE_TRIBE, species: SPECIES.weresnake, stage: 'child' })).toBeNull();
+    expect(spawn(s, { tribe: OTHER_MONSTER_TRIBE, species: SPECIES.weresnake })).toBeNull();
+    expect(spawn(s, { tribe: WERESNAKE_TRIBE, species: 99 })).toBeNull();
     expect(spawn(s, { jobType: SOLDIER, tribe: WERESNAKE_TRIBE })).toBeNull();
-    expect(spawn(s, { jobType: IDLE, tribe: VIKING, species: SPECIES.weresnake })).toBeNull();
+    expect(spawn(s, { tribe: VIKING, species: SPECIES.weresnake })).toBeNull();
+    expect(spawn(s, { tribe: VIKING })).toBeNull();
   });
 
   it('holds its species and no profession, and plays and rules as its species says', () => {
     const s = sim();
     const forms = Object.values(SPECIES).map((species, at) => {
-      const e = spawn(s, { jobType: IDLE, tribe: WERESNAKE_TRIBE, species }, 1 + at);
+      const e = spawn(s, { tribe: WERESNAKE_TRIBE, species }, 1 + at);
       if (e === null) throw new Error(`species ${species} refused`);
       return e;
     });
@@ -156,12 +156,11 @@ describe('a monster of a species', () => {
   it('starts a fighting form in DEFEND when its map asks, and counts only the fighting forms as dead soldiers', () => {
     const s = sim();
     const defending = spawn(s, {
-      jobType: IDLE,
       tribe: WERESNAKE_TRIBE,
       species: SPECIES.lion,
       behaviourFlags: MISSION_BEHAVIOUR.SPAWNS_DEFENDING,
     });
-    const sheep = spawn(s, { jobType: IDLE, tribe: WERESNAKE_TRIBE, species: SPECIES.sheep }, 4);
+    const sheep = spawn(s, { tribe: WERESNAKE_TRIBE, species: SPECIES.sheep }, 4);
     if (defending === null || sheep === null) throw new Error('form refused');
     expect(s.world.get(defending, Stance).mode).toBe(MILITARY_MODE.DEFEND);
     reap(s.world, ctxOf(s), defending);
@@ -171,8 +170,8 @@ describe('a monster of a species', () => {
 
   it('gossips as a man of the job its species is played as: a harmless form chats, a fighting one does not', () => {
     const s = sim();
-    const sheep = spawn(s, { jobType: IDLE, tribe: WERESNAKE_TRIBE, species: SPECIES.sheep }, 2);
-    const lion = spawn(s, { jobType: IDLE, tribe: WERESNAKE_TRIBE, species: SPECIES.lion }, 2);
+    const sheep = spawn(s, { tribe: WERESNAKE_TRIBE, species: SPECIES.sheep }, 2);
+    const lion = spawn(s, { tribe: WERESNAKE_TRIBE, species: SPECIES.lion }, 2);
     if (sheep === null || lion === null) throw new Error('form refused');
     const at = s.world.get(sheep, Position);
     const node = nodeOfPosition(at.x, at.y);

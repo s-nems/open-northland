@@ -47,7 +47,7 @@ function playerOf(seat: number | 'wild'): number {
  * A document's units and families as the authored placements the world build joins: each kind in
  * stored order, a person as his tribe and profession's job with a soldier's weapon in his hands and a
  * civilian's stage and a woman's sex beside it, pinned to his people where he is not of his seat's, a
- * monster as the tribe and job the content plays it as, a vehicle
+ * monster as its species and the species' tribe, a vehicle
  * without a tribe as one of its seat's people, a building's stage written out, a unit's group as its
  * mission object id, and every unit another names as the node it stands on. Throws `ScriptNotLowered`
  * for an id that names nothing or a unit of the wrong kind, for a unit of no people on a seat the
@@ -116,7 +116,6 @@ export function lowerUnits(
         const played = names.figure({ species: unit.species }, seatTribe(unit.seat), where);
         entities.humans.push({
           tribe: played.tribe,
-          role: played.job,
           species: unit.species,
           ...(figureMembership(unit) === 'pinned' ? { pinned: true } : {}),
           player: unit.seat,

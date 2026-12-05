@@ -1,6 +1,6 @@
 import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import { isYoungAnimalJob } from '../../readviews/index.js';
-import { IDLE_JOB_TYPE, spawnAnimalHerd, spawnSettler } from '../../spawn/index.js';
+import { spawnAnimalHerd, spawnedWho, spawnSettler } from '../../spawn/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 
@@ -16,7 +16,7 @@ export function spawnScriptedHumans(pass: MissionPass, op: HumanSpawn, count: nu
   for (let i = 0; i < wanted; i++) {
     spawnSettler(pass.world, pass.ctx, {
       kind: 'spawnSettler',
-      jobType: op.species === undefined ? op.job : IDLE_JOB_TYPE,
+      ...spawnedWho(op.job, op.species),
       tribe: op.tribe,
       x: op.point.hx,
       y: op.point.hy,
@@ -28,7 +28,6 @@ export function spawnScriptedHumans(pass: MissionPass, op: HumanSpawn, count: nu
       ...(op.stage === undefined ? {} : { stage: op.stage }),
       ...(op.female === true ? { female: true } : {}),
       ...(op.hero === undefined ? {} : { hero: op.hero }),
-      ...(op.species === undefined ? {} : { species: op.species }),
     });
   }
 }

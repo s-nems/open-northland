@@ -64,76 +64,79 @@ export const TerrainEntities = z.strictObject({
     .default([]),
   /** `sethuman` placements: tribe + `[jobtype]` role names; `player` is the verb's first value (0-based). A
    *  person's role is his profession's job, with his stage, a woman's sex and a hero's name beside it; a
-   *  monster's role is the job its species is played as, with the species beside it. */
+   *  monster names its species and no role, its tribe the species'. */
   humans: z
     .array(
-      z.strictObject({
-        tribe: z.string(),
-        role: z.string(),
-        stage: z.enum(PERSON_STAGES).optional(),
-        female: z.literal(true).optional(),
-        hero: z.string().optional(),
-        /** A monster's species by name, beside the job the original's row names it by, which the game
-         *  reads no further. */
-        species: z.string().optional(),
-        /** Of the people his tribe names rather than of his seat's (`figureMembership`): a seat's change of
-         *  nation leaves him as he is. */
-        pinned: z.literal(true).optional(),
-        player: z.number().int().nonnegative(),
-        hx: z.number().int().nonnegative(),
-        hy: z.number().int().nonnegative(),
-        missionId: MissionObjectId,
-        /** The 32-bit behaviour mask the `*BehaviourFlag` results share. */
-        behaviourFlags: z.number().int().nonnegative().optional(),
-        /** A gatherer's authored resource pick, the `setproducedgood` in this settler's `sethuman`
-         *  block (goodtype name verbatim). Absent = gather every good the trade may harvest. */
-        producedGood: z.string().optional(),
-        /** The buildings this settler is authored into (`attachtohouse`), each naming a `sethouse` anchor
-         *  half-cell, with the role it attaches him in ({@link ATTACH_ROLE}). */
-        attach: z
-          .array(
-            z.strictObject({
+      z
+        .strictObject({
+          tribe: z.string(),
+          role: z.string().optional(),
+          stage: z.enum(PERSON_STAGES).optional(),
+          female: z.literal(true).optional(),
+          hero: z.string().optional(),
+          /** A monster's species by name. */
+          species: z.string().optional(),
+          /** Of the people his tribe names rather than of his seat's (`figureMembership`): a seat's change of
+           *  nation leaves him as he is. */
+          pinned: z.literal(true).optional(),
+          player: z.number().int().nonnegative(),
+          hx: z.number().int().nonnegative(),
+          hy: z.number().int().nonnegative(),
+          missionId: MissionObjectId,
+          /** The 32-bit behaviour mask the `*BehaviourFlag` results share. */
+          behaviourFlags: z.number().int().nonnegative().optional(),
+          /** A gatherer's authored resource pick, the `setproducedgood` in this settler's `sethuman`
+           *  block (goodtype name verbatim). Absent = gather every good the trade may harvest. */
+          producedGood: z.string().optional(),
+          /** The buildings this settler is authored into (`attachtohouse`), each naming a `sethouse` anchor
+           *  half-cell, with the role it attaches him in ({@link ATTACH_ROLE}). */
+          attach: z
+            .array(
+              z.strictObject({
+                hx: z.number().int().nonnegative(),
+                hy: z.number().int().nonnegative(),
+                role: z.number().int().nonnegative(),
+              }),
+            )
+            .optional(),
+          /** The vehicle this settler crews (`attachtovehicle`), by the `setvehicle` half-cell it stands on;
+           *  `inside` when a `moveintovehicle` follows, which boards the settler off the map. */
+          boardVehicleAt: z
+            .strictObject({
               hx: z.number().int().nonnegative(),
               hy: z.number().int().nonnegative(),
-              role: z.number().int().nonnegative(),
-            }),
-          )
-          .optional(),
-        /** The vehicle this settler crews (`attachtovehicle`), by the `setvehicle` half-cell it stands on;
-         *  `inside` when a `moveintovehicle` follows, which boards the settler off the map. */
-        boardVehicleAt: z
-          .strictObject({
-            hx: z.number().int().nonnegative(),
-            hy: z.number().int().nonnegative(),
-            inside: z.boolean(),
-          })
-          .optional(),
-        /** Starting experience (`setexpierence`) per `humanjobexperiencetype` track, in the unit of the
-         *  tribe's `needfor*` amounts; a repeated track adds up. */
-        experience: z
-          .array(
-            z.strictObject({
-              track: z.number().int().nonnegative(),
-              amount: z.number().int().positive(),
-            }),
-          )
-          .optional(),
-        /** What the settler holds from the start, goodtype names by slot: a soldier's weapon, and what
-         *  no `StaticObjects` verb writes, which only a map made in the editor carries. */
-        equipment: z
-          .strictObject({
-            weapon: z.string().optional(),
-            armor: z.string().optional(),
-            boots: z.string().optional(),
-            tool: z.string().optional(),
-            misc: z.array(z.string()).max(EQUIP_MISC_PLACES).optional(),
-          })
-          .optional(),
-        /** The settler's own hit point pool and drawn size in percent, which no `StaticObjects` verb
-         *  writes either: only a map made in the editor carries them. */
-        hitpoints: PlacedHitpoints.optional(),
-        scalePct: PlacedScalePct.optional(),
-      }),
+              inside: z.boolean(),
+            })
+            .optional(),
+          /** Starting experience (`setexpierence`) per `humanjobexperiencetype` track, in the unit of the
+           *  tribe's `needfor*` amounts; a repeated track adds up. */
+          experience: z
+            .array(
+              z.strictObject({
+                track: z.number().int().nonnegative(),
+                amount: z.number().int().positive(),
+              }),
+            )
+            .optional(),
+          /** What the settler holds from the start, goodtype names by slot: a soldier's weapon, and what
+           *  no `StaticObjects` verb writes, which only a map made in the editor carries. */
+          equipment: z
+            .strictObject({
+              weapon: z.string().optional(),
+              armor: z.string().optional(),
+              boots: z.string().optional(),
+              tool: z.string().optional(),
+              misc: z.array(z.string()).max(EQUIP_MISC_PLACES).optional(),
+            })
+            .optional(),
+          /** The settler's own hit point pool and drawn size in percent, which no `StaticObjects` verb
+           *  writes either: only a map made in the editor carries them. */
+          hitpoints: PlacedHitpoints.optional(),
+          scalePct: PlacedScalePct.optional(),
+        })
+        .refine((human) => (human.role === undefined) !== (human.species === undefined), {
+          message: 'a person names his role and a monster its species, never both',
+        }),
     )
     .default([]),
   /** `setanimal` placements: the species is the verb's `[animaltype]` tribe (e.g. `hares`), and

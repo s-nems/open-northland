@@ -1,4 +1,4 @@
-import { type ContentSet, hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween, MISSION_BEHAVIOUR, speciesJob } from '@open-northland/data';
 import {
   type HalfCellNode,
   type MissionResultOp,
@@ -51,6 +51,17 @@ function add(counts: Map<number, number>, key: number, amount: number): void {
   counts.set(key, (counts.get(key) ?? 0) + amount);
 }
 
+/** Counts the people a spawn line makes by the job they are drawn as: a person's, a monster's species'. */
+function addPeople(
+  content: ContentSet,
+  people: Map<number, number>,
+  line: { readonly job?: number | undefined; readonly species?: number | undefined },
+  amount: number,
+): void {
+  const job = line.species === undefined ? line.job : speciesJob(content, line.species);
+  if (job !== undefined) add(people, job, amount);
+}
+
 function behaviourWords(mask: number): string | null {
   const words = messages().hud.chestScript;
   const named = BEHAVIOUR_WORDS.filter(([bit]) => (mask & bit) !== 0).map(([, word]) => words[word]);
@@ -94,10 +105,10 @@ export function chestScriptParts(naming: ChestScriptNaming, node: HalfCellNode):
           }
           break;
         case 'SetHuman':
-          add(people, result.job, 1);
+          addPeople(content, people, result, 1);
           break;
         case 'SetHumanX':
-          add(people, result.job, result.amount);
+          addPeople(content, people, result, result.amount);
           break;
         case 'SetVehicle':
           add(vehicles, result.vehicleType, 1);

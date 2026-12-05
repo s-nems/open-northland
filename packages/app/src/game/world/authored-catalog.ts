@@ -25,7 +25,9 @@ export function authoredCatalogExtras(
       (typeId) => ({ typeId, id: `building_${typeId}`, ...defByTypeId.get(typeId) }),
     ),
     // The idle job is every settler's default, already in the sandbox catalog.
-    jobs: ascending(placements.filter((p) => p.kind === 'human').map((p) => p.jobType))
+    jobs: ascending(
+      placements.flatMap((p) => (p.kind === 'human' && p.jobType !== undefined ? [p.jobType] : [])),
+    )
       .filter((typeId) => typeId !== JOB_IDLE)
       .map((typeId) => ({ typeId, id: `job_${typeId}` })),
     tribes: ascending(placements.filter((p) => p.kind !== 'signpost').map((p) => p.tribe)).map((typeId) => ({

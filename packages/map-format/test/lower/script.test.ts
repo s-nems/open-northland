@@ -285,7 +285,6 @@ describe('lowerScript, rules', () => {
           opcode: 'SetHuman',
           player: 0,
           tribe: name('werewolf'),
-          job: name('soldier_unarmed'),
           species: name('werewolf'),
           point: { hx: 64, hy: 40 },
           humanId: 0,
@@ -696,7 +695,6 @@ describe('lowerScript, computer seats', () => {
             priority: 1,
             condition: 100000,
             tribe: 6,
-            job: UNARMED,
             species: WEREWOLF_SPECIES,
             pinned: true,
             x: 64,
@@ -883,10 +881,9 @@ describe('lowerScript, units', () => {
           equipment: { weapon: 'sword_short' },
         },
         { tribe: NO_PEOPLE_NAME, role: NO_PEOPLE_NAME, pinned: true, player: 0, hx: 13, hy: 13 },
-        // A monster stands among the people, in the order of the units.
+        // A monster stands among the people, in the order of the units, of its species alone.
         {
           tribe: 'werewolf',
-          role: 'soldier_unarmed',
           species: 'werewolf',
           pinned: true,
           player: 1,

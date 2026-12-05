@@ -86,12 +86,16 @@ type Params = Record<string, unknown>;
 const WHOLE_MAP_PARAM = 'wholeMap';
 const CLEAR_PARAM = 'clear';
 /** The parameters of ours a soldier's weapon good, a civilian's stage, a woman's sex and a hero are named
- *  by, beside the job of the profession, and a monster's species beside the job it is played as. */
+ *  by, beside the job of the profession, and the parameter a monster's species is named by. */
 const WEAPON_PARAM = 'weapon';
 const STAGE_PARAM = 'stage';
 const FEMALE_PARAM = 'female';
 const HERO_PARAM = 'hero';
 const SPECIES_PARAM = 'species';
+/** The original's parameter a line names a person's job by. */
+const JOB_PARAM = 'job';
+/** The opcodes that make people, of which a monster is made of its species alone. */
+const SPAWN_OPCODES: ReadonlySet<string> = new Set(['SetHuman', 'SetHumanX']);
 /** The parameter of ours that pins what a line makes to the people it names (`figureMembership`). */
 const PINNED_PARAM = 'pinned';
 /** The amount the game reads as no limit. */
@@ -441,7 +445,11 @@ export function lowerLine(
   const pick =
     linePick(own, line, (id) => scope.groups.get(id)?.kind) ??
     refusedPick(scope, fields[line.kind] ?? [], own, line, where);
-  const params = lowerFields(scope, pick.fields, line as ConditionLine | ActionLine, where);
+  const lowered = lowerFields(scope, pick.fields, line as ConditionLine | ActionLine, where);
+  // A line that makes a monster makes it of its species alone, which holds no job.
+  const { [JOB_PARAM]: _job, ...speciesAlone } = lowered;
+  const params =
+    SPAWN_OPCODES.has(pick.opcode) && lowered[SPECIES_PARAM] !== undefined ? speciesAlone : lowered;
   const area = pick.fields.find((field) => field.value === 'area');
   const range = area?.into[1];
   if (pick.ringsShort !== undefined && range !== undefined)

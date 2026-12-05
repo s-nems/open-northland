@@ -56,7 +56,7 @@ function firstWave(sim: Simulation): Wave {
     const crew = results.find(
       (op): op is Extract<MissionResultOp, { opcode: 'SetHumanX' }> => op.opcode === 'SetHumanX',
     );
-    if (ship === undefined || dock === undefined || crew === undefined) continue;
+    if (ship === undefined || dock === undefined || crew === undefined || crew.job === undefined) continue;
     const detachMission = missionsOf(sim).findIndex(({ results: later }) =>
       later.some((op) => op.opcode === 'DetachHumanFromVehicle' && op.humanId === crew.humanId),
     );

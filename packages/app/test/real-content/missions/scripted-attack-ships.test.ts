@@ -73,7 +73,7 @@ describe.runIf(hasRealIr())(`${MAP_ID}: the scripted raids`, () => {
         for (let i = 0; i < line.amount; i++) {
           sim.enqueueSetup({
             kind: 'spawnSettler',
-            jobType: line.job,
+            ...(line.job === undefined ? {} : { jobType: line.job }),
             ...(line.weapon === undefined ? {} : { equipment: { weapon: { goodType: line.weapon } } }),
             tribe: line.tribe,
             x: line.point.hx,

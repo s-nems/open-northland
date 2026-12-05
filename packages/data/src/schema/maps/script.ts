@@ -432,7 +432,8 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     priority: z.number().int(),
     condition: conditionRef,
     tribe: z.number().int(),
-    job: z.number().int(),
+    /** The job of the profession a person is made in; a monster names its species and no job. */
+    job: z.number().int().optional(),
     /** The weapon good a soldier holds beside his profession's job; a lowered task alone names it. */
     weaponGood: z.number().int().optional(),
     /** A person's stage and a woman's sex beside the civilian's job; a lowered task alone names them. */
@@ -440,8 +441,7 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     female: z.literal(true).optional(),
     /** `heroes[].typeId` of the hero beside the hero profession's job; a lowered task alone names it. */
     hero: z.number().int().optional(),
-    /** `species[].typeId` of a monster beside the job its species is played as; a lowered task alone
-     *  names it. */
+    /** `species[].typeId` of a monster; a lowered task alone names it. */
     species: z.number().int().optional(),
     /** Of the people its tribe names rather than of the seat's (`figureMembership`); a lowered task alone
      *  names it. */

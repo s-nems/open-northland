@@ -17,7 +17,7 @@
           "palisade": 2
         },
         "people": {
-          "bogwight soldier_unarmed": [5, 8],
+          "bogwight bogwight": [5],
           "fjordfolk civilian": [1, 5],
           "fjordfolk hero_unarmed": [1, 10],
           "fjordfolk porter": [1, 1],
@@ -421,7 +421,6 @@
               "missionId": 200,
               "pinned": true,
               "player": 2,
-              "role": "soldier_unarmed",
               "scalePct": 120,
               "species": "bogwight",
               "tribe": "bogwight"
@@ -1773,7 +1772,7 @@
           "birch": 0
         },
         "people": {
-          "bogwight soldier_unarmed": [5, 8],
+          "bogwight bogwight": [5],
           "fjordfolk warden": [1, 2]
         },
         "vehicles": {
@@ -1930,7 +1929,6 @@
               "hy": 8,
               "pinned": true,
               "player": 1,
-              "role": "soldier_unarmed",
               "species": "bogwight",
               "tribe": "bogwight"
             }
@@ -5512,10 +5510,6 @@
                   "amount": 2,
                   "behaviour": 1048575,
                   "humanId": 0,
-                  "job": {
-                    "name": "soldier_unarmed",
-                    "ref": "name"
-                  },
                   "opcode": "SetHumanX",
                   "pinned": true,
                   "player": 0,

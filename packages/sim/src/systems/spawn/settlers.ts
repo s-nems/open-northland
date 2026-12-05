@@ -24,6 +24,7 @@ import {
   Owner,
   Position,
   ScriptedLook,
+  Settler,
   setVisualScale,
   setWornWeapon,
   stampMissionBehaviour,
@@ -74,6 +75,16 @@ import { ruledUnitPool } from '../match/strength-rules.js';
  *  carry null. Valid on any content, including one whose job table starts at typeId 1. */
 export const IDLE_JOB_TYPE = 0;
 
+/** The `spawnSettler` fields of who a script line or a map-AI task makes: a person by the job of his
+ *  profession, a monster by its species alone. One naming neither makes nobody: the spawn refuses it. */
+export function spawnedWho(
+  jobType: number | undefined,
+  species: number | undefined,
+): { readonly jobType?: number; readonly species?: number } {
+  if (species !== undefined) return { species };
+  return jobType === undefined ? {} : { jobType };
+}
+
 /** Original behavior: every hero is created wearing new shoes that never wear out, so it walks at the
  *  shod pace from its first step. */
 const HERO_SHOES_GOOD = 'shoes';
@@ -93,8 +104,9 @@ export const HERO_BEHAVIOUR =
  * profession, or one it does not know).
  */
 function spawnedHero(content: ContentSet, spec: SettlerSpec): number | undefined | null {
-  if (!foldsHero(content, spec.jobType)) return spec.hero === undefined ? undefined : null;
-  const hero = spec.hero ?? heroPersonOf(content, spec.jobType)?.hero;
+  const jobType = spec.jobType ?? null;
+  if (!foldsHero(content, jobType)) return spec.hero === undefined ? undefined : null;
+  const hero = spec.hero ?? heroPersonOf(content, jobType)?.hero;
   return hero !== undefined && heroJob(content, hero) !== undefined ? hero : null;
 }
 
@@ -107,10 +119,7 @@ function spawnedSpecies(content: ContentSet, spec: SettlerSpec): number | undefi
   if (spec.species === undefined) return isMonsterTribe(content, spec.tribe) ? null : undefined;
   if (contentIndex(content).species.get(spec.species)?.tribe !== spec.tribe) return null;
   const person =
-    spec.jobType !== IDLE_JOB_TYPE ||
-    spec.stage !== undefined ||
-    spec.female === true ||
-    spec.hero !== undefined;
+    spec.jobType !== undefined || spec.stage !== undefined || spec.female === true || spec.hero !== undefined;
   return person ? null : spec.species;
 }
 
@@ -132,17 +141,21 @@ export function createSettler(
   spec: SettlerSpec,
   names: PersonalNames,
 ): Entity | null {
-  if (spec.jobType !== IDLE_JOB_TYPE && !contentIndex(content).commandJobs.has(spec.jobType)) return null;
+  // A person names his profession's job, or none with the idle sentinel; a monster its species alone.
+  const jobType = spec.jobType;
+  if (jobType === undefined ? spec.species === undefined : spec.species !== undefined) return null;
+  if (jobType !== undefined && jobType !== IDLE_JOB_TYPE && !contentIndex(content).commandJobs.has(jobType))
+    return null;
   // This path mints a person, so an animal tribe is bad input: creatures come from `spawnAnimalHerd`,
   // and a `Person` on one is the exact state the personhood invariant rejects.
   if (isAnimalTribe(content, spec.tribe)) return null;
   // A soldier class is no trade: a soldier is made as the soldier with the weapon in his hands.
-  if (isArmedClassJob(content, spec.jobType)) return null;
+  if (jobType !== undefined && isArmedClassJob(content, jobType)) return null;
   // Nor is a stage or a sex: a woman or a child is made as the civilian with her stage and sex beside it.
-  if (stagedPersonOf(content, spec.jobType) !== undefined) return null;
+  if (jobType !== undefined && stagedPersonOf(content, jobType) !== undefined) return null;
   // Nor a hero's own job: a hero is made as the hero profession with his hero beside it.
-  const heroPerson = heroPersonOf(content, spec.jobType);
-  if (heroPerson !== undefined && heroPerson.profession !== spec.jobType) return null;
+  const heroPerson = jobType === undefined ? undefined : heroPersonOf(content, jobType);
+  if (heroPerson !== undefined && heroPerson.profession !== jobType) return null;
   const hero = spawnedHero(content, spec);
   if (hero === null) return null;
   const species = spawnedSpecies(content, spec);
@@ -158,7 +171,7 @@ export function createSettler(
     e,
     {
       tribe: spec.tribe,
-      jobType: spec.jobType === IDLE_JOB_TYPE ? null : spec.jobType,
+      jobType: jobType === undefined || jobType === IDLE_JOB_TYPE ? null : jobType,
       ...(membership === undefined ? {} : { membership }),
       hunger: rollInitialNeed(rng),
       fatigue: rollInitialNeed(rng),
@@ -245,7 +258,7 @@ export function createSettler(
   }
   if (spec.scalePct !== undefined) setVisualScale(world, e, spec.scalePct);
   // The default stance is owned-only, so an unowned or golden settler carries no Stance at all.
-  if (world.has(e, Owner)) stampDefaultStance(world, content, e, spec.jobType);
+  if (world.has(e, Owner)) stampDefaultStance(world, content, e, world.get(e, Settler).jobType);
   return e;
 }
 
@@ -270,7 +283,7 @@ export function spawnSettler(
   // An unposted gatherer or fisher is bound to a work flag planted at its feet the moment it is born.
   // Building-employed collectors instead bank their harvest into the building they are posted to.
   // By the job of the person's stage and sex: a woman's is no gatherer's.
-  const job = personJobOf(world, ctx.content, e) ?? command.jobType;
+  const job = personJobOf(world, ctx.content, e) ?? command.jobType ?? IDLE_JOB_TYPE;
   syncWorkFlagToJob(world, ctx, e, job);
   stampGatherGood(world, ctx, e, command, job);
   // After the flag: the attach order sets a carried load down and gives the workplace up, so a crewman

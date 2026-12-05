@@ -412,6 +412,8 @@ function liftTask(
         orders: AI_ATTACK_ORDERS[task.stance],
       });
     case 'createCreatures': {
+      // An original's task names a job: a monster is named by the job its species is played as.
+      if (task.job === undefined) throw new Unstorable('figureNotPlayed');
       const authoredTribe = recorded(names.tribe.typed(task.tribe));
       const authoredJob = recorded(names.job.resolve({ ref: 'id', id: task.job }));
       const played = names.unit(authoredTribe, authoredJob);

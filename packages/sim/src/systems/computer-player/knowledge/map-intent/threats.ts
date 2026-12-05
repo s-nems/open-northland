@@ -1,4 +1,5 @@
 import type { ContentSet, MapAiSeat } from '@open-northland/data';
+import { contentIndex } from '../../../../core/content-index.js';
 import { hexDistance } from '../../../../nav/halfcell.js';
 import type { MissionResultOp, MissionScript } from '../../../missions/script.js';
 import { isFighterJob } from '../../../readviews/index.js';
@@ -11,8 +12,10 @@ import { type IntentPoint, type MissionTiming, slotTrigger, type Trigger } from 
  */
 export type ThreatSource = 'mapAiAttack' | 'missionSpawn' | 'missionSend' | 'missionMove';
 
+/** Fighters of one kind: persons of a job, or monsters of a species. */
 export interface ThreatUnits {
-  readonly job: number;
+  readonly job?: number;
+  readonly species?: number;
   readonly count: number;
 }
 
@@ -87,10 +90,10 @@ export function scriptedThreats(
 function mapAiThreats(content: ContentSet, seat: MapAiSeat, timing: MissionTiming | null): ScriptedThreat[] {
   const waves: ThreatWave[] = [];
   seat.tasks.forEach((task, index) => {
-    if (task.kind !== 'createCreatures' || !isFighterJob(content, task.job)) return;
+    if (task.kind !== 'createCreatures' || !fights(content, task.job, task.species)) return;
     waves.push({
       task: index,
-      job: task.job,
+      ...unitKind(task.job, task.species),
       count: task.count,
       point: { hx: task.x, hy: task.y },
       trigger: slotTrigger(seat, task.condition, timing),
@@ -123,7 +126,8 @@ interface SpawnGroup {
   readonly player: number;
   readonly point: IntentPoint;
   readonly humanId: number;
-  readonly units: Map<number, number>;
+  /** Counts by {@link unitKey}. */
+  readonly units: Map<string, ThreatUnits>;
 }
 
 function missionThreats(content: ContentSet, script: MissionScript, timing: MissionTiming): ScriptedThreat[] {
@@ -217,7 +221,7 @@ function missionThreat(
 function spawnGroups(content: ContentSet, results: readonly MissionResultOp[]): SpawnGroup[] {
   const groups: SpawnGroup[] = [];
   for (const result of results) {
-    if (!isSpawn(result) || !isFighterJob(content, result.job)) continue;
+    if (!isSpawn(result) || !fights(content, result.job, result.species)) continue;
     const count = result.opcode === 'SetHumanX' ? result.amount : 1;
     let group = groups.find(
       (g) =>
@@ -230,22 +234,44 @@ function spawnGroups(content: ContentSet, results: readonly MissionResultOp[]): 
       group = { player: result.player, point: result.point, humanId: result.humanId, units: new Map() };
       groups.push(group);
     }
-    group.units.set(result.job, (group.units.get(result.job) ?? 0) + count);
+    addUnits(group.units, { ...unitKind(result.job, result.species), count });
   }
   return groups;
+}
+
+/** Whether a spawn makes fighters: a person of a fighter trade, or a monster of a species that fights. */
+function fights(content: ContentSet, job: number | undefined, species: number | undefined): boolean {
+  if (species !== undefined) return contentIndex(content).species.get(species)?.fights === true;
+  return job !== undefined && isFighterJob(content, job);
+}
+
+/** The kind of a spawn's fighters: a monster's species, else a person's job. */
+function unitKind(job: number | undefined, species: number | undefined): Omit<ThreatUnits, 'count'> {
+  if (species !== undefined) return { species };
+  return job === undefined ? {} : { job };
+}
+
+const unitKey = (units: Omit<ThreatUnits, 'count'>): string =>
+  units.species === undefined ? `job:${units.job}` : `species:${units.species}`;
+
+function addUnits(into: Map<string, ThreatUnits>, units: ThreatUnits): void {
+  const key = unitKey(units);
+  const held = into.get(key);
+  into.set(key, { ...units, count: (held?.count ?? 0) + units.count });
 }
 
 function isSpawn(result: MissionResultOp): result is SpawnOp {
   return result.opcode === 'SetHuman' || result.opcode === 'SetHumanX';
 }
 
-/** Units summed per job, ascending job. */
+/** Units summed per kind: persons by ascending job, then monsters by ascending species. */
 function unitsOf(groups: readonly SpawnGroup[]): ThreatUnits[] {
-  const byJob = new Map<number, number>();
-  for (const group of groups) {
-    for (const [job, count] of group.units) byJob.set(job, (byJob.get(job) ?? 0) + count);
-  }
-  return [...byJob.entries()].sort(([a], [b]) => a - b).map(([job, count]) => ({ job, count }));
+  const byKind = new Map<string, ThreatUnits>();
+  for (const group of groups) for (const units of group.units.values()) addUnits(byKind, units);
+  const rank = (units: ThreatUnits): number => (units.species === undefined ? 0 : 1);
+  return [...byKind.values()].sort(
+    (a, b) => rank(a) - rank(b) || (a.job ?? a.species ?? 0) - (b.job ?? b.species ?? 0),
+  );
 }
 
 /**

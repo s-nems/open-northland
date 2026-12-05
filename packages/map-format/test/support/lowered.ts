@@ -116,10 +116,14 @@ function joinedNames(script: unknown, terrain: TerrainMapFile) {
             ({ species }) => species,
             ({ species }) => JOINS.species(species),
           ),
+          // A monster joins its tribe alone: its species is the pack's, which these rows leave out.
           people: resolved(
             entities.humans,
-            ({ tribe, role }) => `${tribe} ${role}`,
-            ({ tribe, role }) => [JOINS.tribe(tribe) ?? null, JOINS.job(role) ?? null],
+            ({ tribe, role, species }) => `${tribe} ${role ?? species}`,
+            ({ tribe, role }) =>
+              role === undefined
+                ? [JOINS.tribe(tribe) ?? null]
+                : [JOINS.tribe(tribe) ?? null, JOINS.job(role) ?? null],
           ),
         }),
   };

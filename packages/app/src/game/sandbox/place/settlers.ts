@@ -79,10 +79,10 @@ export function spawnFieldsOf(
 export function monsterFields(
   content: Pick<ContentSet, 'species'>,
   species: string,
-): { tribe: number; jobType: number; species: number } {
+): { tribe: number; species: number } {
   const row = content.species.find((each) => each.id === species);
   if (row === undefined) throw new Error(`sandbox spawn: no species "${species}"`);
-  return { tribe: row.tribe, jobType: JOB_IDLE, species: row.typeId };
+  return { tribe: row.tribe, species: row.typeId };
 }
 
 /** A copy of the weapon slot `e` holds, null for none: a scene that dresses a soldier anew keeps the

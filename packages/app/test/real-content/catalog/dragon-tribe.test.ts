@@ -36,9 +36,11 @@ const TRIBUTE_MAP = 'saga-campaign_04_01';
 const DRAGON_MAP = 'wonder-campaign_03_02';
 const AXE_HERO_MAP = 'upadek_krola';
 
-function mapHumans(
-  mapId: string,
-): readonly { readonly tribe: string; readonly role: string; readonly hero?: string | undefined }[] {
+function mapHumans(mapId: string): readonly {
+  readonly tribe: string;
+  readonly role?: string | undefined;
+  readonly hero?: string | undefined;
+}[] {
   return realLoweredScript(mapId)?.entities.humans ?? [];
 }
 
@@ -106,7 +108,7 @@ describe.runIf(hasRealIr())('the dragon tribe and the retired trades in our data
       const spearmen = script.missions
         .flatMap((m) => m.results)
         .filter(
-          (r) => r.opcode === 'SetHuman' && r.job.ref === 'name' && r.job.name === 'soldier_spear_wooden',
+          (r) => r.opcode === 'SetHuman' && r.job?.ref === 'name' && r.job.name === 'soldier_spear_wooden',
         );
       expect(spearmen).toEqual([]);
       const { script: joined } = resolveMissionScript(script.missions, rawIrUnderTest() as AuthoredJoinRows);

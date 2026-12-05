@@ -16,7 +16,9 @@ export type ProgramTask =
       readonly kind: 'createCreatures';
       readonly task: number;
       readonly point: IntentPoint;
-      readonly job: number;
+      /** A person's job, or a monster's species. */
+      readonly job?: number;
+      readonly species?: number;
       readonly count: number;
       readonly once: boolean;
       readonly trigger: Trigger;
@@ -66,7 +68,11 @@ function programTask(task: MapAiTask, index: number, trigger: Trigger): ProgramT
         kind: 'createCreatures',
         task: index,
         point: { hx: task.x, hy: task.y },
-        job: task.job,
+        ...(task.species === undefined
+          ? task.job === undefined
+            ? {}
+            : { job: task.job }
+          : { species: task.species }),
         count: task.count,
         once: task.once,
         trigger,

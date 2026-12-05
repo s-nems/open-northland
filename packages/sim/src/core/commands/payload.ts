@@ -513,8 +513,9 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
     optional: { count: 'integer', missionId: 'integer', owner: 'integer', flags: 'integer' },
   },
   spawnSettler: {
-    required: { jobType: 'integer', ...NODE, tribe: 'integer' },
+    required: { ...NODE, tribe: 'integer' },
     optional: {
+      jobType: 'integer',
       stage: { oneOf: PERSON_STAGES },
       female: 'boolean',
       membership: { oneOf: MEMBERSHIPS },

@@ -99,7 +99,6 @@ function fixtureSim(): Simulation {
   // A monster, so the layout holds the species of a person who holds no profession.
   sim.enqueueSetup({
     kind: 'spawnSettler',
-    jobType: JOB_IDLE,
     species: MONSTER_SPECIES,
     x: 14,
     y: 14,

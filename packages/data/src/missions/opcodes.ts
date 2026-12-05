@@ -346,9 +346,10 @@ type NamedPerson = {
  *  seat's (`figureMembership`), and a seat's change of nation leaves them as they are. */
 type PinnedPeople = { readonly pinned?: true };
 
-/** What a lowered line that makes people names besides: a monster's species, beside the job the original's
- *  line names it by, which the game then reads no further. */
-type SpawnedPerson = NamedPerson & PinnedPeople & { readonly species?: MissionNameRef };
+/** What a lowered line that makes people names: a person the job of his profession, with what
+ *  {@link NamedPerson} names beside it, a monster its species alone, which holds no job. */
+type SpawnedPerson = NamedPerson &
+  PinnedPeople & { readonly job?: MissionNameRef; readonly species?: MissionNameRef };
 
 /**
  * The parameters of ours a lowered line of the people it counts or makes carries: the original folds a
@@ -384,9 +385,11 @@ export type Decoded<R extends OpcodeRows> = {
 }[NameOf<R>];
 
 type Own<Args> = { [N in keyof Args]: { readonly opcode: N } & Args[N] }[keyof Args];
+/** `Op` with its opcode's own parameters, which stand in for a parameter of the original's of the same
+ *  name. */
 type WithOwnParams<Op, Params> = Op extends { readonly opcode: infer N }
   ? N extends keyof Params
-    ? Op & Params[N]
+    ? Omit<Op, keyof Params[N]> & Params[N]
     : Op
   : never;
 

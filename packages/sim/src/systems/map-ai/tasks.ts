@@ -13,7 +13,7 @@ import type { SystemContext } from '../context.js';
 import { removeSettlerSilently } from '../lifecycle/death.js';
 import { switchOnMissionOutsidePass } from '../missions/index.js';
 import { setComputerModules } from '../orders/ai.js';
-import { IDLE_JOB_TYPE, spawnSettler } from '../spawn/index.js';
+import { spawnedWho, spawnSettler } from '../spawn/index.js';
 import { conditionActive } from './conditions.js';
 import { LANDING_GATHER_POINTS } from './landing.js';
 import { PATROL_ARRIVE_POINTS, patrolPoint } from './patrol.js';
@@ -144,7 +144,7 @@ function runOnce(
       for (let i = 0; i < wanted; i++) {
         spawnSettler(world, ctx, {
           kind: 'spawnSettler',
-          jobType: def.species === undefined ? def.job : IDLE_JOB_TYPE,
+          ...spawnedWho(def.job, def.species),
           tribe: def.tribe,
           x: def.x,
           y: def.y,
@@ -155,7 +155,6 @@ function runOnce(
           ...(def.stage === undefined ? {} : { stage: def.stage }),
           ...(def.female === true ? { female: true } : {}),
           ...(def.hero === undefined ? {} : { hero: def.hero }),
-          ...(def.species === undefined ? {} : { species: def.species }),
         });
       }
       return def.once;

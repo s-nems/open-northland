@@ -65,7 +65,7 @@ describe('stance defaults - the job → military-mode lookup', () => {
     const species = SPECIES_OF.get(tribe);
     const e = spawnSettler(sim.world, ctxOf(sim), {
       kind: 'spawnSettler',
-      ...(species === undefined ? { jobType } : { jobType: 0, species }),
+      ...(species === undefined ? { jobType } : { species }),
       x,
       y: 0,
       tribe,

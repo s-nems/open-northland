@@ -14,7 +14,6 @@ import { grassNodeMap } from '../../fixtures/terrain.js';
 
 const VIKING = 1;
 const P0 = 0;
-const IDLE = 0;
 const JOB_CIVILIAN = 6;
 /** The fixture's hero profession and Hatchie, the hero a spawn names beside it. */
 const JOB_HERO = 42;
@@ -27,7 +26,7 @@ const sim = () => new Simulation({ seed: 3, content: testContent(), map: grassNo
 
 function spawn(
   s: Simulation,
-  fields: { jobType: number; tribe: number; membership?: Membership; hero?: number; species?: number },
+  fields: { jobType?: number; tribe: number; membership?: Membership; hero?: number; species?: number },
 ): Entity {
   const e = spawnSettler(s.world, ctxOf(s), { kind: 'spawnSettler', x: 2, y: 2, owner: P0, ...fields });
   if (e === null) throw new Error('the spawn was refused');
@@ -48,7 +47,6 @@ describe("a person's membership", () => {
     expect(membership(s, spawn(s, { jobType: JOB_CIVILIAN, tribe: VIKING }))).toBeUndefined();
     const hero = spawn(s, { jobType: JOB_HERO, hero: HATSCHI, tribe: VIKING, membership: 'seat' });
     const monster = spawn(s, {
-      jobType: IDLE,
       species: MONSTER_SPECIES,
       tribe: MONSTER_TRIBE,
       membership: 'seat',

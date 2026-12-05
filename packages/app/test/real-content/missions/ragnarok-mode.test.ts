@@ -612,7 +612,8 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
 
   it('has the computer turn its seats’ placed soldiers into workers in the first minute, the human seat keeping its own', async () => {
     const placedSoldiers = (seat: number) =>
-      lowered().entities.humans.filter((h) => h.player === seat && h.role.startsWith('soldier_')).length;
+      lowered().entities.humans.filter((h) => h.player === seat && h.role?.startsWith('soldier_') === true)
+        .length;
     /** The computer player turns a seat's start soldiers into builders within its first game minute. */
     const FIRST_MINUTE_TICKS = 60 * TICKS_PER_SECOND;
     const sim = await earlyAttackWorld(ragnarok());
