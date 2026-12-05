@@ -12,25 +12,26 @@ import { contentIndex } from '../../core/content-index.js';
 import { JournaledCaptures } from '../../ecs/journaled-captures.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
-import { isEdibleFoodIn } from '../readviews/index.js';
+import { isEdibleFoodIn, isLivestockWorkplaceType } from '../readviews/index.js';
 import { NodeBuckets } from '../spatial/nodes.js';
 import { accessibleStockAmounts, recipeConsumes } from '../stores/index.js';
 import { SidedCandidates, sidesMatch } from './candidate-sides.js';
 
 /**
- * Meat, the food women fetch for their larders before any other (owner ruling): the animal farm's
- * slaughter lands it, and a full shelf of it keeps the breeder carrying meat out instead of slaughtering.
+ * Meat on an animal farm's shelf, the food women fetch for their larders before any other (owner ruling):
+ * a full shelf keeps the breeder carrying meat out instead of slaughtering, so the women clear it. Meat
+ * anywhere else is ordinary food.
  */
 const MEAT_GOOD_ID = 'meat';
 
-/** A food source's anchor node, owner and meat flag, captured so a withdrawal finds its bucket and sides
- *  after the store is gone. */
+/** A food source's anchor node, owner and farm meat flag, captured so a withdrawal finds its bucket and
+ *  sides after the store is gone. */
 interface SourceNode {
   readonly hx: number;
   readonly hy: number;
   readonly owner: number | undefined;
-  /** Whether the store holds a unit of {@link MEAT_GOOD_ID}. */
-  readonly meat: boolean;
+  /** Whether the store is an animal farm holding a unit of {@link MEAT_GOOD_ID}. */
+  readonly farmMeat: boolean;
 }
 
 /**
@@ -40,7 +41,7 @@ interface SourceNode {
  */
 export class FoodSources {
   private readonly sides = new SidedCandidates();
-  private readonly meat = new SidedCandidates();
+  private readonly farmMeat = new SidedCandidates();
   private nodeBuckets: NodeBuckets;
   readonly captures: JournaledCaptures<SourceNode>;
 
@@ -60,17 +61,17 @@ export class FoodSources {
         capture: (e) => (isFoodSource(world, content, e) ? sourceNode(world, content, e) : null),
         apply: (e, node) => {
           this.sides.insert(e, node.owner);
-          if (node.meat) this.meat.insert(e, node.owner);
+          if (node.farmMeat) this.farmMeat.insert(e, node.owner);
           this.nodeBuckets.insert(e, node.hx, node.hy);
         },
         withdraw: (e, node) => {
           this.sides.remove(e, node.owner);
-          if (node.meat) this.meat.remove(e, node.owner);
+          if (node.farmMeat) this.farmMeat.remove(e, node.owner);
           this.nodeBuckets.remove(e, node.hx, node.hy);
         },
         clear: () => {
           this.sides.clear();
-          this.meat.clear();
+          this.farmMeat.clear();
           this.nodeBuckets = new NodeBuckets(world, []);
         },
       },
@@ -87,9 +88,9 @@ export class FoodSources {
     return this.sides.of(owner);
   }
 
-  /** {@link onSide} narrowed to the sources holding meat, ascending id. */
-  meatOn(owner: number | undefined): readonly Entity[] {
-    return this.meat.of(owner);
+  /** {@link onSide} narrowed to the animal farms holding meat, ascending id. */
+  farmMeatOn(owner: number | undefined): readonly Entity[] {
+    return this.farmMeat.of(owner);
   }
 
   get buckets(): NodeBuckets {
@@ -105,9 +106,9 @@ export class FoodSources {
     const same = fresh.length === held.length && fresh.every((e, i) => e === held[i]);
     if (!same) return ['familyFoodSources disagree with a fresh store scan'];
     if (!sidesMatch(this.world, fresh, this.sides)) return ['familyFoodSources hold a store on a stale side'];
-    const meat = fresh.filter((e) => holdsMeat(this.world, this.content, e));
-    if (!sidesMatch(this.world, meat, this.meat)) {
-      return ['familyFoodSources disagree with a fresh scan on the stores holding meat'];
+    const farmMeat = fresh.filter((e) => holdsFarmMeat(this.world, this.content, e));
+    if (!sidesMatch(this.world, farmMeat, this.farmMeat)) {
+      return ['familyFoodSources disagree with a fresh scan on the farms holding meat'];
     }
     for (const e of fresh) {
       const node = anchorNode(this.world, e);
@@ -138,7 +139,7 @@ export function foodSourcesOf(world: World, content: ContentSet): FoodSources {
 
 function sourceNode(world: World, content: ContentSet, e: Entity): SourceNode {
   const { hx, hy } = anchorNode(world, e);
-  return { hx, hy, owner: ownerOf(world, e), meat: holdsMeat(world, content, e) };
+  return { hx, hy, owner: ownerOf(world, e), farmMeat: holdsFarmMeat(world, content, e) };
 }
 
 function anchorNode(world: World, e: Entity): { readonly hx: number; readonly hy: number } {
@@ -158,9 +159,12 @@ export function meatGoodOf(content: ContentSet): number | null {
   return meat;
 }
 
-function holdsMeat(world: World, content: ContentSet, e: Entity): boolean {
+function holdsFarmMeat(world: World, content: ContentSet, e: Entity): boolean {
   const meat = meatGoodOf(content);
-  return meat !== null && (accessibleStockAmounts(world, e)?.get(meat) ?? 0) > 0;
+  if (meat === null) return false;
+  const building = world.tryGet(e, Building);
+  if (building === undefined || !isLivestockWorkplaceType(content, building.buildingType)) return false;
+  return (accessibleStockAmounts(world, e)?.get(meat) ?? 0) > 0;
 }
 
 function isFoodSource(world: World, content: ContentSet, e: Entity): boolean {

@@ -51,18 +51,18 @@ export class ExternalFoodIndex {
   }
 
   /**
-   * The external food source a seeker at `from` hauls from: the nearest one holding an unclaimed unit of
-   * meat, else the nearest holding an unclaimed unit of any food, either one a food `home`'s larder has
-   * room for; null when none exists anywhere. A food whose slot is full is skipped, since the delivery
+   * The external food source a seeker at `from` hauls from: the nearest animal farm holding an unclaimed unit
+   * of meat, else the nearest source holding an unclaimed unit of any food, either one a food `home`'s larder
+   * has room for; null when none exists anywhere. A food whose slot is full is skipped, since the delivery
    * would be refused and the unit carried straight back. `gate` is the seeker's signpost confinement (null
    * when unlimited), `avoid` her failed-goal veto, probed at the source's interaction cell, the node
-   * `fetchFrom` walks to. `owner` is her player: she hauls only out of her own side's stores, and never off
-   * a pile under an enemy tower. The shared candidate list is owner-blind, so her side is checked per seeker.
+   * `fetchFrom` walks to. `owner` is her player: she hauls only out of her own side's stores, and never off a
+   * pile under an enemy tower. The shared candidate list is owner-blind, so her side is checked per seeker.
    * Nearest is by the Manhattan distance of the source's own node, or under a walk `rank`, measured from
    * `from`, by the steps to the cell she lifts at.
    *
-   * Departure (owner ruling): the original takes the nearest source of any food. Meat goes first, the
-   * reason at `MEAT_GOOD_ID`.
+   * Departure (owner ruling): the original takes the nearest source of any food. A farm's meat goes first,
+   * the reason at `MEAT_GOOD_ID`.
    */
   nearest(
     from: { hx: number; hy: number },
@@ -89,8 +89,8 @@ export class ExternalFoodIndex {
       !this.standRetired(e, from, avoid);
     const meat = meatGoodOf(this.ctx.content);
     if (meat !== null && roomy.includes(meat)) {
-      // Scanned whole without the ring: meat lies only on the few stores it was produced or carried to.
-      const withMeat = this.sources.meatOn(owner);
+      // Scanned whole without the ring: a side has few farms.
+      const withMeat = this.sources.farmMeatOn(owner);
       const hasMeat = (e: Entity): boolean => usable(e, meat);
       const held = this.linearNearest(withMeat, from, hasMeat, -1);
       if (held !== null) return this.liftAt(this.ranked(held, withMeat, from, hasMeat, walk), roomy, meat);

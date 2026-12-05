@@ -193,7 +193,7 @@ export const SETTLERS: ArticleGroup = {
         },
         {
           steps: [
-            '[[job:woman|Kobieta]] z gotowym domem bierze najpierw najbliższe [[good:meat|Mięso]], np. z [[building:work_animal_farm|Fermy bydła]], a dopiero potem najbliższe jedzenie poza domami.',
+            '[[job:woman|Kobieta]] z gotowym domem bierze najpierw [[good:meat|Mięso]] z najbliższej [[building:work_animal_farm|Fermy bydła]], a dopiero potem najbliższe jedzenie poza domami.',
             'Niesie {{haul.carry}} sztukę do domu.',
             'Z [[good:crockery|Naczyniami]] w domu każda dostawa daje {{haul.crockeryDelivery}} sztuki w spiżarni.',
           ],

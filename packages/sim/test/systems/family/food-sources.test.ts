@@ -33,6 +33,9 @@ const FOOD = 16; // `food_simple`: the `food_` prefix is what makes it edible
 const FOOD_EXTRA = 17;
 /** A dish (`readviews/food.ts`): a family lifts it as `food_simple`. */
 const MEAT = 21;
+/** The farm's species good, its breeding recipe's product: what makes the farm a livestock workplace. */
+const CATTLE = 22;
+const CATTLE_TRIBE = 13;
 const LARDER_SLOT = 5;
 const HOME = 2;
 const WAREHOUSE = 7;
@@ -51,10 +54,12 @@ function foodContent(): ContentSet {
       { typeId: FOOD, id: 'food_simple' },
       { typeId: FOOD_EXTRA, id: 'food_extra' },
       { typeId: MEAT, id: 'meat' },
+      { typeId: CATTLE, id: 'cattle' },
     ],
     jobs: [],
     landscape: [],
-    tribes: [],
+    tribes: [{ typeId: CATTLE_TRIBE, id: 'cattle' }],
+    animals: [{ id: 'cattle', tribeType: CATTLE_TRIBE, catchable: true, hitpointsAdult: 1000 }],
     buildings: [
       {
         typeId: HOME,
@@ -80,6 +85,7 @@ function foodContent(): ContentSet {
         id: 'animal_farm',
         kind: 'workplace',
         stock: [{ goodType: MEAT, capacity: 30 }],
+        recipes: [{ inputs: [], outputs: [{ goodType: CATTLE, amount: 1 }], ticks: 20 }],
       },
     ],
   });
@@ -284,7 +290,7 @@ describe('foodSourcesOf', () => {
     expect(search()).toMatchObject({ store: near, goodType: FOOD });
   });
 
-  it("takes meat before a nearer store's food, while it is hers and unclaimed", () => {
+  it("takes a farm's meat before a nearer store's food, while it is hers and unclaimed", () => {
     const SEEKER = 0;
     const RIVAL = 1;
     const sim = new Simulation({ seed: 1, content: foodContent() });
@@ -292,6 +298,8 @@ describe('foodSourcesOf', () => {
     const near = storeAt(sim, 1, FOOD, 3, WAREHOUSE);
     const farm = storeAt(sim, 9, MEAT, 1, ANIMAL_FARM);
     sim.world.add(farm, Owner, { player: SEEKER });
+    // Meat carried out to a store is ordinary food: the nearer food wins over it.
+    const storedMeat = storeAt(sim, 5, MEAT, 4, WAREHOUSE);
     const supply = collectSupplyTally(sim.world);
     const search = (): ReturnType<ExternalFoodIndex['nearest']> =>
       new ExternalFoodIndex(sim.world, ctxOf(sim), undefined, supply).nearest(
@@ -314,7 +322,8 @@ describe('foodSourcesOf', () => {
     setAccessibleStockAmount(sim.world, farm, FOOD, 1);
     setAccessibleStockAmount(sim.world, farm, MEAT, 0);
     expect(foodSourcesOf(sim.world, sim.content).candidates).toContain(farm);
-    expect(foodSourcesOf(sim.world, sim.content).meatOn(SEEKER)).toEqual([]);
+    expect(foodSourcesOf(sim.world, sim.content).candidates).toContain(storedMeat);
+    expect(foodSourcesOf(sim.world, sim.content).farmMeatOn(SEEKER)).toEqual([]);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 
