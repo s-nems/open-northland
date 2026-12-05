@@ -45,6 +45,8 @@ export const planVocabulary = {
     patrol:
       '{condition}：用 {min} 到 {max} 名士兵依次巡邏點 {points}，權重 {weight}，士兵模式：{orders}[，每點停留 {pauseSeconds}]',
     build: '{condition}：在區域 {area} 建造 {count} × {houseType}',
+    landing:
+      '{condition}：用 {min} 到 {max} 名士兵登陸，權重 {weight}：在點 {rally} 集合[，乘坐 {vehicleType}]，在點 {landAt} 上岸，進攻區域 {area}，士兵模式：{orders}',
   },
   flags: {
     sticky: '（一旦滿足，就一直滿足）',
@@ -82,6 +84,7 @@ export const planVocabulary = {
     ordersFlee: '逃跑',
     partsOn: '開啟',
     partsOff: '關閉',
+    anyShip: '任意船隻',
   },
   tallies: {
     peopleLost: '損失的人',
@@ -211,6 +214,7 @@ export const planWords = {
       attackSeat: '進攻玩家',
       patrol: '巡邏',
       build: '建造',
+      landing: '海上登陸',
     },
   },
   refusals: {
@@ -268,6 +272,8 @@ export const planWords = {
     target: '玩家',
     points: '點',
     pauseSeconds: '每點停留',
+    landAt: '登陸點',
+    vehicleType: '船',
   },
   name: {
     clear: '無名稱',

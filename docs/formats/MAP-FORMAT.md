@@ -869,7 +869,7 @@ and has no switch. A `setParts` task turns switches on or off during the match, 
   as `all` 1, `any` 2, `not` 3, `either` 4; `orders` as `MILITARY_MODE_*` in listed order from 0; an
   absent `houseType` as 0.
 - Unfilled or pointing at a deleted place, condition, counter or rule, a task's `condition`, `area`,
-  `rally`, `point` or `rule`, a `combined` entry, a delay's `of`, a condition's `area` or `counter`, or
+  `rally`, `point`, `landAt` or `rule`, a `combined` entry, a delay's `of`, a condition's `area` or `counter`, or
   `idleArea` is `null`, refused at "References". A deleted point leaves a `patrol`'s `points`; a round
   left with fewer than 2 keeps `null` entries up to 2, refused alike.
 - A condition has an `id` `c<n>`, unique per seat; `n` is the slot the game addresses it by. `sticky:
@@ -907,10 +907,11 @@ has a `weight` 1..2147483647 (its share); every kind except `disband` has `inact
 | --- | --- |
 | `defend` | keeps soldiers in `area` within bounds; none while `min` > 0 and no `max` (`players.defendWithoutCap` warns) |
 | `attack` | gathers soldiers at `rally` and attacks `area`; `orders` (`'none' \| 'attack' \| 'defend' \| 'ignore' \| 'flee'`) is what they are told |
+| `attackSeat` | gathers soldiers at `rally` and strikes `target`'s building nearest `rally` on `rally`'s land, the next once it falls, then `target`'s people there; `orders` as for `attack`. Takes nobody while the seat does not stand as an enemy to `target` or `target` has nothing left on that land |
 | `patrol` | walks soldiers through `points` (2..16) in order and from the last back to the first, standing `pauseSeconds` (absent 0) at each; `orders` as for `attack` |
-| `attackSeat` | gathers soldiers at `rally` and strikes `target`'s building nearest `rally`, the next once it falls, then `target`'s people; `orders` as for `attack`. Takes nobody while the seat does not stand as an enemy to `target` or `target` has nothing left |
+| `landing` | gathers soldiers at `rally`, sails them on one of the seat's ships moored empty on `rally`'s land (of `vehicleType`; absent, any that carries people) to the shore of its water nearest `landAt`, sets them ashore and attacks `area`; `orders` as for `attack` |
 | `spawnPeople` | places `count` people (at most 500, clause 14) at `point`, in the people group `into` or `'none'`; once with `once`, else repeatedly at the game's pace |
-| `build` | keeps `count` (absent 1) buildings of `houseType`'s upgrade line standing or going up inside `area`: orders a site for each one missing, which the seat's builders raise and its stores pay for, and one again for one razed |
+| `build` | keeps `count` (1..20, absent 1) buildings of `houseType`'s upgrade line standing or going up inside `area`: orders a site for each one missing, which the seat's builders raise and its stores pay for, and one again for one razed |
 | `setStance`, `disband` | once |
 | `setParts` | each time its condition turns on: turns `parts` (a set of the switches above, at least one) of the seat's computer player on with `on: true`, else off |
 | `switchOnRule` | each time its condition turns on: switches `rule` on ("Rule semantics" 28) |
@@ -922,18 +923,29 @@ condition and task above, read in game time, and on:
 
 - With several soldier tasks holding, a larger `weight` takes a larger share of soldiers. An
   `inactive` task never runs.
-- An `attackSeat` band strikes one target at a time: of what `target` holds when the band picks, its
-  building nearest `rally`, a person only once no building is left. It keeps that target until it falls
-  or changes hands, and picks afresh each time its condition holds again.
-- A `build` orders its sites by the seat's own placement rules (its reach, the ground, an enemy's
-  fighters near the site), each on the free spot nearest the area's centre, at most 40 hexes from it.
-  It notices a missing building within a minute, and waits while no spot fits, while the seat may not
-  build `houseType` yet or has no nation, or for a house type without a construction cost. It runs under
-  `planOnly` and whatever the switches say; its sites count among the seat's open sites, so the computer
-  player's own building paces itself by them.
+- An `attackSeat` band strikes one target at a time: of what `target` holds on `rally`'s land when the
+  band picks, its building nearest `rally`, a person only once no building is left. It keeps that target
+  until it falls or changes hands, and picks afresh each time its condition holds again. What stands
+  across water is never a target, so a `target` with nothing on `rally`'s land takes nobody; reaching it
+  is a `landing`'s work. A `rally` on no walkable ground limits the pick to no land.
 - A `patrol` band sets out for its first point when the task first holds and walks on to the next once
   it stood at a point its pause; a point it cannot reach holds it up a few minutes at most. A save keeps
   where the band is on its round, and a task whose condition holds again goes on from there.
+- A `landing` takes one ship a voyage, its men as many as it seats; without such a ship the band waits
+  at `rally`. Once the men board, the voyage goes on to its shore whether the condition holds or not;
+  ashore the band attacks `area` while it holds. A ship that has not moored at its shore 5 minutes after
+  it cast off sets the men down where it lies moored, or sails back to `rally`'s land and sets them down
+  there; a band set down off its shore's land is free for the plan again. A ship lying still at sea 10
+  minutes after it cast off, every dock refused, ends its voyage with the men aboard. The ship stays where it set the men down and none comes back for
+  more, so each voyage takes another ship. A ship pinned to a trader takes no band. A save keeps the
+  voyage.
+- A `build` orders its sites inside `area`, at most 40 hexes from its centre, by the seat's own
+  placement rules (its reach, the ground, an enemy's fighters near the site). It notices a missing
+  building within a minute, and waits while no spot fits, while the seat may not build `houseType` yet
+  or has no nation, or for a house type without a construction cost. It runs under `planOnly` and
+  whatever the switches say; its sites count among the seat's open sites, so the computer player's own
+  building paces itself by them. While it holds, the seat's own rebuilding leaves the buildings of
+  `houseType`'s line inside `area` to it, so the plan never raises that line there past `count`.
 - On a seat reserved for the map's computer ("Seats and the lobby"), `disabled` runs neither the plan
   nor the computer player; `planOnly` runs the plan alone.
 - A condition is noticed within 5 seconds of game time, an area condition within a minute.
@@ -946,7 +958,9 @@ condition and task above, read in game time, and on:
   A `setParts` turning a part on under `planOnly` or `disabled` runs nothing.
 
 Free to change: which soldiers a task takes, share rounding, how soldiers walk, gather and fight, how
-often within those times the plan is judged, the seat's own rebuilding, town and family work, guarding
+often within those times the plan is judged, how near its point a patrol counts as there, which ship and
+shore a landing takes and how long it waits for stragglers or a berth, which spot within its area a
+build takes, the seat's own rebuilding, town and family work, guarding
 its center when no soldier task holds, and everything the computer player does beside the plan.
 
 ### Modules

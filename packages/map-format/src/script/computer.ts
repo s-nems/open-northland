@@ -67,6 +67,9 @@ export const PATROL_POINTS_MAX = 16;
 export const PATROL_DEFAULT_PAUSE_SECONDS = 0;
 /** How many buildings a build task keeps standing when it names no count. */
 export const BUILD_DEFAULT_COUNT = 1;
+/** The most buildings a build task keeps standing: each one more costs its spot search a check against
+ *  every site it ordered before. */
+export const BUILD_COUNT_MAX = 20;
 
 /** A condition of the seat, or the loader's fixed answers. Unfilled while null. */
 const AiRef = z.union([ConditionRef, z.enum(['always', 'never'])]).nullable();
@@ -256,7 +259,7 @@ export const AiTask = z.discriminatedUnion('kind', [
     ...unweighted,
     houseType: ContentName,
     area: AiArea,
-    count: Count.min(1).optional(),
+    count: Count.min(1).max(BUILD_COUNT_MAX).optional(),
   }),
   /** Walks a band through `points` in order and round again, standing `pauseSeconds` at each (absent,
    *  none); an entry unfilled while null. */
@@ -267,6 +270,17 @@ export const AiTask = z.discriminatedUnion('kind', [
     points: z.array(AiPoint).min(PATROL_POINTS_MIN).max(PATROL_POINTS_MAX),
     orders: z.enum(AI_ATTACK_ORDERS),
     pauseSeconds: PlanSeconds.optional(),
+  }),
+  /** Gathers a band at `rally`, sails it on one of the seat's ships moored empty there (of `vehicleType`;
+   *  absent, any that carries people) to the shore at `landAt`, sets it ashore and attacks `area`. */
+  z.strictObject({
+    kind: z.literal('landing'),
+    ...weighted,
+    ...soldiers,
+    rally: AiPoint,
+    vehicleType: ContentName.optional(),
+    landAt: AiPoint,
+    orders: z.enum(AI_ATTACK_ORDERS),
   }),
   /** Attacks `target`'s building nearest `rally`, then the next, then its people, while the plan's seat
    *  stands as an enemy to `target`. */
@@ -344,6 +358,7 @@ export function computerReferences(computer: ComputerSeat): ComputerReference[] 
     condition(['tasks', index, 'condition'], task.condition);
     if ('area' in task) place(['tasks', index, 'area'], task.area);
     if ('rally' in task) place(['tasks', index, 'rally'], task.rally);
+    if (task.kind === 'landing') place(['tasks', index, 'landAt'], task.landAt);
     if (task.kind === 'patrol')
       for (const [at, point] of task.points.entries()) place(['tasks', index, 'points', at], point);
     if (task.kind === 'switchOnRule')

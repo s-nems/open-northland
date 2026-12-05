@@ -57,6 +57,16 @@ describe('a computer plan on the map', () => {
           soldiers,
         },
         { kind: 'build', condition: 'always', houseType: 'h', area: 'a1' },
+        {
+          kind: 'landing',
+          weight: 1,
+          condition: 'always',
+          area: 'a2',
+          rally: null,
+          landAt: 'p1',
+          orders: 'attack',
+          soldiers,
+        },
       ],
     };
     expect(planDrawings(plan, places)).toEqual([
@@ -106,6 +116,15 @@ describe('a computer plan on the map', () => {
         hold: { kind: 'standing' },
         area: { place: 'a1', hx: 10, hy: 12, range: 4 },
         count: 1,
+      },
+      {
+        kind: 'landing',
+        task: 8,
+        hold: { kind: 'standing' },
+        rally: null,
+        landAt: { place: 'p1', hx: 20, hy: 18, range: 0 },
+        target: { place: 'a2', hx: 40, hy: 30, range: 6 },
+        soldiers,
       },
     ]);
   });

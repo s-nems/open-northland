@@ -1,14 +1,16 @@
-import { BUILDING_KIND, hexDistanceBetween } from '@open-northland/data';
+import { BUILDING_KIND, hexDistanceBetween, type MapAiTask } from '@open-northland/data';
 import {
   Building,
   MAP_AI_REBUILD_LIST_LIMIT,
   type MapAiHouseRecord,
+  type MapAiTaskRecord,
   Position,
   Settler,
 } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import { buildingLevelOf, type ContentIndex, contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
+import type { HalfCellNode } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import { type SpotAcceptor, spotAcceptor } from '../ai-shared/building-spot.js';
 import {
@@ -32,6 +34,39 @@ export const REBUILD_SITE_LIMIT = 3;
 /** How close an enemy fighter keeps a site from going up, and how close one of the seat's civilians must
  *  stand to it, in map points. Original behavior (the enemy test also counts vehicles there). */
 export const REBUILD_NEAR_POINTS = 40;
+
+/** Where a holding `buildHouse` task keeps its house type's upgrade line: the line and its area. */
+export interface BuildArea {
+  readonly line: number;
+  readonly hx: number;
+  readonly hy: number;
+  readonly range: number;
+}
+
+/** The areas of the seat's holding `buildHouse` tasks. */
+export function heldBuildAreas(
+  ctx: SystemContext,
+  defs: readonly MapAiTask[],
+  records: readonly MapAiTaskRecord[],
+): BuildArea[] {
+  const index = contentIndex(ctx.content);
+  const areas: BuildArea[] = [];
+  defs.forEach((def, i) => {
+    if (def.kind !== 'buildHouse' || (records[i]?.priority ?? 0) === 0) return;
+    areas.push({ line: lineOf(index, def.houseType), hx: def.x, hy: def.y, range: def.range });
+  });
+  return areas;
+}
+
+/** Whether one of `areas` keeps upgrade line `line` at `at`: anchored inside its area. */
+export function keptByBuildTask(areas: readonly BuildArea[], line: number, at: HalfCellNode): boolean {
+  return areas.some((area) => area.line === line && insideBuildArea(area, at));
+}
+
+/** Whether `at` lies inside `area`. */
+export function insideBuildArea(area: BuildArea, at: HalfCellNode): boolean {
+  return hexDistanceBetween(at.hx, at.hy, area.hx, area.hy) < area.range;
+}
 
 /** The seat's buildings as its first handler turn finds them, the first {@link MAP_AI_REBUILD_LIST_LIMIT}. */
 export function rebuildList(world: World, ctx: SystemContext, seat: number): MapAiHouseRecord[] {
@@ -59,6 +94,8 @@ export function rebuildList(world: World, ctx: SystemContext, seat: number): Map
  * - A spot inside enemy tower fire is refused.
  * - The site is the highest tier at or below the remembered one the seat may place; the original raises
  *   the remembered tier directly, past the tech gates.
+ * - A remembered building inside the area of a holding build task of its line (`buildAreas`) is that
+ *   task's to keep, and is never raised here.
  */
 export function rebuildOrders(
   world: World,
@@ -67,6 +104,7 @@ export function rebuildOrders(
   seat: number,
   houses: readonly MapAiHouseRecord[],
   raiders: readonly Raider[],
+  buildAreas: readonly BuildArea[] = [],
 ): PlayerCommand[] {
   // A person aboard a vehicle stands nowhere until set down.
   const people = ownedSettlers(world, seat).filter(
@@ -77,7 +115,9 @@ export function rebuildOrders(
   const owned = townBuildings(world, index, ownedBuildings(world, seat));
   let unfinished = owned.filter((e) => !isBuilt(world, e)).length;
   if (unfinished >= REBUILD_SITE_LIMIT) return [];
-  const lost = lostHouses(world, index, owned, houses);
+  const lost = lostHouses(world, index, owned, houses).filter(
+    (house) => !keptByBuildTask(buildAreas, lineOf(index, house.buildingType), house),
+  );
   if (lost.length === 0) return [];
   const crew = people.map((e) => terrain.coordsOf(entityNode(world, terrain, e)));
   const crewWithin = (x: number, y: number, radius: number): boolean =>

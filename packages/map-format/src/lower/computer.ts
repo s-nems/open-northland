@@ -1,4 +1,5 @@
 import {
+  MAP_AI_ANY_VEHICLE,
   type MAP_AI_CASUALTY_TALLIES,
   MAP_AI_INACTIVE_PRIORITY,
   MAP_AI_NO_CAP,
@@ -281,6 +282,28 @@ function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: stri
         max,
         stance: AI_ATTACK_ORDERS.indexOf(task.orders),
         pauseTicks: ticks(task.pauseSeconds ?? PATROL_DEFAULT_PAUSE_SECONDS),
+      };
+    }
+    case 'landing': {
+      const { min, max = MAP_AI_NO_CAP } = task.soldiers;
+      const rally = placeOf(scope, filled(task.rally, `${where}.rally`), 'point', `${where}.rally`);
+      const shore = placeOf(scope, filled(task.landAt, `${where}.landAt`), 'point', `${where}.landAt`);
+      return {
+        kind: 'landing',
+        priority,
+        condition,
+        ...areaOf(scope, task.area, `${where}.area`),
+        min,
+        max,
+        rallyX: rally.hx,
+        rallyY: rally.hy,
+        vehicleType:
+          task.vehicleType === undefined
+            ? MAP_AI_ANY_VEHICLE
+            : names.vehicleType(task.vehicleType, `${where}.vehicleType`),
+        landX: shore.hx,
+        landY: shore.hy,
+        stance: AI_ATTACK_ORDERS.indexOf(task.orders),
       };
     }
     case 'attackSeat': {

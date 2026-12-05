@@ -1,5 +1,6 @@
 import { INT32_MAX, INT32_MIN, MAX_SCHEDULE_SECONDS, type Seat } from '@open-northland/data';
 import {
+  BUILD_COUNT_MAX,
   BUILD_DEFAULT_COUNT,
   type ComputerSeat,
   type ConditionId,
@@ -47,6 +48,7 @@ export const TASK_KINDS: readonly TaskKind[] = [
   'attack',
   'attackSeat',
   'patrol',
+  'landing',
   'spawnPeople',
   'build',
   'setStance',
@@ -61,7 +63,7 @@ export const isPlanCondition = (row: PlanCondition | PlanTask): row is PlanCondi
   CONDITIONS.has(row.kind);
 
 /** The tasks whose weight shares the free soldiers among them. */
-const BANDS: ReadonlySet<TaskKind> = new Set(['defend', 'attack', 'attackSeat', 'patrol']);
+const BANDS: ReadonlySet<TaskKind> = new Set(['defend', 'attack', 'attackSeat', 'patrol', 'landing']);
 export const weighted = (kind: TaskKind): boolean => BANDS.has(kind);
 /** The tasks that last while their condition holds: the soldiers' tasks and a build; the others run
  *  once it holds. */
@@ -86,7 +88,7 @@ export const PLAN_BOUNDS = {
   casualties: { min: 0, max: 9999 },
   counter: { min: -9999, max: 9999 },
   ratio: { min: 1, max: FORCE_RATIO_MAX_PCT },
-  built: { min: 1, max: 20 },
+  built: { min: 1, max: BUILD_COUNT_MAX },
 } as const satisfies Record<string, Bounds>;
 /** What the format stores in a number of the plan, and in a counter's value. */
 const STORED_BOUNDS: Bounds = { min: 0, max: INT32_MAX };
@@ -247,6 +249,16 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
       };
     case 'build':
       return { kind, condition: null, houseType: defaults.house, area: null };
+    case 'landing':
+      return {
+        kind,
+        weight: NEW_ROW.weight,
+        condition: null,
+        ...soldiers,
+        rally: null,
+        landAt: null,
+        orders: 'attack',
+      };
   }
 }
 
@@ -280,7 +292,8 @@ export type PlanPick =
         | 'tally'
         | 'comparison'
         | 'parts'
-        | 'on';
+        | 'on'
+        | 'vehicleType';
     }
   | { readonly kind: 'number'; readonly offered: Bounds; readonly stored: Bounds }
   | { readonly kind: 'time' };
@@ -324,6 +337,7 @@ const ROW_FLAGS: Readonly<Record<ConditionKind | TaskKind, readonly string[]>> =
   attackSeat: [INACTIVE_FIELD],
   patrol: [INACTIVE_FIELD],
   build: [INACTIVE_FIELD],
+  landing: [INACTIVE_FIELD],
 };
 
 /** Whether `field` is an on-off flag of rows of `row`'s kind. */
@@ -398,7 +412,7 @@ const TIMES: ReadonlySet<string> = new Set([
   'pauseSeconds',
 ]);
 const AREAS: ReadonlySet<string> = new Set(['area']);
-const POINTS: ReadonlySet<string> = new Set(['rally', 'point']);
+const POINTS: ReadonlySet<string> = new Set(['rally', 'point', 'landAt']);
 const SEATS: ReadonlySet<string> = new Set([
   'seat',
   'from',
@@ -415,11 +429,12 @@ const OTHERS_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea'
 const number = (offered: Bounds, stored = STORED_BOUNDS): PlanPick => ({ kind: 'number', offered, stored });
 
 /** The optional fields of a row that a control edits: a building condition's house type, a patrol's
- *  pause, a build's count. */
+ *  pause, a build's count, a landing's ship. */
 const OPTIONAL_FIELDS: Readonly<Partial<Record<ConditionKind | TaskKind, string>>> = {
   buildingInArea: 'houseType',
   patrol: 'pauseSeconds',
   build: 'count',
+  landing: 'vehicleType',
 };
 
 /** A field a row holds, or may hold: an optional field, a task's bounds of soldiers, of which the cap
@@ -463,8 +478,7 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
       return number(PLAN_BOUNDS.soldiers);
     case 'count':
       if (row.kind === 'casualtyCount') return number(PLAN_BOUNDS.casualties);
-      if (row.kind === 'build')
-        return number(PLAN_BOUNDS.built, { ...STORED_BOUNDS, min: PLAN_BOUNDS.built.min });
+      if (row.kind === 'build') return number(PLAN_BOUNDS.built, PLAN_BOUNDS.built);
       return row.kind === 'spawnPeople'
         ? number(PLAN_BOUNDS.created, { ...STORED_BOUNDS, min: PLAN_BOUNDS.created.min })
         : number(PLAN_BOUNDS.counted, { ...STORED_BOUNDS, min: PLAN_BOUNDS.counted.min });
@@ -481,6 +495,7 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
     case 'comparison':
     case 'parts':
     case 'on':
+    case 'vehicleType':
       return { kind: field };
     default:
       return combinedIndex(field) === null ? null : { kind: 'condition' };

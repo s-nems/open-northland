@@ -230,6 +230,8 @@ export interface PlanVocabulary {
     /** `{points}` reads the points in a list; `[...]` holds `{pauseSeconds}`. */
     readonly patrol: string;
     readonly build: string;
+    /** `[...]` holds `{vehicleType}`. */
+    readonly landing: string;
   };
   /** What a flag adds after the row's words while it is on. */
   readonly flags: {
@@ -278,6 +280,8 @@ export interface PlanVocabulary {
     readonly ordersFlee: string;
     readonly partsOn: string;
     readonly partsOff: string;
+    /** A landing that names no ship type takes any ship. */
+    readonly anyShip: string;
   };
   /** A casualty condition's tally since the map's start. */
   readonly tallies: {

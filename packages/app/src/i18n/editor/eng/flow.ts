@@ -62,6 +62,7 @@ export const flow = {
       attackSeat: 'attack on a player',
       patrol: 'patrol',
       build: 'building',
+      landing: 'landing',
     },
     more: '+{count}',
     moreTip: 'Show the rest',

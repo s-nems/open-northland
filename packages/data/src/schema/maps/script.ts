@@ -250,6 +250,8 @@ export const MAP_AI_TICKS_PER_SECOND = 12;
 export const MAP_AI_NO_CAP = 0;
 /** The priority of a task that never runs. */
 export const MAP_AI_INACTIVE_PRIORITY = 0;
+/** The vehicle type of a landing that takes any ship. */
+export const MAP_AI_ANY_VEHICLE = 0;
 
 /** The casualty tallies an `onCasualties` condition reads: the player's people who died, its soldiers
  *  who died, the people it killed. */
@@ -472,6 +474,19 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     rallyX: mapPoint,
     rallyY: mapPoint,
     /** The `MILITARY_MODE_*` stance the attackers are given. */
+    stance: z.number().int(),
+  }),
+  /** Gathers a band at the rally point, sails it on a ship of `vehicleType` (0 any) moored empty there to
+   *  the shore point `landX`, `landY`, sets it ashore and attacks the range. */
+  z.strictObject({
+    kind: z.literal('landing'),
+    ...soldierTask,
+    rallyX: mapPoint,
+    rallyY: mapPoint,
+    vehicleType: z.number().int().nonnegative(),
+    landX: mapPoint,
+    landY: mapPoint,
+    /** The `MILITARY_MODE_*` stance the band is given. */
     stance: z.number().int(),
   }),
   /** Keeps `count` buildings of `houseType`'s upgrade line standing or going up inside the range, one

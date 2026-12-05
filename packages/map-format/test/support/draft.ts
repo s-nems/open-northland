@@ -84,6 +84,16 @@ const script = {
         { kind: 'setParts', condition: null, parts: ['military'], on: true },
         { kind: 'build', condition: null, houseType: 'hall', area: null },
         {
+          kind: 'landing',
+          weight: 1,
+          condition: null,
+          area: null,
+          soldiers: { min: 0 },
+          rally: null,
+          landAt: null,
+          orders: 'attack',
+        },
+        {
           kind: 'patrol',
           weight: 1,
           condition: null,

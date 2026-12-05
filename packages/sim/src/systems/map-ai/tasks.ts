@@ -15,6 +15,7 @@ import { switchOnMissionOutsidePass } from '../missions/pass.js';
 import { setComputerModules } from '../orders/ai.js';
 import { spawnSettler } from '../spawn/index.js';
 import { conditionActive } from './conditions.js';
+import { LANDING_GATHER_POINTS } from './landing.js';
 import { PATROL_ARRIVE_POINTS, patrolPoint } from './patrol.js';
 
 // The main tasks of one seat's program, as the original's scripted AI handler reads them
@@ -31,12 +32,21 @@ const GROUP_TASK_LIMIT = 10;
 const GROUP_LIMIT = 50;
 
 /** A soldier task: the kinds the assignment hands soldiers to, which last while their condition holds. */
-export type SoldierTask = Extract<MapAiTask, { kind: 'defend' | 'attack' | 'attackPlayer' | 'patrol' }>;
+export type SoldierTask = Extract<
+  MapAiTask,
+  { kind: 'defend' | 'attack' | 'attackPlayer' | 'patrol' | 'landing' }
+>;
+
+const SOLDIER_KINDS: ReadonlySet<MapAiTask['kind']> = new Set([
+  'defend',
+  'attack',
+  'attackPlayer',
+  'patrol',
+  'landing',
+]);
 
 export function isSoldierTask(def: MapAiTask): def is SoldierTask {
-  return (
-    def.kind === 'defend' || def.kind === 'attack' || def.kind === 'attackPlayer' || def.kind === 'patrol'
-  );
+  return SOLDIER_KINDS.has(def.kind);
 }
 
 /** A band that goes out: it is given its task's stance, gathers at its rally point when it has one and
@@ -181,6 +191,9 @@ export interface TaskGroup {
   readonly rally: { hx: number; hy: number } | null;
   /** The building or person an `attackPlayer` band strikes; null for the other kinds. */
   readonly target: Entity | null;
+  /** The men a landing set ashore, whom its band holds whatever the shares; null for a band the shares
+   *  fill. */
+  readonly members: readonly Entity[] | null;
 }
 
 export function activeGroups(defs: readonly MapAiTask[], records: readonly MapAiTaskRecord[]): TaskGroup[] {
@@ -203,8 +216,31 @@ export function activeGroups(defs: readonly MapAiTask[], records: readonly MapAi
     max: number;
     rally: { hx: number; hy: number } | null;
     target: Entity | null;
+    members: readonly Entity[] | null;
   }> = [];
   for (const { index, priority, def } of active) {
+    if (def.kind === 'landing') {
+      const voyage = records[index]?.landing;
+      // Aboard and on the way the band is no one's to share; ashore it keeps the men it set down.
+      const phase = voyage?.phase ?? 'gathering';
+      if (phase === 'boarding' || phase === 'sailing') continue;
+      if (groups.length === GROUP_LIMIT) break;
+      const ashore = phase === 'ashore';
+      groups.push({
+        kind: def.kind,
+        tasks: [index],
+        priority,
+        hx: ashore ? def.x : def.rallyX,
+        hy: ashore ? def.y : def.rallyY,
+        range: ashore ? def.range : LANDING_GATHER_POINTS,
+        min: def.min,
+        max: def.max,
+        rally: null,
+        target: null,
+        members: ashore ? (voyage?.members ?? []) : null,
+      });
+      continue;
+    }
     if (def.kind === 'patrol') {
       if (groups.length === GROUP_LIMIT) break;
       const { hx, hy } = patrolPoint(def, records[index]);
@@ -219,6 +255,7 @@ export function activeGroups(defs: readonly MapAiTask[], records: readonly MapAi
         max: def.max,
         rally: null,
         target: null,
+        members: null,
       });
       continue;
     }
@@ -237,6 +274,7 @@ export function activeGroups(defs: readonly MapAiTask[], records: readonly MapAi
         max: def.max,
         rally: { hx: def.rallyX, hy: def.rallyY },
         target: target.entity,
+        members: null,
       });
       continue;
     }
@@ -271,6 +309,7 @@ export function activeGroups(defs: readonly MapAiTask[], records: readonly MapAi
       max: def.max,
       rally: def.kind === 'attack' ? { hx: def.rallyX, hy: def.rallyY } : null,
       target: null,
+      members: null,
     });
   }
   groups.sort((a, b) => b.priority - a.priority);

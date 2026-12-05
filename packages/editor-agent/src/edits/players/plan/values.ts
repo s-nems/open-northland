@@ -63,6 +63,7 @@ const PLACE_FIELDS: Readonly<Record<string, string>> = {
   idleArea: 'area',
   rally: 'point',
   point: 'point',
+  landAt: 'point',
 };
 /** The points a patrol walks through. */
 const ROUND_FIELD = 'points';
@@ -193,7 +194,11 @@ export function rowProblems(row: PlanCondition | PlanTask, path: JsonPath, batch
     if (found !== null) problems.push(found);
   }
   const { names } = batch.ports.content;
-  const content = (key: string, pool: readonly string[], shown: 'tribe' | 'job' | 'houseType' | 'good') => {
+  const content = (
+    key: string,
+    pool: readonly string[],
+    shown: 'tribe' | 'job' | 'houseType' | 'good' | 'vehicleType',
+  ) => {
     const written = fields[key];
     if (written === undefined) return;
     const checked = contentIn(written, pool, shown, [...path, key], batch);
@@ -203,5 +208,6 @@ export function rowProblems(row: PlanCondition | PlanTask, path: JsonPath, batch
   content('job', names.jobs, 'job');
   content('houseType', names.buildings, 'houseType');
   content('good', names.goods, 'good');
+  content('vehicleType', names.vehicles, 'vehicleType');
   return problems;
 }

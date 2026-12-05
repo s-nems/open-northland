@@ -103,7 +103,7 @@ function areaGuardians(world: World, area: IntentArea): Set<number> {
 }
 
 /** The map-AI tasks that send a band away from home. */
-const LEAVING_TASKS: ReadonlySet<string> = new Set(['attack', 'attackPlayer', 'patrol']);
+const LEAVING_TASKS: ReadonlySet<string> = new Set(['attack', 'attackPlayer', 'patrol', 'landing']);
 
 /**
  * The guardians of the area `seat` wins by holding that never leave it: map-AI seats no computer player

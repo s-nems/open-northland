@@ -135,9 +135,12 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
     case 'area':
     case 'point':
     case 'rally':
+    case 'landAt':
       return placeText(String(value), context);
     case 'houseType':
       return value === undefined ? words.values.anyHouse : context.names.content('houseType', String(value));
+    case 'vehicleType':
+      return value === undefined ? words.values.anyShip : context.names.content('vehicleType', String(value));
     case 'job':
       return context.names.content('job', String(value));
     case TRIBE_FIELD:
@@ -186,7 +189,7 @@ function patrolParts(row: Extract<AiTask, { kind: 'patrol' }>, rendering: PlanRe
 }
 
 /** Whether optional part `field` shows: a tribe other than the seat's own, a group the row names, a
- *  house type, a pause. */
+ *  house type, a pause, a ship. */
 function shownPart(field: string, { row, seat, context }: PlanRendering): boolean {
   const value: unknown = Reflect.get(row, field);
   if (field === TRIBE_FIELD) return value !== context.names.seatTribe(seat);

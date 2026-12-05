@@ -26,7 +26,7 @@ import type { SystemContext } from '../context.js';
 import { houseFootprintOf, translatedCells } from '../footprint/geometry.js';
 import { isTravelling } from '../movement/nav-state.js';
 import { isFighterJob, isHeroJob, isMilitaryMode, MILITARY_MODE } from '../readviews/index.js';
-import { isSoldierTask, isStrikeKind, type TaskGroup } from './tasks.js';
+import { isSoldierTask, isStrikeKind, type SoldierTask, type TaskGroup } from './tasks.js';
 
 // The soldiers of one seat's program, as the original's scripted AI handler lists, tasks, forms and
 // clears them (`docs/formats/MISSIONS.md`, AI data).
@@ -141,10 +141,11 @@ interface GroupShare {
 
 /**
  * Hand the seat's listed men to the active groups by pooled priority, the nearest men first, then send
- * whoever is left to the default position. Every group gets the share of the free men its priority
- * earns, held between its min (or it gets none this pass) and its max; a Defend group that caps
- * neither side waits for the second pass, which fills it from what the first left. A man already on
- * a group's task keeps it and gets no new order; a man switched onto a task gets its stance.
+ * whoever is left to the default position. A landing's band set ashore keeps its men first. Every other
+ * group gets the share of the free men its priority earns, held between its min (or it gets none this
+ * pass) and its max; a Defend group that caps neither side waits for the second pass, which fills it
+ * from what the first left. A man already on a group's task keeps it and gets no new order; a man
+ * switched onto a task gets its stance.
  */
 export function assignSoldiers(
   world: World,
@@ -159,6 +160,14 @@ export function assignSoldiers(
   const claimed = new Set<Entity>();
   const shares: GroupShare[] = groups.map((group) => ({ group, want: 0, served: false }));
   let left = records.length;
+
+  for (const share of shares) {
+    if (share.group.members === null) continue;
+    share.served = true;
+    const taken = keepMembers(world, defs, share.group, share.group.members, records, claimed);
+    left -= taken.kept;
+    commands.push(...taken.commands);
+  }
 
   // Pass one: the groups that bound their band, by priority share of the men still free.
   for (;;) {
@@ -220,6 +229,37 @@ export function assignSoldiers(
   return commands;
 }
 
+/** The listed men of `members` join `group`, whose task they serve whatever the shares; a man switched
+ *  onto it gets its stance. */
+function keepMembers(
+  world: World,
+  defs: readonly MapAiTask[],
+  group: TaskGroup,
+  members: readonly Entity[],
+  records: MapAiSoldierRecord[],
+  claimed: Set<Entity>,
+): { kept: number; commands: PlayerCommand[] } {
+  const lead = group.tasks[0];
+  const def = lead === undefined ? undefined : defs[lead];
+  if (lead === undefined || def === undefined || !isSoldierTask(def)) return { kept: 0, commands: [] };
+  const held = new Set(members);
+  const commands: PlayerCommand[] = [];
+  let kept = 0;
+  for (const record of records) {
+    if (!held.has(record.entity) || claimed.has(record.entity)) continue;
+    claimed.add(record.entity);
+    kept++;
+    if (record.task !== lead) {
+      record.task = lead;
+      commands.push(...stanceOrder(world, record.entity, stanceOf(def)));
+    }
+    record.onDefault = false;
+  }
+  return { kept, commands };
+}
+
+const stanceOf = (def: SoldierTask): number => (def.kind === 'defend' ? DEFEND_STANCE : def.stance);
+
 /** `priority / total` of `left`, rounded half up in integers. */
 function roundedShare(priority: number, left: number, total: number): number {
   return Math.floor((2 * priority * left + total) / (2 * total));
@@ -276,8 +316,7 @@ function takeSoldiers(
     band.push(record);
     if (groupOf(defs, [group], record) === null) {
       record.task = lead;
-      const stance = leadDef.kind === 'defend' ? DEFEND_STANCE : leadDef.stance;
-      commands.push(...stanceOrder(world, record.entity, stance));
+      commands.push(...stanceOrder(world, record.entity, stanceOf(leadDef)));
     }
     record.onDefault = false;
   }
@@ -382,7 +421,8 @@ export function workOrders(
       continue;
     }
     const at = pointOf(world, e);
-    if (group.kind === 'patrol') {
+    // A patrol's man walks on to his point, a gathering landing's to the rally point.
+    if (group.kind === 'patrol' || (group.kind === 'landing' && group.members === null)) {
       if (hexDistanceBetween(at.hx, at.hy, group.hx, group.hy) > group.range)
         commands.push(...attackMove(terrain, e, group));
       continue;
@@ -396,7 +436,7 @@ export function workOrders(
     }
     let house = houses.get(group);
     if (house === undefined) {
-      house = group.kind === 'attack' ? enemyHouseAt(world, ctx, terrain, seat, group) : group.target;
+      house = group.target ?? enemyHouseAt(world, ctx, terrain, seat, group);
       houses.set(group, house);
     }
     if (house !== null) {

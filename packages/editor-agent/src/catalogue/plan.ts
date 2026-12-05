@@ -28,6 +28,7 @@ import {
   AI_REQUIRES,
   AiCondition,
   AiTask,
+  BUILD_COUNT_MAX,
   CASUALTY_TALLIES,
   ComputerSeat,
   ComputerSwitch,
@@ -150,6 +151,8 @@ const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
     key: valueKey('point'),
   },
   pauseSeconds: SECONDS,
+  landAt: { type: 'point', key: valueKey('point') },
+  vehicleType: { type: 'vehicleType', key: valueKey('vehicleType') },
 };
 /** Fields of a seat's whole plan. */
 const SEAT_FIELDS: { readonly [field: string]: PlanField } = {
@@ -226,6 +229,7 @@ function addValue(row: PlanCondition | PlanTask): Readonly<Record<string, unknow
   if ('area' in row && row.area === null) out.area = 'a1';
   if ('rally' in row && row.rally === null) out.rally = 'p1';
   if ('point' in row && row.point === null) out.point = 'p1';
+  if ('landAt' in row && row.landAt === null) out.landAt = 'p1';
   if ('condition' in row && row.condition === null) out.condition = ALWAYS_REF;
   if (row.kind === 'delayedChange' && row.of === null) out.of = EXAMPLE_NAME;
   if (row.kind === 'combined') out.conditions = row.conditions.map((ref) => ref ?? ALWAYS_REF);
@@ -268,8 +272,9 @@ const TASK_RUNS: Readonly<Record<TaskKind, string>> = {
     'Switches its rule on at each check where its condition turned true, recording the activation as a rule switching it on does; the rule is judged from the next rule check on.',
   attackSeat:
     "Holds its soldiers while its condition holds and the seat stands as an enemy to target: the band gathers at rally and strikes target's building nearest rally, then the next once that one falls, then its people; with nothing of target left it takes nobody.",
-  build:
-    "While its condition holds, keeps count (absent 1) buildings of houseType's upgrade line standing or going up inside area: at each check it orders a site, on the free spot nearest area's centre the seat may build on, for each one missing, and orders one again for one razed. The seat's builders raise it and its stores pay for it; a house type the seat may not build yet, and an area with no free spot, wait.",
+  build: `While its condition holds, keeps count (1..${BUILD_COUNT_MAX}, absent 1) buildings of houseType's upgrade line standing or going up inside area: at each check it orders a site, on the free spot nearest area's centre the seat may build on, for each one missing, and orders one again for one razed. The seat's builders raise it and its stores pay for it; a house type the seat may not build yet, and an area with no free spot, wait.`,
+  landing:
+    "Holds its soldiers while its condition holds: the band gathers at rally and boards one of the seat's ships moored empty on rally's land (of vehicleType; without it any ship that carries people), as many men as it seats, sails to the shore of its water nearest landAt, sets every man ashore and attacks area. Without such a ship it waits at rally. Once aboard the voyage goes on to its shore even if the condition stops holding; the ship stays there, so each landing takes another ship.",
   patrol:
     'Holds its soldiers while its condition holds: the band walks to each of points in turn and from the last back to the first, fighting what it meets as orders tell it, and stands pauseSeconds at each point once it is there. The round goes on where it stopped when the condition holds again.',
 };

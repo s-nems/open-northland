@@ -7500,7 +7500,9 @@
                       ]
                     },
                     "count": {
-                      "$ref": "#/$defs/Amount"
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
                     }
                   },
                   "required": ["kind", "condition", "houseType", "area"],
@@ -7580,6 +7582,95 @@
                     }
                   },
                   "required": ["kind", "weight", "condition", "soldiers", "points", "orders"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "landing"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "inactive": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "weight": {
+                      "$ref": "#/$defs/Amount"
+                    },
+                    "condition": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/ConditionRef"
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["always", "never"]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "area": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/AreaId"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "soldiers": {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "$ref": "#/$defs/Count"
+                        },
+                        "max": {
+                          "$ref": "#/$defs/Amount"
+                        }
+                      },
+                      "required": ["min"],
+                      "additionalProperties": false
+                    },
+                    "rally": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/PointId"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "vehicleType": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "landAt": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/PointId"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "orders": {
+                      "type": "string",
+                      "enum": ["none", "attack", "defend", "ignore", "flee"]
+                    }
+                  },
+                  "required": ["kind", "weight", "condition", "area", "soldiers", "rally", "landAt", "orders"],
                   "additionalProperties": false
                 },
                 {

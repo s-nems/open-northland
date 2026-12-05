@@ -242,6 +242,7 @@ export function typedContent(
     case 'tribe':
     case 'group':
     case 'signal':
+    case 'vehicleType':
     case 'good':
     case 'counter':
     case 'rule':

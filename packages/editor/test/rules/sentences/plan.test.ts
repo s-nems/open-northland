@@ -171,7 +171,7 @@ describe('plan sentences', () => {
     );
   });
 
-  it("read a patrol's round as its points in order, its pause only while it has one, and a build's count of none as one", () => {
+  it("read a patrol's round as its points in order, its pause and a landing's ship only while set, and a build's count of none as one", () => {
     const patrol: ComputerSeat['tasks'][number] = {
       kind: 'patrol',
       weight: 2,
@@ -187,6 +187,20 @@ describe('plan sentences', () => {
     expect(task({ kind: 'build', condition: 'c4', houseType: 'hall', area: null })).toBe(
       'while "Gate": build count=1 type=houseType:hall area=…',
     );
+    const landing: ComputerSeat['tasks'][number] = {
+      kind: 'landing',
+      weight: 1,
+      condition: 'always',
+      area: null,
+      soldiers: { min: 1 },
+      rally: 'p1',
+      landAt: null,
+      orders: 'attack',
+    };
+    expect(task(landing)).toBe(
+      'all match: land area=… min=1 max=any weight=1 rally="Beach" shore=… stance=game attack',
+    );
+    expect(task({ ...landing, vehicleType: 'skiff' })).toContain(' ship=vehicleType:skiff ');
   });
 
   it("name a signal condition by its signal and number it by the signal's slot", () => {

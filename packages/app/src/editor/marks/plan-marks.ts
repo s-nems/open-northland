@@ -34,7 +34,7 @@ export type PlanMark =
     })
   | (Node & {
       readonly kind: 'point';
-      /** Where people are placed, or where an attack's band gathers or a patrol walks through. */
+      /** Where people are placed, or where a band gathers, walks through on its round or goes ashore. */
       readonly role: 'spawn' | 'rally';
       readonly colour: number;
       readonly look: PlanLook;
@@ -150,6 +150,48 @@ export function planMarks(
         const { hx, hy } = drawing.rally;
         const label = boundsText(words, drawing.soldiers);
         return [{ kind: 'point', role: 'rally', hx, hy, colour, look, label, badge }];
+      }
+      case 'landing': {
+        const { target, rally, landAt } = drawing;
+        const stops = [rally, landAt].flatMap((stop) => stop ?? []);
+        const area: PlanMark = {
+          kind: 'area',
+          place: target.place,
+          hx: target.hx,
+          hy: target.hy,
+          range: target.range,
+          colour,
+          look,
+          label: boundsText(words, drawing.soldiers),
+          badge,
+        };
+        // The way the band goes: from the rally point over the sea to its shore, then on to the area.
+        const legs = [...stops, target].flatMap((to, at, way): PlanMark[] => {
+          const from = at === 0 ? undefined : way[at - 1];
+          if (from === undefined) return [];
+          return [
+            {
+              kind: 'arrow',
+              from: { hx: from.hx, hy: from.hy },
+              to: { hx: to.hx, hy: to.hy, range: to.range },
+              colour,
+              look,
+            },
+          ];
+        });
+        const points = stops.map(
+          (stop): PlanMark => ({
+            kind: 'point',
+            role: 'rally',
+            hx: stop.hx,
+            hy: stop.hy,
+            colour,
+            look,
+            label: null,
+            badge: null,
+          }),
+        );
+        return [area, ...legs, ...points];
       }
       case 'build': {
         const { place, hx, hy, range } = drawing.area;

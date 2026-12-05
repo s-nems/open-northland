@@ -6,6 +6,7 @@ import {
   setAiExternalFlag,
   setDiplomacyStance,
 } from '../../../src/components/index.js';
+import { halfCellMapFromCells, type TerrainMap } from '../../../src/index.js';
 import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import {
@@ -35,6 +36,27 @@ const TWO_TURNS = 2 * AI_HANDLER_ROUND_TICKS + 1;
 const SWITCH_OFF = 0;
 /** Ample time for four armed spearmen to walk across the map and raze a store. */
 const RAZE_LIMIT_TICKS = 6000;
+
+/** A map split by a strait of water, cell columns {@link STRAIT_FROM} up to {@link STRAIT_TO}. */
+const STRAIT_CELLS = { width: 70, height: 60 };
+const STRAIT_FROM = 22;
+const STRAIT_TO = 42;
+const GRASS = 0;
+const WATER = 1;
+/** The rally and the band on the west shore; a store on the east shore nearer the rally than one far
+ *  south on the west shore. */
+const WEST_RALLY = { x: 40, y: 40 };
+const WEST_BAND = { x: 10, y: 20 };
+const ACROSS_STRAIT = { x: 92, y: 40 };
+const WEST_FAR = { x: 10, y: 100 };
+
+function straitMap(): TerrainMap {
+  const { width, height } = STRAIT_CELLS;
+  const typeIds = new Array<number>(width * height).fill(GRASS);
+  for (let row = 0; row < height; row++)
+    for (let col = STRAIT_FROM; col < STRAIT_TO; col++) typeIds[row * width + col] = WATER;
+  return halfCellMapFromCells({ width, height, typeIds });
+}
 
 const attackFoe: MapAiTask = {
   kind: 'attackPlayer',
@@ -78,6 +100,21 @@ describe('ai program - attackPlayer', () => {
     setDiplomacyStance(sim.world, SEAT, FOE, 'enemy');
     sim.run(TWO_TURNS);
     expect(programOf(sim).soldiers.map((record) => record.task)).toEqual([0, 0]);
+  });
+
+  it("strikes only what stands on the rally point's land, and takes nobody for a seat across water", () => {
+    const sim = planSim(straitMap(), seatRow([{ ...attackFoe, rallyX: WEST_RALLY.x, rallyY: WEST_RALLY.y }]));
+    const across = placeBuilt(sim, STOCK_TYPE, ACROSS_STRAIT, FOE);
+    spawnMen(sim, 2, WEST_BAND);
+    sim.run(TWO_TURNS);
+    expect(programOf(sim).tasks[0]?.target).toBeUndefined();
+    expect(programOf(sim).soldiers.map((record) => record.task)).toEqual([null, null]);
+
+    // A building farther from the rally but on its land is the target, though the one across is nearer.
+    const ashore = placeBuilt(sim, STOCK_TYPE, WEST_FAR, FOE);
+    sim.run(TWO_TURNS);
+    expect(programOf(sim).tasks[0]?.target?.entity).toBe(ashore);
+    expect(sim.world.isAlive(across)).toBe(true);
   });
 
   it('keeps its band on the task stance when the plan switches the military part off', () => {

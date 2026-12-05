@@ -5265,6 +5265,58 @@
           "on": false
         },
         {
+          "kind": "landing",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "landAt": "p1",
+          "orders": "none"
+        },
+        {
+          "kind": "landing",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "landAt": "p1",
+          "orders": "defend"
+        },
+        {
+          "kind": "landing",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "landAt": "p1",
+          "orders": "ignore"
+        },
+        {
+          "kind": "landing",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "landAt": "p1",
+          "orders": "flee"
+        },
+        {
           "kind": "patrol",
           "inactive": true,
           "weight": 1,
@@ -5586,6 +5638,21 @@
           "inactive": true,
           "condition": "c26",
           "rule": "r2"
+        },
+        {
+          "kind": "landing",
+          "label": "Desant",
+          "weight": 4,
+          "condition": "c6",
+          "area": "a1",
+          "soldiers": {
+            "min": 2,
+            "max": 12
+          },
+          "rally": "p1",
+          "vehicleType": "skiff",
+          "landAt": "p1",
+          "orders": "attack"
         },
         {
           "kind": "build",

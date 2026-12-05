@@ -61,6 +61,7 @@ export const flow = {
       attackSeat: '进攻玩家',
       patrol: '巡逻',
       build: '建造',
+      landing: '登陆',
     },
     more: '+{count}',
     moreTip: '显示其余',

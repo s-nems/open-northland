@@ -59,6 +59,17 @@ export type PlanDrawing =
       readonly soldiers: SoldierBounds;
     }
   | {
+      /** A landing: where its band gathers and goes ashore, each null while unfilled or deleted, and the
+       *  area it attacks. */
+      readonly kind: 'landing';
+      readonly task: number;
+      readonly hold: TaskHold;
+      readonly rally: PlanSpot | null;
+      readonly landAt: PlanSpot | null;
+      readonly target: PlanSpot;
+      readonly soldiers: SoldierBounds;
+    }
+  | {
       /** A build's area, with how many buildings it keeps there. */
       readonly kind: 'build';
       readonly task: number;
@@ -133,6 +144,20 @@ export function planDrawings(plan: ComputerSeat, places: readonly Place[]): read
         const rally = spot(row.rally);
         if (rally !== null)
           drawings.push({ kind: 'attackSeat', task, hold: holdOf(row), rally, soldiers: row.soldiers });
+        break;
+      }
+      case 'landing': {
+        const target = spot(row.area);
+        if (target !== null)
+          drawings.push({
+            kind: 'landing',
+            task,
+            hold: holdOf(row),
+            rally: spot(row.rally),
+            landAt: spot(row.landAt),
+            target,
+            soldiers: row.soldiers,
+          });
         break;
       }
       case 'build': {

@@ -48,6 +48,8 @@ export const planVocabulary = {
     patrol:
       '{condition}: patrol through points {points} with {min} to {max} soldiers, weight {weight}, stance: {orders}[, waiting {pauseSeconds} at each]',
     build: '{condition}: build {count} × {houseType} in area {area}',
+    landing:
+      '{condition}: land with {min} to {max} soldiers, weight {weight}: gather at point {rally}[, aboard {vehicleType}], go ashore at point {landAt}, attack area {area}, stance: {orders}',
   },
   flags: {
     sticky: ' (once true, it stays true)',
@@ -85,6 +87,7 @@ export const planVocabulary = {
     ordersFlee: 'Flee',
     partsOn: 'switches on',
     partsOff: 'switches off',
+    anyShip: 'any ship',
   },
   tallies: {
     peopleLost: 'has lost people',
@@ -216,6 +219,7 @@ export const planWords = {
       attackSeat: 'Attack a player',
       patrol: 'Patrol',
       build: 'Build',
+      landing: 'Landing from the sea',
     },
   },
   refusals: {
@@ -273,6 +277,8 @@ export const planWords = {
     target: 'player',
     points: 'point',
     pauseSeconds: 'wait at each point',
+    landAt: 'landing point',
+    vehicleType: 'ship',
   },
   name: {
     clear: 'No name',

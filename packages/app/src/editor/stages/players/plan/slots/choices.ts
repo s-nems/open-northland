@@ -260,6 +260,15 @@ export function slotListing(
     }
     case 'job':
       return listing(slotChoices({ kind: 'content', content: 'job' }, source()) ?? [], held);
+    case 'vehicleType': {
+      // Any ship is the absent vehicle type; a landing takes only a vehicle that carries people.
+      const any = { label: vocabulary.plan.values.anyShip, value: undefined };
+      const ships = new Set(deps.choices.ships.map((ship) => ship.slug));
+      const types = (slotChoices({ kind: 'content', content: 'vehicleType' }, source()) ?? []).filter(
+        (choice) => typeof choice.value === 'string' && ships.has(choice.value),
+      );
+      return listing([any, ...types], held);
+    }
     case 'good':
       return listing(slotChoices({ kind: 'content', content: 'good' }, source()) ?? [], held);
     case 'counter':

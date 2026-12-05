@@ -41,6 +41,7 @@ export interface LoweringNames {
   job(name: string, where: string): number;
   good(name: string, where: string): number;
   houseType(name: string, where: string): number;
+  vehicleType(name: string, where: string): number;
   experienceTrack(name: string, where: string): number;
 }
 
@@ -64,6 +65,7 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
     job: known((name) => joins.job(name)),
     good: known((name) => joins.good(name)),
     houseType: known((name) => joins.buildingType(name)),
+    vehicleType: known((name) => joins.vehicleType(name)),
     experienceTrack: known((name) => tracks.get(name)),
   };
 }

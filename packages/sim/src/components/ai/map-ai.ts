@@ -30,6 +30,27 @@ export interface MapAiTaskRecord {
   target?: MapAiTarget | undefined;
   /** Where a `patrol` task's band is on its round; absent before the task first held. */
   patrol?: MapAiPatrolLeg | undefined;
+  /** A `landing` task's voyage; absent while it gathers no band. */
+  landing?: MapAiLanding | undefined;
+}
+
+/** What a landing's band does: gathers at the rally point, walks aboard its ship, sails to its shore, or
+ *  stands on the far land. */
+export type MapAiLandingPhase = 'gathering' | 'boarding' | 'sailing' | 'ashore';
+
+/** A landing task's voyage, from its band gathering to its band ashore. */
+export interface MapAiLanding {
+  phase: MapAiLandingPhase;
+  /** The tick the phase began. */
+  since: number;
+  /** While gathering, the tick the band first stood gathered at the rally point; null before. */
+  gathered: number | null;
+  /** The ship the band boards, from boarding on. */
+  ship: Entity | null;
+  /** The band aboard or set ashore, ascending by id, from boarding on. */
+  members: Entity[];
+  /** The shore point the ship docks at, from boarding on. */
+  shore: { hx: number; hy: number } | null;
 }
 
 /** A patrol band's leg of its round. */

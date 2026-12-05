@@ -146,6 +146,7 @@ export {
   AI_REQUIRES,
   AiCondition,
   AiTask,
+  BUILD_COUNT_MAX,
   BUILD_DEFAULT_COUNT,
   ComputerSeat,
   ComputerSwitch,

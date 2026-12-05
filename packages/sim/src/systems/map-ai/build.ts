@@ -1,4 +1,4 @@
-import { footprintCellMaxAbsDx, hexDistanceBetween, type MapAiTask } from '@open-northland/data';
+import { footprintCellMaxAbsDx, type MapAiTask } from '@open-northland/data';
 import { Building, type MapAiTaskRecord, playerPlacementTribes } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import { contentIndex } from '../../core/content-index.js';
@@ -12,7 +12,7 @@ import { ownedBuildings } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { buildingFootprintOf } from '../footprint/geometry.js';
 import { buildingEnabled } from '../progression/availability.js';
-import { lineOf } from './rebuild.js';
+import { type BuildArea, insideBuildArea, lineOf } from './rebuild.js';
 
 type BuildHouse = Extract<MapAiTask, { kind: 'buildHouse' }>;
 
@@ -30,7 +30,9 @@ const NO_FIRE = enemyFire([]);
  * {@link BUILD_SEARCH_RADIUS_POINTS}, by the seat's own placement rule (its reach, the ground, a rival's
  * fighters on contested ground), each kept clear of the ones ordered before it, and is built and paid
  * for by the seat's builders as any of its sites. A task waits while its house type is not one the seat
- * may build, has no construction cost or the seat declares no nation, and while no spot fits. Costs the
+ * may build, has no construction cost or the seat declares no nation, and while no spot fits. A
+ * remembered building of the line anchored inside the area is the task's to keep: the seat's rebuild
+ * pass leaves it (`keptByBuildTask`), so the two never raise the line there twice. Costs the
  * seat's buildings per holding task, and one spot search per task short of its count.
  */
 export function buildOrders(
@@ -63,8 +65,9 @@ function orderedSites(
   if (type === undefined || tribe === undefined || type.construction.length === 0) return [];
   if (!buildingEnabled(world, ctx, seat, tribe, def.houseType)) return [];
   const centre = { hx: def.x, hy: def.y };
-  const inside = (at: HalfCellNode): boolean => hexDistanceBetween(at.hx, at.hy, def.x, def.y) < def.range;
   const line = lineOf(index, def.houseType);
+  const area: BuildArea = { line, hx: def.x, hy: def.y, range: def.range };
+  const inside = (at: HalfCellNode): boolean => insideBuildArea(area, at);
   let standing = 0;
   for (const e of ownedBuildings(world, seat)) {
     if (lineOf(index, world.get(e, Building).buildingType) !== line) continue;

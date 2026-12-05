@@ -47,6 +47,8 @@ export const planVocabulary = {
     patrol:
       '{condition}: патрулируй через точки {points} силами от {min} до {max} солдат, вес {weight}, режим: {orders}[, стоянка {pauseSeconds} в каждой]',
     build: '{condition}: построй {count} × {houseType} в области {area}',
+    landing:
+      '{condition}: высадка силами от {min} до {max} солдат, вес {weight}: сбор в точке {rally}[, на корабле: {vehicleType}], высадка в точке {landAt}, атака на область {area}, режим: {orders}',
   },
   flags: {
     sticky: ' (выполнившись раз, остаётся выполненным)',
@@ -84,6 +86,7 @@ export const planVocabulary = {
     ordersFlee: 'Бегство',
     partsOn: 'включает',
     partsOff: 'выключает',
+    anyShip: 'любой корабль',
   },
   tallies: {
     peopleLost: 'потерял людей',
@@ -214,6 +217,7 @@ export const planWords = {
       attackSeat: 'Атака на игрока',
       patrol: 'Патруль',
       build: 'Строительство',
+      landing: 'Высадка с моря',
     },
   },
   refusals: {
@@ -271,6 +275,8 @@ export const planWords = {
     target: 'игрок',
     points: 'точка',
     pauseSeconds: 'стоянка в каждой точке',
+    landAt: 'точка высадки',
+    vehicleType: 'корабль',
   },
   name: {
     clear: 'Без имени',
