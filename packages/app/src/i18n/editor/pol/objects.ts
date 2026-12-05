@@ -132,6 +132,7 @@ export const objects = {
     line: 'Wariant {at} z {count}: {kind}. Następny: {key}.',
     one: 'Ten obiekt ma jeden wariant.',
     group: 'Z grupy wylosowane: {kind}. Inne: {key}.',
+    groupLevel: 'Z grupy wylosowane: {kind}, poziom {level}. Inne: {key}.',
   },
   shoal: 'Ławica ryb',
   herdFits: '{placed} z {asked}',

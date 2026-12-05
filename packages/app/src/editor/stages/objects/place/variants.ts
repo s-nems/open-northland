@@ -144,8 +144,9 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
   let variant = 0;
   /** How many draws of a group R and the map's changes stepped past, from `deps.seed`. */
   let draw = 0;
-  /** The kind a group's draw shows at the pointer, null before the ghost asked. */
+  /** The kind a group's draw shows at the pointer and its level, null before the ghost asked. */
   let drawnShown: LandscapeEntry | null = null;
+  let drawnLevel = 0;
   /** The node a group's draw was last shown at. */
   let drawnAt: MapNode = OFF_MAP;
   /** What a click of `group` puts on node `at`: the item its draw picks there, at the item's level. */
@@ -201,8 +202,22 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
     const chosen = deps.chosen();
     if (chosen.thing === 'group') {
       setHidden(variantLine, !deps.single() || drawnShown === null);
-      if (drawnShown !== null)
-        write(variantLine, formatMessage(words.variant.group, { kind: drawnShown.label, key: VARIANT_KEY }));
+      if (drawnShown === null) return;
+      const { name } = drawnShown.kind;
+      // The level, where the group draws the kind at more than one.
+      const levels = new Set(
+        chosen.group.items.flatMap((item) => (item.kind.name === name ? [item.level] : [])),
+      );
+      write(
+        variantLine,
+        levels.size > 1
+          ? formatMessage(words.variant.groupLevel, {
+              kind: drawnShown.label,
+              level: drawnLevel,
+              key: VARIANT_KEY,
+            })
+          : formatMessage(words.variant.group, { kind: drawnShown.label, key: VARIANT_KEY }),
+      );
       return;
     }
     const count = variantCount();
@@ -239,8 +254,12 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
       if (chosen.thing === 'group') {
         drawnAt = at === null ? OFF_MAP : { hx: at.col, hy: at.row };
         const placing = groupPlacing(chosen, drawnAt);
-        if (placing.entry !== drawnShown && placing.entry.thing === 'landscape') {
+        if (
+          (placing.entry !== drawnShown || placing.level !== drawnLevel) &&
+          placing.entry.thing === 'landscape'
+        ) {
           drawnShown = placing.entry;
+          drawnLevel = placing.level;
           show();
         }
         return placing;

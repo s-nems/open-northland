@@ -134,6 +134,7 @@ export const objects = {
     line: 'Variant {at} of {count}: {kind}. Next: {key}.',
     one: 'This object has one variant.',
     group: 'Drawn from the group: {kind}. Another: {key}.',
+    groupLevel: 'Drawn from the group: {kind}, level {level}. Another: {key}.',
   },
   shoal: 'Fish shoal',
   herdFits: '{placed} of {asked}',

@@ -122,6 +122,7 @@ export const objects = {
     line: '变体 {at}/{count}：{kind}。下一个：{key}。',
     one: '这个物体只有一种变体。',
     group: '从组中抽到：{kind}。换一个：{key}。',
+    groupLevel: '从组中抽到：{kind}，等级 {level}。换一个：{key}。',
   },
   shoal: '鱼群',
   herdFits: '{asked} 只中的 {placed} 只',

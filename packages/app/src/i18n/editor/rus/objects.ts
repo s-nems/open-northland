@@ -134,6 +134,7 @@ export const objects = {
     line: 'Вариант {at} из {count}: {kind}. Следующий: {key}.',
     one: 'У этого объекта один вариант.',
     group: 'Выпало из группы: {kind}. Другое: {key}.',
+    groupLevel: 'Выпало из группы: {kind}, уровень {level}. Другое: {key}.',
   },
   shoal: 'Косяк рыбы',
   herdFits: '{placed} из {asked}',

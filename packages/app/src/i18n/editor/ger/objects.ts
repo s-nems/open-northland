@@ -139,6 +139,7 @@ export const objects = {
     line: 'Variante {at} von {count}: {kind}. Nächste: {key}.',
     one: 'Dieses Objekt hat nur eine Variante.',
     group: 'Aus der Gruppe gelost: {kind}. Anderes: {key}.',
+    groupLevel: 'Aus der Gruppe gelost: {kind}, Stufe {level}. Anderes: {key}.',
   },
   shoal: 'Fischschwarm',
   herdFits: '{placed} von {asked}',

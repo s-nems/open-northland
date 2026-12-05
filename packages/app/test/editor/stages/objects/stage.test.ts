@@ -1584,6 +1584,38 @@ describe('placing singly and brushing with „Postaw”', () => {
     stage.dispose();
   });
 
+  it('names the level a group draws where it draws the kind at more than one', async () => {
+    if (TREE === undefined) throw new Error('no tree kinds');
+    const youngAndOld: LandscapeGroup = {
+      name: 'Beech',
+      category: 'plants',
+      items: [
+        { kind: TREE, level: 1, weight: 1 },
+        { kind: TREE, level: TREE.highest, weight: 1 },
+      ],
+    };
+    const { stage, seen } = await openedStage(
+      meadow(),
+      undefined,
+      undefined,
+      null,
+      CHOICES,
+      [],
+      [youngAndOld],
+    );
+    pickView(stage.element, 'Grupy');
+    toolTile(stage.element, PLACE_TOOL)?.click();
+    seen.pick?.hovering?.(OPEN_MEADOW, false);
+    const lines = [variantLine(stage.element)];
+    key('r');
+    lines.push(variantLine(stage.element));
+    expect(lines.sort()).toEqual([
+      'Z grupy wylosowane: Buk 1, poziom 1. Inne: R.',
+      `Z grupy wylosowane: Buk 1, poziom ${TREE.highest}. Inne: R.`,
+    ]);
+    stage.dispose();
+  });
+
   it('places a group along a held drag, each copy drawn, as one undo step named after the group', async () => {
     const { stage, model, history, seen } = await groupedStage();
     pickView(stage.element, 'Grupy');
