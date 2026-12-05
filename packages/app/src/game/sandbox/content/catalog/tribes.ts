@@ -43,6 +43,7 @@ import {
   JOB_WOMAN,
 } from '../../../../catalog/jobs.js';
 import { PRIMARY_TRIBE } from '../../../rules.js';
+import { NATION_SOLDIER_SWINGS, SWING_CLASSES, type SwingClass, soldierSwingClip } from '../../combat.js';
 import { GATHERERS, JOB_FARMER_SLOT, JOB_VEHICLE_CATAPULT, rebaseSlotJob } from '../../ids/index.js';
 import {
   CIVILIST_EAT_ANIMATION,
@@ -95,6 +96,25 @@ export interface SandboxTribe {
 
 /** The training bucket every extracted `trainfor*` row names; the school reads only the row's amount. */
 const SCHOOL_TRAINING_EXPERIENCE_TYPE = 77;
+
+/** The soldier job each attack clip class is bound to, as the vikings bind theirs. */
+const SWING_JOBS: Readonly<Record<SwingClass, number>> = {
+  fist: JOB_SOLDIER_UNARMED,
+  spear: JOB_SOLDIER_SPEAR,
+  sword: JOB_SOLDIER_SWORD,
+  broadsword: JOB_SOLDIER_BROADSWORD,
+  bow: JOB_ARCHER,
+  bow_long: JOB_ARCHER_LONG,
+};
+
+/** `nation`'s soldier attack bindings: each class's job swings that nation's clip of the class. */
+function soldierSwingBindings(nation: string) {
+  return SWING_CLASSES.map((swing) => ({
+    jobType: SWING_JOBS[swing],
+    atomicId: ATTACK_ATOMIC,
+    animation: soldierSwingClip(nation, swing),
+  }));
+}
 
 export function buildSandboxTribes(
   jobTypes: readonly number[],
@@ -232,8 +252,14 @@ export function buildSandboxTribes(
   ]) {
     if (!tribes.has(tribe.typeId)) {
       // No tech graph: an empty edge list gates nothing, so an extra tribe's buildings stay enabled
-      // without an enabler settler.
-      tribes.set(tribe.typeId, { typeId: tribe.typeId, id: tribe.id, kind: 'civilization' });
+      // without an enabler settler. Its soldiers swing their own nation's attack clips.
+      const swings = NATION_SOLDIER_SWINGS[tribe.id];
+      tribes.set(tribe.typeId, {
+        typeId: tribe.typeId,
+        id: tribe.id,
+        kind: 'civilization',
+        ...(swings === undefined ? {} : { atomicBindings: soldierSwingBindings(tribe.id) }),
+      });
     }
   }
   return tribes;

@@ -87,6 +87,54 @@ export const SHORT_BOW_DRAW_LENGTH = 12; // viking_soldier_attack_bow_short
 export const SHORT_BOW_RELEASE_FRAME = 10;
 export const LONG_BOW_DRAW_LENGTH = 28; // viking_soldier_attack_bow_long
 export const LONG_BOW_RELEASE_FRAME = 22;
+/** The soldier classes the sandbox binds an attack clip for: bare hands, the iron spear, the short and the
+ *  long sword, the short and the long bow. */
+export const SWING_CLASSES = ['fist', 'spear', 'sword', 'broadsword', 'bow', 'bow_long'] as const;
+export type SwingClass = (typeof SWING_CLASSES)[number];
+/** One soldier attack clip: its length and the frame its blow lands or its arrow leaves on. */
+export interface SoldierSwing {
+  readonly length: number;
+  readonly hit: number;
+}
+/** The other civilizations' soldier attack clips, extracted as the vikings' are from each
+ *  `<nation>_soldier_attack_*` record (`unarmed`, `spear_iron`, `sword_short`, `sword_long`, `bow_short`,
+ *  `bow_long`): every length is the vikings', the hit frames are each nation's own. */
+export const NATION_SOLDIER_SWINGS: Readonly<Record<string, Readonly<Record<SwingClass, SoldierSwing>>>> = {
+  frank: {
+    fist: { length: FIST_SWING_LENGTH, hit: 6 },
+    spear: { length: SPEAR_SWING_LENGTH, hit: 12 },
+    sword: { length: SWORD_SWING_LENGTH, hit: 9 },
+    broadsword: { length: BROADSWORD_SWING_LENGTH, hit: 16 },
+    bow: { length: SHORT_BOW_DRAW_LENGTH, hit: 6 },
+    bow_long: { length: LONG_BOW_DRAW_LENGTH, hit: 22 },
+  },
+  byzantine: {
+    fist: { length: FIST_SWING_LENGTH, hit: 6 },
+    spear: { length: SPEAR_SWING_LENGTH, hit: 12 },
+    sword: { length: SWORD_SWING_LENGTH, hit: 8 },
+    broadsword: { length: BROADSWORD_SWING_LENGTH, hit: 15 },
+    bow: { length: SHORT_BOW_DRAW_LENGTH, hit: 6 },
+    bow_long: { length: LONG_BOW_DRAW_LENGTH, hit: 22 },
+  },
+  saracen: {
+    fist: { length: FIST_SWING_LENGTH, hit: 6 },
+    spear: { length: SPEAR_SWING_LENGTH, hit: 17 },
+    sword: { length: SWORD_SWING_LENGTH, hit: 8 },
+    broadsword: { length: BROADSWORD_SWING_LENGTH, hit: 15 },
+    bow: { length: SHORT_BOW_DRAW_LENGTH, hit: 9 },
+    bow_long: { length: LONG_BOW_DRAW_LENGTH, hit: 22 },
+  },
+  egypt: {
+    fist: { length: FIST_SWING_LENGTH, hit: 6 },
+    spear: { length: SPEAR_SWING_LENGTH, hit: 12 },
+    sword: { length: SWORD_SWING_LENGTH, hit: 8 },
+    broadsword: { length: BROADSWORD_SWING_LENGTH, hit: 23 },
+    bow: { length: SHORT_BOW_DRAW_LENGTH, hit: 6 },
+    bow_long: { length: LONG_BOW_DRAW_LENGTH, hit: 22 },
+  },
+};
+/** The sandbox's name of a soldier attack clip of `nation`'s `swing` class, as the vikings' are named. */
+export const soldierSwingClip = (nation: string, swing: SwingClass): string => `${nation}_${swing}_attack`;
 export const CATAPULT_SHOT_LENGTH = 96; // viking_catapult_attack, as the data pack lengthens it
 export const CATAPULT_SHOT_FRAME = 1;
 // Bare-target damage per weapon, extracted from `weapons.ini` `damagevalue 0`, so sandbox combat
