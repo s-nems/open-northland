@@ -48,13 +48,14 @@ export function automationWithoutServer(
   return webdriver && apiBase(new URLSearchParams(search).get(param)) === null;
 }
 
+/** The server the build's `ON_API_URL` names, or null. */
+export function buildApiUrl(): string | null {
+  return apiBase(typeof __API_URL__ === 'string' ? __API_URL__ : null);
+}
+
 /** `?api=` first, then the build's `ON_API_URL`, then the production server. */
 export function apiBaseUrl(search: string = window.location.search): string {
-  return (
-    apiBase(new URLSearchParams(search).get(API_PARAM)) ??
-    apiBase(typeof __API_URL__ === 'string' ? __API_URL__ : null) ??
-    DEFAULT_API_URL
-  );
+  return apiBase(new URLSearchParams(search).get(API_PARAM)) ?? buildApiUrl() ?? DEFAULT_API_URL;
 }
 
 export const catalogUrl = (api: string): string => `${api}/v1/catalog`;

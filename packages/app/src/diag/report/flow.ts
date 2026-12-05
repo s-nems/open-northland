@@ -3,7 +3,13 @@
  * the session's limits do, keeps one dialog on screen, and retries what the outbox holds.
  */
 import type { ReportError } from '@open-northland/data';
-import { API_PARAM, apiBaseUrl, automationWithoutServer } from '../../content/map-source/api.js';
+import {
+  API_PARAM,
+  apiBase,
+  apiBaseUrl,
+  automationWithoutServer,
+  buildApiUrl,
+} from '../../content/map-source/api.js';
 import { reloadDocument } from '../../view/platform/navigation-guard.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import { serializeDiagnosticsBundle } from '../bundle.js';
@@ -64,16 +70,22 @@ const courier = new Courier({
   },
 });
 
-/** Whatever breaks under automation reaches the live report server only when `?api=` names one. */
-export function automationWithoutApi(
+/**
+ * Whatever breaks under automation reaches the live report server by itself only when `?api=` names
+ * one, and on a dev server only when `?api=` or `ON_API_URL` does.
+ */
+export function reportServerUnnamed(
   search: string = window.location.search,
   webdriver: boolean = navigator.webdriver,
+  devServer: boolean = import.meta.env.DEV,
+  buildApi: string | null = buildApiUrl(),
 ): boolean {
-  return automationWithoutServer(API_PARAM, search, webdriver);
+  if (automationWithoutServer(API_PARAM, search, webdriver)) return true;
+  return devServer && buildApi === null && apiBase(new URLSearchParams(search).get(API_PARAM)) === null;
 }
 
 function automaticSending(): boolean {
-  return readStoredSettings().autoErrorReports && !automationWithoutApi();
+  return readStoredSettings().autoErrorReports && !reportServerUnnamed();
 }
 
 function depsFor(kase: ReportCase): CaseDeps {
