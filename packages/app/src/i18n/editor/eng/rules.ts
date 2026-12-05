@@ -437,6 +437,7 @@ export const rules = {
     familyTip: 'Switch the line to a related kind. The values that fit stay.',
     slotName: '{noun}: {value}',
     unshownTip: 'This field does not stand in the sentence now. Click to set it.',
+    choiceTip: 'Pick another wording of the sentence.',
     objectives: 'Mission objectives',
     showGoal: 'Show in mission objectives',
     showGoalTip: 'In the script: visible, description',

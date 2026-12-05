@@ -439,6 +439,7 @@ export const rules = {
     familyTip: 'Die Zeile auf eine verwandte Art umstellen. Passende Werte bleiben.',
     slotName: '{noun}: {value}',
     unshownTip: 'Dieses Feld steht gerade nicht im Satz. Klicken, um es zu setzen.',
+    choiceTip: 'Eine andere Fassung des Satzes wählen.',
     objectives: 'Missionsziele',
     showGoal: 'In den Missionszielen zeigen',
     showGoalTip: 'Im Skript: visible, description',

@@ -383,6 +383,7 @@ export const rules = {
     familyTip: '把這一行換成相關的類型。合適的值會保留。',
     slotName: '{noun}：{value}',
     unshownTip: '這個欄位現在不在句子裡。點擊即可設定。',
+    choiceTip: '選擇句子的另一種說法。',
     objectives: '任務目標',
     showGoal: '在任務目標中顯示',
     showGoalTip: '腳本中：visible, description',

@@ -282,6 +282,7 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
       shortcut: null,
       flips: flipsOf(row, read),
       unshown: grows && row.kind === 'combined' ? [combinedField(row.conditions.length)] : [],
+      choices: [],
       toggles: togglesOf(row, words),
       marks,
       leads: leadsOf(row, plan),
@@ -321,6 +322,7 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
       shortcut: null,
       flips: flipsOf(task, read),
       unshown: [...(task.label === undefined ? [NAME_FIELD] : []), ...morePoints],
+      choices: [],
       unshownTips: Object.fromEntries(morePoints.map((field) => [field, words.choices.pointAdd])),
       toggles: togglesOf(task, words),
       marks:

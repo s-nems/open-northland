@@ -25,6 +25,7 @@ import {
   timeReadings,
   unfilledSlots,
   unshownFields,
+  wordedChoices,
 } from '@open-northland/editor/rules';
 import {
   type ActionLine,
@@ -55,8 +56,11 @@ export interface LineView {
   /** Each flag of the line, which its words read rather than a slot, with the sentence the line reads
    *  once it is flipped. */
   readonly flips: readonly Flip[];
-  /** The fields the sentence reads in its words, not as a slot, as a whole-map reveal its area. */
+  /** The fields the sentence leaves out and shows no slot of, as a whole-map reveal its area. */
   readonly unshown: readonly string[];
+  /** The fields the sentence reads in its words that choose among more than two values, as a
+   *  comparison; a chooser lists the sentences the line reads with each. */
+  readonly choices: readonly string[];
   /** What a chip of `unshown` adds, where it differs from what the list's chips add. */
   readonly unshownTips?: Readonly<Record<string, string>>;
   /** The family of kinds whose chooser switches the line to another; absent for a line of none. */
@@ -133,6 +137,7 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
       shortcut: null,
       flips: conditionFlips(line, (flipped) => goalSentence(flipped, context, reading)),
       unshown: unshownFields(GOAL_FIELDS[line.kind], sentence),
+      choices: wordedChoices(GOAL_FIELDS[line.kind]),
       ...familyPart('goals', line.kind),
       toggles: [],
       marks: [],
@@ -194,6 +199,7 @@ export function actionLines(
       shortcut: shortcut === null ? null : { shortcut, on: count === 2 },
       flips: lineFlips(line, RESULT_FIELDS[line.kind], (flipped) => resultSentence(flipped, context)),
       unshown: unshownFields(RESULT_FIELDS[line.kind], sentence),
+      choices: wordedChoices(RESULT_FIELDS[line.kind]),
       ...familyPart('results', line.kind),
       toggles: [],
       marks,

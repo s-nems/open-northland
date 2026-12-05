@@ -107,6 +107,15 @@ describe('the lines of the opened rule', () => {
     expect(leaving?.unshown).toEqual(['into']);
   });
 
+  it('reads a comparison in the words of the sentence, a choice of its wordings and no field left out', () => {
+    const [compares] = conditionLines(
+      rule({ conditions: [{ kind: 'counterIs', counter: 'ct1', comparison: 'atMost', value: 3 }] }),
+      ONCE,
+      context,
+    );
+    expect([compares?.unshown, compares?.choices]).toEqual([[], ['comparison']]);
+  });
+
   it('lists the slots left empty in order, a slot of a shown optional part with that part', () => {
     const empty = emptySlots(
       actionLines(

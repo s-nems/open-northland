@@ -352,6 +352,7 @@ export {
   NOT_FLIP,
   pageFields,
   unshownFields,
+  wordedChoices,
 } from './sentences/line-fields.js';
 export {
   conditionNames,

@@ -27,6 +27,7 @@ export type LineWords = Pick<
   | 'slotName'
   | 'optionalTip'
   | 'unshownTip'
+  | 'choiceTip'
   | 'flip'
   | 'flipTip'
   | 'flipWithout'
@@ -216,6 +217,14 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
     setTip(chip, view.unshownTips?.[field] ?? words.unshownTip);
     chip.addEventListener('click', () => actions.slot(view, field, chip, null, false));
     text.append(' ', chip);
+  }
+  for (const field of view.choices) {
+    // The sentence says the value in its words: the chooser switches among its wordings.
+    const chooser = control('editor-option editor-option--flip', `chip:${field}`);
+    write(chooser, slotNoun(words, field, null));
+    setTip(chooser, words.choiceTip);
+    chooser.addEventListener('click', () => actions.slot(view, field, chooser, null, false));
+    text.append(' ', chooser);
   }
   for (const { field, sentence, from, to } of view.flips) {
     const flip = control('editor-option editor-option--flip', `flip:${field}`);

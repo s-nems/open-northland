@@ -383,6 +383,7 @@ export const rules = {
     familyTip: '把这一行换成相关的类型。合适的值会保留。',
     slotName: '{noun}：{value}',
     unshownTip: '这个字段现在不在句子里。点击即可设置。',
+    choiceTip: '选择句子的另一种说法。',
     objectives: '任务目标',
     showGoal: '在任务目标中显示',
     showGoalTip: '脚本中：visible, description',

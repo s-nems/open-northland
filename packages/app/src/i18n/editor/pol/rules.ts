@@ -468,6 +468,7 @@ export const rules = {
     familyTip: 'Zamień linię na pokrewny rodzaj. Pasujące wartości zostają.',
     slotName: '{noun}: {value}',
     unshownTip: 'To pole nie stoi teraz w zdaniu. Kliknij, żeby je ustawić.',
+    choiceTip: 'Wybierz inne brzmienie zdania.',
     objectives: 'Cele misji',
     showGoal: 'Pokaż w celach misji',
     showGoalTip: 'W skrypcie: visible, description',

@@ -6,7 +6,7 @@ import {
   storedIn,
 } from '@open-northland/map-format';
 import { negatedCondition } from '../script/lines.js';
-import { flippedValue, flipsInWords } from '../slots.js';
+import { flippedValue, flipsInWords, readInWords } from '../slots.js';
 import { type Sentence, sentenceText, slotFields } from './sentence.js';
 import type { SentenceContext } from './values.js';
 
@@ -54,11 +54,17 @@ export function changedWords(before: string, after: string): { readonly from: st
   return { from: middle(was), to: middle(is) };
 }
 
-/** The fields of `fields` but those a flip switches that `sentence` shows no slot of: a choice of
- *  more than two values among them, which the sentence reads in its words. */
+/** The fields of `fields` that `sentence` shows no slot of and reads in none of its words: a chip adds
+ *  one, as the group a line that takes people out of their groups leaves out. */
 export function unshownFields(fields: readonly LineField[], sentence: Sentence): string[] {
   const shown = new Set(slotFields(sentence));
-  return fields.filter((field) => !flipsInWords(field) && !shown.has(field.name)).map((field) => field.name);
+  return fields.filter((field) => !readInWords(field) && !shown.has(field.name)).map((field) => field.name);
+}
+
+/** The fields of `fields` the sentence reads in its words that choose among more than two values, as
+ *  a comparison or a tally: a chooser lists the sentences the line reads with each. */
+export function wordedChoices(fields: readonly LineField[]): string[] {
+  return fields.filter((field) => readInWords(field) && !flipsInWords(field)).map((field) => field.name);
 }
 
 /** The fields of `fields` that name a briefing page the map has in `line`. */

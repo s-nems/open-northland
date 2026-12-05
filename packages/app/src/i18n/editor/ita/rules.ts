@@ -441,6 +441,7 @@ export const rules = {
     familyTip: 'Cambia la riga in un tipo affine. I valori compatibili restano.',
     slotName: '{noun}: {value}',
     unshownTip: 'Questo campo ora non compare nella frase. Fai clic per impostarlo.',
+    choiceTip: "Scegli un'altra formulazione della frase.",
     objectives: 'Obiettivi della missione',
     showGoal: 'Mostra negli obiettivi della missione',
     showGoalTip: 'Nello script: visible, description',

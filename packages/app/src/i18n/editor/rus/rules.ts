@@ -473,6 +473,7 @@ export const rules = {
     familyTip: 'Сменить строку на родственный вид. Подходящие значения сохранятся.',
     slotName: '{noun}: {value}',
     unshownTip: 'Этого поля сейчас нет в предложении. Нажмите, чтобы задать его.',
+    choiceTip: 'Выберите другую формулировку предложения.',
     objectives: 'Цели миссии',
     showGoal: 'Показать в целях миссии',
     showGoalTip: 'В скрипте: visible, description',
