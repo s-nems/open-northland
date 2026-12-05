@@ -13,12 +13,12 @@ export const PANEL_KEY_STEP_PX = 40;
 /** While the map is armed it takes at least this share of the frame, and below this frame width the rule
  *  list steps aside meanwhile. */
 export const ARMED_VIEW_SHARE = 0.5;
-export const ARMED_LIST_ASIDE_PX = 1700;
+export const ARMED_LIST_ASIDE_PX = 1900;
 /** A map view narrower than this starts its legend folded. */
 export const NARROW_VIEW_PX = 400;
 /** The Reguły stage's two columns at their least: the rule list, wide enough for its five tabs in one
  *  row in every language, and what is opened beside it. */
-export const RULES_LIST_MIN_PX = 456;
+export const RULES_LIST_MIN_PX = 568;
 export const RULES_OPENED_MIN_PX = 380;
 /** The Reguły panel holds both columns side by side, never one under the other. */
 const RULES_PANEL_MIN_PX = RULES_LIST_MIN_PX + RULES_OPENED_MIN_PX + PANEL_BORDERS_PX;

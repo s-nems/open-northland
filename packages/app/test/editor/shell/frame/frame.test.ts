@@ -60,12 +60,12 @@ describe('the shell frame', () => {
     shell.setStage('terrain', false);
     splitter.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 }));
     expect(shell.dragging()).toBe(true);
-    splitter.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 900 }));
+    splitter.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 1000 }));
     splitter.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1 }));
     expect(shell.dragging()).toBe(false);
     shell.setStage('rules', true);
-    expect(width()).toBe('900px');
-    expect(kept.at(-1)).toBe(900);
+    expect(width()).toBe('1000px');
+    expect(kept.at(-1)).toBe(1000);
 
     // The map keeps its edge in reach however far the panel is dragged.
     splitter.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 }));
@@ -132,7 +132,7 @@ describe('the shell frame', () => {
   });
 
   it('stretches the panel over the map on a stage that allows it, keeping the width the author dragged', async () => {
-    const dragged = 900;
+    const dragged = 1000;
     const { shell, splitter, stretch, kept, width, words } = await frame(dragged);
     const stretched = (): boolean => shell.element.dataset.stretched !== undefined;
     shell.setStage('terrain', false);
@@ -173,7 +173,7 @@ describe('the shell frame', () => {
   });
 
   it('folds the panel away and shows it again with the width and the stretch it had, as a link into its stage does too', async () => {
-    const dragged = 900;
+    const dragged = 1000;
     const { shell, splitter, stretch, panel, kept, folds, width } = await frame(dragged);
     const field = panel.appendChild(document.createElement('button'));
     shell.setStage('terrain', false);
