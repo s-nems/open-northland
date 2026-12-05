@@ -369,6 +369,9 @@
   place-items: center;
   color: var(--muted);
 }
+.on-hud .editor-flow__loop[data-kind] {
+  color: var(--editor-flow-kind);
+}
 .on-hud .editor-flow__loop .on-glyph,
 .on-hud .editor-flow__tribute .on-glyph {
   width: 14px;

@@ -12,6 +12,7 @@ export const flow = {
   shownMark: 'Shows it in the mission objectives',
   loopOn: 'Switches itself on again',
   loopOff: 'Switches itself off',
+  planOn: 'Switched on by the computer plan of {seats}',
   opensTribute: 'Opens tribute {name}',
   paidTribute: 'Waits for tribute {name} to be paid',
   levelLabel: 'Level of detail',

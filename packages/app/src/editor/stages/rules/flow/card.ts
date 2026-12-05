@@ -1,3 +1,4 @@
+import type { Seat } from '@open-northland/data';
 import type { FlowCard, FlowHub, FlowLink, FlowStub, ShortForm } from '@open-northland/editor/rules';
 import type { RuleId, TributeId } from '@open-northland/map-format';
 import { button, element, setStyleVar, setTip, write } from '../../../../hud/dom/parts/dom.js';
@@ -28,6 +29,8 @@ export interface CardSource extends Pick<RuleListSource, 'seatChip'> {
   readonly tag: string;
   /** „#12 „Fala 2”” */
   title(id: RuleId): string;
+  /** „gracz 2 (czerwony)” */
+  seatText(seat: Seat): string;
   /** A tribute's slot, which its chip shows, and its name: „„Okup””, or „nr 3” without one. */
   tribute(id: TributeId): { readonly slot: string; readonly name: string };
 }
@@ -84,6 +87,7 @@ export function flowCardView(source: CardSource, facts: CardFacts): HTMLButtonEl
   const marks = compact ? head : element('span', 'editor-flow__foot');
   if (card.switchesItselfOn) marks.append(markOf(FLOW_GLYPH.loopOn, words.flow.loopOn));
   if (card.switchesItselfOff) marks.append(markOf(FLOW_GLYPH.loopOff, words.flow.loopOff));
+  if (card.planSwitchers.length > 0) marks.append(planMark(source, card.planSwitchers));
   for (const hub of card.hubs) marks.append(hubView(source, hub));
   if (compact) {
     setTip(node, source.title(card.rule));
@@ -147,6 +151,15 @@ function markOf(glyph: string, tip: string, className = 'editor-flow__loop'): HT
   span.setAttribute('aria-label', tip);
   setTip(span, tip);
   return span;
+}
+
+/** The mark of a rule a computer plan's task switches on, which no arrow draws: the plan's short arrow,
+ *  its seats in the tip. */
+function planMark(source: CardSource, seats: readonly Seat[]): HTMLElement {
+  const names = seats.map((seat) => source.seatText(seat)).join(source.words.vocabulary.values.list);
+  const mark = markOf(linkGlyph('plan'), formatMessage(source.words.flow.planOn, { seats: names }));
+  mark.dataset.kind = 'plan';
+  return mark;
 }
 
 /** The count of a card's bundled links of one kind and direction, drawn in its kind's line. */

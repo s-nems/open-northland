@@ -15,9 +15,7 @@ import type { CardSource } from '../card.js';
 import { PLAN_TASK_LINES, type PlanMetrics, type PlanPlace, tasksListed } from './band.js';
 
 /** What a plan card reads beyond the plan itself. */
-export interface PlanCardSource extends Pick<CardSource, 'words' | 'tag' | 'seatChip'> {
-  /** „gracz 2 (czerwony)” */
-  seatText(seat: Seat): string;
+export interface PlanCardSource extends Pick<CardSource, 'words' | 'tag' | 'seatChip' | 'seatText'> {
   /** The condition of `row` of `seat`'s plan, as the Players stage phrases it. */
   condition(seat: Seat, row: PlanRow): string;
   /** Task `at` of `seat`'s plan: what it does on its line, and its whole sentence. */

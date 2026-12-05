@@ -12,6 +12,7 @@ export const flow = {
   shownMark: 'Pokazuje ją w celach misji',
   loopOn: 'Włącza się sama ponownie',
   loopOff: 'Wyłącza się sama',
+  planOn: 'Włącza ją plan komputera: {seats}',
   opensTribute: 'Otwiera trybut {name}',
   paidTribute: 'Czeka na zapłatę trybutu {name}',
   levelLabel: 'Szczegółowość',

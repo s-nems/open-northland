@@ -12,6 +12,7 @@ export const flow = {
   shownMark: 'La mostra negli obiettivi della missione',
   loopOn: 'Si riattiva da sola',
   loopOff: 'Si disattiva da sola',
+  planOn: 'La attiva il piano del computer di {seats}',
   opensTribute: 'Apre il tributo {name}',
   paidTribute: 'Attende il pagamento del tributo {name}',
   levelLabel: 'Livello di dettaglio',

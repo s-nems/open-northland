@@ -12,6 +12,7 @@ export const flow = {
   shownMark: '在任務目標中顯示它',
   loopOn: '重新開啟自身',
   loopOff: '關閉自身',
+  planOn: '啟用它的電腦計畫：{seats}',
   opensTribute: '開啟貢品 {name}',
   paidTribute: '等待貢品 {name} 付清',
   levelLabel: '詳細程度',

@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import type { GroupId, Place, Rule, RuleId, ScriptDocument, TextId } from '@open-northland/map-format';
 import { isDivider } from '../script/divider.js';
-import type { ScriptIndex } from '../script/used-by.js';
+import { planSwitchers, type ScriptIndex } from '../script/used-by.js';
 import { type FlowEntry, placeRules } from './columns.js';
 import { FLOW_LINK_KINDS, type FlowLinkKind, type LineLink, readLinks, type TributeEnd } from './links.js';
 
@@ -34,6 +34,8 @@ export interface FlowCard {
   readonly entry: FlowEntry;
   readonly switchesItselfOn: boolean;
   readonly switchesItselfOff: boolean;
+  /** The seats whose computer plan has a task that switches it on, in seat order. */
+  readonly planSwitchers: readonly Seat[];
   readonly hubs: readonly FlowHub[];
   /** The tributes past `HUB_LINKS` pairs this rule opens or waits for, which link no rules. */
   readonly tributes: readonly TributeEnd[];
@@ -72,7 +74,11 @@ export function ruleFlow(index: ScriptIndex): RuleFlow {
 function buildFlow(script: ScriptDocument, index: ScriptIndex): RuleFlow {
   const rules = script.folders.flatMap((folder) => folder.rules).filter((rule) => !isDivider(index, rule));
   const read = readLinks(script, index, rules, HUB_LINKS);
-  const placements = placeRules(rules, read.switchesOn, read.asks);
+  const switchers = new Map(rules.map((rule) => [rule.id, planSwitchers(index, rule.id)]));
+  const byPlan = new Set(
+    rules.flatMap((rule) => ((switchers.get(rule.id)?.length ?? 0) > 0 ? [rule.id] : [])),
+  );
+  const placements = placeRules(rules, read.switchesOn, read.asks, byPlan);
   const outs: LinkCounts = new Map();
   const ins: LinkCounts = new Map();
   for (const link of read.links) {
@@ -108,6 +114,7 @@ function buildFlow(script: ScriptDocument, index: ScriptIndex): RuleFlow {
       ...placement,
       switchesItselfOn: read.switchesItselfOn.has(rule.id),
       switchesItselfOff: read.switchesItselfOff.has(rule.id),
+      planSwitchers: switchers.get(rule.id) ?? [],
       hubs,
       tributes: read.tributeEnds.get(rule.id) ?? [],
       ...named(index, rule, places, groups),

@@ -12,6 +12,7 @@ export const flow = {
   shownMark: 'Показывает его в целях миссии',
   loopOn: 'Снова включает само себя',
   loopOff: 'Выключает само себя',
+  planOn: 'Включает его план компьютера: {seats}',
   opensTribute: 'Открывает дань {name}',
   paidTribute: 'Ждёт уплаты дани {name}',
   levelLabel: 'Детализация',

@@ -225,6 +225,22 @@ describe('the flow of rules', () => {
     expect([...flow.cards.values()].every((card) => card.tributes.length === 0)).toBe(true);
   });
 
+  it('lays a rule only a computer plan switches on in the first step, its own switches after it', () => {
+    const base = scriptOf({ r1: { active: true }, r2: { actions: [on('r3')] }, r3: {}, r4: {} });
+    const script = ScriptSchema.parse({
+      ...base,
+      computer: base.computer.map((seat) => ({
+        ...seat,
+        tasks: [...seat.tasks, { kind: 'switchOnRule', condition: 'always', rule: 'r2' }],
+      })),
+    });
+    const flow = flowOf(script);
+    expect(flow.steps).toEqual([['r1'], ['r2'], ['r3']]);
+    expect(flow.never).toEqual(['r4']);
+    expect(flow.cards.get('r2')).toMatchObject({ column: 1, entry: 'plan', planSwitchers: [1] });
+    expect(flow.cards.get('r3')).toMatchObject({ entry: 'switched', planSwitchers: [] });
+  });
+
   it('keeps an empty first column while no rule is on at the start, and none for an empty script', () => {
     const flow = flowOf(scriptOf({ r1: { actions: [on('r2')] }, r2: {} }));
     expect(flow.steps).toEqual([[]]);

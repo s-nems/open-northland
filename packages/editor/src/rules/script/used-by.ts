@@ -189,6 +189,14 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
   };
 }
 
+/** The seats whose computer plan has a task that switches rule `id` on, each once, in seat order. */
+export function planSwitchers(index: ScriptIndex, id: RuleId): readonly Seat[] {
+  const seats = index
+    .usesOf(id)
+    .flatMap((use) => (use.where === 'computer' && switchesOn(use) ? [use.seat] : []));
+  return [...new Set(seats)];
+}
+
 /**
  * Whether `rule` is off at the start and nothing brings it into play: no line of another rule the game
  * plays switches it on, so it never fires. A rule without actions whose conditions another rule asks
@@ -201,7 +209,7 @@ export function outOfPlay(index: ScriptIndex, rule: Rule): boolean {
   if (dividerTitle(rule, { named: uses.some((use) => use.where === 'line') }) !== undefined) return false;
   const byOthers = (kinds: ReadonlySet<ConditionKind | ActionKind>) =>
     uses.some((use) => use.where === 'line' && kinds.has(use.kind) && use.rule !== rule.id && !use.skipped);
-  const byPlan = uses.some((use) => use.where === 'computer' && switchesOn(use));
+  const byPlan = planSwitchers(index, rule.id).length > 0;
   return !byOthers(SWITCH_ON) && !byPlan && (rule.actions.length > 0 || !byOthers(ASKS));
 }
 

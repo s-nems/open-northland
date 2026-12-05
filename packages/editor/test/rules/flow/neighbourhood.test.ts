@@ -19,6 +19,7 @@ function card(rule: RuleId, column: number): FlowCard {
     entry: column === 0 ? 'start' : 'switched',
     switchesItselfOn: false,
     switchesItselfOff: false,
+    planSwitchers: [],
     hubs: [{ kind: 'on', direction: 'out', count: 9 }],
     tributes: [],
     seats: [],
