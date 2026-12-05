@@ -23,8 +23,9 @@ export interface ObjectTintPanel {
 
 /**
  * The block of „Barwa”: the sample kind's picture in the chosen tint, or in the tint under the pointer,
- * the palette of the game's vertex colour table with „Ostatnie”, „Bez barwy” and the map's kinds to show
- * its swatches on, „Rozmiar pędzla”, and the line that says what a stroke does. Before the table is read
+ * the palette of the game's vertex colour table with „Ostatnie”, „Bez barwy”, a few of the map's kinds to
+ * show its swatches on and „Próbnik” to take another off the map, „Rozmiar pędzla”, and the line that
+ * says what a stroke does. Before the table is read
  * the tool holds „Bez barwy”; once it is, an author who chose nothing yet gets its first tint, so a first
  * stroke paints.
  */
@@ -33,6 +34,7 @@ export function createObjectTintOptions(
   table: Promise<readonly number[] | null>,
   samples: ObjectTintSamples,
   onChange: (next: Partial<ObjectTintOptions>) => void,
+  sample: () => void,
 ): ObjectTintPanel {
   const own = words.objects.tint;
   const root = element('div', 'editor-objects__tint');
@@ -48,12 +50,13 @@ export function createObjectTintOptions(
 
   const palette = createTintPalette(
     words.terrain,
-    { pick: (entry) => onChange({ entry }), showOn: (name) => showKind(name) },
+    { pick: (entry) => onChange({ entry }), showOn: (name) => showKind(name), sample },
     {
       noneTip: own.noneTip,
       sample: own.sample,
       sampleTip: own.sampleTip,
       sampleThing: own.sampleThing,
+      samplerTip: own.samplerTip,
       nameOf: samples.label,
     },
   );

@@ -193,6 +193,9 @@ export const objects = {
     sampleTip:
       "Una tinta moltiplica i colori dell'oggetto, quindi la stessa tinta appare diversa su un albero e sull'argilla. Qui scegli un oggetto della mappa su cui la tavolozza e l'immagine accanto mostrano le tinte. Puntando una tinta la vedi sull'immagine. Alt + clic sulla mappa prende la tinta e l'oggetto sotto il puntatore",
     sampleThing: "Mostra le tinte sull'oggetto: {thing}",
+    samplerTip:
+      'Fai clic, poi indica un oggetto della mappa: la tavolozza mostra le tinte sul suo tipo. La tinta con cui dipingi resta',
+    sampling: "Indica l'oggetto su cui mostrare le tinte",
     noneTip: 'Il pennello toglie la tinta: gli oggetti tornano ai loro colori',
     note: "Tinge gli oggetti del paesaggio sotto il pennello: alberi, cespugli, rocce e decorazioni. La tinta moltiplica i colori dell'oggetto. Le tinte più chiare schiariscono solo le piante basse e le decorazioni stese a terra; gli alberi e gli altri oggetti in piedi possono solo scurirli o cambiarne il colore. Un tratto è un passo da annullare.",
     cancelled: 'Tinta annullata: gli oggetti hanno i colori di prima del tratto.',
@@ -952,6 +955,7 @@ export const objects = {
     tints: 'tinge gli oggetti',
     untints: 'toglie la tinta dagli oggetti',
     pickTint: "prende la tinta dell'oggetto",
+    pinsSample: 'mostra le tinte su questo oggetto',
     putsDownOrErases: 'clic torna al puntatore, trascinare toglie oggetti della stessa categoria',
   },
   properties: {

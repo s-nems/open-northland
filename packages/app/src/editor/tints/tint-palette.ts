@@ -24,9 +24,41 @@ import './tints.css';
 const TINT_COLUMNS = 10;
 /** The colour a tint swatch is multiplied over where its sample has none: a meadow's. */
 const FALLBACK_SAMPLE = 0x6f9a48;
+/** The samples the row offers at most, and how far apart in colour (the length between two `0xRRGGBB`
+ *  points, per channel 0..255) two must stand to both be offered. Editor design values. */
+export const OFFERED_SAMPLES = 8;
+const SAMPLE_COLOUR_DISTANCE = 48;
+const CHANNEL_MAX = 255;
+
 /**
- * The grounds „Podgląd na podłożu” offers: every one of `painted`, the map's grounds `common` first from
- * the commonest, then the rest in `painted`'s order.
+ * The few samples worth offering of `candidates`, in their order: each differs in colour from every one
+ * taken before it, up to {@link OFFERED_SAMPLES}. `pinned` is always among them, the last one giving way.
+ * A candidate whose colour is not read yet is not offered.
+ */
+export function distinctSamples(
+  candidates: readonly string[],
+  colourOf: (key: string) => number | undefined,
+  pinned: string,
+): readonly string[] {
+  const taken: { key: string; colour: number }[] = [];
+  const apart = (a: number, b: number): boolean => {
+    const [ar, ag, ab] = [(a >> 16) & CHANNEL_MAX, (a >> 8) & CHANNEL_MAX, a & CHANNEL_MAX];
+    const [br, bg, bb] = [(b >> 16) & CHANNEL_MAX, (b >> 8) & CHANNEL_MAX, b & CHANNEL_MAX];
+    return Math.hypot(ar - br, ag - bg, ab - bb) >= SAMPLE_COLOUR_DISTANCE;
+  };
+  for (const key of candidates) {
+    if (taken.length === OFFERED_SAMPLES) break;
+    const colour = colourOf(key);
+    if (colour === undefined || !taken.every((other) => apart(other.colour, colour))) continue;
+    taken.push({ key, colour });
+  }
+  const keys = taken.map(({ key }) => key);
+  if (pinned === '' || keys.includes(pinned)) return keys;
+  return [pinned, ...keys].slice(0, OFFERED_SAMPLES);
+}
+/**
+ * The grounds „Podgląd na podłożu” may offer: every one of `painted`, the map's grounds `common` first
+ * from the commonest, then the rest in `painted`'s order. The row takes the few that differ in colour.
  */
 export function sampleGrounds(common: readonly string[], painted: readonly string[]): readonly string[] {
   const onMap = new Set(common);
@@ -38,6 +70,8 @@ export interface TintPaletteEvents {
   pick(entry: number): void;
   /** Show the swatches on the sample `key`: a ground, or a kind of thing. */
   showOn(key: string): void;
+  /** „Próbnik”: the next click on the map takes the sample. The palette shows it only with this. */
+  sample?(): void;
 }
 
 /** What the swatches are shown on: a ground, or a kind of thing, by its colour and picture. */
@@ -54,6 +88,7 @@ export interface ThingTints {
   readonly sampleTip: string;
   /** A sample's tip, with `{thing}`. */
   readonly sampleThing: string;
+  readonly samplerTip: string;
   readonly nameOf: (key: string) => string;
 }
 
@@ -65,8 +100,9 @@ export interface TintPalette {
   setTable(palette: readonly number[] | null): void;
   /** Each sample's colour and picture: a ground's as the map's pages give them, or a thing's. */
   setSwatches(swatches: ReadonlyMap<string, TintSample>): void;
-  /** Multiply each swatch over the sample `key`, as the game multiplies the lit ground, and offer
-   *  `samples` to show them on. Only this changes the swatches' sample. */
+  /** Multiply each swatch over the sample `key`, as the game multiplies the lit ground, and offer the
+   *  few of `samples`, the commonest first, that differ in colour to show them on. Only this changes the
+   *  swatches' sample. */
   showOn(key: string, samples: readonly string[]): void;
   /** The entry the palette offers first, `NO_TINT` before the table is read. */
   first(): number;
@@ -74,7 +110,8 @@ export interface TintPalette {
 
 /**
  * The palette of „Barwa”: the tints painted with last, „Bez barwy”, the sample the swatches are shown
- * on with the map's grounds, or kinds of `things`, to change it, and a swatch per colour of the game's
+ * on with a few of the map's grounds, or kinds of `things`, that differ in colour to change it and
+ * with `sample` „Próbnik”, which takes the next one clicked on the map, and a swatch per colour of the game's
  * table in groups by what it does, each its colour multiplied over that sample, named by what it does
  * with the entry in its tooltip. The table is one for every sample, so the sample changes how a swatch
  * looks and never which swatches there are. The swatches are one tab stop walked with the arrows, the
@@ -82,7 +119,7 @@ export interface TintPalette {
  */
 export function createTintPalette(
   words: EditorMessages['terrain'],
-  { pick, showOn }: TintPaletteEvents,
+  { pick, showOn, sample }: TintPaletteEvents,
   things?: ThingTints,
 ): TintPalette {
   const own = words.tint;
@@ -106,6 +143,13 @@ export function createTintPalette(
   write(sampleLabel, things?.sample ?? own.sample);
   const sampleName = element('strong', 'editor-tints__shown');
   sampleLine.append(sampleLabel, sampleName);
+  if (sample !== undefined) {
+    const sampler = button('on-button editor-tints__sampler');
+    write(sampler, words.sampler.name);
+    setTip(sampler, things?.samplerTip ?? '');
+    sampler.addEventListener('click', () => sample());
+    sampleLine.append(sampler);
+  }
   setTip(sampleLine, things?.sampleTip ?? own.sampleTip);
   const sampleRow = element('div', 'editor-palette__swatches editor-tints__grid editor-tints__grounds');
   sampleRow.setAttribute('role', 'group');
@@ -122,6 +166,7 @@ export function createTintPalette(
   let grounds: ReadonlyMap<string, TintSample> = new Map();
   let shown = '';
   let offeredGrounds: readonly string[] = [];
+  let candidates: readonly string[] = [];
   const sampleColour = (): number => grounds.get(shown)?.colour ?? FALLBACK_SAMPLE;
   let chosen = NO_TINT;
   let recent: readonly number[] = [];
@@ -162,8 +207,13 @@ export function createTintPalette(
     chip.addEventListener('click', () => showOn(material));
     return chip;
   };
-  /** The grounds' row and every swatch, on the shown ground. */
+  /** The samples' row, a few that differ in colour with the shown one among them, and every swatch on
+   *  the shown sample. */
   const drawSample = (): void => {
+    const offer = distinctSamples(candidates, (key) => grounds.get(key)?.colour, shown);
+    // The row is made again only for other samples, so one the keyboard walks keeps the focus.
+    if (offer.join() !== offeredGrounds.join()) sampleRow.replaceChildren(...offer.map(groundChip));
+    offeredGrounds = offer;
     write(sampleName, shown === '' ? '' : nameOf(shown));
     for (const chip of sampleRow.querySelectorAll<HTMLButtonElement>('button'))
       paintSwatch(chip, grounds, shown);
@@ -241,9 +291,7 @@ export function createTintPalette(
     },
     showOn(material, offer) {
       shown = material;
-      // The row is made again only for other grounds, so one the keyboard walks keeps the focus.
-      if (offer.join() !== offeredGrounds.join()) sampleRow.replaceChildren(...offer.map(groundChip));
-      offeredGrounds = offer;
+      candidates = offer;
       drawSample();
     },
     first: () => offered[0]?.entry ?? NO_TINT,

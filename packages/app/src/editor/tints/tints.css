@@ -24,7 +24,7 @@
 .on-hud .editor-tints__sample {
   display: flex;
   flex-shrink: 0;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   min-width: 0;
 }
@@ -68,4 +68,9 @@
 .on-hud .editor-tints--things .editor-tints__grounds .editor-swatch__chip {
   height: 36px;
   background-size: contain;
+}
+/* „Próbnik” stands at the end of the sample's line. */
+.on-hud .editor-tints__sampler {
+  flex-shrink: 0;
+  margin-left: auto;
 }

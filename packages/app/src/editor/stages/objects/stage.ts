@@ -352,7 +352,30 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       tinting = { ...tinting, ...next };
       show();
     },
+    () => {
+      sampling = true;
+      const done = (): void => {
+        sampling = false;
+      };
+      deps.map.arm({
+        purpose: deps.words.objects.tint.sampling,
+        mouse: deps.words.objects.mouse.pinsSample,
+        drag: null,
+        stays: false,
+        picked: (at, _size, press) => {
+          done();
+          tintTool.sample(at, press);
+        },
+        enter: (at) => {
+          done();
+          tintTool.sample(at, null);
+        },
+        cancelled: done,
+      });
+    },
   );
+  /** Whether „Próbnik” of „Barwa” holds the map for its pick. */
+  let sampling = false;
   root.append(tools.element, block);
   // One answer for every tool whether a node is free for a landscape object; a building's walls come from
   // the world the view shows.
@@ -674,6 +697,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   }
   function chooseTool(id: ToolId): void {
     tool = id;
+    // „Próbnik” of „Barwa” armed leaves with its tool.
+    if (id !== 'tint' && sampling) {
+      sampling = false;
+      deps.map.release();
+    }
     if (open && !(id === 'place' && mode === 'single')) placeTool.release();
     show();
     if (id === 'place') picker.reveal(chosen);

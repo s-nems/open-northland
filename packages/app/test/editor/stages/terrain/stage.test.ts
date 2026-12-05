@@ -51,6 +51,18 @@ const TINT_TABLE = Array.from({ length: 256 }, (_, entry) =>
   entry === DARK || entry === DARK_AGAIN ? 0x404040 : entry === TORCH ? 0xc08040 : 0x808080,
 );
 
+/** The grounds' colours, each far from the others. */
+const GROUND_SWATCHES = new Map(
+  Object.entries({
+    'meadow green': 0x6f9a48,
+    'water shallow': 0x3060a0,
+    'mud 2x2': 0x705030,
+    'plaster 1x1': 0xd0d0c0,
+    'mountain all': 0x808890,
+    misc: 0xc03030,
+  }).map(([ground, colour]) => [ground, { colour, picture: undefined }]),
+);
+
 /**
  * The stage open over a 12 x 12 meadow at height 20, with a pond in the cell (9, 9) and, at (10, 2),
  * the ground under a house, which no tool paints, with `tool` chosen. One client px is a node, so the vertex of the cell
@@ -102,7 +114,7 @@ async function stage(tool: ToolId = 'ground') {
     scope: model.main,
     history,
     rules: RULES,
-    swatches: Promise.resolve(new Map()),
+    swatches: Promise.resolve(GROUND_SWATCHES),
     plays: groundPlays(RULES, {
       gfxPatterns: GROUND_VIEW.patterns,
       trianglePatternTypes: GROUND_VIEW.triangleTypes,

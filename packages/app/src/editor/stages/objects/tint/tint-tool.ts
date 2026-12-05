@@ -8,6 +8,7 @@ import { createBrushInput } from '../../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineShape } from '../../../brush/outline.js';
 import { stampSpacing, stampsAlong } from '../../../brush/path.js';
 import { ALT_NAME, LARGER_KEY, SMALLER_KEY } from '../../../shell/keys.js';
+import type { MapPress } from '../../../shell/map/armed.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { swatchEntryOf } from '../../../tints/tint-effect.js';
 import type { ObjectsMap } from '../map.js';
@@ -34,7 +35,7 @@ export interface ObjectTintToolDeps {
   readonly tints: () => boolean;
   /** Alt + click took the tint of an object: „Barwa” paints with it from now on. */
   readonly took: (entry: number) => void;
-  /** Alt + click landed on an object of the kind `name`: the swatches show on it. */
+  /** Alt + click, or „Próbnik”, landed on an object of the kind `name`: the swatches show on it. */
   readonly sampled: (name: string) => void;
   /** A stroke tinted with `entry`, which joins „Ostatnie”. */
   readonly began: (entry: number) => void;
@@ -48,6 +49,9 @@ export interface ObjectTintTool {
   /** The tool was chosen or put away, or the stage opened or closed: the outline and the mouse line
    *  follow. */
   refresh(): void;
+  /** „Próbnik” picked node `at`, `press` where on the page: the swatches show on the kind of the object
+   *  drawn there, else of the one on the node; the tint held stays. */
+  sample(at: Tile, press: MapPress | null): void;
   dispose(): void;
 }
 
@@ -85,11 +89,18 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
     if (shown || outlined) map.outline(shown ? hovered : null, shapeOf());
     outlined = shown;
   };
-  /** The node of the object drawn at the press, else the node under it. */
-  const pickedNode = (at: MapNode): number => {
-    const drawn = pressed === null ? null : map.objectAt(pressed.x, pressed.y);
+  /** The node of the object drawn at `press`, else node `at`. */
+  const pickedNode = (at: MapNode, press: { readonly x: number; readonly y: number } | null): number => {
+    const drawn = press === null ? null : map.objectAt(press.x, press.y);
     const node = drawn ?? { col: at.hx, row: at.hy };
     return nodeIndex(terrain, node.col, node.row);
+  };
+  /** The kind of the object on `node`, said to the author when there is none. */
+  const kindOn = (node: number): string | null => {
+    const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
+    if (name !== undefined) return name;
+    deps.toast(words.tint.noObject);
+    return null;
   };
   const input = createBrushInput({
     canvas: map.canvas,
@@ -102,14 +113,11 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
     spaceGrabs: () => map.spaceGrabs(),
     paints: (button) => button === 'main' && deps.tints() && !map.armed(),
     pick(at) {
-      const node = pickedNode({ hx: at.column, hy: at.row });
-      const { objectType, objectTint } = terrain.lanes;
-      const name = terrain.names.objects[objectType[node] ?? NO_OBJECT];
-      if (name === undefined) {
-        deps.toast(words.tint.noObject);
-        return;
-      }
+      const node = pickedNode({ hx: at.column, hy: at.row }, pressed);
+      const name = kindOn(node);
+      if (name === null) return;
       deps.sampled(name);
+      const { objectTint } = terrain.lanes;
       // The swatch of the object's colour, so a twin entry of the table lights its swatch and a neutral
       // one counts as no tint.
       const entry =
@@ -148,6 +156,15 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
       refresh();
     },
     refresh,
+    sample(at, press) {
+      const name = kindOn(
+        pickedNode(
+          { hx: at.col, hy: at.row },
+          press === null ? null : { x: press.clientX, y: press.clientY },
+        ),
+      );
+      if (name !== null) deps.sampled(name);
+    },
     dispose: () => input.dispose(),
   };
 }

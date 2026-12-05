@@ -175,6 +175,9 @@ export const objects = {
     sampleTip:
       'Barwa mnoży kolory obiektu, więc ta sama barwa wygląda inaczej na drzewie, a inaczej na glinie. Tu wybierasz obiekt z mapy, na którym paleta i obrazek obok pokazują barwy. Najechanie na barwę pokazuje ją na obrazku. Alt + kliknięcie na mapie bierze barwę i obiekt spod kursora',
     sampleThing: 'Pokaż barwy na obiekcie: {thing}',
+    samplerTip:
+      'Kliknij, a potem wskaż obiekt na mapie: barwy palety pokażą się na jego rodzaju. Barwa, którą malujesz, się nie zmienia',
+    sampling: 'Wskaż obiekt, na którym pokazać barwy',
     noneTip: 'Pędzel zdejmuje barwę: obiekty wracają do swoich kolorów',
     note: 'Barwi obiekty krajobrazu pod pędzlem: drzewa, krzaki, skały i ozdoby. Barwa mnoży kolory obiektu. Jaśniejsze barwy rozjaśniają tylko niskie rośliny i ozdoby leżące na ziemi, drzewa i inne stojące obiekty mogą tylko przyciemnić albo przebarwić. Jedno pociągnięcie to jedno cofnięcie.',
     cancelled: 'Barwienie przerwane: obiekty mają barwy sprzed pociągnięcia.',
@@ -932,6 +935,7 @@ export const objects = {
     tints: 'barwi obiekty',
     untints: 'zdejmuje barwę z obiektów',
     pickTint: 'pobiera barwę obiektu',
+    pinsSample: 'pokazuje barwy na tym obiekcie',
     putsDownOrErases: 'klik wraca do wskaźnika, przeciągnięcie usuwa obiekty tej samej kategorii',
   },
   properties: {

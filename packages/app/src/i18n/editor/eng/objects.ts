@@ -173,6 +173,9 @@ export const objects = {
     sampleTip:
       "A tint multiplies the object's colours, so the same tint looks different on a tree and on clay. Here you choose an object of the map the palette and the picture beside it show the tints on. Pointing at a tint shows it on the picture. Alt + click on the map takes the tint and the object under the cursor",
     sampleThing: 'Show the tints on object: {thing}',
+    samplerTip:
+      'Click, then point at an object on the map: the palette shows its tints on that kind. The tint you paint with stays',
+    sampling: 'Point at the object to show the tints on',
     noneTip: 'The brush takes the tint off: the objects go back to their own colours',
     note: "Tints the landscape objects under the brush: trees, bushes, rocks and decor. A tint multiplies the object's colours. Brighter tints lighten only low plants and decor lying on the ground; trees and other standing objects they can only darken or recolour. One stroke is one undo step.",
     cancelled: 'Tinting cancelled: the objects keep the colours they had before the stroke.',
@@ -929,6 +932,7 @@ export const objects = {
     tints: 'tints objects',
     untints: 'takes the tint off objects',
     pickTint: "takes the object's tint",
+    pinsSample: 'shows the tints on this object',
     putsDownOrErases: 'click returns to the pointer, drag removes objects of the same category',
   },
   properties: {

@@ -181,6 +181,9 @@ export const objects = {
     sampleTip:
       'Eine Tönung wird mit den Farben des Objekts multipliziert, deshalb sieht dieselbe Tönung auf einem Baum anders aus als auf Lehm. Hier wählst du ein Objekt der Karte, auf dem die Palette und das Bild daneben die Tönungen zeigen. Zeigst du auf eine Tönung, erscheint sie auf dem Bild. Alt + Klick auf die Karte nimmt Tönung und Objekt unter dem Zeiger',
     sampleThing: 'Tönungen auf diesem Objekt zeigen: {thing}',
+    samplerTip:
+      'Klicke, dann zeige auf ein Objekt der Karte: Die Palette zeigt ihre Tönungen auf seiner Art. Die Tönung, mit der du malst, bleibt',
+    sampling: 'Zeige auf das Objekt, auf dem die Tönungen erscheinen sollen',
     noneTip: 'Der Pinsel nimmt die Tönung weg: Die Objekte bekommen ihre eigenen Farben zurück',
     note: 'Tönt die Landschaftsobjekte unter dem Pinsel: Bäume, Büsche, Felsen und Dekoration. Eine Tönung multipliziert die Farben des Objekts. Hellere Tönungen hellen nur niedrige Pflanzen und flach liegende Dekoration auf, Bäume und andere stehende Objekte können sie nur abdunkeln oder umfärben. Ein Strich ist ein Schritt zum Rückgängigmachen.',
     cancelled: 'Tönen abgebrochen: Die Objekte haben ihre Farben von vor dem Strich.',
@@ -946,6 +949,7 @@ export const objects = {
     tints: 'tönt Objekte',
     untints: 'nimmt die Tönung von Objekten',
     pickTint: 'nimmt die Tönung des Objekts',
+    pinsSample: 'zeigt die Tönungen auf diesem Objekt',
     putsDownOrErases: 'Klick kehrt zum Zeiger zurück, Ziehen entfernt Objekte derselben Kategorie',
   },
   properties: {
