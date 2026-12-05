@@ -354,7 +354,8 @@ export const objects = {
     size: 'Pennello',
     sizeTip: 'Rimpicciolisci o ingrandisci il pennello: [ e ]',
     density: 'Densità',
-    densityTip: 'Quanto fitto spargere. A 3 fitto come cresce sulle mappe del gioco.',
+    densityTip:
+      'Quanto fitto spargere. A 3 fitto come cresce sulle mappe del gioco. Ogni nuova passata del pennello sullo stesso punto ne sparge altro.',
     densityWords: { sparse: 'rado', medium: 'medio', dense: 'fitto' },
     densityValue: '{value}, {word}',
     onlyWhere: 'Solo dove cresce',

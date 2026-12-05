@@ -18,7 +18,7 @@ import {
   sownKindsAt,
   writeScatter,
 } from '../../src/objects/index.js';
-import { DENSITY_FACTORS } from '../../src/objects/presets.js';
+import { DENSITY, DENSITY_FACTORS } from '../../src/objects/presets.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
 /** The hand-built map: 20 x 20 cells, meadow in its west half, mountain in its east half, a lake of water
@@ -361,6 +361,42 @@ describe('a stroke of „Rozsiej”', () => {
         expect(Math.abs(taken / nodes / (forest.share * factor) - 1)).toBeLessThan(LONG.tolerance);
       }
     }
+  });
+
+  it('sows a place denser on each pass of a drag, as a click there again does', () => {
+    const { model } = openGround(uniformGround(LONG.width, LONG.height, 'meadow green', 'meadow 01'));
+    const forest = presetOf('forest');
+    if (forest.sows !== 'landscape') throw new Error('the forest sows landscape');
+    const nodesAcross = LONG.width * HALF_CELLS_PER_CELL;
+    const middle = LONG.height;
+    const size = LONG.sizes[1] ?? WIDE;
+    const there = (passes: number): number => {
+      const stroke = beginScatter(
+        model.main,
+        contentOf(model),
+        forest,
+        options({ size, density: DENSITY.least }),
+        seeded(passes),
+      );
+      const along: number[] = [];
+      for (let hx = LONG.from; hx <= nodesAcross - LONG.from; hx += LONG.every) along.push(hx);
+      // There and back again: each pass starts where the one before ended.
+      for (let pass = 0; pass < passes; pass++)
+        for (const hx of pass % 2 === 0 ? along : [...along].reverse()) stroke.stamp({ hx, hy: middle });
+      const sown = new Set(stroke.end().map(({ hx, hy }) => hy * nodesAcross + hx));
+      const rows = Math.floor(size * LONG.bandRows);
+      let nodes = 0;
+      let taken = 0;
+      for (let hy = middle - rows; hy <= middle + rows; hy++)
+        for (let hx = LONG.from + 2 * size; hx <= nodesAcross - LONG.from - 2 * size; hx++) {
+          nodes++;
+          if (sown.has(hy * nodesAcross + hx)) taken++;
+        }
+      return taken / nodes;
+    };
+    const once = there(1);
+    // A node the first pass left empty takes the same chance again: two clicks' worth.
+    expect(Math.abs(there(2) / (once * (2 - once)) - 1)).toBeLessThan(LONG.tolerance);
   });
 
   it('sows over the objects standing with „Zastępuj”, counting them, as one step undo puts back', () => {

@@ -339,7 +339,8 @@ export const objects = {
     size: 'Rozmiar pędzla',
     sizeTip: 'Zmniejsz lub zwiększ pędzel: [ i ]',
     density: 'Gęstość',
-    densityTip: 'Jak gęsto siać. Przy 3 tak gęsto, jak to rośnie na mapach z gry.',
+    densityTip:
+      'Jak gęsto siać. Przy 3 tak gęsto, jak to rośnie na mapach z gry. Każde kolejne przejście pędzla po tym samym miejscu dosiewa więcej.',
     densityWords: { sparse: 'rzadko', medium: 'średnio', dense: 'gęsto' },
     densityValue: '{value}, {word}',
     onlyWhere: 'Tylko tam, gdzie to rośnie',

@@ -342,7 +342,8 @@ export const objects = {
     size: 'Pinselgröße',
     sizeTip: 'Pinsel kleiner oder größer machen: [ und ]',
     density: 'Dichte',
-    densityTip: 'Wie dicht gestreut wird. Bei 3 so dicht, wie es auf den Karten des Spiels wächst.',
+    densityTip:
+      'Wie dicht gestreut wird. Bei 3 so dicht, wie es auf den Karten des Spiels wächst. Jeder weitere Pinselzug über dieselbe Stelle streut dort mehr.',
     densityWords: { sparse: 'dünn', medium: 'mittel', dense: 'dicht' },
     densityValue: '{value}, {word}',
     onlyWhere: 'Nur wo es wächst',

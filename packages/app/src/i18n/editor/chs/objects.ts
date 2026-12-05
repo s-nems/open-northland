@@ -324,7 +324,8 @@ export const objects = {
     size: '画笔大小',
     sizeTip: '缩小或放大画笔：[ 和 ]',
     density: '密度',
-    densityTip: '散布的密度。设为 3 时，与游戏地图上的自然生长一样密。',
+    densityTip:
+      '散布的密度。设为 3 时，与游戏地图上的自然生长一样密。笔刷每多经过同一处一次，就会在那里多撒一些。',
     densityWords: { sparse: '稀疏', medium: '中等', dense: '密集' },
     densityValue: '{value}，{word}',
     onlyWhere: '只在能生长的地方',

@@ -337,7 +337,8 @@ export const objects = {
     size: 'Brush size',
     sizeTip: 'Make the brush smaller or larger: [ and ]',
     density: 'Density',
-    densityTip: "How densely to scatter. At 3 as densely as it grows on the game's maps.",
+    densityTip:
+      "How densely to scatter. At 3 as densely as it grows on the game's maps. Every further pass of the brush over a place sows more there.",
     densityWords: { sparse: 'sparse', medium: 'medium', dense: 'dense' },
     densityValue: '{value}, {word}',
     onlyWhere: 'Only where it grows',

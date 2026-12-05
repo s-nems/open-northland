@@ -376,10 +376,11 @@ function spacingPx(sowing: HerdSowing | ShoalSowing, options: ScatterOptions): n
 }
 
 /**
- * Begin a stroke of `sowing` on `scope`: each stamp sows the nodes of the brush it covers
- * for the first time in the stroke, each at most one thing and never where something stands, except a
- * landscape object that „Zastępuj” lets take the node of another. A sowing of
- * landscape objects takes a free node with a chance of its share at the density, thinning out towards the
+ * Begin a stroke of `sowing` on `scope`: the brush sows the nodes it covers, each at most one thing and
+ * never where something stands, except a landscape object that „Zastępuj” lets take the node of another.
+ * A sowing of landscape objects gives a node the chance a click gives it on every pass of the brush over
+ * it, so going over a place again sows it denser, as clicking it again does. A free node takes something
+ * with a chance of its share at the density, thinning out towards the
  * outline and gathered by a clump pattern the stroke's seed lays; with „Tylko tam, gdzie to rośnie” only
  * where every corner of the node's triangles lies on a ground its parts grow on and the slope is not too
  * steep, and always on land. A sowing of animals sows herds on the brush's nodes where an animal can
@@ -444,11 +445,15 @@ interface StrokeTally {
   replaced: number;
 }
 
-/** A node the brush covers and has not left: what it offers and the least share of the radius any stamp
- *  came to, which its chance thins out by. */
-interface Covered {
+/** What a node the brush covers offers: its ground, and what stands on it, which keeps a thing off it. */
+interface Offer {
   readonly ground: GroundName | null;
   readonly blocked: SkippedBy | null;
+}
+
+/** A node under the brush on this pass: what it offers and the least share of the radius any stamp of the
+ *  pass came to, which its chance thins out by. */
+interface Covered extends Offer {
   reach: number;
 }
 
@@ -465,7 +470,8 @@ function landscapeStamper(
   const spots = landscapeSpots(scope, content, sowing, options);
   const share = densityShare(sowing, options);
   const seed = Math.floor(random() * UINT32_RANGE);
-  const seen = new Set<number>();
+  /** What each node the stroke reached offers, read once; null for one that takes nothing. */
+  const offers = new Map<number, Offer | null>();
   const covered = new Map<number, Covered>();
   /** The free node nearest the first stamp's centre that takes something, for a stroke that sows none. */
   let first: MapNode | null = null;
@@ -509,25 +515,46 @@ function landscapeStamper(
     });
     return true;
   };
-  /** Decide `node` by its chance at the brush's nearest pass: sow it, or count it skipped where something
-   *  stands; the count it added. */
+  /** Decide `node` by its chance at the nearest the brush came on this pass: sow it, or count it skipped
+   *  where something stands, after which it takes nothing more; the count it added. */
   const decide = (node: number, { ground, blocked, reach }: Covered): number => {
     const hx = node % spots.nodeWidth;
     const hy = Math.floor(node / spots.nodeWidth);
     const clump = 1 - sowing.clumping + 2 * sowing.clumping * clumpAt(seed, hx, hy);
     if (random() >= share * edgeWeight(reach) * clump) return 0;
+    offers.set(node, null);
     if (blocked !== null) {
       skipped.set(blocked, (skipped.get(blocked) ?? 0) + 1);
       return 0;
     }
     return sow(node, ground) ? 1 : 0;
   };
+  /** What `node` offers, read from the map the first time the stroke reaches it; null where it takes
+   *  nothing. */
+  const offerOf = (node: number, kindOf: (node: number) => number, start: MapNode): Offer | null => {
+    const read = offers.get(node);
+    if (read !== undefined) return read;
+    const spot = spots.spotAt(node, kindOf);
+    let offer: Offer | null = null;
+    if (isRefusal(spot)) refusals.add(spot);
+    else if (spots.partsFor(spot.ground).length === 0)
+      refusals.add({ reason: 'ground', ground: spot.ground });
+    else {
+      offer = { ground: spot.ground, blocked: spot.blocked };
+      const hx = node % spots.nodeWidth;
+      const fromStart = brushReach(start, hx, Math.floor(node / spots.nodeWidth), options.size);
+      if (spot.blocked === null && (nearest === null || fromStart < nearest.reach))
+        nearest = { node, ground: spot.ground, reach: fromStart };
+    }
+    offers.set(node, offer);
+    return offer;
+  };
   return {
     stamp(at) {
       const start = first ?? at;
       first = start;
       const nodes = brushNodes(terrain, at, options.size);
-      const kindOf = spots.kindsOf(nodes.filter((node) => !seen.has(node)));
+      const kindOf = spots.kindsOf(nodes.filter((node) => !offers.has(node)));
       for (const node of nodes) {
         const hx = node % spots.nodeWidth;
         const hy = Math.floor(node / spots.nodeWidth);
@@ -537,24 +564,11 @@ function landscapeStamper(
           held.reach = Math.min(held.reach, reach);
           continue;
         }
-        if (seen.has(node)) continue;
-        seen.add(node);
-        const spot = spots.spotAt(node, kindOf);
-        if (isRefusal(spot)) {
-          refusals.add(spot);
-          continue;
-        }
-        if (spots.partsFor(spot.ground).length === 0) {
-          refusals.add({ reason: 'ground', ground: spot.ground });
-          continue;
-        }
-        const fromStart = brushReach(start, hx, hy, options.size);
-        if (spot.blocked === null && (nearest === null || fromStart < nearest.reach))
-          nearest = { node, ground: spot.ground, reach: fromStart };
-        covered.set(node, { ground: spot.ground, blocked: spot.blocked, reach });
+        const offer = offerOf(node, kindOf, start);
+        if (offer !== null) covered.set(node, { ...offer, reach });
       }
-      // A node is decided once the brush has left it, at the nearest it came, so a drag sows its middle as
-      // densely as a click sows its own.
+      // A node is decided each time the brush leaves it, at the nearest it came on that pass, so one pass of
+      // a drag sows its middle as densely as a click sows its own, and each pass again as another click.
       const under = new Set(nodes);
       let added = 0;
       for (const [node, held] of covered) {
