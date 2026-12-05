@@ -61,6 +61,10 @@ const LONG = {
   bandRows: 0.5,
   tolerance: 0.25,
 };
+/** A scrub to and fro over the long strip's middle: how far either side of it, as a share of the brush's
+ *  radius, so the middle never leaves the brush; the sweeps compared with one; the seeds averaged over;
+ *  and the nodes either side of the middle counted. */
+const SCRUB = { reach: 0.75, sweeps: 4, seeds: 100, half: 2 } as const;
 /** A block of the west meadow, clear of the stand and the mountain, `side` nodes wide: `rows` of animals,
  *  as many of road and as many under building walls. */
 const VILLAGE = { x0: 2, y0: 30, side: 14, rows: 2, blocks: 3 } as const;
@@ -406,6 +410,41 @@ describe('a stroke of „Rozsiej”', () => {
     const once = there(1);
     // A node the first pass left empty takes the same chance again: two clicks' worth.
     expect(Math.abs(there(2) / (once * (2 - once)) - 1)).toBeLessThan(LONG.tolerance);
+  });
+
+  it('sows the middle of a scrub to and fro again on every sweep, though it never leaves the brush', () => {
+    const { model } = openGround(uniformGround(LONG.width, LONG.height, 'meadow green', 'meadow 01'));
+    const forest = presetOf('forest');
+    const size = LONG.sizes[1] ?? WIDE;
+    const nodesAcross = LONG.width * HALF_CELLS_PER_CELL;
+    const middle = { hx: nodesAcross / 2, hy: LONG.height };
+    const reach = Math.round(size * SCRUB.reach);
+    const taken = (sweeps: number): number => {
+      let nodes = 0;
+      let sownThere = 0;
+      for (let seed = 0; seed < SCRUB.seeds; seed++) {
+        const stroke = beginScatter(
+          model.main,
+          contentOf(model),
+          forest,
+          options({ size, density: DENSITY.least }),
+          seeded(seed),
+        );
+        for (let sweep = 0; sweep < sweeps; sweep++)
+          for (let step = -reach; step <= reach; step++)
+            stroke.stamp({ hx: middle.hx + (sweep % 2 === 0 ? step : -step), hy: middle.hy });
+        const sown = new Set(stroke.end().map(({ hx, hy }) => hy * nodesAcross + hx));
+        for (let hy = middle.hy - SCRUB.half; hy <= middle.hy + SCRUB.half; hy++)
+          for (let hx = middle.hx - SCRUB.half; hx <= middle.hx + SCRUB.half; hx++) {
+            nodes++;
+            if (sown.has(hy * nodesAcross + hx)) sownThere++;
+          }
+      }
+      return sownThere / nodes;
+    };
+    const once = taken(1);
+    // Every sweep crosses the middle once, a click's chance each time.
+    expect(Math.abs(taken(SCRUB.sweeps) / (1 - (1 - once) ** SCRUB.sweeps) - 1)).toBeLessThan(LONG.tolerance);
   });
 
   it('sows over the objects standing with „Zastępuj”, counting them, as one step undo puts back', () => {

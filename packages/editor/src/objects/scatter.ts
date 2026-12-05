@@ -125,15 +125,18 @@ export interface ScatterStroke {
   /** How many things it would have sown where a unit, a building or the road stands, by what stands
    *  there. */
   readonly skipped: ReadonlyMap<SkippedBy, number>;
-  /** End the stroke: the nodes the brush still covers are decided, and one that sowed nothing sows the
-   *  free node nearest its first stamp that takes something, as a click should place what it can.
-   *  Returns what it sowed. */
+  /** End the stroke: one that sowed nothing sows the free node nearest its first stamp that takes
+   *  something, as a click should place what it can. Returns what it sowed. */
   end(): readonly Sown[];
 }
 
 /** The share of the brush's radius past which a group thins out to nothing at the outline, so it has no
  *  hard edge. An editor design value. */
 const SOLID_REACH = 0.55;
+/** The share of the brush's radius it moves off the nearest it came to a node to end the node's pass, and
+ *  back from the farthest to begin the next, so a scrub to and fro sows again and the lattice's rounding
+ *  does not. An editor design value. */
+const PASS_TURN = 0.25;
 /** The nodes between the points of the clump pattern, four cells, so a stroke of the brush's usual width
  *  crosses stands and glades rather than lying in one. An editor design value. */
 const CLUMP_NODES = 8;
@@ -448,10 +451,30 @@ interface Offer {
   readonly blocked: SkippedBy | null;
 }
 
-/** A node under the brush on this pass: what it offers and the draw, 0 to 1, its chance must pass for the
- *  pass to sow it. */
+/** A node under the brush: what it offers, the draw, 0 to 1, its chance must pass for its pass to sow it,
+ *  null between passes, and the brush's reach nearest on the pass, farthest between passes. */
 interface Covered extends Offer {
-  readonly draw: number;
+  draw: number | null;
+  turn: number;
+}
+
+/** The draw node `held` checks with the brush's centre `reach` of the radius away, null between passes: a
+ *  pass ends where the brush moves {@link PASS_TURN} off the nearest it came, and the next begins with a
+ *  new draw where it comes that far back from the farthest. A node first reached begins one. */
+function passDraw(held: Covered, reach: number, random: Random): number | null {
+  if (held.draw === null) {
+    if (reach > held.turn - PASS_TURN) {
+      held.turn = Math.max(held.turn, reach);
+      return null;
+    }
+    held.draw = random();
+  } else if (reach > held.turn + PASS_TURN) {
+    held.draw = null;
+    held.turn = reach;
+    return null;
+  }
+  held.turn = Math.min(held.turn, reach);
+  return held.draw;
 }
 
 function landscapeStamper(
@@ -552,23 +575,25 @@ function landscapeStamper(
       const nodes = brushNodes(terrain, at, options.size);
       const kindOf = spots.kindsOf(nodes.filter((node) => !offers.has(node)));
       const under = new Set(nodes);
-      // A pass ends where the brush left a node it did not sow; the next one draws again, as a click does.
+      // A node the brush left comes back from afar, beginning a pass.
       for (const node of covered.keys()) if (!under.has(node)) covered.delete(node);
-      // A node takes a thing as soon as its chance passes the draw it took as its pass began, so a stamp
-      // shows at once what it sows, and over a pass the node is sown with its chance at the nearest the
-      // brush came: a drag sows its middle as densely as a click sows its own.
+      // A node takes a thing as soon as its chance passes its pass's draw, so a stamp shows at once what
+      // it sows, and over a pass the node is sown with its chance at the nearest the brush came: a drag
+      // sows its middle as densely as a click sows its own, and each pass over a place sows it again.
       let added = 0;
       for (const node of nodes) {
         let held = covered.get(node);
         if (held === undefined) {
           const offer = offerOf(node, kindOf, start);
           if (offer === null) continue;
-          held = { ...offer, draw: random() };
+          held = { ...offer, draw: null, turn: Number.POSITIVE_INFINITY };
           covered.set(node, held);
         }
         const hx = node % spots.nodeWidth;
         const hy = Math.floor(node / spots.nodeWidth);
-        if (held.draw >= chanceAt(hx, hy, brushReach(at, hx, hy, options.size))) continue;
+        const reach = brushReach(at, hx, hy, options.size);
+        const draw = passDraw(held, reach, random);
+        if (draw === null || draw >= chanceAt(hx, hy, reach)) continue;
         covered.delete(node);
         added += settle(node, held);
       }
