@@ -59,6 +59,7 @@ export const CHECKS = {
   'rules.signalUnheard': { severity: 'warning', reads: ['rules', 'seats'] },
   'rules.countUngroups': { severity: 'warning', reads: ['rules', 'units'] },
   'rules.repeatWithoutPause': { severity: 'warning', reads: WHOLE_MAP },
+  'rules.randomCountPastRules': { severity: 'warning', reads: WHOLE_MAP },
   'rules.placeOffMap': { severity: 'warning', reads: WHOLE_MAP },
   'rules.chestWithoutContents': { severity: 'warning', reads: WHOLE_MAP },
   'rules.unusedPlace': { severity: 'warning', reads: ['rules', 'seats'] },

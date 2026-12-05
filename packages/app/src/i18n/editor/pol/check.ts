@@ -142,6 +142,11 @@ export const check = {
         few: '{count} reguły powtarzają się bez własnej przerwy, więc działają co kilka sekund, dopóki ich warunki są spełnione.',
         many: '{count} reguł powtarza się bez własnej przerwy, więc działają co kilka sekund, dopóki ich warunki są spełnione.',
       },
+      randomCountPastRules: {
+        one: '{count} skutek losuje więcej reguł, niż wymienia: włączy wszystkie wymienione, bez losowania.',
+        few: '{count} skutki losują więcej reguł, niż wymieniają: włączą wszystkie wymienione, bez losowania.',
+        many: '{count} skutków losuje więcej reguł, niż wymienia: włączą wszystkie wymienione, bez losowania.',
+      },
       placeOffMap: {
         one: '{count} miejsce leży poza mapą: reguły, które go używają, nic tam nie znajdą.',
         few: '{count} miejsca leżą poza mapą: reguły, które ich używają, nic tam nie znajdą.',

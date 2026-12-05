@@ -144,6 +144,11 @@ export const check = {
         few: '{count} rules repeat with no pause of their own, so they act every few seconds while their conditions hold.',
         many: '{count} rules repeat with no pause of their own, so they act every few seconds while their conditions hold.',
       },
+      randomCountPastRules: {
+        one: '{count} action draws more rules than it lists: it switches every listed rule on, without a draw.',
+        few: '{count} actions draw more rules than they list: they switch every listed rule on, without a draw.',
+        many: '{count} actions draw more rules than they list: they switch every listed rule on, without a draw.',
+      },
       placeOffMap: {
         one: '{count} place lies off the map: the rules that use it find nothing there.',
         few: '{count} places lie off the map: the rules that use them find nothing there.',

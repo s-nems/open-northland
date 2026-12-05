@@ -166,6 +166,11 @@ function scriptWarnings(
       const fieldPath = [...path, field.name];
       if (SEAT_VALUES.has(field.value)) seat(fieldPath, value);
     }
+    if (line.kind === 'switchOnRandomRules' && line.count !== null && line.rules !== null) {
+      const params = { count: line.count, rules: line.rules.length };
+      if (params.count > params.rules)
+        warnings.push(warning('script.randomCountPastRules', at, [...path, 'count'], params));
+    }
   });
   for (const [folderAt, folder] of script.folders.entries()) {
     for (const [ruleAt, rule] of folder.rules.entries()) {

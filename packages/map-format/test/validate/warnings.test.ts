@@ -36,6 +36,18 @@ describe('map warnings', () => {
     ]);
   });
 
+  it('warns of a random switch asking for more rules than it lists, which switches every one on', () => {
+    const draws = (count: number) => ({ kind: 'switchOnRandomRules', rules: ['r2', 'r3'], count });
+    const rules = [
+      rule('r1', [{ kind: 'always' }], [draws(2), draws(3)]),
+      rule('r2', [], []),
+      rule('r3', [], []),
+    ];
+    expect(warningsOf(draft({ script: scriptWithRules(rules) }))).toEqual([
+      'script.randomCountPastRules @ script folders.0.rules.0.actions.1.count',
+    ]);
+  });
+
   it('warns of victory rows on a map without a lobby table, which the game does not read', () => {
     const victory = [{ kind: 'wonByRule' }];
     expect(warned({ victory })).toEqual(['script.victoryWithoutLobby @ script victory']);

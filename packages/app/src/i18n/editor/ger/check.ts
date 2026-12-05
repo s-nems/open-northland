@@ -153,6 +153,11 @@ export const check = {
         few: '{count} Regeln wiederholen sich ohne eigene Pause und greifen daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
         many: '{count} Regeln wiederholen sich ohne eigene Pause und greifen daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
       },
+      randomCountPastRules: {
+        one: '{count} Aktion lost mehr Regeln aus, als sie aufzählt: Sie schaltet alle aufgezählten ein, ohne Auslosung.',
+        few: '{count} Aktionen losen mehr Regeln aus, als sie aufzählen: Sie schalten alle aufgezählten ein, ohne Auslosung.',
+        many: '{count} Aktionen losen mehr Regeln aus, als sie aufzählen: Sie schalten alle aufgezählten ein, ohne Auslosung.',
+      },
       placeOffMap: {
         one: '{count} Ort liegt außerhalb der Karte: Die Regeln, die ihn nutzen, finden dort nichts.',
         few: '{count} Orte liegen außerhalb der Karte: Die Regeln, die sie nutzen, finden dort nichts.',

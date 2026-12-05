@@ -146,6 +146,11 @@ export const check = {
         few: '{count} regole si ripetono senza una pausa propria, quindi scattano ogni pochi secondi finché le loro condizioni valgono.',
         many: '{count} regole si ripetono senza una pausa propria, quindi scattano ogni pochi secondi finché le loro condizioni valgono.',
       },
+      randomCountPastRules: {
+        one: '{count} azione estrae più regole di quante ne elenca: le attiva tutte, senza estrazione.',
+        few: '{count} azioni estraggono più regole di quante ne elencano: le attivano tutte, senza estrazione.',
+        many: '{count} azioni estraggono più regole di quante ne elencano: le attivano tutte, senza estrazione.',
+      },
       placeOffMap: {
         one: '{count} luogo è fuori dalla mappa: le regole che lo usano non vi trovano nulla.',
         few: '{count} luoghi sono fuori dalla mappa: le regole che li usano non vi trovano nulla.',

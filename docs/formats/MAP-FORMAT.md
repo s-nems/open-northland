@@ -807,7 +807,7 @@ MISSIONS.md's goal and result tables give.
     change.
 22. **`switchOnRandomRules`** switches on `count` of its listed rules, each at most once, drawing each
     from the match's seeded generator among those not drawn yet; at least as many as it lists switches
-    every one on without a draw. A rule already on restarts nothing (clause 7). Which rules a seed draws
+    every one on without a draw, and more than it lists warns (`script.randomCountPastRules`). A rule already on restarts nothing (clause 7). Which rules a seed draws
     is free to change.
 23. **Countdowns** print the game time left as `mm:ss`, `h:mm:ss` from an hour on, a part second as a
     whole one, and stay at `00:00` once it ran out. An objective's runs from its rule's activation
@@ -1238,7 +1238,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
   never throws.
 
 Warnings never stop a load. The validator's (`<document>.<camelCase>`): `script.unlistedSeat`,
-`script.placeOffMap`, `script.repeatWithoutTime`, `script.victoryWithoutLobby`,
+`script.placeOffMap`, `script.repeatWithoutTime`, `script.randomCountPastRules`, `script.victoryWithoutLobby`,
 `texts.missingMainLanguage`, `meta.missingMainLanguage`, `meta.unreferencedAsset`,
 `terrain.unknownMaterial`, `terrain.unknownPattern`, `terrain.unknownTransition`,
 `terrain.unknownObjectType`, `terrain.chestWithoutContents`, `script.chestWithoutContents`. Warnings and the editor's own checks (`packages/editor/src/check/ids.ts`)
