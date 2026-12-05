@@ -781,7 +781,9 @@ function keepMarchRoute(world: World, vehicle: Entity): void {
   // A route a fight already cut short no longer leads to the goal: the rest it kept then stands.
   const end = route.nodes[route.nodes.length - 1];
   if (end === undefined || end.hx !== march.goal.hx || end.hy !== march.goal.hy) return;
-  const kept = { goal: { hx: march.goal.hx, hy: march.goal.hy }, nodes: route.nodes.slice(drive.step) };
+  // Copied nodes: the cut drive keeps the same ones, and a save holds no object twice.
+  const nodes = route.nodes.slice(drive.step).map(({ hx, hy }) => ({ hx, hy }));
+  const kept = { goal: { hx: march.goal.hx, hy: march.goal.hy }, nodes };
   if (world.has(vehicle, VehicleMarchRoute)) {
     const live = world.mut(vehicle, VehicleMarchRoute);
     live.goal = kept.goal;

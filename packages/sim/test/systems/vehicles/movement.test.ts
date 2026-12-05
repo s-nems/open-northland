@@ -10,6 +10,7 @@ import {
   seatPassenger,
   Vehicle,
   VehicleDrive,
+  VehicleMarchRoute,
   VehicleRoute,
   WALK_DIRECTION,
 } from '../../../src/components/index.js';
@@ -49,6 +50,7 @@ import {
   vehicleProgressPerTick,
 } from '../../../src/systems/vehicles/index.js';
 import {
+  cutRouteAtRest,
   nodeOf,
   vacateSeat,
   vehicleRestBlocks,
@@ -919,5 +921,23 @@ describe('settling', () => {
     expect(drives).toBeLessThanOrEqual(1); // the drive out runs on into the roll-off
     expect(s.world.get(catapult, Vehicle).march).toBeNull();
     expect(anchorOf(s, catapult)).not.toEqual(goal);
+  });
+
+  it("saves a march cut inside another vehicle's cells, whose drive still leads out of them", () => {
+    const s = sim();
+    const terrain = s.terrain;
+    if (terrain === undefined) throw new Error('map missing');
+    spawn(s, CATAPULT, 10, 8);
+    const catapult = commanded(s, CATAPULT, 10, 8); // set down on the same node: it may not rest here
+    s.enqueue(playerCommand(P0, { kind: 'moveVehicle', vehicle: catapult, x: 24, y: 8, attackMove: true }));
+    s.step();
+    expect(cutRouteAtRest(s.world, ctxOf(s), terrain, catapult)).toBe(true);
+    expect(s.world.has(catapult, VehicleMarchRoute)).toBe(true);
+    expect(s.world.get(catapult, VehicleRoute).nodes.length).toBeGreaterThan(0);
+    const restored = restoreSimulation(parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(s)))), {
+      content: testContent(),
+      map: grassCellMap(MAP_CELLS, MAP_CELLS),
+    });
+    expect(restored.hashState()).toBe(s.hashState());
   });
 });
