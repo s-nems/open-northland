@@ -10,15 +10,16 @@ import { textWords } from '../../../controls/search-words.js';
 import type { LandscapeEntry, SearchWords } from './entries.js';
 import { familyOf, familyWordOf } from './names.js';
 
-/** A group of the original editor's list as „Postaw” offers it while the catalogue shows groups: one
- *  choice whose every placement draws one of its items. */
+/** A group of an editor's list as „Postaw” offers it while the catalogue shows groups: one choice whose
+ *  every placement draws one of its items. */
 export interface GroupEntry {
   readonly thing: 'group';
   readonly group: LandscapeGroup;
   readonly label: string;
   /** What its items are, for its tooltip. */
   readonly tip: string;
-  /** The names of the graphics it places, whose own entries it stands for while groups show. */
+  /** The names of the graphics of its category it places, whose own entries it stands for while groups
+   *  show; one of another category stays listed in its own. */
   readonly covers: ReadonlySet<string>;
   /** The entry of the item drawn most often, the first of those: its tile's picture and the part of the
    *  category it stands in. */
@@ -30,26 +31,27 @@ export interface GroupEntry {
   readonly search: SearchWords;
 }
 
-/** The words the group entries take: each group's name by category and the original's name, its
- *  tooltips, and the words the catalogue names kinds and categories by. */
+/** The words the group entries take: each group's name by category and the list's name, its tooltips,
+ *  and the words the catalogue names kinds and categories by. */
 type GroupWords = Pick<
   EditorMessages['objects'],
   'groupNames' | 'groupTip' | 'groupLevelsTip' | 'categories' | 'groups' | 'names'
 >;
 
-/** The name of group `name` of `category` in the author's language; the original's where the catalogue
- *  has none. */
-function groupName(words: GroupWords, category: ObjectCategory, name: string): string {
+/** The name of group `name` of `category` in the author's language; undefined where the catalogue has
+ *  none. */
+function groupName(words: GroupWords, category: ObjectCategory, name: string): string | undefined {
   const names: Readonly<Partial<Record<string, Readonly<Partial<Record<string, string>>>>>> =
     words.groupNames;
-  return names[category]?.[name] ?? name;
+  return names[category]?.[name];
 }
 
 /**
- * The entries of `groups` whose graphics the catalogue lists (`byName`), in the groups' order: a group of
- * one graphic is named as that graphic's entry is and says which of its levels it draws; one of several
- * by its name, saying which graphics. Search finds it by its name, the original's, and its graphics'
- * labels and names.
+ * The entries of `groups` whose graphics the catalogue lists (`byName`), in the groups' order: a group is
+ * named in the author's words where the catalogue names it, else one of one graphic as that graphic's
+ * entry is and one of several by the list's name. One of one graphic says which of its levels it draws,
+ * one of several which graphics. Search finds it by its name, the list's, and its graphics' labels and
+ * names.
  */
 export function groupEntries(
   groups: readonly LandscapeGroup[],
@@ -62,7 +64,8 @@ export function groupEntries(
     const face = byName.get(heaviest.kind.name);
     if (face === undefined || covered.length !== group.items.length) return [];
     const shown = [...new Set(covered)];
-    const label = shown.length === 1 ? face.label : groupName(words, group.category, group.name);
+    const label =
+      groupName(words, group.category, group.name) ?? (shown.length === 1 ? face.label : group.name);
     const sowing = groupSowing(group, familyOf);
     const parts = sowing.parts.map((part) => {
       const first = byName.get(part.draws?.[0]?.name ?? '');
@@ -82,7 +85,9 @@ export function groupEntries(
                 levels: [...new Set(group.items.map(({ level }) => level))].sort((a, b) => a - b).join(', '),
               })
             : formatMessage(words.groupTip, { kinds }),
-        covers: new Set(shown.map((entry) => entry.kind.name)),
+        covers: new Set(
+          shown.filter((entry) => entry.kind.category === group.category).map((entry) => entry.kind.name),
+        ),
         face,
         sowing,
         parts,

@@ -10,6 +10,9 @@ import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 /** The full-grown state of the fixture's beeches and the most bread a pile holds. */
 const GROWN = 3;
 const FULL_PILE = 4;
+/** The water lily's states: in flower, then leaves alone. */
+const LILY_FLOWERS = [1, 2] as const;
+const LILY_LEAVES = [3, 4] as const;
 
 const kind = (name: string, category: LandscapeKind['category'], highest: number): LandscapeKind => ({
   name,
@@ -40,11 +43,14 @@ const BEECH = kind('beech 01', 'plants', GROWN);
 const OTHER_BEECH = kind('beech 02', 'plants', GROWN);
 const BREAD = kind('bread', 'goods', FULL_PILE);
 const UNLISTED = kind('beech 03', 'plants', GROWN);
+const WATER_LILY = kind('waterlily 01', 'plants', LILY_LEAVES.length + LILY_FLOWERS.length);
 const BY_NAME = new Map(
-  [entry(BEECH, 'Buk 1'), entry(OTHER_BEECH, 'Buk 2'), entry(BREAD, 'Chleb')].map((each) => [
-    each.kind.name,
-    each,
-  ]),
+  [
+    entry(BEECH, 'Buk 1'),
+    entry(OTHER_BEECH, 'Buk 2'),
+    entry(BREAD, 'Chleb'),
+    entry(WATER_LILY, 'Lilia wodna'),
+  ].map((each) => [each.kind.name, each]),
 );
 const GROUPS: readonly LandscapeGroup[] = [
   {
@@ -79,10 +85,20 @@ const GROUPS: readonly LandscapeGroup[] = [
       { kind: OTHER_BEECH, level: GROWN, weight: 1 },
     ],
   },
+  {
+    name: 'Water lilies',
+    category: 'plants',
+    items: [...LILY_FLOWERS, ...LILY_LEAVES].map((level) => ({ kind: WATER_LILY, level, weight: 1 })),
+  },
+  {
+    name: 'lily leaves',
+    category: 'plants',
+    items: LILY_LEAVES.map((level) => ({ kind: WATER_LILY, level, weight: 1 })),
+  },
 ];
 
 describe('groupEntries', () => {
-  it('names a group of one graphic as that graphic and of several by its name, the original’s where none is translated', async () => {
+  it('names a group in the author’s words where they name it, else one of one graphic as that graphic and one of several by the list’s name', async () => {
     const words = await loadEditorMessages('pol');
     const entries = groupEntries(GROUPS, BY_NAME, words.objects);
     // The group of a graphic the catalogue does not list is left out.
@@ -90,11 +106,33 @@ describe('groupEntries', () => {
       ['Chleb', 'Chleb', ['bread']],
       ['Buki', 'Buk 2', ['beech 01', 'beech 02']],
       ['Old beeches', 'Buk 1', ['beech 01', 'beech 02']],
+      ['Lilia wodna', 'Lilia wodna', ['waterlily 01']],
+      ['Liście lilii wodnej', 'Lilia wodna', ['waterlily 01']],
     ]);
     expect(entries.map(({ tip }) => tip).slice(0, 2)).toEqual([
       'Każde postawienie losuje poziom: 2, 4.',
       'Każde postawienie losuje jedno z: Buk 1, Buk 2.',
     ]);
+  });
+
+  it('stands only for the graphics of its own category, so one of another stays listed in that one', async () => {
+    const words = await loadEditorMessages('pol');
+    const ripples = kind('wave swamp 01', 'other', 1);
+    const [swamp] = groupEntries(
+      [
+        {
+          name: 'Swamp',
+          category: 'plants',
+          items: [
+            { kind: BEECH, level: GROWN, weight: 1 },
+            { kind: ripples, level: 1, weight: 1 },
+          ],
+        },
+      ],
+      new Map([...BY_NAME, [ripples.name, entry(ripples, 'Zmarszczki na bagnie')]]),
+      words.objects,
+    );
+    expect([...(swamp?.covers ?? [])]).toEqual(['beech 01']);
   });
 
   it('is found by the original’s name and the labels of its graphics', async () => {

@@ -436,7 +436,8 @@ export const objects = {
     startNote:
       'Ludzie gracza zostają na mapie. Nowa kwatera główna znów da mu start, który przestawisz i któremu zmienisz zestaw. Cofnij (Ctrl + Z) przywraca wszystko.',
   },
-  /** The names of the editor lists' groups of more than one graphic, by category and the name the list gives. */
+  /** The names of the editor lists' groups, by category and the name the list gives: every group of more
+   *  than one graphic, and one of a single graphic another group of it would share a label with. */
   groupNames: {
     plants: {
       'Dead trees': 'Martwe drzewa',
@@ -495,6 +496,8 @@ export const objects = {
       'flowers red-yellow': 'Kwiaty czerwono-żółte',
       'flowers blue-white': 'Kwiaty niebiesko-białe',
       'swamp bubbles': 'Bąble na bagnie',
+      'lily flowers': 'Kwitnące lilie wodne',
+      'lily leaves': 'Liście lilii wodnej',
     },
     rocks: {
       'Khaki stone': 'Skały brunatne',

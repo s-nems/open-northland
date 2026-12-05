@@ -6,6 +6,7 @@ import { type GuiStrings, uiStringLookup } from '../../../src/content/gui/gfx.js
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { objectCatalogue } from '../../../src/editor/stages/objects/catalogue/catalogue.js';
 import { type LandscapeEntry, offered } from '../../../src/editor/stages/objects/catalogue/entries.js';
+import { groupEntries } from '../../../src/editor/stages/objects/catalogue/groups.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { bcp47Tag, type Locale, setActiveLocale } from '../../../src/i18n/index.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
@@ -46,22 +47,37 @@ describe.skipIf(!hasRealIr())("the editor's Objects catalogue over the content",
     expect([...byLabel].filter(([, kinds]) => kinds.length > 1)).toEqual([]);
   });
 
-  it.each(LOCALES)('%s: names every group of more than one graphic in its own words', async (locale) => {
-    const { merge } = await loadContentUnderTest();
-    const catalogue = await catalogueOf(locale);
-    const names: Readonly<Partial<Record<string, Readonly<Partial<Record<string, string>>>>>> = (
-      await loadEditorMessages(locale)
-    ).objects.groupNames;
-    const groups = landscapeGroups(
-      merge.content.landscapeGroups,
-      new Map(catalogue.map((entry) => [entry.kind.name, entry.kind])),
-    );
-    const unnamed = groups
-      .filter(({ items }) => new Set(items.map(({ kind }) => kind.name)).size > 1)
-      .filter(({ category, name }) => names[category]?.[name] === undefined)
-      .map(({ category, name }) => `${category}: ${name}`);
-    expect(unnamed).toEqual([]);
-  });
+  it.each(LOCALES)(
+    '%s: names every group of more than one graphic in its own words, and no two of a category alike',
+    async (locale) => {
+      const { merge } = await loadContentUnderTest();
+      const catalogue = await catalogueOf(locale);
+      const words = (await loadEditorMessages(locale)).objects;
+      const names: Readonly<Partial<Record<string, Readonly<Partial<Record<string, string>>>>>> =
+        words.groupNames;
+      const groups = landscapeGroups(
+        merge.content.landscapeGroups,
+        new Map(catalogue.map((entry) => [entry.kind.name, entry.kind])),
+      );
+      const unnamed = groups
+        .filter(({ items }) => new Set(items.map(({ kind }) => kind.name)).size > 1)
+        .filter(({ category, name }) => names[category]?.[name] === undefined)
+        .map(({ category, name }) => `${category}: ${name}`);
+      const byLabel = new Map<string, string[]>();
+      for (const { group, label } of groupEntries(
+        groups,
+        new Map(catalogue.map((entry) => [entry.kind.name, entry])),
+        words,
+      )) {
+        const shown = `${group.category}: ${label}`;
+        byLabel.set(shown, [...(byLabel.get(shown) ?? []), group.name]);
+      }
+      expect({ unnamed, alike: [...byLabel].filter(([, named]) => named.length > 1) }).toEqual({
+        unnamed: [],
+        alike: [],
+      });
+    },
+  );
 
   it.each(LOCALES)(
     '%s: offers none of the kinds the pack draws as the pile of another good',

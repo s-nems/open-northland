@@ -447,7 +447,8 @@ export const objects = {
     startNote:
       'Le persone del giocatore restano sulla mappa. Un nuovo quartier generale gli ridà una partenza, che potrai spostare e a cui potrai cambiare la dotazione. Annulla (Ctrl + Z) riporta tutto indietro.',
   },
-  /** The names of the editor lists' groups of more than one graphic, by category and the name the list gives. */
+  /** The names of the editor lists' groups, by category and the name the list gives: every group of more
+   *  than one graphic, and one of a single graphic another group of it would share a label with. */
   groupNames: {
     plants: {
       'Dead trees': 'Alberi morti',
@@ -506,6 +507,8 @@ export const objects = {
       'flowers red-yellow': 'Fiori rossi e gialli',
       'flowers blue-white': 'Fiori blu e bianchi',
       'swamp bubbles': 'Bolle di palude',
+      'lily flowers': 'Ninfee in fiore',
+      'lily leaves': 'Foglie di ninfea',
     },
     rocks: {
       'Khaki stone': 'Rocce brune',

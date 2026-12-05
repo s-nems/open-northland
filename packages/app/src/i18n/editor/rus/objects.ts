@@ -438,7 +438,8 @@ export const objects = {
     startNote:
       'Люди игрока остаются на карте. Новый штаб снова даст ему старт, который можно перенести и сменить ему набор. Отмена (Ctrl + Z) вернёт всё.',
   },
-  /** The names of the editor lists' groups of more than one graphic, by category and the name the list gives. */
+  /** The names of the editor lists' groups, by category and the name the list gives: every group of more
+   *  than one graphic, and one of a single graphic another group of it would share a label with. */
   groupNames: {
     plants: {
       'Dead trees': 'Мёртвые деревья',
@@ -497,6 +498,8 @@ export const objects = {
       'flowers red-yellow': 'Красно-жёлтые цветы',
       'flowers blue-white': 'Сине-белые цветы',
       'swamp bubbles': 'Пузыри на болоте',
+      'lily flowers': 'Цветущие кувшинки',
+      'lily leaves': 'Листья кувшинки',
     },
     rocks: {
       'Khaki stone': 'Бурые скалы',

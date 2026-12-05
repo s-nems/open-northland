@@ -414,7 +414,8 @@ export const objects = {
     startNote:
       '玩家的人员仍留在地图上。新的大本营会让玩家重新获得起点，你可以移动它并为它更换起始配置。撤销（Ctrl + Z）可恢复一切。',
   },
-  /** The names of the editor lists' groups of more than one graphic, by category and the name the list gives. */
+  /** The names of the editor lists' groups, by category and the name the list gives: every group of more
+   *  than one graphic, and one of a single graphic another group of it would share a label with. */
   groupNames: {
     plants: {
       'Dead trees': '枯树',
@@ -473,6 +474,8 @@ export const objects = {
       'flowers red-yellow': '红黄色的花',
       'flowers blue-white': '蓝白色的花',
       'swamp bubbles': '沼泽气泡',
+      'lily flowers': '开花的睡莲',
+      'lily leaves': '睡莲叶',
     },
     rocks: {
       'Khaki stone': '褐色岩石',

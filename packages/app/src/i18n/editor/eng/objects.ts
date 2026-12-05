@@ -430,7 +430,8 @@ export const objects = {
     startNote:
       "The player's people stay on the map. A new headquarters gives the player a start again, which you can move and give a kit. Undo (Ctrl + Z) brings everything back.",
   },
-  /** The names of the editor lists' groups of more than one graphic, by category and the name the list gives. */
+  /** The names of the editor lists' groups, by category and the name the list gives: every group of more
+   *  than one graphic, and one of a single graphic another group of it would share a label with. */
   groupNames: {
     plants: {
       'Dead trees': 'Dead trees',
@@ -489,6 +490,8 @@ export const objects = {
       'flowers red-yellow': 'Red and yellow flowers',
       'flowers blue-white': 'Blue and white flowers',
       'swamp bubbles': 'Swamp bubbles',
+      'lily flowers': 'Flowering water lilies',
+      'lily leaves': 'Water lily leaves',
     },
     rocks: {
       'Khaki stone': 'Brown rocks',

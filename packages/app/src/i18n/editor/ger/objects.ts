@@ -440,7 +440,8 @@ export const objects = {
     startNote:
       'Die Leute des Spielers bleiben auf der Karte. Ein neues Hauptquartier gibt dem Spieler wieder einen Start, den du verschieben und mit einer Ausstattung versehen kannst. Rückgängig (Strg + Z) holt alles zurück.',
   },
-  /** The names of the editor lists' groups of more than one graphic, by category and the name the list gives. */
+  /** The names of the editor lists' groups, by category and the name the list gives: every group of more
+   *  than one graphic, and one of a single graphic another group of it would share a label with. */
   groupNames: {
     plants: {
       'Dead trees': 'Tote Bäume',
@@ -499,6 +500,8 @@ export const objects = {
       'flowers red-yellow': 'Rot-gelbe Blumen',
       'flowers blue-white': 'Blau-weiße Blumen',
       'swamp bubbles': 'Sumpfblasen',
+      'lily flowers': 'Blühende Seerosen',
+      'lily leaves': 'Seerosenblätter',
     },
     rocks: {
       'Khaki stone': 'Braune Felsen',
@@ -517,12 +520,12 @@ export const objects = {
       'Amphorae & Pots': 'Amphoren und Krüge',
       Rubble: 'Stöcke und Kiesel',
       Wreckage: 'Wrackteile',
-      'Khaki stone': 'Brauner Kiesel',
-      'Grey stone': 'Grauer Kiesel',
+      'Khaki stone': 'Braune Kiesel',
+      'Grey stone': 'Graue Kiesel',
       'Animal skeleton': 'Tierskelette',
       'debris wood': 'Stöcke',
       'pebbles mix': 'Kiesel und Streu',
-      'green pebbles': 'Grüner Kiesel',
+      'green pebbles': 'Grüne Kiesel',
       'green ash': 'Streu',
       'wreck debris': 'Wrackplanken',
       barrels: 'Wrackfässer',
