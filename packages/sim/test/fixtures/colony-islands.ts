@@ -44,7 +44,7 @@ import { aiContent } from './ai-content.js';
 import { placing } from './buildings.js';
 import { withLooks } from './content/looks.js';
 import { ctxOf } from './context.js';
-import { personSpawnFields } from './settler.js';
+import { personFields, type SpawnedPerson, WOMAN_FIELDS } from './settler.js';
 
 export const SMALL_SHIP = 3;
 export const BIG_SHIP = 4;
@@ -356,10 +356,10 @@ export function colonyWorld(
       ? HOME_GOODS.map(({ good, amount }) => ({ good, amount: SECOND_PARTY_GOODS * amount }))
       : HOME_GOODS,
   });
-  const person = (jobType: number, i: number) =>
+  const person = (who: SpawnedPerson, i: number) =>
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      ...personSpawnFields(sim.content, jobType),
+      ...personFields(who),
       x: SPAWN_LEFT + SPAWN_STEP * (i % SPAWN_ROW),
       y: SPAWN_TOP + SPAWN_STEP * Math.floor(i / SPAWN_ROW),
       tribe: VIKING,
@@ -368,7 +368,7 @@ export function colonyWorld(
   const men = far ? MEN + SECOND_PARTY_MEN : MEN;
   const women = far ? WOMEN + SECOND_PARTY_WOMEN : WOMEN;
   for (let i = 0; i < men; i++) person(CIVILIST, i);
-  for (let i = 0; i < women; i++) person(WOMAN, men + i);
+  for (let i = 0; i < women; i++) person(WOMAN_FIELDS, men + i);
   for (const dx of far ? [0, FAR_DEPOSITS_DX] : [0]) {
     for (const at of WOOD_AT)
       sim.enqueueSetup({

@@ -53,7 +53,7 @@ import { wallList, wallRebuildOrders } from '../../../src/systems/map-ai/walls.j
 import { aiContent } from '../../fixtures/ai-content.js';
 import { nationOf, placedType, placing, typedPlacement } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
-import { personSpawnFields } from '../../fixtures/settler.js';
+import { personFields, type SpawnedPerson, WOMAN_FIELDS } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -69,7 +69,6 @@ const HOME_TYPE = 2;
 const HOME_TOP_TYPE = 4;
 const BAKERY_TYPE = 8;
 const TOWER_TYPE = 15;
-const WOMAN = 5;
 const CIVILIST = 6;
 const BUILDER = 7;
 const BAKER = 20;
@@ -209,14 +208,14 @@ function spawn(
   sim: Simulation,
   count: number,
   at: { x: number; y: number },
-  jobType: number,
+  who: SpawnedPerson,
   owner = SEAT,
 ): Entity[] {
   const before = new Set(sim.world.query(Settler));
   for (let i = 0; i < count; i++) {
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      ...personSpawnFields(sim.content, jobType),
+      ...personFields(who),
       x: at.x + 2 * (i % 8),
       y: at.y + 2 * Math.floor(i / 8),
       tribe: VIKING,
@@ -344,7 +343,7 @@ describe('ai program town - posts, homes and stores', () => {
   it('leaves the women out of the posts', () => {
     const sim = townSim();
     place(sim, BAKERY_TYPE, BAKERY);
-    spawn(sim, 2, { x: BAKERY.x + 6, y: BAKERY.y }, WOMAN);
+    spawn(sim, 2, { x: BAKERY.x + 6, y: BAKERY.y }, WOMAN_FIELDS);
     expect(staffing(sim).filter((c) => c.kind === 'assignWorker')).toEqual([]);
   });
 
@@ -408,7 +407,7 @@ describe('ai program town - posts, homes and stores', () => {
     place(sim, HOME_TYPE, HOME);
     const aboard = [
       ...spawn(sim, 1, { x: BAKERY.x + 6, y: BAKERY.y }, CIVILIST),
-      ...spawn(sim, 1, { x: HOME.x + 6, y: HOME.y }, WOMAN),
+      ...spawn(sim, 1, { x: HOME.x + 6, y: HOME.y }, WOMAN_FIELDS),
     ];
     // Boarding takes the rider's position away; the fixture content has no vehicle to board.
     for (const e of aboard) sim.world.remove(e, Position);
@@ -418,7 +417,7 @@ describe('ai program town - posts, homes and stores', () => {
   it('moves a homeless woman into a home with room', () => {
     const sim = townSim();
     const home = place(sim, HOME_TYPE, HOME);
-    const [woman] = spawn(sim, 1, { x: HOME.x + 6, y: HOME.y }, WOMAN);
+    const [woman] = spawn(sim, 1, { x: HOME.x + 6, y: HOME.y }, WOMAN_FIELDS);
     expect(staffing(sim).filter((c) => c.kind === 'assignHouse')).toEqual([
       { kind: 'assignHouse', entity: woman, house: home },
     ]);
@@ -471,7 +470,7 @@ describe('ai program town - posts, homes and stores', () => {
 describe('ai program town - families', () => {
   function couple(sim: Simulation, at = HOME): { wife: Entity; home: Entity } {
     const home = place(sim, HOME_TYPE, at);
-    const [wife] = spawn(sim, 1, { x: at.x + 6, y: at.y }, WOMAN);
+    const [wife] = spawn(sim, 1, { x: at.x + 6, y: at.y }, WOMAN_FIELDS);
     spawn(sim, 1, { x: at.x + 8, y: at.y }, CIVILIST);
     if (wife === undefined) throw new Error('setup: the spawn was refused');
     apply(sim, familyOrders(sim.world, ctxOf(sim), SEAT, undefined));

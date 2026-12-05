@@ -25,7 +25,7 @@ import { builderCap } from '../../../../src/systems/computer-player/workforce/st
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
-import { personSpawnFields } from '../../../fixtures/settler.js';
+import { BABY_BOY_FIELDS, WOMAN_FIELDS } from '../../../fixtures/settler.js';
 import {
   aiSim,
   BUILDER,
@@ -38,12 +38,9 @@ import {
   SEAT,
   spawnMen,
   VIKING,
-  WOMAN,
 } from '../support.js';
 
 const HOLY_OIL = 99;
-/** The baby boy's age-class job in the AI fixture content. */
-const BABY_MALE = 2;
 /** A population limit the seat's own people stay below until the case fills it. */
 const POPULATION_LIMIT = 10;
 
@@ -84,7 +81,7 @@ describe('population module (homeExpansion)', () => {
     for (let i = 0; i < 2; i++) {
       sim.enqueueSetup({
         kind: 'spawnSettler',
-        ...personSpawnFields(sim.content, WOMAN),
+        ...WOMAN_FIELDS,
         x: 6 + 2 * i,
         y: 8,
         tribe: VIKING,
@@ -263,7 +260,7 @@ describe('population module (homeExpansion)', () => {
     for (const c of counters(medium)) medium.enqueueSetup(c);
     medium.enqueueSetup({
       kind: 'spawnSettler',
-      ...personSpawnFields(medium.content, BABY_MALE),
+      ...BABY_BOY_FIELDS,
       x: 6,
       y: 10,
       tribe: VIKING,

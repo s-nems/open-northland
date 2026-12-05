@@ -35,7 +35,7 @@ import { resourceBlockedCells } from '../../../src/systems/footprint/index.js';
 import { playedJobOf } from '../../../src/systems/readviews/index.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
-import { personSpawnFields } from '../../fixtures/settler.js';
+import { personFields, type SpawnedPerson } from '../../fixtures/settler.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
 
 /**
@@ -49,6 +49,9 @@ const VIKING = 1;
 const WOODCUTTER = 1;
 const CIVILIST = 6;
 const HERO = 45;
+const HERO_PROFESSION = 42;
+/** Hatschi, the hero the fixture plays as {@link HERO}: the hero profession with his hero beside it. */
+const HATSCHI = { jobType: HERO_PROFESSION, hero: 4 } as const;
 const SMALL_FOOD_POTION = 14; // fixture good `potion_food_small`
 const SIMPLE_FOOD = 3;
 const SHOES = 8;
@@ -142,9 +145,8 @@ function swordsmenSim(): Simulation {
   return new Simulation({ seed: 7, content, map: grassCellMap(16, 16) });
 }
 
-function spawn(sim: Simulation, jobType: number, x: number, y: number, player = P0): Entity {
-  const who = personSpawnFields(sim.content, jobType);
-  sim.enqueueSetup({ kind: 'spawnSettler', ...who, x, y, tribe: VIKING, owner: player });
+function spawn(sim: Simulation, who: SpawnedPerson, x: number, y: number, player = P0): Entity {
+  sim.enqueueSetup({ kind: 'spawnSettler', ...personFields(who), x, y, tribe: VIKING, owner: player });
   sim.step();
   return [...sim.world.query(Settler)].sort((a, b) => a - b).at(-1) as Entity;
 }
@@ -261,7 +263,7 @@ describe('the openChest order', () => {
       x: 10,
       y: 10,
     });
-    const hero = spawn(sim, HERO, 6, 6);
+    const hero = spawn(sim, HATSCHI, 6, 6);
     sim.enqueue(playerCommand(P0, { kind: 'openChest', entity: hero, chest }));
     const events = stepUntilOpened(sim, chest);
     expect(sim.world.isAlive(chest)).toBe(true);
@@ -324,7 +326,7 @@ describe('the openChest order', () => {
         [1, 3],
       ] as const) {
         setPlayerPlacementTribes(sim.world, sim.content, player, [tribe]);
-        const opener = spawn(sim, HERO, 6, 6, player);
+        const opener = spawn(sim, HATSCHI, 6, 6, player);
         const before = new Set(sim.world.query(Settler));
         const chest = createChest(sim.world, sim.content, { kind: 'magical', contents, x: 10, y: 10 });
         sim.enqueue(playerCommand(player, { kind: 'openChest', entity: opener, chest }));

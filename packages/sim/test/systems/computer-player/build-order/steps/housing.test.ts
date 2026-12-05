@@ -17,6 +17,7 @@ import { buildOrderModule } from '../../../../../src/systems/computer-player/ind
 import { aiContent } from '../../../../fixtures/ai-content.js';
 import { placedType, placing } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
+import { WOMAN_FIELDS } from '../../../../fixtures/settler.js';
 import {
   ANIMAL_FARM_TYPE,
   aiSim,
@@ -41,7 +42,6 @@ import {
   spawnMen,
   TOWER_TYPE,
   VIKING,
-  WOMAN,
   WOOD,
 } from '../../support.js';
 
@@ -164,7 +164,7 @@ function homePlaced(command: Command | undefined): boolean {
 function seatWithWomen(women: number, perSettler: number, content: ContentSet = aiContent()): Simulation {
   const sim = aiSim(1, content);
   placeHq(sim);
-  spawnMen(sim, women, WOMAN);
+  spawnMen(sim, women, WOMAN_FIELDS);
   sim.step();
   setStockAmount(sim.world, entityOfBuilding(sim, HQ_TYPE), FOOD_SIMPLE, women * perSettler);
   return sim;
@@ -491,7 +491,7 @@ describe('the housing lane', () => {
       // Women enough that the slots stay short through the walk, and no home yet: every pick is a new home.
       const sim = herdingSeat(0, roomyTop);
       const women = HOMES_CAP * ROOMY_TOP_HOME_SLOTS;
-      spawnMen(sim, women, WOMAN);
+      spawnMen(sim, women, WOMAN_FIELDS);
       sim.step();
       // Food enough for these women and the seat's first one to want homes, short of a well-fed seat's.
       setStockAmount(sim.world, entityOfBuilding(sim, HQ_TYPE), FOOD_SIMPLE, (women + 1) * CHILD_FOOD_UNITS);

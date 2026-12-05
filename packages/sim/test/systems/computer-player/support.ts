@@ -46,7 +46,7 @@ import { WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
-import { personSpawnFields, settlerAt } from '../../fixtures/settler.js';
+import { personFields, type SpawnedPerson, settlerAt } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -184,14 +184,14 @@ export function placeHq(sim: Simulation, x = HQ_X, y = HQ_Y): void {
   sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HQ_TYPE, VIKING), x, y, owner: SEAT });
 }
 
-export function spawnMen(sim: Simulation, count: number, jobType = CIVILIST): void {
+export function spawnMen(sim: Simulation, count: number, who: SpawnedPerson = CIVILIST): void {
   // Rows of 28 keep every spawn inside the 64-wide fixture map, whatever the count.
   for (let i = 0; i < count; i++) {
     const x = 4 + 2 * (i % 28);
     const y = 4 + 2 * Math.floor(i / 28);
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      ...personSpawnFields(sim.content, jobType),
+      ...personFields(who),
       x,
       y,
       tribe: VIKING,

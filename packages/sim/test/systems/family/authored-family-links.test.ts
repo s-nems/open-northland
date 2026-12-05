@@ -9,7 +9,7 @@ import { personJobOf } from '../../../src/systems/index.js';
 import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
-import { personSpawnFields } from '../../fixtures/settler.js';
+import { BABY_GIRL_FIELDS, personFields, type SpawnedPerson, WOMAN_FIELDS } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -76,10 +76,10 @@ const building = (buildingType: number, x: number): Setup => ({
   force: true,
 });
 
-/** A person shown as `jobType`: a woman or a baby is the civilian at her stage and sex. */
-const human = (jobType: number, x: number, extra: { home?: number; workplace?: number } = {}): Setup => ({
+/** A person spawned as `who`. */
+const human = (who: SpawnedPerson, x: number, extra: { home?: number; workplace?: number } = {}): Setup => ({
   kind: 'spawnSettler',
-  ...personSpawnFields(familyContent(), jobType),
+  ...personFields(who),
   ...node(x),
   tribe: VIKING,
   owner: 0,
@@ -123,7 +123,12 @@ const homeOf = (sim: Simulation, e: Entity): Entity | undefined => sim.world.try
 
 describe('authored family links', () => {
   it('weds the placed woman and man at once and moves a homeless husband into her home', () => {
-    const sim = world(building(HOME, 4), human(WOMAN, 10, { home: 4 }), human(SMITH, 20), marry(10, 20));
+    const sim = world(
+      building(HOME, 4),
+      human(WOMAN_FIELDS, 10, { home: 4 }),
+      human(SMITH, 20),
+      marry(10, 20),
+    );
     const wife = placed(sim, WOMAN);
     const husband = placed(sim, SMITH);
     expect(sim.world.get(wife, Marriage)).toEqual({ spouse: husband, child: null });
@@ -133,19 +138,25 @@ describe('authored family links', () => {
   });
 
   it('reads the woman from the first position only', () => {
-    const sim = world(human(WOMAN, 10), human(SMITH, 20), marry(20, 10));
+    const sim = world(human(WOMAN_FIELDS, 10), human(SMITH, 20), marry(20, 10));
     expect(sim.world.has(placed(sim, WOMAN), Marriage)).toBe(false);
     expect(sim.world.has(placed(sim, SMITH), Marriage)).toBe(false);
   });
 
   it('marries each woman once, so a repeated line changes nothing', () => {
-    const sim = world(human(WOMAN, 10), human(SMITH, 20), human(SMITH, 22), marry(10, 20), marry(10, 22));
+    const sim = world(
+      human(WOMAN_FIELDS, 10),
+      human(SMITH, 20),
+      human(SMITH, 22),
+      marry(10, 20),
+      marry(10, 22),
+    );
     expect(sim.world.get(placed(sim, WOMAN), Marriage).spouse).toBe(placed(sim, SMITH, 0));
     expect(sim.world.has(placed(sim, SMITH, 1), Marriage)).toBe(false);
   });
 
   it('finds a woman placed on a house wall where her spawn pushed her', () => {
-    const sim = world(building(HOME, 4), human(WOMAN, 4), human(SMITH, 20), marry(4, 20));
+    const sim = world(building(HOME, 4), human(WOMAN_FIELDS, 4), human(SMITH, 20), marry(4, 20));
     const wife = placed(sim, WOMAN);
     const p = sim.world.get(wife, Position);
     expect(nodeOfPosition(p.x, p.y)).not.toEqual({ hx: 4, hy: ROW });
@@ -158,7 +169,7 @@ describe('authored family links', () => {
       building(HOME, 4),
       building(HOME, 30),
       building(SMITHY, 34),
-      human(WOMAN, 10, { home: 4 }),
+      human(WOMAN_FIELDS, 10, { home: 4 }),
       human(SMITH, 20, { home: 30, workplace: 34 }),
       marry(10, 20),
     );
@@ -169,7 +180,7 @@ describe('authored family links', () => {
       building(HOME, 4),
       building(HOME, 30),
       building(SMITHY, 8),
-      human(WOMAN, 10, { home: 4 }),
+      human(WOMAN_FIELDS, 10, { home: 4 }),
       human(SMITH, 20, { home: 30, workplace: 8 }),
       marry(10, 20),
     );
@@ -178,7 +189,12 @@ describe('authored family links', () => {
   });
 
   it('leaves a homeless wife where she is and her husband in his own home', () => {
-    const sim = world(building(HOME, 30), human(WOMAN, 10), human(SMITH, 20, { home: 30 }), marry(10, 20));
+    const sim = world(
+      building(HOME, 30),
+      human(WOMAN_FIELDS, 10),
+      human(SMITH, 20, { home: 30 }),
+      marry(10, 20),
+    );
     expect(homeOf(sim, placed(sim, WOMAN))).toBeUndefined();
     expect(homeOf(sim, placed(sim, SMITH))).toBe(buildingAt(sim, 30));
   });
@@ -186,9 +202,9 @@ describe('authored family links', () => {
   it('gives a placed baby to the married woman and her husband, in their home', () => {
     const sim = world(
       building(HOME, 4),
-      human(WOMAN, 10, { home: 4 }),
+      human(WOMAN_FIELDS, 10, { home: 4 }),
       human(SMITH, 20),
-      human(BABY_FEMALE, 12),
+      human(BABY_GIRL_FIELDS, 12),
       marry(10, 20),
       { kind: 'parentPlacedChild', child: node(12), woman: node(10) },
     );

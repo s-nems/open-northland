@@ -16,7 +16,7 @@ import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { stepToIdleReplan } from '../../fixtures/idle-replan.js';
-import { personSpawnFields } from '../../fixtures/settler.js';
+import { WOMAN_FIELDS } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /**
@@ -84,7 +84,7 @@ function hoardSim(): { sim: Simulation; woman: Entity; home: Entity; buried: Ent
   sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HALL, VIKING), x: HALL_X, y: ROW });
   sim.enqueueSetup({
     kind: 'spawnSettler',
-    ...personSpawnFields(sim.content, WOMAN),
+    ...WOMAN_FIELDS,
     x: WOMAN_X,
     y: ROW,
     tribe: VIKING,

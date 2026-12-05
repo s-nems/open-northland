@@ -66,7 +66,7 @@ import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { stepToIdleReplan } from '../../fixtures/idle-replan.js';
-import { needsOf, personSpawnFields, setNeeds } from '../../fixtures/settler.js';
+import { needsOf, personFields, type SpawnedPerson, setNeeds, WOMAN_FIELDS } from '../../fixtures/settler.js';
 import { grassNodeMap as grassMap, waterColumnMap } from '../../fixtures/terrain.js';
 
 /**
@@ -217,7 +217,7 @@ function familySim(
 }
 
 /** {@link familySim}'s content on two islands parted by water, with one home on the west island. */
-function islandsSim(): { sim: Simulation; home: Entity; spawn: (jobType: number, x: number) => Entity } {
+function islandsSim(): { sim: Simulation; home: Entity; spawn: (who: SpawnedPerson, x: number) => Entity } {
   const { width, height, strait } = ISLANDS_MAP_CELLS;
   const sim = new Simulation({
     seed: 3,
@@ -226,11 +226,11 @@ function islandsSim(): { sim: Simulation; home: Entity; spawn: (jobType: number,
   });
   sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: WEST_HOME_X, y: 0 });
   sim.step();
-  const spawn = (jobType: number, x: number): Entity => {
+  const spawn = (who: SpawnedPerson, x: number): Entity => {
     const before = new Set(sim.world.query(Settler));
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      ...personSpawnFields(sim.content, jobType),
+      ...personFields(who),
       x,
       y: 0,
       tribe: VIKING,
@@ -733,7 +733,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
   it('holds the order while the wife stands on other land than the home, never walking her into the water', () => {
     const { sim, home, spawn } = islandsSim();
-    const woman = spawn(WOMAN, EAST_X);
+    const woman = spawn(WOMAN_FIELDS, EAST_X);
     const man = spawn(CIVILIST, WEST_HOME_X + 2);
     sim.world.add(woman, Marriage, { spouse: man, child: null });
     sim.world.add(man, Marriage, { spouse: woman, child: null });
@@ -751,7 +751,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
   it('fetches the child cost from a pile on her own island, past a nearer one across the water', () => {
     const { sim, home, spawn } = islandsSim();
-    const woman = spawn(WOMAN, WEST_SHORE_X);
+    const woman = spawn(WOMAN_FIELDS, WEST_SHORE_X);
     const man = spawn(CIVILIST, WEST_HOME_X + 2);
     sim.world.add(woman, Marriage, { spouse: man, child: null });
     sim.world.add(man, Marriage, { spouse: woman, child: null });
@@ -1524,15 +1524,15 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     // every tick - both couples entered, instantly stepped back out, and no child was ever born.
     const sim = new Simulation({ seed: 21, content: familyContent(), map: grassMap(28, 4) });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: 10, y: 0 });
-    for (const [job, x] of [
-      [WOMAN, 2],
+    for (const [who, x] of [
+      [WOMAN_FIELDS, 2],
       [CIVILIST, 4],
-      [WOMAN, 16],
+      [WOMAN_FIELDS, 16],
       [CIVILIST, 18],
     ] as const) {
       sim.enqueueSetup({
         kind: 'spawnSettler',
-        ...personSpawnFields(sim.content, job),
+        ...personFields(who),
         x,
         y: 0,
         tribe: VIKING,
@@ -1605,7 +1605,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
   it('a housewife stocks the larder from her own island, past a nearer pile across the water', () => {
     const { sim, home, spawn } = islandsSim();
-    const woman = spawn(WOMAN, WEST_SHORE_X);
+    const woman = spawn(WOMAN_FIELDS, WEST_SHORE_X);
     sim.world.add(woman, Residence, { home, since: 0 });
     sim.enqueueSetup({ kind: 'dropGood', good: FOOD, x: EAST_X, y: 0, amount: CHILD_FOOD_UNITS });
     sim.enqueueSetup({ kind: 'dropGood', good: FOOD, x: 0, y: 0, amount: CHILD_FOOD_UNITS });
@@ -1764,7 +1764,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 describe('marry matches the nearest partner', () => {
   it('weds a man of her own island over a nearer one ashore from a home across the water', () => {
     const { sim, home, spawn } = islandsSim();
-    const woman = spawn(WOMAN, EAST_X);
+    const woman = spawn(WOMAN_FIELDS, EAST_X);
     const visitor = spawn(CIVILIST, EAST_BESIDE_X);
     sim.world.add(visitor, Residence, { home, since: 0 });
     const islander = spawn(CIVILIST, EAST_FAR_X);
@@ -1777,12 +1777,12 @@ describe('marry matches the nearest partner', () => {
 
   it('a woman weds a farther working man over a nearer civilian, and the civilian once every worker is wed', () => {
     const { sim, spawn } = islandsSim();
-    const woman = spawn(WOMAN, EAST_X);
+    const woman = spawn(WOMAN_FIELDS, EAST_X);
     const civilian = spawn(CIVILIST, EAST_BESIDE_X);
     const worker = spawn(WOODCUTTER, EAST_FAR_X);
     expect(findPartnerFor(sim.world, sim.content, woman, sim.terrain, null)).toBe(worker);
 
-    const wife = spawn(WOMAN, EAST_FAR_X);
+    const wife = spawn(WOMAN_FIELDS, EAST_FAR_X);
     sim.world.add(worker, Marriage, { spouse: wife, child: null });
     sim.world.add(wife, Marriage, { spouse: worker, child: null });
     expect(findPartnerFor(sim.world, sim.content, woman, sim.terrain, null)).toBe(civilian);
@@ -1801,11 +1801,11 @@ describe('marry matches the nearest partner', () => {
       map: waterColumnMap(MAP_CELLS.width, MAP_CELLS.height, MAP_CELLS.river, MAP_CELLS.fordRows),
     });
     sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
-    const spawn = (jobType: number, x: number): Entity => {
+    const spawn = (who: SpawnedPerson, x: number): Entity => {
       const before = new Set(sim.world.query(Settler));
       sim.enqueueSetup({
         kind: 'spawnSettler',
-        ...personSpawnFields(sim.content, jobType),
+        ...personFields(who),
         x,
         y: ROW,
         tribe: VIKING,
@@ -1816,7 +1816,7 @@ describe('marry matches the nearest partner', () => {
       if (spawned === undefined) throw new Error('setup: settler missing');
       return spawned;
     };
-    const woman = spawn(WOMAN, EAST_X);
+    const woman = spawn(WOMAN_FIELDS, EAST_X);
     const across = spawn(WOODCUTTER, ACROSS_X);
     const ownBank = spawn(WOODCUTTER, OWN_BANK_X);
     const terrain = sim.terrain;
@@ -1826,7 +1826,7 @@ describe('marry matches the nearest partner', () => {
     expect(findPartnerFor(sim.world, sim.content, woman, terrain, limit)).toBe(ownBank);
     // Ranked by the line the man across the water is the nearer, and he is hers to wed.
     expect(findPartnerFor(sim.world, sim.content, woman, terrain, null)).toBe(across);
-    const wife = spawn(WOMAN, OWN_BANK_X);
+    const wife = spawn(WOMAN_FIELDS, OWN_BANK_X);
     sim.world.add(ownBank, Marriage, { spouse: wife, child: null });
     sim.world.add(wife, Marriage, { spouse: ownBank, child: null });
     expect(findPartnerFor(sim.world, sim.content, woman, terrain, limit)).toBe(across);

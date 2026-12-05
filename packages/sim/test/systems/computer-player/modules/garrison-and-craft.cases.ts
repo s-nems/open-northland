@@ -100,7 +100,7 @@ import { seatStockOf } from '../../../../src/systems/stores/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
-import { personSpawnFields } from '../../../fixtures/settler.js';
+import { WOMAN_FIELDS } from '../../../fixtures/settler.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { stampPost } from '../../signposts/support.js';
 import {
@@ -146,7 +146,6 @@ import {
   TOOL_IRON,
   TOWER_TYPE,
   VIKING,
-  WOMAN,
   WOOD,
 } from '../support.js';
 
@@ -734,7 +733,7 @@ describe('workforce module - the barracks and craft selections', () => {
       for (let i = 0; i < women; i++) {
         sim.enqueueSetup({
           kind: 'spawnSettler',
-          ...personSpawnFields(sim.content, WOMAN),
+          ...WOMAN_FIELDS,
           x: 4 + 2 * i,
           y: 28,
           tribe: VIKING,
@@ -1484,7 +1483,7 @@ describe('workforce module - the barracks and craft selections', () => {
     for (let i = 0; i < marriageable().length - BACHELORS; i++) {
       seat.sim.enqueueSetup({
         kind: 'spawnSettler',
-        ...personSpawnFields(seat.sim.content, WOMAN),
+        ...WOMAN_FIELDS,
         x: 4 + 2 * i,
         y: 28,
         tribe: VIKING,

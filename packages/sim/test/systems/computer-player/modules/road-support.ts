@@ -9,7 +9,7 @@ import { layRoad } from '../../../../src/systems/roads/index.js';
 import { ownedRoadSites, roadSitesByNode } from '../../../../src/systems/roads/site-index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
-import { personSpawnFields } from '../../../fixtures/settler.js';
+import { BABY_BOY_FIELDS } from '../../../fixtures/settler.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { BUILDER, ctxOf, HOME_TYPE, HQ_TYPE, HQ_X, HQ_Y, SEAT, spawnMen, VIKING } from '../support.js';
 
@@ -19,9 +19,6 @@ export const HOME_Y = HQ_Y;
 
 /** The seat's HQ door, where every route of the road cases ends. */
 export const HQ_DOOR = { x: HQ_X, y: HQ_Y + 4 };
-
-/** The `baby_male` job: a settler that counts toward the seat's size but takes no work. */
-const BABY = 2;
 
 /** The babies that grow a road seat lie in rows along the map's top edge, clear of every road case's
  *  buildings and sites: this many to a row of the 64-node fixture map, on even nodes of even rows. */
@@ -34,7 +31,7 @@ export function spawnBabies(sim: Simulation, count: number): void {
     const y = 2 * Math.floor(i / BABIES_PER_ROW);
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      ...personSpawnFields(sim.content, BABY),
+      ...BABY_BOY_FIELDS,
       x,
       y,
       tribe: VIKING,

@@ -1,4 +1,4 @@
-import { type ContentSet, heroPersonOf, type PersonStage, stagedPersonOf } from '@open-northland/data';
+import { type ContentSet, heroPersonOf, type PersonStage } from '@open-northland/data';
 import {
   addPerson,
   addWildlife,
@@ -103,28 +103,29 @@ export function heldTrade(world: World, e: Entity, jobType: number): void {
   progress.learned.job.push(jobType);
 }
 
-/** The `spawnSettler` fields of a person shown as `jobType`: the civilian at the stage and sex a woman's or
- *  a child's job folds in, the hero profession with the hero a hero's job plays (the content's person
- *  lane), any other job itself. */
-export function personSpawnFields(
-  content: ContentSet,
-  jobType: number,
-): {
+/** A person a spawn makes, named as the sim stores him: his profession's job, and beside it his stage of
+ *  life, her sex or the hero he is. */
+export interface PersonFields {
   readonly jobType: number;
   readonly stage?: PersonStage;
   readonly female?: true;
   readonly hero?: number;
-} {
-  const hero = heroPersonOf(content, jobType);
-  if (hero !== undefined) return { jobType: hero.profession, hero: hero.hero };
-  const staged = stagedPersonOf(content, jobType);
-  if (staged === undefined) return { jobType };
-  return {
-    jobType: staged.profession,
-    ...(staged.stage === undefined ? {} : { stage: staged.stage }),
-    ...(staged.female === true ? { female: true } : {}),
-  };
 }
+
+/** Who a fixture spawns: a grown man by his profession's job, or a person named whole. */
+export type SpawnedPerson = number | PersonFields;
+
+/** The `spawnSettler` person fields of `who`. */
+export function personFields(who: SpawnedPerson): PersonFields {
+  return typeof who === 'number' ? { jobType: who } : who;
+}
+
+/** The fixtures' civilian profession (`civilian`), whose stages and sexes the person lanes fold. */
+const CIVILIAN = 6;
+/** The civilians the fixtures spawn besides a grown man. */
+export const WOMAN_FIELDS: PersonFields = { jobType: CIVILIAN, female: true };
+export const BABY_BOY_FIELDS: PersonFields = { jobType: CIVILIAN, stage: 'baby' };
+export const BABY_GIRL_FIELDS: PersonFields = { jobType: CIVILIAN, stage: 'baby', female: true };
 
 /** Make `e`, a person of the hero profession, the hero the content plays as `jobType`, as a spawn of that
  *  hero stamps him: the profession stored and his {@link Hero} beside it. */

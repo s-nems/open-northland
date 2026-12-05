@@ -22,7 +22,7 @@ import { surveyColonySite } from '../../src/systems/computer-player/colony/voyag
 import { openColony } from '../../src/systems/computer-player/colony/voyage/voyage.js';
 import { computerProfileOf } from '../../src/systems/computer-player/difficulty.js';
 import { minutesToTicks } from '../../src/systems/computer-player/game-phase.js';
-import { BUILDER, SEAT, VIKING, WOMAN } from '../systems/computer-player/support.js';
+import { BUILDER, SEAT, VIKING } from '../systems/computer-player/support.js';
 import {
   colonyContent,
   colonySettlersOf,
@@ -34,7 +34,7 @@ import {
   stepUntil,
 } from './colony-islands.js';
 import { ctxOf } from './context.js';
-import { personSpawnFields } from './settler.js';
+import { personFields, type SpawnedPerson, WOMAN_FIELDS } from './settler.js';
 
 const SITE_DUE_TICKS = minutesToTicks(2);
 const SCOUT_DUE_TICKS = minutesToTicks(12);
@@ -92,17 +92,17 @@ export function idleBuilders(sim: Simulation): {
   const site = colonyState(sim)?.site;
   if (site === undefined) throw new Error('setup: no site');
   const before = new Set(everySettlerOf(sim.world, SEAT));
-  const spawn = (jobType: number, x: number): void =>
+  const spawn = (who: SpawnedPerson, x: number): void =>
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      ...personSpawnFields(sim.content, jobType),
+      ...personFields(who),
       x,
       y: site.hy,
       tribe: VIKING,
       owner: SEAT,
     });
   for (let i = 0; i < IDLE_MEN; i++) spawn(BUILDER, site.hx + IDLE_STEP * i);
-  spawn(WOMAN, site.hx);
+  spawn(WOMAN_FIELDS, site.hx);
   sim.step();
   const fresh = colonySettlersOf(sim).filter((e) => !before.has(e));
   const wife = fresh.find((e) => sim.world.has(e, Female));
