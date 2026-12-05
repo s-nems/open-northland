@@ -1,6 +1,6 @@
 import { type CellSize, MAP_KINDS, MAP_SIDE, readSide } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
-import { groundPlanOf, type PictureColour } from '@open-northland/editor/terrain';
+import { groundPlanOf, type PictureColour, stretchedPlan } from '@open-northland/editor/terrain';
 import { OFFERED_NAME_CHARS } from '@open-northland/editor/texts';
 import {
   button,
@@ -123,10 +123,14 @@ export interface MapFieldValues {
 export interface MapFields {
   /** The size row, the author's own sides, the ground row and the name, in order. */
   readonly rows: readonly HTMLElement[];
-  /** The rows of `rows` before the name: what the size and the ground take. */
-  readonly sizeAndGround: readonly HTMLElement[];
+  /** The rows of `rows` the size takes. */
+  readonly size: readonly HTMLElement[];
+  /** The rows of `rows` between the size and the name: what the ground takes. */
+  readonly ground: readonly HTMLElement[];
   /** What the rows hold, null while a side is refused. */
   read(): MapFieldValues | null;
+  /** Shows `size` as the author's own sides, unless the author chose a size since the rows opened. */
+  offerSize(size: CellSize): void;
   /** The name field, the keyboard's first stop. */
   readonly name: HTMLInputElement;
 }
@@ -145,6 +149,8 @@ export function createMapFields(
 ): MapFields {
   const own = words.first.newMap;
   let size: SizeChoice = SIZE_PRESETS.find((preset) => preset.side === DEFAULT_SIDE)?.id ?? CUSTOM;
+  /** Whether the author chose a size, which an offered one then leaves alone. */
+  let sizeChosen = false;
   let ground: string = DEFAULT_GROUND;
   const label = (text: string): HTMLElement => {
     const node = element('h3', 'editor-first__label');
@@ -176,6 +182,7 @@ export function createMapFields(
     () => size,
     (each) => {
       size = each;
+      sizeChosen = true;
       settle();
       if (each === CUSTOM) width.input.focus();
     },
@@ -189,7 +196,10 @@ export function createMapFields(
     input.inputMode = 'numeric';
     input.value = String(DEFAULT_SIDE);
     const note = createNote(true);
-    input.addEventListener('input', () => settle());
+    input.addEventListener('input', () => {
+      sizeChosen = true;
+      settle();
+    });
     wrap.append(text, input);
     return { wrap, input, note };
   };
@@ -262,15 +272,31 @@ export function createMapFields(
     showSides();
     changed();
   }
+  function offerSize(offered: CellSize): void {
+    if (sizeChosen) return;
+    size = CUSTOM;
+    width.input.value = String(offered.width);
+    height.input.value = String(offered.height);
+    sizes.show();
+    settle();
+  }
   showSides();
-  const sizeAndGround = [label(own.size), sizes.row, custom, label(own.ground), grounds.row];
-  return { rows: [...sizeAndGround, nameField], sizeAndGround, read, name: nameInput };
+  const sizeRows = [label(own.size), sizes.row, custom];
+  const groundRows = [label(own.ground), grounds.row];
+  return {
+    rows: [...sizeRows, ...groundRows, nameField],
+    size: sizeRows,
+    ground: groundRows,
+    read,
+    offerSize,
+    name: nameInput,
+  };
 }
 
 /**
  * „Nowa mapa”: the kind with its sentence, where the terrain comes from, then the size, the ground and
- * the name of {@link createMapFields}, or „Własny obraz” in place of the size and the ground, whose
- * picture names the map after its file while the author kept the default name. A refused side or no
+ * the name of {@link createMapFields}, or „Własny obraz” in place of the ground, whose picture offers
+ * its size and names the map after its file while the author kept the default name. A refused side or no
  * picture read holds „Utwórz mapę”; Enter outside a choice creates the map.
  */
 export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
@@ -335,19 +361,24 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
   terrains.row.classList.add('editor-first__tiles--kind');
   const naming = { caption: own.name, name: words.shell.blankMap };
   /** Whether the rows ask for a map: no side is refused, or a picture is read. */
-  const ready = (): boolean => (terrain === 'plain' ? fields.read() !== null : picture.read() !== null);
-  const settle = (): void => setDisabled(dialog.primary, !ready());
+  const ready = (): boolean => fields.read() !== null && (terrain === 'plain' || picture.read() !== null);
+  const settle = (): void => {
+    setDisabled(dialog.primary, !ready());
+    picture.resized();
+  };
   const fields = createMapFields(words, deps.swatches, naming, settle);
   const plain = element('div', 'editor-first__plain');
-  plain.append(...fields.sizeAndGround);
+  plain.append(...fields.ground);
   /** The name the last picture gave the map, which the next picture may replace. */
   let pictureName: string | null = null;
   const picture = createPicturePanel({
     words,
     legend: deps.picture.legend,
     swatches: deps.picture.swatches,
+    size: () => fields.read()?.size ?? null,
     changed: (read) => {
       nameAfter(read);
+      if (read !== null) fields.offerSize(read.plan.size);
       settle();
     },
   });
@@ -356,6 +387,7 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
     kinds.row,
     terrainLabel,
     terrains.row,
+    ...fields.size,
     plain,
     picture.element,
     ...fields.rows.slice(-1),
@@ -385,18 +417,17 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
   function requested(): NewMapRequest | null {
     const name = typedName(fields.name.value);
     const named = name === words.shell.blankMap ? '' : name;
-    if (terrain === 'plain') {
-      const read = fields.read();
-      return read === null ? null : { kind, ...read, name: named };
-    }
+    const read = fields.read();
+    if (read === null) return null;
+    if (terrain === 'plain') return { kind, ...read, name: named };
     const plan = picture.read()?.plan;
     if (plan === undefined) return null;
     return {
       kind,
-      size: plan.size,
+      size: read.size,
       ground: DEFAULT_GROUND,
       name: named,
-      picture: groundPlanOf(plan, DEFAULT_GROUND),
+      picture: stretchedPlan(groundPlanOf(plan, DEFAULT_GROUND), read.size),
     };
   }
 

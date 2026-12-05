@@ -54,7 +54,10 @@ export function pictureCanvas(pixels: PicturePixels): HTMLCanvasElement {
 
 /** The map `plan` lays, a cell a pixel in its ground's colour from `colourOf`, a cell of a colour
  *  outside the legend in {@link STRANGE_PINK}. */
-export function mapCanvas(plan: PicturePlan, colourOf: (material: string) => number): HTMLCanvasElement {
+export function mapCanvas(
+  plan: Pick<PicturePlan, 'size' | 'names' | 'cells'>,
+  colourOf: (material: string) => number,
+): HTMLCanvasElement {
   const colours = plan.names.map(colourOf);
   return canvasOf(plan.size.width, plan.size.height, (at) => {
     const index = plan.cells[at] ?? UNRECOGNISED;

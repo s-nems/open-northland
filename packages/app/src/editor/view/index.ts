@@ -183,6 +183,9 @@ async function openHeldMapView(
   }
 }
 
+/** A seed of its own for each new map, so each picture's map rises differently. */
+const reliefSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+
 /** The new map `request` asks for, titled in the editor's language with the name it gives or the
  *  default one, or why it does not open: a build that stamps no map, or a ground the content lacks. */
 function newMap(request: NewMapRequest, ir: ContentIr, words: EditorMessages): OpenedMap | Unopened {
@@ -190,7 +193,10 @@ function newMap(request: NewMapRequest, ir: ContentIr, words: EditorMessages): O
   const title = { [language]: request.name === '' ? words.shell.blankMap : request.name };
   try {
     return (
-      openBlankMap({ ...request, title }, groundRulesOf(ir), language) ?? { model: null, why: 'unstamped' }
+      openBlankMap({ ...request, title }, groundRulesOf(ir), language, reliefSeed()) ?? {
+        model: null,
+        why: 'unstamped',
+      }
     );
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;

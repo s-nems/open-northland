@@ -7,7 +7,13 @@ import {
 } from '@open-northland/editor/io';
 import { type CellSize, type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
-import { blankMap, type GroundPlan, type GroundRules, plannedMap } from '@open-northland/editor/terrain';
+import {
+  blankMap,
+  type GroundPlan,
+  type GroundRules,
+  pictureRelief,
+  plannedMap,
+} from '@open-northland/editor/terrain';
 import type { MapContentNames, MetaDocument } from '@open-northland/map-format';
 import { DATA_PACK, GAME_VERSION } from '../../build-version.js';
 import { findMapSource, servedMap as servedMapFiles } from '../../content/map-source/index.js';
@@ -166,19 +172,22 @@ export interface BlankMapRequest {
 }
 
 /** The blank map `request` asks for, its texts in `language`, as a new map no store holds until its
- *  first save; null in a build that can stamp no map. Throws a RangeError for a size, a ground or a
- *  picture's plan `plannedMap` refuses. */
+ *  first save; null in a build that can stamp no map. A picture's map rises into the relief of
+ *  `reliefSeed`. Throws a RangeError for a size, a ground or a picture's plan `plannedMap` refuses. */
 export function openBlankMap(
   request: BlankMapRequest,
   rules: GroundRules,
   language: Language,
+  reliefSeed: number,
   newMap: () => CopyStamp | null = copyStamp,
 ): OpenedMap | null {
   const stamp = newMap();
   if (stamp === null) return null;
   const { kind, size, ground, title, picture } = request;
   const maker = { stamp: { ...stamp, title }, language, kind };
-  const map =
-    picture === undefined ? blankMap(size, ground, rules, maker) : plannedMap(picture, rules, maker);
-  return { model: openMapModel(map), stored: false, copyOf: 'new' };
+  if (picture === undefined)
+    return { model: openMapModel(blankMap(size, ground, rules, maker)), stored: false, copyOf: 'new' };
+  const map = plannedMap(picture, rules, maker);
+  const terrain = { ...map.main.terrain, elevation: pictureRelief(picture, reliefSeed) };
+  return { model: openMapModel({ ...map, main: { ...map.main, terrain } }), stored: false, copyOf: 'new' };
 }

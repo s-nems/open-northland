@@ -44,7 +44,7 @@ export const first = {
       plain: { name: 'Ein Boden', note: 'Größe und Boden wählst du unten.' },
       picture: {
         name: 'Eigenes Bild',
-        note: 'Ein Plan aus einem Malprogramm: Ein Pixel ist ein Feld.',
+        note: 'Ein Plan aus einem Malprogramm, auf die Größe der Karte gestreckt. Der Editor fügt Hügel hinzu.',
       },
     },
     picture: {
@@ -52,11 +52,11 @@ export const first = {
       chooseTip: 'Ein PCX- oder PNG-Bild von der Festplatte; du kannst es auch auf die Vorschau ziehen',
       drop: 'PCX- oder PNG-Bild hier ablegen',
       none: 'Kein Bild gewählt',
-      hint: 'Male mit den Farben der Legende. Das Bild hat so viele Pixel, wie die Karte Felder hat: {least} bis {most} je Seite.',
+      hint: 'Male mit den Farben der Legende. Ein Bild mit {least} bis {most} Pixeln je Seite wird auf die oben gewählte Kartengröße gestreckt.',
       reading: 'Bild wird gelesen…',
       picture: 'Bild',
       map: 'Karte',
-      size: 'Karte mit {width} x {height} Feldern',
+      size: 'Bild mit {width} x {height} Pixeln',
       template: 'Vorlage herunterladen',
       templateTip:
         'Ein PCX-Bild mit {side} x {side} Pixeln: nur Wiese, mit einer Palette aus den Farben der Legende, zum Bemalen in einem Malprogramm',
@@ -73,7 +73,7 @@ export const first = {
           'Dieses PCX hat keine 256 Farben mit Palette. Speichere es als 8-Bit-Bild (256 Farben) oder als PNG.',
         pcxLayout: 'Dieses PCX lässt sich nicht lesen. Speichere es erneut oder als PNG.',
         broken: 'Dieses Bild lässt sich nicht lesen: Die Datei ist beschädigt oder unvollständig.',
-        side: 'Das Bild hat {width} x {height} Pixel, eine Karte hat {least} bis {most} Felder je Seite: Ein Pixel ist ein Feld.',
+        side: 'Das Bild hat {width} x {height} Pixel, darf aber nur {least} bis {most} Pixel je Seite haben.',
         noLegendColour:
           'Kein Pixel dieses Bildes hat eine Farbe der Legende. Male mit den Farben der Legende oder der Palette der Vorlage.',
       },

@@ -44,7 +44,7 @@ export const first = {
       plain: { name: 'Un solo suolo', note: 'Scegli qui sotto la dimensione e il suolo.' },
       picture: {
         name: 'Immagine propria',
-        note: 'Una pianta da un programma di grafica: un pixel è una casella.',
+        note: 'Una pianta da un programma di grafica, stirata sulle dimensioni della mappa. L’editor aggiunge colline.',
       },
     },
     picture: {
@@ -52,11 +52,11 @@ export const first = {
       chooseTip: "Un'immagine PCX o PNG dal disco; puoi anche rilasciarla sull'anteprima",
       drop: "Rilascia qui un'immagine PCX o PNG",
       none: 'Nessuna immagine scelta',
-      hint: "Dipingi con i colori della legenda. L'immagine ha tanti pixel quante caselle ha la mappa: da {least} a {most} per lato.",
+      hint: "Dipingi con i colori della legenda. Un'immagine da {least} a {most} pixel per lato viene stirata sulle dimensioni della mappa scelte sopra.",
       reading: "Lettura dell'immagine…",
       picture: 'Immagine',
       map: 'Mappa',
-      size: 'Mappa di {width} x {height} caselle',
+      size: 'Immagine di {width} x {height} pixel',
       template: 'Scarica il modello',
       templateTip:
         "Un'immagine PCX di {side} x {side} pixel: tutta prato, con una tavolozza dei colori della legenda, da dipingere in un programma di grafica",
@@ -73,7 +73,7 @@ export const first = {
           'Questo PCX non ha 256 colori con una tavolozza. Salvalo come immagine a 8 bit (256 colori) o come PNG.',
         pcxLayout: 'Questo PCX non si può leggere. Salvalo di nuovo o come PNG.',
         broken: 'Impossibile leggere questa immagine: il file è danneggiato o incompleto.',
-        side: "L'immagine è di {width} x {height} pixel, e una mappa ha da {least} a {most} caselle per lato: un pixel è una casella.",
+        side: "L'immagine è di {width} x {height} pixel, ma può averne da {least} a {most} per lato.",
         noLegendColour:
           'Nessun pixel di questa immagine ha un colore della legenda. Dipingi con i colori della legenda o della tavolozza del modello.',
       },

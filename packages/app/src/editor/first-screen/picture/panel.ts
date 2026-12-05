@@ -1,10 +1,11 @@
-import { MAP_SIDE } from '@open-northland/editor/model';
+import { type CellSize, MAP_SIDE } from '@open-northland/editor/model';
 import {
   type PictureColour,
   type PicturePixels,
   type PicturePlan,
   type PictureRefusal,
   planPicture,
+  stretchedPlan,
 } from '@open-northland/editor/terrain';
 import { downloadFile } from '../../../diag/index.js';
 import {
@@ -53,6 +54,9 @@ export interface PicturePanelDeps {
   readonly swatches: () => Promise<ReadonlyMap<string, GroundSwatch>>;
   /** The picture read changed: a new plan, or none after a refusal. */
   readonly changed: (read: ReadPicture | null) => void;
+  /** The size the map is laid at, which the map preview stretches the plan over; null while a side is
+   *  refused, when it shows the plan as read. */
+  readonly size: () => CellSize | null;
 }
 
 /** „Własny obraz”: the picture chosen and the map it lays, the way to choose one and the template,
@@ -65,6 +69,8 @@ export interface PicturePanel {
   read(): ReadPicture | null;
   /** The button that chooses a picture, the keyboard's stop in the panel. */
   readonly choose: HTMLButtonElement;
+  /** The map's size changed: the map preview stretches the plan again. */
+  resized(): void;
 }
 
 const hexOf = (colour: number): string => `#${colour.toString(16).padStart(HEX_DIGITS, '0').toUpperCase()}`;
@@ -158,9 +164,16 @@ export function createPicturePanel(deps: PicturePanelDeps): PicturePanel {
   const colourOf = (material: string): number =>
     colours?.get(material)?.colour ?? legend.find((row) => row.material === material)?.colour ?? STRANGE_PINK;
 
+  /** The map preview of `plan` stretched over the map's size. */
+  function showMap(plan: PicturePlan | null): void {
+    const size = deps.size();
+    const laid = plan === null || size === null ? plan : stretchedPlan(plan, size);
+    shownMap.holder.replaceChildren(...(laid === null ? [] : [mapCanvas(laid, colourOf)]));
+  }
+
   function showPreviews(pixels: PicturePixels | null, plan: PicturePlan | null): void {
     shownPicture.holder.replaceChildren(...(pixels === null ? [] : [pictureCanvas(pixels)]));
-    shownMap.holder.replaceChildren(...(plan === null ? [] : [mapCanvas(plan, colourOf)]));
+    showMap(plan);
     setHidden(shownPicture.figure, pixels === null);
     setHidden(shownMap.figure, plan === null);
     setHidden(empty, pixels !== null);
@@ -298,12 +311,13 @@ export function createPicturePanel(deps: PicturePanelDeps): PicturePanel {
     element: root,
     choose,
     read: () => current,
+    resized: () => showMap(current?.plan ?? null),
     shown() {
       if (swatchesAsked) return;
       swatchesAsked = true;
       void deps.swatches().then((held) => {
         colours = held;
-        if (current !== null) shownMap.holder.replaceChildren(mapCanvas(current.plan, colourOf));
+        showMap(current?.plan ?? null);
       });
     },
   };

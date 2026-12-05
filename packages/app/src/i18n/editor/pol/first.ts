@@ -44,7 +44,7 @@ export const first = {
       plain: { name: 'Jedno podłoże', note: 'Rozmiar i podłoże wybierasz poniżej.' },
       picture: {
         name: 'Własny obraz',
-        note: 'Plan z programu graficznego: piksel to jedno pole.',
+        note: 'Plan z programu graficznego, rozciągnięty na rozmiar mapy. Edytor doda wzgórza.',
       },
     },
     picture: {
@@ -52,11 +52,11 @@ export const first = {
       chooseTip: 'Obraz PCX albo PNG z dysku; możesz go też upuścić na podgląd',
       drop: 'Upuść tu obraz PCX albo PNG',
       none: 'Nie wybrano obrazu',
-      hint: 'Maluj kolorami z legendy. Obraz ma tyle pikseli, ile mapa pól: od {least} do {most} na bok.',
+      hint: 'Maluj kolorami z legendy. Obraz od {least} do {most} pikseli na bok rozciąga się na rozmiar mapy wybrany wyżej.',
       reading: 'Wczytuję obraz…',
       picture: 'Obraz',
       map: 'Mapa',
-      size: 'Mapa {width} x {height} pól',
+      size: 'Obraz {width} x {height} pikseli',
       template: 'Pobierz wzór',
       templateTip:
         'Obraz PCX {side} x {side} pikseli: sama łąka i paleta z kolorami legendy, do malowania w programie graficznym',
@@ -73,7 +73,7 @@ export const first = {
           'Ten PCX nie ma 256 kolorów z paletą. Zapisz go jako obraz 8-bitowy (256 kolorów) albo jako PNG.',
         pcxLayout: 'Tego PCX nie da się odczytać. Zapisz go ponownie albo jako PNG.',
         broken: 'Nie da się odczytać tego obrazu: plik jest uszkodzony albo niepełny.',
-        side: 'Obraz ma {width} x {height} pikseli, a mapa ma od {least} do {most} pól na bok: jeden piksel to jedno pole.',
+        side: 'Obraz ma {width} x {height} pikseli, a może mieć od {least} do {most} pikseli na bok.',
         noLegendColour:
           'Żaden piksel tego obrazu nie ma koloru z legendy. Maluj kolorami z legendy albo z palety wzoru.',
       },

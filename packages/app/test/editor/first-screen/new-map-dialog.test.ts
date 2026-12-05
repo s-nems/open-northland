@@ -99,7 +99,15 @@ describe('„Nowa mapa”', () => {
     ]);
   });
 
-  it('takes a picture in place of the size and the ground, names the map after its file and creates it', async () => {
+  /** Chooses `file` in „Własny obraz”'s file chooser. */
+  const choose = (file: File): void => {
+    const input = document.querySelector<HTMLInputElement>('.editor-picture input[type="file"]');
+    if (input === null) throw new Error('no file chooser');
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
+  };
+
+  it('takes a picture in place of the ground, sized as the picture, names the map after its file and creates it', async () => {
     // jsdom draws nothing: the previews stay blank canvases.
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     const created = open();
@@ -107,12 +115,6 @@ describe('„Nowa mapa”', () => {
     const plain = document.querySelector<HTMLElement>('.editor-first__plain');
     expect(plain?.hidden).toBe(true);
     expect(primary().getAttribute('aria-disabled')).toBe('true');
-    const input = document.querySelector<HTMLInputElement>('.editor-picture input[type="file"]');
-    if (input === null) throw new Error('no file chooser');
-    const choose = (file: File): void => {
-      Object.defineProperty(input, 'files', { value: [file], configurable: true });
-      input.dispatchEvent(new Event('change'));
-    };
     const problem = () => document.querySelector<HTMLElement>('.editor-picture__problem');
     choose(new File([Uint8Array.from([0xff, 0xd8, 0xff])], 'photo.jpg'));
     await vi.waitFor(() => expect(problem()?.hidden).toBe(false));
@@ -122,6 +124,7 @@ describe('„Nowa mapa”', () => {
     await vi.waitFor(() => expect(primary().getAttribute('aria-disabled')).toBeNull());
     expect(problem()?.hidden).toBe(true);
     expect(document.querySelector<HTMLInputElement>('.editor-first__nameinput')?.value).toBe('Wyspa');
+    expect(tile('custom').getAttribute('aria-checked')).toBe('true');
     primary().click();
     expect(created).toHaveLength(1);
     expect(created[0]).toMatchObject({
@@ -130,5 +133,25 @@ describe('„Nowa mapa”', () => {
       name: 'Wyspa',
       picture: { size: { width: 64, height: 64 }, names: ['sand 2x2'] },
     });
+  });
+
+  it('stretches the picture over the size the author chose before it', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const created = open();
+    tile('custom').click();
+    const [width, height] = document.querySelectorAll<HTMLInputElement>('.editor-first__side input');
+    if (width === undefined || height === undefined) throw new Error('no side fields');
+    type(width, '120');
+    type(height, '90');
+    tile('picture').click();
+    choose(new File([templatePcx(PICTURE_LEGEND, 'sand 2x2', 64)], 'Wyspa.pcx'));
+    await vi.waitFor(() => expect(primary().getAttribute('aria-disabled')).toBeNull());
+    expect([width.value, height.value]).toEqual(['120', '90']);
+    primary().click();
+    expect(created[0]).toMatchObject({
+      size: { width: 120, height: 90 },
+      picture: { size: { width: 120, height: 90 }, names: ['sand 2x2'] },
+    });
+    expect(created[0]?.picture?.cells).toHaveLength(120 * 90);
   });
 });

@@ -8,8 +8,8 @@ import { formatMessage } from '../../i18n/index.js';
 import { typedMapName } from '../shell/map-text.js';
 
 /** What „Nowa mapa” makes: the kind, the size in cells, the one ground and the name, empty for the
- *  default one; or the ground of the author's own picture in place of the one ground, its size the
- *  picture's. */
+ *  default one; or the ground of the author's own picture, stretched over the size, in place of
+ *  the one ground. */
 export interface NewMapRequest {
   readonly kind: MapKind;
   readonly size: CellSize;

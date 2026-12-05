@@ -44,7 +44,7 @@ export const first = {
       plain: { name: 'One ground', note: 'You pick the size and the ground below.' },
       picture: {
         name: 'Own picture',
-        note: 'A plan from a paint program: a pixel is one cell.',
+        note: 'A plan from a paint program, stretched over the map’s size. The editor adds hills.',
       },
     },
     picture: {
@@ -52,11 +52,11 @@ export const first = {
       chooseTip: 'A PCX or PNG picture from disk; you can also drop it on the preview',
       drop: 'Drop a PCX or PNG picture here',
       none: 'No picture chosen',
-      hint: 'Paint with the colours of the legend. The picture has as many pixels as the map has cells: {least} to {most} a side.',
+      hint: 'Paint with the colours of the legend. A picture of {least} to {most} pixels a side is stretched over the map size chosen above.',
       reading: 'Reading the picture…',
       picture: 'Picture',
       map: 'Map',
-      size: 'Map of {width} x {height} cells',
+      size: 'Picture of {width} x {height} pixels',
       template: 'Download template',
       templateTip:
         'A PCX picture of {side} x {side} pixels: all meadow, with a palette of the legend colours, to paint in a paint program',
@@ -73,7 +73,7 @@ export const first = {
           'This PCX does not have 256 colours with a palette. Save it as an 8-bit picture (256 colours) or as PNG.',
         pcxLayout: 'This PCX cannot be read. Save it again or as PNG.',
         broken: 'This picture cannot be read: the file is damaged or incomplete.',
-        side: 'The picture has {width} x {height} pixels, and a map has {least} to {most} cells a side: one pixel is one cell.',
+        side: 'The picture has {width} x {height} pixels, and it may have {least} to {most} pixels a side.',
         noLegendColour:
           'No pixel of this picture has a legend colour. Paint with the legend colours or the template palette.',
       },

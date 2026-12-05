@@ -191,6 +191,7 @@ describe('a map the desktop serves from a zip, on its way into the editor', () =
 });
 
 describe('opening a blank map', () => {
+  const RELIEF_SEED = 1;
   const rules = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
   const stamp = () => ({ id: COPY_ID, made: MADE, pack: PACK });
 
@@ -199,6 +200,7 @@ describe('opening a blank map', () => {
       { kind: 'skirmish', size: { width: 60, height: 70 }, ground: 'mud 2x2', title: { pol: 'Pusta mapa' } },
       rules,
       'pol',
+      RELIEF_SEED,
       stamp,
     );
     const terrain = opened?.model.main.terrain;
@@ -224,6 +226,7 @@ describe('opening a blank map', () => {
         { kind: 'scenario', size: { width: 60, height: 60 }, ground: 'mud 2x2', title: { pol: 'x' } },
         rules,
         'pol',
+        RELIEF_SEED,
         () => null,
       ),
     ).toBeNull();

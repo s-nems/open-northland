@@ -7,6 +7,7 @@ import {
   type PicturePlan,
   pictureLegend,
   planPicture,
+  stretchedPlan,
   UNRECOGNISED,
 } from '../../src/terrain/picture-plan.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../support/ground.js';
@@ -176,5 +177,26 @@ describe('picture plan', () => {
     const mud = groundPlanOf(plan, 'mud 2x2');
     expect(mud.names).toEqual(['mud 2x2']);
     expect(mud.cells.every((index) => index === 0)).toBe(true);
+  });
+});
+
+describe('a plan stretched over a size', () => {
+  // Two columns, meadow then mud, over one row.
+  const plan = {
+    size: { width: 2, height: 1 },
+    names: ['meadow green', 'mud 2x2'],
+    cells: Uint8Array.from([0, 1]),
+  };
+
+  it('gives each cell the ground of the plan cell its middle falls in', () => {
+    const stretched = stretchedPlan(plan, { width: 4, height: 3 });
+    expect(stretched.size).toEqual({ width: 4, height: 3 });
+    expect(stretched.names).toBe(plan.names);
+    expect([...stretched.cells]).toEqual([0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1]);
+  });
+
+  it('shrinks by the same rule and keeps a plan of the size asked for as it is', () => {
+    expect([...stretchedPlan(plan, { width: 1, height: 1 }).cells]).toEqual([1]);
+    expect(stretchedPlan(plan, plan.size)).toBe(plan);
   });
 });

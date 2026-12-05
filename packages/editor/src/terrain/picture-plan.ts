@@ -22,10 +22,8 @@ export interface PictureColour {
  * to 19 the brown deserts A to D, 20 the quiet beach, 21 ice and 22 lava; the legend picture shipped
  * with it names 13 and 21 the other way round, and the data decides. That it read a PCX plan by
  * palette index alone fits the example plans shipped with it but is unconfirmed against the running
- * original, as are its stretching the picture over the size typed in its dialog, raising each ground a
- * few steps over a random relief and leaving a pixel of another index on the ground the map started
- * with. Here a pixel is a cell and the map starts flat; the colours, indexes 24 and up and the ground of
- * an unknown pixel are editor design values. A ground the content gains joins here with an index of its
+ * original, as is its leaving a pixel of another index on the ground the map started with. The colours,
+ * indexes 24 and up and the ground of an unknown pixel are editor design values. A ground the content gains joins here with an index of its
  * own, so a picture drawn before keeps its meaning.
  */
 export const PICTURE_LEGEND: readonly PictureColour[] = [
@@ -132,6 +130,8 @@ const RGB = 3;
 const PALETTE_ENTRIES = 0x100;
 const RED_SHIFT = 16;
 const GREEN_SHIFT = 8;
+/** A cell's middle, half a cell from its corner. */
+const HALF_CELL = 0.5;
 
 /** The size of `pixels` as a map's, or why the editor refuses it. */
 function sideOf({ width, height }: PicturePixels): PictureRefusal | null {
@@ -305,6 +305,27 @@ function planOfSlots(
     if (slot !== UNRECOGNISED) slots[cell] = nameOfSlot[slot] ?? UNRECOGNISED;
   }
   return { size, names, cells: slots, counts, unrecognised, strangeColours };
+}
+
+/**
+ * `plan` stretched over `size` cells, each cell taking the ground of the cell of `plan` its middle
+ * falls in, so a picture of any size lays a map of the size the author chose. The original editor
+ * likely stretches a plan picture over the size typed in its dialog: example plans shipped for it are
+ * named for map sizes other than their own. Unconfirmed against the running original.
+ */
+export function stretchedPlan(plan: GroundPlan, size: CellSize): GroundPlan {
+  const { width, height } = size;
+  if (width === plan.size.width && height === plan.size.height) return plan;
+  const columns = Array.from({ length: width }, (_, column) =>
+    Math.floor(((column + HALF_CELL) * plan.size.width) / width),
+  );
+  const cells = new Uint8Array(width * height);
+  for (let row = 0; row < height; row++) {
+    const from = Math.floor(((row + HALF_CELL) * plan.size.height) / height) * plan.size.width;
+    for (let column = 0; column < width; column++)
+      cells[row * width + column] = plan.cells[from + (columns[column] ?? 0)] ?? 0;
+  }
+  return { size, names: plan.names, cells };
 }
 
 /** The ground `plan` lays, its cells of a strange colour of the material `fallback`. */
