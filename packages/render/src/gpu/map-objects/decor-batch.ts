@@ -11,9 +11,9 @@ import { CLIP_FLOATS, CLIP_SCALE, type DecorClipBinding, NO_CLIP } from './decor
 import { type DecorShadowUniforms, makeDecorShadowShader } from './decor-shadow-shader.js';
 import {
   type MapObjectSprite,
+  NEUTRAL_TINT,
   objectFrameAt,
   objectFrameIndexAt,
-  TINT_NEUTRAL_CHANNEL,
 } from './map-object-sprite.js';
 
 /**
@@ -51,7 +51,6 @@ const NO_LUT_ROW = -1;
 /** The brightness of a quad shaded only to be recoloured, which draws its texel as a plain mesh. */
 const PLAIN_QUAD = -1;
 /** The `aTint` of an untinted quad: every channel neutral. */
-const NEUTRAL_TINT = TINT_NEUTRAL_CHANNEL * 0x010101;
 const VERTICES_PER_QUAD = 4;
 /** `aFrame` is a vec4 per vertex: the frame's min and max texel corner. */
 const FRAME_BOUND_FLOATS = 4;

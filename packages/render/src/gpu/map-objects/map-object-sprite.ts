@@ -3,6 +3,8 @@ import type { AtlasFrame } from '../../data/sprites/index.js';
 
 /** The {@link MapObjectSprite.tint} channel that leaves a picture's channel as it is. */
 export const TINT_NEUTRAL_CHANNEL = 0x80;
+/** The {@link MapObjectSprite.tint} that leaves the picture as it is: neutral in every channel. */
+export const NEUTRAL_TINT = TINT_NEUTRAL_CHANNEL * 0x010101;
 const CHANNEL_MAX = 0xff;
 
 /** The colour a tall pooled object's sprite is tinted with: its shade and its tint per channel, each

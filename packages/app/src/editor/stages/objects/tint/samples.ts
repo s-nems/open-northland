@@ -1,4 +1,11 @@
-import { type EditorTerrain, type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
+import type { NodeBox } from '@open-northland/data';
+import type { MapScopeModel } from '@open-northland/editor/model';
+import {
+  type CensusKind,
+  createObjectCounts,
+  type LandscapeKind,
+  type OwnedKindOf,
+} from '@open-northland/editor/objects';
 import { drawableFrame, type MapObjectSprite } from '@open-northland/render';
 import { THUMB_BACKING_SCALE, thumbFit } from '../../../../hud/dom/building-thumb.js';
 import { tintMultipliers } from '../../../layers/tints.js';
@@ -12,7 +19,7 @@ const SEEN_ALPHA = 128;
 const CHANNEL_MAX = 255;
 const RGBA = 4;
 
-/** A kind of landscape object the map holds, at the highest level it stands at there. */
+/** A kind of landscape object the map holds, at the highest level it takes. */
 export interface MapKind {
   readonly name: string;
   readonly level: number;
@@ -33,30 +40,26 @@ export interface ObjectSampleArt {
 export interface ObjectTintSamples {
   /** The kinds of the map's objects, the commonest first. */
   readonly kinds: () => readonly MapKind[];
+  /** The map's objects changed in `box`: its kinds are counted again there. */
+  readonly changed: (box: NodeBox) => void;
   /** A kind's picture and colour, null for one that draws nothing. */
   readonly art: (kind: MapKind) => Promise<ObjectSampleArt | null>;
   /** A kind's name as the catalogue gives it. */
   readonly label: (name: string) => string;
 }
 
-/** The kinds of the map's landscape objects, the commonest first, each at the highest level it stands
- *  at. */
-export function mapKinds(terrain: EditorTerrain): readonly MapKind[] {
-  const { objectType, objectLevel } = terrain.lanes;
-  const counts = new Map<number, { count: number; level: number }>();
-  objectType.forEach((type, node) => {
-    if (type === NO_OBJECT) return;
-    const level = objectLevel[node] ?? 0;
-    const held = counts.get(type);
-    if (held === undefined) counts.set(type, { count: 1, level });
-    else counts.set(type, { count: held.count + 1, level: Math.max(held.level, level) });
-  });
-  return [...counts]
-    .sort(([, a], [, b]) => b.count - a.count)
-    .flatMap(([type, { level }]) => {
-      const name = terrain.names.objects[type];
-      return name === undefined ? [] : [{ name, level }];
-    });
+/** The landscape kinds of a census the content knows, the commonest first, each at its highest level. */
+export function sampleKinds(
+  census: readonly { readonly kind: CensusKind; readonly count: number }[],
+  kinds: ReadonlyMap<string, LandscapeKind>,
+): readonly MapKind[] {
+  return census
+    .flatMap(({ kind, count }) => {
+      const known = kind.thing === 'landscape' ? kinds.get(kind.name) : undefined;
+      return known === undefined ? [] : [{ name: known.name, level: known.highest, count }];
+    })
+    .sort((a, b) => b.count - a.count)
+    .map(({ name, level }) => ({ name, level }));
 }
 
 /** The sample of `sprite`'s first frame, null when it has nothing to draw or shows no pixel. */
@@ -109,7 +112,7 @@ export function meanColour(data: Uint8ClampedArray): number | null {
 /** `art`'s picture multiplied by the table's `colour` as the renderer multiplies the object, a standing
  *  one's channels never past their own. */
 export function tintedPixels(art: ObjectSampleArt, colour: number): ImageData {
-  const multipliers = tintMultipliers(colour).map((factor) => (art.brightens ? factor : Math.min(factor, 1)));
+  const multipliers = tintMultipliers(colour, art.brightens);
   const source = art.pixels.data;
   const out = new ImageData(art.pixels.width, art.pixels.height);
   for (let at = 0; at < source.length; at += RGBA) {
@@ -123,18 +126,23 @@ export function tintedPixels(art: ObjectSampleArt, colour: number): ImageData {
   return out;
 }
 
-/** The samples of the kinds the map `scope` shows, named as the catalogue names them. */
+/** The samples of the kinds the map `scope` shows, counted by bands of node rows as „Znajdź na mapie”
+ *  counts them, and named as the catalogue names them. */
 export function tintSamples(
   scope: MapScopeModel,
   content: Pick<ObjectsContent, 'catalogue' | 'sprite'>,
+  kinds: ReadonlyMap<string, LandscapeKind>,
+  ownedKind: OwnedKindOf,
 ): ObjectTintSamples {
+  const counts = createObjectCounts(scope, kinds, ownedKind);
   const labels = new Map(
     content.catalogue.flatMap((entry) =>
       entry.thing === 'landscape' ? [[entry.kind.name, entry.label] as const] : [],
     ),
   );
   return {
-    kinds: () => mapKinds(scope.terrain),
+    kinds: () => sampleKinds(counts.census().kinds, kinds),
+    changed: (box) => counts.changed(box),
     art: async (kind) => objectSampleArt(await content.sprite(kind.name, kind.level)),
     label: (name) => labels.get(name) ?? name,
   };

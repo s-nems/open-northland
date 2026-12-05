@@ -40,7 +40,7 @@ export interface StageKeysDeps {
 
 /**
  * Each tool's letter, and P and B the way „Postaw” places. R steps the variant single placing shows.
- * The brush size keys change the width of the brush of „Postaw” or „Gumka”. Ctrl + C, X and D copy,
+ * The brush size keys change the width of the brush of „Postaw”, „Gumka” or „Barwa”. Ctrl + C, X and D copy,
  * cut and duplicate the selection of the pointer; Ctrl + V and Ctrl + A from any tool take up the
  * pointer and paste or select every object of the map.
  */

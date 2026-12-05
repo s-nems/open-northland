@@ -13,6 +13,14 @@
   gap: 6px;
   min-height: 190px;
 }
+/* A palette's line names, as a stage's labels. */
+.on-hud .editor-palette__label {
+  margin: 8px 0 4px;
+  color: var(--bronze-hi);
+  font: 700 12.5px var(--font-caps);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
 /* „Ostatnie” and its grounds share one line. */
 .on-hud .editor-palette__recent {
   display: flex;
@@ -21,7 +29,7 @@
   gap: 8px;
   min-height: 52px;
 }
-.on-hud .editor-palette__recent .editor-terrain__label {
+.on-hud .editor-palette__recent .editor-palette__label {
   margin: 0;
 }
 .on-hud .editor-palette__recent-row {

@@ -219,6 +219,7 @@ export {
   type MapObjectSprite,
   mapObjectBounds,
   mapObjectPixelHit,
+  NEUTRAL_TINT,
   type OneShotClip,
   oneShotEndTick,
   TINT_NEUTRAL_CHANNEL,

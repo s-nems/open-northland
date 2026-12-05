@@ -70,8 +70,6 @@ export interface TintPaletteEvents {
   pick(entry: number): void;
   /** Show the swatches on the sample `key`: a ground, or a kind of thing. */
   showOn(key: string): void;
-  /** „Próbnik”: the next click on the map takes the sample. The palette shows it only with this. */
-  sample?(): void;
 }
 
 /** What the swatches are shown on: a ground, or a kind of thing, by its colour and picture. */
@@ -88,7 +86,8 @@ export interface ThingTints {
   readonly sampleTip: string;
   /** A sample's tip, with `{thing}`. */
   readonly sampleThing: string;
-  readonly samplerTip: string;
+  /** „Próbnik”, which arms the map so the next click on it takes the sample, and its tip. */
+  readonly sampler: { readonly tip: string; readonly arm: () => void };
   readonly nameOf: (key: string) => string;
 }
 
@@ -110,8 +109,8 @@ export interface TintPalette {
 
 /**
  * The palette of „Barwa”: the tints painted with last, „Bez barwy”, the sample the swatches are shown
- * on with a few of the map's grounds, or kinds of `things`, that differ in colour to change it and
- * with `sample` „Próbnik”, which takes the next one clicked on the map, and a swatch per colour of the game's
+ * on with a few of the map's grounds, or kinds of `things`, that differ in colour to change it, for
+ * `things` „Próbnik”, which takes the next one clicked on the map, and a swatch per colour of the game's
  * table in groups by what it does, each its colour multiplied over that sample, named by what it does
  * with the entry in its tooltip. The table is one for every sample, so the sample changes how a swatch
  * looks and never which swatches there are. The swatches are one tab stop walked with the arrows, the
@@ -119,7 +118,7 @@ export interface TintPalette {
  */
 export function createTintPalette(
   words: EditorMessages['terrain'],
-  { pick, showOn, sample }: TintPaletteEvents,
+  { pick, showOn }: TintPaletteEvents,
   things?: ThingTints,
 ): TintPalette {
   const own = words.tint;
@@ -129,7 +128,7 @@ export function createTintPalette(
   );
   const nameOf = (key: string): string => things?.nameOf(key) ?? groundName(words, key);
   const recentLine = element('div', 'editor-palette__recent');
-  const recentLabel = element('h4', 'editor-terrain__label');
+  const recentLabel = element('h4', 'editor-palette__label');
   write(recentLabel, words.palette.recent);
   const recentRow = element('div', 'editor-palette__recent-row');
   const recentEmpty = noteLine(own.recentEmpty);
@@ -139,21 +138,21 @@ export function createTintPalette(
   none.addEventListener('click', () => pick(NO_TINT));
   recentLine.append(recentLabel, recentRow, recentEmpty, none);
   const sampleLine = element('div', 'editor-tints__sample');
-  const sampleLabel = element('h4', 'editor-terrain__label');
+  const sampleLabel = element('h4', 'editor-palette__label');
   write(sampleLabel, things?.sample ?? own.sample);
   const sampleName = element('strong', 'editor-tints__shown');
   sampleLine.append(sampleLabel, sampleName);
-  if (sample !== undefined) {
+  if (things !== undefined) {
     const sampler = button('on-button editor-tints__sampler');
     write(sampler, words.sampler.name);
-    setTip(sampler, things?.samplerTip ?? '');
-    sampler.addEventListener('click', () => sample());
+    setTip(sampler, things.sampler.tip);
+    sampler.addEventListener('click', () => things.sampler.arm());
     sampleLine.append(sampler);
   }
   setTip(sampleLine, things?.sampleTip ?? own.sampleTip);
-  const sampleRow = element('div', 'editor-palette__swatches editor-tints__grid editor-tints__grounds');
+  const sampleRow = element('div', 'editor-palette__swatches editor-tints__grid editor-tints__samples');
   sampleRow.setAttribute('role', 'group');
-  sampleRow.setAttribute('aria-label', own.sample);
+  sampleRow.setAttribute('aria-label', things?.sample ?? own.sample);
   const syncSampleKeys = walkStripWithArrows(sampleRow);
   const list = element('div', 'editor-tints__groups');
   list.setAttribute('role', 'toolbar');
@@ -163,11 +162,11 @@ export function createTintPalette(
 
   let colours: readonly number[] = [];
   let offered: readonly { readonly entry: number; readonly effect: TintEffect }[] = [];
-  let grounds: ReadonlyMap<string, TintSample> = new Map();
+  let samples: ReadonlyMap<string, TintSample> = new Map();
   let shown = '';
-  let offeredGrounds: readonly string[] = [];
+  let offeredSamples: readonly string[] = [];
   let candidates: readonly string[] = [];
-  const sampleColour = (): number => grounds.get(shown)?.colour ?? FALLBACK_SAMPLE;
+  const sampleColour = (): number => samples.get(shown)?.colour ?? FALLBACK_SAMPLE;
   let chosen = NO_TINT;
   let recent: readonly number[] = [];
   const labelOf = (entry: number): string => tintName(own, colours[entry] ?? 0, entry);
@@ -178,7 +177,7 @@ export function createTintPalette(
       setColourVar(
         chip,
         '--editor-ground',
-        tintedSample(sampleColour(), colours[entry] ?? 0, grounds.get(shown)?.brightens ?? true),
+        tintedSample(sampleColour(), colours[entry] ?? 0, samples.get(shown)?.brightens ?? true),
       );
   };
   const swatchOf = (entry: number): HTMLButtonElement => {
@@ -194,7 +193,7 @@ export function createTintPalette(
     swatch.addEventListener('click', () => pick(entry));
     return swatch;
   };
-  const groundChip = (material: string): HTMLButtonElement => {
+  const sampleChip = (material: string): HTMLButtonElement => {
     const chip = button('editor-swatch editor-swatch--tint');
     chip.dataset.ground = material;
     const label =
@@ -210,13 +209,13 @@ export function createTintPalette(
   /** The samples' row, a few that differ in colour with the shown one among them, and every swatch on
    *  the shown sample. */
   const drawSample = (): void => {
-    const offer = distinctSamples(candidates, (key) => grounds.get(key)?.colour, shown);
+    const offer = distinctSamples(candidates, (key) => samples.get(key)?.colour, shown);
     // The row is made again only for other samples, so one the keyboard walks keeps the focus.
-    if (offer.join() !== offeredGrounds.join()) sampleRow.replaceChildren(...offer.map(groundChip));
-    offeredGrounds = offer;
+    if (offer.join() !== offeredSamples.join()) sampleRow.replaceChildren(...offer.map(sampleChip));
+    offeredSamples = offer;
     write(sampleName, shown === '' ? '' : nameOf(shown));
     for (const chip of sampleRow.querySelectorAll<HTMLButtonElement>('button'))
-      paintSwatch(chip, grounds, shown);
+      paintSwatch(chip, samples, shown);
     syncSampleKeys();
     for (const swatch of root.querySelectorAll<HTMLElement>('[data-tint]')) paint(swatch);
   };
@@ -273,7 +272,7 @@ export function createTintPalette(
       const sections = TINT_GROUPS.flatMap((group) => {
         const entries = offered.filter((swatch) => swatch.effect.group === group);
         if (entries.length === 0) return [];
-        const title = element('h4', 'editor-terrain__label');
+        const title = element('h4', 'editor-palette__label');
         write(title, own.groups[group]);
         const holder = element('div', 'editor-palette__swatches editor-tints__grid');
         holder.append(...entries.map(({ entry }) => swatchOf(entry)));
@@ -286,7 +285,7 @@ export function createTintPalette(
       draw();
     },
     setSwatches(next) {
-      grounds = next;
+      samples = next;
       drawSample();
     },
     showOn(material, offer) {

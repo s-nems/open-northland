@@ -182,6 +182,7 @@ export const objects = {
     note: 'Barwi obiekty krajobrazu pod pędzlem: drzewa, krzaki, skały i ozdoby. Barwa mnoży kolory obiektu. Jaśniejsze barwy rozjaśniają tylko niskie rośliny i ozdoby leżące na ziemi, drzewa i inne stojące obiekty mogą tylko przyciemnić albo przebarwić. Jedno pociągnięcie to jedno cofnięcie.',
     cancelled: 'Barwienie przerwane: obiekty mają barwy sprzed pociągnięcia.',
     noObject: 'Tu nie stoi obiekt krajobrazu, więc nie ma barwy do pobrania.',
+    noSample: 'Tu nie stoi obiekt krajobrazu, więc podgląd zostaje na poprzednim.',
     noTint: 'Ten obiekt nie ma barwy, więc wybrana barwa zostaje.',
   },
   scatter: {

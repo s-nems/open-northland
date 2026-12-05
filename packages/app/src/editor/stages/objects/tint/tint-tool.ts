@@ -8,7 +8,7 @@ import { createBrushInput } from '../../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineShape } from '../../../brush/outline.js';
 import { stampSpacing, stampsAlong } from '../../../brush/path.js';
 import { ALT_NAME, LARGER_KEY, SMALLER_KEY } from '../../../shell/keys.js';
-import type { MapPress } from '../../../shell/map/armed.js';
+import type { MapPick, MapPress } from '../../../shell/map/armed.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { swatchEntryOf } from '../../../tints/tint-effect.js';
 import type { ObjectsMap } from '../map.js';
@@ -49,9 +49,11 @@ export interface ObjectTintTool {
   /** The tool was chosen or put away, or the stage opened or closed: the outline and the mouse line
    *  follow. */
   refresh(): void;
-  /** „Próbnik” picked node `at`, `press` where on the page: the swatches show on the kind of the object
-   *  drawn there, else of the one on the node; the tint held stays. */
-  sample(at: Tile, press: MapPress | null): void;
+  /** „Próbnik”: the next click on the map shows the swatches on the kind of the object drawn there, else
+   *  of the one on the node; the tint held stays. */
+  armSampler(): void;
+  /** „Próbnik” leaves with its tool: the map stops waiting for its click. */
+  putSamplerAway(): void;
   dispose(): void;
 }
 
@@ -70,6 +72,8 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
   /** Where the last press began, which Alt + click reads the object drawn there from. */
   let pressed: { readonly x: number; readonly y: number } | null = null;
   let table: readonly number[] | null = null;
+  /** The pick „Próbnik” armed the map with while the map waits for it. */
+  let sampler: MapPick | null = null;
   void deps.tintTable.then((read) => {
     table = read;
   });
@@ -95,11 +99,11 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
     const node = drawn ?? { col: at.hx, row: at.hy };
     return nodeIndex(terrain, node.col, node.row);
   };
-  /** The kind of the object on `node`, said to the author when there is none. */
-  const kindOn = (node: number): string | null => {
+  /** The kind of the object on `node`; when there is none, `none` is said to the author. */
+  const kindOn = (node: number, none: string): string | null => {
     const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
     if (name !== undefined) return name;
-    deps.toast(words.tint.noObject);
+    deps.toast(none);
     return null;
   };
   const input = createBrushInput({
@@ -114,7 +118,7 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
     paints: (button) => button === 'main' && deps.tints() && !map.armed(),
     pick(at) {
       const node = pickedNode({ hx: at.column, hy: at.row }, pressed);
-      const name = kindOn(node);
+      const name = kindOn(node, words.tint.noObject);
       if (name === null) return;
       deps.sampled(name);
       const { objectTint } = terrain.lanes;
@@ -156,14 +160,32 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
       refresh();
     },
     refresh,
-    sample(at, press) {
-      const name = kindOn(
-        pickedNode(
-          { hx: at.col, hy: at.row },
-          press === null ? null : { x: press.clientX, y: press.clientY },
-        ),
-      );
-      if (name !== null) deps.sampled(name);
+    armSampler() {
+      const sample = (at: Tile, press: MapPress | null): void => {
+        if (sampler === pick) sampler = null;
+        const where = press === null ? null : { x: press.clientX, y: press.clientY };
+        const name = kindOn(pickedNode({ hx: at.col, hy: at.row }, where), words.tint.noSample);
+        if (name !== null) deps.sampled(name);
+      };
+      const pick: MapPick = {
+        purpose: words.tint.sampling,
+        mouse: words.mouse.pinsSample,
+        drag: null,
+        stays: false,
+        picked: (at, _size, press) => sample(at, press),
+        enter: (at) => sample(at, null),
+        cancelled: () => {
+          if (sampler === pick) sampler = null;
+        },
+      };
+      // Arming ends the pick armed before, this one's own too, so it is held only once armed.
+      map.arm(pick);
+      sampler = pick;
+    },
+    putSamplerAway() {
+      if (sampler === null) return;
+      sampler = null;
+      map.release();
     },
     dispose: () => input.dispose(),
   };

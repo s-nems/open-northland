@@ -273,7 +273,9 @@ async function openedStage(
       nodeAt: (x, y) => ({ col: x, row: y }),
       worldAt: (x, y) => halfCellToScreen(x, y),
       lift: { maxLift: 0, liftAtNode: () => 0 },
+      // As the map does, arming ends the pick armed before it.
       arm: (pick) => {
+        if (seen.pick !== null && !seen.released) seen.pick.cancelled();
         seen.pick = pick;
         seen.released = false;
       },
@@ -542,6 +544,18 @@ describe('the Objects stage', () => {
     expect(foot?.querySelector('.editor-objects__found')?.textContent).toBe('2 z 3');
     stage.left();
     expect(seen.found.at(-1)).toBeNull();
+    stage.dispose();
+  });
+
+  it('puts „Próbnik” of „Barwa” away with its tool, armed twice over', async () => {
+    const { stage, seen } = await openedStage();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c' }));
+    const sampler = stage.element.querySelector<HTMLButtonElement>('.editor-tints__sampler');
+    sampler?.click();
+    sampler?.click();
+    expect(seen.released).toBe(false);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+    expect(seen.released).toBe(true);
     stage.dispose();
   });
 

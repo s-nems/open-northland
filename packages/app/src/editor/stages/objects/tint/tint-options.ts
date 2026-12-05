@@ -1,3 +1,4 @@
+import type { NodeBox } from '@open-northland/data';
 import { NO_OBJECT_TINT } from '@open-northland/editor/model';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
@@ -15,8 +16,8 @@ export interface ObjectTintPanel {
   show(options: ObjectTintOptions): void;
   /** A stroke tinted with `entry`: it joins „Ostatnie”. */
   used(entry: number): void;
-  /** The map's objects changed: the kinds offered are listed again when the block next shows. */
-  kindsChanged(): void;
+  /** The map's objects changed in `box`: the kinds offered are listed again when the block next shows. */
+  kindsChanged(box: NodeBox): void;
   /** Show the swatches on the kind `name`, as Alt + click on one of its objects asks. */
   showOn(name: string): void;
 }
@@ -45,18 +46,20 @@ export function createObjectTintOptions(
   let offered: readonly string[] = [];
   let shown = '';
   let stale = true;
+  /** The last listing asked for, so an older one that is read later is dropped. */
+  let listing = 0;
   /** The tint under the pointer in the palette, which the preview shows over the chosen one. */
   let hovered: number | null = null;
 
   const palette = createTintPalette(
     words.terrain,
-    { pick: (entry) => onChange({ entry }), showOn: (name) => showKind(name), sample },
+    { pick: (entry) => onChange({ entry }), showOn: (name) => showKind(name) },
     {
       noneTip: own.noneTip,
       sample: own.sample,
       sampleTip: own.sampleTip,
       sampleThing: own.sampleThing,
-      samplerTip: own.samplerTip,
+      sampler: { tip: own.samplerTip, arm: sample },
       nameOf: samples.label,
     },
   );
@@ -96,9 +99,11 @@ export function createObjectTintOptions(
   const relist = (): void => {
     stale = false;
     const kinds = samples.kinds();
+    const asked = ++listing;
     void Promise.all(
       kinds.map(async (kind) => [kind.name, arts.get(kind.name) ?? (await samples.art(kind))] as const),
     ).then((read) => {
+      if (asked !== listing) return;
       arts = new Map(read.flatMap(([name, art]) => (art === null ? [] : [[name, art] as const])));
       offered = [...arts.keys()];
       const swatches = new Map<string, TintSample>(
@@ -141,7 +146,8 @@ export function createObjectTintOptions(
       recent = withRecent(recent, entry);
       palette.show(chosen, recent);
     },
-    kindsChanged() {
+    kindsChanged(box) {
+      samples.changed(box);
       stale = true;
     },
     showOn(name) {

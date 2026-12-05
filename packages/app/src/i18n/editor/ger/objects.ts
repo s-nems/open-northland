@@ -188,6 +188,7 @@ export const objects = {
     note: 'Tönt die Landschaftsobjekte unter dem Pinsel: Bäume, Büsche, Felsen und Dekoration. Eine Tönung multipliziert die Farben des Objekts. Hellere Tönungen hellen nur niedrige Pflanzen und flach liegende Dekoration auf, Bäume und andere stehende Objekte können sie nur abdunkeln oder umfärben. Ein Strich ist ein Schritt zum Rückgängigmachen.',
     cancelled: 'Tönen abgebrochen: Die Objekte haben ihre Farben von vor dem Strich.',
     noObject: 'Hier steht kein Landschaftsobjekt, also gibt es keine Tönung zu nehmen.',
+    noSample: 'Hier steht kein Landschaftsobjekt, also bleibt die Vorschau beim vorigen.',
     noTint: 'Dieses Objekt hat keine Tönung, also bleibt die gewählte.',
   },
   scatter: {

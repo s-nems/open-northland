@@ -10,8 +10,8 @@ import {
   type ElevationField,
   halfCellToScreen,
   type MapObjectSprite,
+  NEUTRAL_TINT,
   type SpriteLayer,
-  TINT_NEUTRAL_CHANNEL,
 } from '@open-northland/render';
 import { diag } from '../../diag/index.js';
 import {
@@ -130,7 +130,6 @@ const MAP_START_TICK = 0;
 /** The tint entry of an untinted placement. */
 const NO_TINT_ENTRY = 0;
 /** A table colour that changes no channel, which draws as no tint at all. */
-const NEUTRAL_TINT = TINT_NEUTRAL_CHANNEL * 0x010101;
 
 /**
  * The resolved sprites plus a placement-ordinal → sprite map (keyed by triplet index in

@@ -118,7 +118,7 @@ export function createGroundPalette(
   // No tooltip: it would cover the grounds under the field.
   const search = createSearchField({ ...own.search, tip: '' }, 'editor-palette__search', () => filter());
   const recentLine = element('div', 'editor-palette__recent');
-  const recentLabel = element('h4', 'editor-terrain__label');
+  const recentLabel = element('h4', 'editor-palette__label');
   write(recentLabel, own.recent);
   const recentRow = element('div', 'editor-palette__recent-row');
   const recentEmpty = noteLine(own.recentEmpty);

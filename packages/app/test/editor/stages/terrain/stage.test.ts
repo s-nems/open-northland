@@ -901,7 +901,7 @@ describe('the Terrain stage', () => {
     key('c');
     const shown = () => view.element.querySelector('.editor-tints__shown')?.textContent;
     const offered = () =>
-      [...view.element.querySelectorAll<HTMLElement>('.editor-tints__grounds button')].map(
+      [...view.element.querySelectorAll<HTMLElement>('.editor-tints__samples button')].map(
         (chip) => chip.dataset.ground,
       );
     // The map's grounds from the commonest, the meadow then the pond, and every other a tool paints.
@@ -917,7 +917,7 @@ describe('the Terrain stage', () => {
     // The pond's vertex, of the cell (9, 9) on an odd row.
     view.hover({ col: 19, row: 18 });
     expect(shown()).toBe('Łąka');
-    view.element.querySelector<HTMLElement>('.editor-tints__grounds [data-ground="water shallow"]')?.click();
+    view.element.querySelector<HTMLElement>('.editor-tints__samples [data-ground="water shallow"]')?.click();
     expect(shown()).toBe('Płytka woda');
     view.hover({ col: 8, row: 8 });
     click(4, 4);

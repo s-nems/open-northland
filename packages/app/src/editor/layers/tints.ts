@@ -1,10 +1,9 @@
 import { NO_TINT } from '@open-northland/editor/terrain';
+import { TINT_NEUTRAL_CHANNEL } from '@open-northland/render';
 import { Graphics } from 'pixi.js';
 import type { CellGrid, CellRange } from './cells.js';
 import { DIAMOND_CORNERS, nodeDiamond } from './grid.js';
 
-/** A channel of the colour table multiplies the lit ground by its value over this, so 128 is neutral. */
-const NEUTRAL_CHANNEL = 128;
 const CHANNEL_MAX = 255;
 const CHANNEL_SHIFTS = [16, 8, 0] as const;
 /** „Barwy” marks each tinted cell with its tint over a light grey, in a dark rim. Editor design
@@ -13,16 +12,20 @@ const MARK_GROUND = 0xc8c8c8;
 const RIM = 0x14110c;
 const RIM_WORLD_PX = 1.5;
 
-/** The red, green and blue multipliers a `0xRRGGBB` colour of the table lays on the lit ground. */
-export function tintMultipliers(colour: number): readonly [number, number, number] {
-  const [r, g, b] = CHANNEL_SHIFTS.map((shift) => ((colour >>> shift) & CHANNEL_MAX) / NEUTRAL_CHANNEL);
-  return [r ?? 1, g ?? 1, b ?? 1];
+/** The red, green and blue multipliers a `0xRRGGBB` colour of the table lays on the lit ground, a
+ *  channel's value over the neutral one; unless it `brightens`, none past 1, as on a standing object. */
+export function tintMultipliers(colour: number, brightens = true): readonly [number, number, number] {
+  const [r = 1, g = 1, b = 1] = CHANNEL_SHIFTS.map((shift) => {
+    const factor = ((colour >>> shift) & CHANNEL_MAX) / TINT_NEUTRAL_CHANNEL;
+    return brightens ? factor : Math.min(factor, 1);
+  });
+  return [r, g, b];
 }
 
 /** `sample`, a `0xRRGGBB` colour, multiplied by the table's `colour` as the game multiplies the lit
  *  ground by it; unless it `brightens`, no channel passes its own, as on a standing object. */
 export function tintedSample(sample: number, colour: number, brightens = true): number {
-  const multipliers = tintMultipliers(colour).map((factor) => (brightens ? factor : Math.min(factor, 1)));
+  const multipliers = tintMultipliers(colour, brightens);
   let tinted = 0;
   for (const [at, shift] of CHANNEL_SHIFTS.entries()) {
     const channel = ((sample >>> shift) & CHANNEL_MAX) * (multipliers[at] ?? 1);

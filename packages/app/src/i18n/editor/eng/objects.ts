@@ -180,6 +180,7 @@ export const objects = {
     note: "Tints the landscape objects under the brush: trees, bushes, rocks and decor. A tint multiplies the object's colours. Brighter tints lighten only low plants and decor lying on the ground; trees and other standing objects they can only darken or recolour. One stroke is one undo step.",
     cancelled: 'Tinting cancelled: the objects keep the colours they had before the stroke.',
     noObject: 'No landscape object stands here, so there is no tint to take.',
+    noSample: 'No landscape object stands here, so the preview stays on the one before.',
     noTint: 'This object has no tint, so the chosen tint stays.',
   },
   scatter: {

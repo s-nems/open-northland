@@ -200,6 +200,7 @@ export const objects = {
     note: "Tinge gli oggetti del paesaggio sotto il pennello: alberi, cespugli, rocce e decorazioni. La tinta moltiplica i colori dell'oggetto. Le tinte più chiare schiariscono solo le piante basse e le decorazioni stese a terra; gli alberi e gli altri oggetti in piedi possono solo scurirli o cambiarne il colore. Un tratto è un passo da annullare.",
     cancelled: 'Tinta annullata: gli oggetti hanno i colori di prima del tratto.',
     noObject: 'Qui non sta nessun oggetto del paesaggio, quindi non c’è una tinta da prendere.',
+    noSample: 'Qui non sta nessun oggetto del paesaggio, quindi l’anteprima resta su quello di prima.',
     noTint: 'Questo oggetto non ha tinta, quindi la tinta scelta resta.',
   },
   scatter: {

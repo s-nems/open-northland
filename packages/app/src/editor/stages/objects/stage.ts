@@ -347,35 +347,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const tintOptions = createObjectTintOptions(
     deps.words,
     deps.tintTable,
-    tintSamples(scope, deps.content),
+    // The owned kinds are read once the stage's owned units exist, at the first listing.
+    tintSamples(scope, deps.content, kinds, (unit) => owned.kindOf(unit)),
     (next) => {
       tinting = { ...tinting, ...next };
       show();
     },
-    () => {
-      sampling = true;
-      const done = (): void => {
-        sampling = false;
-      };
-      deps.map.arm({
-        purpose: deps.words.objects.tint.sampling,
-        mouse: deps.words.objects.mouse.pinsSample,
-        drag: null,
-        stays: false,
-        picked: (at, _size, press) => {
-          done();
-          tintTool.sample(at, press);
-        },
-        enter: (at) => {
-          done();
-          tintTool.sample(at, null);
-        },
-        cancelled: done,
-      });
-    },
+    () => tintTool.armSampler(),
   );
-  /** Whether „Próbnik” of „Barwa” holds the map for its pick. */
-  let sampling = false;
   root.append(tools.element, block);
   // One answer for every tool whether a node is free for a landscape object; a building's walls come from
   // the world the view shows.
@@ -697,11 +676,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   }
   function chooseTool(id: ToolId): void {
     tool = id;
-    // „Próbnik” of „Barwa” armed leaves with its tool.
-    if (id !== 'tint' && sampling) {
-      sampling = false;
-      deps.map.release();
-    }
+    if (id !== 'tint') tintTool.putSamplerAway();
     if (open && !(id === 'place' && mode === 'single')) placeTool.release();
     show();
     if (id === 'place') picker.reveal(chosen);
@@ -803,8 +778,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     ) {
       const { minHx, maxHx, minHy, maxHy } = change.box;
       changed = { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy };
-      foot.changed(changed);
-      tintOptions.kindsChanged();
+      // A tint changes no kind and no count.
+      if (change.kind === 'fish' || change.lane === 'objectType') {
+        foot.changed(changed);
+        tintOptions.kindsChanged(change.box);
+      }
     }
     if (change.kind === 'fish') showShoals();
   });
