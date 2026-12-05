@@ -522,6 +522,35 @@ result "SetDiplomacy" 10 0 #NO_SUCH_NAME
   });
 });
 
+it('reads [MissionData] field names in any case, keeping quoted values and unknown fields', () => {
+  const section = (spell: (key: string) => string) => `
+[MissionData]
+${spell('debuginfo')} "Start Quest"
+${spell('description')} 4
+${spell('active')} 1
+${spell('visible')} 1
+${spell('successfullif')} 1
+${spell('goal')} "TimeOver" 5
+${spell('goal')} "CheckGoods" 0 "Mixed Case" 3
+${spell('result')} "SetMissionActive" 2 1
+${spell('result')} "PlayCutscene" 7
+Comment "kept as written"
+`;
+  const read = (spell: (key: string) => string) =>
+    extractMapScript(parseIniSections(section(spell)), SRC)?.missions[0];
+  const lower = read((key) => key);
+  expect(lower).toMatchObject({
+    debugName: 'Start Quest',
+    descriptionStringId: 4,
+    active: true,
+    successfullIf: 1,
+  });
+  expect(lower?.goals[1]).toEqual({ key: 'goal', values: ['CheckGoods', '0', 'Mixed Case', '3'] });
+  expect(lower?.other).toEqual([{ key: 'Comment', values: ['kept as written'] }]);
+  expect(read((key) => key.toUpperCase())).toEqual(lower);
+  expect(read((key) => key[0]?.toUpperCase() + key.slice(1))).toEqual(lower);
+});
+
 describe('extractMapScript [MissionData] doubled closing quote', () => {
   it('reads every parameter from the bare quote on as 0', () => {
     const text = `

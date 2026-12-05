@@ -11,14 +11,14 @@ simulation ticks while retaining a blank initial view, without a JavaScript erro
 - MZ1-Okup-Zejtar.
 
 The audit used seed 7 and the first visible claimable seat (otherwise player 0). Several cases had
-no player-0-owned entities and unconsumed capitalized mission fields. A single shared cause is not
-established; the starts have not been rechecked against the current map/campaign boot paths.
+no player-0-owned entities and capitalized mission fields, which conversion now reads. A single
+shared cause is not established; the starts have not been rechecked against the current map/campaign
+boot paths.
 
 ## Scope
 
-- Retest on current code after
-  [mission field compatibility](../data/mission-field-case-compatibility.md). Trace initial camera,
-  fog/visibility, seat selection, scripted spawning and campaign transfer state.
+- Retest on current code. Trace initial camera, fog/visibility, seat selection, scripted spawning and
+  campaign transfer state.
 - Distinguish supported standalone starts from submaps that require a campaign predecessor;
   reproduce the latter through a valid transition before classifying an engine failure.
 - Fix confirmed startup defects. Where standalone entry is invalid, make the supported entry path
