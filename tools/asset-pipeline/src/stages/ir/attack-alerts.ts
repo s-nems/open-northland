@@ -4,7 +4,7 @@ import {
   type AttackAlertVoice,
   type SoundBank,
   type SoundStaticGroup,
-  type TribeType,
+  type TribeRecord,
 } from '@open-northland/data';
 import { z } from 'zod';
 import { errorMessage } from '../../errors.js';
@@ -30,7 +30,7 @@ const WAV_SUFFIX = '.wav';
 export async function addAttackAlerts(
   roots: SourceRoots,
   bank: SoundBank,
-  tribes: readonly TribeType[],
+  tribes: readonly TribeRecord[],
   animals: readonly Pick<AnimalType, 'tribeType'>[],
 ): Promise<SoundBank> {
   const path = await resolveSourceFile(roots, ATTACK_ALERTS_FILE);
@@ -60,7 +60,7 @@ export async function addAttackAlerts(
 
 /** Tribe type ids by their `tribetypes.ini` slug, without the wildlife tribes. */
 function settlerTribeIds(
-  tribes: readonly TribeType[],
+  tribes: readonly TribeRecord[],
   animals: readonly Pick<AnimalType, 'tribeType'>[],
 ): ReadonlyMap<string, number> {
   const wildlife = new Set(animals.map((animal) => animal.tribeType));

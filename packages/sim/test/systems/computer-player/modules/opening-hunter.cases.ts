@@ -69,7 +69,7 @@ function gameContent(): ContentSet {
     withLooks({
       ...base,
       goods: [...base.goods, { typeId: MEAT, id: 'meat', weight: 1, atomics: { harvest: MEAT_HARVEST } }],
-      tribes: [...base.tribes, { typeId: DEER, id: 'deer' }],
+      tribes: [...base.tribes, { typeId: DEER, id: 'deer', kind: 'animal' }],
       animals: [...base.animals, { id: 'deer', tribeType: DEER, warrantable: true, hitpointsAdult: 1000 }],
     }),
   );

@@ -467,6 +467,7 @@ export async function createUnitChrome(
     houseNation: (house) => systems.houseNationOf(opts.content, house),
     goods: opts.content.goods,
     jobs: opts.content.jobs,
+    species: opts.content.species,
     jobExperience: opts.content.jobExperience,
     tribes: opts.content.tribes,
     ...(opts.standsTo !== undefined ? { standsTo: opts.standsTo } : {}),

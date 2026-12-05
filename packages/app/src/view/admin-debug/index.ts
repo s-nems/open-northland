@@ -1,3 +1,4 @@
+import type { SpeciesType } from '@open-northland/data';
 import type { SessionClock } from '@open-northland/lockstep';
 import {
   type Command,
@@ -63,6 +64,8 @@ export interface AdminDebugDeps {
   /** Owner slot to its roster tribe: a spawn is stamped for the slot it is dropped for, so it can work
    *  that slot's buildings. */
   readonly seatTribeOf: (player: number) => number;
+  /** The running content's monster species, which a creature preset names. */
+  readonly species?: readonly Pick<SpeciesType, 'typeId' | 'id' | 'tribe'>[];
   /** The session's roster seats; empty or absent lists the first slots. */
   readonly seats?: readonly number[];
   /** Seat to the team colour it wears; absent keeps each slot's own colour. */
@@ -333,7 +336,13 @@ export function mountAdminDebug(deps: AdminDebugDeps): AdminDebugHandle {
       return;
     }
     if (armed.kind === 'creature') {
-      deps.enqueue(creatureSpawnCommand(armed.preset, { player, hitpoints, x: col, y: row }));
+      const command = creatureSpawnCommand(armed.preset, deps.species ?? [], {
+        player,
+        hitpoints,
+        x: col,
+        y: row,
+      });
+      if (command !== null) deps.enqueue(command);
       return;
     }
     if (armed.kind === 'hero') {

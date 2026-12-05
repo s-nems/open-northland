@@ -1,4 +1,4 @@
-import type { JobEnables, JobRequirement, MonsterRules } from '@open-northland/data';
+import type { JobEnables, JobRequirement, TribeKind } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import {
   ATTACK_ATOMIC,
@@ -25,7 +25,7 @@ import {
   WELL_DRAW_ATOMIC,
   WHEAT_HARVEST_ATOMIC,
 } from '../../../../catalog/atomics.js';
-import { CREATURE_ATTACKS, SANDBOX_MONSTER_TRIBES, withMonsterRules } from '../../../../catalog/creatures.js';
+import { CREATURE_ATTACKS, SANDBOX_MONSTER_TRIBES } from '../../../../catalog/creatures.js';
 import { PRODUCE_ATOMIC_BY_GOOD_ID, SLAY_ATOMIC_BY_GOOD_ID } from '../../../../catalog/goods.js';
 import {
   JOB_ARCHER,
@@ -86,8 +86,8 @@ const MAKE_LOVE_ATOMIC = 78;
 export interface SandboxTribe {
   readonly typeId: number;
   readonly id: string;
+  readonly kind: TribeKind;
   readonly naturalWeaponType?: number;
-  readonly monster?: MonsterRules;
   readonly jobEnables?: readonly JobEnables[];
   readonly jobRequirements?: readonly JobRequirement[];
   readonly atomicBindings?: unknown[];
@@ -104,6 +104,7 @@ export function buildSandboxTribes(
   tribes.set(PRIMARY_TRIBE, {
     typeId: PRIMARY_TRIBE,
     id: 'viking',
+    kind: 'civilization',
     atomicBindings: [
       ...GATHERERS.map((gatherer) => ({
         jobType: gatherer.job,
@@ -203,22 +204,24 @@ export function buildSandboxTribes(
       },
     ],
   });
-  for (const tribe of [...SANDBOX_ANIMAL_TRIBES, ...SANDBOX_MONSTER_TRIBES]) {
-    tribes.set(
-      tribe.typeId,
-      withMonsterRules({
-        typeId: tribe.typeId,
-        id: tribe.id,
-        ...('naturalWeaponType' in tribe ? { naturalWeaponType: tribe.naturalWeaponType } : {}),
-        atomicBindings: CREATURE_ATTACKS.filter((attack) => attack.tribeType === tribe.typeId).map(
-          (attack) => ({
-            jobType: attack.jobType,
-            atomicId: ATTACK_ATOMIC,
-            animation: attack.name,
-          }),
-        ),
-      }),
-    );
+  const creatures = [
+    ...SANDBOX_ANIMAL_TRIBES.map((tribe) => ({ ...tribe, kind: 'animal' as const })),
+    ...SANDBOX_MONSTER_TRIBES.map((tribe) => ({ ...tribe, kind: 'monster' as const })),
+  ];
+  for (const tribe of creatures) {
+    tribes.set(tribe.typeId, {
+      typeId: tribe.typeId,
+      id: tribe.id,
+      kind: tribe.kind,
+      ...('naturalWeaponType' in tribe ? { naturalWeaponType: tribe.naturalWeaponType } : {}),
+      atomicBindings: CREATURE_ATTACKS.filter((attack) => attack.tribeType === tribe.typeId).map(
+        (attack) => ({
+          jobType: attack.jobType,
+          atomicId: ATTACK_ATOMIC,
+          animation: attack.name,
+        }),
+      ),
+    });
   }
   for (const tribe of [
     { typeId: 2, id: 'frank' },
@@ -230,7 +233,7 @@ export function buildSandboxTribes(
     if (!tribes.has(tribe.typeId)) {
       // No tech graph: an empty edge list gates nothing, so an extra tribe's buildings stay enabled
       // without an enabler settler.
-      tribes.set(tribe.typeId, { typeId: tribe.typeId, id: tribe.id });
+      tribes.set(tribe.typeId, { typeId: tribe.typeId, id: tribe.id, kind: 'civilization' });
     }
   }
   return tribes;

@@ -375,7 +375,7 @@ export const COMBAT_FACTS: Readonly<Record<string, Fact>> = {
   'tower2.food': whole((base) => stockOf(base, 'tower_01', 'food_simple')),
   'tower2.weapon': whole((base) => stockOf(base, 'tower_01', 'bow_short')),
   'dragon.hitpoints': whole(
-    (base) => base.content.tribes.find((t) => t.typeId === MONSTER_TRIBE_DRAGON)?.monster?.hitpoints,
+    (base) => base.content.species.find((row) => row.tribe === MONSTER_TRIBE_DRAGON)?.hitpoints,
   ),
   'catapult.searchRadius': whole(systems.VEHICLE_SCAN_RADIUS_POINTS),
   'catapult.leash': whole(systems.VEHICLE_DEFENCE_LEASH_POINTS),

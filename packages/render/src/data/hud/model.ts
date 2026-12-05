@@ -47,10 +47,11 @@ export type HudPeople = Pick<HudModel, 'population' | 'jobs'>;
 
 const NO_PEOPLE: HudPeople = { population: 0, jobs: [] };
 
-/** The head-counts by job, each trade's stages and sexes and each hero counted under the job `personJobOf`
- *  folds them into; without one, under the trade. */
+/** The head-counts by job, each trade's stages and sexes, each hero and each monster's species counted
+ *  under the job `personJobOf` folds them into; without one, under the trade, and a monster, which holds
+ *  none, under {@link IDLE_JOB}. */
 function jobCounts(
-  { jobs, heroes }: Pick<PlayerHudTotals, 'jobs' | 'heroes'>,
+  { jobs, heroes, species }: Pick<PlayerHudTotals, 'jobs' | 'heroes' | 'species'>,
   personJobOf: PersonJobOf | undefined,
 ): JobCount[] {
   const counts = new Map<number, { count: number; female: number }>();
@@ -70,14 +71,18 @@ function jobCounts(
         continue;
       }
       const at = stage === 'grown' ? undefined : stage;
-      add(personJobOf({ jobType, stage: at, female: true }), female, female);
-      add(personJobOf({ jobType, stage: at, female: false }), count - female, 0);
+      add(personJobOf({ jobType, stage: at, female: true }) ?? jobType, female, female);
+      add(personJobOf({ jobType, stage: at, female: false }) ?? jobType, count - female, 0);
     }
   }
   for (const [jobType, byHero] of heroes) {
     for (const [hero, { count, female }] of byHero) {
-      add(personJobOf === undefined ? jobType : personJobOf({ jobType, hero }), count, female);
+      add(personJobOf === undefined ? jobType : (personJobOf({ jobType, hero }) ?? jobType), count, female);
     }
+  }
+  for (const [kind, { count, female }] of species) {
+    const jobType = personJobOf?.({ jobType: null, species: kind }) ?? IDLE_JOB;
+    add(jobType, count, female);
   }
   return [...counts.entries()]
     .map(([jobType, { count, female }]) => ({ jobType, count, female }))

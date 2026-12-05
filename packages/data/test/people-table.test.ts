@@ -28,11 +28,16 @@ const ROWS: PeopleRows = {
     { typeId: 3, id: 'stone' },
   ],
   tribes: [
-    { typeId: 1, id: 'viking', permissions: { job: PERSON_JOBS, house: [1] } },
+    { typeId: 1, id: 'viking', kind: 'civilization', permissions: { job: PERSON_JOBS, house: [1] } },
     // The franks have no builder and bind the wooden spear only.
-    { typeId: 2, id: 'frank', permissions: { job: PERSON_JOBS.filter((job) => job !== 7), house: [1] } },
-    { typeId: 5, id: 'weresnake', permissions: { job: [31, 32, 16, 34], house: [] } },
-    { typeId: 8, id: 'bears', permissions: { job: [48, 49], house: [] } },
+    {
+      typeId: 2,
+      id: 'frank',
+      kind: 'civilization',
+      permissions: { job: PERSON_JOBS.filter((job) => job !== 7), house: [1] },
+    },
+    { typeId: 5, id: 'weresnake', kind: 'monster', permissions: { job: [31, 32, 16, 34], house: [] } },
+    { typeId: 8, id: 'bears', kind: 'animal', permissions: { job: [48, 49], house: [] } },
   ],
   weapons: [
     { tribeType: 1, goodType: 1, jobType: 32 },
@@ -42,7 +47,6 @@ const ROWS: PeopleRows = {
     { tribeType: 2, goodType: 1, jobType: 32 },
     { tribeType: 5, goodType: 1, jobType: 32 },
   ],
-  animals: [{ tribeType: 8 }],
   vehicles: [{ jobId: 50 }],
 };
 
@@ -193,7 +197,9 @@ describe('the people table', () => {
   });
 
   it('lets a tribe without permissions offer every person job', () => {
-    const open = peopleIndex(peopleTable({ ...ROWS, tribes: [{ typeId: 1, id: 'viking' }] }));
+    const open = peopleIndex(
+      peopleTable({ ...ROWS, tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }] }),
+    );
     expect(open.played({ profession: 'builder' }, 'viking')).toEqual({ tribe: 'viking', job: 'builder' });
   });
 });

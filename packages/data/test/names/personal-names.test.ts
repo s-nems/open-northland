@@ -7,7 +7,7 @@ const raw = {
   goods: [],
   jobs: [],
   buildings: [],
-  tribes: [{ typeId: 1, id: 'example' }],
+  tribes: [{ typeId: 1, id: 'example', kind: 'civilization' }],
 };
 
 describe('personal name content', () => {
@@ -19,7 +19,11 @@ describe('personal name content', () => {
     expect(() => PersonalNamePool.parse({ ...pool, names })).toThrow();
   });
   it('ships one male/female pair per civilization and a neutral pool per creature tribe', () => {
-    const tribes = [1, 2, 3, 4, 5, 6, 7].map((typeId) => ({ typeId, id: `tribe-${typeId}` }));
+    const tribes = [1, 2, 3, 4, 5, 6, 7].map((typeId) => ({
+      typeId,
+      id: `tribe-${typeId}`,
+      kind: 'civilization',
+    }));
     const set = parseContentSet({ ...raw, tribes, personalNames: PERSONAL_NAMES });
     expect(set.personalNames).toHaveLength(12);
     for (const tribe of [1, 2, 3, 4, 7]) {

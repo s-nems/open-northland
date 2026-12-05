@@ -15,7 +15,7 @@ import {
 } from '../../src/players/control.js';
 import { heldPlan, playersScript, seatRow } from '../fixtures/players.js';
 
-const ROWS: LoweringRows = { tribes: [{ typeId: 1, id: 'viking' }] };
+const ROWS: LoweringRows = { tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }] };
 
 /** The script's seat 1 as MAP-FORMAT.md's "Written as" column names its fields. */
 function written(script: ScriptDocument) {

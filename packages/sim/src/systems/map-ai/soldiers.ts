@@ -13,7 +13,6 @@ import {
   Owner,
   Position,
   Rider,
-  Settler,
   Stance,
   Weapon,
 } from '../../components/index.js';
@@ -72,9 +71,7 @@ export function updateSoldierList(
 }
 
 function qualifies(world: World, ctx: SystemContext, seat: number, e: Entity): boolean {
-  const settler = world.tryGet(e, Settler);
-  if (settler === undefined || settler.jobType === null || world.tryGet(e, Owner)?.player !== seat)
-    return false;
+  if (world.tryGet(e, Owner)?.player !== seat) return false;
   if (!isFighter(world, ctx.content, e) && !isHero(world, e)) return false;
   if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.NOT_CONTROLLABLE)) return false;
   return !world.has(e, JobAssignment) && !world.has(e, Rider) && world.has(e, Position);

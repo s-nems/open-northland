@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Hero } from '../../../../src/components/index.js';
+import { Hero, Monster } from '../../../../src/components/index.js';
 import { World } from '../../../../src/ecs/world.js';
 import { isFighter, isHero, isMonster, isSoldier } from '../../../../src/systems/readviews/index.js';
 import { testContent } from '../../../fixtures/content.js';
@@ -25,20 +25,21 @@ describe('settler roles', () => {
     expect(isFighter(world, content, world.create())).toBe(false);
   });
 
-  it("names a person of a tribe without trades a monster, never a civilization's person or a beast", () => {
+  it('names a monster by the species it holds, and makes it a fighter and a soldier when the species fights', () => {
     const content = testContent();
-    const monsterTribe = {
-      typeId: 99,
-      id: 'monster',
-      atomicBindings: [],
-      jobEnables: [],
-      jobRequirements: [],
-    };
-    const withMonsters = { ...content, tribes: [...content.tribes, monsterTribe] };
     const world = new World();
-    const monster = personOf(world, SOLDIER, monsterTribe.typeId);
-    expect(isMonster(world, withMonsters, monster)).toBe(true);
-    expect(isMonster(world, withMonsters, personOf(world, SOLDIER))).toBe(false);
-    expect(isMonster(world, withMonsters, beastOf(world))).toBe(false);
+    const species = content.species[0];
+    if (species === undefined) throw new Error('the fixture names no species');
+    const monster = personOf(world, null, species.tribe);
+    world.add(monster, Monster, { species: species.typeId });
+    expect(isMonster(world, monster)).toBe(true);
+    expect(isMonster(world, personOf(world, SOLDIER))).toBe(false);
+    expect(isMonster(world, beastOf(world))).toBe(false);
+    expect([isFighter(world, content, monster), isSoldier(world, content, monster)]).toEqual([true, true]);
+    const harmless = { ...content, species: [{ ...species, fights: false }] };
+    expect([isFighter(world, harmless, monster), isSoldier(world, harmless, monster)]).toEqual([
+      false,
+      false,
+    ]);
   });
 });

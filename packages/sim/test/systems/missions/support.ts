@@ -63,7 +63,10 @@ export function houseContent(): ContentSet {
   return parseContentSet(
     withLooks({
       ...base,
-      tribes: [...base.tribes.filter((tribe) => tribe.typeId !== FRANK), { typeId: FRANK, id: 'frank' }],
+      tribes: [
+        ...base.tribes.filter((tribe) => tribe.typeId !== FRANK),
+        { typeId: FRANK, id: 'frank', kind: 'civilization' },
+      ],
       buildings: [
         ...base.buildings,
         {

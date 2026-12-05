@@ -228,6 +228,7 @@ function siegeContent(): ContentSet {
         {
           typeId: VIKING,
           id: 'viking',
+          kind: 'civilization',
           atomicBindings: [
             { jobType: SOLDIER, atomicId: ATTACK_ATOMIC, animation: 'viking_attack' },
             { jobType: ARCHER, atomicId: ATTACK_ATOMIC, animation: 'viking_attack' },

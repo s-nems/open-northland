@@ -289,6 +289,7 @@ export async function buildMapScene(
       minimapRoles: {
         isFighterJob: (jobType) => systems.isFighterJob(naming, jobType),
         isHeroJob: (jobType) => systems.isHeroJob(naming, jobType),
+        species: naming.species,
         playerSlot: (player) => playerColour(scriptNow(), player),
       },
       prepareTribe(tribe) {

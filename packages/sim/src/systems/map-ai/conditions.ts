@@ -22,7 +22,7 @@ import type { SystemContext } from '../context.js';
 import { counterHolds } from '../missions/goals/counters.js';
 import { goodsGlobalHolds } from '../missions/goals/goods.js';
 import { populationHolds } from '../missions/goals/population.js';
-import { isFighterJob } from '../readviews/index.js';
+import { isFighter } from '../readviews/index.js';
 
 // The condition slots of one seat's program, as the original's scripted AI handler reads them
 // (`docs/formats/MISSIONS.md`, AI data).
@@ -242,7 +242,7 @@ function creatureInRange(
     if (owner === seat && def.player !== seat) continue;
     if (def.player !== ANY_PLAYER && def.player !== owner) continue;
     if (def.enemiesOnly && diplomacyStance(world, seat, owner) !== 'enemy') continue;
-    if (def.soldiersOnly && !isSoldier(world, ctx, e)) continue;
+    if (def.soldiersOnly && !isFighter(world, ctx.content, e)) continue;
     if (inRange(world, e, def.x, def.y, def.range)) return true;
   }
   return false;
@@ -286,7 +286,7 @@ function forceInRange(
     const owner = world.get(e, Owner).player;
     const mine = owner === seat;
     if (!mine && diplomacyStance(world, seat, owner) !== 'enemy') continue;
-    if (!isSoldier(world, ctx, e) || !inRange(world, e, def.x, def.y, def.range)) continue;
+    if (!isFighter(world, ctx.content, e) || !inRange(world, e, def.x, def.y, def.range)) continue;
     if (mine) own++;
     else enemies++;
   }
@@ -299,14 +299,9 @@ function inRange(world: World, e: Entity, hx: number, hy: number, range: number)
   return hexDistanceBetween(node.hx, node.hy, hx, hy) < range;
 }
 
-function isSoldier(world: World, ctx: SystemContext, e: Entity): boolean {
-  const jobType = world.get(e, Settler).jobType;
-  return jobType !== null && isFighterJob(ctx.content, jobType);
-}
-
-/** The soldiers a player fields, heroes among them, as its statistics count them. */
+/** The soldiers a player fields, heroes and fighting monsters among them, as its statistics count them. */
 function soldierCount(world: World, ctx: SystemContext, player: number): number {
   let count = 0;
-  for (const e of ownedSettlers(world, player)) if (isSoldier(world, ctx, e)) count++;
+  for (const e of ownedSettlers(world, player)) if (isFighter(world, ctx.content, e)) count++;
   return count;
 }

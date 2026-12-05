@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import {
   customRulesIn,
+  heldJobType,
+  isMonster,
   personJobResolver,
   personJobType,
   playedJobType,
@@ -55,6 +57,9 @@ const HERO_PROFESSION = 42;
 const SIGURD_JOB = 43;
 const UNARMED_HERO = 1;
 const SIGURD = 2;
+const WERESNAKE_TRIBE = 5;
+const SOLDIER_SPEAR = 32;
+const WERESNAKE_LION = 4;
 
 const ROWS: PlayedJobRows = {
   jobs: [
@@ -65,7 +70,7 @@ const ROWS: PlayedJobRows = {
     { typeId: UNARMED_HERO, playedJob: HERO_PROFESSION },
     { typeId: SIGURD, playedJob: SIGURD_JOB },
   ],
-  species: [],
+  species: [{ typeId: WERESNAKE_LION, playedJob: SOLDIER_SPEAR }],
   weapons: [],
 };
 
@@ -81,5 +86,24 @@ describe('a snapshot hero', () => {
     expect(personJobType(ROWS, hero(SIGURD))).toBe(SIGURD_JOB);
     expect(personJobType(ROWS, hero(UNARMED_HERO))).toBe(HERO_PROFESSION);
     expect(personJobResolver(ROWS)({ jobType: HERO_PROFESSION, hero: SIGURD })).toBe(SIGURD_JOB);
+  });
+});
+
+describe('a snapshot monster', () => {
+  it('holds no trade and is played, counted and ruled as the job its species is played as', () => {
+    const lion: SnapshotEntity = {
+      id: 2,
+      components: {
+        Settler: { tribe: WERESNAKE_TRIBE, jobType: null },
+        Person: {},
+        Monster: { species: WERESNAKE_LION },
+      },
+    };
+    expect(isMonster(lion)).toBe(true);
+    expect(settlerJobType(lion)).toBeUndefined();
+    expect(playedJobType(ROWS, lion)).toBe(SOLDIER_SPEAR);
+    expect(personJobType(ROWS, lion)).toBe(SOLDIER_SPEAR);
+    expect(heldJobType(ROWS, lion)).toBe(SOLDIER_SPEAR);
+    expect(personJobResolver(ROWS)({ jobType: null, species: WERESNAKE_LION })).toBe(SOLDIER_SPEAR);
   });
 });

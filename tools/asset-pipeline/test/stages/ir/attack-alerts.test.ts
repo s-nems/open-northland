@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { emptySoundBank, SOUND_BANKS_FILE, type SoundBank, type TribeType } from '@open-northland/data';
+import { emptySoundBank, SOUND_BANKS_FILE, type SoundBank, type TribeRecord } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ATTACK_ALERTS_FILE, addAttackAlerts } from '../../../src/stages/ir/attack-alerts.js';
 import { convertSoundTree } from '../../../src/stages/sounds/index.js';
@@ -10,7 +10,7 @@ const VIKING = 1;
 const SARACEN = 4;
 const EGYPT = 7;
 const WOLVES = 20;
-const TRIBES: readonly TribeType[] = [
+const TRIBES: readonly TribeRecord[] = [
   { typeId: VIKING, id: 'viking', atomicBindings: [], jobEnables: [], jobRequirements: [] },
   { typeId: SARACEN, id: 'saracen', atomicBindings: [], jobEnables: [], jobRequirements: [] },
   { typeId: EGYPT, id: 'egypt', atomicBindings: [], jobEnables: [], jobRequirements: [] },

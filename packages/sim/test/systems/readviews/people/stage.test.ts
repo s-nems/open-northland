@@ -29,7 +29,7 @@ function civilianContent(): ContentSet {
         { typeId: CIVILIST_JOB, id: 'civilian', plays: { profession: CIVILIST_JOB } },
         { typeId: SMITH, id: 'smith', plays: { profession: SMITH } },
       ],
-      tribes: [{ typeId: 1, id: 'viking' }],
+      tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }],
     }),
   );
 }

@@ -1,4 +1,4 @@
-import { heroPersonOf, type PersonStage, stagedPersonOf } from '@open-northland/data';
+import { type ContentSet, heroPersonOf, type PersonStage, stagedPersonOf } from '@open-northland/data';
 import {
   cellAnchorNode,
   components,
@@ -72,6 +72,17 @@ export function spawnFieldsOf(
   const slug = WEAPON_GOOD_SLUG_BY_JOB[job];
   if (slug === undefined) throw new Error(`sandbox spawn: class ${job} names no weapon good`);
   return armedSoldierFields(sim.content.goods, slug);
+}
+
+/** A `spawnSettler` payload's tribe, profession and species for a monster of the species of slug
+ *  `species`: its species' tribe and no profession. */
+export function monsterFields(
+  content: Pick<ContentSet, 'species'>,
+  species: string,
+): { tribe: number; jobType: number; species: number } {
+  const row = content.species.find((each) => each.id === species);
+  if (row === undefined) throw new Error(`sandbox spawn: no species "${species}"`);
+  return { tribe: row.tribe, jobType: JOB_IDLE, species: row.typeId };
 }
 
 /** A copy of the weapon slot `e` holds, null for none: a scene that dresses a soldier anew keeps the

@@ -85,11 +85,12 @@ type Params = Record<string, unknown>;
 const WHOLE_MAP_PARAM = 'wholeMap';
 const CLEAR_PARAM = 'clear';
 /** The parameters of ours a soldier's weapon good, a civilian's stage, a woman's sex and a hero are named
- *  by, beside the job of the profession. */
+ *  by, beside the job of the profession, and a monster's species beside the job it is played as. */
 const WEAPON_PARAM = 'weapon';
 const STAGE_PARAM = 'stage';
 const FEMALE_PARAM = 'female';
 const HERO_PARAM = 'hero';
+const SPECIES_PARAM = 'species';
 /** The amount the game reads as no limit. */
 const NO_LIMIT = 0;
 const ORIGIN: MissionPoint = { hx: 0, hy: 0 };
@@ -144,6 +145,7 @@ function lowerField(
       if (played.stage !== undefined) params[STAGE_PARAM] = played.stage;
       if (played.female === true) params[FEMALE_PARAM] = true;
       if (played.hero !== undefined) params[HERO_PARAM] = nameRef(played.hero);
+      if (played.species !== undefined) params[SPECIES_PARAM] = nameRef(played.species);
       return;
     }
     case 'identity': {

@@ -16,6 +16,7 @@ import {
   healthOf,
   isAdult,
   isInvulnerable,
+  isMonster,
   marriageOf,
   needsRuleEnabled,
   num,
@@ -242,9 +243,10 @@ function isLost(e: SnapshotEntity): boolean {
   return e.components.LostWay !== undefined;
 }
 
-/** A jobless adult is never planned, so nothing feeds it and its bars pin without consequence. */
+/** A jobless adult is never planned, so nothing feeds it and its bars pin without consequence. A monster
+ *  holds no trade either, but its species plays it a job the planner runs. */
 function isJobless(e: SnapshotEntity): boolean {
-  return settlerJobType(e) === undefined;
+  return settlerJobType(e) === undefined && !isMonster(e);
 }
 
 /** Each note fires at the level the reserve table sets aside for marking a need to the player, which is
@@ -365,7 +367,8 @@ function raiseIdleNote(
   const atPost = workplaceOf(e) !== undefined;
   // Tracked ahead of the early-outs, since a settler is at its post precisely while it looks busy.
   const everEmployed = posts.track(e.id, atPost, settlerJobType(e));
-  if (holdsPost(e) || isSoldier(e)) return;
+  // A monster holds no trade to be idle in.
+  if (holdsPost(e) || isSoldier(e) || isMonster(e)) return;
   const occupation = occupationOf(snapshot, e);
   if (occupation === 'busy') return;
   const count = streaks.advance(e.id, occupation, atPost);

@@ -10,6 +10,7 @@ import {
 } from '@open-northland/render';
 import type { DiplomacyState, FogView, HalfCellNode, WorldSnapshot } from '@open-northland/sim';
 import { type Application, BufferImageSource, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import type { SpeciesRows } from '../../game/snapshot/index.js';
 import { teamColourVersion } from '../../view/accessibility/team-colour.js';
 import { setMinimapReserve } from '../dom/minimap-reserve.js';
 import type { Rect } from '../geometry.js';
@@ -84,6 +85,7 @@ export interface MinimapOptions {
   readonly onSizeChange?: ((size: MinimapSize) => void) | undefined;
   readonly isFighterJob: (jobType: number) => boolean;
   readonly isHeroJob: (jobType: number) => boolean;
+  readonly species?: SpeciesRows['species'];
   /** Whether a remembered chest's `[GfxLandscape]` record is a closed chest's. */
   readonly isClosedChestGraphic: (gfxIndex: number) => boolean;
   /** The world view's remembered buildings, vehicles and chests on explored ground. */
@@ -511,6 +513,7 @@ function mountMinimapView(
           filters,
           isFighterJob: opts.isFighterJob,
           isHeroJob: opts.isHeroJob,
+          species: opts.species,
           isClosedChestGraphic: opts.isClosedChestGraphic,
           viewer,
           stanceToward: opts.stanceToward,

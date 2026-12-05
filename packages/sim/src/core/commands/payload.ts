@@ -517,6 +517,7 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
       stage: { oneOf: PERSON_STAGES },
       female: 'boolean',
       hero: 'integer',
+      species: 'integer',
       missionId: 'integer',
       behaviourFlags: 'integer',
       nameStringId: 'integer',

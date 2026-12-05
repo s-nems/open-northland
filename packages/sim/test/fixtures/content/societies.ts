@@ -15,6 +15,7 @@ export const societyContent = {
     {
       typeId: 1,
       id: 'viking',
+      kind: 'civilization',
       // The woodcutter (job 1) plays "viking_chop" for the harvest atomic (24); the planner
       // resolves its duration through this binding -> atomicAnimations length below. The eat atomic
       // (10, the original's eat-slot id) binds to "viking_eat" for every job (the woodcutter's row
@@ -80,7 +81,7 @@ export const societyContent = {
       ],
     },
     // A second nation with no rules of its own, whose building set gives a test another nation's houses.
-    { typeId: 2, id: 'frank' },
+    { typeId: 2, id: 'frank', kind: 'civilization' },
     {
       // A PASSIVE animal tribe (typeId 9): its `animaltypes` record below leaves every behaviour flag
       // at its default, which is what makes it wildlife (`isAnimalTribe`) without making it hostile.
@@ -89,6 +90,7 @@ export const societyContent = {
       // unarmed. Declared AFTER the viking so `tribes[0]` stays the viking (other fixtures index it).
       typeId: 9,
       id: 'test_wolves',
+      kind: 'animal',
       atomicBindings: [{ jobType: 1, atomicId: 81, animation: 'wolf_attack' }],
     },
     {
@@ -98,6 +100,7 @@ export const societyContent = {
       // fights back (the mutual `mayAttack` relation). Binds the attack atomic (81) so it can swing.
       typeId: 10,
       id: 'test_bear',
+      kind: 'animal',
       atomicBindings: [
         { jobType: 1, atomicId: 81, animation: 'bear_attack' },
         // A civilian row on an animal tribe, as the real `bears` tribe carries 26 of them pointing at
@@ -111,6 +114,7 @@ export const societyContent = {
       // (the bee is never a valid target) - even though the record also flags it aggressive.
       typeId: 11,
       id: 'test_bees',
+      kind: 'animal',
     },
     {
       // A PASSIVE-but-PROVOKABLE animal tribe (boar, typeId 12): a known animal tribe whose
@@ -119,6 +123,7 @@ export const societyContent = {
       // the attack atomic (81) so a provoked boar can swing back.
       typeId: 12,
       id: 'test_boar',
+      kind: 'animal',
       atomicBindings: [{ jobType: 1, atomicId: 81, animation: 'boar_attack' }],
     },
     {
@@ -129,6 +134,7 @@ export const societyContent = {
       // isn't even `getAngry`.
       typeId: 13,
       id: 'test_cow',
+      kind: 'animal',
     },
     {
       // A CATCHABLE-and-PROVOKABLE prey animal tribe (deer, typeId 14): `catchable` AND `getAngry` (NOT
@@ -137,22 +143,27 @@ export const societyContent = {
       // a provoked deer can swing back.
       typeId: 14,
       id: 'test_deer',
+      kind: 'animal',
       atomicBindings: [{ jobType: 1, atomicId: 81, animation: 'deer_attack' }],
     },
     {
       // The DECORATIVE swarm tribe (typeId 15): carries the `hitpoints 0` butterfly record below.
       typeId: 15,
       id: 'test_butterfly',
+      kind: 'animal',
     },
     {
       // The MONSTER tribe (typeId 16), the weresnake/werewolf shape: no `animaltypes` record, so it is
-      // not wildlife, and no `jobEnables`, so it declares no trade and has no economy. The maps place
-      // these as owned soldiers, which makes them people who can never feed themselves.
+      // not wildlife, and of no trade and no economy; its people are monsters of its species below.
       typeId: 16,
       id: 'test_monster',
+      kind: 'monster',
       atomicBindings: [{ jobType: 31, atomicId: 81, animation: 'monster_attack' }],
     },
   ],
+  // The monster tribe's one species, played as the unarmed soldier, which fights; no rules of its own,
+  // so it keeps the common person's hitpoints, DEFEND start and bare hide.
+  species: [{ typeId: 1, id: 'test_monster', tribe: 16, playedJob: 31, fights: true }],
   // animaltypes.ini records, keyed on `tribeType` (an animal's identity IS its tribe) - carrying one
   // is what makes a tribe wildlife. The bear (tribe 10) is `aggressive` (attacks civilizations
   // unprovoked) with an adult HP pool the `Health`-stamp reads; the wolves (tribe 9) are the

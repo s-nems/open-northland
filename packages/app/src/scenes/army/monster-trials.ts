@@ -12,9 +12,9 @@ import {
   JOB_SOLDIER_SPEAR,
   JOB_SOLDIER_SPEAR_WOODEN,
   JOB_SOLDIER_SWORD,
-  JOB_SOLDIER_UNARMED,
 } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
+import { monsterFields } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 import { type Formation, headcount, type Squad, spawnSquads, squad } from './arenas.js';
 
@@ -55,7 +55,9 @@ const MARGIN = 16;
 const RUN_TICKS = 240;
 
 interface Arena {
+  /** The monster's tribe, and its species by name. */
   readonly monster: number;
+  readonly species: string;
   readonly monsterHx: number;
   readonly blue: readonly Squad[];
   readonly place: { readonly frontHx: number; readonly away: -1 | 1 };
@@ -74,6 +76,7 @@ const DRAGON_HX = DRAGON_BLUE_HX + FRONT_GAP;
 const ARENAS: readonly Arena[] = [
   ...WEAPONS.map((job, row) => ({
     monster: MONSTER_TRIBE_WERESNAKE,
+    species: 'weresnake',
     monsterHx: SNAKE_HX,
     blue: [squad(job, MEN, ARMOUR)],
     place: { frontHx: SNAKE_BLUE_HX, away: -1 as const },
@@ -81,6 +84,7 @@ const ARENAS: readonly Arena[] = [
   })),
   ...WEAPONS.map((job, row) => ({
     monster: MONSTER_TRIBE_WEREWOLF,
+    species: 'werewolf',
     monsterHx: WOLF_HX,
     blue: [squad(job, MEN, ARMOUR)],
     place: { frontHx: WOLF_BLUE_HX, away: 1 as const },
@@ -88,6 +92,7 @@ const ARENAS: readonly Arena[] = [
   })),
   {
     monster: MONSTER_TRIBE_DRAGON,
+    species: 'dragon',
     monsterHx: DRAGON_HX,
     blue: WEAPONS.map((job) => squad(job, DRAGON_MEN_PER_WEAPON, ARMOUR)),
     // Deepening west, into the open ground between the werewolves' squads and the dragon's.
@@ -104,10 +109,9 @@ function arenaSpawns(sim: Simulation, arena: Arena): Command[] {
     ...spawnSquads(sim, arena.blue, { ...arena.place, centreHy: arena.centreHy }, HUMAN_PLAYER, FORMATION),
     {
       kind: 'spawnSettler',
-      jobType: JOB_SOLDIER_UNARMED,
+      ...monsterFields(sim.content, arena.species),
       x: arena.monsterHx,
       y: arena.centreHy,
-      tribe: arena.monster,
       owner: ENEMY_PLAYER,
     },
   ];

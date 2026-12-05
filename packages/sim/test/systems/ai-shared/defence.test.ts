@@ -517,7 +517,12 @@ describe('ai defence - the tower garrison', () => {
     const base = aiContent();
     const sim = aiSim(
       grassNodeMap(128, 96),
-      parseContentSet(withLooks({ ...base, tribes: [...base.tribes, { typeId: FRANK, id: 'frank' }] })),
+      parseContentSet(
+        withLooks({
+          ...base,
+          tribes: [...base.tribes, { typeId: FRANK, id: 'frank', kind: 'civilization' }],
+        }),
+      ),
     );
     const tower = place(sim, TOWER_TYPE, SEAT_TOWER);
     retribeHouse(sim.content, sim.world.mut(tower, Building), FRANK);

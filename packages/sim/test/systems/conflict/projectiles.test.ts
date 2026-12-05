@@ -187,6 +187,7 @@ function content(): ContentSet {
         {
           typeId: VIKING,
           id: 'viking',
+          kind: 'civilization',
           // The archer's attack atomic (81) binds to a bow draw whose ATTACK event (type 25) sits at the
           // release frame - the projectile is loosed there, not at the draw's completion.
           atomicBindings: [

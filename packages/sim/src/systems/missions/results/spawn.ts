@@ -1,6 +1,6 @@
 import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import { isYoungAnimalJob } from '../../readviews/index.js';
-import { spawnAnimalHerd, spawnSettler } from '../../spawn/index.js';
+import { IDLE_JOB_TYPE, spawnAnimalHerd, spawnSettler } from '../../spawn/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 
@@ -8,13 +8,14 @@ type HumanSpawn = Extract<MissionResultOp, { opcode: 'SetHuman' | 'SetHumanX' }>
 
 /** Spawn `count` humans on one point through the `spawnSettler` seam: `SetHuman` places one,
  *  `SetHumanX` repeats itself. Each carries the line's object id and behaviour mask, a soldier the
- *  weapon good the line names, a civilian the stage and sex and a hero the hero it names. */
+ *  weapon good the line names, a civilian the stage and sex and a hero the hero it names; a monster is of
+ *  the species the line names, and holds no profession. */
 export function spawnScriptedHumans(pass: MissionPass, op: HumanSpawn, count: number): void {
   const wanted = Math.min(Math.max(count, 0), MISSION_SPAWN_HUMANS);
   for (let i = 0; i < wanted; i++) {
     spawnSettler(pass.world, pass.ctx, {
       kind: 'spawnSettler',
-      jobType: op.job,
+      jobType: op.species === undefined ? op.job : IDLE_JOB_TYPE,
       tribe: op.tribe,
       x: op.point.hx,
       y: op.point.hy,
@@ -25,6 +26,7 @@ export function spawnScriptedHumans(pass: MissionPass, op: HumanSpawn, count: nu
       ...(op.stage === undefined ? {} : { stage: op.stage }),
       ...(op.female === true ? { female: true } : {}),
       ...(op.hero === undefined ? {} : { hero: op.hero }),
+      ...(op.species === undefined ? {} : { species: op.species }),
     });
   }
 }

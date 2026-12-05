@@ -344,7 +344,7 @@ of each.
 | # | Result | Kind | Parameters | Effect | Layer | Uses |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 | `None` | `nothing` | | nothing | | 306 |
-| 1 | `SetHuman` | `spawnPeople` (`count` 1) | 1, 3, 4, 16, 17, 10, 29 | spawn one human at the point with the id and behaviour flags | sim | 2067 |
+| 1 | `SetHuman` | `spawnPeople` (`count` 1) | 1, 3, 4, 16, 17, 10, 29 | spawn one human at the point with the id and behaviour flags; a monster of the species the line names, holding no profession | sim | 2067 |
 | 2 | `SetVehicle` | `spawnVehicle` | 1, 3, 5, 16, 17, 12, 30 | spawn a vehicle with the id; with the captain flag also spawn its commander of the type's `logiccommander` trade at the door, carrying the vehicle's id, attach and board it, and take the human back when either is refused ([VEHICLES.md](VEHICLES.md#map-scripts)) | sim | 154 |
 | 3 | `SetHouse` | `spawnBuilding` | 1, 19, 8, 20, 16, 17, 14 | place a house of the named type at the nearest buildable spot within 12 points, finished when the built flag is set and as a construction site when it is 0, with the id; warns when no spot exists | sim | 30 |
 | 4 | `SetLandscape` | `placeObject`, `placeChest` (a closed chest) | 16, 17, 18, 8, 32 | lay the named graphic at the point at the given size, replacing what is anchored there; size 0 clears the point, and the force flag skips the free-ground check (rules below) | both | 760 |

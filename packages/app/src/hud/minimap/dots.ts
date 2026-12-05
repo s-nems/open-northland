@@ -18,10 +18,11 @@ import {
 } from '@open-northland/sim';
 import { entityIdsWith } from '../../game/snapshot/id-index.js';
 import {
+  heldJobType,
   isWildlife,
   ownerPlayerOf,
   type SnapshotEntity,
-  settlerJobType,
+  type SpeciesRows,
   workFlagOf,
 } from '../../game/snapshot/index.js';
 import { teamColour } from '../../view/accessibility/team-colour.js';
@@ -49,6 +50,8 @@ export interface MinimapDotContext {
   /** A soldier or hero trade, read from the running content's job roles. */
   readonly isFighterJob: (jobType: number) => boolean;
   readonly isHeroJob: (jobType: number) => boolean;
+  /** The content's monster species, whose played job marks a monster as its trade would. */
+  readonly species?: SpeciesRows['species'];
   /** The seat the view shows; null on a whole-map view, where every scope shows every owner. */
   readonly viewer: number | null;
   /** The viewer seat's stance toward `owner`. */
@@ -444,7 +447,7 @@ export class MinimapDotPlot {
           return;
         }
         if (owner === undefined || !this.admits(ctx, owner)) return;
-        const role = this.roleOf(ctx, settlerJobType(e));
+        const role = this.roleOf(ctx, heldJobType(ctx, e));
         if (role === 'hero') {
           if (!layers.heroes) return;
           if (this.isSelected(ctx, e)) this.place(ctx, e, 'hero', 0, this.selectedHalos);

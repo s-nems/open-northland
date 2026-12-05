@@ -96,6 +96,7 @@ function content(): ContentSet {
         {
           typeId: TRIBE,
           id: 'viking',
+          kind: 'civilization',
           jobEnables: [{ jobType: JOB, kind: 'job', targetId: JOB }],
           atomicBindings: [
             { jobType: JOB, atomicId: SLEEP_ATOMIC, animation: 'civilist_sleep' },

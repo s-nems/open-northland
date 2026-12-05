@@ -37,7 +37,7 @@ const CADAVER_STAGES = [
 /** A one-level house of tribe 1 drawing building 1, its set, and a look of it a case breaks. */
 const BUILDING_LOOK_ROWS = {
   buildings: [{ typeId: 1, id: 'hut', kind: 'home' }],
-  tribes: [{ typeId: 1, id: 'viking' }],
+  tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }],
   buildingBobs: [
     {
       tribeId: 1,
@@ -78,7 +78,7 @@ function parseWith(overrides: Record<string, unknown>): void {
 
 describe('validateCrossReferences', () => {
   it('requires a natural weapon to resolve within its own tribe', () => {
-    const tribe = { typeId: 5, id: 'monster', naturalWeaponType: 1 };
+    const tribe = { typeId: 5, id: 'monster', kind: 'monster', naturalWeaponType: 1 };
     const foreignWeapon = { typeId: 1, id: 'other claw', tribeType: 6 };
     expect(() => parseWith({ tribes: [tribe], weapons: [foreignWeapon] })).toThrow(
       /tribe "monster" naturalWeaponType 1 has no scoped weapon/,
@@ -186,7 +186,12 @@ describe('validateCrossReferences', () => {
       name: 'an atomic binding naming an unknown job',
       overrides: {
         tribes: [
-          { typeId: 1, id: 'viking', atomicBindings: [{ jobType: UNKNOWN, atomicId: 24, animation: 'a' }] },
+          {
+            typeId: 1,
+            id: 'viking',
+            kind: 'civilization',
+            atomicBindings: [{ jobType: UNKNOWN, atomicId: 24, animation: 'a' }],
+          },
         ],
       },
       error: /tribe "viking" binds atomic 24 to unknown jobType 99/,
@@ -194,28 +199,56 @@ describe('validateCrossReferences', () => {
     {
       name: 'a jobEnables edge with an unknown enabling job',
       overrides: {
-        tribes: [{ typeId: 1, id: 'viking', jobEnables: [{ jobType: UNKNOWN, kind: 'good', targetId: 1 }] }],
+        tribes: [
+          {
+            typeId: 1,
+            id: 'viking',
+            kind: 'civilization',
+            jobEnables: [{ jobType: UNKNOWN, kind: 'good', targetId: 1 }],
+          },
+        ],
       },
       error: /tribe "viking" jobEnables-edge has unknown jobType 99/,
     },
     {
       name: 'a jobEnables good target that does not resolve',
       overrides: {
-        tribes: [{ typeId: 1, id: 'viking', jobEnables: [{ jobType: 1, kind: 'good', targetId: UNKNOWN }] }],
+        tribes: [
+          {
+            typeId: 1,
+            id: 'viking',
+            kind: 'civilization',
+            jobEnables: [{ jobType: 1, kind: 'good', targetId: UNKNOWN }],
+          },
+        ],
       },
       error: /tribe "viking" job 1 enables unknown goodType 99/,
     },
     {
       name: 'a jobEnables house target that does not resolve',
       overrides: {
-        tribes: [{ typeId: 1, id: 'viking', jobEnables: [{ jobType: 1, kind: 'house', targetId: UNKNOWN }] }],
+        tribes: [
+          {
+            typeId: 1,
+            id: 'viking',
+            kind: 'civilization',
+            jobEnables: [{ jobType: 1, kind: 'house', targetId: UNKNOWN }],
+          },
+        ],
       },
       error: /tribe "viking" job 1 enables unknown buildingType 99/,
     },
     {
       name: 'a jobEnables job target that does not resolve',
       overrides: {
-        tribes: [{ typeId: 1, id: 'viking', jobEnables: [{ jobType: 1, kind: 'job', targetId: UNKNOWN }] }],
+        tribes: [
+          {
+            typeId: 1,
+            id: 'viking',
+            kind: 'civilization',
+            jobEnables: [{ jobType: 1, kind: 'job', targetId: UNKNOWN }],
+          },
+        ],
       },
       error: /tribe "viking" job 1 enables unknown jobType 99/,
     },
@@ -223,7 +256,12 @@ describe('validateCrossReferences', () => {
       name: 'a jobEnables vehicle target that does not resolve',
       overrides: {
         tribes: [
-          { typeId: 1, id: 'viking', jobEnables: [{ jobType: 1, kind: 'vehicle', targetId: UNKNOWN }] },
+          {
+            typeId: 1,
+            id: 'viking',
+            kind: 'civilization',
+            jobEnables: [{ jobType: 1, kind: 'vehicle', targetId: UNKNOWN }],
+          },
         ],
       },
       error: /tribe "viking" job 1 enables unknown vehicleType 99/,
@@ -253,7 +291,10 @@ describe('validateCrossReferences', () => {
     },
     {
       name: 'a tribe building with an unknown set',
-      overrides: { ...BUILDING_LOOK_ROWS, tribes: [{ typeId: 1, id: 'viking', buildingSet: 'atlantis' }] },
+      overrides: {
+        ...BUILDING_LOOK_ROWS,
+        tribes: [{ typeId: 1, id: 'viking', kind: 'civilization', buildingSet: 'atlantis' }],
+      },
       error: /tribe "viking" builds with unknown set "atlantis"/,
     },
     // vehicles
@@ -299,6 +340,7 @@ describe('validateCrossReferences', () => {
           {
             typeId: 1,
             id: 'viking',
+            kind: 'civilization',
             jobRequirements: [{ requirement: 'need', target: 'job', targetId: UNKNOWN, amount: 1 }],
           },
         ],
@@ -312,6 +354,7 @@ describe('validateCrossReferences', () => {
           {
             typeId: 1,
             id: 'viking',
+            kind: 'civilization',
             jobRequirements: [{ requirement: 'need', target: 'good', targetId: UNKNOWN, amount: 1 }],
           },
         ],
@@ -325,6 +368,7 @@ describe('validateCrossReferences', () => {
           {
             typeId: 1,
             id: 'viking',
+            kind: 'civilization',
             jobRequirements: [{ requirement: 'train', target: 'good', targetId: UNKNOWN, amount: 1 }],
           },
         ],
@@ -497,7 +541,14 @@ describe('validateCrossReferences', () => {
       name: 'a jobEnables vehicle target that resolves against the vehicle table (carve-out)',
       overrides: {
         vehicles: [{ typeId: 5, id: 'cart', jobId: 54, hitpoints: 3000 }],
-        tribes: [{ typeId: 1, id: 'viking', jobEnables: [{ jobType: 1, kind: 'vehicle', targetId: 5 }] }],
+        tribes: [
+          {
+            typeId: 1,
+            id: 'viking',
+            kind: 'civilization',
+            jobEnables: [{ jobType: 1, kind: 'vehicle', targetId: 5 }],
+          },
+        ],
       },
     },
     {
@@ -519,6 +570,7 @@ describe('validateCrossReferences', () => {
           {
             typeId: 1,
             id: 'viking',
+            kind: 'civilization',
             jobRequirements: [
               { requirement: 'train', target: 'good', targetId: 1, amount: 1, experienceTypes: [777] },
             ],
@@ -566,7 +618,7 @@ it.each([
   expect(() =>
     parseWith({
       buildings: [{ typeId: 1, id: 'workshop', kind: 'workplace' }],
-      tribes: [{ typeId: 1, id: 'viking', technology: { houses: [requirement] } }],
+      tribes: [{ typeId: 1, id: 'viking', kind: 'civilization', technology: { houses: [requirement] } }],
     }),
   ).toThrow(error);
 });

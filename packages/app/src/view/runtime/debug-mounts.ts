@@ -184,6 +184,7 @@ function mountAdminPanel(
     claimPointer: (x, y) => opts.claimPointer(x, y),
     goodLabel: (typeId) => opts.goodLabel(typeId),
     seatTribeOf: (player) => opts.seatTribeOf(player),
+    species: host.content.species,
     seats: opts.seats,
     ...(opts.seatColourOf !== undefined ? { seatColourOf: opts.seatColourOf } : {}),
     ...(opts.enterStanding !== undefined ? { enterStanding: opts.enterStanding } : {}),

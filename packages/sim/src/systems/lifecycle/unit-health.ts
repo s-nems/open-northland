@@ -1,14 +1,19 @@
 import type { ContentSet } from '@open-northland/data';
 import { Health } from '../../components/index.js';
+import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { monsterRulesOf } from '../readviews/tribes/monsters.js';
 
-/** Original default; a monster's own pool is content, and an authored spawn may override its initial
- *  pool. */
+/** Original default; a monster's own pool is its species', and an authored spawn may override its
+ *  initial pool. */
 export const HUMAN_HITPOINTS = 5000;
 
-export function unitHitpoints(content: ContentSet, tribe: number): number {
-  return monsterRulesOf(content, tribe)?.hitpoints ?? HUMAN_HITPOINTS;
+/** The pool a person starts with: a monster of `species` (`species[].typeId`) its species', anyone else
+ *  the common person's. */
+export function unitHitpoints(content: ContentSet, species: number | undefined): number {
+  return (
+    (species === undefined ? undefined : contentIndex(content).species.get(species)?.hitpoints) ??
+    HUMAN_HITPOINTS
+  );
 }
 
 /** Authored rule: preserve the health fraction when a pool changes size, rounding down with a living

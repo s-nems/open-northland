@@ -23,8 +23,8 @@ import { type FakeMap, fakeMap, NO_CHOICES, STORED_NAMES } from './rules-stage.j
 
 export const ROWS: LoweringRows = {
   tribes: [
-    { typeId: 1, id: 'viking' },
-    { typeId: 2, id: 'frank' },
+    { typeId: 1, id: 'viking', kind: 'civilization' },
+    { typeId: 2, id: 'frank', kind: 'civilization' },
   ],
 };
 /** The monster people of the fixture, which only the map's plan plays. */

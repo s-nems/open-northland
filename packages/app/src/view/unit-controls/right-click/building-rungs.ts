@@ -8,6 +8,7 @@ import {
   builderCrewSize,
   buildingTypeOf,
   buildSiteOf,
+  heldJobType,
   playedJobType,
   type SnapshotEntity,
   settlerJobType,
@@ -189,7 +190,7 @@ export function queueAtBuilding(
   for (const target of units) {
     if (crew.includes(target)) continue;
     const self = entityById(ctx.snapshot, target.ref);
-    const job = self === undefined ? undefined : settlerJobType(self);
+    const job = self === undefined ? undefined : heldJobType(ctx.content, self);
     // A coin drill is never queued, and a soldier never enlists again: he stays where he is.
     if (barracks && systems.isFighterJob(ctx.content, job ?? null)) continue;
     const recruit =

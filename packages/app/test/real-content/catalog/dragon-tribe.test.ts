@@ -52,7 +52,14 @@ describe.runIf(hasRealIr())('the dragon tribe and the retired trades in our data
     const { content } = merge;
     const dragon = content.tribes.find((tribe) => tribe.typeId === MONSTER_TRIBE_DRAGON);
     expect(dragon?.id).toBe(DRAGON_SLUG);
-    expect(dragon?.monster).toEqual({ hitpoints: DRAGON_HITPOINTS });
+    expect(dragon?.kind).toBe('monster');
+    expect(content.species.filter((row) => row.tribe === MONSTER_TRIBE_DRAGON)).toEqual([
+      expect.objectContaining({
+        id: DRAGON_SLUG,
+        playedJob: JOB_SOLDIER_UNARMED,
+        hitpoints: DRAGON_HITPOINTS,
+      }),
+    ]);
     expect(dragon?.permissions?.job).toEqual([JOB_SOLDIER_UNARMED]);
 
     const look = (
@@ -106,12 +113,18 @@ describe.runIf(hasRealIr())('the dragon tribe and the retired trades in our data
       const spawns = joined.missions.flatMap((m) => m.results).filter((r) => r.opcode === 'SetHuman');
       const dragons = spawns.filter((r) => r.tribe === MONSTER_TRIBE_DRAGON);
       expect(dragons.length).toBeGreaterThan(0);
-      for (const spawn of dragons) expect(spawn.job).toBe(JOB_SOLDIER_UNARMED);
+      const dragonSpecies = (rawIrUnderTest() as { species: { typeId: number; id: string }[] }).species.find(
+        (row) => row.id === DRAGON_SLUG,
+      )?.typeId;
+      for (const spawn of dragons) {
+        expect(spawn.job).toBe(JOB_SOLDIER_UNARMED);
+        expect(spawn.species).toBe(dragonSpecies);
+      }
     },
   );
 
   it.runIf(existsSync(realMapPath(DRAGON_MAP)))(
-    'places the 8th Wonder map dragons as the dragon tribe, 20000 hitpoints and defending',
+    'places the 8th Wonder map dragons as the dragon species, of no profession, 20000 hitpoints and defending',
     async () => {
       const placed = mapHumans(DRAGON_MAP).filter((h) => h.tribe === DRAGON_SLUG).length;
       expect(placed).toBeGreaterThan(0);
@@ -119,7 +132,8 @@ describe.runIf(hasRealIr())('the dragon tribe and the retired trades in our data
       const dragons = settlersOf(sim).filter((s) => s.tribe === MONSTER_TRIBE_DRAGON);
       expect(dragons).toHaveLength(placed);
       for (const { e, jobType } of dragons) {
-        expect(jobType).toBe(JOB_SOLDIER_UNARMED);
+        expect(jobType).toBeNull();
+        expect(systems.playedJobOf(sim.world, sim.content, e)).toBe(JOB_SOLDIER_UNARMED);
         expect(sim.world.get(e, Health).max).toBe(DRAGON_HITPOINTS);
         expect(sim.world.get(e, Stance).mode).toBe(systems.MILITARY_MODE.DEFEND);
       }

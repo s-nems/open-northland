@@ -29,7 +29,7 @@ import type { SystemContext } from '../../context.js';
 import { holdsSiteClaim, isSoloSite } from '../../economy/site-claim.js';
 import { isWornAtMost } from '../../equipment/index.js';
 import { CIVILIST_JOB, isCivilianTrade } from '../../lifecycle/ageclass.js';
-import { isFighterJob, isScoutJob, mayChangeEquipment } from '../../readviews/index.js';
+import { heldJobOf, isFighterJob, isScoutJob, mayChangeEquipment } from '../../readviews/index.js';
 import { anotherSystemOwns } from '../action-owner.js';
 import { equipFetchesHeld } from '../drives/equip-fetches.js';
 import {
@@ -121,7 +121,8 @@ export function dispatchAssistantGrants(pass: PlannerPass): void {
     // the equip order his weapon fetch needs, and he would fight bare-handed while out for mead.
     if (awaitsRecruitWeapon(world, e)) continue;
     if (!mayChangeEquipment(world, e)) continue; // a woman, a child and a hero take no gear
-    const jobType = world.get(e, Settler).jobType;
+    // A monster takes the grants of the job its species is played as.
+    const jobType = heldJobOf(world, ctx.content, e);
     if (jobType === null) continue; // the ladder never plans a jobless settler
     // A settler on the way to a pickup keeps the unit it claimed. A loaded one is dispatched: the equip
     // rung yields to its delivery and sends it for the gear once its hands are free, which is the only
@@ -457,7 +458,7 @@ export interface OwedGrant {
  */
 export function owedAssistantGrants(world: World, ctx: SystemContext, e: Entity): OwedGrant[] {
   const owner = ownerOf(world, e);
-  const jobType = world.tryGet(e, Settler)?.jobType ?? null;
+  const jobType = heldJobOf(world, ctx.content, e);
   if (owner === undefined || jobType === null || !mayChangeEquipment(world, e)) return [];
   if (towerPostFor(world, ctx, e) !== null) return [];
   const wanted = collectGrantSpecs(world, ctx).get(owner);

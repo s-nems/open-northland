@@ -91,7 +91,7 @@ describe('format defaults', () => {
   it('lowers a script with its defaults left out as it lowers it with them written out', () => {
     const rows: LoweringRows = {
       ...buildingRows(NAMES),
-      tribes: [{ typeId: 1, id: 'viking' }],
+      tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }],
       jobs: [
         { typeId: 3, id: 'carrier' },
         { typeId: 9, id: 'soldier_unarmed' },

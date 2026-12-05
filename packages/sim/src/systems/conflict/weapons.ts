@@ -8,7 +8,6 @@ import {
   isWildlife,
   Palisade,
   Position,
-  Settler,
   type SettlerIdentity,
   Vehicle,
   type VehicleStateView,
@@ -214,7 +213,7 @@ export function targetMaterial(world: World, ctx: SystemContext, target: Entity)
 }
 
 /** The damage `weapon` deals `target` of armor `material` ({@link targetMaterial}): a wild animal takes the
- *  animal column ({@link weaponDamageVsWildlife}), a monster with a hide the monster column
+ *  animal column ({@link weaponDamageVsWildlife}), a monster of a species with a hide the monster column
  *  ({@link weaponDamageVsMonster}), everything else its material's. Original behavior: the weresnake and the
  *  werewolf wear a leather hide, the dragon wears nothing. */
 export function weaponDamageVsTarget(
@@ -225,8 +224,7 @@ export function weaponDamageVsTarget(
   material: number,
 ): number {
   if (isWildlife(world, target)) return weaponDamageVsWildlife(weapon);
-  const tribe = world.tryGet(target, Settler)?.tribe;
-  return tribe !== undefined && hasMonsterHide(content, tribe)
+  return hasMonsterHide(world, content, target)
     ? weaponDamageVsMonster(weapon, material)
     : weaponDamageVsMaterial(weapon, material);
 }

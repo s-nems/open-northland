@@ -75,8 +75,18 @@ describe('mayAttack (the combat hostility relation)', () => {
         jobs: [{ typeId: 0, id: 'idle' }],
         buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
         tribes: [
-          { typeId: 1, id: 'viking', jobEnables: [{ jobType: 0, kind: 'good', targetId: 0 }] },
-          { typeId: 5, id: 'bees', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'b' }] },
+          {
+            typeId: 1,
+            id: 'viking',
+            kind: 'civilization',
+            jobEnables: [{ jobType: 0, kind: 'good', targetId: 0 }],
+          },
+          {
+            typeId: 5,
+            id: 'bees',
+            kind: 'animal',
+            atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'b' }],
+          },
         ],
         animals: [{ id: 'bee', tribeType: 5, aggressive: true, cannotBeAttacked: true, hitpointsAdult: 200 }],
       }),
@@ -111,8 +121,18 @@ describe('mayHunt (the hunter predation relation)', () => {
         ],
         buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
         tribes: [
-          { typeId: 1, id: 'viking', jobEnables: [{ jobType: 0, kind: 'good', targetId: 0 }] },
-          { typeId: 5, id: 'tame_bees', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'b' }] },
+          {
+            typeId: 1,
+            id: 'viking',
+            kind: 'civilization',
+            jobEnables: [{ jobType: 0, kind: 'good', targetId: 0 }],
+          },
+          {
+            typeId: 5,
+            id: 'tame_bees',
+            kind: 'animal',
+            atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'b' }],
+          },
         ],
         animals: [
           { id: 'tame_bee', tribeType: 5, cannotBeAttacked: true, warrantable: true, hitpointsAdult: 200 },

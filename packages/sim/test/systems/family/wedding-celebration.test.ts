@@ -29,7 +29,12 @@ it('celebrates only with living, free adult civilian neighbours of the wedding o
         { typeId: 31, id: 'soldier_unarmed' },
       ],
       tribes: [
-        { typeId: 1, id: 'viking', atomicBindings: [{ jobType: 6, atomicId: 17, animation: 'enjoy' }] },
+        {
+          typeId: 1,
+          id: 'viking',
+          kind: 'civilization',
+          atomicBindings: [{ jobType: 6, atomicId: 17, animation: 'enjoy' }],
+        },
       ],
       atomicAnimations: [{ id: 'enjoy', name: 'enjoy', length: 25 }],
     }),

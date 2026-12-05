@@ -7,19 +7,19 @@ import {
   MONSTER_TRIBE_WEREWOLF,
 } from '../../catalog/creatures.js';
 import { JOB_SOLDIER_UNARMED } from '../../catalog/jobs.js';
-import { soldierWith, spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import { PRIMARY_TRIBE } from '../../game/rules.js';
+import { monsterFields, soldierWith, spawnSettlerAtNode } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const ENDURANCE = 1_000_000;
-const SUBJECTS = [
-  { tribe: 1, jobType: JOB_SOLDIER_UNARMED },
-  { tribe: MONSTER_TRIBE_WEREWOLF, jobType: JOB_SOLDIER_UNARMED },
-  { tribe: MONSTER_TRIBE_WERESNAKE, jobType: JOB_SOLDIER_UNARMED },
-  { tribe: MONSTER_TRIBE_DRAGON, jobType: JOB_SOLDIER_UNARMED },
-];
+const MONSTER_SUBJECTS = ['werewolf', 'weresnake', 'dragon'] as const;
 
 function build(sim: Simulation): void {
-  for (const [column, subject] of SUBJECTS.entries()) {
+  const subjects = [
+    { tribe: PRIMARY_TRIBE, jobType: JOB_SOLDIER_UNARMED },
+    ...MONSTER_SUBJECTS.map((species) => monsterFields(sim.content, species)),
+  ];
+  for (const [column, subject] of subjects.entries()) {
     const node = cellAnchorNode(4 + column * 5, 9);
     const target = systems.createSettler(
       sim.world,
@@ -44,7 +44,7 @@ export const creatureBloodScene: SceneDefinition = {
   id: 'creature-blood',
   seed: 84,
   terrain: grassTerrain(25, 19),
-  graphicTribes: [1, MONSTER_TRIBE_WEREWOLF, MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_DRAGON],
+  graphicTribes: [PRIMARY_TRIBE, MONSTER_TRIBE_WEREWOLF, MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_DRAGON],
   initialZoom: 1.25,
   build,
   runTicks: 240,
@@ -60,7 +60,7 @@ export const creatureBloodScene: SceneDefinition = {
           subjects.every((e) => {
             const hp = sim.world.get(e, components.Health);
             const tribe = sim.world.get(e, components.Settler).tribe;
-            const pool = sim.content.tribes.find((t) => t.typeId === tribe)?.monster?.hitpoints;
+            const pool = sim.content.species.find((row) => row.tribe === tribe)?.hitpoints;
             return (
               hp.hitpoints > 0 &&
               hp.hitpoints < ENDURANCE &&

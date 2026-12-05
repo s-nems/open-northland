@@ -219,6 +219,7 @@ export function content(): ContentSet {
         {
           typeId: VIKING,
           id: 'viking',
+          kind: 'civilization',
           atomicBindings: [
             { jobType: WOODCUTTER, atomicId: WOOD_ATOMIC, animation: 'viking_chop' },
             { jobType: CLAY_DIGGER, atomicId: CLAY_ATOMIC, animation: 'viking_dig' },

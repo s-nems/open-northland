@@ -10,7 +10,6 @@ import {
   PathRequest,
   PlayerOrder,
   Position,
-  Settler,
   Stranded,
   TrainingOrder,
 } from '../../components/index.js';
@@ -20,7 +19,13 @@ import type { Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
-import { canEquipCategory, heroMayCarry, isHeroJob, mayChangeEquipSlot } from '../readviews/index.js';
+import {
+  canEquipCategory,
+  heldJobOf,
+  heroMayCarry,
+  isHeroJob,
+  mayChangeEquipSlot,
+} from '../readviews/index.js';
 import { isOrderableSettler, supersedeStandingOrders } from './guards.js';
 
 /**
@@ -36,15 +41,15 @@ function isValidSlotAddress(group: EquipCategory, slot: number): boolean {
   return slot === 0;
 }
 
-/** The shared issuer guard: a living owned settler who may change the `group` slot, with a trade,
- *  standing somewhere. A jobless settler is refused because the planner ladder never plans one, so its
- *  errand would sit inert forever. */
+/** The shared issuer guard: a living owned settler who may change the `group` slot, with a trade or a
+ *  monster's species, standing somewhere. A jobless settler is refused because the planner ladder never
+ *  plans one, so its errand would sit inert forever. */
 function isEquipOrderable(world: World, ctx: SystemContext, e: Entity, group: EquipCategory): boolean {
   return (
     isOrderableSettler(world, e) &&
     world.has(e, Position) &&
     mayChangeEquipSlot(world, e, group) &&
-    world.get(e, Settler).jobType !== null
+    heldJobOf(world, ctx.content, e) !== null
   );
 }
 
@@ -110,7 +115,7 @@ export function equipGood(
   if (terrain === undefined) return false; // mapless sim: no stores to fetch from
   const e = command.entity;
   if (!isEquipOrderable(world, ctx, e, command.group)) return false;
-  const jobType = world.get(e, Settler).jobType;
+  const jobType = heldJobOf(world, ctx.content, e);
   if (!isValidSlotAddress(command.group, command.slot)) return false;
   const good = contentIndex(ctx.content).goods.get(command.goodType);
   if (good?.equip === undefined || good.equip.category !== command.group) return false;

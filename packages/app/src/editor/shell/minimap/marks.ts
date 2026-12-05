@@ -2,6 +2,7 @@ import type { NodeBox } from '@open-northland/data';
 import { IN_SET } from '@open-northland/editor/model';
 import type { WorldBounds } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
+import type { SpeciesRows } from '../../../game/snapshot/index.js';
 import { element } from '../../../hud/dom/parts/dom.js';
 import { MinimapDotPlot } from '../../../hud/minimap/dots.js';
 import type { MinimapFilters } from '../../../hud/minimap/filters.js';
@@ -12,6 +13,8 @@ import { type DotRaster, MARKER_SIZE_SCALES, stampMark } from '../../../hud/mini
 export interface MinimapRoles {
   readonly isFighterJob: (jobType: number) => boolean;
   readonly isHeroJob: (jobType: number) => boolean;
+  /** The content's monster species, whose played job marks a monster as its trade would. */
+  readonly species: SpeciesRows['species'];
   /** The colour slot a player wears, as the game's minimap colours its markers. */
   readonly playerSlot: (player: number) => number;
 }
@@ -103,6 +106,7 @@ export function createMinimapMarks(deps: MinimapMarksDeps): MinimapMarks {
         filters,
         isFighterJob: roles.isFighterJob,
         isHeroJob: roles.isHeroJob,
+        species: roles.species,
         viewer: null,
         stanceToward: () => 'neutral',
         playerColourOf: roles.playerSlot,

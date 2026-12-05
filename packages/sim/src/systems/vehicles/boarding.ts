@@ -4,7 +4,6 @@ import {
   PathRequest,
   Position,
   Rider,
-  Settler,
   StandIn,
   Vehicle,
   VehicleDrive,
@@ -21,6 +20,7 @@ import { vehicleAnchor, vehicleDoorNode } from '../footprint/index.js';
 import { clearNavState, redirectRoute } from '../movement/nav-state.js';
 import { sendUnit } from '../orders/movement.js';
 import { isFighter } from '../readviews/people/roles.js';
+import { heldJobOf } from '../readviews/people/stage.js';
 import { isShipVehicle } from '../readviews/vehicles.js';
 import { markLostWay } from '../settlers/lost-way.js';
 import { type IdleStands, wakeIdle } from '../settlers/planner/idle-replan.js';
@@ -114,7 +114,7 @@ export function boardCrew(world: World, ctx: SystemContext, vehicle: Entity): bo
  * original keeps every rider outside until the vehicle's order asks it in.
  */
 function boardsUnasked(world: World, ctx: SystemContext, vehicle: Entity, e: Entity): boolean {
-  const jobType = world.get(e, Settler).jobType;
+  const jobType = heldJobOf(world, ctx.content, e);
   if (jobType === null || isCarrierJob(ctx, jobType)) return false;
   return !cargoHandHasWork(world, ctx.content, vehicle, e);
 }

@@ -5,6 +5,7 @@ import {
   buildingTypeOf,
   childOrderWaitOf,
   fatherOf,
+  heldJobType,
   isAdult,
   isBoundByMarriage,
   isFemale,
@@ -26,8 +27,11 @@ import type { SettlerPlace } from './settler-work.js';
  *  same way. */
 export type SettlerRole = 'worker' | 'civilian' | 'soldier' | 'hero' | 'child' | 'woman';
 
-export function settlerRole(ctx: Pick<UnitPanelModelContext, 'jobs'>, ent: SnapshotEntity): SettlerRole {
-  const jobType = settlerJobType(ent);
+export function settlerRole(
+  ctx: Pick<UnitPanelModelContext, 'jobs' | 'species'>,
+  ent: SnapshotEntity,
+): SettlerRole {
+  const jobType = heldJobType(ctx, ent);
   const job = ctx.jobs.find((j) => j.typeId === jobType);
   if (!isAdult(ent)) return 'child';
   if (job !== undefined && systems.isHeroJobRow(job)) return 'hero';

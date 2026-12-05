@@ -81,7 +81,7 @@ export function unwieldWeapon(world: World, ctx: SystemContext, e: Entity): void
   writeEquipSlot(world, e, 'weapon', 0, null);
   if (!isSoldier(world, ctx.content, e)) return;
   setWornWeapon(world, e, null);
-  if (before !== world.get(e, Settler).jobType) rearmed(world, ctx, e);
+  if (before !== playedJobOf(world, ctx.content, e)) rearmed(world, ctx, e);
 }
 
 /** `e` is played as another class: the post he held was the old class's, as on any profession change. */

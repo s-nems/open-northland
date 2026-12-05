@@ -22,7 +22,7 @@ function fixture() {
   const content = parseContentSet(
     withLooks({
       ...base,
-      tribes: [...base.tribes, { typeId: 7, id: 'meal_test_tribe' }],
+      tribes: [...base.tribes, { typeId: 7, id: 'meal_test_tribe', kind: 'civilization' }],
       buildings: [
         ...base.buildings,
         {

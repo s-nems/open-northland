@@ -66,7 +66,12 @@ const marking = {
   filters: EDITOR_MINIMAP_FILTERS,
   keepFilters: () => {},
   roads: new Uint8Array(4 * 4 * 4),
-  roles: { isFighterJob: () => false, isHeroJob: () => false, playerSlot: (player: number) => player },
+  roles: {
+    isFighterJob: () => false,
+    isHeroJob: () => false,
+    species: [],
+    playerSlot: (player: number) => player,
+  },
 };
 
 beforeEach(() => {

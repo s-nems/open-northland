@@ -51,7 +51,7 @@ function wolfContent(hitpoints = WOLF_HITPOINTS): ContentSet {
   return parseContentSet(
     withLooks({
       ...base,
-      tribes: [...base.tribes, { typeId: WOLF, id: 'wolves' }],
+      tribes: [...base.tribes, { typeId: WOLF, id: 'wolves', kind: 'animal' }],
       animals: [
         ...base.animals,
         { id: 'wolves', tribeType: WOLF, aggressive: true, hitpointsAdult: hitpoints },

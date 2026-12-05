@@ -1,34 +1,27 @@
 import { cellAnchorNode, components, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { MONSTER_TRIBE_WERESNAKE } from '../../catalog/creatures.js';
-import {
-  JOB_BREEDER,
-  JOB_FARMER,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SPEAR_WOODEN,
-} from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { soldierWith, spawnSandboxSettler } from '../../game/sandbox/index.js';
+import { monsterFields, soldierWith, spawnSandboxSettler } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
-const FORM_JOBS = [
-  JOB_BREEDER,
-  JOB_FARMER,
-  JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_BROADSWORD,
+const FORMS = [
+  'weresnake_sheep',
+  'weresnake_chicken',
+  'weresnake_lion',
+  'weresnake_wolf',
+  'weresnake_bear',
 ] as const;
+const HARMLESS_FORMS: readonly string[] = ['weresnake_sheep', 'weresnake_chicken'];
 
 const FORM_X = [10, 15, 20, 25, 30] as const;
 
 function build(sim: Simulation): void {
-  for (const [index, jobType] of FORM_JOBS.entries()) {
+  for (const [index, form] of FORMS.entries()) {
     const node = cellAnchorNode(FORM_X[index] ?? 0, 12);
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      tribe: MONSTER_TRIBE_WERESNAKE,
-      jobType,
+      ...monsterFields(sim.content, form),
       owner: ENEMY_PLAYER,
       x: node.hx,
       y: node.hy,
@@ -50,13 +43,13 @@ export const creatureFormsScene: SceneDefinition = {
     {
       label: 'the harmless sheep and chicken forms remain alive for inspection',
       predicate: (sim) => {
-        const actual = new Set<number>();
-        for (const entity of sim.world.query(components.Settler)) {
-          const settler = sim.world.get(entity, components.Settler);
-          if (settler.tribe === MONSTER_TRIBE_WERESNAKE && settler.jobType !== null)
-            actual.add(settler.jobType);
+        const alive = new Set<string>();
+        for (const entity of sim.world.query(components.Monster)) {
+          const species = sim.world.get(entity, components.Monster).species;
+          const id = sim.content.species.find((row) => row.typeId === species)?.id;
+          if (id !== undefined) alive.add(id);
         }
-        return actual.has(JOB_BREEDER) && actual.has(JOB_FARMER);
+        return HARMLESS_FORMS.every((form) => alive.has(form));
       },
     },
     {

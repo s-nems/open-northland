@@ -1,6 +1,6 @@
 import type { VehicleType } from '@open-northland/data';
 import { entityById, systems, type WorldSnapshot } from '@open-northland/sim';
-import { num, ridesPinnedShip, type SnapshotEntity, settlerJobType } from '../../../game/snapshot/index.js';
+import { heldJobType, num, ridesPinnedShip, type SnapshotEntity } from '../../../game/snapshot/index.js';
 import {
   type Comp,
   holdLoadLine,
@@ -67,7 +67,7 @@ export function vehicleRow(
   role: SettlerRole,
   control: SeatControl,
 ): SettlerVehicleRow | null {
-  const jobType = settlerJobType(ent);
+  const jobType = heldJobType(ctx, ent);
   if (role === 'child' || jobType === undefined || !takesVehicle(ctx, jobType)) return null;
   const held = ent.components.HaulingCart as { vehicle?: unknown; taken?: unknown } | undefined;
   const onRoute = ridesPinnedShip(ent.components);

@@ -405,7 +405,7 @@ describe('the objects catalogue', () => {
   });
 
   it('offers each living species the game draws once by its game name, then the shoal', () => {
-    const tribe = (typeId: number, id: string) => TribeType.parse({ typeId, id });
+    const tribe = (typeId: number, id: string) => TribeType.parse({ typeId, id, kind: 'civilization' });
     const animal = (tribeType: number, name: string, hitpointsAdult: number) =>
       AnimalType.parse({ id: `animal_${tribeType}`, name, tribeType, hitpointsAdult });
     const set: ContentSet = {

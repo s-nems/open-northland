@@ -145,6 +145,7 @@ function deckContent(): ContentSet {
         {
           typeId: VIKING,
           id: 'viking',
+          kind: 'civilization',
           // One rung, so the tribe declares trades and a landed hit trains its bowmen.
           jobEnables: [{ jobType: SOLDIER, kind: 'job', targetId: ARCHER }],
           atomicBindings: [

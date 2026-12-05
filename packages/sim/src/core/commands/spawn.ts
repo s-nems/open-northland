@@ -61,13 +61,18 @@ export type SpawnCommand =
        * `equipment.weapon`, which plays him as its class; a soldier class's own job is refused for a
        * people's person. A woman or a child is spawned in the civilian's trade with her `stage` and
        * `female` beside it; the job they fold into is refused. A hero is spawned in the hero profession
-       * with his `hero` beside it; the job he is played as is refused.
+       * with his `hero` beside it; the job he is played as is refused. A monster is spawned of its
+       * `species` with no profession (`jobType` 0, the idle sentinel).
        */
       readonly kind: 'spawnSettler';
       readonly jobType: number;
       /** For the hero profession, which hero (`heroes[].typeId`; stamps a `Hero`); omit it for the hero
        *  the profession's own job is played as. Refused beside any other profession. */
       readonly hero?: number;
+      /** A monster's species (`species[].typeId`; stamps a `Monster`), of the spawn's `tribe`. Refused
+       *  beside a profession, a stage, a sex or a hero; a person of a monster tribe is refused without
+       *  one. */
+      readonly species?: number;
       /** The stage of life before grown the person starts at (stamps an `Age` at zero ticks); omit for a
        *  grown one. */
       readonly stage?: PersonStage;

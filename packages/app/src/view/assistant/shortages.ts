@@ -16,6 +16,7 @@ import {
   num,
   ownerPlayerOf,
   settlerJobType,
+  speciesOfComponents,
 } from '../../game/snapshot/index.js';
 
 /** How many of a seat's men a give switch would still dress: those in the switch's pool (the working
@@ -72,12 +73,44 @@ function roomOf(e: EntitySnapshot): { open: Record<FilledSlot, boolean>; heldOpe
   };
 }
 
-/** A grown man with a trade, the only settler the assistant dresses, as `(owner, job)`; else undefined. */
+/** The key a monster counts under in a {@link SeatTally} in place of a job, as it holds none: its species,
+ *  which a read folds into the job the species is played as. Negative, so it meets no job. */
+function speciesKey(species: number): number {
+  return -1 - species;
+}
+
+/** A grown man with a trade, the settler the assistant dresses, or a monster, which it dresses as the job
+ *  its species is played as, as `(owner, job)` with a monster's job its {@link speciesKey}; else
+ *  undefined. */
 function dressedMan(e: EntitySnapshot): { owner: number; job: number } | undefined {
   if (!isSettler(e) || isFemale(e) || !isAdult(e)) return undefined;
   const owner = ownerPlayerOf(e);
-  const job = settlerJobType(e);
+  const species = speciesOfComponents(e.components);
+  const job = species === undefined ? settlerJobType(e) : speciesKey(species);
   return owner === undefined || job === undefined ? undefined : { owner, job };
+}
+
+/** `tally` with each monster's species key folded into the job its species is played as; the same tally
+ *  when it holds no monster. */
+function withSpeciesFolded(tally: SeatTally, content: ContentSet): SeatTally {
+  const keyed = (key: number): boolean => key < 0;
+  if (![...tally.open.keys()].some(keyed)) return tally;
+  const jobOf = (key: number): number =>
+    keyed(key) ? (content.species.find((row) => speciesKey(row.typeId) === key)?.playedJob ?? key) : key;
+  const open = new Map<number, Record<FilledSlot, number>>();
+  for (const [key, room] of tally.open) {
+    const job = jobOf(key);
+    const held = open.get(job) ?? { boots: 0, tool: 0, misc: 0 };
+    for (const slot of FILLED_SLOTS) held[slot] += room[slot];
+    open.set(job, held);
+  }
+  const heldOpen = new Map<number, Map<number, number>>();
+  for (const [good, holders] of tally.heldOpen) {
+    const folded = new Map<number, number>();
+    for (const [key, count] of holders) bump(folded, jobOf(key), count);
+    heldOpen.set(good, folded);
+  }
+  return { open, heldOpen };
 }
 
 function bump(counts: Map<number, number>, key: number, by: number): void {
@@ -119,7 +152,7 @@ function tally(state: GearTallies, e: EntitySnapshot, by: number): void {
  *  knows no content. */
 const GEAR_TALLIES: SnapshotIndexSpec<GearTallies> = {
   name: 'assistant gear tallies',
-  reads: { values: ['Equipment', 'Settler', 'Owner'], presence: ['Female', 'Age'] },
+  reads: { values: ['Equipment', 'Settler', 'Owner', 'Monster'], presence: ['Female', 'Age'] },
   empty: () => new Map(),
   add: (state, e) => tally(state, e, 1),
   remove: (state, e) => tally(state, e, -1),
@@ -202,8 +235,9 @@ export function assistantShortagesOf(
   content: ContentSet,
   seat: number | null,
 ): AssistantShortages {
-  const tallies = seat === null ? undefined : gearTalliesOf(snapshot).get(seat);
-  if (tallies === undefined) return NO_SHORTAGES;
+  const held = seat === null ? undefined : gearTalliesOf(snapshot).get(seat);
+  if (held === undefined) return NO_SHORTAGES;
+  const tallies = withSpeciesFolded(held, content);
   const pools = poolsOf(content);
   const shortages: Partial<Record<GiveSwitchId, AssistantShortage>> = {};
   for (const id of GIVE_SWITCH_IDS) {

@@ -227,6 +227,30 @@ describe('buildHud', () => {
     ]);
   });
 
+  it('counts each monster under the job its species is played as through the resolver, idle without one', () => {
+    const WERESNAKE_TRIBE = 5;
+    const SNAKE = 3;
+    const SHEEP = 1;
+    /** The job each species is played as, as the app folds it from content. */
+    const speciesJobs = new Map([
+      [SNAKE, 31],
+      [SHEEP, 16],
+    ]);
+    const monster = (id: number, species: number) => {
+      const e = settler(id, 0, null, WERESNAKE_TRIBE);
+      return { ...e, components: { ...e.components, Monster: { species } } };
+    };
+    const snapshot = snapshotOf([monster(1, SNAKE), monster(2, SNAKE), monster(3, SHEEP)]);
+    const hud = buildHud(snapshot, 0, undefined, (who) =>
+      who.species === undefined ? who.jobType : (speciesJobs.get(who.species) ?? null),
+    );
+    expect(hud.jobs).toEqual([
+      { jobType: 16, count: 1, female: 0 },
+      { jobType: 31, count: 2, female: 0 },
+    ]);
+    expect(buildHud(snapshot, 0).jobs).toEqual([{ jobType: IDLE_JOB, count: 3, female: 0 }]);
+  });
+
   it('sums each good across the player stores, ascending by goodType, omitting zero totals', () => {
     const hud = buildHud(
       snapshotOf([

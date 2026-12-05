@@ -52,13 +52,15 @@ export interface HeroPerson {
   readonly hero: number;
 }
 
-/** What the job a person holds is folded from: its profession, its stage and sex, the hero it is. A
- *  soldier's weapon is no part of it. */
+/** What the job a person holds is folded from: its profession, its stage and sex, the hero it is, and
+ *  for a monster, which holds no profession, its species. A soldier's weapon is no part of it. */
 export interface PersonJobView {
-  readonly jobType: number;
+  readonly jobType: number | null;
   readonly stage?: PersonStage | undefined;
   readonly female?: boolean | undefined;
   readonly hero?: number | undefined;
+  /** `species[].typeId` of a monster. */
+  readonly species?: number | undefined;
 }
 
 interface PlayedJobIndex {
@@ -262,13 +264,21 @@ export function stagedPersonOf(rows: PlayedJobRows, job: number | null): StagedP
 }
 
 /**
- * The job the person `who` holds is at its stage and sex and as the hero it is: a hero's the job his hero
- * is played as, a civilian's the job of its stage and sex ({@link personJob}), anyone else's the profession
- * itself, a soldier's without the class his weapon plays him as.
+ * The job the person `who` holds is at its stage and sex and as the hero it is: a monster's the job its
+ * species is played as, a hero's the job his hero is played as, a civilian's the job of its stage and sex
+ * ({@link personJob}), anyone else's the profession itself, a soldier's without the class his weapon
+ * plays him as. Null for a person without a profession or species, and for a species the content lacks.
  */
-export function personJobOfView(rows: PlayedJobRows, who: PersonJobView): number {
+export function personJobOfView(rows: PlayedJobRows, who: PersonJobView): number | null {
+  if (who.jobType === null) return who.species === undefined ? null : (speciesJob(rows, who.species) ?? null);
   if (who.hero !== undefined && foldsHero(rows, who.jobType)) return heroJob(rows, who.hero) ?? who.jobType;
   return personJob(rows, who.jobType, who.stage, who.female === true);
+}
+
+/** The job species `species` (`species[].typeId`) is played as, or undefined for a species the content
+ *  does not know. */
+export function speciesJob(rows: PlayedJobRows, species: number): number | undefined {
+  return indexOf(rows).speciesJob.get(species);
 }
 
 /** Whether `profession` is the hero profession, which the hero a person is folds into the job he is played

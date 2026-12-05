@@ -5,6 +5,7 @@ import {
   Building,
   diplomacyStance,
   Health,
+  Monster,
   Owner,
   Position,
   SettlerProgress,
@@ -177,20 +178,35 @@ describe('landedDamage - animals and buildings', () => {
   it("a monster with a hide takes a weapon's monster column, the column of its armour otherwise", () => {
     const WERESNAKE = 5;
     const DRAGON = 42;
+    const SOLDIER_JOB = 31;
+    const [SNAKE_SPECIES, DRAGON_SPECIES] = [1, 2];
     const base = combatCadenceContent();
     const content = parseContentSet(
       withLooks({
         ...base,
         tribes: [
           ...base.tribes,
-          { typeId: WERESNAKE, id: 'weresnake', monster: { hide: true } },
-          { typeId: DRAGON, id: 'dragon', monster: {} },
+          { typeId: WERESNAKE, id: 'weresnake', kind: 'monster' },
+          { typeId: DRAGON, id: 'dragon', kind: 'monster' },
+        ],
+        species: [
+          {
+            typeId: SNAKE_SPECIES,
+            id: 'weresnake',
+            tribe: WERESNAKE,
+            playedJob: SOLDIER_JOB,
+            fights: true,
+            hide: true,
+          },
+          { typeId: DRAGON_SPECIES, id: 'dragon', tribe: DRAGON, playedJob: SOLDIER_JOB, fights: true },
         ],
       }),
     );
     const sim = new Simulation({ seed: 1, content, map: grass(6, 6) });
     const snake = fighterAtNode(sim, VICTIM.hx, VICTIM.hy, WERESNAKE, null);
+    sim.world.add(snake, Monster, { species: SNAKE_SPECIES });
     const dragon = fighterAtNode(sim, 0, 4, DRAGON, null);
+    sim.world.add(dragon, Monster, { species: DRAGON_SPECIES });
     const bare = targetMaterial(sim.world, ctxOf(sim), snake);
     const spear = { damage: { [String(bare)]: 500, [String(MONSTER_DAMAGE_COLUMN)]: 750 } };
     expect(weaponDamageVsTarget(sim.world, content, spear, snake, bare)).toBe(750);

@@ -9,7 +9,6 @@ import {
   Position,
   ReplantMisses,
   removeCurrentAtomic,
-  Settler,
   WorkFlag,
   YardDeliveryRoute,
 } from '../../components/index.js';
@@ -22,7 +21,7 @@ import type { ContentContext, SystemContext } from '../context.js';
 import { buildingFlagBodyNodes } from '../footprint/geometry.js';
 import { nearestWorkFlagPlacement, noteWorkFlagMove } from '../footprint/index.js';
 import { clearNavState } from '../movement/nav-state.js';
-import { isFisherJob, isHunterJob } from '../readviews/index.js';
+import { heldJobOf, isFisherJob, isHunterJob } from '../readviews/index.js';
 import { canonicalById, entityNode } from '../spatial/nodes.js';
 import { farmWorkGood } from './fields.js';
 
@@ -60,7 +59,7 @@ export function bindFreshFlag(
 ): void {
   world.remove(e, YardDeliveryRoute);
   const flag = mintFlagMarker(world, pos);
-  const radius = workFlagRadiusFor(ctx, world.tryGet(e, Settler)?.jobType ?? null);
+  const radius = workFlagRadiusFor(ctx, heldJobOf(world, ctx.content, e));
   if (world.has(e, WorkFlag)) {
     const wf = world.mut(e, WorkFlag);
     wf.flag = flag;
@@ -98,8 +97,7 @@ export function bindHaulFlag(
   // A farmer's flag bounds his plot, so it takes the farm's field radius.
   const workplace = world.tryGet(e, JobAssignment)?.workplace;
   const farm = workplace === undefined ? null : farmWorkGood(world, ctx, workplace);
-  const radius =
-    farm?.farming.fieldRadius ?? workFlagRadiusFor(ctx, world.tryGet(e, Settler)?.jobType ?? null);
+  const radius = farm?.farming.fieldRadius ?? workFlagRadiusFor(ctx, heldJobOf(world, ctx.content, e));
   world.add(e, HaulFlag, { flag: mintFlagMarker(world, pos), radius });
   clearNavState(world, e);
 }

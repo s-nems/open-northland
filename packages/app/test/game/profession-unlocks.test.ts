@@ -17,6 +17,7 @@ describe('unmetGoodRequirement', () => {
   const VIKING_TRIBE = {
     typeId: 1,
     id: 'viking',
+    kind: 'civilization' as const,
     atomicBindings: [],
     jobEnables: [],
     jobRequirements: [

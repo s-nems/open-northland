@@ -49,8 +49,13 @@ describe('map conversion view', () => {
         { typeId: 33, id: 'soldier_sword', baseJob: 31, hitpoints: 600 },
       ],
       tribes: [
-        { typeId: 18, id: 'evil_hares', name: 'evil hares' },
-        { typeId: 1, id: 'viking', permissions: { job: [8], house: [3], good: [1] } },
+        { typeId: 18, id: 'evil_hares', kind: 'animal' as const, name: 'evil hares' },
+        {
+          typeId: 1,
+          id: 'viking',
+          kind: 'civilization' as const,
+          permissions: { job: [8], house: [3], good: [1] },
+        },
       ],
       goods: [{ typeId: 1, id: 'wood', name: 'wood', weight: 2 }],
       vehicles: [{ typeId: 1, id: 'handcart', name: 'handcart', hitpoints: 1000, jobId: 50 }],
@@ -102,8 +107,8 @@ describe('map conversion view', () => {
           { typeId: 33, id: 'soldier_sword', baseJob: 31 },
         ],
         tribes: [
-          { typeId: 18, id: 'evil_hares', name: 'evil hares' },
-          { typeId: 1, id: 'viking', permissions: { job: [8], house: [3] } },
+          { typeId: 18, id: 'evil_hares', kind: 'animal' as const, name: 'evil hares' },
+          { typeId: 1, id: 'viking', kind: 'civilization', permissions: { job: [8], house: [3] } },
         ],
         goods: [{ typeId: 1, id: 'wood' }],
         vehicles: [{ typeId: 1, id: 'handcart', jobId: 50 }],

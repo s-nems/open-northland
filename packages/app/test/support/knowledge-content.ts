@@ -206,6 +206,7 @@ export function knowledgeContent(): ContentSet {
       {
         typeId: VIKING,
         id: 'viking',
+        kind: 'civilization',
         buildingSet: 'viking',
         atomicBindings: [
           { jobType: CIVILIST_JOB, atomicId: systems.EAT_ATOMIC_ID, animation: EAT_CLIP },
@@ -241,10 +242,11 @@ export function knowledgeContent(): ContentSet {
       {
         typeId: FRANK,
         id: 'frank',
+        kind: 'civilization',
         buildingSet: 'frank',
         jobEnables: [{ jobType: CIVILIST_JOB, kind: 'job', targetId: SMITH_JOB }],
       },
-      { typeId: WOLF_TRIBE, id: 'wolves' },
+      { typeId: WOLF_TRIBE, id: 'wolves', kind: 'animal' },
     ],
     jobExperience: [{ typeId: 6, id: 'collector_iron', jobType: COLLECTOR_JOB }],
     atomicAnimations: [

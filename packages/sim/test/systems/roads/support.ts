@@ -134,6 +134,7 @@ function roadContent() {
         {
           typeId: VIKING,
           id: 'viking',
+          kind: 'civilization',
           atomicBindings: [
             { jobType: BUILDER, atomicId: BUILD_ROAD_ATOMIC, animation: BUILD_ROAD_CLIP },
             { jobType: BUILDER, atomicId: BUILD_WALL_ATOMIC, animation: BUILD_WALL_CLIP },

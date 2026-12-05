@@ -5,7 +5,7 @@ import {
   type BuildingSet,
   type BuildingType,
   defaultLook,
-  type TribeType,
+  type TribeRecord,
 } from '@open-northland/data';
 import { z } from 'zod';
 import { BUILDING_SETS_FILE } from '../../data-layout.js';
@@ -36,7 +36,7 @@ export interface BuildingSetSources extends LookValueSources {
     | 'vehicleType'
     | 'collectAtomic'
   >[];
-  readonly tribes: readonly TribeType[];
+  readonly tribes: readonly TribeRecord[];
   readonly buildingBobs: readonly Pick<BuildingBob, 'tribeId' | 'typeId' | 'level' | 'editName'>[];
 }
 
@@ -44,7 +44,7 @@ export interface BuildingSetLanes {
   readonly buildingSets: BuildingSet[];
   readonly buildingLooks: BuildingLook[];
   /** The tribes, each one the file lists with its `buildingSet`. */
-  readonly tribes: TribeType[];
+  readonly tribes: TribeRecord[];
 }
 
 /** Reads the pack's required building sets file into the IR lanes; any broken rule stops the build. */
@@ -108,7 +108,7 @@ function recordLevels(rows: BuildingSetSources['buildingBobs']): Map<string, Map
 
 /** The building types `tribe` may build, its upgrade targets included; a tribe without permission
  *  tables may build every type. */
-function buildableTypes(tribe: TribeType, sources: BuildingSetSources): Set<number> {
+function buildableTypes(tribe: TribeRecord, sources: BuildingSetSources): Set<number> {
   const upgradeOf = new Map(sources.buildings.map((b) => [b.typeId, b.upgradeTarget]));
   const out = new Set(tribe.permissions?.house ?? sources.buildings.map((b) => b.typeId));
   for (const typeId of out) {
@@ -130,7 +130,7 @@ export function parseBuildingSets(json: unknown, sources: BuildingSetSources): B
   const slugOf = (typeId: number): string =>
     sources.buildings.find((b) => b.typeId === typeId)?.id ?? `#${typeId}`;
   const tribeBySlug = new Map(sources.tribes.map((t) => [t.id, t]));
-  const tribeOf = (slug: string, where: string): TribeType =>
+  const tribeOf = (slug: string, where: string): TribeRecord =>
     tribeBySlug.get(slug) ?? fail(`${where} names unknown tribe "${slug}"`);
   const drawn = recordLevels(sources.buildingBobs);
 
@@ -285,7 +285,7 @@ function assignTribes(
   rows: readonly { readonly tribe: string; readonly set: string }[],
   sets: readonly BuildingSet[],
   sources: BuildingSetSources,
-  tribeOf: (slug: string, where: string) => TribeType,
+  tribeOf: (slug: string, where: string) => TribeRecord,
   fail: (why: string) => never,
 ): Map<number, string> {
   const setOfTribe = new Map<number, string>();

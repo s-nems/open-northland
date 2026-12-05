@@ -1,4 +1,4 @@
-import type { HumanJobExperienceType, TribeType } from '@open-northland/data';
+import type { HumanJobExperienceType, TribeRecord } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { correctJobExperience } from '../../../src/stages/ir/job-experience.js';
 
@@ -28,7 +28,7 @@ const track = (
   baseRepeatCounter: 10,
 });
 
-const tribe = (jobEnables: TribeType['jobEnables']): TribeType => ({
+const tribe = (jobEnables: TribeRecord['jobEnables']): TribeRecord => ({
   typeId: 1,
   id: 'test',
   atomicBindings: [],

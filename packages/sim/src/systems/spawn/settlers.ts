@@ -18,6 +18,7 @@ import {
   Health,
   Hero,
   MISC_EQUIP_SLOTS,
+  Monster,
   MoveSpeed,
   nameHuman,
   Owner,
@@ -44,10 +45,10 @@ import { rollInitialNeed } from '../lifecycle/needs/index.js';
 import { evictSettlerFromBlockedSpawn } from '../movement/evict.js';
 import { anchorAtFeet, stampDefaultStance } from '../orders/index.js';
 import {
-  declaresNoTrades,
   heroMayCarry,
   isAnimalTribe,
   isArmedClassJob,
+  isMonsterTribe,
   mayChangeEquipment,
   personJobOf,
 } from '../readviews/index.js';
@@ -71,7 +72,7 @@ import { ruledUnitPool } from '../match/strength-rules.js';
 
 /** The idle/unemployed job sentinel: the command wire form of `jobType: null`, since a command field cannot
  *  carry null. Valid on any content, including one whose job table starts at typeId 1. */
-const IDLE_JOB_TYPE = 0;
+export const IDLE_JOB_TYPE = 0;
 
 /** Original behavior: every hero is created wearing new shoes that never wear out, so it walks at the
  *  shod pace from its first step. */
@@ -98,9 +99,25 @@ function spawnedHero(content: ContentSet, spec: SettlerSpec): number | undefined
 }
 
 /**
+ * The species a spawn makes: its `species`, or undefined for a person; null for one the content refuses (a
+ * species beside a profession, a stage, a sex or a hero, one the content lacks or of another tribe, and a
+ * person of a monster tribe without one).
+ */
+function spawnedSpecies(content: ContentSet, spec: SettlerSpec): number | undefined | null {
+  if (spec.species === undefined) return isMonsterTribe(content, spec.tribe) ? null : undefined;
+  if (contentIndex(content).species.get(spec.species)?.tribe !== spec.tribe) return null;
+  const person =
+    spec.jobType !== IDLE_JOB_TYPE ||
+    spec.stage !== undefined ||
+    spec.female === true ||
+    spec.hero !== undefined;
+  return person ? null : spec.species;
+}
+
+/**
  * Assemble a settler entity from a {@link SettlerSpec}, or return null for an unknown job id, an animal
- * tribe, a soldier class job for a people's person, the job a stage or a sex folds a profession into, the
- * job a hero is played as, or a hero the spawn may not make.
+ * tribe, a soldier class job, the job a stage or a sex folds a profession into, the job a hero is played
+ * as, a hero the spawn may not make, or a species it may not make ({@link spawnedSpecies}).
  * Shared by the `spawnSettler` command handler and the sanctioned pre-tick-0 scene helpers; it emits no
  * event, because the birth event belongs to the runtime seam only.
  *
@@ -119,9 +136,8 @@ export function createSettler(
   // This path mints a person, so an animal tribe is bad input: creatures come from `spawnAnimalHerd`,
   // and a `Person` on one is the exact state the personhood invariant rejects.
   if (isAnimalTribe(content, spec.tribe)) return null;
-  // A soldier class is no trade: a people's soldier is made as the soldier with the weapon in his hands.
-  // A monster still takes the class job its form is played as.
-  if (isArmedClassJob(content, spec.jobType) && !declaresNoTrades(content, spec.tribe)) return null;
+  // A soldier class is no trade: a soldier is made as the soldier with the weapon in his hands.
+  if (isArmedClassJob(content, spec.jobType)) return null;
   // Nor is a stage or a sex: a woman or a child is made as the civilian with her stage and sex beside it.
   if (stagedPersonOf(content, spec.jobType) !== undefined) return null;
   // Nor a hero's own job: a hero is made as the hero profession with his hero beside it.
@@ -129,6 +145,8 @@ export function createSettler(
   if (heroPerson !== undefined && heroPerson.profession !== spec.jobType) return null;
   const hero = spawnedHero(content, spec);
   if (hero === null) return null;
+  const species = spawnedSpecies(content, spec);
+  if (species === null) return null;
   const female = spec.female === true;
 
   const e = world.create();
@@ -150,6 +168,7 @@ export function createSettler(
     },
   );
   if (hero !== undefined) world.add(e, Hero, { hero });
+  if (species !== undefined) world.add(e, Monster, { species });
   // A heroine's sex is her hero's; anyone else's is the spawn's.
   if (female || (hero !== undefined && isHeroine(content, hero))) {
     world.add(e, Female, { female: true });
@@ -162,7 +181,7 @@ export function createSettler(
   }
   // An explicit positive `hitpoints` wins over the person's pool; the owner's hitpoint rule sizes either.
   const stock =
-    spec.hitpoints !== undefined && spec.hitpoints > 0 ? spec.hitpoints : unitHitpoints(content, spec.tribe);
+    spec.hitpoints !== undefined && spec.hitpoints > 0 ? spec.hitpoints : unitHitpoints(content, species);
   const hitpoints = ruledUnitPool(world, spec.owner, stock);
   world.add(e, Health, { hitpoints, max: hitpoints });
   const index = contentIndex(content);

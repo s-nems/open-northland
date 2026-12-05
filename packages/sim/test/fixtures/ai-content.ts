@@ -397,6 +397,7 @@ export function aiContent(vehicles: readonly unknown[] = []): ContentSet {
         {
           typeId: 1,
           id: 'viking',
+          kind: 'civilization',
           atomicBindings: [{ jobType: 6, atomicId: 89, animation: 'viking_civilist_exercise' }],
           // Only a civilization carries a `jobEnables` tech graph - the data signature `isAnimalTribe`
           // reads (the assistant's free-man draft relies on it). The pair is inert: nothing auto-hires
@@ -408,7 +409,7 @@ export function aiContent(vehicles: readonly unknown[] = []): ContentSet {
         },
         // The claimable cow's tribe (`COW_TRIBE` in the computer-player cases), so its `animaltypes` record
         // below has a tribe to reference.
-        { typeId: 13, id: 'cattle' },
+        { typeId: 13, id: 'cattle', kind: 'animal' },
       ],
       // Carrying an `animaltypes` record is what makes the tribe wildlife, so a claimed cow is never
       // counted as one of the seat's men.

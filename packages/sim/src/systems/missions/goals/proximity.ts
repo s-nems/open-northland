@@ -15,7 +15,7 @@ import { ONE } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { type HalfCellNode, hexDistance } from '../../../nav/halfcell.js';
 import type { ContentContext } from '../../context.js';
-import { isHeroJob, isSoldier, isSoldierJob } from '../../readviews/index.js';
+import { isHero, isSoldier } from '../../readviews/index.js';
 import { vehicleIndex } from '../../vehicles/registry.js';
 import { missionGroupsNear, nearAny } from '../nearby.js';
 import type { MissionPass } from '../pass.js';
@@ -154,10 +154,13 @@ export function civiliansNearPoint(
 ): boolean {
   const { world, ctx } = pass;
   return (
-    countPlayerHumansInRange(world, op.player, op.point, op.range, (e) => {
-      const job = world.get(e, Settler).jobType;
-      return !isSoldierJob(ctx.content, job) && !isHeroJob(ctx.content, job);
-    }) >= op.amount
+    countPlayerHumansInRange(
+      world,
+      op.player,
+      op.point,
+      op.range,
+      (e) => !isSoldier(world, ctx.content, e) && !isHero(world, e),
+    ) >= op.amount
   );
 }
 

@@ -55,6 +55,7 @@ function spearContent() {
         {
           typeId: TRIBE,
           id: 'spear_test',
+          kind: 'civilization',
           atomicBindings: [
             { jobType: WOOD, atomicId: STRIKE_ATOMIC, animation: 'five_strikes' },
             { jobType: IRON, atomicId: STRIKE_ATOMIC, animation: 'one_strike' },

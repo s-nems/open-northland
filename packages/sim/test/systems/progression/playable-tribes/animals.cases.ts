@@ -43,7 +43,14 @@ describe('herdParams (the animal herd/spawn read view)', () => {
         goods: [{ typeId: 0, id: 'none' }],
         jobs: [{ typeId: 0, id: 'idle' }],
         buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
-        tribes: [{ typeId: 7, id: 'eagle', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'e' }] }],
+        tribes: [
+          {
+            typeId: 7,
+            id: 'eagle',
+            kind: 'animal',
+            atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'e' }],
+          },
+        ],
         animals: [{ id: 'eagle', tribeType: 7 }],
       }),
     );

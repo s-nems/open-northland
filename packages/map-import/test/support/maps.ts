@@ -164,13 +164,13 @@ export const CONVERSION_VIEW: MapConversionView = {
     // Three peoples that offer every job, one that offers women and the unarmed soldier alone and binds
     // no weapon, a monster with its one form, and two animals.
     tribes: [
-      { typeId: 1, id: 'viking' },
-      { typeId: 2, id: 'frank' },
-      { typeId: 3, id: 'byzantine' },
-      { typeId: 4, id: 'saracen', permissions: { job: [2, UNARMED], house: [1] } },
-      { typeId: 42, id: 'dragon', permissions: { job: [UNARMED], house: [] } },
-      { typeId: 10, id: 'cattle' },
-      { typeId: 35, id: 'butterflies' },
+      { typeId: 1, id: 'viking', kind: 'civilization' },
+      { typeId: 2, id: 'frank', kind: 'civilization' },
+      { typeId: 3, id: 'byzantine', kind: 'civilization' },
+      { typeId: 4, id: 'saracen', kind: 'civilization', permissions: { job: [2, UNARMED], house: [1] } },
+      { typeId: 42, id: 'dragon', kind: 'monster', permissions: { job: [UNARMED], house: [] } },
+      { typeId: 10, id: 'cattle', kind: 'animal' },
+      { typeId: 35, id: 'butterflies', kind: 'animal' },
     ],
     goods: [
       { typeId: 1, id: 'wood' },

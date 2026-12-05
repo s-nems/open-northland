@@ -440,6 +440,9 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     female: z.literal(true).optional(),
     /** `heroes[].typeId` of the hero beside the hero profession's job; a lowered task alone names it. */
     hero: z.number().int().optional(),
+    /** `species[].typeId` of a monster beside the job its species is played as; a lowered task alone
+     *  names it. */
+    species: z.number().int().optional(),
     x: mapPoint,
     y: mapPoint,
     missionId: z.number().int(),

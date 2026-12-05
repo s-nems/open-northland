@@ -84,6 +84,7 @@ function twoCivContent(): ContentSet {
         {
           typeId: VIKING,
           id: 'viking',
+          kind: 'civilization',
           // attack atomic 81 -> viking_attack (length 4): the viking's swing duration.
           atomicBindings: [{ jobType: SOLDIER, atomicId: 81, animation: 'viking_attack' }],
           // a `house` tech edge - a civilization (so isPlayableTribe is true).
@@ -92,6 +93,7 @@ function twoCivContent(): ContentSet {
         {
           typeId: SAXON,
           id: 'saxon',
+          kind: 'civilization',
           // attack atomic 81 -> saxon_attack (length 6): a DIFFERENT swing duration than the viking's.
           atomicBindings: [{ jobType: SOLDIER, atomicId: 81, animation: 'saxon_attack' }],
           // a `good` tech edge (a different kind than the viking's) - also a civilization.

@@ -32,9 +32,9 @@ reads `Building.look`, and the sheet's `BuildingLookBinding.byLook` holds each l
 overlays and the looks its upgrades rise into. A look without art draws the binding's `default`.
 
 A settler's look, palette, in-house choreography and arrow key by the job it is played as: a soldier's
-weapon class, a civilian's stage and sex, a hero's own job. The sheet's `playedJobOf` folds it from the
-settler's components (`readPlayedJob`); a head-count keys by the person job (`PersonJobOf`), which no
-weapon class splits.
+weapon class, a civilian's stage and sex, a hero's own job, a monster's species' job. The sheet's
+`playedJobOf` folds it from the settler's components (`readPlayedJob`); a head-count keys by the person
+job (`PersonJobOf`), which no weapon class splits.
 
 ## Screen-bounded cost
 

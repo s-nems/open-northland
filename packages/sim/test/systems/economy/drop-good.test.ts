@@ -41,7 +41,7 @@ function dropContent(): ContentSet {
       ],
       buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
       jobs: [{ typeId: 0, id: 'idle' }],
-      tribes: [{ typeId: 1, id: 'viking' }],
+      tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }],
     }),
   );
 }

@@ -12,6 +12,7 @@ import {
   lastByTypeId,
   type Recipe,
   resolveJobAtomics,
+  type SpeciesType,
   type TribeType,
   type VehicleType,
   type WeaponType,
@@ -62,6 +63,8 @@ export interface ContentIndex {
   readonly goods: ReadonlyMap<number, GoodType>;
   readonly jobs: ReadonlyMap<number, JobType>;
   readonly tribes: ReadonlyMap<number, TribeType>;
+  /** Monster species by their `typeId`. */
+  readonly species: ReadonlyMap<number, SpeciesType>;
   /** The `jobEnables*` tech graph grouped for the unlock gate. */
   readonly enablingJobsByTribe: EnablingJobTables;
   readonly vehicles: ReadonlyMap<number, VehicleType>;
@@ -224,6 +227,7 @@ function buildIndex(content: ContentSet): ContentIndex {
     goods: byKey(content.goods, (g) => g.typeId),
     jobs,
     tribes,
+    species: byKey(content.species, (row) => row.typeId),
     enablingJobsByTribe: enablingJobTables(tribes),
     vehicles: byKey(content.vehicles, (v) => v.typeId),
     commandBuildings: lastByTypeId(content.buildings),

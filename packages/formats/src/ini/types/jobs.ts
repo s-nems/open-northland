@@ -7,7 +7,7 @@ import {
   type JobRequirementKind,
   type JobRequirementTarget,
   JobType,
-  TribeType,
+  TribeRecord,
 } from '@open-northland/data';
 import type { RuleSection } from '../grammar.js';
 import { makeSource, requireTypeId, type SourceRef, slug } from '../ir-fields.js';
@@ -134,8 +134,8 @@ function isMonsterRecord(sec: RuleSection): boolean {
 }
 
 /** The readable mod `tribetypes.ini` covers the playable tribes and the animal tribes alike. */
-export function extractTribes(sections: readonly RuleSection[], src: SourceRef): TribeType[] {
-  const tribes: TribeType[] = [];
+export function extractTribes(sections: readonly RuleSection[], src: SourceRef): TribeRecord[] {
+  const tribes: TribeRecord[] = [];
   for (const sec of sections) {
     if (sec.name !== 'tribetype') continue;
     const typeId = requireTypeId(sec, 'tribetype', src);
@@ -149,7 +149,7 @@ export function extractTribes(sections: readonly RuleSection[], src: SourceRef):
       atomicBindings.push({ jobType, atomicId, animation });
     }
     tribes.push(
-      TribeType.parse({
+      TribeRecord.parse({
         typeId,
         id: name ? slug(name) : `tribe_${typeId}`,
         name,

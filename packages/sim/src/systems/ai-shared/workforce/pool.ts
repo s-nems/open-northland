@@ -4,7 +4,6 @@ import {
   JobAssignment,
   Militia,
   Rider,
-  Settler,
   TrainingOrder,
 } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
@@ -13,7 +12,14 @@ import type { SystemContext } from '../../context.js';
 import { heldGatherGood } from '../../economy/gather-goods.js';
 import { liveWorkFlag } from '../../economy/work-flag.js';
 import { isAdultSettler } from '../../family/eligibility.js';
-import { isFighter, isFighterJob, isFisherJob, isScoutJob, isTraderJob } from '../../readviews/index.js';
+import {
+  heldJobOf,
+  isFighter,
+  isFighterJob,
+  isFisherJob,
+  isScoutJob,
+  isTraderJob,
+} from '../../readviews/index.js';
 import { jobCanBuild } from '../../settlers/atomics/start.js';
 import { jobAtomics } from '../../settlers/targets/index.js';
 import { pinnedTraderOf } from '../../vehicles/crew.js';
@@ -72,10 +78,11 @@ export function civilianCount(world: World, ctx: SystemContext, player: number):
 }
 
 /** Whether the settler is labour the allocator may move: an adult man, neither a fighter, a trader nor a
- *  pinned trade ship's helper, and not committed to a drill or the militia. */
+ *  pinned trade ship's helper, and not committed to a drill or the militia. A monster is weighed as the
+ *  job its species is played as; the trade change the allocator then orders is refused, as it holds none. */
 export function isAllocatableMan(world: World, ctx: SystemContext, e: Entity): boolean {
   if (world.has(e, Female) || !isAdultSettler(world, e)) return false;
-  const job = world.get(e, Settler).jobType;
+  const job = heldJobOf(world, ctx.content, e);
   if (isFighterJob(ctx.content, job) || isTraderJob(ctx.content, job)) return false;
   const ship = world.tryGet(e, Rider)?.vehicle;
   if (ship !== undefined && pinnedTraderOf(world, ship) !== null) return false;
@@ -109,7 +116,7 @@ export function classifyWorkforce(
   for (let i = 0; i < settlers.length; i++) {
     const e = settlers[i] as Entity;
     if (!isAllocatableMan(world, ctx, e)) continue;
-    const job = world.get(e, Settler).jobType;
+    const job = heldJobOf(world, ctx.content, e);
     if (world.has(e, JobAssignment)) continue; // staffing a building - keep the post
     const mode = world.tryGet(e, BuildMode)?.kind;
     if (mode !== undefined) {
@@ -148,7 +155,7 @@ export function classifyWorkforce(
   const kept = new Set<Entity>();
   for (const [goodType, holders] of collectorsByGood) {
     const onGood = (e: Entity): number => {
-      const job = world.get(e, Settler).jobType;
+      const job = heldJobOf(world, ctx.content, e);
       return job === null ? 0 : trackExperience(world, ctx, e, job, goodType);
     };
     byExperience(holders, onGood).splice(targets.get(goodType) ?? 0);

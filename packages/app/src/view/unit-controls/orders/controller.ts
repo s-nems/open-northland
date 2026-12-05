@@ -18,10 +18,10 @@ import {
 } from '@open-northland/sim';
 import {
   commandedVehicleOf,
+  heldJobType,
   isBuilding,
   isSettler,
   positionOf,
-  settlerJobType,
   workplaceOf,
 } from '../../../game/snapshot/index.js';
 import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
@@ -217,7 +217,9 @@ export function createUnitOrderController(deps: UnitOrderDeps): UnitOrderControl
     const snapshot = deps.snapshot();
     const military = movers.some((mover) => {
       const self = entityById(snapshot, mover.ref);
-      return self !== undefined && systems.isFighterJob(deps.content, settlerJobType(self) ?? null);
+      return (
+        self !== undefined && systems.isFighterJob(deps.content, heldJobType(deps.content, self) ?? null)
+      );
     });
     const dispatch = (
       currentMovers: readonly FormationUnit[],

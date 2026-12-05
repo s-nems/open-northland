@@ -221,9 +221,10 @@ export function readJobType(components: Readonly<Record<string, unknown>>): numb
 }
 
 /** The job a settler's trade is at its stage and sex and as its hero (a woman's, a girl's, a boy's or a
- *  baby's for the civilian, a hero's his hero's), as the app folds it from content: what a head-count
- *  keys by. A caller may hand a view it reuses, so the resolver keeps no hold of it. */
-export type PersonJobOf = (who: PersonJobView) => number;
+ *  baby's for the civilian, a hero's his hero's, a monster's its species'), as the app folds it from
+ *  content: what a head-count keys by; null for a species the content does not play. A caller may hand a
+ *  view it reuses, so the resolver keeps no hold of it. */
+export type PersonJobOf = (who: PersonJobView) => number | null;
 
 /** The job a settler is played as, as the app folds it from content: {@link PersonJobOf}'s job, a soldier's
  *  the class of the weapon he wields. What a look, a palette, an arrow and a wielder's sounds key by; null
@@ -242,24 +243,33 @@ export function readHero(components: Readonly<Record<string, unknown>>): number 
   return readNumField(components, 'Hero', 'hero');
 }
 
+/** A monster's species (`Monster.species`), or undefined for anyone but a monster. */
+export function readSpecies(components: Readonly<Record<string, unknown>>): number | undefined {
+  return readNumField(components, 'Monster', 'species');
+}
+
 /** The view {@link readPersonView} hands out, filled again per settler so a pass over the scene allocates
  *  none. */
 const personView: {
-  jobType: number;
+  jobType: number | null;
   stage: PersonStage | undefined;
   female: boolean;
   hero: number | undefined;
-} = { jobType: 0, stage: undefined, female: false, hero: undefined };
+  species: number | undefined;
+} = { jobType: 0, stage: undefined, female: false, hero: undefined, species: undefined };
 
-/** A settler's trade with its stage, sex and hero, the view a {@link PersonJobOf} folds: a shared view
- *  filled again per call, so a caller reads it before the next. Undefined for a jobless settler. */
+/** A settler's trade with its stage, sex and hero, or a monster's species, the view a {@link PersonJobOf}
+ *  folds: a shared view filled again per call, so a caller reads it before the next. Undefined for a
+ *  jobless settler. */
 export function readPersonView(components: Readonly<Record<string, unknown>>): PersonJobView | undefined {
   const jobType = readJobType(components);
-  if (jobType === undefined) return undefined;
-  personView.jobType = jobType;
+  const species = readSpecies(components);
+  if (jobType === undefined && species === undefined) return undefined;
+  personView.jobType = jobType ?? null;
   personView.stage = readStage(components);
   personView.female = 'Female' in components;
   personView.hero = readHero(components);
+  personView.species = species;
   return personView;
 }
 
@@ -267,12 +277,13 @@ export function readPersonView(components: Readonly<Record<string, unknown>>): P
  *  none. */
 const playedView: {
   tribe: number;
-  jobType: number;
+  jobType: number | null;
   weaponTypeId: number | undefined;
   weaponGood: number | undefined;
   stage: PersonStage | undefined;
   female: boolean;
   hero: number | undefined;
+  species: number | undefined;
 } = {
   tribe: 0,
   jobType: 0,
@@ -281,18 +292,21 @@ const playedView: {
   stage: undefined,
   female: false,
   hero: undefined,
+  species: undefined,
 };
 
 /** A settler's tribe, trade, worn weapon (the `Weapon` row, else the good in its weapon slot), stage, sex
- *  and hero, the view a {@link PlayedJobOf} folds: a shared view filled again per call, so a caller reads it
- *  before the next. Undefined for a jobless or tribeless settler. */
+ *  and hero, or a monster's species, the view a {@link PlayedJobOf} folds: a shared view filled again per
+ *  call, so a caller reads it before the next. Undefined for a jobless or tribeless settler. */
 function readPlayedView(components: Readonly<Record<string, unknown>>): PersonView | undefined {
   const jobType = readJobType(components);
+  const species = readSpecies(components);
   const tribe = readSettlerTribe(components);
-  if (jobType === undefined || tribe === undefined) return undefined;
+  if ((jobType === undefined && species === undefined) || tribe === undefined) return undefined;
   const weaponTypeId = readNumField(components, 'Weapon', 'weaponTypeId');
   playedView.tribe = tribe;
-  playedView.jobType = jobType;
+  playedView.jobType = jobType ?? null;
+  playedView.species = species;
   playedView.weaponTypeId = weaponTypeId;
   playedView.weaponGood =
     weaponTypeId === undefined ? (readEquipmentWeaponGood(components) ?? undefined) : undefined;

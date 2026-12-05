@@ -1,4 +1,4 @@
-import { EquipOrder, Owner, ownerOf, Settler } from '../../../components/index.js';
+import { EquipOrder, Monster, Owner, ownerOf, Settler } from '../../../components/index.js';
 import type { ChangeFeed, Entity, World } from '../../../ecs/world.js';
 import { EQUIP_FETCH_UNITS } from '../atomics/effects/goods/index.js';
 
@@ -21,7 +21,8 @@ const tallies = new WeakMap<World, FetchTally>();
 function holdOf(world: World, e: Entity): FetchHold | null {
   const order = world.tryGet(e, EquipOrder);
   if (order === undefined || order.stage !== 'acquire' || order.goodType === null) return null;
-  if (world.tryGet(e, Settler)?.jobType == null) return null;
+  // A jobless settler's errand sits inert; a monster's species plays it a job.
+  if (world.tryGet(e, Settler)?.jobType == null && !world.has(e, Monster)) return null;
   const owner = ownerOf(world, e);
   return owner === undefined ? null : { owner, goodType: order.goodType };
 }

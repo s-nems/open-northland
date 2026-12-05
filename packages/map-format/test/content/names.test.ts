@@ -4,9 +4,9 @@ import { mapContentNames } from '../../src/content/names.js';
 
 const rows = {
   tribes: [
-    { id: 'viking', typeId: 1 },
-    { id: 'bears', typeId: 8 },
-    { id: 'butterflies', typeId: 35 },
+    { id: 'viking', kind: 'civilization', typeId: 1 },
+    { id: 'bears', kind: 'animal', typeId: 8 },
+    { id: 'butterflies', kind: 'animal', typeId: 35 },
   ],
   animals: [{ tribeType: 8 }, { tribeType: 35 }],
   jobs: [

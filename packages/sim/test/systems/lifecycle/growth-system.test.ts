@@ -53,6 +53,7 @@ function growthContent(): ContentSet {
         {
           typeId: VIKING,
           id: 'viking',
+          kind: 'civilization',
           jobEnables: [{ jobType: 0, kind: 'job', targetId: 0 }],
         },
       ],

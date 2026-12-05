@@ -63,7 +63,8 @@ export const TerrainEntities = z.strictObject({
     )
     .default([]),
   /** `sethuman` placements: tribe + `[jobtype]` role names; `player` is the verb's first value (0-based). A
-   *  person's role is his profession's job, with his stage, a woman's sex and a hero's name beside it. */
+   *  person's role is his profession's job, with his stage, a woman's sex and a hero's name beside it; a
+   *  monster's role is the job its species is played as, with the species beside it. */
   humans: z
     .array(
       z.strictObject({
@@ -72,6 +73,9 @@ export const TerrainEntities = z.strictObject({
         stage: z.enum(PERSON_STAGES).optional(),
         female: z.literal(true).optional(),
         hero: z.string().optional(),
+        /** A monster's species by name, beside the job the original's row names it by, which the game
+         *  reads no further. */
+        species: z.string().optional(),
         player: z.number().int().nonnegative(),
         hx: z.number().int().nonnegative(),
         hy: z.number().int().nonnegative(),

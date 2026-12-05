@@ -60,7 +60,7 @@ function aftermathContent() {
       ...economyContent,
       ...combatContent,
       ...societyContent,
-      tribes: [...societyContent.tribes, { typeId: CHICKEN, id: 'chicken' }],
+      tribes: [...societyContent.tribes, { typeId: CHICKEN, id: 'chicken', kind: 'animal' }],
       animals: [...societyContent.animals, { id: 'chicken', tribeType: CHICKEN, hitpointsAdult: 50 }],
     }),
   );

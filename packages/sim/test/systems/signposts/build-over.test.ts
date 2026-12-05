@@ -208,7 +208,7 @@ describe('building over signposts', () => {
     const content = parseContentSet(
       withLooks({
         ...base,
-        tribes: [...base.tribes, { typeId: tribe, id: 'winged' }],
+        tribes: [...base.tribes, { typeId: tribe, id: 'winged', kind: 'civilization' }],
         buildings: base.buildings.map((b) =>
           b.typeId === HUT ? { ...b, looks: [{ nation: tribe, footprint }] } : b,
         ),

@@ -11,6 +11,7 @@ import {
 } from './catalog/person-identities.js';
 import { ANIMAL_AGE_JOBS } from './missions/params.js';
 import { namesOwnAsHero, peopleOnSeat, storedTribe } from './own-people.js';
+import type { TribeKind } from './schema/actors/tribes.js';
 
 /** What a map names a person as. Only a civilian has a stage or a sex, only a hero a hero's name and
  *  only a soldier a weapon. */
@@ -66,6 +67,9 @@ export interface PeopleRows {
   readonly tribes?: readonly {
     readonly typeId?: number | undefined;
     readonly id?: string | undefined;
+    /** What the tribe is (`TribeKind`): a people, a monster tribe or wildlife; a tribe without one is
+     *  none of them. */
+    readonly kind?: string | undefined;
     readonly permissions?: { readonly job: readonly number[]; readonly house: readonly number[] } | undefined;
   }[];
   readonly jobs?: readonly {
@@ -79,7 +83,6 @@ export interface PeopleRows {
     readonly goodType?: number | undefined;
     readonly jobType?: number | undefined;
   }[];
-  readonly animals?: readonly { readonly tribeType?: number | undefined }[];
   /** A vehicle's record, of which the job of its crew is read. */
   readonly vehicles?: readonly {
     readonly typeId?: number | undefined;
@@ -94,11 +97,10 @@ interface NumberedJob {
 }
 
 /**
- * The people table of `rows`. A people is a tribe that builds: one with house permissions, or with no
- * permissions at all, which offers every person job. A monster tribe has job permissions and no houses.
- * A soldier class is a job descending from the unarmed soldier that a people's weapon row binds a good
- * to; a trade is any person job left: no vehicle's crew, no animal's age, no named civilian, soldier
- * or hero.
+ * The people table of `rows`, by each tribe's kind. A people without permissions offers every person
+ * job; a monster tribe's species are the jobs it permits. A soldier class is a job descending from the
+ * unarmed soldier that a people's weapon row binds a good to; a trade is any person job left: no
+ * vehicle's crew, no animal's age, no named civilian, soldier or hero.
  */
 export function peopleTable(rows: PeopleRows): PeopleTable {
   const numbered: NumberedJob[] = (rows.jobs ?? [])
@@ -113,7 +115,6 @@ export function peopleTable(rows: PeopleRows): PeopleTable {
       typeId === undefined || id === undefined ? [] : [[typeId, id]],
     ),
   );
-  const animalTribes = new Set((rows.animals ?? []).map((animal) => animal.tribeType));
   const crewJobs = new Set((rows.vehicles ?? []).map((vehicle) => vehicle.jobId));
   const animalJobs = new Set<string>(Object.values(ANIMAL_AGE_JOBS));
 
@@ -129,14 +130,11 @@ export function peopleTable(rows: PeopleRows): PeopleTable {
     return false;
   };
 
-  const tribes = (rows.tribes ?? []).flatMap(({ typeId, id, permissions }) =>
-    typeId === undefined || id === undefined ? [] : [{ typeId, id, permissions }],
+  const tribes = (rows.tribes ?? []).flatMap(({ typeId, id, kind, permissions }) =>
+    typeId === undefined || id === undefined ? [] : [{ typeId, id, kind, permissions }],
   );
-  const peoples = tribes.filter(
-    (tribe) =>
-      !animalTribes.has(tribe.typeId) &&
-      (tribe.permissions === undefined || tribe.permissions.house.length > 0),
-  );
+  const ofKind = (kind: TribeKind) => tribes.filter((tribe) => tribe.kind === kind);
+  const peoples = ofKind('civilization');
   const peopleIds = new Set(peoples.map((tribe) => tribe.typeId));
 
   const classes: { tribe: string; weapon: string; job: string; typeId: number }[] = [];
@@ -180,8 +178,7 @@ export function peopleTable(rows: PeopleRows): PeopleTable {
       : jobs.filter((row) => permitted.includes(jobBySlug.get(row.job)?.typeId ?? Number.NaN));
 
   const monsters: (PlayedPair & { species: string })[] = [];
-  for (const tribe of tribes) {
-    if (peopleIds.has(tribe.typeId) || animalTribes.has(tribe.typeId)) continue;
+  for (const tribe of ofKind('monster')) {
     for (const { job } of permittedJobs(tribe.permissions?.job ?? [])) {
       const species =
         job === UNARMED_SOLDIER_JOB
@@ -200,7 +197,7 @@ export function peopleTable(rows: PeopleRows): PeopleTable {
         .map((row) => row.job),
     })),
     monsters,
-    animals: tribes.filter((tribe) => animalTribes.has(tribe.typeId)).map((tribe) => tribe.id),
+    animals: ofKind('animal').map((tribe) => tribe.id),
   };
 }
 

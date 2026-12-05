@@ -7,6 +7,7 @@ import {
   type PlayedJobRows,
   personJobOfView,
   playedJob,
+  speciesJob,
 } from '../src/index.js';
 
 const VIKING = 1;
@@ -87,5 +88,12 @@ describe('the played job', () => {
     expect(heroPersonOf(ROWS, HERO)).toEqual({ profession: HERO, hero: UNARMED_HERO });
     expect(heroPersonOf(ROWS, SOLDIER)).toBeUndefined();
     expect([isHeroine(ROWS, XENA_HERO), isHeroine(ROWS, UNARMED_HERO)]).toEqual([true, false]);
+  });
+
+  it("holds a monster's job as the one its species is played as, none without a known species", () => {
+    expect(personJobOfView(ROWS, { jobType: null, species: LION })).toBe(SPEAR_CLASS);
+    expect(personJobOfView(ROWS, { jobType: null, species: LION + 1 })).toBeNull();
+    expect(personJobOfView(ROWS, { jobType: null })).toBeNull();
+    expect([speciesJob(ROWS, LION), speciesJob(ROWS, LION + 1)]).toEqual([SPEAR_CLASS, undefined]);
   });
 });

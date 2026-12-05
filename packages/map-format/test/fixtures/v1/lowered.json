@@ -419,6 +419,7 @@
               "player": 2,
               "role": "soldier_unarmed",
               "scalePct": 120,
+              "species": "bogwight",
               "tribe": "bogwight"
             }
           ],
@@ -1924,6 +1925,7 @@
               "hy": 8,
               "player": 1,
               "role": "soldier_unarmed",
+              "species": "bogwight",
               "tribe": "bogwight"
             }
           ],
@@ -5511,6 +5513,10 @@
                   "point": {
                     "hx": 4,
                     "hy": 4
+                  },
+                  "species": {
+                    "name": "bogwight",
+                    "ref": "name"
                   },
                   "tribe": {
                     "name": "bogwight",

@@ -116,6 +116,7 @@ export function lowerUnits(
         entities.humans.push({
           tribe: played.tribe,
           role: played.job,
+          species: unit.species,
           player: unit.seat,
           hx,
           hy,

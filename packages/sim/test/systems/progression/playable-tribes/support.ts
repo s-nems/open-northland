@@ -33,18 +33,48 @@ export function tribeContent(): ContentSet {
       ],
       tribes: [
         // frank (typeId 2) declared first - a civilization (has a tech-graph edge).
-        { typeId: 2, id: 'frank', jobEnables: [{ jobType: 5, kind: 'good', targetId: 3 }] },
+        {
+          typeId: 2,
+          id: 'frank',
+          kind: 'civilization',
+          jobEnables: [{ jobType: 5, kind: 'good', targetId: 3 }],
+        },
         // wolves (typeId 9) - an animal: it carries the passive `animaltypes` record below.
-        { typeId: 9, id: 'wolves', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'wolf_walk' }] },
+        {
+          typeId: 9,
+          id: 'wolves',
+          kind: 'animal',
+          atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'wolf_walk' }],
+        },
         // viking (typeId 1) declared after frank - proves the sort, not declaration order.
-        { typeId: 1, id: 'viking', jobEnables: [{ jobType: 5, kind: 'house', targetId: 4 }] },
+        {
+          typeId: 1,
+          id: 'viking',
+          kind: 'civilization',
+          jobEnables: [{ jobType: 5, kind: 'house', targetId: 4 }],
+        },
         // bears (typeId 8) - another animal, recorded below as the aggressive one.
-        { typeId: 8, id: 'bears', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'bear_walk' }] },
+        {
+          typeId: 8,
+          id: 'bears',
+          kind: 'animal',
+          atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'bear_walk' }],
+        },
         // cows (typeId 10) - a huntable prey animal (the `mayHunt` fixture).
-        { typeId: 10, id: 'cows', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'cow_walk' }] },
+        {
+          typeId: 10,
+          id: 'cows',
+          kind: 'animal',
+          atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'cow_walk' }],
+        },
         // werewolf (typeId 6) - a MONSTER tribe: no tech graph AND no `animaltypes` record, the shape
         // `logicdefines.inc` gives TRIBE_TYPE_HUMAN_WERESNAKE/WEREWOLF. Neither playable nor wildlife.
-        { typeId: 6, id: 'werewolf', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'ww_walk' }] },
+        {
+          typeId: 6,
+          id: 'werewolf',
+          kind: 'monster',
+          atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'ww_walk' }],
+        },
       ],
       // animaltypes records (keyed on tribeType) - carrying one is what makes a tribe wildlife. The
       // bears (8) are aggressive with a HP pool; the wolves (9) are the all-defaults PASSIVE animal. A

@@ -41,7 +41,7 @@ function makeSim(map = pond()): Simulation {
     map,
     content: {
       ...base,
-      tribes: [...base.tribes, TribeType.parse({ typeId: DUCK, id: 'ducks' })],
+      tribes: [...base.tribes, TribeType.parse({ typeId: DUCK, id: 'ducks', kind: 'animal' })],
       animals: [
         ...base.animals,
         AnimalType.parse({

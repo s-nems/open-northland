@@ -3,6 +3,7 @@ import { entityById, MAX_UNIT_ORDER_MEMBERS, nodeOfPosition, systems } from '@op
 import {
   canOpenChest,
   chestKindOf,
+  heldJobType,
   positionOf,
   settlerJobType,
   workFlagOf,
@@ -99,9 +100,10 @@ export type SettlerPlan =
   | { readonly kind: 'orderLimit' }
   | { readonly kind: 'orders'; readonly aim: RightClickAim; readonly groups: readonly SettlerGroup[] };
 
+/** The job `unit`'s trade rows and roles key by: its trade, a monster's species' played job. */
 const jobOf = (ctx: LadderContext, unit: FormationUnit): number | null => {
   const self = entityById(ctx.snapshot, unit.ref);
-  return self === undefined ? null : (settlerJobType(self) ?? null);
+  return self === undefined ? null : (heldJobType(ctx.content, self) ?? null);
 };
 
 function split(

@@ -14,7 +14,12 @@ import { localizedBuildingName } from '../../../catalog/building-i18n.js';
 import { vikingBuildingByTypeId } from '../../../catalog/buildings.js';
 import { professionDefForJob } from '../../../catalog/professions.js';
 import { canonicalJobType } from '../../../game/sandbox/ids/index.js';
-import { type PostFlagTrade, type SnapshotEntity, settlerJobType } from '../../../game/snapshot/index.js';
+import {
+  type PostFlagTrade,
+  type SnapshotEntity,
+  type SpeciesRows,
+  settlerJobType,
+} from '../../../game/snapshot/index.js';
 import { vehicleLabel } from '../../../game/technology.js';
 import type { ViewerSeat } from '../../../game/viewer-seat.js';
 import {
@@ -60,6 +65,8 @@ export interface UnitPanelModelContext {
   /** The content jobs, so the panel can name a bound settler's job even when it is not in the profession
    *  catalog. */
   readonly jobs: readonly JobDef[];
+  /** The content's monster species, whose played job shows a monster as its trade would. */
+  readonly species?: SpeciesRows['species'];
   /** The content experience tracks: a specialization's label and its per-repeat accrual rate. */
   readonly jobExperience: readonly JobExperienceDef[];
   /** The content tribes, whose `needforjob` table the upcoming-unlock rows read. */

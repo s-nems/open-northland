@@ -4,26 +4,21 @@ import {
   type PersonStage,
   PLACED_HITPOINTS_MAX,
   PLACED_HITPOINTS_MIN,
+  type SpeciesType,
 } from '@open-northland/data';
 import { type Command, systems } from '@open-northland/sim';
 import { VIKING } from '../../catalog/buildings.js';
 import { BYZANTINE, FRANK, SARACEN } from '../../catalog/civilizations.js';
 import {
-  MONSTER_TRIBE_DRAGON,
-  MONSTER_TRIBE_WERESNAKE,
-  MONSTER_TRIBE_WEREWOLF,
-} from '../../catalog/creatures.js';
-import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
-  JOB_BREEDER,
   JOB_CIVILIST,
-  JOB_FARMER,
   JOB_HERO,
   JOB_HERO_SABER,
   JOB_HERO_SPEAR,
   JOB_HERO_SWORD,
   JOB_HEROINE_BOW,
+  JOB_IDLE,
   JOB_SOLDIER,
   JOB_SOLDIER_BROADSWORD,
   JOB_SOLDIER_SPEAR,
@@ -256,34 +251,40 @@ export function heroSpawnCommand(
   };
 }
 
-/** Creature bodies have fixed tribes and natural weapons; they carry no human inventory goods. */
+/** Monster bodies have their species' tribe and natural weapons; they carry no human inventory goods. */
 export interface CreaturePreset {
   readonly id: string;
-  readonly tribe: number;
-  readonly jobType: number;
+  /** The species by the name the content gives it. */
+  readonly species: string;
 }
 
 export const CREATURE_PRESETS: readonly CreaturePreset[] = [
-  { id: 'weresnake', tribe: MONSTER_TRIBE_WERESNAKE, jobType: JOB_SOLDIER_UNARMED },
-  { id: 'werewolf', tribe: MONSTER_TRIBE_WEREWOLF, jobType: JOB_SOLDIER_UNARMED },
-  { id: 'weresnakeSheep', tribe: MONSTER_TRIBE_WERESNAKE, jobType: JOB_BREEDER },
-  { id: 'weresnakeChicken', tribe: MONSTER_TRIBE_WERESNAKE, jobType: JOB_FARMER },
-  { id: 'weresnakeLion', tribe: MONSTER_TRIBE_WERESNAKE, jobType: JOB_SOLDIER_SPEAR_WOODEN },
-  { id: 'weresnakeWolf', tribe: MONSTER_TRIBE_WERESNAKE, jobType: JOB_SOLDIER_SPEAR },
-  { id: 'weresnakeBear', tribe: MONSTER_TRIBE_WERESNAKE, jobType: JOB_SOLDIER_BROADSWORD },
-  { id: 'dragon', tribe: MONSTER_TRIBE_DRAGON, jobType: JOB_SOLDIER_UNARMED },
+  { id: 'weresnake', species: 'weresnake' },
+  { id: 'werewolf', species: 'werewolf' },
+  { id: 'weresnakeSheep', species: 'weresnake_sheep' },
+  { id: 'weresnakeChicken', species: 'weresnake_chicken' },
+  { id: 'weresnakeLion', species: 'weresnake_lion' },
+  { id: 'weresnakeWolf', species: 'weresnake_wolf' },
+  { id: 'weresnakeBear', species: 'weresnake_bear' },
+  { id: 'dragon', species: 'dragon' },
 ];
 
+/** A monster of the preset's species in its species' tribe, of no profession; null when the content
+ *  has no such species. */
 export function creatureSpawnCommand(
   preset: CreaturePreset,
+  species: readonly Pick<SpeciesType, 'typeId' | 'id' | 'tribe'>[],
   opts: Pick<PersonSpawnOptions, 'player' | 'hitpoints' | 'x' | 'y'>,
-): Command {
+): Command | null {
+  const row = species.find((each) => each.id === preset.species);
+  if (row === undefined) return null;
   return {
     kind: 'spawnSettler',
-    jobType: preset.jobType,
+    jobType: JOB_IDLE,
+    species: row.typeId,
     x: opts.x,
     y: opts.y,
-    tribe: preset.tribe,
+    tribe: row.tribe,
     owner: opts.player,
     ...ownPool(opts.hitpoints),
   };

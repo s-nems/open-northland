@@ -206,16 +206,18 @@ export function combatCadenceContent(): ContentSet {
         {
           typeId: VIKING,
           id: 'viking',
+          kind: 'civilization',
           atomicBindings: bindings,
           jobEnables: [{ jobType: SOLDIER_SPEAR, kind: 'house', targetId: 1 }],
         },
         {
           typeId: SAXON,
           id: 'saxon',
+          kind: 'civilization',
           atomicBindings: bindings,
           jobEnables: [{ jobType: SOLDIER_SPEAR, kind: 'house', targetId: 1 }],
         },
-        { typeId: WOLF_TRIBE, id: 'wolves' },
+        { typeId: WOLF_TRIBE, id: 'wolves', kind: 'animal' },
       ],
       animals: [{ id: 'wolf', tribeType: WOLF_TRIBE, hitpointsAdult: 500, maximumGroupSize: 3 }],
       atomicAnimations: [

@@ -1,4 +1,5 @@
 import { type ContentSet, IR_VERSION, PERSONAL_NAMES, parseContentSet } from '@open-northland/data';
+import { SANDBOX_SPECIES } from '../../../catalog/creatures.js';
 import { WHEAT_WORK_REPEATS } from '../../../catalog/farming.js';
 import { HUNTER_GENERAL_XP_TRACK } from '../../../catalog/hunting.js';
 import { JOB_COLLECTOR } from '../../../catalog/jobs.js';
@@ -80,6 +81,7 @@ export function sandboxContent(map?: TerrainTypeIds, extras: SandboxContentExtra
       const buildingSet = looks.setOfTribe.get(tribe.typeId);
       return buildingSet === undefined ? tribe : { ...tribe, buildingSet };
     }),
+    species: SANDBOX_SPECIES,
     personalNames: PERSONAL_NAMES.filter((pool) => tribes.has(pool.tribe)),
     animals: buildSandboxAnimals(),
     jobExperience: [COLLECTOR_GENERAL_XP_TRACK, HUNTER_GENERAL_XP_TRACK, FARMER_WHEAT_XP_TRACK],

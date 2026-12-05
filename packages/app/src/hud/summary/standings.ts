@@ -15,6 +15,7 @@ import {
   ownerPlayerOf,
   settlerJobType,
   settlerTribeOf,
+  speciesOfComponents,
 } from '../../game/snapshot/index.js';
 import { isMilitaryJob, type SummaryPopulation, summaryPopulation } from './model.js';
 
@@ -92,7 +93,7 @@ export interface SeatArmy {
  * One seat's soldiers and vehicles in raw keys, kept per change; {@link seatArmy} names them against the
  * content, so the index knows none. A soldier with no worn weapon or armour good falls back to the combat
  * class stamped on him, as the unit panel reads it: a weapon class is scoped by tribe, an armour class
- * is not.
+ * is not. A monster is tallied apart by its species, which the content says whether it fights.
  */
 export interface ArmyTally {
   soldiers: number;
@@ -106,6 +107,8 @@ export interface ArmyTally {
   readonly carried: Map<number, number>;
   /** Owned vehicles by type. */
   readonly vehicles: Map<number, number>;
+  /** The seat's monsters, each species tallied as soldiers would be. */
+  readonly species: Map<number, ArmyTally>;
 }
 type ArmyTallies = Map<number, ArmyTally>;
 
@@ -130,19 +133,24 @@ function isSoldier(e: EntitySnapshot): boolean {
   return job !== undefined && isMilitaryJob(job) && e.components.Person !== undefined;
 }
 
-function tallyOf(state: ArmyTallies, owner: number): ArmyTally {
-  let tally = state.get(owner);
+function emptyTally(): ArmyTally {
+  return {
+    soldiers: 0,
+    wornWeapons: new Map(),
+    stampedWeapons: new Map(),
+    wornArmour: new Map(),
+    stampedArmour: new Map(),
+    carried: new Map(),
+    vehicles: new Map(),
+    species: new Map(),
+  };
+}
+
+function tallyOf(state: Map<number, ArmyTally>, key: number): ArmyTally {
+  let tally = state.get(key);
   if (tally === undefined) {
-    tally = {
-      soldiers: 0,
-      wornWeapons: new Map(),
-      stampedWeapons: new Map(),
-      wornArmour: new Map(),
-      stampedArmour: new Map(),
-      carried: new Map(),
-      vehicles: new Map(),
-    };
-    state.set(owner, tally);
+    tally = emptyTally();
+    state.set(key, tally);
   }
   return tally;
 }
@@ -180,11 +188,16 @@ function tally(state: ArmyTallies, e: EntitySnapshot, by: number): void {
   const owner = ownerPlayerOf(e);
   if (owner === undefined) return;
   const vehicleType = vehicleTypeOf(e);
-  if (vehicleType === undefined && !isSoldier(e)) return;
+  const species = speciesOfComponents(e.components);
+  if (vehicleType === undefined && species === undefined && !isSoldier(e)) return;
   const seat = tallyOf(state, owner);
   if (vehicleType !== undefined) bump(seat.vehicles, vehicleType, by);
-  else countSoldier(seat, e, by);
-  if (seat.soldiers === 0 && seat.vehicles.size === 0) state.delete(owner);
+  else if (species !== undefined) {
+    const kind = tallyOf(seat.species, species);
+    countSoldier(kind, e, by);
+    if (kind.soldiers === 0) seat.species.delete(species);
+  } else countSoldier(seat, e, by);
+  if (seat.soldiers === 0 && seat.vehicles.size === 0 && seat.species.size === 0) state.delete(owner);
 }
 
 /** A change that moves no count: a need bar, a cart's task. */
@@ -198,6 +211,7 @@ function sameTally(a: EntitySnapshot, b: EntitySnapshot): boolean {
     was.Armor === is.Armor &&
     (was.Person === undefined) === (is.Person === undefined) &&
     settlerJobType(a) === settlerJobType(b) &&
+    speciesOfComponents(a.components) === speciesOfComponents(b.components) &&
     settlerTribeOf(a) === settlerTribeOf(b) &&
     vehicleTypeOf(a) === vehicleTypeOf(b)
   );
@@ -206,7 +220,7 @@ function sameTally(a: EntitySnapshot, b: EntitySnapshot): boolean {
 const ARMY_TALLIES: SnapshotIndexSpec<ArmyTallies> = {
   name: 'observer army',
   reads: {
-    values: ['Owner', 'Settler', 'Equipment', 'Weapon', 'Armor', 'Vehicle'],
+    values: ['Owner', 'Settler', 'Equipment', 'Weapon', 'Armor', 'Vehicle', 'Monster'],
     presence: ['Person'],
   },
   empty: () => new Map(),
@@ -300,14 +314,39 @@ function namedRows(
   return { rows, total };
 }
 
+/** `tally` with the soldiers of each of its monster species that fights counted in, as the original counts
+ *  a fighting monster; the same tally when none does. */
+function withFightingSpecies(tally: Readonly<ArmyTally>, content: ContentSet): Readonly<ArmyTally> {
+  const fighting = [...tally.species].filter(
+    ([species]) => content.species.find((row) => row.typeId === species)?.fights === true,
+  );
+  if (fighting.length === 0) return tally;
+  const merged = emptyTally();
+  for (const part of [tally, ...fighting.map(([, kind]) => kind)]) {
+    merged.soldiers += part.soldiers;
+    for (const [good, count] of part.wornWeapons) bump(merged.wornWeapons, good, count);
+    for (const [tribe, classes] of part.stampedWeapons) {
+      const held = merged.stampedWeapons.get(tribe) ?? new Map<number, number>();
+      for (const [weaponClass, count] of classes) bump(held, weaponClass, count);
+      merged.stampedWeapons.set(tribe, held);
+    }
+    for (const [good, count] of part.wornArmour) bump(merged.wornArmour, good, count);
+    for (const [armourClass, count] of part.stampedArmour) bump(merged.stampedArmour, armourClass, count);
+    for (const [good, count] of part.carried) bump(merged.carried, good, count);
+  }
+  for (const [vehicleType, count] of tally.vehicles) bump(merged.vehicles, vehicleType, count);
+  return merged;
+}
+
 /**
  * `player`'s army off the per-change tallies, named against `content`: soldiers by weapon and armour
  * good, the misc goods they carry, and the siege vehicles. Costs the seat's distinct gear and vehicle
  * types, never its soldiers; the breakdown asks only while it is open.
  */
 export function seatArmy(snapshot: WorldSnapshot, player: number, content: ContentSet): SeatArmy {
-  const tally = armyTalliesOf(snapshot).get(player);
-  if (tally === undefined) return NO_ARMY;
+  const held = armyTalliesOf(snapshot).get(player);
+  if (held === undefined) return NO_ARMY;
+  const tally = withFightingSpecies(held, content);
   const joins = armyContentOf(content);
   const weapons = new Map(tally.wornWeapons);
   for (const [tribe, classes] of tally.stampedWeapons) {

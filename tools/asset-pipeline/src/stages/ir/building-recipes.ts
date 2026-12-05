@@ -4,7 +4,7 @@ import {
   DEFAULT_RECIPE_TICKS,
   GoodType,
   hasFieldFarmAtomics,
-  type TribeType,
+  type TribeRecord,
 } from '@open-northland/data';
 import { vehicleHouseByGood } from '@open-northland/formats/ini';
 
@@ -40,7 +40,7 @@ export function pairVehicleGoods(goods: readonly GoodType[], buildings: readonly
 export function fillBuildingRecipes(
   buildings: readonly BuildingType[],
   goods: readonly GoodType[],
-  tribes: readonly TribeType[],
+  tribes: readonly TribeRecord[],
 ): BuildingType[] {
   const goodById = new Map<number, GoodType>();
   for (const g of goods) goodById.set(g.typeId, g);
@@ -72,7 +72,7 @@ export function fillBuildingRecipes(
 }
 
 /** Job type → the goods its `jobEnablesGood` edges unlock, unioned over every tribe. */
-function goodsEnabledByJob(tribes: readonly TribeType[]): ReadonlyMap<number, ReadonlySet<number>> {
+function goodsEnabledByJob(tribes: readonly TribeRecord[]): ReadonlyMap<number, ReadonlySet<number>> {
   const byJob = new Map<number, Set<number>>();
   for (const tribe of tribes) {
     for (const edge of tribe.jobEnables) {

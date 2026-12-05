@@ -16,7 +16,7 @@ const VIEW = {
     ],
     buildings: [{ typeId: 2, id: 'home_level_00', kind: 'home' }],
     jobs: [{ typeId: 8, id: 'collector' }],
-    tribes: [{ typeId: 1, id: 'viking' }],
+    tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }],
     goods: [{ typeId: 1, id: 'wood' }],
     vehicles: [{ typeId: 1, id: 'handcart' }],
     weapons: [],

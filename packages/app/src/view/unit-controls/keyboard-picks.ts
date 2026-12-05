@@ -2,6 +2,7 @@ import { BUILDING_KIND, type ContentSet } from '@open-northland/data';
 import { type Entity, type PlayerCommand, systems, type WorldSnapshot } from '@open-northland/sim';
 import {
   assistantBarracksOf,
+  heldJobType,
   isBoundByMarriage,
   isMarrying,
   isWildlife,
@@ -53,14 +54,14 @@ export interface SelectionKeyEffect {
 type SettlerTest = (snapshot: WorldSnapshot, ent: SnapshotEntity) => boolean;
 
 function kindTest(content: ContentSet, kind: 'civilian' | 'soldier' | 'hero'): SettlerTest {
-  return (_, ent) => residentKindOf(content, ent, settlerJobType(ent) ?? null) === kind;
+  return (_, ent) => residentKindOf(content, ent, heldJobType(content, ent) ?? null) === kind;
 }
 
 /** Original behavior for the CnMod `/` key is a filter we could not pin down; ours is a woman with
  *  neither a home nor a husband, the one a single man can marry and house. */
 function singleWomanTest(content: ContentSet): SettlerTest {
   return (snapshot, ent) =>
-    residentKindOf(content, ent, settlerJobType(ent) ?? null) === 'woman' &&
+    residentKindOf(content, ent, heldJobType(content, ent) ?? null) === 'woman' &&
     residenceHomeOf(ent) === undefined &&
     !isBoundByMarriage(snapshot, ent) &&
     !isMarrying(ent);
@@ -96,7 +97,7 @@ function freeBuilderTest(content: ContentSet): SettlerTest {
 
 function scoutTest(content: ContentSet): SettlerTest {
   return (_, ent) =>
-    residentKindOf(content, ent, settlerJobType(ent) ?? null) !== 'child' &&
+    residentKindOf(content, ent, heldJobType(content, ent) ?? null) !== 'child' &&
     systems.isScoutJob(content, settlerJobType(ent) ?? null);
 }
 

@@ -21,7 +21,7 @@ import { releaseSiteClaim } from '../economy/site-claim.js';
 import { isAdultSettler } from '../family/eligibility.js';
 import { atomicClipName, isInterruptibleAtomic } from '../readviews/animations.js';
 import { settlerIdentity } from '../readviews/people/identity.js';
-import { isHero } from '../readviews/people/roles.js';
+import { isHero, isMonster } from '../readviews/people/roles.js';
 import { atomicHoldsSettler } from '../settlers/atomics/busy.js';
 import { callOffCoinDrill } from '../settlers/drives/coin-drill-coins.js';
 
@@ -36,9 +36,16 @@ export function isOrderableSettler(world: World, e: Entity): boolean {
  *  still-growing child ({@link Age}) is the GrowthSystem's to grow, not the player's, and a woman keeps
  *  the civilian's trade for life. Authored, faithful to the original's male-only trade model; a woman's work is
  *  the household, hoarding food home and bearing children. A hero keeps his class for life too, and
- *  `jobtypes.ini` lets no hero class hold a workplace (`canHaveWorkHouseFlag 0`). */
+ *  `jobtypes.ini` lets no hero class hold a workplace (`canHaveWorkHouseFlag 0`). A monster holds no
+ *  trade at all. */
 export function isTradeAssignable(world: World, e: Entity): boolean {
-  return isOrderableSettler(world, e) && !world.has(e, Age) && !world.has(e, Female) && !isHero(world, e);
+  return (
+    isOrderableSettler(world, e) &&
+    !world.has(e, Age) &&
+    !world.has(e, Female) &&
+    !isHero(world, e) &&
+    !isMonster(world, e)
+  );
 }
 
 /** {@link isTradeAssignable} for an order that would change the trade itself: a script may fix a

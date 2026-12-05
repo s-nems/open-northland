@@ -45,7 +45,11 @@ describe('IR integration', () => {
   it('extracted goods + jobs + buildings + weapons + tribes + landscape + animations assemble into a valid ContentSet', () => {
     const goods = extractGoods(parseIniSections(GOODTYPES_INI), { file: 'goodtypes.ini' });
     const buildings = extractBuildings(parseIniSections(HOUSES_INI), { file: 'houses.ini', layer: 'mod' });
-    const tribes = extractTribes(parseIniSections(TRIBETYPES_INI), { file: 'tribetypes.ini', layer: 'mod' });
+    // The pipeline names each record's kind; the fixture's tribe is a people.
+    const tribes = extractTribes(parseIniSections(TRIBETYPES_INI), {
+      file: 'tribetypes.ini',
+      layer: 'mod',
+    }).map((tribe) => ({ ...tribe, kind: 'civilization' as const }));
     const landscape = extractLandscape(parseIniSections(LANDSCAPE_INI), { file: 'landscapetypes.ini' });
     const atomicAnimations = extractAtomicAnimations(parseIniSections(ATOMICANIMATIONS_INI), {
       file: 'atomicanimations.ini',
@@ -138,7 +142,11 @@ describe('IR integration', () => {
   });
 
   it('rejects a tribe whose setatomic binds an unknown jobType (cross-reference)', () => {
-    const tribes = extractTribes(parseIniSections(TRIBETYPES_INI), { file: 'tribetypes.ini', layer: 'mod' });
+    // The pipeline names each record's kind; the fixture's tribe is a people.
+    const tribes = extractTribes(parseIniSections(TRIBETYPES_INI), {
+      file: 'tribetypes.ini',
+      layer: 'mod',
+    }).map((tribe) => ({ ...tribe, kind: 'civilization' as const }));
     expect(() =>
       parseContentSet(
         contentSet({

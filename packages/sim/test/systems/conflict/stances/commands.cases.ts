@@ -20,32 +20,52 @@ import { cell, combatant, ctxOf, grassMap, P0, VIKING, WOODCUTTER } from './supp
 
 const DRAGON_TRIBE = 42;
 const DRAGON_HITPOINTS = 20000;
+/** The species the fixture's monster tribes are of, numbered past the fixture's own. */
+const WERESNAKE = 2;
+const WEREWOLF = 3;
+const DRAGON = 4;
+const SOLDIER_JOB = 31;
 
-/** The fixture plus the monster tribes with the rules the app stamps on them. */
+/** The fixture plus the monster tribes and their species with the pack's rules. */
 function monsterContent(): ContentSet {
   const base = testContent();
+  const fighting = { playedJob: SOLDIER_JOB, fights: true };
   return parseContentSet(
     withLooks({
       ...base,
       tribes: [
         ...base.tribes,
-        { typeId: WERESNAKE_TRIBE, id: 'weresnake', monster: { startsInAttack: true } },
-        { typeId: WEREWOLF_TRIBE, id: 'werewolf', monster: { startsInAttack: true } },
-        { typeId: DRAGON_TRIBE, id: 'dragon', monster: { hitpoints: DRAGON_HITPOINTS } },
+        { typeId: WERESNAKE_TRIBE, id: 'weresnake', kind: 'monster' },
+        { typeId: WEREWOLF_TRIBE, id: 'werewolf', kind: 'monster' },
+        { typeId: DRAGON_TRIBE, id: 'dragon', kind: 'monster' },
+      ],
+      species: [
+        ...base.species,
+        { typeId: WERESNAKE, id: 'weresnake', tribe: WERESNAKE_TRIBE, ...fighting, startsInAttack: true },
+        { typeId: WEREWOLF, id: 'werewolf', tribe: WEREWOLF_TRIBE, ...fighting, startsInAttack: true },
+        { typeId: DRAGON, id: 'dragon', tribe: DRAGON_TRIBE, ...fighting, hitpoints: DRAGON_HITPOINTS },
       ],
     }),
   );
 }
 
+/** The species a monster tribe's people are spawned of here. */
+const SPECIES_OF: ReadonlyMap<number, number> = new Map([
+  [WERESNAKE_TRIBE, WERESNAKE],
+  [WEREWOLF_TRIBE, WEREWOLF],
+  [DRAGON_TRIBE, DRAGON],
+]);
+
 describe('stance defaults - the job → military-mode lookup', () => {
   const SOLDIER = 31; // soldier_unarmed
   const CLOSED_SEAT = { kind: 'setAiControl', player: P0, enabled: true, computerEnabled: false } as const;
 
-  /** An owned settler of `tribe` in `jobType` at node (x, 0). */
+  /** An owned settler of `tribe` in `jobType` at node (x, 0); a monster tribe's of its species. */
   function spawn(sim: Simulation, jobType: number, tribe = VIKING, behaviourFlags?: number, x = 0): Entity {
+    const species = SPECIES_OF.get(tribe);
     const e = spawnSettler(sim.world, ctxOf(sim), {
       kind: 'spawnSettler',
-      jobType,
+      ...(species === undefined ? { jobType } : { jobType: 0, species }),
       x,
       y: 0,
       tribe,

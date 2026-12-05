@@ -1,4 +1,4 @@
-import type { BuildingFootprint, FootprintCell, TribeType } from '@open-northland/data';
+import type { BuildingFootprint, FootprintCell, TribeRecord } from '@open-northland/data';
 import type { HouseRecordLevels } from '@open-northland/formats/ini';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BUILDING_SETS_FILE } from '../../../src/data-layout.js';
@@ -25,7 +25,7 @@ const WORKER_JOB = 7;
 const FIRST_LEVEL = 0;
 const SECOND_LEVEL = 1;
 
-function tribe(typeId: number, id: string, house: number[]): TribeType {
+function tribe(typeId: number, id: string, house: number[]): TribeRecord {
   return {
     typeId,
     id,

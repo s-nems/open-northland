@@ -9,6 +9,7 @@ import {
   MISSION_BEHAVIOUR,
   personJob,
   personJobOfView,
+  speciesJob,
   takesArms,
 } from '@open-northland/data';
 import {
@@ -488,7 +489,7 @@ export function isFinishedBuilding(e: SnapshotEntity): boolean {
 
 /** The identity a snapshot settler's content lookups key by (`systems.settlerIdentity`), off its
  *  `components`: a soldier played as the class of the weapon he wields, a civilian as the job of his
- *  stage and sex, a hero as his hero's. Undefined for a non-settler. */
+ *  stage and sex, a hero as his hero's, a monster as its species'. Undefined for a non-settler. */
 export function settlerIdentityOf(
   content: PlayedJobRows,
   components: Readonly<Record<string, unknown>>,
@@ -508,8 +509,8 @@ export function settlerJobType(e: Pick<SnapshotEntity, 'components'>): number | 
 }
 
 /** The job a settler is played as, which names him and draws him: a soldier's the class of the weapon
- *  he wields, a civilian's the job of his stage and sex, a hero's his hero's, anyone else's his trade
- *  ({@link settlerJobType}). */
+ *  he wields, a civilian's the job of his stage and sex, a hero's his hero's, a monster's its species',
+ *  anyone else's his trade ({@link settlerJobType}). */
 export function playedJobType(content: PlayedJobRows, e: SnapshotEntity): number | undefined {
   const tribe = settlerTribeOf(e);
   if (tribe === undefined) return settlerJobType(e);
@@ -517,22 +518,58 @@ export function playedJobType(content: PlayedJobRows, e: SnapshotEntity): number
 }
 
 /** The job a settler's trade is at its stage and sex and as its hero (`systems.personJobOf`): a woman's,
- *  a girl's, a boy's or a baby's for the civilian, a hero's his hero's, anyone else's his trade. What a
- *  rule keyed by the job a person holds reads, such as the atomics it may run. */
+ *  a girl's, a boy's or a baby's for the civilian, a hero's his hero's, a monster's its species', anyone
+ *  else's his trade. What a rule keyed by the job a person holds reads, such as the atomics it may run. */
 export function personJobType(content: PlayedJobRows, e: SnapshotEntity): number | undefined {
   const jobType = settlerJobType(e);
-  return jobType === undefined ? undefined : personJobOfComponents(content, jobType, e.components);
+  return jobType === undefined
+    ? speciesJobOfComponents(content, e.components)
+    : personJobOfComponents(content, jobType, e.components);
 }
 
 /** {@link personJobType}'s fold over `content`, by a person's view: what the render's looks and
- *  head-counts key a settler's trade at its stage and sex and as its hero by. */
-export function personJobResolver(content: PlayedJobRows): (who: PersonJobView) => number {
+ *  head-counts key a settler's trade at its stage and sex, as its hero and a monster's species by. */
+export function personJobResolver(content: PlayedJobRows): (who: PersonJobView) => number | null {
   return (who) => personJobOfView(content, who);
 }
 
 /** The hero a snapshot settler is (`Hero.hero`), or undefined for anyone else. */
 export function heroOfComponents(components: Readonly<Record<string, unknown>>): number | undefined {
   return num((components.Hero as { hero?: unknown } | undefined)?.hero);
+}
+
+/** The species a snapshot settler is a monster of (`Monster.species`), or undefined for anyone else. */
+export function speciesOfComponents(components: Readonly<Record<string, unknown>>): number | undefined {
+  return num((components.Monster as { species?: unknown } | undefined)?.species);
+}
+
+/** Whether a snapshot settler is a monster, who holds no trade. */
+export function isMonster(e: Pick<SnapshotEntity, 'components'>): boolean {
+  return speciesOfComponents(e.components) !== undefined;
+}
+
+/** The species rows a monster's job is read from. */
+export interface SpeciesRows {
+  readonly species?: readonly { readonly typeId: number; readonly playedJob: number }[] | undefined;
+}
+
+/** The job the rows and roles of a settler's own trade key by (`systems.heldJobOf`): its trade
+ *  ({@link settlerJobType}), or for a monster, which holds none, the job its species is played as. Unlike
+ *  {@link personJobType}, a stage, a sex or a hero folds nothing in. */
+export function heldJobType(rows: SpeciesRows, e: Pick<SnapshotEntity, 'components'>): number | undefined {
+  const jobType = settlerJobType(e);
+  if (jobType !== undefined) return jobType;
+  const species = speciesOfComponents(e.components);
+  return species === undefined ? undefined : rows.species?.find((row) => row.typeId === species)?.playedJob;
+}
+
+/** The job a monster's species is played as, off its components; undefined for anyone but a monster. */
+function speciesJobOfComponents(
+  content: PlayedJobRows,
+  components: Readonly<Record<string, unknown>>,
+): number | undefined {
+  const species = speciesOfComponents(components);
+  return species === undefined ? undefined : speciesJob(content, species);
 }
 
 /** {@link personJobType} of a settler of trade `jobType` off its components. */
@@ -568,14 +605,14 @@ export function tradesOfJobs(content: PlayedJobRows, jobs: readonly number[]): n
 
 /** The job a settler of `tribe` is played as off its components: a soldier's the class of the weapon row
  *  he holds, else of the good in his weapon slot; a civilian's the job of his stage and sex, a hero's his
- *  hero's. */
+ *  hero's, a monster's its species'. */
 function playedJobOfComponents(
   content: PlayedJobRows,
   tribe: number,
   components: Readonly<Record<string, unknown>>,
 ): number | null {
   const jobType = num((components.Settler as { jobType?: unknown } | undefined)?.jobType) ?? null;
-  if (jobType === null) return null;
+  if (jobType === null) return speciesJobOfComponents(content, components) ?? null;
   if (!takesArms(content, jobType)) return personJobOfComponents(content, jobType, components);
   const weaponTypeId = num((components.Weapon as { weaponTypeId?: unknown } | undefined)?.weaponTypeId);
   const slot = (components.Equipment as { weapon?: { goodType?: unknown } | null } | undefined)?.weapon;

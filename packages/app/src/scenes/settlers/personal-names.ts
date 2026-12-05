@@ -1,9 +1,12 @@
 import { cellAnchorNode, components, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CIVILIST, JOB_SOLDIER_UNARMED } from '../../catalog/jobs.js';
+import { MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_WEREWOLF } from '../../catalog/creatures.js';
+import { JOB_CIVILIST } from '../../catalog/jobs.js';
+import { monsterFields } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const CIVILIZATIONS = [1, 2, 3, 4, 7] as const;
+const CREATURES = ['weresnake', 'werewolf'] as const;
 function build(sim: Simulation): void {
   for (const [row, tribe] of CIVILIZATIONS.entries()) {
     for (const [column, female] of [false, true, false, true].entries()) {
@@ -19,12 +22,11 @@ function build(sim: Simulation): void {
       });
     }
   }
-  for (const [column, tribe] of [5, 6].entries()) {
+  for (const [column, species] of CREATURES.entries()) {
     const node = cellAnchorNode(8 + column * 6, 25);
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      tribe,
-      jobType: JOB_SOLDIER_UNARMED,
+      ...monsterFields(sim.content, species),
       owner: 0,
       x: node.hx,
       y: node.hy,
@@ -37,7 +39,7 @@ export const personalNamesScene: SceneDefinition = {
   seed: 731,
   terrain: grassTerrain(28, 32),
   build,
-  graphicTribes: [...CIVILIZATIONS, 5, 6],
+  graphicTribes: [...CIVILIZATIONS, MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_WEREWOLF],
   initialZoom: 0.9,
   runTicks: 1,
   checks: [

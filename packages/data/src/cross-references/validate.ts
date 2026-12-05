@@ -145,7 +145,13 @@ function checkTribes(set: ContentSet, ids: IdSets): string[] {
     }
     types.add(weapon.typeId);
   }
+  const animalTribes = new Set(set.animals.map((animal) => animal.tribeType));
   for (const t of set.tribes) {
+    // Wildlife is the tribe an `[animaltype]` record names, and no other kind holds one.
+    if ((t.kind === 'animal') !== animalTribes.has(t.typeId))
+      errors.push(
+        `tribe "${t.id}" is of kind ${t.kind} ${t.kind === 'animal' ? 'without' : 'with'} an animal record`,
+      );
     if (t.naturalWeaponType !== undefined && !weaponTypesByTribe.get(t.typeId)?.has(t.naturalWeaponType))
       errors.push(`tribe "${t.id}" naturalWeaponType ${t.naturalWeaponType} has no scoped weapon`);
     // Atomic ids resolve against no extracted table (see `AtomicId`), so only the binding's job is checked.
@@ -359,7 +365,7 @@ function checkPeople(set: ContentSet, { jobIds, tribeIds }: IdSets): string[] {
     if (!jobIds.has(row.playedJob))
       errors.push(`species "${row.id}" is played as unknown jobType ${row.playedJob}`);
     if (!tribeIds.has(row.tribe)) errors.push(`species "${row.id}" references unknown tribe ${row.tribe}`);
-    else if ((tribes.get(row.tribe)?.kind ?? 'monster') !== 'monster')
+    else if (tribes.get(row.tribe)?.kind !== 'monster')
       errors.push(`species "${row.id}" is of tribe ${row.tribe}, which is no monster tribe`);
   }
   return errors;

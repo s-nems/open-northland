@@ -93,7 +93,8 @@ interface EditName {
 /** The content lanes the names are read from. */
 export interface ContentNameRows extends GroundRows, ChestRows {
   readonly tribes: NonNullable<PeopleRows['tribes']>;
-  readonly animals: NonNullable<PeopleRows['animals']>;
+  /** The `animaltypes` records, whose tribes are species. */
+  readonly animals: readonly { readonly tribeType?: number | undefined }[];
   readonly jobs: NonNullable<PeopleRows['jobs']>;
   readonly goods: NonNullable<PeopleRows['goods']>;
   readonly vehicles: readonly (Slug & { readonly jobId?: number | undefined })[];

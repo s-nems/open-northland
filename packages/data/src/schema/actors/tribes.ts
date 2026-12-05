@@ -52,8 +52,8 @@ export const JobRequirement = z.strictObject({
 });
 export type JobRequirement = z.infer<typeof JobRequirement>;
 
-/** Authored monster rules (`catalog/creatures.ts` in the app): the tribe is a monster. Unset fields keep
- *  the common person's hitpoints, DEFEND start and bare hide. */
+/** A monster species' rules (`species[]`). Unset fields keep the common person's hitpoints, DEFEND start
+ *  and bare hide. */
 export const MonsterRules = z.strictObject({
   hitpoints: z.number().int().positive().optional(),
   startsInAttack: z.boolean().optional(),
@@ -68,13 +68,11 @@ export type MonsterRules = z.infer<typeof MonsterRules>;
 export const TribeKind = z.enum(['civilization', 'animal', 'monster']);
 export type TribeKind = z.infer<typeof TribeKind>;
 
-export const TribeType = z.strictObject({
+/** A `[tribetype]` record as the extractor reads it, before the pipeline names its {@link TribeKind}. */
+export const TribeRecord = z.strictObject({
   typeId: TypeId,
   id: z.string(),
   name: z.string().optional(),
-  /** Written by the pipeline for every tribe of generated content. */
-  kind: TribeKind.optional(),
-  monster: MonsterRules.optional(),
   /** Reset weapon type (original behavior: a person's weapon resets to type 1). Keeping it equipped
    *  across a monster's body-form job changes is an approximation, not traced for all five body jobs. */
   naturalWeaponType: TypeId.optional(),
@@ -108,6 +106,9 @@ export const TribeType = z.strictObject({
   buildingSet: BuildingLookId.optional(),
   source: Provenance.optional(),
 });
+export type TribeRecord = z.infer<typeof TribeRecord>;
+
+export const TribeType = TribeRecord.extend({ kind: TribeKind });
 export type TribeType = z.infer<typeof TribeType>;
 
 /**

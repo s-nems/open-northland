@@ -30,8 +30,8 @@ export function wildContent(): ContentSet {
       ...societyContent,
       tribes: [
         ...societyContent.tribes,
-        { typeId: STAG, id: 'test_stag' },
-        { typeId: LYNX, id: 'test_lynx' },
+        { typeId: STAG, id: 'test_stag', kind: 'animal' },
+        { typeId: LYNX, id: 'test_lynx', kind: 'animal' },
       ],
       animals: [
         ...societyContent.animals,

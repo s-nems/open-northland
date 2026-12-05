@@ -29,6 +29,7 @@ const playedJobOf = (e: Ent): number | undefined => {
 
 const RULES: Omit<ExperienceStarInputs, 'viewer' | 'selected'> = {
   isSoldierJob: (job) => job === SOLDIER_JOB || job === SWORD_SOLDIER_JOB,
+  heldJobOf: (e) => (e.components.Settler as { jobType?: number } | undefined)?.jobType,
   tradeTracksOf: (job) =>
     job === WOODCUTTER_JOB ? [WOOD_TRACK] : job === SOLDIER_JOB ? [SOLDIER_TRACK] : [],
   playedJobOf,

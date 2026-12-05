@@ -3,6 +3,7 @@ import { entityById, nodeOfPosition, systems, type WorldSnapshot } from '@open-n
 import {
   buildingTypeOf,
   coinDrillHouseOf,
+  heldJobType,
   isBarredFromExperience,
   isFinishedBuilding,
   isPlayerControllable,
@@ -13,7 +14,6 @@ import {
   type SnapshotEntity,
   settlerExperienceOf,
   settlerIdentityOf,
-  settlerJobType,
 } from '../../../game/snapshot/index.js';
 import { liveAmounts } from '../../../hud/details-panel/model/building-materials.js';
 
@@ -64,10 +64,10 @@ export function mayCoinDrillAtHouse(
   return systems.mayCoinDrill(content, identity, weapon, settlerExperienceOf(settler.components));
 }
 
-/** Whether the settler `id` is a soldier or a hero, whom a barracks never enlists again. */
+/** Whether the settler `id` is a soldier, a hero or a fighting monster, whom a barracks never enlists. */
 export function isFighterSettler(content: ContentSet, snapshot: WorldSnapshot, id: number): boolean {
   const settler = entityById(snapshot, id);
-  return settler !== undefined && systems.isFighterJob(content, settlerJobType(settler) ?? null);
+  return settler !== undefined && systems.isFighterJob(content, heldJobType(content, settler) ?? null);
 }
 
 /** The drill coins on `building`'s shelf as the snapshot shows them. */

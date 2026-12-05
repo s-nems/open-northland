@@ -70,7 +70,7 @@ function hoardContent(): ContentSet {
           footprint: { blocked: [-1, 0, 1].map((dx) => ({ dx, dy: 0 })), door: { dx: 2, dy: 0 } },
         },
       ],
-      tribes: [{ typeId: VIKING, id: 'viking' }],
+      tribes: [{ typeId: VIKING, id: 'viking', kind: 'civilization' }],
     }),
   );
 }

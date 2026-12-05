@@ -13,7 +13,7 @@ import type { HalfCellNode } from '../../../../nav/halfcell.js';
 import { colonyHeldShips } from '../../../ai-shared/home-roster.js';
 import { isAllocatableMan } from '../../../ai-shared/workforce/pool.js';
 import { CIVILIST_JOB } from '../../../lifecycle/ageclass.js';
-import { isFighterJob, isTraderJob } from '../../../readviews/index.js';
+import { isFighter, isTraderJob } from '../../../readviews/index.js';
 import { isShipVehicle } from '../../../readviews/vehicles.js';
 import { vehicleIndex } from '../../../vehicles/registry.js';
 import { type ColonyEnv, type ColonyView, homeLandOf, type SeatEnv } from '../env.js';
@@ -89,19 +89,18 @@ export function strayCrewsHome(env: SeatEnv, berth: DeepReadonly<HalfCellNode>):
   const landed = new Set<Entity>();
   for (const { ship, riders } of strayShips(env)) {
     if (riders.length === 0 || !lyingStill(world, ship) || !riders.every((rider) => rider.inside)) continue;
-    const jobs = riders.map((rider) => world.get(rider.entity, Settler).jobType);
-    if (jobs.some((job) => isFighterJob(ctx.content, job))) continue;
+    if (riders.some((rider) => isFighter(world, ctx.content, rider.entity))) continue;
     const mooring = mooringOf(world, ship);
     if (mooring === null || !mooredOn(env, ship, home)) {
       commands.push(dock(ship, berth));
       continue;
     }
     commands.push(unloadAt(ship, mooring));
-    riders.forEach((rider, i) => {
+    for (const rider of riders) {
       landed.add(rider.entity);
-      if (isTraderJob(ctx.content, jobs[i] ?? null))
+      if (isTraderJob(ctx.content, world.get(rider.entity, Settler).jobType))
         commands.push({ kind: 'setJob', entity: rider.entity, jobType: CIVILIST_JOB });
-    });
+    }
   }
   if (landed.size > 0) forgetLanded(env, landed);
   return commands;

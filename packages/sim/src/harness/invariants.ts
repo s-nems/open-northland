@@ -8,6 +8,7 @@ import {
   Hero,
   HuntFocus,
   MAX_BUILDING_LEVEL,
+  Monster,
   PathFollow,
   PathRoute,
   Person,
@@ -31,7 +32,7 @@ import { contentIndex, stageOfLevel } from '../core/content-index.js';
 import { ONE } from '../core/fixed.js';
 import type { Component, World } from '../ecs/world.js';
 import { NEED_OVERFILL_FLOOR } from '../systems/lifecycle/needs/index.js';
-import { isAnimalTribe, isTraderJob } from '../systems/readviews/index.js';
+import { isAnimalTribe, isMonsterTribe, isTraderJob } from '../systems/readviews/index.js';
 import { isShipVehicle } from '../systems/readviews/vehicles.js';
 import { worksWithHaulingCart } from '../systems/vehicles/hauling-cart.js';
 import { playerPlacementRulesValid } from './player-placement-invariant.js';
@@ -114,8 +115,8 @@ const preyHoldWithinEngagement: Invariant = (world) => {
  * {@link Person} always carries a {@link Settler}, which every `query(Person, …)` sweep reads. The
  * `addPerson`/`addWildlife` constructors keep both true.
  *
- * The rule keys on the animal record, not the tech graph: a monster tribe has neither, which makes it a
- * person whose tribe declares no trade rather than a third personhood state.
+ * The rule keys on the animal record: a monster tribe has none, which makes its people persons of a
+ * species ({@link Monster}) rather than a third personhood state.
  */
 const personhoodMatchesTribe: Invariant = (world, content) => {
   const out: string[] = [];
@@ -142,6 +143,24 @@ const heroMatchesProfession: Invariant = (world, content) => {
       out.push(`entity ${e}: job ${jobType} ${hero === undefined ? 'lacks' : 'holds'} a Hero`);
     else if (hero !== undefined && heroJob(content, hero) === undefined)
       out.push(`entity ${e}: hero ${hero} names no hero the content plays`);
+  }
+  return out;
+};
+
+/** A settler holds {@link Monster} exactly when it is a person of a monster tribe, holds no profession then,
+ *  and names a species of its own tribe: the tribe says a person is a monster, the component which. */
+const monsterMatchesSpecies: Invariant = (world, content) => {
+  const out: string[] = [];
+  for (const e of world.query(Settler)) {
+    const { tribe, jobType } = world.get(e, Settler);
+    const species = world.tryGet(e, Monster)?.species;
+    const monster = world.has(e, Person) && isMonsterTribe(content, tribe);
+    if (monster !== (species !== undefined))
+      out.push(`entity ${e}: tribe ${tribe} ${species === undefined ? 'lacks' : 'holds'} a Monster`);
+    else if (species !== undefined && jobType !== null)
+      out.push(`entity ${e}: monster of species ${species} holds job ${jobType}`);
+    else if (species !== undefined && contentIndex(content).species.get(species)?.tribe !== tribe)
+      out.push(`entity ${e}: species ${species} is no species of tribe ${tribe}`);
   }
   return out;
 };
@@ -273,6 +292,7 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
   preyHoldWithinEngagement,
   personhoodMatchesTribe,
   heroMatchesProfession,
+  monsterMatchesSpecies,
   splitHalvesPaired,
   atomicStandsStill,
   vehicleRoutesOwned,

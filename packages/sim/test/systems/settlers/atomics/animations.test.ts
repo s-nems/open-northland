@@ -106,6 +106,7 @@ describe('atomicDuration', () => {
           {
             typeId: VIKING,
             id: 'viking',
+            kind: 'civilization',
             atomicBindings: [{ jobType: CIVILIST, atomicId: PICKUP, animation: 'viking_civilist_pickup' }],
           },
         ],
@@ -192,6 +193,7 @@ describe('isStrokeCountedAtomic', () => {
           {
             typeId: VIKING,
             id: 'viking',
+            kind: 'civilization',
             atomicBindings: [
               { jobType: COLLECTOR, atomicId: FELL, animation: 'harvest_tree' },
               { jobType: COLLECTOR, atomicId: MINE, animation: 'harvest_stone' },

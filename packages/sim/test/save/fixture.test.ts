@@ -37,6 +37,9 @@ const JOB_CIVILIAN = 6;
 /** The fixture's hero profession and Hatchie, the hero a spawn names beside it. */
 const JOB_HERO = 42;
 const HATSCHI = 4;
+/** The fixture's monster tribe and its one species. */
+const MONSTER_TRIBE = 16;
+const MONSTER_SPECIES = 1;
 const HQ_BUILDING = 1;
 const WOOD_GOOD = 1;
 const SHOES_GOOD = 8;
@@ -63,8 +66,8 @@ const ROAD_SITE = { hx: 2, hy: 12 };
 
 /** The world the fixture freezes: every section populated - an allied-vision pair and its fog mask
  *  from a scout and a script-style reveal, several component stores including a vehicle's, a growing
- *  girl's, a hero's and the road network and a road site, an advanced rng stream, and one pending
- *  envelope. */
+ *  girl's, a hero's, a monster's and the road network and a road site, an advanced rng stream, and one
+ *  pending envelope. */
 function fixtureSim(): Simulation {
   const sim = new Simulation({ seed: 9, content: testContent(), map: grassCellMap(MAP_CELLS, MAP_CELLS) });
   sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.RECON_FOG_OF_WAR });
@@ -90,6 +93,16 @@ function fixtureSim(): Simulation {
     x: 4,
     y: 12,
     tribe: VIKING,
+    owner: P0,
+  });
+  // A monster, so the layout holds the species of a person who holds no profession.
+  sim.enqueueSetup({
+    kind: 'spawnSettler',
+    jobType: JOB_IDLE,
+    species: MONSTER_SPECIES,
+    x: 14,
+    y: 14,
+    tribe: MONSTER_TRIBE,
     owner: P0,
   });
   sim.enqueueSetup({

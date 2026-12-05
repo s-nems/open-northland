@@ -1,33 +1,25 @@
-# Give the tribe kind an explicit field instead of deriving it from two absences
+# Read a tribe's playable and trade rules off its kind
 
-**Area:** data, pipeline, sim · **Focus:** content · **Priority:** P3
+**Area:** sim · **Focus:** content · **Priority:** P3
 
-The animal half of this is done: `isAnimalTribe` (`systems/readviews/tribes/animals.ts`) now reads the
-`[animaltype]` record rather than an empty `jobEnables`, so the progression graph no longer decides what
-is wildlife.
+Every tribe carries a validated `kind` (`civilization` | `animal` | `monster`, `tribes[].kind` in the IR):
+the pipeline names it, the people table splits by it, and a monster tribe's people are monsters of its
+species. Two readers still derive it from an absence:
 
-The other two kinds are still derived, each from an absence:
+- `isPlayableTribe` and `playableTribes` (`systems/readviews/tribes/civilizations.ts`) call a tribe
+  playable when it carries `jobEnables` edges;
+- `declaresNoTrades` freezes needs and experience for a tribe without them.
 
-- a civilization is `jobEnables.length > 0` (`isPlayableTribe`), so an authored civilization with no
-  progression edges is not playable and, through `declaresNoTrades`, silently loses its need bars;
-- a monster is "no animal record **and** no tech graph" - never named in content, only reachable by
-  pairing the `Person` key with `declaresNoTrades`.
-
-`peopleTable` (`packages/data/src/people-table.ts`) derives the three kinds a third way for what a map
-may place: a people has house permissions or no permissions at all, a monster job permissions without
-a house, an animal its record.
+In the pack the two agree with the kind. In synthetic content they do not: a fixture civilization
+without a tech graph (the sim fixtures' `frank`, the catapult and combat-cadence fixtures' `viking`)
+carries no needs and earns no experience.
 
 ## Scope
 
-- Carry the kind (`civilization` | `animal` | `monster`) as a validated content field. Animal membership
-  comes from the animal table; the two monster tribes are `TRIBE_TYPE_HUMAN_*` in
-  `GameSourceIncludes/logicdefines.inc` (5 weresnake, 6 werewolf).
-- Move `isPlayableTribe`, `declaresNoTrades` and `peopleTable`'s split onto the kind, leaving
-  `jobEnables` responsible only for unlocks and `permissions` only for what a tribe may learn.
-- Preserve current corpus behavior; name any mechanic change that falls out.
+- Read `kind === 'civilization'` in both readers.
+- Fix the tests whose fixture civilizations then carry needs (the catapult burst test reads a heal that
+  needs now change) rather than giving them a tech graph.
 
 ## Verify
 
-- Content tests pin every extracted tribe into exactly one kind. A synthetic no-tech civilization keeps
-  its needs, jobs, and experience.
-- `npm run test:pipeline`, `npm run test:content`, `npm test`, `npm run check`, `npm run build`.
+- `npm test`; `npm run test:content` shows no change on the pack.

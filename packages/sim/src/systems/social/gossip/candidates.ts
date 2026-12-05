@@ -2,7 +2,7 @@ import type { ContentSet } from '@open-northland/data';
 import { Age, Person, Position, Settler, settlerTradeLog } from '../../../components/index.js';
 import type { Fixed } from '../../../core/fixed.js';
 import type { ChangeFeed, Entity, World } from '../../../ecs/world.js';
-import { isFighter } from '../../readviews/index.js';
+import { heldJobOf, isFighter } from '../../readviews/index.js';
 import { HeldNodes, NO_NODE } from '../../spatial/held-nodes.js';
 import { moverNode } from '../../spatial/mover-node.js';
 import { type NodeMoveFeed, watchNodeMoves } from '../../spatial/node-moves.js';
@@ -237,10 +237,10 @@ function freshCandidates(world: World, content: ContentSet): Entity[] {
   return world.canonicalQuery(Person, Position).filter((e) => isCandidate(world, content, e));
 }
 
+/** A monster gossips as the job its species is played as, as a man of that trade would. */
 function isCandidate(world: World, content: ContentSet, e: Entity): boolean {
   if (!world.has(e, Person) || world.has(e, Age)) return false;
-  const s = world.tryGet(e, Settler);
-  return s !== undefined && s.jobType !== null && !isFighter(world, content, e);
+  return heldJobOf(world, content, e) !== null && !isFighter(world, content, e);
 }
 
 const eligibleByWorld = new WeakMap<World, ChatCandidates>();

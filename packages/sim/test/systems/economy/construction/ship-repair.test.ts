@@ -93,7 +93,7 @@ function content(): ContentSet {
           hitpoints: CART_HITPOINTS,
         },
       ],
-      tribes: [{ typeId: VIKING, id: 'viking' }],
+      tribes: [{ typeId: VIKING, id: 'viking', kind: 'civilization' }],
     }),
   );
 }

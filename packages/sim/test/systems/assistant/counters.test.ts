@@ -1281,7 +1281,7 @@ function birthContent(): ContentSet {
   return parseContentSet(
     withLooks({
       manifest: TEST_MANIFEST,
-      tribes: [{ typeId: VIKING, id: 'viking' }],
+      tribes: [{ typeId: VIKING, id: 'viking', kind: 'civilization' }],
       goods: [
         { typeId: 0, id: 'none' },
         { typeId: FOOD, id: 'food_simple' },

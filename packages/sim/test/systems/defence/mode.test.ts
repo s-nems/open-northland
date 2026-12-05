@@ -156,6 +156,7 @@ function defenceContent(houseBowRange = HOUSE_BOW_RANGE): ContentSet {
         {
           typeId: VIKING,
           id: 'viking',
+          kind: 'civilization',
           // One `jobEnables` edge makes it a tribe with an economy behind it, which is what gives its
           // settlers needs at all; the edge itself gates nothing these cases exercise.
           jobEnables: [{ jobType: FARMER, kind: 'job', targetId: SOLDIER }],

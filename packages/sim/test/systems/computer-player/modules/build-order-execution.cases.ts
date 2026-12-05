@@ -115,7 +115,10 @@ describe('build-order module (houseBuild)', () => {
     const sim = aiSim(
       1,
       parseContentSet(
-        withLooks({ ...AI_CONTENT, tribes: [...AI_CONTENT.tribes, { typeId: OTHER_NATION, id: 'other' }] }),
+        withLooks({
+          ...AI_CONTENT,
+          tribes: [...AI_CONTENT.tribes, { typeId: OTHER_NATION, id: 'other', kind: 'civilization' }],
+        }),
       ),
     );
     sim.enqueueSetup({

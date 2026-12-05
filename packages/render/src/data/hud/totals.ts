@@ -11,7 +11,7 @@ import {
   type SnapshotIndexSpec,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { readHero, readStage } from '../scene/snapshot-readers/unit-readers.js';
+import { readHero, readSpecies, readStage } from '../scene/snapshot-readers/unit-readers.js';
 import { readNumField, readPosition } from '../snapshot/index.js';
 
 import { adjustInventory, inventoryAmounts, ownedInventoryOf } from './inventory.js';
@@ -34,6 +34,9 @@ type JobTallies = Map<number, Map<TallyStage, JobTally>>;
 /** Head-counts of heroes by job, then by hero (`Hero.hero`); a job or hero nobody is is absent. */
 type HeroTallies = Map<number, Map<number, JobTally>>;
 
+/** Head-counts of monsters by species (`Monster.species`); a species nobody is is absent. */
+type SpeciesTallies = Map<number, JobTally>;
+
 interface Anchor {
   readonly node: HalfCellNode;
   count: number;
@@ -42,9 +45,10 @@ interface Anchor {
 /** One player's people, kept per change by {@link HUD_PEOPLE}; a player with nobody is absent. */
 interface People {
   population: number;
-  /** Everyone but the heroes. */
+  /** Everyone but the heroes and the monsters. */
   readonly jobs: JobTallies;
   readonly heroes: HeroTallies;
+  readonly species: SpeciesTallies;
 }
 
 /** One player's reach over the ground heaps, kept per change by {@link HUD_REACH}. */
@@ -76,10 +80,12 @@ interface HudReach {
 export interface PlayerHudTotals {
   readonly population: number;
   /** Head-counts by trade, then by stage: a woman's or a child's job is its trade's, at its stage and
-   *  with its sex counted in `female`. A hero is counted in `heroes` instead. */
+   *  with its sex counted in `female`. A hero is counted in `heroes` instead, a monster in `species`. */
   readonly jobs: ReadonlyMap<number, ReadonlyMap<TallyStage, Readonly<JobTally>>>;
   /** The heroes' head-counts by trade, then by hero, a heroine counted in `female`. */
   readonly heroes: ReadonlyMap<number, ReadonlyMap<number, Readonly<JobTally>>>;
+  /** The monsters' head-counts by species. */
+  readonly species: ReadonlyMap<number, Readonly<JobTally>>;
   /** Units by good in the player's own piles, upgrade stashes and hands; a zero total is absent. */
   readonly owned: ReadonlyMap<number, number>;
   readonly heapStock: ReadonlyMap<number, number>;
@@ -139,15 +145,20 @@ function countIn<Key>(
     byKey = new Map();
     tallies.set(jobType, byKey);
   }
-  let tally = byKey.get(key);
+  countTally(byKey, key, female, sign);
+  if (byKey.size === 0) tallies.delete(jobType);
+}
+
+/** Add `sign` to the tally of `key` in `tallies`, and drop it once nobody is left in it. */
+function countTally<Key>(tallies: Map<Key, JobTally>, key: Key, female: boolean, sign: Sign): void {
+  let tally = tallies.get(key);
   if (tally === undefined) {
     tally = { count: 0, female: 0 };
-    byKey.set(key, tally);
+    tallies.set(key, tally);
   }
   tally.count += sign;
   if (female) tally.female += sign;
-  if (tally.count === 0) byKey.delete(key);
-  if (byKey.size === 0) tallies.delete(jobType);
+  if (tally.count === 0) tallies.delete(key);
 }
 
 /** The `Person` marker is the sim's own population query key, so wildlife and a claimed animal are
@@ -157,14 +168,16 @@ function countPerson(people: Map<number, People>, components: Components, sign: 
   if (player === undefined || !('Person' in components)) return;
   let totals = people.get(player);
   if (totals === undefined) {
-    totals = { population: 0, jobs: new Map(), heroes: new Map() };
+    totals = { population: 0, jobs: new Map(), heroes: new Map(), species: new Map() };
     people.set(player, totals);
   }
   totals.population += sign;
   const jobType = jobTypeOf(components);
   const female = 'Female' in components;
   const hero = readHero(components);
-  if (hero === undefined) countIn(totals.jobs, jobType, readStage(components) ?? GROWN, female, sign);
+  const species = readSpecies(components);
+  if (species !== undefined) countTally(totals.species, species, female, sign);
+  else if (hero === undefined) countIn(totals.jobs, jobType, readStage(components) ?? GROWN, female, sign);
   else countIn(totals.heroes, jobType, hero, female, sign);
   if (totals.population === 0) people.delete(player);
 }
@@ -178,14 +191,15 @@ function samePerson(was: Components, is: Components): boolean {
     was.Female === is.Female &&
     (was.Settler === is.Settler || jobTypeOf(was) === jobTypeOf(is)) &&
     (was.Age === is.Age || readStage(was) === readStage(is)) &&
-    (was.Hero === is.Hero || readHero(was) === readHero(is))
+    (was.Hero === is.Hero || readHero(was) === readHero(is)) &&
+    (was.Monster === is.Monster || readSpecies(was) === readSpecies(is))
   );
 }
 
 /** Every player's population and job tallies. */
 const HUD_PEOPLE: SnapshotIndexSpec<Map<number, People>> = {
   name: 'HUD people',
-  reads: { values: ['Owner', 'Settler', 'Age', 'Hero'], presence: ['Person', 'Female'] },
+  reads: { values: ['Owner', 'Settler', 'Age', 'Hero', 'Monster'], presence: ['Person', 'Female'] },
   empty: () => new Map(),
   add: (people, entity) => countPerson(people, entity.components, ADD),
   remove: (people, entity) => countPerson(people, entity.components, SUBTRACT),
@@ -348,7 +362,7 @@ const NO_COUNTS: ReadonlyMap<number, never> = new Map<number, never>();
 export function hudPeopleTotalsOf(
   snapshot: WorldSnapshot,
   player: number,
-): Pick<PlayerHudTotals, 'population' | 'jobs' | 'heroes'> | undefined {
+): Pick<PlayerHudTotals, 'population' | 'jobs' | 'heroes' | 'species'> | undefined {
   return indexesOf(snapshot).get(HUD_PEOPLE).get(player);
 }
 
@@ -365,6 +379,7 @@ export function hudTotalsOf(snapshot: WorldSnapshot, player: number): PlayerHudT
     population: people?.population ?? 0,
     jobs: people?.jobs ?? NO_COUNTS,
     heroes: people?.heroes ?? NO_COUNTS,
+    species: people?.species ?? NO_COUNTS,
     owned: owned ?? NO_COUNTS,
     heapStock: reach?.heapStock ?? NO_COUNTS,
   };

@@ -118,9 +118,9 @@ export {
   isHero,
   isMonster,
   isSoldier,
-  monsterRulesOfSettler,
+  monsterFights,
 } from './people/roles.js';
-export { hasNoTrade, personJobOf, personJobOfSettler, stageOf } from './people/stage.js';
+export { hasNoTrade, heldJobOf, personJobOf, personJobOfSettler, stageOf } from './people/stage.js';
 export { productionAtomic } from './production-atomic.js';
 export {
   defaultStance,
@@ -147,6 +147,7 @@ export {
   isCatchableAnimal,
   isHuntablePrey,
   isLivestockWorkplaceType,
+  isMonsterTribe,
   isPlayableTribe,
   isProvokableAnimal,
   isYoungAnimalJob,
@@ -156,9 +157,9 @@ export {
   locomotionOf,
   mayAttack,
   mayHunt,
-  monsterRulesOf,
   playableTribes,
   slayAtomicOfSpecies,
+  speciesOf,
   stayPointRangeOf,
 } from './tribes/index.js';
 export {

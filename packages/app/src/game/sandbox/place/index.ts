@@ -30,6 +30,7 @@ export {
 export {
   armedSoldierFields,
   keptWeapon,
+  monsterFields,
   type SandboxPerson,
   type SoldierSpawn,
   soldierWith,

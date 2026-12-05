@@ -341,7 +341,7 @@ export function withWolves(base: ContentSet): ContentSet {
   return parseContentSet(
     withLooks({
       ...base,
-      tribes: [...base.tribes, { typeId: WOLF_TRIBE, id: 'wolves' }],
+      tribes: [...base.tribes, { typeId: WOLF_TRIBE, id: 'wolves', kind: 'animal' }],
       animals: [
         ...base.animals,
         { id: 'wolves', tribeType: WOLF_TRIBE, aggressive: true, hitpointsAdult: WOLF_HITPOINTS },

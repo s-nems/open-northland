@@ -1,4 +1,4 @@
-import { CHEST_LANDSCAPE_SLUG } from '@open-northland/data';
+import { CHEST_LANDSCAPE_SLUG, TribeKind } from '@open-northland/data';
 import { z } from 'zod';
 
 /** A ground pattern as the lift and the ground rules read it: `GfxPattern` narrowed to its name, edit
@@ -59,7 +59,10 @@ export interface ConversionJoinRows {
   }[];
   readonly buildings: readonly { readonly typeId: number; readonly id: string; readonly kind?: string }[];
   readonly jobs: readonly (ConversionNamedType & { readonly baseJob?: number })[];
-  readonly tribes: readonly (ConversionNamedType & { readonly permissions?: ConversionPermissions })[];
+  readonly tribes: readonly (ConversionNamedType & {
+    readonly kind: TribeKind;
+    readonly permissions?: ConversionPermissions;
+  })[];
   readonly goods: readonly ConversionNamedType[];
   readonly vehicles: readonly (ConversionNamedType & { readonly jobId?: number })[];
   readonly landscapeGfx: readonly { readonly index: number; readonly editName: string }[];
@@ -131,6 +134,7 @@ export const MapConversionView = z.strictObject({
     jobs: z.array(namedType.extend({ baseJob: id.exactOptional() })),
     tribes: z.array(
       namedType.extend({
+        kind: TribeKind,
         permissions: z.strictObject({ job: z.array(id), house: z.array(id) }).exactOptional(),
       }),
     ),
@@ -204,6 +208,7 @@ export interface ConversionRows extends GroundRows, ChestRows {
   readonly buildings: readonly (NamedTypeRow & { readonly kind?: string | undefined })[];
   readonly jobs: readonly (NamedTypeRow & { readonly baseJob?: number | undefined })[];
   readonly tribes: readonly (NamedTypeRow & {
+    readonly kind: TribeKind;
     readonly permissions?: ConversionPermissions | undefined;
   })[];
   readonly goods: readonly NamedTypeRow[];
@@ -286,11 +291,12 @@ export function mapConversionView(ir: ConversionRows): MapConversionView {
           : [{ typeId, id: slug, ...(kind === undefined ? {} : { kind }) }],
       ),
       jobs: namedTypes(ir.jobs, ({ baseJob }) => (baseJob === undefined ? {} : { baseJob })),
-      tribes: namedTypes(ir.tribes, ({ permissions }) =>
-        permissions === undefined
+      tribes: namedTypes(ir.tribes, ({ kind, permissions }) => ({
+        kind,
+        ...(permissions === undefined
           ? {}
-          : { permissions: { job: [...permissions.job], house: [...permissions.house] } },
-      ),
+          : { permissions: { job: [...permissions.job], house: [...permissions.house] } }),
+      })),
       goods: namedTypes(ir.goods),
       vehicles: namedTypes(ir.vehicles, ({ jobId }) => (jobId === undefined ? {} : { jobId })),
       landscapeGfx: ir.landscapeGfx.flatMap(({ index, editName }) =>

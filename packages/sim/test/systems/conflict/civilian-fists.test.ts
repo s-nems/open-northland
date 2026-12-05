@@ -59,6 +59,7 @@ it('inherits civilian hit timing only for trades, with explicit job clips taking
         {
           typeId: 1,
           id: 'viking',
+          kind: 'civilization',
           atomicBindings: [
             { jobType: 60, atomicId: 81, animation: 'civilian_attack' },
             { jobType: 80, atomicId: 81, animation: 'hunter_attack' },

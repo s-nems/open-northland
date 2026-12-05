@@ -36,7 +36,7 @@ interface SourceBuilding {
 interface SourceTribe {
   readonly typeId: number;
   readonly id: string;
-  readonly monster?: unknown;
+  readonly kind?: string | undefined;
   readonly buildingSet?: string | undefined;
 }
 
@@ -109,7 +109,7 @@ export function withLooks<T extends LookSource>(raw: T): Derived<T> {
   const animalTribes = new Set((raw.animals ?? []).map((animal) => animal.tribeType));
   const setOfTribe = new Map<number, string>();
   for (const tribe of tribes) {
-    if (animalTribes.has(tribe.typeId) || tribe.monster !== undefined) continue;
+    if (animalTribes.has(tribe.typeId) || tribe.kind === 'monster') continue;
     const taken = new Set([SHARED_SET, ...setOfTribe.values()]);
     setOfTribe.set(
       tribe.typeId,

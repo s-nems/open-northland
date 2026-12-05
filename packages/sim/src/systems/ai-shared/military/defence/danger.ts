@@ -140,7 +140,7 @@ export function unitDanger(world: World, ctx: SystemContext, e: Entity): number 
 function fighterDefence(world: World, ctx: SystemContext, player: number, away: ReadonlySet<Entity>): number {
   let defence = 0;
   for (const e of ownedFightersOf(world, ctx.content, player)) {
-    if (world.get(e, Settler).jobType === null || away.has(e)) continue;
+    if (away.has(e)) continue;
     if (towerPostFor(world, ctx, e) !== null) continue;
     defence += unitDanger(world, ctx, e);
   }

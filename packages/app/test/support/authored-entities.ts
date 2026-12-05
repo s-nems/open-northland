@@ -7,6 +7,8 @@ export const WILD_ANIMAL_PLAYER = 20;
  *  `StaticObjects` rows, and the narrow IR they resolve against. */
 
 const BARRACKS_RECORD = { tribeId: 1, editName: 'viking barracks' };
+/** The joins read a tribe's name; a test lowering a person against these rows as its IR reads its kind. */
+const VIKING_TRIBE = { typeId: 1, id: 'viking', kind: 'civilization' } as const;
 
 /** The narrow IR rows the joins read: two barracks levels, each a house type of its own with one look in
  *  the viking set, one job, one tribe - the same keys the real ir.json carries (a look's set, type and
@@ -26,7 +28,7 @@ export const AUTHORED_ROWS: AuthoredWorldRows = {
     { set: 'viking', typeId: 31, record: BARRACKS_RECORD, stageLevels: [1] },
   ],
   jobs: [{ typeId: 7, id: 'builder', name: 'builder' }],
-  tribes: [{ typeId: 1, id: 'viking' }],
+  tribes: [VIKING_TRIBE],
   goods: [
     { typeId: 4, id: 'wheat', name: 'wheat' },
     { typeId: 9, id: 'stone', name: 'stone' },

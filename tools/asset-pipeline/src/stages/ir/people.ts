@@ -12,13 +12,16 @@ import {
   SOLDIER_PROFESSION,
   type SpeciesType,
   type TribeKind,
+  type TribeRecord,
   type TribeType,
 } from '@open-northland/data';
 
 /** The rows the person lanes are derived from. */
-export interface PersonLaneRows extends PeopleRows {
+export interface PersonLaneRows extends Omit<PeopleRows, 'tribes'> {
   readonly jobs: readonly JobType[];
-  readonly tribes: readonly TribeType[];
+  readonly tribes: readonly TribeRecord[];
+  /** The `animaltypes` records, whose tribes are wildlife. */
+  readonly animals: readonly { readonly tribeType: number }[];
 }
 
 export interface PersonLanes {
@@ -31,13 +34,25 @@ export interface PersonLanes {
 }
 
 /**
- * The IR's person lanes, read off the people table the map format names people by
- * (`packages/data/src/people-table.ts`): each person job's {@link JobPlays}, the heroes of the authored
- * hero table the pack has a job for, one species per monster form with its tribe's monster rules, and
- * each tribe's kind. A species fights when it is played as a soldier.
+ * What `tribe` is: wildlife when an `[animaltype]` record names it, a monster tribe when it permits jobs
+ * but no house, else a people.
+ */
+function tribeKind(tribe: TribeRecord, animals: ReadonlySet<number>): TribeKind {
+  if (animals.has(tribe.typeId)) return 'animal';
+  const permissions = tribe.permissions;
+  return permissions !== undefined && permissions.house.length === 0 ? 'monster' : 'civilization';
+}
+
+/**
+ * The IR's person lanes: each tribe's kind, then, read off the people table the map format names people
+ * by (`packages/data/src/people-table.ts`), each person job's {@link JobPlays}, the heroes of the
+ * authored hero table the pack has a job for and one species per monster form with its tribe's monster
+ * rules. A species fights when it is played as a soldier.
  */
 export function withPersonLanes(rows: PersonLaneRows): PersonLanes {
-  const table = peopleTable(rows);
+  const animals = new Set(rows.animals.map((animal) => animal.tribeType));
+  const tribes: TribeType[] = rows.tribes.map((tribe) => ({ ...tribe, kind: tribeKind(tribe, animals) }));
+  const table = peopleTable({ ...rows, tribes });
   const jobBySlug = new Map([...rows.jobs].sort((a, b) => a.typeId - b.typeId).map((job) => [job.id, job]));
   const jobNumber = (slug: string): number => {
     const job = jobBySlug.get(slug);
@@ -66,7 +81,7 @@ export function withPersonLanes(rows: PersonLaneRows): PersonLanes {
     return row === undefined ? job : { ...job, plays: playsOf(row) };
   });
 
-  const tribeBySlug = new Map(rows.tribes.map((tribe) => [tribe.id, tribe]));
+  const tribeBySlug = new Map(tribes.map((tribe) => [tribe.id, tribe]));
   const species: SpeciesType[] = table.monsters.map(({ species: id, tribe, job }, i) => {
     const tribeRow = tribeBySlug.get(tribe);
     if (tribeRow === undefined)
@@ -80,11 +95,5 @@ export function withPersonLanes(rows: PersonLaneRows): PersonLanes {
       ...MONSTER_RULES.get(tribe),
     };
   });
-
-  const civilizations = new Set(table.peoples.map((people) => people.tribe));
-  const animals = new Set(table.animals);
-  const kindOf = (tribe: TribeType): TribeKind =>
-    animals.has(tribe.id) ? 'animal' : civilizations.has(tribe.id) ? 'civilization' : 'monster';
-  const tribes = rows.tribes.map((tribe) => ({ ...tribe, kind: kindOf(tribe) }));
   return { jobs, tribes, heroes, species };
 }

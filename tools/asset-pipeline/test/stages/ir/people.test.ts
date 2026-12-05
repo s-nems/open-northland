@@ -1,4 +1,4 @@
-import { DRAGON_HITPOINTS, type JobType, type TribeType } from '@open-northland/data';
+import { DRAGON_HITPOINTS, type JobType, type TribeRecord } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { withPersonLanes } from '../../../src/stages/ir/people.js';
 
@@ -10,7 +10,7 @@ const job = (typeId: number, id: string, baseJob?: number): JobType => ({
   ...(baseJob === undefined ? {} : { baseJob }),
 });
 
-const tribe = (typeId: number, id: string, jobs: number[], houses: number[]): TribeType => ({
+const tribe = (typeId: number, id: string, jobs: number[], houses: number[]): TribeRecord => ({
   typeId,
   id,
   atomicBindings: [],

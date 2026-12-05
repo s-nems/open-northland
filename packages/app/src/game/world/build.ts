@@ -202,6 +202,7 @@ export function enqueuePlacements(sim: Simulation, placements: readonly Authored
         ...(p.stage !== undefined ? { stage: p.stage } : {}),
         ...(p.female === true ? { female: true } : {}),
         ...(p.hero !== undefined ? { hero: p.hero } : {}),
+        ...(p.species !== undefined ? { species: p.species } : {}),
         x: p.x,
         y: p.y,
         tribe: p.tribe,

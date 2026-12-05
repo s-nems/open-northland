@@ -1,4 +1,4 @@
-import { BuildingType, DEFAULT_RECIPE_TICKS, GoodType, TribeType } from '@open-northland/data';
+import { BuildingType, DEFAULT_RECIPE_TICKS, GoodType, TribeRecord } from '@open-northland/data';
 import { extractGoods, parseIniSections } from '@open-northland/formats/ini';
 import { describe, expect, it } from 'vitest';
 import { GOODTYPES_INI } from '../../../../../packages/formats/test/fixtures/ini-sources.js';
@@ -115,7 +115,7 @@ describe('fillBuildingRecipes', () => {
 
   it('keeps only the products a worker job enables, as the animal farm keeps only its breeding', () => {
     const BREEDER = 16;
-    const tribe = TribeType.parse({
+    const tribe = TribeRecord.parse({
       typeId: 1,
       id: 'viking',
       jobEnables: [{ jobType: BREEDER, kind: 'good', targetId: 27 }],
@@ -134,7 +134,7 @@ describe('fillBuildingRecipes', () => {
 
   it('keeps every product of a house whose workers enable no good', () => {
     const CARRIER = 24;
-    const tribe = TribeType.parse({
+    const tribe = TribeRecord.parse({
       typeId: 1,
       id: 'viking',
       jobEnables: [{ jobType: 16, kind: 'good', targetId: 27 }],

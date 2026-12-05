@@ -21,7 +21,7 @@ const typeOf = (names: readonly string[], name: string): number => names.indexOf
 /**
  * The rows the people of an invented pack are read from: every tribe that is no animal and no monster
  * is a people that offers every job, each class descends from the unarmed soldier, and each people
- * binds each weapon to its class.
+ * binds each weapon to its class. The animals' records come beside them, as the content's do.
  */
 export function peopleRows(names: InventedPeople) {
   const { tribes, animals = [], monsters = [], jobs, goods, vehicles = [], classes = {} } = names;
@@ -29,9 +29,11 @@ export function peopleRows(names: InventedPeople) {
   const classJobs = new Set(Object.values(classes));
   const peoples = tribes.filter((tribe) => !animals.includes(tribe) && !monsters.includes(tribe));
   return {
-    tribes: typed(tribes).map((tribe) =>
-      monsters.includes(tribe.id) ? { ...tribe, permissions: { job: [unarmed], house: [] } } : tribe,
-    ),
+    tribes: typed(tribes).map((tribe) => {
+      if (monsters.includes(tribe.id))
+        return { ...tribe, kind: 'monster', permissions: { job: [unarmed], house: [] } };
+      return { ...tribe, kind: animals.includes(tribe.id) ? 'animal' : 'civilization' };
+    }),
     jobs: typed(jobs).map((job) => (classJobs.has(job.id) ? { ...job, baseJob: unarmed } : job)),
     goods: typed(goods),
     vehicles: typed(vehicles),
@@ -43,5 +45,5 @@ export function peopleRows(names: InventedPeople) {
         jobType: typeOf(jobs, job),
       })),
     ),
-  } satisfies PeopleRows;
+  } satisfies PeopleRows & { readonly animals: readonly { readonly tribeType: number }[] };
 }

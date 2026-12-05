@@ -1,4 +1,4 @@
-import type { HumanJobExperienceType, TribeType } from '@open-northland/data';
+import type { HumanJobExperienceType, TribeRecord } from '@open-northland/data';
 import { slug } from '@open-northland/formats/ini';
 
 /** Professions and goods the corrections below name, from `jobtypes.ini` and `goodtypes.ini`. */
@@ -48,7 +48,7 @@ const JOB_EXPERIENCE_CORRECTIONS: readonly JobExperienceCorrection[] = [
  */
 export function correctJobExperience(
   tracks: readonly HumanJobExperienceType[],
-  tribes: readonly TribeType[],
+  tribes: readonly TribeRecord[],
 ): HumanJobExperienceType[] {
   const corrected = applyCorrections(tracks);
   assertSpecializationsAreConsistent(corrected, tribes);
@@ -81,7 +81,7 @@ function matchesShipped(shipped: JobExperienceCorrection['shipped'], track: Huma
 
 /** Every job each tribe's `jobEnablesGood` edges name as making a good, unioned across tribes: fish
  *  really does have two owners (fisher and sea fisher). */
-function producersByGood(tribes: readonly TribeType[]): Map<number, Set<number>> {
+function producersByGood(tribes: readonly TribeRecord[]): Map<number, Set<number>> {
   const producers = new Map<number, Set<number>>();
   for (const tribe of tribes) {
     for (const edge of tribe.jobEnables) {
@@ -96,7 +96,7 @@ function producersByGood(tribes: readonly TribeType[]): Map<number, Set<number>>
 
 function assertSpecializationsAreConsistent(
   tracks: readonly HumanJobExperienceType[],
-  tribes: readonly TribeType[],
+  tribes: readonly TribeRecord[],
 ): void {
   const producers = producersByGood(tribes);
   // A partial mod tree may resolve the experience table without the tribe table; there is then nothing

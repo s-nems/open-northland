@@ -189,6 +189,15 @@ the spawn stamps it with the profession, nothing removes it, and `isHero` reads 
 the job he is played as fold in the job his hero is played as, so his gear, atomics and voice keep that
 job's rows. A heroine's `Female` comes from her hero's row.
 
+A monster stores no profession. The `Monster` component (`species[].typeId`) names its species; the spawn
+stamps it, nothing removes it, and `isMonster` reads it. A person of a monster tribe always holds one. The
+rows a monster reads (atomics, clips, weapon rows, voice and look) are the rows of the job its species is
+played as, which `personJobOf` and `settlerIdentity` fold in; a rule keyed by the rows of a person's own
+trade without its stage, sex or hero reads `heldJobOf`. What a monster is comes from its species' row:
+`fights` makes it a fighter and counts it as a soldier, `hitpoints`, `startsInAttack` and `hide` are its
+pool, start stance and armour column. A monster takes no trade, post or marriage; a reader that weighs a
+person by his trade (gossip, the computer's workforce) weighs it as the job its species is played as.
+
 A soldier stores the soldier's profession whatever he holds; the weapon decides the class he is played
 as: the `Weapon` row he wields, else the good in his weapon slot (the IR's `plays` lane). A weapon is
 taken up or laid down through `wieldWeaponGood` and `unwieldWeapon`

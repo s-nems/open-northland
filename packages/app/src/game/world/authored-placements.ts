@@ -48,12 +48,15 @@ export type AuthoredPlacement =
     }
   | {
       kind: 'human';
-      /** The person's profession, with a civilian's stage, a woman's sex and a hero beside it. */
+      /** The person's profession, with a civilian's stage, a woman's sex and a hero beside it; the idle
+       *  job for a monster, which holds none. */
       jobType: number;
       stage?: PersonStage;
       female?: true;
       /** `heroes[].typeId` of the hero a person of the hero profession is. */
       hero?: number;
+      /** `species[].typeId` of a monster. */
+      species?: number;
       tribe: number;
       x: number;
       y: number;
@@ -243,14 +246,17 @@ export function resolveAuthoredPlacements(
   }
   for (const h of entities.humans) {
     // A man of no people stands idle in tribe 0; any other unknown name is dropped (docs/formats/MISSIONS.md).
+    // A monster holds no job: its species, which its row's job is played for, makes it.
     const noPeople = ofNoPeople(h.tribe, h.role);
-    const jobType = noPeople ? JOB_IDLE : joins.job(h.role);
+    const species = h.species === undefined ? undefined : joins.monster(h.species);
+    const jobType = noPeople || h.species !== undefined ? JOB_IDLE : joins.job(h.role);
     const tribe = noPeople ? NO_PEOPLE_TRIBE : joins.tribe(h.tribe);
     const hero = h.hero === undefined ? undefined : joins.hero(h.hero);
     if (
       jobType === undefined ||
       tribe === undefined ||
       (h.hero !== undefined && hero === undefined) ||
+      (h.species !== undefined && species === undefined) ||
       !inBounds(h.hx, h.hy)
     ) {
       skipped++;
@@ -285,6 +291,7 @@ export function resolveAuthoredPlacements(
       ...(h.stage !== undefined ? { stage: h.stage } : {}),
       ...(h.female === true ? { female: true } : {}),
       ...(hero !== undefined ? { hero } : {}),
+      ...(species !== undefined ? { species } : {}),
       tribe,
       x: h.hx,
       y: h.hy,

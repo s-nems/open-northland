@@ -43,7 +43,7 @@ function herdContent(): ContentSet {
   return parseContentSet(
     withLooks({
       ...base,
-      tribes: [...base.tribes, { typeId: SHEEP_TRIBE, id: 'sheep' }],
+      tribes: [...base.tribes, { typeId: SHEEP_TRIBE, id: 'sheep', kind: 'animal' }],
       animals: [
         ...base.animals,
         { id: 'sheep', tribeType: SHEEP_TRIBE, catchable: true, warrantable: true, hitpointsAdult: 1000 },

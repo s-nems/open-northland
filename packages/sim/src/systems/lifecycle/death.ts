@@ -28,7 +28,7 @@ import { removeWorkFlag } from '../economy/work-flag.js';
 import { isMinor } from '../family/households.js';
 import { releaseWidowedParentsOf, settleWidowhood } from '../family/widowhood.js';
 import { setLandscape } from '../landscape/edits.js';
-import { animalRecord, firstLandscapeGfxOf, isSoldierJob, MEAT_LANDSCAPE_SLUG } from '../readviews/index.js';
+import { animalRecord, firstLandscapeGfxOf, isSoldier, MEAT_LANDSCAPE_SLUG } from '../readviews/index.js';
 import { abandonCargoRun } from '../vehicles/cargo.js';
 import { abandonHaulingCart, releaseHaulingCart, releaseTradeShip } from '../vehicles/hauling-cart.js';
 import { vacateSeat } from '../vehicles/movement.js';
@@ -54,7 +54,7 @@ export function reap(world: World, ctx: SystemContext, e: Entity): void {
     ...(isFrozen(world, e) ? { frozen: true as const } : {}),
     ...(pos !== undefined ? { at: eventAt(pos.x, pos.y) } : {}),
   });
-  if (!animal) recordHumanDeath(world, owner?.player, isSoldierJob(ctx.content, settler?.jobType ?? null));
+  if (!animal) recordHumanDeath(world, owner?.player, isSoldier(world, ctx.content, e));
   if (!animal && pos !== undefined && !hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.GHOST)) {
     layBonePile(world, ctx.tick, eventAt(pos.x, pos.y));
   }

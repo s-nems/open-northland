@@ -54,6 +54,7 @@ export {
   readScriptedLook,
   readSettlerTribe,
   readShelfPerformance,
+  readSpecies,
   readSpriteState,
   readStoreExchangeRef,
   readsStun,

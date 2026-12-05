@@ -94,13 +94,15 @@ project. Tracks publish at the 44.1 kHz synth rate, since most bank samples are 
 are:
 
 - economy: goods, jobs, job experience, buildings, weapons, armor, and vehicles;
-- actors: tribes with their kind (civilization, animal or monster), animals, atomic animations, and
+- actors: tribes, each with its kind (civilization, animal or monster: an `[animaltype]` record makes
+  wildlife, job permissions without a house a monster tribe), animals, atomic animations, and
   body-animation bindings;
 - people: each person job's `plays`, the profession a person holds to be played as the job and the
   stage, sex, hero or weapon class folded into it, the named heroes, and the monster species with
-  their tribe, job and monster rules. The pipeline derives them from the people table the map format
-  names people by (`packages/data/src/people-table.ts`); `playedJob` (`packages/data/src/played-job.ts`)
-  resolves the job a person is played as from them;
+  their tribe, the job they are played as, whether they fight and their rules (hitpoints, ATTACK start,
+  hide). The pipeline derives them from the people table the map format names people by
+  (`packages/data/src/people-table.ts`); `playedJob` (`packages/data/src/played-job.ts`) resolves the
+  job a person is played as from them;
 - landscape: logic types, graphics bindings, gathering joins, ground patterns, and transitions;
 - buildings: bobs, construction layers, animated overlays, and the building sets with their looks,
   each look carrying the footprint and hit points its house stands on;

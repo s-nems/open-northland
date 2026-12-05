@@ -342,17 +342,21 @@ type NamedPerson = {
   readonly hero?: MissionNameRef;
 };
 
+/** What a lowered line that makes people names besides: a monster's species, beside the job the original's
+ *  line names it by, which the game then reads no further. */
+type SpawnedPerson = NamedPerson & { readonly species?: MissionNameRef };
+
 /**
  * The parameters of ours a lowered line of the people it counts or makes carries: the original folds a
- * soldier's weapon, a person's stage, a woman's sex and a hero into the job, so an original's line never
- * holds them.
+ * soldier's weapon, a person's stage, a woman's sex, a hero and a monster's species into the job, so an
+ * original's line never holds them.
  */
 interface LoweredPersonParams {
   readonly BuildHumans: NamedPerson;
   readonly CheckHumanJob: NamedPerson;
   readonly HumanAttachedToWorkHouse: NamedPerson;
-  readonly SetHuman: NamedPerson;
-  readonly SetHumanX: NamedPerson;
+  readonly SetHuman: SpawnedPerson;
+  readonly SetHumanX: SpawnedPerson;
 }
 
 /** An unmatched opcode name resolves to index 0: goal `True`, result `None`. */

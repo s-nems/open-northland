@@ -67,6 +67,7 @@ function cueContent(): ContentSet {
         {
           typeId: VIKING,
           id: 'viking',
+          kind: 'civilization',
           atomicBindings: [
             { jobType: COLLECTOR_JOB, atomicId: CHOP_ATOMIC, animation: 'chop' },
             { jobType: COLLECTOR_JOB, atomicId: SILENT_ATOMIC, animation: 'silent' },

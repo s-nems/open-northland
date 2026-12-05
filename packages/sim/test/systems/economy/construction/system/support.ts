@@ -63,8 +63,8 @@ export function constructionContent(): ContentSet {
     withLooks({
       manifest: TEST_MANIFEST,
       tribes: [
-        { typeId: VIKING, id: 'viking' },
-        { typeId: FRANK, id: 'frank' },
+        { typeId: VIKING, id: 'viking', kind: 'civilization' },
+        { typeId: FRANK, id: 'frank', kind: 'civilization' },
       ],
       goods: [
         { typeId: 0, id: 'none' },
@@ -160,7 +160,7 @@ export function levelChainContent(): ContentSet {
   return parseContentSet(
     withLooks({
       manifest: TEST_MANIFEST,
-      tribes: [{ typeId: VIKING, id: 'viking' }],
+      tribes: [{ typeId: VIKING, id: 'viking', kind: 'civilization' }],
       goods: [
         { typeId: 0, id: 'none' },
         { typeId: STONE, id: 'stone' },
@@ -303,7 +303,7 @@ export function levelChainWithCarrier(): ContentSet {
   return parseContentSet(
     withLooks({
       manifest: TEST_MANIFEST,
-      tribes: [{ typeId: VIKING, id: 'viking' }],
+      tribes: [{ typeId: VIKING, id: 'viking', kind: 'civilization' }],
       goods: [
         { typeId: 0, id: 'none' },
         { typeId: STONE, id: 'stone' },

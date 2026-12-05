@@ -14,12 +14,12 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import {
+  heldJobType,
   ownerPlayerOf,
   playedJobType,
   positionOf,
   type SnapshotEntity,
   settlerExperienceOf,
-  settlerJobType,
 } from '../../game/snapshot/index.js';
 
 /**
@@ -34,6 +34,8 @@ export const STAR_FULL = 100;
 export interface ExperienceStarInputs {
   /** Whether a trade is a soldier's. */
   readonly isSoldierJob: (jobType: number) => boolean;
+  /** The job a person's trade rows key by: its trade, or a monster's species' played job. */
+  readonly heldJobOf: (e: SnapshotEntity) => number | undefined;
   /** The experience tracks (`humanjobexperiencetypes` ids) a trade trains; empty for a carrier. */
   readonly tradeTracksOf: (jobType: number) => readonly number[];
   /** The job a person is played as, whose tracks its trade star reads: a soldier's weapon class trains
@@ -47,7 +49,7 @@ export interface ExperienceStarInputs {
 /** {@link ExperienceStarInputs}' content rules, resolved once from the running content. */
 export function experienceStarRules(
   content: ContentSet,
-): Pick<ExperienceStarInputs, 'isSoldierJob' | 'tradeTracksOf' | 'playedJobOf'> {
+): Pick<ExperienceStarInputs, 'isSoldierJob' | 'heldJobOf' | 'tradeTracksOf' | 'playedJobOf'> {
   const carriers = new Set(content.jobs.filter((j) => systems.isCarrierJobRow(j)).map((j) => j.typeId));
   const tracks = new Map<number, number[]>();
   for (const t of content.jobExperience) {
@@ -58,6 +60,7 @@ export function experienceStarRules(
   }
   return {
     isSoldierJob: (jobType) => systems.isSoldierJob(content, jobType),
+    heldJobOf: (e) => heldJobType(content, e),
     tradeTracksOf: (jobType) => tracks.get(jobType) ?? NO_TRACKS,
     playedJobOf: (e) => playedJobType(content, e),
   };
@@ -88,7 +91,7 @@ export function computeExperienceStars(
   for (let i = 0; i < count; i++) {
     const e = candidates[i] as SnapshotEntity;
     if (e.components.Person === undefined) continue;
-    const jobType = settlerJobType(e);
+    const jobType = inputs.heldJobOf(e);
     if (jobType === undefined) continue;
     const experience = settlerExperienceOf(e.components);
     const weaponTier = inputs.isSoldierJob(jobType) ? starTier(systems.personalFightPoints(experience)) : 0;

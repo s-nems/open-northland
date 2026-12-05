@@ -45,7 +45,7 @@ import type { SystemContext } from '../../context.js';
 import type { ShelterSites } from '../../defence/index.js';
 import { NEED_DRIVE_THRESHOLD, stopToDrink } from '../../lifecycle/needs/index.js';
 import { clearNavState, isTravelling, onNodeCentre } from '../../movement/nav-state.js';
-import { sheltersOnAlarm, trySettlerIdentity } from '../../readviews/index.js';
+import { heldJobOf, isMonster, sheltersOnAlarm, trySettlerIdentity } from '../../readviews/index.js';
 import { navigationLimitFor } from '../../signposts/index.js';
 import type { SupplyTally } from '../../stores/index.js';
 import { ACTION_OWNER_MARKERS, anotherSystemOwns, divertsErrand } from '../action-owner.js';
@@ -216,7 +216,9 @@ export function idleRelease(world: World, e: Entity): IdleRelease | null {
   }
   if (world.has(e, Garrison)) return null;
   if (atomicHoldsSettler(world, e)) return 'held';
-  if (world.get(e, Settler).jobType === null && shedsNothing(world, e)) return 'jobless';
+  // A monster holds no job either, but its species plays it one, whose ladder the planner runs.
+  if (world.get(e, Settler).jobType === null && !isMonster(world, e) && shedsNothing(world, e))
+    return 'jobless';
   // A shelter it holds and has yet to enter is walked into on every visit.
   if (world.has(e, Age) && !world.has(e, Sheltering) && shedsNothing(world, e)) return 'idle';
   const quiet =
@@ -343,7 +345,7 @@ export function shelterHasRoom(shelters: ShelterSites, owner: number | undefined
 }
 
 /** Whether one of `e`'s owner's buildings on alarm may draw it off its route or its idle wait: the owner
- *  has one, and `e` is of a trade that runs for cover. */
+ *  has one, and `e` is of a trade that runs for cover, a monster by the job its species is played as. */
 export function takesCoverFrom(
   world: World,
   content: ContentSet,
@@ -352,7 +354,7 @@ export function takesCoverFrom(
 ): boolean {
   const owner = ownerOf(world, e);
   if (owner === undefined || !shelters.has(owner)) return false;
-  const jobType = world.tryGet(e, Settler)?.jobType ?? null;
+  const jobType = heldJobOf(world, content, e);
   return jobType !== null && sheltersOnAlarm(content, jobType);
 }
 

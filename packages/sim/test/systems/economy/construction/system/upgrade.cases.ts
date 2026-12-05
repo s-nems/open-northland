@@ -345,7 +345,7 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     const content = parseContentSet(
       withLooks({
         ...base,
-        tribes: [{ typeId: SARACEN, id: 'saracen' }],
+        tribes: [{ typeId: SARACEN, id: 'saracen', kind: 'civilization' }],
         buildings: base.buildings.map((b) =>
           b.typeId === HOME_L1
             ? {

@@ -49,6 +49,7 @@ const LOWERING_TABLES: Readonly<Record<keyof LoweringRows, true>> = {
   landscapeGfx: true,
   vehicles: true,
   heroes: true,
+  species: true,
   animals: true,
   weapons: true,
   jobExperience: true,
@@ -67,12 +68,14 @@ export function loweringRowsOf(ir: LoweringRows): LoweringRows {
 
 /** The tribe and job, by their slugs, a figure is placed as: a person's job is his profession's, and the
  *  weapon good that arms a soldier, a civilian's stage of life, a woman's sex and the hero a person of the
- *  hero profession is are named apart. */
+ *  hero profession is are named apart. A monster's job is the one its species is played as, which the
+ *  original names it by, with the species beside it. */
 export interface LoweredFigure extends PlayedPair {
   readonly weapon?: string;
   readonly stage?: PersonStage;
   readonly female?: true;
   readonly hero?: string;
+  readonly species?: string;
 }
 
 /** The type id each kind of name lowers to; each throws for a name the content has no record for. */
@@ -96,6 +99,8 @@ export interface LoweringNames {
   good(name: string, where: string): number;
   /** The `heroes[].typeId` of the hero of name `name`. */
   hero(name: string, where: string): number;
+  /** The `species[].typeId` of the monster species of name `name`. */
+  monster(name: string, where: string): number;
   houseType(name: string, where: string): number;
   vehicleType(name: string, where: string): number;
   /** The look a building's identity names exactly, with the record level of its stage. */
@@ -133,7 +138,7 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
   /** `pair` as the job of the figure's profession, with a soldier's weapon, a civilian's stage, a woman's
    *  sex and a hero named apart. */
   const apart = (pair: PlayedPair, figure: Figure): LoweredFigure => {
-    if ('species' in figure) return pair;
+    if ('species' in figure) return { ...pair, species: figure.species };
     const armed = figure.profession === SOLDIER_PROFESSION && figure.weapon !== undefined;
     const civilian = figure.profession === CIVILIAN_PROFESSION;
     const hero = figure.profession === HERO_PROFESSION ? figure.hero : undefined;
@@ -188,6 +193,7 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
     job: known((name) => joins.job(name)),
     good: known((name) => joins.good(name)),
     hero: known((name) => joins.hero(name)),
+    monster: known((name) => joins.monster(name)),
     houseType: known((name) => joins.buildingType(name)),
     vehicleType: known((name) => joins.vehicleType(name)),
     building(identity, where) {

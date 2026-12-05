@@ -1243,10 +1243,11 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    and a woman's `female` beside the job, a hero as the `hero` profession's job (`hero_unarmed`) with
    his `hero` beside it. A person his people does not offer lowers by his
    identity as a ban does; the loader refuses him on any map but a converted original. A monster
-   lowers among the persons, in unit order, as the tribe and job of its species. A vehicle that names no tribe gets its seat's. A
-   `figure` or `identity` field of a line or a task lowers the same way, the weapon, the stage, the
-   sex and the hero as parameters of their own; a ban or a paper names the job its identity is played
-   as, without the weapon.
+   lowers among the persons, in unit order, as the tribe and job of its species with its `species`
+   beside them; the game reads the species, and the monster holds no profession. A vehicle that names
+   no tribe gets its seat's. A `figure` or `identity` field of a line or a task lowers the same way,
+   the weapon, the stage, the sex, the hero and a monster's species as parameters of their own; a ban
+   or a paper names the job its identity is played as, without the weapon.
 4. **Seats and tables**: slugs to type ids; colors to ids 0..23 (0..9 the original's codes); `name`,
    `shortName` to texts; relation flags to the game's rows (`firstMeetingSilent` to
    `noseenfirstmessage`); `wonByRule`, `lostByRule` to `wonByMission`, `lostByMission`; computer kinds

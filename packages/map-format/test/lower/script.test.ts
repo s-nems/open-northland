@@ -15,16 +15,23 @@ const HALL_LEVELS = [0, 2, 5];
 const UNARMED = 31;
 const SWORDSMAN = 33;
 const SWORD = 20;
+const WEREWOLF_SPECIES = 7;
 const ROWS: LoweringRows = {
   // Two peoples, an animal, and a monster that has no form but its unarmed one.
   tribes: [
-    { typeId: 1, id: 'viking' },
+    { typeId: 1, id: 'viking', kind: 'civilization' },
     // A people that offers no woman.
-    { typeId: 2, id: 'frank', permissions: { job: [3, UNARMED, SWORDSMAN, 42], house: [3] } },
-    { typeId: 11, id: 'bears' },
-    { typeId: 6, id: 'werewolf', permissions: { job: [UNARMED], house: [] } },
+    {
+      typeId: 2,
+      id: 'frank',
+      kind: 'civilization',
+      permissions: { job: [3, UNARMED, SWORDSMAN, 42], house: [3] },
+    },
+    { typeId: 11, id: 'bears', kind: 'animal' },
+    { typeId: 6, id: 'werewolf', kind: 'monster', permissions: { job: [UNARMED], house: [] } },
   ],
   animals: [{ tribeType: 11, hitpointsAdult: 100 }],
+  species: [{ typeId: WEREWOLF_SPECIES, id: 'werewolf' }],
   jobs: [
     { typeId: 3, id: 'carrier' },
     { typeId: 2, id: 'woman' },
@@ -275,6 +282,7 @@ describe('lowerScript, rules', () => {
           player: 0,
           tribe: name('werewolf'),
           job: name('soldier_unarmed'),
+          species: name('werewolf'),
           point: { hx: 64, hy: 40 },
           humanId: 0,
           behaviour: 0,
@@ -684,6 +692,7 @@ describe('lowerScript, computer seats', () => {
             condition: 100000,
             tribe: 6,
             job: UNARMED,
+            species: WEREWOLF_SPECIES,
             x: 64,
             y: 40,
             missionId: 200,
@@ -870,6 +879,7 @@ describe('lowerScript, units', () => {
         {
           tribe: 'werewolf',
           role: 'soldier_unarmed',
+          species: 'werewolf',
           player: 1,
           hx: 15,
           hy: 13,

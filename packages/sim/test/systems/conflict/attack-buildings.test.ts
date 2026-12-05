@@ -161,6 +161,7 @@ function siegeContent(opts: { meleeRange?: { min: number; max: number } } = {}):
         {
           typeId: VIKING,
           id: 'viking',
+          kind: 'civilization',
           atomicBindings: [
             { jobType: SOLDIER, atomicId: 81, animation: 'viking_attack' },
             { jobType: ARCHER, atomicId: 81, animation: 'viking_attack' },

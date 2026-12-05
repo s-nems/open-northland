@@ -3,7 +3,7 @@ import { storedMapOf } from '../../src/io/save.js';
 
 /** The content rows the fixture's script lowers through. */
 export const LOWERING: LoweringRows = {
-  tribes: [{ typeId: 1, id: 'viking' }],
+  tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }],
   jobs: [{ typeId: 7, id: 'carrier' }],
 };
 

@@ -5,7 +5,6 @@ import {
   Evicted,
   Marriage,
   Residence,
-  Settler,
   stockpileEntries,
   WALK_RANGE_NODES,
 } from '../../components/index.js';
@@ -13,7 +12,7 @@ import { contentIndex } from '../../core/content-index.js';
 import { ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
-import { isFood, jobIgnoresHomeHouse } from '../readviews/index.js';
+import { heldJobOf, isFood, jobIgnoresHomeHouse } from '../readviews/index.js';
 import { EntityReferences } from '../spatial/entity-references.js';
 import { accessibleStockAmounts, setAccessibleStockAmount } from '../stores/index.js';
 import { homeFamilyCapacity } from './home-quality.js';
@@ -49,7 +48,8 @@ export const HOME_ERRAND_RANGE_NODES = WALK_RANGE_NODES;
  */
 export function homeUsedBy(world: World, ctx: SystemContext, e: Entity): Entity | undefined {
   const home = world.tryGet(e, Residence)?.home;
-  if (home === undefined || jobIgnoresHomeHouse(ctx.content, world.get(e, Settler).jobType)) return undefined;
+  if (home === undefined || jobIgnoresHomeHouse(ctx.content, heldJobOf(world, ctx.content, e)))
+    return undefined;
   return home;
 }
 

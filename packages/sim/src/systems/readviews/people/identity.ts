@@ -20,9 +20,10 @@ import { personJobOfSettler } from './stage.js';
 /**
  * The pair `e`'s content lookups key by: its tribe and the job it is played as in `content`. A soldier is
  * played as the class his worn weapon names, the weapon row he holds, else the good in his weapon slot; a
- * civilian as the job of his stage and sex and a hero as his hero's (`personJobOf`); anyone else as the
- * job he stores, read as his own component without allocating. A class, a staged or a hero's identity is
- * shared per content, so the read allocates nothing either.
+ * civilian as the job of his stage and sex, a hero as his hero's and a monster as its species'
+ * (`personJobOf`); anyone else as the job he stores, read as his own component without allocating. A
+ * class, a staged, a hero's or a species' identity is shared per content, so the read allocates nothing
+ * either.
  */
 export function settlerIdentity(world: World, content: ContentSet, e: Entity): SettlerIdentity {
   return identityOf(world, content, e, world.get(e, Settler));
@@ -72,7 +73,12 @@ export function classWeaponGood(world: World, content: ContentSet, e: Entity): n
 
 function identityOf(world: World, content: ContentSet, e: Entity, settler: SettlerView): SettlerIdentity {
   const job = settler.jobType;
-  if (job === null) return settler as SettlerIdentity;
+  if (job === null) {
+    const played = personJobOfSettler(world, content, e, settler);
+    return played === null
+      ? (settler as SettlerIdentity)
+      : classIdentity(memoOf(content), settler.tribe, played);
+  }
   if (foldsPerson(content, job) || foldsHero(content, job)) {
     const person = personJobOfSettler(world, content, e, settler);
     return person === job

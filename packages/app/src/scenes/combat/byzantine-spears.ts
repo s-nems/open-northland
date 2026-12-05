@@ -2,8 +2,8 @@ import { cellAnchorNode, components, type Entity, type Simulation, systems } fro
 import { grassTerrain } from '../../catalog/buildings.js';
 import { BYZANTINE } from '../../catalog/civilizations.js';
 import { MONSTER_TRIBE_DRAGON } from '../../catalog/creatures.js';
-import { JOB_SOLDIER_SPEAR, JOB_SOLDIER_SPEAR_WOODEN, JOB_SOLDIER_UNARMED } from '../../catalog/jobs.js';
-import { spawnFieldsOf } from '../../game/sandbox/index.js';
+import { JOB_SOLDIER_SPEAR, JOB_SOLDIER_SPEAR_WOODEN } from '../../catalog/jobs.js';
+import { monsterFields, spawnFieldsOf } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const HUMAN_SEAT = 0;
@@ -44,8 +44,7 @@ function build(sim: Simulation): void {
   const lair = cellAnchorNode(FIRST_COLUMN_CELL + DRAGON_COLUMN * COLUMN_STEP_CELLS, LAIR_ROW_CELL);
   sim.enqueueSetup({
     kind: 'spawnSettler',
-    tribe: MONSTER_TRIBE_DRAGON,
-    jobType: JOB_SOLDIER_UNARMED,
+    ...monsterFields(sim.content, 'dragon'),
     owner: MACHINE_SEAT,
     x: lair.hx,
     y: lair.hy,
@@ -76,12 +75,12 @@ export const byzantineSpearsScene: SceneDefinition = {
       },
     },
     {
-      label: "a dragon stands beside them with its own tribe's hitpoints",
+      label: "a dragon stands beside them with its own species' hitpoints",
       predicate: (sim) => {
         const dragons = [...sim.world.query(components.Settler, components.Health)].filter((e) =>
           isDragon(sim, e),
         );
-        const pool = sim.content.tribes.find((t) => t.typeId === MONSTER_TRIBE_DRAGON)?.monster?.hitpoints;
+        const pool = sim.content.species.find((row) => row.tribe === MONSTER_TRIBE_DRAGON)?.hitpoints;
         return (
           dragons.length === 1 &&
           pool !== undefined &&

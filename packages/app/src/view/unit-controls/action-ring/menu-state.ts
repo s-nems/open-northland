@@ -9,6 +9,7 @@ import {
   isFemale,
   isJobLocked,
   isMarrying,
+  isMonster,
   isPlayerControllable,
   marriageOf,
   ownerPlayerOf,
@@ -86,9 +87,10 @@ export function orderRecipients(
   return settlers.filter((e) => allows(content, snapshot, e, id, several)).map((e) => e.id);
 }
 
-/** A settler the player may re-trade or post: the simulation refuses both for a child, a woman and a hero. */
+/** A settler the player may re-trade or post: the simulation refuses both for a child, a woman, a hero and
+ *  a monster, who holds no trade. */
 function tradeAssignable(content: ContentSet, e: SnapshotEntity, job: number | null): boolean {
-  return isAdult(e) && !isFemale(e) && !systems.isHeroJob(content, job);
+  return isAdult(e) && !isFemale(e) && !systems.isHeroJob(content, job) && !isMonster(e);
 }
 
 /** A settler whose trade an order may change: a script can fix a trade the player could otherwise set. */

@@ -12,7 +12,7 @@ import { LendableTally, storageLendable } from '../settlers/targets/stores/stora
 import { equipErrandConfinement, navigationLimitFor } from '../signposts/index.js';
 import { goodsSearchCatchAt } from '../signposts/reach.js';
 import { accessibleStockAmounts, mayFetchGoodFrom } from '../stores/index.js';
-import { isHero } from './index.js';
+import { heldJobOf, isHero } from './index.js';
 import { isFighterJob, isHeroJob } from './jobs.js';
 
 /** One equip pick-menu row: an equippable good for the slot and how many units the settler can reach. */
@@ -157,7 +157,7 @@ export function equipPicksForSelection(
     if (seen.has(entity)) continue;
     seen.add(entity);
     if (!world.has(entity, Position)) continue;
-    const jobType = world.get(entity, Settler).jobType;
+    const jobType = heldJobOf(world, content, entity);
     const wholeKit = mayChangeEquipment(world, entity);
     const hero = isHeroJob(content, jobType);
     if (!wholeKit && !hero) continue;

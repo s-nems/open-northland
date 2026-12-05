@@ -25,8 +25,8 @@ export interface SettlerIdentity {
 export const Settler = defineComponent<{
   readonly tribe: number;
   /** A person's profession: the civilian for one without a trade, whatever its stage ({@link Age}) or
-   *  sex (`Female`), and the hero profession for every hero ({@link Hero}). Written only through
-   *  {@link setSettlerJob}. */
+   *  sex (`Female`), and the hero profession for every hero ({@link Hero}); null for a monster
+   *  ({@link Monster}) and an animal. Written only through {@link setSettlerJob}. */
   readonly jobType: number | null;
 }>('Settler', 'settlers');
 
@@ -101,6 +101,10 @@ export const Person = defineComponent<{ readonly person: true }>('Person', 'sett
 /** Which named hero a person of the hero profession is (`heroes[].typeId` of the content): stamped at
  *  creation beside the profession, which says he is a hero, and never removed. */
 export const Hero = defineComponent<{ readonly hero: number }>('Hero', 'settlers');
+
+/** Which monster species a person of a monster tribe is (`species[].typeId` of the content): stamped at
+ *  creation, never removed, and the one thing that says he is a monster; he holds no profession. */
+export const Monster = defineComponent<{ readonly species: number }>('Monster', 'settlers');
 
 /** Mint separate identity and need payloads so a bar write leaves the identity revision unchanged. */
 export function addSettler(world: World, entity: Entity, state: SettlerInitialState): void {

@@ -1359,6 +1359,25 @@ describe('selection details panel model', () => {
     expect(rowsFor(JOB_COLLECTOR)).toEqual(['boots', 'tool', 'misc']);
   });
 
+  it('gives a monster the rows of the job its species is played as', () => {
+    const MONSTER_TRIBE = 5;
+    const SPECIES = 3;
+    const ctx = { ...sandboxCtx(), species: [{ typeId: SPECIES, playedJob: JOB_SOLDIER }] };
+    const snapshot = snapshotOf([
+      {
+        id: 1,
+        components: {
+          Settler: { tribe: MONSTER_TRIBE, jobType: null },
+          Person: {},
+          Monster: { species: SPECIES },
+        },
+      },
+    ]);
+    const model = buildUnitPanelModel(snapshot, new Set([1]), ctx);
+    if (model.kind !== 'settler') throw new Error('expected a settler model');
+    expect(model.equipmentRows.map((r) => r.group)).toEqual(['weapon', 'armor', 'boots', 'misc']);
+  });
+
   it('gives a woman and a child a worker’s slots, none wearable, and no experience section', () => {
     const trained = {
       SettlerProgress: {

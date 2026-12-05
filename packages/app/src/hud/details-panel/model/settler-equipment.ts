@@ -1,6 +1,6 @@
 import type { EquipCategory } from '@open-northland/data';
 import { components, systems } from '@open-northland/sim';
-import { num } from '../../../game/snapshot/index.js';
+import { heldJobType, num } from '../../../game/snapshot/index.js';
 import { messages } from '../../../i18n/index.js';
 import { remainingPct } from './bars.js';
 import { type Comp, goodDef, goodLabel, type UnitPanelModelContext } from './context.js';
@@ -78,20 +78,19 @@ function slotModel(ctx: UnitPanelModelContext, slot: RawEquipSlot): EquipSlotMod
 
 /**
  * The settler's equipment as labeled rows, combat gear first, from the sim `Equipment` component; a
- * settler without one shows every base slot empty. Which rows a trade offers follows the job: Weapon/Armor
- * are the original's soldier-only equip slots (`tribetypes` `allowequip`) and a fighter keeps no tool.
- * Two escapes keep worn gear reachable: a row the job would not offer still shows while something is
- * worn in it, and a settler carrying the combat `Weapon` component keeps its arms rows. A woman and a
- * child show a worker's rows with nothing wearable, so the panel keeps its shape: the sim's
- * `mayChangeEquipSlot` lets them wear nothing, where a hero shows the fixed arms of its class and fills
- * only its bag.
+ * settler without one shows every base slot empty. Which rows a trade offers follows the job, a monster's
+ * the one its species is played as: Weapon/Armor are the original's soldier-only equip slots (`tribetypes`
+ * `allowequip`) and a fighter keeps no tool. Two escapes keep worn gear reachable: a row the job would not
+ * offer still shows while something is worn in it, and a settler carrying the combat `Weapon` component
+ * keeps its arms rows. A woman and a child show a worker's rows with nothing wearable, so the panel keeps
+ * its shape: the sim's `mayChangeEquipSlot` lets them wear nothing, where a hero shows the fixed arms of
+ * its class and fills only its bag.
  */
 export function equipmentRows(ctx: UnitPanelModelContext, comps: Comp): EquipRow[] {
   const slots = messages().hud.equipmentSlots;
   const eq = comps.Equipment as RawEquipment | undefined;
-  const s = (comps.Settler ?? {}) as Comp;
   const rows: EquipRow[] = [];
-  const jobType = num(s.jobType);
+  const jobType = heldJobType(ctx, { components: comps });
   const job = jobType === undefined ? undefined : ctx.jobs.find((j) => j.typeId === jobType);
   const fighter = job !== undefined && systems.isFighterJobRow(job);
   const hero = job !== undefined && systems.isHeroJobRow(job);

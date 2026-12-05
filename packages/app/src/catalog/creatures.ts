@@ -1,4 +1,4 @@
-import { type ContentSet, MONSTER_RULES, type MonsterRules } from '@open-northland/data';
+import { MONSTER_RULES, type SpeciesType } from '@open-northland/data';
 import {
   ANIMAL_TRIBE_BEARS,
   ANIMAL_TRIBE_LIONESSES,
@@ -6,21 +6,14 @@ import {
   ANIMAL_TRIBE_POLAR_BEARS,
   ANIMAL_TRIBE_WOLVES,
 } from './animal-tribes.js';
-import { JOB_SOLDIER_UNARMED } from './jobs.js';
-
-/** `tribe` with its {@link MONSTER_RULES} stamped on; idempotent, and any other tribe passes unchanged. */
-export function withMonsterRules<
-  T extends { readonly id: string; readonly monster?: MonsterRules | undefined },
->(tribe: T): T {
-  const rules = MONSTER_RULES.get(tribe.id);
-  return rules === undefined || tribe.monster !== undefined ? tribe : { ...tribe, monster: { ...rules } };
-}
-
-/** `content` with {@link withMonsterRules} on every tribe; the same object when no tribe needed it. */
-export function withMonsterTribes(content: ContentSet): ContentSet {
-  const tribes = content.tribes.map((tribe) => withMonsterRules(tribe));
-  return tribes.every((tribe, i) => tribe === content.tribes[i]) ? content : { ...content, tribes };
-}
+import {
+  JOB_BREEDER,
+  JOB_FARMER,
+  JOB_SOLDIER_BROADSWORD,
+  JOB_SOLDIER_SPEAR,
+  JOB_SOLDIER_SPEAR_WOODEN,
+  JOB_SOLDIER_UNARMED,
+} from './jobs.js';
 
 export const MONSTER_TRIBE_WERESNAKE = 5;
 export const MONSTER_TRIBE_WEREWOLF = 6;
@@ -46,6 +39,37 @@ export const SANDBOX_MONSTER_TRIBES = [
   { typeId: MONSTER_TRIBE_WEREWOLF, id: 'werewolf', naturalWeaponType: NATURAL_WEAPON_TYPE },
   { typeId: MONSTER_TRIBE_DRAGON, id: 'dragon' },
 ] as const;
+
+/** The sandbox's monster species, as the pack's species lane names them: each monster tribe in the unarmed
+ *  soldier's job, and the weresnake's other forms. A form played as a soldier's job fights. */
+const SANDBOX_SPECIES_FORMS = [
+  { id: 'weresnake', tribe: SANDBOX_MONSTER_TRIBES[0], playedJob: JOB_SOLDIER_UNARMED, fights: true },
+  {
+    id: 'weresnake_lion',
+    tribe: SANDBOX_MONSTER_TRIBES[0],
+    playedJob: JOB_SOLDIER_SPEAR_WOODEN,
+    fights: true,
+  },
+  { id: 'weresnake_wolf', tribe: SANDBOX_MONSTER_TRIBES[0], playedJob: JOB_SOLDIER_SPEAR, fights: true },
+  { id: 'weresnake_bear', tribe: SANDBOX_MONSTER_TRIBES[0], playedJob: JOB_SOLDIER_BROADSWORD, fights: true },
+  { id: 'weresnake_sheep', tribe: SANDBOX_MONSTER_TRIBES[0], playedJob: JOB_BREEDER, fights: false },
+  { id: 'weresnake_chicken', tribe: SANDBOX_MONSTER_TRIBES[0], playedJob: JOB_FARMER, fights: false },
+  { id: 'werewolf', tribe: SANDBOX_MONSTER_TRIBES[1], playedJob: JOB_SOLDIER_UNARMED, fights: true },
+  { id: 'dragon', tribe: SANDBOX_MONSTER_TRIBES[2], playedJob: JOB_SOLDIER_UNARMED, fights: true },
+] as const;
+
+/** {@link SANDBOX_SPECIES_FORMS} as `species[]` rows, numbered in list order, each with its tribe's
+ *  monster rules. */
+export const SANDBOX_SPECIES: readonly SpeciesType[] = SANDBOX_SPECIES_FORMS.map(
+  ({ id, tribe, playedJob, fights }, at) => ({
+    typeId: at + 1,
+    id,
+    tribe: tribe.typeId,
+    playedJob,
+    fights,
+    ...MONSTER_RULES.get(tribe.id),
+  }),
+);
 
 // Readable setatomic and atomicanimation rows. Event 25 lands a blow, 34 cues sound, and 26 moves
 // the animal forward. The two monster clips author three blows each.
