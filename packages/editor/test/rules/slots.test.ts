@@ -1,4 +1,5 @@
-import type { ActionLine, ConditionLine } from '@open-northland/map-format';
+import { INT32_MAX } from '@open-northland/data';
+import { type ActionLine, type ConditionLine, HEALTH_SHARE_MAX_PCT } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { blankGoal, blankResult } from '../../src/rules/script/blank.js';
 import {
@@ -143,6 +144,18 @@ describe('a field the words of a line read', () => {
     expect(() => flippedSlot(condition(blankGoal('casualtyCount')), 'tally', names)).toThrow(
       'flips no tally',
     );
+  });
+
+  it('bounds hit points in percent to a whole pool, and moves them into it when the unit flips to percent', () => {
+    const points = action({ kind: 'repairBuildings', buildings: 'go1', amount: 500, unit: 'points' });
+    expect(slotPick(points, 'amount')).toMatchObject({ min: 1, max: INT32_MAX });
+    const percent = flippedSlot(points, 'unit', names);
+    expect(percent.line).toMatchObject({ unit: 'percent', amount: HEALTH_SHARE_MAX_PCT });
+    expect(slotPick(percent, 'amount')).toMatchObject({ min: 1, max: HEALTH_SHARE_MAX_PCT });
+    expect(flippedSlot(percent, 'unit', names).line).toMatchObject({
+      unit: 'points',
+      amount: HEALTH_SHARE_MAX_PCT,
+    });
   });
 });
 

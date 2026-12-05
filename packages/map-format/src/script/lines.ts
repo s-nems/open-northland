@@ -77,12 +77,27 @@ export const CASUALTY_TALLIES = ['peopleLost', 'soldiersLost', 'peopleKilled'] a
 const CASUALTY_SINCE = ['start', 'activation'] as const;
 /** The most a chance condition holds with, in percent. */
 export const CHANCE_MAX_PCT = 100;
-/** The whole of a unit's hit points, in percent: the most a health condition asks for. */
+/** The whole of a unit's hit points, in percent: the most a health condition asks for, and the most a
+ *  hit point line counts in `percent`. */
 export const HEALTH_SHARE_MAX_PCT = 100;
 /** How a line counts the hit points it takes, gives or sets: in points, or in percent of each target's
  *  full hit points. */
 export const HITPOINT_UNITS = ['points', 'percent'] as const;
 export type HitpointUnit = (typeof HITPOINT_UNITS)[number];
+/** The field each kind with a `hitpointUnit` counts its hit points in: in `percent` it holds
+ *  {@link HITPOINT_PERCENT_MIN}..{@link HEALTH_SHARE_MAX_PCT}, in points its value's own bounds. */
+export const HITPOINT_QUANTITIES: Readonly<Record<string, string>> = {
+  damageBuildingsInArea: 'hitpoints',
+  damagePeopleInArea: 'amount',
+  repairBuildings: 'amount',
+  setBuildingHitpoints: 'value',
+  setVehicleHitpoints: 'value',
+};
+const PERCENT_UNIT: HitpointUnit = 'percent';
+/** The least a hit point line counts in percent: some of each target's pool. */
+export const HITPOINT_PERCENT_MIN = 1;
+/** What the reader says of a hit point quantity in percent outside its bounds. */
+const PERCENT_REFUSAL = `counts in percent from ${HITPOINT_PERCENT_MIN} to ${HEALTH_SHARE_MAX_PCT}`;
 /** Full swarms one fish line adds at most. Format design value. */
 const FISH_LINE_SWARMS = 10;
 /** The most fish one line adds. */
@@ -1415,16 +1430,20 @@ export function lineSchema(
   modifiers: LineModifiers = {},
 ) {
   const shapes = Object.entries(fields).map(([kind, list]) =>
-    z.strictObject({
-      kind: z.literal(kind),
-      ...modifiers,
-      ...Object.fromEntries(
-        list.map((field) => {
-          const value = LINE_VALUES[field.value].nullable();
-          return [field.name, 'default' in field ? value.optional() : value];
-        }),
-      ),
-    }),
+    withinPercent(
+      kind,
+      list,
+      z.strictObject({
+        kind: z.literal(kind),
+        ...modifiers,
+        ...Object.fromEntries(
+          list.map((field) => {
+            const value = LINE_VALUES[field.value].nullable();
+            return [field.name, 'default' in field ? value.optional() : value];
+          }),
+        ),
+      }),
+    ),
   );
   const [first, ...others] = shapes;
   if (first === undefined) throw new Error('a list of lines has no kind');
@@ -1445,6 +1464,31 @@ export function lineSchema(
       ...Object.fromEntries(kept.map((field) => [field.name, line[field.name]])),
     };
   });
+}
+
+/** `shape`, the schema of the lines of `kind`, refusing a hit point quantity in percent outside its
+ *  bounds where the kind counts in a unit. Throws for a kind with a unit and no
+ *  quantity in {@link HITPOINT_QUANTITIES}. */
+function withinPercent<Shape extends z.ZodObject>(
+  kind: string,
+  list: readonly LineField[],
+  shape: Shape,
+): Shape {
+  const unit = list.find((field) => field.value === 'hitpointUnit');
+  if (unit === undefined) return shape;
+  const quantity = HITPOINT_QUANTITIES[kind];
+  if (quantity === undefined) throw new Error(`lines: ${kind} counts in a unit but names no quantity`);
+  return shape.refine(
+    (line: Line) => {
+      const value = line[quantity];
+      return (
+        line[unit.name] !== PERCENT_UNIT ||
+        typeof value !== 'number' ||
+        (value >= HITPOINT_PERCENT_MIN && value <= HEALTH_SHARE_MAX_PCT)
+      );
+    },
+    { message: PERCENT_REFUSAL, path: [quantity] },
+  );
 }
 
 /** Whether two stored values are equal: scalars, or the number pair of a separate map. */

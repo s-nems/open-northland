@@ -5369,7 +5369,8 @@
                           }
                         },
                         "required": ["kind", "seat", "area", "hitpoints", "except"],
-                        "additionalProperties": false
+                        "additionalProperties": false,
+                        "x-checks": ["counts in percent from 1 to 100"]
                       },
                       {
                         "type": "object",
@@ -6191,7 +6192,8 @@
                           }
                         },
                         "required": ["kind", "seat", "area", "amount", "unit"],
-                        "additionalProperties": false
+                        "additionalProperties": false,
+                        "x-checks": ["counts in percent from 1 to 100"]
                       },
                       {
                         "type": "object",
@@ -6232,7 +6234,8 @@
                           }
                         },
                         "required": ["kind", "buildings", "amount", "unit"],
-                        "additionalProperties": false
+                        "additionalProperties": false,
+                        "x-checks": ["counts in percent from 1 to 100"]
                       },
                       {
                         "type": "object",
@@ -6273,7 +6276,8 @@
                           }
                         },
                         "required": ["kind", "buildings", "value", "unit"],
-                        "additionalProperties": false
+                        "additionalProperties": false,
+                        "x-checks": ["counts in percent from 1 to 100"]
                       },
                       {
                         "type": "object",
@@ -6314,7 +6318,8 @@
                           }
                         },
                         "required": ["kind", "vehicles", "value", "unit"],
-                        "additionalProperties": false
+                        "additionalProperties": false,
+                        "x-checks": ["counts in percent from 1 to 100"]
                       },
                       {
                         "type": "object",

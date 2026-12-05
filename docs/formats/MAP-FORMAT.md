@@ -684,7 +684,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `fightPoints` | points of a person's one fight counter, 0..100 (`FIGHT_EXPERIENCE_FULL`); a placed person's `fight` experience counts the same points | |
 | `chance` | 1..100 (`CHANCE_MAX_PCT`), percent | |
 | `healthShare` | 1..100 (`HEALTH_SHARE_MAX_PCT`), percent of a unit's full hit points | |
-| `hitpointUnit` | `'points' \| 'percent'`: hit points, or a share in percent of each target's full hit points | `percent: true` for `'percent'`; nothing for `'points'` |
+| `hitpointUnit` | `'points' \| 'percent'`: hit points, or a share in percent of each target's full hit points; in `'percent'` the line's hit points field (`HITPOINT_QUANTITIES`) holds 1..100 (`HEALTH_SHARE_MAX_PCT`), in `'points'` its own value's bounds | `percent: true` for `'percent'`; nothing for `'points'` |
 | `fishCount` | 1..300 (`FISH_PER_LINE_MAX`, ten full swarms) | |
 
 Named forms (the untagged groups, `'none'`, `'keep'`, `'wholeMap'`, `'clear'`, `'anywhere'`) are never numbers or places

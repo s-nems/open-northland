@@ -21,6 +21,8 @@ import {
   ConditionLine,
   GOAL_IMPORTS,
   GOAL_KINDS,
+  HEALTH_SHARE_MAX_PCT,
+  HITPOINT_QUANTITIES,
   type LinePick,
   type LineTableParts,
   linePick,
@@ -345,6 +347,30 @@ describe('typed-line table', () => {
         behavior: [],
       });
     expect([age('young'), age('adult'), age('adult_animal')]).toEqual([true, true, false]);
+  });
+
+  it('bounds hit points counted in percent to a whole pool, and those in points by their own value', () => {
+    const lines = {
+      damageBuildingsInArea: { seat: 0, area: 'a1', except: 'none' },
+      damagePeopleInArea: { seat: 0, area: 'a1' },
+      repairBuildings: { buildings: 'go1' },
+      setBuildingHitpoints: { buildings: 'go1' },
+      setVehicleHitpoints: { vehicles: 'gv1' },
+    };
+    expect(Object.keys(lines).sort()).toEqual(Object.keys(HITPOINT_QUANTITIES).sort());
+    for (const [kind, fields] of Object.entries(lines)) {
+      const quantity = HITPOINT_QUANTITIES[kind] ?? '';
+      const takes = (unit: string, value: number | null) =>
+        ActionLine.safeParse({ kind, ...fields, [quantity]: value, unit }).success;
+      expect(
+        [takes('percent', 0), takes('percent', 1), takes('percent', HEALTH_SHARE_MAX_PCT)],
+        kind,
+      ).toEqual([false, true, true]);
+      expect(
+        [takes('percent', HEALTH_SHARE_MAX_PCT + 1), takes('points', 500), takes('percent', null)],
+        kind,
+      ).toEqual([false, true, true]);
+    }
   });
 });
 

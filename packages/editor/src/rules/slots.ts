@@ -20,6 +20,8 @@ import {
   FISH_PER_LINE_MAX,
   GOAL_FIELDS,
   HEALTH_SHARE_MAX_PCT,
+  HITPOINT_PERCENT_MIN,
+  HITPOINT_QUANTITIES,
   LANDSCAPE_SIZE_MAX,
   LINE_CHOICES,
   LINE_TARGETS,
@@ -175,6 +177,17 @@ const GROUP_PICKS = {
   buildingsOrNone: { groups: ['buildings'], keep: false, noGroup: 'none', untagged: true },
 } as const;
 
+/** The unit a hit point line counts in, and the value that counts in percent of each target's pool. */
+const HITPOINT_UNIT = 'hitpointUnit';
+const PERCENT = 'percent';
+
+/** Whether field `name` of `slot` is the hit points its line counts in percent. */
+function countsPercent(slot: SlotLine, name: string): boolean {
+  if (HITPOINT_QUANTITIES[slot.line.kind] !== name) return false;
+  const unit = fieldsOf(slot).find((field) => field.value === HITPOINT_UNIT);
+  return unit !== undefined && storedIn(slot.line, unit.name) === PERCENT;
+}
+
 /** What field `name` of `slot` holds. */
 export function slotValue(slot: SlotLine, name: string): unknown {
   return storedIn(slot.line, name);
@@ -185,6 +198,7 @@ export function slotValue(slot: SlotLine, name: string): unknown {
  *  from one to the most one line places. */
 export function slotPick(slot: SlotLine, name: string): SlotPick {
   if (name === COUNT_FIELD && isPeopleLine(slot.line)) return number(PEOPLE_COUNT.min, PEOPLE_COUNT.max);
+  if (countsPercent(slot, name)) return number(HITPOINT_PERCENT_MIN, HEALTH_SHARE_MAX_PCT);
   const field = fieldsOf(slot).find((each) => each.name === name);
   if (field === undefined) throw new Error(`rules: ${slot.line.kind} has no field ${name}`);
   const row = rowOf(slot);
@@ -380,12 +394,23 @@ export function startedSlot<Slot extends SlotLine>(slot: Slot, script: ScriptDoc
   return filledSlot(slot, values, seatTribesOf(script));
 }
 
-/** `slot` with field `name`, one a flip switches, flipped. Throws for any other field. */
+/** `slot` with field `name`, one a flip switches, flipped, and a number the flip narrowed the bounds
+ *  of moved into them, as hit points switched to percent stop at a whole pool. Throws for any other
+ *  field. */
 export function flippedSlot<Slot extends SlotLine>(slot: Slot, name: string, names: SeatTribes): Slot {
   const field = fieldsOf(slot).find((each) => each.name === name);
   if (field === undefined || !flipsInWords(field))
     throw new Error(`rules: ${slot.line.kind} flips no ${name} in its words`);
-  return filledSlot(slot, { [name]: flippedValue(field, storedIn(slot.line, field)) }, names);
+  const flipped = filledSlot(slot, { [name]: flippedValue(field, storedIn(slot.line, field)) }, names);
+  const moved: Record<string, number> = {};
+  for (const each of fieldsOf(flipped)) {
+    if (readInWords(each)) continue;
+    const value = storedIn(flipped.line, each.name);
+    const pick = slotPick(flipped, each.name);
+    if (typeof value !== 'number' || pick.kind !== 'number' || withinPick(pick, value)) continue;
+    moved[each.name] = Math.min(pick.max, Math.max(pick.min, value));
+  }
+  return Object.keys(moved).length === 0 ? flipped : filledSlot(flipped, moved, names);
 }
 
 /** Whether two slots offer the same things: the same pick, of the same content or kind of place. */

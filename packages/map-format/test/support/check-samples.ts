@@ -3,6 +3,7 @@ import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES } from '../../src/assets.js';
 import type { SubMapDocumentKind } from '../../src/files.js';
 import { SUB_MAP_CAMPAIGN_ID } from '../../src/ids.js';
 import { MAX_REVISION, MAX_SOURCE_FOLDER_CHARS } from '../../src/meta.js';
+import { HEALTH_SHARE_MAX_PCT, HITPOINT_PERCENT_MIN } from '../../src/script/lines.js';
 import { bitOfName, MASK_BITS, PERSON_TRAITS } from '../../src/script/masks.js';
 import { MAX_CONVERTED_BLANK_LINES } from '../../src/texts/briefing.js';
 import { MAX_TEXT_CHARS } from '../../src/texts/document.js';
@@ -67,6 +68,8 @@ const assets = (extra: number) => (meta: Json) => {
   delete meta.picture;
 };
 const IDLE_BIT = bitOfName(PERSON_TRAITS, 'idle');
+/** What the reader says of a hit point line counting past the whole pool in percent. */
+const PERCENT_REFUSAL = `counts in percent from ${HITPOINT_PERCENT_MIN} to ${HEALTH_SHARE_MAX_PCT}`;
 const TOP_BIT = MASK_BITS - 1;
 
 /** Seats a siege may target, and the raiders that land on each, beside the stronghold's. */
@@ -395,6 +398,17 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
       refusedWith: Object.keys(civilians).length === 0 ? 'holds nothing' : null,
       edit: (script) => {
         at(script, 'computer', 0).civilians = civilians;
+      },
+    }),
+  ),
+  ...[HEALTH_SHARE_MAX_PCT, HEALTH_SHARE_MAX_PCT + 1].map(
+    (amount): CheckSample => ({
+      check: PERCENT_REFUSAL,
+      map: EVERY_KIND,
+      document: 'script',
+      refusedWith: amount > HEALTH_SHARE_MAX_PCT ? PERCENT_REFUSAL : null,
+      edit: (script) => {
+        at(ruleOf(script, 'repairBuildings'), 'actions', 1).amount = amount;
       },
     }),
   ),

@@ -93,7 +93,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   counterComparison: `${choices(LINE_CHOICES.counterComparison)}: the counter is at least, at most or exactly the value`,
   chance: `a chance in percent 1..${CHANCE_MAX_PCT}, drawn anew at each judging`,
   healthShare: `a share of a unit's full hit points in percent 1..${HEALTH_SHARE_MAX_PCT}`,
-  hitpointUnit: `${choices(LINE_CHOICES.hitpointUnit)}: hit points, or a share in percent of each target's full hit points`,
+  hitpointUnit: `${choices(LINE_CHOICES.hitpointUnit)}: hit points, or a share in percent of each target's full hit points, then 1..${HEALTH_SHARE_MAX_PCT}`,
   fishCount: `fish 1..${FISH_PER_LINE_MAX}; a swarm holds at most ${MAX_FISH_PER_SWARM}`,
   text: 'a text id "t<n>", or its words inline: {"<language>": "..."} in the map\'s languages',
   textOrNone: 'a text id "t<n>", its words inline as for a text, or "none": no such text',
