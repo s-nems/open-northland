@@ -155,6 +155,7 @@ export const slots = {
     done: 'Gotowe',
     bounds: 'Od {min} do {max}.',
     from: 'Od {min} wzwyż.',
+    whole: 'Liczba całkowita, także ujemna.',
     notWhole: 'Wpisz liczbę całkowitą.',
     notTime: 'Wpisz czas jako mm:ss albo h:mm:ss, albo w sekundach.',
     below: 'Najmniej {min}.',

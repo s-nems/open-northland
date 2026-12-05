@@ -1,4 +1,4 @@
-import { INT32_MAX } from '@open-northland/data';
+import { INT32_MAX, INT32_MIN } from '@open-northland/data';
 import { button, element, setAttribute, write } from '../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../i18n/index.js';
@@ -16,6 +16,8 @@ export interface TypedWords {
   readonly bounds: string;
   /** `{min}` and up, for a value whose top is only the format's whole-number cap. */
   readonly from: string;
+  /** Any whole number, below zero too, for a value bounded only by the format's whole-number caps. */
+  readonly whole: string;
   readonly notWhole: string;
   readonly notTime: string;
   /** `{min}`. */
@@ -102,9 +104,11 @@ export function typedValue(spec: TypedSpec): TypedField {
   const min = shownValue(spec, spec.min);
   const hint =
     spec.hint ??
-    (spec.max >= INT32_MAX
-      ? formatMessage(spec.words.from, { min })
-      : formatMessage(spec.words.bounds, { min, max: shownValue(spec, spec.max) }));
+    (spec.max < INT32_MAX
+      ? formatMessage(spec.words.bounds, { min, max: shownValue(spec, spec.max) })
+      : spec.min <= INT32_MIN
+        ? spec.words.whole
+        : formatMessage(spec.words.from, { min }));
   write(note, hint);
   root.append(line, note);
 

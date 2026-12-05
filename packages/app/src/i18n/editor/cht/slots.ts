@@ -147,6 +147,7 @@ export const slots = {
     done: '完成',
     bounds: '從 {min} 到 {max}。',
     from: '不少於 {min}。',
+    whole: '整數，也可以是負數。',
     notWhole: '請輸入整數。',
     notTime: '請以 mm:ss 或 h:mm:ss 輸入時間，或者直接輸入秒數。',
     below: '至少 {min}。',

@@ -160,6 +160,7 @@ export const slots = {
     done: 'Fertig',
     bounds: 'Von {min} bis {max}.',
     from: 'Ab {min}.',
+    whole: 'Eine ganze Zahl, auch eine negative.',
     notWhole: 'Gib eine ganze Zahl ein.',
     notTime: 'Gib die Zeit als mm:ss oder h:mm:ss ein, oder in Sekunden.',
     below: 'Mindestens {min}.',

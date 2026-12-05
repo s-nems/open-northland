@@ -157,6 +157,7 @@ export const slots = {
     done: 'Done',
     bounds: 'From {min} to {max}.',
     from: '{min} or more.',
+    whole: 'A whole number, which may be negative.',
     notWhole: 'Type a whole number.',
     notTime: 'Type the time as mm:ss or h:mm:ss, or as seconds.',
     below: 'At least {min}.',
