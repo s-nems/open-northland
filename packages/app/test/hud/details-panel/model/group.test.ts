@@ -184,7 +184,9 @@ describe('group panel model', () => {
   it('titles a group of one kind by that kind', () => {
     const sim = createSceneSim(groupPanelScene);
     const snapshot = sim.snapshot();
-    const archers = snapshot.entities.filter((e) => isPlayedAs(sim, e.id as Entity, ARMED.shortBow)).map((e) => e.id);
+    const archers = snapshot.entities
+      .filter((e) => isPlayedAs(sim, e.id as Entity, ARMED.shortBow))
+      .map((e) => e.id);
     const model = buildUnitPanelModel(snapshot, new Set(archers), ctxOf(sim));
     expect(model.kind === 'group' && model.title).toBe('Łucznicy · 12');
     expect(model.kind === 'group' && model.scopes).toHaveLength(1);
