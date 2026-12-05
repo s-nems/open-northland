@@ -85,7 +85,7 @@ const kindOf = (choice: PlaceChoice): CatalogueEntry | null =>
 export interface ObjectsContent {
   /** Every landscape kind of the content, in the catalogue's order. */
   readonly catalogue: readonly CatalogueEntry[];
-  /** The original editor's groups of the catalogue's graphics, in its list's order. */
+  /** The editor lists' groups of the catalogue's graphics, in the lists' order. */
   readonly groups: readonly GroupEntry[];
   /** The kinds of the map's ground patterns. */
   readonly grounds: GroundTable;

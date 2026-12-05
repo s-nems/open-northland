@@ -58,7 +58,7 @@ type TippedGroup = keyof EditorMessages['objects']['groupTips'];
 const tipped = (group: OwnedGroup | null): group is TippedGroup =>
   group === 'hero' || group === 'monster' || group === 'wonder';
 
-/** What „Postaw” places: one kind of the content, a preset's mix of kinds, or a group of the original's
+/** What „Postaw” places: one kind of the content, a preset's mix of kinds, or a group of an editor's
  *  list. */
 export type PlaceChoice = CatalogueEntry | PresetEntry | GroupEntry;
 
@@ -70,8 +70,8 @@ export function choiceCategory(choice: PlaceChoice): ObjectCategory {
 
 /**
  * How „Postaw” lists what it places: a chip for every category; a category's presets under „Mieszanki”
- * before its single kinds, the original's groups first in the part their face stands in or under „Grupy”,
- * „Rośliny” in its parts after them, „Inne” and „Ozdoby” under their headings,
+ * before its single kinds, the editor lists' groups first in the part their face stands in or under
+ * „Grupy”, „Rośliny” in its parts after them, „Inne” and „Ozdoby” under their headings,
  * „Budynki” with the wonders apart, „Ludzie” in its parts: the soldiers, the life stages, the other
  * trades, the heroes of the people `nation` names and of the others, and the monsters; what an author
  * rarely places last under „Etapy i znaczniki”; each tile's look. A chip leads to the first entry that

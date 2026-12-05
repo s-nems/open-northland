@@ -12,13 +12,14 @@ export const LandscapeGroupItem = z.strictObject({
 export type LandscapeGroupItem = z.infer<typeof LandscapeGroupItem>;
 
 /**
- * One `[rndGfxLandscapes]` record of the map editor's group list
- * (`Data/edit/randomgroups/random_groups_landscapes_edit_external.cif`): a named group of landscape
+ * One `[rndGfxLandscapes]` record of a map editor's group list, the original's
+ * (`Data/edit/randomgroups/random_groups_landscapes_edit_external.cif`) or the community editor's the pack
+ * may carry (`rules/editor/landscape-groups.ini`): a named group of landscape
  * graphics an author places as one choice, each placement drawing one item. Items whose graphic the
  * content lacks are left out, and a group without any is.
  */
 export const LandscapeGroup = z.strictObject({
-  /** `GroupName`, the original's English name, which names it in the list. */
+  /** `GroupName`, the English name that names it in its list. */
   name: z.string(),
   items: z.array(LandscapeGroupItem).min(1),
   source: Provenance.optional(),

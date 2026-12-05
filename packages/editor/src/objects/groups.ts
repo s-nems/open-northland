@@ -24,7 +24,7 @@ export interface GroupItem {
   readonly weight: number;
 }
 
-/** A group as „Postaw” offers it: its name in the original's list, the category it shows under and what
+/** A group as „Postaw” offers it: its name in its editor's list, the category it shows under and what
  *  it places. */
 export interface LandscapeGroup {
   readonly name: string;

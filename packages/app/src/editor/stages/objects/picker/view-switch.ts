@@ -3,8 +3,8 @@ import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { walkStripWithArrows } from '../../../controls/walk.js';
 
-/** What the catalogue lists of the graphics the original's groups place: every graphic on its own, or
- *  each group in their place. */
+/** What the catalogue lists of the graphics the editor lists' groups place: every graphic on its own,
+ *  or each group in their place. */
 export type CatalogueView = 'graphics' | 'groups';
 const VIEWS: readonly CatalogueView[] = ['graphics', 'groups'];
 

@@ -155,7 +155,7 @@ async function openedStage(
   choices: PlayerChoices = CHOICES,
   /** Kinds the catalogue lists before the fixture's own. */
   leading: readonly CatalogueEntry[] = [],
-  /** The original's groups of the catalogue's graphics. */
+  /** The editor lists' groups of the catalogue's graphics. */
   groups: readonly LandscapeGroup[] = [],
 ) {
   if (TREE === undefined || SECOND_TREE === undefined || PALISADE === undefined)
@@ -1495,7 +1495,7 @@ describe('placing singly and brushing with „Postaw”', () => {
     stage.dispose();
   });
 
-  /** The original's group of the fixture's two beeches, the second drawn full-grown. */
+  /** A group of the fixture's two beeches, the second drawn full-grown. */
   const beeches = (): LandscapeGroup[] => {
     if (TREE === undefined || SECOND_TREE === undefined) throw new Error('no tree kinds');
     return [
@@ -1528,7 +1528,7 @@ describe('placing singly and brushing with „Postaw”', () => {
   /** What the fixture's group of beeches places: each beech at its own level. */
   const BEECH_DRAWS = ['beech 01@1', `beech 02@${SECOND_TREE?.highest}`];
 
-  it('lists the graphics first, „Grupy” a group of the original in place of its graphics, the choice following the view', async () => {
+  it('lists the graphics first, „Grupy” a group in place of its graphics, the choice following the view', async () => {
     const { stage } = await groupedStage();
     expect(
       [...stage.element.querySelectorAll('.editor-objects__view button')].map((option) => option.textContent),
