@@ -4,7 +4,7 @@ import { components, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { ATTACK_ATOMIC } from '../../../src/catalog/atomics.js';
 import { MONSTER_TRIBE_DRAGON, NATURAL_WEAPON_TYPE } from '../../../src/catalog/creatures.js';
-import { JOB_HERO_SWORD, JOB_SOLDIER_UNARMED } from '../../../src/catalog/jobs.js';
+import { JOB_HERO_SWORD, JOB_SOLDIER, JOB_SOLDIER_UNARMED } from '../../../src/catalog/jobs.js';
 import { resolveMissionScript } from '../../../src/game/world/index.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 import { realLoweredScript, realMapPath, realMapScript, realMapWorld } from '../real-map-world.js';
@@ -62,7 +62,7 @@ describe.runIf(hasRealIr())('the dragon tribe and the retired trades in our data
         hitpoints: DRAGON_HITPOINTS,
       }),
     ]);
-    expect(dragon?.permissions?.job).toEqual([JOB_SOLDIER_UNARMED]);
+    expect(dragon?.permissions?.job).toEqual([JOB_SOLDIER]);
 
     const look = (
       rawIrUnderTest() as { jobGraphics: { tribe: number; job: number; body: string; heads: [] }[] }

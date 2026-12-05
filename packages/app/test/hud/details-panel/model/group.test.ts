@@ -1,7 +1,8 @@
-import { cellAnchorNode, systems } from '@open-northland/sim';
+import { cellAnchorNode, type Entity, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_ARCHER, JOB_BABY_FEMALE, JOB_CARRIER, JOB_CHILD_FEMALE } from '../../../../src/catalog/jobs.js';
+import { JOB_CARRIER, JOB_CIVILIST } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
+import { ARMED, isPlayedAs, sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { isSettler, isVehicle, playedJobType } from '../../../../src/game/snapshot/index.js';
 import { jobDisplayName } from '../../../../src/hud/details-panel/model/context.js';
 import {
@@ -183,9 +184,7 @@ describe('group panel model', () => {
   it('titles a group of one kind by that kind', () => {
     const sim = createSceneSim(groupPanelScene);
     const snapshot = sim.snapshot();
-    const archers = snapshot.entities
-      .filter((e) => playedJobType(sim.content, e) === JOB_ARCHER)
-      .map((e) => e.id);
+    const archers = snapshot.entities.filter((e) => isPlayedAs(sim, e.id as Entity, ARMED.shortBow)).map((e) => e.id);
     const model = buildUnitPanelModel(snapshot, new Set(archers), ctxOf(sim));
     expect(model.kind === 'group' && model.title).toBe('Łucznicy · 12');
     expect(model.kind === 'group' && model.scopes).toHaveLength(1);
@@ -205,12 +204,20 @@ describe('group panel model', () => {
     const BABY = 1;
     const GIRL = 2;
     const snapshot = snapshotOf([
-      { id: BABY, components: { Settler: { tribe: 1, jobType: JOB_BABY_FEMALE }, Age: { ticks: 0 } } },
+      {
+        id: BABY,
+        components: {
+          Settler: { tribe: 1, jobType: JOB_CIVILIST },
+          Female: {},
+          Age: { ticks: 0, stage: 'baby' },
+        },
+      },
       {
         id: GIRL,
         components: {
-          Settler: { tribe: 1, jobType: JOB_CHILD_FEMALE },
-          Age: { ticks: systems.CHILD_AGE_TICKS },
+          Settler: { tribe: 1, jobType: JOB_CIVILIST },
+          Female: {},
+          Age: { ticks: systems.CHILD_AGE_TICKS, stage: 'child' },
         },
       },
     ]);
@@ -218,10 +225,12 @@ describe('group panel model', () => {
     const model = buildUnitPanelModel(snapshot, new Set([BABY, GIRL]), ctx);
     if (model.kind !== 'group') throw new Error(`expected a group, got ${model.kind}`);
     const labelOf = (id: number) => model.members.find((m) => m.id === id)?.kindLabel;
-    expect([labelOf(BABY), labelOf(GIRL)]).toEqual([
-      jobDisplayName(ctx, JOB_BABY_FEMALE),
-      jobDisplayName(ctx, JOB_CHILD_FEMALE),
-    ]);
+    const nameOf = (id: number) => {
+      const entity = snapshot.entities.find((e) => e.id === id);
+      const played = entity === undefined ? undefined : playedJobType(sandboxContent(), entity);
+      return played === undefined ? undefined : jobDisplayName(ctx, played);
+    };
+    expect([labelOf(BABY), labelOf(GIRL)]).toEqual([nameOf(BABY), nameOf(GIRL)]);
     expect(labelOf(BABY)).not.toBe(labelOf(GIRL));
     expect(model.scopes).toHaveLength(1);
   });

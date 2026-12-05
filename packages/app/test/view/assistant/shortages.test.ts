@@ -1,13 +1,6 @@
 import type { EntitySnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  JOB_CIVILIST,
-  JOB_COLLECTOR,
-  JOB_HERO_UNARMED,
-  JOB_SCOUT,
-  JOB_SOLDIER,
-  JOB_WOMAN,
-} from '../../../src/catalog/jobs.js';
+import { JOB_CIVILIST, JOB_COLLECTOR, JOB_HERO, JOB_SCOUT, JOB_SOLDIER } from '../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import {
   GOOD_AMULET_STRENGTH,
@@ -61,9 +54,9 @@ describe('assistantShortagesOf', () => {
       man(3, JOB_SOLDIER),
       man(4, JOB_SOLDIER, { misc: [held(GOOD_AMULET_STRENGTH), null, null, null] }),
       man(5, JOB_COLLECTOR, {}, {}, RIVAL_PLAYER), // another seat's man
-      man(6, JOB_WOMAN, {}, { Female: { female: true } }), // wears nothing
+      man(6, JOB_CIVILIST, {}, { Female: { female: true } }), // wears nothing
       man(7, JOB_COLLECTOR, {}, { Age: { ticks: 0, asOf: null } }), // a child
-      man(8, JOB_HERO_UNARMED), // keeps the arms its job carries
+      man(8, JOB_HERO), // keeps the arms its job carries
       man(9, null), // jobless: the ladder never plans him
       man(10, JOB_CIVILIST, { boots: held(GOOD_SHOES) }),
     ]);

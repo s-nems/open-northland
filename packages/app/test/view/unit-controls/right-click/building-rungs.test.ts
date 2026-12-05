@@ -1,15 +1,14 @@
 import { ONE, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  JOB_ARCHER,
-  JOB_BUILDER,
-  JOB_CARRIER,
-  JOB_COLLECTOR,
-  JOB_SOLDIER_SWORD,
-  JOB_SOLDIER_UNARMED,
-} from '../../../../src/catalog/jobs.js';
+import { JOB_BUILDER, JOB_CARRIER, JOB_COLLECTOR, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import { BUILDING_BARRACKS, BUILDING_HOME_00, sandboxContent } from '../../../../src/game/sandbox/index.js';
+import {
+  BUILDING_BARRACKS,
+  BUILDING_HOME_00,
+  GOOD_BOW_SHORT,
+  GOOD_SWORD_SHORT,
+  sandboxContent,
+} from '../../../../src/game/sandbox/index.js';
 import type { FormationUnit } from '../../../../src/view/unit-controls/orders/formation.js';
 import {
   atBuilding,
@@ -54,6 +53,15 @@ const settler = (id: number, jobType: number | null, site?: number, fightPoints 
     ...(site === undefined ? {} : { SiteAssignment: { site } }),
   },
 });
+
+/** A soldier of {@link settler} holding the weapon good `weapon`, played as the class it arms. */
+const armedSoldier = (id: number, weapon: number, fightPoints = 0): Ent => {
+  const ent = settler(id, JOB_SOLDIER, undefined, fightPoints);
+  return {
+    ...ent,
+    components: { ...ent.components, Equipment: { weapon: { goodType: weapon, degreeOfUse: 0 } } },
+  };
+};
 
 const COIN = ((): number => {
   const coin = systems.drillCoinGood(CONTENT);
@@ -151,10 +159,10 @@ describe('the building rungs', () => {
     const at = (state: BuildingState, coins?: number) =>
       atBuilding(
         contextOf([
-          settler(sword.ref, JOB_SOLDIER_SWORD),
-          settler(archer.ref, JOB_ARCHER, undefined, systems.COIN_DRILL_LIMIT - 1),
-          settler(bare.ref, JOB_SOLDIER_UNARMED),
-          settler(veteran.ref, JOB_SOLDIER_SWORD, undefined, systems.COIN_DRILL_LIMIT),
+          armedSoldier(sword.ref, GOOD_SWORD_SHORT),
+          armedSoldier(archer.ref, GOOD_BOW_SHORT, systems.COIN_DRILL_LIMIT - 1),
+          settler(bare.ref, JOB_SOLDIER),
+          armedSoldier(veteran.ref, GOOD_SWORD_SHORT, systems.COIN_DRILL_LIMIT),
           building(BUILDING_BARRACKS, state, coins),
         ]),
         [sword, archer, bare, veteran],
@@ -171,7 +179,7 @@ describe('the building rungs', () => {
     if (far === undefined || near === undefined || tied === undefined)
       throw new Error('setup: three soldiers');
     const placed = (unit: FormationUnit, x: number): Ent => {
-      const ent = settler(unit.ref, JOB_SOLDIER_SWORD);
+      const ent = armedSoldier(unit.ref, GOOD_SWORD_SHORT);
       return { ...ent, components: { ...ent.components, Position: { x: x * ONE, y: 4 * ONE } } };
     };
     const intent = atBuilding(
@@ -195,7 +203,7 @@ describe('the building rungs', () => {
       settler(builder.ref, JOB_BUILDER),
       settler(idle.ref, null),
       settler(collector.ref, JOB_COLLECTOR),
-      settler(soldier.ref, JOB_SOLDIER_UNARMED),
+      settler(soldier.ref, JOB_SOLDIER),
       building(BUILDING_BARRACKS, 'foundation'),
     ]);
     expect(queueAtBuilding(ctx, [builder, idle, collector, soldier], BUILDING, TILE)).toEqual({

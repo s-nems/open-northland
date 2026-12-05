@@ -1,12 +1,11 @@
 import { Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
-  JOB_CHILD_FEMALE,
+  JOB_CIVILIST,
   JOB_COLLECTOR,
-  JOB_HERO_SWORD,
+  JOB_HERO,
   JOB_SCOUT,
   JOB_SOLDIER,
-  JOB_WOMAN,
 } from '../../../../src/catalog/jobs.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import {
@@ -16,6 +15,9 @@ import {
 import { statusText, statusTone } from '../../../../src/hud/dom/settler-panel/portrait.js';
 import { messages } from '../../../../src/i18n/index.js';
 import { ctxOf, snapshotOf } from '../../../support/sandbox.js';
+
+/** `heroes[].typeId` of Bjarni. */
+const BJARNI = 3;
 
 function fixture() {
   const sim = new Simulation({ seed: 7, content: sandboxContent() });
@@ -31,15 +33,10 @@ function fixture() {
   const ctx = ctxOf(sim);
   const soldier = ctx.jobs.find((job) => job.typeId === JOB_SOLDIER);
   if (soldier === undefined) throw new Error('missing soldier job');
-  // The sandbox omits heroes; supply the same semantic job row a mission catalog provides.
+  // The sandbox omits heroes, so its sim plays one as the hero profession's own job; supply that row.
   const jobs = [
     ...ctx.jobs,
-    {
-      ...soldier,
-      id: 'hero_sword_bjarni',
-      typeId: JOB_HERO_SWORD,
-      plays: { profession: JOB_HERO_SWORD, hero: 3 },
-    },
+    { ...soldier, id: 'hero_unarmed', typeId: JOB_HERO, plays: { profession: JOB_HERO, hero: BJARNI } },
   ];
   const model = (components: Record<string, unknown> = {}, status = sim.workStatus(scoutId)) => {
     const result = buildUnitPanelModel(
@@ -99,10 +96,10 @@ describe('idle scout status', () => {
   });
 
   it.each([
-    ['woman', { Settler: { tribe: 1, jobType: JOB_WOMAN }, Female: {} }],
-    ['child', { Settler: { tribe: 1, jobType: JOB_CHILD_FEMALE }, Female: {}, Age: {} }],
+    ['woman', { Settler: { tribe: 1, jobType: JOB_CIVILIST }, Female: {} }],
+    ['child', { Settler: { tribe: 1, jobType: JOB_CIVILIST }, Female: {}, Age: { stage: 'child' } }],
     ['soldier', { Settler: { tribe: 1, jobType: JOB_SOLDIER } }],
-    ['hero', { Settler: { tribe: 1, jobType: JOB_HERO_SWORD } }],
+    ['hero', { Settler: { tribe: 1, jobType: JOB_HERO }, Hero: { hero: BJARNI } }],
   ] as const)(
     'omits an unsupported workplace diagnosis for an idle %s without hiding actual problems',
     (role, components) => {

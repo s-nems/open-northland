@@ -5,14 +5,13 @@ import { describe, expect, it } from 'vitest';
 import {
   JOB_BUILDER,
   JOB_CARRIER,
-  JOB_CHILD_MALE,
+  JOB_CIVILIST,
   JOB_COLLECTOR,
   JOB_FISHER,
-  JOB_HEROINE_BOW,
+  JOB_HERO,
   JOB_HUNTER,
   JOB_SCOUT,
   JOB_SOLDIER,
-  JOB_WOMAN,
 } from '../../../../src/catalog/jobs.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import type { ActionCommandId } from '../../../../src/hud/action-ring/index.js';
@@ -65,7 +64,7 @@ function settler(id: number, jobType: number, opts: Opts = {}): Ent {
       Settler: { jobType, tribe: opts.tribe ?? TRIBE },
       Position: { x: fx.fromInt(id), y: fx.fromInt(id) },
       ...(opts.female === true ? { Female: {} } : {}),
-      ...(opts.child === true ? { Age: { ticks: 0 } } : {}),
+      ...(opts.child === true ? { Age: { ticks: 0, stage: 'child' } } : {}),
       ...(opts.spouse !== undefined
         ? { Marriage: { spouse: opts.spouse, child: opts.growingChild ?? null } }
         : {}),
@@ -145,31 +144,23 @@ describe('allowedActions - one settler', () => {
     expect(man.has('attackInhabitants')).toBe(true);
     expect(man.has('attackBuilding')).toBe(true);
     expect(man.has('attackPosition')).toBe(false);
-    const woman = allowedActions(content, snapshotOf([settler(1, JOB_WOMAN, { female: true })]), [1]);
+    const woman = allowedActions(content, snapshotOf([settler(1, JOB_CIVILIST, { female: true })]), [1]);
     expect(woman.has('attackInhabitants')).toBe(true);
     expect(woman.has('attackBuilding')).toBe(false);
     // The sandbox catalog holds no hero trade; the served content names every one of them `hero*`.
-    const withHeroine: ContentSet = {
-      ...content,
-      jobs: content.jobs.map((job) =>
-        job.typeId === JOB_WOMAN
-          ? {
-              ...job,
-              id: 'heroine_bow_xena',
-              typeId: JOB_HEROINE_BOW,
-              plays: { profession: JOB_HEROINE_BOW, hero: 5 },
-            }
-          : job,
-      ),
+    const civilian = content.jobs.find((job) => job.typeId === JOB_CIVILIST);
+    if (civilian === undefined) throw new Error('the sandbox has no civilian row');
+    const heroineRow = {
+      ...civilian,
+      id: 'heroine_bow_xena',
+      typeId: JOB_HERO,
+      plays: { profession: JOB_HERO, hero: 5 },
     };
-    const heroine = allowedActions(
-      withHeroine,
-      snapshotOf([settler(1, JOB_HEROINE_BOW, { female: true })]),
-      [1],
-    );
+    const withHeroine: ContentSet = { ...content, jobs: [...content.jobs, heroineRow] };
+    const heroine = allowedActions(withHeroine, snapshotOf([settler(1, JOB_HERO, { female: true })]), [1]);
     expect(heroine.has('attackBuilding')).toBe(true);
     expect(heroine.has('attackPosition')).toBe(true);
-    const child = allowedActions(content, snapshotOf([settler(1, JOB_CHILD_MALE, { child: true })]), [1]);
+    const child = allowedActions(content, snapshotOf([settler(1, JOB_CIVILIST, { child: true })]), [1]);
     expect(child.has('attackInhabitants')).toBe(false);
   });
 
@@ -208,7 +199,7 @@ describe('allowedActions - one settler', () => {
   });
 
   it('keeps the trade and the equipment orders from a woman', () => {
-    const snapshot = snapshotOf([settler(1, JOB_WOMAN, { female: true })]);
+    const snapshot = snapshotOf([settler(1, JOB_CIVILIST, { female: true })]);
     expect(allowed(snapshot, [1])).toEqual(
       ['assignHome', 'assignVehicle', 'attackInhabitants', 'eat', 'goTo', 'marry', 'sleep'].sort(),
     );
@@ -235,7 +226,7 @@ describe('allowedActions - one settler', () => {
   });
 
   it('gives a growing child the walk and the needs alone', () => {
-    const snapshot = snapshotOf([settler(1, JOB_CHILD_MALE, { child: true })]);
+    const snapshot = snapshotOf([settler(1, JOB_CIVILIST, { child: true })]);
     expect(allowed(snapshot, [1])).toEqual(['eat', 'goTo', 'sleep']);
   });
 
@@ -328,9 +319,9 @@ describe('allowedActions - family orders', () => {
   it('offers the wedding with no partner anywhere, so the order can report there is none', () => {
     const snapshot = snapshotOf([
       settler(1, JOB_COLLECTOR),
-      settler(2, JOB_WOMAN, { female: true, spouse: 3 }),
+      settler(2, JOB_CIVILIST, { female: true, spouse: 3 }),
       settler(3, JOB_COLLECTOR, { spouse: 2 }),
-      settler(4, JOB_WOMAN, { female: true, tribe: TRIBE + 1 }),
+      settler(4, JOB_CIVILIST, { female: true, tribe: TRIBE + 1 }),
     ]);
     expect(allowedActions(content, snapshot, [1]).has('marry')).toBe(true);
   });
@@ -338,14 +329,14 @@ describe('allowedActions - family orders', () => {
   it('drops it while the seeker is off to drill, which the wedding order refuses', () => {
     const snapshot = snapshotOf([
       settler(1, JOB_COLLECTOR, { drilling: true }),
-      settler(2, JOB_WOMAN, { female: true }),
+      settler(2, JOB_CIVILIST, { female: true }),
     ]);
     expect(allowedActions(content, snapshot, [1]).has('marry')).toBe(false);
   });
 
   it('offers a wife with a home both children while her husband lives and none of hers is growing', () => {
     const couple = [
-      settler(1, JOB_WOMAN, { female: true, spouse: 2, home: true }),
+      settler(1, JOB_CIVILIST, { female: true, spouse: 2, home: true }),
       settler(2, JOB_COLLECTOR, { spouse: 1, home: true }),
     ];
     const wife = allowedActions(content, snapshotOf(couple), [1]);
@@ -355,16 +346,16 @@ describe('allowedActions - family orders', () => {
     // The husband gets no child order, and a growing child blocks the next one.
     expect(allowedActions(content, snapshotOf(couple), [2]).has('haveBoy')).toBe(false);
     const raising = snapshotOf([
-      settler(1, JOB_WOMAN, { female: true, spouse: 2, growingChild: 3, home: true }),
+      settler(1, JOB_CIVILIST, { female: true, spouse: 2, growingChild: 3, home: true }),
       settler(2, JOB_COLLECTOR, { spouse: 1, home: true }),
-      settler(3, JOB_CHILD_MALE, { child: true }),
+      settler(3, JOB_CIVILIST, { child: true }),
     ]);
     expect(allowedActions(content, raising, [1]).has('haveGirl')).toBe(false);
   });
 
   it('offers a homeless wife no child, as the sim would block the order', () => {
     const homeless = snapshotOf([
-      settler(1, JOB_WOMAN, { female: true, spouse: 2 }),
+      settler(1, JOB_CIVILIST, { female: true, spouse: 2 }),
       settler(2, JOB_COLLECTOR, { spouse: 1 }),
     ]);
     const wife = allowedActions(content, homeless, [1]);
@@ -377,7 +368,7 @@ describe('the child orders at the population limit', () => {
   const SEAT = 0;
   const RULES = 90;
   const wedded = (): Ent[] => [
-    settler(1, JOB_WOMAN, { female: true, spouse: 2, home: true, owner: SEAT }),
+    settler(1, JOB_CIVILIST, { female: true, spouse: 2, home: true, owner: SEAT }),
     settler(2, JOB_COLLECTOR, { spouse: 1, home: true, owner: SEAT }),
   ];
   const limited = (limit: number, extra: Ent[] = []) =>
@@ -402,7 +393,7 @@ describe('the child orders at the population limit', () => {
 
   it('counts a birth under way against the limit', () => {
     const underWay = limited(3, [
-      settler(3, JOB_WOMAN, { female: true, spouse: 4, home: true, owner: SEAT }),
+      settler(3, JOB_CIVILIST, { female: true, spouse: 4, home: true, owner: SEAT }),
       settler(4, JOB_COLLECTOR, { spouse: 3, home: true, owner: SEAT }),
       { id: HOME, components: { MakingLove: { wife: 3 } } },
     ]);
@@ -464,14 +455,14 @@ describe('allowedActions - several settlers', () => {
 
   it('sends a marriage order to the unmarried members only', () => {
     const snapshot = snapshotOf([
-      settler(1, JOB_WOMAN, { female: true }),
-      settler(2, JOB_WOMAN, { female: true }),
-      settler(3, JOB_WOMAN, { female: true }),
+      settler(1, JOB_CIVILIST, { female: true }),
+      settler(2, JOB_CIVILIST, { female: true }),
+      settler(3, JOB_CIVILIST, { female: true }),
       settler(4, JOB_COLLECTOR, { spouse: 7 }),
       settler(5, JOB_COLLECTOR, { spouse: 8 }),
       settler(6, JOB_COLLECTOR),
-      settler(7, JOB_WOMAN, { female: true, spouse: 4 }),
-      settler(8, JOB_WOMAN, { female: true, spouse: 5 }),
+      settler(7, JOB_CIVILIST, { female: true, spouse: 4 }),
+      settler(8, JOB_CIVILIST, { female: true, spouse: 5 }),
     ]);
     const group = [1, 2, 3, 4, 5, 6];
     expect(allowedActions(content, snapshot, group).has('marry')).toBe(true);
@@ -480,9 +471,9 @@ describe('allowedActions - several settlers', () => {
 
   it('sends a home order to every adult and a release only to the housed', () => {
     const snapshot = snapshotOf([
-      settler(1, JOB_WOMAN, { female: true, home: true }),
-      settler(2, JOB_WOMAN, { female: true }),
-      settler(3, JOB_CHILD_MALE, { child: true }),
+      settler(1, JOB_CIVILIST, { female: true, home: true }),
+      settler(2, JOB_CIVILIST, { female: true }),
+      settler(3, JOB_CIVILIST, { child: true }),
     ]);
     expect(orderRecipients(content, snapshot, [1, 2, 3], 'assignHome')).toEqual([1, 2]);
     expect(orderRecipients(content, snapshot, [1, 2, 3], 'removeHome')).toEqual([1]);
@@ -499,7 +490,7 @@ describe('allowedActions - several settlers', () => {
     const snapshot = snapshotOf([
       settler(1, JOB_SCOUT),
       settler(2, JOB_SCOUT),
-      settler(3, JOB_CHILD_MALE, { child: true }),
+      settler(3, JOB_CIVILIST, { child: true }),
     ]);
     expect(orderRecipients(content, snapshot, [1, 2, 3], 'explore')).toEqual([1, 2]);
   });
@@ -539,8 +530,8 @@ describe('school students', () => {
     };
     const state = snapshotOf([
       settler(1, JOB_COLLECTOR),
-      settler(2, JOB_WOMAN, { female: true }),
-      settler(3, JOB_CHILD_MALE, { child: true }),
+      settler(2, JOB_CIVILIST, { female: true }),
+      settler(3, JOB_CIVILIST, { child: true }),
       settler(4, JOB_SOLDIER),
     ]);
     expect(schoolStudents(heroContent, state, [1, 2, 3, 4])).toEqual([1]);

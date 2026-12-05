@@ -1,7 +1,7 @@
 import { lastByTypeId, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { ONE, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
-import { JOB_SOLDIER_UNARMED } from '../../../../src/catalog/jobs.js';
+import { JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import { BUILDING_BARRACKS, sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { coinDrillersAt } from '../../../../src/view/unit-controls/orders/coin-drill.js';
@@ -19,7 +19,7 @@ const COIN = systems.drillCoinGood(CONTENT);
 const soldier = (id: number, x: number, extra: Ent['components'] = {}): Ent => ({
   id,
   components: {
-    Settler: { tribe: PRIMARY_TRIBE, jobType: JOB_SOLDIER_UNARMED },
+    Settler: { tribe: PRIMARY_TRIBE, jobType: JOB_SOLDIER },
     Owner: { player: HUMAN_PLAYER },
     Position: { x: x * ONE, y: 4 * ONE },
     ...extra,

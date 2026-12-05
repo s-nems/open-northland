@@ -1,14 +1,6 @@
 import { fx, type MatchOutcome } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  JOB_BUILDER,
-  JOB_CHILD_FEMALE,
-  JOB_HEROINE_BOW,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SWORD,
-  JOB_SOLDIER_UNARMED,
-  JOB_WOMAN,
-} from '../../../src/catalog/jobs.js';
+import { JOB_BUILDER, JOB_CIVILIST, JOB_HERO, JOB_SOLDIER } from '../../../src/catalog/jobs.js';
 import { PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import {
@@ -23,12 +15,14 @@ import {
 } from '../../../src/game/sandbox/ids/economy/goods.js';
 import { VEHICLE_CATAPULT, VEHICLE_HANDCART } from '../../../src/game/sandbox/ids/vehicles.js';
 import { WEAPON_FISTS, WEAPON_SWORD } from '../../../src/game/sandbox/ids/weapons.js';
+import { personJobResolver } from '../../../src/game/snapshot/base.js';
 import { seatArmy, seatStandings } from '../../../src/hud/summary/standings.js';
 import { type Ent, snapshotOf } from '../../support/snapshot.js';
 
 const HOME = 0;
 const RIVAL = 1;
 const QUIET = 2;
+const XENA = 5;
 const BUILDING_TYPE = 3;
 const HALF_BUILT = fx.fromFloat(0.5);
 
@@ -66,6 +60,8 @@ function gear(weapon: Slot, armor: Slot, carried: readonly number[] = []) {
   while (misc.length < MISC_SLOTS) misc.push(null);
   return { Equipment: { boots: null, tool: null, weapon, armor, misc } };
 }
+/** A short sword in the hands: the soldier the standings count as a swordsman. */
+const SWORD = gear(worn(GOOD_SWORD_SHORT), null);
 function vehicle(owner: number, vehicleType: number): Ent {
   return { id: nextId++, components: { Owner: { player: owner }, Vehicle: { vehicleType } } };
 }
@@ -74,19 +70,24 @@ describe('seat standings', () => {
   it("count each seat's own people by sex, age and army, and its finished buildings alone", () => {
     const snapshot = snapshotOf([
       person(HOME, JOB_BUILDER),
-      person(HOME, JOB_SOLDIER_SWORD),
-      person(HOME, JOB_SOLDIER_SWORD),
-      person(HOME, JOB_WOMAN, true),
-      person(HOME, JOB_CHILD_FEMALE, true),
+      person(HOME, JOB_SOLDIER, false, SWORD),
+      person(HOME, JOB_SOLDIER, false, SWORD),
+      person(HOME, JOB_CIVILIST, true),
+      person(HOME, JOB_CIVILIST, true, { Age: { ticks: 0, stage: 'child' } }),
       house(HOME),
       house(HOME, HALF_BUILT),
       house(HOME, fx.fromInt(1), true),
-      person(RIVAL, JOB_SOLDIER_SWORD),
+      person(RIVAL, JOB_SOLDIER, false, SWORD),
       house(RIVAL),
       house(RIVAL),
     ]);
 
-    const [home, rival] = seatStandings(snapshot, [HOME, RIVAL], undecided);
+    const [home, rival] = seatStandings(
+      snapshot,
+      [HOME, RIVAL],
+      undecided,
+      personJobResolver(sandboxContent()),
+    );
 
     expect(home?.people).toMatchObject({ men: 3, soldiers: 2, women: 1, children: 1, total: 5 });
     expect(home?.buildings).toBe(1);
@@ -117,27 +118,27 @@ describe("a seat's army", () => {
     const snapshot = snapshotOf([
       person(
         HOME,
-        JOB_SOLDIER_BROADSWORD,
+        JOB_SOLDIER,
         false,
         gear(worn(GOOD_SWORD_LONG), worn(GOOD_ARMOR_CHAIN), [GOOD_POTION_HEAL_BIG, GOOD_AMULET_STRENGTH]),
       ),
       person(
         HOME,
-        JOB_SOLDIER_BROADSWORD,
+        JOB_SOLDIER,
         false,
         gear(worn(GOOD_SWORD_LONG), worn(GOOD_ARMOR_WOOL), [GOOD_POTION_HEAL_BIG, GOOD_POTION_HEAL_BIG]),
       ),
       // No worn goods: the classes stamped on him stand for them.
-      person(HOME, JOB_SOLDIER_SWORD, false, {
+      person(HOME, JOB_SOLDIER, false, {
         Weapon: { weaponTypeId: WEAPON_SWORD },
         Armor: { armorClass: chainClass },
       }),
       // Fists are no weapon good.
-      person(HOME, JOB_SOLDIER_UNARMED, false, { Weapon: { weaponTypeId: WEAPON_FISTS } }),
+      person(HOME, JOB_SOLDIER, false, { Weapon: { weaponTypeId: WEAPON_FISTS } }),
       // The heroine fights, so she joins the army.
-      person(HOME, JOB_HEROINE_BOW, true, { Weapon: { weaponTypeId: WEAPON_FISTS } }),
+      person(HOME, JOB_HERO, true, { Weapon: { weaponTypeId: WEAPON_FISTS }, Hero: { hero: XENA } }),
       // Neither a woman nor a worker joins the army, whatever they carry.
-      person(HOME, JOB_WOMAN, true, gear(null, null, [GOOD_AMULET_STRENGTH])),
+      person(HOME, JOB_CIVILIST, true, gear(null, null, [GOOD_AMULET_STRENGTH])),
       person(HOME, JOB_BUILDER, false, gear(null, null, [GOOD_TOOL_IRON])),
       vehicle(HOME, VEHICLE_CATAPULT),
       vehicle(HOME, VEHICLE_CATAPULT),

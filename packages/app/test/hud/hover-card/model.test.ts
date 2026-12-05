@@ -1,6 +1,6 @@
 import { ONE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_CHILD_MALE, JOB_COLLECTOR, JOB_JOINER } from '../../../src/catalog/jobs.js';
+import { JOB_CIVILIST, JOB_COLLECTOR, JOB_JOINER } from '../../../src/catalog/jobs.js';
 import { playerSwatchHex } from '../../../src/catalog/roster.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import {
@@ -334,7 +334,7 @@ describe('settler hover card model', () => {
 
   it('calls a growing child by its life stage, which is the only trade it has', () => {
     const ctx = hoverCtx();
-    const snapshot = snapshotOf([settlerEntity(2, JOB_CHILD_MALE, { Age: { ticks: 0 } })]);
+    const snapshot = snapshotOf([settlerEntity(2, JOB_CIVILIST, { Age: { ticks: 0, stage: 'child' } })]);
 
     expect(settlerHoverModel(snapshot, 2, ctx)?.profession).toBe('Chłopiec');
   });

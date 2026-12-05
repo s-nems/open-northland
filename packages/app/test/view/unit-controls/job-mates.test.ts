@@ -2,24 +2,28 @@ import type { ContentSet } from '@open-northland/data';
 import type { EntityBounds } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import {
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
   JOB_BUILDER,
+  JOB_CIVILIST,
   JOB_COLLECTOR,
-  JOB_HERO_UNARMED,
+  JOB_HERO,
   JOB_HEROINE_BOW,
   JOB_HUNTER,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SWORD,
-  JOB_WOMAN,
 } from '../../../src/catalog/jobs.js';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
+import {
+  GOOD_BOW_LONG,
+  GOOD_BOW_SHORT,
+  GOOD_SPEAR_IRON,
+  GOOD_SWORD_LONG,
+  GOOD_SWORD_SHORT,
+  sandboxContent,
+} from '../../../src/game/sandbox/index.js';
 import type { Pickable } from '../../../src/view/picking.js';
 import { jobMateArea, jobMatesIn } from '../../../src/view/unit-controls/job-mates.js';
-import { settler, snapshotOf } from '../../support/snapshot.js';
+import { hero, settler, snapshotOf, soldier } from '../../support/snapshot.js';
 
 const content = sandboxContent();
+const UNARMED_HERO = 1;
+const XENA = 5;
 
 const drawn = (ref: number, x: number, y: number, box?: EntityBounds): Pickable => ({
   ref,
@@ -72,39 +76,43 @@ describe('double-click job mates', () => {
   });
 
   it('keeps weapon families apart, joins their tiers, and keeps heroes and workers separate', () => {
-    // The sandbox catalog holds no hero trade; the served content names every one of them `hero*`.
+    // The sandbox catalog holds no hero; the served content names every job one is played as `hero*`.
     const withHeroes: ContentSet = {
       ...content,
       jobs: content.jobs.flatMap((job) =>
-        job.typeId === JOB_WOMAN
+        job.typeId === JOB_CIVILIST
           ? [
               job,
               {
                 ...job,
                 id: 'hero_unarmed',
-                typeId: JOB_HERO_UNARMED,
-                plays: { profession: JOB_HERO_UNARMED, hero: 1 },
+                typeId: JOB_HERO,
+                plays: { profession: JOB_HERO, hero: UNARMED_HERO },
               },
               {
                 ...job,
                 id: 'heroine_bow_xena',
                 typeId: JOB_HEROINE_BOW,
-                plays: { profession: JOB_HERO_UNARMED, hero: 5 },
+                plays: { profession: JOB_HERO, hero: XENA },
               },
             ]
           : [job],
       ),
+      heroes: [
+        { typeId: UNARMED_HERO, id: 'unarmed', playedJob: JOB_HERO },
+        { typeId: XENA, id: 'xena', playedJob: JOB_HEROINE_BOW, female: true },
+      ],
     };
     const snapshot = snapshotOf(
       [
-        settler(1, JOB_HERO_UNARMED, null),
-        settler(2, JOB_HEROINE_BOW, null),
-        settler(3, JOB_ARCHER, null),
-        settler(4, JOB_SOLDIER_SWORD, null),
+        hero(1, UNARMED_HERO),
+        hero(2, XENA),
+        soldier(3, GOOD_BOW_SHORT, null),
+        soldier(4, GOOD_SWORD_SHORT, null),
         settler(5, JOB_BUILDER, null),
-        settler(6, JOB_ARCHER_LONG, null),
-        settler(7, JOB_SOLDIER_SPEAR, null),
-        settler(8, JOB_SOLDIER_BROADSWORD, null),
+        soldier(6, GOOD_BOW_LONG, null),
+        soldier(7, GOOD_SPEAR_IRON, null),
+        soldier(8, GOOD_SWORD_LONG, null),
         settler(9, JOB_HUNTER, null),
       ].map((e) => ({
         ...e,
@@ -125,7 +133,7 @@ describe('double-click job mates', () => {
       { id: 1, components: { Vehicle: { vehicleType: 5 } } },
       { id: 2, components: { Vehicle: { vehicleType: 5 } } },
       { id: 3, components: { Vehicle: { vehicleType: 1 } } },
-      settler(4, JOB_ARCHER, null),
+      soldier(4, GOOD_BOW_SHORT, null),
       { id: 5, components: {} },
       { id: 6, components: {} },
     ]);
@@ -138,18 +146,21 @@ describe('double-click job mates', () => {
     expect(jobMatesIn(units, 5, AREA, snapshot, content)).toBeNull();
   });
 
-  it('keeps jobs apart when their weapon family is absent and respects tribe-scoped data', () => {
+  it('plays a soldier of a people that binds no weapon bare-handed, and respects tribe-scoped data', () => {
     const snapshot = snapshotOf(
-      [JOB_ARCHER, JOB_ARCHER_LONG, JOB_SOLDIER_SWORD].map((job, i) => ({
-        id: i + 1,
-        components: { Settler: { jobType: job, tribe: 2 } },
-      })),
+      [GOOD_BOW_SHORT, GOOD_BOW_LONG, GOOD_SWORD_SHORT].map((weapon, i) => {
+        const e = soldier(i + 1, weapon, null);
+        return {
+          ...e,
+          components: { ...e.components, Settler: { ...(e.components.Settler as object), tribe: 2 } },
+        };
+      }),
     );
     const units = [1, 2, 3].map((ref) => drawn(ref, 1000, 1000));
     const weapons = content.weapons.filter((w) => w.tribeType === 1);
-    expect(jobMatesIn(units, 1, AREA, snapshot, { ...content, weapons })).toEqual([1]);
-    const archer = weapons.find((w) => w.jobType === JOB_ARCHER);
-    const longbow = weapons.find((w) => w.jobType === JOB_ARCHER_LONG);
+    expect(jobMatesIn(units, 1, AREA, snapshot, { ...content, weapons })).toEqual([1, 2, 3]);
+    const archer = weapons.find((w) => w.goodType === GOOD_BOW_SHORT);
+    const longbow = weapons.find((w) => w.goodType === GOOD_BOW_LONG);
     if (archer === undefined || longbow === undefined) throw new Error('missing bow fixtures');
     const scoped = {
       ...content,

@@ -12,7 +12,6 @@ import {
   JOB_SCOUT,
   JOB_SOLDIER,
   JOB_TRADER,
-  JOB_WOMAN,
 } from '../../../../src/catalog/jobs.js';
 import { installPetNames, petNamesOf } from '../../../../src/game/character-names/pet-names.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
@@ -185,7 +184,7 @@ describe('the settler panel model', () => {
       },
       {
         id: PARTNER,
-        components: owned({ Settler: { tribe: 1, jobType: JOB_WOMAN }, Female: { female: true } }),
+        components: owned({ Settler: { tribe: 1, jobType: JOB_CIVILIST }, Female: { female: true } }),
       },
       { id: CHILD, components: owned({ Settler: { tribe: 1, jobType: JOB_COLLECTOR }, Age: { ticks: 0 } }) },
     ]);
@@ -295,7 +294,7 @@ describe('the settler panel model', () => {
       {
         id: PARTNER,
         components: owned({
-          Settler: { tribe: 1, jobType: JOB_WOMAN },
+          Settler: { tribe: 1, jobType: JOB_CIVILIST },
           Female: { female: true },
           Marriage: { spouse: SETTLER, child: null },
           ChildOrder: { child: 'female', ...(blocked === undefined ? {} : { blocked }) },
@@ -834,16 +833,13 @@ describe('the settler panel’s Pojazd row', () => {
       ...base,
       jobs: [
         ...base.jobs,
-        {
-          ...soldier,
-          id: 'hero_sword_bjarni',
-          typeId: JOB_HERO_SWORD,
-          plays: { profession: JOB_HERO_SWORD, hero: 3 },
-        },
+        // The sandbox's sim plays a hero as the hero profession's own job: it carries no hero lane.
+        { ...soldier, id: 'hero_unarmed', typeId: JOB_HERO, plays: { profession: JOB_HERO, hero: BJARNI } },
       ],
     };
-    for (const job of [JOB_CARRIER, JOB_TRADER, JOB_SOLDIER, JOB_HERO_SWORD]) {
-      expect(settlerModel([person(job)], ctx).vehicle, `job ${job}`).toEqual({
+    const people = [JOB_CARRIER, JOB_TRADER, JOB_SOLDIER].map((job) => person(job));
+    for (const who of [...people, person(JOB_HERO, { Hero: { hero: BJARNI } })]) {
+      expect(settlerModel([who], ctx).vehicle, `job ${JSON.stringify(who.components.Settler)}`).toEqual({
         target: null,
         assign: true,
         remove: null,
@@ -930,12 +926,17 @@ describe('the settler panel’s Pojazd row', () => {
 });
 
 describe('religion bar action permission', () => {
-  it.each([JOB_CIVILIST, JOB_WOMAN, JOB_SOLDIER])('uses the job permission for job %i', (jobType) => {
+  it.each([
+    ['a man', JOB_CIVILIST, {}],
+    ['a woman', JOB_CIVILIST, { Female: { female: true } }],
+    ['a soldier', JOB_SOLDIER, {}],
+  ] as const)('uses the job permission for %s', (_who, jobType, sex) => {
     const model = settlerModel([
       {
         id: SETTLER,
         components: owned({
           Settler: { tribe: 1, jobType },
+          ...sex,
           Person: {},
           SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
         }),
@@ -943,6 +944,6 @@ describe('religion bar action permission', () => {
     ]);
     const religion = model.bars.find((bar) => bar.label === messages().hud.religion);
     expect(religion).toBeDefined();
-    expect(religion?.need).toBe(jobType === JOB_CIVILIST ? 'piety' : undefined);
+    expect(religion?.need).toBe(jobType === JOB_CIVILIST && !('Female' in sex) ? 'piety' : undefined);
   });
 });

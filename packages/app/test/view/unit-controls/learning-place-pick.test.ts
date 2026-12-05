@@ -1,7 +1,7 @@
 import type { TargetMark } from '@open-northland/render';
 import { type Command, fx, ONE, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
-import { JOB_CIVILIST, JOB_SOLDIER_UNARMED } from '../../../src/catalog/jobs.js';
+import { JOB_CIVILIST, JOB_SOLDIER } from '../../../src/catalog/jobs.js';
 import { sandboxContent } from '../../../src/game/sandbox/index.js';
 import { pickHint } from '../../../src/view/unit-controls/action-hint/pick-hint.js';
 import type { PlanHint } from '../../../src/view/unit-controls/action-hint/plan-hint.js';
@@ -164,7 +164,7 @@ it('a Shift press on a barracks queues the drill and keeps the pick armed', () =
 });
 
 it('coin-drills a soldier at a standing barracks with a coin, lit and named as the coin drill', () => {
-  const { bare, lit, hint, issued } = harness(BARRACKS, worldOf(true, JOB_SOLDIER_UNARMED));
+  const { bare, lit, hint, issued } = harness(BARRACKS, worldOf(true, JOB_SOLDIER));
   expect(lit()).toContainEqual({ id: BARRACKS, tone: 'candidate' });
   expect(hint()).toMatchObject({ tone: 'action', action: 'coinDrill' });
   bare();
@@ -175,7 +175,7 @@ it('names the press by the larger part of a mixed selection: the coin drill once
   const [firstSoldier, secondSoldier] = [PUPIL + 1, PUPIL + 2];
   const soldierAt = (id: number): Ent => ({
     id,
-    components: { Settler: { tribe: TRIBE, jobType: JOB_SOLDIER_UNARMED }, Owner: { player: PLAYER } },
+    components: { Settler: { tribe: TRIBE, jobType: JOB_SOLDIER }, Owner: { player: PLAYER } },
   });
   const world = (coins: number) =>
     snapshotOf([
@@ -202,13 +202,13 @@ it('names the press by the larger part of a mixed selection: the coin drill once
 });
 
 it('refuses a barracks foundation to a soldier, in the words of training', () => {
-  const { lit, hint } = harness(BARRACKS, worldOf(false, JOB_SOLDIER_UNARMED));
+  const { lit, hint } = harness(BARRACKS, worldOf(false, JOB_SOLDIER));
   expect(lit()).toContainEqual({ id: BARRACKS, tone: 'refused' });
   expect(hint()).toEqual({ tone: 'refusal', refusal: 'cannotTrainHere' });
 });
 
 it('never enlists a soldier again: one who may not coin-drill gets no order, Shift or not', () => {
-  const veteran = worldOf(true, JOB_SOLDIER_UNARMED, systems.COIN_DRILL_LIMIT);
+  const veteran = worldOf(true, JOB_SOLDIER, systems.COIN_DRILL_LIMIT);
   const { bare, shiftPress, lit, issued } = harness(BARRACKS, veteran);
   expect(lit()).toContainEqual({ id: BARRACKS, tone: 'refused' });
   bare();

@@ -10,10 +10,8 @@ import {
 import { describe, expect, it } from 'vitest';
 import { shelterCapacityById } from '../../../../src/catalog/defence.js';
 import {
-  JOB_ARCHER,
-  JOB_BABY_MALE,
   JOB_BUILDER,
-  JOB_CHILD_MALE,
+  JOB_CIVILIST,
   JOB_COLLECTOR,
   JOB_HERO,
   JOB_HERO_SABER,
@@ -23,9 +21,7 @@ import {
   JOB_HEROINE_BOW,
   JOB_HUNTER,
   JOB_SOLDIER,
-  JOB_SOLDIER_SWORD,
   JOB_TRADER,
-  JOB_WOMAN,
 } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import {
@@ -44,6 +40,7 @@ import {
   BUILDING_MILL,
   BUILDING_WAREHOUSE_00,
   BUILDING_WATCHTOWER,
+  GOOD_BOW_SHORT,
   GOOD_CATTLE,
   GOOD_CROCKERY,
   GOOD_FLOUR,
@@ -59,6 +56,7 @@ import {
   GOOD_SHEEP,
   GOOD_SHOES,
   GOOD_STONE,
+  GOOD_SWORD_SHORT,
   GOOD_TOOL_IRON,
   GOOD_TOOL_WOODEN,
   GOOD_WHEAT,
@@ -97,6 +95,7 @@ const sandboxCtx = (): UnitPanelModelContext => (sharedSandboxCtx ??= freshSandb
 const HALF_FIGHT = 50;
 /** Hatchie's number in the heroes lane, and the hero the profession's own job plays. */
 const HATSCHI = 4;
+const XENA = 5;
 const UNARMED_HERO = 1;
 
 /** The equipment scene's first-tick snapshot + its content context - the preamble both equipment
@@ -123,7 +122,7 @@ describe('selection details panel model', () => {
       {
         id: 1,
         components: {
-          Settler: { jobType: JOB_WOMAN, tribe: 1 },
+          Settler: { jobType: JOB_CIVILIST, tribe: 1 },
           Female: {},
           Marriage: { spouse: 2, child: 3 },
           Residence: { home: 20 },
@@ -140,8 +139,8 @@ describe('selection details panel model', () => {
       {
         id: 3,
         components: {
-          Settler: { jobType: JOB_CHILD_MALE, tribe: 1 },
-          Age: { ticks: 0 },
+          Settler: { jobType: JOB_CIVILIST, tribe: 1 },
+          Age: { ticks: 0, stage: 'child' },
           Residence: { home: 20 },
         },
       },
@@ -899,18 +898,18 @@ describe('selection details panel model', () => {
       {
         id: 1,
         components: {
-          Settler: { tribe: 1, jobType: JOB_CHILD_MALE },
+          Settler: { tribe: 1, jobType: JOB_CIVILIST },
           SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
-          Age: { ticks: systems.CHILD_AGE_TICKS },
+          Age: { ticks: systems.CHILD_AGE_TICKS, stage: 'child' },
         },
       },
       // One tick short of adulthood - the oldest age the panel can ever render.
       {
         id: 2,
         components: {
-          Settler: { tribe: 1, jobType: JOB_CHILD_MALE },
+          Settler: { tribe: 1, jobType: JOB_CIVILIST },
           SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
-          Age: { ticks: systems.ADULT_AGE_TICKS - 1 },
+          Age: { ticks: systems.ADULT_AGE_TICKS - 1, stage: 'child' },
         },
       },
       // Grown: no Age component at all, so no age is shown.
@@ -936,9 +935,9 @@ describe('selection details panel model', () => {
       {
         id: 1,
         components: {
-          Settler: { tribe: 1, jobType: JOB_CHILD_MALE },
+          Settler: { tribe: 1, jobType: JOB_CIVILIST },
           SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
-          Age: { ticks: 2 * systems.CHILD_AGE_TICKS },
+          Age: { ticks: 2 * systems.CHILD_AGE_TICKS, stage: 'child' },
         },
       },
       rulesEntity(2, { childGrowthPct: DOUBLE_CHILDHOOD_PCT }),
@@ -980,18 +979,18 @@ describe('selection details panel model', () => {
         {
           id: 1,
           components: {
-            Settler: { tribe: 1, jobType: JOB_BABY_MALE },
+            Settler: { tribe: 1, jobType: JOB_CIVILIST },
             SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
-            Age: { ticks: 0 },
+            Age: { ticks: 0, stage: 'baby' },
             Health: { hitpoints: 300, max: 300 },
           },
         },
         {
           id: 2,
           components: {
-            Settler: { tribe: 1, jobType: JOB_CHILD_MALE },
+            Settler: { tribe: 1, jobType: JOB_CIVILIST },
             SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
-            Age: { ticks: systems.CHILD_AGE_TICKS },
+            Age: { ticks: systems.CHILD_AGE_TICKS, stage: 'child' },
             Health: { hitpoints: 300, max: 300 },
           },
         },
@@ -1018,9 +1017,9 @@ describe('selection details panel model', () => {
       {
         id: 3,
         components: {
-          Settler: { tribe: 1, jobType: JOB_CHILD_MALE },
+          Settler: { tribe: 1, jobType: JOB_CIVILIST },
           SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
-          Age: { ticks: systems.CHILD_AGE_TICKS },
+          Age: { ticks: systems.CHILD_AGE_TICKS, stage: 'child' },
           Residence: { home: 9 },
         },
       },
@@ -1056,16 +1055,16 @@ describe('selection details panel model', () => {
       {
         id: 3,
         components: {
-          Settler: { tribe: 1, jobType: JOB_CHILD_MALE },
+          Settler: { tribe: 1, jobType: JOB_CIVILIST },
           SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
-          Age: { ticks: systems.CHILD_AGE_TICKS },
+          Age: { ticks: systems.CHILD_AGE_TICKS, stage: 'child' },
           JobAssignment: { workplace: 9 },
         },
       },
       {
         id: 4,
         components: {
-          Settler: { tribe: 1, jobType: JOB_WOMAN },
+          Settler: { tribe: 1, jobType: JOB_CIVILIST },
           Female: {},
           JobAssignment: { workplace: 9 },
         },
@@ -1400,7 +1399,7 @@ describe('selection details panel model', () => {
       return model;
     };
     for (const model of [
-      modelFor(JOB_WOMAN, { Female: { female: true } }),
+      modelFor(JOB_CIVILIST, { Female: { female: true } }),
       modelFor(JOB_COLLECTOR, { Age: { ticks: 0 } }),
     ]) {
       expect(model.equipmentRows.map((row) => row.group)).toEqual(['boots', 'tool', 'misc']);
@@ -1630,12 +1629,13 @@ describe('selection details panel model', () => {
 
   it('states the fight bonuses the weapon in hand buys: damage for a blade, aim for a bow, a heroine none but the cut', () => {
     const ctx = sandboxCtx();
-    const fightOf = (jobType: number) => {
+    const fightOf = (jobType: number, person: Record<string, unknown>) => {
       const snapshot = snapshotOf([
         {
           id: 1,
           components: {
             Settler: { tribe: 1, jobType },
+            ...person,
             SettlerProgress: {
               experience: [[systems.FIGHT_EXPERIENCE_TYPE.PERSONAL, systems.fightUnitsOfPoints(HALF_FIGHT)]],
             },
@@ -1647,20 +1647,20 @@ describe('selection details panel model', () => {
       return model.experience.find((row) => row.fight !== null)?.fight;
     };
     // Half the counter: +20% on a blade's blows, 61% of a bowman's shots true, -20% on every blow taken.
-    expect(fightOf(JOB_SOLDIER_SWORD)).toEqual({
+    expect(fightOf(JOB_SOLDIER, { Equipment: { weapon: { goodType: GOOD_SWORD_SHORT } } })).toEqual({
       sharePct: HALF_FIGHT,
       dealtPct: 20,
       takenCutPct: 20,
       accuracyPct: null,
     });
-    expect(fightOf(JOB_ARCHER)).toEqual({
+    expect(fightOf(JOB_SOLDIER, { Equipment: { weapon: { goodType: GOOD_BOW_SHORT } } })).toEqual({
       sharePct: HALF_FIGHT,
       dealtPct: null,
       takenCutPct: 20,
       accuracyPct: systems.trueShotPct(HALF_FIGHT),
     });
     // A heroine's shot flies true whatever her counter; the blows she takes are still cut.
-    expect(fightOf(JOB_HEROINE_BOW)).toEqual({
+    expect(fightOf(JOB_HERO, { Hero: { hero: XENA } })).toEqual({
       sharePct: HALF_FIGHT,
       dealtPct: null,
       takenCutPct: 20,

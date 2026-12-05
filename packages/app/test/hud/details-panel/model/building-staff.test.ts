@@ -14,9 +14,10 @@ import {
   JOB_COLLECTOR,
   JOB_DRUID,
   JOB_MILLER,
+  JOB_SOLDIER,
   JOB_TRADER,
 } from '../../../../src/catalog/jobs.js';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import {
   BUILDING_BARRACKS,
   BUILDING_DRUID_HUT_01,
@@ -30,6 +31,7 @@ import {
   BUILDING_SHIP_SMALL_YARD,
   BUILDING_WATCHTOWER,
   BUILDING_WELL,
+  GOOD_BOW_SHORT,
   GOOD_FLOUR,
   GOOD_HOLY_OIL,
   GOOD_MUSHROOM,
@@ -66,6 +68,12 @@ import { sandboxScene } from '../../../../src/scenes/sandbox/index.js';
 import { buildingPanelActions, buildingPeers } from '../../../../src/view/unit-controls/panels/building.js';
 import { buildingEntity, snapshotOf as panelSnapshotOf, sandboxCtx } from '../../../support/sandbox.js';
 import { type Ent, idLookupVisits, snapshotOf, visitCountingSnapshot } from '../../../support/snapshot.js';
+
+/** A soldier holding a short bow, the class a tower's archer post takes. */
+const SHORT_BOWMAN = {
+  Settler: { jobType: JOB_SOLDIER, tribe: PRIMARY_TRIBE },
+  Equipment: { weapon: { goodType: GOOD_BOW_SHORT, degreeOfUse: 0 } },
+};
 
 const BUILDING = 100;
 const OTHER = 200;
@@ -127,7 +135,7 @@ describe('building staff readers', () => {
     const model = buildingModel(
       [
         buildingEntity(1, BUILDING_WATCHTOWER, { components: { DefenceMode: {} } }),
-        { id: 2, components: { Settler: { jobType: JOB_ARCHER }, JobAssignment: { workplace: 1 } } },
+        { id: 2, components: { ...SHORT_BOWMAN, JobAssignment: { workplace: 1 } } },
         { id: 3, components: { Settler: { jobType: 0 }, Sheltering: { shelter: 1 }, Resting: { at: 1 } } },
       ],
       1,
@@ -145,7 +153,7 @@ describe('building staff readers', () => {
     const tower = buildingModel(
       [
         buildingEntity(1, BUILDING_WATCHTOWER, { components: { DefenceMode: {} } }),
-        { id: 2, components: { Settler: { jobType: JOB_ARCHER }, JobAssignment: { workplace: 1 } } },
+        { id: 2, components: { ...SHORT_BOWMAN, JobAssignment: { workplace: 1 } } },
         { id: 3, components: { Settler: { jobType: 0 }, Sheltering: { shelter: 1 }, Resting: { at: 1 } } },
         { id: 4, components: { Settler: { jobType: JOB_CARRIER }, JobAssignment: { workplace: 1 } } },
       ],
@@ -397,7 +405,7 @@ describe('building staff readers', () => {
     };
     const archer = {
       id: 3,
-      components: { Settler: { jobType: JOB_ARCHER }, JobAssignment: { workplace: 1 } },
+      components: { ...SHORT_BOWMAN, JobAssignment: { workplace: 1 } },
     };
     expect(tower([carrier])).toBe(status.noGarrison);
     expect(tower([carrier, archer])).toBe(status.manned);

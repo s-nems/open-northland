@@ -1,4 +1,5 @@
 import { fx, type WorldSnapshot } from '@open-northland/sim';
+import { JOB_HERO, JOB_SOLDIER } from '../../src/catalog/jobs.js';
 import type { BuildingDoorInfo, BuildingDoorInfoOf } from '../../src/view/projections/index.js';
 
 /**
@@ -48,6 +49,18 @@ export function settler(id: number, jobType: number, workplace: number | null): 
       ...(workplace !== null ? { JobAssignment: { workplace } } : {}),
     },
   };
+}
+
+/** A soldier holding the weapon good `weapon` (played as the class it arms), optionally bound to
+ *  `workplace`. */
+export function soldier(id: number, weapon: number, workplace: number | null): Ent {
+  const e = settler(id, JOB_SOLDIER, workplace);
+  return { id, components: { ...e.components, Equipment: { weapon: { goodType: weapon, degreeOfUse: 0 } } } };
+}
+
+/** A hero of the hero profession, `hero` the `heroes[].typeId` he is. */
+export function hero(id: number, which: number): Ent {
+  return { id, components: { Settler: { jobType: JOB_HERO }, Hero: { hero: which } } };
 }
 
 /** An adult settler living in home building `home` (a `Residence`) - one household dot on that home. */

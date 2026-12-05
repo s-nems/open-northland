@@ -1,7 +1,7 @@
 import type { Command, Entity, WorldSnapshot } from '@open-northland/sim';
 import { components, fx, ONE, Simulation, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_COLLECTOR, JOB_SOLDIER_SWORD } from '../../../../src/catalog/jobs.js';
+import { JOB_COLLECTOR, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import {
   GOOD_BREAD,
@@ -123,7 +123,7 @@ describe('Alt right-clicking a good on the ground', () => {
       const sim = new Simulation({ seed: 1, content: sandboxContent() });
       const food = heap(sim, goodType, 2);
       const collector = settlerAt(sim, JOB_COLLECTOR);
-      const soldier = settlerAt(sim, JOB_SOLDIER_SWORD);
+      const soldier = settlerAt(sim, JOB_SOLDIER);
       expect(await rightClick(sim, [collector, soldier], food, false)).toEqual([
         {
           kind: 'unitActionGroup',
@@ -146,8 +146,8 @@ describe('Alt right-clicking a good on the ground', () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const shoes = heap(sim, GOOD_SHOES, 2);
     const collector = settlerAt(sim, JOB_COLLECTOR);
-    const soldier = settlerAt(sim, JOB_SOLDIER_SWORD);
-    const shod = settlerAt(sim, JOB_SOLDIER_SWORD, {
+    const soldier = settlerAt(sim, JOB_SOLDIER);
+    const shod = settlerAt(sim, JOB_SOLDIER, {
       boots: { goodType: GOOD_SHOES, degreeOfUse: fx.fromInt(0) },
     });
     expect(await rightClick(sim, [collector, soldier, shod], shoes)).toEqual([
@@ -164,7 +164,7 @@ describe('Alt right-clicking a good on the ground', () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const sword = heap(sim, GOOD_SWORD_SHORT);
     const collector = settlerAt(sim, JOB_COLLECTOR);
-    const soldier = settlerAt(sim, JOB_SOLDIER_SWORD);
+    const soldier = settlerAt(sim, JOB_SOLDIER);
     expect(await rightClick(sim, [collector, soldier], sword)).toEqual([
       {
         kind: 'equipGood',

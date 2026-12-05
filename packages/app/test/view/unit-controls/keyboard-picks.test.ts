@@ -3,13 +3,11 @@ import type { EntitySnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   JOB_BUILDER,
-  JOB_CHILD_MALE,
   JOB_CIVILIST,
   JOB_COLLECTOR,
-  JOB_HERO_UNARMED,
+  JOB_HERO,
   JOB_SCOUT,
   JOB_SOLDIER,
-  JOB_WOMAN,
 } from '../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import {
@@ -54,7 +52,7 @@ function sandboxContent(): ContentSet {
     ...content,
     jobs: [
       ...content.jobs,
-      { typeId: JOB_HERO_UNARMED, id: 'hero_unarmed', allowedAtomics: [], forbiddenAtomics: [] },
+      { typeId: JOB_HERO, id: 'hero_unarmed', allowedAtomics: [], forbiddenAtomics: [] },
     ],
   };
 }
@@ -67,13 +65,13 @@ const people = snapshotOf([
   person(4, JOB_CIVILIST, {}, RIVAL_PLAYER),
   person(5, JOB_CIVILIST),
   person(6, JOB_SOLDIER),
-  person(7, JOB_HERO_UNARMED),
+  person(7, JOB_HERO),
   person(8, JOB_SCOUT),
   person(9, JOB_SOLDIER),
-  person(10, JOB_WOMAN, { ...FEMALE, Residence: { home: 1 } }),
-  person(11, JOB_WOMAN, FEMALE),
-  person(12, JOB_WOMAN, { ...FEMALE, Marriage: { spouse: 2, child: null } }),
-  person(13, JOB_CHILD_MALE, { Age: { ticks: 0 } }),
+  person(10, JOB_CIVILIST, { ...FEMALE, Residence: { home: 1 } }),
+  person(11, JOB_CIVILIST, FEMALE),
+  person(12, JOB_CIVILIST, { ...FEMALE, Marriage: { spouse: 2, child: null } }),
+  person(13, JOB_CIVILIST, { Age: { ticks: 0, stage: 'child' } }),
   person(14, JOB_CIVILIST, { TrainingOrder: { house: 1, drillTicksLeft: 10 } }),
   person(15, JOB_CIVILIST, {
     TrainingOrder: { house: 1, drillTicksLeft: 10 },

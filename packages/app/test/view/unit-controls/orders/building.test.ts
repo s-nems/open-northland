@@ -5,7 +5,7 @@ import { components, fx, nodeOfPosition, ONE, playerCommand, Simulation, systems
 import { describe, expect, it } from 'vitest';
 import { retribeHouse, standingHouse } from '../../../../../sim/test/fixtures/buildings.js';
 import { BUILD_HOUSE_ATOMIC } from '../../../../src/catalog/atomics.js';
-import { JOB_BUILDER, JOB_JOINER, JOB_SOLDIER_UNARMED, JOB_TRADER } from '../../../../src/catalog/jobs.js';
+import { JOB_BUILDER, JOB_JOINER, JOB_SOLDIER, JOB_TRADER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import {
   BUILDING_BARRACKS,
@@ -106,7 +106,7 @@ function settlerAt(sim: Simulation, jobType: number | null): Entity {
 
 /** A soldier holding a short bow, played as the archer a watchtower's slots take. */
 function archerAt(sim: Simulation): Entity {
-  const e = settlerAt(sim, JOB_SOLDIER_UNARMED);
+  const e = settlerAt(sim, JOB_SOLDIER);
   sim.world.add(e, components.Equipment, {
     boots: null,
     tool: null,
@@ -525,7 +525,7 @@ describe('right-clicking a barracks with a mixed selection', () => {
     if (coin === undefined) throw new Error('the sandbox has no drill coin');
     sim.world.mut(barracks, Stockpile).amounts.set(coin, 1);
     const civilian = settlerAt(sim, null);
-    const soldier = settlerAt(sim, JOB_SOLDIER_UNARMED);
+    const soldier = settlerAt(sim, JOB_SOLDIER);
     const hero = settlerAt(sim, JOB_JOINER);
 
     expect(await rightClick(sim, [civilian, soldier, hero], barracks, heroContent)).toEqual([
@@ -564,7 +564,7 @@ describe('a right-click that orders nobody', () => {
   it('reports nothing for a Shift click on a barracks with only a soldier selected', async () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const barracks = buildingAt(sim, BUILDING_BARRACKS, ONE);
-    const soldier = settlerAt(sim, JOB_SOLDIER_UNARMED);
+    const soldier = settlerAt(sim, JOB_SOLDIER);
 
     const shift = await pressRightClick(sim, [soldier], barracks, sim.content, true, 'settlers', true);
     expect(shift).toEqual({ issued: [], ordered: false, flashed: [], tradeRefused: [] });

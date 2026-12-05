@@ -1,6 +1,6 @@
 import { ONE, systems, type WorkStatus, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_CARRIER, JOB_CIVILIST, JOB_SOLDIER, JOB_WOMAN } from '../../../../src/catalog/jobs.js';
+import { JOB_CARRIER, JOB_CIVILIST, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import { WEAPON_SWORD } from '../../../../src/game/sandbox/index.js';
 import {
   createMessageFeed,
@@ -172,9 +172,12 @@ describe('note retirement', () => {
     };
     expect(isNoteOver(note(USER_MESSAGE_TYPE.grewUp), grown(JOB_CIVILIST, redirected))).toBe(true);
     expect(isNoteOver(note(USER_MESSAGE_TYPE.grewUp), grown(JOB_SOLDIER, assistantDrill))).toBe(true);
-    expect(isNoteOver(note(USER_MESSAGE_TYPE.grewUp), grown(JOB_WOMAN, female))).toBe(false);
+    expect(isNoteOver(note(USER_MESSAGE_TYPE.grewUp), grown(JOB_CIVILIST, female))).toBe(false);
     expect(
-      isNoteOver(note(USER_MESSAGE_TYPE.grewUp), grown(JOB_WOMAN, { ...female, Residence: { home: HOME } })),
+      isNoteOver(
+        note(USER_MESSAGE_TYPE.grewUp),
+        grown(JOB_CIVILIST, { ...female, Residence: { home: HOME } }),
+      ),
     ).toBe(true);
   });
 

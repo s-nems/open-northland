@@ -1,6 +1,6 @@
 import { ONE, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_COLLECTOR, JOB_IDLE, JOB_SOLDIER_UNARMED } from '../../../../src/catalog/jobs.js';
+import { JOB_COLLECTOR, JOB_IDLE, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import {
   BUILDING_BARRACKS,
@@ -223,7 +223,7 @@ describe('the right-click hint', () => {
     const woman = settler(1, JOB_IDLE, { Female: { female: true } });
     expect(hintOf([woman, house(SMITHY)], [1], ON_BUILDING)).toEqual(cannot);
     // A soldier at a barracks with no coin is refused the training there.
-    const soldier = settler(1, JOB_SOLDIER_UNARMED, { Settler: { tribe: 1, jobType: JOB_SOLDIER_UNARMED } });
+    const soldier = settler(1, JOB_SOLDIER, { Settler: { tribe: 1, jobType: JOB_SOLDIER } });
     expect(hintOf([soldier, house(BUILDING_BARRACKS)], [1], ON_BUILDING)).toEqual({
       tone: 'refusal',
       refusal: 'cannotTrainHere',

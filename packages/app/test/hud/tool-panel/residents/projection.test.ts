@@ -1,17 +1,12 @@
 import type { EntitySnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
-  JOB_ARCHER_LONG,
   JOB_BUILDER,
-  JOB_CHILD_FEMALE,
   JOB_CIVILIST,
   JOB_COLLECTOR,
-  JOB_HERO_UNARMED,
+  JOB_HERO,
   JOB_SCOUT,
   JOB_SOLDIER,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_WOMAN,
 } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import {
@@ -19,13 +14,16 @@ import {
   BUILDING_WATCHTOWER,
   GOOD_ARMOR_LEATHER,
   GOOD_ARMOR_PLATE,
+  GOOD_BOW_LONG,
   GOOD_GOLD,
   GOOD_IRON,
   GOOD_MEAD,
   GOOD_MUD,
   GOOD_MUSHROOM,
   GOOD_SHOES,
+  GOOD_SPEAR_IRON,
   GOOD_STONE,
+  GOOD_SWORD_LONG,
   GOOD_TOOL_WOODEN,
   GOOD_WOOD,
   VEHICLE_CATAPULT,
@@ -45,6 +43,10 @@ import { buildingEntity, sandboxCtx, snapshotOf } from '../../../support/sandbox
 const RIVAL_PLAYER = 1;
 const NO_GEAR = { boots: null, tool: null, weapon: null, armor: null, misc: [null, null, null, null] };
 const held = (goodType: number): { goodType: number; degreeOfUse: number } => ({ goodType, degreeOfUse: 0 });
+/** A soldier's gear holding the weapon good `weapon`, which plays him as its class. */
+const armed = (weapon: number, gear: Readonly<Record<string, unknown>> = {}) => ({
+  Equipment: { ...NO_GEAR, weapon: held(weapon), ...gear },
+});
 
 function person(
   id: number,
@@ -73,7 +75,7 @@ function context(): ResidentsProjectionContext {
       ...content,
       jobs: [
         ...content.jobs,
-        { typeId: JOB_HERO_UNARMED, id: 'hero_unarmed', allowedAtomics: [], forbiddenAtomics: [] },
+        { typeId: JOB_HERO, id: 'hero_unarmed', allowedAtomics: [], forbiddenAtomics: [] },
       ],
     },
     meadGood: GOOD_MEAD,
@@ -118,10 +120,10 @@ describe('residents projection', () => {
   it('sorts people into the original groups', () => {
     const rows = rowsById([
       person(1, JOB_COLLECTOR),
-      person(2, JOB_WOMAN, { Female: { female: true } }),
-      person(3, JOB_CHILD_FEMALE, { Female: { female: true }, Age: { ticks: 0 } }),
+      person(2, JOB_CIVILIST, { Female: { female: true } }),
+      person(3, JOB_CIVILIST, { Female: { female: true }, Age: { ticks: 0, stage: 'child' } }),
       person(4, JOB_SOLDIER),
-      person(5, JOB_HERO_UNARMED),
+      person(5, JOB_HERO),
     ]);
     expect([1, 2, 3, 4, 5].map((id) => rows.get(id)?.kind)).toEqual([
       'worker',
@@ -138,11 +140,11 @@ describe('residents projection', () => {
     const classes = messages().hud.groupPanel.soldierClass;
     const rows = rowsById([
       person(1, JOB_SOLDIER),
-      person(2, JOB_SOLDIER_SPEAR, { Equipment: { ...NO_GEAR, armor: held(GOOD_ARMOR_LEATHER) } }),
-      person(3, JOB_SOLDIER_BROADSWORD, { Equipment: { ...NO_GEAR, armor: held(GOOD_ARMOR_PLATE) } }),
-      person(4, JOB_ARCHER_LONG),
+      person(2, JOB_SOLDIER, armed(GOOD_SPEAR_IRON, { armor: held(GOOD_ARMOR_LEATHER) })),
+      person(3, JOB_SOLDIER, armed(GOOD_SWORD_LONG, { armor: held(GOOD_ARMOR_PLATE) })),
+      person(4, JOB_SOLDIER, armed(GOOD_BOW_LONG)),
       person(5, JOB_COLLECTOR),
-      person(6, JOB_HERO_UNARMED),
+      person(6, JOB_HERO),
     ]);
     expect([1, 2, 3, 4, 5, 6].map((id) => rows.get(id)?.weapon)).toEqual([
       'unarmed',
@@ -173,9 +175,12 @@ describe('residents projection', () => {
         id: catapultId,
         components: { Vehicle: { vehicleType: VEHICLE_CATAPULT }, Owner: { player: HUMAN_PLAYER } },
       },
-      person(3, JOB_ARCHER_LONG, { JobAssignment: { workplace: towerId } }),
-      person(4, JOB_SOLDIER_SPEAR, { Rider: { vehicle: catapultId, boarding: false, leaving: null } }),
-      person(5, JOB_SOLDIER_SPEAR),
+      person(3, JOB_SOLDIER, { ...armed(GOOD_BOW_LONG), JobAssignment: { workplace: towerId } }),
+      person(4, JOB_SOLDIER, {
+        ...armed(GOOD_SPEAR_IRON),
+        Rider: { vehicle: catapultId, boarding: false, leaving: null },
+      }),
+      person(5, JOB_SOLDIER, armed(GOOD_SPEAR_IRON)),
     ]);
     const catapult = vehicleLabel(context().content, VEHICLE_CATAPULT);
     expect(catapult).toBeDefined();
@@ -188,7 +193,9 @@ describe('residents projection', () => {
   it('reads the armour class a scene stamped without a good, as the group panel does', () => {
     const plateClass = context().content.armor.find((row) => row.goodType === GOOD_ARMOR_PLATE)?.typeId;
     if (plateClass === undefined) throw new Error('the sandbox content carries plate armour');
-    const rows = rowsById([person(1, JOB_SOLDIER_SPEAR, { Armor: { armorClass: plateClass } })]);
+    const rows = rowsById([
+      person(1, JOB_SOLDIER, { ...armed(GOOD_SPEAR_IRON), Armor: { armorClass: plateClass } }),
+    ]);
     expect(rows.get(1)?.armor).toBe('heavy');
   });
 
@@ -202,15 +209,15 @@ describe('residents projection', () => {
         Marriage: { spouse: 3, child: null },
         JobAssignment: { workplace: 1 },
       }),
-      person(3, JOB_WOMAN, { Female: { female: true }, Marriage: { spouse: 2, child: 4 } }),
-      person(4, JOB_CHILD_FEMALE, { Female: { female: true }, Age: { ticks: 0 } }),
-      person(5, JOB_WOMAN, { Female: { female: true } }),
+      person(3, JOB_CIVILIST, { Female: { female: true }, Marriage: { spouse: 2, child: 4 } }),
+      person(4, JOB_CIVILIST, { Female: { female: true }, Age: { ticks: 0, stage: 'child' } }),
+      person(5, JOB_CIVILIST, { Female: { female: true } }),
       person(6, JOB_SOLDIER),
-      person(7, JOB_HERO_UNARMED),
+      person(7, JOB_HERO),
       person(8, JOB_SCOUT),
       person(9, null),
       person(10, JOB_COLLECTOR),
-      person(11, JOB_WOMAN, { Female: { female: true }, Marriage: { spouse: 12, child: 12 } }),
+      person(11, JOB_CIVILIST, { Female: { female: true }, Marriage: { spouse: 12, child: 12 } }),
       person(12, JOB_COLLECTOR, { Marriage: { spouse: 11, child: null } }),
       person(13, JOB_COLLECTOR, { Wedding: { partner: 5, kissing: false } }),
       person(14, JOB_COLLECTOR, { Marriage: { spouse: 99, child: null } }),
