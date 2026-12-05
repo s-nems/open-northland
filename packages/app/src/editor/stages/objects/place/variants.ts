@@ -86,6 +86,9 @@ function presetVariantsAt(
 const SHIFT_KEY = 'Shift';
 /** The node a group's draw off the map is read at, which the ghost shows until the pointer finds the map. */
 const OFF_MAP: MapNode = { hx: 0, hy: 0 };
+/** How many draws R tries for another item of a group than the one shown, so a group whose one item
+ *  weighs nearly all still steps on. */
+const OTHER_DRAW_TRIES = 256;
 
 export interface VariantStepperDeps {
   readonly words: EditorMessages['objects'];
@@ -143,13 +146,11 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
   let draw = 0;
   /** The kind a group's draw shows at the pointer, null before the ghost asked. */
   let drawnShown: LandscapeEntry | null = null;
+  /** The node a group's draw was last shown at. */
+  let drawnAt: MapNode = OFF_MAP;
   /** What a click of `group` puts on node `at`: the item its draw picks there, at the item's level. */
-  const groupPlacing = (group: GroupEntry, at: Tile | null): Placing => {
-    const item = groupItemAt(
-      group.group,
-      deps.seed + draw,
-      at === null ? OFF_MAP : { hx: at.col, hy: at.row },
-    );
+  const groupPlacing = (group: GroupEntry, at: MapNode): Placing => {
+    const item = groupItemAt(group.group, deps.seed + draw, at);
     const entry = item === undefined ? undefined : deps.presets.byName.get(item.kind.name);
     const placed =
       item === undefined || entry === undefined
@@ -221,12 +222,23 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
       }),
     );
   };
+  /** The draw `by` steps on from the one shown that puts another item of `group` where it was shown, so R
+   *  never shows the same again. */
+  const otherDraw = (group: GroupEntry, by: 1 | -1): number => {
+    const shown = groupItemAt(group.group, deps.seed + draw, drawnAt);
+    for (let tries = 1; tries <= OTHER_DRAW_TRIES; tries++) {
+      const item = groupItemAt(group.group, deps.seed + draw + by * tries, drawnAt);
+      if (item?.kind.name !== shown?.kind.name || item?.level !== shown?.level) return draw + by * tries;
+    }
+    return draw + by;
+  };
   return {
     element: variantLine,
     placingAt(at) {
       const chosen = deps.chosen();
       if (chosen.thing === 'group') {
-        const placing = groupPlacing(chosen, at);
+        drawnAt = at === null ? OFF_MAP : { hx: at.col, hy: at.row };
+        const placing = groupPlacing(chosen, drawnAt);
         if (placing.entry !== drawnShown && placing.entry.thing === 'landscape') {
           drawnShown = placing.entry;
           show();
@@ -259,7 +271,7 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
       const chosen = deps.chosen();
       if (chosen.thing === 'preset' || chosen.thing === 'group') {
         if (chosen.thing === 'preset') variant += by;
-        else draw += by;
+        else draw = otherDraw(chosen, by);
         deps.stepped();
         return;
       }

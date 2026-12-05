@@ -1557,12 +1557,14 @@ describe('placing singly and brushing with „Postaw”', () => {
     if (pick === null) throw new Error('single placing armed nothing');
     expect(modeShown(stage.element)).toBe('Pojedynczo');
     pick.hovering?.(OPEN_MEADOW, false);
-    const drawn = new Set<string | undefined>();
+    const drawn: (string | undefined)[] = [];
     for (let draw = 0; draw < DRAWS; draw++) {
-      drawn.add(seen.mouse.at(-1) ?? undefined);
+      drawn.push(seen.mouse.at(-1) ?? undefined);
       key('r');
     }
-    expect([...drawn].sort()).toEqual(['stawia: Buk 1', 'stawia: Buk 2']);
+    // Each R shows another item than the one before.
+    expect(drawn.filter((shown, at) => at > 0 && shown === drawn[at - 1])).toEqual([]);
+    expect([...new Set(drawn)].sort()).toEqual(['stawia: Buk 1', 'stawia: Buk 2']);
     const shown = seen.mouse.at(-1)?.replace('stawia: ', '');
     expect(variantLine(stage.element)).toBe(`Z grupy wylosowane: ${shown}. Inne: R.`);
     pick.picked(OPEN_MEADOW, 0, { alt: false, clientX: OPEN_MEADOW.col, clientY: OPEN_MEADOW.row });
