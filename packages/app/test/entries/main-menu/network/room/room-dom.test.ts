@@ -529,7 +529,7 @@ describe('room guidance and chat', () => {
     const shownButtons = [...(presetsBar?.querySelectorAll<HTMLButtonElement>('button') ?? [])].filter(
       (button) => button.closest('[hidden]') === null,
     );
-    expect(shownButtons.map((button) => button.textContent)).toEqual([lobbyCopy.presets.copy]);
+    expect(shownButtons.map((button) => button.getAttribute('aria-label'))).toEqual([lobbyCopy.presets.copy]);
     const settlersTab = [...room.element.querySelectorAll('[role="tab"]')].find((tab) =>
       tab.textContent?.startsWith(messages().mainMenu.lobby.advanced.settlersGroup),
     );
@@ -618,7 +618,7 @@ describe('room guidance and chat', () => {
     room.element.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
     const sent = client.setSettings.mock.calls.length;
     [...room.element.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
-      .find((b) => b.textContent === messages().mainMenu.lobby.presets.paste)
+      .find((b) => b.getAttribute('aria-label') === messages().mainMenu.lobby.presets.paste)
       ?.click();
     await new Promise((resolve) => setTimeout(resolve));
     expect(client.setSettings).toHaveBeenCalledTimes(sent + 1);

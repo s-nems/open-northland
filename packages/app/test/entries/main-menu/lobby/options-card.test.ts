@@ -23,9 +23,10 @@ function stripChoice(rule: string, choice: string): HTMLButtonElement | undefine
 }
 
 /** The advanced window's button labelled `label`, such as the presets' standard game. */
+/** The window's button named `label`, by its text or, for an icon button, its label. */
 function windowButton(label: string): HTMLButtonElement | undefined {
   return [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')].find(
-    (button) => button.textContent === label,
+    (button) => (button.getAttribute('aria-label') ?? button.textContent) === label,
   );
 }
 
@@ -339,7 +340,10 @@ describe('lobbyOptionsCard', () => {
       [SHARED_RULES_MARKER]: SHARED_RULES_VERSION,
       rules: { buildingCost: 3, storageCapacity: 5 },
     });
+    // A done copy shows a check on its button and says so in its tip.
     expect(message()).toBe(presets.copied);
+    expect(windowButton(presets.copy)?.classList.contains('is-done')).toBe(true);
+    expect(windowButton(presets.copy)?.dataset.tip).toBe(presets.copied);
     windowButton(presets.standard)?.click();
     changes.length = 0;
     windowButton(presets.paste)?.click();
@@ -356,6 +360,7 @@ describe('lobbyOptionsCard', () => {
     await settle();
     expect([held.custom.buildingCost, held.storageCapacity]).toEqual([3, 5]);
     expect(message()).toBe(presets.refused.rule);
+    expect(document.querySelector('.main-menu__presets-message')?.classList.contains('is-quiet')).toBe(false);
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 

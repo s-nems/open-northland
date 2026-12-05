@@ -292,10 +292,10 @@ export const plSurfaces = {
         remove: 'Usuń',
         cancel: 'Anuluj',
         saveHint: 'Zapisuje obecne ustawienia w tym zestawie.',
-        copy: 'Kopiuj',
+        copy: 'Kopiuj ustawienia jako tekst',
         copyTip:
           'Kopiuje te ustawienia jako tekst, który możesz wysłać innym graczom, na przykład na czacie.',
-        paste: 'Wklej',
+        paste: 'Wklej ustawienia z tekstu',
         pasteTip: 'Wczytuje ustawienia z tekstu skopiowanego przez ciebie albo innego gracza.',
         textLabel: 'Tekst ustawień',
         copyByHand: 'Skopiuj zaznaczony tekst.',

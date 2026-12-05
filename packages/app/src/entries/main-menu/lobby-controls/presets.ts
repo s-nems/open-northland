@@ -66,27 +66,42 @@ export const presetStore = {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/** A pencil, the edit button's mark. */
-function pencil(): SVGSVGElement {
+/** A line icon on the bar's 16-unit grid, drawn with the bar's stroke. */
+function lineIcon(d: string): SVGSVGElement {
   const icon = document.createElementNS(SVG_NS, 'svg');
   icon.setAttribute('viewBox', '0 0 16 16');
   icon.setAttribute('aria-hidden', 'true');
   const path = document.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', 'M10.5 2.5l3 3L6 13H3v-3z M9 4l3 3');
+  path.setAttribute('d', d);
   icon.append(path);
   return icon;
 }
 
+/** The bar's icons: the edit button's pencil, two sheets for Copy, a clipboard taking a sheet in for
+ *  Paste, and the check a done copy or paste shows for a moment. */
+const ICON_PATHS = {
+  pencil: 'M10.5 2.5l3 3L6 13H3v-3z M9 4l3 3',
+  copy: 'M3 5.5h7v8H3z M6 5.5V2.5h7v8h-3',
+  paste: 'M5.5 3H3.5v10.5h9V3h-2 M5.5 1.75h5v2.5h-5z M8 6.5v5 M6 9.5l2 2 2-2',
+  done: 'M3 8.5l3.25 3.25L13 5',
+} as const;
+type IconName = keyof typeof ICON_PATHS;
+const icon = (name: IconName): SVGSVGElement => lineIcon(ICON_PATHS[name]);
+
 /** The marker of a slot whose rules the window shows: the standard game, or a slot's index. */
 type Matched = 'standard' | number | null;
 
+/** The bar's two ways of carrying the rules as a text. */
+type ShareAction = 'copy' | 'paste';
+
 /** What the rules text's field is open for: a clipboard the page could not reach. */
-type TextField = 'copy' | 'paste';
+type TextField = ShareAction;
 
-/** How long the message of a copy or a paste stays, by its tone. */
-const MESSAGE_SHOWN_MS = { done: 4000, refused: 10000 } as const;
+/** How long a refused paste's message stays. */
+const REFUSAL_SHOWN_MS = 10000;
 
-type MessageTone = keyof typeof MESSAGE_SHOWN_MS;
+/** How long a done copy or paste shows its check on the button. */
+const DONE_SHOWN_MS = 1600;
 
 /** The clipboard, where the page may reach it. */
 const clipboardOf = (): Clipboard | undefined => navigator.clipboard as Clipboard | undefined;
@@ -95,7 +110,7 @@ const clipboardOf = (): Clipboard | undefined => navigator.clipboard as Clipboar
  * The presets bar of the advanced window: the standard game and the player's slots. A kept preset
  * applies on a press; an empty slot, or a kept one's edit button, opens a name field that saves the
  * window's current rules there or empties the slot. The preset whose rules the window shows is marked
- * pressed. Copy and paste carry the rules as a text (`rule-share.ts`), through a field where the
+ * pressed. Copy and paste carry the rules as a text (`view/settings/rule-share.ts`), through a field where the
  * clipboard cannot be reached; a pasted text applies as a preset does.
  */
 export function presetBar(options: {
@@ -149,19 +164,23 @@ export function presetBar(options: {
   const textHint = node('span', 'main-menu__preset-hint');
   textForm.append(textField, applyText, textDone, textHint);
 
-  const shareButton = (label: string, tip: string): HTMLButtonElement => {
-    const button = node('button', 'main-menu__preset main-menu__preset-share main-menu__tip-host', label);
+  /** An icon button at the bar's end; the tip names it with what it does. */
+  const shareButton = (name: ShareAction, label: string, tip: string): HTMLButtonElement => {
+    const button = node('button', 'main-menu__preset-share main-menu__tip-host');
     button.type = 'button';
     button.dataset.tip = tip;
-    // The label alone names it; the tip, drawn as generated content, would join the name.
     button.setAttribute('aria-label', label);
-    button.setAttribute('aria-description', tip);
+    button.append(icon(name));
     return button;
   };
-  const copy = shareButton(text.copy, text.copyTip);
-  const paste = shareButton(text.paste, text.pasteTip);
+  const tips: Readonly<Record<ShareAction, string>> = { copy: text.copyTip, paste: text.pasteTip };
+  const copy = shareButton('copy', text.copy, tips.copy);
+  const paste = shareButton('paste', text.paste, tips.paste);
+  const shareButtons: Readonly<Record<ShareAction, HTMLButtonElement>> = { copy, paste };
   const share = node('div', 'main-menu__presets-share');
   share.append(copy, paste);
+  // A refusal shows as a bubble; a done copy or paste only speaks to a screen reader, the button's
+  // check showing it.
   const message = node('p', 'main-menu__presets-message');
   message.setAttribute('role', 'status');
   message.hidden = true;
@@ -173,6 +192,7 @@ export function presetBar(options: {
   let readonly = false;
   let matched: Matched = null;
   let messageTimer: ReturnType<typeof setTimeout> | undefined;
+  const doneTimers = new Map<ShareAction, ReturnType<typeof setTimeout>>();
 
   /** Shows the part of the bar the open field and the viewer's rights leave: an open field stands
    *  in the bar's place, and a viewer who cannot change the rules keeps only Copy. */
@@ -186,15 +206,37 @@ export function presetBar(options: {
     paste.hidden = readonly;
   }
 
-  /** What a copy or a paste did, in a bubble under the bar's end for a while. */
-  function say(text: string, tone: MessageTone): void {
+  /** Why a paste changed nothing, in a bubble under the bar's end for a while. */
+  function refuse(why: string): void {
     clearTimeout(messageTimer);
-    message.textContent = text;
+    message.textContent = why;
     message.hidden = false;
-    message.classList.toggle('is-refused', tone === 'refused');
+    message.classList.remove('is-quiet');
     messageTimer = setTimeout(() => {
       message.hidden = true;
-    }, MESSAGE_SHOWN_MS[tone]);
+    }, REFUSAL_SHOWN_MS);
+  }
+
+  /** A done copy or paste: its button shows a check and the tip says what happened, for a moment. */
+  function done(action: ShareAction, said: string): void {
+    clearTimeout(messageTimer);
+    message.textContent = said;
+    message.hidden = false;
+    message.classList.add('is-quiet');
+    const button = shareButtons[action];
+    clearTimeout(doneTimers.get(action));
+    button.classList.add('is-done');
+    button.dataset.tip = said;
+    button.replaceChildren(icon('done'));
+    doneTimers.set(
+      action,
+      setTimeout(() => {
+        doneTimers.delete(action);
+        button.classList.remove('is-done');
+        button.dataset.tip = tips[action];
+        button.replaceChildren(icon(action));
+      }, DONE_SHOWN_MS),
+    );
   }
 
   const nameOf = (slot: number, preset: RulePreset | null): string =>
@@ -232,7 +274,7 @@ export function presetBar(options: {
       change.dataset.tip = text.editTip;
       change.dataset.presetEdit = String(slot);
       change.setAttribute('aria-label', formatMessage(text.edit, { name }));
-      change.append(pencil());
+      change.append(icon('pencil'));
       change.addEventListener('click', () => edit(slot));
       group.append(apply, change);
       return group;
@@ -305,11 +347,11 @@ export function presetBar(options: {
   function take(shared: string): boolean {
     const read = decodeSharedRules(shared);
     if (!read.ok) {
-      say(text.refused[read.refusal], 'refused');
+      refuse(text.refused[read.refusal]);
       return false;
     }
     options.apply(read.rules);
-    say(text.pasted, 'done');
+    done('paste', text.pasted);
     return true;
   }
 
@@ -322,7 +364,7 @@ export function presetBar(options: {
         () => true,
         () => false,
       ));
-    if (written) say(text.copied, 'done');
+    if (written) done('copy', text.copied);
     else openText('copy', shared);
   }
 

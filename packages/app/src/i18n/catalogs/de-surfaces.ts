@@ -324,10 +324,10 @@ export const deSurfaces = {
         remove: 'Löschen',
         cancel: 'Abbrechen',
         saveHint: 'Speichert die aktuellen Einstellungen in dieser Vorlage.',
-        copy: 'Kopieren',
+        copy: 'Einstellungen als Text kopieren',
         copyTip:
           'Kopiert diese Einstellungen als Text, den du anderen Spielern schicken kannst, zum Beispiel im Chat.',
-        paste: 'Einfügen',
+        paste: 'Einstellungen aus Text einfügen',
         pasteTip: 'Lädt Einstellungen aus einem Text, den du oder ein anderer Spieler kopiert hat.',
         textLabel: 'Einstellungstext',
         copyByHand: 'Kopiere den markierten Text.',
