@@ -9,6 +9,13 @@ export const agent = {
   starting: 'AI agent connection: starting',
   startingSummary: 'Starting. An agent can connect in a moment.',
   title: 'AI agent connection',
+  helpButton: 'How does it work?',
+  help: [
+    'The game has no AI of its own. This switch only opens a connection point that an AI program on this computer can plug into.',
+    'Switching it on does nothing by itself. You need such a program, for example Claude Desktop, ChatGPT, Claude Code or Codex.',
+    'The AI can read the whole map, write scripts and texts (translations too), place units and set up players. It does not change terrain or landscape, add players or save the map.',
+    'Switch it on, pick your program on the “Connect” tab and follow the steps. Then you write to the AI in that program, and it changes the map in the editor.',
+  ],
   offSummary:
     'Off. Switch it on and an AI agent on this computer can read and change the open map while this editor is open. You can undo each of its changes like your own.',
   onSummary: 'On: an agent can connect while this editor is open.',

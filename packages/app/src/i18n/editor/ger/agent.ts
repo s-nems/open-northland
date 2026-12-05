@@ -8,6 +8,13 @@ export const agent = {
   starting: 'Verbindung zum KI-Agenten: startet',
   startingSummary: 'Startet. Gleich kann sich ein Agent verbinden.',
   title: 'Verbindung zum KI-Agenten',
+  helpButton: 'Wie funktioniert das?',
+  help: [
+    'Das Spiel hat keine eigene KI. Dieser Schalter öffnet nur einen Anschluss, an den sich ein KI-Programm auf diesem Computer verbinden kann.',
+    'Das Einschalten allein bewirkt nichts. Du brauchst so ein Programm, zum Beispiel Claude Desktop, ChatGPT, Claude Code oder Codex.',
+    'Die KI kann die ganze Karte lesen, Skripte und Texte schreiben (auch übersetzen), Einheiten setzen und Spieler einstellen. Sie ändert kein Gelände und keine Landschaft, fügt keine Spieler hinzu und speichert die Karte nicht.',
+    'Schalte ihn ein, wähle im Reiter „Verbinden“ dein Programm und folge den Schritten. Dann schreibst du der KI in diesem Programm, und sie ändert die Karte im Editor.',
+  ],
   offSummary:
     'Aus. Eingeschaltet kann ein KI-Agent auf diesem Computer die geöffnete Karte lesen und ändern, solange dieser Editor offen ist. Jede seiner Änderungen machst du rückgängig wie deine eigene.',
   onSummary: 'An: Ein Agent kann sich verbinden, solange dieser Editor offen ist.',

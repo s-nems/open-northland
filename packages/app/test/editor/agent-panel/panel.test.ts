@@ -167,6 +167,21 @@ describe('the switch', () => {
   });
 });
 
+describe('the help', () => {
+  it('unfolds the explanation beside the title without touching the switch', async () => {
+    await mountPanel();
+    const toggle = find<HTMLInputElement>('.editor-agent__toggle');
+    const help = find<HTMLButtonElement>('.editor-agent__help-toggle');
+    const text = find('.editor-agent__help');
+    expect([text.hidden, help.getAttribute('aria-expanded')]).toEqual([true, 'false']);
+    help.click();
+    expect([text.hidden, help.getAttribute('aria-expanded'), toggle.checked]).toEqual([false, 'true', true]);
+    expect(text.textContent).toBe(words.help.join(''));
+    help.click();
+    expect(text.hidden).toBe(true);
+  });
+});
+
 describe('the popover', () => {
   it('stays open when the server stops while a control under the address had the focus', async () => {
     const { panel, anchor, announce } = await mountPanel();

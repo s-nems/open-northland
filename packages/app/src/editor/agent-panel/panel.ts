@@ -46,17 +46,44 @@ export interface AgentPanel {
 /** The status shown when the shell answers none: a server that may run and did not say it started. */
 const UNANSWERED: EditorAgentStatus = { enabled: true, port: null, defaultPort: 0, failed: 'notStarted' };
 
-/** The popover's head: its title (beside the switch where there is one), the state's line and a
- *  warning under it. */
-function panelHead(words: EditorMessages['agent']) {
+let helpIds = 0;
+
+/** The „?” beside the title and the plain explanation it unfolds: the switch only lets an agent
+ *  program connect, it brings no AI of its own. */
+function helpDisclosure(words: EditorMessages['agent']) {
+  helpIds += 1;
+  const text = element('div', 'editor-agent__help');
+  text.id = `editor-agent-help-${helpIds}`;
+  text.append(...words.help.map((line) => noteLine(line, 'editor-agent__help-line')));
+  setHidden(text, true);
+  const button = element('button', 'editor-agent__help-toggle');
+  button.type = 'button';
+  write(button, '?');
+  setAttribute(button, 'aria-label', words.helpButton);
+  setAttribute(button, 'aria-controls', text.id);
+  setAttribute(button, 'aria-expanded', 'false');
+  setTip(button, words.helpButton);
+  return { button, text };
+}
+
+/** The popover's head: its title (beside the switch where there is one) with its „?”, the
+ *  explanation it unfolds, the state's line and a warning under it. */
+function panelHead(words: EditorMessages['agent'], replaced: () => void) {
   const head = element('div', 'editor-agent__head');
   const title = element('span', 'editor-agent__title');
   write(title, words.title);
+  const help = helpDisclosure(words);
+  help.button.addEventListener('click', () => {
+    const open = help.text.hidden;
+    setHidden(help.text, !open);
+    setAttribute(help.button, 'aria-expanded', String(open));
+    replaced();
+  });
   const summary = noteLine('', 'editor-agent__summary');
   summary.setAttribute('role', 'status');
   const warning = noteLine('', 'editor-agent__warning');
   warning.setAttribute('role', 'status');
-  return { head, title, summary, warning };
+  return { head, title, helpButton: help.button, helpText: help.text, summary, warning };
 }
 
 /**
@@ -74,7 +101,8 @@ export function createAgentPanel(deps: AgentPanelDeps): AgentPanel {
   anchor.append(mark, label);
   const popover = createPopover(deps.frame, anchor, 'editor-agent__panel', words.title);
   const body = popover.body;
-  const { head, title, summary, warning } = panelHead(words);
+  // The unfolded explanation changes the height the popover was fitted to.
+  const { head, title, helpButton, helpText, summary, warning } = panelHead(words, () => popover.place());
 
   const showState = (view: AgentPanelView): void => {
     anchor.dataset.state = view.state;
@@ -92,7 +120,9 @@ export function createAgentPanel(deps: AgentPanelDeps): AgentPanel {
     link.target = '_blank';
     link.rel = 'noopener';
     write(link, words.download);
-    head.append(title, summary);
+    const titleRow = element('div', 'editor-agent__titlerow');
+    titleRow.append(title, helpButton);
+    head.append(titleRow, helpText, summary);
     body.append(head, link);
     showState(agentPanelView(null, words));
     return { popover, dispose: () => popover.dispose() };
@@ -148,9 +178,11 @@ export function createAgentPanel(deps: AgentPanelDeps): AgentPanel {
   pages.append(connect.element, activity.element);
   const live = element('div', 'editor-agent__live');
   live.append(addressRow, pageRow.element, pages);
+  const titleRow = element('div', 'editor-agent__titlerow');
+  titleRow.append(toggleRow, helpButton);
   const headRow = element('div', 'editor-agent__headrow');
-  headRow.append(toggleRow, activity.status);
-  head.append(headRow, summary, warning);
+  headRow.append(titleRow, activity.status);
+  head.append(headRow, helpText, summary, warning);
   body.append(head, live);
   /** The address the live part shows; rebuilt only when it changes, so a focused copy button stays. */
   let liveAddress: string | null = null;

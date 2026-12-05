@@ -8,6 +8,13 @@ export const agent = {
   starting: "Connessione all'agente IA: in avvio",
   startingSummary: 'In avvio. Tra un attimo un agente potrà collegarsi.',
   title: "Connessione all'agente IA",
+  helpButton: 'Come funziona?',
+  help: [
+    "Il gioco non ha un'IA propria. Questo interruttore apre solo un punto di collegamento a cui può collegarsi un programma di IA su questo computer.",
+    'Attivarlo da solo non fa nulla. Ti serve un programma del genere, per esempio Claude Desktop, ChatGPT, Claude Code o Codex.',
+    "L'IA può leggere tutta la mappa, scrivere script e testi (anche tradurli), piazzare unità e impostare i giocatori. Non cambia il terreno né il paesaggio, non aggiunge giocatori e non salva la mappa.",
+    "Attivalo, scegli il tuo programma nella scheda «Collega» e segui i passi. Poi scrivi all'IA in quel programma, e lei modifica la mappa nell'editor.",
+  ],
   offSummary:
     'Disattivata. Una volta attivata, un agente IA su questo computer può leggere e modificare la mappa aperta finché questo editor resta aperto. Ogni sua modifica si annulla come una tua.',
   onSummary: 'Attiva: un agente può collegarsi finché questo editor resta aperto.',

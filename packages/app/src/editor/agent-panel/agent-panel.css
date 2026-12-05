@@ -90,6 +90,48 @@
   font: 700 16px var(--font-caps);
   letter-spacing: 0.04em;
 }
+/* The title with its „?”: a small bronze ring that fills while its explanation shows. */
+.on-hud .editor-agent__titlerow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.on-hud .editor-agent__help-toggle {
+  --agent-help-size: 22px;
+  flex-shrink: 0;
+  width: var(--agent-help-size);
+  height: var(--agent-help-size);
+  padding: 0;
+  border: 1px solid var(--bronze);
+  border-radius: 50%;
+  background: none;
+  color: var(--bronze-hi);
+  font: 700 13px / 1 var(--font-body);
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud .editor-agent__help-toggle:hover,
+.on-hud .editor-agent__help-toggle[aria-expanded="true"] {
+  background: var(--bronze);
+  color: var(--ink);
+}
+.on-hud .editor-agent__help {
+  display: grid;
+  gap: 4px;
+  margin: 2px 0 4px;
+  padding: 6px 10px;
+  border-left: 2px solid var(--bronze);
+  background: #0003;
+}
+.on-hud .editor-agent__help[hidden] {
+  display: none;
+}
+.on-hud .editor-agent__help-line {
+  margin: 0;
+  color: var(--text-hi);
+  font-size: 13px;
+  line-height: 1.4;
+}
 .on-hud .editor-agent__summary,
 .on-hud .editor-agent__warning {
   margin: 0;
@@ -100,6 +142,9 @@
 /* Under the switch, the lines start where the title does. */
 .on-hud .editor-agent__head:has(.editor-agent__switch) > :is(.editor-agent__summary, .editor-agent__warning) {
   padding-left: calc(var(--switch-w) + 10px);
+}
+.on-hud .editor-agent__head:has(.editor-agent__switch) > .editor-agent__help {
+  margin-left: calc(var(--switch-w) + 10px);
 }
 .on-hud .editor-agent__panel[data-state="failed"] .editor-agent__summary,
 .on-hud .editor-agent__warning {

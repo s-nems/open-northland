@@ -8,6 +8,13 @@ export const agent = {
   starting: 'Połączenie z agentem AI: uruchamia się',
   startingSummary: 'Uruchamia się. Za chwilę agent będzie mógł się połączyć.',
   title: 'Połączenie z agentem AI',
+  helpButton: 'Jak to działa?',
+  help: [
+    'Gra nie ma w sobie AI. Ten przełącznik tylko otwiera punkt połączenia, do którego może się podłączyć program z AI na tym komputerze.',
+    'Samo włączenie nic nie zrobi. Potrzebujesz takiego programu, na przykład Claude Desktop, ChatGPT, Claude Code albo Codex.',
+    'AI może czytać całą mapę, pisać skrypty i teksty (także tłumaczyć), stawiać jednostki i ustawiać graczy. Nie zmienia terenu ani krajobrazu, nie dodaje graczy i nie zapisuje mapy.',
+    'Włącz przełącznik, w karcie „Połącz” wybierz swój program i wykonaj kroki. Potem piszesz do AI w tamtym programie, a ono zmienia mapę w edytorze.',
+  ],
   offSummary:
     'Wyłączone. Po włączeniu agent AI na tym komputerze może czytać i zmieniać otwartą mapę, dopóki edytor jest otwarty. Każdą jego zmianę cofniesz jak własną.',
   onSummary: 'Włączone: agent może się połączyć, dopóki edytor jest otwarty.',
