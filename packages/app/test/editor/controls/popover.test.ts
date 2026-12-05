@@ -14,6 +14,19 @@ function framed() {
 
 afterEach(() => document.body.replaceChildren());
 
+/** A popover in a column from 100 px down to `bottom` of a 700 px frame, its control at `at` px down the
+ *  frame, less what the column scrolled. */
+function columned(at: number, bottom = 700) {
+  const frame = document.body.appendChild(document.createElement('div'));
+  const column = frame.appendChild(document.createElement('div'));
+  const anchor = column.appendChild(document.createElement('button'));
+  Object.defineProperties(frame, { offsetWidth: { value: 1000 }, offsetHeight: { value: 700 } });
+  frame.getBoundingClientRect = () => box(0, 700) as DOMRect;
+  column.getBoundingClientRect = () => box(100, bottom) as DOMRect;
+  anchor.getBoundingClientRect = () => box(at - column.scrollTop, at + 30 - column.scrollTop) as DOMRect;
+  return { column, popover: createPopover(frame, anchor, 'menu', 'Menu', { within: () => column }) };
+}
+
 /** A box at `top` down to `bottom` in client px, the frame's width across. */
 const box = (top: number, bottom: number) => ({
   top,
@@ -34,23 +47,28 @@ describe('a popover', () => {
     expect(anchor.nextElementSibling).toBe(popover.body);
   });
 
-  it('scrolls its column to take its control up where it fits on neither side, never past the top', () => {
-    const frame = document.body.appendChild(document.createElement('div'));
-    const column = frame.appendChild(document.createElement('div'));
-    const anchor = column.appendChild(document.createElement('button'));
-    Object.defineProperties(frame, { offsetWidth: { value: 1000 }, offsetHeight: { value: 700 } });
-    frame.getBoundingClientRect = () => box(0, 700) as DOMRect;
-    column.getBoundingClientRect = () => box(100, 700) as DOMRect;
-    // The control stands 400 px down the frame, less what the column scrolled.
-    anchor.getBoundingClientRect = () => box(400 - column.scrollTop, 430 - column.scrollTop) as DOMRect;
-    const popover = createPopover(frame, anchor, 'menu', 'Menu', { within: () => column });
+  it('keeps its column still and cuts itself to the roomier side where that holds the least room', () => {
+    const { column, popover } = columned(400);
     Object.defineProperty(popover.body, 'offsetHeight', { value: 400 });
     popover.toggle();
-    // Below the control 258 px are free and above it 288, of the 400 it needs: the column scrolls 142 px.
+    // Below the control 258 px are free and above it 288, of the 400 it needs: it stands above, cut.
     expect([column.scrollTop, popover.body.style.top, popover.body.style.maxHeight]).toEqual([
-      142,
-      '292px',
-      '',
+      0,
+      '108px',
+      '288px',
+    ]);
+  });
+
+  it('scrolls its column only where neither side has the least room, never past the top', () => {
+    // The column spans 100 to 500 px: the control at 300 px has 158 px free below and 188 above.
+    const { column, popover } = columned(300, 500);
+    Object.defineProperty(popover.body, 'offsetHeight', { value: 400 });
+    popover.toggle();
+    // It takes the control up 82 px, to 240 px below it, and stands there cut to that room.
+    expect([column.scrollTop, popover.body.style.top, popover.body.style.maxHeight]).toEqual([
+      82,
+      '252px',
+      '240px',
     ]);
   });
 

@@ -3,6 +3,9 @@ import { element, setAttribute } from '../../hud/dom/parts/dom.js';
 /** Design px between a popover and its control, and between a popover and the frame's edge. */
 const ANCHOR_GAP = 4;
 const FRAME_EDGE = 8;
+/** Design px a popover cut to its room still keeps, about five entries of a list; only for less does
+ *  its scrolled column move. Editor design value. */
+const LEAST_ROOM = 240;
 
 /**
  * A small panel under the control that opened it (above it when there is no room below), inside the
@@ -23,7 +26,7 @@ export interface Popover {
 
 /** Where a popover stands beyond its control: the element it lives at the end of, the box it keeps
  *  inside, as a scrolled column's visible part (the frame by default), which scrolls the control up
- *  as far as it takes for the popover to fit under it, and what it tells once hidden. */
+ *  only where neither side has {@link LEAST_ROOM}, and what it tells once hidden. */
 interface PopoverPlace {
   readonly host?: HTMLElement;
   readonly within?: () => HTMLElement;
@@ -67,10 +70,12 @@ export function createPopover(
       return { at, below, above, roomBelow: lowest - below, roomAbove: above - highest };
     };
     let side = sides();
-    // Where the popover fits on neither side, its scrolled column takes the control up first, as far as
-    // the column's top; a scroll counts the column's own px, which are design px.
-    if (within !== undefined && height > side.roomBelow && height > side.roomAbove) {
-      within.scrollTop += Math.min(height - side.roomBelow, side.above - highest);
+    // The column stays where the author left it: a popover too tall for either side is cut to the
+    // roomier one. Only where neither side has the least room does the column take the control up, as
+    // far as that room below it and the column's top allow; a scroll counts design px.
+    const needed = Math.min(height, LEAST_ROOM);
+    if (within !== undefined && needed > side.roomBelow && needed > side.roomAbove) {
+      within.scrollTop += Math.min(needed - side.roomBelow, side.above - highest);
       side = sides();
     }
     const { at, below, above, roomBelow, roomAbove } = side;

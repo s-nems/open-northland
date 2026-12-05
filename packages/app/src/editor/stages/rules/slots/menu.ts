@@ -43,6 +43,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import { createPopover, type Popover } from '../../../controls/popover.js';
+import { revealWithin } from '../../../controls/scroll.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
@@ -586,14 +587,14 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       });
       opened.toggle();
       const held = body.querySelector<HTMLElement>('[aria-pressed="true"]');
-      held?.scrollIntoView({ block: 'nearest' });
+      if (held !== null) revealWithin(held, body);
       // A list's search takes the keyboard at once, else the entry the slot holds, else a field to type
       // in: a typed value beside a list is the other way to fill the slot.
       const search = body.querySelector<HTMLInputElement>('input[type="search"]');
       const field =
         search ?? (held === null ? body.querySelector<HTMLInputElement>('input[type="text"]') : null);
-      if (field === null) held?.focus();
-      field?.focus();
+      if (field === null) held?.focus({ preventScroll: true });
+      field?.focus({ preventScroll: true });
       field?.select();
     },
     close: closeMenu,

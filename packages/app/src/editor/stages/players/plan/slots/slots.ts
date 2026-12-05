@@ -20,6 +20,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { EditorDialog } from '../../../../controls/dialog.js';
 import { createPopover, type Popover } from '../../../../controls/popover.js';
+import { revealWithin } from '../../../../controls/scroll.js';
 import type { NodeGrid } from '../../../../layers/range.js';
 import type { GuardedMap, RuleMarks } from '../../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../../reading/choices.js';
@@ -272,12 +273,12 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
       opened.toggle();
       const { body } = opened;
       const chosen = body.querySelector<HTMLElement>('[aria-pressed="true"]');
-      chosen?.scrollIntoView({ block: 'nearest' });
+      if (chosen !== null) revealWithin(chosen, body);
       const search = body.querySelector<HTMLInputElement>('input[type="search"]');
       const field =
         search ?? (chosen === null ? body.querySelector<HTMLInputElement>('input[type="text"]') : null);
-      if (field === null) chosen?.focus();
-      field?.focus();
+      if (field === null) chosen?.focus({ preventScroll: true });
+      field?.focus({ preventScroll: true });
       field?.select();
     },
     pickPlace: (place, noun, sentence, made, back) =>

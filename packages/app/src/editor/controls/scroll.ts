@@ -27,3 +27,17 @@ export function revealRange(scroller: HTMLElement, top: number, bottom: number):
   else if (bottom > scroller.scrollTop + scroller.clientHeight)
     scroller.scrollTop = bottom - scroller.clientHeight;
 }
+
+/** Scroll the scrolled boxes from `item` out to `box`, not past it, the least that shows `item` whole:
+ *  a list in a popover shows its entry without moving the column the popover stands in. */
+export function revealWithin(item: HTMLElement, box: HTMLElement): void {
+  for (let scroller = item.parentElement; scroller !== null; scroller = scroller.parentElement) {
+    if (scroller.scrollHeight > scroller.clientHeight) {
+      const by = planeScale(scroller);
+      const at = item.getBoundingClientRect();
+      const top = scroller.scrollTop + (at.top - scroller.getBoundingClientRect().top) / by;
+      revealRange(scroller, top, top + at.height / by);
+    }
+    if (scroller === box) return;
+  }
+}
