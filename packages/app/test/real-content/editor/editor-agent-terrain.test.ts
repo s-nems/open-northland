@@ -222,7 +222,7 @@ describe.runIf(hasRealIr())('the terrain tools on converted maps', () => {
       });
       expect(created.isError, created.text).toBe(false);
       const after = await timed(host, id, 'read_terrain at the new ship', 'read_terrain', { at: node });
-      expect(after.text).toMatch(/ship no \(blocked by u\d+, a vehicle \w+ ship_small of seat 0\)/);
+      expect(after.text).toMatch(/ship no \(blocked by u\d+, a vehicle ship_small of seat 0\)/);
       const lakes = await timed(host, id, 'read_terrain coarse grid', 'read_terrain', {
         around: { near: REED_WATER, distance: WIDE_GRID_HEXES },
         grid: true,
