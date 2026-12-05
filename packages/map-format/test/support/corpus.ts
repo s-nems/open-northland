@@ -180,6 +180,10 @@ export function terrainOf(
         nodes: encodeIndexSet(owned.map((object) => object.at)),
         seats: encodeLane(owned.map((object) => object.owner ?? 0)),
       },
+      // The first object tinted with the cells' tint, on the every-lane map alone.
+      ...(everyLane && objects[0] !== undefined
+        ? { tints: { nodes: encodeIndexSet([objects[0].at]), values: encodeLane([TINT]) } }
+        : {}),
       chests,
     },
     fish: everyLane

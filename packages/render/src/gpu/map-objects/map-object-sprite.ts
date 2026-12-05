@@ -1,6 +1,22 @@
 import type { TextureSource } from 'pixi.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
 
+/** The {@link MapObjectSprite.tint} channel that leaves a picture's channel as it is. */
+export const TINT_NEUTRAL_CHANNEL = 0x80;
+const CHANNEL_MAX = 0xff;
+
+/** The colour a tall pooled object's sprite is tinted with: its shade and its tint per channel, each
+ *  channel clamped at full, since a Pixi tint cannot brighten. */
+export function objectSpriteColour(obj: Pick<MapObjectSprite, 'brightness' | 'tint'>): number {
+  const brightness = obj.brightness ?? 1;
+  const { tint } = obj;
+  const channel = (shift: number): number => {
+    const factor = tint === undefined ? 1 : ((tint >> shift) & CHANNEL_MAX) / TINT_NEUTRAL_CHANNEL;
+    return Math.min(CHANNEL_MAX, Math.round(CHANNEL_MAX * brightness * factor)) << shift;
+  };
+  return channel(16) | channel(8) | channel(0);
+}
+
 /**
  * One placed landscape object from a decoded map's `objects` layer, fully resolved by the app.
  * `decor` objects are flat ground decor batched into per-chunk meshes under the entity sprites; tall
@@ -45,6 +61,14 @@ export interface MapObjectSprite {
    * - a named approximation.
    */
   readonly brightness?: number;
+  /**
+   * The colour the map's author gave the object, `0xRRGGBB` with each channel a multiplier of
+   * `channel / TINT_NEUTRAL_CHANNEL` over the picture, as a `vertexcolors` entry multiplies the ground;
+   * absent on an untinted object. Decor batches apply it whole; a tall pooled sprite folds it into its
+   * Pixi tint, which clamps a channel above neutral at full - the same named approximation as
+   * {@link brightness}.
+   */
+  readonly tint?: number;
   /**
    * The object's cast shadow from the `GfxBobLibs` shadow `.bmd` atlas (pre-baked translucent-black
    * silhouettes), when the record names one and it loaded. `frames[i]` pairs with the body

@@ -10,7 +10,6 @@ import {
 } from '../../data/projection/index.js';
 import { drawPassDepth, SHADOW_DEPTH_EPS } from '../../data/scene/index.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
-import { scaleColour } from '../../data/terrain/index.js';
 import { FULL_DETAIL, type ViewDetail } from '../../data/view-detail.js';
 import type { WindSway } from '../../data/weather/climate.js';
 import { BloodSurfaceSprite, bloodSurface } from '../blood/surface-sprite.js';
@@ -20,7 +19,13 @@ import type { EntityBounds } from '../sprite-pool/pooled-entity.js';
 import { castShadowShear, setVegetationShear, vegetationShear } from '../sway/vegetation.js';
 import type { TextureCache } from '../textures/texture-cache.js';
 import { worldBatched } from '../world-batch/batcher.js';
-import { activeSway, type MapObjectSprite, objectFrameAt, objectFrameIndexAt } from './map-object-sprite.js';
+import {
+  activeSway,
+  type MapObjectSprite,
+  objectFrameAt,
+  objectFrameIndexAt,
+  objectSpriteColour,
+} from './map-object-sprite.js';
 
 /** A grounded object's ground shade sorts under its cast shadow, and the cover over its foot one mark over
  *  its body: each clear of `depthKey`'s x tiebreak, so nothing on the same row slips between, and under
@@ -282,7 +287,7 @@ export class TallObjectLayer {
     const sprite = worldBatched(new BloodSurfaceSprite());
     sprite.scale.set(obj.scale);
     sprite.zIndex = depth;
-    po.baseTint = obj.brightness !== undefined ? scaleColour(0xffffff, obj.brightness) : 0xffffff;
+    po.baseTint = objectSpriteColour(obj);
     po.ghostTint = fogGhostTint(po.baseTint);
     if (obj.shadow !== undefined) {
       // The cast shadow, sorted just under its caster. Its pixels are pre-baked black, which the fog

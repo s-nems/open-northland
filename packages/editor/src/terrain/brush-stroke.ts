@@ -1,6 +1,12 @@
 import type { SubMapId } from '@open-northland/data';
 import type { History } from '../history/index.js';
-import { type CatalogueText, type MapModel, scopeOf, type TerrainEdit } from '../model/index.js';
+import {
+  type CatalogueText,
+  type EditStep,
+  type MapModel,
+  scopeOf,
+  type TerrainEdit,
+} from '../model/index.js';
 import type { BrushStamp } from './brush.js';
 import { groundFits } from './dictionary-room.js';
 import type { GroundRules } from './ground-rules.js';
@@ -35,14 +41,14 @@ export interface Stroke<Stamp> {
 export type BrushStroke = Stroke<BrushStamp>;
 
 /** What a stroke writes through its edit: each stamp, and what follows from them once, before the edit
- *  finishes. */
+ *  finishes; a stroke of lanes nothing is derived from has no upkeep. */
 interface StrokeWrites<Stamp> {
   write(stamp: Stamp): void;
-  readonly upkeep: TerrainUpkeep;
+  readonly upkeep: TerrainUpkeep | null;
 }
 
 /**
- * Begins a stroke on the main map or sub-map `subMap` of `model`, as the step `name` of `history`: `open`
+ * Begins a stroke on the main map or sub-map `subMap` of `model`, as the step `step` of `history`: `open`
  * makes its writes over the stroke's one terrain edit. Throws what `open` refuses, and then leaves no step
  * open.
  */
@@ -50,9 +56,10 @@ export function beginStroke<Stamp>(
   model: MapModel,
   history: History,
   subMap: SubMapId | null,
-  name: CatalogueText,
+  step: EditStep,
   open: (edit: TerrainEdit) => StrokeWrites<Stamp>,
 ): Stroke<Stamp> {
+  const { name } = step;
   history.begin(name);
   let ended = false;
   let edit: TerrainEdit | null = null;
@@ -63,7 +70,7 @@ export function beginStroke<Stamp>(
       try {
         if (keep) settle();
       } finally {
-        const change = edit?.finish({ name, stage: 'terrain' }) ?? null;
+        const change = edit?.finish(step) ?? null;
         if (change !== null && keep) history.record(change);
         else change?.revert();
       }
@@ -81,7 +88,7 @@ export function beginStroke<Stamp>(
         write(stamp);
         opened.flush();
       },
-      end: () => finish(() => upkeep.settle(), true),
+      end: () => finish(() => upkeep?.settle(), true),
       cancel: () => finish(() => {}, false),
     };
   } catch (error) {
@@ -111,7 +118,7 @@ export function beginBrushStroke(
   // A dictionary that fills in the middle of a stamp would leave its triangles half baked.
   if ((tool.kind === 'ground' || tool.kind === 'water') && !groundFits(terrain, rules, tool.material))
     throw new RangeError(`brush stroke: the dictionaries have no room for ${tool.material}`);
-  return beginStroke(model, history, subMap, name, (open) => {
+  return beginStroke(model, history, subMap, { name, stage: 'terrain' }, (open) => {
     const upkeep = terrainUpkeep(terrain, open, rules, options);
     const { elevation } = terrain.lanes;
     const wasWater = (cell: number): boolean =>

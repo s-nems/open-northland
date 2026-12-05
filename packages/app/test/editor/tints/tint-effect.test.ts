@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tintEffect } from '../../../../src/editor/stages/terrain/tint-effect.js';
+import { tintEffect } from '../../../src/editor/tints/tint-effect.js';
 
 describe('what a tint does', () => {
   it('groups a colour by its hue where it has one, else by its lightness', () => {

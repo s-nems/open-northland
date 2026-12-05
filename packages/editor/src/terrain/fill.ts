@@ -201,7 +201,7 @@ export function beginFill(
   const bands = Math.ceil((area.maxRow - area.minRow + 1) / rowsPerBand);
   const cells = new Uint32Array(rowsPerBand * columns);
   const distances = new Float32Array(cells.length);
-  const stroke = beginStroke<BrushStamp>(model, history, subMap, name, (edit) => {
+  const stroke = beginStroke<BrushStamp>(model, history, subMap, { name, stage: 'terrain' }, (edit) => {
     const upkeep = terrainUpkeep(terrain, edit, rules, options);
     if (fill.kind === 'height') {
       const heights = heightStroke(terrain, edit, upkeep, { kind: 'level', height: fill.height });

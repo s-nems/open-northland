@@ -196,11 +196,11 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
         const kind = deps.kinds.get(name);
         if (kind === undefined) return;
         // The new kind keeps the level as far as it grows, a chest's contents, which a chest made of
-        // another kind holds none of, and an owner only where it takes one.
+        // another kind holds none of, an owner only where it takes one, and its tint.
         const fields = kind.chest
           ? writtenFields(kind, held.chest ?? CHEST_TYPES.empty)
           : writtenFields(kind, Math.min(Math.max(held.level, 1), kind.highest));
-        edit(node, { name, ...fields, owner: kind.ownable ? held.owner : null }, KEYS.kind);
+        edit(node, { name, ...fields, owner: kind.ownable ? held.owner : null, tint: held.tint }, KEYS.kind);
       },
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.kind);

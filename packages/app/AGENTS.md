@@ -280,8 +280,8 @@ Group code by user-facing concern, one feature folder each:
 - `entries/`: URL modes; a mode with parts is a folder (`anim/`, `scene/`, `sound/`, `main-menu/`);
 - `editor/`: the map editor, a folder per stage (`stages/<stage>/`) and per part (`shell/`,
   `view/`, `save/`, `library/`, `check/`, ...); parts several stages share sit beside them, never in
-  a stage: `controls/`, `units/`, `marks/`, `reading/` (how the editor names the map's content and
-  rules), `rule-lines/` (a rule's lines and slot pickers, which the players' plan also edits),
+  a stage: `controls/`, `units/`, `marks/`, `tints/` (the vertex colour palette Podłoże and Obiekty
+  tint with), `reading/` (how the editor names the map's content and rules), `rule-lines/` (a rule's lines and slot pickers, which the players' plan also edits),
   `agent/` (the ports an AI agent's tools read the open map and its ground through, and the host
   that answers the desktop shell's agent calls on the open session), `agent-panel/` (the top bar's AI
   switch and its popover: the address, a tab per client with its numbered steps, the agent's calls

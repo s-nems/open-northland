@@ -1,12 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  createGroundPalette,
-  groupedGrounds,
-  RECENT_GROUNDS,
-  withRecent,
-} from '../../../../src/editor/stages/terrain/palette.js';
+import { createGroundPalette, groupedGrounds } from '../../../../src/editor/stages/terrain/palette.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
 const GROUNDS = ['ice 2x2', 'meadow green', 'meadow dark', 'moss', 'sand 2x2', 'misc'];
@@ -46,13 +41,6 @@ describe('the ground palette', () => {
       { id: 'void', materials: ['misc'] },
       { id: 'other', materials: ['moss'] },
     ]);
-  });
-
-  it('keeps the grounds painted with last, the newest first', () => {
-    const six = ['a', 'b', 'c', 'd', 'e', 'f'];
-    expect(withRecent(six, 'c')).toEqual(['c', 'a', 'b', 'd', 'e', 'f']);
-    expect(withRecent(six, 'g')).toEqual(['g', 'a', 'b', 'c', 'd', 'e']);
-    expect(withRecent(six, 'g')).toHaveLength(RECENT_GROUNDS);
   });
 
   it("names a ground in the editor's words, with the material and what the game does with it in its tooltip", async () => {

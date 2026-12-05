@@ -119,7 +119,7 @@ export function beginRoadStroke(
   const to = mode === 'lay' ? IN_SET : OUT_OF_SET;
   let skipped = 0;
   const laid: number[] = [];
-  const stroke = beginStroke<RoadStamp>(model, history, subMap, name, (open) => {
+  const stroke = beginStroke<RoadStamp>(model, history, subMap, { name, stage: 'terrain' }, (open) => {
     // A road stroke covers no vertex, so the hand-picked cells are not its to free.
     const upkeep = terrainUpkeep(terrain, open, rules, { protectHandPicked: true });
     const changed: number[] = [];

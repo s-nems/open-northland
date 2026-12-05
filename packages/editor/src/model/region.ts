@@ -76,6 +76,8 @@ interface RegionNodes {
     readonly owner: Uint8Array;
     /** A chest's contents (`objectChest`), or `NO_CHEST`. */
     readonly chest: Uint8Array;
+    /** The object's tint (`objectTint`), or `NO_OBJECT_TINT`. */
+    readonly tint: Uint8Array;
   };
 }
 
@@ -554,6 +556,7 @@ function flipped(region: Region, flip: Flip): Region {
         level: objects.level.slice(),
         owner: objects.owner.slice(),
         chest: objects.chest.slice(),
+        tint: objects.tint.slice(),
       },
     },
     fish: region.fish.map((shoal) => ({ at: moved(shoal.at), count: shoal.count })),

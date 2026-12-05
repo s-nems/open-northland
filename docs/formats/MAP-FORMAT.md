@@ -159,8 +159,9 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
   naming the lane's path and both counts.
 - **A set** (`IndexSet`) carries `coding: 'gaps'`, refused on any other lane. It lists node or cell
   indexes strictly ascending as gaps: the first index, then each difference (at least 1); the running
-  sum stays below the grid's size. The seven terrain sets: `roads.nodes`, `roads.kinds.nodes`,
-  `shade.cells`, `roughness.nodes`, `objects.nodes`, `objects.owners.nodes`, `picks.transitions`.
+  sum stays below the grid's size. The eight terrain sets: `roads.nodes`, `roads.kinds.nodes`,
+  `shade.cells`, `roughness.nodes`, `objects.nodes`, `objects.owners.nodes`, `objects.tints.nodes`,
+  `picks.transitions`.
 
 ### Identifiers
 
@@ -253,7 +254,8 @@ lane width.
   order; `relations` by `from`, `to`; `relationFlags` by `kind`,
   `a`, `b`; mask names by bit. Id-keyed records ascend by number; language records as "Texts and
   languages". Other lists keep the author's order.
-- Lanes at narrowest width, sets gap-coded, an all-zero `tints` and a `roads.kinds` of no node left out. `shade` and `roughness` hold
+- Lanes at narrowest width, sets gap-coded, an all-zero `tints`, an `objects.tints` and a `roads.kinds`
+  of no node left out. `shade` and `roughness` hold
   only values differing from the computed ones, ascending (`laneExceptions`, `derive/`). A terrain
   document is canonical only as `encodeTerrain` (`terrain/decoded.ts`) writes its decoded lanes.
 - Numbers are JSON integers; the format has no fractions.
@@ -317,7 +319,8 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
 | `roughness` | required | `{ nodes: set, values }`: nodes whose walking roughness differs from the computed one |
 | `roads` | required | `{ nodes: set, kinds? }`: the road; a stored node no walker can stand on stays and is not laid |
 | `roads.kinds` | none: every road stone | `{ names, nodes: set, values }`: the road kind of each road node not of the game's own stone road, by ground pattern (`overlay road earth`); a node off the road refuses the map. Only the ground draws it, and every kind walks as the stone road. The kind belongs to the node: a road the game lays again there shows it, one laid elsewhere is stone |
-| `objects` | required | `{ names, nodes: set, types, levels, owners: { nodes: set, seats }, chests }`: one landscape object per node; `chests` is `{ hx, hy, contents }[]`, a set by node ("Chests") |
+| `objects` | required | `{ names, nodes: set, types, levels, owners: { nodes: set, seats }, tints?, chests }`: one landscape object per node; `chests` is `{ hx, hy, contents }[]`, a set by node ("Chests") |
+| `objects.tints` | none: no object tinted | `{ nodes: set, values }`: the `vertexcolors` palette index each tinted object's picture is multiplied by, as the same entry multiplies the ground. Only the renderer reads it |
 | `fish` | required | `{ hx, hy, count }[]`, at most 500, on the lattice, 1..30 fish; a swarm belongs to the water of the computed continent at its node |
 | `picks` | required | editor-only `{ transitions: set }`: cells whose overlays the author picked by hand ([MAP-GROUND.md](MAP-GROUND.md)) |
 
@@ -329,6 +332,7 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
 | `shade.values`, `roughness.values` | shade 0..255; roughness 0..15 (`ROUGHNESS_MAX`) | u8 |
 | `objects.types`, `objects.levels` | index into `objects.names`; level 1..255 | u8, u16 past 256 types; u8 |
 | `objects.owners.seats` | seat 0..15; `owners.nodes` ⊆ `objects.nodes` | u8 |
+| `objects.tints.values` | 1..255 (`VERTEX_PALETTE_ENTRIES - 1`); `tints.nodes` ⊆ `objects.nodes` | u8 |
 | every set | gap-coded indexes | u32 or narrower |
 
 - **Dictionaries** (`names`) hold each name once (a repeat refuses the map), none empty; limits in

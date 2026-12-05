@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
-import { type EditorTerrain, NO_CHEST, NO_OBJECT } from '@open-northland/editor/model';
+import { type EditorTerrain, NO_CHEST, NO_OBJECT, NO_OBJECT_TINT } from '@open-northland/editor/model';
 import {
   type CellBox,
   type MapObjectSprite,
@@ -109,6 +109,8 @@ export function createDrawnLandscape(
     const typeIndex = new Map<string, number>();
     const placements: number[] = [];
     const levels: number[] = [];
+    const tints: number[] = [];
+    let tinted = false;
     const nodes: number[] = [];
     const typeOf: string[] = [];
     for (let hy = box.minHy; hy <= box.maxHy; hy++) {
@@ -126,11 +128,14 @@ export function createDrawnLandscape(
         // A chest's entry is the number of its contents, as lowering writes it for a match.
         const chest = lanes.objectChest[node] ?? NO_CHEST;
         levels.push(chest === NO_CHEST ? (lanes.objectLevel[node] ?? 0) : chest);
+        const tint = lanes.objectTint[node] ?? NO_OBJECT_TINT;
+        tints.push(tint);
+        tinted ||= tint !== NO_OBJECT_TINT;
         nodes.push(node);
         typeOf.push(type);
       }
     }
-    return { objects: { types, placements, levels }, nodes, typeOf };
+    return { objects: { types, placements, levels, ...(tinted ? { tints } : {}) }, nodes, typeOf };
   };
 
   const clip = (box: NodeBox): NodeBox => ({
@@ -265,12 +270,13 @@ function inFront(a: MapObjectSprite, b: MapObjectSprite): boolean {
   return a.decor !== b.decor ? !a.decor : a.y > b.y;
 }
 
-/** Whether two sprites of one object type and level stand on ground of one lift and shade, so the
- *  first draws what the second would. */
+/** Whether two sprites of one object type and level stand on ground of one lift and shade and are
+ *  tinted alike, so the first draws what the second would. */
 function standsAlike(a: MapObjectSprite, b: MapObjectSprite): boolean {
   return (
     a.lift === b.lift &&
     a.brightness === b.brightness &&
+    a.tint === b.tint &&
     a.once?.rest?.lift === b.once?.rest?.lift &&
     a.once?.rest?.brightness === b.once?.rest?.brightness
   );

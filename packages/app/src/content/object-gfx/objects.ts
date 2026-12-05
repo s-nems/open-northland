@@ -1,4 +1,9 @@
-import { type FootprintCell, footprintCellMaxAbsDx, fullStateBlockAreaCells } from '@open-northland/data';
+import {
+  type FootprintCell,
+  footprintCellMaxAbsDx,
+  fullStateBlockAreaCells,
+  type VertexPalette,
+} from '@open-northland/data';
 import {
   type AtlasFrame,
   type BrightnessField,
@@ -6,6 +11,7 @@ import {
   halfCellToScreen,
   type MapObjectSprite,
   type SpriteLayer,
+  TINT_NEUTRAL_CHANNEL,
 } from '@open-northland/render';
 import { diag } from '../../diag/index.js';
 import {
@@ -20,6 +26,7 @@ import {
 import { loadLayer, MissingAtlasError } from '../ir/load.js';
 import type { ContentIr, LandscapeGfxRow } from '../ir/rows.js';
 import { forEachPlacement } from '../map/placements.js';
+import { loadVertexPalette } from '../vertex-palette.js';
 import { isGroundedWall } from './grounding.js';
 import { seeThroughTypeIds } from './see-through.js';
 import { footprintBrightness, unshadedLogicTypeIds } from './shading.js';
@@ -37,6 +44,8 @@ export interface MapObjectsData {
   readonly placements: readonly number[];
   /** Per-placement 1-based level (`lmlv`), counting up from the lowest state ({@link stateIndexForLevel}). Absent → the full state. */
   readonly levels?: readonly number[] | undefined;
+  /** Per-placement `vertexcolors` palette index the object is tinted with, 0 untinted. Absent → none is. */
+  readonly tints?: readonly number[] | undefined;
 }
 
 /**
@@ -118,6 +127,10 @@ function drawsFlames(record: LandscapeGfxRow): boolean {
 /** The tick a map's placed one-shot stages start their clips on: the map's first. A restored world past
  *  their end draws them resting from its first frame. */
 const MAP_START_TICK = 0;
+/** The tint entry of an untinted placement. */
+const NO_TINT_ENTRY = 0;
+/** A table colour that changes no channel, which draws as no tint at all. */
+const NEUTRAL_TINT = TINT_NEUTRAL_CHANNEL * 0x010101;
 
 /**
  * The resolved sprites plus a placement-ordinal → sprite map (keyed by triplet index in
@@ -220,6 +233,8 @@ export function mapObjectLoader(
   /** Each atlas asked for, with the shadow stem it was loaded with; null for one that failed to load. */
   const layers = new Map<string, { readonly layer: SpriteLayer | null; readonly shadowStem?: string }>();
   const resolved = new Map<string, ResolvedStates>();
+  /** The colour table the tints index, read once the first list holds a tinted object. */
+  let palette: Promise<VertexPalette | null> | null = null;
 
   /** What a one-shot record rests as once its clip has played. */
   const restOf = (record: LandscapeGfxRow | undefined): LandscapeGfxRow | undefined =>
@@ -318,8 +333,8 @@ export function mapObjectLoader(
     }
   };
 
-  /** The sprite of `type` placed at node `(hx, hy)`. */
-  const placeAt = (type: ResolvedType, hx: number, hy: number): MapObjectSprite => {
+  /** The sprite of `type` placed at node `(hx, hy)`, tinted `tint` (`0xRRGGBB`, absent for none). */
+  const placeAt = (type: ResolvedType, hx: number, hy: number, tint: number | undefined): MapObjectSprite => {
     const screen = halfCellToScreen(hx, hy);
     // The lift is a draw offset only; `y` (the feet anchor and depth key) stays pre-lift so objects
     // occlude by map row.
@@ -348,11 +363,25 @@ export function mapObjectLoader(
       // per-pixel alpha (a = alphaByte·(256−shade)/256), while shading here is a colour multiplier over
       // unchanged alpha. Identical at neutral shade, divergent on embr-shaded cells.
       ...(shade !== undefined ? { brightness: footprintBrightness(shade, hx, hy, type.walkFootprint) } : {}),
+      ...(tint !== undefined ? { tint } : {}),
+    };
+  };
+
+  /** The colour of each placement's tint, undefined where it has none or the table holds no entry. */
+  const tintColours = async (objects: MapObjectsData): Promise<(placement: number) => number | undefined> => {
+    const { tints } = objects;
+    if (tints === undefined || !tints.some((entry) => entry !== NO_TINT_ENTRY)) return () => undefined;
+    palette ??= loadVertexPalette();
+    const colours = await palette;
+    return (placement) => {
+      const entry = tints[placement] ?? NO_TINT_ENTRY;
+      const colour = entry === NO_TINT_ENTRY ? undefined : colours?.[entry];
+      return colour === NEUTRAL_TINT ? undefined : colour;
     };
   };
 
   return async (objects) => {
-    await resolve(objects.types);
+    const [tintOf] = await Promise.all([tintColours(objects), resolve(objects.types)]);
     const types = objects.types.map((type) => resolved.get(type));
     const out: MapObjectSprite[] = [];
     const byPlacement = new Map<number, MapObjectSprite>();
@@ -370,11 +399,12 @@ export function mapObjectLoader(
       // trunk both count the tree's wood (`LogicMaximumValency` 5 on each).
       const rests = resolvedType?.rests ?? [];
       const rest = rests[stateIndexForLevel(level ?? rests.length, rests.length)] ?? rests[0];
-      const placed = placeAt(type, hx, hy);
+      const tint = tintOf(placement);
+      const placed = placeAt(type, hx, hy, tint);
       const sprite: MapObjectSprite =
         rest === null || rest === undefined
           ? placed
-          : { ...placed, once: { from: MAP_START_TICK, rest: placeAt(rest, hx, hy) } };
+          : { ...placed, once: { from: MAP_START_TICK, rest: placeAt(rest, hx, hy, tint) } };
       out.push(sprite);
       byPlacement.set(placement, sprite);
     });

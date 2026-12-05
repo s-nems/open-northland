@@ -141,6 +141,17 @@
         "data": "AAE="
       }
     },
+    "tints": {
+      "nodes": {
+        "encoding": "u8",
+        "coding": "gaps",
+        "data": "AA=="
+      },
+      "values": {
+        "encoding": "u8",
+        "data": "EQ=="
+      }
+    },
     "chests": [
       {
         "hx": 0,

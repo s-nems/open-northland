@@ -472,6 +472,45 @@
           "required": ["nodes", "seats"],
           "additionalProperties": false
         },
+        "tints": {
+          "type": "object",
+          "properties": {
+            "nodes": {
+              "type": "object",
+              "properties": {
+                "encoding": {
+                  "type": "string",
+                  "enum": ["u8", "u16", "u32"]
+                },
+                "coding": {
+                  "type": "string",
+                  "const": "gaps"
+                },
+                "data": {
+                  "type": "string"
+                }
+              },
+              "required": ["encoding", "coding", "data"],
+              "additionalProperties": false
+            },
+            "values": {
+              "type": "object",
+              "properties": {
+                "encoding": {
+                  "type": "string",
+                  "enum": ["u8", "u16", "u32"]
+                },
+                "data": {
+                  "type": "string"
+                }
+              },
+              "required": ["encoding", "data"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["nodes", "values"],
+          "additionalProperties": false
+        },
         "chests": {
           "type": "array",
           "items": {

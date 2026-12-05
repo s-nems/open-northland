@@ -15,6 +15,9 @@ export const objects = {
     placeKeys: 'Klawisze: {single} pojedynczo, {brush} pędzlem',
     erase: 'Gumka',
     eraseTip: 'Usuwa obiekty pod pędzlem. Podłoża nie rusza.',
+    tint: 'Barwa',
+    tintTip:
+      'Zabarwia obiekty krajobrazu pod pędzlem, na przykład drzewa i krzaki, kolorem z tabeli barw gry. Podłoża nie rusza.',
     key: 'Klawisz: {key}',
   },
   categories: {
@@ -166,6 +169,13 @@ export const objects = {
     sizeTip: 'Zmniejsz lub zwiększ gumkę: [ i ]',
     note: 'Usuwa obiekty pod gumką, podłoża nie rusza. Jedno pociągnięcie to jedno cofnięcie. O obiekty z grup reguł i o ich powiązania gumka najpierw zapyta.',
     cancelled: 'Usuwanie przerwane, nic nie zniknęło.',
+  },
+  tint: {
+    noneTip: 'Pędzel zdejmuje barwę: obiekty wracają do swoich kolorów',
+    note: 'Barwi obiekty krajobrazu pod pędzlem: drzewa, krzaki, skały i ozdoby. Barwa mnoży kolory obiektu. Jaśniejsze barwy rozjaśniają tylko niskie rośliny i ozdoby leżące na ziemi, drzewa i inne stojące obiekty mogą tylko przyciemnić albo przebarwić. Jedno pociągnięcie to jedno cofnięcie.',
+    cancelled: 'Barwienie przerwane: obiekty mają barwy sprzed pociągnięcia.',
+    noObject: 'Tu nie stoi obiekt krajobrazu, więc nie ma barwy do pobrania.',
+    noTint: 'Ten obiekt nie ma barwy, więc wybrana barwa zostaje.',
   },
   scatter: {
     ownedOff: 'Budynki, wehikuły i drogowskazy stawiasz tylko pojedynczo.',
@@ -915,6 +925,9 @@ export const objects = {
     movesSelection: 'przenosi zaznaczone',
     erases: 'usuwa obiekty',
     eraserSize: 'rozmiar gumki',
+    tints: 'barwi obiekty',
+    untints: 'zdejmuje barwę z obiektów',
+    pickTint: 'pobiera barwę obiektu',
     putsDownOrErases: 'klik wraca do wskaźnika, przeciągnięcie usuwa obiekty tej samej kategorii',
   },
   properties: {
@@ -1425,6 +1438,8 @@ export const objects = {
     places: 'postawienie: {kind} ({count})',
     shoal: 'ławica ryb ({count})',
     erase: 'usunięcie obiektów ({count})',
+    tint: 'barwienie obiektów ({entry})',
+    untint: 'zdjęcie barwy z obiektów',
     paste: 'wklejenie obiektów ({count})',
     move: 'przeniesienie obiektów ({count})',
     owners: 'właściciel obiektów ({count})',

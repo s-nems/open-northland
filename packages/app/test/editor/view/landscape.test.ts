@@ -1,5 +1,5 @@
 import { CHEST_TYPES, MIN_OBJECT_LEVEL } from '@open-northland/data';
-import { type EditorTerrain, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
+import { type EditorTerrain, type MapModel, NO_OBJECT, NO_OBJECT_TINT } from '@open-northland/editor/model';
 import { halfCellToScreenX, halfCellToScreenY, type MapObjectSprite } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { openGround, uniformGround } from '../../../../editor/test/support/ground.js';
@@ -64,6 +64,8 @@ function layer(terrain: EditorTerrain, typeOf: Map<MapObjectSprite, string>) {
         frames: [],
         decor: false,
         phase: 0,
+        // The palette entry stands in for its colour.
+        ...(objects.tints?.[ordinal] ? { tint: objects.tints[ordinal] } : {}),
       } as unknown as MapObjectSprite;
       typeOf.set(sprite, name);
       byPlacement.set(ordinal, sprite);
@@ -106,6 +108,7 @@ function drawn() {
 
 const TREE = { hx: 2, hy: 2, type: 'tree', level: 0, lift: 0 };
 const STONE = { hx: 9, hy: 4, type: 'stone', level: 3, lift: 0 };
+const STONE_TINT = 17;
 
 describe('the landscape objects of the editor terrain on the renderer', () => {
   it('draws every object of the map that has a picture, and lists them all in node order', async () => {
@@ -150,6 +153,18 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
     change?.revert();
     await landscape.settled();
     expect(shown()).toEqual([TREE, STONE]);
+  });
+
+  it('lists the tints only once an object is tinted, and draws a tinted object again in its tint', async () => {
+    const { model, landscape, sprites } = drawn();
+    await landscape.load();
+    const tintOf = (hx: number) => [...sprites].find((sprite) => sprite.x === hx)?.tint;
+    const edit = model.editTerrain(null);
+    edit.set('objectTint', node(STONE.hx, STONE.hy), STONE_TINT);
+    edit.finish(STEP);
+    await landscape.settled();
+    expect([tintOf(TREE.hx), tintOf(STONE.hx)]).toEqual([undefined, STONE_TINT]);
+    expect((await landscape.load()).tints).toEqual([NO_OBJECT_TINT, STONE_TINT, NO_OBJECT_TINT]);
   });
 
   it('removes an object whose node was emptied', async () => {

@@ -241,7 +241,7 @@ export function beginShadeStroke(
   const index = cell.row * terrain.width + cell.column;
   // The stroke changes no height or ground, so the rule's answer holds through it.
   const ruled = shadeAtCell(terrain, rules, cell);
-  return beginStroke<number>(model, history, subMap, name, (edit) => ({
+  return beginStroke<number>(model, history, subMap, { name, stage: 'terrain' }, (edit) => ({
     upkeep: terrainUpkeep(terrain, edit, rules, { protectHandPicked: true }),
     write(shade) {
       if (!Number.isInteger(shade) || shade < SHADE_RANGE.least || shade > SHADE_RANGE.most)
@@ -325,7 +325,7 @@ function writeOnce(
   write: (edit: TerrainEdit) => void,
 ): void {
   const { terrain } = scopeOf(model, subMap);
-  const stroke = beginStroke<null>(model, history, subMap, name, (edit) => ({
+  const stroke = beginStroke<null>(model, history, subMap, { name, stage: 'terrain' }, (edit) => ({
     upkeep: terrainUpkeep(terrain, edit, rules, { protectHandPicked: true }),
     write: () => write(edit),
   }));

@@ -221,6 +221,7 @@ export {
   mapObjectPixelHit,
   type OneShotClip,
   oneShotEndTick,
+  TINT_NEUTRAL_CHANNEL,
 } from './gpu/map-objects/index.js';
 export {
   type BadgeAnchor,

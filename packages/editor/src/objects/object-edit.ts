@@ -9,6 +9,7 @@ import {
   type MapScopeModel,
   NO_CHEST,
   NO_OBJECT,
+  NO_OBJECT_TINT,
   NO_OWNER,
   scopeOf,
 } from '../model/index.js';
@@ -91,6 +92,7 @@ export function editLandscapeObject(
     edit.set('objectLevel', node, next.level);
     edit.set('objectOwner', node, next.owner ?? NO_OWNER);
     edit.set('objectChest', node, next.chest ?? NO_CHEST);
+    edit.set('objectTint', node, next.tint ?? NO_OBJECT_TINT);
   });
   return null;
 }

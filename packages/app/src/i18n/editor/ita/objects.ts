@@ -15,6 +15,9 @@ export const objects = {
     placeKeys: 'Tasti: {single} uno alla volta, {brush} con il pennello',
     erase: 'Gomma',
     eraseTip: "Toglie gli oggetti sotto il pennello. Il suolo resta com'è.",
+    tint: 'Tinta',
+    tintTip:
+      "Tinge gli oggetti del paesaggio sotto il pennello, per esempio alberi e cespugli, con un colore della tabella dei colori del gioco. Il suolo resta com'è.",
     key: 'Tasto: {key}',
   },
   categories: {
@@ -184,6 +187,13 @@ export const objects = {
     sizeTip: 'Rimpicciolisci o ingrandisci la gomma: [ e ]',
     note: "Toglie gli oggetti sotto la gomma e lascia il suolo com'è. Un tratto è un passo da annullare. Per gli oggetti del gruppo di una regola e per i loro legami la gomma chiede prima.",
     cancelled: 'Cancellazione interrotta, non è stato tolto nulla.',
+  },
+  tint: {
+    noneTip: 'Il pennello toglie la tinta: gli oggetti tornano ai loro colori',
+    note: "Tinge gli oggetti del paesaggio sotto il pennello: alberi, cespugli, rocce e decorazioni. La tinta moltiplica i colori dell'oggetto. Le tinte più chiare schiariscono solo le piante basse e le decorazioni stese a terra; gli alberi e gli altri oggetti in piedi possono solo scurirli o cambiarne il colore. Un tratto è un passo da annullare.",
+    cancelled: 'Tinta annullata: gli oggetti hanno i colori di prima del tratto.',
+    noObject: 'Qui non sta nessun oggetto del paesaggio, quindi non c’è una tinta da prendere.',
+    noTint: 'Questo oggetto non ha tinta, quindi la tinta scelta resta.',
   },
   scatter: {
     ownedOff: 'Edifici, veicoli e cartelli indicatori si posano solo uno alla volta.',
@@ -935,6 +945,9 @@ export const objects = {
     movesSelection: 'sposta la selezione',
     erases: 'toglie oggetti',
     eraserSize: 'dimensione della gomma',
+    tints: 'tinge gli oggetti',
+    untints: 'toglie la tinta dagli oggetti',
+    pickTint: "prende la tinta dell'oggetto",
     putsDownOrErases: 'clic torna al puntatore, trascinare toglie oggetti della stessa categoria',
   },
   properties: {
@@ -1455,6 +1468,8 @@ export const objects = {
     places: 'posa: {kind} ({count})',
     shoal: 'banco di pesci ({count})',
     erase: 'rimozione di oggetti ({count})',
+    tint: 'tinta degli oggetti ({entry})',
+    untint: 'rimozione della tinta dagli oggetti',
     paste: 'oggetti incollati ({count})',
     move: 'spostamento di oggetti ({count})',
     owners: 'proprietario di oggetti ({count})',

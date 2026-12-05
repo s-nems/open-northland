@@ -52,7 +52,16 @@ describe('one object', () => {
     const history = createHistory();
     const at = node(TREE.hx, TREE.hy);
     const edit = (next: { name: string; level: number; owner: number | null }) =>
-      editLandscapeObject(model, history, null, GROUNDS, KINDS, at, { ...next, chest: null }, STEP);
+      editLandscapeObject(
+        model,
+        history,
+        null,
+        GROUNDS,
+        KINDS,
+        at,
+        { ...next, chest: null, tint: null },
+        STEP,
+      );
     expect(edit({ name: 'tree', level: 4, owner: null })).toBe('level');
     expect(edit({ name: 'tree', level: 1, owner: 0 })).toBe('owner');
     expect(edit({ name: 'wall', level: 1, owner: 0 })).toBeNull();
@@ -103,7 +112,7 @@ describe('walls given a condition', () => {
       GROUNDS,
       KINDS,
       at,
-      { name: 'wall', level: 3, owner: 1, chest: null },
+      { name: 'wall', level: 3, owner: 1, chest: null, tint: null },
       STEP,
     );
     expect(sharedCondition(model.main, walls, [node(WALL.hx, WALL.hy), at])).toEqual({ kind: 'mixed' });

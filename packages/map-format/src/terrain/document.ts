@@ -95,6 +95,10 @@ export const TerrainShape = z.strictObject({
      *  count, a wall's condition. */
     levels: StoredLane,
     owners: z.strictObject({ nodes: StoredSet, seats: StoredLane }),
+    /** The colour of each tinted object, by its node: a `vertexcolors` palette index 1..255 that
+     *  multiplies the object's picture as the same entry multiplies the ground; only the renderer reads
+     *  it. Left out when no object is tinted. */
+    tints: z.strictObject({ nodes: StoredSet, values: StoredLane }).optional(),
     /** The contents of each chest, by its node, in node order. */
     chests: setOf(
       ChestContents,

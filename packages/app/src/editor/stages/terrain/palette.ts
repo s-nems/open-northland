@@ -52,9 +52,8 @@ const GROUND_GROUPS: readonly { readonly id: GroupId; readonly materials: readon
 ];
 const OTHER_GROUP: GroupId = 'other';
 
-/** The swatches a row of a group holds, and the grounds „Ostatnie” keeps. Editor design values. */
+/** The swatches a row of a group holds. An editor design value. */
 const GROUP_COLUMNS = 5;
-export const RECENT_GROUNDS = 6;
 
 /** `grounds` by the palette's groups, each group's in its listed order; a group without one is left out. */
 export function groupedGrounds(
@@ -105,11 +104,6 @@ export function paintSwatch(
     if (swatch.picture !== undefined) chip.style.backgroundImage = `url("${swatch.picture}")`;
   }
   setAttribute(tile, 'aria-pressed', String(material === chosen));
-}
-
-/** `recent` with `item` put first, the oldest dropped past {@link RECENT_GROUNDS}. */
-export function withRecent<Item>(recent: readonly Item[], item: Item): readonly Item[] {
-  return [item, ...recent.filter((other) => other !== item)].slice(0, RECENT_GROUNDS);
 }
 
 export interface GroundPalette {

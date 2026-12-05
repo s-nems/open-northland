@@ -15,6 +15,9 @@ export const objects = {
     placeKeys: 'Tasten: {single} einzeln, {brush} mit dem Pinsel',
     erase: 'Radierer',
     eraseTip: 'Entfernt die Objekte unter dem Pinsel. Der Boden bleibt, wie er ist.',
+    tint: 'Tönung',
+    tintTip:
+      'Tönt die Landschaftsobjekte unter dem Pinsel, etwa Bäume und Büsche, mit einer Farbe aus der Farbtabelle des Spiels. Der Boden bleibt, wie er ist.',
     key: 'Taste: {key}',
   },
   categories: {
@@ -172,6 +175,13 @@ export const objects = {
     sizeTip: 'Radierer kleiner oder größer machen: [ und ]',
     note: 'Entfernt die Objekte unter dem Radierer, der Boden bleibt, wie er ist. Ein Strich ist ein Schritt zum Rückgängigmachen. Bei Objekten aus der Gruppe einer Regel und bei ihren Verbindungen fragt der Radierer zuerst.',
     cancelled: 'Radieren abgebrochen, nichts wurde entfernt.',
+  },
+  tint: {
+    noneTip: 'Der Pinsel nimmt die Tönung weg: Die Objekte bekommen ihre eigenen Farben zurück',
+    note: 'Tönt die Landschaftsobjekte unter dem Pinsel: Bäume, Büsche, Felsen und Dekoration. Eine Tönung multipliziert die Farben des Objekts. Hellere Tönungen hellen nur niedrige Pflanzen und flach liegende Dekoration auf, Bäume und andere stehende Objekte können sie nur abdunkeln oder umfärben. Ein Strich ist ein Schritt zum Rückgängigmachen.',
+    cancelled: 'Tönen abgebrochen: Die Objekte haben ihre Farben von vor dem Strich.',
+    noObject: 'Hier steht kein Landschaftsobjekt, also gibt es keine Tönung zu nehmen.',
+    noTint: 'Dieses Objekt hat keine Tönung, also bleibt die gewählte.',
   },
   scatter: {
     ownedOff: 'Gebäude, Fahrzeuge und Wegweiser setzt du nur einzeln.',
@@ -929,6 +939,9 @@ export const objects = {
     movesSelection: 'verschiebt die Auswahl',
     erases: 'entfernt Objekte',
     eraserSize: 'Radierergröße',
+    tints: 'tönt Objekte',
+    untints: 'nimmt die Tönung von Objekten',
+    pickTint: 'nimmt die Tönung des Objekts',
     putsDownOrErases: 'Klick kehrt zum Zeiger zurück, Ziehen entfernt Objekte derselben Kategorie',
   },
   properties: {
@@ -1455,6 +1468,8 @@ export const objects = {
     places: 'Setzen: {kind} ({count})',
     shoal: 'Fischschwarm ({count})',
     erase: 'Objekte entfernen ({count})',
+    tint: 'Tönen von Objekten ({entry})',
+    untint: 'Wegnehmen der Tönung von Objekten',
     paste: 'Objekte einfügen ({count})',
     move: 'Objekte verschieben ({count})',
     owners: 'Besitzer von Objekten ({count})',

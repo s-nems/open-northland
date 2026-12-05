@@ -7,21 +7,22 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
-import { rovingGrid } from '../../controls/grid.js';
-import { noteLine } from '../../controls/note.js';
-import { walkStripWithArrows } from '../../controls/walk.js';
-import { tintedSample } from '../../layers/tints.js';
-import type { GroundSwatch } from '../../view/ground-swatches.js';
-import { groundName } from './options.js';
-import { paintSwatch } from './palette.js';
+} from '../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../i18n/editor/index.js';
+import { formatMessage } from '../../i18n/index.js';
+import { rovingGrid } from '../controls/grid.js';
+import { noteLine } from '../controls/note.js';
+import { walkStripWithArrows } from '../controls/walk.js';
+import { tintedSample } from '../layers/tints.js';
+import { groundName } from '../stages/terrain/options.js';
+import { paintSwatch } from '../stages/terrain/palette.js';
+import type { GroundSwatch } from '../view/ground-swatches.js';
 import { TINT_GROUPS, type TintEffect, tintName, tintSwatches } from './tint-effect.js';
 
 /** The swatches a row of the palette holds. An editor design value. */
 const TINT_COLUMNS = 10;
-/** The colour a tint swatch is multiplied over where the map's pages give its ground none: a meadow's. */
+/** The colour a tint swatch is multiplied over where the map's pages give its ground none, and in a
+ *  palette of things: a meadow's. */
 const FALLBACK_SAMPLE = 0x6f9a48;
 /**
  * The grounds „Podgląd na podłożu” offers: every one of `painted`, the map's grounds `common` first from
@@ -37,6 +38,12 @@ export interface TintPaletteEvents {
   pick(entry: number): void;
   /** Show the swatches on the ground `material`. */
   showOn(material: string): void;
+}
+
+/** The palette of a stage that tints things other than ground: its own tip of „Bez barwy”, and the
+ *  swatches shown over a meadow's colour, with no ground to choose. */
+export interface ThingTints {
+  readonly noneTip: string;
 }
 
 export interface TintPalette {
@@ -59,11 +66,13 @@ export interface TintPalette {
  * on with the map's grounds to change it, and a swatch per colour of the game's table in groups by what
  * it does, each its colour multiplied over that ground, named by what it does with the entry in its
  * tooltip. The table is one for every ground, so the ground changes how a swatch looks and never which
- * swatches there are. The swatches are one tab stop walked with the arrows, the grounds another.
+ * swatches there are. The swatches are one tab stop walked with the arrows, the grounds another. A
+ * palette of `things` shows no grounds.
  */
 export function createTintPalette(
   words: EditorMessages['terrain'],
   { pick, showOn }: TintPaletteEvents,
+  things?: ThingTints,
 ): TintPalette {
   const own = words.tint;
   const root = element('div', 'editor-palette editor-tints');
@@ -74,7 +83,7 @@ export function createTintPalette(
   const recentEmpty = noteLine(own.recentEmpty);
   const none = button('on-button editor-tints__none');
   write(none, own.none);
-  setTip(none, own.noneTip);
+  setTip(none, things?.noneTip ?? own.noneTip);
   none.addEventListener('click', () => pick(NO_TINT));
   recentLine.append(recentLabel, recentRow, recentEmpty, none);
   const sampleLine = element('div', 'editor-tints__sample');
@@ -91,7 +100,7 @@ export function createTintPalette(
   list.setAttribute('role', 'toolbar');
   list.setAttribute('aria-label', own.palette);
   const note = element('p', 'editor-note');
-  root.append(recentLine, sampleLine, sampleRow, list, note);
+  root.append(recentLine, ...(things === undefined ? [sampleLine, sampleRow] : []), list, note);
 
   let colours: readonly number[] = [];
   let offered: readonly { readonly entry: number; readonly effect: TintEffect }[] = [];

@@ -10,6 +10,7 @@ import {
   type MapScopeModel,
   NO_CHEST,
   NO_OBJECT,
+  NO_OBJECT_TINT,
   NO_OWNER,
   placedNode,
   type RegionPlace,
@@ -133,24 +134,27 @@ export function wallRun(
   return { nodes, shoals: new Set(), units: new Set() };
 }
 
-/** A landscape object of a copy: its kind by name, its level, its owning seat and a chest's contents
- *  (`objectChest`), null for none. */
+/** A landscape object of a copy: its kind by name, its level, its owning seat, a chest's contents
+ *  (`objectChest`) and its tint (`objectTint`), null for none. */
 export interface CopiedLandscape {
   readonly name: string;
   readonly level: number;
   readonly owner: number | null;
   readonly chest: number | null;
+  readonly tint: number | null;
 }
 
 /** The fields of the landscape object of kind `name` on `node` of `lanes`. */
 export function copiedLandscape(lanes: TerrainLanes, name: string, node: number): CopiedLandscape {
   const owner = lanes.objectOwner[node] ?? NO_OWNER;
   const chest = lanes.objectChest[node] ?? NO_CHEST;
+  const tint = lanes.objectTint[node] ?? NO_OBJECT_TINT;
   return {
     name,
     level: lanes.objectLevel[node] ?? 0,
     owner: owner === NO_OWNER ? null : owner,
     chest: chest === NO_CHEST ? null : chest,
+    tint: tint === NO_OBJECT_TINT ? null : tint,
   };
 }
 

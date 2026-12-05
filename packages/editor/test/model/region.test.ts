@@ -81,6 +81,7 @@ function taggedRegion(shape: RegionShape): Region {
         level: Uint8Array.from(objects, (_, index) => index % TAGS),
         owner: new Uint8Array(objects.length),
         chest: new Uint8Array(objects.length),
+        tint: new Uint8Array(objects.length),
       },
     },
     fish: [],

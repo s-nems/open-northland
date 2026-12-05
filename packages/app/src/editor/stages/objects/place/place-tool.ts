@@ -9,7 +9,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { LEFT_HELD } from '../../../controls/pointer-buttons.js';
-import { ESC_NAME, ESCAPE_KEY } from '../../../shell/keys.js';
+import { ALT_NAME, ESC_NAME, ESCAPE_KEY } from '../../../shell/keys.js';
 import type { MapPress } from '../../../shell/map/armed.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { PLAIN_TINT } from '../amounts.js';
@@ -97,9 +97,7 @@ export interface PlaceToolDeps {
 /** Whether `entry` is a person's kind, which a drag lays as a squad. */
 const isSignpost = (entry: CatalogueEntry): boolean => entry.thing === 'owned' && entry.kind === 'signpost';
 
-/** The keys the mouse line names for taking a kind, for a straight run and for taking a run back, as the
- *  keyboard prints them. */
-const ALT_KEY = 'Alt';
+/** The key the mouse line names for a straight run, as the keyboard prints it. */
 const SHIFT_KEY = 'Shift';
 
 /** How far apart the game keeps a player's signposts, in hexes. */
@@ -154,7 +152,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   let sprite: { readonly key: string; readonly sprite: MapObjectSprite | null } | null = null;
   let wanted = '';
   const takeKey: ToolHint = {
-    inputs: [{ key: ALT_KEY }, { joint: '+' }, { mouse: 'left' }],
+    inputs: [{ key: ALT_NAME }, { joint: '+' }, { mouse: 'left' }],
     does: words.mouse.takes,
   };
   const squadKey: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.squad };

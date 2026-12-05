@@ -191,6 +191,7 @@ export {
   type SetThing,
   type StandWhy,
 } from './set-edit.js';
+export { beginObjectTintStroke, type ObjectTintStroke } from './tint.js';
 export {
   jobAs,
   type PeopleChange,

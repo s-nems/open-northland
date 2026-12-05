@@ -5,6 +5,7 @@ import {
   IN_SET,
   NO_CHEST,
   NO_OBJECT,
+  NO_OBJECT_TINT,
   NO_OWNER,
   NO_ROAD_KIND,
   NO_ROUGHNESS_EXCEPTION,
@@ -186,6 +187,7 @@ const EMPTY: { readonly [Lane in keyof TerrainLanes]: number } = {
   objectLevel: 0,
   objectOwner: NO_OWNER,
   objectChest: NO_CHEST,
+  objectTint: NO_OBJECT_TINT,
 };
 
 /**

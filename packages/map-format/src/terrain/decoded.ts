@@ -38,6 +38,7 @@ export const TERRAIN_LANE_MEMORY = {
   roughness: 'u8',
   objectLevel: 'u8',
   ownerSeat: 'u8',
+  objectTint: 'u8',
 } as const satisfies Readonly<Record<string, LaneEncoding>>;
 type Kept<Kind extends keyof typeof TERRAIN_LANE_MEMORY> = LaneArrays[(typeof TERRAIN_LANE_MEMORY)[Kind]];
 
@@ -88,6 +89,8 @@ export const TERRAIN_LANE_BOUNDS = {
   roughness: { max: ROUGHNESS_MAX },
   objectLevel: { min: MIN_OBJECT_LEVEL, max: MAX_OBJECT_LEVEL },
   ownerSeat: { max: SEAT_MAX },
+  /** An untinted object is left out of the set, so a stored entry is never 0. */
+  objectTint: { min: 1, max: VERTEX_PALETTE_ENTRIES - 1 },
 } as const satisfies Readonly<Record<string, LaneBound>>;
 
 /** One overlay layer decoded: the transition value of each cell's top (a) and bottom (b) triangle. */
@@ -136,6 +139,9 @@ export interface DecodedTerrain {
     readonly types: Kept<'objectType'>;
     readonly levels: Kept<'objectLevel'>;
     readonly owners: { readonly nodes: Uint32Array; readonly seats: Kept<'ownerSeat'> };
+    /** The tinted objects, a subset of `nodes`, each with its palette index; absent where the document
+     *  leaves it out. */
+    readonly tints?: { readonly nodes: Uint32Array; readonly values: Kept<'objectTint'> };
     /** One per chest object at most, each on an object's node, in any order. */
     readonly chests: TerrainDocument['objects']['chests'];
   };
@@ -245,6 +251,7 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
         'objects.levels',
       ),
       owners: owners(objects.owners, objectNodes, nodeCount),
+      ...(objects.tints !== undefined && { tints: objectTints(objects.tints, objectNodes, nodeCount) }),
       chests: chestsOnObjects(objects.chests, objectNodes, width * HALF_CELLS_PER_CELL),
     },
     fish: onLattice(document.fish, width * HALF_CELLS_PER_CELL, height * HALF_CELLS_PER_CELL),
@@ -270,7 +277,8 @@ function onLattice(
 }
 
 /** The stored form of a decoded terrain: every lane at its narrowest width, sets gap-coded, a tints
- *  lane left out when no cell is tinted and road kinds left out when every road is stone. */
+ *  lane left out when no cell is tinted, object tints when no object is, and road kinds when every
+ *  road is stone. */
 export function encodeTerrain(terrain: DecodedTerrain): TerrainDocument {
   const { materials, ground, transitions, objects, tints, shade, roughness } = terrain;
   const roadKinds = terrain.roads.kinds;
@@ -308,6 +316,10 @@ export function encodeTerrain(terrain: DecodedTerrain): TerrainDocument {
       types: encodeLane(objects.types),
       levels: encodeLane(objects.levels),
       owners: { nodes: encodeIndexSet(objects.owners.nodes), seats: encodeLane(objects.owners.seats) },
+      ...(objects.tints !== undefined &&
+        objects.tints.nodes.length > 0 && {
+          tints: { nodes: encodeIndexSet(objects.tints.nodes), values: encodeLane(objects.tints.values) },
+        }),
       chests: [...objects.chests],
     },
     fish: terrain.fish,
@@ -409,6 +421,26 @@ function owners(
       TERRAIN_LANE_BOUNDS.ownerSeat,
       TERRAIN_LANE_MEMORY.ownerSeat,
       'objects.owners.seats',
+    ),
+  };
+}
+
+/** The tinted objects: a subset of the object nodes, each with its palette index. */
+function objectTints(
+  stored: NonNullable<TerrainDocument['objects']['tints']>,
+  objectNodes: Uint32Array,
+  nodeCount: number,
+): NonNullable<DecodedTerrain['objects']['tints']> {
+  const nodes = decodeIndexSet(stored.nodes, nodeCount, 'objects.tints.nodes');
+  subsetOf(nodes, objectNodes, 'objects.tints.nodes', 'holds no object');
+  return {
+    nodes,
+    values: column(
+      stored.values,
+      nodes,
+      TERRAIN_LANE_BOUNDS.objectTint,
+      TERRAIN_LANE_MEMORY.objectTint,
+      'objects.tints.values',
     ),
   };
 }

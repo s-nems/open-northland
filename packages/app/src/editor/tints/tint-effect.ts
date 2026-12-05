@@ -1,7 +1,7 @@
 import { NO_TINT } from '@open-northland/editor/terrain';
-import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
-import { tintMultipliers } from '../../layers/tints.js';
+import type { EditorMessages } from '../../i18n/editor/index.js';
+import { formatMessage } from '../../i18n/index.js';
+import { tintMultipliers } from '../layers/tints.js';
 
 /** How far a tint's mean multiplier strays from neutral before it counts as darker or brighter, and how
  *  far its channels stray from each other before it has a hue. Editor design values. */

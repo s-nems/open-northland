@@ -57,7 +57,7 @@ export function createShelf(deps: ShelfDeps): Shelf {
     const pointing = tool === 'pointer';
     const selecting = pointing && deps.selected() > 0;
     const browsing = tool === 'place' || (pointing && (!selecting || shelfOpen));
-    setHidden(shelf, tool === 'erase');
+    setHidden(shelf, tool === 'erase' || tool === 'tint');
     setHidden(shelfHead, !selecting);
     setAttribute(shelfHead, 'aria-expanded', String(browsing));
     shelf.toggleAttribute('data-split', selecting && shelfOpen);

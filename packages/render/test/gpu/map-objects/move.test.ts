@@ -35,6 +35,8 @@ const STEM_PAGE = new RecolouredPageSource(
 );
 const STEM_FRAME: AtlasFrame = { ...FRAME_0 };
 registerRecolouredFrames([STEM_FRAME], new Uint8Array(ATLAS_PALETTE_BYTES));
+/** An author's tint, 0xRRGGBB: darker red, greener, half blue. */
+const AUTHOR_TINT = 0x60a040;
 /** Past the first decor chunk along x. */
 const SECOND_CHUNK_X = 3000;
 /** The tick a one-shot clip starts on, after the ticks the test first draws. */
@@ -64,6 +66,7 @@ const placed: readonly MapObjectSprite[] = [
   decor(260, { source: STEM_PAGE, frames: [STEM_FRAME], lift: 4 }),
   decor(280, { decor: false, brightness: 0.8, lift: 5, shadow: { source: SHADOW_PAGE, frames: [FRAME_1] } }),
   decor(320, { decor: false, frames: LOOP, lift: 7 }),
+  decor(300, { source: PAGE_B, tint: AUTHOR_TINT, lift: 2 }),
   decor(SECOND_CHUNK_X, { source: PAGE_B, brightness: 1.2, lift: 1 }),
   decor(SECOND_CHUNK_X + 40),
 ];
@@ -197,6 +200,17 @@ describe('MapObjectLayer.move', () => {
   it('draws a record that batches otherwise than its old one as a load would, here newly shaded', () => {
     const from = decor(0);
     const to = { ...from, brightness: SHADE_SCALE, lift: RAISE_PX };
+    const moved = loaded([from]);
+    moved.layer.move(new Map([[from, to]]));
+    const fresh = loaded([to]);
+    expect(layerState(moved.layer, moved.spriteLayer, [to])).toEqual(
+      layerState(fresh.layer, fresh.spriteLayer, [to]),
+    );
+  });
+
+  it('draws a record newly tinted as a load would', () => {
+    const from = decor(0);
+    const to = { ...from, tint: AUTHOR_TINT };
     const moved = loaded([from]);
     moved.layer.move(new Map([[from, to]]));
     const fresh = loaded([to]);

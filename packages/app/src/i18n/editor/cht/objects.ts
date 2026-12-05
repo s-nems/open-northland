@@ -14,6 +14,8 @@ export const objects = {
     placeKeys: '按鍵：{single} 逐一，{brush} 畫筆',
     erase: '橡皮擦',
     eraseTip: '移除畫筆下的物件，不動地面。',
+    tint: '色調',
+    tintTip: '用遊戲顏色表中的顏色為畫筆下的地貌物件著色，例如樹木和灌木。不動地面。',
     key: '按鍵：{key}',
   },
   categories: {
@@ -153,6 +155,13 @@ export const objects = {
     sizeTip: '縮小或放大橡皮擦：[ 和 ]',
     note: '移除橡皮擦下的物件，不動地面。一筆就是一步復原。移除規則群組中的物件及其關聯之前，橡皮擦會先詢問。',
     cancelled: '擦除已中止，沒有移除任何東西。',
+  },
+  tint: {
+    noneTip: '畫筆去除色調：物件恢復原本的顏色',
+    note: '為畫筆下的地貌物件著色：樹木、灌木、岩石和裝飾。色調與物件的顏色相乘。較亮的色調只能提亮低矮植物和平鋪在地上的裝飾；樹木和其他立著的物件只會變暗或變色。一筆就是一步復原。',
+    cancelled: '已取消著色：物件保持落筆前的顏色。',
+    noObject: '這裡沒有地貌物件，沒有可取用的色調。',
+    noTint: '這個物件沒有色調，所選色調保持不變。',
   },
   scatter: {
     ownedOff: '建築、載具和路標只能逐個放置。',
@@ -895,6 +904,9 @@ export const objects = {
     movesSelection: '移動選取的',
     erases: '移除物件',
     eraserSize: '橡皮擦大小',
+    tints: '為物件著色',
+    untints: '去除物件的色調',
+    pickTint: '取用物件的色調',
     putsDownOrErases: '單擊返回指標，拖動移除同一類別的物件',
   },
   properties: {
@@ -1387,6 +1399,8 @@ export const objects = {
     places: '放置：{kind}（{count}）',
     shoal: '魚群（{count}）',
     erase: '移除物件（{count}）',
+    tint: '物件著色（{entry}）',
+    untint: '去除物件的色調',
     paste: '貼上物件（{count}）',
     move: '移動物件（{count}）',
     owners: '物件的擁有者（{count}）',

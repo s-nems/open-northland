@@ -18,6 +18,7 @@ import {
   laneAccepts,
   NO_CHEST,
   NO_OBJECT,
+  NO_OBJECT_TINT,
   NO_OWNER,
   strayObjectFields,
   TERRAIN_LANES,
@@ -107,6 +108,7 @@ const OBJECT_LANES: ReadonlySet<TerrainLane> = new Set([
   'objectLevel',
   'objectOwner',
   'objectChest',
+  'objectTint',
 ]);
 
 /** A range of a lane the caller wrote itself. */
@@ -193,7 +195,7 @@ export function createTerrainEdit(
         if (!laneAccepts(terrain, lane, value))
           return `${lane}[${index}] holds ${value}, which it does not take`;
         if (objects && strayObjectFields(terrain, index))
-          return `${lane}[${index}] holds a level, an owner or a chest's contents without an object`;
+          return `${lane}[${index}] holds a level, an owner, a chest's contents or a tint without an object`;
       }
     }
     return null;
@@ -217,7 +219,8 @@ export function createTerrainEdit(
       const fieldWithoutObject =
         (lane === 'objectLevel' && value !== 0) ||
         (lane === 'objectOwner' && value !== NO_OWNER) ||
-        (lane === 'objectChest' && value !== NO_CHEST);
+        (lane === 'objectChest' && value !== NO_CHEST) ||
+        (lane === 'objectTint' && value !== NO_OBJECT_TINT);
       if (fieldWithoutObject && terrain.lanes.objectType[index] === NO_OBJECT) {
         throw new RangeError(`terrain edit: ${lane} at node ${index}, where no object stands`);
       }
@@ -226,6 +229,7 @@ export function createTerrainEdit(
         write('objectLevel', index, 0);
         write('objectOwner', index, NO_OWNER);
         write('objectChest', index, NO_CHEST);
+        write('objectTint', index, NO_OBJECT_TINT);
       }
     },
     keep(lane, from, to) {

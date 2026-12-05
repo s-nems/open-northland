@@ -52,6 +52,7 @@ export const ESCAPE_KEY = 'Escape';
 export const CLIPBOARD_LETTERS = { copy: 'c', cut: 'x', paste: 'v', duplicate: 'd', all: 'a' } as const;
 /** Keys as the keyboard prints them. */
 export const ESC_NAME = 'Esc';
+export const ALT_NAME = 'Alt';
 export const DELETE_NAME = 'Delete';
 /** A letter key as the keyboard prints it: „D”. */
 export const letterName = (letter: string): string => letter.toUpperCase();

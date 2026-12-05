@@ -13,6 +13,9 @@ export const objects = {
     placeKeys: 'Keys: {single} singly, {brush} with the brush',
     erase: 'Eraser',
     eraseTip: 'Removes the objects under the brush. Leaves the ground alone.',
+    tint: 'Tint',
+    tintTip:
+      "Tints the landscape objects under the brush, trees and bushes for one, with a colour of the game's colour table. Leaves the ground alone.",
     key: 'Key: {key}',
   },
   categories: {
@@ -164,6 +167,13 @@ export const objects = {
     sizeTip: 'Make the eraser smaller or larger: [ and ]',
     note: 'Removes the objects under the eraser and leaves the ground alone. One stroke is one undo step. For objects of a rule’s group and for their links the eraser asks first.',
     cancelled: 'Erasing stopped, nothing was removed.',
+  },
+  tint: {
+    noneTip: 'The brush takes the tint off: the objects go back to their own colours',
+    note: "Tints the landscape objects under the brush: trees, bushes, rocks and decor. A tint multiplies the object's colours. Brighter tints lighten only low plants and decor lying on the ground; trees and other standing objects they can only darken or recolour. One stroke is one undo step.",
+    cancelled: 'Tinting cancelled: the objects keep the colours they had before the stroke.',
+    noObject: 'No landscape object stands here, so there is no tint to take.',
+    noTint: 'This object has no tint, so the chosen tint stays.',
   },
   scatter: {
     ownedOff: 'Buildings, vehicles and signposts are placed singly only.',
@@ -912,6 +922,9 @@ export const objects = {
     movesSelection: 'moves the selection',
     erases: 'removes objects',
     eraserSize: 'eraser size',
+    tints: 'tints objects',
+    untints: 'takes the tint off objects',
+    pickTint: "takes the object's tint",
     putsDownOrErases: 'click returns to the pointer, drag removes objects of the same category',
   },
   properties: {
@@ -1424,6 +1437,8 @@ export const objects = {
     places: 'placing: {kind} ({count})',
     shoal: 'fish shoal ({count})',
     erase: 'removing objects ({count})',
+    tint: 'tinting objects ({entry})',
+    untint: 'taking the tint off objects',
     paste: 'pasting objects ({count})',
     move: 'moving objects ({count})',
     owners: 'owner of objects ({count})',

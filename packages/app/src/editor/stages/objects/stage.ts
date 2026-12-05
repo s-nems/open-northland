@@ -1,6 +1,6 @@
 import type { ChestKind, FootprintCell, MapNode, Seat } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, NO_OBJECT_TINT } from '@open-northland/editor/model';
 import { type CensusKind, freeNodes, type LandscapeKind } from '@open-northland/editor/objects';
 import type { ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE, steppedBrushSize } from '@open-northland/editor/terrain';
@@ -59,12 +59,15 @@ import { createScatterBlock } from './scatter/scatter-block.js';
 import { createSelectBlock } from './select/block.js';
 import type { ObjectClipboard } from './select/clipboard.js';
 import type { Thing } from './select/hit.js';
+import { createObjectTintOptions } from './tint/tint-options.js';
+import { createObjectTintTool, type ObjectTintOptions } from './tint/tint-tool.js';
 import { listenStageKeys, type PlaceMode, type ToolId } from './tools/keys.js';
 import { createToolRow } from './tools/tool-row.js';
 import './objects.css';
 
-/** „Rozmiar gumki” as the stage opens. An editor design value. */
+/** „Rozmiar gumki” and the brush of „Barwa” as the stage opens. Editor design values. */
 const ERASER_SIZE = 5;
+const TINT_SIZE = 1;
 
 /** What the stage reads of the content and the view. */
 export interface ObjectsContent {
@@ -148,6 +151,8 @@ export interface ObjectsStageDeps {
   readonly clipboard: ObjectClipboard;
   /** Whether a popover or a dialog holds the keys. */
   readonly busy: () => boolean;
+  /** The game's vertex colour table „Barwa” tints with, null when the content has none. */
+  readonly tintTable: Promise<readonly number[] | null>;
 }
 
 /** The Obiekty stage. */
@@ -184,7 +189,7 @@ export interface ObjectsStage {
 }
 
 /**
- * The Obiekty stage: the pointer, which selects, „Postaw” and „Gumka”; the catalogue of the presets and
+ * The Obiekty stage: the pointer, which selects, „Postaw”, „Gumka” and „Barwa”; the catalogue of the presets and
  * the content's kinds, which shows under the pointer's selection too, where a click on a kind takes up
  * „Postaw” with it; how „Postaw” places, singly or with the brush, and the options of the choice, and
  * for „Gumka” what it takes off and its width. Choosing a single kind places singly, a preset brushes;
@@ -250,6 +255,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let replace = true;
   const settings = createKindSettings(scope);
   let eraser: EraserOptions = { filter: 'all', size: ERASER_SIZE };
+  let tinting: ObjectTintOptions = { entry: NO_OBJECT_TINT, size: TINT_SIZE };
 
   const tools = createToolRow(deps.words, (id) => chooseTool(id));
 
@@ -337,6 +343,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
     lifetime.signal,
   );
+  const tintOptions = createObjectTintOptions(deps.words, deps.tintTable, (next) => {
+    tinting = { ...tinting, ...next };
+    show();
+  });
   root.append(tools.element, block);
   // One answer for every tool whether a node is free for a landscape object; a building's walls come from
   // the world the view shows.
@@ -362,6 +372,21 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     putDown: () => chooseTool('pointer'),
     toast: deps.toast,
     keyboardBack: () => root.focus({ preventScroll: true }),
+  });
+  const tintTool = createObjectTintTool({
+    words: deps.words,
+    model,
+    scope,
+    history: deps.history,
+    map: deps.map,
+    options: () => tinting,
+    tints: () => open && tool === 'tint' && !deps.busy(),
+    took(entry) {
+      tinting = { ...tinting, entry };
+      show();
+    },
+    began: (entry) => tintOptions.used(entry),
+    toast: deps.toast,
   });
   const fishingEntry = presets.find((entry) => entry.preset.sows === 'shoals');
   if (fishingEntry === undefined) throw new Error('objects stage: no fishing preset');
@@ -553,6 +578,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     options.element,
     options.replace,
     eraseOptions.element,
+    tintOptions.element,
     scatter.options,
   );
 
@@ -585,6 +611,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     // The options hold while placing singly, and while the brush sows a herd, whose size is the brush's.
     options.element.hidden = kind === null || !(single || (brushing && kind.thing === 'herd'));
     eraseOptions.element.hidden = tool !== 'erase';
+    tintOptions.element.hidden = tool !== 'tint';
     selectBlock.element.hidden = tool !== 'pointer';
     selectTool.refresh();
     selectBlock.marksAgain();
@@ -598,8 +625,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     // The owner stands over the tiles, out of the options' block, and goes with the options.
     if (options.element.hidden) setHidden(options.owner, true);
     eraseOptions.show(eraser);
+    tintOptions.show(tinting);
     placeTool.refresh();
     eraseTool.refresh();
+    tintTool.refresh();
     scatter.show(brushing);
     variants.show();
     showShoals();
@@ -610,7 +639,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   }
   /** The status bar names the tool armed, the pointer none. */
   function tellTool(): void {
-    deps.map.tool(tool === 'pointer' ? null : tool === 'place' ? words.tools.place : words.tools.erase);
+    deps.map.tool(tool === 'pointer' ? null : words.tools[tool]);
   }
   /** While „Postaw” places the shoal or brushes shoals, every shoal shows with its fish: the world draws
    *  them only as fish swimming, which a shoal of few fish hardly shows. */
@@ -621,13 +650,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       ((mode === 'single' && chosen.thing === 'shoal') || (mode === 'brush' && scatter.sowsShoals()));
     deps.map.marks.shoals(placing ? scope.terrain.fish : null);
   }
-  /** Whether the tool has a brush whose size steps: „Gumka”, and „Postaw” brushing. */
+  /** Whether the tool has a brush whose size steps: „Gumka”, „Barwa”, and „Postaw” brushing. */
   function sized(): boolean {
-    return tool === 'erase' || (tool === 'place' && mode === 'brush');
+    return tool === 'erase' || tool === 'tint' || (tool === 'place' && mode === 'brush');
   }
   /** One step of the brush of the tool, larger (1) or smaller (-1), within its range. */
   function resizeBrush(direction: 1 | -1): void {
     if (tool === 'place') scatter.resize(direction);
+    else if (tool === 'tint') tinting = { ...tinting, size: steppedBrushSize(tinting.size, direction) };
     else eraser = { ...eraser, size: steppedBrushSize(eraser.size, direction) };
     show();
   }
@@ -765,6 +795,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       selectBlock.marksAgain();
       if (tool === 'place' && mode === 'single') placeTool.arm();
       else if (tool === 'erase') eraseTool.refresh();
+      else if (tool === 'tint') tintTool.refresh();
       else if (tool === 'place') scatter.refresh();
       tellTool();
     },
@@ -780,12 +811,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       selectTool.refresh();
       selectBlock.marksAgain();
       eraseTool.refresh();
+      tintTool.refresh();
       scatter.refresh();
       deps.map.setMouse(null);
       deps.map.tool(null);
     },
     hover(node) {
       eraseTool.hover(node);
+      tintTool.hover(node);
       scatter.hover(node);
     },
     travelled() {
@@ -817,6 +850,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       placeTool.dispose();
       selectTool.dispose();
       eraseTool.dispose();
+      tintTool.dispose();
       scatter.dispose();
       foot.dispose();
       picker.dispose();

@@ -17,11 +17,14 @@ import type { Tile } from '../../../view/picking.js';
 import { brushOutlineShape, type OutlineShape } from '../../brush/outline.js';
 import { type Vertex, vertexOfNode } from '../../brush/path.js';
 import { noteLine } from '../../controls/note.js';
+import { withRecent } from '../../controls/recent.js';
 import { joinedRange, type NodeRange } from '../../layers/range.js';
 import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
 import { type BannerPick, focusBack, type MapPick } from '../../shell/map/armed.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
 import type { ToolMouse } from '../../shell/status/mouse-line.js';
+import { swatchEntryOf } from '../../tints/tint-effect.js';
+import { createTintPalette, sampleGrounds } from '../../tints/tint-palette.js';
 import type { GroundArt } from '../../view/ground-art.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import type { CellOutlineView } from './cell-outline.js';
@@ -40,13 +43,11 @@ import {
   steppedSize,
   type TerrainOptions,
 } from './options.js';
-import { createGroundPalette, groupedGrounds, withRecent } from './palette.js';
+import { createGroundPalette, groupedGrounds } from './palette.js';
 import type { RegionOverlayView } from './region/region-overlay.js';
 import { createRegionTool } from './region/region-tool.js';
 import type { RoadBlocker } from './road-blockers.js';
 import { createStrokes } from './strokes.js';
-import { swatchEntryOf } from './tint-effect.js';
-import { createTintPalette, sampleGrounds } from './tint-palette.js';
 import { createToolGrid } from './tool-grid.js';
 import { BRUSH_TOOLS, isBrushTool, TOOL_PICKS, type ToolId } from './tools.js';
 import { createWaterKinds, orderedWaters } from './water-kinds.js';

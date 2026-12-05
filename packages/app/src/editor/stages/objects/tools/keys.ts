@@ -9,6 +9,7 @@ export const TOOLS = [
   { id: 'pointer', key: 'Q' },
   { id: 'place', key: 'P' },
   { id: 'erase', key: 'E' },
+  { id: 'tint', key: 'C' },
 ] as const;
 export type ToolId = (typeof TOOLS)[number]['id'];
 /** How „Postaw” places: one object a click, or a stroke of the brush. */

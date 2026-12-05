@@ -17,6 +17,8 @@ export const NO_OWNER = 0xff;
 export const NO_ROAD_KIND = 0xffff;
 /** No chest type has number 0. */
 export const NO_CHEST = 0;
+/** The `vertexcolors` entry of an untinted object, which the document leaves out. */
+export const NO_OBJECT_TINT = 0;
 /** A road node or a hand-picked cell, and one outside the set. */
 export const IN_SET = 1;
 export const OUT_OF_SET = 0;
@@ -54,12 +56,14 @@ export interface TerrainLanes {
   readonly roadKind: Uint16Array;
   /** The landscape object at the node, an index into `names.objects`, or `NO_OBJECT`. */
   readonly objectType: Uint32Array;
-  /** The level, the owning seat (or `NO_OWNER`) and the contents of a chest, the number of its
-   *  `CHEST_TYPES` name (or `NO_CHEST`), of the object at the node; 0, `NO_OWNER` and `NO_CHEST` where
-   *  no object stands, so a removed object leaves nothing for the next. */
+  /** The level, the owning seat (or `NO_OWNER`), the contents of a chest, the number of its
+   *  `CHEST_TYPES` name (or `NO_CHEST`), and the `vertexcolors` entry (or `NO_OBJECT_TINT`) of the
+   *  object at the node; 0, `NO_OWNER`, `NO_CHEST` and `NO_OBJECT_TINT` where no object stands, so a
+   *  removed object leaves nothing for the next. */
   readonly objectLevel: Uint8Array;
   readonly objectOwner: Uint8Array;
   readonly objectChest: Uint8Array;
+  readonly objectTint: Uint8Array;
 }
 
 export type TerrainLane = keyof TerrainLanes;
@@ -84,6 +88,7 @@ export const TERRAIN_LANES = {
   objectLevel: { grid: 'nodes', part: 'objects' },
   objectOwner: { grid: 'nodes', part: 'objects' },
   objectChest: { grid: 'nodes', part: 'objects' },
+  objectTint: { grid: 'nodes', part: 'objects' },
 } as const satisfies {
   readonly [Lane in TerrainLane]: { readonly grid: 'cells' | 'nodes'; readonly part: ModelPart };
 };
@@ -172,17 +177,19 @@ export function laneAccepts(terrain: EditorTerrain, lane: TerrainLane, value: nu
     case 'elevation':
     case 'tints':
     case 'objectLevel':
+    case 'objectTint':
       return true;
   }
 }
 
-/** Whether `node` holds a level, an owner or a chest's contents without an object. */
+/** Whether `node` holds a level, an owner, a chest's contents or a tint without an object. */
 export function strayObjectFields({ lanes }: EditorTerrain, node: number): boolean {
   return (
     lanes.objectType[node] === NO_OBJECT &&
     (lanes.objectLevel[node] !== 0 ||
       lanes.objectOwner[node] !== NO_OWNER ||
-      lanes.objectChest[node] !== NO_CHEST)
+      lanes.objectChest[node] !== NO_CHEST ||
+      lanes.objectTint[node] !== NO_OBJECT_TINT)
   );
 }
 
@@ -240,6 +247,11 @@ export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
       objectLevel: spread(new Uint8Array(nodes), objects.nodes, objects.levels),
       objectOwner: spread(new Uint8Array(nodes).fill(NO_OWNER), objects.owners.nodes, objects.owners.seats),
       objectChest,
+      objectTint: spread(
+        new Uint8Array(nodes),
+        objects.tints?.nodes ?? new Uint32Array(0),
+        objects.tints?.values ?? NO_OBJECT_TINT,
+      ),
     },
     fish: [...decoded.fish],
   };
@@ -255,6 +267,7 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
   const { lanes, names } = terrain;
   const objectNodes = gather(lanes.objectType, NO_OBJECT);
   const ownedNodes = ownedOf(objectNodes, lanes.objectOwner);
+  const tintedNodes = tintedOf(objectNodes, lanes.objectTint);
   const shadeCells = gather(lanes.shade, NO_SHADE_EXCEPTION);
   const roughNodes = gather(lanes.roughness, NO_ROUGHNESS_EXCEPTION);
   return {
@@ -290,6 +303,12 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
         nodes: ownedNodes,
         seats: valuesAt(lanes.objectOwner, ownedNodes, new Uint8Array(ownedNodes.length)),
       },
+      ...(tintedNodes.length > 0 && {
+        tints: {
+          nodes: tintedNodes,
+          values: valuesAt(lanes.objectTint, tintedNodes, new Uint8Array(tintedNodes.length)),
+        },
+      }),
       chests: chestsOf(objectNodes, lanes.objectChest, terrain.width * HALF_CELLS_PER_CELL),
     },
     fish: [...terrain.fish],
@@ -343,6 +362,11 @@ function ownedOf(objectNodes: Uint32Array, owners: Uint8Array): Uint32Array {
   let at = 0;
   for (const node of objectNodes) if (owners[node] !== NO_OWNER) owned[at++] = node;
   return owned;
+}
+
+/** The object nodes whose object is tinted. */
+function tintedOf(objectNodes: Uint32Array, tints: Uint8Array): Uint32Array {
+  return objectNodes.filter((node) => tints[node] !== NO_OBJECT_TINT);
 }
 
 /** The contents of the chests among the object nodes, in node order, on a lattice `nodeWidth` across. */

@@ -9,7 +9,12 @@ import { SHADOW_BLUR_PADDING } from '../textures/soft-shadow-cache.js';
 import { updateByteRange } from '../world-batch/attribute-buffer.js';
 import { CLIP_FLOATS, CLIP_SCALE, type DecorClipBinding, NO_CLIP } from './decor-clip.js';
 import { type DecorShadowUniforms, makeDecorShadowShader } from './decor-shadow-shader.js';
-import { type MapObjectSprite, objectFrameAt, objectFrameIndexAt } from './map-object-sprite.js';
+import {
+  type MapObjectSprite,
+  objectFrameAt,
+  objectFrameIndexAt,
+  TINT_NEUTRAL_CHANNEL,
+} from './map-object-sprite.js';
 
 /**
  * Flat ground decor batched into per-block quad meshes, a block's pages sharing its draw calls.
@@ -45,6 +50,8 @@ const CORNERS_QUAD_BYTES = FLOATS_PER_QUAD * Float32Array.BYTES_PER_ELEMENT;
 const NO_LUT_ROW = -1;
 /** The brightness of a quad shaded only to be recoloured, which draws its texel as a plain mesh. */
 const PLAIN_QUAD = -1;
+/** The `aTint` of an untinted quad: every channel neutral. */
+const NEUTRAL_TINT = TINT_NEUTRAL_CHANNEL * 0x010101;
 const VERTICES_PER_QUAD = 4;
 /** `aFrame` is a vec4 per vertex: the frame's min and max texel corner. */
 const FRAME_BOUND_FLOATS = 4;
@@ -140,13 +147,17 @@ interface BatchSpec {
   readonly moving: boolean;
 }
 
-/** Whether any of a body batch's objects carries a brightness of its own. */
-const lit = (objects: readonly MapObjectSprite[]): boolean =>
-  objects.some((obj) => obj.brightness !== undefined);
+/** Whether an object carries a brightness or a tint of its own, which only the shaded decor shader
+ *  draws. */
+export const litObject = (obj: MapObjectSprite): boolean =>
+  obj.brightness !== undefined || obj.tint !== undefined;
+
+/** Whether any of a body batch's objects is {@link litObject}. */
+const lit = (objects: readonly MapObjectSprite[]): boolean => objects.some(litObject);
 
 /** Whether a lane batch draws through a paged shader, which lets it share a mesh with other pages: every
- *  cast shadow does, and a body with any per-object brightness takes the shaded ground shader, as does
- *  a recoloured body, which only that shader colours. */
+ *  cast shadow does, and a body with any per-object brightness or tint takes the shaded ground shader,
+ *  as does a recoloured body, which only that shader colours. */
 function paged(lane: DecorLane, objects: readonly MapObjectSprite[], recolour: DecorRecolour): boolean {
   if (lane === 'shadow' || lit(objects)) return true;
   const first = objects[0];
@@ -161,6 +172,8 @@ interface RunBuffers {
   readonly frameBounds: Float32Array | null;
   readonly indices: Uint32Array;
   readonly brightness: Float32Array | null;
+  /** Each shaded body quad's tint, `0xRRGGBB` held exactly in a float. */
+  readonly tints: Float32Array | null;
   /** Each body quad's LUT row, -1 for a coloured page. */
   readonly lutRows: Float32Array | null;
   readonly anchors: Float32Array | null;
@@ -193,6 +206,7 @@ function buildRun(
     frameBounds: lane === 'shadow' ? new Float32Array(quads * FRAME_FLOATS_PER_QUAD) : null,
     indices: new Uint32Array(quads * 6),
     brightness: shaded ? new Float32Array(quads * VERTICES_PER_QUAD) : null,
+    tints: shaded ? new Float32Array(quads * VERTICES_PER_QUAD).fill(NEUTRAL_TINT) : null,
     lutRows: shaded ? new Float32Array(quads * VERTICES_PER_QUAD).fill(NO_LUT_ROW) : null,
     anchors: isPaged ? new Float32Array(quads * VERTICES_PER_QUAD * ANCHOR_FLOATS) : null,
     pages: isPaged ? new Float32Array(quads * VERTICES_PER_QUAD) : null,
@@ -251,6 +265,7 @@ function buildRun(
     base += spec.objects.length;
   }
   if (buffers.brightness !== null) geometry.addAttribute('aBrightness', { buffer: buffers.brightness });
+  if (buffers.tints !== null) geometry.addAttribute('aTint', { buffer: buffers.tints });
   if (buffers.lutRows !== null) geometry.addAttribute('aLutRow', { buffer: buffers.lutRows });
   if (buffers.anchors !== null)
     geometry.addAttribute('aAnchor', { buffer: buffers.anchors, format: 'float32x2' });
@@ -323,7 +338,7 @@ function writeAnchor(anchors: Float32Array, quad: number, obj: MapObjectSprite):
   }
 }
 
-/** Write a quad's brightness multiplier over its four vertices. */
+/** Write a quad's brightness multiplier, or its tint, over its four vertices. */
 function writeShade(brightness: Float32Array, quad: number, shade: number): void {
   brightness.fill(shade, quad * VERTICES_PER_QUAD, (quad + 1) * VERTICES_PER_QUAD);
 }
@@ -361,6 +376,7 @@ function writeBatch(
     writeObjectQuad(views, q, obj, frame, laneMargin(lane));
     if (buffers.brightness !== null)
       writeShade(buffers.brightness, quad, plain ? PLAIN_QUAD : (obj.brightness ?? 1));
+    if (buffers.tints !== null) writeShade(buffers.tints, quad, obj.tint ?? NEUTRAL_TINT);
   }
 }
 
@@ -557,12 +573,18 @@ function moveQuad(quad: DecorQuadRef, lane: DecorLane, to: MapObjectSprite): voi
     writeAnchor(anchors, meshQuad, to);
     uploadQuad(geometry, 'aAnchor', meshQuad, ANCHOR_QUAD_BYTES);
   }
-  // `to` keeps whether its old record had a shade: a defined one means a lit batch, whose mesh carries
-  // it per quad; an undefined one leaves what the build wrote, plain or neutral.
+  // `to` is lit as its old record was (`litObject`): a defined shade means a lit batch, whose mesh carries
+  // it per quad; an undefined one leaves what the build wrote, plain or neutral. A lit batch's mesh
+  // carries a tint per quad too.
   const brightness = geometry.attributes.aBrightness?.buffer.data;
   if (to.brightness !== undefined && brightness instanceof Float32Array) {
     writeShade(brightness, meshQuad, to.brightness);
     uploadQuad(geometry, 'aBrightness', meshQuad, BRIGHTNESS_QUAD_BYTES);
+  }
+  const tints = geometry.attributes.aTint?.buffer.data;
+  if (tints instanceof Float32Array) {
+    writeShade(tints, meshQuad, to.tint ?? NEUTRAL_TINT);
+    uploadQuad(geometry, 'aTint', meshQuad, BRIGHTNESS_QUAD_BYTES);
   }
   if (animated !== null) animated.objects[quadIndex] = to;
   if (quad.clipped !== null) quad.clipped.objects[quadIndex] = to;

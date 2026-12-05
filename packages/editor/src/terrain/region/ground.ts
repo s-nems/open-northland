@@ -9,6 +9,7 @@ import {
   interiorTriangle,
   NO_CHEST,
   NO_OBJECT,
+  NO_OBJECT_TINT,
   NO_OWNER,
   NO_ROAD_KIND,
   NO_ROUGHNESS_EXCEPTION,
@@ -295,6 +296,7 @@ function writeNodes(
     put('objectLevel', node, region.nodes.objects.level[thing] ?? 0);
     put('objectOwner', node, region.nodes.objects.owner[thing] ?? NO_OWNER);
     put('objectChest', node, region.nodes.objects.chest[thing] ?? NO_CHEST);
+    put('objectTint', node, region.nodes.objects.tint[thing] ?? NO_OBJECT_TINT);
   });
 }
 

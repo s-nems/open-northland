@@ -234,6 +234,7 @@
     },
     "terrain": {
       "header.subMap": "none",
+      "objects.tints": "none",
       "roads.kinds": "none",
       "tints": "none"
     },
@@ -327,6 +328,10 @@
         "max": 255
       },
       "objectLevel": {
+        "max": 255,
+        "min": 1
+      },
+      "objectTint": {
         "max": 255,
         "min": 1
       },

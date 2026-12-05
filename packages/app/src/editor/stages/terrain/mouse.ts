@@ -1,13 +1,10 @@
 import { NO_TINT, type RoadMode } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { ESC_NAME, LARGER_KEY, SMALLER_KEY } from '../../shell/keys.js';
+import { ALT_NAME, ESC_NAME, LARGER_KEY, SMALLER_KEY } from '../../shell/keys.js';
 import type { ToolHint, ToolMouse } from '../../shell/status/mouse-line.js';
 import { liftOf, roadModeOf, type TerrainOptions } from './options.js';
 import type { RegionTool } from './region/region-tool.js';
 import { TOOL_PICKS } from './tools.js';
-
-/** The keys the mouse line names, as the keyboard prints them. */
-const ALT_KEY = 'Alt';
 
 /** What the tool `options` hold does with the mouse, as the status bar says it; `region` is „Zaznacz”, and
  *  `tintHere` the tint of the vertex under the pointer, null off the map. */
@@ -67,7 +64,7 @@ export function toolMouse(
   }
   const picks = TOOL_PICKS[tool];
   const pick: ToolHint = {
-    inputs: [{ key: ALT_KEY }, { joint: '+' }, { mouse: 'left' }],
+    inputs: [{ key: ALT_NAME }, { joint: '+' }, { mouse: 'left' }],
     does:
       picks === 'ground'
         ? words.mouse.pickGround

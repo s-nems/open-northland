@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { createTintPalette, sampleGrounds } from '../../../../src/editor/stages/terrain/tint-palette.js';
-import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
+import { createTintPalette, sampleGrounds } from '../../../src/editor/tints/tint-palette.js';
+import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 
 afterEach(() => document.body.replaceChildren());
 

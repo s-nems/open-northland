@@ -18,6 +18,7 @@ import {
   type DecorChunk,
   type DecorObjectQuads,
   fadeDecorChunk,
+  litObject,
   moveDecorQuads,
   retireDecorQuad,
 } from './decor-batch.js';
@@ -474,7 +475,8 @@ export class MapObjectLayer {
 }
 
 /** Whether `to` batches the same as `from`: the same feet, art, scale, phase, clip start and see-through
- *  view, and a shade only where `from` had one, so it can take `from`'s quads, batch slots and block. */
+ *  view, and a shade or a tint only where `from` had one, so it can take `from`'s quads, batch slots and
+ *  block. */
 function batchesAlike(from: MapObjectSprite, to: MapObjectSprite): boolean {
   return (
     to.x === from.x &&
@@ -487,7 +489,7 @@ function batchesAlike(from: MapObjectSprite, to: MapObjectSprite): boolean {
     to.decor === from.decor &&
     to.seeThrough === from.seeThrough &&
     to.once?.from === from.once?.from &&
-    (to.brightness === undefined) === (from.brightness === undefined)
+    litObject(to) === litObject(from)
   );
 }
 

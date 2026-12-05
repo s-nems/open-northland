@@ -5,6 +5,7 @@ import {
   DECOR_CLIP_VERTEX_DECLARATIONS,
   type DecorClipBinding,
 } from '../map-objects/decor-clip.js';
+import { TINT_NEUTRAL_CHANNEL } from '../map-objects/map-object-sprite.js';
 import { type GlslProgramSource, glProgramFor } from '../shaders/program-source.js';
 import { coverNoiseSource } from '../weather/cover-noise.js';
 import {
@@ -317,6 +318,9 @@ const VERTEX_VERTEX = `#version 300 es
   in vec2 aPosition;
   in vec2 aUV;
   in float aBrightness;
+  // The object's tint, 0xRRGGBB held exactly in a float; each channel over its neutral multiplies.
+  in float aTint;
+  flat out vec3 vTint;
   in float aPage;
   flat out float vPage;
   in float aLutRow;
@@ -339,6 +343,8 @@ const VERTEX_VERTEX = `#version 300 es
     gl_Position = vec4((mvp * vec3(decorPosition, 1.0)).xy, 0.0, 1.0);
     vUV = uv;
     vBrightness = aBrightness;
+    float tint = floor(aTint + 0.5);
+    vTint = vec3(floor(tint / 65536.0), mod(floor(tint / 256.0), 256.0), mod(tint, 256.0)) / ${TINT_NEUTRAL_CHANNEL.toFixed(1)};
     vPage = aPage;
     vLutRow = aLutRow;
     ${DECOR_COVER_VERTEX_BODY}
@@ -351,6 +357,7 @@ const VERTEX_FRAGMENT = `#version 300 es
   precision highp int;
   in vec2 vUV;
   in float vBrightness;
+  flat in vec3 vTint;
   flat in float vPage;
   flat in float vLutRow;
 
@@ -388,6 +395,8 @@ ${pageChain('texel = decorPage(uPage$, uvDx, uvDy, pageSize, above, sides);')}
       finalColor = texel * uColor;
       return;
     }
+    // The author's tint colours the object itself, under any snow that lies on it.
+    texel.rgb *= vTint;
     // Page texels per screen px, taken after the chain; zero on a dry map.
     vec2 footprint = fwidth(vUV * pageSize);
     if (vSnow > 0.0) texel.rgb = decorSnow(texel.rgb, texel.a, footprint, above, sides, vBrightness);
@@ -432,7 +441,7 @@ export interface TerrainCoverBinding {
 
 /**
  * A {@link Shader} for a shaded decor quad batch: one constant `aBrightness` multiplier per quad, its
- * anchor cell's value. A flat decal has no cell-space UV lattice to interpolate, so the anchor constant
+ * anchor cell's value, and the quad's `aTint`. A flat decal has no cell-space UV lattice to interpolate, so the anchor constant
  * is the recorded approximation.
  */
 export function makeShadedDecorShader(

@@ -57,7 +57,8 @@ export function lowerTerrain(
 }
 
 /** The object list as `[hx, hy, typeIndex]` triples in node order, a level per object, a chest's the
- *  number of its contents type, and an owner per object, null when it has none. */
+ *  number of its contents type, an owner per object, null when it has none, and a tint per object
+ *  when any is tinted. */
 function lowerObjects({ width, objects }: DecodedTerrain): TerrainObjects {
   const nodeWidth = width * HALF_CELLS_PER_CELL;
   const count = objects.nodes.length;
@@ -80,5 +81,13 @@ function lowerObjects({ width, objects }: DecodedTerrain): TerrainObjects {
     const at = objectIndexAt(objects.nodes, hy * nodeWidth + hx);
     if (at !== -1) levels[at] = CHEST_TYPES[contents];
   }
-  return { types: objects.names, placements, levels, owners };
+  const tinted = objects.tints;
+  if (tinted === undefined || tinted.nodes.length === 0)
+    return { types: objects.names, placements, levels, owners };
+  const tints = new Array<number>(count).fill(0);
+  for (let i = 0; i < tinted.nodes.length; i++) {
+    const at = objectIndexAt(objects.nodes, tinted.nodes[i] ?? 0);
+    if (at !== -1) tints[at] = tinted.values[i] ?? 0;
+  }
+  return { types: objects.names, placements, levels, owners, tints };
 }
