@@ -1,5 +1,10 @@
 import { INT32_MAX } from '@open-northland/data';
-import { type ActionLine, type ConditionLine, HEALTH_SHARE_MAX_PCT } from '@open-northland/map-format';
+import {
+  type ActionLine,
+  type ConditionLine,
+  type Figure,
+  HEALTH_SHARE_MAX_PCT,
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { blankGoal, blankResult } from '../../src/rules/script/blank.js';
 import {
@@ -261,7 +266,7 @@ describe('a line switched within its family', () => {
   });
 
   it('gives a vehicle the people its figure named, and none where the figure named none', () => {
-    const spawned = (figure: Record<string, string>) =>
+    const spawned = (figure: Figure) =>
       action({ ...blankResult('spawnPeople'), seat: 1, figure, point: 'p1' } as ActionLine);
     const named = switchedSlot(spawned({ tribe: 'viking', profession: 'carrier' }), 'spawnVehicle', script);
     expect(named.line).toMatchObject({ seat: 1, tribe: 'viking', point: 'p1' });
