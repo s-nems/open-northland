@@ -91,15 +91,13 @@ export interface SeatArmy {
 
 /**
  * One seat's soldiers and vehicles in raw keys, kept per change; {@link seatArmy} names them against the
- * content, so the index knows none. A soldier with no worn weapon or armour good falls back to the combat
- * class stamped on him, as the unit panel reads it: a weapon class is scoped by tribe, an armour class
- * is not. A monster is tallied apart by its species, which the content says whether it fights.
+ * content, so the index knows none. A soldier with no worn armour good falls back to the armour class
+ * stamped on him, as the unit panel reads it. A monster is tallied apart by its species, which the content
+ * says whether it fights.
  */
 export interface ArmyTally {
   soldiers: number;
   readonly wornWeapons: Map<number, number>;
-  /** Tribe, then weapon class, of the soldiers wielding no worn weapon good. */
-  readonly stampedWeapons: Map<number, Map<number, number>>;
   readonly wornArmour: Map<number, number>;
   /** Armour class of the soldiers wearing no armour good. */
   readonly stampedArmour: Map<number, number>;
@@ -137,7 +135,6 @@ function emptyTally(): ArmyTally {
   return {
     soldiers: 0,
     wornWeapons: new Map(),
-    stampedWeapons: new Map(),
     wornArmour: new Map(),
     stampedArmour: new Map(),
     carried: new Map(),
@@ -160,16 +157,6 @@ function countSoldier(tally: ArmyTally, e: EntitySnapshot, by: number): void {
   const eq = e.components.Equipment as RawEquipment;
   const weapon = slotGood(eq?.weapon);
   if (weapon !== undefined) bump(tally.wornWeapons, weapon, by);
-  else {
-    const stamped = num((e.components.Weapon as { weaponTypeId?: unknown } | undefined)?.weaponTypeId);
-    const tribe = settlerTribeOf(e);
-    if (stamped !== undefined && tribe !== undefined) {
-      const classes = tally.stampedWeapons.get(tribe) ?? new Map<number, number>();
-      bump(classes, stamped, by);
-      if (classes.size === 0) tally.stampedWeapons.delete(tribe);
-      else tally.stampedWeapons.set(tribe, classes);
-    }
-  }
   const armour = slotGood(eq?.armor);
   if (armour !== undefined) bump(tally.wornArmour, armour, by);
   else {
@@ -207,7 +194,6 @@ function sameTally(a: EntitySnapshot, b: EntitySnapshot): boolean {
   return (
     was.Owner === is.Owner &&
     was.Equipment === is.Equipment &&
-    was.Weapon === is.Weapon &&
     was.Armor === is.Armor &&
     (was.Person === undefined) === (is.Person === undefined) &&
     settlerJobType(a) === settlerJobType(b) &&
@@ -220,7 +206,7 @@ function sameTally(a: EntitySnapshot, b: EntitySnapshot): boolean {
 const ARMY_TALLIES: SnapshotIndexSpec<ArmyTallies> = {
   name: 'observer army',
   reads: {
-    values: ['Owner', 'Settler', 'Equipment', 'Weapon', 'Armor', 'Vehicle', 'Monster'],
+    values: ['Owner', 'Settler', 'Equipment', 'Armor', 'Vehicle', 'Monster'],
     presence: ['Person'],
   },
   empty: () => new Map(),
@@ -241,8 +227,6 @@ export function armyTalliesOf(snapshot: WorldSnapshot): ReadonlyMap<number, Read
 /** The content joins {@link seatArmy} names raw keys with, memoized per content. */
 interface ArmyContent {
   readonly goodIdOf: ReadonlyMap<number, string>;
-  /** Tribe, then weapon class, to the weapon's good; a natural weapon (a fist) has none. */
-  readonly weaponGood: ReadonlyMap<number, ReadonlyMap<number, number>>;
   readonly armourGood: ReadonlyMap<number, number>;
   /** Each siege vehicle type to the good whose production yields it (`goods` `vehicleHouse` to the
    *  house's `vehicleType`), or undefined when none does. */
@@ -253,13 +237,6 @@ const armyContentMemo = new WeakMap<ContentSet, ArmyContent>();
 function armyContentOf(content: ContentSet): ArmyContent {
   const memo = armyContentMemo.get(content);
   if (memo !== undefined) return memo;
-  const weaponGood = new Map<number, Map<number, number>>();
-  for (const weapon of content.weapons) {
-    if (weapon.tribeType === undefined || weapon.goodType === undefined) continue;
-    const classes = weaponGood.get(weapon.tribeType) ?? new Map<number, number>();
-    classes.set(weapon.typeId, weapon.goodType);
-    weaponGood.set(weapon.tribeType, classes);
-  }
   const armourGood = new Map<number, number>();
   for (const armour of content.armor) {
     if (armour.goodType !== undefined) armourGood.set(armour.typeId, armour.goodType);
@@ -279,7 +256,6 @@ function armyContentOf(content: ContentSet): ArmyContent {
   }
   const made: ArmyContent = {
     goodIdOf: new Map(content.goods.map((good) => [good.typeId, good.id])),
-    weaponGood,
     armourGood,
     siegeGood,
   };
@@ -325,11 +301,6 @@ function withFightingSpecies(tally: Readonly<ArmyTally>, content: ContentSet): R
   for (const part of [tally, ...fighting.map(([, kind]) => kind)]) {
     merged.soldiers += part.soldiers;
     for (const [good, count] of part.wornWeapons) bump(merged.wornWeapons, good, count);
-    for (const [tribe, classes] of part.stampedWeapons) {
-      const held = merged.stampedWeapons.get(tribe) ?? new Map<number, number>();
-      for (const [weaponClass, count] of classes) bump(held, weaponClass, count);
-      merged.stampedWeapons.set(tribe, held);
-    }
     for (const [good, count] of part.wornArmour) bump(merged.wornArmour, good, count);
     for (const [armourClass, count] of part.stampedArmour) bump(merged.stampedArmour, armourClass, count);
     for (const [good, count] of part.carried) bump(merged.carried, good, count);
@@ -348,19 +319,12 @@ export function seatArmy(snapshot: WorldSnapshot, player: number, content: Conte
   if (held === undefined) return NO_ARMY;
   const tally = withFightingSpecies(held, content);
   const joins = armyContentOf(content);
-  const weapons = new Map(tally.wornWeapons);
-  for (const [tribe, classes] of tally.stampedWeapons) {
-    for (const [weaponClass, count] of classes) {
-      const good = joins.weaponGood.get(tribe)?.get(weaponClass);
-      if (good !== undefined) bump(weapons, good, count);
-    }
-  }
   const armour = new Map(tally.wornArmour);
   for (const [armourClass, count] of tally.stampedArmour) {
     const good = joins.armourGood.get(armourClass);
     if (good !== undefined) bump(armour, good, count);
   }
-  const armed = namedRows(weapons, joins.goodIdOf);
+  const armed = namedRows(tally.wornWeapons, joins.goodIdOf);
   const armoured = namedRows(armour, joins.goodIdOf);
   const siege: SiegeCount[] = [];
   for (const vehicleType of [...tally.vehicles.keys()].sort((a, b) => a - b)) {

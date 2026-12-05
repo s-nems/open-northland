@@ -15,7 +15,7 @@ export const JobPlays = z.strictObject({
   female: z.literal(true).optional(),
   /** `heroes[].typeId` of the hero the job is. */
   hero: TypeId.optional(),
-  /** A soldier class: played by a soldier whose worn weapon row names the job. */
+  /** A soldier class: played by a soldier holding a weapon good whose row names the job. */
   armed: z.literal(true).optional(),
 });
 export type JobPlays = z.infer<typeof JobPlays>;

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { JOB_COLLECTOR, JOB_HUNTER, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import {
   GOOD_GOLD as GOLD,
-  WEAPON_SWORD,
+  GOOD_SWORD_SHORT,
   GOOD_WOOD as WOOD,
 } from '../../../../src/game/sandbox/ids/index.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
@@ -188,7 +188,7 @@ describe('gathering goods page', () => {
       components: {
         Settler: { jobType: JOB_SOLDIER, tribe: TRIBE },
         Position: { x: fx.fromInt(id), y: fx.fromInt(id) },
-        ...(armed ? { Weapon: { weaponTypeId: WEAPON_SWORD } } : {}),
+        ...(armed ? { Equipment: { weapon: { goodType: GOOD_SWORD_SHORT, degreeOfUse: 0 } } } : {}),
       },
     });
     const gates = professionGates({

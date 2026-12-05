@@ -14,7 +14,6 @@ import {
   GOOD_TOOL_IRON,
 } from '../../../src/game/sandbox/ids/economy/goods.js';
 import { VEHICLE_CATAPULT, VEHICLE_HANDCART } from '../../../src/game/sandbox/ids/vehicles.js';
-import { WEAPON_FISTS, WEAPON_SWORD } from '../../../src/game/sandbox/ids/weapons.js';
 import { personJobResolver } from '../../../src/game/snapshot/base.js';
 import { seatArmy, seatStandings } from '../../../src/hud/summary/standings.js';
 import { type Ent, snapshotOf } from '../../support/snapshot.js';
@@ -114,7 +113,7 @@ describe("a seat's army", () => {
   const goodId = (typeId: number): string | undefined => content.goods.find((g) => g.typeId === typeId)?.id;
   const chainClass = content.armor.find((a) => a.goodType === GOOD_ARMOR_CHAIN)?.typeId;
 
-  it('counts soldiers by worn or stamped weapon and armour, the misc goods they carry, and siege vehicles', () => {
+  it('counts soldiers by worn weapon, worn or stamped armour, the misc goods they carry, and siege vehicles', () => {
     const snapshot = snapshotOf([
       person(
         HOME,
@@ -128,15 +127,12 @@ describe("a seat's army", () => {
         false,
         gear(worn(GOOD_SWORD_LONG), worn(GOOD_ARMOR_WOOL), [GOOD_POTION_HEAL_BIG, GOOD_POTION_HEAL_BIG]),
       ),
-      // No worn goods: the classes stamped on him stand for them.
-      person(HOME, JOB_SOLDIER, false, {
-        Weapon: { weaponTypeId: WEAPON_SWORD },
-        Armor: { armorClass: chainClass },
-      }),
-      // Fists are no weapon good.
-      person(HOME, JOB_SOLDIER, false, { Weapon: { weaponTypeId: WEAPON_FISTS } }),
+      // No armour good: the class stamped on him stands for it.
+      person(HOME, JOB_SOLDIER, false, { ...SWORD, Armor: { armorClass: chainClass } }),
+      // Bare hands are no weapon good.
+      person(HOME, JOB_SOLDIER, false),
       // The heroine fights, so she joins the army.
-      person(HOME, JOB_HERO, true, { Weapon: { weaponTypeId: WEAPON_FISTS }, Hero: { hero: XENA } }),
+      person(HOME, JOB_HERO, true, { Hero: { hero: XENA } }),
       // Neither a woman nor a worker joins the army, whatever they carry.
       person(HOME, JOB_CIVILIST, true, gear(null, null, [GOOD_AMULET_STRENGTH])),
       person(HOME, JOB_BUILDER, false, gear(null, null, [GOOD_TOOL_IRON])),

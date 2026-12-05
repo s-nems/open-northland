@@ -13,7 +13,6 @@ import {
   Settler,
   Stance,
   TrainingOrder,
-  Weapon,
 } from '../../../../src/components/index.js';
 import { fx, ONE } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
@@ -26,7 +25,7 @@ import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { spawnSettler } from '../../../../src/systems/spawn/index.js';
 import { landRider } from '../../../../src/systems/vehicles/crew.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
-import { testContent } from '../../../fixtures/content.js';
+import { armedContent, armSoldier } from '../../../fixtures/content/armed.js';
 import { setNeeds } from '../../../fixtures/settler.js';
 import { waterColumnMap } from '../../../fixtures/terrain.js';
 import { cell, combatant, ctxOf, grassMap, P0, P1, VIKING, WOODCUTTER } from './support.js';
@@ -34,12 +33,11 @@ import { cell, combatant, ctxOf, grassMap, P0, P1, VIKING, WOODCUTTER } from './
 const SOLDIER = 31; // soldier_unarmed
 const HERO = 45; // hero_saber_hatschi, the fixture's other fighter class
 const HOUSE = 1; // any fixture building type, standing as an attack target
-const TEST_AXE = 7; // the fixture's viking weapon, worn so the soldier is armed
 
 /** An armed ATTACK soldier standing on visual cell (x, 0). */
 function soldierAt(sim: Simulation, x: number): Entity {
   const e = combatant(sim, x, 0, P0, MILITARY_MODE.ATTACK, { jobType: SOLDIER });
-  sim.world.add(e, Weapon, { weaponTypeId: TEST_AXE });
+  armSoldier(sim.world, e);
   return e;
 }
 
@@ -50,7 +48,7 @@ function anchorOf(sim: Simulation, e: Entity): number | null {
 
 describe('ATTACK - a fighter walks back to its own place once the fight is over', () => {
   it('anchors a spawned soldier where it stands, and leaves a civilian without an anchor', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(8, 1) });
     const ctx = ctxOf(sim);
     spawnSettler(sim.world, ctx, {
       kind: 'spawnSettler',
@@ -76,7 +74,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('moves the anchor to where a move order sends the soldier once the walk completes', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(20, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(20, 1) });
     const soldier = soldierAt(sim, 2);
     const before = anchorOf(sim, soldier);
     moveUnit(sim.world, ctxOf(sim), { kind: 'moveUnit', entity: soldier, x: 30, y: 0 });
@@ -86,7 +84,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('moves the anchor to where the target of an attack order stood', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(20, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(20, 1) });
     const soldier = soldierAt(sim, 2);
     const enemy = combatant(sim, 12, 0, P1, MILITARY_MODE.IGNORE);
     attackUnit(sim.world, ctxOf(sim), { kind: 'attackUnit', entity: soldier, target: enemy });
@@ -94,7 +92,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('walks a soldier that breaks off far from its anchor back to it', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 1) });
     const soldier = soldierAt(sim, 30);
     const anchor = cell(sim, 10, 0); // 40 map points west of the soldier
     sim.world.mut(soldier, Stance).anchorCell = anchor;
@@ -106,7 +104,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('leaves a soldier that breaks off within the slack of its anchor where it stands', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 1) });
     const soldier = soldierAt(sim, 30);
     const slackCells = ATTACK_RETURN_SLACK_NODES / 2; // a row step is two map points
     sim.world.mut(soldier, Stance).anchorCell = cell(sim, 30 - slackCells, 0);
@@ -118,7 +116,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('keeps a fighter’s anchor when the player switches it to ATTACK', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(20, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(20, 1) });
     const soldier = soldierAt(sim, 12);
     sim.world.mut(soldier, Stance).mode = MILITARY_MODE.DEFEND;
     sim.world.mut(soldier, Stance).anchorCell = cell(sim, 2, 0);
@@ -127,7 +125,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('keeps the anchor across a change of fighter class, and anchors a new fighter where it stands', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(20, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(20, 1) });
     const ctx = ctxOf(sim);
     const soldier = soldierAt(sim, 12);
     sim.world.mut(soldier, Stance).anchorCell = cell(sim, 2, 0);
@@ -141,14 +139,14 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('anchors a soldier where a vehicle sets it down', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(20, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(20, 1) });
     const soldier = soldierAt(sim, 2);
     landRider(sim.world, ctxOf(sim), soldier, { hx: 30, hy: 0 });
     expect(anchorOf(sim, soldier)).toBe(cell(sim, 15, 0));
   });
 
   it('leaves the anchor alone on an attack order against a building', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(20, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(20, 1) });
     const soldier = soldierAt(sim, 2);
     sim.world.mut(soldier, Stance).anchorCell = cell(sim, 2, 0);
     const house = sim.world.create();
@@ -161,7 +159,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('chases a fleeing civilian down and then walks home without getting lost', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(60, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(60, 1) });
     const soldier = soldierAt(sim, 5);
     const home = cell(sim, 5, 0);
     sim.world.mut(soldier, Stance).anchorCell = home;
@@ -183,7 +181,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('moves a DEFEND guard’s post to where the unit it is ordered onto stood', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(20, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(20, 1) });
     const guard = soldierAt(sim, 2);
     sim.world.mut(guard, Stance).mode = MILITARY_MODE.DEFEND;
     sim.world.mut(guard, Stance).anchorCell = cell(sim, 2, 0);
@@ -193,7 +191,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('does not walk home across water, nor get lost trying', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: waterColumnMap(40, 1, 20) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: waterColumnMap(40, 1, 20) });
     const soldier = soldierAt(sim, 30);
     sim.world.mut(soldier, Stance).anchorCell = cell(sim, 10, 0); // on the far bank
     sim.world.add(soldier, Engagement, { repathAt: 0 });
@@ -204,7 +202,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('keeps marching on an attack-move instead of turning home', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 1) });
     const soldier = soldierAt(sim, 30);
     const anchor = cell(sim, 10, 0);
     sim.world.mut(soldier, Stance).anchorCell = anchor;
@@ -219,7 +217,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('leaves a soldier posted to a workplace to that post, down from his tower or not', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 1) });
     const soldier = soldierAt(sim, 30);
     sim.world.mut(soldier, Stance).anchorCell = cell(sim, 10, 0);
     sim.world.add(soldier, JobAssignment, { workplace: sim.world.create() });
@@ -230,7 +228,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('leaves a soldier sent to school on his way to the lesson', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 1) });
     const soldier = soldierAt(sim, 30);
     sim.world.mut(soldier, Stance).anchorCell = cell(sim, 10, 0);
     const lesson = { kind: 'job', typeId: WOODCUTTER } as const;
@@ -250,7 +248,7 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
   });
 
   it('answers a pressing need before walking home', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 1) });
     const soldier = soldierAt(sim, 30);
     sim.world.mut(soldier, Stance).anchorCell = cell(sim, 10, 0);
     setNeeds(sim, soldier, { hunger: fx.add(NEED_DRIVE_THRESHOLD, fx.div(ONE, fx.fromInt(100))) });

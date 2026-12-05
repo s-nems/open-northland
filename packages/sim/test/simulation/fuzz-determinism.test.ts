@@ -290,8 +290,7 @@ const CATAPULT_JOB = 54;
 /** A cart, a ship, a catapult and an id the fixture lacks. */
 const VEHICLE_TYPES = [1, 3, 5, INVALID_TYPE] as const;
 const HERD_TRIBES = [10, 11, 12, 13, 14, 15, VIKING, INVALID_TYPE] as const;
-/** The viking woodcutter's weapon (test_axe) and leather armor - the combatant-spawn extras. */
-const AXE = 7;
+/** The leather armor of the combatant-spawn extras. */
 const LEATHER = 1;
 const COMBATANT_HITPOINTS = 500;
 // The worn goods some spawn rolls stamp. All three resolve in `fuzzContent()`, so the effects that
@@ -627,8 +626,8 @@ function nextCommand(rng: Rng, content: ContentSet): Command {
         ...(rng.int(3) === 0 ? { paper: pick(rng, FUZZ_PAPERS) } : {}),
       };
     case 1: {
-      // Every third settler is a combatant (Health + armor + a specific weapon + a walk pace) so the
-      // fuzz reaches the combat/movement stamps, not just the economy.
+      // Every third settler is a combatant (Health + armor + a walk pace) so the fuzz reaches the
+      // combat/movement stamps, not just the economy.
       const combatant = rng.int(3) === 0;
       const job = pick(rng, JOB_TYPES);
       return {
@@ -637,9 +636,7 @@ function nextCommand(rng: Rng, content: ContentSet): Command {
         x,
         y,
         tribe: VIKING,
-        ...(combatant
-          ? { hitpoints: COMBATANT_HITPOINTS, armorClass: LEATHER, weaponTypeId: AXE, moveSpeed: 4 }
-          : {}),
+        ...(combatant ? { hitpoints: COMBATANT_HITPOINTS, armorClass: LEATHER, moveSpeed: 4 } : {}),
         // Occasionally the settler also wears equipment (an `Equipment` stamp) - the used-up percent
         // varies with the rng so the pct→Fixed conversion is fuzzed for run-twice + replay equality.
         ...(rng.int(3) === 0

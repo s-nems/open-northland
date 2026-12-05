@@ -42,16 +42,17 @@ export function drillCoinGood(content: ContentSet): number | undefined {
 
 /**
  * Whether `settler` drills as a soldier: any man in a soldier trade, armed or bare-handed, so a soldier is a
- * soldier. `weaponTypeId` is his worn `Weapon`, else his class default; a catapult crew's weapon trains the
- * catapult's own bucket, so he never drills. Heroes and civilians hold no soldier trade. Our rule.
+ * soldier. `heldGood` is the good in his weapon slot, which with his class decides what he fights with; a
+ * catapult crew's weapon trains the catapult's own bucket, so he never drills. Heroes and civilians hold no
+ * soldier trade. Our rule.
  */
 function drillsAsSoldier(
   content: ContentSet,
   settler: SettlerIdentity,
-  weaponTypeId: number | undefined,
+  heldGood: number | undefined,
 ): boolean {
   if (!isSoldierJob(content, settler.jobType)) return false;
-  const armed = attackerWeapon({ content }, settler.tribe, settler.jobType, weaponTypeId);
+  const armed = attackerWeapon({ content }, settler.tribe, settler.jobType, heldGood);
   const mainType = armed === null ? undefined : weaponClassOf(armed.weapon);
   return mainType === undefined || fightExperienceTypeFor(mainType) !== FIGHT_EXPERIENCE_TYPE.CATAPULT;
 }
@@ -94,10 +95,10 @@ export function coinDrillCoinsOf(clip: AtomicAnimation): number {
 export function mayCoinDrill(
   content: ContentSet,
   settler: SettlerIdentity,
-  weaponTypeId: number | undefined,
+  heldGood: number | undefined,
   experience: ReadonlyMap<number, number>,
 ): boolean {
-  if (!drillsAsSoldier(content, settler, weaponTypeId)) return false;
+  if (!drillsAsSoldier(content, settler, heldGood)) return false;
   if (personalFightPoints(experience) >= COIN_DRILL_LIMIT) return false;
   const clip = coinDrillClip(content, settler);
   return clip !== undefined && coinDrillCoinsOf(clip) > 0;

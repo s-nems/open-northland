@@ -8,6 +8,7 @@ import {
   computerModuleEnables,
   Equipment,
   endPeace,
+  ensureEquipment,
   JobAssignment,
   Owner,
   PickupClaim,
@@ -19,8 +20,9 @@ import {
   setSettlerJob,
   stampOwner,
   UnderConstruction,
-  Weapon,
+  writeEquipSlot,
 } from '../../../src/components/index.js';
+import { ZERO } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../src/index.js';
 import { upgradeBuilding } from '../../../src/systems/command/placement.js';
@@ -75,6 +77,9 @@ const TOWER_BOW_RANGE = 5;
 const TOWER_REACH = TOWER_BOW_RANGE + TOWER_RANGE_BONUS_NODES;
 const LONG_BOW = 22;
 const LONG_BOW_RANGE = 8;
+/** A bow a posted soldier takes up without changing his class: its row binds the soldier's own job. */
+const HELD_BOW = 23;
+const HELD_BOW_GOOD = 19;
 const MAP_WIDTH = 16;
 const MAP_ROWS = 3;
 /** The water column that parts the map's east from its west. */
@@ -97,6 +102,7 @@ function towerContent(): ContentSet {
   return parseContentSet(
     withLooks({
       ...base,
+      goods: [...base.goods, { typeId: HELD_BOW_GOOD, id: 'test_held_bow', equip: { category: 'weapon' } }],
       jobs: [
         ...base.jobs,
         { typeId: LONG_SOLDIER_JOB, id: 'soldier_long', baseJob: SOLDIER_JOB, ignoresHomeHouse: true },
@@ -174,6 +180,18 @@ function towerContent(): ContentSet {
           id: 'test_long_bow',
           tribeType: VIKING,
           jobType: LONG_SOLDIER_JOB,
+          munitionType: ARROW_MUNITION,
+          speed: 8,
+          minRange: 2,
+          maxRange: LONG_BOW_RANGE,
+          damage: { '0': 400 },
+        },
+        {
+          typeId: HELD_BOW,
+          id: 'test_held_bow',
+          tribeType: VIKING,
+          jobType: SOLDIER_JOB,
+          goodType: HELD_BOW_GOOD,
           munitionType: ARROW_MUNITION,
           speed: 8,
           minRange: 2,
@@ -395,7 +413,8 @@ describe('the ground under an enemy tower', () => {
     const pile = pileAlongRow(sim, TOWER_REACH + NODES_PER_CELL, WOOD);
     expect(underFire(sim, pile)).toBe(false);
 
-    sim.world.add(bowman, Weapon, { weaponTypeId: LONG_BOW });
+    ensureEquipment(sim.world, bowman);
+    writeEquipSlot(sim.world, bowman, 'weapon', 0, { goodType: HELD_BOW_GOOD, degreeOfUse: ZERO });
 
     expect(underFire(sim, pile)).toBe(true);
     expect(sim.world.verifyCaches()).toEqual([]);

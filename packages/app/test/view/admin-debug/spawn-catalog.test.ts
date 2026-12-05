@@ -15,8 +15,6 @@ import {
   GOOD_SWORD_LONG,
   GOOD_SWORD_SHORT,
   GOOD_WOOD,
-  WEAPON_FISTS,
-  WEAPON_SWORD,
 } from '../../../src/game/sandbox/ids/index.js';
 import { ARMED, heldWeapon, sandboxContent, spawnFieldsOf } from '../../../src/game/sandbox/index.js';
 import { resourceCommand } from '../../../src/game/sandbox/place/index.js';
@@ -108,7 +106,6 @@ describe('admin spawn command mapping', () => {
       tribe: PRIMARY_TRIBE,
       owner: 1,
       hitpoints: 250,
-      weaponTypeId: WEAPON_SWORD,
       armorClass: 3,
       // The goods in the slots drive the drawn look and the settler panel's equipment rows.
       equipment: { weapon: { goodType: GOOD_SWORD_SHORT }, armor: { goodType: 999 } },
@@ -143,7 +140,6 @@ describe('admin spawn command mapping', () => {
       y: 3,
       tribe: PRIMARY_TRIBE,
       owner: 1,
-      weaponTypeId: WEAPON_FISTS,
     });
   });
 

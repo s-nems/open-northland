@@ -22,7 +22,6 @@ import {
   BUILDING_WAREHOUSE_00,
   resolveWorldContent,
   spawnSandboxSettler,
-  WEAPON_SWORD,
 } from '../../../src/game/sandbox/index.js';
 import { sandboxPalisadeTypes } from '../../../src/game/sandbox/palisades.js';
 import { inlineSessionHost } from '../../../src/session/index.js';
@@ -121,9 +120,7 @@ describe('placement gates - the ground an enemy army contests', () => {
     expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(true);
     expect(gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED)).toBe(true);
 
-    spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
-      weaponTypeId: WEAPON_SWORD,
-    });
+    spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER);
     sim.step();
     gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED);
     gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED);
@@ -140,9 +137,7 @@ describe('placement gates - the ground an enemy army contests', () => {
 
   it("answers a click on ground no cursor asked about with the sim's verdict as of now", async () => {
     const { sim, gates } = openField();
-    spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
-      weaponTypeId: WEAPON_SWORD,
-    });
+    spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER);
     sim.step();
     await expect(gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).resolves.toBe(false);
     await expect(gates.askPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED)).resolves.toBe(true);
@@ -153,9 +148,7 @@ describe('placement gates - the ground an enemy army contests', () => {
 
   it('asks the ground of the owner an admin house is for, whose own soldier contests nothing', async () => {
     const { sim, gates } = openField();
-    spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
-      weaponTypeId: WEAPON_SWORD,
-    });
+    spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER);
     sim.step();
     const ask = (owner?: number) => gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED, owner);
     await expect(ask()).resolves.toBe(false);
@@ -388,9 +381,7 @@ describe('placement gates - the ground an enemy army contests', () => {
     const gates = createPlacementGates(host, fog, HUMAN_PLAYER);
     const overlay = makeOverlayFrameSource(gates.probes, host, { width: MAP_W, height: MAP_H }, HUMAN_PLAYER);
     const camera = { offsetX: 0, offsetY: 0, scale: 1 };
-    spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER, {
-      weaponTypeId: WEAPON_SWORD,
-    });
+    spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER);
     sim.step();
 
     expect(overlay(HOME_VIKING, camera, WIDE_SCREEN.width, WIDE_SCREEN.height, WAIVED)).toBeNull();

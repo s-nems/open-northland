@@ -109,16 +109,16 @@ describe('DeflectionLayer', () => {
     const SHORT = { length: 1, thickness: 1 };
     const SOLDIER = 31;
     const LONG_BOWMAN = 41;
-    const LONG_BOW_ROW = 7;
+    const LONG_BOW_GOOD = 42;
     const spriteLayer = new Container();
     const arrows = new DeflectionLayer(spriteLayer, new TextureCache(), {
       ...sheet,
       shotShapes: (_tribe, job) => (job === LONG_BOWMAN ? LONG : SHORT),
-      playedJobOf: (who) => (who.weaponTypeId === LONG_BOW_ROW ? LONG_BOWMAN : who.jobType),
+      playedJobOf: (who) => (who.weaponGood === LONG_BOW_GOOD ? LONG_BOWMAN : who.jobType),
     });
     const bowman = entity(3, 1, 1, {
       Settler: { tribe: 1, jobType: SOLDIER },
-      Weapon: { weaponTypeId: LONG_BOW_ROW },
+      Equipment: { weapon: { goodType: LONG_BOW_GOOD, degreeOfUse: 0 } },
     });
     arrows.ingest([blocked(2)], TICK, snapshotOf([bowman]));
     arrows.draw({ elevation: FLAT, viewport: VIEW_ALL, renderTime: TICK });

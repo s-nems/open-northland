@@ -5,11 +5,9 @@ import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 const CIVILIZATIONS = ['viking', 'frank', 'saracen', 'byzantine', 'egypt'];
 const MONSTERS = ['weresnake', 'werewolf', 'dragon'];
 
-/** The weapon row a soldier of `tribe` wields as `classJob`: the row its weapon good selects, as the
- *  equip effect stamps it. */
-function wornRowOf(content: ContentSet, tribe: number, classJob: number): number | undefined {
-  const good = content.weapons.find((row) => row.tribeType === tribe && row.jobType === classJob)?.goodType;
-  return content.weapons.find((row) => row.tribeType === tribe && row.goodType === good)?.typeId;
+/** The weapon good a soldier of `tribe` holds as `classJob`: the good of the class's first row. */
+function heldGoodOf(content: ContentSet, tribe: number, classJob: number): number | undefined {
+  return content.weapons.find((row) => row.tribeType === tribe && row.jobType === classJob)?.goodType;
 }
 
 /**
@@ -36,7 +34,7 @@ describe.runIf(hasRealIr())('the played job over the real IR', () => {
           stage: plays.stage,
           female: plays.female,
           hero: plays.hero,
-          weaponTypeId: plays.armed ? wornRowOf(real, tribeType, job.typeId) : undefined,
+          weaponGood: plays.armed ? heldGoodOf(real, tribeType, job.typeId) : undefined,
         };
         expect(playedJob(real, who), `${tribe} ${slug}`).toBe(job.typeId);
         // The job a person holds is the one he is played as, but for a soldier's class.

@@ -29,6 +29,8 @@ const LION = 2;
 const SPEAR_ROW = 4;
 const FIST_ROW = 1;
 const SPEAR_GOOD = 37;
+/** A good no weapon row of the tribe names. */
+const STONE_GOOD = 4;
 
 const ROWS: PlayedJobRows = {
   jobs: [
@@ -48,7 +50,7 @@ const ROWS: PlayedJobRows = {
   species: [{ typeId: LION, playedJob: SPEAR_CLASS }],
   weapons: [
     { tribeType: VIKING, typeId: FIST_ROW, jobType: SOLDIER },
-    { tribeType: VIKING, typeId: SPEAR_ROW, jobType: SPEAR_CLASS },
+    { tribeType: VIKING, typeId: SPEAR_ROW, jobType: SPEAR_CLASS, goodType: SPEAR_GOOD },
   ],
 };
 
@@ -60,12 +62,12 @@ describe('the played job', () => {
     expect(playedJob(ROWS, { tribe: VIKING, jobType: FARMER, female: true })).toBe(FARMER);
   });
 
-  it('plays a soldier as the class his worn weapon row names, and as the soldier without one', () => {
-    expect(playedJob(ROWS, { tribe: VIKING, jobType: SOLDIER, weaponTypeId: SPEAR_ROW })).toBe(SPEAR_CLASS);
-    expect(playedJob(ROWS, { tribe: VIKING, jobType: SOLDIER, weaponTypeId: FIST_ROW })).toBe(SOLDIER);
+  it('plays a soldier as the class the good in his weapon slot arms, and as the soldier without one', () => {
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: SOLDIER, weaponGood: SPEAR_GOOD })).toBe(SPEAR_CLASS);
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: SOLDIER, weaponGood: STONE_GOOD })).toBe(SOLDIER);
     expect(playedJob(ROWS, { tribe: VIKING, jobType: SOLDIER })).toBe(SOLDIER);
-    // A class belongs to the soldier: a farmer wielding the spear row is still played as a farmer.
-    expect(playedJob(ROWS, { tribe: VIKING, jobType: FARMER, weaponTypeId: SPEAR_ROW })).toBe(FARMER);
+    // A class belongs to the soldier: a farmer holding the spear is still played as a farmer.
+    expect(playedJob(ROWS, { tribe: VIKING, jobType: FARMER, weaponGood: SPEAR_GOOD })).toBe(FARMER);
   });
 
   it('plays a hero and a species as their own rows say, and a person without a profession as none', () => {

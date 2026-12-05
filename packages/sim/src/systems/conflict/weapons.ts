@@ -12,7 +12,6 @@ import {
   Vehicle,
   type VehicleStateView,
   type WalkDirection,
-  Weapon,
 } from '../../components/index.js';
 import type { AtomicEffect } from '../../core/atomic-effect.js';
 import { contentIndex } from '../../core/content-index.js';
@@ -63,9 +62,10 @@ export type WeaponReach = {
 const reaches = new WeakMap<WeaponType, WeaponReach>();
 
 /**
- * The weapon an attacker of `tribe`/`jobType` fights with, resolved from content: its reach as a
- * `[minRange, maxRange]` band (map points) and the {@link WeaponType} itself. Null when no
- * weapon resolves - an unarmed combatant does no damage (approximation).
+ * The weapon an attacker of `tribe` played as `jobType`, holding the good `heldGood` in his weapon slot,
+ * fights with, resolved from content: its reach as a `[minRange, maxRange]` band (map points) and the
+ * {@link WeaponType} itself. Null when no weapon resolves - an unarmed combatant does no damage
+ * (approximation).
  *
  * `minRange` is the near reach a ranged weapon can't fire below (the original's `hunter_bow` is
  * `minimumrange 3, maximumrange 17`, verified in the mod's `DataCnmd/types/weapons.ini`); a melee weapon is
@@ -80,10 +80,10 @@ export function attackerWeapon(
   ctx: Pick<SystemContext, 'content'>,
   tribe: number,
   jobType: number | null,
-  wornWeaponTypeId?: number,
+  heldGood?: number,
 ): WeaponReach | null {
-  const key = armingKey(tribe, jobType, wornWeaponTypeId);
-  if (key === null) return resolveWeapon(ctx, tribe, jobType, wornWeaponTypeId);
+  const key = armingKey(tribe, jobType, heldGood);
+  if (key === null) return resolveWeapon(ctx, tribe, jobType, heldGood);
   let resolved = armings.get(ctx.content);
   if (resolved === undefined) {
     resolved = new Map();
@@ -91,15 +91,16 @@ export function attackerWeapon(
   }
   const held = resolved.get(key);
   if (held !== undefined) return held;
-  const weapon = resolveWeapon(ctx, tribe, jobType, wornWeaponTypeId);
+  const weapon = resolveWeapon(ctx, tribe, jobType, heldGood);
   resolved.set(key, weapon);
   return weapon;
 }
 
-/** What settler `e` fights with: {@link attackerWeapon} of its played identity and its worn {@link Weapon}. */
+/** What settler `e` fights with: {@link attackerWeapon} of its played identity and the good in its weapon
+ *  slot. */
 export function armedWith(world: World, ctx: Pick<SystemContext, 'content'>, e: Entity): WeaponReach | null {
   const identity = settlerIdentity(world, ctx.content, e);
-  return attackerWeapon(ctx, identity.tribe, identity.jobType, world.tryGet(e, Weapon)?.weaponTypeId);
+  return attackerWeapon(ctx, identity.tribe, identity.jobType, world.tryGet(e, Equipment)?.weapon?.goodType);
 }
 
 /** Content-keyed: each {@link attackerWeapon} answer by {@link armingKey}, so the per-attacker lookup
@@ -107,26 +108,22 @@ export function armedWith(world: World, ctx: Pick<SystemContext, 'content'>, e: 
 const armings = new WeakMap<ContentSet, Map<number, WeaponReach | null>>();
 
 /** The values each part of an {@link armingKey} packs into, absent as 0 and id `n` as `n + 1`. The tribe,
- *  job and worn weapon spans multiply to {@link SMALL_INTEGER_SPAN}, so the map stores every key unboxed.
+ *  job and held good spans multiply to {@link SMALL_INTEGER_SPAN}, so the map stores every key unboxed.
  *  Content ids sit far below each span; a larger one resolves uncached. */
 const ARMING_TRIBE_SPAN = 2 ** 10;
 const ARMING_JOB_SPAN = 2 ** 10;
-const ARMING_WORN_SPAN = 2 ** 10;
-if (ARMING_TRIBE_SPAN * ARMING_JOB_SPAN * ARMING_WORN_SPAN !== SMALL_INTEGER_SPAN) {
+const ARMING_GOOD_SPAN = 2 ** 10;
+if (ARMING_TRIBE_SPAN * ARMING_JOB_SPAN * ARMING_GOOD_SPAN !== SMALL_INTEGER_SPAN) {
   throw new Error('the arming key spans must multiply to the small-integer range');
 }
 
 /** One number naming an {@link attackerWeapon} question, or null for an id the packing cannot hold. */
-function armingKey(
-  tribe: number,
-  jobType: number | null,
-  wornWeaponTypeId: number | undefined,
-): number | null {
+function armingKey(tribe: number, jobType: number | null, heldGood: number | undefined): number | null {
   const tribePart = armingPart(tribe, ARMING_TRIBE_SPAN);
   const jobPart = jobType === null ? 0 : armingPart(jobType, ARMING_JOB_SPAN);
-  const wornPart = wornWeaponTypeId === undefined ? 0 : armingPart(wornWeaponTypeId, ARMING_WORN_SPAN);
-  if (tribePart === null || jobPart === null || wornPart === null) return null;
-  return (tribePart * ARMING_JOB_SPAN + jobPart) * ARMING_WORN_SPAN + wornPart;
+  const goodPart = heldGood === undefined ? 0 : armingPart(heldGood, ARMING_GOOD_SPAN);
+  if (tribePart === null || jobPart === null || goodPart === null) return null;
+  return (tribePart * ARMING_JOB_SPAN + jobPart) * ARMING_GOOD_SPAN + goodPart;
 }
 
 function armingPart(id: number, span: number): number | null {
@@ -137,14 +134,14 @@ function resolveWeapon(
   ctx: Pick<SystemContext, 'content'>,
   tribe: number,
   jobType: number | null,
-  wornWeaponTypeId: number | undefined,
+  heldGood: number | undefined,
 ): WeaponReach | null {
   const index = contentIndex(ctx.content);
-  // Worn weapon (own tribe + typeId) overrides the class default; an unresolved worn id leaves it unarmed.
-  if (wornWeaponTypeId !== undefined) {
-    const worn = index.weaponsByTribeAndTypeId.get(tribe)?.get(wornWeaponTypeId);
-    return worn === undefined ? null : withReach(worn);
-  }
+  // The held good's row, when it binds the job he is played as: a soldier fights with the row of the good
+  // that plays him as his class. A hero holding a good a soldier's row shares, and anyone holding a good
+  // that arms no class of theirs, falls through to the rows below.
+  const held = heldGood === undefined ? undefined : index.weaponByTribeAndGoodType.get(tribe)?.get(heldGood);
+  if (held !== undefined && jobType !== null && held.jobType === jobType) return withReach(held);
   // A natural weapon type stays equipped as a creature changes form or job.
   const naturalType = index.tribes.get(tribe)?.naturalWeaponType;
   if (naturalType !== undefined) {

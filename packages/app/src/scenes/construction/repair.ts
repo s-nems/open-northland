@@ -10,7 +10,6 @@ import {
   type SandboxPerson,
   spawnSandboxSettler,
   spawnSettlerDirect,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -91,10 +90,10 @@ function build(sim: Simulation): void {
     );
   });
   for (const [x, y] of DEFENDERS) {
-    spawnSandboxSettler(sim, ARMED.shortSword, x, y, HUMAN_PLAYER, { weaponTypeId: WEAPON_SWORD });
+    spawnSandboxSettler(sim, ARMED.shortSword, x, y, HUMAN_PLAYER);
   }
   for (const [x, y] of RAIDERS) {
-    spawnSandboxSettler(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, { weaponTypeId: WEAPON_SWORD });
+    spawnSandboxSettler(sim, ARMED.shortSword, x, y, ENEMY_PLAYER);
   }
 }
 

@@ -33,15 +33,15 @@ function percentOff(probed: number): number {
   return Math.trunc((Math.abs(probed - PROBE_BLOW) * PERCENT) / PROBE_BLOW);
 }
 
-/** {@link FightExperienceEffects} of a person of `settler`'s identity wearing `wornWeaponTypeId`, with
- *  `experience` as his `SettlerProgress` holds it. */
+/** {@link FightExperienceEffects} of a person of `settler`'s identity holding `heldGood` in his weapon slot,
+ *  with `experience` as his `SettlerProgress` holds it. */
 export function fightExperienceEffects(
   content: ContentSet,
   settler: SettlerIdentity,
-  wornWeaponTypeId: number | undefined,
+  heldGood: number | undefined,
   experience: ReadonlyMap<number, number>,
 ): FightExperienceEffects {
-  const held = attackerWeapon({ content }, settler.tribe, settler.jobType, wornWeaponTypeId);
+  const held = attackerWeapon({ content }, settler.tribe, settler.jobType, heldGood);
   const units = personalFightUnits(experience);
   const takenCutPct = percentOff(withTakenBonuses(PROBE_BLOW, units));
   if (held === null) return { dealtPct: null, takenCutPct, accuracyPct: null };

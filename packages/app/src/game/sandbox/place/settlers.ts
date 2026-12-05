@@ -14,7 +14,6 @@ import type { WeaponGoodLookup } from '../ids/index.js';
 
 interface SandboxSettlerOptions {
   readonly hitpoints?: number;
-  readonly weaponTypeId?: number;
   readonly equipment?: SettlerEquipment;
   readonly tribe?: number;
 }
@@ -163,7 +162,6 @@ function sandboxSettlerSpec(
     tribe: opts.tribe ?? PRIMARY_TRIBE,
     owner,
     ...(opts.hitpoints !== undefined ? { hitpoints: opts.hitpoints } : {}),
-    ...(opts.weaponTypeId !== undefined ? { weaponTypeId: opts.weaponTypeId } : {}),
     ...(equipment !== undefined ? { equipment } : {}),
   };
 }

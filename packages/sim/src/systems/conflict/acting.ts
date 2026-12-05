@@ -4,6 +4,7 @@ import {
   AttackOrder,
   CurrentAtomic,
   Engagement,
+  Equipment,
   Fleeing,
   Garrison,
   Health,
@@ -22,7 +23,6 @@ import {
   StandIn,
   Stranded,
   UnreachableTargets,
-  Weapon,
 } from '../../components/index.js';
 import type { Component, Entity, World } from '../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
@@ -181,9 +181,9 @@ export const READY_MEMBERSHIP: readonly Component<unknown>[] = [
   PathFollow,
   PathRoute,
   Stranded,
-  Weapon,
+  Equipment,
 ];
-export const READY_VALUES: readonly Component<unknown>[] = [Owner, Stance, CurrentAtomic, Weapon];
+export const READY_VALUES: readonly Component<unknown>[] = [Owner, Stance, CurrentAtomic, Equipment];
 
 /** How a combatant might pass {@link mayEngage} ({@link readinessOf}). */
 export type Readiness = 'ready' | 'posted' | 'astray' | 'settled' | 'none';

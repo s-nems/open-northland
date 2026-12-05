@@ -10,17 +10,7 @@ import { type Command, systems } from '@open-northland/sim';
 import { VIKING } from '../../catalog/buildings.js';
 import { BYZANTINE, FRANK, SARACEN } from '../../catalog/civilizations.js';
 import { JOB_CIVILIST, JOB_HERO, JOB_SOLDIER } from '../../catalog/jobs.js';
-import {
-  GATHERERS,
-  WEAPON_BROADSWORD,
-  WEAPON_FISTS,
-  WEAPON_LONG_BOW,
-  WEAPON_SHORT_BOW,
-  WEAPON_SPEAR,
-  WEAPON_SWORD,
-  WEAPON_WOODEN_SPEAR,
-  type WeaponGoodLookup,
-} from '../../game/sandbox/ids/index.js';
+import { GATHERERS, type WeaponGoodLookup } from '../../game/sandbox/ids/index.js';
 
 /**
  * The tables the debug tools' spawn tab offers. Everything is driven off the shared sandbox ids, so a new
@@ -44,26 +34,24 @@ export const PERSON_PRESETS: readonly PersonPreset[] = [
   { id: 'girl', jobType: JOB_CIVILIST, stage: 'child', female: true },
 ];
 
-/** A soldier's weapon: the good in his hands, which plays him as its class (none for bare hands), and the
- *  weapon row he wields. */
+/** A soldier's weapon: the good in his hands, which plays him as its class and is what he fights with. */
 export interface SoldierWeapon {
   /** The weapon good by slug; absent for bare hands. */
   readonly good?: string;
-  readonly weaponTypeId: number;
 }
 
 /** A soldier's weapon until another is picked. */
-export const DEFAULT_SOLDIER_WEAPON: SoldierWeapon = { good: 'sword_short', weaponTypeId: WEAPON_SWORD };
+export const DEFAULT_SOLDIER_WEAPON: SoldierWeapon = { good: 'sword_short' };
 
 /** In the panel's order: bare hands, then swords, bows and spears, the lighter first. */
 export const SOLDIER_WEAPONS: readonly SoldierWeapon[] = [
-  { weaponTypeId: WEAPON_FISTS },
+  {},
   DEFAULT_SOLDIER_WEAPON,
-  { good: 'sword_long', weaponTypeId: WEAPON_BROADSWORD },
-  { good: 'bow_short', weaponTypeId: WEAPON_SHORT_BOW },
-  { good: 'bow_long', weaponTypeId: WEAPON_LONG_BOW },
-  { good: 'spear_wooden', weaponTypeId: WEAPON_WOODEN_SPEAR },
-  { good: 'spear_iron', weaponTypeId: WEAPON_SPEAR },
+  { good: 'sword_long' },
+  { good: 'bow_short' },
+  { good: 'bow_long' },
+  { good: 'spear_wooden' },
+  { good: 'spear_iron' },
 ];
 
 /** One wearable armor: its `[armortype]` class and the good worn in the armor slot. */
@@ -130,9 +118,9 @@ export interface SoldierSpawnOptions extends PersonSpawnOptions {
 }
 
 /**
- * A soldier spawn: the soldier's trade with the weapon good in his hands, which plays him as its class,
- * the wielded weapon, the armor's class, and both goods in their equipment slots, so the settler panel
- * shows what it fights with.
+ * A soldier spawn: the soldier's trade with the weapon good in his hands, which plays him as its class and
+ * arms him, the armor's class, and both goods in their equipment slots, so the settler panel shows what
+ * it fights with.
  */
 export function soldierSpawnCommand(opts: SoldierSpawnOptions): Command {
   // Bare hands, or a good the content lacks, leave the slot empty.
@@ -151,7 +139,6 @@ export function soldierSpawnCommand(opts: SoldierSpawnOptions): Command {
     tribe: opts.tribe,
     owner: opts.player,
     ...ownPool(opts.hitpoints),
-    weaponTypeId: opts.weapon.weaponTypeId,
     ...(armor !== null ? { armorClass: armor.armorClass } : {}),
     ...(weapon !== undefined || armor !== null ? { equipment } : {}),
   };

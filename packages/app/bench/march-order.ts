@@ -29,7 +29,7 @@ import { summarizeSegment } from './report/index.js';
  * `ON_BENCH_MARCH_COUNT=0` is the control run: no order, the same spawn and phase table.
  */
 
-const { Armor, Building, Equipment, Owner, Position, Settler, PathFollow, PathRoute, Weapon } = components;
+const { Armor, Building, Equipment, Owner, Position, Settler, PathFollow, PathRoute } = components;
 
 const DEFAULT_MARCH_MEMBERS = 300;
 /** Ticks after the order counted as the march; the rest of the run is arrival and combat. */
@@ -209,7 +209,6 @@ function spawnFighters(sim: Simulation, army: readonly Entity[], seat: number, c
     if (template === undefined || at === undefined) break;
     const { jobType, tribe } = sim.world.get(template, Settler);
     if (jobType === null) throw new Error(`march: fighter ${template} has no job to copy`);
-    const weapon = sim.world.tryGet(template, Weapon);
     const armor = sim.world.tryGet(template, Armor);
     const kit = sim.world.tryGet(template, Equipment);
     sim.enqueue(
@@ -220,7 +219,6 @@ function spawnFighters(sim: Simulation, army: readonly Entity[], seat: number, c
         owner: seat,
         x: at.hx,
         y: at.hy,
-        ...(weapon === undefined ? {} : { weaponTypeId: weapon.weaponTypeId }),
         ...(armor === undefined ? {} : { armorClass: armor.armorClass }),
         ...(kit === undefined
           ? {}

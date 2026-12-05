@@ -8,7 +8,6 @@ import {
   BUILDING_HEADQUARTERS,
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
@@ -69,7 +68,6 @@ function build(sim: Simulation): void {
     },
   });
   spawnSandboxSettler(sim, ARMED.shortSword, 12, 8, HUMAN_PLAYER, {
-    weaponTypeId: WEAPON_SWORD,
     equipment: {
       weapon: { goodType: goodBySlug(sim, 'sword_short') },
       armor: { goodType: goodBySlug(sim, 'armor_chain') },

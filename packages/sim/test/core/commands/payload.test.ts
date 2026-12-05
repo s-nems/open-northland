@@ -145,7 +145,6 @@ describe('command payload contracts', () => {
       hitpoints: 40,
       scalePct: 150,
       armorClass: 2,
-      weaponTypeId: 11,
       equipment: { boots: { goodType: 30 }, tool: null, misc: [{ goodType: 31, degreeOfUsePct: 50 }] },
       moveSpeed: 8,
       owner: 0,

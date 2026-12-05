@@ -4,15 +4,17 @@ import {
   AttackOrder,
   Building,
   DefenceMode,
+  ensureEquipment,
   Garrison,
   Health,
   Owner,
   Position,
   Settler,
-  Weapon,
+  writeEquipSlot,
 } from '../../../../src/components/index.js';
 import { setSettlerJob } from '../../../../src/components/settler.js';
 import type { Command } from '../../../../src/core/commands/index.js';
+import { ZERO } from '../../../../src/core/fixed.js';
 import { CHANGE_FEED_LIMIT } from '../../../../src/ecs/change-feed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, positionOfNode, Simulation, type TerrainMap } from '../../../../src/index.js';
@@ -76,6 +78,8 @@ const AI_CONTENT = aiContent();
 const FOE = 3;
 const SPEARMAN = 32;
 const BOWMAN = 40;
+/** A good a man takes into his weapon slot: any write there re-reads his record. */
+const HELD_GOOD = 7;
 const BAKERY = { x: 34, y: 16 };
 const MILL = { x: 38, y: 16 };
 const ORDER: readonly BuildOrderEntry[] = [
@@ -484,9 +488,9 @@ describe("the seat's raider scan, kept in step with every write it reads", () =>
     expect(raidersOf(sim, ctx)).toEqual([]);
     setSettlerJob(sim.world, raider, BOWMAN);
     expect(raidersOf(sim, ctx)).toEqual([raider]);
-    const bow = attackerWeapon(ctx, VIKING, BOWMAN);
-    if (bow === null) throw new Error('setup: the fixture bowman is unarmed');
-    sim.world.add(raider, Weapon, { weaponTypeId: bow.weapon.typeId });
+    if (attackerWeapon(ctx, VIKING, BOWMAN) === null) throw new Error('setup: the fixture bowman is unarmed');
+    ensureEquipment(sim.world, raider);
+    writeEquipSlot(sim.world, raider, 'weapon', 0, { goodType: HELD_GOOD, degreeOfUse: ZERO });
     expect(raidersOf(sim, ctx)).toEqual([raider]);
     expect(sim.world.verifyCaches()).toEqual([]);
   });

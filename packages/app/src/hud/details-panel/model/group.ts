@@ -12,7 +12,6 @@ import {
   ownerPlayerOf,
   regeneratesInWorld,
   type SnapshotEntity,
-  settlerTribeOf,
   stanceModeOf,
   vehicleCommanderOf,
   vehicleSeatsOf,
@@ -216,15 +215,6 @@ const slotGood = (slot: RawSlot | null | undefined): number | null => {
   return goodType === undefined ? null : goodType;
 };
 
-/** The weapon the settler fights with: the worn good's row, else the class a scene stamped. */
-function weaponRow(ctx: UnitPanelModelContext, ent: SnapshotEntity, worn: number | null) {
-  const tribe = settlerTribeOf(ent);
-  if (worn !== null) return ctx.weapons?.find((w) => w.tribeType === tribe && w.goodType === worn);
-  const typeId = num((ent.components.Weapon as { weaponTypeId?: unknown } | undefined)?.weaponTypeId);
-  if (typeId === undefined) return undefined;
-  return ctx.weapons?.find((w) => w.tribeType === tribe && w.typeId === typeId);
-}
-
 /** The armour good the settler wears, or the good of the tier a scene stamped on it. */
 function armorGood(ctx: UnitPanelModelContext, ent: SnapshotEntity, worn: number | null): number | null {
   if (worn !== null) return worn;
@@ -283,14 +273,12 @@ function settlerFacts(
     (bar) => bar.need === 'hunger',
   );
   const eq = ent.components.Equipment as RawEquipment | undefined;
-  const wornWeapon = slotGood(eq?.weapon);
-  const weapon = fighter ? weaponRow(ctx, ent, wornWeapon) : undefined;
   const misc = (Array.isArray(eq?.misc) ? (eq.misc as (RawSlot | null)[]) : []).flatMap((slot) => {
     const goodType = slotGood(slot);
     return goodType === null ? [] : [{ goodType, used: num(slot?.degreeOfUse) }];
   });
   const mode = stanceModeOf(ent);
-  const weaponGood = fighter ? (wornWeapon ?? (weapon?.goodType || null)) : null;
+  const weaponGood = fighter ? slotGood(eq?.weapon) : null;
   const weaponId = weaponGood === null ? undefined : goodDef(ctx, weaponGood)?.id;
   return {
     id: ent.id,

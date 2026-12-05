@@ -9,6 +9,7 @@ import {
 } from '@open-northland/sim';
 import { WEAPON_XP_KEY_BY_TYPE } from '../../../catalog/weapon-experience.js';
 import {
+  heldWeaponGood,
   num,
   ridesPinnedShip,
   type SnapshotEntity,
@@ -135,11 +136,7 @@ function fightRow(
   const effects =
     ctx.fightEffects === undefined || settler === undefined
       ? undefined
-      : ctx.fightEffects(
-          settler,
-          num((comps.Weapon as { weaponTypeId?: unknown } | undefined)?.weaponTypeId),
-          experience,
-        );
+      : ctx.fightEffects(settler, heldWeaponGood(comps), experience);
   return {
     sharePct,
     dealtPct: effects?.dealtPct ?? null,

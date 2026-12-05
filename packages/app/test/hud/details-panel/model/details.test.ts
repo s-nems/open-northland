@@ -63,7 +63,6 @@ import {
   GOOD_WOOD,
   GOOD_WOOL,
   JOB_FARMER_SLOT,
-  WEAPON_SWORD,
 } from '../../../../src/game/sandbox/ids/index.js';
 import { num } from '../../../../src/game/snapshot/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
@@ -1319,7 +1318,7 @@ describe('selection details panel model', () => {
     expect(misc.filter((sl) => sl.goodId === undefined)).toHaveLength(1);
     expect(misc.filter((sl) => !sl.occupied)).toHaveLength(1);
 
-    // The soldier additionally carries the Weapon + Armor rows, combat gear first - and no Tools
+    // The soldier additionally carries the weapon and armor rows, combat gear first - and no Tools
     // row: a fighter keeps no tool (the sim sheds one on enlisting), so the slot is not offered.
     const soldier = snapshot.entities.find(hasWeaponSlot);
     if (soldier === undefined) throw new Error('equipment scene did not place the equipped soldier');
@@ -1624,7 +1623,7 @@ describe('selection details panel model', () => {
       return model.experience.map((row) => row.own);
     };
     expect(ownOf({})).toEqual([true]);
-    expect(ownOf({ Weapon: { weaponTypeId: WEAPON_SWORD } })).toEqual([false]);
+    expect(ownOf({ Equipment: { weapon: { goodType: GOOD_SWORD_SHORT, degreeOfUse: 0 } } })).toEqual([false]);
   });
 
   it('states the fight bonuses the weapon in hand buys: damage for a blade, aim for a bow, a heroine none but the cut', () => {

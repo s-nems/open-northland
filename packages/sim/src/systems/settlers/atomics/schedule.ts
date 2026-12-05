@@ -8,7 +8,6 @@ import {
   Hero,
   Person,
   Settler,
-  Weapon,
 } from '../../../components/index.js';
 import type { ChangeFeed } from '../../../ecs/change-feed.js';
 import type { Entity, World } from '../../../ecs/world.js';
@@ -221,7 +220,7 @@ export function atomicSchedule(world: World): AtomicSchedule {
     // What the next event reads: the record, its clock, the identity that picks the clip (a soldier's
     // played from the weapon he holds, a civilian's from his stage and sex, a hero's from his hero), and
     // whether the settler is a person.
-    const identity = [Settler, Weapon, Equipment, Age, Female, Hero];
+    const identity = [Settler, Equipment, Age, Female, Hero];
     const stores = [CurrentAtomic, AtomicClock, ...identity, Person];
     schedule = new AtomicSchedule(
       world,

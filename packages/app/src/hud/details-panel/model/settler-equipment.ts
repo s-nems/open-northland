@@ -80,11 +80,10 @@ function slotModel(ctx: UnitPanelModelContext, slot: RawEquipSlot): EquipSlotMod
  * The settler's equipment as labeled rows, combat gear first, from the sim `Equipment` component; a
  * settler without one shows every base slot empty. Which rows a trade offers follows the job, a monster's
  * the one its species is played as: Weapon/Armor are the original's soldier-only equip slots (`tribetypes`
- * `allowequip`) and a fighter keeps no tool. Two escapes keep worn gear reachable: a row the job would not
- * offer still shows while something is worn in it, and a settler carrying the combat `Weapon` component
- * keeps its arms rows. A woman and a child show a worker's rows with nothing wearable, so the panel keeps
- * its shape: the sim's `mayChangeEquipSlot` lets them wear nothing, where a hero shows the fixed arms of
- * its class and fills only its bag.
+ * `allowequip`) and a fighter keeps no tool. A row the job would not offer still shows while something is
+ * worn in it, so worn gear stays reachable. A woman and a child show a worker's rows with nothing wearable,
+ * so the panel keeps its shape: the sim's `mayChangeEquipSlot` lets them wear nothing, where a hero shows
+ * the fixed arms of its class and fills only its bag.
  */
 export function equipmentRows(ctx: UnitPanelModelContext, comps: Comp): EquipRow[] {
   const slots = messages().hud.equipmentSlots;
@@ -95,7 +94,7 @@ export function equipmentRows(ctx: UnitPanelModelContext, comps: Comp): EquipRow
   const fighter = job !== undefined && systems.isFighterJobOfRows(ctx.jobs, job.typeId);
   const hero = job !== undefined && systems.isHeroJobOfRows(ctx.jobs, job.typeId);
   const wearsNothing = hero || 'Female' in comps || 'Age' in comps;
-  if (fighter || 'Weapon' in comps || eq?.weapon != null || eq?.armor != null) {
+  if (fighter || eq?.weapon != null || eq?.armor != null) {
     rows.push({
       slotLabel: slots.weapon,
       group: 'weapon',

@@ -23,9 +23,8 @@ const ir: ContentIr = {
 };
 
 describe('playedJobLookup', () => {
-  it("plays a soldier as the class of the weapon row he holds, else of his slot's good, a hero as his hero", () => {
+  it("plays a soldier as the class of his slot's good, a hero as his hero", () => {
     const playedJobOf = playedJobLookup(ir);
-    expect(playedJobOf({ tribe: VIKING, jobType: SOLDIER, weaponTypeId: LONG_BOW_ROW })).toBe(LONG_BOWMAN);
     expect(playedJobOf({ tribe: VIKING, jobType: SOLDIER, weaponGood: LONG_BOW_GOOD })).toBe(LONG_BOWMAN);
     expect(playedJobOf({ tribe: VIKING, jobType: SOLDIER })).toBe(SOLDIER);
     expect(playedJobOf({ tribe: VIKING, jobType: HERO, hero: XENA })).toBe(XENA_JOB);

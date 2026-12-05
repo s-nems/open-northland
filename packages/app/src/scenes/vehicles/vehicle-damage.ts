@@ -8,7 +8,6 @@ import {
   VEHICLE_CATAPULT,
   VEHICLE_SHIP_BIG,
   VEHICLE_SHIP_SMALL,
-  WEAPON_SHORT_BOW,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -88,9 +87,7 @@ function build(sim: Simulation): void {
     DOOMED_CATAPULT_HEALTH,
   );
   for (const [x, y] of ARCHERS_AT) {
-    spawnSandboxSettler(sim, ARMED.shortBow, x, y, ENEMY_PLAYER, {
-      weaponTypeId: WEAPON_SHORT_BOW,
-    });
+    spawnSandboxSettler(sim, ARMED.shortBow, x, y, ENEMY_PLAYER, {});
   }
 }
 

@@ -10,7 +10,7 @@ import {
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, positionOfNode, Simulation, type TerrainMap } from '../../../../src/index.js';
 import { ROW_STEP, worldX } from '../../../../src/nav/world-metric.js';
-import { testContent } from '../../../fixtures/content.js';
+import { armedContent } from '../../../fixtures/content/armed.js';
 
 export const COUNT = 1000;
 export const WIDTH = 400;
@@ -29,7 +29,7 @@ export function makeArmy(wall: boolean, count = COUNT) {
   const map: TerrainMap = { resolution: 'half-cell', width: WIDTH, height: HEIGHT, typeIds };
   const sim = new Simulation({
     seed: 7,
-    content: testContent(),
+    content: armedContent(),
     map,
   });
   const members: { entity: Entity; x: number; y: number }[] = [];

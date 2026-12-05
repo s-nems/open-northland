@@ -18,7 +18,6 @@ import {
   PlayerOrder,
   Position,
   Stance,
-  Weapon,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { cellAnchorNode, fx, ONE, Simulation } from '../../../src/index.js';
@@ -63,8 +62,6 @@ const HUNTER = 15;
 const SOLDIER = 31;
 const MEAT = 21;
 const HARVEST_ATOMIC = 24;
-/** No weapon row carries this id, so a settler wearing it resolves to unarmed. */
-const UNKNOWN_WEAPON_TYPE = 999;
 const P0 = 0;
 const P1 = 1;
 const TOWER_TYPE = 92;
@@ -353,9 +350,20 @@ describe('engage ladder - the passive-animal rung sits above the weapon rung', (
 });
 
 describe('engage ladder - the weapon rung sits above the hunt-rest rung', () => {
+  /** The fixture without the hunter's weapon row, so a hunter resolves to unarmed. */
+  function unarmedHunterContent(): ContentSet {
+    const base = testContent();
+    return parseContentSet(
+      withLooks({
+        ...base,
+        weapons: base.weapons.filter((weapon) => weapon.jobType !== HUNTER),
+      }),
+    );
+  }
+
   /** A resting hunter holding prey: the hunt-rest rung benches it before any acquisition. */
-  function restingHunter(): { sim: Simulation; hunter: Entity } {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(20, 1) });
+  function restingHunter(content = testContent()): { sim: Simulation; hunter: Entity } {
+    const sim = new Simulation({ seed: 1, content, map: grassCellMap(20, 1) });
     const hunter = personAt(sim, 5, 0, HUNTER, { owner: P0, mode: MILITARY_MODE.IGNORE });
     const prey = beastAt(sim, 8, 0, COW);
     sim.world.add(hunter, HuntRest, { until: sim.tick + 1 }); // live through this tick
@@ -364,8 +372,7 @@ describe('engage ladder - the weapon rung sits above the hunt-rest rung', () => 
   }
 
   it('drops the prey hold of a resting hunter that cannot resolve a weapon', () => {
-    const { sim, hunter } = restingHunter();
-    sim.world.add(hunter, Weapon, { weaponTypeId: UNKNOWN_WEAPON_TYPE });
+    const { sim, hunter } = restingHunter(unarmedHunterContent());
 
     engage(sim);
 

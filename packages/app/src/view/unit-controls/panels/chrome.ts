@@ -484,8 +484,8 @@ export async function createUnitChrome(
     isTraderJob: (jobType) => systems.isTraderJob(opts.content, jobType),
     identityOf: (components) => settlerIdentityOf(opts.content, components),
     postJob: (post) => postPlayedJob(opts.content, post),
-    fightEffects: (settler, worn, experience) =>
-      systems.fightExperienceEffects(opts.content, settler, worn, experience),
+    fightEffects: (settler, held, experience) =>
+      systems.fightExperienceEffects(opts.content, settler, held, experience),
     ...(opts.mapText !== undefined ? { mapText: opts.mapText } : {}),
     ...(opts.signpostReach !== undefined ? { signpostReach: opts.signpostReach } : {}),
     ...(traderView !== undefined

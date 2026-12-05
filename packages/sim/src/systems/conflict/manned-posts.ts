@@ -7,7 +7,6 @@ import {
   Position,
   Settler,
   UnderConstruction,
-  Weapon,
 } from '../../components/index.js';
 import type { ChangeFeed, Component, Entity, World } from '../../ecs/world.js';
 import type { ContentContext, SystemContext } from '../context.js';
@@ -15,24 +14,16 @@ import { mannedPostOf } from './tower-post.js';
 
 /** The stores {@link mannedPostOf} reads of a garrison and of its post, bar Position: a write to one of
  *  them is rare, so its feed entry may cost a store lookup. A post takes a soldier by the weapon he
- *  wields, so his weapon row and slot are two of them. */
+ *  holds, so his equipment is one of them. */
 const POST_MEMBERSHIP: readonly Component<unknown>[] = [
   Garrison,
   Settler,
-  Weapon,
   Equipment,
   JobAssignment,
   Building,
   UnderConstruction,
 ];
-const POST_VALUES: readonly Component<unknown>[] = [
-  Garrison,
-  Settler,
-  Weapon,
-  Equipment,
-  JobAssignment,
-  Building,
-];
+const POST_VALUES: readonly Component<unknown>[] = [Garrison, Settler, Equipment, JobAssignment, Building];
 /** Every walker writes its Position each tick, so that feed is read by role flag alone. */
 const PLACE_STORES: readonly Component<unknown>[] = [Position];
 

@@ -14,17 +14,17 @@ const SOLDIER_JOB = 31;
 const SWORD_SOLDIER_JOB = 33;
 const WOODCUTTER_JOB = 5;
 const SPEAR_GOOD = 40;
-const SWORD_ROW = 3;
+const SWORD_GOOD = 41;
 const WOOD_TRACK = 12;
 const SOLDIER_TRACK = 69;
 const FIGHT = systems.FIGHT_EXPERIENCE_TYPE.PERSONAL;
 
-/** The fixture's people: a soldier holding the sword row is played as the sword class, anyone else as
- *  the job he stores. */
+/** The fixture's people: a soldier holding the sword is played as the sword class, anyone else as the
+ *  job he stores. */
 const playedJobOf = (e: Ent): number | undefined => {
   const job = (e.components.Settler as { jobType?: number } | undefined)?.jobType;
-  const row = (e.components.Weapon as { weaponTypeId?: number } | undefined)?.weaponTypeId;
-  return job === SOLDIER_JOB && row === SWORD_ROW ? SWORD_SOLDIER_JOB : job;
+  const held = (e.components.Equipment as { weapon?: { goodType?: number } } | undefined)?.weapon?.goodType;
+  return job === SOLDIER_JOB && held === SWORD_GOOD ? SWORD_SOLDIER_JOB : job;
 };
 
 const RULES: Omit<ExperienceStarInputs, 'viewer' | 'selected'> = {
@@ -108,7 +108,7 @@ describe('computeExperienceStars - the trade star', () => {
     const soldier = (id: number, weapon: Record<string, unknown>) =>
       human(id, SOLDIER_JOB, [[SOLDIER_TRACK, MASTER_XP]], weapon);
     const stars = starsOf(
-      [soldier(1, {}), soldier(2, { Weapon: { weaponTypeId: SWORD_ROW } })],
+      [soldier(1, {}), soldier(2, { Equipment: { weapon: { goodType: SWORD_GOOD } } })],
       new Set([1, 2]),
     );
     expect(stars.map((s) => [s.id, s.jobTier])).toEqual([[1, 4]]);

@@ -6,10 +6,11 @@ import {
   parseContentSet,
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Equipment, Settler, Stance, Weapon } from '../../../src/components/index.js';
+import { Equipment, Settler, Stance } from '../../../src/components/index.js';
 import { TICKS_PER_SECOND } from '../../../src/core/loop.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import type { Simulation } from '../../../src/index.js';
+import { armedWith } from '../../../src/systems/conflict/weapons.js';
 import { damageTakenBy } from '../../../src/systems/equipment/index.js';
 import { playedJobOf, WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -191,7 +192,7 @@ describe('map escalation - gear', () => {
       expect(sim.world.get(e, Settler).jobType).toBe(SOLDIER);
       expect(played(e)).toBe(IRON_SPEARMAN);
       expect(sim.world.get(e, Equipment).weapon?.goodType).toBe(IRON_SPEAR);
-      expect(sim.world.get(e, Weapon).weaponTypeId).toBe(IRON_SPEAR_WEAPON);
+      expect(armedWith(sim.world, ctxOf(sim), e)?.weapon.typeId).toBe(IRON_SPEAR_WEAPON);
       expect(sim.world.get(e, Stance).mode).toBe(stances[i]);
     }
     // The next refill beat brings a spearman of the mix, who takes up the iron spear too; a bowman keeps

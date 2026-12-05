@@ -16,7 +16,6 @@ import {
   Settler,
   Vehicle,
   vehicleCommander,
-  Weapon,
 } from '../../../../components/index.js';
 import type { ChangeFeed, Entity, World } from '../../../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../../nav/halfcell.js';
@@ -227,7 +226,6 @@ const SCAN_STORES = [
   Position,
   Health,
   Settler,
-  Weapon,
   Equipment,
   Garrison,
   DiplomacyRules,
@@ -236,8 +234,8 @@ const SCAN_STORES = [
 
 /** The stores one man's {@link LooseFighter} record is derived from: a write to any re-derives his. His
  *  weapon slot is one, since a soldier is played as the class of the good in it. */
-const RECORD_STORES = [Person, Owner, Position, Health, Settler, Weapon, Equipment, Garrison] as const;
-const RECORD_VALUE_STORES = [Person, Owner, Health, Settler, Weapon, Equipment, Garrison] as const;
+const RECORD_STORES = [Person, Owner, Position, Health, Settler, Equipment, Garrison] as const;
+const RECORD_VALUE_STORES = [Person, Owner, Health, Settler, Equipment, Garrison] as const;
 
 /** Writes the live {@link SCAN_STORES} generations into `key`. */
 function fillKey(world: World, key: number[]): void {

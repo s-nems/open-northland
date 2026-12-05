@@ -10,7 +10,6 @@ import {
   type SoldierSpawn,
   spawnSandboxSettler,
   spawnSettlerDirect,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
@@ -78,7 +77,6 @@ function man(sim: Simulation, tower: Entity, bowman: SoldierSpawn, start: Tile):
 
 function enemySwordsman(sim: Simulation, x: number, y: number): void {
   spawnSandboxSettler(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, {
-    weaponTypeId: WEAPON_SWORD,
     hitpoints: ENEMY_HITPOINTS,
   });
 }

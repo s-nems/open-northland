@@ -10,10 +10,6 @@ import {
   spawnSandboxSettler,
   spawnSandboxSettlerDirect,
   spawnSettlerDirect,
-  WEAPON_BROADSWORD,
-  WEAPON_SHORT_BOW,
-  WEAPON_SPEAR,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import { computeLifeHearts } from '../../view/projections/life-hearts.js';
 import { enemyBuildings } from '../sandbox-queries.js';
@@ -37,11 +33,11 @@ const MAP_W = 30;
 const MAP_H = 24;
 
 /** The blue warband: a rank per weapon class down the left edge, six deep. */
-const BLUE_RANKS: readonly { soldier: SoldierSpawn; weapon: number; x: number }[] = [
-  { soldier: ARMED.shortSword, weapon: WEAPON_SWORD, x: 4 },
-  { soldier: ARMED.longSword, weapon: WEAPON_BROADSWORD, x: 3 },
-  { soldier: ARMED.ironSpear, weapon: WEAPON_SPEAR, x: 2 },
-  { soldier: ARMED.shortBow, weapon: WEAPON_SHORT_BOW, x: 1 },
+const BLUE_RANKS: readonly { soldier: SoldierSpawn; x: number }[] = [
+  { soldier: ARMED.shortSword, x: 4 },
+  { soldier: ARMED.longSword, x: 3 },
+  { soldier: ARMED.ironSpear, x: 2 },
+  { soldier: ARMED.shortBow, x: 1 },
 ];
 const RANK_Y_FIRST = 8;
 const RANK_Y_LAST = 15;
@@ -77,9 +73,7 @@ const { Building, Health } = components;
 function build(sim: Simulation): void {
   for (let y = RANK_Y_FIRST; y <= RANK_Y_LAST; y++) {
     for (const rank of BLUE_RANKS) {
-      const warrior = spawnSandboxSettlerDirect(sim, rank.soldier, rank.x, y, HUMAN_PLAYER, {
-        weaponTypeId: rank.weapon,
-      });
+      const warrior = spawnSandboxSettlerDirect(sim, rank.soldier, rank.x, y, HUMAN_PLAYER);
       // A fighter starts DEFEND; the warband takes the attack stance the scene signs off.
       sim.world.mut(warrior, components.Stance).mode = systems.MILITARY_MODE.ATTACK;
     }
@@ -89,11 +83,7 @@ function build(sim: Simulation): void {
   placeSandboxSite(sim, ENEMY_TOWER_SITE[0], ENEMY_TOWER_SITE[1], ENEMY_TOWER_SITE[2], ENEMY_PLAYER);
   placeBuiltSandboxBuilding(sim, ENEMY_BARRACKS[0], ENEMY_BARRACKS[1], ENEMY_BARRACKS[2], ENEMY_PLAYER);
   for (const [ref, x, y] of ENEMY_HOMES) placeBuiltSandboxBuilding(sim, ref, x, y, ENEMY_PLAYER);
-  for (const [soldier, x, y] of ENEMY_DEFENDERS) {
-    spawnSandboxSettler(sim, soldier, x, y, ENEMY_PLAYER, {
-      weaponTypeId: soldier === ARMED.ironSpear ? WEAPON_SPEAR : WEAPON_SWORD,
-    });
-  }
+  for (const [soldier, x, y] of ENEMY_DEFENDERS) spawnSandboxSettler(sim, soldier, x, y, ENEMY_PLAYER);
   // Keep the heart example independent of which front-line warrior survives the fight wounded.
   const reserve = spawnSettlerDirect(sim, ARMED.shortBow, 1, 17, HUMAN_PLAYER);
   const health = sim.world.mut(reserve, Health);

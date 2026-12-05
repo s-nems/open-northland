@@ -1,33 +1,28 @@
-# Stamp the combat weapon for every wearer, not only the soldier band
+# Arm every wearer of a weapon good, not only the soldier band
 
 **Area:** sim · **Priority:** P3
 
 ## Problem
 
-`takeUpWeaponGood` (`systems/settlers/atomics/effects/goods/weapon-class.ts`) returns early unless
-`isSoldierJob`, so a civilian, scout or hero that equips a weapon good never gets the `Weapon`
-component. Two readers then disagree about what that settler holds:
-
-- `attackerWeapon` (`systems/conflict/weapons.ts`) resolves by worn `Weapon` id, else by
-  `(tribe, job)`, so the wearer fights unarmed.
-- `walkStepModifiersOf` (`systems/movement/walk-cost.ts`) falls back to
-  `weaponByTribeAndGoodType`, so the same wearer is encumbered by the weapon it cannot swing.
+`armedWith` (`systems/conflict/weapons.ts`) takes the row of the good in a person's weapon slot only when
+that row binds the job he is played as, which only a soldier's class does. A civilian, scout or hero that
+equips a weapon good therefore fights with his own job's row (fists, a hero's own weapon), while
+`walkStepModifiersOf` (`systems/movement/walk-cost.ts`) weighs the good's first row, so the same wearer is
+encumbered by a weapon he cannot swing.
 
 In the original, equipping a weapon sets the human's weapon type unconditionally and only
 *additionally* flips its job when the human is inside the soldier bands (jobs 31-41 or 42-47).
-Walk speed and combat both read that one weapon type. So the original has a single
-weapon identity for every wearer, and the job flip is the soldier-only part.
+Walk speed and combat both read that one weapon type.
 
 ## Scope
 
-Split the two effects in `takeUpWeaponGood`: stamp/clear `Weapon` for any wearer whose good resolves to
-a `[weapontype]` row of its tribe, and keep the `applyTradeChange` job flip and the assistant booking
-inside the soldier band. Then let `equipmentWeight` read the stamped `Weapon` alone, dropping its
-good-type fallback, so walk cost and combat read one resolution. Check the hero exemption, the
-`layDownWeaponGood` path and a display-only weapon good with no class row.
+Let the derivation take the held good's row for any wearer whose good resolves to a `[weapontype]` row of
+its tribe, keeping the class flip and the assistant booking inside the soldier band, and let
+`equipmentWeight` read that same resolution. Check a hero's fixed arms (his good is a soldier's row too),
+`unwieldWeapon` and a display-only weapon good with no class row.
 
 ## Verify
 
 Unit cover: civilian/scout equip and unequip, a soldier class flip, a hero, and a display-only good.
-Assert the same weapon row backs both `attackerWeapon` and `walkStepModifiersOf().equipmentWeight`.
+Assert the same weapon row backs both `armedWith` and `walkStepModifiersOf().equipmentWeight`.
 Re-run the state-hash goldens; a changed golden names the behavior change in its commit.

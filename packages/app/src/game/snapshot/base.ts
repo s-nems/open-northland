@@ -610,9 +610,8 @@ export function tradesOfJobs(content: PlayedJobRows, jobs: readonly number[]): n
   return trades;
 }
 
-/** The job a settler of `tribe` is played as off its components: a soldier's the class of the weapon row
- *  he holds, else of the good in his weapon slot; a civilian's the job of his stage and sex, a hero's his
- *  hero's, a monster's its species'. */
+/** The job a settler of `tribe` is played as off its components: a soldier's the class of the good in his
+ *  weapon slot; a civilian's the job of his stage and sex, a hero's his hero's, a monster's its species'. */
 function playedJobOfComponents(
   content: PlayedJobRows,
   tribe: number,
@@ -621,10 +620,7 @@ function playedJobOfComponents(
   const jobType = num((components.Settler as { jobType?: unknown } | undefined)?.jobType) ?? null;
   if (jobType === null) return speciesJobOfComponents(content, components) ?? null;
   if (!takesArms(content, jobType)) return personJobOfComponents(content, jobType, components);
-  const weaponTypeId = num((components.Weapon as { weaponTypeId?: unknown } | undefined)?.weaponTypeId);
-  const slot = (components.Equipment as { weapon?: { goodType?: unknown } | null } | undefined)?.weapon;
-  const weaponGood = weaponTypeId === undefined ? num(slot?.goodType) : undefined;
-  return armedJob(content, tribe, jobType, weaponTypeId, weaponGood) ?? jobType;
+  return armedJob(content, tribe, jobType, heldWeaponGood(components)) ?? jobType;
 }
 
 /** The building entity a settler is employed at. */

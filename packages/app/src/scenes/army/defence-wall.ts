@@ -8,7 +8,6 @@ import {
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,
   spawnSettlerDirect,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -46,7 +45,6 @@ function build(sim: Simulation): void {
   for (const wall of WALLS) placeBuiltSandboxBuilding(sim, DEFENCE_WALL, wall.x, wall.y);
   for (const y of ASSAULT_ROWS) {
     spawnSandboxSettler(sim, ARMED.shortSword, ASSAULT_X, y, ENEMY_PLAYER, {
-      weaponTypeId: WEAPON_SWORD,
       hitpoints: ENEMY_HITPOINTS,
     });
   }

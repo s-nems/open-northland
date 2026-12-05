@@ -131,7 +131,7 @@ export interface UnitPanelModelContext {
   readonly fightEffects?:
     | ((
         settler: components.SettlerIdentity,
-        wornWeaponTypeId: number | undefined,
+        heldWeaponGood: number | undefined,
         experience: ReadonlyMap<number, number>,
       ) => systems.FightExperienceEffects)
     | undefined;

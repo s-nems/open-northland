@@ -111,7 +111,6 @@ export {
   playedJobOf,
   settlerIdentity,
   trySettlerIdentity,
-  wornWeaponGood,
 } from './people/identity.js';
 export {
   isFighter,

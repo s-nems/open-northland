@@ -4,11 +4,11 @@ import {
   buildingTypeOf,
   coinDrillHouseOf,
   heldJobType,
+  heldWeaponGood,
   isBarredFromExperience,
   isFinishedBuilding,
   isPlayerControllable,
   isSettler,
-  num,
   ownerPlayerOf,
   positionOf,
   type SnapshotEntity,
@@ -60,8 +60,12 @@ export function mayCoinDrillAtHouse(
   if (isBarredFromExperience(settler) || coinDrillHouseOf(settler) === house.id) return false;
   const identity = settlerIdentityOf(content, settler.components);
   if (identity === undefined) return false;
-  const weapon = num((settler.components.Weapon as { weaponTypeId?: unknown } | undefined)?.weaponTypeId);
-  return systems.mayCoinDrill(content, identity, weapon, settlerExperienceOf(settler.components));
+  return systems.mayCoinDrill(
+    content,
+    identity,
+    heldWeaponGood(settler.components),
+    settlerExperienceOf(settler.components),
+  );
 }
 
 /** Whether the settler `id` is a soldier, a hero or a fighting monster, whom a barracks never enlists. */

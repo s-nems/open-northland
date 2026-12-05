@@ -7,11 +7,15 @@ import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 
-it('inherits tribe-local fists through civilian jobs while preserving explicit equipment and class weapons', () => {
+/** The good the hunter's bow row names, and a good no row names. */
+const BOW_GOOD = 5;
+const UNKNOWN_GOOD = 999;
+
+it('inherits tribe-local fists through civilian jobs, a held good arming only the job its row binds', () => {
   const content = parseContentSet(
     withLooks({
       manifest: TEST_MANIFEST,
-      goods: [],
+      goods: [{ typeId: BOW_GOOD, id: 'bow', equip: { category: 'weapon' } }],
       buildings: [],
       jobs: [
         { typeId: 60, id: 'civilian' },
@@ -25,7 +29,15 @@ it('inherits tribe-local fists through civilian jobs while preserving explicit e
       weapons: [
         { typeId: 1, id: 'fist', tribeType: 1, jobType: 31, minRange: 1, maxRange: 1, damage: { '0': 400 } },
         { typeId: 1, id: 'fist', tribeType: 2, jobType: 31, minRange: 1, maxRange: 1, damage: { '0': 500 } },
-        { typeId: 8, id: 'hunter_bow', tribeType: 1, jobType: 80, minRange: 3, maxRange: 17 },
+        {
+          typeId: 8,
+          id: 'hunter_bow',
+          tribeType: 1,
+          jobType: 80,
+          goodType: BOW_GOOD,
+          minRange: 3,
+          maxRange: 17,
+        },
         { typeId: 9, id: 'house_bow', tribeType: 1, jobType: 60, minRange: 3, maxRange: 17 },
       ],
     }),
@@ -34,8 +46,9 @@ it('inherits tribe-local fists through civilian jobs while preserving explicit e
   expect(attackerWeapon(ctx, 1, 60)?.weapon.damage['0']).toBe(400);
   expect(attackerWeapon(ctx, 2, 70)?.weapon.damage['0']).toBe(500);
   expect(attackerWeapon(ctx, 1, 80)?.weapon.id).toBe('hunter_bow');
-  expect(attackerWeapon(ctx, 1, 60, 8)?.weapon.id).toBe('hunter_bow');
-  expect(attackerWeapon(ctx, 1, 60, 999)).toBeNull();
+  expect(attackerWeapon(ctx, 1, 80, BOW_GOOD)?.weapon.id).toBe('hunter_bow');
+  expect(attackerWeapon(ctx, 1, 60, BOW_GOOD)?.weapon.damage['0']).toBe(400);
+  expect(attackerWeapon(ctx, 1, 60, UNKNOWN_GOOD)?.weapon.damage['0']).toBe(400);
   expect(attackerWeapon(ctx, 3, 60)).toBeNull();
   expect(attackerWeapon(ctx, 1, 4)).toBeNull();
   expect(attackerWeapon(ctx, 1, 38)).toBeNull();

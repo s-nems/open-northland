@@ -1,5 +1,5 @@
 import type { Fixed } from '../core/fixed.js';
-import { defineComponent, type Entity, type World } from '../ecs/world.js';
+import { defineComponent, type Entity } from '../ecs/world.js';
 import type { NodeId } from '../nav/terrain/index.js';
 import type { BlowShare } from '../systems/progression/experience.js';
 import type { MilitaryMode } from '../systems/readviews/stances.js';
@@ -16,20 +16,6 @@ export const Health = defineComponent<{ hitpoints: number; max: number }>('Healt
  * `blockingValue` comes off every blow after the hit direction multiplier. Original behavior.
  */
 export const Armor = defineComponent<{ armorClass: number }>('Armor', 'combat');
-
-/**
- * A combatant's wielded weapon. `weaponTypeId` is tribe-scoped - a `typeId` like 2 = "fist" recurs once per
- * tribe - so it resolves against the settler's own tribe. The `weapontypes` damage and reach params are
- * extracted; which settler holds which weapon is an approximation.
- */
-export const Weapon = defineComponent<{ weaponTypeId: number }>('Weapon', 'combat');
-
-/** The one writer of {@link Weapon}: `e` wields the weapon row `weaponTypeId` of its tribe, or nothing. */
-export function setWornWeapon(world: World, e: Entity, weaponTypeId: number | null): void {
-  if (weaponTypeId === null) world.remove(e, Weapon);
-  else if (world.has(e, Weapon)) world.mut(e, Weapon).weaponTypeId = weaponTypeId;
-  else world.add(e, Weapon, { weaponTypeId });
-}
 
 /**
  * A provoked animal's anger timer: an `animaltypes.ini` `getangry` species that is not `aggressive` fights

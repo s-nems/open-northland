@@ -557,12 +557,11 @@ describe('directAudio combat SFX', () => {
     const mace = ['/audio/mace.ogg'];
     const swing = ['/audio/swing.ogg'];
     const SOLDIER = 31;
-    const LONGSWORD_ROW = 9;
+    const LONGSWORD_GOOD = 42;
     const wielder = { tribe: 3, job: 35 };
     const sounds = { ...wielder, blow: mace, cues: { 'Woodcutter Axe': swing } };
-    /** The class a soldier's weapon row plays him as, the job a wielder's sounds key by. */
-    const playedJobOf: PlayedJobOf = (who) =>
-      who.weaponTypeId === LONGSWORD_ROW ? wielder.job : who.jobType;
+    /** The class a soldier's weapon good plays him as, the job a wielder's sounds key by. */
+    const playedJobOf: PlayedJobOf = (who) => (who.weaponGood === LONGSWORD_GOOD ? wielder.job : who.jobType);
     /** The fixture snapshot plus the wielder (id 20) and a Viking of the same class (id 21), soldiers who
      *  hold the longsword. */
     const directWithWielders = (events: readonly SimEvent[]) => {
@@ -572,7 +571,7 @@ describe('directAudio combat SFX', () => {
         components: {
           Position: { x: 5 * ONE, y: 5 * ONE },
           Settler: { tribe, jobType: SOLDIER },
-          Weapon: { weaponTypeId: LONGSWORD_ROW },
+          Equipment: { weapon: { goodType: LONGSWORD_GOOD, degreeOfUse: 0 } },
         },
       });
       return directAudio({

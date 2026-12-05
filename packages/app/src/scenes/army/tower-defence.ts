@@ -9,7 +9,6 @@ import {
   isPlayedAs,
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -55,13 +54,11 @@ function build(sim: Simulation): void {
     }
   }
   for (const [x, y] of GUARDS) {
-    spawnSandboxSettler(sim, ARMED.shortSword, x, y, HUMAN_PLAYER, { weaponTypeId: WEAPON_SWORD });
+    spawnSandboxSettler(sim, ARMED.shortSword, x, y, HUMAN_PLAYER);
   }
   for (let y = RAIDER_ROW_FIRST; y <= RAIDER_ROW_LAST; y++) {
     for (const x of RAIDER_COLUMNS) {
-      spawnSandboxSettler(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, {
-        weaponTypeId: WEAPON_SWORD,
-      });
+      spawnSandboxSettler(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, {});
     }
   }
   // Raised at build, so the browser view plays the scatter to cover from tick 0.

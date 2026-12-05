@@ -93,13 +93,10 @@ export type SpawnCommand =
        *  selects the damage column an incoming hit reads. Omit (or a non-positive value) for an
        *  unarmored combatant - every hit then lands on class 0. */
       readonly armorClass?: number;
-      /** A combatant's wielded weapon `typeId` (a `[weapontype]`; stamps a `Weapon` component, resolved
-       *  vs the settler's own tribe). Omit (or a non-positive value) to fight with the class's default
-       *  `(tribe, jobType)` weapon. */
-      readonly weaponTypeId?: number;
-      /** The settler's worn equipment (stamps an `Equipment` component), beside the combat
-       *  `weaponTypeId`/`armorClass` above. Omit and the settler carries none; a soldier without a weapon
-       *  good is unarmed. A hero keeps his class's arms and takes only the bag goods a hero may carry. */
+      /** The settler's worn equipment (stamps an `Equipment` component), beside the combat `armorClass`
+       *  above. The weapon slot is what he fights with: omit it and a soldier is bare-handed. Omit the whole
+       *  and the settler carries none. A hero keeps his class's arms and takes only the bag goods a hero
+       *  may carry. */
       readonly equipment?: SettlerEquipment;
       /**
        * The settler's walk pace as ticks to cross one tile (an explicit distance override: a

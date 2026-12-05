@@ -15,7 +15,6 @@ import {
   spawnSettlerDirect,
   spawnVehicleDirect,
   VEHICLE_CATAPULT,
-  WEAPON_LONG_BOW,
 } from '../../game/sandbox/index.js';
 import { enemyLivingSettlers, goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
@@ -65,7 +64,6 @@ function build(sim: Simulation): void {
   const target = cellAnchorNode(CATAPULT_AT.x, CATAPULT_AT.y);
   for (const [x, y] of ENEMY_ARCHERS) {
     const archer = spawnSandboxSettlerDirect(sim, ARMED.longBow, x, y, ENEMY_PLAYER, {
-      weaponTypeId: WEAPON_LONG_BOW,
       equipment: { armor: { goodType: goodBySlug(sim, CHAIN_MAIL) } },
     });
     sim.enqueue(

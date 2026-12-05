@@ -1,11 +1,11 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   CoinDrillOrder,
+  Equipment,
   hasMissionBehaviour,
   type SettlerIdentity,
   SettlerProgress,
   sameSide,
-  Weapon,
 } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { NodeId } from '../../../nav/terrain/index.js';
@@ -125,5 +125,5 @@ export function soldierMayCoinDrill(
 ): boolean {
   if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE)) return false;
   const experience = world.tryGet(e, SettlerProgress)?.experience ?? NO_EXPERIENCE;
-  return mayCoinDrill(ctx.content, settler, world.tryGet(e, Weapon)?.weaponTypeId, experience);
+  return mayCoinDrill(ctx.content, settler, world.tryGet(e, Equipment)?.weapon?.goodType, experience);
 }

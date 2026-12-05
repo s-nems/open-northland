@@ -20,7 +20,6 @@ const SPAWN_FIELDS = new Set([
   'tribe',
   'owner',
   'hitpoints',
-  'weaponTypeId',
   'armorClass',
   'equipment',
   'experience',

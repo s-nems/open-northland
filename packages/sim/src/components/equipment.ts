@@ -22,9 +22,8 @@ export interface EquipmentSlot {
  * A character's worn equipment - the player-facing inventory the original's equip window shows, its slot
  * kinds source-pinned to the manual's Equipment section.
  *
- * This is the inventory/display axis, distinct from the combat {@link Weapon}/{@link Armor} components.
- * Only the armor half is wired: a worn `armor` good overrides a stamped {@link Armor} tier at damage
- * resolution.
+ * The weapon slot is what a person fights with (`armedWith`); a worn `armor` good overrides a stamped
+ * {@link Armor} tier at damage resolution.
  */
 export interface EquipmentData {
   boots: EquipmentSlot | null;

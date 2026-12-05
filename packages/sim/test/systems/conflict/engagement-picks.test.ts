@@ -9,7 +9,6 @@ import {
   Owner,
   Position,
   Stance,
-  Weapon,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { playerCommand, Simulation } from '../../../src/index.js';
@@ -17,7 +16,7 @@ import { hexNeighboursOf, nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { CombatIndex } from '../../../src/systems/conflict/combat-index.js';
 import { EngagementSpecs, RESCAN_PERIOD_TICKS } from '../../../src/systems/conflict/engagement.js';
 import { noteUnreachableTarget } from '../../../src/systems/conflict/unreachable-targets.js';
-import { attackerWeapon } from '../../../src/systems/conflict/weapons.js';
+import { armedWith } from '../../../src/systems/conflict/weapons.js';
 import {
   combatSystem,
   DEFEND_LEASH_NODES,
@@ -641,7 +640,7 @@ it('reuses a pass spec without retaining a preceding unit owner or leash', () =>
   const specs = new EngagementSpecs(s.world, ctx, terrain, new CombatIndex(s.world, ctx, terrain));
   const build = (e: Entity, mode: MilitaryMode) => {
     const person = settlerIdentity(s.world, s.content, e);
-    const weapon = attackerWeapon(ctx, person.tribe, person.jobType, s.world.tryGet(e, Weapon)?.weaponTypeId);
+    const weapon = armedWith(s.world, ctx, e);
     if (weapon === null) throw new Error('fixture weapon missing');
     const p = s.world.get(e, Position);
     const node = nodeOfPosition(p.x, p.y);

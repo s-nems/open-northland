@@ -10,10 +10,6 @@ import {
   placeResourceNode,
   type SoldierSpawn,
   spawnSandboxSettler,
-  WEAPON_BROADSWORD,
-  WEAPON_SHORT_BOW,
-  WEAPON_SPEAR,
-  WEAPON_SWORD,
 } from '../src/game/sandbox/index.js';
 import { createSceneSim } from '../src/scenes/runtime.js';
 import { buildSandboxSettlement, SANDBOX_SETTLEMENT_PITCH } from '../src/scenes/sandbox/index.js';
@@ -32,11 +28,11 @@ import type { SceneWorld } from '../src/scenes/types.js';
 
 /** The battle scene's four-weapon muster, ordered front rank first - both armies mirror this order
  *  across the front line (swords meet, archers shoot from the back). */
-const RANKS_FRONT_TO_BACK: readonly { readonly soldier: SoldierSpawn; readonly weapon: number }[] = [
-  { soldier: ARMED.shortSword, weapon: WEAPON_SWORD },
-  { soldier: ARMED.ironSpear, weapon: WEAPON_SPEAR },
-  { soldier: ARMED.longSword, weapon: WEAPON_BROADSWORD },
-  { soldier: ARMED.shortBow, weapon: WEAPON_SHORT_BOW },
+const RANKS_FRONT_TO_BACK: readonly SoldierSpawn[] = [
+  ARMED.shortSword,
+  ARMED.ironSpear,
+  ARMED.longSword,
+  ARMED.shortBow,
 ];
 
 /** The battle strip below the settlements: its depth in cells, and the gap between the two front ranks. */
@@ -103,11 +99,11 @@ function musterArmy(
   },
 ): void {
   let placed = 0;
-  for (const [rank, { soldier, weapon }] of RANKS_FRONT_TO_BACK.entries()) {
+  for (const [rank, soldier] of RANKS_FRONT_TO_BACK.entries()) {
     if (placed >= opts.count) break;
     const y = opts.frontY + opts.dir * rank;
     for (let i = 0; i < opts.width && placed < opts.count; i++) {
-      spawnSandboxSettler(sim, soldier, opts.x0 + i, y, opts.owner, { weaponTypeId: weapon });
+      spawnSandboxSettler(sim, soldier, opts.x0 + i, y, opts.owner);
       placed++;
     }
   }

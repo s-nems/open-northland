@@ -22,8 +22,6 @@ import {
   spawnSettlerDirect,
   spawnVehicleDirect,
   VEHICLE_CATAPULT,
-  WEAPON_SHORT_BOW,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import { enemyBuildings } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
@@ -149,15 +147,12 @@ function build(sim: Simulation): void {
   sim.world.mut(tower, Health).max = TOWER_HITPOINTS;
   for (const [x, y] of ENEMY_SWORDSMEN) {
     const swordsman = spawnSandboxSettlerDirect(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, {
-      weaponTypeId: WEAPON_SWORD,
       hitpoints: SWORDSMAN_HITPOINTS,
     });
     sim.world.mut(swordsman, Stance).mode = systems.MILITARY_MODE.IGNORE;
   }
   for (const [x, y] of ENEMY_ARCHERS) {
-    const archer = spawnSandboxSettlerDirect(sim, ARMED.shortBow, x, y, ENEMY_PLAYER, {
-      weaponTypeId: WEAPON_SHORT_BOW,
-    });
+    const archer = spawnSandboxSettlerDirect(sim, ARMED.shortBow, x, y, ENEMY_PLAYER, {});
     sim.world.mut(archer, Stance).mode = systems.MILITARY_MODE.IGNORE;
   }
 }

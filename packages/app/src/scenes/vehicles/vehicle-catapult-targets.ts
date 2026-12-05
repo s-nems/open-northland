@@ -18,8 +18,6 @@ import {
   spawnSettlerDirect,
   spawnVehicleDirect,
   VEHICLE_CATAPULT,
-  WEAPON_SHORT_BOW,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import { enemyBuildings, labelledSceneSettler, labelSceneSettler } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
@@ -80,14 +78,11 @@ function build(sim: Simulation): void {
     ENEMY_ARCHER_AT.x,
     ENEMY_ARCHER_AT.y,
     ENEMY_PLAYER,
-    {
-      weaponTypeId: WEAPON_SHORT_BOW,
-    },
+    {},
   );
   labelSceneSettler(sim, ARCHER_LABEL, archer);
   for (const [x, y] of ENEMY_SWORDSMEN) {
     spawnSandboxSettlerDirect(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, {
-      weaponTypeId: WEAPON_SWORD,
       hitpoints: SWORDSMAN_HITPOINTS,
     });
   }

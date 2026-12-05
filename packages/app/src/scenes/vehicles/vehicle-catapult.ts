@@ -18,8 +18,6 @@ import {
   spawnSettlerDirect,
   spawnVehicleDirect,
   VEHICLE_CATAPULT,
-  WEAPON_SHORT_BOW,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import { enemyBuildings } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
@@ -54,9 +52,9 @@ const HUT_GROVE: readonly [number, number][] = [
   [15, 11],
 ];
 /** The picket: an archer in bow reach of the hull, and a swordsman standing off. */
-const ENEMY_PICKET: readonly [SoldierSpawn, number, number, number][] = [
-  [ARMED.shortBow, WEAPON_SHORT_BOW, 9, 12],
-  [ARMED.shortSword, WEAPON_SWORD, 13, 13],
+const ENEMY_PICKET: readonly [SoldierSpawn, number, number][] = [
+  [ARMED.shortBow, 9, 12],
+  [ARMED.shortSword, 13, 13],
 ];
 /** Enough to outlast the stones that land on the picket before the run ends, so the catapult's turn on it
  *  is still in progress to check. */
@@ -84,8 +82,8 @@ function build(sim: Simulation): void {
   const wood = GATHERERS.find((g) => g.id === 'wood');
   if (wood === undefined) throw new Error('vehicle-catapult: no wood gatherer spec');
   for (const [x, y] of HUT_GROVE) placeResourceNode(sim, wood, x, y);
-  for (const [soldier, weaponTypeId, x, y] of ENEMY_PICKET) {
-    spawnSandboxSettler(sim, soldier, x, y, ENEMY_PLAYER, { weaponTypeId, hitpoints: PICKET_HITPOINTS });
+  for (const [soldier, x, y] of ENEMY_PICKET) {
+    spawnSandboxSettler(sim, soldier, x, y, ENEMY_PLAYER, { hitpoints: PICKET_HITPOINTS });
   }
   sim.enqueueAt(
     playerCommand(HUMAN_PLAYER, {

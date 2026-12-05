@@ -10,7 +10,6 @@ import {
   MissionBehaviour,
   pacedTicks,
   SettlerNeeds,
-  Weapon,
 } from '../../components/index.js';
 import { type ContentIndex, contentIndex } from '../../core/content-index.js';
 import { ONE } from '../../core/fixed.js';
@@ -190,16 +189,13 @@ function equipmentWeight(
   tribe: number,
   job: number | null,
 ): number {
-  const weaponType = world.tryGet(e, Weapon)?.weaponTypeId;
   const classWeapon = job === null ? undefined : index.weaponsByTribeAndJob.get(tribe)?.get(job);
-  // Several weapon classes can share a good. Preserve the equipped combat identity;
-  // a good lookup alone loses the class's weight. A spawned class may have no explicit Weapon yet.
+  // The row of the job he is played as weighs while his slot is empty or holds that row's good, since
+  // several rows share a good; any other good weighs as its first row.
   const weapon =
-    weaponType !== undefined
-      ? index.weaponsByTribeAndTypeId.get(tribe)?.get(weaponType)
-      : equipment?.weapon == null || equipment.weapon.goodType === classWeapon?.goodType
-        ? classWeapon
-        : index.weaponByTribeAndGoodType.get(tribe)?.get(equipment.weapon.goodType);
+    equipment?.weapon == null || equipment.weapon.goodType === classWeapon?.goodType
+      ? classWeapon
+      : index.weaponByTribeAndGoodType.get(tribe)?.get(equipment.weapon.goodType);
   const armorClass = world.tryGet(e, Armor)?.armorClass;
   const armor =
     equipment?.armor != null

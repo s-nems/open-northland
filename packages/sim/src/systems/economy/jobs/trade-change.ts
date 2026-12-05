@@ -30,10 +30,8 @@ import {
   Stance,
   SupplyRun,
   setSettlerJob,
-  setWornWeapon,
   TrainingOrder,
 } from '../../../components/index.js';
-import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { nodeOfPosition, positionOfNode } from '../../../nav/halfcell.js';
 import type { NodeId } from '../../../nav/terrain/index.js';
@@ -61,8 +59,6 @@ export function applyTradeChange(world: World, ctx: SystemContext, e: Entity, jo
   // and drill, but a soldier taking the soldier's trade again keeps it.
   const soldierAgain = isSoldier(world, ctx.content, e) && isSoldierJob(ctx.content, jobType);
   if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.JOB_LOCKED) && !soldierAgain) return;
-  // A man who takes the soldier's trade with a weapon in hand fights with it.
-  if (isSoldierJob(ctx.content, jobType)) wieldHeldWeapon(world, ctx, e);
   const anchor = fighterAnchorOf(world, ctx, e);
   const tradeChanged = world.get(e, Settler).jobType !== jobType;
   if (tradeChanged) releaseTradeVehicles(world, ctx, e);
@@ -83,17 +79,6 @@ export function applyRearm(world: World, ctx: SystemContext, e: Entity): void {
   releaseTradeVehicles(world, ctx, e);
   retireTradeState(world, ctx, e, jobType, anchor, true);
   notePlayedJobChange(world, e);
-}
-
-/** The weapon row of the good in `e`'s weapon slot, as `e`'s worn {@link Weapon}, when it arms a soldier. */
-function wieldHeldWeapon(world: World, ctx: SystemContext, e: Entity): void {
-  const goodType = world.tryGet(e, Equipment)?.weapon?.goodType;
-  if (goodType === undefined) return;
-  const row = contentIndex(ctx.content)
-    .weaponByTribeAndGoodType.get(world.get(e, Settler).tribe)
-    ?.get(goodType);
-  if (row?.jobType !== undefined && isSoldierJob(ctx.content, row.jobType))
-    setWornWeapon(world, e, row.typeId);
 }
 
 /** The anchor a fighter holds, which a fighter of the new trade keeps. */
@@ -144,10 +129,9 @@ function retireTradeState(
       moveAnchor(world, ctx.content, e, fighterAnchor);
     else anchorAtFeet(world, ctx, e);
   }
-  // Leaving the fighter trades disarms both the Equipment display slots and the combat Weapon/Armor, since
-  // the render draws the armed look from the equipped weapon good over the job.
+  // Leaving the fighter trades sheds the weapon and armour slots and the combat Armor tier: a man of
+  // another trade fights with what his trade binds.
   if (!isFighterJob(ctx.content, jobType)) {
-    setWornWeapon(world, e, null);
     world.remove(e, Armor);
     shedSlotGood(world, e, 'weapon', 'hands');
     shedSlotGood(world, e, 'armor', 'hands');

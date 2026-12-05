@@ -13,7 +13,6 @@ import {
   StandIn,
   Stockpile,
   seatPassenger,
-  Weapon,
 } from '../../../../src/components/index.js';
 import { type Fixed, fx, ONE } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
@@ -32,13 +31,12 @@ import {
 import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { entityNode } from '../../../../src/systems/spatial/nodes.js';
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
-import { testContent } from '../../../fixtures/content.js';
+import { armedContent, armSoldier } from '../../../fixtures/content/armed.js';
 import { setNeeds } from '../../../fixtures/settler.js';
 
 const CART = 5; // the fixture's vehicle type the boarding case seats the enemy in
 const VIKING_TRIBE = 1;
 const SOLDIER = 31; // `soldier_unarmed`: a fighter, so routing stands it in beside an occupied node
-const TEST_AXE = 7; // the fixture's weapon, worn so the soldier fights at all
 
 import { standingHouse } from '../../../fixtures/buildings.js';
 import {
@@ -57,7 +55,7 @@ import {
 
 describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
   it('ignores an enemy OUTSIDE the defend radius (holds its post)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(30, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(30, 1) });
     const guard = combatant(sim, 10, 0, P0, MILITARY_MODE.DEFEND);
     sim.world.mut(guard, Stance).anchorCell = cell(sim, 10, 0);
     // 1 node outside the radius: the anchor is node (20, 0), the enemy DEFEND_RADIUS_NODES+1 nodes east.
@@ -70,7 +68,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
   });
 
   it('engages an enemy INSIDE the radius, and its chase never leaves the leash of the anchor', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(30, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(30, 1) });
     const guard = combatant(sim, 10, 0, P0, MILITARY_MODE.DEFEND);
     const anchor = cell(sim, 10, 0);
     sim.world.mut(guard, Stance).anchorCell = anchor;
@@ -88,7 +86,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
   });
 
   it('drops a held enemy that boarded a vehicle, which leaves it with no position to measure the leash from', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(30, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(30, 1) });
     const ctx = ctxOf(sim);
     const guard = combatant(sim, 10, 0, P0, MILITARY_MODE.DEFEND);
     sim.world.mut(guard, Stance).anchorCell = cell(sim, 10, 0);
@@ -113,7 +111,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
   });
 
   it('over a run past a nearby enemy, the defender stays within the leash of its anchor', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 1) });
     const guard = combatant(sim, 10, 0, P0, MILITARY_MODE.DEFEND, { hitpoints: 100000 });
     const anchorX = 10;
     sim.world.mut(guard, Stance).anchorCell = cell(sim, anchorX, 0);
@@ -128,7 +126,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
   });
 
   it('holds its post against the economy - a militia-job guard does not wander off to work', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(10, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(10, 1) });
     // A DEFEND unit on a CIVILIAN job (woodcutter) - without the economy-skip it would walk off to harvest.
     const guard = combatant(sim, 5, 0, P0, MILITARY_MODE.DEFEND, { jobType: WOODCUTTER });
     // A wood node it could harvest, off to the side.
@@ -142,7 +140,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
   });
 
   it('lets go of an enemy whose cell lies within the leash when routing stood it in past the leash', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 1) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('mapped sim expected');
     const ANCHOR = 20;
@@ -156,7 +154,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
     const cellAtLeash = terrain.nodeAt(ANCHOR + leash, 0);
     const pastLeash = ANCHOR + leash + 1;
     const guard = combatantAtNode(sim, pastLeash, 0, P0, MILITARY_MODE.DEFEND, { jobType: SOLDIER });
-    sim.world.add(guard, Weapon, { weaponTypeId: TEST_AXE });
+    armSoldier(sim.world, guard);
     sim.world.mut(guard, Stance).anchorCell = terrain.nodeAt(ANCHOR, 0);
     sim.world.add(guard, Engagement, { repathAt: 0, target: enemy });
     sim.world.add(guard, MoveGoal, { cell: cellAtLeash });
@@ -170,7 +168,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
   it('walks to a meal, eats it and returns to its post while an enemy stands in sight beyond the defend radius', () => {
     const FOOD = 3; // the fixture's `food_simple`
     const HEADQUARTERS = 1; // the fixture building with a food slot
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 1) });
     const guard = combatant(sim, 10, 0, P0, MILITARY_MODE.DEFEND);
     sim.world.mut(guard, Stance).anchorCell = cell(sim, 10, 0);
     setNeeds(sim, guard, { hunger: fx.add(NEED_DRIVE_THRESHOLD, fx.div(ONE, fx.fromInt(100))) });
@@ -193,7 +191,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
   });
 
   it('walks back beside an anchor a resource stands on, and settles there', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 3) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 3) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('mapped sim expected');
     const [anchorX, row] = [15, 1];
@@ -232,7 +230,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
   });
 
   it('leaves a guard seated in a vehicle to walk to its door instead of back to its post', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(30, 1) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(30, 1) });
     const ctx = ctxOf(sim);
     const guard = combatant(sim, 20, 0, P0, MILITARY_MODE.DEFEND, { jobType: SOLDIER });
     sim.world.mut(guard, Stance).anchorCell = cell(sim, 5, 0);
@@ -256,7 +254,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
   });
 
   it('holds the post beside a covered anchor without searching again until a walk block changes', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 3) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 3) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('mapped sim expected');
     const [anchorX, row] = [15, 1];
@@ -300,7 +298,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
   });
 
   it('never takes a post beside a covered anchor that it cannot reach', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 5) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 5) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('mapped sim expected');
     const block = (hx: number, hy: number): void => {
@@ -351,7 +349,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
   });
 
   it('settles beside an anchor another unit stands on instead of re-aiming at it every pass', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 3) });
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 3) });
     const [anchorX, row] = [15, 1];
     const anchor = cell(sim, anchorX, row);
     const [holder, guard] = [
@@ -360,7 +358,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
     ];
     for (const e of [holder, guard]) {
       sim.world.mut(e, Stance).anchorCell = anchor;
-      sim.world.add(e, Weapon, { weaponTypeId: TEST_AXE });
+      armSoldier(sim.world, e);
     }
     // In sight, past the defend radius: it keeps the combat pass breaking both guards off every pass.
     const anchorToEnemyCells = DEFEND_RADIUS_NODES / 2 + 2;

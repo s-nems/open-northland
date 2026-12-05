@@ -91,7 +91,6 @@ describe('local mission playtest handle', () => {
         y: 3,
         owner: 0,
         hitpoints: 10000,
-        weaponTypeId: 1,
         armorClass: 3,
         equipment: { armor: { goodType: 35 } },
         experience: [[7, 500]],

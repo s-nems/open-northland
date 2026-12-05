@@ -7,7 +7,6 @@ import {
   PathRequest,
   PathRoute,
   PlayerOrder,
-  Weapon,
 } from '../../../src/components/index.js';
 import {
   exportSaveGame,
@@ -18,6 +17,7 @@ import {
   type Simulation,
   serializeSaveGame,
 } from '../../../src/index.js';
+import { armSoldier } from '../../fixtures/content/armed.js';
 import { fighterAt } from '../conflict/engagement/support.js';
 import { COUNT, DESTINATION_SHIFT, geometry, makeArmy, report, translated } from './army-geometry/support.js';
 
@@ -155,7 +155,7 @@ it('keeps each original destination when a 128-soldier attack-move group meets a
   const { sim, members } = makeArmy(false, 128);
   for (const { entity } of members) {
     sim.world.add(entity, Health, { hitpoints: 1000, max: 1000 });
-    sim.world.add(entity, Weapon, { weaponTypeId: 7 });
+    armSoldier(sim.world, entity);
   }
   const enemy = fighterAt(sim, 45, 5, 1, 1, { owner: 1, hitpoints: 1000 });
   const destinations = translated(members);

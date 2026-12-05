@@ -17,7 +17,6 @@ import {
   placeBuiltSandboxBuilding,
   spawnSandboxSettlerDirect,
   spawnSettlerDirect,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import { buildingTypeOf, ownerPlayerOf } from '../../game/snapshot/base.js';
 import { holdsSometimeDuring } from '../runtime.js';
@@ -70,9 +69,7 @@ function build(sim: Simulation): void {
     sim.enqueueSetup({ kind: 'assignWorker', entity: guard, building: tower, jobPriority: [JOB_SOLDIER] });
   }
   for (const y of PICKET_ROWS) {
-    const swordsman = spawnSandboxSettlerDirect(sim, ARMED.shortSword, PICKET_X, y, ENEMY_PLAYER, {
-      weaponTypeId: WEAPON_SWORD,
-    });
+    const swordsman = spawnSandboxSettlerDirect(sim, ARMED.shortSword, PICKET_X, y, ENEMY_PLAYER, {});
     endure(sim, swordsman);
     // IGNORE holds them where they stand, so only an archer that turns on them ever fights them.
     sim.world.mut(swordsman, Stance).mode = systems.MILITARY_MODE.IGNORE;

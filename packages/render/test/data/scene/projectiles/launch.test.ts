@@ -109,11 +109,11 @@ describe('shot launch', () => {
     const short = { length: 0.8, thickness: 1 };
     const SOLDIER = 31;
     const LONG_BOWMAN = 41;
-    const LONG_BOW_ROW = 7;
+    const LONG_BOW_GOOD = 42;
     const TRIBE = 2;
     const archer = entity(30, 1, 1, {
       Settler: { tribe: TRIBE, jobType: SOLDIER },
-      Weapon: { weaponTypeId: LONG_BOW_ROW },
+      Equipment: { weapon: { goodType: LONG_BOW_GOOD, degreeOfUse: 0 } },
     });
     const shot = entity(31, 1, 1, {
       Projectile: {
@@ -134,7 +134,7 @@ describe('shot launch', () => {
         snapshot,
         {
           shotShapes: (tribe, job) => (tribe === TRIBE && job === LONG_BOWMAN ? long : short),
-          playedJobOf: (who) => (who.weaponTypeId === LONG_BOW_ROW ? LONG_BOWMAN : who.jobType),
+          playedJobOf: (who) => (who.weaponGood === LONG_BOW_GOOD ? LONG_BOWMAN : who.jobType),
         },
         undefined,
         undefined,

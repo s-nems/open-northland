@@ -20,7 +20,6 @@ import {
   spawnSettlerDirect,
   spawnVehicleDirect,
   VEHICLE_CATAPULT,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -158,7 +157,7 @@ function buildWith({ headquartersHitpoints, band = [] }: SiegeSetup): (sim: Simu
 }
 
 function swordsman(sim: Simulation, x: number, y: number, owner: number): void {
-  spawnSandboxSettler(sim, ARMED.shortSword, x, y, owner, { weaponTypeId: WEAPON_SWORD });
+  spawnSandboxSettler(sim, ARMED.shortSword, x, y, owner);
 }
 
 function blueBuilding(sim: Simulation, buildingType: number): Entity | undefined {

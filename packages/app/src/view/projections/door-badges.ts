@@ -71,7 +71,7 @@ export type BuildingDoorInfoOf = (
 /** The building components a badge reads; a write to any other, such as its stock, keeps the badge. */
 const BADGE_READS = ['Building', 'Owner', 'Position', 'UnderConstruction', 'MakingLove'] as const;
 /** The staff member's components the job a row reads is played from. */
-const MEMBER_READS = ['Settler', 'Weapon', 'Equipment'] as const;
+const MEMBER_READS = ['Settler', 'Equipment'] as const;
 
 /** A staff member's row role, read off the job he is played as; undefined for one without a job. */
 export type StaffRoleOf = (member: SnapshotEntity) => WorkerRole | undefined;

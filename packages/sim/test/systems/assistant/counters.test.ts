@@ -33,13 +33,13 @@ import {
   setNeedsEnabled,
   setSettlerJob,
   TrainingOrder,
-  Weapon,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { ASSISTANT_DECISION_PERIOD_TICKS } from '../../../src/systems/assistant/index.js';
+import { armedWith } from '../../../src/systems/conflict/weapons.js';
 import { playedJobOf, WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
 import { SLEEP_ATOMIC_ID } from '../../../src/systems/settlers/atomics/start.js';
 import { BARRACKS_DRILL_TICKS } from '../../../src/systems/settlers/drives/training.js';
@@ -571,9 +571,9 @@ describe('the training queue', () => {
     expect(sim.world.get(recruit, TrainingOrder).drillTicksLeft).toBe(BARRACKS_DRILL_TICKS);
 
     // Drill → enlist → the arming pass fetches the LONG sword (stronger row) → the class flips with
-    // the combat Weapon, and the counter is paid at that moment.
+    // the good he holds, and the counter is paid at that moment.
     runUntil(sim, () => played(sim, recruit) === SWORDSMAN_LONG, 3000, 'swordsman');
-    expect(sim.world.get(recruit, Weapon).weaponTypeId).toBe(SWORD_LONG_WEAPON);
+    expect(armedWith(sim.world, ctxOf(sim), recruit)?.weapon.typeId).toBe(SWORD_LONG_WEAPON);
     expect(sim.world.tryGet(recruit, Equipment)?.weapon?.goodType).toBe(SWORD_LONG_GOOD);
     expect(sim.assistantCounters(PLAYER).trainSword.value).toBe(0);
 
@@ -749,7 +749,6 @@ describe('the training queue', () => {
 
     sim.enqueueSetup({ kind: 'unequipGood', entity: recruit, group: 'weapon', slot: 0 });
     runUntil(sim, () => played(sim, recruit) === SOLDIER, 1000, 'demotion');
-    expect(sim.world.has(recruit, Weapon)).toBe(false);
     expect(sim.world.tryGet(recruit, Equipment)?.weapon ?? null).toBe(null);
   });
 

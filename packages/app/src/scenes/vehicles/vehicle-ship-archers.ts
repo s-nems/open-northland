@@ -15,7 +15,6 @@ import {
   spawnVehicleDirect,
   VEHICLE_SHIP_BIG,
   VEHICLE_SHIP_SMALL,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -97,7 +96,7 @@ function build(sim: Simulation): void {
     );
   }
   for (const [x, y] of ENEMY_AT) {
-    spawnSandboxSettler(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, { weaponTypeId: WEAPON_SWORD });
+    spawnSandboxSettler(sim, ARMED.shortSword, x, y, ENEMY_PLAYER);
   }
 }
 

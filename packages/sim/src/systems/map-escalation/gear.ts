@@ -15,7 +15,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import { towerPostFor } from '../conflict/tower-post.js';
 import type { SystemContext } from '../context.js';
-import { isSoldier, mayChangeEquipment, wornWeaponGood } from '../readviews/index.js';
+import { isSoldier, mayChangeEquipment } from '../readviews/index.js';
 import { wieldWeaponGoodInPlace } from '../settlers/atomics/effects/goods/weapon-class.js';
 
 type GearStep = MapGearSchedule['steps'][number];
@@ -139,12 +139,7 @@ function upgradeWeapon(world: World, ctx: SystemContext, e: Entity, upgrade: Wea
   const index = contentIndex(ctx.content);
   const from = index.goodTypeBySlug.get(upgrade.from);
   const to = index.goodTypeBySlug.get(upgrade.to);
-  if (from === undefined || to === undefined || carriedWeapon(world, ctx, e) !== from) return;
+  if (from === undefined || to === undefined || world.tryGet(e, Equipment)?.weapon?.goodType !== from) return;
   ensureEquipment(world, e);
   wieldWeaponGoodInPlace(world, ctx, e, to);
-}
-
-/** The weapon good the soldier carries: its weapon slot, else the good of the weapon row he wields. */
-function carriedWeapon(world: World, ctx: SystemContext, e: Entity): number | undefined {
-  return world.tryGet(e, Equipment)?.weapon?.goodType ?? wornWeaponGood(world, ctx.content, e);
 }

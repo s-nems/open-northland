@@ -17,7 +17,6 @@ import {
   Stranded,
   SupplyRun,
   setSettlerJob,
-  Weapon,
   WorkFlag,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
@@ -100,13 +99,12 @@ describe('setJob disarm on leaving the fighter trades', () => {
   const SOLDIER_JOB = 31; // jobtypes.ini soldier band 31..41 - isFighterJob's lower bound
   const SWORD_GOOD = 44;
 
-  it('a soldier converted to a civilian trade sheds its arms (equipment slots + combat components)', () => {
+  it('a soldier converted to a civilian trade sheds its arms (equipment slots + armour tier)', () => {
     // The render draws the armed look from the equipped weapon good over the job, so a kept weapon
     // froze an ex-soldier in the warrior skin (the reported soldier→civilian/scout stale-skin bug).
     const s = sim();
     const e = ownedWoodcutter(s, 0, 0);
     setSettlerJob(s.world, e, SOLDIER_JOB);
-    s.world.add(e, Weapon, { weaponTypeId: 3 });
     s.world.add(e, Armor, { armorClass: 2 });
     s.world.add(e, Equipment, {
       boots: { goodType: 30, degreeOfUse: fx.fromInt(0) },
@@ -119,7 +117,6 @@ describe('setJob disarm on leaving the fighter trades', () => {
     s.enqueueSetup({ kind: 'setJob', entity: e, jobType: CARPENTER });
     s.step();
     expect(s.world.get(e, Settler).jobType).toBe(CARPENTER);
-    expect(s.world.has(e, Weapon)).toBe(false);
     expect(s.world.has(e, Armor)).toBe(false);
     const equipment = s.world.get(e, Equipment);
     expect(equipment.weapon).toBeNull();

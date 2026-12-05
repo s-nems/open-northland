@@ -339,7 +339,6 @@ export interface SpawnRequest {
   /** The people's civilization; the player's first settler's when omitted. */
   readonly tribe?: number;
   readonly hitpoints?: number;
-  readonly weaponTypeId?: number;
 }
 
 /** Spawns settlers for a player; a training, recruitment or growth stand-in. */
@@ -358,7 +357,6 @@ export function spawn(sim: Simulation, log: PlaytestLog, request: SpawnRequest):
     tribe,
     owner: request.player,
     ...(request.hitpoints === undefined ? {} : { hitpoints: request.hitpoints }),
-    ...(request.weaponTypeId === undefined ? {} : { weaponTypeId: request.weaponTypeId }),
   };
   for (let i = 0; i < request.count; i++) admin(sim, spec);
 }

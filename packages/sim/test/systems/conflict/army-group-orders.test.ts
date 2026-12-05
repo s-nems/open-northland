@@ -13,7 +13,6 @@ import {
   TrainingOrder,
   WALK_DIRECTION,
   WalkFacing,
-  Weapon,
 } from '../../../src/components/index.js';
 import {
   type Entity,
@@ -30,7 +29,7 @@ import {
 } from '../../../src/index.js';
 import { commandSystem } from '../../../src/systems/command/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
-import { testContent } from '../../fixtures/content.js';
+import { armedContent, armSoldier } from '../../fixtures/content/armed.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { fighterAt, grassMap, P0, P1, VIKING, WOODCUTTER } from './engagement/support.js';
 
@@ -42,13 +41,13 @@ const LARGE_ARMY = 1000;
 const SQUAD = 8;
 
 function armyWorld(count: number): { sim: Simulation; army: Entity[] } {
-  const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(WIDTH, HEIGHT) });
+  const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(WIDTH, HEIGHT) });
   const army = Array.from({ length: count }, (_, i) =>
     fighterAt(sim, 1 + (i % 40), 1 + Math.floor(i / 40), VIKING, 31, { owner: P0 }),
   );
   for (const entity of army) {
     sim.world.add(entity, WalkFacing, { direction: WALK_DIRECTION.E, target: WALK_DIRECTION.E });
-    sim.world.add(entity, Weapon, { weaponTypeId: 7 });
+    armSoldier(sim.world, entity);
   }
   sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
   sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: false });
@@ -236,7 +235,7 @@ describe('atomic army orders', () => {
     const { sim, army } = armyWorld(8);
     const restore = (source: Simulation): Simulation =>
       restoreSimulation(parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(source)))), {
-        content: testContent(),
+        content: armedContent(),
         map: grassMap(WIDTH, HEIGHT),
       });
     sim.enqueue(playerCommand(P0, { kind: 'moveUnitGroup', members: destinations(army) }));

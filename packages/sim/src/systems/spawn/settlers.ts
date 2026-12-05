@@ -26,7 +26,6 @@ import {
   ScriptedLook,
   Settler,
   setVisualScale,
-  setWornWeapon,
   stampMissionBehaviour,
   stampMissionId,
   stampOwner,
@@ -203,9 +202,6 @@ export function createSettler(
   const armorClass = fixedHeroArmor ?? spec.armorClass;
   if (armorClass !== undefined && armorClass > 0) {
     world.add(e, Armor, { armorClass });
-  }
-  if (spec.weaponTypeId !== undefined && spec.weaponTypeId > 0) {
-    setWornWeapon(world, e, spec.weaponTypeId);
   }
   // A hero's weapon, armor and shoes are part of the authored class, not player-controlled inventory.
   // Resolve the weapon from the same (tribe, job) record combat uses and the armor good from the fixed

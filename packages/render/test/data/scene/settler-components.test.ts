@@ -171,16 +171,13 @@ describe('buildScene - settler stance & component reads', () => {
     expect(byRef(4)?.young).toBeUndefined();
   });
 
-  it('keys a settler by the job it is played as: the class of the weapon row it holds, else of its slot good', () => {
+  it('keys a settler by the job it is played as: the class of the good in its weapon slot', () => {
     const SOLDIER = 31;
     const SPEARMAN = 33;
-    const SPEAR_ROW = 4;
     const SPEAR_GOOD = 60;
-    const playedJobOf: PlayedJobOf = (who) =>
-      who.weaponTypeId === SPEAR_ROW || who.weaponGood === SPEAR_GOOD ? SPEARMAN : who.jobType;
+    const playedJobOf: PlayedJobOf = (who) => (who.weaponGood === SPEAR_GOOD ? SPEARMAN : who.jobType);
     const items = buildSpriteScene(
       snapshotOf([
-        entity(1, 0, 0, { Settler: { tribe: 1, jobType: SOLDIER }, Weapon: { weaponTypeId: SPEAR_ROW } }),
         entity(2, 1, 0, {
           Settler: { tribe: 1, jobType: SOLDIER },
           Equipment: { weapon: { goodType: SPEAR_GOOD } },
@@ -190,7 +187,6 @@ describe('buildScene - settler stance & component reads', () => {
       { playedJobOf },
     );
     expect(Object.fromEntries(items.map((d) => [d.ref, d.jobType]))).toEqual({
-      1: SPEARMAN,
       2: SPEARMAN,
       3: SOLDIER,
     });

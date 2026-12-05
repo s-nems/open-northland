@@ -7,7 +7,6 @@ import {
   ownerOf,
   PeaceRules,
   Position,
-  Weapon,
 } from '../../components/index.js';
 import type { Fixed } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -59,15 +58,13 @@ function nearestWallDistance(walls: readonly number[], hx: number, hy: number): 
 }
 
 /** A number that only rises, and moves whenever a {@link pileUnderEnemyTowers} answer may change for a pile
- *  that stays put: a bowman taking or leaving a post, changing his bow or his player, or a stance or peace
- *  changed. */
+ *  that stays put: a bowman taking or leaving a post or changing his bow (both move the posts' revision),
+ *  his player, or a stance or peace changed. */
 export function towerFireRevision(world: World, ctx: ContentContext): number {
   const posts = mannedPostsOf(world, ctx.content);
   posts.sync(ctx);
   return (
     posts.revision +
-    world.componentGeneration(Weapon) +
-    world.componentValueGeneration(Weapon) +
     world.componentGeneration(Owner) +
     world.componentValueGeneration(Owner) +
     world.componentGeneration(DiplomacyRules) +

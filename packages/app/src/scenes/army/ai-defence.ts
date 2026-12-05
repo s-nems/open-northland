@@ -10,7 +10,6 @@ import {
   placeBuiltSandboxBuilding,
   type SandboxPerson,
   spawnSandboxSettler,
-  WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -64,7 +63,6 @@ function build(sim: Simulation): void {
   }
   for (const [x, y] of SWORD_STARTS) {
     spawnSandboxSettler(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, {
-      weaponTypeId: WEAPON_SWORD,
       hitpoints: FIGHTER_HITPOINTS,
     });
   }
@@ -73,7 +71,6 @@ function build(sim: Simulation): void {
   });
   for (const [x, y] of RAIDER_STARTS) {
     spawnSandboxSettler(sim, ARMED.shortSword, x, y, HUMAN_PLAYER, {
-      weaponTypeId: WEAPON_SWORD,
       hitpoints: FIGHTER_HITPOINTS,
     });
   }

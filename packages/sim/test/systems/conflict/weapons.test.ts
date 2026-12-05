@@ -1,7 +1,13 @@
 import { type ContentSet, parseContentSet, type WeaponType } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { halfCellMapFromCells, Simulation } from '../../../src/index.js';
-import { damageVsTarget, SHIP_SIEGE_DAMAGE_FACTOR } from '../../../src/systems/conflict/weapons.js';
+import { Equipment, Settler } from '../../../src/components/index.js';
+import type { Entity } from '../../../src/ecs/world.js';
+import { type Command, halfCellMapFromCells, Simulation } from '../../../src/index.js';
+import {
+  armedWith,
+  damageVsTarget,
+  SHIP_SIEGE_DAMAGE_FACTOR,
+} from '../../../src/systems/conflict/weapons.js';
 import { isRangedWeapon, isSiegeWeapon } from '../../../src/systems/index.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { withLooks } from '../../fixtures/content/looks.js';
@@ -96,5 +102,68 @@ describe('a siege stone on a ship', () => {
     expect(damageVsTarget(s.world, ctx, ship, STONE, true)).toBe(STONE * SHIP_SIEGE_DAMAGE_FACTOR);
     expect(damageVsTarget(s.world, ctx, ship, STONE, false)).toBe(STONE);
     expect(damageVsTarget(s.world, ctx, cart, STONE, true)).toBe(STONE);
+  });
+});
+
+describe('the weapon a person fights with', () => {
+  const VIKING = 1;
+  const SOLDIER = 31;
+  const SPEARMAN = 33;
+  const HERO = 42;
+  const SIEGFRIED_JOB = 43;
+  const SIEGFRIED = 2;
+  /** A good the spearman's row and Siegfried's share, as the real iron spear is. */
+  const SPEAR_GOOD = 19;
+  const MAP_SIDE = 8;
+
+  /** The fixture with a spearman class and a hero whose rows both name the spear good. */
+  function sharedGoodContent(): ContentSet {
+    const base = testContent();
+    return parseContentSet(
+      withLooks({
+        ...base,
+        goods: [...base.goods, { typeId: SPEAR_GOOD, id: 'spear_iron', equip: { category: 'weapon' } }],
+        jobs: [
+          ...base.jobs,
+          { typeId: SPEARMAN, id: 'soldier_spear_iron', plays: { profession: SOLDIER, armed: true } },
+          { typeId: SIEGFRIED_JOB, id: 'hero_spear_siegfried', plays: { profession: HERO, hero: SIEGFRIED } },
+        ],
+        heroes: [...base.heroes, { typeId: SIEGFRIED, id: 'siegfried', playedJob: SIEGFRIED_JOB }],
+        weapons: [
+          ...base.weapons,
+          { typeId: 1, id: 'fist', tribeType: VIKING, jobType: SOLDIER },
+          { typeId: 5, id: 'iron_spear', tribeType: VIKING, jobType: SPEARMAN, goodType: SPEAR_GOOD },
+          { typeId: 6, id: 'hero_spear', tribeType: VIKING, jobType: SIEGFRIED_JOB, goodType: SPEAR_GOOD },
+        ],
+      }),
+    );
+  }
+
+  it('is the row of the good he holds that binds the job he is played as, else his own', () => {
+    const sim = new Simulation({
+      seed: 1,
+      content: sharedGoodContent(),
+      map: halfCellMapFromCells({
+        width: MAP_SIDE,
+        height: MAP_SIDE,
+        typeIds: new Array(MAP_SIDE * MAP_SIDE).fill(0),
+      }),
+    });
+    const spawn = (fields: Partial<Extract<Command, { kind: 'spawnSettler' }>>): Entity => {
+      const before = new Set(sim.world.query(Settler));
+      sim.enqueueSetup({ kind: 'spawnSettler', x: 2, y: 2, tribe: VIKING, ...fields });
+      sim.step();
+      const made = [...sim.world.query(Settler)].find((e) => !before.has(e));
+      if (made === undefined) throw new Error('setup: the spawn was refused');
+      return made;
+    };
+    const fights = (e: Entity) => armedWith(sim.world, ctxOf(sim), e)?.weapon.id;
+    const spearman = spawn({ jobType: SOLDIER, equipment: { weapon: { goodType: SPEAR_GOOD } } });
+    const bare = spawn({ jobType: SOLDIER });
+    const siegfried = spawn({ jobType: HERO, hero: SIEGFRIED });
+    expect(fights(spearman)).toBe('iron_spear');
+    expect(fights(bare)).toBe('fist');
+    expect(sim.world.get(siegfried, Equipment).weapon?.goodType).toBe(SPEAR_GOOD);
+    expect(fights(siegfried)).toBe('hero_spear');
   });
 });

@@ -9,7 +9,6 @@ import {
   PathRoute,
   Position,
   WalkFacing,
-  Weapon,
 } from '../../../src/components/index.js';
 import { exportSaveGame, fx, restoreSimulation, Simulation } from '../../../src/index.js';
 import { updateObstruction } from '../../../src/systems/movement/collision/separation/obstruction.js';
@@ -32,7 +31,7 @@ describe('human walk modifiers', () => {
     ],
     weapons: [
       WeaponType.parse({ typeId: 1, id: 'light', tribeType: 201, jobType: 103, goodType: 501, weight: 1 }),
-      WeaponType.parse({ typeId: 2, id: 'heavy', tribeType: 201, goodType: 501, weight: 4 }),
+      WeaponType.parse({ typeId: 2, id: 'heavy', tribeType: 201, goodType: 504, weight: 4 }),
       WeaponType.parse({ typeId: 2, id: 'other_tribe', tribeType: 202, goodType: 502, weight: 8 }),
     ],
     armor: [ArmorType.parse({ typeId: 1, id: 'chain', goodType: 503, weight: 3 })],
@@ -53,29 +52,31 @@ describe('human walk modifiers', () => {
   it('resolves combined worn weight, tribe-scoped weapons, class fallbacks and hero exemption', () => {
     const sim = new Simulation({ seed: 1, content });
     const e = settlerAt(sim, { tribe: 201, jobType: 103 });
-    const weight = () => walkStepModifiersOf(sim.world, e, content, sim.tick).equipmentWeight;
-    sim.world.add(e, Weapon, { weaponTypeId: 2 });
+    const weight = (of: typeof e) => walkStepModifiersOf(sim.world, of, content, sim.tick).equipmentWeight;
+    const holding = (of: typeof e, weapon: number) =>
+      sim.world.add(of, Equipment, {
+        weapon: { goodType: weapon, degreeOfUse: fx.fromInt(1) },
+        armor: null,
+        boots: null,
+        tool: null,
+        misc: [null, null, null, null],
+      });
     sim.world.add(e, Armor, { armorClass: 1 });
-    expect(weight()).toBe(7);
-    sim.world.add(e, Equipment, {
-      weapon: { goodType: 501, degreeOfUse: fx.fromInt(1) },
-      armor: { goodType: 503, degreeOfUse: fx.fromInt(1) },
-      boots: null,
-      tool: null,
-      misc: [null, null, null, null],
-    });
-    expect(weight()).toBe(7); // explicit weapon class wins; permanent armor still counts at full use
-    sim.world.remove(e, Weapon);
-    expect(weight()).toBe(4);
+    expect(weight(e)).toBe(4); // bare-handed, his class's row; the stamped armor tier
+    holding(e, 501);
+    sim.world.mut(e, Equipment).armor = { goodType: 503, degreeOfUse: fx.fromInt(1) };
+    expect(weight(e)).toBe(4); // his class's own good; permanent armor still counts at full use
+    sim.world.mut(e, Equipment).weapon = { goodType: 504, degreeOfUse: fx.fromInt(0) };
+    expect(weight(e)).toBe(7); // another good weighs as its own row
     sim.world.mut(e, Equipment).weapon = { goodType: 999, degreeOfUse: fx.fromInt(0) };
-    expect(weight()).toBe(3); // unresolved worn good does not resurrect a class default
+    expect(weight(e)).toBe(3); // unresolved worn good does not resurrect a class default
     const other = settlerAt(sim, { tribe: 202, jobType: 103 });
-    sim.world.add(other, Weapon, { weaponTypeId: 2 });
-    expect(walkStepModifiersOf(sim.world, other, content, sim.tick).equipmentWeight).toBe(8);
+    holding(other, 502);
+    expect(weight(other)).toBe(8);
     const hero = settlerAt(sim, { tribe: 201, jobType: 104 });
-    sim.world.add(hero, Weapon, { weaponTypeId: 2 });
+    holding(hero, 504);
     sim.world.add(hero, Armor, { armorClass: 1 });
-    expect(walkStepModifiersOf(sim.world, hero, content, sim.tick).equipmentWeight).toBe(0);
+    expect(weight(hero)).toBe(0);
   });
 });
 

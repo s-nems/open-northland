@@ -176,7 +176,6 @@ A settler's content lookups (atomics, clips, job-bound weapon rows) key by the j
 names (`systems/readviews/people/`). What a settler is (fighter, soldier, hero, monster, its stage, a man
 without a trade) is asked of the settler through that folder's accessors, and what it fights with through
 `armedWith` (`systems/conflict/weapons.ts`); `Settler.jobType` is read directly for the trade it works.
-`setWornWeapon` is the one writer of `Weapon`.
 
 A person without a trade stores the civilian, whatever its stage or sex: the stage is `Age.stage`, present
 only before grown, and the sex the `Female` marker. The job a civilian is played as folds both in (the
@@ -206,14 +205,15 @@ people (the app's world build); a re-tribed seat's handover rule (`missions/resu
 reads the person's people alone, pinned or not, and is the one writer of a person's tribe after he is
 made (`setSettlerTribe`).
 
-A soldier stores the soldier's profession whatever he holds; the weapon decides the class he is played
-as: the `Weapon` row he wields, else the good in his weapon slot (the IR's `plays` lane). A weapon is
-taken up or laid down through `wieldWeaponGood` and `unwieldWeapon`
-(`systems/settlers/atomics/effects/goods/weapon-class.ts`); a change of class releases his post and runs
-`applyRearm`, the side effects a trade change has for a played job. A post names a profession and, for
-a soldier class, its weapon good (`WorkerPost`, `core/content-index/`), and a soldier takes it by the
-class he is played as. Permission and discovery know the profession alone; a script line names a class
-by the profession and its weapon good.
+A soldier stores the soldier's profession whatever he holds; the good in his weapon slot decides the class
+he is played as (the IR's `plays` lane) and is the one stored fact of what he holds. What anyone fights
+with is derived (`armedWith`): the row of the held good that binds the job he is played as, else his
+tribe's natural weapon, that job's row or fists. A weapon is taken up or laid down through
+`wieldWeaponGood` and `unwieldWeapon` (`systems/settlers/atomics/effects/goods/weapon-class.ts`); a change
+of class releases his post and runs `applyRearm`, the side effects a trade change has for a played job. A
+post names a profession and, for a soldier class, its weapon good (`WorkerPost`, `core/content-index/`),
+and a soldier takes it by the class he is played as. Permission and discovery know the profession alone;
+a script line names a class by the profession and its weapon good.
 
 `test/` mirrors `src/`: system tests live in `test/systems/<system>/` and its subfolders (a
 `missions/results/` executor's test sits in `test/systems/missions/results/`), a large suite splits into
