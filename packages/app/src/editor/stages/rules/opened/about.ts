@@ -25,6 +25,7 @@ import {
   type TextId,
   type TextsDocument,
 } from '@open-northland/map-format';
+import { formatCountdown } from '../../../../game/map/countdown.js';
 import { GOAL_EMPHASIS_MARK } from '../../../../game/map/mission-brief.js';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
@@ -221,6 +222,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     note: countdownNote,
     texts: typedTexts(form, 'time'),
     clock: true,
+    format: formatCountdown,
     write(seconds) {
       const rule = current();
       if (rule === undefined) return;

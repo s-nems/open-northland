@@ -27,6 +27,19 @@ describe('what a slot takes', () => {
     expect(slotPick(action(blankResult('spawnPeople')), 'job')).toEqual({ kind: 'content', content: 'job' });
   });
 
+  it('takes a countdown of at least a second, and a time to wait of none', () => {
+    expect(slotPick(action(blankResult('showInfoCountdown')), 'seconds')).toEqual({
+      kind: 'countdown',
+      min: 1,
+      max: INT32_MAX,
+    });
+    expect(slotPick(condition(blankGoal('timePassed')), 'seconds')).toEqual({
+      kind: 'time',
+      min: 0,
+      max: INT32_MAX,
+    });
+  });
+
   it('counts a condition from one and an action from zero', () => {
     expect(slotPick(condition(blankGoal('inhabitantCount')), 'count')).toMatchObject({
       kind: 'number',

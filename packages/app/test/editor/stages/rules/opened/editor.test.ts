@@ -590,6 +590,18 @@ describe('the opened rule', () => {
     expect(field.value).toBe('');
   });
 
+  it('shows the countdown of the objective as the game prints it, 00:00 for none', async () => {
+    const { model } = await openRulesStage();
+    click(ruleRow(4));
+    const field = document.querySelector<HTMLInputElement>(
+      '[data-key="objectiveCountdown"]',
+    ) as HTMLInputElement;
+    expect(field.value).toBe('00:00');
+    field.value = '90';
+    key(field, { key: 'Enter' });
+    expect([rulesOf(model)[3]?.objectiveCountdown, field.value]).toEqual([{ seconds: 90 }, '01:30']);
+  });
+
   it('opens the rule whose objective text an undo or redo changed, the keyboard in that text', async () => {
     const { model, history, stage } = await openRulesStage();
     const write = (text: string) => {

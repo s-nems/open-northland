@@ -84,6 +84,8 @@ export const slots = {
   presets: 'Gotowe zestawy',
   timeNote:
     'Minuty i sekundy, na przykład 10:00. Same sekundy (600) też działają. 0 to od razu, przy najbliższym sprawdzeniu reguł.',
+  countdownNote:
+    'Od ilu odliczanie liczy w dół: minuty i sekundy, na przykład 10:00, albo same sekundy (600). Liczy od chwili, gdy skutek się wykona, aż do 00:00.',
   rangeNote: 'W hexach, tak jak liczą reguły i „Pozycja”. Od 0 do {max}.',
   tintNote: '0 zdejmuje barwę: ziemia ma znów własny kolor. Od 1 do {max}: barwa z palety.',
   picks: {

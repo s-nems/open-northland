@@ -111,6 +111,8 @@ export interface NumberOptions<Value> {
   readonly write: (value: number) => void;
   /** How a value shows and reads back: whole numbers, or match time as `mm:ss`. */
   readonly clock?: boolean;
+  /** How a time shows where the game prints it otherwise than the match clock, as a countdown. */
+  readonly format?: (seconds: number) => string;
   /** Takes two numbers typed or pasted at once, as a point's „x, y”. */
   readonly pair?: (first: number, second: number) => void;
   /** The author confirmed a value, the one the field held included. */
@@ -124,7 +126,8 @@ export function numberControl<Value>(
   const { clock = false, note, texts } = options;
   let held: number | undefined;
   let bounds: Bounds = { min: 0, max: 0 };
-  const show = (value: number | undefined) => (value === undefined ? '' : shownValue({ clock }, value));
+  const show = (value: number | undefined) =>
+    value === undefined ? '' : (options.format?.(value) ?? shownValue({ clock }, value));
   const input = typedInput(
     options.key,
     options.label,
