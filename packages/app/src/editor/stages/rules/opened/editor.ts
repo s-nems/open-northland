@@ -220,7 +220,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       const slot = { list: line.list, line: flipped } as SlotLine;
       if (field === NOT_FLIP && slot.list === 'conditions')
         deps.commit(setConditionNegated(deps.script(), rule.id, line.index, slot.line.not !== true));
-      else deps.commit(setLine(deps.script(), rule.id, line.index, flippedSlot(slot, field, reading.names)));
+      else deps.commit(setLine(deps.script(), rule.id, line.index, flippedSlot(slot, field)));
       // A press changes the line at once, so it says how the line reads now; Ctrl + Z takes it back.
       const change = line.flips.find((flip) => flip.field === field);
       if (change !== undefined)

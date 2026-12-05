@@ -141,7 +141,8 @@ export type SlotPick =
   | { readonly kind: 'infoLine'; readonly lines: number }
   | (Bounds & { readonly kind: 'map'; readonly separate: boolean });
 
-const fieldsOf = ({ list, line }: SlotLine): readonly LineField[] =>
+/** The stored fields of `slot`'s line, by its list's table. */
+export const fieldsOf = ({ list, line }: SlotLine): readonly LineField[] =>
   list === 'conditions' ? GOAL_FIELDS[line.kind] : RESULT_FIELDS[line.kind];
 const rowOf = ({ list, line }: SlotLine): RowView =>
   list === 'conditions' ? goalRow(line.kind) : resultRow(line.kind);
@@ -400,13 +401,13 @@ export function startedSlot<Slot extends SlotLine>(slot: Slot, script: ScriptDoc
 }
 
 /** `slot` with field `name`, one a flip switches, flipped, and a number the flip narrowed the bounds
- *  of moved into them, as hit points switched to percent stop at a whole pool. Throws for any other
- *  field. */
-export function flippedSlot<Slot extends SlotLine>(slot: Slot, name: string, names: SeatTribes): Slot {
+ *  of moved into them, as hit points switched to percent stop at a whole pool. A flip never changes a
+ *  seat, so the tribe beside one stays. Throws for any other field. */
+export function flippedSlot<Slot extends SlotLine>(slot: Slot, name: string): Slot {
   const field = fieldsOf(slot).find((each) => each.name === name);
   if (field === undefined || !flipsInWords(field))
     throw new Error(`rules: ${slot.line.kind} flips no ${name} in its words`);
-  const flipped = filledSlot(slot, { [name]: flippedValue(field, storedIn(slot.line, field)) }, names);
+  const flipped = withValues(slot, { [name]: flippedValue(field, storedIn(slot.line, field)) });
   const moved: Record<string, number> = {};
   for (const each of fieldsOf(flipped)) {
     if (readInWords(each)) continue;
@@ -415,7 +416,13 @@ export function flippedSlot<Slot extends SlotLine>(slot: Slot, name: string, nam
     if (typeof value !== 'number' || pick.kind !== 'number' || withinPick(pick, value)) continue;
     moved[each.name] = Math.min(pick.max, Math.max(pick.min, value));
   }
-  return Object.keys(moved).length === 0 ? flipped : filledSlot(flipped, moved, names);
+  return withValues(flipped, moved);
+}
+
+/** `slot` with its line's fields holding `values`, fields of the line's own kind. */
+function withValues<Slot extends SlotLine>(slot: Slot, values: Readonly<Record<string, unknown>>): Slot {
+  // Only fields of the line's own kind change: it stays a line of its list.
+  return { ...slot, line: { ...slot.line, ...values } } as Slot;
 }
 
 /** Whether two slots offer the same things: the same pick, of the same content or kind of place. */

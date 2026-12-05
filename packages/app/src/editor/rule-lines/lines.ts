@@ -197,7 +197,7 @@ export function actionLines(
       pause: false,
       follows,
       shortcut: shortcut === null ? null : { shortcut, on: count === 2 },
-      flips: lineFlips(line, RESULT_FIELDS[line.kind], (flipped) => resultSentence(flipped, context)),
+      flips: lineFlips(line, 'actions', (flipped) => resultSentence(flipped, context)),
       unshown: unshownFields(RESULT_FIELDS[line.kind], sentence),
       choices: wordedChoices(RESULT_FIELDS[line.kind]),
       ...familyPart('results', line.kind),

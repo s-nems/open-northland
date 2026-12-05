@@ -135,37 +135,35 @@ describe('a field the words of a line read', () => {
   it('flips an unfilled weather to snow, then between snow and rain', () => {
     const blank = action(blankResult('setWeather'));
     expect(blank.line).toMatchObject({ weather: null });
-    const snow = flippedSlot(blank, 'weather', names);
+    const snow = flippedSlot(blank, 'weather');
     expect(snow.line).toMatchObject({ weather: 'snow' });
-    const rain = flippedSlot(snow, 'weather', names);
+    const rain = flippedSlot(snow, 'weather');
     expect(rain.line).toMatchObject({ weather: 'rain' });
-    expect(flippedSlot(rain, 'weather', names).line).toEqual(snow.line);
+    expect(flippedSlot(rain, 'weather').line).toEqual(snow.line);
   });
 
   it('flips an unfilled flag off, since it reads on, and refuses a field that is a slot', () => {
     const blank = action(blankResult('showPage'));
-    const off = flippedSlot(blank, 'current', names);
+    const off = flippedSlot(blank, 'current');
     expect(off.line).toMatchObject({ current: false });
-    expect(flippedSlot(off, 'current', names).line).toMatchObject({ current: true });
-    expect(() => flippedSlot(blank, 'page', names)).toThrow('flips no page in its words');
+    expect(flippedSlot(off, 'current').line).toMatchObject({ current: true });
+    expect(() => flippedSlot(blank, 'page')).toThrow('flips no page in its words');
   });
 
   it('flips a choice of two to its other value, and refuses a choice of more', () => {
     const plain = action(blankResult('setAreaMarkers'));
     expect(plain.line).toMatchObject({ style: 'plain' });
-    expect(flippedSlot(plain, 'style', names).line).toMatchObject({ style: 'magicCircle' });
-    expect(() => flippedSlot(condition(blankGoal('casualtyCount')), 'tally', names)).toThrow(
-      'flips no tally',
-    );
+    expect(flippedSlot(plain, 'style').line).toMatchObject({ style: 'magicCircle' });
+    expect(() => flippedSlot(condition(blankGoal('casualtyCount')), 'tally')).toThrow('flips no tally');
   });
 
   it('bounds hit points in percent to a whole pool, and moves them into it when the unit flips to percent', () => {
     const points = action({ kind: 'repairBuildings', buildings: 'go1', amount: 500, unit: 'points' });
     expect(slotPick(points, 'amount')).toMatchObject({ min: 1, max: INT32_MAX });
-    const percent = flippedSlot(points, 'unit', names);
+    const percent = flippedSlot(points, 'unit');
     expect(percent.line).toMatchObject({ unit: 'percent', amount: HEALTH_SHARE_MAX_PCT });
     expect(slotPick(percent, 'amount')).toMatchObject({ min: 1, max: HEALTH_SHARE_MAX_PCT });
-    expect(flippedSlot(percent, 'unit', names).line).toMatchObject({
+    expect(flippedSlot(percent, 'unit').line).toMatchObject({
       unit: 'points',
       amount: HEALTH_SHARE_MAX_PCT,
     });

@@ -1,12 +1,6 @@
-import {
-  type ActionLine,
-  type ConditionLine,
-  GOAL_FIELDS,
-  type LineField,
-  storedIn,
-} from '@open-northland/map-format';
+import { type ActionLine, type ConditionLine, type LineField, storedIn } from '@open-northland/map-format';
 import { negatedCondition } from '../script/lines.js';
-import { flippedValue, flipsInWords, readInWords } from '../slots.js';
+import { fieldsOf, flippedSlot, flipsInWords, readInWords, type SlotLine } from '../slots.js';
 import { type Sentence, sentenceText, slotFields } from './sentence.js';
 import type { SentenceContext } from './values.js';
 
@@ -82,20 +76,20 @@ export function pageFields(
     });
 }
 
-/** The flips of `line`, whose fields `fields` are, each sentence read by `read`. */
+/** The flips of `line` of `list`, each sentence read by `read` off the line the flip makes. */
 export function lineFlips<Line extends ConditionLine | ActionLine>(
   line: Line,
-  fields: readonly LineField[],
+  list: SlotLine['list'],
   read: (line: Line) => Sentence,
 ): Flip[] {
-  const flags = fields.filter(flipsInWords);
+  // The list names the table of the line's kind.
+  const slot = { list, line } as SlotLine;
+  const flags = fieldsOf(slot).filter(flipsInWords);
   if (flags.length === 0) return [];
   const now = sentenceText(read(line));
-  return flags.map((field) => {
-    const { name } = field;
-    // A field of the line's own, flipped, keeps it a line of its kind.
-    const flipped = { ...line, [name]: flippedValue(field, storedIn(line, field)) } as Line;
-    const sentence = read(flipped);
+  return flags.map(({ name }) => {
+    // A flip changes only fields of the line's own kind, so it stays a line of its kind.
+    const sentence = read(flippedSlot(slot, name).line as Line);
     return { field: name, sentence, ...changedWords(now, sentenceText(sentence)) };
   });
 }
@@ -108,7 +102,7 @@ export function conditionFlips(line: ConditionLine, read: (line: ConditionLine) 
   const now = sentenceText(read(line));
   const sentence = read(negatedCondition(line, line.not !== true));
   return [
-    ...lineFlips(line, GOAL_FIELDS[line.kind], read),
+    ...lineFlips(line, 'conditions', read),
     { field: NOT_FLIP, sentence, ...changedWords(now, sentenceText(sentence)) },
   ];
 }
