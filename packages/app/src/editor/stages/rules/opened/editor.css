@@ -251,7 +251,14 @@
    dark line keeps within the space beside it, so the ring covers no letter of the words around it.
    Editor design value. */
 .on-hud.editor
-  :is(.editor-slot, .editor-slot-go, .editor-option, .editor-rule__toggle, .editor-rule__mark):focus-visible {
+  :is(
+    .editor-slot,
+    .editor-slot-go,
+    .editor-option,
+    .editor-rule__more,
+    .editor-rule__toggle,
+    .editor-rule__mark
+  ):focus-visible {
   box-shadow:
     inset 0 0 0 var(--editor-focus-ring-width) var(--editor-focus-ring),
     0 0 0 3px var(--deep);
@@ -262,7 +269,33 @@
   background: #0006;
   color: var(--warning);
 }
-/* An optional part left out, or a shortcut's switch: a quiet chip. */
+/* A line's „Więcej” menu: a quiet round button at the end of its sentence, no frame of its own until
+   the pointer or the keyboard reaches it, so the sentence reads without the parts it holds. */
+.on-hud .editor-rule__more {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 22px;
+  margin: 0 1px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: #ffffff14;
+  color: var(--muted);
+  vertical-align: middle;
+}
+.on-hud .editor-rule__more:hover,
+.on-hud .editor-rule__more[aria-expanded="true"] {
+  border-color: #fff5;
+  background: #fff2;
+  color: var(--text-hi);
+}
+.on-hud .editor-rule__more .on-glyph {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+}
+/* A shortcut's switch or the pause to add: a quiet chip. */
 .on-hud .editor-option {
   min-height: 26px;
   margin: 0 1px;

@@ -34,6 +34,7 @@ import {
   type LineActions,
   type LineWords,
   lineKey,
+  MORE_CONTROL,
   slotNoun,
 } from '../../../rule-lines/line-view.js';
 import type { LineList, LineView } from '../../../rule-lines/lines.js';
@@ -59,7 +60,7 @@ const ROW_STEPS: Readonly<Record<LineList, Readonly<Record<RowEdit, PlanStep>>>>
 
 export interface PlanListsDeps
   extends Pick<PlanViewDeps, 'ctx' | 'reading' | 'choices' | 'marks' | 'scale' | 'openFlow'>,
-    Pick<PlanSlotDeps, 'commit' | 'area'> {
+    Pick<PlanSlotDeps, 'commit' | 'area' | 'frame'> {
   readonly shown: ShownPlan;
   readonly slots: PlanSlots;
   readonly links: PlanLinks;
@@ -84,7 +85,6 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
   const lineWords: LineWords = {
     ...words.rules.opened,
     slots: own.slots,
-    unshownTip: own.choices.combinedAdd,
     removeLine: own.removeRow,
   };
   const step = (list: LineList, kind: RowEdit): PlanStep => ROW_STEPS[list][kind];
@@ -118,7 +118,7 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
       if (kind === undefined) return;
       const keys = [
         lineKey(line.list, line.index, `slot:${field}`),
-        lineKey(line.list, line.index, `chip:${field}`),
+        lineKey(line.list, line.index, MORE_CONTROL),
       ];
       deps.slots.open({
         list: line.list,
@@ -145,7 +145,10 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
           ? setConditionField(current, line.index, field, !value)
           : setTaskField(current, line.index, field, !value, shown.people());
       deps.commit(next, step(line.list, 'change'), line.index);
-      focus.control(lineKey(line.list, line.index, `flip:${field}`));
+      // A flip the line shows as an icon keeps the keyboard, one of its „Więcej” menu goes back there.
+      [`flip:${field}`, MORE_CONTROL].some((control) =>
+        focus.control(lineKey(line.list, line.index, control)),
+      );
     },
   };
   /** Take `line` to place `to` of its list, a place at a time as the plan moves a row, in one step. */
@@ -160,6 +163,7 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
     words: lineWords,
     seatChip: reading.names.seatChip,
     actions,
+    menu: { frame: deps.frame, area: deps.area, words: words.rules.slots },
     handle: { label: own.handle, drop: dropLine },
     follow: {
       label: own.goCondition,
@@ -175,11 +179,7 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
     },
   };
   const conditionList = createLineList(lineDeps);
-  // A task's one part to add is its name.
-  const taskList = createLineList({
-    ...lineDeps,
-    words: { ...lineWords, unshownTip: own.choices.nameAdd },
-  });
+  const taskList = createLineList(lineDeps);
 
   // ---------- adding a line ----------
   let adding: EditorDialog | null = null;

@@ -216,17 +216,6 @@
   margin: 4px 0 12px;
   color: var(--text);
 }
-/* A flag the line's words read: a quiet chip that flips it, named by what it switches to, its words
-   wrapping where long; its tip reads the whole line. */
-.on-hud button.editor-option--flip {
-  max-width: 100%;
-  text-align: start;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.on-hud button.editor-option.editor-option--flip::before {
-  content: "⇄ ";
-}
 /* A new place's position and size above its name: a column each, the caption over the field. */
 .on-hud .editor-name-dialog__numbers {
   display: grid;

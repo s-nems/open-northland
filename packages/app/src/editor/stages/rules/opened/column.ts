@@ -193,6 +193,8 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     delete: deps.delete,
     pick: (id, list) => openRulePicker(id, list, ''),
     openSlot: (target) => slots.open(target),
+    frame: deps.frame,
+    area: deps.area,
     followSlot: (target) => slots.follow(target),
     shower: (stored) => deps.marks.shower(stored),
     outOfPlay: deps.outOfPlay,

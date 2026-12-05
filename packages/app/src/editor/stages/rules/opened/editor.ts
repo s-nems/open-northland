@@ -32,9 +32,9 @@ import { createFlash } from '../../../controls/flash.js';
 import { KIND_FIELD, type SlotTarget } from '../../../rule-lines/editing.js';
 import {
   createLineList,
-  FAMILY_CONTROL,
   type LineActions,
   lineKey,
+  MORE_CONTROL,
   slotNoun,
 } from '../../../rule-lines/line-view.js';
 import {
@@ -67,6 +67,9 @@ export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, '
   readonly pick: (id: RuleId, list: LineList) => void;
   /** Open the popover of a slot. */
   readonly openSlot: (target: SlotTarget) => void;
+  /** The editor's frame and the visible box of the column, which a line's „Więcej” menu keeps inside. */
+  readonly frame: () => HTMLElement;
+  readonly area: () => HTMLElement;
   /** Open the briefing page a slot names, as its popover's first entry does. */
   readonly followSlot: (target: SlotTarget) => void;
   /** What shows the place or group a slot stores on the map; null for anything else. */
@@ -165,8 +168,10 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       refocus: () => {
         if (!keys.some(focusKey)) focusLine(line.list, line.index);
       },
+      // The „Więcej” menu's button opens the menu, not the slot again.
       reopen: () =>
         keys.some((key) => {
+          if (key.endsWith(`:${MORE_CONTROL}`)) return false;
           const control = withData('focus', key);
           control?.click();
           return control !== null;
@@ -207,7 +212,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     slot(line, field, anchor, within, shown) {
       const keys = [
         lineKey(line.list, line.index, `slot:${field}`),
-        lineKey(line.list, line.index, `chip:${field}`),
+        lineKey(line.list, line.index, MORE_CONTROL),
       ];
       const target = targetOf(line, field, anchor, within, shown, keys);
       if (target !== undefined) deps.openSlot(target);
@@ -225,7 +230,8 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       const change = line.flips.find((flip) => flip.field === field);
       if (change !== undefined)
         deps.toast(formatMessage(opened.flipped, { sentence: sentenceText(change.sentence, GAP) }));
-      focusKey(lineKey(line.list, line.index, `flip:${field}`));
+      // A flip the line shows as an icon keeps the keyboard, one of its „Więcej” menu goes back there.
+      [`flip:${field}`, MORE_CONTROL].some((control) => focusKey(lineKey(line.list, line.index, control)));
     },
   };
   /** Line `line` copied right below it, the keyboard on the copy so the author changes a value at once;
@@ -261,6 +267,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   };
   const lineDeps = {
     words: opened,
+    menu: { frame: deps.frame, area: deps.area, words: words.rules.slots },
     seatChip: reading.names.seatChip,
     actions: lineActions,
     handle: {
@@ -297,7 +304,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     },
     family(line: LineView, from: HTMLButtonElement) {
       if (line.family === undefined) return;
-      const keys = [lineKey(line.list, line.index, FAMILY_CONTROL)];
+      const keys = [lineKey(line.list, line.index, MORE_CONTROL)];
       const target = targetOf(line, KIND_FIELD, from, null, false, keys);
       if (target !== undefined) deps.openSlot({ ...target, noun: opened.families[line.family] });
     },
@@ -444,9 +451,8 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   /** The keyboard on the first control of line `at` of `list`, the line in view and outlined. */
   function focusLine(list: LineList, at: number, field: string | null = null): void {
     const line = withData('line', lineKey(list, at, 'line'));
-    // The control of the field that changed, a slot, a flip or a chip, else the line's first control.
-    const keys =
-      field === null ? [] : ['slot', 'flip', 'chip'].map((kind) => lineKey(list, at, `${kind}:${field}`));
+    // The control of the field that changed, a slot or a flip, else the line's first control.
+    const keys = field === null ? [] : ['slot', 'flip'].map((kind) => lineKey(list, at, `${kind}:${field}`));
     const own = keys.map((key) => withData('focus', key)).find((found) => found !== null) ?? null;
     const first = own ?? line?.querySelector<HTMLElement>('[data-focus]') ?? null;
     first?.focus({ preventScroll: true });

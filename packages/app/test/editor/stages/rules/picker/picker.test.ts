@@ -208,7 +208,7 @@ describe('the picker', () => {
     findIn('soldierCountInArea');
     expect(entries()).toHaveLength(1);
     const about = document.querySelector('.editor-picker__about')?.textContent ?? '';
-    expect(about).toContain('Na linii ⇄ co liczyć zamienia ją na pokrewny rodzaj');
+    expect(about).toContain('Linię zamienisz na pokrewny rodzaj w jej menu Więcej (co liczyć)');
     const related = document.querySelector('.editor-picker__family');
     expect(related?.getAttribute('aria-label')).toBe('Pokrewne rodzaje');
     expect(related?.children).toHaveLength(4);

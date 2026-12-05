@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { seatRow } from '../../../../../../editor/test/fixtures/players.js';
+import { pickMore } from '../../../support/line-more.js';
 import {
   click,
   control,
@@ -73,7 +74,7 @@ describe('the computer plan', () => {
     );
     openDetailTab(DETAIL_TAB.tasks);
     expect(planLine('actions', 0)?.querySelector('.editor-rule__text')?.textContent).toBe(
-      'dopóki warunek 3: broń obszaru „Brama”, od 1 do 4 żołnierzy, waga 10 nazwa',
+      'dopóki warunek 3: broń obszaru „Brama”, od 1 do 4 żołnierzy, waga 10 ',
     );
   });
 
@@ -194,7 +195,7 @@ describe('the computer plan', () => {
       field.value = typed;
       field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     };
-    click(planControl('actions:0:chip:label') as Element);
+    pickMore('actions:0', 'Nazwij to zadanie');
     name('Straż bramy');
     expect(model.main.script.computer[0]?.tasks[0]?.label).toBe('Straż bramy');
     await drawn();
@@ -221,7 +222,7 @@ describe('the computer plan', () => {
       if (typed !== null) field.value = typed;
       field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
     };
-    click(planControl('actions:0:chip:label') as Element);
+    pickMore('actions:0', 'Nazwij to zadanie');
     tab('Straż bramy');
     expect(model.main.script.computer[0]?.tasks[0]?.label).toBe('Straż bramy');
     await drawn();

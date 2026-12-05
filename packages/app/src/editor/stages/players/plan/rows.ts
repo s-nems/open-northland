@@ -19,7 +19,6 @@ import {
   withPlanField,
 } from '@open-northland/editor/players';
 import {
-  changedWords,
   type Flip,
   GAP,
   type PlanNames,
@@ -27,7 +26,6 @@ import {
   planTaskSentence,
   type Sentence,
   type SentenceContext,
-  sentenceText,
 } from '@open-northland/editor/rules';
 import { type ComputerSeat, ConditionRef, conditionRef, PATROL_POINTS_MAX } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
@@ -152,12 +150,9 @@ function togglesOf(row: PlanCondition | PlanTask, words: PlanReading['words']): 
 /** Each flag of `row` its words read, with the sentence the row reads once it is flipped, as `read`
  *  reads it, and the words the two readings differ in. */
 function flipsOf<Row extends PlanCondition | PlanTask>(row: Row, read: (row: Row) => Sentence): Flip[] {
-  const now = sentenceText(read(row), GAP);
   return WORD_FLAGS.flatMap((field) => {
     const value = planFlag(row, field);
-    if (value === undefined) return [];
-    const sentence = read(withPlanField(row, field, !value));
-    return [{ field, sentence, ...changedWords(now, sentenceText(sentence, GAP)) }];
+    return value === undefined ? [] : [{ field, sentence: read(withPlanField(row, field, !value)) }];
   });
 }
 
@@ -265,6 +260,7 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
       row.kind === 'combined' &&
       (row.require === 'all' || row.require === 'any') &&
       row.conditions.length < MAP_AI_COMBINED_CONDITIONS;
+    const unshownCondition = grows && row.kind === 'combined' ? combinedField(row.conditions.length) : null;
     return {
       list: 'conditions',
       index,
@@ -273,8 +269,9 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
       pause: false,
       shortcut: null,
       flips: flipsOf(row, read),
-      unshown: grows && row.kind === 'combined' ? [combinedField(row.conditions.length)] : [],
+      unshown: unshownCondition === null ? [] : [unshownCondition],
       choices: [],
+      unshownLabels: unshownCondition === null ? {} : { [unshownCondition]: words.choices.combinedAdd },
       toggles: togglesOf(row, words),
       marks,
       leads: leadsOf(row, plan),
@@ -315,7 +312,10 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
       flips: flipsOf(task, read),
       unshown: [...(task.label === undefined ? [NAME_FIELD] : []), ...morePoints],
       choices: [],
-      unshownTips: Object.fromEntries(morePoints.map((field) => [field, words.choices.pointAdd])),
+      unshownLabels: {
+        [NAME_FIELD]: words.choices.nameAdd,
+        ...Object.fromEntries(morePoints.map((field) => [field, words.choices.pointAdd])),
+      },
       toggles: togglesOf(task, words),
       marks:
         share === undefined

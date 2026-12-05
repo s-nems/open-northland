@@ -61,8 +61,8 @@ export interface LineView {
   /** The fields the sentence reads in its words that choose among more than two values, as a
    *  comparison; a chooser lists the sentences the line reads with each. */
   readonly choices: readonly string[];
-  /** What a chip of `unshown` adds, where it differs from what the list's chips add. */
-  readonly unshownTips?: Readonly<Record<string, string>>;
+  /** What the „Więcej” menu's entry of a field of `unshown` says, where its noun says too little. */
+  readonly unshownLabels?: Readonly<Record<string, string>>;
   /** The family of kinds whose chooser switches the line to another; absent for a line of none. */
   readonly family?: Family;
   /** Its options that are on or off, each an icon at the line's end. */
@@ -164,8 +164,8 @@ const withoutHidden = (sentence: Sentence, field: string): Sentence =>
 
 /**
  * The actions of `rule` as rows: a shortcut's two lines are one row, read from its first line, and a
- * line that gives people reads its equipment along. The equipment's chip shows where `equipment`
- * offers it, and a map that refuses it says so in a mark.
+ * line that gives people reads its equipment along. The line's menu offers the equipment where
+ * `equipment` offers it, and a map that refuses it says so in a mark.
  */
 export function actionLines(
   rule: Rule,

@@ -13,26 +13,27 @@ import {
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import { rovingGrid } from '../controls/grid.js';
+import { createPopover, type Popover } from '../controls/popover.js';
 import { SHELL_GLYPH } from '../shell/glyphs.js';
 import { showOnMapButton } from '../shell/map/show-on-map.js';
 import type { SeatChip } from '../shell/seat-ink.js';
+import { type ChoiceEntry, type ChoiceListWords, choiceList } from './choice-list.js';
 import { followLineDrag, GRIP_CLASS } from './line-drag.js';
 import type { LineList, LineView } from './lines.js';
-import { optionalLabel, sentenceNodes } from './sentence-view.js';
+import { leftOutParts, optionalLabel, sentenceNodes } from './sentence-view.js';
 
 type Words = EditorMessages['rules']['opened'];
-/** The words a line draws with: its slots' nouns, its chips' and tools' tips and its notes. */
+/** The words a line draws with: its slots' nouns, its menu's words, its tools' tips and its notes. */
 export type LineWords = Pick<
   Words,
   | 'slotName'
-  | 'optionalTip'
-  | 'unshownTip'
-  | 'choiceTip'
-  | 'flip'
   | 'flipTip'
-  | 'flipWithout'
   | 'families'
-  | 'familyTip'
+  | 'more'
+  | 'moreAdd'
+  | 'moreChange'
+  | 'choiceDetail'
+  | 'familyDetail'
   | 'pauseTip'
   | 'shortcuts'
   | 'shortcutTips'
@@ -60,6 +61,13 @@ export interface LineActions {
 
 export interface LineDeps {
   readonly words: LineWords;
+  /** Where a line's „Więcej” menu opens: the editor's frame it keeps inside, the visible box of the
+   *  column, and the words of its list. */
+  readonly menu: {
+    readonly frame: () => HTMLElement;
+    readonly area: () => HTMLElement;
+    readonly words: ChoiceListWords;
+  };
   /** A seat's chip; undefined for a seat the roster lacks. */
   readonly seatChip: (seat: number) => SeatChip | undefined;
   readonly actions: LineActions;
@@ -80,7 +88,7 @@ export interface LineDeps {
     /** Hears of the line a drag carries, which another list may take, and of null once it ended. */
     carry?(line: LineView | null): void;
   };
-  /** Opens the chooser that switches a line of a family to another kind of it, from the chip `from`;
+  /** Opens the chooser that switches a line of a family to another kind of it, from the button `from`;
    *  a list without it shows none. */
   readonly family?: (line: LineView, from: HTMLButtonElement) => void;
   /** The tool that copies a line right below it, named `label`; `refused` gives why a line has no copy,
@@ -113,8 +121,8 @@ interface DrawnLine {
 }
 
 const DELETE_KEY = 'Delete';
-/** The name of the chip that switches a line to another kind of its family, among the line's controls. */
-export const FAMILY_CONTROL = 'family';
+/** The name of the button that opens a line's „Więcej” menu, among the line's controls. */
+export const MORE_CONTROL = 'more';
 /** The keys that move a line one place, as `aria-keyshortcuts` names them. */
 const MOVE_SHORTCUTS = 'Alt+ArrowUp Alt+ArrowDown';
 
@@ -139,10 +147,11 @@ export const lineKey = (list: LineList, index: number, control: string): string 
   `${list}:${index}:${control}`;
 
 /**
- * One line of „Warunki” or „Skutki”: its sentence with every slot a control, a
- * required empty one in a dashed box named by what it waits for and a part left out as a quiet chip;
- * a shortcut's switch; the grip it is dragged by before its number; its duplicate and remove buttons.
- * Under it the script names it writes, shown while „Oryginalne nazwy” is on.
+ * One line of „Warunki” or „Skutki”: its sentence with every slot a control, a required empty one in a
+ * dashed box named by what it waits for; a shortcut's switch; the button of its „Więcej” menu, which
+ * holds the parts it leaves out and its other wordings and kinds, so the sentence reads without them;
+ * the grip it is dragged by before its number; its duplicate and remove buttons. Under it the script
+ * names it writes, shown while „Oryginalne nazwy” is on.
  */
 function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   const { words, actions } = deps;
@@ -202,49 +211,10 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
         pair.append(slot, ...beside);
         return pair;
       },
-      hidden(part) {
-        const chip = control('editor-option', `chip:${part.field}`);
-        write(chip, optionalLabel(part));
-        setTip(chip, words.optionalTip);
-        chip.addEventListener('click', () => actions.slot(view, part.field, chip, part, false));
-        return chip;
-      },
     }),
   );
-  for (const field of view.unshown) {
-    const chip = control('editor-option', `chip:${field}`);
-    write(chip, slotNoun(words, field, null));
-    setTip(chip, view.unshownTips?.[field] ?? words.unshownTip);
-    chip.addEventListener('click', () => actions.slot(view, field, chip, null, false));
-    text.append(' ', chip);
-  }
-  for (const field of view.choices) {
-    // The sentence says the value in its words: the chooser switches among its wordings.
-    const chooser = control('editor-option editor-option--flip', `chip:${field}`);
-    write(chooser, slotNoun(words, field, null));
-    setTip(chooser, words.choiceTip);
-    chooser.addEventListener('click', () => actions.slot(view, field, chooser, null, false));
-    text.append(' ', chooser);
-  }
-  for (const { field, sentence, from, to } of view.flips) {
-    const flip = control('editor-option editor-option--flip', `flip:${field}`);
-    // The chip names what it switches to, „⇄ śnieg”, or what it takes away; the tip reads the whole line.
-    write(
-      flip,
-      to !== '' ? to : from !== '' ? formatMessage(words.flipWithout, { words: from }) : words.flip,
-    );
-    setTip(flip, formatMessage(words.flipTip, { sentence: sentenceText(sentence, GAP) }));
-    flip.addEventListener('click', () => actions.flip(view, field));
-    text.append(' ', flip);
-  }
-  const { family } = deps;
-  if (family !== undefined && view.family !== undefined) {
-    const chooser = control('editor-option editor-option--flip', FAMILY_CONTROL);
-    write(chooser, words.families[view.family]);
-    setTip(chooser, words.familyTip);
-    chooser.addEventListener('click', () => family(view, chooser));
-    text.append(' ', chooser);
-  }
+  const more = drawMore(view, deps, control(`editor-rule__more`, MORE_CONTROL, SHELL_GLYPH.more));
+  if (more !== null) text.append(' ', more);
   const body = element('div', 'editor-rule__words');
   body.append(text);
   if (view.shortcut !== null) {
@@ -291,6 +261,86 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   // The grip is for the pointer: each control of a line that moves names the keys that move it.
   if (!fixed) for (const each of controls) each.setAttribute('aria-keyshortcuts', MOVE_SHORTCUTS);
   return { view, item, controls };
+}
+
+/** A pick of a line's „Więcej” menu: its entry, and what it opens from the menu's button. */
+type MoreOption = Pick<ChoiceEntry, 'label' | 'section' | 'detail'> & { readonly run: () => void };
+
+/**
+ * The button `anchor` of a line's „Więcej” menu, or null for a line with nothing to put in one: the parts
+ * its sentence leaves out under „Dodaj do zdania”, its other wordings, flips and kinds under „Zmień”. A
+ * pick closes the menu and opens what it names from the button, or flips the line at once.
+ */
+function drawMore(view: LineView, deps: LineDeps, anchor: HTMLButtonElement): HTMLButtonElement | null {
+  const { words, actions, family } = deps;
+  const add = (label: string, field: string, within: OptionalPart | null): MoreOption => ({
+    section: words.moreAdd,
+    label,
+    run: () => actions.slot(view, field, anchor, within, false),
+  });
+  const options: MoreOption[] = [
+    ...leftOutParts(view.sentence).map((part) => add(optionalLabel(part), part.field, part)),
+    ...view.unshown.map((field) =>
+      add(view.unshownLabels?.[field] ?? slotNoun(words, field, null), field, null),
+    ),
+    ...view.choices.map((field) => ({
+      section: words.moreChange,
+      label: slotNoun(words, field, null),
+      detail: words.choiceDetail,
+      run: () => actions.slot(view, field, anchor, null, false),
+    })),
+    ...view.flips.map(({ field, sentence }) => ({
+      section: words.moreChange,
+      label: formatMessage(words.flipTip, { sentence: sentenceText(sentence, GAP) }),
+      run: () => actions.flip(view, field),
+    })),
+    ...(family === undefined || view.family === undefined
+      ? []
+      : [
+          {
+            section: words.moreChange,
+            label: words.families[view.family],
+            detail: words.familyDetail,
+            run: () => family(view, anchor),
+          },
+        ]),
+  ];
+  if (options.length === 0) return null;
+  anchor.setAttribute('aria-label', words.more);
+  anchor.setAttribute('aria-haspopup', 'dialog');
+  setTip(anchor, words.more);
+  let popover: Popover | null = null;
+  anchor.addEventListener('click', () => {
+    if (popover !== null) {
+      popover.close();
+      return;
+    }
+    const { frame, area } = deps.menu;
+    // The menu stands at the end of the column, out of the line list, whose keys move and remove lines.
+    const opened = createPopover(frame(), anchor, 'editor-slot-menu', words.more, {
+      host: area(),
+      within: area,
+      hidden: () => {
+        opened.dispose();
+        popover = null;
+      },
+    });
+    popover = opened;
+    const entries = options.map(
+      ({ run, ...entry }): ChoiceEntry => ({
+        ...entry,
+        chosen: false,
+        pick: () => {
+          opened.close();
+          run();
+        },
+      }),
+    );
+    opened.body.append(choiceList(entries, deps.menu.words, words.more));
+    opened.toggle();
+    opened.body.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
+  });
+  return anchor;
 }
 
 /** The grip a line is dragged by: for the pointer alone, as the keyboard moves the line with Alt. */

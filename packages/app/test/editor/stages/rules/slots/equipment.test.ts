@@ -9,6 +9,7 @@ import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import type { ContentChoices } from '../../../../../src/editor/reading/choices.js';
 import type { EquipmentContent } from '../../../../../src/editor/stages/objects/owned/equipment.js';
 import type { NamedSlug } from '../../../../../src/editor/units/choices.js';
+import { pickMore } from '../../../support/line-more.js';
 import {
   buttonNamed,
   click,
@@ -138,7 +139,7 @@ describe('the people a rule gives', () => {
     const before = model.main.script;
     click(ruleRow(1));
     // A child holds nothing, so only the soldiers' lines offer the part.
-    click(control('actions:3:chip:equipment') as HTMLButtonElement);
+    pickMore('actions:3', 'wyposażenie');
     expect(menu()?.textContent).toContain('do nowej grupy „Posiłki 1”');
     pickChoice('unit.equipment.armor', 'kolczuga', menu() ?? document);
     // The popover stays with the author, on the line as drawn now.
@@ -163,7 +164,7 @@ describe('the people a rule gives', () => {
     // Person u1 stands in gp200, so its mead is a line of its own and the part offers no goods.
     expect(control('actions:4:slot:equipment')).toBeUndefined();
     expect(control('actions:5:remove')).toBeDefined();
-    click(control('actions:4:chip:equipment') as HTMLButtonElement);
+    pickMore('actions:4', 'wyposażenie');
     expect(menu()?.textContent).toContain('Do grupy „Bjarni” trafiają też inni ludzie');
     expect(menu()?.querySelector('[data-key="unit.equipment.armor"]')).toBeNull();
     click(buttonNamed('Osobna grupa'));

@@ -3,10 +3,10 @@ import type { OptionalPart, Sentence, SentencePart } from '@open-northland/edito
 export type SlotPart = Extract<SentencePart, { readonly kind: 'slot' }>;
 
 /** How a sentence draws its slots, each with the shown optional part it stands in, if any, and the
- *  optional parts it leaves out. */
+ *  optional parts it leaves out; without `hidden` it draws none of them. */
 export interface PartViews {
   slot(part: SlotPart, within: OptionalPart | null): Node;
-  hidden(part: OptionalPart): Node;
+  hidden?(part: OptionalPart): Node;
 }
 
 /**
@@ -28,7 +28,7 @@ export function sentenceNodes(sentence: Sentence, views: PartViews): Node[] {
           break;
         case 'optional':
           if (part.shown) walk(part.parts, part);
-          else left.push(document.createTextNode(' '), views.hidden(part));
+          else if (views.hidden !== undefined) left.push(document.createTextNode(' '), views.hidden(part));
           break;
         case 'line':
           walk(part.parts, within);
@@ -38,6 +38,14 @@ export function sentenceNodes(sentence: Sentence, views: PartViews): Node[] {
   };
   walk(sentence, null);
   return [...inline, ...left];
+}
+
+/** The optional parts `sentence` leaves out, in its order. */
+export function leftOutParts(sentence: Sentence): OptionalPart[] {
+  return sentence.flatMap((part): OptionalPart[] => {
+    if (part.kind === 'optional') return part.shown ? leftOutParts(part.parts) : [part];
+    return part.kind === 'line' ? leftOutParts(part.parts) : [];
+  });
 }
 
 /** The punctuation around an optional part's words, the Chinese and quoting marks among it. */

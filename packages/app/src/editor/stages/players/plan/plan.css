@@ -60,10 +60,6 @@
   width: 24px;
   height: 24px;
 }
-/* A part a line leaves out, as a new person's tribe, is a chip as high as the slots beside it. */
-.on-hud .editor-plan .editor-option:not(.editor-option--flip) {
-  min-height: 24px;
-}
 /* A condition is called by its name, not by its place in the list: it shows no number, and its name
    reads as the line's title. */
 .on-hud .editor-plan[data-part="conditions"] .editor-rule__count {

@@ -218,6 +218,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     links: links.links,
     focus,
     area: openPane,
+    frame: deps.frame,
   });
   panes.conditions.append(...lists.conditions, originalsRow());
   panes.tasks.append(...lists.tasks, originalsRow());

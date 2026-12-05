@@ -355,7 +355,6 @@ export { vocabularyProblems } from './sentences/check.js';
 export { entryExample } from './sentences/example.js';
 export { entrySentence, goalSentence, resultSentence } from './sentences/line.js';
 export {
-  changedWords,
   conditionFlips,
   type Flip,
   lineFlips,
