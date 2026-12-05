@@ -64,3 +64,8 @@
   flex-shrink: 0;
   margin-left: auto;
 }
+/* A thing's chip shows its whole picture over its mean colour, as tall as it reads. */
+.on-hud .editor-tints--things .editor-tints__grounds .editor-swatch__chip {
+  height: 36px;
+  background-size: contain;
+}

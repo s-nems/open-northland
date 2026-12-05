@@ -453,6 +453,34 @@
   gap: 8px;
   flex-shrink: 0;
 }
+/* „Barwa”'s block: the sample in the tint, the palette taking the free height, the brush and its note. */
+.on-hud .editor-objects__tint {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.on-hud .editor-objects__tint[hidden],
+.on-hud .editor-objects__tint-preview[hidden] {
+  display: none;
+}
+.on-hud .editor-objects__tint-preview {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+}
+.on-hud .editor-objects__tint-preview canvas {
+  flex-shrink: 0;
+  border: 1px solid var(--wood-lo);
+  background: #0003;
+}
+.on-hud .editor-objects__tint-preview p {
+  margin: 0;
+  color: var(--text-hi);
+  font-size: 13px;
+}
 /* „Rozsiej”'s block: the brush, the density, the switches, „Skład” and what a stroke does. */
 .on-hud .editor-objects__scatter {
   display: flex;

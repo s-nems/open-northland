@@ -20,9 +20,9 @@ export function tintMultipliers(colour: number): readonly [number, number, numbe
 }
 
 /** `sample`, a `0xRRGGBB` colour, multiplied by the table's `colour` as the game multiplies the lit
- *  ground by it. */
-export function tintedSample(sample: number, colour: number): number {
-  const multipliers = tintMultipliers(colour);
+ *  ground by it; unless it `brightens`, no channel passes its own, as on a standing object. */
+export function tintedSample(sample: number, colour: number, brightens = true): number {
+  const multipliers = tintMultipliers(colour).map((factor) => (brightens ? factor : Math.min(factor, 1)));
   let tinted = 0;
   for (const [at, shift] of CHANNEL_SHIFTS.entries()) {
     const channel = ((sample >>> shift) & CHANNEL_MAX) * (multipliers[at] ?? 1);

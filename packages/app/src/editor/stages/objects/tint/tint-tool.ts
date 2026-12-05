@@ -34,6 +34,8 @@ export interface ObjectTintToolDeps {
   readonly tints: () => boolean;
   /** Alt + click took the tint of an object: „Barwa” paints with it from now on. */
   readonly took: (entry: number) => void;
+  /** Alt + click landed on an object of the kind `name`: the swatches show on it. */
+  readonly sampled: (name: string) => void;
   /** A stroke tinted with `entry`, which joins „Ostatnie”. */
   readonly began: (entry: number) => void;
   readonly toast: (text: string) => void;
@@ -53,7 +55,7 @@ export interface ObjectTintTool {
  * „Barwa” of Obiekty: a drag tints every landscape object whose node the brush passes with the chosen
  * entry of the game's vertex colour table, „Bez barwy” taking a tint off, as one undo step; Esc takes the
  * stroke back. Alt + click takes the tint of the object drawn under the pointer, else of the one on the
- * node there.
+ * node there, and shows the swatches on its kind.
  */
 export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
   const { map, scope } = deps;
@@ -102,10 +104,12 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
     pick(at) {
       const node = pickedNode({ hx: at.column, hy: at.row });
       const { objectType, objectTint } = terrain.lanes;
-      if ((objectType[node] ?? NO_OBJECT) === NO_OBJECT) {
+      const name = terrain.names.objects[objectType[node] ?? NO_OBJECT];
+      if (name === undefined) {
         deps.toast(words.tint.noObject);
         return;
       }
+      deps.sampled(name);
       // The swatch of the object's colour, so a twin entry of the table lights its swatch and a neutral
       // one counts as no tint.
       const entry =

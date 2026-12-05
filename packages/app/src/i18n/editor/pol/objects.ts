@@ -171,6 +171,10 @@ export const objects = {
     cancelled: 'Usuwanie przerwane, nic nie zniknęło.',
   },
   tint: {
+    sample: 'Podgląd na obiekcie:',
+    sampleTip:
+      'Barwa mnoży kolory obiektu, więc ta sama barwa wygląda inaczej na drzewie, a inaczej na glinie. Tu wybierasz obiekt z mapy, na którym paleta i obrazek obok pokazują barwy. Najechanie na barwę pokazuje ją na obrazku. Alt + kliknięcie na mapie bierze barwę i obiekt spod kursora',
+    sampleThing: 'Pokaż barwy na obiekcie: {thing}',
     noneTip: 'Pędzel zdejmuje barwę: obiekty wracają do swoich kolorów',
     note: 'Barwi obiekty krajobrazu pod pędzlem: drzewa, krzaki, skały i ozdoby. Barwa mnoży kolory obiektu. Jaśniejsze barwy rozjaśniają tylko niskie rośliny i ozdoby leżące na ziemi, drzewa i inne stojące obiekty mogą tylko przyciemnić albo przebarwić. Jedno pociągnięcie to jedno cofnięcie.',
     cancelled: 'Barwienie przerwane: obiekty mają barwy sprzed pociągnięcia.',

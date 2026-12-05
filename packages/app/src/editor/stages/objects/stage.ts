@@ -59,6 +59,7 @@ import { createScatterBlock } from './scatter/scatter-block.js';
 import { createSelectBlock } from './select/block.js';
 import type { ObjectClipboard } from './select/clipboard.js';
 import type { Thing } from './select/hit.js';
+import { tintSamples } from './tint/samples.js';
 import { createObjectTintOptions } from './tint/tint-options.js';
 import { createObjectTintTool, type ObjectTintOptions } from './tint/tint-tool.js';
 import { listenStageKeys, type PlaceMode, type ToolId } from './tools/keys.js';
@@ -343,10 +344,15 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
     lifetime.signal,
   );
-  const tintOptions = createObjectTintOptions(deps.words, deps.tintTable, (next) => {
-    tinting = { ...tinting, ...next };
-    show();
-  });
+  const tintOptions = createObjectTintOptions(
+    deps.words,
+    deps.tintTable,
+    tintSamples(scope, deps.content),
+    (next) => {
+      tinting = { ...tinting, ...next };
+      show();
+    },
+  );
   root.append(tools.element, block);
   // One answer for every tool whether a node is free for a landscape object; a building's walls come from
   // the world the view shows.
@@ -386,6 +392,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       tinting = { ...tinting, entry };
       show();
     },
+    sampled: (name) => tintOptions.showOn(name),
     began: (entry) => tintOptions.used(entry),
     toast: deps.toast,
   });
@@ -769,6 +776,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       const { minHx, maxHx, minHy, maxHy } = change.box;
       changed = { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy };
       foot.changed(changed);
+      tintOptions.kindsChanged();
     }
     if (change.kind === 'fish') showShoals();
   });

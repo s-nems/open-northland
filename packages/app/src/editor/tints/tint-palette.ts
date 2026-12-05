@@ -22,8 +22,7 @@ import './tints.css';
 
 /** The swatches a row of the palette holds. An editor design value. */
 const TINT_COLUMNS = 10;
-/** The colour a tint swatch is multiplied over where the map's pages give its ground none, and in a
- *  palette of things: a meadow's. */
+/** The colour a tint swatch is multiplied over where its sample has none: a meadow's. */
 const FALLBACK_SAMPLE = 0x6f9a48;
 /**
  * The grounds „Podgląd na podłożu” offers: every one of `painted`, the map's grounds `common` first from
@@ -37,14 +36,25 @@ export function sampleGrounds(common: readonly string[], painted: readonly strin
 export interface TintPaletteEvents {
   /** Paint with the table's `entry`. */
   pick(entry: number): void;
-  /** Show the swatches on the ground `material`. */
-  showOn(material: string): void;
+  /** Show the swatches on the sample `key`: a ground, or a kind of thing. */
+  showOn(key: string): void;
 }
 
-/** The palette of a stage that tints things other than ground: its own tip of „Bez barwy”, and the
- *  swatches shown over a meadow's colour, with no ground to choose. */
+/** What the swatches are shown on: a ground, or a kind of thing, by its colour and picture. */
+export interface TintSample extends GroundSwatch {
+  /** False for a standing object, which a tint only darkens or recolours; a ground brightens. */
+  readonly brightens?: boolean;
+}
+
+/** The palette of a stage that tints things other than ground: its own words for „Bez barwy” and for
+ *  the samples, which are kinds of things named by `nameOf`. */
 export interface ThingTints {
   readonly noneTip: string;
+  readonly sample: string;
+  readonly sampleTip: string;
+  /** A sample's tip, with `{thing}`. */
+  readonly sampleThing: string;
+  readonly nameOf: (key: string) => string;
 }
 
 export interface TintPalette {
@@ -53,22 +63,22 @@ export interface TintPalette {
   show(chosen: number, recent: readonly number[]): void;
   /** The game's colour table, null when the content has none. */
   setTable(palette: readonly number[] | null): void;
-  /** Each ground's colour and texture, as the map's pages give them. */
-  setSwatches(swatches: ReadonlyMap<string, GroundSwatch>): void;
-  /** Multiply each swatch over the ground `material`, as the game multiplies the lit ground, and offer
-   *  `grounds` to show them on. Only this changes the swatches' ground. */
-  showOn(material: string, grounds: readonly string[]): void;
+  /** Each sample's colour and picture: a ground's as the map's pages give them, or a thing's. */
+  setSwatches(swatches: ReadonlyMap<string, TintSample>): void;
+  /** Multiply each swatch over the sample `key`, as the game multiplies the lit ground, and offer
+   *  `samples` to show them on. Only this changes the swatches' sample. */
+  showOn(key: string, samples: readonly string[]): void;
   /** The entry the palette offers first, `NO_TINT` before the table is read. */
   first(): number;
 }
 
 /**
- * The palette of „Barwa”: the tints painted with last, „Bez barwy”, the ground the swatches are shown
- * on with the map's grounds to change it, and a swatch per colour of the game's table in groups by what
- * it does, each its colour multiplied over that ground, named by what it does with the entry in its
- * tooltip. The table is one for every ground, so the ground changes how a swatch looks and never which
- * swatches there are. The swatches are one tab stop walked with the arrows, the grounds another. A
- * palette of `things` shows no grounds.
+ * The palette of „Barwa”: the tints painted with last, „Bez barwy”, the sample the swatches are shown
+ * on with the map's grounds, or kinds of `things`, to change it, and a swatch per colour of the game's
+ * table in groups by what it does, each its colour multiplied over that sample, named by what it does
+ * with the entry in its tooltip. The table is one for every sample, so the sample changes how a swatch
+ * looks and never which swatches there are. The swatches are one tab stop walked with the arrows, the
+ * samples another.
  */
 export function createTintPalette(
   words: EditorMessages['terrain'],
@@ -76,7 +86,11 @@ export function createTintPalette(
   things?: ThingTints,
 ): TintPalette {
   const own = words.tint;
-  const root = element('div', 'editor-palette editor-tints');
+  const root = element(
+    'div',
+    `editor-palette editor-tints${things === undefined ? '' : ' editor-tints--things'}`,
+  );
+  const nameOf = (key: string): string => things?.nameOf(key) ?? groundName(words, key);
   const recentLine = element('div', 'editor-palette__recent');
   const recentLabel = element('h4', 'editor-terrain__label');
   write(recentLabel, words.palette.recent);
@@ -89,10 +103,10 @@ export function createTintPalette(
   recentLine.append(recentLabel, recentRow, recentEmpty, none);
   const sampleLine = element('div', 'editor-tints__sample');
   const sampleLabel = element('h4', 'editor-terrain__label');
-  write(sampleLabel, own.sample);
+  write(sampleLabel, things?.sample ?? own.sample);
   const sampleName = element('strong', 'editor-tints__shown');
   sampleLine.append(sampleLabel, sampleName);
-  setTip(sampleLine, own.sampleTip);
+  setTip(sampleLine, things?.sampleTip ?? own.sampleTip);
   const sampleRow = element('div', 'editor-palette__swatches editor-tints__grid editor-tints__grounds');
   sampleRow.setAttribute('role', 'group');
   sampleRow.setAttribute('aria-label', own.sample);
@@ -101,11 +115,11 @@ export function createTintPalette(
   list.setAttribute('role', 'toolbar');
   list.setAttribute('aria-label', own.palette);
   const note = element('p', 'editor-note');
-  root.append(recentLine, ...(things === undefined ? [sampleLine, sampleRow] : []), list, note);
+  root.append(recentLine, sampleLine, sampleRow, list, note);
 
   let colours: readonly number[] = [];
   let offered: readonly { readonly entry: number; readonly effect: TintEffect }[] = [];
-  let grounds: ReadonlyMap<string, GroundSwatch> = new Map();
+  let grounds: ReadonlyMap<string, TintSample> = new Map();
   let shown = '';
   let offeredGrounds: readonly string[] = [];
   const sampleColour = (): number => grounds.get(shown)?.colour ?? FALLBACK_SAMPLE;
@@ -116,7 +130,11 @@ export function createTintPalette(
     const entry = Number(swatch.dataset.tint);
     const chip = swatch.firstElementChild;
     if (chip instanceof HTMLElement)
-      setColourVar(chip, '--editor-ground', tintedSample(sampleColour(), colours[entry] ?? 0));
+      setColourVar(
+        chip,
+        '--editor-ground',
+        tintedSample(sampleColour(), colours[entry] ?? 0, grounds.get(shown)?.brightens ?? true),
+      );
   };
   const swatchOf = (entry: number): HTMLButtonElement => {
     const swatch = button('editor-swatch editor-swatch--tint');
@@ -134,7 +152,10 @@ export function createTintPalette(
   const groundChip = (material: string): HTMLButtonElement => {
     const chip = button('editor-swatch editor-swatch--tint');
     chip.dataset.ground = material;
-    const label = formatMessage(own.sampleGround, { ground: groundName(words, material) });
+    const label =
+      things === undefined
+        ? formatMessage(own.sampleGround, { ground: nameOf(material) })
+        : formatMessage(things.sampleThing, { thing: nameOf(material) });
     chip.setAttribute('aria-label', label);
     setTip(chip, label);
     chip.append(element('i', 'editor-swatch__chip'));
@@ -143,7 +164,7 @@ export function createTintPalette(
   };
   /** The grounds' row and every swatch, on the shown ground. */
   const drawSample = (): void => {
-    write(sampleName, groundName(words, shown));
+    write(sampleName, shown === '' ? '' : nameOf(shown));
     for (const chip of sampleRow.querySelectorAll<HTMLButtonElement>('button'))
       paintSwatch(chip, grounds, shown);
     syncSampleKeys();
