@@ -2,6 +2,7 @@ import {
   EQUIP_CATEGORIES,
   HomeQualityEffect,
   MAP_GOAL_GOODS_MAX,
+  MEMBERSHIPS,
   PERSON_STAGES,
   PLACED_HITPOINTS_MAX,
   PLACED_HITPOINTS_MIN,
@@ -516,6 +517,7 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
     optional: {
       stage: { oneOf: PERSON_STAGES },
       female: 'boolean',
+      membership: { oneOf: MEMBERSHIPS },
       hero: 'integer',
       species: 'integer',
       missionId: 'integer',

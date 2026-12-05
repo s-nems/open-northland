@@ -810,6 +810,8 @@ describe('lowering a typed line', () => {
   const LOWERED_AS: Readonly<Record<string, string>> = {
     ChangeMissionIdOfHumanInRange: 'ChangeHumanObjectIdInArea',
   };
+  /** The results that make people: an original's line names their people, which pins them to it. */
+  const MAKES_PEOPLE: ReadonlySet<string> = new Set(['SetHuman', 'SetHumanX', 'SetVehicle']);
   /** A decoded line with its names as written, where the original reads a line of digits as an id. */
   const named = (decoded: object) =>
     JSON.parse(JSON.stringify(decoded).replaceAll('{"ref":"id","id":7}', '{"ref":"name","name":"7"}'));
@@ -832,7 +834,11 @@ describe('lowering a typed line', () => {
       const pick = RESULT_IMPORTS[row[0] as keyof typeof RESULT_IMPORTS];
       const lowered = lowerResult(SCOPE, importedOf(kind, pick) as ActionLine, kind);
       const decoded = decodeOriginalResult({ key: 'result', values: tokensOf(row) });
-      const expected = named({ ...decodedOf(decoded, pick), opcode: LOWERED_AS[row[0]] ?? row[0] });
+      const expected = named({
+        ...decodedOf(decoded, pick),
+        opcode: LOWERED_AS[row[0]] ?? row[0],
+        ...(MAKES_PEOPLE.has(row[0]) ? { pinned: true } : {}),
+      });
       expect(lowered, row[0]).toEqual('houseName' in expected ? { ...expected, houseName: LOOK } : expected);
     }
   });

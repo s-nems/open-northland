@@ -13,7 +13,7 @@ import type { SaveBytes } from './codec.js';
 export const REPLAY_KIND = 'open-northland-replay';
 
 /** Single monotonic version of the whole persisted layout; any layout change bumps it. */
-export const REPLAY_FORMAT_VERSION = 8;
+export const REPLAY_FORMAT_VERSION = 9;
 
 /** Every replay plays back as a spectator: the recording decides the commands, so the watching
  *  client issues none, and the spectator's sight shows the whole map. */

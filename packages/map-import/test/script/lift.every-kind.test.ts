@@ -20,6 +20,8 @@ import { liftIni, ruleOf } from '../support/script.js';
 const LOWERED_AS: Readonly<Record<string, string>> = {
   ChangeMissionIdOfHumanInRange: 'ChangeHumanObjectIdInArea',
 };
+/** The results that make people: the script has no seats, so a line names its people and pins them. */
+const MAKES_PEOPLE: ReadonlySet<string> = new Set(['SetHuman', 'SetHumanX', 'SetVehicle']);
 
 /**
  * A token of an original line for each kind of parameter: a name the test content has a record of, a
@@ -116,7 +118,10 @@ describe('every kind of the original, lifted and lowered', () => {
       const opcode = LOWERED_AS[decoded.opcode] ?? decoded.opcode;
       const unread = imports[decoded.opcode]?.unreadParams;
       const house = 'houseName' in decoded ? { houseName: HOUSE_LOOK } : {};
-      expect(throughTheFormat(line)?.results, line).toEqual([{ ...decoded, ...unread, opcode, ...house }]);
+      const pinned = MAKES_PEOPLE.has(opcode) ? { pinned: true } : {};
+      expect(throughTheFormat(line)?.results, line).toEqual([
+        { ...decoded, ...unread, opcode, ...house, ...pinned },
+      ]);
     }
   });
 

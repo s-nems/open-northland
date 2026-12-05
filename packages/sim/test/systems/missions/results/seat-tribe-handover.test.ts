@@ -36,6 +36,7 @@ const VIKING_ID = 70;
 const FRANK_ID = 71;
 const HERO_ID = 72;
 const HOUSE_ID = 73;
+const PINNED_ID = 74;
 
 const SEAT: MissionSeatTribe = {
   player: PERSON_SEAT,
@@ -334,6 +335,47 @@ describe('the handover safety net', () => {
     sim.run(LOAD_PASS);
     expect(tribeOf(sim, VIKING_ID)).toBe(VIKING);
     expect(corrections(sim)).toEqual([]);
+  });
+
+  it('moves a person pinned to the authored people as one of his seat, and leaves each his membership', () => {
+    const handToPerson = (humanId: number): MissionResultOp => ({
+      opcode: 'ChangeHumanPlayerId',
+      humanId,
+      player: PERSON_SEAT,
+    });
+    const sim = new Simulation({
+      seed: 1,
+      content: variantContent(0),
+      map: grassNodeMap(MAP_NODES, MAP_NODES),
+      missions: {
+        missions: [
+          firingMission([
+            spawnHuman(VIKING, WOODCUTTER, VIKING_ID),
+            {
+              opcode: 'SetHuman',
+              player: STAGING_SEAT,
+              tribe: VIKING,
+              job: WOODCUTTER,
+              point: { hx: POINT.hx + PINNED_ID - VIKING_ID, hy: POINT.hy },
+              humanId: PINNED_ID,
+              behaviour: 0,
+              pinned: true,
+            },
+            handToPerson(VIKING_ID),
+            handToPerson(PINNED_ID),
+          ]),
+        ],
+        seatTribes: [SEAT],
+      },
+    });
+    enableMissions(sim);
+    sim.run(LOAD_PASS);
+    const membership = (id: number) => {
+      const e = missionObjects(sim.world, id)[0];
+      return e === undefined ? null : sim.world.get(e, Settler).membership;
+    };
+    expect([tribeOf(sim, VIKING_ID), tribeOf(sim, PINNED_ID)]).toEqual([SARACEN, SARACEN]);
+    expect([membership(VIKING_ID), membership(PINNED_ID)]).toEqual(['seat', undefined]);
   });
 
   it('stays silent for a seat the session plays as the map authored it', () => {

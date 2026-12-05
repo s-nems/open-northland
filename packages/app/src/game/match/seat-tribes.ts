@@ -5,16 +5,16 @@ import {
   buildingLooks,
   type LoweredMapScript,
   type MapAiSeat,
+  type Membership,
   sameFootprintCells,
 } from '@open-northland/data';
 import type { GameSession } from '@open-northland/lockstep';
-import {
-  type MissionGoalOp,
-  type MissionHouseRef,
-  type MissionResultOp,
-  type MissionScript,
-  type MissionSeatTribe,
-  systems,
+import type {
+  MissionGoalOp,
+  MissionHouseRef,
+  MissionResultOp,
+  MissionScript,
+  MissionSeatTribe,
 } from '@open-northland/sim';
 import type { AuthoredPlacement } from '../world/authored-placements.js';
 import type { MapScriptWorld } from '../world/build.js';
@@ -23,26 +23,40 @@ import {
   type FlowingThing,
   type FlowKind,
   flowOf,
+  handedFlow,
   type SeatChange,
   type SeatFlows,
   type SeatScript,
   seatFlows,
 } from './seat-flows.js';
 
+/** A placed or spawned person as the remap reads him: his membership, and whether he is a hero. */
+export interface SeatedPerson {
+  readonly membership: Membership;
+  readonly hero: boolean;
+}
+
+/** The person a lowered row, line or task makes: pinned where it says so, a hero where it names one. */
+export const seatedPerson = (pinned: true | undefined, hero: unknown): SeatedPerson => ({
+  membership: pinned === true ? 'pinned' : 'seat',
+  hero: hero !== undefined,
+});
+
 /**
  * The tribe a thing takes once the lobby changed its seat's civilization (`docs/formats/MISSIONS.md`,
- * "Seats played as another civilization"). Whatever reaches a re-tribed seat - its own placements,
- * a seat handed to it whole, a handed id or area, a spawn for any of these - takes the chosen people
- * when it is of the seat's authored people; a thing of another people stays that people, as do a hero
- * (Bjarni stays a viking), a monster, an animal, a house of a type the chosen civilization's set has no
- * look of and a house of a set every nation shares (walls, wonders).
+ * "Seats played as another civilization"). A person of his seat's people follows his own seat's choice;
+ * one pinned to a named people keeps it. Whatever else reaches a re-tribed seat - a seat handed to it
+ * whole, a handed id or area, a spawn for any of these - takes the chosen people when it is of the
+ * seat's authored people, a pinned person included; a thing of another people stays that people, as do
+ * a hero (Bjarni stays a viking), a monster, an animal, a house of a type the chosen civilization's set
+ * has no look of and a house of a set every nation shares (walls, wonders).
  */
 export interface SeatTribeRemap {
   readonly changed: boolean;
   /** A seat-wide row or line naming a people: a permission, an unlock, an AI task. */
   tribe(owner: number | undefined, tribe: number): number;
-  /** A settler's tribe by its job typeId; an unresolved job counts as no hero. */
-  human(thing: FlowingThing, job: number | undefined, tribe: number): number;
+  /** A person's tribe, by his membership; a hero's never moves. */
+  human(thing: FlowingThing, person: SeatedPerson, tribe: number): number;
   vehicle(thing: FlowingThing, tribe: number): number;
   /** The look a house of `look` takes: the chosen nation's default look for its type. */
   building(thing: FlowingThing, look: number): number;
@@ -53,7 +67,7 @@ export interface SeatTribeRemap {
 export const MAP_TRIBES: SeatTribeRemap = {
   changed: false,
   tribe: (_owner, tribe) => tribe,
-  human: (_thing, _job, tribe) => tribe,
+  human: (_thing, _person, tribe) => tribe,
   vehicle: (_thing, tribe) => tribe,
   building: (_thing, look) => look,
   seatTribes: [],
@@ -64,11 +78,10 @@ type SeatLookRow = NonNullable<BuildingLookRows['buildingLooks']>[number] & {
   readonly footprint?: BuildingFootprint | undefined;
 };
 
-/** The content rows the remap reads: the hero jobs and the building looks. */
-export type SeatTribeRows = Pick<AuthoredJoinRows, 'jobs'> &
-  Pick<BuildingLookRows, 'buildings' | 'buildingSets' | 'tribes'> & {
-    readonly buildingLooks?: readonly SeatLookRow[];
-  };
+/** The content rows the remap reads: the building looks. */
+export type SeatTribeRows = Pick<BuildingLookRows, 'buildings' | 'buildingSets' | 'tribes'> & {
+  readonly buildingLooks?: readonly SeatLookRow[];
+};
 
 /** Whether two footprints stand on the same cells, two absent ones included. */
 function sameCells(a: BuildingFootprint | undefined, b: BuildingFootprint | undefined): boolean {
@@ -80,12 +93,6 @@ export function seatTribeRemap(flows: SeatFlows, rows: SeatTribeRows): SeatTribe
   const looks = buildingLooks(rows);
   const lookRows = rows.buildingLooks ?? [];
   const nationOfSet = new Map(looks.sets.map((set) => [set.id, set.nation]));
-  const heroJobs = new Set<number>();
-  for (const job of rows.jobs ?? []) {
-    if (job.typeId !== undefined && job.id !== undefined && systems.isHeroJobRow({ id: job.id })) {
-      heroJobs.add(job.typeId);
-    }
-  }
   const moved = (change: SeatChange | undefined, current: number): number =>
     change !== undefined && current === change.authored ? change.chosen : current;
   const reached = (kind: FlowKind, thing: FlowingThing, current: number): number =>
@@ -93,8 +100,14 @@ export function seatTribeRemap(flows: SeatFlows, rows: SeatTribeRows): SeatTribe
   return {
     changed: true,
     tribe: (owner, current) => moved(owner === undefined ? undefined : flows.seats.get(owner), current),
-    human: (thing, job, current) =>
-      job !== undefined && heroJobs.has(job) ? current : reached('human', thing, current),
+    human: (thing, person, current) => {
+      if (person.hero) return current;
+      const own = thing.owner === undefined ? undefined : flows.changes.get(thing.owner);
+      if (own !== undefined && person.membership === 'seat') return own.chosen;
+      // The handover rule, which holds for a pinned person too: what the script hands a re-tribed seat
+      // takes its chosen people when it is of the seat's authored people.
+      return handedFlow(flows, 'human', thing, current)?.chosen ?? current;
+    },
     vehicle: (thing, current) => reached('vehicle', thing, current),
     building: (thing, look) => {
       const row = lookRows[look];
@@ -165,7 +178,8 @@ function seatedResult(op: MissionResultOp, remap: SeatTribeRemap): MissionResult
   switch (op.opcode) {
     case 'SetHuman':
     case 'SetHumanX': {
-      const tribe = remap.human(spawned(op.player, op.humanId, op.point), op.job, op.tribe);
+      const person = seatedPerson(op.pinned, op.hero);
+      const tribe = remap.human(spawned(op.player, op.humanId, op.point), person, op.tribe);
       return tribe === op.tribe ? op : { ...op, tribe };
     }
     case 'SetVehicle': {
@@ -232,7 +246,7 @@ function seatedAi(seats: readonly MapAiSeat[], remap: SeatTribeRemap): readonly 
             ...task,
             tribe: remap.human(
               { owner: seat.player, missionId: task.missionId, at: { hx: task.x, hy: task.y } },
-              task.job,
+              seatedPerson(task.pinned, task.hero),
               task.tribe,
             ),
           }
@@ -263,7 +277,7 @@ export function seatedPlacements(
       return look === p.look ? p : { ...p, look };
     }
     if (p.kind === 'human') {
-      const tribe = remap.human(thing, p.jobType, p.tribe);
+      const tribe = remap.human(thing, seatedPerson(p.pinned, p.hero), p.tribe);
       return tribe === p.tribe ? p : { ...p, tribe };
     }
     return { ...p, tribe: remap.vehicle(thing, p.tribe) };

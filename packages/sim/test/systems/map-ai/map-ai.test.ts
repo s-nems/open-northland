@@ -254,6 +254,26 @@ describe('ai program - CreateCreatures', () => {
     expect(sim.checkInvariants()).toEqual([]);
   });
 
+  it("raises a task's people of their seat's people, or pinned to the people the task names", () => {
+    const task = {
+      kind: 'createCreatures',
+      priority: 100,
+      condition: CONDITION_ALWAYS,
+      tribe: VIKING,
+      job: SPEARMAN,
+      ...SPAWN,
+      missionId: 0,
+      count: 1,
+      once: true,
+    } as const;
+    const sim = simWith([seatRow({ tasks: [task, { ...task, pinned: true }] })]);
+    sim.run(AI_HANDLER_ROUND_TICKS);
+    const raised = [...sim.world.query(Person, Owner)]
+      .filter((e) => sim.world.get(e, Owner).player === SEAT)
+      .map((e) => sim.world.get(e, Settler).membership);
+    expect(raised).toEqual(['seat', undefined]);
+  });
+
   it('places no more people in one run than a rule spawn line does', () => {
     const sim = simWith([
       seatRow({

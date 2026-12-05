@@ -206,6 +206,7 @@ export function enqueuePlacements(sim: Simulation, placements: readonly Authored
         x: p.x,
         y: p.y,
         tribe: p.tribe,
+        membership: p.pinned === true ? 'pinned' : 'seat',
         ...own,
         ...(equipment !== undefined ? { equipment } : {}),
         ...(experience.length > 0 ? { experience } : {}),

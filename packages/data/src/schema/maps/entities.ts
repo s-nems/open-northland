@@ -76,6 +76,9 @@ export const TerrainEntities = z.strictObject({
         /** A monster's species by name, beside the job the original's row names it by, which the game
          *  reads no further. */
         species: z.string().optional(),
+        /** Of the people his tribe names rather than of his seat's (`figureMembership`): a seat's change of
+         *  nation leaves him as he is. */
+        pinned: z.literal(true).optional(),
         player: z.number().int().nonnegative(),
         hx: z.number().int().nonnegative(),
         hy: z.number().int().nonnegative(),

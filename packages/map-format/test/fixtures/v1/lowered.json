@@ -378,6 +378,7 @@
             {
               "hx": 7,
               "hy": 7,
+              "pinned": true,
               "player": 1,
               "role": "none",
               "tribe": "none"
@@ -389,6 +390,7 @@
               },
               "hx": 13,
               "hy": 8,
+              "pinned": true,
               "player": 1,
               "role": "soldier_unarmed",
               "tribe": "fjordfolk"
@@ -397,6 +399,7 @@
               "hero": "unarmed",
               "hx": 8,
               "hy": 7,
+              "pinned": true,
               "player": 0,
               "role": "hero_unarmed",
               "tribe": "fjordfolk"
@@ -416,6 +419,7 @@
               "hx": 13,
               "hy": 9,
               "missionId": 200,
+              "pinned": true,
               "player": 2,
               "role": "soldier_unarmed",
               "scalePct": 120,
@@ -655,6 +659,7 @@
                   "kind": "createCreatures",
                   "missionId": 0,
                   "once": false,
+                  "pinned": true,
                   "priority": 1,
                   "tribe": 1,
                   "x": 4,
@@ -1923,6 +1928,7 @@
             {
               "hx": 10,
               "hy": 8,
+              "pinned": true,
               "player": 1,
               "role": "soldier_unarmed",
               "species": "bogwight",
@@ -3684,6 +3690,7 @@
                 },
                 {
                   "opcode": "SetVehicle",
+                  "pinned": true,
                   "player": 0,
                   "point": {
                     "hx": 4,
@@ -5490,6 +5497,7 @@
                     "ref": "name"
                   },
                   "opcode": "SetHuman",
+                  "pinned": true,
                   "player": 0,
                   "point": {
                     "hx": 4,
@@ -5509,6 +5517,7 @@
                     "ref": "name"
                   },
                   "opcode": "SetHumanX",
+                  "pinned": true,
                   "player": 0,
                   "point": {
                     "hx": 4,

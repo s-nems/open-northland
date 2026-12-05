@@ -198,11 +198,26 @@ function seatsOf(change: SeatChange | undefined): readonly SeatChange[] {
 }
 
 /**
- * The re-tribed seat whose authored people `thing` (of `tribe`) is and reaches: through its owner, its
- * mission id or an area, in that order. A computer seat's own people follow its own choice, while a
- * thing of another seat's people it holds follows the seat the script hands it to.
+ * The re-tribed seat whose authored people `thing` (of `tribe`) is and reaches: its owner's own change,
+ * else what the script hands it to ({@link handedFlow}). A computer seat's own people follow its own
+ * choice, while a thing of another seat's people it holds follows the seat the script hands it to.
  */
 export function flowOf(
+  flows: SeatFlows,
+  kind: FlowKind,
+  thing: FlowingThing,
+  tribe: number,
+): SeatChange | undefined {
+  const own = thing.owner === undefined ? undefined : flows.changes.get(thing.owner);
+  return own?.authored === tribe ? own : handedFlow(flows, kind, thing, tribe);
+}
+
+/**
+ * The re-tribed seat of authored people `tribe` the script hands `thing` to: through a seat its owner is
+ * handed to whole, its mission id or an area, in that order; never its owner's own change. Another
+ * person's seat stages nothing, so its things wait for the handover itself.
+ */
+export function handedFlow(
   flows: SeatFlows,
   kind: FlowKind,
   thing: FlowingThing,
@@ -212,7 +227,7 @@ export function flowOf(
   if (owner === undefined) return undefined;
   const of = (change: SeatChange | undefined): SeatChange | undefined =>
     change?.authored === tribe ? change : undefined;
-  const whole = of(flows.seats.get(owner));
+  const whole = flows.changes.has(owner) ? undefined : of(flows.seats.get(owner));
   if (whole !== undefined || flows.played.has(owner)) return whole;
   const byId = (missionId === undefined ? undefined : flows.ids[kind].get(missionId))?.find(
     (change) => change.authored === tribe,

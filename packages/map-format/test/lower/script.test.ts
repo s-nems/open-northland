@@ -181,6 +181,8 @@ describe('lowerScript, rules', () => {
         humanId: 0,
         behaviour: 0,
         amount: 2,
+        // A hero keeps his people.
+        pinned: true,
       },
     ]);
   });
@@ -266,6 +268,7 @@ describe('lowerScript, rules', () => {
         { opcode: 'False' },
       ],
       results: [
+        // A line that names its people's tribe, or a monster's species, pins what it makes to it.
         {
           opcode: 'SetHumanX',
           player: 3,
@@ -276,6 +279,7 @@ describe('lowerScript, rules', () => {
           humanId: 0,
           behaviour: 0,
           amount: 8,
+          pinned: true,
         },
         {
           opcode: 'SetHuman',
@@ -286,6 +290,7 @@ describe('lowerScript, rules', () => {
           point: { hx: 64, hy: 40 },
           humanId: 0,
           behaviour: 0,
+          pinned: true,
         },
         {
           opcode: 'SetVehicle',
@@ -693,6 +698,7 @@ describe('lowerScript, computer seats', () => {
             tribe: 6,
             job: UNARMED,
             species: WEREWOLF_SPECIES,
+            pinned: true,
             x: 64,
             y: 40,
             missionId: 200,
@@ -864,22 +870,25 @@ describe('lowerScript, units', () => {
           hitpoints: 9999,
           scalePct: 180,
         },
-        // A soldier holds his weapon beside his trade's job.
+        // A soldier holds his weapon beside his trade's job; one of a people the unit names is pinned to it,
+        // as are a man of no people, a monster and a hero.
         {
           tribe: 'frank',
           role: 'soldier_unarmed',
+          pinned: true,
           player: 0,
           hx: 12,
           hy: 13,
           boardVehicleAt: { hx: 4, hy: 4, inside: false },
           equipment: { weapon: 'sword_short' },
         },
-        { tribe: NO_PEOPLE_NAME, role: NO_PEOPLE_NAME, player: 0, hx: 13, hy: 13 },
+        { tribe: NO_PEOPLE_NAME, role: NO_PEOPLE_NAME, pinned: true, player: 0, hx: 13, hy: 13 },
         // A monster stands among the people, in the order of the units.
         {
           tribe: 'werewolf',
           role: 'soldier_unarmed',
           species: 'werewolf',
+          pinned: true,
           player: 1,
           hx: 15,
           hy: 13,
@@ -893,6 +902,7 @@ describe('lowerScript, units', () => {
           tribe: 'viking',
           role: 'hero_unarmed',
           hero: 'bjarni',
+          pinned: true,
           player: 0,
           hx: 16,
           hy: 13,

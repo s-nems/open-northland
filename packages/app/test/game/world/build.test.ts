@@ -47,6 +47,31 @@ it("gives a placed person the map's own hit points and drawn size, and another h
   expect(people.map((e) => sim.world.tryGet(e, components.VisualScale)?.pct)).toEqual([SCALE_PCT, undefined]);
 });
 
+it("places a person of his seat's people, and one the map pins to his people as pinned", () => {
+  const own = cellAnchorNode(3, 3);
+  const named = cellAnchorNode(8, 8);
+  const sim = createSceneWorld({
+    seed: 1,
+    terrain: grassTerrain(12, 12),
+    build: (s) =>
+      enqueuePlacements(s, [
+        { kind: 'human', jobType: JOB_BUILDER, tribe: VIKING, x: own.hx, y: own.hy, owner: HUMAN_PLAYER },
+        {
+          kind: 'human',
+          jobType: JOB_BUILDER,
+          tribe: VIKING,
+          pinned: true,
+          x: named.hx,
+          y: named.hy,
+          owner: HUMAN_PLAYER,
+        },
+      ]),
+  });
+  sim.step();
+  const people = [...sim.world.canonicalQuery(components.Settler)];
+  expect(people.map((e) => sim.world.get(e, components.Settler).membership)).toEqual(['seat', undefined]);
+});
+
 it("starts a placed building at the map's condition, marked for its owner's builders to mend, and another full", () => {
   const hurt = cellAnchorNode(3, 3);
   const whole = cellAnchorNode(9, 9);

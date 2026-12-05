@@ -1,4 +1,4 @@
-import type { PersonStage } from '@open-northland/data';
+import type { Membership, PersonStage } from '@open-northland/data';
 
 /**
  * One equipped item in a {@link spawnSettler} `equipment` payload. `goodType` is the equip good's
@@ -78,6 +78,10 @@ export type SpawnCommand =
       readonly stage?: PersonStage;
       /** A woman, a girl or a baby girl (stamps `Female`); omit or false for a man. */
       readonly female?: boolean;
+      /** `seat` for a person of his seat's own people, as a map that names no tribe for him makes him;
+       *  omit or `pinned` for one of the people `tribe` names. A hero and a monster are pinned whatever
+       *  it says. */
+      readonly membership?: Membership;
       readonly x: number;
       readonly y: number;
       readonly tribe: number;

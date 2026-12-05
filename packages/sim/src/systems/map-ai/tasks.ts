@@ -149,6 +149,7 @@ function runOnce(
           x: def.x,
           y: def.y,
           owner: seat,
+          membership: def.pinned === true ? 'pinned' : 'seat',
           ...(def.missionId !== 0 ? { missionId: def.missionId } : {}),
           ...(def.weaponGood === undefined ? {} : { equipment: { weapon: { goodType: def.weaponGood } } }),
           ...(def.stage === undefined ? {} : { stage: def.stage }),

@@ -276,7 +276,7 @@ describe('the openChest order', () => {
     });
   });
 
-  it('a settlers chest stands up three civilians for the opener’s player', () => {
+  it('a settlers chest stands up three civilians for the opener’s player, of its own people', () => {
     const sim = fresh();
     const chest = createChest(sim.world, sim.content, {
       kind: 'wooden',
@@ -291,7 +291,7 @@ describe('the openChest order', () => {
     expect(settlers).toHaveLength(4);
     const recruits = settlers.filter((e) => e !== opener);
     for (const e of recruits) {
-      expect(sim.world.get(e, Settler).jobType).toBe(CIVILIST);
+      expect(sim.world.get(e, Settler)).toMatchObject({ jobType: CIVILIST, membership: 'seat' });
       expect(sim.world.get(e, Owner).player).toBe(P0);
     }
     expect(sim.checkInvariants()).toEqual([]);

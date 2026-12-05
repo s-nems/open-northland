@@ -58,6 +58,8 @@ export type AuthoredPlacement =
       /** `species[].typeId` of a monster. */
       species?: number;
       tribe: number;
+      /** Of the people `tribe` names rather than of his seat's: a seat's change of nation leaves him. */
+      pinned?: true;
       x: number;
       y: number;
       owner?: number;
@@ -293,6 +295,7 @@ export function resolveAuthoredPlacements(
       ...(hero !== undefined ? { hero } : {}),
       ...(species !== undefined ? { species } : {}),
       tribe,
+      ...(h.pinned === true ? { pinned: true } : {}),
       x: h.hx,
       y: h.hy,
       ...(components.isValidPlayer(h.player) ? { owner: h.player } : {}),

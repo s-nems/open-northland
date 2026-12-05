@@ -1,4 +1,4 @@
-import type { PersonStage } from '@open-northland/data';
+import type { Membership, PersonStage } from '@open-northland/data';
 import type { AtomicEffect } from '../core/atomic-effect.js';
 import type { Command } from '../core/commands/index.js';
 import { type Fixed, fx } from '../core/fixed.js';
@@ -28,6 +28,10 @@ export const Settler = defineComponent<{
    *  sex (`Female`), and the hero profession for every hero ({@link Hero}); null for a monster
    *  ({@link Monster}) and an animal. Written only through {@link setSettlerJob}. */
   readonly jobType: number | null;
+  /** `seat` for a person of his seat's own people, whatever nation the seat plays; absent for one pinned
+   *  to the people he was made as, a hero and a monster among them, and for an animal. Written as he is
+   *  made and never changed: a handover that gives him another people leaves it. */
+  readonly membership?: 'seat';
 }>('Settler', 'settlers');
 
 /** The bars the needs pass drains every tick: none, hunger and fatigue (a fighter's company is frozen), or
@@ -66,7 +70,11 @@ export type SettlerNeedsState = NonNullable<(typeof SettlerNeeds)['__value']>;
 export type SettlerNeedsView = DeepReadonly<SettlerNeedsState>;
 /** The four bars at one tick. */
 export type NeedLevels = Pick<SettlerNeedsState, 'hunger' | 'fatigue' | 'piety' | 'enjoyment'>;
-export type SettlerInitialState = { readonly tribe: number; readonly jobType: number | null } & NeedLevels;
+export type SettlerInitialState = {
+  readonly tribe: number;
+  readonly jobType: number | null;
+  readonly membership?: Membership;
+} & NeedLevels;
 
 export type SettlerState = NonNullable<(typeof Settler)['__value']>;
 
@@ -108,7 +116,11 @@ export const Monster = defineComponent<{ readonly species: number }>('Monster', 
 
 /** Mint separate identity and need payloads so a bar write leaves the identity revision unchanged. */
 export function addSettler(world: World, entity: Entity, state: SettlerInitialState): void {
-  world.add(entity, Settler, { tribe: state.tribe, jobType: state.jobType });
+  world.add(entity, Settler, {
+    tribe: state.tribe,
+    jobType: state.jobType,
+    ...(state.membership === 'seat' ? { membership: state.membership } : {}),
+  });
   world.add(entity, SettlerNeeds, {
     hunger: state.hunger,
     fatigue: state.fatigue,
@@ -169,8 +181,9 @@ export function notePlayedJobChange(world: World, entity: Entity): void {
   for (const log of tradeLogs.get(world)?.values() ?? []) log.add(entity);
 }
 
-/** The write path for a spawned settler's tribe, which keys its trade lookups as its job does, so it
- *  reports to the same logs as {@link setSettlerJob}. */
+/** The one write path for a person's tribe once he is made, which only a re-tribed seat's handover rule
+ *  takes. The tribe keys his trade lookups as his job does, so it reports to the same logs as
+ *  {@link setSettlerJob}. */
 export function setSettlerTribe(world: World, entity: Entity, tribe: number): void {
   const s = world.mut(entity, Settler);
   (s as SettlerTribeWrite).tribe = tribe;

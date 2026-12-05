@@ -66,20 +66,21 @@ const ROAD_SITE = { hx: 2, hy: 12 };
 
 /** The world the fixture freezes: every section populated - an allied-vision pair and its fog mask
  *  from a scout and a script-style reveal, several component stores including a vehicle's, a growing
- *  girl's, a hero's, a monster's and the road network and a road site, an advanced rng stream, and one
- *  pending envelope. */
+ *  girl's of her seat's people, a hero's, a monster's and the road network and a road site, an advanced
+ *  rng stream, and one pending envelope. */
 function fixtureSim(): Simulation {
   const sim = new Simulation({ seed: 9, content: testContent(), map: grassCellMap(MAP_CELLS, MAP_CELLS) });
   sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.RECON_FOG_OF_WAR });
   allyVision(sim, P0, P1);
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: JOB_SCOUT, x: 4, y: 4, tribe: VIKING, owner: P0 });
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: JOB_IDLE, x: 8, y: 8, tribe: VIKING, owner: P0 });
-  // A girl, so the layout holds a growing settler's stage and a sex.
+  // A girl of her seat's people, so the layout holds a growing settler's stage, a sex and a membership.
   sim.enqueueSetup({
     kind: 'spawnSettler',
     jobType: JOB_CIVILIAN,
     stage: 'child',
     female: true,
+    membership: 'seat',
     x: 2,
     y: 8,
     tribe: VIKING,

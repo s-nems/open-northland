@@ -342,14 +342,18 @@ type NamedPerson = {
   readonly hero?: MissionNameRef;
 };
 
+/** Whether a lowered line that makes people names their people: they are then of that people, not their
+ *  seat's (`figureMembership`), and a seat's change of nation leaves them as they are. */
+type PinnedPeople = { readonly pinned?: true };
+
 /** What a lowered line that makes people names besides: a monster's species, beside the job the original's
  *  line names it by, which the game then reads no further. */
-type SpawnedPerson = NamedPerson & { readonly species?: MissionNameRef };
+type SpawnedPerson = NamedPerson & PinnedPeople & { readonly species?: MissionNameRef };
 
 /**
  * The parameters of ours a lowered line of the people it counts or makes carries: the original folds a
  * soldier's weapon, a person's stage, a woman's sex, a hero and a monster's species into the job, so an
- * original's line never holds them.
+ * original's line never holds them. A vehicle line pins the captain it makes when it names its people.
  */
 interface LoweredPersonParams {
   readonly BuildHumans: NamedPerson;
@@ -357,6 +361,7 @@ interface LoweredPersonParams {
   readonly HumanAttachedToWorkHouse: NamedPerson;
   readonly SetHuman: SpawnedPerson;
   readonly SetHumanX: SpawnedPerson;
+  readonly SetVehicle: PinnedPeople;
 }
 
 /** An unmatched opcode name resolves to index 0: goal `True`, result `None`. */

@@ -1227,10 +1227,12 @@ it was authored as the same people, so what it raises reaches the seat as the ch
 
 A map document stores a person, a vehicle or a spawned figure of its seat's own people without a
 tribe and one of another people with it ([MAP-FORMAT.md](MAP-FORMAT.md) "Content names"). Lowering
-writes the seat's tribe back and this pass reads the lowered rows alone, so a thing follows a seat's
-choice when its lowered tribe is the authored tribe of the re-tribed seat it stands on or reaches. A
-named tribe so keeps its people through its own seat's change, and still follows a re-tribed seat the
-script hands it to whose authored tribe it is.
+writes the seat's tribe back and marks a person who names a tribe, a hero, a man of no people and a
+monster `pinned`; the person keeps that membership (`Settler.membership`), and a newborn takes his
+mother's. A person of his seat's people follows his own seat's choice; a pinned one keeps his people
+through it. What reaches a re-tribed seat from elsewhere follows the handover rule, which reads the
+people alone: a person, pinned or not, a vehicle or a house moves when its tribe is the authored tribe of
+the re-tribed seat the script hands it to, and keeps its membership.
 
 The world build reads every result line of the script, whether or not it can fire, and moves what
 will reach a re-tribed seat before tick 0:

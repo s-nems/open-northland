@@ -223,6 +223,27 @@ describe('SetVehicle', () => {
     expect(sim.world.get(captain, Settler).jobType).toBe(CARRIER);
   });
 
+  it.each([
+    { name: 'of its seat', pinned: undefined, membership: 'seat' },
+    { name: 'pinned to the people the line names', pinned: true, membership: undefined },
+  ] as const)('makes the captain of the vehicle line $name', ({ pinned, membership }) => {
+    const sim = firingSim([
+      {
+        opcode: 'SetVehicle',
+        player: OWNER,
+        tribe: VIKING,
+        vehicleType: HANDCART,
+        point: POINT,
+        vehicleId: CART_ID,
+        withCaptain: true,
+        ...(pinned === undefined ? {} : { pinned }),
+      },
+    ]);
+    sim.run(PASS_TICKS);
+    const { captain } = seatedCaptain(sim);
+    expect(sim.world.get(captain, Settler).membership).toBe(membership);
+  });
+
   it('stands a vehicle pointed onto a house clear of its body and its door', () => {
     const sim = firingSim(
       [

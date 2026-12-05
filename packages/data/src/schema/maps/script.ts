@@ -443,6 +443,9 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     /** `species[].typeId` of a monster beside the job its species is played as; a lowered task alone
      *  names it. */
     species: z.number().int().optional(),
+    /** Of the people its tribe names rather than of the seat's (`figureMembership`); a lowered task alone
+     *  names it. */
+    pinned: z.literal(true).optional(),
     x: mapPoint,
     y: mapPoint,
     missionId: z.number().int(),

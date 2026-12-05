@@ -9,7 +9,8 @@ type HumanSpawn = Extract<MissionResultOp, { opcode: 'SetHuman' | 'SetHumanX' }>
 /** Spawn `count` humans on one point through the `spawnSettler` seam: `SetHuman` places one,
  *  `SetHumanX` repeats itself. Each carries the line's object id and behaviour mask, a soldier the
  *  weapon good the line names, a civilian the stage and sex and a hero the hero it names; a monster is of
- *  the species the line names, and holds no profession. */
+ *  the species the line names, and holds no profession. A line that names no people makes people of its
+ *  seat's. */
 export function spawnScriptedHumans(pass: MissionPass, op: HumanSpawn, count: number): void {
   const wanted = Math.min(Math.max(count, 0), MISSION_SPAWN_HUMANS);
   for (let i = 0; i < wanted; i++) {
@@ -20,6 +21,7 @@ export function spawnScriptedHumans(pass: MissionPass, op: HumanSpawn, count: nu
       x: op.point.hx,
       y: op.point.hy,
       owner: op.player,
+      membership: op.pinned === true ? 'pinned' : 'seat',
       missionId: op.humanId,
       behaviourFlags: op.behaviour,
       ...(op.weapon === undefined ? {} : { equipment: { weapon: { goodType: op.weapon } } }),

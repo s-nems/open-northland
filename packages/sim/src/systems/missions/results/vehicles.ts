@@ -70,10 +70,12 @@ export function spawnScriptedVehicle(
   const door = vehicleDoorNode(world, ctx, vehicle);
   const jobType = type.commanderJob;
   if (door === null || jobType === undefined || !terrain.inBounds(door.hx, door.hy)) return;
+  // The captain is of the vehicle's people: its seat's unless the line names another.
   const captain = spawnSettler(world, ctx, {
     kind: 'spawnSettler',
     jobType,
     tribe: op.tribe,
+    membership: op.pinned === true ? 'pinned' : 'seat',
     x: door.hx,
     y: door.hy,
     owner: op.player,

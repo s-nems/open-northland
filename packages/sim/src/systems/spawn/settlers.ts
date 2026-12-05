@@ -148,6 +148,8 @@ export function createSettler(
   const species = spawnedSpecies(content, spec);
   if (species === null) return null;
   const female = spec.female === true;
+  // A hero keeps his people and a monster its kind, so neither is ever of his seat's.
+  const membership = hero === undefined && species === undefined ? spec.membership : undefined;
 
   const e = world.create();
   world.add(e, Position, positionOfNode(spec.x, spec.y));
@@ -157,6 +159,7 @@ export function createSettler(
     {
       tribe: spec.tribe,
       jobType: spec.jobType === IDLE_JOB_TYPE ? null : spec.jobType,
+      ...(membership === undefined ? {} : { membership }),
       hunger: rollInitialNeed(rng),
       fatigue: rollInitialNeed(rng),
       piety: rollInitialNeed(rng),

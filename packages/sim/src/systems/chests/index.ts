@@ -185,7 +185,7 @@ function grantPaper(
 
 /** Spawn `count` settlers of `who`'s trade, a soldier with his weapon good, at the chest through the
  *  ordinary spawn seam, so each is pushed off blocked ground, flagged like any recruit and announced as
- *  born. */
+ *  born. They are of the opening seat's people. */
 function standUpSettlers(
   world: World,
   ctx: SystemContext,
@@ -206,6 +206,7 @@ function standUpSettlers(
       x: at.hx,
       y: at.hy,
       tribe,
+      membership: 'seat',
       owner: player,
     });
   }

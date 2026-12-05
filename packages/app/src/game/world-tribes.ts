@@ -1,6 +1,6 @@
 import { contentJoins, type LoweredMapScript, type TerrainEntities } from '@open-northland/data';
 import type { FlowingThing } from './match/seat-flows.js';
-import { MAP_TRIBES, type SeatTribeRemap } from './match/seat-tribes.js';
+import { MAP_TRIBES, type SeatedPerson, type SeatTribeRemap, seatedPerson } from './match/seat-tribes.js';
 import { PRIMARY_TRIBE } from './rules.js';
 import { type AuthoredWorldRows, authoredHouses } from './world/authored-houses.js';
 
@@ -55,13 +55,13 @@ export function worldTribes(
   // stamps can never disagree.
   const joins = contentJoins(rows);
   // A settler's tribe as the sim stamps it: its seat's people choice over the tribe it was made as.
-  const settlerTribe = (thing: FlowingThing, tribe: number | undefined, job: number | undefined) =>
-    tribe === undefined ? undefined : seatTribes.human(thing, job, tribe);
+  const settlerTribe = (thing: FlowingThing, tribe: number | undefined, person: SeatedPerson) =>
+    tribe === undefined ? undefined : seatTribes.human(thing, person, tribe);
   for (const seat of script?.ai ?? []) {
     for (const task of seat.tasks) {
       if (task.kind !== 'createCreatures') continue;
       const raised = { owner: seat.player, missionId: task.missionId, at: { hx: task.x, hy: task.y } };
-      add(settlerTribe(raised, task.tribe, task.job));
+      add(settlerTribe(raised, task.tribe, seatedPerson(task.pinned, task.hero)));
     }
   }
   for (const mission of script?.missions ?? []) {
@@ -74,14 +74,13 @@ export function worldTribes(
       }
       if (op.opcode !== 'SetHuman' && op.opcode !== 'SetHumanX') continue;
       const tribe = op.tribe.ref === 'id' ? op.tribe.id : joins.tribe(op.tribe.name);
-      const job = op.job.ref === 'id' ? joins.jobId(op.job.id) : joins.job(op.job.name);
       const spawn = { owner: op.player, missionId: op.humanId, at: op.point };
-      add(settlerTribe(spawn, tribe, job));
+      add(settlerTribe(spawn, tribe, seatedPerson(op.pinned, op.hero)));
     }
   }
   for (const human of entities?.humans ?? []) {
     const placed = { owner: human.player, missionId: human.missionId, at: human };
-    add(settlerTribe(placed, joins.tribe(human.tribe), joins.job(human.role)));
+    add(settlerTribe(placed, joins.tribe(human.tribe), seatedPerson(human.pinned, human.hero)));
   }
   // A house of a nation's set brings that nation's people, as a building it raises staffs them.
   const nationOf = new Map((rows.buildingSets ?? []).map((set) => [set.id, set.nation]));

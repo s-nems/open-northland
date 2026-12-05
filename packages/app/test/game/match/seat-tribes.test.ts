@@ -12,6 +12,7 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { seatFlows } from '../../../src/game/match/seat-flows.js';
 import {
+  type SeatedPerson,
   type SeatTribeRows,
   seatedMissions,
   seatTribeRemap,
@@ -35,7 +36,9 @@ const WOLVES = 20;
 const BARRACKS = 30;
 const SHIP = 45;
 const BUILDER = 7;
-const HERO_BJARNI = 60;
+/** The job a hero line names, and the hero beside it. */
+const HERO_JOB = 42;
+const BJARNI = 1;
 /** A vehicle type id; the remap reads only the line's seat and people. */
 const SHIP_VEHICLE = 1;
 /** Ticks run on each side of the save before the two worlds are compared. */
@@ -91,7 +94,6 @@ const rows: AuthoredWorldRows & SeatTribeRows = {
   buildingSets: [...(AUTHORED_ROWS.buildingSets ?? []), { id: 'saracen', nation: SARACEN }],
   buildingLooks: LOOKS,
   tribes: TRIBES,
-  jobs: [...(AUTHORED_ROWS.jobs ?? []), { typeId: HERO_BJARNI, id: 'hero_sword_bjarni' }],
 };
 
 describe('seatTribeRemap', () => {
@@ -115,6 +117,9 @@ describe('seatTribeRemap', () => {
   );
   const own = { owner: 0 };
   const staging = { owner: 3 };
+  const ofSeat: SeatedPerson = { membership: 'seat', hero: false };
+  const pinned: SeatedPerson = { membership: 'pinned', hero: false };
+  const hero: SeatedPerson = { membership: 'pinned', hero: true };
 
   it("moves the seat's authored people and leaves another people, monsters, animals and other seats", () => {
     expect(remap.tribe(0, VIKING)).toBe(SARACEN);
@@ -123,18 +128,24 @@ describe('seatTribeRemap', () => {
     expect(remap.tribe(0, WOLVES)).toBe(WOLVES);
     expect(remap.tribe(2, FRANK)).toBe(FRANK);
     expect(remap.tribe(undefined, VIKING)).toBe(VIKING);
-    expect(remap.human(staging, BUILDER, VIKING)).toBe(SARACEN);
-    expect(remap.human(staging, BUILDER, FRANK)).toBe(FRANK);
-    expect(remap.human({ owner: 4, missionId: 9 }, BUILDER, VIKING)).toBe(SARACEN);
-    expect(remap.human({ owner: 4, missionId: 8 }, BUILDER, VIKING)).toBe(VIKING);
+    expect(remap.human(staging, ofSeat, VIKING)).toBe(SARACEN);
+    expect(remap.human(staging, ofSeat, FRANK)).toBe(FRANK);
+    expect(remap.human({ owner: 4, missionId: 9 }, ofSeat, VIKING)).toBe(SARACEN);
+    expect(remap.human({ owner: 4, missionId: 8 }, ofSeat, VIKING)).toBe(VIKING);
     expect(remap.vehicle(staging, VIKING)).toBe(SARACEN);
   });
 
+  it("moves a person of his seat's people with his seat, and one pinned to a people only by a handover", () => {
+    expect(remap.human(own, ofSeat, VIKING)).toBe(SARACEN);
+    expect(remap.human(own, pinned, VIKING)).toBe(VIKING);
+    expect(remap.human(staging, pinned, VIKING)).toBe(SARACEN);
+    expect(remap.human({ owner: 4, missionId: 9 }, pinned, VIKING)).toBe(SARACEN);
+    expect(remap.human({ owner: 4, missionId: 9 }, pinned, FRANK)).toBe(FRANK);
+  });
+
   it("keeps a hero in the map's own people", () => {
-    expect(remap.human(own, HERO_BJARNI, VIKING)).toBe(VIKING);
-    expect(remap.human(staging, HERO_BJARNI, VIKING)).toBe(VIKING);
-    expect(remap.human(own, BUILDER, VIKING)).toBe(SARACEN);
-    expect(remap.human(own, undefined, VIKING)).toBe(SARACEN);
+    expect(remap.human(own, hero, VIKING)).toBe(VIKING);
+    expect(remap.human(staging, hero, VIKING)).toBe(VIKING);
   });
 
   it('seats the roster row of a seat handed whole', () => {
@@ -222,7 +233,9 @@ describe('seatTribeRemap', () => {
               opcode: 'SetHumanX',
               player: 0,
               tribe: VIKING,
-              job: HERO_BJARNI,
+              job: HERO_JOB,
+              hero: BJARNI,
+              pinned: true,
               point,
               humanId: 0,
               behaviour: 0,

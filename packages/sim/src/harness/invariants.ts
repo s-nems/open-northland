@@ -165,6 +165,24 @@ const monsterMatchesSpecies: Invariant = (world, content) => {
   return out;
 };
 
+/** Only a person who is neither a hero nor a monster is of his seat's people: a hero keeps his people and
+ *  a monster its kind, and an animal has no seat's people. */
+const seatMembershipOfPeople: Invariant = (world) => {
+  const out: string[] = [];
+  for (const e of world.query(Settler)) {
+    if (world.get(e, Settler).membership !== 'seat') continue;
+    const what = !world.has(e, Person)
+      ? 'an animal'
+      : world.has(e, Hero)
+        ? 'a hero'
+        : world.has(e, Monster)
+          ? 'a monster'
+          : undefined;
+    if (what !== undefined) out.push(`entity ${e}: ${what} of its seat's people`);
+  }
+  return out;
+};
+
 /** Components split so a hot write does not re-fold a rarely written payload, which exist together. */
 const SPLIT_PAIRS: readonly (readonly [Component<unknown>, Component<unknown>])[] = [
   [PathFollow, PathRoute],
@@ -293,6 +311,7 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
   personhoodMatchesTribe,
   heroMatchesProfession,
   monsterMatchesSpecies,
+  seatMembershipOfPeople,
   splitHalvesPaired,
   atomicStandsStill,
   vehicleRoutesOwned,

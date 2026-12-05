@@ -429,13 +429,14 @@ describe('resolveAuthoredPlacements', () => {
     ]);
   });
 
-  it('carries the mission ids and the behaviour mask through to the placements', () => {
+  it('carries the mission ids, the behaviour mask and the pin to a people through to the placements', () => {
     const entities = {
       buildings: [{ ...BARRACKS, player: 0, hx: 8, hy: 4, missionId: 1000 }],
       humans: [
         { tribe: 'viking', role: 'builder', player: 0, hx: 3, hy: 5, missionId: 200, behaviourFlags: 8 },
-        // No id and no mask: a placement no mission addresses carries neither field.
+        // No id, no mask and no pin: a placement no mission addresses, of his seat's people.
         { tribe: 'viking', role: 'builder', player: 0, hx: 4, hy: 5 },
+        { tribe: 'viking', role: 'builder', pinned: true as const, player: 0, hx: 5, hy: 5 },
       ],
       animals: [],
     };
@@ -444,6 +445,7 @@ describe('resolveAuthoredPlacements', () => {
       { kind: 'building', look: 0, stage: 0, typeId: 30, tribe: 1, x: 8, y: 4, owner: 0, missionId: 1000 },
       { kind: 'human', jobType: 7, tribe: 1, x: 3, y: 5, owner: 0, missionId: 200, behaviourFlags: 8 },
       { kind: 'human', jobType: 7, tribe: 1, x: 4, y: 5, owner: 0 },
+      { kind: 'human', jobType: 7, tribe: 1, pinned: true, x: 5, y: 5, owner: 0 },
     ]);
   });
 

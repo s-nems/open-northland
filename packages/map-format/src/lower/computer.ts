@@ -1,4 +1,5 @@
 import {
+  figureMembership,
   MAP_AI_ANY_VEHICLE,
   type MAP_AI_CASUALTY_TALLIES,
   MAP_AI_INACTIVE_PRIORITY,
@@ -266,6 +267,7 @@ function lowerTask(
         ...(played.species === undefined
           ? {}
           : { species: names.monster(played.species, `${where}.figure`) }),
+        ...(figureMembership(task.figure) === 'pinned' ? { pinned: true } : {}),
         x: point.hx,
         y: point.hy,
         missionId:

@@ -16,6 +16,7 @@ import {
   CHEST_TYPES,
   CIVILIAN_PROFESSION,
   FEMALE_SEX,
+  figureMembership,
   HERO_PROFESSION,
   INT32_MAX,
   KEEP_GROUP_NUMBER,
@@ -91,6 +92,8 @@ const STAGE_PARAM = 'stage';
 const FEMALE_PARAM = 'female';
 const HERO_PARAM = 'hero';
 const SPECIES_PARAM = 'species';
+/** The parameter of ours that pins what a line makes to the people it names (`figureMembership`). */
+const PINNED_PARAM = 'pinned';
 /** The amount the game reads as no limit. */
 const NO_LIMIT = 0;
 const ORIGIN: MissionPoint = { hx: 0, hy: 0 };
@@ -455,5 +458,19 @@ export function lowerGoal(scope: LineScope, line: ConditionLine, where: string):
 
 /** One action as the result the game runs. */
 export function lowerResult(scope: LineScope, line: ActionLine, where: string): MissionResult {
-  return lowerLine(scope, RESULT_FIELDS, RESULT_PICKS, line, where) as MissionResult;
+  const result = lowerLine(scope, RESULT_FIELDS, RESULT_PICKS, line, where);
+  return (pinsWhatItMakes(line) ? { ...result, [PINNED_PARAM]: true } : result) as MissionResult;
+}
+
+/** Whether a line that makes people names their people, which pins them to it (`figureMembership`): a
+ *  person's figure, or the people of a vehicle and its captain. */
+function pinsWhatItMakes(line: ActionLine): boolean {
+  switch (line.kind) {
+    case 'spawnPeople':
+      return line.figure !== null && figureMembership(line.figure) === 'pinned';
+    case 'spawnVehicle':
+      return line.tribe !== undefined;
+    default:
+      return false;
+  }
 }

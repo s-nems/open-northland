@@ -198,6 +198,14 @@ trade without its stage, sex or hero reads `heldJobOf`. What a monster is comes 
 pool, start stance and armour column. A monster takes no trade, post or marriage; a reader that weighs a
 person by his trade (gossip, the computer's workforce) weighs it as the job its species is played as.
 
+A person's `Settler.membership` is `seat` for one of his seat's own people, whatever nation the seat
+plays, and absent for one pinned to the people he was made as. The spawn writes it from its command
+(pinned when the command names none), a hero and a monster are pinned whatever it says, and a newborn
+takes his mother's; nothing changes it. A seat's change of nation before the game moves only its `seat`
+people (the app's world build); a re-tribed seat's handover rule (`missions/results/seat-tribes.ts`)
+reads the person's people alone, pinned or not, and is the one writer of a person's tribe after he is
+made (`setSettlerTribe`).
+
 A soldier stores the soldier's profession whatever he holds; the weapon decides the class he is played
 as: the `Weapon` row he wields, else the good in his weapon slot (the IR's `plays` lane). A weapon is
 taken up or laid down through `wieldWeaponGood` and `unwieldWeapon`

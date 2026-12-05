@@ -81,6 +81,19 @@ type Seated =
   | { readonly noPeople: true }
   | (OfPeople & { readonly profession?: string | undefined; readonly noPeople?: undefined });
 
+/** What a person is of: `seat`, his seat's own people whatever nation it plays, so he follows a change of
+ *  the seat's nation before the game starts; `pinned`, the people he was made as. */
+export const MEMBERSHIPS = ['seat', 'pinned'] as const;
+export type Membership = (typeof MEMBERSHIPS)[number];
+
+/** The membership of the person a unit or a figure makes: pinned for a monster, a man of no people, a
+ *  hero and one that names his tribe; of his seat's people for one that names none. */
+export function figureMembership(thing: Seated): Membership {
+  const read: Seated = thing;
+  if ('species' in read || read.noPeople === true) return 'pinned';
+  return read.tribe !== undefined || namesOwnAsHero(read.profession) ? 'pinned' : 'seat';
+}
+
 /** `thing`, a unit or a figure, on a seat whose people goes from `before` to `after` ({@link tribeOnSeat});
  *  a monster, of no seat's people, and a man of no people as they are. */
 export function onSeatPeople<Thing extends Seated>(

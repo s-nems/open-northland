@@ -21,10 +21,12 @@ export function withOwners(world: World, entities: readonly Entity[]): readonly 
 }
 
 /**
- * The safety net behind the world build's seat pass: a thing a handover just gave a re-tribed seat
- * that still carries the seat's authored people takes the chosen people, as the build would have
- * moved it. A hero keeps his people, and so does a thing that came from another re-tribed seat
- * carrying that seat's choice. A thing the seat already held was not handed: a repeated handover
+ * The handover rule of a re-tribed seat, which the world build applies ahead to what it can see the
+ * script will hand: a thing a handover just gave the seat that still carries the seat's authored people
+ * takes the chosen people. It is a rule of its own, read off the thing's people alone: a person converts
+ * whether he is of his seat's people or pinned to a named one, and keeps the membership he was made with.
+ * A hero keeps his people, and so does a thing that came from another re-tribed seat carrying that
+ * seat's choice. A thing the seat already held was not handed: a repeated handover
  * leaves it as the build or the handover that delivered it settled it. A house of the seat's authored
  * nation takes the look the chosen nation's set gives its type ({@link retribedLook}); it keeps its look
  * when that set has no look of the type or the two looks stand on different footprint cells, as the build
