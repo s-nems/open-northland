@@ -11,6 +11,7 @@ import {
 import type { SoundBank, SoundQuality } from '@open-northland/data';
 import type { OggOpusDecoder } from '@open-northland/formats/audio/opus';
 import { timedAudioContext } from '../../diag/audio-context.js';
+import { playedJobLookup } from '../ir/played-jobs.js';
 import type { ContentIr } from '../ir/rows.js';
 import { heroFigures } from '../settler-gfx/hero-figures.js';
 import { contentUrl } from '../url.js';
@@ -57,7 +58,8 @@ export function hasSoundContent(sounds: SoundBank | undefined): sounds is SoundB
   );
 }
 
-/** The sound index over `sounds`, joined with the IR rows that place, voice and bed it. */
+/** The sound index over `sounds`, joined with the IR rows that place, voice and bed it and that name the
+ *  job a wielder is played as. */
 export function soundIndexOf(ir: ContentIr, sounds: SoundBank): SoundIndex {
   return buildSoundIndex(
     sounds,
@@ -66,6 +68,7 @@ export function soundIndexOf(ir: ContentIr, sounds: SoundBank): SoundIndex {
     ir.tribes ?? [],
     ir.landscapeGfx ?? [],
     heroFigures(ir),
+    playedJobLookup(ir),
   );
 }
 

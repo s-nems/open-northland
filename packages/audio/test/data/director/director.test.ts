@@ -1,5 +1,5 @@
 import type { GfxPattern, SoundBank, TerrainPattern } from '@open-northland/data';
-import type { Camera } from '@open-northland/render/data';
+import type { Camera, PlayedJobOf } from '@open-northland/render/data';
 import { ONE, tileToScreen } from '@open-northland/render/data';
 import type { Entity, SimEvent, WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
@@ -556,14 +556,24 @@ describe('directAudio combat SFX', () => {
   describe("a wielder's own sounds", () => {
     const mace = ['/audio/mace.ogg'];
     const swing = ['/audio/swing.ogg'];
+    const SOLDIER = 31;
+    const LONGSWORD_ROW = 9;
     const wielder = { tribe: 3, job: 35 };
     const sounds = { ...wielder, blow: mace, cues: { 'Woodcutter Axe': swing } };
-    /** The fixture snapshot plus the wielder (id 20) and a Viking of the same job (id 21). */
+    /** The class a soldier's weapon row plays him as, the job a wielder's sounds key by. */
+    const playedJobOf: PlayedJobOf = (who) =>
+      who.weaponTypeId === LONGSWORD_ROW ? wielder.job : who.jobType;
+    /** The fixture snapshot plus the wielder (id 20) and a Viking of the same class (id 21), soldiers who
+     *  hold the longsword. */
     const directWithWielders = (events: readonly SimEvent[]) => {
       const base = snapshotAt(events);
       const settler = (id: number, tribe: number) => ({
         id,
-        components: { Position: { x: 5 * ONE, y: 5 * ONE }, Settler: { tribe, jobType: wielder.job } },
+        components: {
+          Position: { x: 5 * ONE, y: 5 * ONE },
+          Settler: { tribe, jobType: SOLDIER },
+          Weapon: { weaponTypeId: LONGSWORD_ROW },
+        },
       });
       return directAudio({
         events,
@@ -571,7 +581,7 @@ describe('directAudio combat SFX', () => {
         camera,
         canvasW: CANVAS_W,
         canvasH: CANVAS_H,
-        index,
+        index: { ...index, playedJobOf },
         bindings: { ...bindings, wielderSounds: [sounds] },
       });
     };

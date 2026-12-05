@@ -10,6 +10,7 @@ import {
   VOICE_CLASSES,
   type VoiceClass,
 } from '@open-northland/data';
+import type { PlayedJobOf } from '@open-northland/render/data';
 import { cultureOfTribe, type MusicCulture } from '../music/pools.js';
 
 /**
@@ -63,6 +64,8 @@ export interface SoundIndex {
   /** A static group's audible wav → the gain of the volume its own slot authors; the first group
    *  listing it wins. Prices a file list the bindings name directly (a hungry settler's sigh). */
   readonly wavGains: ReadonlyMap<string, number>;
+  /** The job a settler is played as, which a wielder's own sounds key by; absent reads his trade. */
+  readonly playedJobOf?: PlayedJobOf;
 }
 
 /** The wavs of one object ambience that share an `SFX` triple, so a pick among them is uniform. */
@@ -245,6 +248,7 @@ export function buildSoundIndex(
   tribes: readonly AuthoredId[] = [],
   landscapeRecords: readonly LandscapeRecord[] = [],
   heroFigureRows: readonly HeroFigure[] = [],
+  playedJobOf?: PlayedJobOf,
 ): SoundIndex {
   const groupsByName = new Map<string, readonly string[]>();
   const groupsByLogicSoundType = new Map<number, readonly string[]>();
@@ -359,6 +363,7 @@ export function buildSoundIndex(
     landscapeAmbienceByRecord: landscapeAmbience(sounds, landscapeRecords, poolGains),
     poolGains,
     wavGains,
+    ...(playedJobOf === undefined ? {} : { playedJobOf }),
   };
 }
 

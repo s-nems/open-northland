@@ -1,3 +1,4 @@
+import { readPlayedJob } from '@open-northland/render/data';
 import {
   cellOfNode,
   entityById,
@@ -12,7 +13,7 @@ import { JINGLE_COMBAT_INTERVAL_S, jingleDuck } from '../bank/bindings.js';
 import { humanVoicesOf } from '../bank/voices.js';
 import { uiCueShot } from '../cues/ui-cues.js';
 import type { ShotLayer } from '../perspective.js';
-import { creatureTribe, entityOwner, entityTile, settlerJob, type TilePoint } from '../snapshot.js';
+import { creatureTribe, entityOwner, entityTile, type TilePoint } from '../snapshot.js';
 import { computeSpatial, computeSpatialAtNode, type Spatial } from '../spatial.js';
 import type {
   AudioTerrain,
@@ -214,7 +215,7 @@ function emitterFacts(
     if (owner !== undefined) owners.set(id, owner);
     if (wielders.has(id)) {
       const tribe = creatureTribe(e.components);
-      const job = settlerJob(e.components);
+      const job = readPlayedJob(e.components, index.playedJobOf);
       const own = wielderSounds.find((w) => w.tribe === tribe && w.job === job);
       if (own !== undefined) ownSounds.set(id, own);
     }
