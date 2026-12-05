@@ -36,6 +36,7 @@ const CHECKS: readonly CrossReferenceCheck[] = [
   checkTerrainPatterns,
   checkJobs,
   checkPeople,
+  checkFoldedJobs,
   checkJobExperience,
   checkVehicles,
   checkHumanPalettes,
@@ -367,6 +368,42 @@ function checkPeople(set: ContentSet, { jobIds, tribeIds }: IdSets): string[] {
     if (!tribeIds.has(row.tribe)) errors.push(`species "${row.id}" references unknown tribe ${row.tribe}`);
     else if (tribes.get(row.tribe)?.kind !== 'monster')
       errors.push(`species "${row.id}" is of tribe ${row.tribe}, which is no monster tribe`);
+  }
+  return errors;
+}
+
+/**
+ * A folded job (one whose `plays` names another profession) is what a person is played as, never what a
+ * rule or a post names: a post takes a profession, a soldier's post with its weapon good beside it, and a
+ * tribe's `jobEnables` and `{need,train}forjob` rows name no weapon class, stage or sex. The job a hero is
+ * played as stays in the rule rows, since a hero is discovered by it.
+ */
+function checkFoldedJobs(set: ContentSet, { goodIds }: IdSets): string[] {
+  const errors: string[] = [];
+  const plays = new Map(set.jobs.map((job) => [job.typeId, job.plays]));
+  const folded = (job: number): boolean => {
+    const row = plays.get(job);
+    return row !== undefined && row.profession !== job;
+  };
+  const unruled = (job: number): boolean => folded(job) && plays.get(job)?.hero === undefined;
+  for (const b of set.buildings) {
+    for (const post of b.workers) {
+      if (folded(post.jobType)) errors.push(`building "${b.id}" posts folded jobType ${post.jobType}`);
+      if (post.weaponGood !== undefined && !goodIds.has(post.weaponGood))
+        errors.push(`building "${b.id}" posts a holder of unknown weapon goodType ${post.weaponGood}`);
+    }
+  }
+  for (const t of set.tribes) {
+    for (const edge of t.jobEnables) {
+      if (unruled(edge.jobType) || (edge.kind === 'job' && unruled(edge.targetId)))
+        errors.push(
+          `tribe "${t.id}" jobEnables-edge ${edge.jobType} -> ${edge.kind} ${edge.targetId} names a folded job`,
+        );
+    }
+    for (const row of t.jobRequirements) {
+      if (row.target === 'job' && unruled(row.targetId))
+        errors.push(`tribe "${t.id}" ${row.requirement}forjob names folded jobType ${row.targetId}`);
+    }
   }
   return errors;
 }

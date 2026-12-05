@@ -165,15 +165,18 @@ function workerGroups(
     ...personOf(ctx, e),
     ...makesForPerson(ctx, snapshot, e),
   });
-  const groups: StaffGroup[] = (def?.workers ?? []).map((slot) => ({
-    key: `job:${slot.jobType}`,
-    label: jobDisplayName(ctx, slot.jobType),
-    people: (byJob.get(slot.jobType) ?? []).map(person),
-    capacity: slot.count,
-    jobType: slot.jobType,
-    ...makesOf(ctx, def, slot.jobType),
-  }));
-  const slotted = new Set((def?.workers ?? []).map((slot) => slot.jobType));
+  const groups: StaffGroup[] = (def?.workers ?? []).map((slot) => {
+    const jobType = postJobOf(ctx, slot);
+    return {
+      key: `job:${jobType}`,
+      label: jobDisplayName(ctx, jobType),
+      people: (byJob.get(jobType) ?? []).map(person),
+      capacity: slot.count,
+      jobType,
+      ...makesOf(ctx, def, jobType),
+    };
+  });
+  const slotted = new Set((def?.workers ?? []).map((slot) => postJobOf(ctx, slot)));
   for (const [jobType, people] of byJob) {
     if (slotted.has(jobType)) continue;
     groups.push({
@@ -342,7 +345,7 @@ export function buildingStaff(
   }
   const groups = workerGroups(ctx, snapshot, def, ent.id);
   const posted = groups.reduce((sum, group) => sum + group.people.length, 0);
-  const garrison = hasGarrisonSeat(def)
+  const garrison = hasGarrisonSeat(ctx, def)
     ? groups.flatMap((group) =>
         group.jobType !== null && workerRoleOf(group.jobType) === 'garrison'
           ? group.people.map((person) => person.entity)
@@ -392,17 +395,25 @@ export function buildingStaff(
   };
 }
 
-const hasGarrisonSeat = (def: BuildingDef | undefined): boolean =>
-  (def?.workers ?? []).some((slot) => workerRoleOf(slot.jobType) === 'garrison');
+const hasGarrisonSeat = (
+  ctx: Pick<UnitPanelModelContext, 'postJob'>,
+  def: BuildingDef | undefined,
+): boolean => (def?.workers ?? []).some((slot) => workerRoleOf(postJobOf(ctx, slot)) === 'garrison');
+
+/** The job a post's holders are drawn as, which its staff group names and gathers them by. */
+const postJobOf = (
+  ctx: Pick<UnitPanelModelContext, 'postJob'>,
+  post: BuildingDef['workers'][number],
+): number => ctx.postJob?.(post) ?? post.jobType;
 
 /** The tower posts manned at `building`, or null for a house with no garrison seat. */
 export function garrisonPosts(
-  ctx: Pick<UnitPanelModelContext, 'identityOf'>,
+  ctx: Pick<UnitPanelModelContext, 'identityOf' | 'postJob'>,
   snapshot: WorldSnapshot,
   def: BuildingDef | undefined,
   building: number,
 ): number | null {
-  if (!hasGarrisonSeat(def)) return null;
+  if (!hasGarrisonSeat(ctx, def)) return null;
   return staffOf(snapshot, building).filter((e) => {
     const jobType = playedJobIn(ctx, e);
     return jobType !== undefined && workerRoleOf(jobType) === 'garrison';

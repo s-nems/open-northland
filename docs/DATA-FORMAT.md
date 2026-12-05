@@ -102,7 +102,11 @@ are:
   their tribe, the job they are played as, whether they fight and their rules (hitpoints, ATTACK start,
   hide). The pipeline derives them from the people table the map format names people by
   (`packages/data/src/people-table.ts`); `playedJob` (`packages/data/src/played-job.ts`) resolves the
-  job a person is played as from them;
+  job a person is played as from them. A folded job (a weapon class, a stage or sex, a hero's) is only
+  what a person is played as: a building's worker post names a profession, a soldier's post (a
+  tower's archers) the weapon good its holder fights with beside it, and a tribe's `jobEnables` and
+  `{need,train}forjob` rows name no weapon class, stage or sex. A hero's rows stay, since a hero is
+  discovered by the job he is played as;
 - landscape: logic types, graphics bindings, gathering joins, ground patterns, and transitions;
 - buildings: bobs, construction layers, animated overlays, and the building sets with their looks,
   each look carrying the footprint and hit points its house stands on;

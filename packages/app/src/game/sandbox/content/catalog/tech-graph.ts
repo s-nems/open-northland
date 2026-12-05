@@ -1,13 +1,5 @@
 import type { JobEnables } from '@open-northland/data';
-import {
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
-  JOB_BREEDER,
-  JOB_COLLECTOR,
-  JOB_HUNTER,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SWORD,
-} from '../../../../catalog/jobs.js';
+import { JOB_BREEDER, JOB_COLLECTOR, JOB_HUNTER } from '../../../../catalog/jobs.js';
 import {
   BUILDING_BAKERY,
   BUILDING_FARM,
@@ -65,17 +57,8 @@ const HUSBANDRY_GATES: readonly { readonly jobType: number; readonly good: numbe
   { jobType: rebaseSlotJob(JOB_BREEDER), good: GOOD_CATTLE },
 ];
 
-/** Long-weapon classes gated behind their short-weapon trade (`ir.json jobEnablesJob`). */
-const SOLDIER_SPECIALIZATIONS: readonly { readonly enabledBy: number; readonly job: number }[] = [
-  { enabledBy: JOB_SOLDIER_SWORD, job: JOB_SOLDIER_BROADSWORD },
-  { enabledBy: JOB_ARCHER, job: JOB_ARCHER_LONG },
-];
-
 export const SANDBOX_JOB_ENABLES: readonly JobEnables[] = [
   ...COLLECTOR_GATED_HOUSES.map((targetId) => ({ jobType: JOB_COLLECTOR, kind: 'house', targetId }) as const),
   ...COLLECTOR_GATED_GOODS.map((targetId) => ({ jobType: JOB_COLLECTOR, kind: 'good', targetId }) as const),
   ...HUSBANDRY_GATES.map(({ jobType, good }) => ({ jobType, kind: 'good', targetId: good }) as const),
-  ...SOLDIER_SPECIALIZATIONS.map(
-    ({ enabledBy, job }) => ({ jobType: enabledBy, kind: 'job', targetId: job }) as const,
-  ),
 ];

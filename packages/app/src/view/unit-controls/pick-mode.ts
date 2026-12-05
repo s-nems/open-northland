@@ -1,5 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
-import { type BuildingType, type ContentSet, lastByTypeId } from '@open-northland/data';
+import { type BuildingType, type ContentSet, lastByTypeId, withPlayedPosts } from '@open-northland/data';
 import type { TargetFlashTone, TargetMark } from '@open-northland/render';
 import {
   type Entity,
@@ -433,7 +433,7 @@ function litByAny(judgings: readonly (readonly TargetMark[])[]): TargetMark[] {
 }
 
 export function createPickModeController(deps: PickModeDeps): PickModeController {
-  const buildingsByType = lastByTypeId(deps.content.buildings);
+  const buildingsByType = lastByTypeId(deps.content.buildings.map((b) => withPlayedPosts(deps.content, b)));
   const canTrade: TradeHouseRule = deps.canAttachTradeHouse ?? (() => false);
   let pickMode: PickMode | null = null;
   let pickVersion = 0;

@@ -1,4 +1,4 @@
-import { footprintCellDx } from '@open-northland/data';
+import { footprintCellDx, withPlayedPosts } from '@open-northland/data';
 import {
   buildingLevelForType,
   cellAnchorNode,
@@ -223,8 +223,9 @@ export function staffableCrewFor(
   sim: Simulation,
   buildingType: number,
 ): readonly { jobType: number; count: number }[] {
-  const def = buildingDef(sim, buildingType);
-  if (def === undefined) return [];
+  const held = buildingDef(sim, buildingType);
+  if (held === undefined) return [];
+  const def = withPlayedPosts(sim.content, held);
   const producing = def.recipes.length > 0 || def.produces.length > 0;
   return def.workers.filter(
     (slot) => slot.jobType === JOB_CARRIER || (producing && workerRoleOf(slot.jobType) !== 'gatherer'),
@@ -247,7 +248,8 @@ export function staffBuildingFully(sim: Simulation, building: Entity, owner: num
 /** The first non-carrier production slot, falling back to the carrier slot for a workplace staffed only
  *  by carriers, such as the well. */
 function primaryWorkerJob(sim: Simulation, buildingType: number): number {
-  const slots = buildingDef(sim, buildingType)?.workers ?? [];
+  const def = buildingDef(sim, buildingType);
+  const slots = def === undefined ? [] : withPlayedPosts(sim.content, def).workers;
   const slot = slots.find((w) => w.jobType !== JOB_CARRIER) ?? slots[0];
   if (slot === undefined) {
     throw new Error(`spawnWorkersAtDoor: building ${buildingType} has no worker slot`);

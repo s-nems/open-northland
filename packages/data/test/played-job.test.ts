@@ -7,7 +7,9 @@ import {
   type PlayedJobRows,
   personJobOfView,
   playedJob,
+  postPlayedJob,
   speciesJob,
+  withPlayedPosts,
 } from '../src/index.js';
 
 const VIKING = 1;
@@ -26,6 +28,7 @@ const UNKNOWN_HERO = 9;
 const LION = 2;
 const SPEAR_ROW = 4;
 const FIST_ROW = 1;
+const SPEAR_GOOD = 37;
 
 const ROWS: PlayedJobRows = {
   jobs: [
@@ -95,5 +98,23 @@ describe('the played job', () => {
     expect(personJobOfView(ROWS, { jobType: null, species: LION + 1 })).toBeNull();
     expect(personJobOfView(ROWS, { jobType: null })).toBeNull();
     expect([speciesJob(ROWS, LION), speciesJob(ROWS, LION + 1)]).toEqual([SPEAR_CLASS, undefined]);
+  });
+
+  it("names a soldier's post as the class its weapon good plays, any other post as its profession", () => {
+    const rows: PlayedJobRows = {
+      ...ROWS,
+      weapons: [{ tribeType: VIKING, typeId: SPEAR_ROW, jobType: SPEAR_CLASS, goodType: SPEAR_GOOD }],
+    };
+    const tower = {
+      workers: [
+        { jobType: SOLDIER, count: 3, weaponGood: SPEAR_GOOD },
+        { jobType: FARMER, count: 1 },
+      ],
+    };
+    expect(postPlayedJob(rows, { jobType: SOLDIER, weaponGood: SPEAR_GOOD })).toBe(SPEAR_CLASS);
+    expect(withPlayedPosts(rows, tower).workers).toEqual([
+      { jobType: SPEAR_CLASS, count: 3 },
+      { jobType: FARMER, count: 1 },
+    ]);
   });
 });

@@ -80,8 +80,6 @@ const EXERCISE_CLIP_TICKS = 4;
 const TRAINING_TRACK = 77;
 /** The `event <at> 29 1` type - one TRAINING point per finished repetition (the barracks fixture). */
 const TRAINING_EVENT_TYPE = 29;
-/** More TRAINING repeats than any test run can bank - a gate that would always refuse. */
-const UNBANKABLE_TRAINING = 9999;
 const SWORD_SHORT_GOOD = 41;
 const SWORD_LONG_GOOD = 42;
 const ARMOR_WOOL_GOOD = 61;
@@ -188,23 +186,6 @@ function trainContent(): ContentSet {
               target: 'job',
               targetId: SOLDIER,
               amount: 5,
-              experienceTypes: [TRAINING_TRACK],
-            },
-            // Unbankable on purpose: the weapon-class flip must IGNORE trainfor rows - a soldier
-            // handles any weapon handed to him, the barracks only unlocks the base profession
-            // (user rule 2026-08-01). The long-sword test proves the rows never gate the flip.
-            {
-              requirement: 'train',
-              target: 'job',
-              targetId: SWORDSMAN_SHORT,
-              amount: UNBANKABLE_TRAINING,
-              experienceTypes: [TRAINING_TRACK],
-            },
-            {
-              requirement: 'train',
-              target: 'job',
-              targetId: SWORDSMAN_LONG,
-              amount: UNBANKABLE_TRAINING,
               experienceTypes: [TRAINING_TRACK],
             },
           ],

@@ -1,4 +1,4 @@
-import { armedClassOf, type ContentSet, type Recipe } from '@open-northland/data';
+import type { ContentSet, Recipe, WorkerSlot } from '@open-northland/data';
 import { harvestCapableJobs } from './atomics.js';
 import { isCarrierJobId } from './jobs.js';
 
@@ -62,13 +62,9 @@ function operatorSlotRule(content: ContentSet): (jobType: number) => boolean {
   return (jobType) => !carrierJobs.has(jobType) && !harvestJobs.has(jobType);
 }
 
-/** A building's worker post as the sim staffs it: a trade and its head count. A post the content names
- *  by a soldier class is the soldier's, with the weapon good that class holds. */
-export interface WorkerPost {
-  readonly jobType: number;
-  readonly count: number;
-  readonly weaponGood?: number;
-}
+/** A building's worker post as the sim staffs it: a profession and its head count, a soldier's post with
+ *  the weapon good its holder fights with. */
+export type WorkerPost = WorkerSlot;
 
 /** The per-building-type {@link WorkerPost}s in slot order - first-wins per typeId unconditionally, so a
  *  first record with zero workers claims the key with an empty list and a later duplicate cannot shadow
@@ -77,15 +73,7 @@ export function workerPostTables(content: ContentSet): ReadonlyMap<number, reado
   const map = new Map<number, readonly WorkerPost[]>();
   for (const b of content.buildings) {
     if (map.has(b.typeId)) continue;
-    map.set(
-      b.typeId,
-      b.workers.map(({ jobType, count }) => {
-        const armed = armedClassOf(content, undefined, jobType);
-        return armed === undefined
-          ? { jobType, count }
-          : { jobType: armed.profession, count, weaponGood: armed.weaponGood };
-      }),
-    );
+    map.set(b.typeId, b.workers);
   }
   return map;
 }

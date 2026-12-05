@@ -158,13 +158,14 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     weapons,
     animals,
     vehicles,
+    buildings: buildingsWithRecipes,
   });
   return parseContentSet({
     manifest: { version: IR_VERSION, generatedFrom: { data: basename(roots.data) } },
     goods: pairedGoods,
     jobs: people.jobs,
     jobExperience: correctedJobExperience,
-    buildings: buildingsWithRecipes,
+    buildings: people.buildings,
     weapons,
     armor,
     animals,

@@ -1,5 +1,12 @@
+import { withPlayedPosts } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { JOB_ARCHER, JOB_ARCHER_LONG, JOB_CARRIER, JOB_HUNTER } from '../../../src/catalog/jobs.js';
+import {
+  JOB_ARCHER,
+  JOB_ARCHER_LONG,
+  JOB_CARRIER,
+  JOB_HUNTER,
+  JOB_SOLDIER,
+} from '../../../src/catalog/jobs.js';
 import {
   BUILDING_JOINERY,
   BUILDING_WATCHTOWER,
@@ -32,10 +39,10 @@ describe('sandbox building worker slots', () => {
   it('rebases every extracted slot job clear of the native sandbox bands - the id-collision guard', () => {
     // The original `logicworker` ids overlap the sandbox's own bands (22 = mud gatherer, 24 = carrier), so
     // before the rebase an HQ slot silently read as a native gatherer. Every extracted slot must now be one
-    // of the rebase-exempt trades the sandbox band DEFINES - the carrier, the hunter, and the two tower
-    // archers, each of which the sim classifies by its id slug - or a rebased id (>= the base), never any
-    // other raw native-band id.
-    const exempt = new Set([JOB_CARRIER, JOB_HUNTER, JOB_ARCHER, JOB_ARCHER_LONG]);
+    // of the rebase-exempt trades the sandbox band DEFINES - the carrier, the hunter and the soldier of the
+    // tower posts, each of which the sim names by its id - or a rebased id (>= the base), never any other
+    // raw native-band id.
+    const exempt = new Set([JOB_CARRIER, JOB_HUNTER, JOB_SOLDIER]);
     for (const b of content.buildings) {
       if (b.typeId === BUILDING_JOINERY) continue; // its demo worker is a DELIBERATE native gatherer (below)
       for (const w of b.workers)
@@ -81,7 +88,9 @@ describe('sandbox building worker slots', () => {
   });
 
   it('offers a watchtower’s archer posts to that archer alone, and its hauler slot to everyone else', () => {
-    const slots = byType.get(BUILDING_WATCHTOWER)?.workers;
+    const tower = byType.get(BUILDING_WATCHTOWER);
+    // The slots as their holders are drawn, as a right-click reads them: each bow post as its class.
+    const slots = tower === undefined ? undefined : withPlayedPosts(content, tower).workers;
     // A bow soldier gets his own post and NOTHING else: the tower also employs haulers, and falling
     // through would quietly re-trade him into one.
     expect(assignmentPriorityFor(JOB_ARCHER, slots)).toEqual([JOB_ARCHER]);

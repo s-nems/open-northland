@@ -17,6 +17,7 @@ import {
   SOLDIER_PROFESSION,
   stageOfJob,
   variantLook,
+  withPlayedPosts,
 } from '@open-northland/data';
 import type { HouseWaterOf } from '@open-northland/editor/check';
 import {
@@ -683,7 +684,8 @@ function linkRulesOf(
       if (building === undefined) return undefined;
       if (building.kind === BUILDING_KIND.home) return { kind: 'home', families: building.homeSize };
       const posts = new Map<string, number>();
-      for (const worker of building.workers) {
+      // A post is named as its holders are drawn: a tower's archer post as the class its bow plays.
+      for (const worker of withPlayedPosts(content, building).workers) {
         const slug = slugs.get(worker.jobType);
         // The game reads a trade's first post only.
         if (slug !== undefined && !posts.has(slug)) posts.set(slug, worker.count);

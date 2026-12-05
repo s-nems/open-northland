@@ -5,6 +5,7 @@ import {
   type GoodQuantity,
   type JobType,
   type ObjectHelp,
+  postPlayedJob,
   type TribeType,
   type WeaponType,
 } from '@open-northland/data';
@@ -242,11 +243,11 @@ function buildBuildings(joins: Joins): KnowledgeBuilding[] {
     canFall: canFall.has(b.typeId),
     houses: houses.get(b.typeId) ?? NO_HOUSES,
     upgradeTarget: b.upgradeTarget ?? null,
-    workers: b.workers.map((w) => ({
-      jobType: w.jobType,
-      name: jobNameByType(w.jobType),
-      count: w.count,
-    })),
+    // A post shows as its holders are drawn: a tower's archer post as the class its bow plays.
+    workers: b.workers.map((w) => {
+      const jobType = postPlayedJob(content, w);
+      return { jobType, name: jobNameByType(jobType), count: w.count };
+    }),
     cost: shownQuantities(b.construction),
     produces: b.produces.map(shownType),
     recipes: b.recipes.map((r) => ({

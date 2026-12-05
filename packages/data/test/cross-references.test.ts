@@ -77,6 +77,51 @@ function parseWith(overrides: Record<string, unknown>): void {
 }
 
 describe('validateCrossReferences', () => {
+  it('refuses a weapon class, a stage or a sex in a post or a rule row, and keeps a hero in a rule row', () => {
+    const jobs = [
+      { typeId: 1, id: 'soldier', plays: { profession: 1 } },
+      { typeId: 2, id: 'soldier_bow', plays: { profession: 1, armed: true } },
+      { typeId: 3, id: 'hero', plays: { profession: 3, hero: 1 } },
+      { typeId: 4, id: 'heroine', plays: { profession: 3, hero: 2 } },
+    ];
+    const heroes = [
+      { typeId: 1, id: 'unarmed', playedJob: 3 },
+      { typeId: 2, id: 'xena', playedJob: 4, female: true },
+    ];
+    const tower = (post: Record<string, number>) => ({
+      typeId: 1,
+      id: 'tower',
+      kind: 'tower',
+      workers: [post],
+    });
+    const need = (targetId: number) => ({ requirement: 'need', target: 'job', targetId, amount: 5 });
+    const tribe = (rules: Record<string, unknown>) => ({
+      typeId: 1,
+      id: 'viking',
+      kind: 'civilization',
+      ...rules,
+    });
+    const set = (overrides: Record<string, unknown>) => parseWith({ jobs, heroes, ...overrides });
+    expect(() => set({ buildings: [tower({ jobType: 2, count: 3 })] })).toThrow(
+      /building "tower" posts folded jobType 2/,
+    );
+    expect(() => set({ buildings: [tower({ jobType: 1, count: 3, weaponGood: UNKNOWN })] })).toThrow(
+      /posts a holder of unknown weapon goodType 99/,
+    );
+    expect(() =>
+      set({ tribes: [tribe({ jobEnables: [{ jobType: 2, kind: 'job', targetId: 1 }] })] }),
+    ).toThrow(/jobEnables-edge 2 -> job 1 names a folded job/);
+    expect(() => set({ tribes: [tribe({ jobRequirements: [need(2)] })] })).toThrow(
+      /needforjob names folded jobType 2/,
+    );
+    expect(() =>
+      set({
+        buildings: [tower({ jobType: 1, count: 3, weaponGood: 1 })],
+        tribes: [tribe({ jobRequirements: [need(4)] })],
+      }),
+    ).not.toThrow();
+  });
+
   it('requires a natural weapon to resolve within its own tribe', () => {
     const tribe = { typeId: 5, id: 'monster', kind: 'monster', naturalWeaponType: 1 };
     const foreignWeapon = { typeId: 1, id: 'other claw', tribeType: 6 };

@@ -1,3 +1,4 @@
+import { postPlayedJob } from '@open-northland/data';
 import { type EntitySnapshot, ONE, type Simulation, systems, type WorldSnapshot } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../src/game/rules.js';
 import { sandboxContent } from '../../src/game/sandbox/content/index.js';
@@ -28,6 +29,7 @@ export function ctxOf(sim: Simulation): UnitPanelModelContext {
     edibleGoodForm: (goodType) => systems.edibleGoodFormOf(sim.content, goodType),
     isTraderJob: (jobType) => systems.isTraderJob(sim.content, jobType),
     identityOf: (components) => settlerIdentityOf(sim.content, components),
+    postJob: (post) => postPlayedJob(sim.content, post),
     fightEffects: (settler, worn, experience) =>
       systems.fightExperienceEffects(sim.content, settler, worn, experience),
   };

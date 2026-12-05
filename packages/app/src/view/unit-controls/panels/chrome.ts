@@ -1,4 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
+import { postPlayedJob } from '@open-northland/data';
 import { projectNode } from '@open-northland/render';
 import {
   type Entity,
@@ -482,6 +483,7 @@ export async function createUnitChrome(
     edibleGoodForm: (goodType) => systems.edibleGoodFormOf(opts.content, goodType),
     isTraderJob: (jobType) => systems.isTraderJob(opts.content, jobType),
     identityOf: (components) => settlerIdentityOf(opts.content, components),
+    postJob: (post) => postPlayedJob(opts.content, post),
     fightEffects: (settler, worn, experience) =>
       systems.fightExperienceEffects(opts.content, settler, worn, experience),
     ...(opts.mapText !== undefined ? { mapText: opts.mapText } : {}),

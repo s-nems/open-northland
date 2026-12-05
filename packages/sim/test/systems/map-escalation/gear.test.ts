@@ -72,6 +72,14 @@ function weaponContent(): ContentSet {
       ...base.jobs.map(armedJob),
       { typeId: IRON_SPEARMAN, id: 'soldier_spear_iron', plays: ARMED_SOLDIER },
     ],
+    // A post of a class is the soldier's with the class's weapon good.
+    buildings: base.buildings.map((building) => ({
+      ...building,
+      workers: building.workers.map((post) => {
+        const weaponGood = goodOf.get(post.jobType);
+        return weaponGood === undefined ? post : { jobType: SOLDIER, count: post.count, weaponGood };
+      }),
+    })),
     weapons: [
       ...base.weapons.map((row) => {
         const goodType = row.jobType === undefined ? undefined : goodOf.get(row.jobType);

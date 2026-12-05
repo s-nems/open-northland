@@ -123,6 +123,9 @@ export interface UnitPanelModelContext {
   readonly identityOf?:
     | ((components: Readonly<Record<string, unknown>>) => components.SettlerIdentity | undefined)
     | undefined;
+  /** The job a worker post's holders are drawn as (`postPlayedJob`): a tower's archer post as the class its
+   *  bow plays. Absent reads every post as its profession. */
+  readonly postJob?: ((post: BuildingDef['workers'][number]) => number) | undefined;
   /** The sim's fight-experience read (`systems.fightExperienceEffects`): what a person's fight counter
    *  buys with the weapon he holds. Absent leaves the fight row without its bonuses. */
   readonly fightEffects?:

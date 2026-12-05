@@ -1,3 +1,4 @@
+import { withPlayedPosts } from '@open-northland/data';
 import { entityById, systems } from '@open-northland/sim';
 import {
   assignmentPriorityFor,
@@ -69,10 +70,13 @@ export type BuildingIntent =
       readonly tile: Tile;
     };
 
+/** The house `building` stands as, its posts as the jobs their holders are drawn as, which a settler's
+ *  played job matches. */
 function definitionOf(ctx: BuildingContext, building: number) {
   const entity = entityById(ctx.snapshot, building);
   const type = entity !== undefined ? buildingTypeOf(entity) : undefined;
-  return type !== undefined ? contentLookups(ctx.content).buildings.get(type) : undefined;
+  const def = type !== undefined ? contentLookups(ctx.content).buildings.get(type) : undefined;
+  return def === undefined ? undefined : withPlayedPosts(ctx.content, def);
 }
 
 /** A vehicle's yard site, which only the workshop worker raising it builds (owner ruling). */

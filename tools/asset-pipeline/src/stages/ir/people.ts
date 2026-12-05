@@ -1,4 +1,6 @@
 import {
+  armedClassOf,
+  type BuildingType,
   FEMALE_SEX,
   HERO_JOBS,
   type HeroType,
@@ -7,6 +9,7 @@ import {
   MONSTER_RULES,
   type PeopleRows,
   type PersonJob,
+  type PlayedJobRows,
   PROFESSION_JOBS,
   peopleTable,
   SOLDIER_PROFESSION,
@@ -22,15 +25,19 @@ export interface PersonLaneRows extends Omit<PeopleRows, 'tribes'> {
   readonly tribes: readonly TribeRecord[];
   /** The `animaltypes` records, whose tribes are wildlife. */
   readonly animals: readonly { readonly tribeType: number }[];
+  readonly buildings: readonly BuildingType[];
+  readonly weapons: PlayedJobRows['weapons'];
 }
 
 export interface PersonLanes {
   /** The jobs, each person job with the identity it plays. */
   readonly jobs: JobType[];
-  /** The tribes, each with its kind. */
+  /** The tribes, each with its kind and without a rule row that names a weapon class, a stage or a sex. */
   readonly tribes: TribeType[];
   readonly heroes: HeroType[];
   readonly species: SpeciesType[];
+  /** The buildings, a post the source names by a weapon class as the soldier's with its weapon good. */
+  readonly buildings: BuildingType[];
 }
 
 /**
@@ -95,5 +102,51 @@ export function withPersonLanes(rows: PersonLaneRows): PersonLanes {
       ...MONSTER_RULES.get(tribe),
     };
   });
-  return { jobs, tribes, heroes, species };
+  const played = { jobs, heroes, species, weapons: rows.weapons };
+  const unruled = new Set(jobs.flatMap((job) => (namesNoRule(job) ? [job.typeId] : [])));
+  return {
+    jobs,
+    tribes: tribes.map((tribe) => withoutUnruledRows(tribe, unruled)),
+    heroes,
+    species,
+    buildings: rows.buildings.map((building) => withSoldierPosts(building, played)),
+  };
+}
+
+/**
+ * Whether a rule row may not name `job`: a weapon class, a stage or a sex of another profession, which no
+ * person holds and no rule reads. The job a hero is played as stays: a hero is discovered by it.
+ */
+function namesNoRule(job: JobType): boolean {
+  const plays = job.plays;
+  return plays !== undefined && plays.hero === undefined && plays.profession !== job.typeId;
+}
+
+/** `tribe` without the `jobEnables` and `{need,train}forjob` rows that name a job {@link namesNoRule}. */
+function withoutUnruledRows(tribe: TribeType, unruled: ReadonlySet<number>): TribeType {
+  return {
+    ...tribe,
+    jobEnables: tribe.jobEnables.filter(
+      (edge) => !unruled.has(edge.jobType) && !(edge.kind === 'job' && unruled.has(edge.targetId)),
+    ),
+    jobRequirements: tribe.jobRequirements.filter(
+      (row) => !(row.target === 'job' && unruled.has(row.targetId)),
+    ),
+  };
+}
+
+/** `building` with each post the source names by a weapon class (a tower's archers) as the soldier's
+ *  post with the class's weapon good: the good of the class's first weapon row in file order. */
+function withSoldierPosts(building: BuildingType, played: PlayedJobRows): BuildingType {
+  if (building.workers.every((post) => armedClassOf(played, undefined, post.jobType) === undefined))
+    return building;
+  return {
+    ...building,
+    workers: building.workers.map((post) => {
+      const armed = armedClassOf(played, undefined, post.jobType);
+      return armed === undefined
+        ? post
+        : { jobType: armed.profession, count: post.count, weaponGood: armed.weaponGood };
+    }),
+  };
 }

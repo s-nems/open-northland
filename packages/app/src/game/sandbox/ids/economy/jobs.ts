@@ -1,11 +1,10 @@
 import {
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
   JOB_CARRIER,
   JOB_COLLECTOR,
   JOB_FARMER,
   JOB_FISHER,
   JOB_HUNTER,
+  JOB_SOLDIER,
 } from '../../../../catalog/jobs.js';
 
 /**
@@ -25,14 +24,9 @@ export const EXTRACTED_GATHERER_TRADES: ReadonlySet<number> = new Set([
   JOB_FISHER,
 ]);
 
-/** The slot trades that keep their own `jobtypes.ini` id: the sim classifies them by id slug
- *  (`jobRoleOfId`), which a synthetic `worker_*` id would strip. */
-const UNREBASED_SLOT_JOBS: ReadonlySet<number> = new Set([
-  JOB_CARRIER,
-  JOB_HUNTER,
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
-]);
+/** The slot trades that keep their own `jobtypes.ini` id: the sim names the carrier and the hunter by
+ *  their slug and the soldier by the format's profession, which a synthetic `worker_*` id would strip. */
+const UNREBASED_SLOT_JOBS: ReadonlySet<number> = new Set([JOB_CARRIER, JOB_HUNTER, JOB_SOLDIER]);
 
 export function rebaseSlotJob(jobType: number): number {
   return UNREBASED_SLOT_JOBS.has(jobType) ? jobType : WORKER_SLOT_JOB_BASE + jobType;
