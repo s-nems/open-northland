@@ -972,7 +972,7 @@ export const rules = {
         'setze {amount} Fisch ins Wasser im Gebiet {area}',
         'setze {amount} Fische ins Wasser im Gebiet {area}',
       ),
-      removeFishInArea: 'fische das Wasser im Gebiet {area} ganz leer',
+      removeFishInArea: 'entferne alle Fische im Gebiet {area}',
       setPeopleHitpoints: 'setze die Lebenspunkte der Gruppe {people} auf {hitpoints} und heile sie ganz',
       setPeopleScale: 'setze die Größe der Gruppe {people} auf {scalePct} %',
       setPeopleFightExperience: 'setze die Kampferfahrung der Gruppe {people} auf {fightPoints} Punkte',

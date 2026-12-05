@@ -41,7 +41,7 @@ export const signals = {
   signalLead:
     'A signal is a sign for the computer of a player. When a rule sends it with the action "send signal", the condition of that computer plan that waits for this number holds, and the computer does what the plan ties to it.',
   counterLead:
-    'A counter holds a whole number for the whole match. Rules set it, add to it (also less than nothing), wait until it reaches a value, and show it on an info line or in an objective text, where its %d stands.',
+    'A counter holds a whole number for the whole match. Rules set it, add to it (the amount may be negative), wait until it reaches a value, and show it on an info line or in an objective text, where its %d stands.',
   counterStart: 'Value at the start',
   counterStartNote: 'The map starts the counter at this value; a negative number is allowed too.',
   usedBy: 'Rules that use it',

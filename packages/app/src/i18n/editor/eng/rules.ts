@@ -947,7 +947,7 @@ export const rules = {
         every: 'every player sees a notice in the middle of the screen: {title}[, below it: {description}]',
       },
       spawnFish: plural('add {amount} fish to the water in area {area}'),
-      removeFishInArea: 'fish out all the water in area {area}',
+      removeFishInArea: 'remove all fish in area {area}',
       setPeopleHitpoints: 'set the hit points of group {people} to {hitpoints} and heal them in full',
       setPeopleScale: 'set the size of group {people} to {scalePct}%',
       setPeopleFightExperience: 'set the combat experience of group {people} to {fightPoints} points',
