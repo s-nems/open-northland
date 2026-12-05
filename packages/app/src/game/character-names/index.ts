@@ -1,7 +1,6 @@
 import type { ContentSet } from '@open-northland/data';
-import { systems } from '@open-northland/sim';
 import { messages } from '../../i18n/index.js';
-import { isNameLocked, num, type SnapshotEntity, settlerJobType } from '../snapshot/index.js';
+import { heroOfComponents, isNameLocked, num, type SnapshotEntity } from '../snapshot/index.js';
 import { localizedName } from './localized-names.js';
 import { type NamedSettler, petNames } from './pet-names.js';
 
@@ -14,9 +13,10 @@ function nonblank(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;
 }
 
+/** The job a hero is played as, whose row names him: the job whose person lane plays his hero. */
 function heroJobOf(ctx: NameContext, ent: SnapshotEntity): ContentSet['jobs'][number] | undefined {
-  const job = ctx.jobs.find((j) => j.typeId === settlerJobType(ent));
-  return job !== undefined && systems.isHeroJobRow(job) ? job : undefined;
+  const hero = heroOfComponents(ent.components);
+  return hero === undefined ? undefined : ctx.jobs.find((j) => j.plays?.hero === hero);
 }
 
 /** The settler as its player's names know it: the entity and the generated name it carries. A settler
@@ -33,12 +33,12 @@ export function namedSettlerOf(ent: SnapshotEntity): NamedSettler {
 /** Whether the player may give `ent` a name of their own: a person, not an animal they keep, and not a
  *  hero, who keeps its job's name, a scripted character, who keeps the map's, or one a script locked.
  *  Whose settler it is, the order gate decides. */
-export function isRenamable(ctx: NameContext, ent: SnapshotEntity): boolean {
+export function isRenamable(ent: SnapshotEntity): boolean {
   return (
     ent.components.Person !== undefined &&
     ent.components.ScriptedName === undefined &&
     !isNameLocked(ent) &&
-    heroJobOf(ctx, ent) === undefined
+    heroOfComponents(ent.components) === undefined
   );
 }
 

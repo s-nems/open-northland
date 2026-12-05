@@ -48,10 +48,12 @@ export type AuthoredPlacement =
     }
   | {
       kind: 'human';
-      /** The person's profession, with a civilian's stage and a woman's sex beside it. */
+      /** The person's profession, with a civilian's stage, a woman's sex and a hero beside it. */
       jobType: number;
       stage?: PersonStage;
       female?: true;
+      /** `heroes[].typeId` of the hero a person of the hero profession is. */
+      hero?: number;
       tribe: number;
       x: number;
       y: number;
@@ -244,7 +246,13 @@ export function resolveAuthoredPlacements(
     const noPeople = ofNoPeople(h.tribe, h.role);
     const jobType = noPeople ? JOB_IDLE : joins.job(h.role);
     const tribe = noPeople ? NO_PEOPLE_TRIBE : joins.tribe(h.tribe);
-    if (jobType === undefined || tribe === undefined || !inBounds(h.hx, h.hy)) {
+    const hero = h.hero === undefined ? undefined : joins.hero(h.hero);
+    if (
+      jobType === undefined ||
+      tribe === undefined ||
+      (h.hero !== undefined && hero === undefined) ||
+      !inBounds(h.hx, h.hy)
+    ) {
       skipped++;
       continue;
     }
@@ -276,6 +284,7 @@ export function resolveAuthoredPlacements(
       jobType,
       ...(h.stage !== undefined ? { stage: h.stage } : {}),
       ...(h.female === true ? { female: true } : {}),
+      ...(hero !== undefined ? { hero } : {}),
       tribe,
       x: h.hx,
       y: h.hy,

@@ -1,7 +1,10 @@
 import {
   type ContentSet,
   type EquipCategory,
-  isHeroineJob,
+  foldsHero,
+  heroJob,
+  heroPersonOf,
+  isHeroine,
   MISSION_BEHAVIOUR,
   stagedPersonOf,
 } from '@open-northland/data';
@@ -13,6 +16,7 @@ import {
   type EquipmentSlot,
   Female,
   Health,
+  Hero,
   MISC_EQUIP_SLOTS,
   MoveSpeed,
   nameHuman,
@@ -44,7 +48,6 @@ import {
   heroMayCarry,
   isAnimalTribe,
   isArmedClassJob,
-  isHeroJob,
   mayChangeEquipment,
   personJobOf,
 } from '../readviews/index.js';
@@ -84,8 +87,20 @@ export const HERO_BEHAVIOUR =
   MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE;
 
 /**
+ * The hero a spawn makes: its `hero`, else the hero the profession's own job is played as; undefined
+ * for a spawn of another profession, null for one the content refuses (a hero beside another
+ * profession, or one it does not know).
+ */
+function spawnedHero(content: ContentSet, spec: SettlerSpec): number | undefined | null {
+  if (!foldsHero(content, spec.jobType)) return spec.hero === undefined ? undefined : null;
+  const hero = spec.hero ?? heroPersonOf(content, spec.jobType)?.hero;
+  return hero !== undefined && heroJob(content, hero) !== undefined ? hero : null;
+}
+
+/**
  * Assemble a settler entity from a {@link SettlerSpec}, or return null for an unknown job id, an animal
- * tribe, a soldier class job for a people's person, or the job a stage or a sex folds a profession into.
+ * tribe, a soldier class job for a people's person, the job a stage or a sex folds a profession into, the
+ * job a hero is played as, or a hero the spawn may not make.
  * Shared by the `spawnSettler` command handler and the sanctioned pre-tick-0 scene helpers; it emits no
  * event, because the birth event belongs to the runtime seam only.
  *
@@ -109,6 +124,11 @@ export function createSettler(
   if (isArmedClassJob(content, spec.jobType) && !declaresNoTrades(content, spec.tribe)) return null;
   // Nor is a stage or a sex: a woman or a child is made as the civilian with her stage and sex beside it.
   if (stagedPersonOf(content, spec.jobType) !== undefined) return null;
+  // Nor a hero's own job: a hero is made as the hero profession with his hero beside it.
+  const heroPerson = heroPersonOf(content, spec.jobType);
+  if (heroPerson !== undefined && heroPerson.profession !== spec.jobType) return null;
+  const hero = spawnedHero(content, spec);
+  if (hero === null) return null;
   const female = spec.female === true;
 
   const e = world.create();
@@ -129,8 +149,9 @@ export function createSettler(
       experience: new Map<number, number>(spec.experience ?? []),
     },
   );
+  if (hero !== undefined) world.add(e, Hero, { hero });
   // A heroine's sex is her hero's; anyone else's is the spawn's.
-  if (female || isHeroineJob(content, spec.jobType)) {
+  if (female || (hero !== undefined && isHeroine(content, hero))) {
     world.add(e, Female, { female: true });
   }
   names.assign(world, e, spec.tribe, world.has(e, Female) ? 'female' : 'male');
@@ -144,8 +165,10 @@ export function createSettler(
     spec.hitpoints !== undefined && spec.hitpoints > 0 ? spec.hitpoints : unitHitpoints(content, spec.tribe);
   const hitpoints = ruledUnitPool(world, spec.owner, stock);
   world.add(e, Health, { hitpoints, max: hitpoints });
-  const heroJob = isHeroJob(content, spec.jobType);
-  const fixedHeroArmor = heroJob ? contentIndex(content).jobs.get(spec.jobType)?.fixedArmorType : undefined;
+  const index = contentIndex(content);
+  // A hero's gear is his hero's: the rows of the job he is played as.
+  const heroPlayed = hero === undefined ? undefined : heroJob(content, hero);
+  const fixedHeroArmor = heroPlayed === undefined ? undefined : index.jobs.get(heroPlayed)?.fixedArmorType;
   const armorClass = fixedHeroArmor ?? spec.armorClass;
   if (armorClass !== undefined && armorClass > 0) {
     world.add(e, Armor, { armorClass });
@@ -156,17 +179,18 @@ export function createSettler(
   // A hero's weapon, armor and shoes are part of the authored class, not player-controlled inventory.
   // Resolve the weapon from the same (tribe, job) record combat uses and the armor good from the fixed
   // armor type, so map placement, mission `sethuman` and admin spawning all produce the same loadout.
-  const index = contentIndex(content);
-  const fixedHeroWeapon = heroJob
-    ? index.weaponsByTribeAndJob.get(spec.tribe)?.get(spec.jobType)?.goodType
-    : undefined;
+  const fixedHeroWeapon =
+    heroPlayed === undefined
+      ? undefined
+      : index.weaponsByTribeAndJob.get(spec.tribe)?.get(heroPlayed)?.goodType;
   const fixedHeroArmorGood =
     fixedHeroArmor === undefined ? undefined : index.armor.get(fixedHeroArmor)?.goodType;
-  const heroShoes = heroJob ? index.goodTypeBySlug.get(HERO_SHOES_GOOD) : undefined;
+  const isHero = hero !== undefined;
+  const heroShoes = isHero ? index.goodTypeBySlug.get(HERO_SHOES_GOOD) : undefined;
   // The bag is the one part of a hero's gear a spawn may fill, with the goods a hero may carry.
-  const heroBag = heroJob ? (spec.equipment?.misc ?? []).filter((slot) => heroCarries(content, slot)) : [];
+  const heroBag = isHero ? (spec.equipment?.misc ?? []).filter((slot) => heroCarries(content, slot)) : [];
   if (
-    heroJob &&
+    isHero &&
     (fixedHeroWeapon !== undefined ||
       fixedHeroArmorGood !== undefined ||
       heroShoes !== undefined ||
@@ -182,7 +206,7 @@ export function createSettler(
         ...(heroBag.length > 0 ? { misc: heroBag } : {}),
       }),
     );
-  } else if (mayChangeEquipment(world, content, e)) {
+  } else if (mayChangeEquipment(world, e)) {
     // A woman and a child wear nothing, so a payload's equipment for them is dropped.
     const equipment = fittingEquipment(content, spec.equipment);
     if (equipment !== undefined) world.add(e, Equipment, equipmentFromCommand(equipment));
@@ -192,7 +216,7 @@ export function createSettler(
   }
   stampOwner(world, e, spec.owner);
   stampMissionId(world, e, spec.missionId);
-  stampMissionBehaviour(world, e, (spec.behaviourFlags ?? 0) | (heroJob ? HERO_BEHAVIOUR : 0));
+  stampMissionBehaviour(world, e, (spec.behaviourFlags ?? 0) | (isHero ? HERO_BEHAVIOUR : 0));
   if (spec.nameStringId !== undefined) nameHuman(world, e, spec.nameStringId);
   if (spec.paletteRecipes !== undefined && spec.paletteRecipes.length > 0) {
     world.add(e, ScriptedLook, { recipes: [...spec.paletteRecipes] });

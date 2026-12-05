@@ -266,7 +266,7 @@ export function lowerScript(
     subMaps: surroundings.subMaps ?? [],
     building: names.building,
     figure: names.figure,
-    identity: names.identity,
+    professionJob: names.professionJob,
     seatTribe,
   };
   const missions = rules.map((rule, index) => lowerRule(scope, rule, index, `rules.${rule.id}`));

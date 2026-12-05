@@ -72,7 +72,7 @@ function retribe(
   const ours = (tribe: number): boolean => tribe === seat.authored && tribe !== giver?.chosen;
   const settler = world.tryGet(e, Settler);
   if (settler !== undefined) {
-    if (!world.has(e, Person) || !ours(settler.tribe) || isHero(world, ctx.content, e)) return false;
+    if (!world.has(e, Person) || !ours(settler.tribe) || isHero(world, e)) return false;
     setSettlerTribe(world, e, seat.chosen);
     return true;
   }

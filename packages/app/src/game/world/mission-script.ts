@@ -42,6 +42,7 @@ const NAME_JOINS: Record<MissionNameField, (joins: ContentJoins, name: string) =
   vehicleType: (joins, name) => joins.vehicleType(name),
   good: (joins, name) => joins.good(name),
   weapon: (joins, name) => joins.good(name),
+  hero: (joins, name) => joins.hero(name),
   houseType: (joins, name) => joins.buildingType(name),
 };
 

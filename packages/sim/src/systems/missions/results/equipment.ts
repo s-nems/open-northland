@@ -56,8 +56,8 @@ function mayTake(
 ): boolean {
   const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined) return false;
-  if (!mayChangeEquipSlot(world, ctx.content, e, category)) return false;
-  return isHero(world, ctx.content, e)
+  if (!mayChangeEquipSlot(world, e, category)) return false;
+  return isHero(world, e)
     ? heroMayCarry(ctx.content, good)
     : canEquipCategory(ctx.content, settler.jobType, category);
 }

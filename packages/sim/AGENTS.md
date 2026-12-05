@@ -184,6 +184,11 @@ IR's `plays` lane). A rule keyed by the job a person holds (its allowed atomics,
 board) reads `personJobOf`, the trade at its stage and sex; growing up moves `Age.stage` on and removes
 `Age`, never writing the trade, and reports to the trade logs as a change of played job does.
 
+Every hero stores the hero profession. The `Hero` component (`heroes[].typeId`) names which hero he is;
+the spawn stamps it with the profession, nothing removes it, and `isHero` reads it. `personJobOf` and
+the job he is played as fold in the job his hero is played as, so his gear, atomics and voice keep that
+job's rows. A heroine's `Female` comes from her hero's row.
+
 A soldier stores the soldier's profession whatever he holds; the weapon decides the class he is played
 as: the `Weapon` row he wields, else the good in his weapon slot (the IR's `plays` lane). A weapon is
 taken up or laid down through `wieldWeaponGood` and `unwieldWeapon`

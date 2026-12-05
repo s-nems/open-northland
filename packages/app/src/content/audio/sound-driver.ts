@@ -63,7 +63,6 @@ export function soundIndexOf(ir: ContentIr, sounds: SoundBank): SoundIndex {
     sounds,
     ir.gfxPatterns ?? [],
     ir.terrainPatterns ?? [],
-    ir.jobs ?? [],
     ir.tribes ?? [],
     ir.landscapeGfx ?? [],
     heroFigures(ir),

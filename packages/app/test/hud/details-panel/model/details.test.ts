@@ -15,6 +15,7 @@ import {
   JOB_BUILDER,
   JOB_CHILD_MALE,
   JOB_COLLECTOR,
+  JOB_HERO,
   JOB_HERO_SABER,
   JOB_HERO_SPEAR,
   JOB_HERO_SWORD,
@@ -93,6 +94,9 @@ const sandboxCtx = (): UnitPanelModelContext => (sharedSandboxCtx ??= freshSandb
 
 /** Fight points at half the counter's full. */
 const HALF_FIGHT = 50;
+/** Hatchie's number in the heroes lane, and the hero the profession's own job plays. */
+const HATSCHI = 4;
+const UNARMED_HERO = 1;
 
 /** The equipment scene's first-tick snapshot + its content context - the preamble both equipment
  *  tests open with. */
@@ -1386,10 +1390,18 @@ describe('selection details panel model', () => {
       jobs: [
         ...baseCtx.jobs,
         {
+          typeId: JOB_HERO,
+          id: 'hero_unarmed',
+          allowedAtomics: [],
+          forbiddenAtomics: [],
+          plays: { profession: JOB_HERO, hero: UNARMED_HERO },
+        },
+        {
           typeId: JOB_HERO_SABER,
           id: 'hero_saber_hatschi',
           allowedAtomics: [],
           forbiddenAtomics: [],
+          plays: { profession: JOB_HERO, hero: HATSCHI },
         },
       ],
     };
@@ -1403,9 +1415,10 @@ describe('selection details panel model', () => {
         components: {
           Settler: {
             tribe: 1,
-            jobType: JOB_HERO_SABER,
+            jobType: JOB_HERO,
             experience: [],
           },
+          Hero: { hero: HATSCHI },
           SettlerNeeds: {
             hunger: ONE,
             fatigue: ONE,
@@ -1445,10 +1458,18 @@ describe('selection details panel model', () => {
       jobs: [
         ...baseCtx.jobs,
         {
+          typeId: JOB_HERO,
+          id: 'hero_unarmed',
+          allowedAtomics: [],
+          forbiddenAtomics: [],
+          plays: { profession: JOB_HERO, hero: UNARMED_HERO },
+        },
+        {
           typeId: JOB_HERO_SABER,
           id: 'hero_saber_hatschi',
           allowedAtomics: [],
           forbiddenAtomics: [],
+          plays: { profession: JOB_HERO, hero: HATSCHI },
         },
       ],
       mapText: (stringId: number) => (stringId === 100 ? 'Ykol' : undefined),
@@ -1457,7 +1478,8 @@ describe('selection details panel model', () => {
       {
         id: 1,
         components: {
-          Settler: { tribe: 1, jobType: JOB_HERO_SABER },
+          Settler: { tribe: 1, jobType: JOB_HERO },
+          Hero: { hero: HATSCHI },
           SettlerProgress: { experience: [] },
           ScriptedName: { stringId: 100 },
         },

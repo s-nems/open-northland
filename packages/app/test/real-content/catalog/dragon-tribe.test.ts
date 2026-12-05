@@ -36,7 +36,9 @@ const TRIBUTE_MAP = 'saga-campaign_04_01';
 const DRAGON_MAP = 'wonder-campaign_03_02';
 const AXE_HERO_MAP = 'upadek_krola';
 
-function mapHumans(mapId: string): readonly { readonly tribe: string; readonly role: string }[] {
+function mapHumans(
+  mapId: string,
+): readonly { readonly tribe: string; readonly role: string; readonly hero?: string | undefined }[] {
   return realLoweredScript(mapId)?.entities.humans ?? [];
 }
 
@@ -125,11 +127,11 @@ describe.runIf(hasRealIr())('the dragon tribe and the retired trades in our data
   );
 
   it.runIf(existsSync(realMapPath(AXE_HERO_MAP)))('places the nameless axe heroes as Bjarni', async () => {
-    const bjarni = mapHumans(AXE_HERO_MAP).filter((h) => /^hero_(axe|sword_bjarni)/i.test(h.role)).length;
+    const bjarni = mapHumans(AXE_HERO_MAP).filter((h) => h.hero === 'bjarni').length;
     expect(bjarni).toBeGreaterThan(0);
     const { sim } = await realMapWorld({ mapId: AXE_HERO_MAP, machineSeats: [] });
-    const jobs = settlersOf(sim).map((s) => s.jobType);
-    expect(jobs.filter((job) => job === JOB_HERO_SWORD)).toHaveLength(bjarni);
-    expect(jobs.filter((job) => job !== null && RETIRED_JOBS.includes(job))).toEqual([]);
+    const played = settlersOf(sim).map(({ e }) => systems.playedJobOf(sim.world, sim.content, e));
+    expect(played.filter((job) => job === JOB_HERO_SWORD)).toHaveLength(bjarni);
+    expect(played.filter((job) => job !== null && RETIRED_JOBS.includes(job))).toEqual([]);
   });
 });

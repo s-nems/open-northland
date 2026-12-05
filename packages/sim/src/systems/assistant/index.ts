@@ -544,10 +544,7 @@ export function isBareSoldier(world: World, ctx: SystemContext, e: Entity, playe
   if (jobType === null || jobType !== baseSoldierJobType(ctx.content)) return false;
   if ((world.tryGet(e, Equipment)?.weapon ?? null) !== null) return false;
   if (world.has(e, AssistantRecruit) || world.has(e, TrainingOrder) || world.has(e, Rider)) return false;
-  if (
-    !isTradeAssignable(world, ctx.content, e) ||
-    hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.NOT_CONTROLLABLE)
-  )
+  if (!isTradeAssignable(world, e) || hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.NOT_CONTROLLABLE))
     return false;
   if (mapAiSoldierClaims(world, player).has(e)) return false;
   return towerPostFor(world, ctx, e) === null;

@@ -249,7 +249,7 @@ function mayArm(world: World, ctx: SystemContext, e: Entity, hunterJob: number):
   if (world.has(e, Garrison) || world.has(e, TrainingOrder)) return false;
   if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.PASSIVE)) return false;
   if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.NOT_CONTROLLABLE)) return false;
-  if (!mayChangeTrade(world, ctx.content, e) || atomicBlocksOrder(world, ctx, e)) return false;
+  if (!mayChangeTrade(world, e) || atomicBlocksOrder(world, ctx, e)) return false;
   if (!canChooseJob(world, ctx, needSubjectOf(world, e), hunterJob)) return false;
   return attackerWeapon(ctx, settler.tribe, hunterJob) !== null;
 }

@@ -13,6 +13,9 @@ import { testContent } from '../../fixtures/content.js';
 
 const VIKING = 1;
 const HERO_SABER = 45;
+/** The fixture's hero profession and Hatchie, the hero it plays as `HERO_SABER`. */
+const HERO_PROFESSION = 42;
+const HATSCHI = 4;
 const HERO_SABER_GOOD = 17;
 const HERO_ARMOR = 3;
 const HERO_ARMOR_GOOD = 18;
@@ -67,7 +70,8 @@ describe('createSettler hero equipment', () => {
         x: 0,
         y: 0,
         tribe: VIKING,
-        jobType: HERO_SABER,
+        jobType: HERO_PROFESSION,
+        hero: HATSCHI,
         // A caller cannot replace the class-authored weapon or armor through a raw spawn payload.
         armorClass: 1,
         equipment: { weapon: { goodType: 9 }, armor: { goodType: 1 } },
@@ -81,6 +85,7 @@ describe('createSettler hero equipment', () => {
       armor: { goodType: HERO_ARMOR_GOOD, degreeOfUse: 0 },
     });
     expect(world.get(hero, Armor)).toEqual({ armorClass: HERO_ARMOR });
+    expect(playedJobOf(world, content, hero)).toBe(HERO_SABER);
   });
 
   it("keeps the bag goods a hero may carry from a spawn's payload and drops the rest", () => {
@@ -93,7 +98,8 @@ describe('createSettler hero equipment', () => {
         x: 0,
         y: 0,
         tribe: VIKING,
-        jobType: HERO_SABER,
+        jobType: HERO_PROFESSION,
+        hero: HATSCHI,
         equipment: { misc: [{ goodType: MEAD_GOOD }, { goodType: HEAL_GOOD }] },
       },
       new PersonalNames(1, []),
@@ -114,7 +120,7 @@ describe('createSettler hero equipment', () => {
       world,
       testContent(),
       new Rng(1),
-      { x: 0, y: 0, tribe: VIKING, jobType: HERO_SABER, behaviourFlags: PASSIVE },
+      { x: 0, y: 0, tribe: VIKING, jobType: HERO_PROFESSION, hero: HATSCHI, behaviourFlags: PASSIVE },
       new PersonalNames(1, []),
     );
     if (hero === null) throw new Error('hero spawn failed');

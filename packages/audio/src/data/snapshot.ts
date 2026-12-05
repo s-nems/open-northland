@@ -38,6 +38,12 @@ export function settlerJob(components: Readonly<Record<string, unknown>>): numbe
   return s?.jobType === null || typeof s?.jobType === 'number' ? s.jobType : undefined;
 }
 
+/** The hero a person is (`Hero.hero`), or undefined for anyone but a hero. */
+export function settlerHero(components: Readonly<Record<string, unknown>>): number | undefined {
+  const h = components.Hero as { hero?: unknown } | undefined;
+  return typeof h?.hero === 'number' ? h.hero : undefined;
+}
+
 /** Whether the creature is a person: a `Settler` carrying the `Person` marker, not wildlife. */
 export function isPerson(components: Readonly<Record<string, unknown>>): boolean {
   return components.Person !== undefined;

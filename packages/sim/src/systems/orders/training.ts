@@ -41,7 +41,7 @@ export function trainSoldier(
  * an auto-issued drill obeys exactly the player order's gates.
  */
 export function mayDrillAt(world: World, ctx: SystemContext, e: Entity, house: Entity): boolean {
-  if (!mayChangeTrade(world, ctx.content, e)) return false;
+  if (!mayChangeTrade(world, e)) return false;
   // A soldier or hero would serve the whole term and come out in the trade he had.
   if (isFighter(world, ctx.content, e)) return false;
   if (!isBarracksOrFoundation(world, ctx, house)) return false;

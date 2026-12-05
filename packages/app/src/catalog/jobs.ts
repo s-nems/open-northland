@@ -63,6 +63,8 @@ export const JOB_HERO_SPEAR = 43; // hero_spear_siegfried
 export const JOB_HERO_SWORD = 44; // hero_sword_bjarni
 export const JOB_HERO_SABER = 45; // hero_saber_hatschi
 export const JOB_HEROINE_BOW = 47; // heroine_bow_xena
+// The same job under the name of the profession every hero holds; his hero beside it says which one.
+export const JOB_HERO = JOB_HERO_UNARMED;
 
 /** The Frankish tribe, whose heroine slot's graphics row is Santa Claus rather than a heroine. */
 const FRANK_TRIBE = 2;

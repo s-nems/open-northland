@@ -153,6 +153,7 @@ function runOnce(
           ...(def.weaponGood === undefined ? {} : { equipment: { weapon: { goodType: def.weaponGood } } }),
           ...(def.stage === undefined ? {} : { stage: def.stage }),
           ...(def.female === true ? { female: true } : {}),
+          ...(def.hero === undefined ? {} : { hero: def.hero }),
         });
       }
       return def.once;

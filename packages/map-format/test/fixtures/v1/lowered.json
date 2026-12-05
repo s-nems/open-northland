@@ -394,6 +394,7 @@
               "tribe": "fjordfolk"
             },
             {
+              "hero": "unarmed",
               "hx": 8,
               "hy": 7,
               "player": 0,
@@ -3536,6 +3537,10 @@
               "descriptionStringId": -1,
               "goals": [
                 {
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
                   "humanId": 1,
                   "job": {
                     "name": "hero_unarmed",
@@ -5473,6 +5478,10 @@
               "results": [
                 {
                   "behaviour": 1048575,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
                   "humanId": 1,
                   "job": {
                     "name": "hero_unarmed",

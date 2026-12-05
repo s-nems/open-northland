@@ -287,6 +287,8 @@ export interface ContentIr {
     baseJob?: number;
     plays?: JobPlays;
   }[];
+  /** The named heroes, with the job each is played as. */
+  readonly heroes?: readonly { typeId?: number; id?: string; playedJob?: number; female?: true }[];
   /** The `vehicletype` rows, narrowed to the join keys a mission script names a vehicle by, and the type a
    *  vehicle becomes once its draught animal is harnessed. */
   readonly vehicles?: readonly {

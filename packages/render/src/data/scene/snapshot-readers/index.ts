@@ -49,6 +49,7 @@ export {
   readJobType,
   readOwnerPlayer,
   readPersonJob,
+  readPersonView,
   readScriptedLook,
   readSettlerTribe,
   readShelfPerformance,

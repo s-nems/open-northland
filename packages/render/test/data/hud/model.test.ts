@@ -198,6 +198,35 @@ describe('buildHud', () => {
     ]);
   });
 
+  it('counts each hero under the job his hero is played as through the resolver, a heroine as a woman', () => {
+    const HERO_PROFESSION = 42;
+    const SIGURD = 2;
+    const CYRA = 5;
+    /** The job each hero is played as, as the app folds it from content. */
+    const heroJobs = new Map([
+      [SIGURD, 43],
+      [CYRA, 47],
+    ]);
+    const hero = (id: number, which: number, female = false) => {
+      const e = settler(id, 0, HERO_PROFESSION, VIKING, female);
+      return { ...e, components: { ...e.components, Hero: { hero: which } } };
+    };
+    const hud = buildHud(
+      snapshotOf([hero(1, SIGURD), hero(2, SIGURD), hero(3, CYRA, true)]),
+      0,
+      undefined,
+      (who) => (who.hero === undefined ? who.jobType : (heroJobs.get(who.hero) ?? who.jobType)),
+    );
+    expect(hud.jobs).toEqual([
+      { jobType: 43, count: 2, female: 0 },
+      { jobType: 47, count: 1, female: 1 },
+    ]);
+    // Without a resolver every hero counts under the profession he holds.
+    expect(buildHud(snapshotOf([hero(1, SIGURD), hero(2, CYRA, true)]), 0).jobs).toEqual([
+      { jobType: HERO_PROFESSION, count: 2, female: 1 },
+    ]);
+  });
+
   it('sums each good across the player stores, ascending by goodType, omitting zero totals', () => {
     const hud = buildHud(
       snapshotOf([

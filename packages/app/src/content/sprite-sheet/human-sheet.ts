@@ -114,12 +114,16 @@ export async function loadBaseHumanLayers(
   return { body, head };
 }
 
-/** The job a settler's look keys by at its stage and sex, off the IR's person lane: a woman's, a girl's,
- *  a boy's or a baby's for the civilian. */
+/** The job a settler's look keys by at its stage and sex and as its hero, off the IR's person lanes: a
+ *  woman's, a girl's, a boy's or a baby's for the civilian, a hero's his hero's. */
 function personJobLookup(ir: ContentIr | null): PersonJobOf {
   const rows: PlayedJobRows = {
     jobs: (ir?.jobs ?? []).flatMap(({ typeId, plays }) => (typeId === undefined ? [] : [{ typeId, plays }])),
-    heroes: [],
+    heroes: (ir?.heroes ?? []).flatMap(({ typeId, playedJob, female }) =>
+      typeId === undefined || playedJob === undefined
+        ? []
+        : [{ typeId, playedJob, ...(female === true ? { female } : {}) }],
+    ),
     species: [],
     weapons: [],
   };

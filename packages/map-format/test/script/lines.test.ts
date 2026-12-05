@@ -60,7 +60,7 @@ const NOTHING: LineScope = {
   figure: () => {
     throw new Error('no line of this scope names a figure');
   },
-  identity: () => {
+  professionJob: () => {
     throw new Error('no line of this scope names an identity');
   },
   seatTribe: () => undefined,
@@ -724,7 +724,7 @@ describe('lowering a typed line', () => {
       'species' in figure
         ? { tribe: figure.species, job: figure.species }
         : { tribe: figure.tribe ?? '', job: figure.profession },
-    identity: (identity) => identity.profession,
+    professionJob: (identity) => identity.profession,
     seatTribe: () => undefined,
   };
   const NUMBER = 7;

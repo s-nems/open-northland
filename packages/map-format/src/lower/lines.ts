@@ -16,6 +16,7 @@ import {
   CHEST_TYPES,
   CIVILIAN_PROFESSION,
   FEMALE_SEX,
+  HERO_PROFESSION,
   INT32_MAX,
   KEEP_GROUP_NUMBER,
   logicSoundCode,
@@ -52,7 +53,7 @@ import {
   namesMask,
   PERSON_TRAITS,
 } from '../script/masks.js';
-import { type LoweringNames, professionOf } from './names.js';
+import type { LoweringNames } from './names.js';
 import { filled, named, ScriptNotLowered } from './refusal.js';
 
 /** What the lines of a script name by id. */
@@ -70,9 +71,9 @@ export interface LineScope {
   readonly subMaps: readonly string[];
   /** The look a line's building names in the content. */
   readonly building: LoweringNames['building'];
-  /** The tribe and job a line's figure, and the job its identity, is played as. */
+  /** The tribe and job a line's figure is played as, and the job of its identity's profession. */
   readonly figure: LoweringNames['figure'];
-  readonly identity: LoweringNames['identity'];
+  readonly professionJob: LoweringNames['professionJob'];
   readonly seatTribe: SeatTribe;
 }
 
@@ -83,11 +84,12 @@ type Params = Record<string, unknown>;
 /** The parameters of ours a whole-map reveal and a cleared marker are said by. */
 const WHOLE_MAP_PARAM = 'wholeMap';
 const CLEAR_PARAM = 'clear';
-/** The parameters of ours a soldier's weapon good, a civilian's stage and a woman's sex are named by,
- *  beside the job of the profession. */
+/** The parameters of ours a soldier's weapon good, a civilian's stage, a woman's sex and a hero are named
+ *  by, beside the job of the profession. */
 const WEAPON_PARAM = 'weapon';
 const STAGE_PARAM = 'stage';
 const FEMALE_PARAM = 'female';
+const HERO_PARAM = 'hero';
 /** The amount the game reads as no limit. */
 const NO_LIMIT = 0;
 const ORIGIN: MissionPoint = { hx: 0, hy: 0 };
@@ -141,18 +143,21 @@ function lowerField(
       if (played.weapon !== undefined) params[WEAPON_PARAM] = nameRef(played.weapon);
       if (played.stage !== undefined) params[STAGE_PARAM] = played.stage;
       if (played.female === true) params[FEMALE_PARAM] = true;
+      if (played.hero !== undefined) params[HERO_PARAM] = nameRef(played.hero);
       return;
     }
     case 'identity': {
-      // A line names the job of the profession, with a civilian's stage and a woman's sex beside it.
+      // A line names the job of the profession, with a civilian's stage, a woman's sex and a hero beside it.
       const identity = value as PersonIdentity;
-      params[first] = nameRef(scope.identity(professionOf(identity), where));
+      params[first] = nameRef(scope.professionJob(identity, where));
       if (identity.profession === SOLDIER_PROFESSION && identity.weapon !== undefined)
         params[WEAPON_PARAM] = nameRef(identity.weapon);
       if (identity.profession === CIVILIAN_PROFESSION) {
         if (identity.stage !== undefined) params[STAGE_PARAM] = identity.stage;
         if (identity.sex === FEMALE_SEX) params[FEMALE_PARAM] = true;
       }
+      if (identity.profession === HERO_PROFESSION && identity.hero !== undefined)
+        params[HERO_PARAM] = nameRef(identity.hero);
       return;
     }
     case 'tribe': {

@@ -1,4 +1,4 @@
-import { type PersonStage, stagedPersonOf } from '@open-northland/data';
+import { heroPersonOf, type PersonStage, stagedPersonOf } from '@open-northland/data';
 import {
   cellAnchorNode,
   components,
@@ -42,12 +42,15 @@ export function armedSoldierFields(
     : { jobType: JOB_SOLDIER, equipment: { weapon: { goodType: good.typeId } } };
 }
 
-/** A `spawnSettler` payload's trade beside a civilian's stage and sex. */
-type StagedFields = { jobType: number; stage?: PersonStage; female?: true };
+/** A `spawnSettler` payload's trade beside a civilian's stage and sex and a hero. */
+type StagedFields = { jobType: number; stage?: PersonStage; female?: true; hero?: number };
 
-/** The trade, stage and sex a person shown as `job` is spawned with: the civilian at the stage and sex a
- *  woman's or a child's job folds in, any other job itself. */
+/** The trade, stage, sex and hero a person shown as `job` is spawned with: the civilian at the stage and
+ *  sex a woman's or a child's job folds in, the hero profession with the hero a hero's job plays, any
+ *  other job itself. */
 function stagedFieldsOf(sim: Simulation, job: number): StagedFields {
+  const hero = heroPersonOf(sim.content, job);
+  if (hero !== undefined) return { jobType: hero.profession, hero: hero.hero };
   const staged = stagedPersonOf(sim.content, job);
   if (staged === undefined) return { jobType: job };
   return {
@@ -57,9 +60,10 @@ function stagedFieldsOf(sim: Simulation, job: number): StagedFields {
   };
 }
 
-/** A `spawnSettler` payload's trade, stage, sex and weapon slot for a person shown as `job`: an armed
- *  class is the soldier holding its weapon good ({@link WEAPON_GOOD_SLUG_BY_JOB}), a woman's or a child's
- *  job the civilian at its stage and sex, any other job itself. */
+/** A `spawnSettler` payload's trade, stage, sex, hero and weapon slot for a person shown as `job`: an
+ *  armed class is the soldier holding its weapon good ({@link WEAPON_GOOD_SLUG_BY_JOB}), a woman's or a
+ *  child's job the civilian at its stage and sex, a hero's job the hero profession with his hero, any
+ *  other job itself. */
 export function spawnFieldsOf(
   sim: Simulation,
   job: number,
@@ -80,10 +84,10 @@ export function keptWeapon(sim: Simulation, e: Entity): components.EquipmentSlot
 /** Who a sandbox spawn makes: a person of a trade's job, or a {@link soldierWith} soldier. */
 export type SandboxPerson = number | SoldierSpawn;
 
-/** `who`'s trade, stage, sex and weapon slot: a soldier's good by its slug in the running content. A
- *  scene's table that names a soldier class by the job he is played as spawns the soldier holding that
- *  class's weapon ({@link WEAPON_GOOD_SLUG_BY_JOB}), and one that names a woman's or a child's job the
- *  civilian at that stage and sex. */
+/** `who`'s trade, stage, sex, hero and weapon slot: a soldier's good by its slug in the running content.
+ *  A scene's table that names a soldier class by the job he is played as spawns the soldier holding that
+ *  class's weapon ({@link WEAPON_GOOD_SLUG_BY_JOB}), one that names a woman's or a child's job the
+ *  civilian at that stage and sex, and one that names a hero's job the hero profession with his hero. */
 function personSpawn(
   sim: Simulation,
   who: SandboxPerson,
@@ -112,7 +116,7 @@ function sandboxSettlerSpec(
   opts: SandboxSettlerOptions,
 ) {
   const node = cellAnchorNode(x, y);
-  const { jobType, weapon, stage, female } = personSpawn(sim, who);
+  const { jobType, weapon, stage, female, hero } = personSpawn(sim, who);
   // A soldier holds his weapon beside the other slots, unless the options name the weapon slot.
   const held = weapon === undefined ? undefined : { weapon };
   const equipment: SettlerEquipment | undefined =
@@ -123,6 +127,7 @@ function sandboxSettlerSpec(
     jobType,
     ...(stage === undefined ? {} : { stage }),
     ...(female === true ? { female } : {}),
+    ...(hero === undefined ? {} : { hero }),
     x: node.hx,
     y: node.hy,
     tribe: opts.tribe ?? PRIMARY_TRIBE,
@@ -197,6 +202,7 @@ export function spawnSettlerAtNode(
       jobType: person.jobType,
       ...(person.stage === undefined ? {} : { stage: person.stage }),
       ...(person.female === true ? { female: true } : {}),
+      ...(person.hero === undefined ? {} : { hero: person.hero }),
       ...(person.weapon !== undefined ? { equipment: { weapon: person.weapon } } : {}),
       x: node.hx,
       y: node.hy,

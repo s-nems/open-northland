@@ -63,7 +63,7 @@ export function setRegeneration(
 ): void {
   const e = command.entity;
   if (!isOrderableSettler(world, e)) return;
-  if (isHero(world, ctx.content, e)) return;
+  if (isHero(world, e)) return;
   if (command.enabled) world.remove(e, NoRegeneration);
   else world.add(e, NoRegeneration, { prohibited: true });
 }

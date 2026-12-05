@@ -1,4 +1,4 @@
-import { type ContentSet, peopleTable, playedJob } from '@open-northland/data';
+import { type ContentSet, peopleTable, personJobOfView, playedJob } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 
@@ -39,6 +39,9 @@ describe.runIf(hasRealIr())('the played job over the real IR', () => {
           weaponTypeId: plays.armed ? wornRowOf(real, tribeType, job.typeId) : undefined,
         };
         expect(playedJob(real, who), `${tribe} ${slug}`).toBe(job.typeId);
+        // The job a person holds is the one he is played as, but for a soldier's class.
+        if (plays.armed !== true)
+          expect(personJobOfView(real, who), `${tribe} ${slug} held`).toBe(job.typeId);
         resolved++;
       }
     }

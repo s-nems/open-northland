@@ -79,6 +79,37 @@ describe('e2e game-level: scenario harness', () => {
     ]);
   });
 
+  it('the hero invariant names a hero profession without its hero and a hero of another profession', () => {
+    const HERO_PROFESSION = 42;
+    const HATSCHI = 4;
+    const UNKNOWN_HERO = 9;
+    const sim = new Simulation({ seed: 1, content: testContent() });
+    const person = (jobType: number) => {
+      const e = sim.world.create();
+      components.addPerson(sim.world, e, {
+        tribe: VIKING,
+        jobType,
+        hunger: fx.fromInt(0),
+        fatigue: fx.fromInt(0),
+        piety: fx.fromInt(0),
+        enjoyment: fx.fromInt(0),
+      });
+      return e;
+    };
+    const bare = person(HERO_PROFESSION);
+    const woodcutter = person(WOODCUTTER);
+    sim.world.add(woodcutter, components.Hero, { hero: HATSCHI });
+    const stranger = person(HERO_PROFESSION);
+    sim.world.add(stranger, components.Hero, { hero: UNKNOWN_HERO });
+    sim.world.add(person(HERO_PROFESSION), components.Hero, { hero: HATSCHI });
+
+    expect(sim.checkInvariants()).toEqual([
+      `entity ${bare}: job ${HERO_PROFESSION} lacks a Hero`,
+      `entity ${woodcutter}: job ${WOODCUTTER} holds a Hero`,
+      `entity ${stranger}: hero ${UNKNOWN_HERO} names no hero the content plays`,
+    ]);
+  });
+
   it('the split-halves invariant names a half left without its partner', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const walker = sim.world.create();

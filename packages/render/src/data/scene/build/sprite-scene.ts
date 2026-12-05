@@ -423,7 +423,7 @@ function collectScene(
     elevation,
     playerColourOf,
     palisades: palisadeLayoutOf(snapshot, elevation),
-    launch: { snapshot, posts: firingPosts, shapes: shotShapes, held: incremental?.launches },
+    launch: { snapshot, posts: firingPosts, shapes: shotShapes, personJobOf, held: incremental?.launches },
     personJobOf,
   };
   incremental?.launches.forgetLanded(snapshot);

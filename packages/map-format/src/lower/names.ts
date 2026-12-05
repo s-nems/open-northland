@@ -7,10 +7,12 @@ import {
   contentJoins,
   FEMALE_SEX,
   type Figure,
+  HERO_PROFESSION,
   type PeopleRows,
   type PersonIdentity,
   type PersonStage,
   type PlayedPair,
+  PROFESSION_JOBS,
   peopleIndex,
   peopleTable,
   type ResolvedBuilding,
@@ -46,6 +48,7 @@ const LOWERING_TABLES: Readonly<Record<keyof LoweringRows, true>> = {
   goods: true,
   landscapeGfx: true,
   vehicles: true,
+  heroes: true,
   animals: true,
   weapons: true,
   jobExperience: true,
@@ -63,11 +66,13 @@ export function loweringRowsOf(ir: LoweringRows): LoweringRows {
 }
 
 /** The tribe and job, by their slugs, a figure is placed as: a person's job is his profession's, and the
- *  weapon good that arms a soldier, a civilian's stage of life and a woman's sex are named apart. */
+ *  weapon good that arms a soldier, a civilian's stage of life, a woman's sex and the hero a person of the
+ *  hero profession is are named apart. */
 export interface LoweredFigure extends PlayedPair {
   readonly weapon?: string;
   readonly stage?: PersonStage;
   readonly female?: true;
+  readonly hero?: string;
 }
 
 /** The type id each kind of name lowers to; each throws for a name the content has no record for. */
@@ -80,12 +85,17 @@ export interface LoweringNames {
    *  offer as a ban names him: throws for a figure that names no people on a seat without one, as for
    *  an id that names nothing. */
   figure(figure: Figure, seatTribe: string | undefined, where: string): LoweredFigure;
-  /** The slug of the job of `identity`, of whatever people: its profession's at its stage and sex, a
-   *  soldier's weapon no part of it. */
+  /** The slug of the job of `identity`, of whatever people: its profession's at its stage and sex or as
+   *  its hero, a soldier's weapon no part of it. */
   identity(identity: PersonIdentity, where: string): string;
+  /** The slug of the job a person of `identity`'s profession holds, of whatever people: without a
+   *  soldier's weapon, a stage, a sex or a hero. */
+  professionJob(identity: PersonIdentity, where: string): string;
   /** The type id of the job of slug `name`. */
   job(name: string, where: string): number;
   good(name: string, where: string): number;
+  /** The `heroes[].typeId` of the hero of name `name`. */
+  hero(name: string, where: string): number;
   houseType(name: string, where: string): number;
   vehicleType(name: string, where: string): number;
   /** The look a building's identity names exactly, with the record level of its stage. */
@@ -99,9 +109,9 @@ function unarmed(identity: PersonIdentity): PersonIdentity {
   return rest;
 }
 
-/** `identity` as its profession alone: without a soldier's weapon, a stage or a sex. */
-export function professionOf(identity: PersonIdentity): PersonIdentity {
-  const { stage: _stage, sex: _sex, ...rest } = unarmed(identity);
+/** `identity` as its profession alone: without a soldier's weapon, a stage, a sex or a hero. */
+function professionOf(identity: PersonIdentity): PersonIdentity {
+  const { stage: _stage, sex: _sex, hero: _hero, ...rest } = unarmed(identity);
   return rest;
 }
 
@@ -114,15 +124,23 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
   for (const { typeId, id } of rows.jobExperience ?? []) {
     if (typeId !== undefined && id !== undefined && !tracks.has(id)) tracks.set(id, typeId);
   }
-  /** `pair` as the job of the figure's profession, with a soldier's weapon, a civilian's stage and a
-   *  woman's sex named apart. */
+  /** The job of `identity`'s profession; the hero profession's is the job its table names, which no
+   *  hero's own name reaches. */
+  const professionJobOf = (identity: PersonIdentity, tribe?: string): string | undefined =>
+    identity.profession === HERO_PROFESSION
+      ? PROFESSION_JOBS[HERO_PROFESSION]
+      : people.jobOf(professionOf(identity), tribe);
+  /** `pair` as the job of the figure's profession, with a soldier's weapon, a civilian's stage, a woman's
+   *  sex and a hero named apart. */
   const apart = (pair: PlayedPair, figure: Figure): LoweredFigure => {
     if ('species' in figure) return pair;
     const armed = figure.profession === SOLDIER_PROFESSION && figure.weapon !== undefined;
     const civilian = figure.profession === CIVILIAN_PROFESSION;
+    const hero = figure.profession === HERO_PROFESSION ? figure.hero : undefined;
     const { stage, sex } = figure;
-    if (!armed && !(civilian && (stage !== undefined || sex !== undefined))) return pair;
-    const job = people.jobOf(professionOf(figure), pair.tribe);
+    if (!armed && hero === undefined && !(civilian && (stage !== undefined || sex !== undefined)))
+      return pair;
+    const job = professionJobOf(figure, pair.tribe);
     if (job === undefined) return pair;
     return {
       tribe: pair.tribe,
@@ -130,6 +148,7 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
       ...(armed && figure.weapon !== undefined ? { weapon: figure.weapon } : {}),
       ...(civilian && stage !== undefined ? { stage } : {}),
       ...(civilian && sex === FEMALE_SEX ? { female: true } : {}),
+      ...(hero === undefined ? {} : { hero }),
     };
   };
   const known =
@@ -161,8 +180,14 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
       if (job === undefined) throw new ScriptNotLowered('unknownName', `${where} (${identity.profession})`);
       return job;
     },
+    professionJob(identity, where) {
+      const job = professionJobOf(identity);
+      if (job === undefined) throw new ScriptNotLowered('unknownName', `${where} (${identity.profession})`);
+      return job;
+    },
     job: known((name) => joins.job(name)),
     good: known((name) => joins.good(name)),
+    hero: known((name) => joins.hero(name)),
     houseType: known((name) => joins.buildingType(name)),
     vehicleType: known((name) => joins.vehicleType(name)),
     building(identity, where) {

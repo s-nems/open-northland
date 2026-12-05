@@ -80,7 +80,7 @@ function gearNewcomers(world: World, ctx: SystemContext, gear: MapGearSchedule, 
 function isGearedSoldier(world: World, ctx: SystemContext, e: Entity): boolean {
   return (
     isSoldier(world, ctx.content, e) &&
-    mayChangeEquipment(world, ctx.content, e) &&
+    mayChangeEquipment(world, e) &&
     !hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.GLOWS)
   );
 }

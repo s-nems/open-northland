@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { type PlayedJobRows, playedJob } from '../src/index.js';
+import {
+  foldsHero,
+  heroJob,
+  heroPersonOf,
+  isHeroine,
+  type PlayedJobRows,
+  personJobOfView,
+  playedJob,
+} from '../src/index.js';
 
 const VIKING = 1;
 const WERESNAKE = 5;
@@ -12,6 +20,8 @@ const SPEAR_CLASS = 32;
 const HERO = 42;
 const XENA = 47;
 const XENA_HERO = 5;
+const UNARMED_HERO = 1;
+const UNKNOWN_HERO = 9;
 const LION = 2;
 const SPEAR_ROW = 4;
 const FIST_ROW = 1;
@@ -24,12 +34,12 @@ const ROWS: PlayedJobRows = {
     { typeId: FARMER, plays: { profession: FARMER } },
     { typeId: SOLDIER, plays: { profession: SOLDIER } },
     { typeId: SPEAR_CLASS, plays: { profession: SOLDIER, armed: true } },
-    { typeId: HERO, plays: { profession: HERO, hero: 1 } },
+    { typeId: HERO, plays: { profession: HERO, hero: UNARMED_HERO } },
     { typeId: XENA, plays: { profession: HERO, hero: XENA_HERO } },
   ],
   heroes: [
-    { typeId: 1, playedJob: HERO },
-    { typeId: XENA_HERO, playedJob: XENA },
+    { typeId: UNARMED_HERO, playedJob: HERO },
+    { typeId: XENA_HERO, playedJob: XENA, female: true },
   ],
   species: [{ typeId: LION, playedJob: SPEAR_CLASS }],
   weapons: [
@@ -58,5 +68,24 @@ describe('the played job', () => {
     expect(playedJob(ROWS, { tribe: VIKING, jobType: HERO, hero: XENA_HERO, female: true })).toBe(XENA);
     expect(playedJob(ROWS, { tribe: WERESNAKE, jobType: null, species: LION })).toBe(SPEAR_CLASS);
     expect(playedJob(ROWS, { tribe: VIKING, jobType: null })).toBeNull();
+  });
+
+  it("holds a hero's job as the one his hero is played as, the hero profession's own the hero it plays", () => {
+    expect(personJobOfView(ROWS, { jobType: HERO, hero: XENA_HERO })).toBe(XENA);
+    expect(personJobOfView(ROWS, { jobType: HERO, hero: UNARMED_HERO })).toBe(HERO);
+    expect(personJobOfView(ROWS, { jobType: HERO, hero: UNKNOWN_HERO })).toBe(HERO);
+    // A hero beside another profession folds nothing; a stage and a sex still fold the civilian.
+    expect(personJobOfView(ROWS, { jobType: FARMER, hero: XENA_HERO })).toBe(FARMER);
+    expect(personJobOfView(ROWS, { jobType: CIVILIAN, stage: 'child', female: true })).toBe(GIRL);
+    expect([foldsHero(ROWS, HERO), foldsHero(ROWS, XENA), foldsHero(ROWS, CIVILIAN)]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect([heroJob(ROWS, XENA_HERO), heroJob(ROWS, UNKNOWN_HERO)]).toEqual([XENA, undefined]);
+    expect(heroPersonOf(ROWS, XENA)).toEqual({ profession: HERO, hero: XENA_HERO });
+    expect(heroPersonOf(ROWS, HERO)).toEqual({ profession: HERO, hero: UNARMED_HERO });
+    expect(heroPersonOf(ROWS, SOLDIER)).toBeUndefined();
+    expect([isHeroine(ROWS, XENA_HERO), isHeroine(ROWS, UNARMED_HERO)]).toEqual([true, false]);
   });
 });

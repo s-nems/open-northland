@@ -60,7 +60,7 @@ export function assignHouse(
   command: Extract<Command, { kind: 'assignHouse' }>,
 ): void {
   const e = command.entity;
-  if (!mayTakeHome(world, ctx.content, e)) return;
+  if (!mayTakeHome(world, e)) return;
   const house = command.house;
   moveFamilyInto(world, ctx, e, house);
   if (world.tryGet(e, Residence)?.home === house) markIfPostedOutOfReach(world, ctx, e);

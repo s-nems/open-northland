@@ -43,9 +43,7 @@ export interface SoundIndex {
   /** Settler tribe → voice class → the groups that tribe's settlers of that class speak with; a
    *  voiceless tribe in {@link BORROWED_TRIBE_VOICES} shares its lender's rows. */
   readonly humanVoices: ReadonlyMap<number, ReadonlyMap<VoiceClass, HumanVoices>>;
-  /** Job ids whose authored slug identifies a hero. */
-  readonly heroJobs: ReadonlySet<number>;
-  /** Tribe → the hero jobs it draws with the hero's own figure ({@link HeroFigure}). */
+  /** Tribe → the heroes (`heroes[].typeId`) it draws with the hero's own figure ({@link HeroFigure}). */
   readonly heroFigures: ReadonlyMap<number, ReadonlySet<number>>;
   /** Animal tribe → its unprompted call and the roll that gates it. */
   readonly animalCalls: ReadonlyMap<number, AnimalCall>;
@@ -207,16 +205,17 @@ export const MURMUR_LEFT_OUT_WAVS: readonly string[] = ['generic/human_sigh', 'g
  *  so the class murmurs with other actors' answer lines instead. Approximation. */
 export const MURMUR_MIN_TALK_WAVS = 8;
 
-/** The authored ids a content row joins by: a job's or a tribe's `typeId` and slug. */
+/** The authored ids a content row joins by: a tribe's `typeId` and slug. */
 export interface AuthoredId {
   readonly typeId?: number;
   readonly id?: string;
 }
 
-/** A hero job a tribe draws with the hero's own figure, not with the soldier its class falls back to. */
+/** A hero (`heroes[].typeId`) a tribe draws with the hero's own figure, not with the soldier his class
+ *  falls back to. */
 export interface HeroFigure {
   readonly tribe: number;
-  readonly job: number;
+  readonly hero: number;
 }
 
 /**
@@ -243,7 +242,6 @@ export function buildSoundIndex(
   sounds: SoundBank,
   gfxPatterns: readonly GfxPattern[],
   terrainPatterns: readonly TerrainPattern[],
-  jobs: readonly AuthoredId[] = [],
   tribes: readonly AuthoredId[] = [],
   landscapeRecords: readonly LandscapeRecord[] = [],
   heroFigureRows: readonly HeroFigure[] = [],
@@ -336,15 +334,11 @@ export function buildSoundIndex(
     }
     byFront.set(row.front, files);
   }
-  const heroJobs = new Set<number>();
-  for (const job of jobs) {
-    if (job.typeId !== undefined && job.id?.startsWith('hero') === true) heroJobs.add(job.typeId);
-  }
   const heroFigures = new Map<number, Set<number>>();
-  for (const { tribe, job } of heroFigureRows) {
-    const tribeJobs = heroFigures.get(tribe);
-    if (tribeJobs === undefined) heroFigures.set(tribe, new Set([job]));
-    else tribeJobs.add(job);
+  for (const { tribe, hero } of heroFigureRows) {
+    const tribeHeroes = heroFigures.get(tribe);
+    if (tribeHeroes === undefined) heroFigures.set(tribe, new Set([hero]));
+    else tribeHeroes.add(hero);
   }
 
   return {
@@ -357,7 +351,6 @@ export function buildSoundIndex(
     groundLogicTypeByTerrainType,
     groundLogicTypeByPattern,
     humanVoices,
-    heroJobs,
     heroFigures,
     animalCalls,
     attackAlertsByTribe,

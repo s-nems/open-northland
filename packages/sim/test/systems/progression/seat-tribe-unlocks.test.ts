@@ -5,6 +5,7 @@ import {
   Building,
   grantScriptUnlock,
   Health,
+  Hero,
   JobAssignment,
   Owner,
   Position,
@@ -37,6 +38,7 @@ import { nationOf, placing, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf, nextTickCtxOf } from '../../fixtures/context.js';
+import { makeHeroOf } from '../../fixtures/settler.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
 
 const SEAT = 0;
@@ -50,8 +52,9 @@ const WOOD = 1;
 const PLANK = 2;
 const WOODCUTTER = 1;
 const CARPENTER = 2;
-/** The fixture's hero trade. */
+/** The fixture's Hatchie, as the job he is played as and the profession he holds. */
 const HERO = 45;
+const HERO_PROFESSION = 42;
 /** Raw XP on the wood track that clears the fixture's `needforgood PLANK` row. */
 const PLANK_GATE_EARNED: readonly [number, number][] = [[1, 300]];
 
@@ -153,13 +156,16 @@ describe('seat tribe unlocks', () => {
 
   it('leaves a foreign hero out of the unlock until he takes up a trade', () => {
     const sim = vikingSeat();
-    const hero = person(sim, FRANK, HERO, SEAT);
+    const hero = person(sim, FRANK, HERO_PROFESSION, SEAT);
+    makeHeroOf(sim.world, sim.content, hero, HERO);
     sim.step();
     expect(buildTribes(sim.world, SEAT)).toEqual([VIKING]);
     expect(houseEnabled(sim, FRANK, HEADQUARTERS)).toBe(false);
     expect(technologyDiscovered(sim.world, SEAT, FRANK, 'job', HERO)).toBe(false);
 
+    // A trade change leaves him no hero.
     setSettlerJob(sim.world, hero, WOODCUTTER);
+    sim.world.remove(hero, Hero);
     sim.step();
     expect(buildTribes(sim.world, SEAT)).toEqual([VIKING, FRANK]);
   });
@@ -171,11 +177,12 @@ describe('seat tribe unlocks', () => {
       const sim = new Simulation({ seed: 4, content: twoTribeContent(), map: grassCellMap(8, 2) });
       sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: homeTribes });
       sim.step();
-      const hero = person(sim, FRANK, HERO, SEAT);
+      const hero = person(sim, FRANK, HERO_PROFESSION, SEAT);
+      makeHeroOf(sim.world, sim.content, hero, HERO);
       sim.world.add(hero, Health, { hitpoints: 1000, max: 1000 });
       sim.enqueue(playerCommand(SEAT, { kind: 'moveUnit', entity: hero, x: 10, y: 2 }));
       for (let tick = 0; tick < 120; tick++) sim.step();
-      expect(sim.world.get(hero, Settler).jobType).toBe(HERO);
+      expect(sim.world.get(hero, Settler).jobType).toBe(HERO_PROFESSION);
       expect(sim.world.get(hero, Position).x).not.toBe(fx.fromInt(0)); // the order moved him
       return JSON.stringify(sim.world.componentEntries(hero), (_key, value) =>
         value instanceof Map ? [...value] : value,

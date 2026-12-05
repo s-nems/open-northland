@@ -1,5 +1,12 @@
-import { type ContentSet, foldsPerson, type PersonStage, personJob } from '@open-northland/data';
-import { Age, Female, Settler, type SettlerView } from '../../../components/index.js';
+import {
+  type ContentSet,
+  foldsHero,
+  foldsPerson,
+  heroJob,
+  type PersonStage,
+  personJob,
+} from '@open-northland/data';
+import { Age, Female, Hero, Settler, type SettlerView } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { CIVILIST_JOB } from '../../lifecycle/ageclass.js';
 
@@ -17,10 +24,11 @@ export function hasNoTrade(world: World, e: Entity): boolean {
 }
 
 /**
- * The job `e`'s profession is at its stage and sex: the civilian's own job for a woman, a girl, a boy or
- * a baby (`personJob`), else the profession itself, a soldier's without the class his weapon plays him
- * as. What a rule keyed by the job a person holds reads (its allowed atomics, its needs, the vehicles it
- * may board), where the job it is drawn as is `playedJobOf`. Null for a settler without a job.
+ * The job `e`'s profession is at its stage and sex and as the hero it is: the civilian's own job for a
+ * woman, a girl, a boy or a baby (`personJob`), a hero's the job his hero is played as, else the
+ * profession itself, a soldier's without the class his weapon plays him as. What a rule keyed by the job a
+ * person holds reads (its allowed atomics, its needs, the vehicles it may board, its hero's gear), where
+ * the job it is drawn as is `playedJobOf`. Null for a settler without a job.
  */
 export function personJobOf(world: World, content: ContentSet, e: Entity): number | null {
   const settler = world.tryGet(e, Settler);
@@ -35,6 +43,11 @@ export function personJobOfSettler(
   settler: SettlerView,
 ): number | null {
   const job = settler.jobType;
-  if (job === null || !foldsPerson(content, job)) return job;
+  if (job === null) return job;
+  if (foldsHero(content, job)) {
+    const hero = world.tryGet(e, Hero)?.hero;
+    return hero === undefined ? job : (heroJob(content, hero) ?? job);
+  }
+  if (!foldsPerson(content, job)) return job;
   return personJob(content, job, world.tryGet(e, Age)?.stage, world.has(e, Female));
 }

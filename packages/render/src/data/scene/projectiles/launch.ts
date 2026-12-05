@@ -3,7 +3,13 @@ import { facingHeading, WATER_PLANE_SQUASH } from '../../effects/wake.js';
 import { tileToScreen } from '../../projection/index.js';
 import { readNumField } from '../../snapshot/index.js';
 import { gfxDirToFacing } from '../../sprites/settler.js';
-import { readBuildingLook, readProjectileCover, readProjectileSiege } from '../snapshot-readers/index.js';
+import {
+  type PersonJobOf,
+  readBuildingLook,
+  readPersonJob,
+  readProjectileCover,
+  readProjectileSiege,
+} from '../snapshot-readers/index.js';
 import { BOW_LAUNCH, BOW_LAUNCH_HEIGHT_PX, COVER_LAUNCH_HEIGHT_PX, type ShotLaunch } from './arc.js';
 
 // A shot loosed from a building or a deck leaves from a spot of its own on the firing level or along the
@@ -128,6 +134,8 @@ export interface LaunchContext {
   readonly snapshot: WorldSnapshot;
   readonly posts: FiringPostLookup | undefined;
   readonly shapes: ShotShapeLookup | undefined;
+  /** The job a shooter's look keys by as his hero (`PersonJobOf`); absent, his trade. */
+  readonly personJobOf: PersonJobOf | undefined;
   /** The looks kept across builds; absent, each build reads the shooter as it stands now. */
   readonly held: ShotLaunches | undefined;
 }
@@ -163,7 +171,7 @@ function resolveShape(
   const source = readNumField(components, 'Projectile', 'source');
   const shooter = source === undefined ? undefined : entityById(ctx.snapshot, source)?.components;
   if (shooter === undefined) return ctx.shapes(undefined, undefined);
-  return ctx.shapes(readNumField(shooter, 'Settler', 'tribe'), readNumField(shooter, 'Settler', 'jobType'));
+  return ctx.shapes(readNumField(shooter, 'Settler', 'tribe'), readPersonJob(shooter, ctx.personJobOf));
 }
 
 function resolveLaunch(

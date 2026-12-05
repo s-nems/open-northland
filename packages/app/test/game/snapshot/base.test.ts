@@ -1,7 +1,16 @@
+import type { PlayedJobRows } from '@open-northland/data';
 import { components, fx, type SettlerNeedsView, Simulation, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
-import { customRulesIn, type SnapshotEntity, settlerNeedsOf } from '../../../src/game/snapshot/index.js';
+import {
+  customRulesIn,
+  personJobResolver,
+  personJobType,
+  playedJobType,
+  type SnapshotEntity,
+  settlerJobType,
+  settlerNeedsOf,
+} from '../../../src/game/snapshot/index.js';
 
 const NEEDS_RATE_PCT = 150;
 const AI_SEAT = 1;
@@ -38,5 +47,39 @@ describe('settlerNeedsOf', () => {
     const hunger = systems.needLevel(stored, 'hunger', readAt);
     expect(hunger).toBeLessThan(systems.needLevel({ ...stored, drainPct: undefined }, 'hunger', readAt));
     expect(settlerNeedsOf(entity, readAt)?.hunger).toBe(hunger);
+  });
+});
+
+const VIKING = 1;
+const HERO_PROFESSION = 42;
+const SIGURD_JOB = 43;
+const UNARMED_HERO = 1;
+const SIGURD = 2;
+
+const ROWS: PlayedJobRows = {
+  jobs: [
+    { typeId: HERO_PROFESSION, plays: { profession: HERO_PROFESSION, hero: UNARMED_HERO } },
+    { typeId: SIGURD_JOB, plays: { profession: HERO_PROFESSION, hero: SIGURD } },
+  ],
+  heroes: [
+    { typeId: UNARMED_HERO, playedJob: HERO_PROFESSION },
+    { typeId: SIGURD, playedJob: SIGURD_JOB },
+  ],
+  species: [],
+  weapons: [],
+};
+
+const hero = (which: number): SnapshotEntity => ({
+  id: 1,
+  components: { Settler: { tribe: VIKING, jobType: HERO_PROFESSION }, Person: {}, Hero: { hero: which } },
+});
+
+describe('a snapshot hero', () => {
+  it('holds and is played as the job his hero is played as, storing the hero profession', () => {
+    expect(settlerJobType(hero(SIGURD))).toBe(HERO_PROFESSION);
+    expect(playedJobType(ROWS, hero(SIGURD))).toBe(SIGURD_JOB);
+    expect(personJobType(ROWS, hero(SIGURD))).toBe(SIGURD_JOB);
+    expect(personJobType(ROWS, hero(UNARMED_HERO))).toBe(HERO_PROFESSION);
+    expect(personJobResolver(ROWS)({ jobType: HERO_PROFESSION, hero: SIGURD })).toBe(SIGURD_JOB);
   });
 });

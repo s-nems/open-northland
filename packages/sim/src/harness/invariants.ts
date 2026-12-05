@@ -1,10 +1,11 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, foldsHero, heroJob } from '@open-northland/data';
 import {
   AtomicClock,
   Building,
   CurrentAtomic,
   Engagement,
   HaulingCart,
+  Hero,
   HuntFocus,
   MAX_BUILDING_LEVEL,
   PathFollow,
@@ -126,6 +127,21 @@ const personhoodMatchesTribe: Invariant = (world, content) => {
   }
   for (const e of world.query(Person)) {
     if (!world.has(e, Settler)) out.push(`entity ${e}: Person without a Settler`);
+  }
+  return out;
+};
+
+/** A settler holds {@link Hero} exactly when its profession is the hero profession, and it names a hero
+ *  the content plays: the profession says a person is a hero, the component which one. */
+const heroMatchesProfession: Invariant = (world, content) => {
+  const out: string[] = [];
+  for (const e of world.query(Settler)) {
+    const jobType = world.get(e, Settler).jobType;
+    const hero = world.tryGet(e, Hero)?.hero;
+    if (foldsHero(content, jobType) !== (hero !== undefined))
+      out.push(`entity ${e}: job ${jobType} ${hero === undefined ? 'lacks' : 'holds'} a Hero`);
+    else if (hero !== undefined && heroJob(content, hero) === undefined)
+      out.push(`entity ${e}: hero ${hero} names no hero the content plays`);
   }
   return out;
 };
@@ -256,6 +272,7 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
   buildingSane,
   preyHoldWithinEngagement,
   personhoodMatchesTribe,
+  heroMatchesProfession,
   splitHalvesPaired,
   atomicStandsStill,
   vehicleRoutesOwned,

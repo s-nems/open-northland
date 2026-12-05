@@ -6,6 +6,7 @@ import {
   JOB_CIVILIST,
   JOB_COLLECTOR,
   JOB_FISHER,
+  JOB_HERO,
   JOB_HERO_SWORD,
   JOB_HUNTER,
   JOB_SCOUT,
@@ -41,6 +42,8 @@ import { formatMessage, goodName, messages } from '../../../../src/i18n/index.js
 import { buildingEntity, sandboxCtx, snapshotOf } from '../../../support/sandbox.js';
 
 const SETTLER = 1;
+/** Bjarni's number in the heroes lane. */
+const BJARNI = 3;
 const PARTNER = 2;
 const CHILD = 3;
 const HOME = 10;
@@ -146,13 +149,23 @@ describe('the settler panel model', () => {
     if (soldier === undefined) throw new Error('the sandbox has no soldier');
     const ctx = {
       ...base,
-      jobs: [...base.jobs, { ...soldier, id: 'hero_sword_bjarni', typeId: JOB_HERO_SWORD }],
+      jobs: [
+        ...base.jobs,
+        {
+          ...soldier,
+          id: 'hero_sword_bjarni',
+          typeId: JOB_HERO_SWORD,
+          plays: { profession: JOB_HERO, hero: BJARNI },
+        },
+      ],
     };
     const person = { Settler: { tribe: 1, jobType: JOB_COLLECTOR }, Person: { person: true } };
     const renameOf = (components: Record<string, unknown>) =>
       settlerModel([{ id: SETTLER, components: owned(components) }], ctx).rename;
     expect(renameOf(person)).toEqual({ given: '' });
-    expect(renameOf({ ...person, Settler: { tribe: 1, jobType: JOB_HERO_SWORD } })).toBeNull();
+    expect(
+      renameOf({ ...person, Settler: { tribe: 1, jobType: JOB_HERO }, Hero: { hero: BJARNI } }),
+    ).toBeNull();
     expect(renameOf({ ...person, ScriptedName: { stringId: 7 } })).toBeNull();
     expect(renameOf({ Settler: { tribe: 1, jobType: JOB_COLLECTOR } })).toBeNull();
   });

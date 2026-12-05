@@ -117,7 +117,7 @@ export function armourFetchOrders(
     const eq = world.tryGet(e, Equipment);
     if (eq === undefined || eq.weapon === null || eq.armor !== null) continue;
     if (world.has(e, AssistantRecruit) || spokenFor(world, e)) continue;
-    if (!mayChangeEquipSlot(world, ctx.content, e, 'armor')) continue;
+    if (!mayChangeEquipSlot(world, e, 'armor')) continue;
     stock ??= seatArmsStock(world, ctx, player) ?? lendableStockOf(world, ctx, player);
     underway ??= new Map(equipFetchesHeld(world).get(player));
     const held = underway;

@@ -30,7 +30,7 @@ export function attachAuthoredBuildings(
 ): void {
   // Loose `!= null` because a command is the replay wire format, where an explicit `null` also means
   // "no attachment".
-  if (command.home != null && mayTakeHome(world, ctx.content, e)) {
+  if (command.home != null && mayTakeHome(world, e)) {
     const house = buildingAtAnchor(world, command.home.x, command.home.y);
     if (house !== null) moveFamilyInto(world, ctx, e, house);
   }
@@ -42,7 +42,7 @@ export function attachAuthoredBuildings(
 
 /** Employ `e` at `building` in its own trade - see the `workplace` payload doc for why only that trade. */
 function postToWorkplace(world: World, ctx: SystemContext, e: Entity, building: Entity): void {
-  if (!isTradeAssignable(world, ctx.content, e)) return;
+  if (!isTradeAssignable(world, e)) return;
   const settler = world.get(e, Settler);
   if (settler.jobType === null) return; // an idle spawn holds no trade to be posted in
   const jobType = openWorkerJobFromList(openingsQueryOf(world, ctx, e, true), building, [settler.jobType]);

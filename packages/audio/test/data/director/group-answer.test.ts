@@ -87,7 +87,6 @@ const index = buildSoundIndex(
   bank,
   [],
   [],
-  [],
   [
     { typeId: VIKING, id: 'viking' },
     { typeId: FRANK, id: 'frank' },
@@ -255,7 +254,6 @@ describe('group answer murmur', () => {
     },
     [],
     [],
-    [],
     [
       { typeId: VIKING, id: 'viking' },
       { typeId: FRANK, id: 'frank' },
@@ -342,7 +340,6 @@ describe('group answer murmur', () => {
       },
       [],
       [],
-      [],
       [{ typeId: FRANK, id: 'frank' }],
     );
     expect(answersOnly.murmurByTribe.get(FRANK)).toEqual({});
@@ -365,7 +362,6 @@ describe('group answer murmur', () => {
     const SARACEN = 4;
     const lent = buildSoundIndex(
       bank,
-      [],
       [],
       [],
       [
@@ -551,7 +547,6 @@ describe('selection voice', () => {
       { ...bank, staticGroups: [...bank.staticGroups, group('Viking male ok 05', [LONG, SHORT])] },
       [],
       [],
-      [],
       [{ typeId: VIKING, id: 'viking' }],
     );
     const pools = [...VIKING_POOLS, 'Viking male ok 05'];
@@ -578,7 +573,6 @@ describe('selection voice', () => {
           ]),
         ],
       },
-      [],
       [],
       [],
       [{ typeId: VIKING, id: 'viking' }],

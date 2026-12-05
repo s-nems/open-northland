@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addPerson,
   Building,
+  Hero,
   JobAssignment,
   Owner,
   Position,
@@ -29,7 +30,10 @@ const VIKING = 1;
 const PLAYER = 0;
 const CIVILIST = 6;
 const CARPENTER = 2;
-const HERO = 45; // `jobtypes.ini` hero_saber_HATSCHI
+const HERO = 45; // `jobtypes.ini` hero_saber_HATSCHI, the job Hatchie is played as
+const HERO_PROFESSION = 42; // `hero_unarmed`, the profession every hero holds
+const HATSCHI = 4;
+const UNARMED_HERO = 1;
 const SAWMILL = 2;
 const HOME = 3;
 
@@ -42,7 +46,16 @@ function content(): ContentSet {
         { typeId: 0, id: 'idle' },
         { typeId: CARPENTER, id: 'carpenter' },
         { typeId: CIVILIST, id: 'civilian' },
-        { typeId: HERO, id: 'hero_saber_hatschi' },
+        {
+          typeId: HERO_PROFESSION,
+          id: 'hero_unarmed',
+          plays: { profession: HERO_PROFESSION, hero: UNARMED_HERO },
+        },
+        { typeId: HERO, id: 'hero_saber_hatschi', plays: { profession: HERO_PROFESSION, hero: HATSCHI } },
+      ],
+      heroes: [
+        { typeId: UNARMED_HERO, id: 'unarmed', playedJob: HERO_PROFESSION },
+        { typeId: HATSCHI, id: 'hatschi', playedJob: HERO },
       ],
       buildings: [
         { typeId: SAWMILL, id: 'sawmill', kind: 'workplace', workers: [{ jobType: CARPENTER, count: 1 }] },
@@ -75,11 +88,18 @@ function manAt(sim: Simulation, jobType: number): Entity {
   return e;
 }
 
+/** Hatchie, as a spawn of him stands: the hero profession with his hero beside it. */
+function heroAt(sim: Simulation): Entity {
+  const e = manAt(sim, HERO_PROFESSION);
+  sim.world.add(e, Hero, { hero: HATSCHI });
+  return e;
+}
+
 describe('a hero takes no building', () => {
   it('refuses to post a hero to a workplace, alone or in a group', () => {
     const sim = new Simulation({ seed: 1, content: content() });
     const mill = buildingAt(sim, SAWMILL);
-    const hero = manAt(sim, HERO);
+    const hero = heroAt(sim);
 
     assignWorker(sim.world, ctxOf(sim), {
       kind: 'assignWorker',
@@ -93,7 +113,7 @@ describe('a hero takes no building', () => {
       members: [{ entity: hero, jobPriority: [CARPENTER] }],
     });
 
-    expect(sim.world.get(hero, Settler).jobType).toBe(HERO);
+    expect(sim.world.get(hero, Settler).jobType).toBe(HERO_PROFESSION);
     expect(sim.world.has(hero, JobAssignment)).toBe(false);
   });
 
@@ -114,11 +134,11 @@ describe('a hero takes no building', () => {
 
   it('keeps a hero out of a profession change', () => {
     const sim = new Simulation({ seed: 1, content: content() });
-    const hero = manAt(sim, HERO);
+    const hero = heroAt(sim);
 
     setJob(sim.world, ctxOf(sim), { kind: 'setJob', entity: hero, jobType: CARPENTER });
 
-    expect(sim.world.get(hero, Settler).jobType).toBe(HERO);
+    expect(sim.world.get(hero, Settler).jobType).toBe(HERO_PROFESSION);
   });
 
   it('never makes a hero out of an ordinary man', () => {
@@ -126,6 +146,7 @@ describe('a hero takes no building', () => {
     const man = manAt(sim, CIVILIST);
 
     setJob(sim.world, ctxOf(sim), { kind: 'setJob', entity: man, jobType: HERO });
+    setJob(sim.world, ctxOf(sim), { kind: 'setJob', entity: man, jobType: HERO_PROFESSION });
 
     expect(sim.world.get(man, Settler).jobType).toBe(CIVILIST);
   });
@@ -133,7 +154,7 @@ describe('a hero takes no building', () => {
   it('refuses to house a hero', () => {
     const sim = new Simulation({ seed: 1, content: content() });
     const home = buildingAt(sim, HOME);
-    const hero = manAt(sim, HERO);
+    const hero = heroAt(sim);
     const man = manAt(sim, CIVILIST);
 
     assignHouse(sim.world, ctxOf(sim), { kind: 'assignHouse', entity: hero, house: home });

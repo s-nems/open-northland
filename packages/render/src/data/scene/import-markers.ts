@@ -1,6 +1,7 @@
+import type { PersonJobView } from '@open-northland/data';
 import { indexesOf, listedWhere, type WorldSnapshot } from '@open-northland/sim';
 import { readPosition } from '../snapshot/index.js';
-import { readBehaviourImported, readJobType, readSettlerTribe } from './snapshot-readers/index.js';
+import { readBehaviourImported, readPersonView, readSettlerTribe } from './snapshot-readers/index.js';
 
 /** A person a campaign script points the player at, at its fixed-point snapshot `Position`. */
 export interface ImportMarker {
@@ -9,8 +10,9 @@ export interface ImportMarker {
   readonly y: number;
 }
 
-/** Whether a person of `tribe` holding `job` never wears the import marker, even with the bit set. */
-export type ImportMarkerExemption = (tribe: number, job: number) => boolean;
+/** Whether a person of `tribe`, his trade with its stage, sex and hero as `who` holds it, never wears the
+ *  import marker, even with the bit set. `who` is the reader's shared view, read during the call alone. */
+export type ImportMarkerExemption = (tribe: number, who: PersonJobView) => boolean;
 
 /** The humans whose behaviour mask carries the import bit: the few a script marked, so a frame's read
  *  scales with them rather than with the population. */
@@ -24,8 +26,8 @@ export function importMarkersOf(snapshot: WorldSnapshot, exempt: ImportMarkerExe
   const out: ImportMarker[] = [];
   for (const e of indexesOf(snapshot).get(IMPORT_MARKED)) {
     const tribe = readSettlerTribe(e.components);
-    const job = readJobType(e.components);
-    if (tribe !== undefined && job !== undefined && exempt(tribe, job)) continue;
+    const who = readPersonView(e.components);
+    if (tribe !== undefined && who !== undefined && exempt(tribe, who)) continue;
     const pos = readPosition(e.components);
     if (pos === null) continue;
     out.push({ id: e.id, x: pos.x, y: pos.y });

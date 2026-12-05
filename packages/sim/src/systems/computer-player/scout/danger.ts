@@ -98,7 +98,7 @@ export function enemyFighterNear(
 export function seatHasSoldier(world: World, ctx: SystemContext, player: number): boolean {
   for (const e of ownedFightersOf(world, ctx.content, player)) {
     if (!isLiveFighter(world, e)) continue;
-    if (!isHero(world, ctx.content, e)) return true;
+    if (!isHero(world, e)) return true;
   }
   return false;
 }

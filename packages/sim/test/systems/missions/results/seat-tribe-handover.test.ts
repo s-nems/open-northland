@@ -29,8 +29,9 @@ const SARACEN = 4;
 const PERSON_SEAT = 0;
 const COMPUTER_SEAT = 2;
 const STAGING_SEAT = 3;
-/** `hero_saber_hatschi` in the fixture content. */
-const HERO = 45;
+/** The fixture's hero profession and Hatchie, the hero a line names beside it. */
+const HERO_PROFESSION = 42;
+const HATSCHI = 4;
 const VIKING_ID = 70;
 const FRANK_ID = 71;
 const HERO_ID = 72;
@@ -42,7 +43,13 @@ const SEAT: MissionSeatTribe = {
   chosen: SARACEN,
 };
 
-const spawnHuman = (tribe: number, job: number, humanId: number, player = STAGING_SEAT): MissionResultOp => ({
+const spawnHuman = (
+  tribe: number,
+  job: number,
+  humanId: number,
+  player = STAGING_SEAT,
+  hero?: number,
+): MissionResultOp => ({
   opcode: 'SetHuman',
   player,
   tribe,
@@ -50,6 +57,7 @@ const spawnHuman = (tribe: number, job: number, humanId: number, player = STAGIN
   point: { hx: POINT.hx + humanId - VIKING_ID, hy: POINT.hy },
   humanId,
   behaviour: 0,
+  ...(hero === undefined ? {} : { hero }),
 });
 
 const VIKING_HUT_HITPOINTS = 100;
@@ -120,7 +128,7 @@ function handoverSim(
         firingMission([
           spawnHuman(VIKING, WOODCUTTER, VIKING_ID),
           spawnHuman(FRANK, WOODCUTTER, FRANK_ID),
-          spawnHuman(VIKING, HERO, HERO_ID),
+          spawnHuman(VIKING, HERO_PROFESSION, HERO_ID, STAGING_SEAT, HATSCHI),
           {
             opcode: 'SetHouse',
             player: STAGING_SEAT,

@@ -1,12 +1,14 @@
-import { type ContentSet, type PersonStage, stagedPersonOf } from '@open-northland/data';
+import { type ContentSet, heroPersonOf, type PersonStage, stagedPersonOf } from '@open-northland/data';
 import {
   addPerson,
   addWildlife,
+  Hero,
   type NeedLevels,
   Position,
   type SettlerInitialState,
   SettlerNeeds as SettlerNeedsComponent,
   SettlerProgress,
+  setSettlerJob,
 } from '../../src/components/index.js';
 import { ZERO } from '../../src/core/fixed.js';
 import type { Entity, World } from '../../src/ecs/world.js';
@@ -102,11 +104,19 @@ export function heldTrade(world: World, e: Entity, jobType: number): void {
 }
 
 /** The `spawnSettler` fields of a person shown as `jobType`: the civilian at the stage and sex a woman's or
- *  a child's job folds in (the content's person lane), any other job itself. */
+ *  a child's job folds in, the hero profession with the hero a hero's job plays (the content's person
+ *  lane), any other job itself. */
 export function personSpawnFields(
   content: ContentSet,
   jobType: number,
-): { readonly jobType: number; readonly stage?: PersonStage; readonly female?: true } {
+): {
+  readonly jobType: number;
+  readonly stage?: PersonStage;
+  readonly female?: true;
+  readonly hero?: number;
+} {
+  const hero = heroPersonOf(content, jobType);
+  if (hero !== undefined) return { jobType: hero.profession, hero: hero.hero };
   const staged = stagedPersonOf(content, jobType);
   if (staged === undefined) return { jobType };
   return {
@@ -114,4 +124,13 @@ export function personSpawnFields(
     ...(staged.stage === undefined ? {} : { stage: staged.stage }),
     ...(staged.female === true ? { female: true } : {}),
   };
+}
+
+/** Make `e`, a person of the hero profession, the hero the content plays as `jobType`, as a spawn of that
+ *  hero stamps him: the profession stored and his {@link Hero} beside it. */
+export function makeHeroOf(world: World, content: ContentSet, e: Entity, jobType: number): void {
+  const hero = heroPersonOf(content, jobType);
+  if (hero === undefined) throw new Error(`fixture: job ${jobType} plays no hero`);
+  setSettlerJob(world, e, hero.profession);
+  world.add(e, Hero, { hero: hero.hero });
 }

@@ -1,4 +1,11 @@
-import { armedClassOf, armedJob, type ContentSet, foldsPerson, takesArms } from '@open-northland/data';
+import {
+  armedClassOf,
+  armedJob,
+  type ContentSet,
+  foldsHero,
+  foldsPerson,
+  takesArms,
+} from '@open-northland/data';
 import {
   Equipment,
   Settler,
@@ -13,9 +20,9 @@ import { personJobOfSettler } from './stage.js';
 /**
  * The pair `e`'s content lookups key by: its tribe and the job it is played as in `content`. A soldier is
  * played as the class his worn weapon names, the weapon row he holds, else the good in his weapon slot; a
- * civilian as the job of his stage and sex (`personJobOf`); anyone else as the job he stores, read as his
- * own component without allocating. A class or a staged identity is shared per content, so the read
- * allocates nothing either.
+ * civilian as the job of his stage and sex and a hero as his hero's (`personJobOf`); anyone else as the
+ * job he stores, read as his own component without allocating. A class, a staged or a hero's identity is
+ * shared per content, so the read allocates nothing either.
  */
 export function settlerIdentity(world: World, content: ContentSet, e: Entity): SettlerIdentity {
   return identityOf(world, content, e, world.get(e, Settler));
@@ -66,7 +73,7 @@ export function classWeaponGood(world: World, content: ContentSet, e: Entity): n
 function identityOf(world: World, content: ContentSet, e: Entity, settler: SettlerView): SettlerIdentity {
   const job = settler.jobType;
   if (job === null) return settler as SettlerIdentity;
-  if (foldsPerson(content, job)) {
+  if (foldsPerson(content, job) || foldsHero(content, job)) {
     const person = personJobOfSettler(world, content, e, settler);
     return person === job
       ? (settler as SettlerIdentity)

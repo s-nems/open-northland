@@ -37,6 +37,7 @@ import { defaultStance } from '../../../src/systems/readviews/index.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
+import { makeHeroOf } from '../../fixtures/settler.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
 
 /**
@@ -955,7 +956,7 @@ describe('assistant auto-equip - dispatch and reservation', () => {
     setSettlerJob(sim.world, child, CIVILIST_JOB);
     sim.world.add(child, Age, { ticks: 0, asOf: null, stage: 'child' });
     const hero = ownedSettler(sim, 2, 4);
-    setSettlerJob(sim.world, hero, HERO_JOB);
+    makeHeroOf(sim.world, sim.content, hero, HERO_JOB);
     const man = ownedSettler(sim, 2, 5);
     pileAt(sim, 12, 2, SHOES, 5);
     pileAt(sim, 12, 4, MEAD, 5);

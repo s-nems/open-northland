@@ -47,9 +47,12 @@ export type HudPeople = Pick<HudModel, 'population' | 'jobs'>;
 
 const NO_PEOPLE: HudPeople = { population: 0, jobs: [] };
 
-/** The head-counts by job, each trade's stages and sexes counted under the job `personJobOf` folds them
- *  into; without one, under the trade. */
-function jobCounts(jobs: PlayerHudTotals['jobs'], personJobOf: PersonJobOf | undefined): JobCount[] {
+/** The head-counts by job, each trade's stages and sexes and each hero counted under the job `personJobOf`
+ *  folds them into; without one, under the trade. */
+function jobCounts(
+  { jobs, heroes }: Pick<PlayerHudTotals, 'jobs' | 'heroes'>,
+  personJobOf: PersonJobOf | undefined,
+): JobCount[] {
   const counts = new Map<number, { count: number; female: number }>();
   const add = (jobType: number, count: number, female: number): void => {
     if (count === 0) return;
@@ -67,8 +70,13 @@ function jobCounts(jobs: PlayerHudTotals['jobs'], personJobOf: PersonJobOf | und
         continue;
       }
       const at = stage === 'grown' ? undefined : stage;
-      add(personJobOf(jobType, at, true), female, female);
-      add(personJobOf(jobType, at, false), count - female, 0);
+      add(personJobOf({ jobType, stage: at, female: true }), female, female);
+      add(personJobOf({ jobType, stage: at, female: false }), count - female, 0);
+    }
+  }
+  for (const [jobType, byHero] of heroes) {
+    for (const [hero, { count, female }] of byHero) {
+      add(personJobOf === undefined ? jobType : personJobOf({ jobType, hero }), count, female);
     }
   }
   return [...counts.entries()]
@@ -82,7 +90,7 @@ export function hudPeopleOf(snapshot: WorldSnapshot, player: number, personJobOf
   const people = hudPeopleTotalsOf(snapshot, player);
   return people === undefined
     ? NO_PEOPLE
-    : { population: people.population, jobs: jobCounts(people.jobs, personJobOf) };
+    : { population: people.population, jobs: jobCounts(people, personJobOf) };
 }
 
 /** Live stock uses the sim's terrain reach. A snapshot-only caller keeps the mapless inventory estimate. */
@@ -95,7 +103,7 @@ export function buildHud(
   const totals = hudTotalsOf(snapshot, player);
   if (totals === undefined) return { tick: snapshot.tick, player, population: 0, jobs: [], stocks: [] };
 
-  const jobs = jobCounts(totals.jobs, personJobOf);
+  const jobs = jobCounts(totals, personJobOf);
   const stockTotals = new Map(totals.owned);
   for (const [goodType, amount] of totals.heapStock) {
     stockTotals.set(goodType, (stockTotals.get(goodType) ?? 0) + amount);

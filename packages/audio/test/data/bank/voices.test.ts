@@ -5,7 +5,9 @@ import { buildSoundIndex } from '../../../src/data/bank/bank.js';
 import { humanVoicesOf, voiceClassIn } from '../../../src/data/bank/voices.js';
 
 const VIKING = 1;
-const HEROINE = 47;
+const HERO_PROFESSION = 42;
+/** The heroine's number in the heroes lane. */
+const HEROINE = 5;
 
 const bank: SoundBank = {
   staticGroups: [],
@@ -18,12 +20,12 @@ const bank: SoundBank = {
   animalCalls: [],
   attackAlerts: [],
 };
-const jobs = [{ typeId: HEROINE, id: 'heroine_bow_xena' }];
 
 const heroine = (components: Record<string, unknown> = {}): EntitySnapshot => ({
   id: 1,
   components: {
-    Settler: { tribe: VIKING, jobType: HEROINE },
+    Settler: { tribe: VIKING, jobType: HERO_PROFESSION },
+    Hero: { hero: HEROINE },
     Person: { person: true },
     Female: { female: true },
     ...components,
@@ -32,19 +34,19 @@ const heroine = (components: Record<string, unknown> = {}): EntitySnapshot => ({
 
 describe('voiceClassIn', () => {
   it('voices a heroine drawn as herself as a woman', () => {
-    const index = buildSoundIndex(bank, [], [], jobs, [], [], [{ tribe: VIKING, job: HEROINE }]);
+    const index = buildSoundIndex(bank, [], [], [], [], [{ tribe: VIKING, hero: HEROINE }]);
     expect(voiceClassIn(index, heroine())).toBe('female');
     expect(humanVoicesOf(index, heroine())?.scream).toBe('Woman Get Hit');
   });
 
   it('voices a heroine drawn as a soldier as a man, the scream included', () => {
-    const index = buildSoundIndex(bank, [], [], jobs);
+    const index = buildSoundIndex(bank, [], []);
     expect(voiceClassIn(index, heroine())).toBe('male');
     expect(humanVoicesOf(index, heroine())?.scream).toBe('Man Get Hit');
   });
 
   it('keeps a child a child', () => {
-    const index = buildSoundIndex(bank, [], [], jobs);
+    const index = buildSoundIndex(bank, [], []);
     expect(voiceClassIn(index, heroine({ Age: { ticks: 1 } }))).toBe('child');
   });
 });

@@ -128,7 +128,7 @@ function settlerAim(
     aim = leadPoint(world, ctx, world.get(body, Position), target, speed);
     mark = terrain.nodeAtClamped(nodeHxOfPosition(aim.x, aim.y), nodeHyOfPosition(aim.x, aim.y));
   }
-  if (isHero(world, ctx.content, shooter)) return aim;
+  if (isHero(world, shooter)) return aim;
   const from = entityNode(world, terrain, body);
   const distance = hexDistanceBetween(
     terrain.xOf(from),

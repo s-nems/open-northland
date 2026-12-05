@@ -77,7 +77,7 @@ function foundFamiliesOf(world: World, ctx: SystemContext, player: number, beat:
       if (mayMarry(world, ctx.content, e) && !anotherSystemOwns(world, e)) brides.push(e);
     } else if (
       !world.has(e, Evicted) &&
-      mayTakeHome(world, ctx.content, e) &&
+      mayTakeHome(world, e) &&
       !isOnMission(ctx.content, playedJobOf(world, ctx.content, e))
     ) {
       homeless.push(e);

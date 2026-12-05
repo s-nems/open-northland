@@ -262,6 +262,7 @@ function lowerTask(
         ...(played.weapon === undefined ? {} : { weaponGood: names.good(played.weapon, `${where}.figure`) }),
         ...(played.stage === undefined ? {} : { stage: played.stage }),
         ...(played.female === true ? { female: true } : {}),
+        ...(played.hero === undefined ? {} : { hero: names.hero(played.hero, `${where}.figure`) }),
         x: point.hx,
         y: point.hy,
         missionId:

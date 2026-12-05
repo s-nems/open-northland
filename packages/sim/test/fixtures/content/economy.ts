@@ -174,12 +174,19 @@ export const economyContent = {
     // `jobtypes.ini` marks every soldier `ignoresHomeHouseFlag 1`: they never go home, so nothing they
     // spend out in the field is halved for being spent there.
     { typeId: 31, id: 'soldier_unarmed', ignoresHomeHouse: true },
-    { typeId: 45, id: 'hero_saber_hatschi' },
+    // The hero profession (`hero_unarmed`, the IR's `plays` lane) and one named hero it folds into.
+    { typeId: 42, id: 'hero_unarmed', plays: { profession: 42, hero: 1 } },
+    { typeId: 45, id: 'hero_saber_hatschi', plays: { profession: 42, hero: 4 } },
     // 36 is a second fixture carrier id; 24 is the original's real one (`logicworker 24`).
     { typeId: 36, id: 'carrier' },
     { typeId: 24, id: 'carrier' },
     // The land trader (job 25): works a route between two houses instead of a workplace; never goes home.
     { typeId: 25, id: 'trader', ignoresHomeHouse: true },
+  ],
+  // The heroes the fixture's hero jobs play, by the IR's numbers.
+  heroes: [
+    { typeId: 1, id: 'unarmed', playedJob: 42 },
+    { typeId: 4, id: 'hatschi', playedJob: 45 },
   ],
   buildings: [
     {

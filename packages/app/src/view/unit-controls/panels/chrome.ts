@@ -157,7 +157,7 @@ export async function createUnitChrome(
   // own and stays on this client, where no other seat's screen can be made to show it.
   const rename = (id: number, name: string): void => {
     const ent = entityById(opts.snapshot(), id);
-    if (ent === undefined || !isRenamable({ jobs: opts.content.jobs, mapText: opts.mapText }, ent)) return;
+    if (ent === undefined || !isRenamable(ent)) return;
     if (petNames().set(namedSettlerOf(ent), name) === 'refused') {
       diag.warn('hud', `refused the name ${JSON.stringify(name)} for settler ${id}`);
       return;

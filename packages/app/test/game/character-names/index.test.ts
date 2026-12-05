@@ -20,6 +20,10 @@ afterEach(() => {
 
 const entity = (components: SnapshotEntity['components']): SnapshotEntity => ({ id: 42, components });
 const identity = { NameIdentity: { pool: 'egyptian-male', name: 'Nakht' } };
+/** The hero profession, the job Bjarni is played as and his number in the heroes lane. */
+const HERO_PROFESSION = 42;
+const BJARNI_JOB = 44;
+const BJARNI = 3;
 /** The settler `entity(identity)` is, as the player's names know it. */
 const nakht = { entity: 42, pool: 'egyptian-male', raw: 'Nakht' };
 /** A dictionary for the pool `identity` names; a second pool spells the same raw name differently. */
@@ -83,8 +87,19 @@ describe('settlerName', () => {
 
   it('keeps hero names ahead of the pool, with map and player overrides ahead of the hero', () => {
     setActiveLocale('eng');
-    const jobs = [JobType.parse({ typeId: 44, id: 'hero_sword_bjarni' })];
-    const e = entity({ ...identity, Settler: { jobType: 44, tribe: 1 }, ScriptedName: { stringId: 1 } });
+    const jobs = [
+      JobType.parse({
+        typeId: BJARNI_JOB,
+        id: 'hero_sword_bjarni',
+        plays: { profession: HERO_PROFESSION, hero: BJARNI },
+      }),
+    ];
+    const e = entity({
+      ...identity,
+      Settler: { jobType: HERO_PROFESSION, tribe: 1 },
+      Hero: { hero: BJARNI },
+      ScriptedName: { stringId: 1 },
+    });
     expect(settlerName({ jobs }, e)).toBe('Bjarni');
     petNames().set(nakht, 'Ada');
     expect(settlerName({ jobs }, e)).toBe('Ada (Bjarni)');
@@ -107,12 +122,15 @@ describe('settlerName', () => {
 
 describe('isRenamable', () => {
   it('lets the player rename a person, but not a hero, a scripted character or one a script locked', () => {
-    const jobs = [JobType.parse({ typeId: 44, id: 'hero_sword_bjarni' })];
     const person = { ...identity, Person: {} };
     const locked = { MissionBehaviour: { flags: MISSION_BEHAVIOUR.IMPORTED } };
-    expect(isRenamable({ jobs }, entity(person))).toBe(true);
-    expect(isRenamable({ jobs }, entity({ ...person, Settler: { jobType: 44, tribe: 1 } }))).toBe(false);
-    expect(isRenamable({ jobs }, entity({ ...person, ScriptedName: { stringId: 1 } }))).toBe(false);
-    expect(isRenamable({ jobs }, entity({ ...person, ...locked }))).toBe(false);
+    expect(isRenamable(entity(person))).toBe(true);
+    expect(
+      isRenamable(
+        entity({ ...person, Settler: { jobType: HERO_PROFESSION, tribe: 1 }, Hero: { hero: BJARNI } }),
+      ),
+    ).toBe(false);
+    expect(isRenamable(entity({ ...person, ScriptedName: { stringId: 1 } }))).toBe(false);
+    expect(isRenamable(entity({ ...person, ...locked }))).toBe(false);
   });
 });

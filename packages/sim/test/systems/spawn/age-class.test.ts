@@ -1,6 +1,6 @@
 import { type ContentSet, IR_VERSION, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Age, Female, Settler } from '../../../src/components/index.js';
+import { Age, Female, Hero, Settler } from '../../../src/components/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
 import { Rng } from '../../../src/core/rng.js';
 import { World } from '../../../src/ecs/world.js';
@@ -48,7 +48,10 @@ function personContent(): ContentSet {
   );
 }
 
-const spec = (jobType: number, person: { stage?: 'baby' | 'child'; female?: boolean } = {}) => ({
+const spec = (
+  jobType: number,
+  person: { stage?: 'baby' | 'child'; female?: boolean; hero?: number } = {},
+) => ({
   jobType,
   x: 0,
   y: 0,
@@ -91,12 +94,34 @@ describe('createSettler stamps a stage and a sex as state', () => {
       world,
       personContent(),
       new Rng(1),
-      spec(HEROINE_JOB),
+      spec(HERO_JOB, { hero: XENA }),
       new PersonalNames(1, []),
     );
     if (heroine === null) throw new Error('spawn failed');
+    expect(world.get(heroine, Hero)).toEqual({ hero: XENA });
     expect(world.has(heroine, Female)).toBe(true);
     expect(world.has(heroine, Age)).toBe(false);
+  });
+
+  it("refuses a hero's own job, a hero beside another profession and a hero the content lacks", () => {
+    const world = new World();
+    const make = (jobType: number, hero?: number) =>
+      createSettler(
+        world,
+        personContent(),
+        new Rng(1),
+        spec(jobType, hero === undefined ? {} : { hero }),
+        new PersonalNames(1, []),
+      );
+    const UNKNOWN_HERO = 9;
+    expect(make(HEROINE_JOB)).toBeNull();
+    expect(make(CIVILIST_JOB, XENA)).toBeNull();
+    expect(make(HERO_JOB, UNKNOWN_HERO)).toBeNull();
+    // The hero profession alone is the hero its own job is played as.
+    const unarmed = make(HERO_JOB);
+    if (unarmed === null) throw new Error('spawn failed');
+    expect(world.get(unarmed, Hero)).toEqual({ hero: 1 });
+    expect(world.has(unarmed, Female)).toBe(false);
   });
 
   it('a map-spawned girl stays a child until her age reaches adulthood, then is a grown woman', () => {

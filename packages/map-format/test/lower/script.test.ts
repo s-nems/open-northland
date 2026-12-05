@@ -31,6 +31,7 @@ const ROWS: LoweringRows = {
     { typeId: UNARMED, id: 'soldier_unarmed' },
     { typeId: SWORDSMAN, id: 'soldier_sword', baseJob: UNARMED },
     { typeId: 42, id: 'hero_unarmed' },
+    { typeId: 44, id: 'hero_sword_bjarni' },
   ],
   goods: [
     { typeId: 4, id: 'wood' },
@@ -105,6 +106,78 @@ const SPAWN_HALL = {
 };
 
 describe('lowerScript, rules', () => {
+  it('names a hero beside the hero profession job, the bare one as the hero its own job plays', () => {
+    const bjarni = { tribe: 'viking', profession: 'hero', hero: 'bjarni' };
+    const document = scriptWithRules(
+      [
+        rule(
+          'r0',
+          [
+            {
+              kind: 'personCount',
+              seat: 0,
+              identity: { profession: 'hero', hero: 'bjarni' },
+              count: 1,
+              into: 'keep',
+            },
+            {
+              kind: 'personCount',
+              seat: 0,
+              identity: { profession: 'hero', hero: 'unarmed' },
+              count: 1,
+              into: 'keep',
+            },
+          ],
+          [
+            {
+              kind: 'spawnPeople',
+              seat: 0,
+              figure: bjarni,
+              point: 'p1',
+              into: 'none',
+              behavior: [],
+              count: 2,
+            },
+          ],
+        ),
+      ],
+      { places: PLACES, groups: GROUPS },
+    );
+    const name = (slug: string) => ({ ref: 'name', name: slug });
+    const [lines] = linesOf(document);
+    expect(lines?.goals).toEqual([
+      {
+        opcode: 'BuildHumans',
+        player: 0,
+        job: name('hero_unarmed'),
+        hero: name('bjarni'),
+        amount: 1,
+        humanId: 12345,
+      },
+      {
+        opcode: 'BuildHumans',
+        player: 0,
+        job: name('hero_unarmed'),
+        hero: name('unarmed'),
+        amount: 1,
+        humanId: 12345,
+      },
+    ]);
+    expect(lines?.results).toEqual([
+      {
+        opcode: 'SetHumanX',
+        player: 0,
+        tribe: name('viking'),
+        job: name('hero_unarmed'),
+        hero: name('bjarni'),
+        point: { hx: 64, hy: 40 },
+        humanId: 0,
+        behaviour: 0,
+        amount: 2,
+      },
+    ]);
+  });
+
   it('lowers a typed line to the goal or result the game runs, each field under its parameter', () => {
     const document = scriptWithRules(
       [
@@ -727,7 +800,7 @@ describe('lowerScript, units', () => {
           seat: 0,
           tribe: 'viking',
           profession: 'hero',
-          hero: 'unarmed',
+          hero: 'bjarni',
           equipment: { boots: 'shoes' },
         },
         { id: 'u11', kind: 'vehicle', hx: 5, hy: 4, seat: 0, tribe: 'frank', vehicleType: 'ship' },
@@ -805,7 +878,16 @@ describe('lowerScript, units', () => {
           hitpoints: 700,
           scalePct: 120,
         },
-        { tribe: 'viking', role: 'hero_unarmed', player: 0, hx: 16, hy: 13, equipment: { boots: 'shoes' } },
+        // A hero is the hero profession's job with his hero named beside it.
+        {
+          tribe: 'viking',
+          role: 'hero_unarmed',
+          hero: 'bjarni',
+          player: 0,
+          hx: 16,
+          hy: 13,
+          equipment: { boots: 'shoes' },
+        },
       ],
       animals: [{ species: 'bears', player: 20, hx: 1, hy: 2, behaviour: 1 }],
       guides: [{ player: 0, hx: 3, hy: 3 }],

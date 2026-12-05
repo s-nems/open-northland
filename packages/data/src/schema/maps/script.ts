@@ -438,6 +438,8 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     /** A person's stage and a woman's sex beside the civilian's job; a lowered task alone names them. */
     stage: z.enum(PERSON_STAGES).optional(),
     female: z.literal(true).optional(),
+    /** `heroes[].typeId` of the hero beside the hero profession's job; a lowered task alone names it. */
+    hero: z.number().int().optional(),
     x: mapPoint,
     y: mapPoint,
     missionId: z.number().int(),

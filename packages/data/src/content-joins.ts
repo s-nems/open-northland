@@ -58,6 +58,8 @@ export interface AuthoredJoinRows {
   readonly goods?: readonly { typeId?: number; name?: string; id?: string }[];
   readonly landscapeGfx?: readonly { index: number; editName?: string }[];
   readonly vehicles?: readonly { typeId?: number; id?: string; name?: string }[];
+  /** The named heroes, by the name a map gives each. */
+  readonly heroes?: readonly { typeId?: number; id?: string }[];
   /** The `animaltypes` rows. A species places only when its tribe has a living record
    *  (`hitpointsAdult` > 0); without one the sim would drop the spawn and leave the count dishonest. */
   readonly animals?: readonly { tribeType?: number; hitpointsAdult?: number }[];
@@ -180,6 +182,8 @@ export interface ContentJoins {
    *  the sim never admits one, so an authored placement is presentation only. */
   ambientSpecies(name: string): number | undefined;
   vehicleType(name: string): number | undefined;
+  /** A named hero (`heroes[].typeId`) by the name a map gives him. */
+  hero(name: string): number | undefined;
   landscape(name: string): number | undefined;
   /** A good by name, or by the bare `goodtype` id maps rarely author (`addgoods 49 1000`). */
   good(name: string): number | undefined;
@@ -234,6 +238,7 @@ export function contentJoins(
     [...(rows.vehicles ?? [])].sort((a, b) => (a.typeId ?? 0) - (b.typeId ?? 0)),
   );
   addRenamings(vehicleByName, renamed('vehicles'), normalizeRoleKey);
+  const heroByName = byNormalizedName(rows.heroes ?? []);
   const tribeByName = new Map<string, number>();
   for (const t of rows.tribes ?? []) {
     if (t.id === undefined || t.typeId === undefined) continue;
@@ -292,6 +297,7 @@ export function contentJoins(
     species: (name) => speciesByKey.get(normalizeRoleKey(name)),
     ambientSpecies: (name) => ambientSpeciesByKey.get(normalizeRoleKey(name)),
     vehicleType: (name) => vehicleByName.get(normalizeRoleKey(name)),
+    hero: (name) => heroByName.get(normalizeRoleKey(name)),
     landscape: (name) => landscapeByName.get(catalogKey(name)),
     good: (name) => {
       const byName = goodByName.get(catalogKey(name));

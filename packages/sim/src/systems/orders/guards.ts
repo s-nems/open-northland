@@ -1,4 +1,4 @@
-import { type ContentSet, MISSION_BEHAVIOUR } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
   AiOrder,
@@ -37,21 +37,19 @@ export function isOrderableSettler(world: World, e: Entity): boolean {
  *  the civilian's trade for life. Authored, faithful to the original's male-only trade model; a woman's work is
  *  the household, hoarding food home and bearing children. A hero keeps his class for life too, and
  *  `jobtypes.ini` lets no hero class hold a workplace (`canHaveWorkHouseFlag 0`). */
-export function isTradeAssignable(world: World, content: ContentSet, e: Entity): boolean {
-  return (
-    isOrderableSettler(world, e) && !world.has(e, Age) && !world.has(e, Female) && !isHero(world, content, e)
-  );
+export function isTradeAssignable(world: World, e: Entity): boolean {
+  return isOrderableSettler(world, e) && !world.has(e, Age) && !world.has(e, Female) && !isHero(world, e);
 }
 
 /** {@link isTradeAssignable} for an order that would change the trade itself: a script may fix a
  *  unit's trade (`MISSIONS.md`, behaviour bit 6), which refuses the order before it cancels anything. */
-export function mayChangeTrade(world: World, content: ContentSet, e: Entity): boolean {
-  return isTradeAssignable(world, content, e) && !hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.JOB_LOCKED);
+export function mayChangeTrade(world: World, e: Entity): boolean {
+  return isTradeAssignable(world, e) && !hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.JOB_LOCKED);
 }
 
 /** Whether `e` may be moved into a home: an owned grown settler other than a hero, who takes no building. */
-export function mayTakeHome(world: World, content: ContentSet, e: Entity): boolean {
-  return isOrderableSettler(world, e) && isAdultSettler(world, e) && !isHero(world, content, e);
+export function mayTakeHome(world: World, e: Entity): boolean {
+  return isOrderableSettler(world, e) && isAdultSettler(world, e) && !isHero(world, e);
 }
 
 /**

@@ -8,7 +8,6 @@ import {
   STAR_TIERS,
 } from '@open-northland/render';
 import type { ImportMarkerExemption } from '@open-northland/render/data';
-import { systems } from '@open-northland/sim';
 import { isFrankishHeroineSlot } from '../../catalog/jobs.js';
 import { loadLayer, MissingAtlasError } from '../ir/load.js';
 
@@ -72,7 +71,7 @@ export async function loadExperienceStarGfx(): Promise<ExperienceStarGfx | null>
 
 /** The import marker's icon and who is exempt from it; `null` without the sheet or its frame. */
 export async function loadImportMarkerGfx(
-  jobs: readonly Pick<JobType, 'typeId' | 'id'>[],
+  jobs: readonly Pick<JobType, 'typeId' | 'plays'>[],
 ): Promise<ImportMarkerGfx | null> {
   const layer = await loadIconSheet();
   const frame = layer?.atlas.frames.get(IMPORT_MARKER_FRAME_ID);
@@ -82,12 +81,16 @@ export async function loadImportMarkerGfx(
 
 /** Original behavior (reading, unconfirmed against the running original): no hero wears the import
  *  marker but the Frankish heroine slot, so a hero placed with the bit, as a campaign places its heroes,
- *  shows none. */
+ *  shows none. A hero's slot is the job his hero is played as, the job whose person lane plays him. */
 export function importMarkerExemption(
-  jobs: readonly Pick<JobType, 'typeId' | 'id'>[],
+  jobs: readonly Pick<JobType, 'typeId' | 'plays'>[],
 ): ImportMarkerExemption {
-  const heroJobs = new Set(jobs.filter((job) => systems.isHeroJobRow(job)).map((job) => job.typeId));
-  return (tribe, job) => heroJobs.has(job) && !isFrankishHeroineSlot(tribe, job);
+  const jobOfHero = new Map<number, number>();
+  for (const { typeId, plays } of jobs) if (plays?.hero !== undefined) jobOfHero.set(plays.hero, typeId);
+  return (tribe, who) => {
+    const job = who.hero === undefined ? undefined : jobOfHero.get(who.hero);
+    return job !== undefined && !isFrankishHeroineSlot(tribe, job);
+  };
 }
 
 async function loadIconSheet(): Promise<Awaited<ReturnType<typeof loadLayer>> | null> {

@@ -47,7 +47,7 @@ function unlocksTribe(world: World, content: ContentSet, e: Entity): { owner: nu
   if (!world.has(e, Person)) return null;
   const settler = world.tryGet(e, Settler);
   const owner = ownerOf(world, e);
-  if (settler === undefined || owner === undefined || isHero(world, content, e)) return null;
+  if (settler === undefined || owner === undefined || isHero(world, e)) return null;
   if (playerPlacementTribes(world, owner) === null || tribeUnlockedFor(world, owner, settler.tribe))
     return null;
   if (!buildsHouses(content, settler.tribe)) return null;

@@ -33,10 +33,10 @@ export interface EquipSelectionPick extends EquipPickEntry {
  * child wear nothing, and a hero keeps the fixed arms its job carries. Original behavior, unconfirmed
  * against the running original: only an adult male non-hero can equip anything.
  */
-export function mayChangeEquipment(world: World, content: ContentSet, entity: Entity): boolean {
+export function mayChangeEquipment(world: World, entity: Entity): boolean {
   const settler = world.tryGet(entity, Settler);
   if (settler === undefined || world.has(entity, Age) || world.has(entity, Female)) return false;
-  return !isHero(world, content, entity);
+  return !isHero(world, entity);
 }
 
 /** Owner's rule: a hero fills and empties its misc bag; its arms, armor and shoes stay fixed by its class. */
@@ -65,16 +65,11 @@ export function heroMayCarryClass(equip: EquipClass): boolean {
 
 /** Whether the settler may change what it holds in a `group` slot: any slot for a grown man who is no
  *  hero, the slots {@link heroMayChangeSlot} opens for a hero, none for a woman or a child. */
-export function mayChangeEquipSlot(
-  world: World,
-  content: ContentSet,
-  entity: Entity,
-  group: EquipCategory,
-): boolean {
+export function mayChangeEquipSlot(world: World, entity: Entity, group: EquipCategory): boolean {
   const settler = world.tryGet(entity, Settler);
   if (settler === undefined) return false;
-  if (isHero(world, content, entity)) return heroMayChangeSlot(group);
-  return mayChangeEquipment(world, content, entity);
+  if (isHero(world, entity)) return heroMayChangeSlot(group);
+  return mayChangeEquipment(world, entity);
 }
 
 /** Whether the trade may wear this equipment category in the original change-equipment window. */
@@ -163,7 +158,7 @@ export function equipPicksForSelection(
     seen.add(entity);
     if (!world.has(entity, Position)) continue;
     const jobType = world.get(entity, Settler).jobType;
-    const wholeKit = mayChangeEquipment(world, content, entity);
+    const wholeKit = mayChangeEquipment(world, entity);
     const hero = isHeroJob(content, jobType);
     if (!wholeKit && !hero) continue;
     const owner = ownerOf(world, entity); // the errand never fetches a rival's stock

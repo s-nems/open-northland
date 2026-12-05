@@ -64,7 +64,7 @@ describe('stance defaults - the job → military-mode lookup', () => {
 
   it('classifies the roster: soldiers/heroes DEFEND, everyone else IGNORE', () => {
     expect(spawnedStance(SOLDIER)).toBe(MILITARY_MODE.DEFEND);
-    expect(spawnedStance(45)).toBe(MILITARY_MODE.DEFEND); // hero_saber
+    expect(spawnedStance(42)).toBe(MILITARY_MODE.DEFEND); // the hero profession
     expect(spawnedStance(27)).toBe(MILITARY_MODE.IGNORE); // scout
     expect(spawnedStance(15)).toBe(MILITARY_MODE.IGNORE); // hunter (toward humans)
     expect(spawnedStance(WOODCUTTER)).toBe(MILITARY_MODE.IGNORE); // civilian

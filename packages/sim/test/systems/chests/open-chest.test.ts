@@ -35,6 +35,7 @@ import { resourceBlockedCells } from '../../../src/systems/footprint/index.js';
 import { playedJobOf } from '../../../src/systems/readviews/index.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
+import { personSpawnFields } from '../../fixtures/settler.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
 
 /**
@@ -142,7 +143,8 @@ function swordsmenSim(): Simulation {
 }
 
 function spawn(sim: Simulation, jobType: number, x: number, y: number, player = P0): Entity {
-  sim.enqueueSetup({ kind: 'spawnSettler', jobType, x, y, tribe: VIKING, owner: player });
+  const who = personSpawnFields(sim.content, jobType);
+  sim.enqueueSetup({ kind: 'spawnSettler', ...who, x, y, tribe: VIKING, owner: player });
   sim.step();
   return [...sim.world.query(Settler)].sort((a, b) => a - b).at(-1) as Entity;
 }

@@ -337,7 +337,7 @@ export function mountAdminDebug(deps: AdminDebugDeps): AdminDebugHandle {
       return;
     }
     if (armed.kind === 'hero') {
-      deps.enqueue(heroSpawnCommand(armed.preset, { player, hitpoints, x: col, y: row, goods: spawnGoods }));
+      deps.enqueue(heroSpawnCommand(armed.preset, { player, hitpoints, x: col, y: row }));
       return;
     }
     const person = { player, tribe: deps.seatTribeOf(player), hitpoints, x: col, y: row };

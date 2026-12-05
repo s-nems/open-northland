@@ -1,19 +1,19 @@
 import type { HumanVoices, VoiceClass } from '@open-northland/data';
 import type { EntitySnapshot } from '@open-northland/sim';
-import { creatureTribe, isPerson, settlerJob, voiceClassOf } from '../snapshot.js';
+import { creatureTribe, isPerson, settlerHero, voiceClassOf } from '../snapshot.js';
 import { groupFiles, type SoundIndex } from './bank.js';
 
 /** How a hero is drawn: with the hero's own figure or a stand-in's ({@link SoundIndex.heroFigures}), or
  *  null for no hero. */
 function heroFigure(index: SoundIndex, e: EntitySnapshot): 'own' | 'stand-in' | null {
-  const job = settlerJob(e.components);
-  if (job === undefined || job === null || !index.heroJobs.has(job)) return null;
+  const hero = settlerHero(e.components);
+  if (hero === undefined) return null;
   const tribe = creatureTribe(e.components);
-  return tribe !== undefined && index.heroFigures.get(tribe)?.has(job) === true ? 'own' : 'stand-in';
+  return tribe !== undefined && index.heroFigures.get(tribe)?.has(hero) === true ? 'own' : 'stand-in';
 }
 
 /**
- * The class a person speaks in: the voice of the figure it is drawn as. Our choice: a hero job its tribe
+ * The class a person speaks in: the voice of the figure it is drawn as. Our choice: a hero its tribe
  * draws with a soldier's figure (a viking heroine as the viking longbowman) speaks as that soldier, a
  * man, since every figure that stands in for a hero is a man.
  */

@@ -306,7 +306,7 @@ export function settlerPanelModel(
   const workArea = role === 'worker' ? workAreaRow(ctx, snapshot, ent, control) : null;
   return {
     ...base,
-    rename: isRenamable(ctx, ent) ? { given: givenNameOf(ent) } : null,
+    rename: isRenamable(ent) ? { given: givenNameOf(ent) } : null,
     workplace: role === 'worker' ? workplaceRow(ctx, ent, work.place, control, workArea !== null) : null,
     workArea,
     buildRun: buildRunOf(comps),

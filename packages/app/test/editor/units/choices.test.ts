@@ -2,13 +2,16 @@ import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { VIKING } from '../../../src/catalog/buildings.js';
 import { BYZANTINE, FRANK } from '../../../src/catalog/civilizations.js';
-import { JOB_HERO_SWORD, JOB_HEROINE_BOW, JOB_SOLDIER_UNARMED } from '../../../src/catalog/jobs.js';
+import { JOB_HERO, JOB_HERO_SWORD, JOB_HEROINE_BOW, JOB_SOLDIER_UNARMED } from '../../../src/catalog/jobs.js';
 import { playerChoices } from '../../../src/editor/units/choices.js';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 
 /** Every record by its slug, but the two bakeries under one name, as two real records may be. */
 /** A wonder's building type, which no sandbox building takes. */
 const WONDER_TYPE = 47;
+/** Bjarni's and the heroine's numbers in the heroes lane. */
+const BJARNI = 3;
+const XENA = 5;
 const names = {
   content: (_: string, slug: string) => (slug.startsWith('work_bakery') ? 'Piekarnia' : slug),
   stance: (stance: string) => stance,
@@ -109,8 +112,18 @@ describe('playerChoices', () => {
       ],
       jobs: [
         ...base.jobs,
-        { ...soldier, typeId: JOB_HERO_SWORD, id: 'hero_sword_bjarni' },
-        { ...soldier, typeId: JOB_HEROINE_BOW, id: 'heroine_bow_xena' },
+        {
+          ...soldier,
+          typeId: JOB_HERO_SWORD,
+          id: 'hero_sword_bjarni',
+          plays: { profession: JOB_HERO, hero: BJARNI },
+        },
+        {
+          ...soldier,
+          typeId: JOB_HEROINE_BOW,
+          id: 'heroine_bow_xena',
+          plays: { profession: JOB_HERO, hero: XENA },
+        },
       ],
       jobGraphics: [
         figure(VIKING, JOB_HERO_SWORD),

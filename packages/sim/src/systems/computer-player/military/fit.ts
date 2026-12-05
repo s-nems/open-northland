@@ -69,7 +69,7 @@ function homeFighters(world: World, ctx: SystemContext, player: number): Entity[
 function waitsForArmour(world: World, ctx: SystemContext, e: Entity): boolean {
   if (fighterWeaponClass(world, ctx, e) === null) return false;
   if ((world.tryGet(e, Equipment)?.armor ?? null) !== null) return false;
-  if (!mayChangeEquipSlot(world, ctx.content, e, 'armor')) return false;
+  if (!mayChangeEquipSlot(world, e, 'armor')) return false;
   return towerPostFor(world, ctx, e) === null;
 }
 

@@ -1,5 +1,6 @@
 import {
   type ContentSet,
+  HERO_JOBS,
   type PersonStage,
   PLACED_HITPOINTS_MAX,
   PLACED_HITPOINTS_MIN,
@@ -18,6 +19,7 @@ import {
   JOB_BREEDER,
   JOB_CIVILIST,
   JOB_FARMER,
+  JOB_HERO,
   JOB_HERO_SABER,
   JOB_HERO_SPEAR,
   JOB_HERO_SWORD,
@@ -209,7 +211,7 @@ export function everyJobExperience(content: ContentSet): [number, number][] {
   return [...tracks, [systems.FIGHT_EXPERIENCE_TYPE.PERSONAL, systems.FIGHT_EXPERIENCE_FULL_UNITS]];
 }
 
-/** A named hero: its job's `heroNames` slug, or Ykol, who shares Hatchie's job in another tribe's figure. */
+/** A named hero: its job's `heroNames` slug, or Ykol, who is Hatchie in another tribe's figure. */
 export interface HeroPreset {
   readonly id:
     | 'hero_sword_bjarni'
@@ -217,35 +219,40 @@ export interface HeroPreset {
     | 'hero_spear_siegfried'
     | 'hero_saber_hatschi'
     | 'ykol';
+  /** The job the hero is played as, which names and draws him. */
   readonly jobType: number;
+  /** The hero by the name a map gives him (`HERO_JOBS`). */
+  readonly hero: string;
   /** The tribe the campaigns place the hero as most often with its own figure; any other tribe draws
    *  the hero as its class's plain soldier. */
   readonly tribe: number;
 }
 
 export const HERO_PRESETS: readonly HeroPreset[] = [
-  { id: 'hero_sword_bjarni', jobType: JOB_HERO_SWORD, tribe: VIKING },
-  { id: 'heroine_bow_xena', jobType: JOB_HEROINE_BOW, tribe: BYZANTINE },
-  { id: 'hero_spear_siegfried', jobType: JOB_HERO_SPEAR, tribe: FRANK },
-  { id: 'hero_saber_hatschi', jobType: JOB_HERO_SABER, tribe: SARACEN },
-  { id: 'ykol', jobType: JOB_HERO_SABER, tribe: VIKING },
+  { id: 'hero_sword_bjarni', jobType: JOB_HERO_SWORD, hero: 'bjarni', tribe: VIKING },
+  { id: 'heroine_bow_xena', jobType: JOB_HEROINE_BOW, hero: 'xena', tribe: BYZANTINE },
+  { id: 'hero_spear_siegfried', jobType: JOB_HERO_SPEAR, hero: 'siegfried', tribe: FRANK },
+  { id: 'hero_saber_hatschi', jobType: JOB_HERO_SABER, hero: 'hatschi', tribe: SARACEN },
+  { id: 'ykol', jobType: JOB_HERO_SABER, hero: 'hatschi', tribe: VIKING },
 ];
 
-/** A hero spawn: its own tribe and the weapon good its class draws, as a map placement stands it. */
+/** A hero spawn: the hero profession with the preset's hero beside it, in its own tribe, his arms his
+ *  hero's as a map placement stands him. */
 export function heroSpawnCommand(
   preset: HeroPreset,
-  opts: Pick<PersonSpawnOptions, 'player' | 'hitpoints' | 'x' | 'y'> & { readonly goods: WeaponGoodLookup },
+  opts: Pick<PersonSpawnOptions, 'player' | 'hitpoints' | 'x' | 'y'>,
 ): Command {
-  const equipment = weaponEquipmentFor(preset.jobType, opts.goods);
+  const hero = HERO_JOBS.find((row) => row.hero === preset.hero)?.typeId;
+  if (hero === undefined) throw new Error(`hero preset ${preset.id} names no hero`);
   return {
     kind: 'spawnSettler',
-    jobType: preset.jobType,
+    jobType: JOB_HERO,
+    hero,
     x: opts.x,
     y: opts.y,
     tribe: preset.tribe,
     owner: opts.player,
     ...ownPool(opts.hitpoints),
-    ...(equipment !== undefined ? { equipment } : {}),
   };
 }
 

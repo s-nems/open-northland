@@ -1,7 +1,8 @@
-import { type ContentSet, isHeroineJob, KEEP_GROUP_NUMBER } from '@open-northland/data';
+import { type ContentSet, heroPersonOf, KEEP_GROUP_NUMBER } from '@open-northland/data';
 import {
   Building,
   Female,
+  Hero,
   JobAssignment,
   ownerOf,
   Person,
@@ -21,22 +22,24 @@ import { someMissionMember } from '../targets.js';
 import { countReaches } from './count.js';
 
 /** Who a counting line names: a trade, and the weapon good a soldier holds, the stage of life a civilian
- *  stands at and a woman's sex beside it. */
+ *  stands at, a woman's sex and the hero a person of the hero profession is beside it. */
 type NamedPerson = Pick<
   Extract<MissionGoalOp, { opcode: 'BuildHumans' }>,
-  'job' | 'weapon' | 'stage' | 'female'
+  'job' | 'weapon' | 'stage' | 'female' | 'hero'
 >;
 
 /**
- * Whether `e` is the person a line names, exact on every axis: of the trade's job, at the named stage and
- * of the named sex (a heroine's is her hero's), and for a soldier played as the class of the weapon good
- * where one is named. A line's trade alone names a grown man unarmed, as in the original, whose woman,
- * children and unarmed soldier are jobs of their own (reading).
+ * Whether `e` is the person a line names, exact on every axis: of the trade's job, at the named stage, of
+ * the named sex, the named hero, and for a soldier played as the class of the weapon good where one is
+ * named. A line's trade alone names a grown man unarmed, and the hero profession alone the hero its own
+ * job is played as, as in the original, whose woman, children, unarmed soldier and each hero are jobs of
+ * their own (reading). A hero's sex is his hero's, so the hero answers it.
  */
 function isNamedPerson(world: World, content: ContentSet, e: Entity, named: NamedPerson): boolean {
   if (world.get(e, Settler).jobType !== named.job || stageOf(world, e) !== named.stage) return false;
-  const female = named.female === true || isHeroineJob(content, named.job);
-  if (world.has(e, Female) !== female) return false;
+  const hero = named.hero ?? heroPersonOf(content, named.job)?.hero;
+  if (world.tryGet(e, Hero)?.hero !== hero) return false;
+  if (hero === undefined && world.has(e, Female) !== (named.female === true)) return false;
   return classWeaponGood(world, content, e) === named.weapon;
 }
 

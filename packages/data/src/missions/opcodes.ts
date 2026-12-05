@@ -333,18 +333,19 @@ interface AddedResultParams {
 }
 
 /** What a lowered line names beside a person's job, which then is his profession's: a soldier's weapon
- *  good, a person's stage of life before grown, and a woman's sex. Absent, a soldier is unarmed and a
- *  person grown and a man. */
+ *  good, a person's stage of life before grown, a woman's sex and the hero a person of the hero
+ *  profession is. Absent, a soldier is unarmed and a person grown and a man. */
 type NamedPerson = {
   readonly weapon?: MissionNameRef;
   readonly stage?: PersonStage;
   readonly female?: true;
+  readonly hero?: MissionNameRef;
 };
 
 /**
  * The parameters of ours a lowered line of the people it counts or makes carries: the original folds a
- * soldier's weapon, a person's stage and a woman's sex into the job, so an original's line never holds
- * them.
+ * soldier's weapon, a person's stage, a woman's sex and a hero into the job, so an original's line never
+ * holds them.
  */
 interface LoweredPersonParams {
   readonly BuildHumans: NamedPerson;

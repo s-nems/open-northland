@@ -97,7 +97,7 @@ export function scoutHeldForBuilders(world: World, ctx: SystemContext, player: n
   let men = 0;
   for (const e of homeSettlers(world, ctx, player)) {
     if (e >= brief.entityCeiling || world.has(e, Female) || !isAdultSettler(world, e)) continue;
-    if (isHero(world, ctx.content, e)) continue;
+    if (isHero(world, e)) continue;
     if (++men >= SMALL_START_MEN) return false;
   }
   return true;

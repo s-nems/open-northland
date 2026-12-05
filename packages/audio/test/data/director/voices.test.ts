@@ -173,7 +173,9 @@ describe('order responses', () => {
   });
 
   describe('a hero', () => {
-    const HEROINE = 47;
+    const HERO_PROFESSION = 42;
+    /** The heroine's number in the heroes lane. */
+    const HEROINE = 5;
     const heroine: WorldSnapshot = {
       tick: 10,
       entities: [
@@ -181,7 +183,8 @@ describe('order responses', () => {
           id: 3,
           components: {
             Position: here,
-            Settler: { tribe: 1, jobType: HEROINE },
+            Settler: { tribe: 1, jobType: HERO_PROFESSION },
+            Hero: { hero: HEROINE },
             Person: person,
             Female: { female: true },
             Owner: { player: LOCAL },
@@ -201,16 +204,15 @@ describe('order responses', () => {
         index: heroIndex,
         bindings,
       }).oneShots[0]?.files;
-    const jobs = [{ typeId: HEROINE, id: 'heroine_bow_xena' }];
 
     it('drawn as itself takes the first response recording, not an entity-id-selected one', () => {
       // Original behavior: a hero's response index is forced to zero instead of following the entity.
-      const own = buildSoundIndex(bank, [], [], jobs, [], [], [{ tribe: 1, job: HEROINE }]);
+      const own = buildSoundIndex(bank, [], [], [], [], [{ tribe: 1, hero: HEROINE }]);
       expect(answer(own)).toEqual(['humantalk/f1ok01.wav']);
     });
 
     it('drawn as a soldier speaks as that soldier, a man with an entity-id-selected voice', () => {
-      const standIn = buildSoundIndex(bank, [], [], jobs);
+      const standIn = buildSoundIndex(bank, [], []);
       expect(answer(standIn)).toEqual(['humantalk/m2ok01.wav']);
     });
   });
@@ -352,7 +354,6 @@ describe('idle chatter of a borrowing tribe', () => {
   const EGYPT = 30;
   const lent = buildSoundIndex(
     bank,
-    [],
     [],
     [],
     [

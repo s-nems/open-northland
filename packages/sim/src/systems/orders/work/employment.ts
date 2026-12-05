@@ -66,7 +66,7 @@ export function setJob(
   command: Extract<Command, { kind: 'setJob' }>,
 ): void {
   const e = command.entity;
-  if (!mayChangeTrade(world, ctx.content, e)) return;
+  if (!mayChangeTrade(world, e)) return;
   if (!contentIndex(ctx.content).commandJobs.has(command.jobType)) return; // unknown job - skip
   if (isHeroJob(ctx.content, command.jobType)) return; // a hero is only ever spawned as one
   if (isArmedClassJob(ctx.content, command.jobType)) return; // a soldier's class is the weapon he takes up
@@ -113,7 +113,7 @@ export function assignWorker(
   command: Extract<Command, { kind: 'assignWorker' }>,
 ): void {
   const e = command.entity;
-  if (!isTradeAssignable(world, ctx.content, e)) return;
+  if (!isTradeAssignable(world, e)) return;
   const b = command.building;
   if (!world.isAlive(b) || !world.has(b, Building)) return;
   const settler = world.get(e, Settler);
@@ -174,7 +174,7 @@ export function unassignWorker(
   command: Extract<Command, { kind: 'unassignWorker' }>,
 ): void {
   const e = command.entity;
-  if (!isTradeAssignable(world, ctx.content, e)) return;
+  if (!isTradeAssignable(world, e)) return;
   if (!world.has(e, JobAssignment)) return; // already unposted
   releaseTowerPost(world, ctx, e); // steps him off the tower while the binding it reads is still there
   releaseEmployment(world, ctx, e);

@@ -226,7 +226,7 @@ export function settlersLacking(env: SeatEnv, people: readonly Entity[], good: n
   if (group === undefined) return 0;
   let lacking = 0;
   for (const e of people) {
-    if (!mayChangeEquipment(world, ctx.content, e)) continue;
+    if (!mayChangeEquipment(world, e)) continue;
     const job = world.get(e, Settler).jobType;
     if (group === 'tool' && (job === null || !toolHelpsJob(ctx.content, job))) continue;
     if (!wears(world.tryGet(e, Equipment), group, good)) lacking++;

@@ -120,7 +120,7 @@ export function dispatchAssistantGrants(pass: PlannerPass): void {
     // A booked recruit still owed his weapon waits for the arming pass: a grant errand first would hold
     // the equip order his weapon fetch needs, and he would fight bare-handed while out for mead.
     if (awaitsRecruitWeapon(world, e)) continue;
-    if (!mayChangeEquipment(world, ctx.content, e)) continue; // a woman, a child and a hero take no gear
+    if (!mayChangeEquipment(world, e)) continue; // a woman, a child and a hero take no gear
     const jobType = world.get(e, Settler).jobType;
     if (jobType === null) continue; // the ladder never plans a jobless settler
     // A settler on the way to a pickup keeps the unit it claimed. A loaded one is dispatched: the equip
@@ -458,7 +458,7 @@ export interface OwedGrant {
 export function owedAssistantGrants(world: World, ctx: SystemContext, e: Entity): OwedGrant[] {
   const owner = ownerOf(world, e);
   const jobType = world.tryGet(e, Settler)?.jobType ?? null;
-  if (owner === undefined || jobType === null || !mayChangeEquipment(world, ctx.content, e)) return [];
+  if (owner === undefined || jobType === null || !mayChangeEquipment(world, e)) return [];
   if (towerPostFor(world, ctx, e) !== null) return [];
   const wanted = collectGrantSpecs(world, ctx).get(owner);
   if (wanted === undefined) return [];

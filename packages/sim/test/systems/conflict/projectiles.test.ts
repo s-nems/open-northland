@@ -54,7 +54,7 @@ import {
 import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { ctxOf } from '../../fixtures/context.js';
-import { addSettlerOfTribe } from '../../fixtures/settler.js';
+import { addSettlerOfTribe, makeHeroOf } from '../../fixtures/settler.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
 
 /**
@@ -74,6 +74,11 @@ const VIKING = 1; // a civilization tribe (carries a jobEnables tech edge)
 const FRANK = 2; // a different tribe with no animal record - a valid civ enemy, the target
 const ARCHER = 40; // the short-bow soldier job (real jobtypes id) - binds the bow by (tribe, job)
 const HERO = 70; // a hero trade, by its `hero` id prefix, carrying the same bow
+const HERO_PROFESSION = 69; // the profession a hero holds, which his hero plays as `HERO`
+/** The hero `HERO` plays, by its heroes-lane number. */
+const ARCHER_HERO = 2;
+/** The hero the profession's own job plays. */
+const UNARMED_HERO = 1;
 const HERO_BOW = 21;
 const HUT = 2; // a one-node building that covers the node it stands on
 const IDLE = 0;
@@ -122,7 +127,16 @@ function content(): ContentSet {
       jobs: [
         { typeId: IDLE, id: 'idle' },
         { typeId: ARCHER, id: 'soldier_bow_short' },
-        { typeId: HERO, id: 'hero_archer' },
+        {
+          typeId: HERO_PROFESSION,
+          id: 'hero_unarmed',
+          plays: { profession: HERO_PROFESSION, hero: UNARMED_HERO },
+        },
+        { typeId: HERO, id: 'hero_archer', plays: { profession: HERO_PROFESSION, hero: ARCHER_HERO } },
+      ],
+      heroes: [
+        { typeId: UNARMED_HERO, id: 'unarmed', playedJob: HERO_PROFESSION },
+        { typeId: ARCHER_HERO, id: 'archer', playedJob: HERO },
       ],
       buildings: [
         { typeId: 1, id: 'headquarters', kind: 'storage' },
@@ -635,7 +649,8 @@ describe('projectiles - aim', () => {
   it('a hero shoots true however green, where a novice strays', () => {
     const aims = (jobType: number) => {
       const sim = new Simulation({ seed: 1, content: content(), map: grassMap(28, 3) });
-      fighterAt(sim, 0, 1, VIKING, jobType);
+      const shooter = fighterAt(sim, 0, 1, VIKING, jobType);
+      if (jobType === HERO) makeHeroOf(sim.world, sim.content, shooter, HERO);
       fighterAt(sim, 9, 1, FRANK, IDLE);
       const seen = new Set<Entity>();
       const offMark: boolean[] = [];

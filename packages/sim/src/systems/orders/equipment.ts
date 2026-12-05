@@ -43,7 +43,7 @@ function isEquipOrderable(world: World, ctx: SystemContext, e: Entity, group: Eq
   return (
     isOrderableSettler(world, e) &&
     world.has(e, Position) &&
-    mayChangeEquipSlot(world, ctx.content, e, group) &&
+    mayChangeEquipSlot(world, e, group) &&
     world.get(e, Settler).jobType !== null
   );
 }

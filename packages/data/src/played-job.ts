@@ -45,8 +45,30 @@ export interface StagedPerson {
   readonly female?: true;
 }
 
+/** The hero profession and the hero a hero's job folds in. */
+export interface HeroPerson {
+  readonly profession: number;
+  /** `heroes[].typeId` of the hero. */
+  readonly hero: number;
+}
+
+/** What the job a person holds is folded from: its profession, its stage and sex, the hero it is. A
+ *  soldier's weapon is no part of it. */
+export interface PersonJobView {
+  readonly jobType: number;
+  readonly stage?: PersonStage | undefined;
+  readonly female?: boolean | undefined;
+  readonly hero?: number | undefined;
+}
+
 interface PlayedJobIndex {
   readonly heroJob: ReadonlyMap<number, number>;
+  /** The professions a hero folds into the job he is played as. */
+  readonly heroProfessions: ReadonlySet<number>;
+  /** Each job a hero is played as, with the profession and hero it folds. */
+  readonly heroOfJob: ReadonlyMap<number, HeroPerson>;
+  /** The heroes the content plays as women. */
+  readonly heroines: ReadonlySet<number>;
   readonly speciesJob: ReadonlyMap<number, number>;
   /** The job a profession's stage and sex fold into, by {@link foldKey}. */
   readonly folded: ReadonlyMap<number, number>;
@@ -54,8 +76,6 @@ interface PlayedJobIndex {
   readonly foldingProfessions: ReadonlySet<number>;
   /** Each job a profession's stage or sex folds into, with what it folds. */
   readonly staged: ReadonlyMap<number, StagedPerson>;
-  /** The jobs a heroine is played as. */
-  readonly heroineJobs: ReadonlySet<number>;
   /** The armed class each worn weapon row plays, by tribe then row; the last row in file order wins, as
    *  the combat weapon does. */
   readonly classByWeapon: ReadonlyMap<number, ReadonlyMap<number, number>>;
@@ -120,9 +140,14 @@ function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
   const folded = new Map<number, number>();
   const staged = new Map<number, StagedPerson>();
   const classProfession = new Map<number, number>();
+  const heroOfJob = new Map<number, HeroPerson>();
   for (const job of rows.jobs) {
     const plays = job.plays;
-    if (plays === undefined || plays.hero !== undefined) continue;
+    if (plays === undefined) continue;
+    if (plays.hero !== undefined) {
+      heroOfJob.set(job.typeId, { profession: plays.profession, hero: plays.hero });
+      continue;
+    }
     if (plays.armed === true) {
       classProfession.set(job.typeId, plays.profession);
       continue;
@@ -175,11 +200,13 @@ function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
   }
   const index: PlayedJobIndex = {
     heroJob: new Map(rows.heroes.map((hero) => [hero.typeId, hero.playedJob])),
+    heroProfessions: new Set([...heroOfJob.values()].map((person) => person.profession)),
+    heroOfJob,
+    heroines: new Set(rows.heroes.flatMap((hero) => (hero.female === true ? [hero.typeId] : []))),
     speciesJob: new Map(rows.species.map((species) => [species.typeId, species.playedJob])),
     folded,
     foldingProfessions: new Set([...staged.values()].map((person) => person.profession)),
     staged,
-    heroineJobs: new Set(rows.heroes.flatMap((hero) => (hero.female === true ? [hero.playedJob] : []))),
     classByWeapon,
     classByGood,
     classProfession,
@@ -234,9 +261,36 @@ export function stagedPersonOf(rows: PlayedJobRows, job: number | null): StagedP
   return job === null ? undefined : indexOf(rows).staged.get(job);
 }
 
-/** Whether `job` is the job a heroine is played as. */
-export function isHeroineJob(rows: PlayedJobRows, job: number | null): boolean {
-  return job !== null && indexOf(rows).heroineJobs.has(job);
+/**
+ * The job the person `who` holds is at its stage and sex and as the hero it is: a hero's the job his hero
+ * is played as, a civilian's the job of its stage and sex ({@link personJob}), anyone else's the profession
+ * itself, a soldier's without the class his weapon plays him as.
+ */
+export function personJobOfView(rows: PlayedJobRows, who: PersonJobView): number {
+  if (who.hero !== undefined && foldsHero(rows, who.jobType)) return heroJob(rows, who.hero) ?? who.jobType;
+  return personJob(rows, who.jobType, who.stage, who.female === true);
+}
+
+/** Whether `profession` is the hero profession, which the hero a person is folds into the job he is played
+ *  as: a caller may skip reading the hero for any other profession. */
+export function foldsHero(rows: PlayedJobRows, profession: number | null): boolean {
+  return profession !== null && indexOf(rows).heroProfessions.has(profession);
+}
+
+/** The job hero `hero` (`heroes[].typeId`) is played as, or undefined for a hero the content does not know. */
+export function heroJob(rows: PlayedJobRows, hero: number): number | undefined {
+  return indexOf(rows).heroJob.get(hero);
+}
+
+/** The hero profession and the hero `job` folds when it is a job a hero is played as, the hero
+ *  profession's own included; undefined for every other job. */
+export function heroPersonOf(rows: PlayedJobRows, job: number | null): HeroPerson | undefined {
+  return job === null ? undefined : indexOf(rows).heroOfJob.get(job);
+}
+
+/** Whether the content plays hero `hero` as a woman. */
+export function isHeroine(rows: PlayedJobRows, hero: number): boolean {
+  return indexOf(rows).heroines.has(hero);
 }
 
 /**

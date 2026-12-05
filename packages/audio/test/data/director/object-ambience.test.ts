@@ -87,7 +87,6 @@ const index = buildSoundIndex(
   [],
   [],
   [],
-  [],
   [
     { index: YEW_RECORD, editGroups: ['trees all', 'Trees Yew'] },
     { index: SIREN_RECORD, editGroups: ['misc_sirens'] },
@@ -273,7 +272,6 @@ describe('object ambience', () => {
     expect(objectAmbienceShots(framing)[0]?.files).toEqual(['ambient/bird_01.wav', 'ambient/bird_02.wav']);
     const sirensInYews = buildSoundIndex(
       bank,
-      [],
       [],
       [],
       [],

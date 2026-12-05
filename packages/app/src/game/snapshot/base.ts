@@ -1,12 +1,14 @@
-import type { ContentSet, PlayedJobRows } from '@open-northland/data';
+import type { ContentSet, PersonJobView, PlayedJobRows } from '@open-northland/data';
 import {
   armedClassOf,
   armedJob,
+  foldsHero,
   foldsPerson,
+  heroJob,
   isPersonStage,
   MISSION_BEHAVIOUR,
-  type PersonStage,
   personJob,
+  personJobOfView,
   takesArms,
 } from '@open-northland/data';
 import {
@@ -486,7 +488,7 @@ export function isFinishedBuilding(e: SnapshotEntity): boolean {
 
 /** The identity a snapshot settler's content lookups key by (`systems.settlerIdentity`), off its
  *  `components`: a soldier played as the class of the weapon he wields, a civilian as the job of his
- *  stage and sex. Undefined for a non-settler. */
+ *  stage and sex, a hero as his hero's. Undefined for a non-settler. */
 export function settlerIdentityOf(
   content: PlayedJobRows,
   components: Readonly<Record<string, unknown>>,
@@ -506,27 +508,31 @@ export function settlerJobType(e: SnapshotEntity): number | undefined {
 }
 
 /** The job a settler is played as, which names him and draws him: a soldier's the class of the weapon
- *  he wields, a civilian's the job of his stage and sex, anyone else's his trade ({@link settlerJobType}). */
+ *  he wields, a civilian's the job of his stage and sex, a hero's his hero's, anyone else's his trade
+ *  ({@link settlerJobType}). */
 export function playedJobType(content: PlayedJobRows, e: SnapshotEntity): number | undefined {
   const tribe = settlerTribeOf(e);
   if (tribe === undefined) return settlerJobType(e);
   return playedJobOfComponents(content, tribe, e.components) ?? undefined;
 }
 
-/** The job a settler's trade is at its stage and sex (`systems.personJobOf`): a woman's, a girl's, a
- *  boy's or a baby's for the civilian, anyone else's his trade. What a rule keyed by the job a person holds
- *  reads, such as the atomics it may run. */
+/** The job a settler's trade is at its stage and sex and as its hero (`systems.personJobOf`): a woman's,
+ *  a girl's, a boy's or a baby's for the civilian, a hero's his hero's, anyone else's his trade. What a
+ *  rule keyed by the job a person holds reads, such as the atomics it may run. */
 export function personJobType(content: PlayedJobRows, e: SnapshotEntity): number | undefined {
   const jobType = settlerJobType(e);
   return jobType === undefined ? undefined : personJobOfComponents(content, jobType, e.components);
 }
 
-/** {@link personJobType}'s fold over `content`, by numbers: what the render's looks and head-counts key a
- *  settler's trade at its stage and sex by. */
-export function personJobResolver(
-  content: PlayedJobRows,
-): (jobType: number, stage: PersonStage | undefined, female: boolean) => number {
-  return (jobType, stage, female) => personJob(content, jobType, stage, female);
+/** {@link personJobType}'s fold over `content`, by a person's view: what the render's looks and
+ *  head-counts key a settler's trade at its stage and sex and as its hero by. */
+export function personJobResolver(content: PlayedJobRows): (who: PersonJobView) => number {
+  return (who) => personJobOfView(content, who);
+}
+
+/** The hero a snapshot settler is (`Hero.hero`), or undefined for anyone else. */
+export function heroOfComponents(components: Readonly<Record<string, unknown>>): number | undefined {
+  return num((components.Hero as { hero?: unknown } | undefined)?.hero);
 }
 
 /** {@link personJobType} of a settler of trade `jobType` off its components. */
@@ -535,6 +541,10 @@ function personJobOfComponents(
   jobType: number,
   components: Readonly<Record<string, unknown>>,
 ): number {
+  if (foldsHero(content, jobType)) {
+    const hero = heroOfComponents(components);
+    return hero === undefined ? jobType : (heroJob(content, hero) ?? jobType);
+  }
   if (!foldsPerson(content, jobType)) return jobType;
   const stage = (components.Age as { stage?: unknown } | undefined)?.stage;
   return personJob(
@@ -557,7 +567,8 @@ export function tradesOfJobs(content: PlayedJobRows, jobs: readonly number[]): n
 }
 
 /** The job a settler of `tribe` is played as off its components: a soldier's the class of the weapon row
- *  he holds, else of the good in his weapon slot; a civilian's the job of his stage and sex. */
+ *  he holds, else of the good in his weapon slot; a civilian's the job of his stage and sex, a hero's his
+ *  hero's. */
 function playedJobOfComponents(
   content: PlayedJobRows,
   tribe: number,

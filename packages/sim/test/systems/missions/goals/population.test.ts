@@ -125,3 +125,55 @@ describe('a count of the soldier`s trade', () => {
     expect(countedWeapons(sim)).toEqual([SWORD]);
   });
 });
+
+describe('a count of the hero profession', () => {
+  /** The fixture's hero profession, the hero its own job plays, and Hatchie. */
+  const HERO_PROFESSION = 42;
+  const UNARMED_HERO = 1;
+  const HATSCHI = 4;
+
+  const heroCount = (hero?: number): Simulation =>
+    goalSim(
+      {
+        opcode: 'BuildHumans',
+        player: PLAYER,
+        job: HERO_PROFESSION,
+        ...(hero === undefined ? {} : { hero }),
+        amount: 1,
+        humanId: COUNTED,
+      },
+      content(),
+    );
+  const spawnHero = (sim: Simulation, hero: number): void => {
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: HERO_PROFESSION,
+      hero,
+      tribe: VIKING,
+      x: POINT.hx,
+      y: POINT.hy,
+      owner: PLAYER,
+    });
+  };
+
+  it('counts the hero it names alone', () => {
+    const sim = heroCount(HATSCHI);
+    spawnHero(sim, UNARMED_HERO);
+    sim.run(PASS_TICKS);
+    expect(holds(sim)).toBe(false);
+    spawnHero(sim, HATSCHI);
+    sim.run(PASS_TICKS);
+    expect(holds(sim)).toBe(true);
+    expect(missionObjects(sim.world, COUNTED)).toHaveLength(1);
+  });
+
+  it("counts the hero the profession's own job plays when it names no hero, as the original's line of that job", () => {
+    const sim = heroCount();
+    spawnHero(sim, HATSCHI);
+    sim.run(PASS_TICKS);
+    expect(holds(sim)).toBe(false);
+    spawnHero(sim, UNARMED_HERO);
+    sim.run(PASS_TICKS);
+    expect(holds(sim)).toBe(true);
+  });
+});

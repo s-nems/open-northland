@@ -156,6 +156,7 @@ export function lowerUnits(
           role: played.job,
           ...(played.stage === undefined ? {} : { stage: played.stage }),
           ...(played.female === true ? { female: true } : {}),
+          ...(played.hero === undefined ? {} : { hero: played.hero }),
           player: unit.seat,
           hx,
           hy,

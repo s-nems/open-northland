@@ -10,10 +10,8 @@ import {
   JOB_CHILD_MALE,
   JOB_CIVILIST,
   JOB_COLLECTOR,
-  JOB_HERO_SABER,
+  JOB_HERO,
   JOB_HERO_SWORD,
-  JOB_HERO_UNARMED,
-  JOB_HEROINE_BOW,
   JOB_SOLDIER,
   JOB_SOLDIER_BROADSWORD,
   JOB_SOLDIER_SPEAR,
@@ -59,6 +57,9 @@ import {
  * The admin/debug spawn palette's pure command mapping: a soldier carries its weapon and armor, a person
  * neither, a non-positive health is left to the sim, and a resource resolves to the right node lifecycle.
  */
+
+/** Bjarni's number in the heroes lane. */
+const BJARNI = 3;
 
 describe('admin spawn command mapping', () => {
   // The running content's goods table the palette resolves weapon-good slugs against.
@@ -126,17 +127,17 @@ describe('admin spawn command mapping', () => {
     });
   });
 
-  it('a hero stands in its own tribe with its class weapon, whoever owns it', () => {
+  it('a hero stands in its own tribe as the hero profession with his hero, whoever owns it', () => {
     const bjarni = HERO_PRESETS.find((preset) => preset.jobType === JOB_HERO_SWORD);
     if (bjarni === undefined) throw new Error('no Bjarni preset');
-    expect(heroSpawnCommand(bjarni, { player: 3, hitpoints: 0, x: 4, y: 6, goods: sandboxGoods })).toEqual({
+    expect(heroSpawnCommand(bjarni, { player: 3, hitpoints: 0, x: 4, y: 6 })).toEqual({
       kind: 'spawnSettler',
-      jobType: JOB_HERO_SWORD,
+      jobType: JOB_HERO,
+      hero: BJARNI,
       x: 4,
       y: 6,
       tribe: bjarni.tribe,
       owner: 3,
-      equipment: { weapon: { goodType: GOOD_SWORD_SHORT } },
     });
   });
 
@@ -259,15 +260,6 @@ describe('weaponEquipmentFor - the one job→equipment-weapon map every spawn pa
     expect(weaponEquipmentFor(JOB_ARCHER_LONG, realGoods)).toEqual({ weapon: { goodType: 38 } });
     // A content without the slug (a minimal fixture) spawns the soldier without an equipment weapon.
     expect(weaponEquipmentFor(JOB_SOLDIER_SWORD, realGoods)).toBeUndefined();
-  });
-
-  it('heroes carry the good matching the warrior body they borrow', () => {
-    const eq = (jobType: number) => weaponEquipmentFor(jobType, sandboxGoods);
-    // Heroes borrow per their baseatomics soldier class (jobtypes.ini): 44→34 (short sword), 45→35.
-    expect(eq(JOB_HERO_SWORD)).toEqual({ weapon: { goodType: GOOD_SWORD_SHORT } });
-    expect(eq(JOB_HERO_SABER)).toEqual({ weapon: { goodType: GOOD_SWORD_LONG } });
-    expect(eq(JOB_HEROINE_BOW)).toEqual({ weapon: { goodType: GOOD_BOW_LONG } });
-    expect(eq(JOB_HERO_UNARMED)).toBeUndefined();
   });
 
   it('the bare-handed warrior and a civilian get no equipment weapon (empty slot → their own body)', () => {

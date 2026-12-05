@@ -15,19 +15,24 @@ const DOES_NOT_WORK = MISSION_BEHAVIOUR.DOES_NOT_WORK;
 const VIKING = 1;
 const BYZANTINE = 3;
 const DRUID_JOB = 20;
-const HERO_JOB = 47;
-/** Exempts one tribe's hero job, so a test sees the exemption read both the tribe and the job. */
-const EXEMPT: ImportMarkerExemption = (tribe, job) => tribe === BYZANTINE && job === HERO_JOB;
+const HERO_PROFESSION = 42;
+const XENA = 5;
+/** Exempts one tribe's heroine, so a test sees the exemption read both the tribe and the person. */
+const EXEMPT: ImportMarkerExemption = (tribe, who) => tribe === BYZANTINE && who.hero === XENA;
 
 const person = (id: number, jobType: number, flags: number, tribe = VIKING) =>
   entity(id, id, 1, { Settler: { tribe, jobType }, MissionBehaviour: { flags } });
+const heroine = (id: number, tribe: number) => {
+  const e = person(id, HERO_PROFESSION, IMPORTED, tribe);
+  return { ...e, components: { ...e.components, Hero: { hero: XENA }, Female: { female: true } } };
+};
 
 describe('importMarkersOf', () => {
-  it('marks a person with the import bit unless the exemption names his tribe and job', () => {
+  it('marks a person with the import bit unless the exemption names his tribe and who he is', () => {
     const snap = snapshotOf([
       person(1, DRUID_JOB, IMPORTED | DOES_NOT_WORK),
-      person(2, HERO_JOB, IMPORTED, BYZANTINE),
-      person(3, HERO_JOB, IMPORTED),
+      heroine(2, BYZANTINE),
+      heroine(3, VIKING),
       person(4, DRUID_JOB, DOES_NOT_WORK),
     ]);
     expect(importMarkersOf(snap, EXEMPT)).toEqual([

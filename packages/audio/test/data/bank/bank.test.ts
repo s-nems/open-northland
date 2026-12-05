@@ -93,11 +93,7 @@ const terrainPatterns = [
 ] as unknown as TerrainPattern[];
 
 describe('buildSoundIndex', () => {
-  const index = buildSoundIndex(bank, gfxPatterns, terrainPatterns, [
-    { typeId: 42, id: 'hero_unarmed' },
-    { typeId: 47, id: 'heroine_bow_xena' },
-    { typeId: 6, id: 'civilian' },
-  ]);
+  const index = buildSoundIndex(bank, gfxPatterns, terrainPatterns);
 
   it('indexes static groups by lower-cased name and skips nameless groups', () => {
     expect(index.groupsByName.get('hammer wood')).toEqual(['static/hammer01.wav']);
@@ -165,10 +161,6 @@ describe('buildSoundIndex', () => {
     expect(index.animalCalls.get(9)).toBeUndefined();
   });
 
-  it('indexes both hero and heroine job slugs for the authored hero response rule', () => {
-    expect(index.heroJobs).toEqual(new Set([42, 47]));
-  });
-
   it('keys each pool`s authored gain by the very file list the lookups hand out', () => {
     const hammer = groupFiles(index, 'Hammer Wood') ?? [];
     expect(poolGain(index, hammer)).toBeCloseTo(authoredVolumeGain(80), 9);
@@ -214,6 +206,8 @@ describe('tribe voice borrowing', () => {
   const SARACEN = 4;
   const EGYPT = 7;
   const HERO_JOB = 42;
+  /** The hero the hero profession's own job plays. */
+  const UNARMED_HERO = 1;
   const tribes = [
     { typeId: SARACEN, id: 'saracen' },
     { typeId: EGYPT, id: 'egypt' },
@@ -244,19 +238,18 @@ describe('tribe voice borrowing', () => {
   });
 
   it('gives a voiceless Egyptian settler an answer pool and a scream pool', () => {
-    const index = buildSoundIndex(voiced(saracenRows), [], [], [], tribes);
+    const index = buildSoundIndex(voiced(saracenRows), [], [], tribes);
     const man = egyptian(3);
     expect(responseGroup(index, man)).toBe('Arabian male ok 02');
     expect(humanVoicesOf(index, man)?.scream).toBe('Man Get Hit');
   });
 
   it('borrows every class, the hero rule included', () => {
-    const jobs = [{ typeId: HERO_JOB, id: 'hero_unarmed' }];
-    const figures = [{ tribe: EGYPT, job: HERO_JOB }];
-    const index = buildSoundIndex(voiced(saracenRows), [], [], jobs, tribes, [], figures);
+    const figures = [{ tribe: EGYPT, hero: UNARMED_HERO }];
+    const index = buildSoundIndex(voiced(saracenRows), [], [], tribes, [], figures);
     expect(humanVoicesOf(index, egyptian(2, { Female: { female: true } }))?.scream).toBe('Woman Get Hit');
     expect(humanVoicesOf(index, egyptian(2, { Age: { ticks: 1 } }))?.generic).toBe('Generic Viking Children');
-    const hero = egyptian(3, { Settler: { tribe: EGYPT, jobType: HERO_JOB } });
+    const hero = egyptian(3, { Settler: { tribe: EGYPT, jobType: HERO_JOB }, Hero: { hero: UNARMED_HERO } });
     expect(responseGroup(index, hero)).toBe('Arabian male ok 01');
   });
 
@@ -268,7 +261,7 @@ describe('tribe voice borrowing', () => {
       respondOk: ['Egypt male ok 01'],
       respondNo: [],
     };
-    const index = buildSoundIndex(voiced([...saracenRows, own]), [], [], [], tribes);
+    const index = buildSoundIndex(voiced([...saracenRows, own]), [], [], tribes);
     expect(responseGroup(index, egyptian(3))).toBe('Egypt male ok 01');
     expect(humanVoicesOf(index, egyptian(3, { Female: { female: true } }))).toBeUndefined();
   });
