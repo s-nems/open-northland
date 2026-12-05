@@ -153,9 +153,16 @@ function presentedGame() {
   let onWorld: ((world: HostedRelayedWorld) => void) | undefined;
   const progress = { reached: false, started: false };
   /** Whether the presented view reports its first frame shown, or ended before it; `view` is what its
-   *  control groups read as when it is torn down. */
-  const presented: { shown: boolean; view: SavedView | null; returnToMenu: (() => void) | null } = {
+   *  control groups read as when it is torn down; `linking` holds the presentation at its program
+   *  link, which never ends. */
+  const presented: {
+    shown: boolean;
+    linking: boolean;
+    view: SavedView | null;
+    returnToMenu: (() => void) | null;
+  } = {
     shown: true,
+    linking: false,
     view: null,
     returnToMenu: null,
   };
@@ -169,6 +176,7 @@ function presentedGame() {
     ) => {
       presented.returnToMenu = runtime.onReturnToMenu;
       progress.reached = true;
+      if (presented.linking) await new Promise(() => undefined);
       await runtime.untilStart(presented.shown);
       progress.started = true;
       return { destroy: vi.fn(), viewState: () => presented.view, presentation: () => null };
@@ -231,6 +239,7 @@ function presentedGame() {
     progress,
     worldShown,
     presented,
+    worker,
     open: () => port?.open(session, null, vi.fn()),
     restore: () => port?.restore(session, { tick: RESTORED_TICK, mapId: 'forest', view: null }, vi.fn()),
   };
@@ -373,6 +382,14 @@ describe('the seat after a halt', () => {
       relayCopy().retry,
       relayCopy().leaveGame,
     ]);
+  });
+
+  it('stops the worker session of a world still presenting, so its heartbeat reports no stall', async () => {
+    const game = presentedGame();
+    game.presented.linking = true;
+    await game.show();
+    game.fail('room', new Error('a player did not load in time'));
+    expect(game.worker.dispose).toHaveBeenCalledOnce();
   });
 
   it('gives the seat up when the player returns to the menu on purpose', async () => {

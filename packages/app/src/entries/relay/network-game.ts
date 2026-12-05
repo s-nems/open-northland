@@ -150,6 +150,9 @@ export function renderNetworkGame(
     startWait.end();
     unsubscribe();
     connection.dispose(leave);
+    // A world still presenting is released only once its presentation settles, which may be minutes
+    // of program linking away. Its worker ends now, and the session's heartbeat would call that a stall.
+    presentingWorld?.hosted.worker.dispose();
     clearWorld();
     dismissPlaque();
     dismissBootProgress();
