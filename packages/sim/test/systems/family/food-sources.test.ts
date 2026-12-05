@@ -61,7 +61,7 @@ function foodContent(): ContentSet {
       ],
       jobs: [],
       landscape: [],
-      tribes: [{ typeId: CATTLE_TRIBE, id: 'cattle' }],
+      tribes: [{ typeId: CATTLE_TRIBE, id: 'cattle', kind: 'animal' }],
       animals: [{ id: 'cattle', tribeType: CATTLE_TRIBE, catchable: true, hitpointsAdult: 1000 }],
       buildings: [
         {
