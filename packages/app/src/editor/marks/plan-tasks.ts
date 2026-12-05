@@ -169,8 +169,17 @@ export function createPlanTaskMarks(world: NodeWorld): PlanTaskMarks {
       case 'arrow': {
         const from = world(mark.from.hx, mark.from.hy);
         const centre = world(mark.to.hx, mark.to.hy);
-        const corners = hexagonCorners(world, mark.to.hx, mark.to.hy, mark.to.range);
-        const share = firstCrossing(from.x, from.y, centre.x, centre.y, corners);
+        // A point has no outline to stop at: the arrow ends on it.
+        const share =
+          mark.to.range === 0
+            ? 1
+            : firstCrossing(
+                from.x,
+                from.y,
+                centre.x,
+                centre.y,
+                hexagonCorners(world, mark.to.hx, mark.to.hy, mark.to.range),
+              );
         // A band that gathers inside its target walks no way to it.
         if (share === null || share === 0) return null;
         const to = [from.x + (centre.x - from.x) * share, from.y + (centre.y - from.y) * share] as const;
