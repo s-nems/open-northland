@@ -1,4 +1,5 @@
 import type { ArmorType, EquipClass } from '@open-northland/data';
+import { CIVILIZATIONS } from '../../catalog/civilizations.js';
 import { CREATURE_WEAPONS, NATURAL_WEAPON_TYPE } from '../../catalog/creatures.js';
 import {
   JOB_ARCHER,
@@ -198,12 +199,19 @@ export function sandboxArmor(): ArmorType[] {
   ];
 }
 
-export function sandboxWeapons() {
+/**
+ * Bare hands and the six classes' weapons of a soldier of `tribeType`. Every civilization fights with the
+ * same rows: the extracted frank, byzantine, saracen and egypt rows of these weapons carry the viking
+ * values, but for the byzantine wooden spear and the saracen short bow, which the data pack brings back
+ * to the viking ones. Ids are the extracted `weapons.ini` names; `fist` is also how the sim finds a
+ * tribe's bare hands.
+ */
+function soldierWeapons(tribeType: number) {
   return [
     {
       typeId: WEAPON_FISTS,
       id: 'fist',
-      tribeType: PRIMARY_TRIBE,
+      tribeType,
       jobType: JOB_SOLDIER_UNARMED,
       mainType: UNARMED_MAIN_TYPE,
       minRange: 1,
@@ -214,7 +222,7 @@ export function sandboxWeapons() {
     {
       typeId: WEAPON_WOODEN_SPEAR,
       id: 'wooden_spear',
-      tribeType: PRIMARY_TRIBE,
+      tribeType,
       jobType: JOB_SOLDIER_SPEAR_WOODEN,
       mainType: SPEAR_MAIN_TYPE,
       goodType: GOOD_SPEAR_WOODEN,
@@ -224,8 +232,8 @@ export function sandboxWeapons() {
     },
     {
       typeId: WEAPON_SPEAR,
-      id: 'viking_spear',
-      tribeType: PRIMARY_TRIBE,
+      id: 'iron_spear',
+      tribeType,
       jobType: JOB_SOLDIER_SPEAR,
       mainType: SPEAR_MAIN_TYPE,
       goodType: GOOD_SPEAR_IRON,
@@ -235,8 +243,8 @@ export function sandboxWeapons() {
     },
     {
       typeId: WEAPON_SWORD,
-      id: 'viking_sword',
-      tribeType: PRIMARY_TRIBE,
+      id: 'short_sword',
+      tribeType,
       jobType: JOB_SOLDIER_SWORD,
       mainType: SWORD_MAIN_TYPE,
       goodType: GOOD_SWORD_SHORT,
@@ -246,8 +254,8 @@ export function sandboxWeapons() {
     },
     {
       typeId: WEAPON_BROADSWORD,
-      id: 'viking_broadsword',
-      tribeType: PRIMARY_TRIBE,
+      id: 'long_sword',
+      tribeType,
       jobType: JOB_SOLDIER_BROADSWORD,
       mainType: SWORD_MAIN_TYPE,
       goodType: GOOD_SWORD_LONG,
@@ -257,8 +265,8 @@ export function sandboxWeapons() {
     },
     {
       typeId: WEAPON_SHORT_BOW,
-      id: 'viking_short_bow',
-      tribeType: PRIMARY_TRIBE,
+      id: 'short_bow',
+      tribeType,
       jobType: JOB_ARCHER,
       mainType: RANGED_MAIN_TYPE,
       goodType: GOOD_BOW_SHORT,
@@ -270,8 +278,8 @@ export function sandboxWeapons() {
     },
     {
       typeId: WEAPON_LONG_BOW,
-      id: 'viking_long_bow',
-      tribeType: PRIMARY_TRIBE,
+      id: 'long_bow',
+      tribeType,
       jobType: JOB_ARCHER_LONG,
       mainType: RANGED_MAIN_TYPE,
       goodType: GOOD_BOW_LONG,
@@ -281,6 +289,12 @@ export function sandboxWeapons() {
       maxRange: 23,
       damage: { '0': LONG_BOW_DAMAGE, ...LONG_BOW_VS_MATERIALS, '7': LONG_BOW_VS_BUILDING },
     },
+  ];
+}
+
+export function sandboxWeapons() {
+  return [
+    ...CIVILIZATIONS.flatMap(soldierWeapons),
     // No `goodType`, as the extracted row ships: the hunter's bow is the trade's own implement,
     // outside the equipment economy.
     {

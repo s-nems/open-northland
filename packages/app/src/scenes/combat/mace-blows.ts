@@ -1,5 +1,6 @@
 import type { HalfCellNode, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, systems } from '@open-northland/sim';
+import { ATTACK_ATOMIC } from '../../catalog/atomics.js';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { BYZANTINE } from '../../catalog/civilizations.js';
 import { JOB_SOLDIER_BROADSWORD, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
@@ -47,11 +48,13 @@ function build(sim: Simulation): void {
   }
 }
 
-/** Every duel whose tribe the content arms for its job has struck its target. The fallback catalog
- *  arms only the Vikings, so there the Byzantines stand idle. */
+/** Every duel whose tribe the content binds an attack clip for has struck its target. The fallback
+ *  catalog binds the Vikings' alone, so there the Byzantines stand idle. */
 function everyArmedDuelStruck(sim: Simulation): boolean {
-  const armed = DUELS.filter(({ tribe, job }) =>
-    sim.content.weapons.some((w) => w.tribeType === tribe && w.jobType === job),
+  const armed = DUELS.filter(({ tribe }) =>
+    sim.content.tribes
+      .find((row) => row.typeId === tribe)
+      ?.atomicBindings.some((binding) => binding.atomicId === ATTACK_ATOMIC),
   ).length;
   let struck = 0;
   for (const e of sim.world.query(Settler, Owner, Health)) {

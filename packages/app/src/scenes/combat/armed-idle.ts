@@ -52,8 +52,7 @@ function build(sim: Simulation): void {
 }
 
 /** Every soldier still stands on the node it was placed on, holding his post's weapon, so the view shows
- *  only its idle clips. The weapon, not the class, is checked: the headless sandbox arms only its primary
- *  tribe's classes, while the browser scene's real content arms every civilization's. */
+ *  only its idle clips. */
 function everySoldierStandsAtItsPost(sim: Simulation): boolean {
   const standing = new Set<string>();
   for (const e of sim.world.query(Settler, Position)) {

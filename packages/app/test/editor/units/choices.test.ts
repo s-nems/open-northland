@@ -42,8 +42,12 @@ describe('playerChoices', () => {
   });
 
   it('offers a settler the soldier classes his people binds a weapon to, and a trade it permits; an animal none', () => {
-    // The sandbox binds weapons for the vikings alone and permits every people every job.
-    const choices = playerChoices(sandboxContent(), names);
+    // The sandbox permits every people every job; the franks here bind no weapon.
+    const content = sandboxContent();
+    const choices = playerChoices(
+      { ...content, weapons: content.weapons.filter((weapon) => weapon.tribeType !== FRANK) },
+      names,
+    );
     const viking = choices.tradesOf('viking').map((choice) => choice.slug);
     const frank = choices.tradesOf('frank').map((choice) => choice.slug);
     expect(viking).toEqual(expect.arrayContaining(['soldier_unarmed', 'soldier_bow', 'collector']));
