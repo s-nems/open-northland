@@ -7,7 +7,8 @@ import { goodBySlug } from '../sandbox-queries.js';
 
 export type ArmourSlug = 'armor_wool' | 'armor_leather' | 'armor_chain' | 'armor_plate';
 
-/** `count` men of one person (a soldier by the weapon he holds) in one armour, `points` of fight experience each. */
+/** `count` men alike, each spawned as `who` (a soldier by the weapon he holds) in one armour, with `points`
+ *  of fight experience. */
 export interface Squad {
   readonly who: SandboxPerson;
   readonly count: number;
