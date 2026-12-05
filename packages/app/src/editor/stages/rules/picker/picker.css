@@ -119,18 +119,17 @@
 .on-hud .editor-picker__family li + li {
   margin-top: 2px;
 }
+/* Each fact's name over its value: the narrow column leaves a value no room beside a long name. */
 .on-hud .editor-picker__about dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 10px;
   margin: 10px 0 0;
 }
 .on-hud .editor-picker__about dt {
   color: var(--muted);
+  font-size: 13px;
 }
 .on-hud .editor-picker__about dd {
-  margin: 0;
-  overflow-wrap: anywhere;
+  margin: 0 0 6px;
+  overflow-wrap: break-word;
 }
 .on-hud .editor-picker__about code {
   font:
