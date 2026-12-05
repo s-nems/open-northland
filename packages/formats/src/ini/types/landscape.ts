@@ -1,4 +1,4 @@
-import { LandscapeGfx, LandscapeType, TrianglePatternType } from '@open-northland/data';
+import { LandscapeGfx, LandscapeGroup, LandscapeType, TrianglePatternType } from '@open-northland/data';
 import { readGfxFrames } from '../bindings/landscape.js';
 import type { RuleSection } from '../grammar.js';
 import {
@@ -152,4 +152,53 @@ export function extractLandscapeGfx(sections: readonly RuleSection[], src: Sourc
   if (problems.length > 0)
     throw new Error(`ini: unresolved landscape transitions in ${src.file}:\n  ${problems.join('\n  ')}`);
   return records;
+}
+
+/** The values of a `GroupItem` line: the graphic's name, its level and its weight. */
+const GROUP_ITEM_VALUES = 3;
+
+/**
+ * The `[rndGfxLandscapes]` records of the map editor's group list, in file order: `GroupName` and the
+ * `GroupItem "<EditName>" <level> <weight>` lines, the names spelled as the file spells them. A group
+ * without a name or an item, or an item line of another shape, fails the table. The category lines are
+ * left out, and `IgnoreBlocks`: original behavior, unconfirmed against the running original, is that its
+ * editor places an item of a group marked so (the rock and deposit groups) without asking whether the
+ * area the item blocks is free. Ours places every group's items by its own placement rules.
+ */
+export function extractLandscapeGroups(sections: readonly RuleSection[], src: SourceRef): LandscapeGroup[] {
+  const problems: string[] = [];
+  const groups: LandscapeGroup[] = [];
+  for (const [at, sec] of sections.entries()) {
+    if (sec.name !== 'rndGfxLandscapes') continue;
+    const name = getStr(sec, 'GroupName');
+    if (name === undefined) {
+      problems.push(`record ${at} has no GroupName`);
+      continue;
+    }
+    const items = findProps(sec, 'GroupItem').flatMap(({ values }) => {
+      const [graphic, level, weight] = values;
+      const item = {
+        graphic,
+        level: Number.parseInt(level ?? '', 10),
+        weight: Number.parseInt(weight ?? '', 10),
+      };
+      if (
+        values.length !== GROUP_ITEM_VALUES ||
+        graphic === undefined ||
+        Number.isNaN(item.level + item.weight)
+      ) {
+        problems.push(`group "${name}" has a GroupItem of another shape: ${values.join(' ')}`);
+        return [];
+      }
+      return [{ ...item, graphic }];
+    });
+    if (items.length === 0) {
+      problems.push(`group "${name}" places nothing`);
+      continue;
+    }
+    groups.push(LandscapeGroup.parse({ name, items, source: makeSource(src, 'rndGfxLandscapes') }));
+  }
+  if (problems.length > 0)
+    throw new Error(`ini: malformed landscape groups in ${src.file}:\n  ${problems.join('\n  ')}`);
+  return groups;
 }

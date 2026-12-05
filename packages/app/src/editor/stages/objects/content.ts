@@ -5,7 +5,7 @@ import {
   type LandscapeBlockArea,
   levelBlockAreaCells,
 } from '@open-northland/data';
-import { OBJECT_CATEGORIES } from '@open-northland/editor/objects';
+import { landscapeGroups, OBJECT_CATEGORIES } from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
 import type { UiString } from '../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
@@ -24,6 +24,7 @@ import type { DrawnLandscape } from '../../view/landscape.js';
 import { objectMeasure, woodTrees } from './amounts.js';
 import { objectCatalogue, unitEntries } from './catalogue/catalogue.js';
 import { type CatalogueEntry, categoryOf } from './catalogue/entries.js';
+import { groupEntries } from './catalogue/groups.js';
 import type { ChestRewardKind } from './options/chest-choices.js';
 import type { ObjectsContent } from './stage.js';
 
@@ -67,6 +68,11 @@ export function objectsContent(
   const art = createKnowledgeArt({ ir, goodIcon });
   const fishGood = content.goods.find((good) => good.typeId === systems.fishGoodOf(content))?.id;
   const labels = new Map(kinds.map((entry) => [entry.kind.name, entry.label]));
+  const graphics = new Map(kinds.map((entry) => [entry.kind.name, entry]));
+  const groups = landscapeGroups(
+    content.landscapeGroups,
+    new Map(kinds.map((entry) => [entry.kind.name, entry.kind])),
+  );
   // The animals and the shoal between the deposits and the effects, as the chips stand.
   const order = (entry: CatalogueEntry): number => OBJECT_CATEGORIES.indexOf(categoryOf(entry));
   const catalogue = [...kinds, ...unitEntries(content, words, bcp47Tag())].sort(
@@ -80,6 +86,7 @@ export function objectsContent(
   );
   return {
     catalogue,
+    groups: groupEntries(groups, graphics, words),
     grounds: mapGroundTable(ir),
     measure: objectMeasure(kinds, woodTrees(ir, content.goods)),
     sprite: (name, level) => landscape.sprite(name, level),

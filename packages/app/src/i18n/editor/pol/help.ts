@@ -48,7 +48,7 @@ export const help = {
     squad: 'Postaw z człowiekiem: oddział w szeregach',
     run: 'Postaw z palisadą: cały ciąg',
     catalogue: 'bierze Postaw z tym rodzajem; Esc wraca do Wskaźnika, katalog zostaje',
-    variant: 'następny, poprzedni wariant',
+    variant: 'następny, poprzedni wariant; z grupą: inny los, poprzedni',
     frame: 'zaznacza prostokąt, przenosi zaznaczone',
     addRemove: 'dodaje lub odejmuje z zaznaczenia',
     selectRun: 'zaznacza cały ciąg palisady z bramami',

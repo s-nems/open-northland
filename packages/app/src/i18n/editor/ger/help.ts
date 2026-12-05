@@ -51,7 +51,7 @@ export const help = {
     squad: 'Setzen mit einer Person: ein Trupp in Reihen',
     run: 'Setzen mit einer Palisade: eine ganze Linie',
     catalogue: 'nimmt Setzen mit dieser Art; Esc kehrt zum Zeiger zurück, der Katalog bleibt',
-    variant: 'nächste, vorige Variante',
+    variant: 'nächste, vorige Variante; mit einer Gruppe: neu losen, vorige',
     frame: 'wählt ein Rechteck, verschiebt die Auswahl',
     addRemove: 'fügt zur Auswahl hinzu oder nimmt heraus',
     selectRun: 'wählt eine ganze Palisadenlinie mit ihren Toren aus',

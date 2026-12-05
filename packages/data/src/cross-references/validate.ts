@@ -29,6 +29,7 @@ const CHECKS: readonly CrossReferenceCheck[] = [
   checkAnimals,
   checkCadaverGoods,
   checkLandscapeGfx,
+  checkLandscapeGroups,
   checkGoodLandscape,
   checkGatheringPipeline,
   checkTerrainPatterns,
@@ -242,6 +243,17 @@ function checkLandscapeGfx(set: ContentSet, { landscapeIds, landscapeGfxIndices 
     }
   }
   return errors;
+}
+
+function checkLandscapeGroups(set: ContentSet): string[] {
+  const names = new Set(set.landscapeGfx.flatMap((g) => (g.editName === undefined ? [] : [g.editName])));
+  return set.landscapeGroups.flatMap((group) =>
+    group.items.flatMap((item) =>
+      names.has(item.graphic)
+        ? []
+        : [`landscape group "${group.name}" places unknown landscapeGfx "${item.graphic}"`],
+    ),
+  );
 }
 
 /** The ordered stages of a good's gathering chain. */

@@ -52,13 +52,21 @@ type PartWord =
   | 'bloom'
   | 'flowers';
 
+/** A graphic a part draws at a level, and how often against the part's other draws. */
+export interface PartDraw {
+  readonly name: string;
+  readonly level: number;
+  readonly weight: number;
+}
+
 /** A part of a preset of landscape objects: how often it is drawn against the others, its graphics on
- *  each ground it grows on, every one alike, and its word where its first graphic's family does not name
- *  it. */
+ *  each ground it grows on, every one alike unless `draws` weighs them with the level each takes, and its
+ *  word where its first graphic's family does not name it. */
 export interface LandscapePart {
   readonly weight: number;
   readonly kinds: Readonly<Partial<Record<GroundName, readonly string[]>>>;
   readonly word?: PartWord;
+  readonly draws?: readonly PartDraw[];
 }
 
 /** A part of a preset of animals: how often it is drawn, the species and how many animals a herd of it
@@ -439,6 +447,25 @@ export const DENSITY_FACTORS = [0.3, 0.6, 1, 1.5, 2] as const;
  *  rubble lies. An editor design value. */
 const LONE_SHARE = RUBBLE_SHARE;
 
+/** The grounds the first preset that sows `kind` gives it, with that preset; null for a kind no preset
+ *  sows. */
+function presetHabitat(
+  kind: LandscapeKind,
+): { readonly grounds: readonly GroundName[]; readonly preset: LandscapeSowing } | null {
+  for (const preset of SCATTER_PRESETS) {
+    if (preset.sows !== 'landscape') continue;
+    const grounds = GROUND_NAMES.filter((ground) =>
+      preset.parts.some((part) => part.kinds[ground]?.includes(kind.name) === true),
+    );
+    if (grounds.length > 0) return { grounds, preset };
+  }
+  return null;
+}
+
+/** The grounds `kind` grows on: those a preset gives it, null for every ground where no preset sows it. */
+export const kindGrounds = (kind: LandscapeKind): readonly GroundName[] | null =>
+  presetHabitat(kind)?.grounds ?? null;
+
 /** The sowing of one landscape kind alone, and whether it knows where the kind
  *  grows: a kind a preset sows grows on the grounds that preset gives it, as densely, clumped and steep as
  *  the preset's own; one no preset sows takes every ground and lies loose. */
@@ -446,16 +473,11 @@ export function kindSowing(kind: LandscapeKind): {
   readonly sowing: LandscapeSowing;
   readonly habitat: boolean;
 } {
-  for (const preset of SCATTER_PRESETS) {
-    if (preset.sows !== 'landscape') continue;
-    const grounds = GROUND_NAMES.filter((ground) =>
-      preset.parts.some((part) => part.kinds[ground]?.includes(kind.name) === true),
-    );
-    if (grounds.length === 0) continue;
-    const { share, clumping, steepest } = preset;
-    return { sowing: alone(kind, grounds, share, clumping, steepest), habitat: true };
-  }
-  return { sowing: alone(kind, GROUND_NAMES, LONE_SHARE, LOOSE_CLUMPING, null), habitat: false };
+  const found = presetHabitat(kind);
+  if (found === null)
+    return { sowing: alone(kind, GROUND_NAMES, LONE_SHARE, LOOSE_CLUMPING, null), habitat: false };
+  const { share, clumping, steepest } = found.preset;
+  return { sowing: alone(kind, found.grounds, share, clumping, steepest), habitat: true };
 }
 
 function alone(

@@ -36,6 +36,8 @@ export interface Placing {
   readonly owner: number | null;
   readonly kit?: PersonKit | undefined;
   readonly refusal: string | null;
+  /** The label of the group the kind was drawn from, which names a press of several copies. */
+  readonly drawnFrom?: string | undefined;
 }
 
 export type Unit = MapModel['main']['script']['units'][number];

@@ -1,0 +1,135 @@
+import type { MapNode } from '@open-northland/data';
+import type { LandscapeKind, ObjectCategory } from './landscape.js';
+import {
+  GROUND_NAMES,
+  type GroundName,
+  kindGrounds,
+  kindSowing,
+  type LandscapePart,
+  type LandscapeSowing,
+} from './presets.js';
+import { hashed, weighted } from './scatter.js';
+
+/** A group of the map editor's list as the content holds it: its name and the graphics it places, each
+ *  at a level and with how often it is drawn. */
+export interface LandscapeGroupRow {
+  readonly name: string;
+  readonly items: readonly { readonly graphic: string; readonly level: number; readonly weight: number }[];
+}
+
+/** One thing a group places: a graphic at a level, and how often it is drawn against the group's others. */
+export interface GroupItem {
+  readonly kind: LandscapeKind;
+  readonly level: number;
+  readonly weight: number;
+}
+
+/** A group as „Postaw” offers it: its name in the original's list, the category it shows under and what
+ *  it places. */
+export interface LandscapeGroup {
+  readonly name: string;
+  readonly category: ObjectCategory;
+  readonly items: readonly GroupItem[];
+}
+
+/** The items of `row` the content can place: a kind it has, at a level the kind takes. A chest's level
+ *  in the list is its contents type; the list's chest groups hold one chest each, which the catalogue
+ *  offers with its contents. */
+function placeable(row: LandscapeGroupRow, kinds: ReadonlyMap<string, LandscapeKind>): GroupItem[] {
+  return row.items.flatMap(({ graphic, level, weight }) => {
+    const kind = kinds.get(graphic);
+    return kind === undefined || level < 1 || level > kind.highest ? [] : [{ kind, level, weight }];
+  });
+}
+
+/** The category most of `items` show under, the earlier one on a tie. */
+function categoryOf(items: readonly GroupItem[]): ObjectCategory | null {
+  const counts = new Map<ObjectCategory, number>();
+  for (const { kind } of items) counts.set(kind.category, (counts.get(kind.category) ?? 0) + 1);
+  let best: ObjectCategory | null = null;
+  for (const [category, count] of counts)
+    if (best === null || count > (counts.get(best) ?? 0)) best = category;
+  return best;
+}
+
+/**
+ * The groups of `rows` „Postaw” offers, in the list's order: each that places more than one item, since
+ * one of a single item is that graphic, which the catalogue offers on its own. The list repeats some
+ * names in one category (two groups of palms, of beeches, of khaki and grey debris); rows of more than one
+ * item are offered as one, their items together, an item listed twice drawn by its weights summed. An
+ * item of a kind the content lacks, or at a level the kind does not take, is left out.
+ */
+export function landscapeGroups(
+  rows: readonly LandscapeGroupRow[],
+  kinds: ReadonlyMap<string, LandscapeKind>,
+): readonly LandscapeGroup[] {
+  const merged = new Map<string, { name: string; category: ObjectCategory; items: Map<string, GroupItem> }>();
+  for (const row of rows) {
+    const items = placeable(row, kinds);
+    const category = categoryOf(items);
+    if (items.length < 2 || category === null) continue;
+    const key = `${category}\u0000${row.name}`;
+    const group = merged.get(key) ?? { name: row.name, category, items: new Map<string, GroupItem>() };
+    merged.set(key, group);
+    for (const item of items) {
+      const at = `${item.kind.name}\u0000${item.level}`;
+      const held = group.items.get(at);
+      group.items.set(at, held === undefined ? item : { ...held, weight: held.weight + item.weight });
+    }
+  }
+  return [...merged.values()].flatMap(({ name, category, items }) =>
+    items.size < 2 ? [] : [{ name, category, items: [...items.values()] }],
+  );
+}
+
+/**
+ * What a stroke of `group` sows: a part for each set of its items `partOf` puts together by graphic name
+ * (a family of graphics), drawn by its items' weights summed; within a part, an item by its weight at its
+ * own level. Each item grows where a preset grows its kind, else on every ground; the stroke is as dense,
+ * clumped and steep as its first item's kind alone.
+ */
+export function groupSowing(group: LandscapeGroup, partOf: (name: string) => string): LandscapeSowing {
+  const parts = new Map<string, GroupItem[]>();
+  for (const item of group.items) {
+    const key = partOf(item.kind.name);
+    parts.set(key, [...(parts.get(key) ?? []), item]);
+  }
+  const first = group.items[0];
+  const { share, clumping, steepest } = (first === undefined ? null : kindSowing(first.kind).sowing) ?? {
+    share: 0,
+    clumping: 0,
+    steepest: null,
+  };
+  return {
+    sows: 'landscape',
+    category: group.category,
+    parts: [...parts.values()].map((items): LandscapePart => {
+      const kinds: Partial<Record<GroundName, string[]>> = {};
+      for (const { kind } of items)
+        for (const ground of kindGrounds(kind) ?? GROUND_NAMES) {
+          const names = kinds[ground] ?? [];
+          kinds[ground] = names.includes(kind.name) ? names : [...names, kind.name];
+        }
+      return {
+        weight: items.reduce((sum, item) => sum + item.weight, 0),
+        kinds,
+        draws: items.map(({ kind, level, weight }) => ({ name: kind.name, level, weight })),
+      };
+    }),
+    share,
+    clumping,
+    steepest,
+  };
+}
+
+/** Whether some item of `group` has grounds a preset gives its kind, which „Tylko tam, gdzie to rośnie”
+ *  holds it to. */
+export const groupHabitat = (group: LandscapeGroup): boolean =>
+  group.items.some(({ kind }) => kindGrounds(kind) !== null);
+
+/** The item a click of `group` places on node `at` under draw `seed`, by the items' weights: the same for
+ *  the same node and seed, another for another node. */
+export function groupItemAt(group: LandscapeGroup, seed: number, at: MapNode): GroupItem | undefined {
+  const draw = hashed(at.hx, at.hy, seed);
+  return weighted(group.items, () => draw);
+}

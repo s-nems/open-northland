@@ -100,7 +100,8 @@ mirror `src/` under `test/`.
   regions.
 - `history/`: undo history, document commits and the step watch.
 - `terrain/`: strokes, fills, cell fixes, weather areas, `region/`, `resize/`, blank maps.
-- `objects/`: landscape, herds, shoals, a seat's units, selections, eraser, census.
+- `objects/`: landscape and the original editor's groups of it, herds, shoals, a seat's units, selections,
+  eraser, census.
 - `players/`: seats, relations, starts, offers, room presets, `plan/`, `comparison/`.
 - `rules/`: `script/`, `sentences/`, line catalogue and slots, `recipes/`, `modules/`, `flow/` (step
   columns and links of a script's rules).

@@ -3,7 +3,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
-import { landscapeKinds, MOST_SELECTED } from '@open-northland/editor/objects';
+import { type LandscapeGroup, landscapeKinds, MOST_SELECTED } from '@open-northland/editor/objects';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import {
   CATAPULT_TRACK,
@@ -21,7 +21,11 @@ import type { NodeRange } from '../../../../src/editor/layers/range.js';
 import { CLIPBOARD_LETTERS } from '../../../../src/editor/shell/keys.js';
 import type { MapPick } from '../../../../src/editor/shell/map/armed.js';
 import type { MapPlace } from '../../../../src/editor/shell/map/show-on-map.js';
-import type { CatalogueEntry } from '../../../../src/editor/stages/objects/catalogue/entries.js';
+import type {
+  CatalogueEntry,
+  LandscapeEntry,
+} from '../../../../src/editor/stages/objects/catalogue/entries.js';
+import { groupEntries } from '../../../../src/editor/stages/objects/catalogue/groups.js';
 import {
   createObjectClipboard,
   type ObjectClipboard,
@@ -151,6 +155,8 @@ async function openedStage(
   choices: PlayerChoices = CHOICES,
   /** Kinds the catalogue lists before the fixture's own. */
   leading: readonly CatalogueEntry[] = [],
+  /** The original's groups of the catalogue's graphics. */
+  groups: readonly LandscapeGroup[] = [],
 ) {
   if (TREE === undefined || SECOND_TREE === undefined || PALISADE === undefined)
     throw new Error('no tree or palisade kind');
@@ -180,69 +186,77 @@ async function openedStage(
     tools: [] as (string | null)[],
     prepared: [] as number[],
   };
+  const catalogue: readonly CatalogueEntry[] = [
+    ...leading,
+    {
+      thing: 'landscape',
+      kind: TREE,
+      label: 'Buk 1',
+      gameName: null,
+      level: { kind: 'growth' },
+      group: 'trees',
+      rarelyPlaced: false,
+      size: null,
+      bodyCells: 0,
+      alike: null,
+      drawnAs: null,
+      wall: null,
+      search: { name: ['buk', '1'], graphic: ['beech', '01'], category: [] },
+    },
+    {
+      thing: 'landscape',
+      kind: SECOND_TREE,
+      label: 'Buk 2',
+      gameName: null,
+      level: { kind: 'growth' },
+      group: 'trees',
+      rarelyPlaced: false,
+      size: null,
+      bodyCells: 0,
+      alike: null,
+      drawnAs: null,
+      wall: null,
+      search: { name: ['buk', '2'], graphic: ['beech', '02'], category: [] },
+    },
+    {
+      thing: 'landscape',
+      kind: PALISADE,
+      label: 'Palisada',
+      gameName: 'Palisada',
+      level: { kind: 'fixed' },
+      group: null,
+      rarelyPlaced: false,
+      size: null,
+      bodyCells: 0,
+      alike: null,
+      drawnAs: null,
+      wall: 'built',
+      search: { name: ['palisada'], graphic: ['palisade', '01'], category: [] },
+    },
+    { thing: 'shoal', label: 'Ławica ryb', search: { name: ['ławica'], graphic: [], category: [] } },
+    {
+      thing: 'herd',
+      species: 'deer',
+      label: 'Jeleń',
+      livestock: false,
+      search: { name: ['jeleń'], graphic: [], category: [] },
+    },
+  ];
+  const byName = new Map(
+    catalogue.flatMap((entry): [string, LandscapeEntry][] =>
+      entry.thing === 'landscape' ? [[entry.kind.name, entry]] : [],
+    ),
+  );
+  const words = await loadEditorMessages('pol');
   const stage = createObjectsStage({
-    words: await loadEditorMessages('pol'),
+    words,
     clothing: stubClothing(),
     model,
     scope: scopeOf(model, subMap),
     history,
     content: {
-      catalogue: [
-        ...leading,
-        {
-          thing: 'landscape',
-          kind: TREE,
-          label: 'Buk 1',
-          gameName: null,
-          level: { kind: 'growth' },
-          group: 'trees',
-          rarelyPlaced: false,
-          size: null,
-          bodyCells: 0,
-          alike: null,
-          drawnAs: null,
-          wall: null,
-          search: { name: ['buk', '1'], graphic: ['beech', '01'], category: [] },
-        },
-        {
-          thing: 'landscape',
-          kind: SECOND_TREE,
-          label: 'Buk 2',
-          gameName: null,
-          level: { kind: 'growth' },
-          group: 'trees',
-          rarelyPlaced: false,
-          size: null,
-          bodyCells: 0,
-          alike: null,
-          drawnAs: null,
-          wall: null,
-          search: { name: ['buk', '2'], graphic: ['beech', '02'], category: [] },
-        },
-        {
-          thing: 'landscape',
-          kind: PALISADE,
-          label: 'Palisada',
-          gameName: 'Palisada',
-          level: { kind: 'fixed' },
-          group: null,
-          rarelyPlaced: false,
-          size: null,
-          bodyCells: 0,
-          alike: null,
-          drawnAs: null,
-          wall: 'built',
-          search: { name: ['palisada'], graphic: ['palisade', '01'], category: [] },
-        },
-        { thing: 'shoal', label: 'Ławica ryb', search: { name: ['ławica'], graphic: [], category: [] } },
-        {
-          thing: 'herd',
-          species: 'deer',
-          label: 'Jeleń',
-          livestock: false,
-          search: { name: ['jeleń'], graphic: [], category: [] },
-        },
-      ],
+      catalogue,
+      groups: groupEntries(groups, byName, words.objects),
       grounds: GROUNDS,
       measure: () => undefined,
       sprite: async () => null,
@@ -1478,6 +1492,155 @@ describe('placing singly and brushing with „Postaw”', () => {
     const node = OPEN_MEADOW.row * MEADOW_SIZE * 2 + OPEN_MEADOW.col;
     expect(names.objects[lanes.objectType[node] ?? NO_OBJECT]).toBe('beech 02');
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.place', params: { kind: 'Buk 2' } });
+    stage.dispose();
+  });
+
+  /** The original's group of the fixture's two beeches, the second drawn full-grown. */
+  const beeches = (): LandscapeGroup[] => {
+    if (TREE === undefined || SECOND_TREE === undefined) throw new Error('no tree kinds');
+    return [
+      {
+        name: 'Beeches',
+        category: 'plants',
+        items: [
+          { kind: TREE, level: 1, weight: 1 },
+          { kind: SECOND_TREE, level: SECOND_TREE.highest, weight: 1 },
+        ],
+      },
+    ];
+  };
+  const groupedStage = () => openedStage(meadow(), undefined, undefined, null, CHOICES, [], beeches());
+  const tileLabels = (stage: HTMLElement) =>
+    [...stage.querySelectorAll('.editor-objects__picker .editor-objects__tile .editor-objects__label')].map(
+      (label) => label.textContent,
+    );
+  const chosenTile = (stage: HTMLElement) =>
+    stage.querySelector('.editor-objects__tile[aria-selected="true"] .editor-objects__label')?.textContent ??
+    null;
+  const pickView = (stage: HTMLElement, label: string) =>
+    [...stage.querySelectorAll<HTMLButtonElement>('.editor-objects__view button')]
+      .find((option) => option.textContent === label)
+      ?.click();
+  const viewShown = (stage: HTMLElement) =>
+    stage.querySelector('.editor-objects__view button[aria-pressed="true"]')?.textContent ?? null;
+  /** Enough draws of a group of two items for both to show. */
+  const DRAWS = 16;
+  /** What the fixture's group of beeches places: each beech at its own level. */
+  const BEECH_DRAWS = ['beech 01@1', `beech 02@${SECOND_TREE?.highest}`];
+
+  it('lists the graphics first, „Grupy” a group of the original in place of its graphics, the choice following the view', async () => {
+    const { stage } = await groupedStage();
+    expect(
+      [...stage.element.querySelectorAll('.editor-objects__view button')].map((option) => option.textContent),
+    ).toEqual(['Grafiki', 'Grupy']);
+    expect(tileLabels(stage.element)).toEqual(expect.arrayContaining(['Buk 1', 'Buk 2']));
+    expect(tileLabels(stage.element)).not.toContain('Buki');
+    expect([viewShown(stage.element), chosenTile(stage.element)]).toEqual(['Grafiki', 'Buk 1']);
+    pickView(stage.element, 'Grupy');
+    expect(tileLabels(stage.element)).toContain('Buki');
+    expect(tileLabels(stage.element)).not.toContain('Buk 1');
+    expect(chosenTile(stage.element)).toBe('Buki');
+    pickView(stage.element, 'Grafiki');
+    expect(chosenTile(stage.element)).toBe('Buk 1');
+    stage.dispose();
+  });
+
+  it('places singly an item of a group at its own level, the one the pointer showed, R drawing another', async () => {
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      if (array instanceof Uint32Array) array.fill(STROKE_SEED);
+      return array;
+    });
+    const { stage, model, history, seen } = await groupedStage();
+    pickView(stage.element, 'Grupy');
+    toolTile(stage.element, PLACE_TOOL)?.click();
+    const { pick } = seen;
+    if (pick === null) throw new Error('single placing armed nothing');
+    expect(modeShown(stage.element)).toBe('Pojedynczo');
+    pick.hovering?.(OPEN_MEADOW, false);
+    const drawn = new Set<string | undefined>();
+    for (let draw = 0; draw < DRAWS; draw++) {
+      drawn.add(seen.mouse.at(-1) ?? undefined);
+      key('r');
+    }
+    expect([...drawn].sort()).toEqual(['stawia: Buk 1', 'stawia: Buk 2']);
+    const shown = seen.mouse.at(-1)?.replace('stawia: ', '');
+    expect(variantLine(stage.element)).toBe(`Z grupy wylosowane: ${shown}. Inne: R.`);
+    pick.picked(OPEN_MEADOW, 0, { alt: false, clientX: OPEN_MEADOW.col, clientY: OPEN_MEADOW.row });
+    const { names, lanes } = model.main.terrain;
+    const node = OPEN_MEADOW.row * MEADOW_SIZE * 2 + OPEN_MEADOW.col;
+    const placed = names.objects[lanes.objectType[node] ?? NO_OBJECT];
+    const level = lanes.objectLevel[node];
+    expect([placed, level]).toEqual(shown === 'Buk 1' ? ['beech 01', 1] : ['beech 02', SECOND_TREE?.highest]);
+    // The step holds what the draw placed, which a redo puts back.
+    history.undo();
+    expect(lanes.objectType[node]).toBe(NO_OBJECT);
+    history.redo();
+    expect([names.objects[lanes.objectType[node] ?? NO_OBJECT], lanes.objectLevel[node]]).toEqual([
+      placed,
+      level,
+    ]);
+    stage.dispose();
+  });
+
+  it('places a group along a held drag, each copy drawn, as one undo step named after the group', async () => {
+    const { stage, model, history, seen } = await groupedStage();
+    pickView(stage.element, 'Grupy');
+    toolTile(stage.element, PLACE_TOOL)?.click();
+    const { pick } = seen;
+    if (pick === null) throw new Error('single placing armed nothing');
+    const { row } = OPEN_MEADOW;
+    pick.hovering?.({ col: 0, row }, false);
+    pick.dragging?.({ col: 0, row }, 0);
+    pick.hovering?.({ col: MEADOW_SIZE, row }, false);
+    pick.picked({ col: MEADOW_SIZE, row }, 0, { alt: false, clientX: MEADOW_SIZE, clientY: row });
+    const { names, lanes } = model.main.terrain;
+    const placed = [...lanes.objectType].flatMap((type, node) =>
+      type === NO_OBJECT ? [] : [`${names.objects[type]}@${lanes.objectLevel[node]}`],
+    );
+    expect(placed.length).toBeGreaterThan(1);
+    expect(placed.filter((each) => !BEECH_DRAWS.includes(each))).toEqual([]);
+    expect(history.nextUndo?.name).toEqual({
+      key: 'objects.steps.places',
+      params: { kind: 'Buki', count: placed.length },
+    });
+    stage.dispose();
+  });
+
+  it('turns to the view that lists what Alt + click takes', async () => {
+    const { stage, seen } = await groupedStage();
+    toolTile(stage.element, PLACE_TOOL)?.click();
+    const { pick } = seen;
+    if (pick === null) throw new Error('single placing armed nothing');
+    const click = { alt: false, clientX: OPEN_MEADOW.col, clientY: OPEN_MEADOW.row };
+    pick.picked(OPEN_MEADOW, 0, click);
+    pickView(stage.element, 'Grupy');
+    expect(chosenTile(stage.element)).toBe('Buki');
+    pick.picked(OPEN_MEADOW, 0, { ...click, alt: true });
+    expect([viewShown(stage.element), chosenTile(stage.element)]).toEqual(['Grafiki', 'Buk 1']);
+    stage.dispose();
+  });
+
+  it('brushes a group: a stroke sows only its items, each at its own level', async () => {
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      if (array instanceof Uint32Array) array.fill(STROKE_SEED);
+      return array;
+    });
+    const { stage, model, history, canvas } = await groupedStage();
+    pickView(stage.element, 'Grupy');
+    toolTile(stage.element, PLACE_TOOL)?.click();
+    key('b');
+    expect(modeShown(stage.element)).toBe('Pędzlem');
+    press(canvas, 'pointerdown', 1, 1);
+    press(canvas, 'pointermove', FAR_NODE, FAR_NODE);
+    press(canvas, 'pointerup', FAR_NODE, FAR_NODE, 0);
+    const { names, lanes } = model.main.terrain;
+    const sown = new Set(
+      [...lanes.objectType].flatMap((type, node) =>
+        type === NO_OBJECT ? [] : [`${names.objects[type]}@${lanes.objectLevel[node]}`],
+      ),
+    );
+    expect([...sown].sort()).toEqual(BEECH_DRAWS);
+    expect(history.nextUndo?.name.key).toBe('objects.steps.scatter');
     stage.dispose();
   });
 

@@ -51,7 +51,7 @@ export const help = {
     squad: 'Posa con una persona: una squadra in file',
     run: 'Posa con una palizzata: un tratto intero',
     catalogue: 'prende Posa con quel tipo; Esc torna al Puntatore, il catalogo resta',
-    variant: 'variante successiva, precedente',
+    variant: 'variante successiva, precedente; con un gruppo: nuova estrazione, precedente',
     frame: 'seleziona un rettangolo, sposta la selezione',
     addRemove: 'aggiunge o toglie dalla selezione',
     selectRun: 'seleziona un intero tratto di palizzata con i suoi cancelli',

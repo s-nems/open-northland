@@ -48,7 +48,7 @@ export const help = {
     squad: '用人员放置：列队的一支小队',
     run: '放置木栅栏时：放下整段',
     catalogue: '以该种类拿起放置；Esc 返回指针，目录保留',
-    variant: '下一个、上一个变体',
+    variant: '下一个、上一个变体；组：重新抽取、上一个',
     frame: '框选矩形，移动所选',
     addRemove: '加入或移出选择',
     selectRun: '选中整段木栅栏及其门',

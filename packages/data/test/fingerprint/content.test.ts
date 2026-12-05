@@ -15,12 +15,13 @@ function content() {
 }
 
 describe('content fingerprints', () => {
-  it('ignores local paths and display names while retaining row order', () => {
+  it('ignores local paths, display names and editor groups while retaining row order', () => {
     const original = content();
     const moved = structuredClone(original);
     moved.manifest.generatedFrom.data = '/another/installation';
     moved.manifest.locale = 'pol';
     moved.goods = moved.goods.map((good) => ({ ...good, name: 'translated' }));
+    moved.landscapeGroups = [{ name: 'Trees', items: [{ graphic: 'tree', level: 1, weight: 1 }] }];
     expect(contentFingerprint(moved)).toBe(contentFingerprint(original));
     moved.goods.reverse();
     expect(contentFingerprint(moved)).not.toBe(contentFingerprint(original));

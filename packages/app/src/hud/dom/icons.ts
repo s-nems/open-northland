@@ -34,6 +34,8 @@ export const GLYPH = {
   /* A lemniscate: the dev bar's unlimited tempo. */
   infinity:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4Zm0 0c2 2.7 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.5 1.3-5.5 4Z"/></svg>',
+  /* A die: a choice each placement of which draws one of several things. */
+  die: '<svg aria-hidden="true" class="on-glyph on-glyph--solid" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM8.5 6.5a2 2 0 1 0 0 4 2 2 0 1 0 0-4ZM12 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4ZM15.5 13.5a2 2 0 1 0 0 4 2 2 0 1 0 0-4Z"/></svg>',
   /* A five-point star: a good its store marks as priority. */
   star: '<svg aria-hidden="true" class="on-glyph on-glyph--solid" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>',
   banner:

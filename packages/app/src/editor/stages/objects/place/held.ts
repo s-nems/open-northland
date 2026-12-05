@@ -52,7 +52,8 @@ const spacingOf = (entry: CatalogueEntry): number =>
 /** Press „Postaw” on node `at`: the first copy is placed there, where it may stand. */
 export function pressPlacing(deps: HeldPlacingDeps, at: Tile): HeldPlacing {
   const { history, trials, placement } = deps;
-  const { entry } = deps.placing(at);
+  const first = deps.placing(at);
+  const { entry } = first;
   const apart = apartNodes(spacingOf(entry));
   const bounds = nodeBounds(deps.scope.terrain);
   let open = false;
@@ -102,7 +103,9 @@ export function pressPlacing(deps: HeldPlacingDeps, at: Tile): HeldPlacing {
     if (!open) return;
     open = false;
     history.end(
-      placed > 1 ? { key: 'objects.steps.places', params: { kind: entry.label, count: placed } } : firstName,
+      placed > 1
+        ? { key: 'objects.steps.places', params: { kind: first.drawnFrom ?? entry.label, count: placed } }
+        : firstName,
     );
   };
   /** Run tries of the press; one that throws ends the press with what it placed, so no step stays open. */

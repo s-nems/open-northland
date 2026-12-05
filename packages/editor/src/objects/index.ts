@@ -46,6 +46,15 @@ export {
 } from './family.js';
 export { placeShoal, SHOAL_FISH, type ShoalRefusal, shoalRefusal } from './fish.js';
 export { type FreeNodes, freeNodes } from './free.js';
+export {
+  type GroupItem,
+  groupHabitat,
+  groupItemAt,
+  groupSowing,
+  type LandscapeGroup,
+  type LandscapeGroupRow,
+  landscapeGroups,
+} from './groups.js';
 export { HERD_SIZE, type HerdRefusal, herdNodes, herdRefusal, placeAnimals, unitNodes } from './herd.js';
 export {
   DECOR_GROUPS,

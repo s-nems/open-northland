@@ -48,7 +48,7 @@ export const help = {
     squad: 'Place with a person: a squad in ranks',
     run: 'Place with a palisade: a whole run',
     catalogue: 'takes up Place with that kind; Esc returns to the Pointer, the catalogue stays',
-    variant: 'next, previous variant',
+    variant: 'next, previous variant; with a group: another draw, the one before',
     frame: 'selects a rectangle, moves the selection',
     addRemove: 'adds to or removes from the selection',
     selectRun: 'selects a whole palisade run with its gates',

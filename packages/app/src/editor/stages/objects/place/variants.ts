@@ -1,6 +1,7 @@
 import type { MapNode } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
+  groupItemAt,
   type ScatterContent,
   type ScatterOptions,
   type ScatterRefusal,
@@ -12,6 +13,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import type { CatalogueEntry, HerdEntry, LandscapeEntry, ShoalEntry } from '../catalogue/entries.js';
+import type { GroupEntry } from '../catalogue/groups.js';
 import { familyOf } from '../catalogue/names.js';
 import type { PresetEntry } from '../catalogue/presets.js';
 import type { KindSettings } from '../options/kind-settings.js';
@@ -82,6 +84,8 @@ function presetVariantsAt(
 }
 
 const SHIFT_KEY = 'Shift';
+/** The node a group's draw off the map is read at, which the ghost shows until the pointer finds the map. */
+const OFF_MAP: MapNode = { hx: 0, hy: 0 };
 
 export interface VariantStepperDeps {
   readonly words: EditorMessages['objects'];
@@ -101,22 +105,26 @@ export interface VariantStepperDeps {
   /** Whether „Postaw” is chosen and places singly. */
   readonly single: () => boolean;
   readonly toast: (text: string) => void;
-  /** A preset's variant stepped: the ghost follows. */
+  /** A preset's variant or a group's draw stepped: the ghost follows. */
   readonly stepped: () => void;
   /** A kind's next picture `next` was stepped to, which the catalogue shows chosen. */
   readonly stepTo: (next: CatalogueEntry) => void;
+  /** Where a group's draws start, another for every stage opened. */
+  readonly seed: number;
 }
 
 /** The variants single placing shows and steps through: a preset's kinds that grow on the pointer's node,
- *  or the pictures of the chosen kind's family. */
+ *  the pictures of the chosen kind's family, or a group's draws. */
 export interface VariantStepper {
   /** The line under the options that names the variant shown and the key that steps it. */
   readonly element: HTMLElement;
-  /** What a click of the preset chosen puts on node `at`, off the map with null. */
+  /** What a click of the preset or the group chosen puts on node `at`, off the map with null. */
   placingAt(at: Tile | null): Placing;
   /** R steps to the next variant, Shift + R to the one before: a preset's next kind shown, a kind's next
-   *  picture, which the catalogue shows chosen. */
+   *  picture, which the catalogue shows chosen, a group's next draw. */
   step(by: 1 | -1): void;
+  /** The map's objects changed: a group draws its next item, so a click after a click places another. */
+  drawAgain(): void;
   /** Show the line as the choice stands. */
   show(): void;
   /** The keys the mouse line names for stepping, none while there is one variant. */
@@ -131,6 +139,24 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
   variantLine.setAttribute('aria-live', 'polite');
   /** Which of a preset's variants single placing shows, counted round the ones a node offers. */
   let variant = 0;
+  /** How many draws of a group R and the map's changes stepped past, from `deps.seed`. */
+  let draw = 0;
+  /** The kind a group's draw shows at the pointer, null before the ghost asked. */
+  let drawnShown: LandscapeEntry | null = null;
+  /** What a click of `group` puts on node `at`: the item its draw picks there, at the item's level. */
+  const groupPlacing = (group: GroupEntry, at: Tile | null): Placing => {
+    const item = groupItemAt(
+      group.group,
+      deps.seed + draw,
+      at === null ? OFF_MAP : { hx: at.col, hy: at.row },
+    );
+    const entry = item === undefined ? undefined : deps.presets.byName.get(item.kind.name);
+    const placed =
+      item === undefined || entry === undefined
+        ? { entry: group.face, level: deps.placedLevelOf(group.face) }
+        : { entry, level: item.level };
+    return { ...placed, owner: null, refusal: null, drawnFrom: group.label };
+  };
   /** The family of the kind last asked for, read again only for another kind: the mouse line asks at
    *  every node the pointer crosses. */
   let familyRead: { readonly of: CatalogueEntry; readonly kinds: readonly CatalogueEntry[] } | null = null;
@@ -142,6 +168,7 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
    *  the kind chosen; or why the preset takes none there. */
   const variantsAt = (at: Tile | null): readonly CatalogueEntry[] | ScatterRefusal => {
     const chosen = deps.chosen();
+    if (chosen.thing === 'group') return [];
     if (chosen.thing !== 'preset') return familyKinds(chosen);
     return presetVariantsAt(
       deps.presets,
@@ -163,12 +190,20 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
   };
   /** How many variants R steps through now. */
   const variantCount = (): number => {
-    if (deps.chosen().thing === 'preset') return shownVariants.length;
+    const chosen = deps.chosen();
+    if (chosen.thing === 'group') return chosen.group.items.length;
+    if (chosen.thing === 'preset') return shownVariants.length;
     const found = variantsAt(null);
     return 'reason' in found ? 1 : found.length;
   };
   const show = (): void => {
     const chosen = deps.chosen();
+    if (chosen.thing === 'group') {
+      setHidden(variantLine, !deps.single() || drawnShown === null);
+      if (drawnShown !== null)
+        write(variantLine, formatMessage(words.variant.group, { kind: drawnShown.label, key: VARIANT_KEY }));
+      return;
+    }
     const count = variantCount();
     const shown = chosen.thing === 'preset' ? shownVariant : chosen;
     const offered = chosen.thing !== 'preset' || offeredHere;
@@ -189,6 +224,15 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
   return {
     element: variantLine,
     placingAt(at) {
+      const chosen = deps.chosen();
+      if (chosen.thing === 'group') {
+        const placing = groupPlacing(chosen, at);
+        if (placing.entry !== drawnShown && placing.entry.thing === 'landscape') {
+          drawnShown = placing.entry;
+          show();
+        }
+        return placing;
+      }
       const found = variantsAt(at);
       const before = shownVariants;
       const offered = !('reason' in found);
@@ -213,8 +257,9 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
         return;
       }
       const chosen = deps.chosen();
-      if (chosen.thing === 'preset') {
-        variant += by;
+      if (chosen.thing === 'preset' || chosen.thing === 'group') {
+        if (chosen.thing === 'preset') variant += by;
+        else draw += by;
         deps.stepped();
         return;
       }
@@ -222,6 +267,10 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
       const next = family[mod(family.indexOf(chosen) + by, family.length)];
       if (next === undefined) return;
       deps.stepTo(next);
+    },
+    drawAgain() {
+      draw++;
+      if (deps.chosen().thing === 'group') deps.stepped();
     },
     show,
     keys: () =>
@@ -236,11 +285,12 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
                 { joint: '+' },
                 { key: VARIANT_KEY },
               ],
-              does: words.mouse.variants,
+              does: deps.chosen().thing === 'group' ? words.mouse.redraws : words.mouse.variants,
             },
           ],
     reset() {
       variant = 0;
+      drawnShown = null;
       shownVariants = [];
       shownVariant = null;
       offeredHere = true;

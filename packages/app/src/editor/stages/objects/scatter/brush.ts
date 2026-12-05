@@ -1,7 +1,14 @@
-import { herdSowing, kindSowing, type LandscapeKind, type Sowing } from '@open-northland/editor/objects';
+import {
+  groupHabitat,
+  herdSowing,
+  kindSowing,
+  type LandscapeKind,
+  type Sowing,
+} from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
 import type { CatalogueEntry } from '../catalogue/entries.js';
+import type { GroupEntry } from '../catalogue/groups.js';
 import { type PresetEntry, presetGrows } from '../catalogue/presets.js';
 
 /** What the brush of „Postaw” sows and how its words name it: a preset's mix, or one kind alone. */
@@ -46,6 +53,31 @@ export function presetBrush(
         things: own.things,
         where,
       }),
+  };
+}
+
+/** The brush of `entry`'s group: a stroke draws each thing it sows from the group's items. A group whose
+ *  every item stands only on water is placed singly only, as such a kind alone is. */
+export function groupBrush(
+  entry: GroupEntry,
+  words: ObjectWords,
+): BrushSource | { readonly refusal: string } {
+  const { scatter } = words;
+  const { group } = entry;
+  if (group.items.every(({ kind }) => !kind.ground.anywhere && !kind.ground.land))
+    return { refusal: scatter.landOff };
+  const thing = entry.label;
+  return {
+    key: `group:${group.category}:${group.name}`,
+    label: thing,
+    sowing: entry.sowing,
+    parts: entry.parts,
+    habitat: groupHabitat(group),
+    // Each item stands at its own level, which „Różny wiek” leaves alone.
+    grows: false,
+    counted: (count, tag) => countText(words.count[group.category], count, tag),
+    notOn: (where) =>
+      formatMessage(group.category === 'plants' ? scatter.kindGrows : scatter.kindLies, { thing, where }),
   };
 }
 

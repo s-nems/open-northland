@@ -43,16 +43,19 @@ export interface PickerDeps<Entry extends PickerEntry> {
   /** The author chose `entry`: from a tile, „Ostatnie” or search, which `remembered` says puts it in
    *  „Ostatnie”, or as a category's first entry. */
   readonly onChoose: (entry: Entry, remembered: boolean) => void;
-  /** The owner of what the author places, on one line with the narrowing bar over the tiles, where the
+  /** The owner of what the author places, on one line with the narrowing bars over the tiles, where the
    *  author sees whom the list is for; null for none. */
   readonly owner: HTMLElement | null;
-  /** A bar over the tiles that narrows what the catalogue offers, as the nation switch does, shown
-   *  over the categories it `heads` and over search; null for none. */
-  readonly narrow: {
-    readonly element: HTMLElement;
-    readonly offers: (entry: Entry) => boolean;
-    readonly heads: (category: ObjectCategory) => boolean;
-  } | null;
+  /** The bars over the tiles that narrow what the catalogue offers, as the nation switch does. */
+  readonly narrows: readonly PickerNarrow<Entry>[];
+}
+
+/** A bar over the tiles that narrows what the catalogue offers, shown over the categories it `heads`
+ *  and over search. */
+export interface PickerNarrow<Entry> {
+  readonly element: HTMLElement;
+  readonly offers: (entry: Entry) => boolean;
+  readonly heads: (category: ObjectCategory) => boolean;
 }
 
 /** A catalogue: chips, search, tiles, and „Ostatnie” for the caller to lay. */
@@ -68,7 +71,7 @@ export interface Picker<Entry> {
   reveal(entry: Entry): void;
   /** The entry of a category a chip chooses: the first that leads, else its first. */
   firstOf(category: ObjectCategory): Entry | undefined;
-  /** What the narrowing bar offers changed: the tiles follow. */
+  /** What a narrowing bar offers changed: the tiles follow. */
   refresh(): void;
   /** How far the tiles are scrolled, in px, which `scrollTo` gives back. */
   scrolled(): number;
@@ -103,10 +106,10 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   let recent: Entry[] = [];
   let chosen: Entry | null = null;
   let armed = true;
-  const narrow = deps.narrow;
-  /** What the catalogue offers as the narrowing bar stands. */
+  const { narrows } = deps;
+  /** What the catalogue offers as the narrowing bars stand. */
   const offered = (): readonly Entry[] =>
-    narrow === null ? catalogue : catalogue.filter((entry) => narrow.offers(entry));
+    catalogue.filter((entry) => narrows.every((narrow) => narrow.offers(entry)));
   /** `entries` with the rarely placed ones after the others, each part in its order. */
   const ordinaryFirst = (entries: readonly Entry[]): Entry[] => [
     ...entries.filter((entry) => !rarelyPlaced(entry)),
@@ -214,7 +217,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   const tiles = createCatalogueTiles(deps.label, kinds.look, (entry) => deps.onChoose(entry, true));
   // Whom the list is for: the owner and the people, one line over the tiles.
   const forRow = element('div', 'editor-objects__for');
-  forRow.append(...(deps.owner === null ? [] : [deps.owner]), ...(narrow === null ? [] : [narrow.element]));
+  forRow.append(...(deps.owner === null ? [] : [deps.owner]), ...narrows.map((narrow) => narrow.element));
   root.append(chips, search.element, forRow, tiles.element);
 
   const label = (id: ObjectCategory): string => words.categories[id].label;
@@ -267,7 +270,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   };
   const draw = (): void => {
     const query = search.input.value.trim();
-    if (narrow !== null) narrow.element.hidden = filter !== 'all' && !narrow.heads(filter);
+    for (const narrow of narrows) narrow.element.hidden = filter !== 'all' && !narrow.heads(filter);
     const { groups, held } = shownNow();
     // Under a search a category without a hit fades.
     for (const { id, chip } of chipOf) {

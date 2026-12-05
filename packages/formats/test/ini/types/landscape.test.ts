@@ -4,6 +4,7 @@ import {
   cifLinesToSections,
   extractLandscape,
   extractLandscapeGfx,
+  extractLandscapeGroups,
   extractTrianglePatternTypes,
   parseIniSections,
 } from '../../../src/ini.js';
@@ -393,5 +394,50 @@ describe('extractLandscapeGfx', () => {
       [0, 'logic marker', undefined],
       [1, 'second', undefined],
     ]);
+  });
+});
+
+describe('extractLandscapeGroups', () => {
+  const src = { file: 'Data/edit/randomgroups/random_groups_landscapes_edit_external.cif' };
+  const groups = (text: string) => extractLandscapeGroups(parseIniSections(text), src);
+
+  it('reads each group by its name, its items in file order, as the file spells them, without `IgnoreBlocks`', () => {
+    const text = [
+      '[rndGfxLandscapeCategoryNames]',
+      'CategoryMain 1 "Resources"',
+      '[rndGfxLandscapes]',
+      'CategoryMain 1',
+      'CategorySub 8',
+      'GroupName "Shrubs"',
+      'GroupItem "Shrub 01" 1 5',
+      'GroupItem "shrub 01" 3 30',
+      '[rndGfxLandscapes]',
+      'IgnoreBlocks',
+      'GroupName "Lone stone"',
+      'GroupItem "stone 02" 2 1',
+    ].join('\n');
+    expect(groups(text)).toEqual([
+      {
+        name: 'Shrubs',
+        items: [
+          { graphic: 'Shrub 01', level: 1, weight: 5 },
+          { graphic: 'shrub 01', level: 3, weight: 30 },
+        ],
+        source: { file: src.file, block: 'rndGfxLandscapes', layer: 'base' },
+      },
+      {
+        name: 'Lone stone',
+        items: [{ graphic: 'stone 02', level: 2, weight: 1 }],
+        source: { file: src.file, block: 'rndGfxLandscapes', layer: 'base' },
+      },
+    ]);
+  });
+
+  it('fails on a group without a name or an item, and on an item of another shape', () => {
+    expect(() => groups('[rndGfxLandscapes]\nGroupItem "stone 02" 1 1')).toThrow(/has no GroupName/);
+    expect(() => groups('[rndGfxLandscapes]\nGroupName "Empty"')).toThrow(/"Empty" places nothing/);
+    expect(() => groups('[rndGfxLandscapes]\nGroupName "Short"\nGroupItem "stone 02" 1')).toThrow(
+      /"Short" has a GroupItem of another shape/,
+    );
   });
 });

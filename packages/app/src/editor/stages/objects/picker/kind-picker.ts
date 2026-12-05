@@ -8,6 +8,7 @@ import {
   type ScatterPreset,
 } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
+import { GLYPH } from '../../../../hud/dom/icons.js';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -19,6 +20,7 @@ import {
   pictureOf,
   rarelyPlaced,
 } from '../catalogue/entries.js';
+import type { GroupEntry } from '../catalogue/groups.js';
 import type { PresetEntry } from '../catalogue/presets.js';
 import type { PickerKinds } from './picker.js';
 import { createObjectThumbs, type ObjectThumbs, paintShoal, THUMB_PX } from './thumbs.js';
@@ -56,17 +58,20 @@ type TippedGroup = keyof EditorMessages['objects']['groupTips'];
 const tipped = (group: OwnedGroup | null): group is TippedGroup =>
   group === 'hero' || group === 'monster' || group === 'wonder';
 
-/** What „Postaw” places: one kind of the content, or a preset's mix of kinds. */
-export type PlaceChoice = CatalogueEntry | PresetEntry;
+/** What „Postaw” places: one kind of the content, a preset's mix of kinds, or a group of the original's
+ *  list. */
+export type PlaceChoice = CatalogueEntry | PresetEntry | GroupEntry;
 
 /** The category `choice` shows under. */
 export function choiceCategory(choice: PlaceChoice): ObjectCategory {
-  return choice.thing === 'preset' ? choice.preset.category : categoryOf(choice);
+  if (choice.thing === 'preset') return choice.preset.category;
+  return choice.thing === 'group' ? choice.group.category : categoryOf(choice);
 }
 
 /**
  * How „Postaw” lists what it places: a chip for every category; a category's presets under „Mieszanki”
- * before its single kinds, „Rośliny” in its parts after them, „Inne” and „Ozdoby” under their headings,
+ * before its single kinds, the original's groups first in the part their face stands in or under „Grupy”,
+ * „Rośliny” in its parts after them, „Inne” and „Ozdoby” under their headings,
  * „Budynki” with the wonders apart, „Ludzie” in its parts: the soldiers, the life stages, the other
  * trades, the heroes of the people `nation` names and of the others, and the monsters; what an author
  * rarely places last under „Etapy i znaczniki”; each tile's look. A chip leads to the first entry that
@@ -83,17 +88,26 @@ export function placePickerKinds(
   return {
     chips: OBJECT_CATEGORIES.map((id) => ({ id, disabled: null })),
     categoryOf: choiceCategory,
-    rarelyPlaced: (choice) => choice.thing !== 'preset' && rarelyPlaced(choice),
+    rarelyPlaced: (choice) => choice.thing !== 'preset' && choice.thing !== 'group' && rarelyPlaced(choice),
     leads: (choice) => (choice.thing === 'preset') === brushing(),
     groups(entries, category) {
-      const kinds = entries.filter((entry): entry is CatalogueEntry => entry.thing !== 'preset');
+      const kinds = entries.filter(
+        (entry): entry is CatalogueEntry => entry.thing !== 'preset' && entry.thing !== 'group',
+      );
       const ordinary = kinds.filter((entry) => !rarelyPlaced(entry));
+      const offeredGroups = entries.filter((entry) => entry.thing === 'group');
       // What an author rarely places stands last in its category, under a heading of its own.
       const markers = [{ heading: words.markers, entries: kinds.filter(rarelyPlaced) }];
+      // A group stands first in the part of its face, one whose face stands in none in the first part.
       const parts = (groups: readonly KindGroup[]) =>
-        groups.map((group) => ({
+        groups.map((group, at) => ({
           heading: words.groups[group],
-          entries: ordinary.filter((entry) => entry.thing === 'landscape' && entry.group === group),
+          entries: [
+            ...offeredGroups.filter(({ face }) =>
+              face.group === null || !groups.includes(face.group) ? at === 0 : face.group === group,
+            ),
+            ...ordinary.filter((entry) => entry.thing === 'landscape' && entry.group === group),
+          ],
         }));
       const presets = entries.filter((entry) => entry.thing === 'preset');
       if (category === 'plants')
@@ -118,19 +132,33 @@ export function placePickerKinds(
           { heading: null, entries: part(null) },
           { heading: words.wonders, entries: part('wonder') },
         ];
-      if (presets.length === 0) return [{ heading: null, entries: ordinary }, ...markers];
+      const grouped = offeredGroups.length > 0;
+      if (presets.length === 0 && !grouped) return [{ heading: null, entries: ordinary }, ...markers];
       return [
         { heading: words.mixes, entries: presets },
+        { heading: words.groupsHeading, entries: offeredGroups },
         { heading: words.singles, entries: ordinary },
         ...markers,
       ];
     },
     look: {
       label: (choice) => choice.label,
-      tip: (choice) => (choice.thing === 'preset' ? `${choice.label}: ${choice.tip}` : kindLook.tip(choice)),
-      marks: (choice) => (choice.thing === 'preset' ? [] : kindLook.marks(choice)),
-      paint: (choice, image) =>
-        choice.thing === 'preset' ? presetArt(choice.preset, image) : kindLook.paint(choice, image),
+      tip: (choice) =>
+        choice.thing === 'preset' || choice.thing === 'group'
+          ? `${choice.label}: ${choice.tip}`
+          : kindLook.tip(choice),
+      marks(choice) {
+        if (choice.thing === 'preset') return [];
+        if (choice.thing !== 'group') return kindLook.marks(choice);
+        // A group's die says that each placement draws one of its items.
+        const mark = element('span', 'editor-objects__drawn');
+        mark.innerHTML = GLYPH.die;
+        return [mark];
+      },
+      paint(choice, image) {
+        if (choice.thing === 'preset') return presetArt(choice.preset, image);
+        return kindLook.paint(choice.thing === 'group' ? choice.face : choice, image);
+      },
     },
   };
 }

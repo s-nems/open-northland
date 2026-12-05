@@ -306,6 +306,14 @@ describe('validateCrossReferences', () => {
       overrides: { landscapeGfx: [{ index: 0, editName: 'tree', cutTarget: UNKNOWN }] },
       error: /landscapeGfx "tree" transitions to unknown landscapeGfx index 99/,
     },
+    {
+      name: 'a landscape group placing an absent graphic',
+      overrides: {
+        landscapeGfx: [{ index: 0, editName: 'tree' }],
+        landscapeGroups: [{ name: 'Trees', items: [{ graphic: 'bush', level: 1, weight: 1 }] }],
+      },
+      error: /landscape group "Trees" places unknown landscapeGfx "bush"/,
+    },
     // gathering pipeline
     {
       name: 'a pipeline naming an unknown good',

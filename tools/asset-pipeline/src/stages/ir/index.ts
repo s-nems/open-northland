@@ -10,6 +10,7 @@ import {
   extractAnimalCalls,
   extractHumanVoices,
   extractLandscapeGfx,
+  extractLandscapeGroups,
   extractPaletteIndex,
   extractParticles,
   extractPatternPointTypes,
@@ -29,6 +30,7 @@ import { buildGatheringPipeline } from './gathering-pipeline.js';
 import { loadHumanPalettes } from './human-palettes.js';
 import { correctJobExperience } from './job-experience.js';
 import { loadJobGraphics } from './job-graphics.js';
+import { resolveLandscapeGroups } from './landscape-groups.js';
 import { resolveIniSources } from './sources.js';
 import { extractIniTables } from './tables.js';
 import { buildTerrainPatterns } from './terrain-patterns.js';
@@ -104,6 +106,11 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
   const landscapeFile = 'Data/engine2d/inis/landscapes/landscapes.cif';
   const landscapeGfx = await loadCifTable(roots, landscapeFile, extractLandscapeGfx, []);
   const gatheringPipeline = buildGatheringPipeline(goods, landscapeGfx);
+  const groupsFile = 'Data/edit/randomgroups/random_groups_landscapes_edit_external.cif';
+  const landscapeGroups = resolveLandscapeGroups(
+    await loadCifTable(roots, groupsFile, extractLandscapeGroups, []),
+    landscapeGfx,
+  );
   const particleFile = 'Data/engine2d/inis/particel/particel.cif';
   const particles = await loadCifTable(roots, particleFile, extractParticles, []);
   const humanVoices = await loadCifTable(
@@ -142,6 +149,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     vehicles,
     landscape,
     landscapeGfx,
+    landscapeGroups,
     gatheringPipeline,
     gfxPatterns,
     gfxPatternTransitions,

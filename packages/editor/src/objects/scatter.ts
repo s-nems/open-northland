@@ -190,8 +190,8 @@ const HASH_X = 0x27d4eb2d;
 const HASH_Y = 0x165667b1;
 const HASH_MIX = [0x85ebca6b, 0xc2b2ae35] as const;
 
-/** A hash of a point of the clump pattern and the stroke's seed, 0 up to 1. */
-function hashed(x: number, y: number, seed: number): number {
+/** A hash of a point and a seed, 0 up to 1. */
+export function hashed(x: number, y: number, seed: number): number {
   let h = Math.imul(x, HASH_X) ^ Math.imul(y, HASH_Y) ^ seed;
   h = Math.imul(h ^ (h >>> 15), HASH_MIX[0]);
   h = Math.imul(h ^ (h >>> 13), HASH_MIX[1]);
@@ -219,7 +219,7 @@ function edgeWeight(reach: number): number {
 }
 
 /** The item of `items` a draw of `random` picks by weight; undefined for none. */
-function weighted<Item extends { readonly weight: number }>(
+export function weighted<Item extends { readonly weight: number }>(
   items: readonly Item[],
   random: Random,
 ): Item | undefined {
@@ -471,15 +471,34 @@ function landscapeStamper(
   let first: MapNode | null = null;
   let nearest: { readonly node: number; readonly ground: GroundName | null; readonly reach: number } | null =
     null;
+  /** One thing of `part` on `ground` with its level: a weighed draw where the part weighs its graphics,
+   *  else any of them alike, full grown or of a drawn age. Null where none of them is in the content. */
+  const draw = (
+    part: LandscapePart,
+    ground: GroundName | null,
+  ): { readonly kind: LandscapeKind; readonly level: number } | null => {
+    const kinds = spots.kindsFor(part, ground);
+    if (part.draws !== undefined) {
+      const byName = new Map(kinds.map((kind) => [kind.name, kind]));
+      const drawn = weighted(
+        part.draws.filter((each) => byName.has(each.name)),
+        random,
+      );
+      const kind = byName.get(drawn?.name ?? '');
+      return drawn === undefined || kind === undefined ? null : { kind, level: drawn.level };
+    }
+    const kind = kinds[Math.floor(random() * kinds.length)];
+    if (kind === undefined) return null;
+    const grows = options.mixedAges && kind.grows && kind.highest > 1;
+    return { kind, level: grows ? 1 + Math.floor(random() * kind.highest) : kind.highest };
+  };
   /** Sow one thing of the parts growing on `ground` on `node`; false where none of its graphics is in the
    *  content. */
   const sow = (node: number, ground: GroundName | null): boolean => {
     const part = weighted(spots.partsFor(ground), random);
-    const kinds = part === undefined ? [] : spots.kindsFor(part, ground);
-    const kind = kinds[Math.floor(random() * kinds.length)];
-    if (kind === undefined) return false;
-    const grows = options.mixedAges && kind.grows && kind.highest > 1;
-    const level = grows ? 1 + Math.floor(random() * kind.highest) : kind.highest;
+    const drawn = part === undefined ? null : draw(part, ground);
+    if (drawn === null) return false;
+    const { kind, level } = drawn;
     if (terrain.lanes.objectType[node] !== NO_OBJECT) tally.replaced++;
     sown.push({
       thing: 'landscape',

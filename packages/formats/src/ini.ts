@@ -89,6 +89,7 @@ export {
 export {
   extractLandscape,
   extractLandscapeGfx,
+  extractLandscapeGroups,
   extractTrianglePatternTypes,
 } from './ini/types/landscape.js';
 export { extractParticleGraphics, extractParticles } from './ini/types/particles.js';

@@ -1,7 +1,12 @@
 import type { ChestKind, FootprintCell, MapNode, Seat } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, NO_OBJECT_TINT } from '@open-northland/editor/model';
-import { type CensusKind, freeNodes, type LandscapeKind } from '@open-northland/editor/objects';
+import {
+  type CensusKind,
+  freeNodes,
+  type LandscapeKind,
+  type ObjectCategory,
+} from '@open-northland/editor/objects';
 import type { ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE, steppedBrushSize } from '@open-northland/editor/terrain';
 import type { GroundTable, GroupId, RuleId, TextId, UnitId } from '@open-northland/map-format';
@@ -28,6 +33,7 @@ import {
   rarelyPlaced,
   type ShoalEntry,
 } from './catalogue/entries.js';
+import type { GroupEntry } from './catalogue/groups.js';
 import { presetEntries } from './catalogue/presets.js';
 import { createEraseOptions } from './erase/erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase/erase-tool.js';
@@ -49,12 +55,13 @@ import {
 import { createPicker } from './picker/picker.js';
 import { createPresetArt } from './picker/preset-art.js';
 import { createShelf } from './picker/shelf.js';
+import { createViewSwitch } from './picker/view-switch.js';
 import { createPlaceTool, type Placing } from './place/place-tool.js';
 import { askingReplacement } from './place/replacement.js';
 import { type Taken, takenEntry } from './place/take.js';
 import { createVariantStepper } from './place/variants.js';
 import { worldThings } from './replacing.js';
-import { type BrushSource, kindBrush, presetBrush } from './scatter/brush.js';
+import { type BrushSource, groupBrush, kindBrush, presetBrush } from './scatter/brush.js';
 import { createScatterBlock } from './scatter/scatter-block.js';
 import { createSelectBlock } from './select/block.js';
 import type { ObjectClipboard } from './select/clipboard.js';
@@ -70,10 +77,16 @@ import './objects.css';
 const ERASER_SIZE = 5;
 const TINT_SIZE = 1;
 
+/** The single kind a choice is, null for a preset's mix or a group, which place several. */
+const kindOf = (choice: PlaceChoice): CatalogueEntry | null =>
+  choice.thing === 'preset' || choice.thing === 'group' ? null : choice;
+
 /** What the stage reads of the content and the view. */
 export interface ObjectsContent {
   /** Every landscape kind of the content, in the catalogue's order. */
   readonly catalogue: readonly CatalogueEntry[];
+  /** The original editor's groups of the catalogue's graphics, in its list's order. */
+  readonly groups: readonly GroupEntry[];
   /** The kinds of the map's ground patterns. */
   readonly grounds: GroundTable;
   /** What each landscape object is to „Porównanie startów”. */
@@ -233,7 +246,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       dispose: () => {},
     };
   const presets = presetEntries(words, content.speciesLabel);
-  const choices: readonly PlaceChoice[] = [...presets, ...placeable];
+  const { groups } = content;
+  /** The group that stands for graphic `name` while the catalogue shows groups. */
+  const groupOf = (name: string): GroupEntry | undefined => groups.find((entry) => entry.covers.has(name));
+  const grouped = new Set(groups.flatMap((entry) => [...entry.covers]));
+  const groupCategories = new Set(groups.map((entry) => entry.group.category));
+  const choices: readonly PlaceChoice[] = [...presets, ...groups, ...placeable];
   const herdEntries = new Map(
     catalogue.flatMap((entry): [string, HerdEntry][] =>
       entry.thing === 'herd' ? [[entry.species, entry]] : [],
@@ -263,6 +281,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   // ---------- catalogue and options ----------
   const block = element('div', 'editor-objects__block');
   const kinds = new Map<string, LandscapeKind>([...byName].map(([name, entry]) => [name, entry.kind]));
+  const view = createViewSwitch(words.view, viewChanged);
   const nations = createNationSwitch(
     words.nations,
     deps.choices.tribes,
@@ -276,7 +295,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     chestReward: content.chestReward,
     // The options show only while a single kind is chosen.
     onLevel(level) {
-      if (chosen.thing !== 'preset') settings.keepLevel(chosen, level);
+      const kind = kindOf(chosen);
+      if (kind !== null) settings.keepLevel(kind, level);
       show();
     },
     onOwner(next) {
@@ -294,11 +314,23 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     words,
     catalogue: choices,
     owner: options.owner,
-    narrow: {
-      element: nations.element,
-      offers: (entry) => entry.thing === 'preset' || ofNation(entry, nations.nation()),
-      heads: (category) => NATION_CATEGORIES.has(category),
-    },
+    narrows: [
+      {
+        element: nations.element,
+        offers: (entry) =>
+          entry.thing === 'preset' || entry.thing === 'group' || ofNation(entry, nations.nation()),
+        heads: (category) => NATION_CATEGORIES.has(category),
+      },
+      ...(groups.length === 0
+        ? []
+        : [
+            {
+              element: view.element,
+              offers: inView,
+              heads: (category: ObjectCategory) => groupCategories.has(category),
+            },
+          ]),
+    ],
     kinds: placePickerKinds(
       words,
       {
@@ -402,10 +434,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   if (fishingEntry === undefined) throw new Error('objects stage: no fishing preset');
   const fishing = presetBrush(fishingEntry, words, kinds);
   /** What the brush sows of the choice; the reason a choice is placed singly only. */
-  const brushOf = (choice: PlaceChoice): BrushSource | { readonly refusal: string } =>
-    choice.thing === 'preset'
-      ? presetBrush(choice, words, kinds)
-      : kindBrush(choice, settings.levelOf(choice), settings.ownerOf(choice), words, fishing);
+  const brushOf = (choice: PlaceChoice): BrushSource | { readonly refusal: string } => {
+    if (choice.thing === 'preset') return presetBrush(choice, words, kinds);
+    if (choice.thing === 'group') return groupBrush(choice, words);
+    return kindBrush(choice, settings.levelOf(choice), settings.ownerOf(choice), words, fishing);
+  };
   /** The brush of the choice; one placed singly only never brushes, so it stands for none. */
   let brush: BrushSource = fishing;
   const scatter = createScatterBlock({
@@ -497,13 +530,15 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     stepped: () => placeTool.refresh(),
     stepTo(next) {
       chosen = next;
+      turnViewTo(next);
       picker.reveal(next);
       show();
     },
+    seed: crypto.getRandomValues(new Uint32Array(1))[0] ?? 0,
   });
   /** What a click of single placing puts on node `at`, off the map with null. */
   const placingAt = (at: Tile | null): Placing =>
-    chosen.thing === 'preset'
+    chosen.thing === 'preset' || chosen.thing === 'group'
       ? variants.placingAt(at)
       : {
           entry: chosen,
@@ -616,7 +651,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const placing = tool === 'place';
     const single = placing && mode === 'single';
     const brushing = placing && mode === 'brush';
-    const kind = chosen.thing === 'preset' ? null : chosen;
+    const kind = kindOf(chosen);
     shelf.lay();
     // The options hold while placing singly, and while the brush sows a herd, whose size is the brush's.
     options.element.hidden = kind === null || !(single || (brushing && kind.thing === 'herd'));
@@ -722,10 +757,35 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const next = same ?? picker.firstOf(categoryOf(chosen));
     if (next !== undefined) select(next, tool === 'place');
   }
+  /** Whether the catalogue lists `choice` as the view switch stands: a group, or a graphic of one, not
+   *  both. */
+  function inView(choice: PlaceChoice): boolean {
+    if (choice.thing === 'group') return view.view() === 'groups';
+    return view.view() === 'graphics' || choice.thing !== 'landscape' || !grouped.has(choice.kind.name);
+  }
+  /** Turn the view switch to the view that lists `choice`, which „Ostatnie”, Alt + click or R may have
+   *  chosen from the other. */
+  function turnViewTo(choice: PlaceChoice): void {
+    if (!inView(choice)) view.pick(view.view() === 'groups' ? 'graphics' : 'groups');
+  }
+  /** The view switch moved: the catalogue lists the other view, and a choice it no longer lists gives way
+   *  to what stands for it there, a group's most drawn graphic or a graphic's group. */
+  function viewChanged(): void {
+    picker.refresh();
+    if (inView(chosen)) return;
+    const next =
+      chosen.thing === 'group'
+        ? chosen.face
+        : chosen.thing === 'landscape'
+          ? groupOf(chosen.kind.name)
+          : undefined;
+    if (next !== undefined) select(next, tool === 'place');
+  }
   /** Place `choice` from now on with „Postaw”, taken up where `arm` says, the way the author chose, or
-   *  by its own: a single kind singly, a preset with the brush. */
+   *  by its own: a single kind or a group singly, a preset with the brush. */
   function select(choice: PlaceChoice, arm = true): void {
     chosen = choice;
+    turnViewTo(choice);
     // A hero, a monster or a wonder of another people than the switch's needs that people's art.
     const tribe = choice.thing === 'owned' ? content.tribeTypes.get(choice.tribe) : undefined;
     if (tribe !== undefined) deps.map.prepareTribe(tribe);
@@ -763,11 +823,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       foot.changed(null);
       hidden.show(scope.script);
       if (change.parts.includes('seats')) followOwner();
-      if (chosen.thing !== 'preset' && change.parts.some((part) => part === 'seats' || part === 'units'))
+      const kind = kindOf(chosen);
+      if (kind !== null && change.parts.some((part) => part === 'seats' || part === 'units'))
         options.show(
-          chosen,
-          settings.levelOf(chosen),
-          settings.ownerOf(chosen),
+          kind,
+          settings.levelOf(kind),
+          settings.ownerOf(kind),
           tool === 'place' && mode === 'single',
         );
       return;
@@ -782,6 +843,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (change.kind === 'fish' || change.lane === 'objectType') {
         foot.changed(changed);
         tintOptions.kindsChanged(change.box);
+        variants.drawAgain();
       }
     }
     if (change.kind === 'fish') showShoals();

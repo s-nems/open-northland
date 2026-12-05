@@ -306,6 +306,31 @@
   color: #fff6de;
   font: 700 11px / 14px var(--font-body);
 }
+/* A group of the original's list, by a die in the tile's corner: each placement draws one of its items. */
+.on-hud .editor-objects__drawn {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 2px;
+  background: #0d100dd9;
+  color: #fff6de;
+}
+.on-hud .editor-objects__drawn > .on-glyph {
+  width: 16px;
+  height: 16px;
+}
+/* The switch between the original's groups and the single graphics, over the landscape's tiles. */
+.on-hud .editor-objects__view:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  flex-shrink: 0;
+}
 /* A hero's people, by its emblem in the tile's corner. */
 .on-hud .editor-objects__people {
   position: absolute;

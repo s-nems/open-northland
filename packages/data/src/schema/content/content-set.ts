@@ -26,6 +26,7 @@ import { JobGraphics } from '../graphics/job-graphics.js';
 import { ParticleGfx } from '../graphics/particles.js';
 import { VehicleGraphics } from '../graphics/vehicle-graphics.js';
 import { GfxWalkAtomic } from '../graphics/walk-anims.js';
+import { LandscapeGroup } from '../landscape/groups.js';
 import { LandscapeGfx, LandscapeType } from '../landscape/objects.js';
 import { GatheringPipeline, TerrainPattern } from '../landscape/resolved.js';
 import {
@@ -66,6 +67,8 @@ export const ContentSet = z.strictObject({
   vehicles: z.array(VehicleType).default([]),
   landscape: z.array(LandscapeType).default([]),
   landscapeGfx: z.array(LandscapeGfx).default([]),
+  /** The map editor's groups of landscape graphics; the sim ignores them. */
+  landscapeGroups: z.array(LandscapeGroup).default([]),
   /** The resolved good→landscape→gfx join, one record per map-gathered good. */
   gatheringPipeline: z.array(GatheringPipeline).default([]),
   gfxPatterns: z.array(GfxPattern).default([]),
