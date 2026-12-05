@@ -67,4 +67,34 @@ describe('presetBar', () => {
     expect(held.custom.buildingCost).toBe(2);
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
+
+  it('closes the name editor on Escape from its field or a button, the screen behind never seeing it', () => {
+    const card = lobbyOptionsCard(initialLobbyOptions(new URLSearchParams(), false), false).element;
+    document.body.append(card);
+    const outside: string[] = [];
+    const listen = (event: KeyboardEvent): number => outside.push(event.key);
+    window.addEventListener('keydown', listen);
+    onTestFinished(() => {
+      window.removeEventListener('keydown', listen);
+      card.remove();
+    });
+    const { presets } = messages().mainMenu.lobby;
+    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
+    const editor = (): HTMLFormElement | null | undefined =>
+      document.querySelector<HTMLInputElement>('.main-menu__preset-name:not(.main-menu__rules-text)')?.form;
+    for (const target of [
+      () => document.querySelector<HTMLInputElement>('.main-menu__preset-name:not(.main-menu__rules-text)'),
+      () => windowButton(presets.cancel),
+    ]) {
+      document.querySelector<HTMLButtonElement>('.main-menu__preset.is-empty')?.click();
+      expect(editor()?.hidden).toBe(false);
+      target()?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+      expect(editor()?.hidden).toBe(true);
+    }
+    expect(outside).toEqual([]);
+    expect(document.querySelector('.main-menu__advanced')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
+  });
 });

@@ -8,7 +8,7 @@ import { settle, stubClipboard } from '../../../support/rules-window.js';
 
 const view = rulesReadout(
   rulesReadoutSource(
-    { ...NO_RULE_OVERRIDES, needs: false, buildingCost: 3 },
+    { ...NO_RULE_OVERRIDES, needs: false, needsRate: 150, buildingCost: 3 },
     { kind: 'local', multiplayerMap: false, roomDefaults: undefined },
   ),
 );
@@ -43,6 +43,10 @@ describe('the game menu rules', () => {
     const rows = [...page.el.querySelectorAll<HTMLElement>('.on-rules__row')];
     const marked = rows.filter((row) => row.classList.contains('is-changed')).map((row) => row.dataset.rule);
     expect(marked).toEqual(['needs', 'buildingCost']);
+    // The needs rate plays no part while needs are off: dimmed, and no change.
+    const dimmed = rows.filter((row) => row.classList.contains('is-inactive')).map((row) => row.dataset.rule);
+    expect(dimmed).toEqual(['needsRate']);
+    expect(view.changes).toHaveLength(marked.length);
     expect(rows.length).toBe(view.groups.reduce((sum, group) => sum + group.readings.length, 0));
     expect(page.el.querySelector('input:not([hidden]), [role="switch"], select')).toBeNull();
     const back = page.el.querySelector<HTMLButtonElement>('.on-rules__back');

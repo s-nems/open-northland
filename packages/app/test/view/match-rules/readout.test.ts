@@ -66,6 +66,19 @@ describe('the match rules readout', () => {
     expect([...listed].sort()).toEqual([...CUSTOM_RULE_NAMES, ...Object.keys(WINDOW_RULES)].sort());
   });
 
+  it('reads a rule whose switch is off as playing no part, unchanged, its value kept', () => {
+    const reads = readMatchRules(
+      rules({ needs: false, progression: false, needsRate: 150, learningSlowdown: 3 }),
+      SCOPE,
+      texts(),
+    );
+    expect(reads.needsRate).toMatchObject({ value: '150%', changed: false, inactive: true });
+    expect(reads.learningSlowdown).toMatchObject({ value: '×3', changed: false, inactive: true });
+    expect(reads.needs).toMatchObject({ changed: true, inactive: false });
+    const on = readMatchRules(rules({ needs: null, needsRate: 150 }), SCOPE, texts());
+    expect(on.needsRate).toMatchObject({ changed: true, inactive: false });
+  });
+
   it('flags only what the standard game plays otherwise, the map own reading as standard', () => {
     const reads = readMatchRules(
       rules({

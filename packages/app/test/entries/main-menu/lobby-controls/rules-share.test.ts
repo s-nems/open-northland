@@ -55,6 +55,11 @@ function everyRuleChanged(): string {
   return JSON.stringify({ [SHARED_RULES_MARKER]: SHARED_RULES_VERSION, rules });
 }
 
+/** Presses Escape on `target`, as the keyboard would. */
+const pressEscape = (target: Element | null | undefined): void => {
+  target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+};
+
 describe('rulesShare', () => {
   it('copies the rules as a text and pastes one back as one change, refusing a text it cannot take whole', async () => {
     let clipboard = '';
@@ -155,6 +160,34 @@ describe('rulesShare', () => {
     windowButton(presets.copy)?.click();
     await settle();
     expect(decodeSharedRules(clipboard)).toEqual(pasted);
+    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
+  });
+
+  it('closes the text field on Escape from its field or a button, the screen behind never seeing it', async () => {
+    stubClipboard({ readText: () => Promise.reject(new Error('denied')) });
+    const card = lobbyOptionsCard(initialLobbyOptions(new URLSearchParams(), false), false).element;
+    document.body.append(card);
+    const outside: string[] = [];
+    const listen = (event: KeyboardEvent): number => outside.push(event.key);
+    window.addEventListener('keydown', listen);
+    onTestFinished(() => {
+      window.removeEventListener('keydown', listen);
+      card.remove();
+    });
+    const { presets } = messages().mainMenu.lobby;
+    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
+    const field = (): HTMLInputElement | null =>
+      document.querySelector<HTMLInputElement>('.main-menu__rules-text');
+    for (const target of [field, () => windowButton(presets.apply)]) {
+      windowButton(presets.paste)?.click();
+      await settle();
+      expect([field()?.closest('[hidden]'), field()?.value]).toEqual([null, '']);
+      pressEscape(target());
+      expect(field()?.closest('[hidden]')).not.toBeNull();
+      expect(document.activeElement).toBe(windowButton(presets.paste));
+    }
+    expect(outside).toEqual([]);
+    expect(document.querySelector('.main-menu__advanced')).not.toBeNull();
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 

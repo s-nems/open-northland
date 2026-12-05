@@ -552,7 +552,8 @@ export function gameRuleControls(options: GameRuleControlOptions) {
    *  player. */
   const scope = (): MatchRuleScope => ({ standardOreYield: standardOreYield(), standardAlliedVision: false });
 
-  /** Shows `rules` on the custom controls as `reads` reads them. */
+  /** Shows `rules` on the custom controls as `reads` reads them; a rule that plays no part while
+   *  another is off greys out and keeps its value. */
   function customUpdate(
     controls: CustomControls,
     rules: GameRules,
@@ -562,11 +563,9 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     const show = <K extends CustomRuleName>(rule: K): void => {
       const control: CustomControl<K> = controls[rule];
       control.update(rules[rule], disabled, reads[rule]?.changed === true);
+      setInert(control.elements, reads[rule]?.inactive === true);
     };
     for (const rule of CUSTOM_RULE_NAMES) show(rule);
-    // A rule that plays no part while another is off greys out and keeps its value.
-    setInert(controls.needsRate.elements, rules.needs === false);
-    setInert(controls.learningSlowdown.elements, rules.progression === false);
   }
 
   /** The custom rules' share of a change to `target`: the rules it sets otherwise than requested. */

@@ -1,4 +1,5 @@
 import type { MusicSilencer } from '../../../campaign/movie.js';
+import { mapOreYield } from '../../../game/match/session-rules.js';
 import { drawSessionSeed } from '../../../game/match/session-url.js';
 import { messages } from '../../../i18n/index.js';
 import type { LaunchEntry } from '../../../launch.js';
@@ -39,6 +40,8 @@ export function mapSelectScreen(
       else if (item.tutorialStep !== undefined) {
         const state = initialLobbyState(item.players);
         const options = localLobbyOptions(new URLSearchParams(window.location.search), item.types);
+        // The ore richness the lobby would start at, which the game menu counts as the map's standard.
+        options.oreYield ??= mapOreYield(item.roomDefaults);
         launch(targetSearch(lobbyStartEntry(item.id, state, item.players, options, drawSessionSeed())));
       } else openLobby(item);
     },

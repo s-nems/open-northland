@@ -75,6 +75,19 @@ export const MATCH_RULE_GROUPS: readonly RuleGroup[] = ADVANCED_RULE_GROUPS.map(
   rules: [...(CARD_RULES[group.name] ?? []), ...group.rules],
 }));
 
+/** The switch each rule plays a part under: while the switch is off, the rule keeps its value and
+ *  plays none. */
+const RULE_SWITCHES: Readonly<Partial<Record<MatchRuleName, 'progression' | 'needs'>>> = {
+  learningSlowdown: 'progression',
+  needsRate: 'needs',
+};
+
+/** Whether `rule` plays no part under `rules`, its switch being off. */
+function ruleInactive(rule: MatchRuleName, rules: Pick<SessionRules, 'progression' | 'needs'>): boolean {
+  const on = RULE_SWITCHES[rule];
+  return on !== undefined && rules[on] === false;
+}
+
 /** The percent a percent rule's null plays, the standard game. */
 export const STANDARD_PERCENT = 100;
 
@@ -177,8 +190,10 @@ export interface RuleReading {
   readonly rule: MatchRuleName;
   readonly label: string;
   readonly value: string;
-  /** The standard game plays it otherwise. */
+  /** The standard game plays it otherwise, and it plays a part. */
   readonly changed: boolean;
+  /** It plays no part while the switch it depends on is off; it keeps its value. */
+  readonly inactive: boolean;
   /** The rule's line in a list of changes: its label and value, or its label alone for a rule
    *  switched on. */
   readonly line: string;
@@ -220,7 +235,7 @@ export function shownMapOf(fog: number | null): ShownMap {
 }
 
 /** Each offered rule of `rules` as a viewer reads it, flagged where the standard game plays it
- *  otherwise. A rule kept at the world's own reads as standard. */
+ *  otherwise. A rule kept at the world's own, or playing no part, reads as standard. */
 export function readMatchRules(
   rules: SessionRules,
   scope: MatchRuleScope,
@@ -232,14 +247,18 @@ export function readMatchRules(
     value: string,
     changed: boolean,
     detail = text.detail,
-  ): RuleReading => ({
-    rule,
-    label: text.label,
-    value,
-    changed,
-    line: `${text.label}: ${value}`,
-    ...(detail === undefined ? {} : { detail }),
-  });
+  ): RuleReading => {
+    const inactive = ruleInactive(rule, rules);
+    return {
+      rule,
+      label: text.label,
+      value,
+      changed: changed && !inactive,
+      inactive,
+      line: `${text.label}: ${value}`,
+      ...(detail === undefined ? {} : { detail }),
+    };
+  };
   const inherited = (text: BooleanRuleText): string => texts.inheritedLabel ?? text.off;
   const flag = (rule: MatchRuleName, text: BooleanRuleText, value: boolean | null, standard: boolean) =>
     read(

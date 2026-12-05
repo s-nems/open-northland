@@ -84,9 +84,12 @@ export function presetBar(options: {
   const cancel = node('button', 'main-menu__ghost', text.cancel);
   cancel.type = 'button';
   editor.append(field, save, remove, cancel, hint);
-  field.addEventListener('keydown', (event) => {
+  // Escape anywhere in the editor closes it and goes no further: the screen behind would take it as a
+  // step back.
+  editor.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
+    event.stopPropagation();
     endEdit();
   });
 

@@ -195,9 +195,12 @@ export function rulesShare(options: {
     else if (open === 'paste' && !readonly && take(field.value)) closeText(paste);
   });
   textDone.addEventListener('click', dismiss);
-  field.addEventListener('keydown', (event) => {
+  // Escape anywhere in the field's form closes it and goes no further: the screen behind would
+  // take it as a step back.
+  form.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
+    event.stopPropagation();
     dismiss();
   });
 

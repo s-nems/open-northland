@@ -21,7 +21,8 @@ export function decorateRulesEntry(entry: HTMLButtonElement, view: RulesReadout)
 
 /**
  * The match's rules, read-only, under the lobby's group names: each rule with its value, a changed one
- * marked, its detail in the tip. Copy shares them as the lobby's Copy does, where the lobby offered it.
+ * marked, one that plays no part dimmed, its detail in the tip. Copy shares them as the lobby's Copy
+ * does, where the lobby offered it.
  */
 export function createRulesPage(opts: {
   readonly plane: HTMLElement;
@@ -54,6 +55,7 @@ export function createRulesPage(opts: {
     for (const reading of group.readings) {
       const row = element('div', 'on-ledger on-rules__row');
       row.classList.toggle('is-changed', reading.changed);
+      row.classList.toggle('is-inactive', reading.inactive);
       row.dataset.rule = reading.rule;
       const label = element('span', '');
       label.textContent = reading.label;

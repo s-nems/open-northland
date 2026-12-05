@@ -192,7 +192,7 @@ describe('lobbyOptionsCard', () => {
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 
-  it('greys out a rule while the rule it depends on is off, keeping its value', () => {
+  it('greys out a rule while the rule it depends on is off, keeping its value and counting no change', () => {
     const held: LobbyOptions = {
       ...initialLobbyOptions(new URLSearchParams(), false),
       settlerNeeds: false,
@@ -207,8 +207,13 @@ describe('lobbyOptionsCard', () => {
       document
         .querySelector(`.main-menu__advanced [aria-label="${label}"]`)
         ?.closest('.main-menu__lobby-option-row');
+    const summary = (): string | null | undefined =>
+      card.querySelector('.main-menu__advanced-summary')?.textContent;
     card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
     expect(row(custom.needsRate.label)?.hasAttribute('inert')).toBe(true);
+    expect(row(custom.needsRate.label)?.classList.contains('is-changed')).toBe(false);
+    expect(summary()).not.toContain(custom.needsRate.label);
+    expect(summary()).not.toContain(custom.learningSlowdown.label);
     const learning = [...document.querySelectorAll('.main-menu__advanced span')].find(
       (span) => span.textContent === custom.learningSlowdown.label,
     );
@@ -217,6 +222,7 @@ describe('lobbyOptionsCard', () => {
     expect(held.settlerNeeds).toBe(true);
     expect(row(custom.needsRate.label)?.hasAttribute('inert')).toBe(false);
     expect(held.custom.needsRate).toBe(150);
+    expect(summary()).toContain(`${custom.needsRate.label}: 150%`);
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 

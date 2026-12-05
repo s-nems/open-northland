@@ -9110,6 +9110,10 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   border-radius: 50%;
   background: var(--bronze);
 }
+/* A rule that plays no part while another rule is off, as the lobby greys it. */
+.on-hud .on-rules__row.is-inactive {
+  opacity: 0.38;
+}
 .on-hud .on-rules__footer {
   display: flex;
   align-items: center;
