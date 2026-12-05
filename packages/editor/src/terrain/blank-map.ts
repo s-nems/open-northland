@@ -27,7 +27,7 @@ import { ruledTransitions } from './transition-bake.js';
 import { triangleRankA, triangleRankB } from './triangles.js';
 
 /** Who makes a new map: its identity, the language every text of it must carry, and its kind. */
-interface BlankMapMaker {
+export interface BlankMapMaker {
   readonly stamp: CopyStamp & { readonly title: MetaDocument['title'] };
   readonly language: Language;
   readonly kind: MapKind;

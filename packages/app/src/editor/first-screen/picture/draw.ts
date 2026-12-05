@@ -1,9 +1,4 @@
-import {
-  type PictureColour,
-  type PicturePixels,
-  type PicturePlan,
-  UNRECOGNISED,
-} from '@open-northland/editor/terrain';
+import { type PicturePixels, type PicturePlan, UNRECOGNISED } from '@open-northland/editor/terrain';
 import { rgbChannels, rgbColour } from '../../layers/rgb.js';
 
 const CHANNELS = 4;

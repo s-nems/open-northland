@@ -46,7 +46,7 @@ export {
   stretchedPlan,
   UNRECOGNISED,
 } from './picture-plan.js';
-export { pictureRelief } from './picture-relief.js';
+export { pictureMap, pictureRelief } from './picture-relief.js';
 export {
   type ClipboardEntry,
   copiedEntry,

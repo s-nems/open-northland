@@ -57,7 +57,8 @@ export interface PicturePanelDeps {
   readonly size: () => CellSize | null;
 }
 
-/** „Własny obraz”: the picture chosen and the map it lays, the way to choose one, and the legend of colours with what share of the picture each takes. */
+/** „Własny obraz”: the picture chosen and the map it lays, the way to choose one, and the legend of
+ *  colours with what share of the picture each takes. */
 export interface PicturePanel {
   readonly element: HTMLElement;
   /** The panel shows: its swatches load the first time. */
@@ -159,8 +160,15 @@ export function createPicturePanel(deps: PicturePanelDeps): PicturePanel {
     colours?.get(material)?.colour ?? legend.find((row) => row.material === material)?.colour ?? STRANGE_PINK;
 
   /** The map preview of `plan` stretched over the map's size. */
+  /** What the map preview last drew, a plan at a size, so a change of the name or another field
+   *  redraws nothing; null asks for a redraw. */
+  let drawn: { plan: PicturePlan | null; width: number; height: number } | null = null;
   function showMap(plan: PicturePlan | null): void {
     const size = deps.size();
+    const width = size?.width ?? plan?.size.width ?? 0;
+    const height = size?.height ?? plan?.size.height ?? 0;
+    if (drawn?.plan === plan && drawn.width === width && drawn.height === height) return;
+    drawn = { plan, width, height };
     const laid = plan === null || size === null ? plan : stretchedPlan(plan, size);
     shownMap.holder.replaceChildren(...(laid === null ? [] : [mapCanvas(laid, colourOf)]));
   }
@@ -308,6 +316,7 @@ export function createPicturePanel(deps: PicturePanelDeps): PicturePanel {
       swatchesAsked = true;
       void deps.swatches().then((held) => {
         colours = held;
+        drawn = null;
         showMap(current?.plan ?? null);
       });
     },

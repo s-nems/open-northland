@@ -124,9 +124,9 @@ export interface MapFields {
   /** The size row, the author's own sides, the ground row and the name, in order. */
   readonly rows: readonly HTMLElement[];
   /** The rows of `rows` the size takes. */
-  readonly size: readonly HTMLElement[];
+  readonly sizeRows: readonly HTMLElement[];
   /** The rows of `rows` between the size and the name: what the ground takes. */
-  readonly ground: readonly HTMLElement[];
+  readonly groundRows: readonly HTMLElement[];
   /** What the rows hold, null while a side is refused. */
   read(): MapFieldValues | null;
   /** Shows `size` as the author's own sides, unless the author chose a size since the rows opened. */
@@ -285,8 +285,8 @@ export function createMapFields(
   const groundRows = [label(own.ground), grounds.row];
   return {
     rows: [...sizeRows, ...groundRows, nameField],
-    size: sizeRows,
-    ground: groundRows,
+    sizeRows,
+    groundRows,
     read,
     offerSize,
     name: nameInput,
@@ -360,7 +360,7 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
   );
   terrains.row.classList.add('editor-first__tiles--kind');
   const naming = { caption: own.name, name: words.shell.blankMap };
-  /** Whether the rows ask for a map: no side is refused, or a picture is read. */
+  /** Whether the rows ask for a map: no side is refused and, for „Własny obraz”, a picture is read. */
   const ready = (): boolean => fields.read() !== null && (terrain === 'plain' || picture.read() !== null);
   const settle = (): void => {
     setDisabled(dialog.primary, !ready());
@@ -368,7 +368,7 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
   };
   const fields = createMapFields(words, deps.swatches, naming, settle);
   const plain = element('div', 'editor-first__plain');
-  plain.append(...fields.ground);
+  plain.append(...fields.groundRows);
   /** The name the last picture gave the map, which the next picture may replace. */
   let pictureName: string | null = null;
   const picture = createPicturePanel({
@@ -387,7 +387,7 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
     kinds.row,
     terrainLabel,
     terrains.row,
-    ...fields.size,
+    ...fields.sizeRows,
     plain,
     picture.element,
     ...fields.rows.slice(-1),

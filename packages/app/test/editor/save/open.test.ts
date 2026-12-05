@@ -1,4 +1,4 @@
-import { groundRules } from '@open-northland/editor/terrain';
+import { groundRules, pictureRelief } from '@open-northland/editor/terrain';
 import { MAP_DOCUMENT_SUFFIXES, type MapDocumentKind } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, MAP_ID, openedFixture, storedFiles } from '../../../../editor/test/fixtures/map.js';
@@ -218,6 +218,21 @@ describe('opening a blank map', () => {
       'skirmish',
     ]);
     expect(opened?.copyOf).toBe('new');
+  });
+
+  it('raises a picture’s map into its relief and leaves a map of one ground flat', () => {
+    const size = { width: 60, height: 60 };
+    const cells = size.width * size.height;
+    const picture = {
+      size,
+      names: ['mud 2x2', 'water shallow'],
+      cells: Uint8Array.from({ length: cells }, (_, at) => (at < cells / 2 ? 0 : 1)),
+    };
+    const request = { kind: 'skirmish', size, ground: 'mud 2x2', title: { pol: 'x' } } as const;
+    const raised = openBlankMap({ ...request, picture }, rules, 'pol', RELIEF_SEED, stamp);
+    expect(raised?.model.main.terrain.lanes.elevation).toEqual(pictureRelief(picture, RELIEF_SEED));
+    const flat = openBlankMap(request, rules, 'pol', RELIEF_SEED, stamp);
+    expect(new Set(flat?.model.main.terrain.lanes.elevation)).toEqual(new Set([0]));
   });
 
   it('opens none in a build that cannot stamp one', () => {

@@ -157,6 +157,8 @@ describe('„Nowa mapa”', () => {
     choose(new File([sandPcx], 'Wyspa.pcx'));
     await vi.waitFor(() => expect(primary().getAttribute('aria-disabled')).toBeNull());
     expect([width.value, height.value]).toEqual(['120', '90']);
+    const [, preview] = document.querySelectorAll<HTMLCanvasElement>('.editor-picture__canvas canvas');
+    expect([preview?.width, preview?.height]).toEqual([120, 90]);
     primary().click();
     expect(created[0]).toMatchObject({
       size: { width: 120, height: 90 },

@@ -7,8 +7,7 @@ import type { GroundRules } from './ground-rules.js';
 export interface PictureColour {
   /** The entry of a picture's palette that stands for the material. */
   readonly index: number;
-  /** `0xRRGGBB`: the colour that stands for the material in any picture, and the template's palette
-   *  entry at `index`. */
+  /** `0xRRGGBB`: the colour that stands for the material in any picture. */
   readonly colour: number;
   /** The material, one of the content's (`GroundRules.materials`). */
   readonly material: string;
@@ -23,8 +22,8 @@ export interface PictureColour {
  * with it names 13 and 21 the other way round, and the data decides. That it read a PCX plan by
  * palette index alone fits the example plans shipped with it but is unconfirmed against the running
  * original, as is its leaving a pixel of another index on the ground the map started with. The colours,
- * indexes 24 and up and the ground of an unknown pixel are editor design values. A ground the content gains joins here with an index of its
- * own, so a picture drawn before keeps its meaning.
+ * indexes 24 and up and the ground of an unknown pixel are editor design values. A ground the
+ * content gains joins here with an index of its own, so a picture drawn before keeps its meaning.
  */
 export const PICTURE_LEGEND: readonly PictureColour[] = [
   { index: 4, colour: 0x5bb544, material: 'meadow green' },
@@ -309,9 +308,10 @@ function planOfSlots(
 
 /**
  * `plan` stretched over `size` cells, each cell taking the ground of the cell of `plan` its middle
- * falls in, so a picture of any size lays a map of the size the author chose. The original editor
- * likely stretches a plan picture over the size typed in its dialog: example plans shipped for it are
- * named for map sizes other than their own. Unconfirmed against the running original.
+ * falls in, so a picture of any size lays a map of the size the author chose. Each axis stretches on
+ * its own. That the original editor stretches a plan picture over the size typed in its dialog is a
+ * guess from a community pack of plans named for other sizes than their own (a 300 x 150 picture
+ * named 440 x 300); unconfirmed against the running original.
  */
 export function stretchedPlan(plan: GroundPlan, size: CellSize): GroundPlan {
   const { width, height } = size;

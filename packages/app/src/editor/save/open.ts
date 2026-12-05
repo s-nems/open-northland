@@ -7,13 +7,7 @@ import {
 } from '@open-northland/editor/io';
 import { type CellSize, type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
-import {
-  blankMap,
-  type GroundPlan,
-  type GroundRules,
-  pictureRelief,
-  plannedMap,
-} from '@open-northland/editor/terrain';
+import { blankMap, type GroundPlan, type GroundRules, pictureMap } from '@open-northland/editor/terrain';
 import type { MapContentNames, MetaDocument } from '@open-northland/map-format';
 import { DATA_PACK, GAME_VERSION } from '../../build-version.js';
 import { findMapSource, servedMap as servedMapFiles } from '../../content/map-source/index.js';
@@ -185,9 +179,9 @@ export function openBlankMap(
   if (stamp === null) return null;
   const { kind, size, ground, title, picture } = request;
   const maker = { stamp: { ...stamp, title }, language, kind };
-  if (picture === undefined)
-    return { model: openMapModel(blankMap(size, ground, rules, maker)), stored: false, copyOf: 'new' };
-  const map = plannedMap(picture, rules, maker);
-  const terrain = { ...map.main.terrain, elevation: pictureRelief(picture, reliefSeed) };
-  return { model: openMapModel({ ...map, main: { ...map.main, terrain } }), stored: false, copyOf: 'new' };
+  const map =
+    picture === undefined
+      ? blankMap(size, ground, rules, maker)
+      : pictureMap(picture, rules, maker, reliefSeed);
+  return { model: openMapModel(map), stored: false, copyOf: 'new' };
 }
