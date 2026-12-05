@@ -646,7 +646,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       rules: rules().length,
       places: current.places.length,
       groups: current.groups.length,
-      signals: current.tributes.length + current.signals.length,
+      signals: current.tributes.length + current.signals.length + (current.counters?.length ?? 0),
       addons: null,
     });
     setHidden(listPanel.element, tab !== 'rules');

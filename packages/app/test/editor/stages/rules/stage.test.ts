@@ -123,4 +123,16 @@ describe('the Rules stage', () => {
     model.setDocument(null, 'script', { ...model.main.script, groups }, ['rules']);
     expect(count()).toBe(String(groups.length));
   });
+
+  it("counts on the „Trybuty, sygnały i liczniki” tab the map's counters with its tributes and signals", async () => {
+    const { model } = await open();
+    const count = () =>
+      [...document.querySelectorAll('.editor-rules .on-tab')]
+        .find((tab) => tab.firstElementChild?.textContent === 'Trybuty, sygnały i liczniki')
+        ?.querySelector('.on-tab__count')?.textContent;
+    const { tributes, signals } = model.main.script;
+    const counters = [{ id: 'ct1', start: 0 }] as const;
+    model.setDocument(null, 'script', { ...model.main.script, counters: [...counters] }, ['rules']);
+    expect(count()).toBe(String(tributes.length + signals.length + counters.length));
+  });
 });
