@@ -420,19 +420,16 @@ export function beginScatter(
     refusal: () => refusals.most(),
     skipped,
     end() {
-      count += stamp.finish();
       if (count === 0) count += stamp.fallback();
       return sown;
     },
   };
 }
 
-/** A stamper of one kind of sowing: a stamp sows and says how many things it added, the finish sows what
- *  waited for the brush to leave it, and the fallback sows the one a stroke that sowed nothing may still
- *  sow. */
+/** A stamper of one kind of sowing: a stamp sows and says how many things it added, and the fallback sows
+ *  the one a stroke that sowed nothing may still sow. */
 interface Stamper {
   stamp(at: MapNode): number;
-  finish(): number;
   fallback(): number;
 }
 
@@ -451,10 +448,10 @@ interface Offer {
   readonly blocked: SkippedBy | null;
 }
 
-/** A node under the brush on this pass: what it offers and the least share of the radius any stamp of the
- *  pass came to, which its chance thins out by. */
+/** A node under the brush on this pass: what it offers and the draw, 0 to 1, its chance must pass for the
+ *  pass to sow it. */
 interface Covered extends Offer {
-  reach: number;
+  readonly draw: number;
 }
 
 function landscapeStamper(
@@ -515,13 +512,12 @@ function landscapeStamper(
     });
     return true;
   };
-  /** Decide `node` by its chance at the nearest the brush came on this pass: sow it, or count it skipped
-   *  where something stands, after which it takes nothing more; the count it added. */
-  const decide = (node: number, { ground, blocked, reach }: Covered): number => {
-    const hx = node % spots.nodeWidth;
-    const hy = Math.floor(node / spots.nodeWidth);
-    const clump = 1 - sowing.clumping + 2 * sowing.clumping * clumpAt(seed, hx, hy);
-    if (random() >= share * edgeWeight(reach) * clump) return 0;
+  /** The chance node (`hx`, `hy`) takes a thing with the brush's centre `reach` of its radius away. */
+  const chanceAt = (hx: number, hy: number, reach: number): number =>
+    share * edgeWeight(reach) * (1 - sowing.clumping + 2 * sowing.clumping * clumpAt(seed, hx, hy));
+  /** Sow `node`, or count it skipped where something stands, after which it takes nothing more in the
+   *  stroke; the count it added. */
+  const settle = (node: number, { ground, blocked }: Offer): number => {
     offers.set(node, null);
     if (blocked !== null) {
       skipped.set(blocked, (skipped.get(blocked) ?? 0) + 1);
@@ -555,33 +551,27 @@ function landscapeStamper(
       first = start;
       const nodes = brushNodes(terrain, at, options.size);
       const kindOf = spots.kindsOf(nodes.filter((node) => !offers.has(node)));
+      const under = new Set(nodes);
+      // A pass ends where the brush left a node it did not sow; the next one draws again, as a click does.
+      for (const node of covered.keys()) if (!under.has(node)) covered.delete(node);
+      // A node takes a thing as soon as its chance passes the draw it took as its pass began, so a stamp
+      // shows at once what it sows, and over a pass the node is sown with its chance at the nearest the
+      // brush came: a drag sows its middle as densely as a click sows its own.
+      let added = 0;
       for (const node of nodes) {
+        let held = covered.get(node);
+        if (held === undefined) {
+          const offer = offerOf(node, kindOf, start);
+          if (offer === null) continue;
+          held = { ...offer, draw: random() };
+          covered.set(node, held);
+        }
         const hx = node % spots.nodeWidth;
         const hy = Math.floor(node / spots.nodeWidth);
-        const reach = brushReach(at, hx, hy, options.size);
-        const held = covered.get(node);
-        if (held !== undefined) {
-          held.reach = Math.min(held.reach, reach);
-          continue;
-        }
-        const offer = offerOf(node, kindOf, start);
-        if (offer !== null) covered.set(node, { ...offer, reach });
-      }
-      // A node is decided each time the brush leaves it, at the nearest it came on that pass, so one pass of
-      // a drag sows its middle as densely as a click sows its own, and each pass again as another click.
-      const under = new Set(nodes);
-      let added = 0;
-      for (const [node, held] of covered) {
-        if (under.has(node)) continue;
+        if (held.draw >= chanceAt(hx, hy, brushReach(at, hx, hy, options.size))) continue;
         covered.delete(node);
-        added += decide(node, held);
+        added += settle(node, held);
       }
-      return added;
-    },
-    finish() {
-      let added = 0;
-      for (const [node, held] of covered) added += decide(node, held);
-      covered.clear();
       return added;
     },
     fallback() {
@@ -632,7 +622,6 @@ function apartStamper(
       }
       return added;
     },
-    finish: () => 0,
     fallback: () => 0,
   };
 }

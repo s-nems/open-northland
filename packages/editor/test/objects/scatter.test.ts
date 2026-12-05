@@ -240,6 +240,15 @@ describe('a stroke of „Rozsiej”', () => {
     expect(stroke.end()).toHaveLength(1);
   });
 
+  it('sows under a click at once, before the brush moves or lets go', () => {
+    const model = opened();
+    const stroke = beginScatter(model.main, contentOf(model), presetOf('forest'), options(), seeded(4));
+    stroke.stamp({ hx: 2, hy: 40 });
+    const pressed = stroke.sown.length;
+    expect(pressed).toBeGreaterThan(0);
+    expect([stroke.count, stroke.end().length]).toEqual([pressed, pressed]);
+  });
+
   it('says water rather than taken for a node of the lake that something stands on', () => {
     const model = opened();
     const lake = { hx: ((LAKE.x0 + LAKE.x1) * HALF_CELLS_PER_CELL) / 2, hy: LAKE.y0 + LAKE.y1 };

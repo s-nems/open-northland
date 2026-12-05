@@ -121,6 +121,7 @@ export function createMapOverlays(deps: MapOverlaysDeps): MapOverlays {
     addOverLayers() {
       renderer.addViewMarks(ghost.container);
       renderer.addViewMarks(objectMarks.container);
+      renderer.addViewMarks(ghost.words);
     },
     showFor(stage, flow) {
       const rulesTied = stage === 'rules' || (stage === 'players' && flow.kind !== 'closed');

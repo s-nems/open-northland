@@ -67,6 +67,9 @@ const MARKER_FILL_ALPHA = 0.28;
  */
 export interface ObjectGhost {
   readonly container: Container;
+  /** The words under the ghost, a layer of their own over the marks, so what a stroke of the brush sows
+   *  stands behind them. */
+  readonly words: Container;
   show(view: GhostView | null): void;
   /** The view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. The
    *  reason under a refused ghost stays inside it. */
@@ -96,7 +99,10 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
   });
   label.anchor.set(HALF, 0);
   badge.addChild(cross, back, label);
-  container.addChild(others, marker, ring, body, digit, badge);
+  container.addChild(others, marker, ring, body, digit);
+  const words = new Container();
+  words.visible = false;
+  words.addChild(badge);
   /** The sprite the body's texture was drawn from, and what the badge says. */
   let drawnFrom: MapObjectSprite | null = null;
   let said: string | null = null;
@@ -190,8 +196,10 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
   };
   return {
     container,
+    words,
     show(view) {
       container.visible = view !== null;
+      words.visible = container.visible;
       if (view === null) return;
       drawBody(view.sprite);
       const refused = view.refusal !== null;
@@ -207,6 +215,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
       const at = halfCellToScreen(view.hx, view.hy);
       const y = at.y - elevation.liftAtNode(view.hx, view.hy);
       container.position.set(at.x, y);
+      words.position.set(at.x, y);
       drawOthers(view, at.x, y);
       fit();
     },
@@ -218,6 +227,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
     dispose() {
       if (body.texture !== Texture.EMPTY) body.texture.destroy(true);
       container.destroy({ children: true });
+      words.destroy({ children: true });
     },
   };
 }
