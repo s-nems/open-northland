@@ -12,7 +12,7 @@ const HOME = 'home_level_00';
 const SMITHY = 'work_smithy_00';
 const TOWER = 'tower_00';
 const SMITH = 'smith';
-/** The short-bow class a tower posts, and the soldier and bow a map places to play it. */
+/** The short-bow class, and the soldier and bow a tower posts and a map places to play it. */
 const ARCHER = 'soldier_bow_short';
 const SOLDIER = 'soldier_unarmed';
 const SHORT_BOW = 'bow_short';
@@ -48,11 +48,12 @@ function house(houseType: string, at: { readonly hx: number; readonly hy: number
   return { houseType, set: VIKING, stage: 0, player: HUMAN_PLAYER, ...at };
 }
 
-/** The number of `jobType` posts the house type `id` offers. */
-function slotCount(merge: Merged, id: string, jobType: number): number {
+/** The number of posts the house type `id` offers a `jobType` holding the weapon good `weapon`. */
+function slotCount(merge: Merged, id: string, jobType: number, weapon: string): number {
   const type = merge.content.buildings.find((b) => b.id === id);
-  const slot = type?.workers.find((w) => w.jobType === jobType);
-  if (slot === undefined) throw new Error(`the real \`${id}\` offers no job ${jobType}`);
+  const weaponGood = merge.content.goods.find((g) => g.id === weapon)?.typeId;
+  const slot = type?.workers.find((w) => w.jobType === jobType && w.weaponGood === weaponGood);
+  if (slot === undefined) throw new Error(`the real \`${id}\` offers no job ${jobType} with ${weapon}`);
   return slot.count;
 }
 
@@ -128,7 +129,7 @@ describe.runIf(hasRealIr())('authored decoded-map settlers - the attachtohouse t
   it('mans a real tower with the archers a map attaches to it, up to its own slot count', async () => {
     const { merge } = await loadContentUnderTest();
     const archerJob = jobTypeOf(merge, ARCHER);
-    const slots = slotCount(merge, TOWER, archerJob);
+    const slots = slotCount(merge, TOWER, jobTypeOf(merge, SOLDIER), SHORT_BOW);
     const towerAt = { hx: 30, hy: 30 };
     const entities = {
       buildings: [house(TOWER, towerAt)],

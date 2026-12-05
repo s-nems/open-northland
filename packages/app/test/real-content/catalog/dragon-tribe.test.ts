@@ -119,7 +119,7 @@ describe.runIf(hasRealIr())('the dragon tribe and the retired trades in our data
         (row) => row.id === DRAGON_SLUG,
       )?.typeId;
       for (const spawn of dragons) {
-        expect(spawn.job).toBe(JOB_SOLDIER_UNARMED);
+        expect(spawn.job).toBeUndefined();
         expect(spawn.species).toBe(dragonSpecies);
       }
     },

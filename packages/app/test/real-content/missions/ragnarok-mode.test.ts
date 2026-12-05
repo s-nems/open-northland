@@ -740,14 +740,12 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
       );
       const tribe = typeIn(sim.content.tribes, modules.siege.tribe);
       for (const slot of towerGarrison.slots) {
-        // A slot names the soldier and his bow; the tower posts the class the bow plays him as.
+        // A slot names the soldier and his bow, as the tower's post does; the bow plays him as its class.
         const weaponGood = slot.weapon === undefined ? undefined : typeIn(sim.content.goods, slot.weapon);
-        const jobType = playedJob(sim.content, {
-          tribe,
-          jobType: typeIn(sim.content.jobs, slot.job),
-          weaponGood,
-        });
-        const posts = type?.workers.find((row) => row.jobType === jobType)?.count ?? 0;
+        const soldier = typeIn(sim.content.jobs, slot.job);
+        const jobType = playedJob(sim.content, { tribe, jobType: soldier, weaponGood });
+        const posts =
+          type?.workers.find((row) => row.jobType === soldier && row.weaponGood === weaponGood)?.count ?? 0;
         const men = posted.filter((e) => systems.playedJobOf(w, sim.content, e) === jobType);
         expect(posts, `tower ${tower} takes ${slot.weapon}`).toBeGreaterThan(0);
         expect(men, `tower ${tower} weapon ${slot.weapon}`).toHaveLength(Math.min(slot.count, posts));
