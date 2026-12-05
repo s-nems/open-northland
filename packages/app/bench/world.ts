@@ -1,18 +1,14 @@
 import { type CellTerrainMap, cellAnchorNode, components, type Simulation } from '@open-northland/sim';
 import { ANIMAL_TRIBE_HARES, ANIMAL_TRIBE_SHEEP } from '../src/catalog/animal-tribes.js';
 import { grassTerrain } from '../src/catalog/buildings.js';
-import {
-  JOB_ARCHER,
-  JOB_HUNTER,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SWORD,
-} from '../src/catalog/jobs.js';
+import { JOB_HUNTER } from '../src/catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../src/game/rules.js';
 import {
+  ARMED,
   GATHERERS,
   GOOD_WOOD,
   placeResourceNode,
+  type SoldierSpawn,
   spawnSandboxSettler,
   WEAPON_BROADSWORD,
   WEAPON_SHORT_BOW,
@@ -36,11 +32,11 @@ import type { SceneWorld } from '../src/scenes/types.js';
 
 /** The battle scene's four-weapon muster, ordered front rank first - both armies mirror this order
  *  across the front line (swords meet, archers shoot from the back). */
-const RANKS_FRONT_TO_BACK: readonly { readonly job: number; readonly weapon: number }[] = [
-  { job: JOB_SOLDIER_SWORD, weapon: WEAPON_SWORD },
-  { job: JOB_SOLDIER_SPEAR, weapon: WEAPON_SPEAR },
-  { job: JOB_SOLDIER_BROADSWORD, weapon: WEAPON_BROADSWORD },
-  { job: JOB_ARCHER, weapon: WEAPON_SHORT_BOW },
+const RANKS_FRONT_TO_BACK: readonly { readonly soldier: SoldierSpawn; readonly weapon: number }[] = [
+  { soldier: ARMED.shortSword, weapon: WEAPON_SWORD },
+  { soldier: ARMED.ironSpear, weapon: WEAPON_SPEAR },
+  { soldier: ARMED.longSword, weapon: WEAPON_BROADSWORD },
+  { soldier: ARMED.shortBow, weapon: WEAPON_SHORT_BOW },
 ];
 
 /** The battle strip below the settlements: its depth in cells, and the gap between the two front ranks. */
@@ -107,11 +103,11 @@ function musterArmy(
   },
 ): void {
   let placed = 0;
-  for (const [rank, { job, weapon }] of RANKS_FRONT_TO_BACK.entries()) {
+  for (const [rank, { soldier, weapon }] of RANKS_FRONT_TO_BACK.entries()) {
     if (placed >= opts.count) break;
     const y = opts.frontY + opts.dir * rank;
     for (let i = 0; i < opts.width && placed < opts.count; i++) {
-      spawnSandboxSettler(sim, job, opts.x0 + i, y, opts.owner, { weaponTypeId: weapon });
+      spawnSandboxSettler(sim, soldier, opts.x0 + i, y, opts.owner, { weaponTypeId: weapon });
       placed++;
     }
   }
