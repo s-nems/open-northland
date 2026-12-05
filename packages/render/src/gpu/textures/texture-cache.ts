@@ -177,7 +177,7 @@ export class TextureCache {
    * view joins {@link pages} and magnifies like the original's sprites.
    */
   private frameView(source: TextureSource, frame: AtlasFrame, rect: Rectangle): Texture {
-    const tex = new Texture({ source, frame: rect });
+    const tex = pageView(source, rect);
     const palette = source instanceof RecolouredPageSource ? recolourOf(frame) : undefined;
     if (palette !== undefined) {
       this.recolourLut ??= new PaletteRowsLut();
@@ -264,10 +264,7 @@ export class TextureCache {
     }
     let tex = byRows.get(kept);
     if (tex === undefined) {
-      tex = new Texture({
-        source,
-        frame: new Rectangle(frame.x, frame.y, frame.width, kept),
-      });
+      tex = pageView(source, new Rectangle(frame.x, frame.y, frame.width, kept));
       markShadowTexture(tex);
       byRows.set(kept, tex);
     }
@@ -286,10 +283,10 @@ export class TextureCache {
     let view = byMargin.get(margin);
     if (view === undefined) {
       const { x, y, width, height } = texture.frame;
-      view = new Texture({
-        source: texture.source,
-        frame: new Rectangle(x - margin, y - margin, width + 2 * margin, height + 2 * margin),
-      });
+      view = pageView(
+        texture.source,
+        new Rectangle(x - margin, y - margin, width + 2 * margin, height + 2 * margin),
+      );
       byMargin.set(margin, view);
     }
     return view;
@@ -305,10 +302,7 @@ export class TextureCache {
   palettedFrame(source: TextureSource, frame: AtlasFrame, lut: TextureSource): Texture {
     let tex = this.paletteIndexed.get(frame);
     if (tex === undefined) {
-      tex = new Texture({
-        source,
-        frame: new Rectangle(frame.x, frame.y, frame.width, frame.height),
-      });
+      tex = pageView(source, new Rectangle(frame.x, frame.y, frame.width, frame.height));
       markPalettedTexture(tex, lut);
       this.paletteIndexed.set(frame, tex);
     }
@@ -326,10 +320,7 @@ export class TextureCache {
     }
     let tex = byTop.get(top);
     if (tex === undefined) {
-      tex = new Texture({
-        source,
-        frame: new Rectangle(frame.x, frame.y + top, frame.width, frame.height - top),
-      });
+      tex = pageView(source, new Rectangle(frame.x, frame.y + top, frame.width, frame.height - top));
       markPalettedTexture(tex, lut);
       byTop.set(top, tex);
     }
@@ -418,7 +409,7 @@ export class TextureCache {
   unmagnified(texture: Texture): Texture {
     let twin = this.unmagnifiedTwins.get(texture);
     if (twin === undefined) {
-      twin = new Texture({ source: texture.source, frame: texture.frame.clone() });
+      twin = pageView(texture.source, texture.frame.clone());
       copyRecolour(texture, twin);
       this.unmagnifiedTwins.set(texture, twin);
     }
@@ -529,10 +520,8 @@ export class TextureCache {
     return texture;
   }
 
-  /** Destroy every cached texture. Dropping the map entry is not enough: a Pixi `Texture` registers a
-   *  `resize` listener on its source, so the app-owned atlas page keeps it alive until `destroy`
-   *  unregisters it. Sub-rect views destroy at Pixi's default `destroySource: false` so the app-owned
-   *  page outlives the renderer; the reveal bakes own their canvas source and take it with them. */
+  /** Destroy every cached texture. Sub-rect views destroy at Pixi's default `destroySource: false` so the
+   *  app-owned page outlives the renderer; the reveal bakes own their canvas source and take it with them. */
   clear(): void {
     this.buildings.clear();
     this.groundedEnhanced.clear();
@@ -595,6 +584,18 @@ function colouredCopy(page: RecolouredPageSource, frame: AtlasFrame, palette: Ui
   const texture = new Texture({ source });
   markMagnifiedTexture(texture);
   return texture;
+}
+
+/**
+ * A view of `rect` on `page` that does not listen for the page's `resize`: pages never change size, and
+ * a Pixi texture's listener makes destroying N views of one page cost O(N²), since removing a listener
+ * rebuilds the page's whole listener list. With thousands of character frames that froze a world's
+ * teardown for about 20 s.
+ */
+function pageView(page: TextureSource, rect: Rectangle): Texture {
+  const view = new Texture({ source: page, frame: rect });
+  view.source.off('resize', view.update, view);
+  return view;
 }
 
 /**

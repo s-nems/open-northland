@@ -132,14 +132,30 @@ describe('TextureCache.unmagnified', () => {
 
 describe('TextureCache.clear', () => {
   it('destroys the cached textures, not just the map entries', () => {
-    // A Pixi Texture registers a `resize` listener on its source, so the app-owned atlas page keeps every
-    // cached texture alive until `destroy` unregisters it; dropping the Map entry alone leaks them.
     const cache = new TextureCache();
     const full = cache.get(SOURCE, FRAME);
     const crop = cache.cropped(SOURCE, FRAME, 12);
     cache.clear();
     expect(full.destroyed).toBe(true);
     expect(crop.destroyed).toBe(true);
+  });
+
+  it('hangs no resize listener per view on the page, so tearing down many views stays linear', () => {
+    const page = new TextureSource({ width: 64, height: 64 });
+    const lut = new TextureSource({ width: 4, height: 1 });
+    const before = page.listenerCount('resize');
+    const cache = new TextureCache();
+    const frames = Array.from({ length: 8 }, (_, i): AtlasFrame => ({ ...FRAME, x: i }));
+    for (const frame of frames) {
+      cache.unmagnified(cache.get(page, frame));
+      cache.cropped(page, frame, 3);
+      cache.grownView(cache.castSilhouette(page, frame), 2);
+      cache.palettedCropped(page, frame, lut, 3);
+      cache.palettedFrame(page, frame, lut);
+    }
+    expect(page.listenerCount('resize')).toBe(before);
+    cache.clear();
+    expect(page.listenerCount('resize')).toBe(before);
   });
 
   it('leaves the shared atlas page alive - the renderer borrows it, the app owns it', () => {
