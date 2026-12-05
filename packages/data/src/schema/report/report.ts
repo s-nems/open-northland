@@ -94,8 +94,6 @@ export const REPORT_TRIGGERS = [
   'sim-stall',
   /** The page's main thread stopped running; the watchdog worker saw it. */
   'main-freeze',
-  /** The previous session ended without closing, last seen visible. */
-  'unclean-exit',
   /** The desktop shell saw its page crash, run out of memory or stop responding. */
   'renderer-gone',
   'renderer-unresponsive',

@@ -4,7 +4,6 @@ export const itBugReport = {
     error: 'Si è verificato un errore nel gioco',
     'sim-stall': 'Il gioco si è fermato',
     'main-freeze': 'Il gioco si è bloccato',
-    'unclean-exit': 'Il gioco si è chiuso inaspettatamente',
     'renderer-gone': 'Il gioco si è arrestato in modo anomalo',
     'renderer-unresponsive': 'Il gioco non risponde più',
     desync: 'Il gioco ha perso la sincronizzazione',
@@ -18,8 +17,6 @@ export const itBugReport = {
     'sim-stall':
       'Il mondo ha smesso di muoversi. Può aiutare caricare un salvataggio o ricaricare la pagina.',
     'main-freeze': "La pagina non ha risposto per un po'.",
-    'unclean-exit':
-      "L'ultima partita non si è chiusa correttamente, probabilmente per un arresto anomalo o un blocco.",
     'renderer-gone': 'La pagina del gioco si è chiusa in modo anomalo ed è stata riavviata.',
     'renderer-unresponsive': "La pagina del gioco non ha risposto per un po'.",
     desync:

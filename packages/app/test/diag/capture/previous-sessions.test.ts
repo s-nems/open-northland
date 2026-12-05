@@ -1,15 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CaptureContext } from '../../../src/diag/capture/context.js';
-import { MARKER_STALE_MS } from '../../../src/diag/capture/unclean-exit.js';
+import { MARKER_STALE_MS } from '../../../src/diag/capture/marker-verdict.js';
 import type { FreezeRecord } from '../../../src/diag/capture/watchdog/freeze-records.js';
 import { BOOT_FREEZE_REPORT_MS, FREEZE_REPORT_MS } from '../../../src/diag/capture/watchdog/freeze-watch.js';
 import type { Problem } from '../../../src/diag/report/problem.js';
-import type {
-  DesktopFault,
-  DesktopFaults,
-  PreviousShellRun,
-} from '../../../src/view/platform/desktop-faults.js';
+import type { DesktopFault, DesktopFaults } from '../../../src/view/platform/desktop-faults.js';
 
 const store = vi.hoisted(() => ({
   records: [] as unknown[],
@@ -32,7 +28,7 @@ vi.mock('../../../src/diag/capture/watchdog/freeze-records.js', () => ({
 // into a registry cleared of the real modules; its marker store and problem sink come from that graph.
 vi.resetModules();
 const { reportPreviousSessions } = await import('../../../src/diag/capture/previous-sessions.js');
-const { writeMarker } = await import('../../../src/diag/capture/session-marker.js');
+const { markerKept, writeMarker } = await import('../../../src/diag/capture/session-marker.js');
 const { setProblemSink } = await import('../../../src/diag/report/problem.js');
 
 const NOW = 10_000_000;
@@ -67,11 +63,7 @@ function shellFault(id: string, trigger: DesktopFault['trigger'], atMs: number):
 
 const hang = (id: string, atMs: number): DesktopFault => shellFault(id, 'renderer-unresponsive', atMs);
 
-function shellWith(
-  pending: readonly DesktopFault[],
-  cleared: string[] = [],
-  previousRun: PreviousShellRun | null = null,
-): void {
+function shellWith(pending: readonly DesktopFault[], cleared: string[] = []): void {
   const faults: DesktopFaults = {
     pending: () => Promise.resolve(pending),
     clear: (ids) => {
@@ -79,7 +71,6 @@ function shellWith(
       return Promise.resolve();
     },
     versions: () => Promise.resolve({}),
-    previousRun: () => Promise.resolve(previousRun),
   };
   Object.defineProperty(window, 'desktop', { value: { faults }, configurable: true });
 }
@@ -124,7 +115,7 @@ describe('reportPreviousSessions', () => {
     expect(store.deleted.sort()).toEqual([baked.id, stuck.id]);
   });
 
-  it('reports a game that ended unclean after a short boot freeze, not one that ended in it', async () => {
+  it('forgets a game that ended without a fault, after or in a short boot freeze, with its marker', async () => {
     const played = bootFreeze('5'.repeat(32), BOOT_FREEZE_REPORT_MS / 4);
     const booted = bootFreeze('6'.repeat(32), BOOT_FREEZE_REPORT_MS / 4);
     const frozen = bootFreeze('4'.repeat(32), BOOT_FREEZE_REPORT_MS / 4);
@@ -136,10 +127,9 @@ describe('reportPreviousSessions', () => {
     // Its last beat came before the freeze: the page was closed frozen, as a slow load is.
     writeMarker({ id: frozen.id, ...marker, beatAt: frozen.frozenAt, context: inGame });
     await reportPreviousSessions(OWN, null);
-    expect(problems.map((problem) => [problem.trigger, problem.earlier?.id])).toEqual([
-      ['unclean-exit', played.id],
-    ]);
+    expect(problems).toEqual([]);
     expect(store.deleted.sort()).toEqual([frozen.id, played.id, booted.id].sort());
+    expect([played, booted, frozen].some((record) => markerKept(record.id))).toBe(false);
   });
 
   it("forgets the shell's hang of a short boot freeze, and leaves this page's own hang to it", async () => {
@@ -212,31 +202,5 @@ describe('reportPreviousSessions', () => {
         problem.facts?.lastBeatBeforeFaultMs,
       ]),
     ).toEqual([['renderer-unresponsive', false, silentMs]]);
-  });
-
-  it('tells how the shell run that served a page ended, and keeps quiet about a shutdown', async () => {
-    const playing = { ...BOOTING, inGame: true, booting: false };
-    const served = { id: '2'.repeat(32), startedAt: LONG_AGO, beatAt: LONG_AGO + 30_000, visible: true };
-    const older = { ...served, id: '3'.repeat(32), startedAt: LONG_AGO - 2 * MARKER_STALE_MS };
-    const run = (end: PreviousShellRun['end']): PreviousShellRun => ({
-      from: new Date(LONG_AGO - MARKER_STALE_MS).toISOString(),
-      until: new Date(OWN.startedAt - 1).toISOString(),
-      end,
-      endedAt: end === 'unknown' ? null : new Date(served.beatAt + 1000).toISOString(),
-    });
-    for (const marker of [served, older]) writeMarker({ ...marker, context: playing });
-    shellWith([], [], run('crash'));
-    await reportPreviousSessions(OWN, null);
-    const ends = problems.map((problem) => [problem.earlier?.id, problem.facts?.shellEnd]);
-    expect(ends.sort()).toEqual([
-      [served.id, 'crash'],
-      [older.id, undefined],
-    ]);
-
-    problems = [];
-    writeMarker({ ...served, context: playing });
-    shellWith([], [], run('shutdown'));
-    await reportPreviousSessions(OWN, null);
-    expect(problems).toEqual([]);
   });
 });

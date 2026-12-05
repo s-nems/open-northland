@@ -1,5 +1,5 @@
 import { REPORT_ID } from '@open-northland/data';
-import type { DesktopFault, DesktopFaults, PreviousShellRun } from '../../view/platform/desktop-faults.js';
+import type { DesktopFault } from '../../view/platform/desktop-faults.js';
 import { errorText } from '../error-text.js';
 import { diag } from '../log.js';
 import { reportProblem } from '../report/problem.js';
@@ -10,6 +10,7 @@ import {
   pendingDesktopFaults,
   reportDesktopFaults,
 } from './desktop-faults.js';
+import { judgeMarker, MARKER_STALE_MS, type PreviousPage } from './marker-verdict.js';
 import {
   parseContext,
   readLogTail,
@@ -17,7 +18,6 @@ import {
   removeMarker,
   type SessionMarker,
 } from './session-marker.js';
-import { judgeMarker, MARKER_STALE_MS, type PreviousPage } from './unclean-exit.js';
 import { deleteFreezeRecords, type FreezeRecord, readFreezeRecords } from './watchdog/freeze-records.js';
 import { freezeWorthReport } from './watchdog/freeze-watch.js';
 
@@ -73,40 +73,6 @@ function reportFreeze(record: FreezeRecord, marker: SessionMarker | null): void 
   });
 }
 
-function reportUncleanExit(marker: SessionMarker, shellRun: PreviousShellRun | null): void {
-  const log = readLogTail(marker.id);
-  reportProblem({
-    trigger: 'unclean-exit',
-    facts: {
-      sessionMs: marker.beatAt - marker.startedAt,
-      ...contextFacts(marker.context),
-      ...(shellRun === null ? {} : { shellEnd: shellRun.end, shellEndedAt: shellRun.endedAt }),
-    },
-    earlier: {
-      id: marker.id,
-      at: new Date(marker.beatAt).toISOString(),
-      previousSession: true,
-      ...(log === null ? {} : { log }),
-      route: contextRoute(marker.context),
-    },
-  });
-}
-
-async function previousShellRun(faults: DesktopFaults): Promise<PreviousShellRun | null> {
-  try {
-    return await faults.previousRun();
-  } catch (error) {
-    diag.warn('crash', `the desktop shell's previous run could not be read: ${errorText(error)}`);
-    return null;
-  }
-}
-
-/** The shell run that served the marker's page. */
-function shellRunOf(marker: SessionMarker, run: PreviousShellRun | null): PreviousShellRun | null {
-  if (run === null) return null;
-  return Date.parse(run.from) <= marker.startedAt && marker.startedAt < Date.parse(run.until) ? run : null;
-}
-
 /** The page running this sweep. */
 export interface OwnPage {
   readonly id: string;
@@ -115,8 +81,8 @@ export interface OwnPage {
 }
 
 /**
- * Report what earlier pages left: the shell's faults, freezes that never ended and pages that ended
- * without closing, each once, then forget them. Markers of tabs still running stay, and so does the
+ * Report what earlier pages left: the shell's faults and freezes that never ended, each once, then
+ * forget them and the pages' markers. Markers of tabs still running stay, and so does the
  * shell's record of this page's own hang, which this page reports when it thaws.
  */
 export async function reportPreviousSessions(own: OwnPage, previous: PreviousPage | null): Promise<void> {
@@ -124,7 +90,6 @@ export async function reportPreviousSessions(own: OwnPage, previous: PreviousPag
   const pending = (faults === undefined ? [] : await pendingDesktopFaults(faults)).filter(
     (fault) => fault.trigger !== 'renderer-unresponsive' || Date.parse(fault.at) < own.startedAt,
   );
-  const shellRun = faults === undefined ? null : await previousShellRun(faults);
   const records = await freezeRecords();
   const markers = readMarkers(own.id);
   const nowMs = Date.now();
@@ -140,8 +105,7 @@ export async function reportPreviousSessions(own: OwnPage, previous: PreviousPag
   for (const record of records) if (nowMs - record.seenAt <= MARKER_STALE_MS) liveTabs.add(record.tabId);
   for (const marker of markers) {
     const freeze = records.find((record) => record.tabId === marker.id) ?? null;
-    const markerRun = shellRunOf(marker, shellRun);
-    const facts = { nowMs, previous, desktopFaults, freeze, shellRun: markerRun };
+    const facts = { nowMs, previous, desktopFaults, freeze };
     const judged = liveTabs.has(marker.id) ? ({ kind: 'live' } as const) : judgeMarker(marker, facts);
     if (judged.kind === 'live') {
       liveTabs.add(marker.id);
@@ -177,7 +141,6 @@ export async function reportPreviousSessions(own: OwnPage, previous: PreviousPag
         },
       });
     } else if (verdict.kind === 'freeze' && freeze !== null && !quietFreeze) reportFreeze(freeze, marker);
-    else if (verdict.kind === 'unclean-exit') reportUncleanExit(marker, markerRun);
     if (freeze !== null) finished.push(freeze.id);
     removeMarker(marker.id);
   }

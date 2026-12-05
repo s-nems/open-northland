@@ -33,7 +33,7 @@ function attempt(write: () => void): void {
   try {
     write();
   } catch {
-    // Best effort: a page without a marker is only never reported as ended uncleanly.
+    // Best effort: without its marker, a fault or a freeze of the page is reported without its log.
   }
 }
 

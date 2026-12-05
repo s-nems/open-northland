@@ -2,4 +2,3 @@
 export const PENDING_FAULTS_CHANNEL = 'faults:pending';
 export const CLEAR_FAULTS_CHANNEL = 'faults:clear';
 export const FAULT_VERSIONS_CHANNEL = 'faults:versions';
-export const PREVIOUS_RUN_CHANNEL = 'faults:previous-run';

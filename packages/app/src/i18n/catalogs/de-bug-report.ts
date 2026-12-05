@@ -4,7 +4,6 @@ export const deBugReport = {
     error: 'Im Spiel ist ein Fehler aufgetreten',
     'sim-stall': 'Das Spiel ist stehen geblieben',
     'main-freeze': 'Das Spiel ist eingefroren',
-    'unclean-exit': 'Das Spiel wurde unerwartet beendet',
     'renderer-gone': 'Das Spiel ist abgestürzt',
     'renderer-unresponsive': 'Das Spiel reagiert nicht mehr',
     desync: 'Das Spiel ist nicht mehr synchron',
@@ -18,8 +17,6 @@ export const deBugReport = {
       'Ein Teil des Spiels ist fehlgeschlagen. Es läuft vielleicht weiter, kann sich ab jetzt aber seltsam verhalten.',
     'sim-stall': 'Die Welt bewegt sich nicht mehr. Einen Spielstand oder die Seite neu zu laden kann helfen.',
     'main-freeze': 'Die Seite hat eine Weile nicht reagiert.',
-    'unclean-exit':
-      'Dein letztes Spiel wurde nicht richtig beendet, vermutlich wegen eines Absturzes oder Einfrierens.',
     'renderer-gone': 'Die Spielseite ist abgestürzt und wurde neu gestartet.',
     'renderer-unresponsive': 'Die Spielseite hat eine Weile nicht reagiert.',
     desync:

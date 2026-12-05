@@ -48,7 +48,6 @@ function shellWith(pending: readonly DesktopFault[]): DesktopFaults {
     pending: () => Promise.resolve(pending),
     clear: () => Promise.resolve(),
     versions: () => Promise.resolve({}),
-    previousRun: () => Promise.resolve(null),
   };
 }
 

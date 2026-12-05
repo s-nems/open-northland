@@ -39,7 +39,6 @@ function shellFaults(pending: readonly DesktopFault[]): DesktopFaults & { readon
       return Promise.resolve();
     },
     versions: () => Promise.resolve({}),
-    previousRun: () => Promise.resolve(null),
   };
 }
 

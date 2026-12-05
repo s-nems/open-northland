@@ -57,7 +57,7 @@ const PREVIEW_DEBOUNCE_MS = 300;
 const ATTACHMENT_ORDER: readonly AttachmentKind[] = ['commands', 'settings', 'screenshot', 'save'];
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), summary, a[href]';
 /** Problems whose explanation already says they happened before this start. */
-const SAID_EARLIER: ReadonlySet<ReportTrigger> = new Set(['unclean-exit', 'renderer-gone']);
+const SAID_EARLIER: ReadonlySet<ReportTrigger> = new Set(['renderer-gone']);
 
 export interface ReportDialogOptions {
   readonly kase: ReportCase;

@@ -2,10 +2,10 @@ import { errorText } from '../error-text.js';
 import { diag } from '../log.js';
 import { takeBootFaults } from './boot-faults.js';
 import { captureContext } from './context.js';
+import { MARKER_BEAT_MS, MARKER_STALE_MS, type PreviousPage } from './marker-verdict.js';
 import { reportPreviousSessions } from './previous-sessions.js';
 import { randomReportId } from './report-id.js';
 import { markerKept, removeMarker, writeLogTail, writeMarker } from './session-marker.js';
-import { MARKER_BEAT_MS, MARKER_STALE_MS, type PreviousPage } from './unclean-exit.js';
 import { WATCHDOG_BEAT_MS } from './watchdog/freeze-watch.js';
 import { openWatchdog } from './watchdog/watchdog.js';
 

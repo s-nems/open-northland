@@ -31,6 +31,6 @@ describe('report fingerprint', () => {
     expect(problemKeys('error', plain('tick 120 failed')).key).not.toBe(
       problemKeys('error', plain('save failed')).key,
     );
-    expect(problemKeys('desync', undefined).key).not.toBe(problemKeys('unclean-exit', undefined).key);
+    expect(problemKeys('desync', undefined).key).not.toBe(problemKeys('gpu-gone', undefined).key);
   });
 });

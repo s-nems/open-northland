@@ -29,7 +29,6 @@ import {
   createClaudeBundleSaver,
 } from '../editor-agent/claude-desktop/bundle.js';
 import type { EditorAgent } from '../editor-agent/server.js';
-import type { ShellRun } from '../faults/shell-run.js';
 import type { FaultStore } from '../faults/store.js';
 import { watchWindowFaults } from '../faults/watch.js';
 import {
@@ -94,7 +93,6 @@ export interface WindowSetup {
   readonly startUrl: string;
   readonly originalGame: OriginalGameRecord;
   readonly faults: FaultStore;
-  readonly run: ShellRun;
   /** Null where the shell cannot or should not hold the cursor inside the window. */
   readonly cursorHold: CursorHold | null;
   /** The editor agent, whose server's calls the page serves and whose switch the page sets. */
@@ -107,7 +105,6 @@ export function createWindow({
   startUrl,
   originalGame,
   faults,
-  run,
   cursorHold,
   editorAgent,
 }: WindowSetup): BrowserWindow {
@@ -393,7 +390,7 @@ export function createWindow({
   });
   win.webContents.on('render-process-gone', pageGone);
   win.webContents.on('destroyed', pageGone);
-  watchWindowFaults(win, { store: faults, startUrl, fromGame, run });
+  watchWindowFaults(win, { store: faults, startUrl, fromGame });
   win.on('enter-full-screen', () => win.webContents.send(FULLSCREEN_CHANGED_CHANNEL, true));
   win.on('leave-full-screen', () => win.webContents.send(FULLSCREEN_CHANGED_CHANNEL, false));
   win.webContents.on('before-input-event', (event, input) => {

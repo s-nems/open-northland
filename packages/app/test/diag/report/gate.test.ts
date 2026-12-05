@@ -37,7 +37,7 @@ describe('problem gate', () => {
   it("takes an earlier page's problem once", () => {
     const gate = new ProblemGate();
     const earlier = {
-      trigger: 'unclean-exit',
+      trigger: 'main-freeze',
       earlier: { id: 'f'.repeat(32), at: '2026-10-26T10:00:00Z', previousSession: true },
     } as const;
     expect(gate.decide(earlier, 'x', true, false).show).toBe('dialog');

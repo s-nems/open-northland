@@ -1,24 +1,10 @@
 import { release } from 'node:os';
-import {
-  app,
-  type BrowserWindow,
-  dialog,
-  type IpcMainInvokeEvent,
-  ipcMain,
-  powerMonitor,
-  session,
-} from 'electron';
-import {
-  CLEAR_FAULTS_CHANNEL,
-  FAULT_VERSIONS_CHANNEL,
-  PENDING_FAULTS_CHANNEL,
-  PREVIOUS_RUN_CHANNEL,
-} from './channels.js';
+import { app, type BrowserWindow, dialog, type IpcMainInvokeEvent, ipcMain, session } from 'electron';
+import { CLEAR_FAULTS_CHANNEL, FAULT_VERSIONS_CHANNEL, PENDING_FAULTS_CHANNEL } from './channels.js';
 import { crashPromptFor } from './crash-prompt.js';
 import { hungStack } from './hung-stack.js';
 import { machineFacts } from './machine-facts.js';
 import { createCrashReloadGuard } from './reload-guard.js';
-import type { ShellRun } from './shell-run.js';
 import type { FaultStore, FaultUpdate, NewFault, ShellFault } from './store.js';
 
 /** Button order of the repeated-crash dialog. */
@@ -49,20 +35,15 @@ function errorFault(error: unknown): NewFault {
 }
 
 /**
- * Main-process errors and GPU process deaths, and how the run ends. The exception monitor leaves
+ * Main-process errors and GPU process deaths. The exception monitor leaves
  * Electron's own handler, which shows its error dialog, in charge. Electron only warns about an
  * unhandled rejection, and a listener silences that warning, so this one prints it instead.
  */
-export function recordProcessFaults(store: FaultStore, run: ShellRun): void {
+export function recordProcessFaults(store: FaultStore): void {
   app.on('will-quit', () => {
-    run.quit();
     // Chromium writes localStorage to disk on a delay. The windows have closed by now, so this pushes
-    // their last writes (a setting, a session marker's removal) out before the process ends; whether
-    // that delay is what left markers after an ordinary quit on Windows is unconfirmed.
+    // their last writes (a setting, a session marker's removal) out before the process ends.
     if (app.isReady()) session.defaultSession.flushStorageData();
-  });
-  app.on('render-process-gone', (_event, _contents, details) => {
-    if (details.reason !== 'clean-exit') run.childGone();
   });
   process.on('uncaughtExceptionMonitor', (error) => safely(() => store.record(errorFault(error))));
   process.on('unhandledRejection', (reason) => {
@@ -70,9 +51,7 @@ export function recordProcessFaults(store: FaultStore, run: ShellRun): void {
     safely(() => store.record(errorFault(reason)));
   });
   app.on('child-process-gone', (_event, details) => {
-    if (details.reason === 'clean-exit') return;
-    run.childGone();
-    if (details.type !== 'GPU') return;
+    if (details.reason === 'clean-exit' || details.type !== 'GPU') return;
     safely(() =>
       store.record({
         trigger: 'gpu-gone',
@@ -115,14 +94,10 @@ export interface WindowFaultSetup {
   /** Where a crashed page reloads to: the shell's first page, so the player lands in the menu. */
   readonly startUrl: string;
   readonly fromGame: (event: IpcMainInvokeEvent) => boolean;
-  readonly run: ShellRun;
 }
 
 /** The game window's renderer crashes and hangs, and the `window.desktop.faults` channels. */
-export function watchWindowFaults(
-  win: BrowserWindow,
-  { store, startUrl, fromGame, run }: WindowFaultSetup,
-): void {
+export function watchWindowFaults(win: BrowserWindow, { store, startUrl, fromGame }: WindowFaultSetup): void {
   const contents = win.webContents;
   const guard = createCrashReloadGuard();
   let hang: { readonly id: string; readonly sinceMs: number } | undefined;
@@ -193,12 +168,6 @@ export function watchWindowFaults(
     hang = undefined;
   });
 
-  // Windows ends a session through the window, macOS and Linux through the power monitor.
-  win.on('session-end', () => run.shuttingDown());
-  powerMonitor.on('shutdown', () => run.shuttingDown());
-  powerMonitor.on('suspend', () => run.suspended());
-  powerMonitor.on('resume', () => run.resumed());
-
   ipcMain.handle(PENDING_FAULTS_CHANNEL, (event) => {
     if (!fromGame(event)) throw new Error('Refused');
     return store.pending();
@@ -210,9 +179,5 @@ export function watchWindowFaults(
   ipcMain.handle(FAULT_VERSIONS_CHANNEL, (event) => {
     if (!fromGame(event)) throw new Error('Refused');
     return shellVersions();
-  });
-  ipcMain.handle(PREVIOUS_RUN_CHANNEL, (event) => {
-    if (!fromGame(event)) throw new Error('Refused');
-    return run.previous;
   });
 }

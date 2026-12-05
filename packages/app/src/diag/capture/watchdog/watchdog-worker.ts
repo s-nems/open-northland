@@ -1,5 +1,5 @@
+import { MARKER_BEAT_MS } from '../marker-verdict.js';
 import { randomReportId } from '../report-id.js';
-import { MARKER_BEAT_MS } from '../unclean-exit.js';
 import { deleteFreezeRecords, type FreezeRecord, putFreezeRecord } from './freeze-records.js';
 import { FREEZE_REPORT_MS, FreezeWatch, WATCHDOG_BEAT_MS } from './freeze-watch.js';
 import type { Thaw, ToWatchdog } from './protocol.js';

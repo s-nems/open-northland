@@ -4,7 +4,6 @@ export const plBugReport = {
     error: 'W grze wystąpił błąd',
     'sim-stall': 'Gra stanęła',
     'main-freeze': 'Gra się zawiesiła',
-    'unclean-exit': 'Gra nieoczekiwanie się zamknęła',
     'renderer-gone': 'Gra uległa awarii',
     'renderer-unresponsive': 'Gra przestała odpowiadać',
     desync: 'Gra straciła synchronizację',
@@ -16,8 +15,6 @@ export const plBugReport = {
     error: 'Coś w grze zawiodło. Gra może działać dalej, ale od teraz może zachowywać się dziwnie.',
     'sim-stall': 'Świat przestał się poruszać. Może pomóc wczytanie zapisu lub odświeżenie strony.',
     'main-freeze': 'Strona przez jakiś czas nie odpowiadała.',
-    'unclean-exit':
-      'Ostatnia gra nie zakończyła się poprawnie, prawdopodobnie z powodu awarii lub zawieszenia.',
     'renderer-gone': 'Strona gry uległa awarii i została uruchomiona ponownie.',
     'renderer-unresponsive': 'Strona gry przez jakiś czas nie odpowiadała.',
     desync:
