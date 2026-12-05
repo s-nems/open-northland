@@ -501,6 +501,13 @@ export function settlerIdentityOf(
     : systems.playedIdentity(tribe, playedJobOfComponents(content, tribe, components));
 }
 
+/** The good in a settler's weapon slot, undefined when it holds none. */
+export function heldWeaponGood(components: Readonly<Record<string, unknown>>): number | undefined {
+  return num(
+    (components.Equipment as { weapon?: { goodType?: unknown } | null } | undefined)?.weapon?.goodType,
+  );
+}
+
 /** The trade a settler holds: undefined for a jobless settler, whose `jobType` is `null`, as well as for
  *  a non-settler. A soldier's is the soldier's, whatever weapon he wields ({@link playedJobType}). */
 export function settlerJobType(e: Pick<SnapshotEntity, 'components'>): number | undefined {

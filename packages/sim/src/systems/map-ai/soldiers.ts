@@ -5,6 +5,7 @@ import {
   Building,
   diplomacyStance,
   Engagement,
+  Equipment,
   hasMissionBehaviour,
   JobAssignment,
   type MapAiAttackGroupRecord,
@@ -14,7 +15,6 @@ import {
   Position,
   Rider,
   Stance,
-  Weapon,
 } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -298,7 +298,7 @@ function takeSoldiers(
     const at = pointOf(world, record.entity);
     let rank = hexDistanceBetween(at.hx, at.hy, group.hx, group.hy);
     if (groupOf(defs, [group], record) === null) rank += RANK_PENALTY;
-    if (!world.has(record.entity, Weapon)) rank += RANK_PENALTY;
+    if (world.tryGet(record.entity, Equipment)?.weapon == null) rank += RANK_PENALTY;
     if (!world.has(record.entity, Armor)) rank += RANK_PENALTY;
     ranked.push({ record, rank });
   }

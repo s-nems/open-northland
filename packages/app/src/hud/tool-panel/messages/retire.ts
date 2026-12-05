@@ -3,6 +3,7 @@ import { JOB_CIVILIST } from '../../../catalog/jobs.js';
 import { isSoldierJob } from '../../../catalog/professions.js';
 import {
   assistantBarracksOf,
+  heldWeaponGood,
   isFemale,
   marriageOf,
   needsRuleEnabled,
@@ -205,10 +206,10 @@ export class NoteRetirement {
         return isGrownUpSettled(e);
       case USER_MESSAGE_TYPE.canDoNewJob:
         // A course's note has had its say once the trade it taught is gone, the player retrained him, or a
-        // new soldier took up a class's arms, which he wields as his combat weapon.
+        // new soldier holds a weapon.
         return (
           settlerJobType(e) !== m.jobType ||
-          (m.jobType !== null && isSoldierJob(m.jobType) && e.components.Weapon !== undefined)
+          (m.jobType !== null && isSoldierJob(m.jobType) && heldWeaponGood(e.components) !== undefined)
         );
       case USER_MESSAGE_TYPE.vehicleNoCommander:
         return vehicleCommanderOf(e) !== undefined;
