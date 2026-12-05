@@ -502,7 +502,7 @@ export function settlerIdentityOf(
 
 /** The trade a settler holds: undefined for a jobless settler, whose `jobType` is `null`, as well as for
  *  a non-settler. A soldier's is the soldier's, whatever weapon he wields ({@link playedJobType}). */
-export function settlerJobType(e: SnapshotEntity): number | undefined {
+export function settlerJobType(e: Pick<SnapshotEntity, 'components'>): number | undefined {
   const s = e.components.Settler as { jobType?: unknown } | undefined;
   return num(s?.jobType);
 }

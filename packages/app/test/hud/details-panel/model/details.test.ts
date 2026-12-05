@@ -65,6 +65,7 @@ import {
   GOOD_WOOD,
   GOOD_WOOL,
   JOB_FARMER_SLOT,
+  WEAPON_SWORD,
 } from '../../../../src/game/sandbox/ids/index.js';
 import { num } from '../../../../src/game/snapshot/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
@@ -1570,6 +1571,35 @@ describe('selection details panel model', () => {
     expect(model.experience[2]?.label).toBe('Walka'); // the personal fight counter's label
     // Both own rows show before the fold; the fight row waits behind "1 more".
     expect(experienceShown(model.experience)).toBe(2);
+  });
+
+  it("counts the soldier's tracks as no trade of a soldier his weapon plays as a class", () => {
+    const SOLDIER_GENERAL = 69;
+    const ctx = {
+      ...sandboxCtx(),
+      jobExperience: [
+        {
+          typeId: SOLDIER_GENERAL,
+          id: 'soldier_general',
+          jobType: JOB_SOLDIER,
+          goodTypes: [],
+          experienceFactor: 1,
+          baseRepeatCounter: 10,
+        },
+      ],
+    };
+    const ownOf = (weapon: Record<string, unknown>) => {
+      const components = {
+        Settler: { tribe: 1, jobType: JOB_SOLDIER },
+        SettlerProgress: { experience: [[SOLDIER_GENERAL, 5]] },
+        ...weapon,
+      };
+      const model = buildUnitPanelModel(snapshotOf([{ id: 1, components }]), new Set([1]), ctx);
+      if (model.kind !== 'settler') throw new Error('expected a settler model');
+      return model.experience.map((row) => row.own);
+    };
+    expect(ownOf({})).toEqual([true]);
+    expect(ownOf({ Weapon: { weaponTypeId: WEAPON_SWORD } })).toEqual([false]);
   });
 
   it('states the fight bonuses the weapon in hand buys: damage for a blade, aim for a bow, a heroine none but the cut', () => {

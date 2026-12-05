@@ -23,6 +23,7 @@ import {
   isCarrierJob,
   type JobExperienceDef,
   jobDisplayName,
+  playedJobIn,
   type UnitPanelModelContext,
 } from './context.js';
 
@@ -155,7 +156,9 @@ function fightRow(
  * track that only repeats one good's track is left out.
  */
 export function experienceRows(ctx: UnitPanelModelContext, comps: Comp): ExperienceRowModel[] {
-  const jobType = num((comps.Settler as { jobType?: unknown } | undefined)?.jobType);
+  // The trade's own tracks are the job's it is played as: a soldier's weapon class trains none of the
+  // soldier's.
+  const jobType = playedJobIn(ctx, { components: comps });
   const job = ctx.jobs.find((j) => j.typeId === jobType);
   const fights = job !== undefined && (systems.isFighterJobRow(job) || systems.isHeroJobRow(job));
   const rows: (ExperienceRowModel & { spec: number })[] = [];

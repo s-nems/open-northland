@@ -10,15 +10,28 @@ import { type Ent, snapshotOf } from '../../support/snapshot.js';
 const TRIBE = 1;
 const PLAYER = 0;
 const ENEMY = 1;
+const SOLDIER_JOB = 31;
 const SWORD_SOLDIER_JOB = 33;
 const WOODCUTTER_JOB = 5;
 const SPEAR_GOOD = 40;
+const SWORD_ROW = 3;
 const WOOD_TRACK = 12;
+const SOLDIER_TRACK = 69;
 const FIGHT = systems.FIGHT_EXPERIENCE_TYPE.PERSONAL;
 
+/** The fixture's people: a soldier holding the sword row is played as the sword class, anyone else as
+ *  the job he stores. */
+const playedJobOf = (e: Ent): number | undefined => {
+  const job = (e.components.Settler as { jobType?: number } | undefined)?.jobType;
+  const row = (e.components.Weapon as { weaponTypeId?: number } | undefined)?.weaponTypeId;
+  return job === SOLDIER_JOB && row === SWORD_ROW ? SWORD_SOLDIER_JOB : job;
+};
+
 const RULES: Omit<ExperienceStarInputs, 'viewer' | 'selected'> = {
-  isSoldierJob: (job) => job === SWORD_SOLDIER_JOB,
-  tradeTracksOf: (job) => (job === WOODCUTTER_JOB ? [WOOD_TRACK] : []),
+  isSoldierJob: (job) => job === SOLDIER_JOB || job === SWORD_SOLDIER_JOB,
+  tradeTracksOf: (job) =>
+    job === WOODCUTTER_JOB ? [WOOD_TRACK] : job === SOLDIER_JOB ? [SOLDIER_TRACK] : [],
+  playedJobOf,
 };
 
 const human = (
@@ -88,6 +101,16 @@ describe('computeExperienceStars - the trade star', () => {
     expect(starsOf([woodcutter()])).toEqual([]);
     expect(starsOf([woodcutter()], new Set([1]))[0]?.jobTier).toBe(4);
     expect(starsOf([woodcutter(ENEMY)], new Set([1]))).toEqual([]);
+  });
+
+  it("reads the tracks of the class a soldier's weapon plays him as, which trains none of the soldier's", () => {
+    const soldier = (id: number, weapon: Record<string, unknown>) =>
+      human(id, SOLDIER_JOB, [[SOLDIER_TRACK, MASTER_XP]], weapon);
+    const stars = starsOf(
+      [soldier(1, {}), soldier(2, { Weapon: { weaponTypeId: SWORD_ROW } })],
+      new Set([1, 2]),
+    );
+    expect(stars.map((s) => [s.id, s.jobTier])).toEqual([[1, 4]]);
   });
 
   it('reads the selected inside a box as well as the indexed fighters', () => {

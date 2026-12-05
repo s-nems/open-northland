@@ -258,7 +258,7 @@ export function holdLoadLine(
  *  the class of the weapon he wields, anyone else's his trade. */
 export function playedJobIn(
   ctx: Pick<UnitPanelModelContext, 'identityOf'>,
-  ent: SnapshotEntity,
+  ent: Pick<SnapshotEntity, 'components'>,
 ): number | undefined {
   const identity = ctx.identityOf?.(ent.components);
   return identity === undefined ? settlerJobType(ent) : (identity.jobType ?? undefined);

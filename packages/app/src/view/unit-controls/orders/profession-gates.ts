@@ -8,7 +8,7 @@ import {
   type UnitSelectionCommand,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { learningGateOf, num, ownerPlayerOf } from '../../../game/snapshot/index.js';
+import { learningGateOf, num, ownerPlayerOf, playedJobType } from '../../../game/snapshot/index.js';
 import { technologyReason } from '../../../game/technology.js';
 import { goodLabel, type UnitPanelModelContext } from '../../../hud/details-panel/model/context.js';
 import {
@@ -46,8 +46,12 @@ type ProfessionGates = Pick<
 export function professionGates(deps: ProfessionGateDeps): ProfessionGates {
   const targets = (ids: readonly number[]): number[] =>
     orderRecipients(deps.content, deps.snapshot(), ids, 'changeProfession');
-  const currentProfession = (id: number): number | undefined =>
-    num((entityById(deps.snapshot(), id)?.components.Settler as { jobType?: unknown } | undefined)?.jobType);
+  // The row a settler shows as held is the job it is played as: an armed soldier holds his class, no
+  // picker row.
+  const currentProfession = (id: number): number | undefined => {
+    const ent = entityById(deps.snapshot(), id);
+    return ent === undefined ? undefined : playedJobType(deps.content, ent);
+  };
   const mayTake = (ids: readonly number[], jobType: number): boolean =>
     targets(ids).some((id) => deps.canChooseJob(id, jobType));
   const goodsContext: UnitPanelModelContext = {

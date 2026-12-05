@@ -13,6 +13,7 @@ import { professionDefForJob, professionGoods } from '../../../catalog/professio
 import {
   buildingTypeOf,
   ownerPlayerOf,
+  playedJobType,
   type SnapshotEntity,
   settlerJobType,
   settlerLearnedOf,
@@ -97,7 +98,7 @@ export function schoolGroups(content: ContentSet, tribeId: number): SchoolGroup[
     .sort((a, b) => compare(a.label, b.label) || a.jobType - b.jobType);
 }
 
-/** The sim's `learn` rule on a snapshot learner: its current trade counts as known. */
+/** The sim's `learn` rule on a snapshot learner: the job it is played as counts as known. */
 export function knowsCourse(content: ContentSet, learner: SnapshotEntity, course: SchoolCourse): boolean {
   const tribeId = settlerTribeOf(learner);
   if (tribeId === undefined) return false;
@@ -105,7 +106,7 @@ export function knowsCourse(content: ContentSet, learner: SnapshotEntity, course
     content,
     tribeId,
     {
-      jobType: settlerJobType(learner) ?? null,
+      jobType: playedJobType(content, learner) ?? null,
       learned: {
         job: settlerLearnedOf(learner.components, 'job'),
         good: settlerLearnedOf(learner.components, 'good'),

@@ -1,7 +1,11 @@
 import { fx, MAX_UNIT_ORDER_MEMBERS, type PlayerCommand } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
-import { JOB_COLLECTOR, JOB_HUNTER } from '../../../../src/catalog/jobs.js';
-import { GOOD_GOLD as GOLD, GOOD_WOOD as WOOD } from '../../../../src/game/sandbox/ids/index.js';
+import { JOB_COLLECTOR, JOB_HUNTER, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
+import {
+  GOOD_GOLD as GOLD,
+  WEAPON_SWORD,
+  GOOD_WOOD as WOOD,
+} from '../../../../src/game/sandbox/ids/index.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import { professionGates } from '../../../../src/view/unit-controls/orders/profession-gates.js';
@@ -176,5 +180,25 @@ describe('gathering goods page', () => {
     await vi.waitFor(() =>
       expect(orders).toEqual([{ kind: 'setJob', entity: 1, jobType: JOB_COLLECTOR, goods: [WOOD] }]),
     );
+  });
+
+  it('shows the soldier row as held by an unarmed soldier, never by one his weapon plays as a class', () => {
+    const soldier = (id: number, armed: boolean): Ent => ({
+      id,
+      components: {
+        Settler: { jobType: JOB_SOLDIER, tribe: TRIBE },
+        Position: { x: fx.fromInt(id), y: fx.fromInt(id) },
+        ...(armed ? { Weapon: { weaponTypeId: WEAPON_SWORD } } : {}),
+      },
+    });
+    const gates = professionGates({
+      content,
+      snapshot: () => snapshotOf([soldier(1, false), soldier(2, true)]),
+      canChooseJob: () => false,
+      askCanChooseJob: () => Promise.resolve(false),
+      answered: createAnsweredOrders(),
+      enqueue: () => {},
+    });
+    expect([gates.jobVisible([1], JOB_SOLDIER), gates.jobVisible([2], JOB_SOLDIER)]).toEqual([true, false]);
   });
 });
