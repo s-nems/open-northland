@@ -119,7 +119,7 @@ export function rebuildOrders(
   let unfinished = owned.filter((e) => !isBuilt(world, e)).length;
   if (unfinished >= REBUILD_SITE_LIMIT) return [];
   const lost = lostHouses(world, index, owned, houses).filter(
-    (house) => !keptByBuildTask(buildAreas, lineOf(index, house.buildingType), house),
+    (house) => !keptByBuildTask(buildAreas, lineOf(index, house.look.typeId), house),
   );
   if (lost.length === 0) return [];
   const crew = people.map((e) => terrain.coordsOf(entityNode(world, terrain, e)));

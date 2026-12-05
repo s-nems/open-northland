@@ -1,4 +1,4 @@
-import { footprintCellMaxAbsDx, type MapAiTask } from '@open-northland/data';
+import { type BuildingFootprint, footprintCellMaxAbsDx, type MapAiTask } from '@open-northland/data';
 import { Building, type MapAiTaskRecord, playerPlacementTribes } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import { contentIndex } from '../../core/content-index.js';
@@ -10,8 +10,8 @@ import { enemyFire } from '../ai-shared/military/defence/threat.js';
 import { anchorNodeOf, firstRingNode } from '../ai-shared/node-geometry.js';
 import { ownedBuildings } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
-import { buildingFootprintOf } from '../footprint/geometry.js';
-import { buildingEnabled } from '../progression/availability.js';
+import { houseBuildEnabled } from '../progression/availability.js';
+import { houseLookOf, placingHouse } from '../readviews/index.js';
 import { type BuildArea, insideBuildArea, lineOf } from './rebuild.js';
 
 type BuildHouse = Extract<MapAiTask, { kind: 'buildHouse' }>;
@@ -29,8 +29,9 @@ const NO_FIRE = enemyFire([]);
  * area. A site goes on the free spot nearest the area's centre within
  * {@link BUILD_SEARCH_RADIUS_POINTS}, by the seat's own placement rule (its reach, the ground, a rival's
  * fighters on contested ground), each kept clear of the ones ordered before it, and is built and paid
- * for by the seat's builders as any of its sites. A task waits while its house type is not one the seat
- * may build, has no construction cost or the seat declares no nation, and while no spot fits. A
+ * for by the seat's builders as any of its sites. A site stands as the look the seat's first nation builds
+ * the type as. A task waits while its house type is not one the seat may build, has no construction cost,
+ * the seat declares no nation or that nation builds no look of the type, and while no spot fits. A
  * remembered building of the line anchored inside the area is the task's to keep: the seat's rebuild
  * pass leaves it (`keptByBuildTask`), so the two never raise the line there twice. Costs the
  * seat's buildings per holding task, and one spot search per task short of its count.
@@ -63,7 +64,9 @@ function orderedSites(
   // The computer player's own nation for its builds: the first it declares.
   const tribe = playerPlacementTribes(world, seat)?.[0];
   if (type === undefined || tribe === undefined || type.construction.length === 0) return [];
-  if (!buildingEnabled(world, ctx, seat, tribe, def.houseType)) return [];
+  const house = placingHouse(ctx.content, def.houseType, tribe);
+  const look = houseLookOf(ctx.content, house);
+  if (look === undefined || !houseBuildEnabled(world, ctx, seat, look.nation, def.houseType)) return [];
   const centre = { hx: def.x, hy: def.y };
   const line = lineOf(index, def.houseType);
   const area: BuildArea = { line, hx: def.x, hy: def.y, range: def.range };
@@ -76,12 +79,8 @@ function orderedSites(
   }
   if (standing >= def.count) return [];
   const radius = Math.min(def.range, BUILD_SEARCH_RADIUS_POINTS);
-  const accept = spotAcceptor(world, ctx, terrain, seat, def.houseType, tribe).around(
-    NO_FIRE,
-    centre,
-    radius,
-  );
-  const spacing = siteSpacing(ctx, def.houseType, tribe);
+  const accept = spotAcceptor(world, ctx, terrain, seat, house).around(NO_FIRE, centre, radius);
+  const spacing = siteSpacing(look.footprint);
   const ordered: HalfCellNode[] = [];
   const commands: PlayerCommand[] = [];
   for (let n = standing; n < def.count; n++) {
@@ -93,10 +92,9 @@ function orderedSites(
     ordered.push(spot);
     commands.push({
       kind: 'placeBuilding',
-      buildingType: def.houseType,
+      look: look.id,
       x: spot.hx,
       y: spot.hy,
-      tribe,
       owner: seat,
       underConstruction: true,
     });
@@ -104,10 +102,9 @@ function orderedSites(
   return commands;
 }
 
-/** How far apart two sites of one search stand, in Manhattan nodes: twice the farthest the type's zone
+/** How far apart two sites of one search stand, in Manhattan nodes: twice the farthest the look's zone
  *  reaches from its anchor, so the bodies of two sites ordered together never meet. */
-function siteSpacing(ctx: SystemContext, buildingType: number, tribe: number): number {
-  const footprint = buildingFootprintOf(ctx.content, buildingType, tribe);
+function siteSpacing(footprint: BuildingFootprint | undefined): number {
   let span = 0;
   for (const cell of [...(footprint?.reserved ?? []), ...(footprint?.blocked ?? [])])
     span = Math.max(span, footprintCellMaxAbsDx(cell) + Math.abs(cell.dy));

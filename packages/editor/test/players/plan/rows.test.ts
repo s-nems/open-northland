@@ -179,7 +179,7 @@ describe('a computer plan', () => {
     const patrol = changed(addTask(plan(), 'patrol', DEFAULTS));
     expect(patrol.tasks[3]).toMatchObject({ kind: 'patrol', points: [null, null] });
     expect(removePatrolPoint(patrol, 3, 0)).toEqual({ refused: 'pointsLast' });
-    const third = setTaskField(changed(addPatrolPoint(patrol, 3)), 3, 'points.2', 'p1');
+    const third = setTaskField(changed(addPatrolPoint(patrol, 3)), 3, 'points.2', 'p1', OF);
     expect(third.tasks[3]).toMatchObject({ points: [null, null, 'p1'] });
     expect(changed(removePatrolPoint(third, 3, 0)).tasks[3]).toMatchObject({ points: [null, 'p1'] });
     let full = third;

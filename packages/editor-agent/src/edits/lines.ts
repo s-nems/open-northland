@@ -456,9 +456,7 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
     const at = [...path, field.name];
     const content =
       contentProblem(field, filled, at, batch) ??
-      (WHO_VALUES.has(field.value)
-        ? whoNameProblem(valueIn(filled, field), at, batch.ports.content)
-        : null);
+      (WHO_VALUES.has(field.value) ? whoNameProblem(valueIn(filled, field), at, batch.ports.content) : null);
     problems.push(...(content === null ? referenceProblems(field, filled, at, batch) : [content]));
   }
   if (!parsed.success || problems.length > 0) return { line: null, problems };

@@ -15,6 +15,7 @@ import { nodeOfPosition } from '../../src/nav/halfcell.js';
 import { CONDITION_ALWAYS } from '../../src/systems/map-ai/index.js';
 import { ARMOR_MATERIAL } from '../../src/systems/readviews/combat.js';
 import { aiContent } from './ai-content.js';
+import { placing } from './buildings.js';
 
 // A computer seat running one plan task beside a rival, for the map-AI task tests.
 
@@ -96,9 +97,8 @@ export function placeBuilt(
   const before = new Set(sim.world.query(Building));
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType,
+    ...placing(sim.content, buildingType, VIKING),
     ...at,
-    tribe: VIKING,
     owner,
     force: true,
     underConstruction: false,

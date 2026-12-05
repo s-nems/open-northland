@@ -6,6 +6,7 @@ import type { Simulation } from '../../../src/index.js';
 import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
 import { isBuilt, ownedBuildings } from '../../../src/systems/ai-shared/seat-roster.js';
 import { razeBuilding } from '../../../src/systems/lifecycle/cleanup.js';
+import { placedType } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
   CIVILIST,
@@ -92,7 +93,7 @@ describe('ai program - buildHouse', () => {
     const remembered = placeBuilt(sim, HOME_TYPE, FAR_IN_AREA, SEAT);
     spawnMen(sim, 4, { x: HQ.x, y: HQ.y + 10 }, SEAT, CIVILIST);
     sim.run(RAZE_TURN * AI_HANDLER_ROUND_TICKS - sim.tick);
-    expect(programOf(sim).houses.some((house) => house.buildingType === HOME_TYPE)).toBe(true);
+    expect(programOf(sim).houses.some((house) => placedType(sim.content, house) === HOME_TYPE)).toBe(true);
     razeBuilding(sim.world, ctxOf(sim), remembered);
     const homes = () =>
       ownedBuildings(sim.world, SEAT).filter((e) => sim.world.get(e, Building).buildingType === HOME_TYPE);

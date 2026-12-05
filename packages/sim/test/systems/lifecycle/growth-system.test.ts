@@ -134,16 +134,16 @@ describe('GrowthSystem - non-working settlers mature into workers', () => {
     const adultLine = stageAgeTicks(ADULT_AGE_TICKS, pct);
     const sim = new Simulation({ seed: 1, content: growthContent() });
     setCustomRules(sim.world, { childGrowthPct: pct });
-    const he = bornSettler(sim, BABY_MALE, 0);
+    const he = bornSettler(sim, 'baby', false, 0);
 
     run(sim, childLine - 1);
-    expect(sim.world.get(he, Settler).jobType).toBe(BABY_MALE);
+    expect(stageOf(sim.world, he)).toBe('baby');
     run(sim, 1);
-    expect(sim.world.get(he, Settler).jobType).toBe(CHILD_MALE);
+    expect(stageOf(sim.world, he)).toBe('child');
     run(sim, adultLine - childLine - 1);
-    expect(sim.world.get(he, Settler).jobType).toBe(CHILD_MALE);
+    expect(stageOf(sim.world, he)).toBe('child');
     run(sim, 1);
-    expect(sim.world.get(he, Settler).jobType).toBe(CIVILIST_JOB);
+    expect(stageOf(sim.world, he)).toBeUndefined();
   });
 
   it('rounds a stage line the growing-up rule moves to the nearest whole tick', () => {

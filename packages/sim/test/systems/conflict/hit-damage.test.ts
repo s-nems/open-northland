@@ -394,7 +394,11 @@ describe('resolveCombatHit - the damage rules', () => {
     sim.world.add(striker, Owner, { player: AI_SEAT });
     const house = sim.world.create();
     sim.world.add(house, Position, positionOfNode(1, 0));
-    sim.world.add(house, Building, { buildingType: 1, tribe: VIKING, built: fx.fromInt(1), level: 0 });
+    sim.world.add(house, Building, {
+      ...standingHouse(sim.content, 1, VIKING),
+      built: fx.fromInt(1),
+      level: 0,
+    });
     sim.world.add(house, Health, { hitpoints: VICTIM_POOL, max: VICTIM_POOL });
     resolveCombatHit(sim.world, ctxOf(sim), striker, house, swing(BASE), [], 'melee');
     expect(sim.world.get(house, Health).hitpoints).toBe(VICTIM_POOL - (BASE * AI_DAMAGE_PCT) / 100);

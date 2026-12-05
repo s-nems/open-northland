@@ -4,6 +4,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
 import type { MissionGoalOp } from '../../../../src/systems/missions/index.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import {
   goalMission,
@@ -99,8 +100,7 @@ describe('groupHealthAtMost', () => {
       const houses = sim({ opcode: 'HousesHealthAtMost', objectId: GROUP, healthPct: HALF_PCT });
       houses.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: site ? HUT : HUT_LARGE,
-        tribe: VIKING,
+        ...placing(houses.content, site ? HUT : HUT_LARGE, VIKING),
         x: POINT.hx,
         y: POINT.hy,
         owner: 0,

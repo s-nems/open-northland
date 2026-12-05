@@ -147,10 +147,10 @@ describe('CommandSystem - buildings and demolition', () => {
     const CONDITION_PCT = 30;
     const sim = pooled();
     sim.enqueueSetup({ kind: 'setCustomRules', buildingHitpointsPct: BUILDING_HITPOINTS_PCT });
-    const at = { x: 3, y: 4, tribe: VIKING, owner: 0 };
+    const at = { x: 3, y: 4, owner: 0 };
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      buildingType: HEADQUARTERS,
+      ...placing(sim.content, HEADQUARTERS, VIKING),
       ...at,
       conditionPct: CONDITION_PCT,
     });

@@ -181,10 +181,9 @@ describe('population module (homeExpansion)', () => {
     for (const x of [24, 36]) {
       sim.enqueueSetup({
         kind: 'placeBuilding',
-        buildingType: HOME_TYPE,
+        ...placing(sim.content, HOME_TYPE, VIKING),
         x,
         y: 16,
-        tribe: VIKING,
         owner: SEAT,
       });
     }

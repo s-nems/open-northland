@@ -14,6 +14,7 @@ import type { MissionResultOp } from '../../../../src/systems/missions/index.js'
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import { executeResult } from '../../../../src/systems/missions/results/index.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import {
   HUT,
@@ -79,8 +80,7 @@ function house(type = HUT_LARGE, site = false): { readonly sim: Simulation; read
   const sim = scriptedSim([], houseContent());
   sim.enqueueSetup({
     kind: 'placeBuilding',
-    buildingType: type,
-    tribe: VIKING,
+    ...placing(sim.content, type, VIKING),
     x: POINT.hx,
     y: POINT.hy,
     owner: OWNER,
