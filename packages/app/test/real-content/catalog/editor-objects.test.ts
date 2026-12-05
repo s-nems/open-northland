@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { SCATTER_PRESETS } from '@open-northland/editor/objects';
+import { landscapeGroups, SCATTER_PRESETS } from '@open-northland/editor/objects';
 import { describe, expect, it } from 'vitest';
 import { type GuiStrings, uiStringLookup } from '../../../src/content/gui/gfx.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -44,6 +44,23 @@ describe.skipIf(!hasRealIr())("the editor's Objects catalogue over the content",
       byLabel.set(entry.label, [...(byLabel.get(entry.label) ?? []), entry.kind.name]);
     }
     expect([...byLabel].filter(([, kinds]) => kinds.length > 1)).toEqual([]);
+  });
+
+  it.each(LOCALES)('%s: names every group of more than one graphic in its own words', async (locale) => {
+    const { merge } = await loadContentUnderTest();
+    const catalogue = await catalogueOf(locale);
+    const names: Readonly<Partial<Record<string, Readonly<Partial<Record<string, string>>>>>> = (
+      await loadEditorMessages(locale)
+    ).objects.groupNames;
+    const groups = landscapeGroups(
+      merge.content.landscapeGroups,
+      new Map(catalogue.map((entry) => [entry.kind.name, entry.kind])),
+    );
+    const unnamed = groups
+      .filter(({ items }) => new Set(items.map(({ kind }) => kind.name)).size > 1)
+      .filter(({ category, name }) => names[category]?.[name] === undefined)
+      .map(({ category, name }) => `${category}: ${name}`);
+    expect(unnamed).toEqual([]);
   });
 
   it.each(LOCALES)(

@@ -52,25 +52,37 @@ function categoryOf(items: readonly GroupItem[]): ObjectCategory | null {
   return best;
 }
 
+/** The things `items` place and how often, as one key whatever their order. */
+const drawKey = (items: readonly GroupItem[]): string =>
+  items
+    .map(({ kind, level, weight }) => `${kind.name}\u0000${level}\u0000${weight}`)
+    .sort()
+    .join('\u0001');
+
 /**
- * The groups of `rows` „Postaw” offers, in the list's order: each that places more than one item, since
- * one of a single item is that graphic, which the catalogue offers on its own. The list repeats some
- * names in one category (two groups of palms, of beeches, of khaki and grey debris); rows of more than one
- * item are offered as one, their items together, an item listed twice drawn by its weights summed. An
- * item of a kind the content lacks, or at a level the kind does not take, is left out.
+ * The groups of `rows` „Postaw” offers, in the lists' order: each that places more than one item, since
+ * one of a single item is that graphic, which the catalogue offers on its own. A list repeats some names
+ * in one category (two groups of palms, of beeches, of khaki and grey debris); rows of more than one item
+ * are offered as one, their items together, an item listed twice drawn by its weights summed. A row that
+ * draws the very items of an earlier one, as the community list repeats most of the original's under
+ * names of its own, is left out. An item of a kind the content lacks, or at a level the kind does not
+ * take, is left out.
  */
 export function landscapeGroups(
   rows: readonly LandscapeGroupRow[],
   kinds: ReadonlyMap<string, LandscapeKind>,
 ): readonly LandscapeGroup[] {
   const merged = new Map<string, { name: string; category: ObjectCategory; items: Map<string, GroupItem> }>();
+  const drawn = new Set<string>();
   for (const row of rows) {
     const items = placeable(row, kinds);
     const category = categoryOf(items);
-    if (items.length < 2 || category === null) continue;
-    const key = `${category}\u0000${row.name}`;
-    const group = merged.get(key) ?? { name: row.name, category, items: new Map<string, GroupItem>() };
-    merged.set(key, group);
+    const key = drawKey(items);
+    if (items.length < 2 || category === null || drawn.has(key)) continue;
+    drawn.add(key);
+    const named = `${category}\u0000${row.name}`;
+    const group = merged.get(named) ?? { name: row.name, category, items: new Map<string, GroupItem>() };
+    merged.set(named, group);
     for (const item of items) {
       const at = `${item.kind.name}\u0000${item.level}`;
       const held = group.items.get(at);

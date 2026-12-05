@@ -110,6 +110,27 @@ describe('landscapeGroups', () => {
       'stones 01 khaki@3x10',
     ]);
   });
+
+  it('leaves out a group that draws the very items of an earlier one, whatever its name and order', () => {
+    const groups = landscapeGroups(
+      [
+        row('Firs', [
+          ['fir 01', 1, 1],
+          ['fir 02', 3, 3],
+        ]),
+        row('Group - forest Fir', [
+          ['fir 02', 3, 3],
+          ['fir 01', 1, 1],
+        ]),
+        row('fir 01', [
+          ['fir 01', 1, 1],
+          ['fir 02', 3, 4],
+        ]),
+      ],
+      KINDS,
+    );
+    expect(groups.map(({ name }) => name)).toEqual(['Firs', 'fir 01']);
+  });
 });
 
 const FIRS: LandscapeGroup = {

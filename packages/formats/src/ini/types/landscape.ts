@@ -158,7 +158,7 @@ export function extractLandscapeGfx(sections: readonly RuleSection[], src: Sourc
 const GROUP_ITEM_VALUES = 3;
 
 /**
- * The `[rndGfxLandscapes]` records of the map editor's group list, in file order: `GroupName` and the
+ * The `[rndGfxLandscapes]` records of a map editor's group list, in file order: `GroupName` and the
  * `GroupItem "<EditName>" <level> <weight>` lines, the names spelled as the file spells them. A group
  * without a name or an item, or an item line of another shape, fails the table. The category lines are
  * left out, and `IgnoreBlocks`: original behavior, unconfirmed against the running original, is that its

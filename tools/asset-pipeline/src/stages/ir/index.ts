@@ -106,9 +106,15 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
   const landscapeFile = 'Data/engine2d/inis/landscapes/landscapes.cif';
   const landscapeGfx = await loadCifTable(roots, landscapeFile, extractLandscapeGfx, []);
   const gatheringPipeline = buildGatheringPipeline(goods, landscapeGfx);
+  // The original editor's list, then the community editor's the pack may add, which the map editor
+  // offers beside it.
   const groupsFile = 'Data/edit/randomgroups/random_groups_landscapes_edit_external.cif';
+  const communityGroupsFile = 'rules/editor/landscape-groups.ini';
   const landscapeGroups = resolveLandscapeGroups(
-    await loadCifTable(roots, groupsFile, extractLandscapeGroups, []),
+    [
+      ...(await loadCifTable(roots, groupsFile, extractLandscapeGroups, [])),
+      ...(await loadIniTable(roots, communityGroupsFile, extractLandscapeGroups, [])),
+    ],
     landscapeGfx,
   );
   const particleFile = 'Data/engine2d/inis/particel/particel.cif';

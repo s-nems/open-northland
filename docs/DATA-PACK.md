@@ -21,6 +21,9 @@ The base tree has these source namespaces:
 
 - `rules/tribes/`, `rules/atomic-animations/`, `rules/types/`, `rules/buildings/` and
   `rules/map-animations/`: readable configuration, owned by the data pack.
+- `rules/editor/landscape-groups.ini`: optional; the community map editor's random landscape groups,
+  `[rndGfxLandscapes]` records like those of the original's
+  `Data/edit/randomgroups/random_groups_landscapes_edit_external.cif`. The map editor offers both lists.
 - `maps/community/`: bundled community maps, including any narration the pack adds to their
   briefings as `sfx/<language>/NNNN.wav` clips.
 - `Data/` and `DataX/`: binary resources and base tables; their internal paths are also stored in
