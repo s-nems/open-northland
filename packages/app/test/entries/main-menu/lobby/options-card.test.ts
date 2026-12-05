@@ -5,12 +5,12 @@ import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
 import { menuSettings, updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
 import { formatMessage, formatNumber, messages } from '../../../../src/i18n/index.js';
-import { NO_RULE_PRESETS, STANDARD_PRESET_RULES } from '../../../../src/view/settings/rule-presets.js';
+import { NO_RULE_PRESETS, STANDARD_PRESET_RULES } from '../../../../src/view/match-rules/presets.js';
 import {
   encodeSharedRules,
   SHARED_RULES_MARKER,
   SHARED_RULES_VERSION,
-} from '../../../../src/view/settings/rule-share.js';
+} from '../../../../src/view/match-rules/share.js';
 
 /** The segment labelled `choice` in the advanced window's strip named `rule`. */
 function stripChoice(rule: string, choice: string): HTMLButtonElement | undefined {

@@ -13,7 +13,7 @@ import {
   roomCopyRefusal,
 } from '../../../content/transfer/index.js';
 import { assertMultiplayerMap } from '../../../game/map/multiplayer.js';
-import { withMapOreYield } from '../../../game/match/session-rules.js';
+import { ROOM_ALLIED_VISION, withMapOreYield } from '../../../game/match/session-rules.js';
 import { DEFAULT_SESSION_SPEED, drawSessionSeed, mapSession } from '../../../game/match/session-url.js';
 import { initialLobbyOptions, lobbyRules } from '../lobby/model.js';
 import {
@@ -28,9 +28,6 @@ import type { CreateChoice } from './create-card.js';
 import { announcedMapVersion } from './model.js';
 import { type PreparedNetworkSave, readNetworkSave, validateNetworkSave } from './save.js';
 import { restoreSavedSeats, savedMapWorld, savedRoster } from './saved-roster.js';
-
-/** A network room starts with allies sharing the map, whatever the map's kind. */
-const ROOM_ALLIED_VISION = true;
 
 export async function prepareRoomCreation(choice: CreateChoice, params: URLSearchParams) {
   const save = choice.kind === 'save' ? await readNetworkSave(choice.bytes) : null;

@@ -4,8 +4,11 @@ import { messages } from '../../../i18n/index.js';
 import type { GameSettingsRuntime } from '../../../view/runtime/game-settings.js';
 import type { SaveLoadSession } from '../../../view/runtime/save-load/index.js';
 import type { MenuSettings } from '../../../view/settings/store.js';
+import { createTooltip } from '../../../view/tooltip.js';
+import type { MatchRulesView } from '../../match-rules/model.js';
 import { GLYPH } from '../icons.js';
 import { type ReplayOffer, replayQuestion } from '../match-result.js';
+import { attachTipLayer } from '../parts/tip-layer.js';
 import type { HudPlane } from '../root.js';
 import type { MenuPageView } from '../save-window/frame.js';
 import { createLoadWindow } from '../save-window/load-window.js';
@@ -13,9 +16,12 @@ import { createSaveWindow } from '../save-window/save-window.js';
 import { createHudWindow } from '../window.js';
 import { createSystemConfirm } from './confirm.js';
 import { createSystemModal } from './modal.js';
+import { createRulesPage, decorateRulesEntry } from './rules.js';
 import { createSystemSettings } from './settings.js';
 
 export type SystemMenuPage = 'save' | 'load';
+/** The menu's tip chip stands over its modal backdrop. */
+const SYSTEM_TIP_Z_INDEX = 2001;
 /** The line under „Wróć do edytora” that says the match's progress is not kept. */
 const EDITOR_HINT_ID = 'on-system-menu-editor-hint';
 export interface SystemMenu {
@@ -43,6 +49,8 @@ export interface SystemMenuDeps {
   readonly surrender?: { available(): boolean; start(): void };
   /** The settings page closed, with the settings it opened on and the ones it leaves. */
   readonly onSettingsLeft?: (opened: MenuSettings, closed: MenuSettings) => void;
+  /** The rules the match plays by, read-only; absent for a world no lobby set up, such as a scene. */
+  readonly rules?: MatchRulesView;
 }
 
 /** Owns the menu's pause and keyboard across its root and its settings, save and load pages. */
@@ -80,6 +88,7 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
   let onClosed: (() => void) | null = null;
   const pages: MenuPageView[] = [];
   const hidePanels = (): void => {
+    tips.hide();
     for (const page of pages) page.close();
   };
   const showMenu = (): void => {
@@ -127,6 +136,28 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
     ...(deps.onSettingsLeft !== undefined ? { onLeave: deps.onSettingsLeft } : {}),
   });
   pages.push(savePanel, loadPanel, settingsPanel);
+  const rulesPanel =
+    deps.rules === undefined
+      ? null
+      : createRulesPage({
+          plane: plane.element,
+          view: deps.rules,
+          signal: scope.signal,
+          onBack: showMenu,
+          onClose: hide,
+        });
+  if (rulesPanel !== null) pages.push(rulesPanel);
+  // One tip chip for every page of the menu; the modal's plane holds them all.
+  const chip = createTooltip({ zIndex: SYSTEM_TIP_Z_INDEX });
+  const tips = attachTipLayer(plane.element, chip);
+  scope.signal.addEventListener(
+    'abort',
+    () => {
+      tips.dispose();
+      chip.destroy();
+    },
+    { once: true },
+  );
   const showPanel = (page: MenuPageView, trigger: HTMLButtonElement): void => {
     returnFocus = trigger;
     frame.close();
@@ -155,6 +186,12 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
   const settings = button(messages().mainMenu.items.settings, GLYPH.wheel, () =>
     showPanel(settingsPanel, settings),
   );
+  const rulesEntry = (page: MenuPageView, view: MatchRulesView): HTMLButtonElement => {
+    const entry = button(text.matchRules, GLYPH.scales, () => showPanel(page, entry));
+    decorateRulesEntry(entry, view);
+    return entry;
+  };
+  const rules = rulesPanel === null || deps.rules === undefined ? null : rulesEntry(rulesPanel, deps.rules);
   const quit = button(text.leaveGame, GLYPH.exit, () => {
     void confirm
       .open({
@@ -222,7 +259,7 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
     button(copy.downloadDiagnostics, GLYPH.scroll, () => void downloadDiagnosticsBundle()),
   );
   if (isTraceRecording()) support.append(button(copy.downloadTrace, GLYPH.scroll, downloadTraceFile));
-  frame.body.append(resume, saves, settings);
+  frame.body.append(resume, saves, settings, ...(rules === null ? [] : [rules]));
   const onNetwork = deps.onNetwork;
   if (onNetwork !== undefined)
     frame.body.append(

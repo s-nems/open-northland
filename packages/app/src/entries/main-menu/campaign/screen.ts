@@ -14,6 +14,7 @@ import {
   skipCampaignStage,
 } from '../../../campaign/progress.js';
 import { movieSubtitles } from '../../../campaign/subtitles.js';
+import { CAMPAIGN_ORE_YIELD } from '../../../game/match/session-rules.js';
 import { createHudPlane } from '../../../hud/dom/root.js';
 import { createSystemConfirm, type SystemConfirmCopy } from '../../../hud/dom/system/confirm.js';
 import { currentLocale, mapTextLanguage, messages } from '../../../i18n/index.js';
@@ -39,7 +40,7 @@ import {
   routeToReveal,
   unlockedStages,
 } from './model.js';
-import { CAMPAIGN_ORE_YIELD, readCampaignRules, rememberCampaignRules } from './rules.js';
+import { readCampaignRules, rememberCampaignRules } from './rules.js';
 import './screen.css';
 import { contentUrl } from '../../../content/url.js';
 import { campaignTribeChoice } from './tribe-choice.js';

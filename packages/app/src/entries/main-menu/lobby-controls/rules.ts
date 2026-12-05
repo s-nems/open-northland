@@ -2,13 +2,10 @@ import {
   BUILDING_COST_FACTORS,
   CHILD_FOOD_CHOICES,
   CHILD_GROWTH_PERCENTS,
-  CUSTOM_RULE_NAMES,
   type CustomRuleName,
   type CustomSessionRules,
   DAY_NIGHT_MODES,
   type DayNightMode,
-  DEFAULT_DAY_NIGHT_MODE,
-  DEFAULT_WEATHER_MODE,
   LEARNING_SLOWDOWN_FACTORS,
   offersCustomRule,
   PEACE_MINUTES,
@@ -27,18 +24,45 @@ import {
   type WeatherMode,
   WORK_SLOWDOWN_FACTORS,
 } from '@open-northland/lockstep';
-import { FOG_MODE, type FogSettings } from '@open-northland/sim';
-import { formatMessage, formatNumber } from '../../../i18n/index.js';
-import { segControl } from '../../../view/settings/controls.js';
+import { formatMessage } from '../../../i18n/index.js';
 import {
   PRESET_RULE_NAMES,
   type PresetRules,
+  presetOfRules,
   STANDARD_PRESET_RULES,
-} from '../../../view/settings/rule-presets.js';
+} from '../../../view/match-rules/presets.js';
+import {
+  ADVANCED_RULE_GROUPS,
+  type BooleanRuleText,
+  childFoodLabel,
+  childGrowthLabel,
+  type FactorRuleText,
+  factorLabel,
+  isMapMode,
+  MAP_MODES,
+  type MapModeName,
+  type MatchRuleName,
+  type MatchRuleScope,
+  type MatchRuleTexts,
+  type PercentRuleText,
+  peaceLabel,
+  percentLabel,
+  populationLimitLabel,
+  type RuleGroupName,
+  type RuleReading,
+  type RuleText,
+  readMatchRules,
+  type ShownMap,
+  STANDARD_ADVANCED_RULES,
+  STANDARD_FACTOR,
+  STANDARD_PERCENT,
+  shownMapOf,
+} from '../../../view/match-rules/readout.js';
+import { segControl } from '../../../view/settings/controls.js';
 import { type AdvancedText, advancedSettings } from './advanced.js';
 import { limitField, percentSlider } from './number-rules.js';
 import { type PresetText, presetBar, presetStore } from './presets.js';
-import { fogRuleComposer, isMapMode, MAP_MODES, type MapModeName, ruleChoiceState } from './rules-state.js';
+import { fogRuleComposer, ruleChoiceState } from './rules-state.js';
 import { selectControl, showChoiceDetail } from './select.js';
 import { switchRow } from './switch-row.js';
 
@@ -64,42 +88,9 @@ export interface GameRules extends CustomSessionRules {
   /** Null keeps papers, as every world allows them. */
   readonly papers: boolean | null;
 }
-interface RuleText {
-  readonly label: string;
-  readonly detail?: string;
-}
-interface BooleanRuleText extends RuleText {
-  readonly on: string;
-  readonly off: string;
-}
-export interface GameRuleControlOptions {
-  /** Offers progression and needs a "keep the world's own" choice; the fog pair is always explicit. */
-  readonly inheritedLabel?: string;
+export interface GameRuleControlOptions extends MatchRuleTexts {
   /** A dropdown rule's field on the card; absent stands it in the lobby's label-and-control row. */
   readonly fieldClassName?: string;
-  /** The map setting; absent offers none, so the game plays the map the rules already hold. */
-  readonly map?: {
-    readonly label: string;
-    readonly modes: Readonly<Record<MapModeName, RuleText>>;
-    /** What a saved rule with no fog at all reads as; absent leaves the map unselected. */
-    readonly revealed?: string;
-  };
-  readonly fogOfWar: BooleanRuleText;
-  readonly progression: BooleanRuleText;
-  readonly needs: BooleanRuleText;
-  readonly alliedVision: BooleanRuleText;
-  readonly weather: {
-    readonly label: string;
-    readonly modes: Readonly<Record<WeatherMode, RuleText>>;
-  };
-  readonly dayNight: {
-    readonly label: string;
-    readonly modes: Readonly<Record<DayNightMode, RuleText>>;
-  };
-  readonly storage: FactorRuleText;
-  readonly basicYield: FactorRuleText;
-  readonly oreYield: FactorRuleText;
-  readonly papers: BooleanRuleText;
   /** The ore richness the window's reset restores, read at each change; absent restores the authored
    *  stock. */
   readonly standardOreYield?: () => ResourceYieldFactor | null;
@@ -107,10 +98,6 @@ export interface GameRuleControlOptions {
    *  the entry. Its summary and reset then cover them, with fog of war and the allies' shared map off as
    *  the standard. */
   readonly everyRuleInWindow?: boolean;
-  /** Offers the peace choice; absent for a map that plays without one. */
-  readonly peace?: PeaceRuleText;
-  /** Offers the host's custom rules; absent for a screen whose games play them standard. */
-  readonly custom?: CustomRuleTexts;
   /** Offers the player's presets of every advanced rule, beside the custom rules. */
   readonly presets?: PresetText & {
     /** The entry's summary while one of the player's presets holds the rules, with `{name}`. */
@@ -118,21 +105,6 @@ export interface GameRuleControlOptions {
   };
   readonly advanced: AdvancedText;
   readonly onChange: (change: Partial<GameRules>) => void;
-}
-interface PeaceRuleText {
-  readonly label: string;
-  /** Every choice's hover detail. */
-  readonly detail: string;
-  readonly off: string;
-  /** A length's label, with `{minutes}`. */
-  readonly minutes: string;
-}
-/** A multiplier rule's text. */
-interface FactorRuleText {
-  readonly label: string;
-  readonly detail: string;
-  /** A factor's label, with `{factor}`. */
-  readonly factor: string;
 }
 /** The custom rules a segment strip holds. */
 const STRIP_RULES = [
@@ -143,7 +115,6 @@ const STRIP_RULES = [
   'childFood',
   'childGrowth',
 ] as const satisfies readonly CustomRuleName[];
-type StripRuleName = (typeof STRIP_RULES)[number];
 /** The custom rules a slider holds. */
 const PERCENT_RULES = [
   'aiDamage',
@@ -154,71 +125,14 @@ const PERCENT_RULES = [
   'needsRate',
 ] as const satisfies readonly CustomRuleName[];
 type PercentRuleName = (typeof PERCENT_RULES)[number];
-/** A percent rule's text. */
-interface PercentRuleText {
-  readonly label: string;
-  readonly detail: string;
-}
-/** The population limit's text. */
-interface LimitRuleText {
-  readonly label: string;
-  readonly detail: string;
-  /** What no limit reads as. */
-  readonly off: string;
-}
-export interface CustomRuleTexts {
-  readonly aiDamage: PercentRuleText;
-  readonly playerDamage: PercentRuleText;
-  readonly buildingCost: FactorRuleText;
-  readonly buildingHitpoints: PercentRuleText;
-  readonly aiHitpoints: PercentRuleText;
-  readonly playerHitpoints: PercentRuleText;
-  readonly needsRate: PercentRuleText;
-  readonly workSlowdown: FactorRuleText;
-  readonly populationLimit: LimitRuleText;
-  readonly learningSlowdown: FactorRuleText;
-  readonly productionCost: FactorRuleText;
-  readonly childFood: { readonly label: string; readonly detail: string };
-  readonly childGrowth: FactorRuleText;
-  /** A percent's label, with `{percent}`. */
-  readonly percent: string;
-}
 let ruleIds = 0;
-
-/** What the summary reads of one rule: whether the standard game plays it otherwise, and as what; a
- *  switched-on rule without a `choice` reads as its name alone. */
-interface RuleRead {
-  readonly changed: boolean;
-  readonly label: string;
-  readonly choice?: string;
-}
-
-/** The rules the advanced window can hold, by the name its groups list them under. */
-type WindowRuleName =
-  | CustomRuleName
-  | 'fogOfWar'
-  | 'alliedVision'
-  | 'progression'
-  | 'needs'
-  | 'papers'
-  | 'storage'
-  | 'basicYield'
-  | 'oreYield'
-  | 'weather'
-  | 'dayNight';
 
 /** One group of the advanced window: its rows and the rules whose changes it counts. */
 interface WindowGroup {
   readonly title: string;
   readonly rows: readonly HTMLElement[];
-  readonly rules: readonly WindowRuleName[];
+  readonly rules: readonly MatchRuleName[];
 }
-
-/** The percent a percent rule's null plays, the standard game. */
-const STANDARD_PERCENT = 100;
-
-/** The fraction digits a childhood's length shows as a factor of the standard one. */
-const CHILD_GROWTH_FACTOR_DIGITS = 2;
 
 /** The population limit the switch starts at when it is turned on. */
 const FIRST_POPULATION_LIMIT = 200;
@@ -228,46 +142,13 @@ const NO_PEACE = 'off';
 
 const peaceChoiceId = (peace: PeaceMinutes | null): string => (peace === null ? NO_PEACE : String(peace));
 
-/** The factor a multiplier rule's null plays: the content's own amounts. */
-const STANDARD_FACTOR = 1;
-
 const factorChoiceId = (factor: number | null): string => String(factor ?? STANDARD_FACTOR);
 
 /** The lobby's label-and-control row, which every rule in the advanced window stands in. */
 const OPTION_ROW_CLASS = 'main-menu__lobby-option-row';
 
-/** The advanced rules as the standard game plays them, which the window's reset restores. */
-const STANDARD_ADVANCED = {
-  progression: true,
-  needs: true,
-  papers: true,
-  storageCapacity: null,
-  basicYield: null,
-  weather: DEFAULT_WEATHER_MODE,
-  dayNight: DEFAULT_DAY_NIGHT_MODE,
-} as const satisfies Partial<GameRules>;
-
 interface Choice<T> extends RuleText {
   readonly value: T;
-}
-
-/** The map a fog rule shows: a lobby pair's map, `revealed` for no fog at all, null for the world's
- *  own rule. */
-type ShownMap = MapModeName | 'revealed' | null;
-
-function shownMapOf(fog: number | null, settings: FogSettings | null): ShownMap {
-  if (settings !== null) return settings.terrainKnown ? 'recon' : 'classic';
-  return fog === FOG_MODE.OFF ? 'revealed' : null;
-}
-
-/** The custom rules of `rules`, without the rest. */
-function customRulesOf(rules: CustomSessionRules): CustomSessionRules {
-  const picked: { -readonly [K in CustomRuleName]: CustomSessionRules[K] } = { ...STANDARD_CUSTOM_RULES };
-  const copy = <K extends CustomRuleName>(rule: K): void => {
-    picked[rule] = rules[rule];
-  };
-  for (const rule of CUSTOM_RULE_NAMES) copy(rule);
-  return picked;
 }
 
 /** A rule's detail as its row's tip on hover and keyboard focus, and as its controls' description. */
@@ -439,13 +320,13 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     rule: PercentRuleName,
     text: PercentRuleText,
     range: { readonly least: number; readonly most: number },
-    percentLabel: (percent: number) => string,
+    labelOf: (percent: number) => string,
   ) {
     const state = ruleChoiceState<number | null>(
       (value) => offersCustomRule(rule, value),
       (value) => options.onChange({ [rule]: value }),
     );
-    const slider = percentSlider(text.label, { ...range, step: RULE_PERCENT_STEP }, percentLabel, (percent) =>
+    const slider = percentSlider(text.label, { ...range, step: RULE_PERCENT_STEP }, labelOf, (percent) =>
       state.request(percent === STANDARD_PERCENT ? null : percent),
     );
     const { row, show } = controlRow(text, slider.root);
@@ -455,7 +336,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
       update(value: number | null, disabled: boolean): void {
         state.update(value, disabled);
         slider.update(value ?? STANDARD_PERCENT, disabled);
-        show(percentLabel(value ?? STANDARD_PERCENT), value !== null);
+        show(labelOf(value ?? STANDARD_PERCENT), value !== null);
       },
     };
   }
@@ -498,7 +379,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
       { value: NO_PEACE, label: text.off, detail: text.detail },
       ...PEACE_MINUTES.map((minutes) => ({
         value: peaceChoiceId(minutes),
-        label: formatMessage(text.minutes, { minutes }),
+        label: peaceLabel(text, minutes),
         detail: text.detail,
       })),
     ];
@@ -544,7 +425,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
       (picked) => change(offered.find((value) => id(value) === picked) ?? null),
       text.detail,
     );
-    return { ...control, id, label: (value: V | null): string => label(value ?? standard) };
+    return { ...control, id };
   }
 
   /** A multiplier rule: one segment per factor, the standard one for null, the content's own amounts. */
@@ -553,13 +434,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     factors: readonly F[],
     change: (factor: F | null) => void,
   ) {
-    return stripRule(
-      text,
-      factors,
-      STANDARD_FACTOR,
-      (factor) => formatMessage(text.factor, { factor }),
-      change,
-    );
+    return stripRule(text, factors, STANDARD_FACTOR, (factor) => factorLabel(text, factor), change);
   }
   const storage = factorRule(options.storage, STORAGE_CAPACITY_FACTORS, (storageCapacity) =>
     options.onChange({ storageCapacity }),
@@ -573,9 +448,9 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   const custom = (() => {
     const text = options.custom;
     if (text === undefined) return null;
-    const percentLabel = (percent: number): string => formatMessage(text.percent, { percent });
+    const percentOf = (percent: number): string => percentLabel(text, percent);
     const percent = (rule: PercentRuleName, range: keyof typeof PERCENT_RULE_RANGES) =>
-      percentRule(rule, text[rule], PERCENT_RULE_RANGES[range], percentLabel);
+      percentRule(rule, text[rule], PERCENT_RULE_RANGES[range], percentOf);
     const populationLimit = (() => {
       const limit = text.populationLimit;
       const state = ruleChoiceState<number | null>(
@@ -589,16 +464,14 @@ export function gameRuleControls(options: GameRuleControlOptions) {
       return {
         elements: [row],
         state,
-        label: (value: number | null): string => (value === null ? limit.off : String(value)),
         update(value: number | null, disabled: boolean): void {
           state.update(value, disabled);
           field.update(value, disabled);
-          show(value === null ? limit.off : String(value), value !== null);
+          show(populationLimitLabel(limit, value), value !== null);
         },
       };
     })();
     return {
-      percentLabel,
       aiDamage: percent('aiDamage', 'damage'),
       playerDamage: percent('playerDamage', 'damage'),
       buildingHitpoints: percent('buildingHitpoints', 'hitpoints'),
@@ -621,17 +494,14 @@ export function gameRuleControls(options: GameRuleControlOptions) {
         text.childFood,
         CHILD_FOOD_CHOICES,
         STANDARD_CHILD_FOOD_UNITS,
-        String,
+        childFoodLabel,
         (childFood) => options.onChange({ childFood }),
       ),
       childGrowth: stripRule(
         text.childGrowth,
         CHILD_GROWTH_PERCENTS,
         STANDARD_PERCENT,
-        (percent) =>
-          formatMessage(text.childGrowth.factor, {
-            factor: formatNumber(percent / STANDARD_PERCENT, CHILD_GROWTH_FACTOR_DIGITS),
-          }),
+        (percent) => childGrowthLabel(text.childGrowth, percent),
         (childGrowth) => options.onChange({ childGrowth }),
       ),
       populationLimit,
@@ -664,114 +534,30 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   const inWindow = options.everyRuleInWindow === true;
   const basicElements = [...mapElements, ...fogOfWar.elements, ...alliedVision.elements, ...peaceElements];
 
-  /** The advanced rules as `rules` holds them, each flagged when the standard game plays it otherwise; a
-   *  rule kept at the world's own reads standard. */
-  function advancedRead(
-    rules: GameRules,
-    settings: FogSettings | null,
-  ): Record<Exclude<WindowRuleName, CustomRuleName>, RuleRead> & {
-    readonly weatherMode: WeatherMode;
-    readonly dayNightMode: DayNightMode;
-  } {
-    const weatherMode = rules.weather ?? STANDARD_ADVANCED.weather;
-    const dayNightMode = rules.dayNight ?? STANDARD_ADVANCED.dayNight;
-    return {
-      weatherMode,
-      dayNightMode,
-      fogOfWar: {
-        changed: inWindow && settings?.fogOfWar === false,
-        label: options.fogOfWar.label,
-        choice: options.fogOfWar.off,
-      },
-      alliedVision: { changed: inWindow && rules.alliedVision === true, label: options.alliedVision.label },
-      progression: {
-        changed: rules.progression === false,
-        label: options.progression.label,
-        choice: options.progression.off,
-      },
-      needs: { changed: rules.needs === false, label: options.needs.label, choice: options.needs.off },
-      papers: { changed: rules.papers === false, label: options.papers.label, choice: options.papers.off },
-      storage: {
-        changed: rules.storageCapacity !== null,
-        label: options.storage.label,
-        choice: storage.label(rules.storageCapacity),
-      },
-      basicYield: {
-        changed: rules.basicYield !== null,
-        label: options.basicYield.label,
-        choice: basicYield.label(rules.basicYield),
-      },
-      oreYield: {
-        changed: rules.oreYield !== standardOreYield(),
-        label: options.oreYield.label,
-        choice: oreYield.label(rules.oreYield),
-      },
-      weather: {
-        changed: weatherMode !== STANDARD_ADVANCED.weather,
-        label: options.weather.label,
-        choice: weatherModes[weatherMode].label,
-      },
-      dayNight: {
-        changed: dayNightMode !== STANDARD_ADVANCED.dayNight,
-        label: options.dayNight.label,
-        choice: dayNightModes[dayNightMode].label,
-      },
-    };
-  }
+  /** What the played map and this screen count as the standard game. The allies' shared map counts
+   *  only where the window holds it, on the campaigns' entry, whose missions keep each map to its
+   *  player. */
+  const scope = (): MatchRuleScope => ({ standardOreYield: standardOreYield(), standardAlliedVision: false });
 
   type CustomControls = NonNullable<typeof custom>;
-  /** What the summary and the reset read of a strip rule's control, whatever its values. */
+  /** What the update and the reset read of a strip rule's control, whatever its values. */
   type StripControl = {
     readonly state: { claim(id: string): boolean };
     id(value: number | null): string;
-    label(value: number | null): string;
     update(id: string, disabled: boolean, changed: boolean): void;
   };
-  /** Shows `rules` on the custom controls and reads each one as the summary names it. */
-  function customUpdate(
-    controls: CustomControls,
-    rules: GameRules,
-    disabled: boolean,
-  ): Partial<Record<CustomRuleName, RuleRead>> {
-    const texts = options.custom;
-    if (texts === undefined) return {};
-    const percent = (rule: PercentRuleName): RuleRead => {
-      controls[rule].update(rules[rule], disabled);
-      return {
-        changed: rules[rule] !== null,
-        label: texts[rule].label,
-        choice: controls.percentLabel(rules[rule] ?? STANDARD_PERCENT),
-      };
-    };
-    const strip = (rule: StripRuleName): RuleRead => {
+  /** Shows `rules` on the custom controls. */
+  function customUpdate(controls: CustomControls, rules: GameRules, disabled: boolean): void {
+    for (const rule of PERCENT_RULES) controls[rule].update(rules[rule], disabled);
+    for (const rule of STRIP_RULES) {
       const value = rules[rule];
       const control: StripControl = controls[rule];
       control.update(control.id(value), disabled, value !== null);
-      return { changed: value !== null, label: texts[rule].label, choice: control.label(value) };
-    };
+    }
     controls.populationLimit.update(rules.populationLimit, disabled);
     // A rule that plays no part while another is off greys out and keeps its value.
     setInert(controls.needsRate.elements, rules.needs === false);
     setInert(controls.learningSlowdown.elements, rules.progression === false);
-    return {
-      learningSlowdown: strip('learningSlowdown'),
-      needsRate: percent('needsRate'),
-      populationLimit: {
-        changed: rules.populationLimit !== null,
-        label: texts.populationLimit.label,
-        choice: controls.populationLimit.label(rules.populationLimit),
-      },
-      childFood: strip('childFood'),
-      childGrowth: strip('childGrowth'),
-      buildingCost: strip('buildingCost'),
-      productionCost: strip('productionCost'),
-      workSlowdown: strip('workSlowdown'),
-      aiDamage: percent('aiDamage'),
-      playerDamage: percent('playerDamage'),
-      aiHitpoints: percent('aiHitpoints'),
-      playerHitpoints: percent('playerHitpoints'),
-      buildingHitpoints: percent('buildingHitpoints'),
-    };
   }
 
   /** The custom rules' share of a change to `target`: the rules it sets otherwise than requested. */
@@ -792,6 +578,33 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   const text = options.advanced;
   const rulesOf = (elements: readonly { readonly elements: readonly HTMLElement[] }[]): HTMLElement[] =>
     elements.flatMap((rule) => rule.elements);
+  const groupTitles: Readonly<Record<RuleGroupName, string>> = {
+    settlers: text.settlersGroup,
+    families: text.familiesGroup,
+    economy: text.economyGroup,
+    combat: text.combatGroup,
+    world: text.worldGroup,
+  };
+  /** The window's tabs, each with the rows of its rules. */
+  function tabGroups(controls: CustomControls): WindowGroup[] {
+    const rows: Partial<Record<MatchRuleName, readonly HTMLElement[]>> = {
+      progression: progression.elements,
+      needs: needs.elements,
+      papers: papers.elements,
+      storage: storage.elements,
+      basicYield: basicYield.elements,
+      oreYield: oreYield.elements,
+      weather: weather.elements,
+      dayNight: dayNight.elements,
+      populationLimit: controls.populationLimit.elements,
+    };
+    for (const rule of [...PERCENT_RULES, ...STRIP_RULES]) rows[rule] = controls[rule].elements;
+    return ADVANCED_RULE_GROUPS.map((group) => ({
+      title: groupTitles[group.name],
+      rows: group.rules.flatMap((rule) => rows[rule] ?? []),
+      rules: group.rules,
+    }));
+  }
   const basicGroup: WindowGroup = {
     title: text.rulesGroup,
     rows: basicElements,
@@ -812,45 +625,12 @@ export function gameRuleControls(options: GameRuleControlOptions) {
           },
           { title: text.worldGroup, rows: rulesOf([weather, dayNight]), rules: ['weather', 'dayNight'] },
         ]
-      : [
-          ...(inWindow ? [basicGroup] : []),
-          {
-            title: text.settlersGroup,
-            rows: rulesOf([progression, custom.learningSlowdown, needs, custom.needsRate]),
-            rules: ['progression', 'learningSlowdown', 'needs', 'needsRate'],
-          },
-          {
-            title: text.familiesGroup,
-            rows: rulesOf([custom.populationLimit, custom.childFood, custom.childGrowth]),
-            rules: ['populationLimit', 'childFood', 'childGrowth'],
-          },
-          {
-            title: text.economyGroup,
-            rows: rulesOf([custom.buildingCost, custom.productionCost, custom.workSlowdown, storage, papers]),
-            rules: ['buildingCost', 'productionCost', 'workSlowdown', 'storage', 'papers'],
-          },
-          {
-            title: text.combatGroup,
-            rows: rulesOf([
-              custom.aiDamage,
-              custom.playerDamage,
-              custom.aiHitpoints,
-              custom.playerHitpoints,
-              custom.buildingHitpoints,
-            ]),
-            rules: ['aiDamage', 'playerDamage', 'aiHitpoints', 'playerHitpoints', 'buildingHitpoints'],
-          },
-          {
-            title: text.worldGroup,
-            rows: rulesOf([basicYield, oreYield, weather, dayNight]),
-            rules: ['basicYield', 'oreYield', 'weather', 'dayNight'],
-          },
-        ];
+      : [...(inWindow ? [basicGroup] : []), ...tabGroups(custom)];
 
   /** Every advanced rule back to the standard game, in one change. A rule kept at the map's own
    *  already plays as the map meant; only one switched off, or being switched off, goes back. */
   function restoreStandard(): void {
-    const standard = STANDARD_ADVANCED;
+    const standard = STANDARD_ADVANCED_RULES;
     const restores = (rule: typeof progression): boolean =>
       rule.state.pending() === false && rule.state.claim(true);
     const change: Partial<GameRules> = {
@@ -887,26 +667,14 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     const ore = preset.oreYield;
     return {
       ...preset,
-      progression: mapOwn(preset.progression, STANDARD_ADVANCED.progression),
-      needs: mapOwn(preset.needs, STANDARD_ADVANCED.needs),
+      progression: mapOwn(preset.progression, STANDARD_ADVANCED_RULES.progression),
+      needs: mapOwn(preset.needs, STANDARD_ADVANCED_RULES.needs),
       oreYield: ore === 'standard' ? standardOreYield() : ore === 'authored' ? null : ore,
     };
   }
 
   /** The window's rules as a preset holds them; ore at the map's standard keeps following the map. */
-  function presetOf(rules: GameRules): PresetRules {
-    return {
-      ...customRulesOf(rules),
-      progression: rules.progression,
-      needs: rules.needs,
-      papers: rules.papers !== false,
-      storageCapacity: rules.storageCapacity,
-      basicYield: rules.basicYield,
-      oreYield: rules.oreYield === standardOreYield() ? 'standard' : (rules.oreYield ?? 'authored'),
-      weather: rules.weather ?? STANDARD_ADVANCED.weather,
-      dayNight: rules.dayNight ?? STANDARD_ADVANCED.dayNight,
-    };
-  }
+  const presetOf = (rules: GameRules): PresetRules => presetOfRules(rules, standardOreYield());
 
   const presetText = options.presets;
   const presets =
@@ -970,31 +738,32 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   /** `note` says, while `disabled`, why nothing here can be changed. */
   function update(rules: GameRules, disabled: boolean, note = ''): void {
     const settings = fog.show(rules.fog);
-    map?.update(shownMapOf(rules.fog, settings), disabled);
+    map?.update(shownMapOf(rules.fog), disabled);
     fogOfWar.update(settings?.fogOfWar ?? null, disabled);
     alliedVision.update(rules.alliedVision, disabled);
     peace?.update(peaceChoiceId(rules.peace), disabled);
-    const { weatherMode, dayNightMode, ...read } = advancedRead(rules, settings);
-    progression.update(rules.progression, disabled, read.progression.changed);
-    needs.update(rules.needs, disabled, read.needs.changed);
-    papers.update(rules.papers !== false, disabled, read.papers.changed);
-    storage.update(factorChoiceId(rules.storageCapacity), disabled, read.storage.changed);
-    basicYield.update(factorChoiceId(rules.basicYield), disabled, read.basicYield.changed);
-    oreYield.update(factorChoiceId(rules.oreYield), disabled, read.oreYield.changed);
-    weather.update(weatherMode, disabled, undefined, read.weather.changed);
-    dayNight.update(dayNightMode, disabled, undefined, read.dayNight.changed);
-    const reads: Partial<Record<WindowRuleName, RuleRead>> = {
-      ...read,
-      ...(custom === null ? {} : customUpdate(custom, rules, disabled)),
-    };
-    const changedIn = (group: WindowGroup): RuleRead[] =>
+    const reads = readMatchRules(rules, scope(), options);
+    const changed = (rule: MatchRuleName): boolean => reads[rule]?.changed === true;
+    progression.update(rules.progression, disabled, changed('progression'));
+    needs.update(rules.needs, disabled, changed('needs'));
+    papers.update(rules.papers !== false, disabled, changed('papers'));
+    storage.update(factorChoiceId(rules.storageCapacity), disabled, changed('storage'));
+    basicYield.update(factorChoiceId(rules.basicYield), disabled, changed('basicYield'));
+    oreYield.update(factorChoiceId(rules.oreYield), disabled, changed('oreYield'));
+    weather.update(rules.weather ?? STANDARD_ADVANCED_RULES.weather, disabled, undefined, changed('weather'));
+    dayNight.update(
+      rules.dayNight ?? STANDARD_ADVANCED_RULES.dayNight,
+      disabled,
+      undefined,
+      changed('dayNight'),
+    );
+    if (custom !== null) customUpdate(custom, rules, disabled);
+    const changedIn = (group: WindowGroup): RuleReading[] =>
       group.rules.flatMap((rule) => {
-        const ruleRead = reads[rule];
-        return ruleRead?.changed === true ? [ruleRead] : [];
+        const reading = reads[rule];
+        return reading?.changed === true ? [reading] : [];
       });
-    const changes = groups
-      .flatMap(changedIn)
-      .map((rule) => (rule.choice === undefined ? rule.label : `${rule.label}: ${rule.choice}`));
+    const changes = groups.flatMap(changedIn).map((reading) => reading.line);
     shown = rules;
     frozen = disabled;
     why = note;

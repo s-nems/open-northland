@@ -261,6 +261,7 @@ export const chsGame = {
       multiplayer: '多人游戏仍在进行',
       support: '技术支持',
       back: '游戏菜单',
+      matchRules: '对局规则',
       restoreTitle: '恢复设置？',
       restoreMessage: '这会将所有类别恢复为默认值，包括你自定义的按键绑定。',
       cancel: '取消',

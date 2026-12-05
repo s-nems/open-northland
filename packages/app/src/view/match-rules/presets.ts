@@ -9,6 +9,7 @@ import {
   offersCustomRule,
   RESOURCE_YIELD_FACTORS,
   type ResourceYieldFactor,
+  type SessionRules,
   STANDARD_CUSTOM_RULES,
   STORAGE_CAPACITY_FACTORS,
   type StorageCapacityFactor,
@@ -79,6 +80,30 @@ export const STANDARD_PRESET_RULES = {
   weather: DEFAULT_WEATHER_MODE,
   dayNight: DEFAULT_DAY_NIGHT_MODE,
 } as const satisfies PresetRules;
+
+/** `rules` as a preset holds them, the ore richness at `standardOreYield` kept as the map's standard so
+ *  it follows the map it is applied on. */
+export function presetOfRules(
+  rules: SessionRules,
+  standardOreYield: ResourceYieldFactor | null,
+): PresetRules {
+  const custom: { -readonly [K in CustomRuleName]: CustomSessionRules[K] } = { ...STANDARD_CUSTOM_RULES };
+  const copy = <K extends CustomRuleName>(rule: K): void => {
+    custom[rule] = rules[rule];
+  };
+  for (const rule of CUSTOM_RULE_NAMES) copy(rule);
+  return {
+    ...custom,
+    progression: rules.progression,
+    needs: rules.needs,
+    papers: rules.papers !== false,
+    storageCapacity: rules.storageCapacity,
+    basicYield: rules.basicYield,
+    oreYield: rules.oreYield === standardOreYield ? 'standard' : (rules.oreYield ?? 'authored'),
+    weather: rules.weather ?? DEFAULT_WEATHER_MODE,
+    dayNight: rules.dayNight ?? DEFAULT_DAY_NIGHT_MODE,
+  };
+}
 
 export const NO_RULE_PRESETS: RulePresets = {
   version: RULE_PRESETS_VERSION,

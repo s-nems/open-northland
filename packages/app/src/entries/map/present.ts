@@ -8,7 +8,7 @@ import {
   type SessionDriver,
   seatColourOf,
 } from '@open-northland/lockstep';
-import { briefingVoices, type PageSources } from '@open-northland/map-format';
+import { briefingVoices, listedForMultiplayer, type PageSources } from '@open-northland/map-format';
 import { terrainWorldBounds } from '@open-northland/render';
 import type { SaveGame } from '@open-northland/sim';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
@@ -33,6 +33,7 @@ import { hasEliminationGoal, playersDecidedBeforeEnd } from '../../game/match/pa
 import { seatNameMap } from '../../game/match/seat-names.js';
 import { sessionSearch, withSubMapParam } from '../../game/match/session-url.js';
 import { harvestablePlacementOrdinals } from '../../game/sandbox/index.js';
+import { matchRulesSource } from '../../hud/match-rules/model.js';
 import { displayViewOf, startWorldZoomFor } from '../../hud/ui-scale.js';
 import { currentLocale, messages } from '../../i18n/index.js';
 import { formatSearch, tintParam } from '../../view/address/params.js';
@@ -335,6 +336,16 @@ export async function presentMapWorld(
       ir?.gfxPatterns ?? [],
       hosted.seed,
       session.rules.weather ?? DEFAULT_WEATHER_MODE,
+    ),
+    matchRules: matchRulesSource(
+      session.rules,
+      campaign !== undefined
+        ? { kind: 'campaign' }
+        : {
+            kind: runtime.sharedClock === true ? 'room' : 'local',
+            multiplayerMap: listedForMultiplayer(meta?.listing.types ?? []),
+            roomDefaults: meta?.listing.roomDefaults,
+          },
     ),
     weatherMode: session.rules.weather ?? DEFAULT_WEATHER_MODE,
     dayNightMode: session.rules.dayNight ?? DEFAULT_DAY_NIGHT_MODE,

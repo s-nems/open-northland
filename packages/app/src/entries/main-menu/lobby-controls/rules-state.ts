@@ -1,15 +1,5 @@
-import { components, type FogMode, type FogSettings, fogModeOf, fogSettings } from '@open-northland/sim';
-
-const { isFogMode } = components;
-
-/** The map setting: `classic` starts black, `recon` knows the terrain from the start. */
-export type MapModeName = 'classic' | 'recon';
-
-export const MAP_MODES: readonly MapModeName[] = ['classic', 'recon'];
-
-export function isMapMode(value: string): value is MapModeName {
-  return MAP_MODES.some((mode) => mode === value);
-}
+import { type FogMode, type FogSettings, fogModeOf } from '@open-northland/sim';
+import { fogRuleSettings } from '../../../view/match-rules/readout.js';
 
 /** A choice is requested when it differs from the last one requested, so a change the room has not
  *  acknowledged yet can still be taken back. `choices` lists the values offered, or tells one apart. */
@@ -60,7 +50,7 @@ export function fogRuleComposer() {
   return {
     /** Adopt the rule a view shows; its settings, or null for OFF and the world's own rule. */
     show(fog: number | null): FogSettings | null {
-      shown = fog !== null && isFogMode(fog) ? fogSettings(fog) : null;
+      shown = fogRuleSettings(fog);
       if (requested !== null && fog === fogModeOf(requested)) requested = null;
       return shown;
     },

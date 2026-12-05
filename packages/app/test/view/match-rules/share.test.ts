@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { STANDARD_PRESET_RULES } from '../../../src/view/settings/rule-presets.js';
+import { STANDARD_PRESET_RULES } from '../../../src/view/match-rules/presets.js';
 import {
   decodeSharedRules,
   encodeSharedRules,
   SHARED_RULES_MARKER,
   SHARED_RULES_VERSION,
-} from '../../../src/view/settings/rule-share.js';
+} from '../../../src/view/match-rules/share.js';
 
 /** A setup touching every kind of rule: a custom factor and percent, a map's own switch, a switch
  *  off, a storage and yield factor, ore at the authored stock, the weather and the day. */

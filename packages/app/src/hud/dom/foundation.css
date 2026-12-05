@@ -9050,6 +9050,101 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   margin-top: 8px;
   font-size: 13px;
 }
+/* The rules entry names their state at its end, a changed state in bronze. */
+.on-hud .on-system-menu__state {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.on-hud .on-system-menu__rules.is-changed .on-system-menu__state {
+  color: var(--bronze-hi);
+}
+/* The match's rules: two columns of ledger groups, a changed rule's value in bronze behind a dot. */
+.on-hud .on-system-rules > .on-window__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 4px 16px 14px;
+}
+.on-hud .on-rules__groups {
+  columns: 2;
+  column-gap: 28px;
+  min-height: 0;
+  overflow-y: auto;
+}
+/* Padding, not margin, spaces the groups: a column cuts a margin at its top. */
+.on-hud .on-rules__group {
+  break-inside: avoid;
+  padding: 8px 0 6px;
+}
+.on-hud .on-rules__group > .on-section {
+  margin-top: 0;
+}
+/* Rows stand indented under their group, the changed dot in the indent. */
+.on-hud .on-rules__row {
+  position: relative;
+  margin: 3px 0;
+  padding-left: 12px;
+}
+.on-hud .on-rules__row > b {
+  font-weight: 400;
+  color: var(--muted);
+}
+.on-hud .on-rules__row.is-changed > span:first-child {
+  color: var(--text-hi);
+}
+.on-hud .on-rules__row.is-changed > b {
+  font-weight: 700;
+  color: var(--bronze-hi);
+}
+.on-hud .on-rules__row.is-changed::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--bronze);
+}
+.on-hud .on-rules__footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #c9a26233;
+}
+.on-hud .on-rules__text {
+  flex: 1;
+  min-width: 0;
+  height: var(--hud-control-height);
+  padding: 0 8px;
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: #0006;
+  color: var(--text);
+  font: 12px var(--font-body);
+}
+.on-hud .on-rules__text[hidden] {
+  display: none;
+}
+.on-hud .on-system-dialog .on-rules__copy {
+  margin-left: auto;
+  width: var(--hud-control-height);
+  padding: 0;
+  justify-content: center;
+}
+.on-hud .on-rules__copy .on-glyph {
+  width: 18px;
+  height: 18px;
+}
+.on-hud .on-rules__copy.is-done {
+  color: var(--bronze-hi);
+  border-color: var(--bronze);
+}
 .on-hud .on-system-confirm {
   position: absolute;
   inset: 0;

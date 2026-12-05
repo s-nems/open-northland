@@ -128,6 +128,8 @@ export const GLYPH = {
   demolish:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="m3 11 9-7 9 7M6 10v10h5l-1-3 2-2-1-3M14 20h4V10M16 4l2-2M19 6l2-1"/></svg>',
   /* A tick and a crossed circle: a household ware allowed or forbidden in every home. */
+  /* Two sheets, one over the other: copy as text. */
+  copy: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M5 8.5h10.5v12H5zM9 8.5V4h10.5v12H15.5"/></svg>',
   check: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
   ban: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/></svg>',
   addPerson:

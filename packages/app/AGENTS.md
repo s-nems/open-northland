@@ -293,7 +293,8 @@ Group code by user-facing concern, one feature folder each:
 - `view/runtime/`: frame loop, game view and the host's cached answers, `view/runtime/world/` a
   world's bootstrap, events, sheet and teardown; `view/<feature>/`: address (URL parameters and the
   editor's address), platform (the shell bridge, and the page's one registration for agent calls,
-  which never imports editor code), boot, settings, graphics, script, placement, map-objects, net,
+  which never imports editor code), boot, settings, match-rules (rule readout, presets and their
+  shared text, read by the lobby and the game menu alike), graphics, script, placement, map-objects, net,
   unit-controls (orders, panels, right-click resolution, action-hint: the cursor label naming a click's action), admin-debug (debug
   panel tools and catalogs), assistant (builder assistant orders in flight), camera (pan, zoom and
   drag), cursors (cursor theme and hotspots), map-overlays (signpost reach overlay), map-ping (a relayed game's pings to allies), escalation (a map's
@@ -304,8 +305,8 @@ Group code by user-facing concern, one feature folder each:
 - `catalog/` and `game/sandbox/`: fallback content and rules; `game/snapshot/`, `game/map/`,
   `game/match/`: snapshot readers, per-map script facts, session and seat setup;
 - `game/world/`: the deterministic worlds a playable entry builds over decoded or fallback content;
-- `hud/`: interface models, layout, drawing, and controllers; `hud/dom/`: DOM panels, with notices,
-  system and network windows grouped;
+- `hud/`: interface models, layout, drawing, and controllers (`hud/match-rules/`: the running match's
+  rules for the game menu); `hud/dom/`: DOM panels, with notices, system and network windows grouped;
 - `scenes/<domain>/`: acceptance setups by mechanic; `scenes/` itself holds the registry and runtime;
 - `map-translation/`: machine translation of a map's own texts on the device: the pinned Firefox
   Translate (Bergamot) models, their verified download cache, the engine worker, and the bridge the

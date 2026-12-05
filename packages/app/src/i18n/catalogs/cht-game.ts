@@ -261,6 +261,7 @@ export const chtGame = {
       multiplayer: '多人遊戲持續進行中',
       support: '技術支援',
       back: '遊戲選單',
+      matchRules: '對局規則',
       restoreTitle: '要恢復設定嗎？',
       restoreMessage: '這會把所有類別重設為預設值，包括你自訂的按鍵綁定。',
       cancel: '取消',

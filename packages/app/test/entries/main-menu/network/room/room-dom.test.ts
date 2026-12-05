@@ -12,8 +12,8 @@ import {
 } from '../../../../../src/entries/main-menu/network/room/index.js';
 import { formatClockTime, formatMessage, formatNumber, messages } from '../../../../../src/i18n/index.js';
 import { nickColor } from '../../../../../src/net/nick-color.js';
-import { STANDARD_PRESET_RULES } from '../../../../../src/view/settings/rule-presets.js';
-import { encodeSharedRules } from '../../../../../src/view/settings/rule-share.js';
+import { STANDARD_PRESET_RULES } from '../../../../../src/view/match-rules/presets.js';
+import { encodeSharedRules } from '../../../../../src/view/match-rules/share.js';
 import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../support/catalog-maps.js';
 
 const mounted: Array<ReturnType<typeof mountNetworkRoom>> = [];

@@ -5,12 +5,12 @@ import {
   RULE_PRESET_NAME_LENGTH,
   type RulePreset,
   type RulePresets,
-} from '../../../view/settings/rule-presets.js';
+} from '../../../view/match-rules/presets.js';
 import {
   decodeSharedRules,
   encodeSharedRules,
   type SharedRulesRefusal,
-} from '../../../view/settings/rule-share.js';
+} from '../../../view/match-rules/share.js';
 import { node } from '../dom.js';
 import { menuSettings, updateSettings } from '../settings/state.js';
 import { OWN_ESCAPE_ATTRIBUTE } from './advanced.js';
@@ -110,7 +110,7 @@ const clipboardOf = (): Clipboard | undefined => navigator.clipboard as Clipboar
  * The presets bar of the advanced window: the standard game and the player's slots. A kept preset
  * applies on a press; an empty slot, or a kept one's edit button, opens a name field that saves the
  * window's current rules there or empties the slot. The preset whose rules the window shows is marked
- * pressed. Copy and paste carry the rules as a text (`view/settings/rule-share.ts`), through a field where the
+ * pressed. Copy and paste carry the rules as a text (`view/match-rules/share.ts`), through a field where the
  * clipboard cannot be reached; a pasted text applies as a preset does.
  */
 export function presetBar(options: {

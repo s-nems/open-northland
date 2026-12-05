@@ -4,7 +4,7 @@ import { TEAM_COLOR_STRENGTH_MAX, TEAM_COLOR_STRENGTH_MIN } from '../../../../sr
 import { adoptSettings, carriedSettingParams } from '../../../../src/entries/main-menu/settings/state.js';
 import { DEFAULT_KEY_BINDINGS } from '../../../../src/hud/keybindings.js';
 import { UI_SCALE_FACTOR_MAX, UI_SCALE_FACTOR_MIN } from '../../../../src/hud/ui-scale.js';
-import { RULE_PRESETS_VERSION, STANDARD_PRESET_RULES } from '../../../../src/view/settings/rule-presets.js';
+import { RULE_PRESETS_VERSION, STANDARD_PRESET_RULES } from '../../../../src/view/match-rules/presets.js';
 import type { MenuSettings } from '../../../../src/view/settings/store.js';
 import {
   defaultSettings,

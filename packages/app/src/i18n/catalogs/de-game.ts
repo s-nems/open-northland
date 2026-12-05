@@ -289,6 +289,7 @@ export const deGame = {
       multiplayer: 'Mehrspielerspiel läuft weiter',
       support: 'Technische Unterstützung',
       back: 'Spielmenü',
+      matchRules: 'Spielregeln',
       restoreTitle: 'Einstellungen zurücksetzen?',
       restoreMessage:
         'Dies setzt alle Kategorien auf die Standardwerte zurück, einschließlich deiner eigenen Tastenbelegung.',

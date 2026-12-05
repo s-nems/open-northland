@@ -263,6 +263,7 @@ export const itGame = {
       multiplayer: 'La partita multiplayer continua',
       support: 'Supporto tecnico',
       back: 'Menu di gioco',
+      matchRules: 'Regole della partita',
       restoreTitle: 'Ripristinare le impostazioni?',
       restoreMessage:
         'Riporta ogni categoria ai valori predefiniti, compresi i tuoi tasti rapidi personalizzati.',

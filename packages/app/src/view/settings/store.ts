@@ -54,7 +54,7 @@ import {
   parseCursorSize,
   parseCursorTheme,
 } from '../cursors/model.js';
-import { NO_RULE_PRESETS, parseRulePresets, type RulePresets } from './rule-presets.js';
+import { NO_RULE_PRESETS, parseRulePresets, type RulePresets } from '../match-rules/presets.js';
 
 /**
  * The player settings persisted in localStorage. Settings surfaces edit them; a launching game reads

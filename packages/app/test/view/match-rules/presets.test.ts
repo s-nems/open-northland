@@ -5,7 +5,7 @@ import {
   RULE_PRESET_NAME_LENGTH,
   RULE_PRESETS_VERSION,
   STANDARD_PRESET_RULES,
-} from '../../../src/view/settings/rule-presets.js';
+} from '../../../src/view/match-rules/presets.js';
 import { parseStoredSettings } from '../../../src/view/settings/store.js';
 
 const QUICK_GAME = {
