@@ -115,6 +115,7 @@ export const signals = {
     confirmSignal: 'Delete the signal',
     confirmCounter: 'Delete the counter',
     counterComputer: 'The computer plan ({seats}) loses this counter: its field stays empty.',
+    counterGoals: 'The objective text stops showing it: {rules}.',
     deletedTribute: 'Deleted tribute {name}.',
     deletedSignal: 'Deleted signal {name}.',
     deletedCounter: 'Deleted counter {name}.',

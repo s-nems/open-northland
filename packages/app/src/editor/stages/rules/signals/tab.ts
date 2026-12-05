@@ -8,6 +8,7 @@ import {
   addTributeOpening,
   conditionNames,
   GAP,
+  goalUses,
   hasFreeSlot,
   type LinedRuleStep,
   type ListedLine,
@@ -384,12 +385,19 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
         const kind = kindOf(thing);
         const leaning = isTribute(thing) || isCounter(thing) ? null : signalDeletion(thing.id);
         const said = DELETING_WORDS[kind];
+        // A goal text that prints the counter loses it with no line to empty.
+        const goals = isCounter(thing) ? goalUses(index, thing.id).map((use) => reading.title(use.rule)) : [];
         return {
           title: formatMessage(own.deleting[said.title], { name: nameOf(thing) }),
           confirm: own.deleting[said.confirm],
           deleted: formatMessage(own.deleting[said.deleted], { name: nameOf(thing) }),
           lines: own.deleting.lines,
-          notes: leaning?.notes ?? [],
+          notes: [
+            ...(leaning?.notes ?? []),
+            ...(goals.length === 0
+              ? []
+              : [formatMessage(own.deleting.counterGoals, { rules: goals.join(values.list) })]),
+          ],
           ...(kind === 'counter' ? { computer: own.deleting.counterComputer } : {}),
         };
       },

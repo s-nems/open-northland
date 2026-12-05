@@ -113,6 +113,7 @@ export const signals = {
     confirmSignal: '刪除訊號',
     confirmCounter: '刪除計數器',
     counterComputer: '電腦計畫（{seats}）將失去這個計數器：相應欄位會留空。',
+    counterGoals: '目標文字將不再顯示它：{rules}。',
     deletedTribute: '已刪除貢品{name}。',
     deletedSignal: '已刪除訊號{name}。',
     deletedCounter: '已刪除計數器 {name}。',

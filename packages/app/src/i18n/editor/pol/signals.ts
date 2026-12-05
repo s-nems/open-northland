@@ -118,6 +118,7 @@ export const signals = {
     confirmSignal: 'Usuń sygnał',
     confirmCounter: 'Usuń licznik',
     counterComputer: 'Plan komputera ({seats}) straci ten licznik: jego pole zostanie puste.',
+    counterGoals: 'Przestanie go pokazywać tekst celu: {rules}.',
     deletedTribute: 'Usunięto trybut {name}.',
     deletedSignal: 'Usunięto sygnał {name}.',
     deletedCounter: 'Usunięto licznik {name}.',

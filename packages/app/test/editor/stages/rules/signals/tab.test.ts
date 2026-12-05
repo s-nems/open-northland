@@ -594,7 +594,7 @@ describe('the counters of the tab', () => {
     expect(form().textContent).toContain('Żadna reguła nie używa tego licznika.');
   });
 
-  it('lists a goal text that shows the counter and the computer plans that compare it, and says so before deleting it', async () => {
+  it('lists a goal text that shows the counter and the computer plans that compare it, and says both lose it before deleting it', async () => {
     const base = rulesScript();
     const { model } = await openTab(
       ScriptSchema.parse({
@@ -627,7 +627,9 @@ describe('the counters of the tab', () => {
     expect(notes).toContain(
       'Plan komputera (gracz 1 (czerwony)) straci ten licznik: jego pole zostanie puste.',
     );
+    expect(notes).toContain('Przestanie go pokazywać tekst celu: #4.');
     click(buttonNamed('Usuń licznik'));
     expect(model.main.script.computer[0]?.conditions[1]).toMatchObject({ kind: 'counterIs', counter: null });
+    expect(rulesOf(model)[3]?.objectiveCounter).toBeUndefined();
   });
 });

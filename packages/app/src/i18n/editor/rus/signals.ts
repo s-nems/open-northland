@@ -119,6 +119,7 @@ export const signals = {
     confirmSignal: 'Удалить сигнал',
     confirmCounter: 'Удалить счётчик',
     counterComputer: 'План компьютера ({seats}) потеряет этот счётчик: его поле останется пустым.',
+    counterGoals: 'Текст цели перестанет его показывать: {rules}.',
     deletedTribute: 'Дань {name} удалена.',
     deletedSignal: 'Сигнал {name} удалён.',
     deletedCounter: 'Счётчик {name} удалён.',

@@ -117,6 +117,7 @@ export const signals = {
     confirmSignal: 'Signal löschen',
     confirmCounter: 'Zähler löschen',
     counterComputer: 'Der Computerplan ({seats}) verliert diesen Zähler: Sein Feld bleibt leer.',
+    counterGoals: 'Der Zieltext zeigt ihn nicht mehr: {rules}.',
     deletedTribute: 'Tribut {name} gelöscht.',
     deletedSignal: 'Signal {name} gelöscht.',
     deletedCounter: 'Zähler {name} gelöscht.',

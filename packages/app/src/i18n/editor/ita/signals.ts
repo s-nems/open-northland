@@ -116,6 +116,7 @@ export const signals = {
     confirmSignal: 'Elimina il segnale',
     confirmCounter: 'Elimina il contatore',
     counterComputer: 'Il piano del computer ({seats}) perde questo contatore: il suo campo resterà vuoto.',
+    counterGoals: "Il testo dell'obiettivo smetterà di mostrarlo: {rules}.",
     deletedTribute: 'Tributo {name} eliminato.',
     deletedSignal: 'Segnale {name} eliminato.',
     deletedCounter: 'Contatore {name} eliminato.',
