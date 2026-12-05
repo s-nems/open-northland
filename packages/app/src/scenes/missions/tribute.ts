@@ -2,12 +2,12 @@ import { components, type MissionScript, type Simulation, SUCCESSFUL_IF, systems
 import { grassTerrain } from '../../catalog/buildings.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_WAREHOUSE_00,
   GOOD_COIN,
   GOOD_STONE,
   GOOD_WOOD,
   placeBuiltSandboxBuilding,
-  soldierWith,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
@@ -105,8 +105,8 @@ const missions: MissionScript = {
 };
 
 function build(sim: Simulation): void {
-  spawnSettlerDirect(sim, soldierWith('sword_short'), HUMAN_AT.x, HUMAN_AT.y, HUMAN_PLAYER);
-  spawnSettlerDirect(sim, soldierWith('sword_short'), NEIGHBOUR_AT.x, NEIGHBOUR_AT.y, NEIGHBOUR_PLAYER);
+  spawnSettlerDirect(sim, ARMED.shortSword, HUMAN_AT.x, HUMAN_AT.y, HUMAN_PLAYER);
+  spawnSettlerDirect(sim, ARMED.shortSword, NEIGHBOUR_AT.x, NEIGHBOUR_AT.y, NEIGHBOUR_PLAYER);
   const store = placeBuiltSandboxBuilding(
     sim,
     BUILDING_WAREHOUSE_00,

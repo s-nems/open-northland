@@ -10,15 +10,8 @@ import {
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../src/catalog/buildings.js';
-import {
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
-  JOB_CIVILIST,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SWORD,
-} from '../../src/catalog/jobs.js';
-import { soldierWith, spawnSettlerDirect } from '../../src/game/sandbox/index.js';
+import { JOB_CIVILIST } from '../../src/catalog/jobs.js';
+import { ARMED, type SoldierSpawn, spawnSettlerDirect } from '../../src/game/sandbox/index.js';
 import { createSceneSim } from '../../src/scenes/runtime.js';
 import { goodBySlug } from '../../src/scenes/sandbox-queries.js';
 import type { SceneWorld } from '../../src/scenes/types.js';
@@ -57,18 +50,18 @@ const SHORT_BOW_STANDOFF = { dx: -6, dy: 0 } as const;
 const LONG_BOW_STANDOFF = { dx: -8, dy: 0 } as const;
 
 interface Lane {
-  readonly job: number;
+  readonly striker: SoldierSpawn;
   readonly armor: string | null;
   readonly from: { readonly dx: number; readonly dy: number };
 }
 const LANES: readonly Lane[] = [
-  { job: JOB_SOLDIER_SWORD, armor: 'armor_wool', from: FROM_EAST },
-  { job: JOB_SOLDIER_BROADSWORD, armor: 'armor_leather', from: FROM_WEST },
-  { job: JOB_SOLDIER_SWORD, armor: 'armor_chain', from: FROM_EAST },
-  { job: JOB_SOLDIER_BROADSWORD, armor: 'armor_plate', from: FROM_NORTH_EAST },
-  { job: JOB_SOLDIER_SPEAR, armor: 'armor_plate', from: FROM_EAST },
-  { job: JOB_ARCHER, armor: 'armor_leather', from: SHORT_BOW_STANDOFF },
-  { job: JOB_ARCHER_LONG, armor: 'armor_plate', from: LONG_BOW_STANDOFF },
+  { striker: ARMED.shortSword, armor: 'armor_wool', from: FROM_EAST },
+  { striker: ARMED.longSword, armor: 'armor_leather', from: FROM_WEST },
+  { striker: ARMED.shortSword, armor: 'armor_chain', from: FROM_EAST },
+  { striker: ARMED.longSword, armor: 'armor_plate', from: FROM_NORTH_EAST },
+  { striker: ARMED.ironSpear, armor: 'armor_plate', from: FROM_EAST },
+  { striker: ARMED.shortBow, armor: 'armor_leather', from: SHORT_BOW_STANDOFF },
+  { striker: ARMED.longBow, armor: 'armor_plate', from: LONG_BOW_STANDOFF },
 ];
 
 /** Forty cells east of the lanes, past the alarm's reach, so neither fight answers the other. */
@@ -122,13 +115,13 @@ function build(sim: Simulation): void {
     const victim = spawnSettlerDirect(sim, JOB_CIVILIST, TARGET_X, y, LANE_RED);
     dress(sim, victim, lane.armor, []);
     standAndDefend(sim, victim);
-    const striker = spawnSettlerDirect(sim, lane.job, TARGET_X + lane.from.dx, y + lane.from.dy, BLUE);
+    const striker = spawnSettlerDirect(sim, lane.striker, TARGET_X + lane.from.dx, y + lane.from.dy, BLUE);
     holdGround(sim, striker);
     sim.enqueueSetup({ kind: 'attackUnit', entity: striker, target: victim });
   }
-  const champion = spawnSettlerDirect(sim, soldierWith('sword_short'), CHAMPION_X, DUEL_Y, BLUE);
+  const champion = spawnSettlerDirect(sim, ARMED.shortSword, CHAMPION_X, DUEL_Y, BLUE);
   dress(sim, champion, null, CHAMPION_AMULETS);
-  const rival = spawnSettlerDirect(sim, soldierWith('sword_short'), RIVAL_X, DUEL_Y, DUEL_RED);
+  const rival = spawnSettlerDirect(sim, ARMED.shortSword, RIVAL_X, DUEL_Y, DUEL_RED);
   dress(sim, rival, null, RIVAL_AMULETS);
 
   const convalescent = spawnSettlerDirect(sim, JOB_CIVILIST, CONVALESCENT.x, CONVALESCENT.y, BLUE);

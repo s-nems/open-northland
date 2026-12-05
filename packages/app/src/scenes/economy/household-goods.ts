@@ -1,7 +1,6 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, fx } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_WOMAN } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_DRUID_HUT,
@@ -10,6 +9,7 @@ import {
   BUILDING_HOME_02,
   BUILDING_JOINERY_01,
   BUILDING_POTTERY_02,
+  CIVILIAN,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
   spawnWorkersAtDoor,
@@ -61,7 +61,7 @@ function build(sim: Simulation): void {
     sim.world.mut(resident, components.SettlerNeeds).piety = fx.div(fx.fromInt(95), fx.fromInt(100));
   }
 
-  const homemaker = spawnSettlerDirect(sim, JOB_WOMAN, HOME_3.x - 2, HOME_3.y + 2);
+  const homemaker = spawnSettlerDirect(sim, CIVILIAN.woman, HOME_3.x - 2, HOME_3.y + 2);
   sim.world.add(homemaker, Residence, { home: homeEntity, since: 0 });
   // Holy oil starts off; the scene shows it stocked and burning.
   sim.enqueueSetup({ kind: 'setHouseholdGoodUse', player: HUMAN_PLAYER, effect: 'piety', allowed: true });

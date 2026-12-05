@@ -1,15 +1,7 @@
 import { components, type Entity, fx, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import {
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_SOLDIER_SWORD,
-} from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import { ARMED, type SoldierSpawn, spawnSettlerAtNode } from '../../game/sandbox/index.js';
 import { blueLivingSettlers, enemyLivingSettlers, goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -17,12 +9,12 @@ const MAP_W = 128;
 const MAP_H = 48;
 /** One file per weapon, melee in front: the bows stand behind their own line. */
 const WEAPON_FILES = [
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
+  ARMED.longSword,
+  ARMED.shortSword,
+  ARMED.ironSpear,
+  ARMED.woodenSpear,
+  ARMED.shortBow,
+  ARMED.longBow,
 ];
 /** The amulet side is outnumbered 10 to 13 a weapon, the trial of what the precision amulet is worth. */
 const PRECISION_PER_WEAPON = 10;
@@ -50,20 +42,21 @@ interface Marcher {
   readonly y: number;
 }
 
-/** One file of plate-armoured fighters at `hx`, a rank per job, each bound for `towardHx` on its own row. */
+/** One file of plate-armoured fighters at `hx`, a rank per soldier, each bound for `towardHx` on its own
+ *  row. */
 function file(
   sim: Simulation,
   owner: number,
   hx: number,
   towardHx: number,
-  jobs: readonly number[],
+  soldiers: readonly SoldierSpawn[],
   amulet: string | null,
 ): Marcher[] {
   const whole = fx.fromInt(0);
   const plate = goodBySlug(sim, 'armor_plate');
-  return jobs.map((job, rank) => {
+  return soldiers.map((soldier, rank) => {
     const hy = FIRST_RANK_HY + rank * RANK_STEP_HY;
-    const entity = spawnSettlerAtNode(sim, job, { hx, hy }, owner);
+    const entity = spawnSettlerAtNode(sim, soldier, { hx, hy }, owner);
     const worn = sim.world.tryGet(entity, Equipment);
     sim.world.add(entity, Equipment, {
       boots: worn?.boots ?? null,
@@ -89,10 +82,10 @@ function army(
   // Each army deepens away from the enemy, and each file marches as far past his front as it stands
   // behind its own.
   const depth = frontHx < enemyFrontHx ? -1 : 1;
-  const members = WEAPON_FILES.flatMap((job, place) => {
+  const members = WEAPON_FILES.flatMap((soldier, place) => {
     const offset = depth * place * FILE_STEP_HX;
-    const jobs = Array.from({ length: perWeapon }, () => job);
-    return file(sim, owner, frontHx + offset, enemyFrontHx - offset, jobs, amulet);
+    const soldiers = Array.from({ length: perWeapon }, () => soldier);
+    return file(sim, owner, frontHx + offset, enemyFrontHx - offset, soldiers, amulet);
   });
   sim.enqueueSetup({ kind: 'attackMoveUnitGroup', members });
 }
@@ -105,11 +98,11 @@ function skirmishLine(
   count: number,
   amulet: string | null,
 ): void {
-  const jobs = Array.from(
+  const soldiers = Array.from(
     { length: count },
-    (_, place) => WEAPON_FILES[place % WEAPON_FILES.length] ?? JOB_SOLDIER_SWORD,
+    (_, place) => WEAPON_FILES[place % WEAPON_FILES.length] ?? ARMED.shortSword,
   );
-  sim.enqueueSetup({ kind: 'attackMoveUnitGroup', members: file(sim, owner, hx, enemyHx, jobs, amulet) });
+  sim.enqueueSetup({ kind: 'attackMoveUnitGroup', members: file(sim, owner, hx, enemyHx, soldiers, amulet) });
 }
 
 function build(sim: Simulation): void {

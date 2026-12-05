@@ -1,8 +1,7 @@
 import { type Command, components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain, resolveVikingBuilding } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_ARCHER_LONG, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { armedSoldierFields, VEHICLE_CATAPULT } from '../../game/sandbox/index.js';
+import { ARMED, armedSoldierFields, type SoldierSpawn, VEHICLE_CATAPULT } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 import {
   type ArmourSlug,
@@ -59,13 +58,14 @@ const VETERAN_POINTS = 50;
 const CATAPULT_SKILL = 50;
 /** Every tower post: `logicworker 40` short bows and `41` long ones. */
 const TOWER_POSTS: Readonly<Record<string, number>> = { tower_00: 3, tower_01: 4 };
-const BOW_JOBS = [JOB_ARCHER, JOB_ARCHER_LONG] as const;
+const BOWMEN = [ARMED.shortBow, ARMED.longBow] as const;
 
-const otherBow = (bow: number): number => (bow === JOB_ARCHER ? JOB_ARCHER_LONG : JOB_ARCHER);
+const otherBow = (bow: SoldierSpawn): SoldierSpawn =>
+  bow === ARMED.shortBow ? ARMED.longBow : ARMED.shortBow;
 
 /** Ten bows against ten of the other kind, both sides in one armour, then the same with the bows swapped. */
 const bowDuels = (armour: ArmourSlug | null, points = 0): Arena[] =>
-  BOW_JOBS.map((bow) => ({
+  BOWMEN.map((bow) => ({
     kind: 'field',
     blue: [squad(bow, BOWS, armour, points)],
     red: [squad(otherBow(bow), BOWS, armour, points)],
@@ -74,38 +74,38 @@ const bowDuels = (armour: ArmourSlug | null, points = 0): Arena[] =>
 /** Ten bows in five armours, two to each, against the other kind; then swapped. */
 const mixedDuels = (): Arena[] => {
   const armours = [null, 'armor_wool', 'armor_leather', 'armor_chain', 'armor_plate'] as const;
-  const side = (bow: number) => armours.map((armour) => squad(bow, BOWS / armours.length, armour));
-  return BOW_JOBS.map((bow) => ({ kind: 'field', blue: side(bow), red: side(otherBow(bow)) }));
+  const side = (bow: SoldierSpawn) => armours.map((armour) => squad(bow, BOWS / armours.length, armour));
+  return BOWMEN.map((bow) => ({ kind: 'field', blue: side(bow), red: side(otherBow(bow)) }));
 };
 
 /** Five swords in front of ten bows a side, the bows against the other kind; then swapped. */
 const swordLines = (armour: ArmourSlug): Arena[] =>
-  BOW_JOBS.map((bow) => ({
+  BOWMEN.map((bow) => ({
     kind: 'field',
-    blue: [squad(JOB_SOLDIER_SWORD, SWORD_LINE, armour), squad(bow, BOWS, armour)],
-    red: [squad(JOB_SOLDIER_SWORD, SWORD_LINE, armour), squad(otherBow(bow), BOWS, armour)],
+    blue: [squad(ARMED.shortSword, SWORD_LINE, armour), squad(bow, BOWS, armour)],
+    red: [squad(ARMED.shortSword, SWORD_LINE, armour), squad(otherBow(bow), BOWS, armour)],
   }));
 
 /** Leather bows against chain-mailed swords. */
-const charge = (bow: number): Arena => ({
+const charge = (bow: SoldierSpawn): Arena => ({
   kind: 'field',
   blue: [squad(bow, BOWS, 'armor_leather')],
-  red: [squad(JOB_SOLDIER_SWORD, CHARGE, 'armor_chain')],
+  red: [squad(ARMED.shortSword, CHARGE, 'armor_chain')],
 });
 
 const swordDuel = (red: ArmourSlug | null): Arena => ({
   kind: 'field',
-  blue: [squad(JOB_SOLDIER_SWORD, SWORDS, 'armor_leather')],
-  red: [squad(JOB_SOLDIER_SWORD, SWORDS, red)],
+  blue: [squad(ARMED.shortSword, SWORDS, 'armor_leather')],
+  red: [squad(ARMED.shortSword, SWORDS, red)],
 });
 
-const towerSiege = (tower: string, bow: number): Arena => ({
+const towerSiege = (tower: string, bow: SoldierSpawn): Arena => ({
   kind: 'tower',
   tower,
   blue: [squad(bow, BOWS, 'armor_leather')],
 });
 
-const catapultHunt = (bow: number): Arena => ({
+const catapultHunt = (bow: SoldierSpawn): Arena => ({
   kind: 'catapult',
   blue: [squad(bow, BOWS, 'armor_leather')],
 });
@@ -124,16 +124,16 @@ const ARENAS: readonly Arena[] = [
   ...swordLines('armor_wool'),
   ...swordLines('armor_leather'),
   ...swordLines('armor_chain'),
-  charge(JOB_ARCHER),
-  charge(JOB_ARCHER_LONG),
+  charge(ARMED.shortBow),
+  charge(ARMED.longBow),
   swordDuel('armor_wool'),
   swordDuel(null),
-  towerSiege('tower_00', JOB_ARCHER),
-  towerSiege('tower_00', JOB_ARCHER_LONG),
-  towerSiege('tower_01', JOB_ARCHER),
-  towerSiege('tower_01', JOB_ARCHER_LONG),
-  catapultHunt(JOB_ARCHER),
-  catapultHunt(JOB_ARCHER_LONG),
+  towerSiege('tower_00', ARMED.shortBow),
+  towerSiege('tower_00', ARMED.longBow),
+  towerSiege('tower_01', ARMED.shortBow),
+  towerSiege('tower_01', ARMED.longBow),
+  catapultHunt(ARMED.shortBow),
+  catapultHunt(ARMED.longBow),
 ];
 
 const ROWS = Math.ceil(ARENAS.length / COLUMNS);
@@ -180,7 +180,7 @@ function arenaSpawns(sim: Simulation, arena: Arena, frame: Frame): Command[] {
       return [...blue, ...squadsAt(sim, arena.red, frame.redHx, frame, ENEMY_PLAYER)];
     case 'tower': {
       const posts = postsOf(arena);
-      const garrison = [squad(JOB_ARCHER, posts, null), squad(JOB_ARCHER_LONG, posts, null)];
+      const garrison = [squad(ARMED.shortBow, posts, null), squad(ARMED.longBow, posts, null)];
       return [
         ...blue,
         {

@@ -28,9 +28,15 @@ export {
   spawnBoundGatherer,
 } from './resources.js';
 export {
+  ARMED,
   armedSoldierFields,
+  CIVILIAN,
+  type CivilianSpawn,
+  heldWeapon,
+  isPlayedAs,
   keptWeapon,
   monsterFields,
+  playedJobAs,
   type SandboxPerson,
   type SoldierSpawn,
   soldierWith,

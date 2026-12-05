@@ -1,7 +1,7 @@
 import { cellAnchorNode, FOG_STATE, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { ARMED, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -31,10 +31,10 @@ const NEIGHBOUR_AT = { x: 44, y: 6 } as const;
 const HERMIT_AT = { x: 58, y: 11 } as const;
 
 function build(sim: Simulation): void {
-  spawnSettlerDirect(sim, soldierWith('sword_short'), HUMAN_AT.x, HUMAN_AT.y, HUMAN_PLAYER);
-  spawnSettlerDirect(sim, soldierWith('sword_short'), ALLY_AT.x, ALLY_AT.y, ALLY_PLAYER);
-  spawnSettlerDirect(sim, soldierWith('sword_short'), NEIGHBOUR_AT.x, NEIGHBOUR_AT.y, NEIGHBOUR_PLAYER);
-  spawnSettlerDirect(sim, soldierWith('sword_short'), HERMIT_AT.x, HERMIT_AT.y, HERMIT_PLAYER);
+  spawnSettlerDirect(sim, ARMED.shortSword, HUMAN_AT.x, HUMAN_AT.y, HUMAN_PLAYER);
+  spawnSettlerDirect(sim, ARMED.shortSword, ALLY_AT.x, ALLY_AT.y, ALLY_PLAYER);
+  spawnSettlerDirect(sim, ARMED.shortSword, NEIGHBOUR_AT.x, NEIGHBOUR_AT.y, NEIGHBOUR_PLAYER);
+  spawnSettlerDirect(sim, ARMED.shortSword, HERMIT_AT.x, HERMIT_AT.y, HERMIT_PLAYER);
   sim.enqueueSetup({ kind: 'setAlliedVision', enabled: true });
   sim.enqueueSetup({ kind: 'setDiplomacy', from: HUMAN_PLAYER, to: ALLY_PLAYER, state: 'friend' });
   sim.enqueueSetup({ kind: 'setDiplomacy', from: ALLY_PLAYER, to: HUMAN_PLAYER, state: 'friend' });

@@ -2,9 +2,9 @@ import { components, nodeOfPosition, type Simulation, systems } from '@open-nort
 import { grassTerrain } from '../../catalog/buildings.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
+  ARMED,
   PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX,
   PALISADE_WALL_GFX_INDEX,
-  soldierWith,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
@@ -46,7 +46,7 @@ function build(sim: Simulation): void {
     for (let column = 0; column < SQUAD_COLUMNS; column++) {
       const entity = spawnSettlerDirect(
         sim,
-        soldierWith('sword_short'),
+        ARMED.shortSword,
         SQUAD_FIRST_COLUMN + column,
         SQUAD_FIRST_ROW + row,
         HUMAN_PLAYER,

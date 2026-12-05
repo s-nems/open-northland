@@ -1,8 +1,12 @@
 import type { Entity, Fixed, Simulation } from '@open-northland/sim';
 import { components, fx, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_BABY_MALE, JOB_CHILD_FEMALE, JOB_CHILD_MALE } from '../../catalog/jobs.js';
-import { placeSandboxBerryBush, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import {
+  CIVILIAN,
+  type CivilianSpawn,
+  placeSandboxBerryBush,
+  spawnSettlerDirect,
+} from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 24;
@@ -23,13 +27,13 @@ const { SettlerNeeds, Age, BerryBush, Settler } = components;
 
 function spawnYoung(
   sim: Simulation,
-  jobType: number,
+  young: CivilianSpawn,
   x: number,
   y: number,
   ageTicks: number,
   hunger: Fixed,
 ): Entity {
-  const e = spawnSettlerDirect(sim, jobType, x, y);
+  const e = spawnSettlerDirect(sim, young, x, y);
   sim.world.mut(e, Age).ticks = ageTicks;
   systems.mutNeeds(sim.world, e, sim.tick).hunger = hunger;
   return e;
@@ -38,11 +42,11 @@ function spawnYoung(
 function build(sim: Simulation): void {
   // None of the young get a Residence, so the child stroll never fires and they stand where they spawn.
   for (const station of [GIRL, BOY, BABY]) placeSandboxBerryBush(sim, station.x, ROW_Y);
-  spawnYoung(sim, JOB_CHILD_FEMALE, GIRL.x, GIRL.y, CHILD_SPAWN_AGE_TICKS, HUNGRY);
-  spawnYoung(sim, JOB_CHILD_MALE, BOY.x, BOY.y, CHILD_SPAWN_AGE_TICKS, HUNGRY);
+  spawnYoung(sim, CIVILIAN.girl, GIRL.x, GIRL.y, CHILD_SPAWN_AGE_TICKS, HUNGRY);
+  spawnYoung(sim, CIVILIAN.boy, BOY.x, BOY.y, CHILD_SPAWN_AGE_TICKS, HUNGRY);
   // The authored hunger is what makes the rule observable: nothing in play would raise a growing
   // settler's bar this far, because a growing settler's bars do not move at all.
-  spawnYoung(sim, JOB_BABY_MALE, BABY.x, BABY.y, 0, HUNGRY);
+  spawnYoung(sim, CIVILIAN.babyBoy, BABY.x, BABY.y, 0, HUNGRY);
 }
 
 function youngByStage(sim: Simulation): { children: Entity[]; babies: Entity[] } {

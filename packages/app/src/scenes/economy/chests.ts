@@ -2,9 +2,15 @@ import type { ChestKind } from '@open-northland/data';
 import type { Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, ONE, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER_LONG, JOB_COLLECTOR, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { BUILDING_WELL, GOOD_BOW_LONG, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import {
+  ARMED,
+  BUILDING_WELL,
+  GOOD_BOW_LONG,
+  isPlayedAs,
+  spawnSettlerDirect,
+} from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -34,7 +40,7 @@ const LONG_BOWMEN_CHEST = 95;
 const SETTLERS_PER_CHEST = 3;
 /** Every adult trade opens a wooden chest; the soldier proves the bend on an armed body too. */
 const STATIONS = [
-  { kind: 'wooden', contents: FOOD_CHEST, opener: JOB_SOLDIER_SWORD },
+  { kind: 'wooden', contents: FOOD_CHEST, opener: ARMED.shortSword },
   { kind: 'wooden', contents: CIVILISTS_CHEST, opener: JOB_COLLECTOR },
   { kind: 'wooden', contents: WELL_PAPER_CHEST, opener: JOB_COLLECTOR },
   { kind: 'magical', contents: SHOES_CHEST, opener: JOB_COLLECTOR },
@@ -121,9 +127,7 @@ export const chestsScene: SceneDefinition = {
     {
       label: 'every long bowman from the chest holds the long bow in its weapon slot',
       predicate: (sim) => {
-        const bowmen = [...sim.world.query(Settler)].filter(
-          (e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_ARCHER_LONG,
-        );
+        const bowmen = [...sim.world.query(Settler)].filter((e) => isPlayedAs(sim, e, ARMED.longBow));
         return (
           bowmen.length === SETTLERS_PER_CHEST &&
           bowmen.every((e) => sim.world.tryGet(e, Equipment)?.weapon?.goodType === GOOD_BOW_LONG)

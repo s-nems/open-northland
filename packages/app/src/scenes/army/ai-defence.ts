@@ -1,12 +1,14 @@
 import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_COLLECTOR, JOB_FARMER, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_COLLECTOR, JOB_FARMER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_HEADQUARTERS,
   BUILDING_WATCHTOWER,
+  isPlayedAs,
   placeBuiltSandboxBuilding,
-  soldierWith,
+  type SandboxPerson,
   spawnSandboxSettler,
   WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
@@ -58,10 +60,10 @@ function build(sim: Simulation): void {
   placeBuiltSandboxBuilding(sim, BUILDING_WATCHTOWER, TOWER.x, TOWER.y, ENEMY_PLAYER);
   placeBuiltSandboxBuilding(sim, BUILDING_HEADQUARTERS, HEADQUARTERS.x, HEADQUARTERS.y, ENEMY_PLAYER);
   for (const [x, y] of ARCHER_STARTS) {
-    spawnSandboxSettler(sim, soldierWith('bow_short'), x, y, ENEMY_PLAYER, { hitpoints: FIGHTER_HITPOINTS });
+    spawnSandboxSettler(sim, ARMED.shortBow, x, y, ENEMY_PLAYER, { hitpoints: FIGHTER_HITPOINTS });
   }
   for (const [x, y] of SWORD_STARTS) {
-    spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, ENEMY_PLAYER, {
+    spawnSandboxSettler(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
       hitpoints: FIGHTER_HITPOINTS,
     });
@@ -70,7 +72,7 @@ function build(sim: Simulation): void {
     spawnSandboxSettler(sim, COLONIST_JOBS[i % COLONIST_JOBS.length] ?? JOB_COLLECTOR, x, y, ENEMY_PLAYER);
   });
   for (const [x, y] of RAIDER_STARTS) {
-    spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, HUMAN_PLAYER, {
+    spawnSandboxSettler(sim, ARMED.shortSword, x, y, HUMAN_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
       hitpoints: FIGHTER_HITPOINTS,
     });
@@ -93,10 +95,10 @@ function build(sim: Simulation): void {
   });
 }
 
-function townsfolk(sim: Simulation, of: (jobType: number | null) => boolean): Entity[] {
+/** The enemy's settlers played as any of `people`. */
+function townsfolk(sim: Simulation, people: readonly SandboxPerson[]): Entity[] {
   return [...sim.world.query(Settler, Owner)].filter(
-    (e) =>
-      sim.world.get(e, Owner).player === ENEMY_PLAYER && of(systems.playedJobOf(sim.world, sim.content, e)),
+    (e) => sim.world.get(e, Owner).player === ENEMY_PLAYER && people.some((who) => isPlayedAs(sim, e, who)),
   );
 }
 
@@ -135,7 +137,7 @@ export const aiDefenceScene: SceneDefinition = {
       predicate: (sim) => {
         const tower = ownBuilding(sim, BUILDING_WATCHTOWER);
         if (tower === undefined) return false;
-        const manning = townsfolk(sim, (job) => job === JOB_ARCHER).filter(
+        const manning = townsfolk(sim, [ARMED.shortBow]).filter(
           (e) => sim.world.tryGet(e, Garrison)?.post === tower && standsAt(sim, e, tower),
         );
         return manning.length === systems.TOWER_GARRISON_ARCHERS;
@@ -144,7 +146,7 @@ export const aiDefenceScene: SceneDefinition = {
     {
       label: 'the archer it had no room for was left to the field army',
       predicate: (sim) =>
-        townsfolk(sim, (job) => job === JOB_ARCHER).filter((e) => !sim.world.has(e, JobAssignment)).length ===
+        townsfolk(sim, [ARMED.shortBow]).filter((e) => !sim.world.has(e, JobAssignment)).length ===
         ARCHER_STARTS.length - systems.TOWER_GARRISON_ARCHERS,
     },
     {
@@ -155,7 +157,7 @@ export const aiDefenceScene: SceneDefinition = {
         const hq = ownBuilding(sim, BUILDING_HEADQUARTERS);
         if (hq === undefined) return false;
         const anchor = sim.world.get(hq, Position).x;
-        const free = townsfolk(sim, (job) => job === JOB_SOLDIER_SWORD);
+        const free = townsfolk(sim, [ARMED.shortSword]);
         return (
           free.length === SWORD_STARTS.length && free.every((e) => sim.world.get(e, Position).x > anchor)
         );
@@ -164,7 +166,7 @@ export const aiDefenceScene: SceneDefinition = {
     {
       label: 'its colonists are all in cover',
       predicate: (sim) => {
-        const colonists = townsfolk(sim, (job) => job !== null && COLONIST_JOBS.includes(job));
+        const colonists = townsfolk(sim, COLONIST_JOBS);
         // Claimed AND arrived: `Sheltering` alone is stamped when the drive picks a shelter, so it would
         // pass with the whole town still crossing the field.
         return (

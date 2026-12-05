@@ -34,9 +34,16 @@ describe.runIf(hasRealIr())('drive library forced steps', () => {
       run(sim, log, 1);
       const before = personsOf(sim, PLAYER).length;
 
-      spawn(sim, log, { player: PLAYER, jobSlug: 'soldier_sword_short', count: 3, hx: CAMP.hx, hy: CAMP.hy });
+      spawn(sim, log, {
+        player: PLAYER,
+        jobSlug: 'soldier_unarmed',
+        weapon: 'sword_short',
+        count: 3,
+        hx: CAMP.hx,
+        hy: CAMP.hy,
+      });
       run(sim, log, 1);
-      const soldiers = personsOf(sim, PLAYER, 'soldier_sword_short');
+      const soldiers = personsOf(sim, PLAYER, 'soldier_unarmed', 'sword_short');
       expect(soldiers).toHaveLength(3);
       expect(personsOf(sim, PLAYER)).toHaveLength(before + 3);
 
@@ -72,7 +79,7 @@ describe.runIf(hasRealIr())('drive library forced steps', () => {
 
       kill(sim, log, soldiers, 'library check');
       run(sim, log, 2 * SECOND);
-      expect(personsOf(sim, PLAYER, 'soldier_sword_short')).toHaveLength(0);
+      expect(personsOf(sim, PLAYER, 'soldier_unarmed', 'sword_short')).toHaveLength(0);
       expect(log.forced).toHaveLength(5);
     },
     REAL_MAP_TIMEOUT_MS,

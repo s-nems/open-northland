@@ -1,3 +1,4 @@
+import { playedJob } from '@open-northland/data';
 import {
   adminCommand,
   type Command,
@@ -193,11 +194,18 @@ export function withMissionId(sim: Simulation, id: number): Entity[] {
 }
 
 /** Living people of `player`, optionally of one job they are played as (a soldier as his weapon's class). */
-export function personsOf(sim: Simulation, player: number, jobSlug?: string): Entity[] {
-  const job = jobSlug === undefined ? undefined : jobType(sim, jobSlug);
+export function personsOf(sim: Simulation, player: number, jobSlug?: string, weapon?: string): Entity[] {
+  const person = jobSlug === undefined ? undefined : personSpawnOf(sim.content, jobSlug, weapon);
   return [...sim.world.query(components.Person, components.Settler)].filter((entity) => {
     if (components.ownerOf(sim.world, entity) !== player) return false;
-    return job === undefined || systems.playedJobOf(sim.world, sim.content, entity) === job;
+    if (person === undefined) return true;
+    const tribe = sim.world.get(entity, components.Settler).tribe;
+    const played = playedJob(sim.content, {
+      tribe,
+      jobType: person.jobType,
+      weaponGood: person.equipment?.weapon.goodType,
+    });
+    return systems.playedJobOf(sim.world, sim.content, entity) === played;
   });
 }
 
@@ -321,7 +329,10 @@ export function teleportHumans(
 
 export interface SpawnRequest {
   readonly player: number;
+  /** The profession's job slug. */
   readonly jobSlug: string;
+  /** The weapon good a soldier holds, by slug. */
+  readonly weapon?: string;
   readonly count: number;
   readonly hx: number;
   readonly hy: number;
@@ -337,11 +348,11 @@ export function spawn(sim: Simulation, log: PlaytestLog, request: SpawnRequest):
   const node = walkableNear(sim, request.hx, request.hy);
   force(
     log,
-    `spawn ${request.count} ${request.jobSlug} for player ${request.player} at ${node.hx},${node.hy} t=${sim.tick}`,
+    `spawn ${request.count} ${request.jobSlug}${request.weapon === undefined ? '' : ` with ${request.weapon}`} for player ${request.player} at ${node.hx},${node.hy} t=${sim.tick}`,
   );
   const spec = {
     kind: 'spawnSettler' as const,
-    ...personSpawnOf(sim.content, tribe, request.jobSlug),
+    ...personSpawnOf(sim.content, request.jobSlug, request.weapon),
     x: node.hx,
     y: node.hy,
     tribe,

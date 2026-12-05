@@ -8,10 +8,12 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { JOB_CARRIER, JOB_SOLDIER, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_CARRIER, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
+  ARMED,
+  type SandboxPerson,
   spawnSettlerDirect,
   spawnVehicleDirect,
   VEHICLE_CART_NO_OX,
@@ -82,10 +84,10 @@ const DRIVER_AT = { x: 3, y: 4 } as const;
 const DRIVER_GOAL = { x: 12, y: 6 } as const;
 /** The war party that boards the viking small ship: a swordsman and two recruits spawned a few nodes
  *  from its mooring on the shore, attached and asked aboard (the sandbox declares no hero trade). */
-const PARTY_AT: readonly { readonly job: number; readonly x: number; readonly y: number }[] = [
-  { job: JOB_SOLDIER_SWORD, x: 15, y: 2 },
-  { job: JOB_SOLDIER, x: 15, y: 3 },
-  { job: JOB_SOLDIER, x: 16, y: 1 },
+const PARTY_AT: readonly { readonly who: SandboxPerson; readonly x: number; readonly y: number }[] = [
+  { who: ARMED.shortSword, x: 15, y: 2 },
+  { who: JOB_SOLDIER, x: 15, y: 3 },
+  { who: JOB_SOLDIER, x: 16, y: 1 },
 ];
 /** The drivers: an ox cart and a catapult, each with a commander attached beside it, ordered east along
  *  their own row a few ticks in; the goto holds until the commander is inside. The catapult crosses a
@@ -137,7 +139,7 @@ function build(sim: Simulation): void {
   const ship = vikings.find((e) => sim.world.get(e, Vehicle).vehicleType === VEHICLE_SHIP_SMALL);
   if (ship !== undefined) {
     for (const member of PARTY_AT) {
-      const entity = spawnSettlerDirect(sim, member.job, member.x, member.y, HUMAN_PLAYER);
+      const entity = spawnSettlerDirect(sim, member.who, member.x, member.y, HUMAN_PLAYER);
       sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity, vehicle: ship }));
     }
   }

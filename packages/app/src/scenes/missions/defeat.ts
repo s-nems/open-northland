@@ -1,8 +1,8 @@
 import { components, SUCCESSFUL_IF } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_COLLECTOR, JOB_WOMAN } from '../../catalog/jobs.js';
+import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { CIVILIAN, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /** A failed mission asks to exit on its next pass; continued play must keep this settlement open. */
@@ -13,7 +13,7 @@ export const defeatScene: SceneDefinition = {
   runTicks: 80,
   build(sim) {
     spawnSettlerDirect(sim, JOB_COLLECTOR, 7, 6, HUMAN_PLAYER);
-    spawnSettlerDirect(sim, JOB_WOMAN, 9, 6, HUMAN_PLAYER);
+    spawnSettlerDirect(sim, CIVILIAN.woman, 9, 6, HUMAN_PLAYER);
   },
   missions: {
     missions: [

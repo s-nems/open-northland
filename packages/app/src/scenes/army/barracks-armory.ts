@@ -1,10 +1,12 @@
-import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
+import { components, type Entity, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CIVILIST, JOB_SOLDIER_BROADSWORD } from '../../catalog/jobs.js';
+import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_BARRACKS,
   BUILDING_HEADQUARTERS,
+  isPlayedAs,
   placeBuiltSandboxBuilding,
   placeSandboxBuilding,
   spawnSettlerDirect,
@@ -71,7 +73,7 @@ export const barracksArmoryScene: SceneDefinition = {
       predicate: (sim) =>
         recruits(sim).every(
           (e) =>
-            systems.playedJobOf(sim.world, sim.content, e) === JOB_SOLDIER_BROADSWORD &&
+            isPlayedAs(sim, e, ARMED.longSword) &&
             sim.world.tryGet(e, Equipment)?.armor?.goodType === goodBySlug(sim, ARMOR_CHAIN),
         ),
     },

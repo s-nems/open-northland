@@ -9,9 +9,15 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CIVILIST, JOB_HUNTER, JOB_SOLDIER_SWORD, JOB_WOMAN } from '../../catalog/jobs.js';
+import { JOB_CIVILIST, JOB_HUNTER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import {
+  ARMED,
+  CIVILIAN,
+  isPlayedAs,
+  type SandboxPerson,
+  spawnSettlerDirect,
+} from '../../game/sandbox/index.js';
 import { holdsSometimeDuring } from '../runtime.js';
 import { enemyLivingSettlers } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
@@ -48,25 +54,21 @@ function setStance(sim: Simulation, e: Entity, mode: MilitaryMode): void {
 }
 
 function build(sim: Simulation): void {
-  const woman = spawnSettlerDirect(sim, JOB_WOMAN, WOMAN_AT.x, WOMAN_AT.y, HUMAN_PLAYER);
+  const woman = spawnSettlerDirect(sim, CIVILIAN.woman, WOMAN_AT.x, WOMAN_AT.y, HUMAN_PLAYER);
   sim.world.mut(woman, Health).hitpoints = MARK_HITPOINTS;
   sim.world.mut(woman, Health).max = MARK_HITPOINTS;
   spawnSettlerDirect(sim, JOB_HUNTER, HUNTER_AT.x, HUNTER_AT.y, HUMAN_PLAYER); // IGNORE by trade
   const steady = spawnSettlerDirect(sim, JOB_CIVILIST, STEADY_AT.x, STEADY_AT.y, HUMAN_PLAYER);
   setStance(sim, steady, systems.MILITARY_MODE.DEFEND);
-  for (const y of SOLDIER_ROWS)
-    spawnSettlerDirect(sim, soldierWith('sword_short'), SOLDIER_X, y, HUMAN_PLAYER);
-  const archer = spawnSettlerDirect(sim, soldierWith('bow_short'), ARCHER_AT.x, ARCHER_AT.y, ENEMY_PLAYER);
+  for (const y of SOLDIER_ROWS) spawnSettlerDirect(sim, ARMED.shortSword, SOLDIER_X, y, HUMAN_PLAYER);
+  const archer = spawnSettlerDirect(sim, ARMED.shortBow, ARCHER_AT.x, ARCHER_AT.y, ENEMY_PLAYER);
   sim.enqueueSetup({ kind: 'attackUnit', entity: archer, target: woman });
 }
 
-function blueOfJob(sim: Simulation, jobType: number): Entity[] {
+function blueOf(sim: Simulation, who: SandboxPerson): Entity[] {
   const out: Entity[] = [];
   for (const e of sim.world.query(Settler, Owner, Position)) {
-    if (
-      sim.world.get(e, Owner).player === HUMAN_PLAYER &&
-      systems.playedJobOf(sim.world, sim.content, e) === jobType
-    ) {
+    if (sim.world.get(e, Owner).player === HUMAN_PLAYER && isPlayedAs(sim, e, who)) {
       out.push(e);
     }
   }
@@ -90,7 +92,7 @@ function nodeDistance(sim: Simulation, a: Entity, b: Entity): number {
 function alarmedPastSight(sim: Simulation): boolean {
   const archer = theArcher(sim);
   if (archer === undefined) return false;
-  const swordsmen = blueOfJob(sim, JOB_SOLDIER_SWORD);
+  const swordsmen = blueOf(sim, ARMED.shortSword);
   return (
     swordsmen.length > 0 &&
     swordsmen.every(
@@ -105,18 +107,18 @@ function alarmedPastSight(sim: Simulation): boolean {
  *  keeps its whole step of easting whether it goes along the row or a diagonal. */
 function ranEast(
   sim: Simulation,
-  jobType: number,
+  who: SandboxPerson,
   from: { readonly x: number; readonly y: number },
 ): boolean {
   const ranTo = cellAnchorNode(from.x, from.y).hx + systems.FLEE_STEP_NODES;
-  return blueOfJob(sim, jobType).some((e) => {
+  return blueOf(sim, who).some((e) => {
     const p = sim.world.get(e, Position);
     return nodeOfPosition(p.x, p.y).hx === ranTo;
   });
 }
 
 function steadyRan(sim: Simulation): boolean {
-  return blueOfJob(sim, JOB_CIVILIST).some((e) => sim.world.has(e, Fleeing));
+  return blueOf(sim, JOB_CIVILIST).some((e) => sim.world.has(e, Fleeing));
 }
 
 export const hitAlarmScene: SceneDefinition = {
@@ -143,7 +145,7 @@ export const hitAlarmScene: SceneDefinition = {
     {
       label: 'the woman, told to ignore the enemy, ran from the arrow in her',
       predicate: () =>
-        holdsSometimeDuring(hitAlarmScene, RUN_TICKS, (sim) => ranEast(sim, JOB_WOMAN, WOMAN_AT)),
+        holdsSometimeDuring(hitAlarmScene, RUN_TICKS, (sim) => ranEast(sim, CIVILIAN.woman, WOMAN_AT)),
     },
     {
       label: 'the hunter beside her ran from the blow too',

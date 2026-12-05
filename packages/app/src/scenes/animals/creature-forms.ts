@@ -2,7 +2,7 @@ import { cellAnchorNode, components, type Simulation } from '@open-northland/sim
 import { grassTerrain } from '../../catalog/buildings.js';
 import { MONSTER_TRIBE_WERESNAKE } from '../../catalog/creatures.js';
 import { ENEMY_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { monsterFields, soldierWith, spawnSandboxSettler } from '../../game/sandbox/index.js';
+import { ARMED, monsterFields, spawnSandboxSettler } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const FORMS = [
@@ -28,7 +28,7 @@ function build(sim: Simulation): void {
     });
   }
   // The three soldier forms have targets nearby; the two peaceful job forms remain unobstructed.
-  for (const x of [20, 25, 30]) spawnSandboxSettler(sim, soldierWith('sword_short'), x, 17);
+  for (const x of [20, 25, 30]) spawnSandboxSettler(sim, ARMED.shortSword, x, 17);
 }
 
 export const creatureFormsScene: SceneDefinition = {

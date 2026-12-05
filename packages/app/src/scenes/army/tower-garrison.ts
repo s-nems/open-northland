@@ -1,11 +1,13 @@
-import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
+import { components, type Entity, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_ARCHER_LONG, JOB_CARRIER, JOB_SOLDIER } from '../../catalog/jobs.js';
+import { JOB_CARRIER, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_WATCHTOWER,
+  isPlayedAs,
   placeBuiltSandboxBuilding,
-  soldierWith,
+  type SoldierSpawn,
   spawnSandboxSettler,
   spawnSettlerDirect,
   WEAPON_SWORD,
@@ -36,7 +38,7 @@ const LONG_BOW_STARTS: readonly Tile[] = [
   { x: 2, y: 9 },
 ];
 const GARRISON_SIZE = SHORT_BOW_STARTS.length + LONG_BOW_STARTS.length;
-const BOW_CLASSES: ReadonlySet<number> = new Set([JOB_ARCHER, JOB_ARCHER_LONG]);
+const BOWMEN: readonly SoldierSpawn[] = [ARMED.shortBow, ARMED.longBow];
 /** 8 cells (16 half-cell nodes) east of the tower: at the edge of a soldier's sight, so it advances,
  *  and past the short bow's plain `maximumrange 15`, so arrows meeting it can only be the manned 23. */
 const ASSAULT_X = 16;
@@ -59,9 +61,9 @@ function build(sim: Simulation): void {
   // By slug: the sandbox catalog carries the food goods at +100, so naming an id would stock a shelf
   // real content's tower does not have.
   sim.world.mut(tower, components.Stockpile).amounts.set(goodBySlug(sim, FOOD_GOOD), TOWER_RATIONS);
-  // A settler of a bow class resolves that bow by (tribe, job), so the trade alone arms him.
-  for (const start of SHORT_BOW_STARTS) man(sim, tower, JOB_ARCHER, start);
-  for (const start of LONG_BOW_STARTS) man(sim, tower, JOB_ARCHER_LONG, start);
+  // A soldier holding a bow is played as its class, which the tower's post of that bow takes.
+  for (const start of SHORT_BOW_STARTS) man(sim, tower, ARMED.shortBow, start);
+  for (const start of LONG_BOW_STARTS) man(sim, tower, ARMED.longBow, start);
   // The tower's third slot is a plain hauler (`logicworker 24`), not garrison.
   const carrier = spawnSettlerDirect(sim, JOB_CARRIER, CARRIER_START.x, CARRIER_START.y);
   sim.enqueueSetup({ kind: 'assignWorker', entity: carrier, building: tower, jobPriority: [JOB_CARRIER] });
@@ -69,13 +71,13 @@ function build(sim: Simulation): void {
 }
 
 /** The `jobPriority` offers him only the soldier's post his bow takes, never the tower's hauler slot. */
-function man(sim: Simulation, tower: Entity, jobType: number, start: Tile): void {
-  const archer = spawnSettlerDirect(sim, jobType, start.x, start.y);
+function man(sim: Simulation, tower: Entity, bowman: SoldierSpawn, start: Tile): void {
+  const archer = spawnSettlerDirect(sim, bowman, start.x, start.y);
   sim.enqueueSetup({ kind: 'assignWorker', entity: archer, building: tower, jobPriority: [JOB_SOLDIER] });
 }
 
 function enemySwordsman(sim: Simulation, x: number, y: number): void {
-  spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, ENEMY_PLAYER, {
+  spawnSandboxSettler(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, {
     weaponTypeId: WEAPON_SWORD,
     hitpoints: ENEMY_HITPOINTS,
   });
@@ -83,14 +85,11 @@ function enemySwordsman(sim: Simulation, x: number, y: number): void {
 
 /** Filters by bow class, so the tower's own hauler is not counted as one of the men on the wall. */
 function archers(sim: Simulation): Entity[] {
-  return [...sim.world.query(Settler, components.Owner)].filter((e) => {
-    const jobType = systems.playedJobOf(sim.world, sim.content, e);
-    return (
+  return [...sim.world.query(Settler, components.Owner)].filter(
+    (e) =>
       sim.world.get(e, components.Owner).player === HUMAN_PLAYER &&
-      jobType !== null &&
-      BOW_CLASSES.has(jobType)
-    );
-  });
+      BOWMEN.some((bowman) => isPlayedAs(sim, e, bowman)),
+  );
 }
 
 function enemies(sim: Simulation): Entity[] {
@@ -138,8 +137,8 @@ export const towerGarrisonScene: SceneDefinition = {
     {
       label: 'each kept his own bow class - a tower post never re-trades him into a hauler',
       predicate: (sim) => {
-        const jobs = archers(sim).map((e) => systems.playedJobOf(sim.world, sim.content, e));
-        return jobs.includes(JOB_ARCHER) && jobs.includes(JOB_ARCHER_LONG);
+        const held = archers(sim);
+        return BOWMEN.every((bowman) => held.some((e) => isPlayedAs(sim, e, bowman)));
       },
     },
     {

@@ -1,12 +1,15 @@
 import { components, type Entity, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_CIVILIST, JOB_SOLDIER, JOB_SOLDIER_BROADSWORD } from '../../catalog/jobs.js';
+import { JOB_CIVILIST, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_BARRACKS,
   BUILDING_HEADQUARTERS,
+  isPlayedAs,
   placeBuiltSandboxBuilding,
   placeSandboxBuilding,
+  type SandboxPerson,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
@@ -54,10 +57,8 @@ function build(sim: Simulation): void {
 
 /** The scene's armed soldiers. */
 function armed(sim: Simulation): Entity[] {
-  return [...sim.world.query(Settler)].filter((e) =>
-    [JOB_SOLDIER_BROADSWORD, JOB_ARCHER].includes(
-      systems.playedJobOf(sim.world, sim.content, e) ?? JOB_CIVILIST,
-    ),
+  return [...sim.world.query(Settler)].filter(
+    (e) => isPlayedAs(sim, e, ARMED.longSword) || isPlayedAs(sim, e, ARMED.shortBow),
   );
 }
 
@@ -69,10 +70,8 @@ function nodeKey(sim: Simulation, e: Entity): string {
 }
 
 /** How many of the scene's settlers hold `jobType`. */
-function countOf(sim: Simulation, jobType: number): number {
-  return [...sim.world.query(Settler)].filter(
-    (e) => systems.playedJobOf(sim.world, sim.content, e) === jobType,
-  ).length;
+function countOf(sim: Simulation, who: SandboxPerson): number {
+  return [...sim.world.query(Settler)].filter((e) => isPlayedAs(sim, e, who)).length;
 }
 
 export const barracksMixedOrdersScene: SceneDefinition = {
@@ -84,12 +83,12 @@ export const barracksMixedOrdersScene: SceneDefinition = {
   checks: [
     {
       label: 'the only sword arms one swordsman',
-      predicate: (sim) => countOf(sim, JOB_SOLDIER_BROADSWORD) === SWORDS_IN_STORE,
+      predicate: (sim) => countOf(sim, ARMED.longSword) === SWORDS_IN_STORE,
     },
     {
       label: 'both bows arm archers, paying the bow order off',
       predicate: (sim) =>
-        countOf(sim, JOB_ARCHER) === BOWS_IN_STORE &&
+        countOf(sim, ARMED.shortBow) === BOWS_IN_STORE &&
         sim.assistantCounters(HUMAN_PLAYER).trainBow.value === 0,
     },
     {

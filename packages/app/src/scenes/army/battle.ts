@@ -1,14 +1,7 @@
 import { components, type Entity, fx, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import {
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SWORD,
-} from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import { ARMED, spawnSettlerAtNode } from '../../game/sandbox/index.js';
 import { blueLivingSettlers, enemyLivingSettlers, goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -17,7 +10,7 @@ const MAP_H = 80;
 const COLUMNS = 20;
 const ROWS = 50;
 const PER_SIDE = COLUMNS * ROWS;
-const JOBS = [JOB_SOLDIER_SWORD, JOB_SOLDIER_BROADSWORD, JOB_SOLDIER_SPEAR, JOB_ARCHER, JOB_ARCHER_LONG];
+const JOBS = [ARMED.shortSword, ARMED.longSword, ARMED.ironSpear, ARMED.shortBow, ARMED.longBow];
 const ARMOR = [null, 'armor_wool', 'armor_leather', 'armor_chain', 'armor_plate'] as const;
 const { Equipment, Health, Position, Settler } = components;
 

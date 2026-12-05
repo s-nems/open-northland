@@ -1,15 +1,15 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, fx, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import {
-  JOB_COLLECTOR,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_SOLDIER_SWORD,
-} from '../../catalog/jobs.js';
+import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { keptWeapon, soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import {
+  ARMED,
+  isPlayedAs,
+  keptWeapon,
+  type SoldierSpawn,
+  spawnSettlerDirect,
+} from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -46,7 +46,7 @@ const PARADE_AMULETS: readonly (readonly string[])[] = [
 /** A company far east of the duel, out of its sight, to judge the arcs in a crowd: ranks of spearmen and
  *  broadswordsmen, each man carrying the next set of this cycle, some of them nothing. */
 const COMPANY = { x: 52, y: 4, files: 7, ranks: 5 } as const;
-const COMPANY_JOBS: readonly number[] = [JOB_SOLDIER_SPEAR, JOB_SOLDIER_BROADSWORD];
+const COMPANY_SOLDIERS: readonly SoldierSpawn[] = [ARMED.ironSpear, ARMED.longSword];
 const COMPANY_AMULETS: readonly (readonly string[])[] = [
   ['amulet_strength'],
   [],
@@ -82,14 +82,14 @@ function build(sim: Simulation): void {
   racer(sim, RACE_BARE_Y, []);
   racer(sim, RACE_AMULET_Y, ['amulet_speed']);
 
-  const champion = spawnSettlerDirect(sim, soldierWith('sword_short'), DUEL_AMULET_X, DUEL_Y, HUMAN_PLAYER);
+  const champion = spawnSettlerDirect(sim, ARMED.shortSword, DUEL_AMULET_X, DUEL_Y, HUMAN_PLAYER);
   carrying(sim, champion, ['amulet_strength', 'amulet_crithit', 'amulet_defense']);
-  spawnSettlerDirect(sim, soldierWith('sword_short'), DUEL_RIVAL_X, DUEL_Y, ENEMY_PLAYER);
+  spawnSettlerDirect(sim, ARMED.shortSword, DUEL_RIVAL_X, DUEL_Y, ENEMY_PLAYER);
 
   for (let row = 0; row < TROOP.rows; row++) {
     for (let column = 0; column < TROOP.columns; column++) {
-      const job = row % 2 === 0 ? JOB_SOLDIER_SPEAR_WOODEN : JOB_COLLECTOR;
-      const member = spawnSettlerDirect(sim, job, TROOP.x + column, TROOP.y + row, HUMAN_PLAYER);
+      const who = row % 2 === 0 ? ARMED.woodenSpear : JOB_COLLECTOR;
+      const member = spawnSettlerDirect(sim, who, TROOP.x + column, TROOP.y + row, HUMAN_PLAYER);
       carrying(sim, member, ['amulet_speed']);
     }
   }
@@ -108,8 +108,8 @@ function build(sim: Simulation): void {
   for (let rank = 0; rank < COMPANY.ranks; rank++) {
     for (let file = 0; file < COMPANY.files; file++) {
       const place = rank * COMPANY.files + file;
-      const job = COMPANY_JOBS[rank % COMPANY_JOBS.length] ?? JOB_SOLDIER_SPEAR;
-      const soldier = spawnSettlerDirect(sim, job, COMPANY.x + file, COMPANY.y + rank, HUMAN_PLAYER);
+      const armed = COMPANY_SOLDIERS[rank % COMPANY_SOLDIERS.length] ?? ARMED.ironSpear;
+      const soldier = spawnSettlerDirect(sim, armed, COMPANY.x + file, COMPANY.y + rank, HUMAN_PLAYER);
       carrying(sim, soldier, COMPANY_AMULETS[place % COMPANY_AMULETS.length] ?? []);
     }
   }
@@ -126,8 +126,7 @@ function carriers(sim: Simulation, slug: string): Entity[] {
 function bareRacer(sim: Simulation): Entity | undefined {
   return [...sim.world.query(Equipment)].find(
     (e) =>
-      systems.playedJobOf(sim.world, sim.content, e) === JOB_COLLECTOR &&
-      sim.world.get(e, Equipment).misc.every((slot) => slot === null),
+      isPlayedAs(sim, e, JOB_COLLECTOR) && sim.world.get(e, Equipment).misc.every((slot) => slot === null),
   );
 }
 
@@ -157,7 +156,7 @@ export const amuletsScene: SceneDefinition = {
       predicate: (sim) => {
         const champion = carriers(sim, 'amulet_strength')[0];
         const rivals = [...sim.world.query(Settler)].filter(
-          (e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_SOLDIER_SWORD && e !== champion,
+          (e) => isPlayedAs(sim, e, ARMED.shortSword) && e !== champion,
         );
         return champion !== undefined && sim.world.get(champion, Health).hitpoints > 0 && rivals.length === 0;
       },
@@ -165,10 +164,9 @@ export const amuletsScene: SceneDefinition = {
     {
       label: 'the company stood whole east of the duel',
       predicate: (sim) => {
-        const company = [...sim.world.query(Settler)].filter((e) => {
-          const job = systems.playedJobOf(sim.world, sim.content, e);
-          return job !== null && COMPANY_JOBS.includes(job);
-        });
+        const company = [...sim.world.query(Settler)].filter((e) =>
+          COMPANY_SOLDIERS.some((soldier) => isPlayedAs(sim, e, soldier)),
+        );
         return (
           company.length === COMPANY.files * COMPANY.ranks &&
           company.every((e) => sim.world.get(e, Position).x >= fx.fromInt(COMPANY.x))

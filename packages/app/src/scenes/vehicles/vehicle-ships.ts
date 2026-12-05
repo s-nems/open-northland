@@ -9,10 +9,16 @@ import {
   type Simulation,
   type VehicleView,
 } from '@open-northland/sim';
-import { JOB_SOLDIER, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_SOLDIER } from '../../catalog/jobs.js';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect, spawnVehicleDirect, VEHICLE_SHIP_SMALL } from '../../game/sandbox/index.js';
+import {
+  ARMED,
+  type SandboxPerson,
+  spawnSettlerDirect,
+  spawnVehicleDirect,
+  VEHICLE_SHIP_SMALL,
+} from '../../game/sandbox/index.js';
 import { smallShipDoorDistance } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -36,10 +42,10 @@ const { Position, Rider, Settler, WALK_DIRECTION } = components;
 /** The ship lies three nodes off the west shore, within its door distance of the land. */
 const SHIP_AT = { x: STRAIT_FROM + 1, y: 7 } as const;
 /** The party stands on the west shore a short walk from the ship's mooring. */
-const PARTY_AT: readonly { readonly job: number; readonly x: number; readonly y: number }[] = [
-  { job: JOB_SOLDIER_SWORD, x: 6, y: 6 },
-  { job: JOB_SOLDIER, x: 6, y: 8 },
-  { job: JOB_SOLDIER, x: 5, y: 7 },
+const PARTY_AT: readonly { readonly who: SandboxPerson; readonly x: number; readonly y: number }[] = [
+  { who: ARMED.shortSword, x: 6, y: 6 },
+  { who: JOB_SOLDIER, x: 6, y: 8 },
+  { who: JOB_SOLDIER, x: 5, y: 7 },
 ];
 /** The east shore point the party lands on: the first land cell past the strait, mid-height. */
 const LANDING = { x: STRAIT_TO, y: 8 } as const;
@@ -72,7 +78,7 @@ function build(sim: Simulation): void {
     facing: WALK_DIRECTION.E,
   });
   for (const member of PARTY_AT) {
-    const entity = spawnSettlerDirect(sim, member.job, member.x, member.y, HUMAN_PLAYER);
+    const entity = spawnSettlerDirect(sim, member.who, member.x, member.y, HUMAN_PLAYER);
     sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity, vehicle: ship }));
   }
   const landing = cellAnchorNode(LANDING.x, LANDING.y);

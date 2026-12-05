@@ -11,11 +11,11 @@ import {
 import { grassTerrain } from '../../catalog/buildings.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
+  ARMED,
   CATAPULT_MAX_RANGE,
   CATAPULT_MIN_RANGE,
   PALISADE_WALL_GFX_INDEX,
   placeBuiltSandboxBuilding,
-  soldierWith,
   spawnSettlerDirect,
   spawnVehicleDirect,
   VEHICLE_CATAPULT,
@@ -80,7 +80,7 @@ function build(sim: Simulation): void {
     commander: [mx, my],
   } of BATTERY) {
     const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, cx, cy);
-    const commander = spawnSettlerDirect(sim, soldierWith('sword_short'), mx, my);
+    const commander = spawnSettlerDirect(sim, ARMED.shortSword, mx, my);
     sim.world
       .mut(commander, SettlerProgress)
       .experience.set(systems.FIGHT_EXPERIENCE_TYPE.CATAPULT, MASTER_CATAPULT_SKILL);

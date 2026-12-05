@@ -1,19 +1,18 @@
-import { armedClassOf, type ContentSet, heroPersonOf } from '@open-northland/data';
+import { type ContentSet, isFoldedJob } from '@open-northland/data';
+import { heldWeapon } from '../../src/game/sandbox/index.js';
 
-/** A `spawnSettler` payload's trade, hero and weapon slot for a person of `tribe` shown as the job whose
- *  row is `slug`: an armed class is the soldier holding the weapon good that plays him as it, a hero's job
- *  the hero profession with his hero, any other job is itself. */
+/** A `spawnSettler` payload's trade and weapon slot for a person of the profession whose job row is
+ *  `profession`, holding the weapon good of slug `weapon` when one is named. A job a person is only played
+ *  as names no profession. */
 export function personSpawnOf(
   content: ContentSet,
-  tribe: number,
-  slug: string,
-): { jobType: number; hero?: number; equipment?: { weapon: { goodType: number } } } {
-  const job = content.jobs.find((row) => row.id === slug)?.typeId;
-  if (job === undefined) throw new Error(`no job ${slug}`);
-  const hero = heroPersonOf(content, job);
-  if (hero !== undefined) return { jobType: hero.profession, hero: hero.hero };
-  const armed = armedClassOf(content, tribe, job);
-  return armed === undefined
-    ? { jobType: job }
-    : { jobType: armed.profession, equipment: { weapon: { goodType: armed.weaponGood } } };
+  profession: string,
+  weapon?: string,
+): { jobType: number; equipment?: { readonly weapon: { readonly goodType: number } } } {
+  const job = content.jobs.find((row) => row.id === profession)?.typeId;
+  if (job === undefined || isFoldedJob(content, job)) throw new Error(`no profession ${profession}`);
+  if (weapon === undefined) return { jobType: job };
+  const held = heldWeapon(content.goods, weapon);
+  if (held === undefined) throw new Error(`no weapon good ${weapon}`);
+  return { jobType: job, equipment: held };
 }

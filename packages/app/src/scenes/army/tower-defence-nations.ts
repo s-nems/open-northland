@@ -3,10 +3,11 @@ import { components } from '@open-northland/sim';
 import { grassTerrain, VIKING } from '../../catalog/buildings.js';
 import { BYZANTINE, CIVILIZATIONS, EGYPTIAN, FRANK, SARACEN } from '../../catalog/civilizations.js';
 import { shelterCapacityById } from '../../catalog/defence.js';
-import { JOB_CIVILIST, JOB_WOMAN } from '../../catalog/jobs.js';
+import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_WAREHOUSE_02,
+  CIVILIAN,
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,
 } from '../../game/sandbox/index.js';
@@ -44,7 +45,7 @@ const TOWERS: readonly TowerSpot[] = [
 
 /** Townspeople stand this many to a row of their block. */
 const CROWD_ROW = 5;
-const CROWD_JOBS = [JOB_CIVILIST, JOB_WOMAN] as const;
+const CROWD_JOBS = [JOB_CIVILIST, CIVILIAN.woman] as const;
 
 const { Building, DefenceMode, Health, Owner, Resting, Sheltering } = components;
 

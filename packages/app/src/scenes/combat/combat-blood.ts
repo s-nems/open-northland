@@ -1,9 +1,10 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { cellAnchorNode, components, positionOfNode, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_SOLDIER_SPEAR, JOB_SOLDIER_SWORD, JOB_SOLDIER_UNARMED } from '../../catalog/jobs.js';
+import { JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_WAREHOUSE_02,
   GATHERERS,
   GOOD_STONE,
@@ -16,7 +17,7 @@ import {
 import type { SceneDefinition } from '../types.js';
 
 const { Health, Owner, Stance } = components;
-const DUEL_JOBS = [JOB_SOLDIER_SWORD, JOB_SOLDIER_SPEAR, JOB_SOLDIER_UNARMED, JOB_ARCHER];
+const DUEL_JOBS = [ARMED.shortSword, ARMED.ironSpear, JOB_SOLDIER, ARMED.shortBow];
 const ENDURANCE = 1_000_000;
 
 function build(sim: Simulation): void {
@@ -34,14 +35,14 @@ function build(sim: Simulation): void {
   const bones = sim.world.create();
   sim.world.add(bones, components.Position, positionOfNode(14, 18));
   sim.world.add(bones, components.BonePile, { hx: 14, hy: 18, tick: 0 });
-  for (const [i, job] of [...DUEL_JOBS, JOB_SOLDIER_SWORD, JOB_SOLDIER_SWORD, JOB_SOLDIER_SWORD].entries()) {
+  for (const [i, job] of [...DUEL_JOBS, ARMED.shortSword, ARMED.shortSword, ARMED.shortSword].entries()) {
     const from =
       i === 6 ? { hx: 26, hy: 40 } : cellAnchorNode(i < 3 ? 6 : 11, i < 3 ? 5 + i * 4 : 5 + (i - 3) * 4);
     const target = spawnSettlerAtNode(
       sim,
-      JOB_SOLDIER_UNARMED,
+      JOB_SOLDIER,
       {
-        hx: from.hx + (job === JOB_ARCHER ? 7 : 1),
+        hx: from.hx + (job === ARMED.shortBow ? 7 : 1),
         hy: from.hy,
       },
       ENEMY_PLAYER,

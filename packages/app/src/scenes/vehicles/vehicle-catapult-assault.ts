@@ -10,14 +10,14 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
+  ARMED,
   GATHERERS,
+  isPlayedAs,
   PALISADE_WALL_GFX_INDEX,
   placeBuiltSandboxBuilding,
   resourceSpecFor,
-  soldierWith,
   spawnSandboxSettlerDirect,
   spawnSettlerDirect,
   spawnVehicleDirect,
@@ -125,7 +125,7 @@ function build(sim: Simulation): void {
     commander: [mx, my],
   } of BATTERY) {
     const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, cx, cy);
-    const commander = spawnSettlerDirect(sim, soldierWith('sword_short'), mx, my);
+    const commander = spawnSettlerDirect(sim, ARMED.shortSword, mx, my);
     sim.world
       .mut(commander, SettlerProgress)
       .experience.set(systems.FIGHT_EXPERIENCE_TYPE.CATAPULT, MASTER_CATAPULT_SKILL);
@@ -148,14 +148,14 @@ function build(sim: Simulation): void {
   sim.world.mut(tower, Health).hitpoints = TOWER_HITPOINTS;
   sim.world.mut(tower, Health).max = TOWER_HITPOINTS;
   for (const [x, y] of ENEMY_SWORDSMEN) {
-    const swordsman = spawnSandboxSettlerDirect(sim, soldierWith('sword_short'), x, y, ENEMY_PLAYER, {
+    const swordsman = spawnSandboxSettlerDirect(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
       hitpoints: SWORDSMAN_HITPOINTS,
     });
     sim.world.mut(swordsman, Stance).mode = systems.MILITARY_MODE.IGNORE;
   }
   for (const [x, y] of ENEMY_ARCHERS) {
-    const archer = spawnSandboxSettlerDirect(sim, soldierWith('bow_short'), x, y, ENEMY_PLAYER, {
+    const archer = spawnSandboxSettlerDirect(sim, ARMED.shortBow, x, y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SHORT_BOW,
     });
     sim.world.mut(archer, Stance).mode = systems.MILITARY_MODE.IGNORE;
@@ -173,11 +173,7 @@ function livingEnemyArchers(sim: Simulation): number {
   let n = 0;
   for (const e of sim.world.query(Settler, Owner, Health)) {
     if (sim.world.get(e, Owner).player !== ENEMY_PLAYER) continue;
-    if (
-      systems.playedJobOf(sim.world, sim.content, e) === JOB_ARCHER &&
-      sim.world.get(e, Health).hitpoints > 0
-    )
-      n++;
+    if (isPlayedAs(sim, e, ARMED.shortBow) && sim.world.get(e, Health).hitpoints > 0) n++;
   }
   return n;
 }

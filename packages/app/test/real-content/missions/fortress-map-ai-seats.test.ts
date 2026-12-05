@@ -247,7 +247,7 @@ describe.runIf(hasRealIr())('the fortress map’s authored AI seats', () => {
     const { INVULNERABLE, PASSIVE } = MISSION_BEHAVIOUR;
     sim.enqueueSetup({
       kind: 'spawnSettler',
-      ...personSpawnOf(sim.content, VIKING, 'soldier_sword_short'),
+      ...personSpawnOf(sim.content, 'soldier_unarmed', 'sword_short'),
       x: spot.hx,
       y: spot.hy,
       tribe: VIKING,

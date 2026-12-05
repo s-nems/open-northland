@@ -1,7 +1,7 @@
 import { components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_SOLDIER_SPEAR, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import {
+  ARMED,
   BUILDING_BARRACKS,
   BUILDING_HEADQUARTERS,
   placeBuiltSandboxBuilding,
@@ -24,9 +24,9 @@ const SPEAR_X = 12;
 const BOW_X = 18;
 /** The soldiers in spawn order, with the columns they start on. */
 const SOLDIERS = [
-  { job: JOB_SOLDIER_SWORD, x: SWORD_X },
-  { job: JOB_SOLDIER_SPEAR, x: SPEAR_X },
-  { job: JOB_ARCHER, x: BOW_X },
+  { job: ARMED.shortSword, x: SWORD_X },
+  { job: ARMED.ironSpear, x: SPEAR_X },
+  { job: ARMED.shortBow, x: BOW_X },
 ] as const;
 /** The spearman starts part-way, so one coin takes him past the limit. */
 const SPEAR_START_POINTS = 30;

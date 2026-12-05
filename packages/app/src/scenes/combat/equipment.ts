@@ -4,9 +4,9 @@ import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_HEADQUARTERS,
   placeBuiltSandboxBuilding,
-  soldierWith,
   spawnSandboxSettler,
   WEAPON_SWORD,
 } from '../../game/sandbox/index.js';
@@ -68,7 +68,7 @@ function build(sim: Simulation): void {
       ],
     },
   });
-  spawnSandboxSettler(sim, soldierWith('sword_short'), 12, 8, HUMAN_PLAYER, {
+  spawnSandboxSettler(sim, ARMED.shortSword, 12, 8, HUMAN_PLAYER, {
     weaponTypeId: WEAPON_SWORD,
     equipment: {
       weapon: { goodType: goodBySlug(sim, 'sword_short') },

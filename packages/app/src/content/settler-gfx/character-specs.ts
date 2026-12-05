@@ -53,7 +53,6 @@ import {
   JOB_WOMAN,
 } from '../../catalog/jobs.js';
 import { VEHICLE_HANDCART, VEHICLE_OXCART } from '../../game/sandbox/ids/vehicles.js';
-import { WEAPON_GOOD_SLUG_BY_JOB } from '../../game/sandbox/ids/weapons.js';
 import {
   CHOP_PHASE_START,
   CHOP_SEQ,
@@ -602,11 +601,16 @@ export const WARRIOR_SPEC_BY_WEAPON_GOOD_SLUG: Readonly<Record<string, Character
 /** The empty-hand warrior body - what a weapon-job draws once its `Equipment.weapon` slot empties. */
 export const UNARMED_WARRIOR_SPEC: CharacterSpecId = 'warrior';
 
-/** The jobs a disarm strips to {@link UNARMED_WARRIOR_SPEC}: the jobs the spawn seam can arm with a weapon
- *  good. */
-export const WARRIOR_JOBS: readonly number[] = Object.keys(WEAPON_GOOD_SLUG_BY_JOB)
-  .map(Number)
-  .filter((job) => !HERO_JOBS.includes(job));
+/** The jobs a disarm strips to {@link UNARMED_WARRIOR_SPEC}: the armed classes, which a soldier is played as
+ *  by the weapon good he holds. */
+export const WARRIOR_JOBS: readonly number[] = [
+  JOB_SOLDIER_SPEAR_WOODEN,
+  JOB_SOLDIER_SPEAR,
+  JOB_SOLDIER_SWORD,
+  JOB_SOLDIER_BROADSWORD,
+  JOB_ARCHER,
+  JOB_ARCHER_LONG,
+];
 
 /**
  * Age-class `jobType` (a settler that carries `Age`) → character spec id, the baby and child bodies from

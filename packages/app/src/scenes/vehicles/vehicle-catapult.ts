@@ -7,13 +7,13 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   GATHERERS,
   placeBuiltSandboxBuilding,
   placeResourceNode,
-  soldierWith,
+  type SoldierSpawn,
   spawnSandboxSettler,
   spawnSettlerDirect,
   spawnVehicleDirect,
@@ -54,9 +54,9 @@ const HUT_GROVE: readonly [number, number][] = [
   [15, 11],
 ];
 /** The picket: an archer in bow reach of the hull, and a swordsman standing off. */
-const ENEMY_PICKET: readonly [number, number, number, number][] = [
-  [JOB_ARCHER, WEAPON_SHORT_BOW, 9, 12],
-  [JOB_SOLDIER_SWORD, WEAPON_SWORD, 13, 13],
+const ENEMY_PICKET: readonly [SoldierSpawn, number, number, number][] = [
+  [ARMED.shortBow, WEAPON_SHORT_BOW, 9, 12],
+  [ARMED.shortSword, WEAPON_SWORD, 13, 13],
 ];
 /** Enough to outlast the stones that land on the picket before the run ends, so the catapult's turn on it
  *  is still in progress to check. */
@@ -75,7 +75,7 @@ const { Felling, Health, Owner, SettlerProgress, Vehicle } = components;
 
 function build(sim: Simulation): void {
   const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, CATAPULT_AT.x, CATAPULT_AT.y);
-  const commander = spawnSettlerDirect(sim, soldierWith('sword_short'), COMMANDER_AT.x, COMMANDER_AT.y);
+  const commander = spawnSettlerDirect(sim, ARMED.shortSword, COMMANDER_AT.x, COMMANDER_AT.y);
   sim.world
     .mut(commander, SettlerProgress)
     .experience.set(systems.FIGHT_EXPERIENCE_TYPE.CATAPULT, COMMANDER_CATAPULT_HITS);
@@ -84,8 +84,8 @@ function build(sim: Simulation): void {
   const wood = GATHERERS.find((g) => g.id === 'wood');
   if (wood === undefined) throw new Error('vehicle-catapult: no wood gatherer spec');
   for (const [x, y] of HUT_GROVE) placeResourceNode(sim, wood, x, y);
-  for (const [job, weaponTypeId, x, y] of ENEMY_PICKET) {
-    spawnSandboxSettler(sim, job, x, y, ENEMY_PLAYER, { weaponTypeId, hitpoints: PICKET_HITPOINTS });
+  for (const [soldier, weaponTypeId, x, y] of ENEMY_PICKET) {
+    spawnSandboxSettler(sim, soldier, x, y, ENEMY_PLAYER, { weaponTypeId, hitpoints: PICKET_HITPOINTS });
   }
   sim.enqueueAt(
     playerCommand(HUMAN_PLAYER, {

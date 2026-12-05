@@ -14,7 +14,7 @@ import { playsOnceThenRests } from '../../../src/content/ir/joins.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { resolveFamilyEffects } from '../../../src/content/object-gfx/family-effects.js';
 import { WARRIOR_SPEC_BY_WEAPON_GOOD_SLUG } from '../../../src/content/settler-gfx/index.js';
-import { BUILDING_WATCHTOWER, WEAPON_GOOD_SLUG_BY_JOB } from '../../../src/game/sandbox/ids/index.js';
+import { ARMED, BUILDING_WATCHTOWER } from '../../../src/game/sandbox/index.js';
 import { HIDDEN_GOODS, SUMMARY_CATEGORIES } from '../../../src/hud/summary/model.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedAtlasManifest } from '../helpers.js';
 
@@ -74,13 +74,13 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
   });
 
   it('every weapon-good slug the spawn/render tables key on exists in the real goods', async () => {
-    // `weaponEquipmentFor` makes an unresolvable slug a silent unarmed spawn and the render's
+    // `armedSoldierFields` makes an unresolvable slug a silent unarmed spawn and the render's
     // equipped-weapon body join skips unknown slugs, so a pipeline slug rename (say, fixing the
     // `sword_short` typo) would quietly bring back the empty-Weapon-socket bug - this fails it loudly.
     const { real } = await loadContentUnderTest();
     const ids = new Set(real.goods.map((g) => g.id));
     const slugs = new Set([
-      ...Object.values(WEAPON_GOOD_SLUG_BY_JOB),
+      ...Object.values(ARMED).map((soldier) => soldier.soldierWith),
       ...Object.keys(WARRIOR_SPEC_BY_WEAPON_GOOD_SLUG),
     ]);
     for (const slug of slugs) expect(ids, `weapon good slug '${slug}' missing`).toContain(slug);

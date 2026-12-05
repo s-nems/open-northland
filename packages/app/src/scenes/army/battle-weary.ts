@@ -3,9 +3,9 @@ import { SLEEP_ATOMIC } from '../../catalog/atomics.js';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_HEADQUARTERS,
   placeBuiltSandboxBuilding,
-  soldierWith,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import { holdsSometimeDuring } from '../runtime.js';
@@ -67,22 +67,16 @@ function build(sim: Simulation): void {
   sim.world.mut(larder, Stockpile).amounts.set(goodBySlug(sim, 'food_simple'), LARDER_RATIONS);
 
   for (const y of RANK_ROWS) {
-    weary(sim, spawnSettlerDirect(sim, soldierWith('sword_short'), FRONT_X, y, HUMAN_PLAYER));
+    weary(sim, spawnSettlerDirect(sim, ARMED.shortSword, FRONT_X, y, HUMAN_PLAYER));
     // DEFEND on the spot: the reserve holds where it stands unless the enemy comes to it. It is the rank
     // that carries the hunger, since it is the one with a larder behind it and nothing else to do.
-    const reserve = weary(
-      sim,
-      spawnSettlerDirect(sim, soldierWith('spear_iron'), RESERVE_X, y, HUMAN_PLAYER),
-    );
+    const reserve = weary(sim, spawnSettlerDirect(sim, ARMED.ironSpear, RESERVE_X, y, HUMAN_PLAYER));
     sim.world.mut(reserve, Stance).mode = systems.MILITARY_MODE.DEFEND;
     systems.mutNeeds(sim.world, reserve, sim.tick).hunger = HUNGRY;
   }
-  for (const y of PICKET_ROWS) spawnSettlerDirect(sim, soldierWith('sword_short'), PICKET_X, y, ENEMY_PLAYER);
+  for (const y of PICKET_ROWS) spawnSettlerDirect(sim, ARMED.shortSword, PICKET_X, y, ENEMY_PLAYER);
 
-  const sentry = weary(
-    sim,
-    spawnSettlerDirect(sim, soldierWith('sword_short'), SENTRY.x, SENTRY.y, HUMAN_PLAYER),
-  );
+  const sentry = weary(sim, spawnSettlerDirect(sim, ARMED.shortSword, SENTRY.x, SENTRY.y, HUMAN_PLAYER));
   addCurrentAtomic(sim.world, sentry, {
     atomicId: SLEEP_ATOMIC,
     duration: SENTRY_NIGHT_TICKS,
@@ -90,7 +84,7 @@ function build(sim: Simulation): void {
     targetEntity: sentry,
     targetTile: null,
   });
-  const raider = spawnSettlerDirect(sim, soldierWith('sword_short'), RAIDER.x, RAIDER.y, ENEMY_PLAYER);
+  const raider = spawnSettlerDirect(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER);
   const health = sim.world.mut(raider, Health);
   health.hitpoints = Math.trunc(health.max / RAIDER_HITPOINT_SHARE);
   const goal = cellAnchorNode(SENTRY.x - 1, SENTRY.y);

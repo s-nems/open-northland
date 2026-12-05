@@ -9,21 +9,14 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import {
-  JOB_ARCHER,
-  JOB_BUILDER,
-  JOB_CIVILIST,
-  JOB_SOLDIER_SWORD,
-  JOB_SOLDIER_UNARMED,
-  JOB_WOMAN,
-} from '../../catalog/jobs.js';
+import { JOB_BUILDER, JOB_CIVILIST, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { soldierWith, spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import { ARMED, CIVILIAN, spawnSettlerAtNode } from '../../game/sandbox/index.js';
 import type { SceneDefinition, StageOrder } from '../types.js';
 
 const { FROST_FULL, Health, Position, Stance, frostAt, isFrozen } = components;
-const ROW_JOBS = [JOB_CIVILIST, JOB_WOMAN, JOB_BUILDER, JOB_SOLDIER_SWORD, JOB_ARCHER];
-const FROZEN_IN_ROW = ROW_JOBS.indexOf(JOB_SOLDIER_SWORD);
+const ROW_JOBS = [JOB_CIVILIST, CIVILIAN.woman, JOB_BUILDER, ARMED.shortSword, ARMED.shortBow];
+const FROZEN_IN_ROW = ROW_JOBS.indexOf(ARMED.shortSword);
 const ROW_Y = 6;
 const ROW_X = 4;
 const ROW_STEP = 2;
@@ -57,19 +50,14 @@ function build(sim: Simulation): void {
   const frozen = row[FROZEN_IN_ROW];
   // A swing in flight for the ice to catch.
   const duelNode = cellAnchorNode(DUEL.x, DUEL.y);
-  const fighter = spawnSettlerAtNode(sim, soldierWith('sword_short'), duelNode, HUMAN_PLAYER);
-  const dummy = spawnSettlerAtNode(
-    sim,
-    JOB_SOLDIER_UNARMED,
-    { hx: duelNode.hx + 1, hy: duelNode.hy },
-    ENEMY_PLAYER,
-  );
+  const fighter = spawnSettlerAtNode(sim, ARMED.shortSword, duelNode, HUMAN_PLAYER);
+  const dummy = spawnSettlerAtNode(sim, JOB_SOLDIER, { hx: duelNode.hx + 1, hy: duelNode.hy }, ENEMY_PLAYER);
   sim.world.mut(dummy, Health).hitpoints = ENDURANCE;
   const fatalNode = cellAnchorNode(FATAL.x, FATAL.y);
-  const killer = spawnSettlerAtNode(sim, soldierWith('spear_iron'), fatalNode, HUMAN_PLAYER);
+  const killer = spawnSettlerAtNode(sim, ARMED.ironSpear, fatalNode, HUMAN_PLAYER);
   const doomed = spawnSettlerAtNode(
     sim,
-    JOB_SOLDIER_UNARMED,
+    JOB_SOLDIER,
     { hx: fatalNode.hx + 1, hy: fatalNode.hy },
     ENEMY_PLAYER,
   );
@@ -77,7 +65,7 @@ function build(sim: Simulation): void {
   const frozenNode = cellAnchorNode(ROW_X + FROZEN_IN_ROW * ROW_STEP, ROW_Y);
   const bait = spawnSettlerAtNode(
     sim,
-    JOB_SOLDIER_UNARMED,
+    JOB_SOLDIER,
     { hx: frozenNode.hx + 1, hy: frozenNode.hy },
     ENEMY_PLAYER,
   );

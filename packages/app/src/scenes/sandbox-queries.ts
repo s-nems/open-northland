@@ -8,8 +8,13 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '../game/rules.js';
-import { sandboxContent, VEHICLE_SHIP_SMALL } from '../game/sandbox/index.js';
-import { ownerPlayerOf, playedJobType, positionOf } from '../game/snapshot/base.js';
+import {
+  playedJobAs,
+  type SandboxPerson,
+  sandboxContent,
+  VEHICLE_SHIP_SMALL,
+} from '../game/sandbox/index.js';
+import { ownerPlayerOf, playedJobType, positionOf, settlerTribeOf } from '../game/snapshot/base.js';
 
 const { Building, GroundDrop, Health, Owner, Position, Settler, Stockpile } = components;
 
@@ -40,13 +45,16 @@ interface Member {
 /** The sandbox rows a scene's snapshot settler is played through, built on first use. */
 let sceneRows: ContentSet | undefined;
 
-/** The living settlers `owner` fields played as `job` (a soldier as the class of his weapon), where they
- *  stand on the half-cell lattice. */
-export function membersOf(snapshot: WorldSnapshot, owner: number, job: number): Member[] {
+/** The living settlers `owner` fields who are played as `who` of their tribe (a soldier as the class of his
+ *  weapon), where they stand on the half-cell lattice. */
+export function membersOf(snapshot: WorldSnapshot, owner: number, who: SandboxPerson): Member[] {
   sceneRows ??= sandboxContent();
+  const rows = sceneRows;
   const out: Member[] = [];
   for (const e of snapshot.entities) {
-    if (playedJobType(sceneRows, e) !== job || ownerPlayerOf(e) !== owner) continue;
+    const tribe = settlerTribeOf(e);
+    if (tribe === undefined || ownerPlayerOf(e) !== owner) continue;
+    if (playedJobType(rows, e) !== playedJobAs(rows, tribe, who)) continue;
     const p = positionOf(e);
     if (p === undefined) continue;
     const node = nodeOfPosition(p.x, p.y);

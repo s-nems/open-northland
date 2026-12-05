@@ -1,13 +1,9 @@
 import type { Entity, Simulation } from '@open-northland/sim';
-import { components, fx, nodeOfPosition, positionOfNode, systems } from '@open-northland/sim';
+import { components, fx, nodeOfPosition, positionOfNode } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import {
-  JOB_CARRIER,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SWORD,
-} from '../../catalog/jobs.js';
+import { JOB_CARRIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
+import { ARMED, isPlayedAs, type SandboxPerson, spawnFieldsOf } from '../../game/sandbox/index.js';
 import { holdsSometimeDuring } from '../runtime.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -47,16 +43,17 @@ const SURROUND_STARTS: readonly { x: number; y: number }[] = [
 /** Manhattan spread in half-cell nodes the settled ring may cover. */
 const SURROUND_MAX_SPREAD = 5;
 
-const { addPerson, MoveGoal, Owner, Position, Settler } = components;
+const { addPerson, ensureEquipment, MoveGoal, Owner, Position, Settler, writeEquipSlot } = components;
 
 /** Placed at a node directly: the spawn command rounds to cell anchors, too coarse for the sub-node
  *  collision geometry this scene authors. */
-function settlerAtNode(sim: Simulation, job: number, x: number, y: number, player: number): Entity {
+function settlerAtNode(sim: Simulation, who: SandboxPerson, x: number, y: number, player: number): Entity {
+  const { jobType, equipment } = spawnFieldsOf(sim.content, who);
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(x, y));
   addPerson(sim.world, e, {
     tribe: PRIMARY_TRIBE,
-    jobType: job,
+    jobType,
     hunger: fx.fromInt(0),
     fatigue: fx.fromInt(0),
     piety: fx.fromInt(0),
@@ -64,6 +61,13 @@ function settlerAtNode(sim: Simulation, job: number, x: number, y: number, playe
   });
   sim.names.assign(sim.world, e, PRIMARY_TRIBE, 'male');
   sim.world.add(e, Owner, { player });
+  if (equipment !== undefined) {
+    ensureEquipment(sim.world, e);
+    writeEquipSlot(sim.world, e, 'weapon', 0, {
+      goodType: equipment.weapon.goodType,
+      degreeOfUse: fx.fromInt(0),
+    });
+  }
   return e;
 }
 
@@ -74,10 +78,10 @@ function orderTo(sim: Simulation, e: Entity, x: number, y: number): void {
 
 function build(sim: Simulation): void {
   for (let y = WALL_Y_FIRST; y <= WALL_Y_LAST; y++) {
-    settlerAtNode(sim, JOB_SOLDIER_SPEAR, WALL_X, y, ENEMY_PLAYER);
+    settlerAtNode(sim, ARMED.ironSpear, WALL_X, y, ENEMY_PLAYER);
   }
   for (const y of BREACH_ROWS) {
-    const e = settlerAtNode(sim, JOB_SOLDIER_SWORD, BREACH_START_X, y, HUMAN_PLAYER);
+    const e = settlerAtNode(sim, ARMED.shortSword, BREACH_START_X, y, HUMAN_PLAYER);
     orderTo(sim, e, BREACH_GOAL_X, y);
   }
   for (const y of CARRIER_ROWS) {
@@ -85,17 +89,17 @@ function build(sim: Simulation): void {
     orderTo(sim, e, BREACH_GOAL_X, y);
   }
   for (const start of SURROUND_STARTS) {
-    const e = settlerAtNode(sim, JOB_SOLDIER_BROADSWORD, start.x, start.y, HUMAN_PLAYER);
+    const e = settlerAtNode(sim, ARMED.longSword, start.x, start.y, HUMAN_PLAYER);
     orderTo(sim, e, SURROUND_GOAL.x, SURROUND_GOAL.y);
   }
 }
 
 /** Nodes as `x,y` keys. */
-function nodesOf(sim: Simulation, player: number, job: number): string[] {
+function nodesOf(sim: Simulation, player: number, who: SandboxPerson): string[] {
   const nodes: string[] = [];
   for (const e of sim.world.query(Settler, Owner, Position)) {
     if (sim.world.get(e, Owner).player !== player) continue;
-    if (systems.playedJobOf(sim.world, sim.content, e) !== job) continue;
+    if (!isPlayedAs(sim, e, who)) continue;
     const p = sim.world.get(e, Position);
     const n = nodeOfPosition(p.x, p.y);
     nodes.push(`${n.hx},${n.hy}`);
@@ -105,7 +109,7 @@ function nodesOf(sim: Simulation, player: number, job: number): string[] {
 
 function breachSquadArrived(sim: Simulation): boolean {
   const want = new Set(BREACH_ROWS.map((y) => `${BREACH_GOAL_X},${y}`));
-  const got = nodesOf(sim, HUMAN_PLAYER, JOB_SOLDIER_SWORD);
+  const got = nodesOf(sim, HUMAN_PLAYER, ARMED.shortSword);
   return got.length === want.size && got.every((n) => want.has(n));
 }
 
@@ -118,12 +122,12 @@ function carriersPassedThrough(sim: Simulation): boolean {
 function wallUnmoved(sim: Simulation): boolean {
   const want = new Set<string>();
   for (let y = WALL_Y_FIRST; y <= WALL_Y_LAST; y++) want.add(`${WALL_X},${y}`);
-  const got = nodesOf(sim, ENEMY_PLAYER, JOB_SOLDIER_SPEAR);
+  const got = nodesOf(sim, ENEMY_PLAYER, ARMED.ironSpear);
   return got.length === want.size && got.every((n) => want.has(n));
 }
 
 function surroundFormedRing(sim: Simulation): boolean {
-  const got = nodesOf(sim, HUMAN_PLAYER, JOB_SOLDIER_BROADSWORD);
+  const got = nodesOf(sim, HUMAN_PLAYER, ARMED.longSword);
   if (got.length !== SURROUND_STARTS.length) return false;
   if (new Set(got).size !== got.length) return false; // no stacking
   let goalTaken = false;

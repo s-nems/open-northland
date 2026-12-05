@@ -1,7 +1,7 @@
 import { components } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_BUILDER, JOB_CIVILIST, JOB_WOMAN } from '../../catalog/jobs.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { JOB_BUILDER, JOB_CIVILIST } from '../../catalog/jobs.js';
+import { CIVILIAN, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 24;
@@ -11,7 +11,7 @@ const RUN_TICKS = 40;
 const CAMP = [
   { job: JOB_CIVILIST, x: 10, y: 8 },
   { job: JOB_BUILDER, x: 12, y: 8 },
-  { job: JOB_WOMAN, x: 11, y: 10 },
+  { job: CIVILIAN.woman, x: 11, y: 10 },
 ] as const;
 
 export const netPanelScene: SceneDefinition = {

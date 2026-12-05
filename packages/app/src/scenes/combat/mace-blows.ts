@@ -3,9 +3,8 @@ import { cellAnchorNode, components, systems } from '@open-northland/sim';
 import { ATTACK_ATOMIC } from '../../catalog/atomics.js';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { BYZANTINE } from '../../catalog/civilizations.js';
-import { JOB_SOLDIER_BROADSWORD, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import { ARMED, type SoldierSpawn, spawnSettlerAtNode } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const { Health, Owner, Settler, Stance } = components;
@@ -15,15 +14,21 @@ const LONG_REACH_NODES = 2;
 const SHORT_REACH_NODES = 1;
 /** Duels to compare by ear: both Byzantine maces above, the Viking long sword's cut below. */
 const DUELS = [
-  { tribe: BYZANTINE, job: JOB_SOLDIER_BROADSWORD, reach: LONG_REACH_NODES, column: 4, row: 3 },
-  { tribe: BYZANTINE, job: JOB_SOLDIER_SWORD, reach: SHORT_REACH_NODES, column: 4, row: 7 },
-  { tribe: PRIMARY_TRIBE, job: JOB_SOLDIER_BROADSWORD, reach: LONG_REACH_NODES, column: 4, row: 11 },
+  { tribe: BYZANTINE, soldier: ARMED.longSword, reach: LONG_REACH_NODES, column: 4, row: 3 },
+  { tribe: BYZANTINE, soldier: ARMED.shortSword, reach: SHORT_REACH_NODES, column: 4, row: 7 },
+  { tribe: PRIMARY_TRIBE, soldier: ARMED.longSword, reach: LONG_REACH_NODES, column: 4, row: 11 },
 ] as const;
 /** Both sides outlast the run, so the blows keep coming while the player listens. */
 const HITPOINTS = 100_000;
 
-function spawnSturdy(sim: Simulation, job: number, node: HalfCellNode, owner: number, tribe: number) {
-  const e = spawnSettlerAtNode(sim, job, node, owner, tribe);
+function spawnSturdy(
+  sim: Simulation,
+  soldier: SoldierSpawn,
+  node: HalfCellNode,
+  owner: number,
+  tribe: number,
+) {
+  const e = spawnSettlerAtNode(sim, soldier, node, owner, tribe);
   const health = sim.world.mut(e, Health);
   health.hitpoints = HITPOINTS;
   health.max = HITPOINTS;
@@ -31,11 +36,11 @@ function spawnSturdy(sim: Simulation, job: number, node: HalfCellNode, owner: nu
 }
 
 function build(sim: Simulation): void {
-  for (const { tribe, job, reach, column, row } of DUELS) {
+  for (const { tribe, soldier, reach, column, row } of DUELS) {
     const at = cellAnchorNode(column, row);
     const target = spawnSturdy(
       sim,
-      JOB_SOLDIER_SWORD,
+      ARMED.shortSword,
       { hx: at.hx + reach, hy: at.hy },
       ENEMY_PLAYER,
       PRIMARY_TRIBE,
@@ -43,7 +48,7 @@ function build(sim: Simulation): void {
     const stance = sim.world.mut(target, Stance);
     stance.mode = systems.MILITARY_MODE.IGNORE;
     stance.anchorCell = null;
-    const attacker = spawnSturdy(sim, job, at, HUMAN_PLAYER, tribe);
+    const attacker = spawnSturdy(sim, soldier, at, HUMAN_PLAYER, tribe);
     sim.enqueueSetup({ kind: 'attackUnit', entity: attacker, target });
   }
 }

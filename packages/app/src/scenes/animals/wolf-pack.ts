@@ -9,9 +9,9 @@ import {
 } from '@open-northland/sim';
 import { ANIMAL_TRIBE_WOLVES } from '../../catalog/animal-tribes.js';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CIVILIST, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { ARMED, isPlayedAs, type SandboxPerson, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { holdsSometimeDuring } from '../runtime.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -45,7 +45,7 @@ function build(sim: Simulation): void {
   const flight = cellAnchorNode(MAP_W - 1, ROW);
   sim.enqueueSetup({ kind: 'moveUnit', entity: scout, x: flight.hx, y: flight.hy });
   for (const y of SWORD_ROWS) {
-    const sword = spawnSettlerDirect(sim, soldierWith('sword_short'), SWORD_X, y, HUMAN_PLAYER);
+    const sword = spawnSettlerDirect(sim, ARMED.shortSword, SWORD_X, y, HUMAN_PLAYER);
     const goal = cellAnchorNode(PACK_AT.x, y);
     sim.enqueueSetup({ kind: 'attackMoveUnit', entity: sword, x: goal.hx, y: goal.hy });
   }
@@ -73,19 +73,15 @@ function offStay(sim: Simulation, wolf: Entity): number {
   return hexDistanceBetween(at.hx, at.hy, terrain.xOf(stay), terrain.yOf(stay));
 }
 
-function targetJob(sim: Simulation, wolf: Entity): number | null | undefined {
+function targetIs(sim: Simulation, wolf: Entity, who: SandboxPerson): boolean {
   const target = sim.world.tryGet(wolf, Engagement)?.target;
-  return target === undefined || !sim.world.has(target, Settler)
-    ? undefined
-    : systems.playedJobOf(sim.world, sim.content, target);
+  return target !== undefined && sim.world.has(target, Settler) && isPlayedAs(sim, target, who);
 }
 
-/** Whether `wolf` holds a target of `jobType` while standing off the leader's search circle. */
-function huntsOffCircle(sim: Simulation, wolf: Entity | undefined, jobType: number): boolean {
+/** Whether `wolf` holds a target played as `who` while standing off the leader's search circle. */
+function huntsOffCircle(sim: Simulation, wolf: Entity | undefined, who: SandboxPerson): boolean {
   return (
-    wolf !== undefined &&
-    targetJob(sim, wolf) === jobType &&
-    offStay(sim, wolf) > systems.ANIMAL_AGGRO_RADIUS_NODES
+    wolf !== undefined && targetIs(sim, wolf, who) && offStay(sim, wolf) > systems.ANIMAL_AGGRO_RADIUS_NODES
   );
 }
 
@@ -105,7 +101,7 @@ export const wolfPackScene: SceneDefinition = {
     {
       label: 'the leader turns on the swordsmen there, far from its stay point',
       predicate: () =>
-        holdsSometimeDuring(wolfPackScene, RUN_TICKS, (s) => huntsOffCircle(s, leader(s), JOB_SOLDIER_SWORD)),
+        holdsSometimeDuring(wolfPackScene, RUN_TICKS, (s) => huntsOffCircle(s, leader(s), ARMED.shortSword)),
     },
     {
       label: 'the swordsmen cut the whole pack down',

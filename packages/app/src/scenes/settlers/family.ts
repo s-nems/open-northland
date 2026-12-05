@@ -1,8 +1,8 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CIVILIST, JOB_WOMAN } from '../../catalog/jobs.js';
-import { placeSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { JOB_CIVILIST } from '../../catalog/jobs.js';
+import { CIVILIAN, placeSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 26;
@@ -48,12 +48,12 @@ function homeFoodUnits(sim: Simulation): number {
 
 function build(sim: Simulation): void {
   // Pre-married, so the `makeChild` order below validates on tick 0.
-  const wife = spawnSettlerDirect(sim, JOB_WOMAN, WIFE.x, WIFE.y);
+  const wife = spawnSettlerDirect(sim, CIVILIAN.woman, WIFE.x, WIFE.y);
   const husband = spawnSettlerDirect(sim, JOB_CIVILIST, HUSBAND.x, HUSBAND.y);
   sim.world.add(wife, Marriage, { spouse: husband, child: null });
   sim.world.add(husband, Marriage, { spouse: wife, child: null });
 
-  const bride = spawnSettlerDirect(sim, JOB_WOMAN, BRIDE.x, BRIDE.y);
+  const bride = spawnSettlerDirect(sim, CIVILIAN.woman, BRIDE.x, BRIDE.y);
   spawnSettlerDirect(sim, JOB_CIVILIST, GROOM.x, GROOM.y);
 
   placeSandboxBuilding(sim, HOME_REF, HOME.x, HOME.y);

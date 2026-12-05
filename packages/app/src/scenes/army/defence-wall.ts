@@ -3,9 +3,9 @@ import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_WATCHTOWER,
   placeBuiltSandboxBuilding,
-  soldierWith,
   spawnSandboxSettler,
   spawnSettlerDirect,
   WEAPON_SWORD,
@@ -40,12 +40,12 @@ const RUN_TICKS = 300;
 function build(sim: Simulation): void {
   const tower = placeBuiltSandboxBuilding(sim, BUILDING_WATCHTOWER, TOWER.x, TOWER.y);
   for (const start of ARCHER_STARTS) {
-    const archer = spawnSettlerDirect(sim, soldierWith('bow_short'), start.x, start.y);
+    const archer = spawnSettlerDirect(sim, ARMED.shortBow, start.x, start.y);
     sim.enqueueSetup({ kind: 'assignWorker', entity: archer, building: tower, jobPriority: [JOB_SOLDIER] });
   }
   for (const wall of WALLS) placeBuiltSandboxBuilding(sim, DEFENCE_WALL, wall.x, wall.y);
   for (const y of ASSAULT_ROWS) {
-    spawnSandboxSettler(sim, soldierWith('sword_short'), ASSAULT_X, y, ENEMY_PLAYER, {
+    spawnSandboxSettler(sim, ARMED.shortSword, ASSAULT_X, y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SWORD,
       hitpoints: ENEMY_HITPOINTS,
     });

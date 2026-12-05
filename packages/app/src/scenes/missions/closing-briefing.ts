@@ -1,8 +1,8 @@
 import { SUCCESSFUL_IF, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_COLLECTOR, JOB_WOMAN } from '../../catalog/jobs.js';
+import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { CIVILIAN, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /** The closing page the winning rule opens, authored in the scene's catalog entry. */
@@ -19,7 +19,7 @@ export const closingBriefingScene: SceneDefinition = {
   runTicks: 3 * systems.MISSION_EVALUATION_TICKS,
   build(sim) {
     spawnSettlerDirect(sim, JOB_COLLECTOR, 7, 6, HUMAN_PLAYER);
-    spawnSettlerDirect(sim, JOB_WOMAN, 9, 6, HUMAN_PLAYER);
+    spawnSettlerDirect(sim, CIVILIAN.woman, 9, 6, HUMAN_PLAYER);
   },
   missions: {
     missions: [

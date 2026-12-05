@@ -1,12 +1,13 @@
 import { components, fx, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CIVILIST, JOB_SCOUT, JOB_WOMAN } from '../../catalog/jobs.js';
+import { JOB_CIVILIST, JOB_SCOUT } from '../../catalog/jobs.js';
 import {
   assignmentPriority,
   BUILDING_BAKERY,
   BUILDING_HEADQUARTERS,
   BUILDING_HOME_00,
   buildingDef,
+  CIVILIAN,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
@@ -40,7 +41,7 @@ function build(sim: Simulation): void {
   const posted = spawnSettlerDirect(sim, JOB_CIVILIST, POSTED.x, POSTED.y);
   labelSceneSettler(sim, POSTED_NAME, posted);
   for (const at of CIVILIANS) spawnSettlerDirect(sim, JOB_CIVILIST, at.x, at.y);
-  spawnSettlerDirect(sim, JOB_WOMAN, WOMAN.x, WOMAN.y);
+  spawnSettlerDirect(sim, CIVILIAN.woman, WOMAN.x, WOMAN.y);
   spawnSettlerDirect(sim, JOB_SCOUT, SCOUT.x, SCOUT.y);
   // The runtime turns progression off only after the build, too late for this tick-0 order. The job list
   // is the player's right-click's.

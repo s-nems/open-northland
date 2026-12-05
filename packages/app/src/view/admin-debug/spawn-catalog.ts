@@ -9,15 +9,7 @@ import {
 import { type Command, systems } from '@open-northland/sim';
 import { VIKING } from '../../catalog/buildings.js';
 import { BYZANTINE, FRANK, SARACEN } from '../../catalog/civilizations.js';
-import {
-  JOB_CIVILIST,
-  JOB_HERO,
-  JOB_HERO_SABER,
-  JOB_HERO_SPEAR,
-  JOB_HERO_SWORD,
-  JOB_HEROINE_BOW,
-  JOB_SOLDIER,
-} from '../../catalog/jobs.js';
+import { JOB_CIVILIST, JOB_HERO, JOB_SOLDIER } from '../../catalog/jobs.js';
 import {
   GATHERERS,
   WEAPON_BROADSWORD,
@@ -198,8 +190,6 @@ export interface HeroPreset {
     | 'hero_spear_siegfried'
     | 'hero_saber_hatschi'
     | 'ykol';
-  /** The job the hero is played as, which names and draws him. */
-  readonly jobType: number;
   /** The hero by the name a map gives him (`HERO_JOBS`). */
   readonly hero: string;
   /** The tribe the campaigns place the hero as most often with its own figure; any other tribe draws
@@ -208,11 +198,11 @@ export interface HeroPreset {
 }
 
 export const HERO_PRESETS: readonly HeroPreset[] = [
-  { id: 'hero_sword_bjarni', jobType: JOB_HERO_SWORD, hero: 'bjarni', tribe: VIKING },
-  { id: 'heroine_bow_xena', jobType: JOB_HEROINE_BOW, hero: 'xena', tribe: BYZANTINE },
-  { id: 'hero_spear_siegfried', jobType: JOB_HERO_SPEAR, hero: 'siegfried', tribe: FRANK },
-  { id: 'hero_saber_hatschi', jobType: JOB_HERO_SABER, hero: 'hatschi', tribe: SARACEN },
-  { id: 'ykol', jobType: JOB_HERO_SABER, hero: 'hatschi', tribe: VIKING },
+  { id: 'hero_sword_bjarni', hero: 'bjarni', tribe: VIKING },
+  { id: 'heroine_bow_xena', hero: 'xena', tribe: BYZANTINE },
+  { id: 'hero_spear_siegfried', hero: 'siegfried', tribe: FRANK },
+  { id: 'hero_saber_hatschi', hero: 'hatschi', tribe: SARACEN },
+  { id: 'ykol', hero: 'hatschi', tribe: VIKING },
 ];
 
 /** A hero spawn: the hero profession with the preset's hero beside it, in its own tribe, his arms his

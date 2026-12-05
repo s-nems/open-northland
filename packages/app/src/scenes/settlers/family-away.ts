@@ -1,8 +1,8 @@
 import type { Entity, Fixed, Simulation } from '@open-northland/sim';
 import { components, fx, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_SCOUT, JOB_WOMAN } from '../../catalog/jobs.js';
-import { placeSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { JOB_SCOUT } from '../../catalog/jobs.js';
+import { CIVILIAN, placeSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 26;
@@ -30,7 +30,7 @@ const { ChildOrder, Female, MakingLove, Marriage, Residence, Resting, SettlerNee
 
 /** A worker who married, moved in and then became a scout: he keeps the house but never comes home. */
 function build(sim: Simulation): void {
-  const wife = spawnSettlerDirect(sim, JOB_WOMAN, WIFE.x, WIFE.y);
+  const wife = spawnSettlerDirect(sim, CIVILIAN.woman, WIFE.x, WIFE.y);
   const scout = spawnSettlerDirect(sim, JOB_SCOUT, SCOUT.x, SCOUT.y);
   sim.world.add(wife, Marriage, { spouse: scout, child: null });
   sim.world.add(scout, Marriage, { spouse: wife, child: null });

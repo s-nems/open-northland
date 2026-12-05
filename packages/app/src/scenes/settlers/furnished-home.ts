@@ -2,9 +2,13 @@ import type { HomeQualityUse } from '@open-northland/data';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, fx } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_WOMAN } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { BUILDING_HOME_00, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import {
+  BUILDING_HOME_00,
+  CIVILIAN,
+  placeBuiltSandboxBuilding,
+  spawnSettlerDirect,
+} from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 22;
@@ -62,7 +66,7 @@ function settleTwo(sim: Simulation, home: Entity, at: { readonly x: number; read
   return [FIRST_MOVE_IN, LATER_MOVE_IN].map((since, i) => {
     const woman = spawnSettlerDirect(
       sim,
-      JOB_WOMAN,
+      CIVILIAN.woman,
       at.x + (i === 0 ? -WOMEN_COLUMN_OFFSET : WOMEN_COLUMN_OFFSET),
       at.y + WOMEN_ROW_BELOW,
     );

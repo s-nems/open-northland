@@ -1,11 +1,14 @@
 import type { Entity, Fixed, Simulation } from '@open-northland/sim';
 import { components, fx, ONE, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CIVILIST, JOB_COLLECTOR, JOB_SOLDIER_UNARMED, JOB_WOMAN } from '../../catalog/jobs.js';
+import { JOB_CIVILIST, JOB_COLLECTOR, JOB_SOLDIER } from '../../catalog/jobs.js';
 import {
+  CIVILIAN,
   GATHERERS,
+  isPlayedAs,
   placeResourceNode,
   placeSandboxBerryBush,
+  type SandboxPerson,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
@@ -49,12 +52,12 @@ const { SettlerNeeds, Settler } = components;
 /** Authors every need, since the spawn's seeded random levels would blur the thresholds. */
 function spawnActor(
   sim: Simulation,
-  jobType: number,
+  who: SandboxPerson,
   x: number,
   y: number,
   needs: { hunger?: Fixed; fatigue?: Fixed; enjoyment?: Fixed },
 ): Entity {
-  const e = spawnSettlerDirect(sim, jobType, x, y);
+  const e = spawnSettlerDirect(sim, who, x, y);
   const s = systems.mutNeeds(sim.world, e, sim.tick);
   s.hunger = needs.hunger ?? fx.fromInt(0);
   s.fatigue = needs.fatigue ?? fx.fromInt(0);
@@ -65,25 +68,24 @@ function spawnActor(
 
 function build(sim: Simulation): void {
   for (const spot of CIRCLE) spawnActor(sim, JOB_CIVILIST, spot.x, spot.y, { enjoyment: LONELY_WHOLE });
-  spawnActor(sim, JOB_SOLDIER_UNARMED, SOLDIER.x, SOLDIER.y, { enjoyment: LONELY_WHOLE });
+  spawnActor(sim, JOB_SOLDIER, SOLDIER.x, SOLDIER.y, { enjoyment: LONELY_WHOLE });
 
   const wood = GATHERERS.find((g) => g.id === 'wood');
   if (wood === undefined) throw new Error('gossip scene: no wood gatherer spec');
   placeResourceNode(sim, wood, TREE.x, TREE.y);
   spawnActor(sim, JOB_COLLECTOR, WOODCUTTER.x, WOODCUTTER.y, { enjoyment: ALMOST_LONELY });
-  spawnActor(sim, JOB_WOMAN, WOMAN.x, WOMAN.y, { enjoyment: fx.div(ONE, fx.fromInt(2)) });
+  spawnActor(sim, CIVILIAN.woman, WOMAN.x, WOMAN.y, { enjoyment: fx.div(ONE, fx.fromInt(2)) });
 
   placeSandboxBerryBush(sim, BUSH.x, BUSH.y);
   spawnActor(sim, JOB_CIVILIST, HUNGRY_SPOT.x, HUNGRY_SPOT.y, { hunger: PRESSING });
   spawnActor(sim, JOB_CIVILIST, SLEEPY_SPOT.x, SLEEPY_SPOT.y, { fatigue: PRESSING });
 }
 
-/** The need levels of every settler played as `jobType`: a woman as hers, not the civilian's. */
-function ofJob(sim: Simulation, jobType: number): { enjoyment: Fixed; hunger: Fixed; fatigue: Fixed }[] {
+/** The need levels of every settler played as `who`: a woman as hers, not the civilian's. */
+function ofJob(sim: Simulation, who: SandboxPerson): { enjoyment: Fixed; hunger: Fixed; fatigue: Fixed }[] {
   const out: { enjoyment: Fixed; hunger: Fixed; fatigue: Fixed }[] = [];
   for (const e of sim.world.query(Settler)) {
-    if (systems.playedJobOf(sim.world, sim.content, e) === jobType)
-      out.push(systems.needLevels(sim.world.get(e, SettlerNeeds), sim.tick));
+    if (isPlayedAs(sim, e, who)) out.push(systems.needLevels(sim.world.get(e, SettlerNeeds), sim.tick));
   }
   return out;
 }
@@ -115,7 +117,7 @@ export const gossipScene: SceneDefinition = {
     {
       label: 'the soldier never chatted - his frozen company bar is still spent whole (forbidatomic 14/15)',
       predicate: (sim) => {
-        const soldiers = ofJob(sim, JOB_SOLDIER_UNARMED);
+        const soldiers = ofJob(sim, JOB_SOLDIER);
         return soldiers.length === 1 && soldiers.every((s) => s.enjoyment === ONE);
       },
     },

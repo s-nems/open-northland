@@ -1,18 +1,13 @@
-import {
-  cellAnchorNode,
-  components,
-  type Entity,
-  type Simulation,
-  setupCommand,
-  systems,
-} from '@open-northland/sim';
+import { cellAnchorNode, components, type Entity, type Simulation, setupCommand } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_BUILDER, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_BUILDER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_HOME_00,
+  isPlayedAs,
   placeBuiltSandboxBuilding,
-  soldierWith,
+  type SandboxPerson,
   spawnSandboxSettler,
   spawnSettlerDirect,
   WEAPON_SWORD,
@@ -96,10 +91,10 @@ function build(sim: Simulation): void {
     );
   });
   for (const [x, y] of DEFENDERS) {
-    spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, HUMAN_PLAYER, { weaponTypeId: WEAPON_SWORD });
+    spawnSandboxSettler(sim, ARMED.shortSword, x, y, HUMAN_PLAYER, { weaponTypeId: WEAPON_SWORD });
   }
   for (const [x, y] of RAIDERS) {
-    spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, ENEMY_PLAYER, { weaponTypeId: WEAPON_SWORD });
+    spawnSandboxSettler(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, { weaponTypeId: WEAPON_SWORD });
   }
 }
 
@@ -116,11 +111,11 @@ function mended(sim: Simulation, home: Entity | undefined): boolean {
   return health.hitpoints === health.max && !sim.world.has(home, Damaged);
 }
 
-function livingOf(sim: Simulation, player: number, jobType: number): number {
+function livingOf(sim: Simulation, player: number, who: SandboxPerson): number {
   let living = 0;
   for (const e of sim.world.query(Person, Settler, Owner, Health)) {
     if (sim.world.get(e, Owner).player !== player) continue;
-    if (systems.playedJobOf(sim.world, sim.content, e) !== jobType) continue;
+    if (!isPlayedAs(sim, e, who)) continue;
     if (sim.world.get(e, Health).hitpoints > 0) living++;
   }
   return living;
@@ -140,7 +135,7 @@ export const repairScene: SceneDefinition = {
     },
     {
       label: 'the raid is beaten',
-      predicate: (sim) => livingOf(sim, ENEMY_PLAYER, JOB_SOLDIER_SWORD) === 0,
+      predicate: (sim) => livingOf(sim, ENEMY_PLAYER, ARMED.shortSword) === 0,
     },
     {
       label: 'the embattled home, though nearer, waits for the quiet one',

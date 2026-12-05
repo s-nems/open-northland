@@ -2,7 +2,7 @@ import { cellAnchorNode, components, type Entity, fx, type Simulation, systems }
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { ARMED, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { enemyLivingSettlers } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -32,7 +32,7 @@ const { Owner, Position, Settler, Stance } = components;
 function build(sim: Simulation): void {
   for (const x of BLUE_X) {
     for (let y = BLUE_Y_FIRST; y <= BLUE_Y_LAST; y++) {
-      const warrior = spawnSettlerDirect(sim, soldierWith('sword_short'), x, y, HUMAN_PLAYER);
+      const warrior = spawnSettlerDirect(sim, ARMED.shortSword, x, y, HUMAN_PLAYER);
       // One command per unit, as the player's A + left-click formation order issues.
       const goal = cellAnchorNode(GOAL_X, y);
       sim.enqueueSetup({ kind: 'attackMoveUnit', entity: warrior, x: goal.hx, y: goal.hy });

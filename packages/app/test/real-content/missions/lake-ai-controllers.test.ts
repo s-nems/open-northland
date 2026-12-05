@@ -58,7 +58,7 @@ describe.runIf(hasRealIr())('Lake of the Mists controller coexistence', () => {
             kind: 'spawnSettler',
             owner: seat,
             tribe: player.tribeId,
-            ...personSpawnOf(sim.content, player.tribeId, 'soldier_spear_wooden'),
+            ...personSpawnOf(sim.content, 'soldier_unarmed', 'spear_wooden'),
             x,
             y,
           });

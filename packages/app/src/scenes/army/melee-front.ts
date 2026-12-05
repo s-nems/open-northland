@@ -7,9 +7,8 @@ import {
   type Simulation,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_SOLDIER_SPEAR, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { ARMED, type SoldierSpawn, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { createSceneSim } from '../runtime.js';
 import { blueLivingSettlers, enemyLivingSettlers } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
@@ -35,7 +34,7 @@ const FIRST_ROW = 8;
 const BLUE_LAST_ROW = 17;
 const RED_LAST_ROW = 16;
 /** Swordsmen and spearmen alternate by row, so both reaches meet at the seam. */
-const JOBS_BY_ROW: readonly number[] = [JOB_SOLDIER_SWORD, JOB_SOLDIER_SPEAR];
+const SOLDIERS_BY_ROW: readonly SoldierSpawn[] = [ARMED.shortSword, ARMED.ironSpear];
 
 /** The bands meet around tick 125 and the last red man falls around tick 420. */
 const RUN_TICKS = 500;
@@ -56,9 +55,9 @@ const RED_COUNT = COLUMNS * (RED_LAST_ROW - FIRST_ROW + 1);
  *  band's ground, one command per unit as the player's formation order issues them. */
 function band(sim: Simulation, owner: number, firstColumn: number, lastRow: number, toColumn: number): void {
   for (let y = FIRST_ROW; y <= lastRow; y++) {
-    const job = JOBS_BY_ROW[y % JOBS_BY_ROW.length] ?? JOB_SOLDIER_SWORD;
+    const soldier = SOLDIERS_BY_ROW[y % SOLDIERS_BY_ROW.length] ?? ARMED.shortSword;
     for (let column = 0; column < COLUMNS; column++) {
-      const warrior = spawnSettlerDirect(sim, job, firstColumn + column, y, owner);
+      const warrior = spawnSettlerDirect(sim, soldier, firstColumn + column, y, owner);
       const goal = cellAnchorNode(toColumn + column, y);
       sim.enqueueSetup({ kind: 'attackMoveUnit', entity: warrior, x: goal.hx, y: goal.hy });
     }

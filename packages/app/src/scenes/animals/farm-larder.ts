@@ -1,12 +1,12 @@
 import { components, type Entity, type Simulation } from '@open-northland/sim';
 import { ANIMAL_TRIBE_CATTLE } from '../../catalog/animal-tribes.js';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_WOMAN } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_ANIMAL_FARM,
   BUILDING_HEADQUARTERS,
   BUILDING_HOME_01,
+  CIVILIAN,
   placeBuiltSandboxBuilding,
   spawnAnimalHerdDirect,
   spawnSettlerDirect,
@@ -57,7 +57,7 @@ function build(sim: Simulation): void {
   for (const at of HOMES) {
     const home = placeBuiltSandboxBuilding(sim, BUILDING_HOME_01, at.x, at.y, HUMAN_PLAYER);
     setStockAmount(sim.world, home, goodBySlug(sim, 'food_simple'), 0);
-    const woman = spawnSettlerDirect(sim, JOB_WOMAN, at.x - 2, at.y + 2, HUMAN_PLAYER);
+    const woman = spawnSettlerDirect(sim, CIVILIAN.woman, at.x - 2, at.y + 2, HUMAN_PLAYER);
     sim.world.add(woman, Residence, { home, since: 0 });
   }
 

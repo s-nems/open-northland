@@ -1,7 +1,7 @@
 import { cellAnchorNode, components, type Simulation, systems } from '@open-northland/sim';
-import { JOB_BABY_FEMALE, JOB_BABY_MALE, JOB_FISHER } from '../../catalog/jobs.js';
+import { JOB_FISHER } from '../../catalog/jobs.js';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { CIVILIAN, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { alchemyScene } from '../economy/alchemy.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -19,8 +19,8 @@ function build(sim: Simulation): void {
   const delivery = cellAnchorNode(13, 4);
   sim.enqueueSetup({ kind: 'setWorkFlag', entity: fisher, x: delivery.hx, y: delivery.hy });
   // Unhoused babies stay outdoors and idle; no animation or action is forced onto them.
-  spawnSettlerDirect(sim, JOB_BABY_FEMALE, 20, 5);
-  spawnSettlerDirect(sim, JOB_BABY_MALE, 22, 5);
+  spawnSettlerDirect(sim, CIVILIAN.babyGirl, 20, 5);
+  spawnSettlerDirect(sim, CIVILIAN.babyBoy, 22, 5);
 }
 
 export const everydayGesturesScene: SceneDefinition = {

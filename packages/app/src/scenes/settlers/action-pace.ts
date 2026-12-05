@@ -1,14 +1,16 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, nodeOfPosition, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_COLLECTOR, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   GATHERERS,
   GOOD_WOOD,
+  isPlayedAs,
   placeFlag,
   placeResourceNode,
-  soldierWith,
+  type SandboxPerson,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
@@ -38,7 +40,7 @@ const bandY = (band: number): number => FIRST_ROW + band * BAND_ROWS;
 const treeCell = (band: number) => ({ x: FLAG_X + TREE_DX, y: bandY(band) + WORK_ROW });
 
 function sturdy(sim: Simulation, x: number, y: number, owner: number): Entity {
-  const e = spawnSettlerDirect(sim, soldierWith('sword_short'), x, y, owner);
+  const e = spawnSettlerDirect(sim, ARMED.shortSword, x, y, owner);
   const health = sim.world.mut(e, Health);
   health.hitpoints = HITPOINTS;
   health.max = HITPOINTS;
@@ -90,12 +92,11 @@ function chops(sim: Simulation, band: number): number {
 }
 
 /** The band's one settler of `owner` in `job`, the flagged woodcutter left out. */
-function settlerOfBand(sim: Simulation, band: number, job: number, owner: number): Entity {
+function settlerOfBand(sim: Simulation, band: number, who: SandboxPerson, owner: number): Entity {
   const top = cellAnchorNode(0, bandY(band)).hy;
   const below = cellAnchorNode(0, bandY(band + 1)).hy;
   for (const e of sim.world.query(Settler, Owner, Position)) {
-    if (systems.playedJobOf(sim.world, sim.content, e) !== job || sim.world.get(e, Owner).player !== owner)
-      continue;
+    if (!isPlayedAs(sim, e, who) || sim.world.get(e, Owner).player !== owner) continue;
     if (sim.world.has(e, WorkFlag)) continue;
     const pos = sim.world.get(e, Position);
     const { hy } = nodeOfPosition(pos.x, pos.y);
@@ -130,7 +131,7 @@ export const actionPaceScene: SceneDefinition = {
       label: 'a faster striker has dealt more damage',
       predicate: (sim) =>
         fasterDoesMore((band) => {
-          const target = settlerOfBand(sim, band, JOB_SOLDIER_SWORD, ENEMY_PLAYER);
+          const target = settlerOfBand(sim, band, ARMED.shortSword, ENEMY_PLAYER);
           return HITPOINTS - sim.world.get(target, Health).hitpoints;
         }),
     },

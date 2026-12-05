@@ -4,9 +4,9 @@ import { FRANK, SARACEN } from '../../catalog/civilizations.js';
 import { JOB_SOLDIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_WATCHTOWER,
   placeBuiltSandboxBuilding,
-  soldierWith,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
@@ -30,7 +30,7 @@ function build(sim: Simulation): void {
   for (const { tribe, x, manned } of TOWERS) {
     const tower = placeBuiltSandboxBuilding(sim, BUILDING_WATCHTOWER, x, TOWER_ROW, HUMAN_PLAYER, { tribe });
     if (!manned) continue;
-    const archer = spawnSettlerDirect(sim, soldierWith('bow_short'), x, ARCHER_ROW);
+    const archer = spawnSettlerDirect(sim, ARMED.shortBow, x, ARCHER_ROW);
     sim.enqueueSetup({ kind: 'assignWorker', entity: archer, building: tower, jobPriority: [JOB_SOLDIER] });
   }
 }

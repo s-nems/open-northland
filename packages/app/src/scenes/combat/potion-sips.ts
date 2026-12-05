@@ -1,9 +1,15 @@
 import type { Entity, Fixed, Simulation } from '@open-northland/sim';
 import { components, fx, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_COLLECTOR, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { keptWeapon, soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import {
+  ARMED,
+  isPlayedAs,
+  keptWeapon,
+  type SandboxPerson,
+  spawnSettlerDirect,
+} from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -58,19 +64,19 @@ function build(sim: Simulation): void {
   drinkerRow(sim, FOOD_ROW_Y, 'potion_food_big', 'hunger', 0);
   drinkerRow(sim, STAMINA_ROW_Y, 'potion_stamina_big', 'fatigue', STAMINA_ROW_DELAY_TICKS);
 
-  const defender = spawnSettlerDirect(sim, soldierWith('sword_short'), DEFENDER_X, DUEL_Y, HUMAN_PLAYER);
+  const defender = spawnSettlerDirect(sim, ARMED.shortSword, DEFENDER_X, DUEL_Y, HUMAN_PLAYER);
   carrying(sim, defender, new Array<string>(MISC_EQUIP_SLOTS).fill('potion_heal_big'));
   const health = sim.world.mut(defender, Health);
   health.hitpoints = Math.round((health.max * DEFENDER_HEALTH_PCT) / PERCENT);
-  for (const x of RIVAL_XS) spawnSettlerDirect(sim, soldierWith('sword_short'), x, DUEL_Y, ENEMY_PLAYER);
+  for (const x of RIVAL_XS) spawnSettlerDirect(sim, ARMED.shortSword, x, DUEL_Y, ENEMY_PLAYER);
 }
 
 /** How many settlers of `jobType` that started with a full misc row of `bottles` fresh bottles have
  *  sipped: one is opened, or drunk dry and gone from its slot. */
-function sippers(sim: Simulation, jobType: number, bottles: number): number {
+function sippers(sim: Simulation, who: SandboxPerson, bottles: number): number {
   let count = 0;
   for (const e of sim.world.query(Equipment, Settler)) {
-    if (systems.playedJobOf(sim.world, sim.content, e) !== jobType) continue;
+    if (!isPlayedAs(sim, e, who)) continue;
     const fresh = sim.world
       .get(e, Equipment)
       .misc.filter((slot) => slot !== null && slot.degreeOfUse === 0).length;
@@ -93,7 +99,7 @@ export const potionSipsScene: SceneDefinition = {
     },
     {
       label: 'the wounded swordsman sipped a healing potion under the blows',
-      predicate: (sim) => sippers(sim, JOB_SOLDIER_SWORD, MISC_EQUIP_SLOTS) === 1,
+      predicate: (sim) => sippers(sim, ARMED.shortSword, MISC_EQUIP_SLOTS) === 1,
     },
   ],
 };

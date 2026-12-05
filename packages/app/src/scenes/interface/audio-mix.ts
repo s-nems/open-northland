@@ -7,25 +7,18 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import {
-  JOB_ARCHER,
-  JOB_COLLECTOR,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_SOLDIER_SWORD,
-  JOB_SOLDIER_UNARMED,
-} from '../../catalog/jobs.js';
+import { JOB_COLLECTOR, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_HOME_00,
   GOOD_WOOD,
   placeBuiltSandboxBuilding,
   placeFlag,
   placeResourceNode,
   placeSandboxSite,
-  soldierWith,
+  type SandboxPerson,
   spawnBoundGatherer,
   spawnSettlerDirect,
   staffBuildingFully,
@@ -86,18 +79,18 @@ const ENEMY_ARMY = { x: 110, y: 128 } as const;
 /** The tile column the armies charge across: each man runs to his mirror image beyond it. */
 const MELEE_MID_X = 78;
 
-/** The answering groups, each a job of its own so a stage finds its members by job. */
+/** The answering groups, each a weapon of its own so a stage finds its members by the class it plays. */
 const ORDER_GROUPS: readonly {
   readonly size: number;
-  readonly job: number;
+  readonly who: SandboxPerson;
   readonly x: number;
   readonly y: number;
   readonly columns: number;
 }[] = [
-  { size: 1, job: JOB_SOLDIER_BROADSWORD, x: 176, y: 124, columns: 1 },
-  { size: 5, job: JOB_SOLDIER_SPEAR, x: 176, y: 130, columns: 5 },
-  { size: 20, job: JOB_ARCHER, x: 176, y: 136, columns: 5 },
-  { size: 200, job: JOB_SOLDIER_SPEAR_WOODEN, x: 172, y: 150, columns: 20 },
+  { size: 1, who: ARMED.longSword, x: 176, y: 124, columns: 1 },
+  { size: 5, who: ARMED.ironSpear, x: 176, y: 130, columns: 5 },
+  { size: 20, who: ARMED.shortBow, x: 176, y: 136, columns: 5 },
+  { size: 200, who: ARMED.woodenSpear, x: 172, y: 150, columns: 20 },
 ];
 /** Tiles a move order carries a group east, or back west once it stands past the middle. */
 const ORDER_MOVE_TILES = 12;
@@ -156,7 +149,7 @@ function buildShore(sim: Simulation): void {
 
 function spawnBlock(
   sim: Simulation,
-  job: number,
+  who: SandboxPerson,
   owner: number,
   at: { readonly x: number; readonly y: number },
   count: number,
@@ -167,7 +160,7 @@ function spawnBlock(
   for (let i = 0; i < count; i++) {
     const x = at.x + (i % columns) * spacing;
     const y = at.y + Math.floor(i / columns) * spacing;
-    out.push(spawnSettlerDirect(sim, job, x, y, owner));
+    out.push(spawnSettlerDirect(sim, who, x, y, owner));
   }
   return out;
 }
@@ -185,15 +178,15 @@ function build(sim: Simulation): void {
   buildCity(sim);
   buildShore(sim);
   const armySize = ARMY_COLUMNS * ARMY_ROWS;
-  spawnBlock(sim, JOB_SOLDIER_SWORD, HUMAN_PLAYER, OWN_ARMY, armySize, ARMY_COLUMNS, ARMY_SPACING);
-  spawnBlock(sim, JOB_SOLDIER_SWORD, ENEMY_PLAYER, ENEMY_ARMY, armySize, ARMY_COLUMNS, ARMY_SPACING);
-  for (const g of ORDER_GROUPS) spawnBlock(sim, g.job, HUMAN_PLAYER, g, g.size, g.columns, ARMY_SPACING);
+  spawnBlock(sim, ARMED.shortSword, HUMAN_PLAYER, OWN_ARMY, armySize, ARMY_COLUMNS, ARMY_SPACING);
+  spawnBlock(sim, ARMED.shortSword, ENEMY_PLAYER, ENEMY_ARMY, armySize, ARMY_COLUMNS, ARMY_SPACING);
+  for (const g of ORDER_GROUPS) spawnBlock(sim, g.who, HUMAN_PLAYER, g, g.size, g.columns, ARMY_SPACING);
   for (let y = TARGETS.y0; y <= TARGETS.y1; y += TARGETS.dy) {
-    standFirm(sim, spawnSettlerDirect(sim, JOB_SOLDIER_UNARMED, TARGETS.x, y, ENEMY_PLAYER));
+    standFirm(sim, spawnSettlerDirect(sim, JOB_SOLDIER, TARGETS.x, y, ENEMY_PLAYER));
   }
   placeBuiltSandboxBuilding(sim, BUILDING_HOME_00, OUTPOST.x, OUTPOST.y, HUMAN_PLAYER);
   for (let y = RAIDERS.y0; y <= RAIDERS.y1; y += RAIDERS.dy) {
-    spawnSettlerDirect(sim, soldierWith('sword_long'), RAIDERS.x, y, ENEMY_PLAYER);
+    spawnSettlerDirect(sim, ARMED.longSword, RAIDERS.x, y, ENEMY_PLAYER);
   }
 }
 
@@ -206,7 +199,7 @@ const NODES_PER_TILE = 2;
 function charge(snapshot: WorldSnapshot): StageOrder[] {
   const midHx = MELEE_MID_X * NODES_PER_TILE;
   return [HUMAN_PLAYER, ENEMY_PLAYER].map((owner) => {
-    const members: GroupDestination[] = membersOf(snapshot, owner, JOB_SOLDIER_SWORD).map((m) => ({
+    const members: GroupDestination[] = membersOf(snapshot, owner, ARMED.shortSword).map((m) => ({
       entity: m.id as Entity,
       x: 2 * midHx - m.hx,
       y: m.hy,
@@ -215,9 +208,9 @@ function charge(snapshot: WorldSnapshot): StageOrder[] {
   });
 }
 
-function moveGroup(job: number): (snapshot: WorldSnapshot) => StageOrder[] {
+function moveGroup(who: SandboxPerson): (snapshot: WorldSnapshot) => StageOrder[] {
   return (snapshot) => {
-    const members = membersOf(snapshot, HUMAN_PLAYER, job);
+    const members = membersOf(snapshot, HUMAN_PLAYER, who);
     if (members.length === 0) return [];
     const meanHx = members.reduce((sum, m) => sum + m.hx, 0) / members.length;
     const shift = (meanHx < ORDER_MID_X * NODES_PER_TILE ? 1 : -1) * ORDER_MOVE_TILES * NODES_PER_TILE;
@@ -226,10 +219,10 @@ function moveGroup(job: number): (snapshot: WorldSnapshot) => StageOrder[] {
   };
 }
 
-function attackGroup(job: number): (snapshot: WorldSnapshot) => StageOrder[] {
+function attackGroup(who: SandboxPerson): (snapshot: WorldSnapshot) => StageOrder[] {
   return (snapshot) => {
-    const members = membersOf(snapshot, HUMAN_PLAYER, job);
-    const target = membersOf(snapshot, ENEMY_PLAYER, JOB_SOLDIER_UNARMED)[0];
+    const members = membersOf(snapshot, HUMAN_PLAYER, who);
+    const target = membersOf(snapshot, ENEMY_PLAYER, JOB_SOLDIER)[0];
     if (members.length === 0 || target === undefined) return [];
     const group = members.map((m) => ({ entity: m.id as Entity }));
     return [
@@ -251,7 +244,7 @@ function finishSites(snapshot: WorldSnapshot): StageOrder[] {
 /** The raiders storm the outpost, wherever the camera is. */
 function raid(snapshot: WorldSnapshot): StageOrder[] {
   const outpost = { hx: OUTPOST.x * NODES_PER_TILE, hy: OUTPOST.y * NODES_PER_TILE };
-  const members = membersOf(snapshot, ENEMY_PLAYER, JOB_SOLDIER_BROADSWORD).map((m, i) => ({
+  const members = membersOf(snapshot, ENEMY_PLAYER, ARMED.longSword).map((m, i) => ({
     entity: m.id as Entity,
     x: outpost.hx,
     y: outpost.hy + i,
@@ -283,8 +276,8 @@ export const AUDIO_MIX_STAGES: readonly SceneStage[] = [
     focus: ORDERS_FOCUS,
     zoom: ZOOM_MID,
     actions: ORDER_GROUPS.flatMap((g) => [
-      { label: 'move', values: { size: g.size }, kind: 'orders' as const, orders: moveGroup(g.job) },
-      { label: 'attack', values: { size: g.size }, kind: 'orders' as const, orders: attackGroup(g.job) },
+      { label: 'move', values: { size: g.size }, kind: 'orders' as const, orders: moveGroup(g.who) },
+      { label: 'attack', values: { size: g.size }, kind: 'orders' as const, orders: attackGroup(g.who) },
     ]),
   },
   {
@@ -307,8 +300,8 @@ export const AUDIO_MIX_STAGES: readonly SceneStage[] = [
 
 // ─── Headless checks ──────────────────────────────────────────────────────────────────────────────
 
-function count(sim: Simulation, owner: number, job: number): number {
-  return membersOf(sim.snapshot(), owner, job).length;
+function count(sim: Simulation, owner: number, who: SandboxPerson): number {
+  return membersOf(sim.snapshot(), owner, who).length;
 }
 
 export const audioMixScene: SceneDefinition = {
@@ -323,8 +316,8 @@ export const audioMixScene: SceneDefinition = {
     {
       label: 'a thousand swordsmen stand in two armies of 500, out of each other`s sight',
       predicate: (sim) => {
-        const own = membersOf(sim.snapshot(), HUMAN_PLAYER, JOB_SOLDIER_SWORD);
-        const enemy = membersOf(sim.snapshot(), ENEMY_PLAYER, JOB_SOLDIER_SWORD);
+        const own = membersOf(sim.snapshot(), HUMAN_PLAYER, ARMED.shortSword);
+        const enemy = membersOf(sim.snapshot(), ENEMY_PLAYER, ARMED.shortSword);
         const ownFront = Math.max(...own.map((m) => m.hx));
         const enemyFront = Math.min(...enemy.map((m) => m.hx));
         const half = ARMY_COLUMNS * ARMY_ROWS;
@@ -346,7 +339,7 @@ export const audioMixScene: SceneDefinition = {
     },
     {
       label: 'groups of 1, 5, 20 and 200 wait for orders',
-      predicate: (sim) => ORDER_GROUPS.every((g) => count(sim, HUMAN_PLAYER, g.job) === g.size),
+      predicate: (sim) => ORDER_GROUPS.every((g) => count(sim, HUMAN_PLAYER, g.who) === g.size),
     },
     {
       label: 'every stage order names the members it should',
@@ -360,8 +353,8 @@ export const audioMixScene: SceneDefinition = {
           commandSizes(finishSites(snapshot)).length >= SITE_COLUMNS.length &&
           ORDER_GROUPS.every(
             (g) =>
-              commandSizes(moveGroup(g.job)(snapshot)).join() === `${g.size}` &&
-              commandSizes(attackGroup(g.job)(snapshot)).join() === `${g.size}`,
+              commandSizes(moveGroup(g.who)(snapshot)).join() === `${g.size}` &&
+              commandSizes(attackGroup(g.who)(snapshot)).join() === `${g.size}`,
           ) &&
           commandSizes(raid(snapshot)).join() === `${(RAIDERS.y1 - RAIDERS.y0) / RAIDERS.dy + 1}`
         );
@@ -370,7 +363,7 @@ export const audioMixScene: SceneDefinition = {
     {
       label: 'the raiders stand beyond sight of the outpost',
       predicate: (sim) =>
-        membersOf(sim.snapshot(), ENEMY_PLAYER, JOB_SOLDIER_BROADSWORD).every(
+        membersOf(sim.snapshot(), ENEMY_PLAYER, ARMED.longSword).every(
           (m) => m.hx - OUTPOST.x * NODES_PER_TILE > systems.SIGHT_RADIUS_NODES,
         ),
     },

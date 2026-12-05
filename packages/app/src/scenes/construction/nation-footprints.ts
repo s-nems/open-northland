@@ -3,7 +3,7 @@ import type { Simulation } from '@open-northland/sim';
 import { buildingWalkBodyOf, components, nodeOfPosition, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { CIVILIZATIONS } from '../../catalog/civilizations.js';
-import { JOB_CIVILIST, JOB_WOMAN } from '../../catalog/jobs.js';
+import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_BAKERY,
@@ -22,6 +22,7 @@ import {
   BUILDING_WAREHOUSE_02,
   BUILDING_WATCHTOWER,
   BUILDING_WELL,
+  CIVILIAN,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
@@ -81,7 +82,7 @@ function build(sim: Simulation): void {
       });
       if (column >= HOME_COLUMNS) return;
       const { wife: w, husband: h } = RESIDENT_SPAWN;
-      const wife = spawnSettlerDirect(sim, JOB_WOMAN, at.x + w.dx, at.y + w.dy, HUMAN_PLAYER, tribe);
+      const wife = spawnSettlerDirect(sim, CIVILIAN.woman, at.x + w.dx, at.y + w.dy, HUMAN_PLAYER, tribe);
       const husband = spawnSettlerDirect(sim, JOB_CIVILIST, at.x + h.dx, at.y + h.dy, HUMAN_PLAYER, tribe);
       sim.world.add(wife, Marriage, { spouse: husband, child: null });
       sim.world.add(husband, Marriage, { spouse: wife, child: null });

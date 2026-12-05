@@ -1,8 +1,7 @@
 import { cellAnchorNode, components, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_WOMAN } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { ARMED, CIVILIAN, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -33,17 +32,11 @@ const RUN_TICKS = FIRST_CHECK_TICK + 50;
 const { Owner, Person } = components;
 
 function build(sim: Simulation): void {
-  const rivalMan = spawnSettlerDirect(sim, soldierWith('sword_short'), RIVAL_AT.x, RIVAL_AT.y, ENEMY_PLAYER);
-  spawnSettlerDirect(sim, JOB_WOMAN, RIVAL_WOMAN_AT.x, RIVAL_WOMAN_AT.y, ENEMY_PLAYER);
+  const rivalMan = spawnSettlerDirect(sim, ARMED.shortSword, RIVAL_AT.x, RIVAL_AT.y, ENEMY_PLAYER);
+  spawnSettlerDirect(sim, CIVILIAN.woman, RIVAL_WOMAN_AT.x, RIVAL_WOMAN_AT.y, ENEMY_PLAYER);
   const target = cellAnchorNode(RIVAL_AT.x, RIVAL_AT.y);
   for (let i = 0; i < WARBAND_SIZE; i++) {
-    const soldier = spawnSettlerDirect(
-      sim,
-      soldierWith('sword_short'),
-      WARBAND_X,
-      WARBAND_Y - 1 + i,
-      HUMAN_PLAYER,
-    );
+    const soldier = spawnSettlerDirect(sim, ARMED.shortSword, WARBAND_X, WARBAND_Y - 1 + i, HUMAN_PLAYER);
     sim.enqueueSetup({ kind: 'attackUnit', entity: soldier, target: rivalMan });
   }
   sim.enqueueSetup({ kind: 'attackMoveUnit', entity: rivalMan, x: target.hx, y: target.hy });

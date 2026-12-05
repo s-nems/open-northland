@@ -8,16 +8,14 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER_LONG } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
-  soldierWith,
+  ARMED,
   spawnSandboxSettlerDirect,
   spawnSettlerDirect,
   spawnVehicleDirect,
   VEHICLE_CATAPULT,
   WEAPON_LONG_BOW,
-  weaponEquipmentFor,
 } from '../../game/sandbox/index.js';
 import { enemyLivingSettlers, goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
@@ -56,7 +54,7 @@ const { Health } = components;
 
 function build(sim: Simulation): void {
   const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, CATAPULT_AT.x, CATAPULT_AT.y);
-  const commander = spawnSettlerDirect(sim, soldierWith('sword_short'), COMMANDER_AT.x, COMMANDER_AT.y);
+  const commander = spawnSettlerDirect(sim, ARMED.shortSword, COMMANDER_AT.x, COMMANDER_AT.y);
   sim.world
     .mut(commander, components.SettlerProgress)
     .experience.set(systems.FIGHT_EXPERIENCE_TYPE.CATAPULT, MASTER_CATAPULT_SKILL);
@@ -65,11 +63,10 @@ function build(sim: Simulation): void {
     playerCommand(HUMAN_PLAYER, { kind: 'setVehicleStance', vehicle: catapult, stance: 'defence' }),
   );
   const target = cellAnchorNode(CATAPULT_AT.x, CATAPULT_AT.y);
-  const bow = weaponEquipmentFor(JOB_ARCHER_LONG, sim.content.goods);
   for (const [x, y] of ENEMY_ARCHERS) {
-    const archer = spawnSandboxSettlerDirect(sim, soldierWith('bow_long'), x, y, ENEMY_PLAYER, {
+    const archer = spawnSandboxSettlerDirect(sim, ARMED.longBow, x, y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_LONG_BOW,
-      equipment: { ...bow, armor: { goodType: goodBySlug(sim, CHAIN_MAIL) } },
+      equipment: { armor: { goodType: goodBySlug(sim, CHAIN_MAIL) } },
     });
     sim.enqueue(
       playerCommand(ENEMY_PLAYER, { kind: 'attackMoveUnit', entity: archer, x: target.hx, y: target.hy }),

@@ -1,20 +1,21 @@
 import { components, type Simulation, systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CHILD_MALE, JOB_CIVILIST, JOB_SOLDIER } from '../../catalog/jobs.js';
+import { JOB_CIVILIST, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_BARRACKS,
+  CIVILIAN,
+  isPlayedAs,
   placeBuiltSandboxBuilding,
+  type SandboxPerson,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const { Age, AssistantRecruit, Settler } = components;
 
-const anyWithJob = (sim: Simulation, jobType: number): boolean =>
-  [...sim.world.query(Settler)].some(
-    (e) => systems.playedJobOf(sim.world, sim.content, e) === jobType && !sim.world.has(e, Age),
-  );
+const anyWithJob = (sim: Simulation, who: SandboxPerson): boolean =>
+  [...sim.world.query(Settler)].some((e) => isPlayedAs(sim, e, who) && !sim.world.has(e, Age));
 
 const WIDTH = 24;
 const HEIGHT = 16;
@@ -44,7 +45,7 @@ export const grownUpTrainingScene: SceneDefinition = {
     placeBuiltSandboxBuilding(sim, 'school', SCHOOL_AT.x, SCHOOL_AT.y);
     placeBuiltSandboxBuilding(sim, BUILDING_BARRACKS, BARRACKS_AT.x, BARRACKS_AT.y);
     for (const at of BOYS_AT) {
-      const boy = spawnSettlerDirect(sim, JOB_CHILD_MALE, at.x, at.y);
+      const boy = spawnSettlerDirect(sim, CIVILIAN.boy, at.x, at.y);
       sim.world.mut(boy, Age).ticks = systems.ADULT_AGE_TICKS - GROWS_UP_IN_TICKS;
     }
     sim.enqueueSetup({

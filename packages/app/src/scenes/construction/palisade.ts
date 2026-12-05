@@ -9,16 +9,19 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_BUILDER, JOB_CIVILIST, JOB_SOLDIER_SWORD, JOB_WOMAN } from '../../catalog/jobs.js';
+import { JOB_BUILDER, JOB_CIVILIST } from '../../catalog/jobs.js';
 import { WALL_HITPOINTS_PER_VALENCY } from '../../content/map/palisade-rows.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_WAREHOUSE_00,
+  CIVILIAN,
   GOOD_WOOD,
+  isPlayedAs,
   PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX,
   PALISADE_WALL_GFX_INDEX,
   placeBuiltSandboxBuilding,
-  soldierWith,
+  type SandboxPerson,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
@@ -109,10 +112,10 @@ export function palisadeAt(sim: Simulation, hx: number, hy: number): Entity | nu
   return null;
 }
 
-function ownedJobSouthOfBarrier(sim: Simulation, jobType: number): boolean {
+function ownedJobSouthOfBarrier(sim: Simulation, who: SandboxPerson): boolean {
   for (const e of sim.world.query(Settler, Owner, Position)) {
     if (sim.world.get(e, Owner).player !== HUMAN_PLAYER) continue;
-    if (systems.playedJobOf(sim.world, sim.content, e) !== jobType) continue;
+    if (!isPlayedAs(sim, e, who)) continue;
     if (nodeOfPosition(sim.world.get(e, Position).x, sim.world.get(e, Position).y).hy > BARRIER_HY)
       return true;
   }
@@ -122,7 +125,7 @@ function ownedJobSouthOfBarrier(sim: Simulation, jobType: number): boolean {
 function enemySoldierSouthOfBarrier(sim: Simulation): boolean {
   for (const e of sim.world.query(Settler, Owner, Position)) {
     if (sim.world.get(e, Owner).player !== ENEMY_PLAYER) continue;
-    if (systems.playedJobOf(sim.world, sim.content, e) !== JOB_SOLDIER_SWORD) continue;
+    if (!isPlayedAs(sim, e, ARMED.shortSword)) continue;
     if (nodeOfPosition(sim.world.get(e, Position).x, sim.world.get(e, Position).y).hy > BARRIER_HY)
       return true;
   }
@@ -204,9 +207,9 @@ function build(sim: Simulation): void {
     underConstruction: true,
   });
 
-  const firstTraveller = spawnSettlerDirect(sim, JOB_WOMAN, 9, 6, HUMAN_PLAYER);
+  const firstTraveller = spawnSettlerDirect(sim, CIVILIAN.woman, 9, 6, HUMAN_PLAYER);
   const secondTraveller = spawnSettlerDirect(sim, JOB_CIVILIST, 9, 7, HUMAN_PLAYER);
-  const raider = spawnSettlerDirect(sim, soldierWith('sword_short'), 25, 7, ENEMY_PLAYER);
+  const raider = spawnSettlerDirect(sim, ARMED.shortSword, 25, 7, ENEMY_PLAYER);
 
   sim.enqueueSetup({
     kind: 'convertPalisadeGate',
@@ -239,7 +242,7 @@ export function palisadeGateIsOpen(sim: Simulation): boolean {
 }
 
 export function firstTravellerCrossed(sim: Simulation): boolean {
-  return ownedJobSouthOfBarrier(sim, JOB_WOMAN);
+  return ownedJobSouthOfBarrier(sim, CIVILIAN.woman);
 }
 
 export function secondTravellerCrossed(sim: Simulation): boolean {

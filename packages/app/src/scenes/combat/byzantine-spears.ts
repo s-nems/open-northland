@@ -2,8 +2,7 @@ import { cellAnchorNode, components, type Entity, type Simulation, systems } fro
 import { grassTerrain } from '../../catalog/buildings.js';
 import { BYZANTINE } from '../../catalog/civilizations.js';
 import { MONSTER_TRIBE_DRAGON } from '../../catalog/creatures.js';
-import { JOB_SOLDIER_SPEAR, JOB_SOLDIER_SPEAR_WOODEN } from '../../catalog/jobs.js';
-import { monsterFields, spawnFieldsOf } from '../../game/sandbox/index.js';
+import { ARMED, monsterFields, spawnFieldsOf } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const HUMAN_SEAT = 0;
@@ -26,7 +25,7 @@ function build(sim: Simulation): void {
   sim.enqueueSetup({ kind: 'setDiplomacy', from: MACHINE_SEAT, to: HUMAN_SEAT, state: 'friend' });
   sim.enqueueSetup({ kind: 'setAiControl', player: MACHINE_SEAT, enabled: true, mapAiEnabled: false });
   for (const [column, owner] of COLUMNS.entries()) {
-    for (const [row, jobType] of [JOB_SOLDIER_SPEAR_WOODEN, JOB_SOLDIER_SPEAR].entries()) {
+    for (const [row, spearman] of [ARMED.woodenSpear, ARMED.ironSpear].entries()) {
       const node = cellAnchorNode(
         FIRST_COLUMN_CELL + column * COLUMN_STEP_CELLS,
         FIRST_ROW_CELL + row * ROW_STEP_CELLS,
@@ -34,7 +33,7 @@ function build(sim: Simulation): void {
       sim.enqueueSetup({
         kind: 'spawnSettler',
         tribe: BYZANTINE,
-        ...spawnFieldsOf(sim, jobType),
+        ...spawnFieldsOf(sim.content, spearman),
         owner,
         x: node.hx,
         y: node.hy,

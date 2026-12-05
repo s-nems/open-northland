@@ -2,8 +2,8 @@ import { components, playerCommand, type Simulation, SUCCESSFUL_IF } from '@open
 import { grassTerrain } from '../../catalog/buildings.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   placeBuiltSandboxBuilding,
-  soldierWith,
   spawnSettlerDirect,
   spawnVehicleDirect,
   VEHICLE_CATAPULT,
@@ -49,7 +49,7 @@ const { Vehicle } = components;
 function build(sim: Simulation): void {
   COLUMN.forEach(({ catapult: [cx, cy], commander: [mx, my] }, i) => {
     const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, cx, cy);
-    const commander = spawnSettlerDirect(sim, soldierWith('sword_short'), mx, my);
+    const commander = spawnSettlerDirect(sim, ARMED.shortSword, mx, my);
     sim.enqueue(
       playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: commander, vehicle: catapult }),
     );

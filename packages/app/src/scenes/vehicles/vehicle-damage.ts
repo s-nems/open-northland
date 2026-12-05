@@ -2,7 +2,7 @@ import { type CellTerrainMap, components, type Entity, type Simulation } from '@
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { ENEMY_PLAYER } from '../../game/rules.js';
 import {
-  soldierWith,
+  ARMED,
   spawnSandboxSettler,
   spawnVehicleDirect,
   VEHICLE_CATAPULT,
@@ -88,7 +88,7 @@ function build(sim: Simulation): void {
     DOOMED_CATAPULT_HEALTH,
   );
   for (const [x, y] of ARCHERS_AT) {
-    spawnSandboxSettler(sim, soldierWith('bow_short'), x, y, ENEMY_PLAYER, {
+    spawnSandboxSettler(sim, ARMED.shortBow, x, y, ENEMY_PLAYER, {
       weaponTypeId: WEAPON_SHORT_BOW,
     });
   }

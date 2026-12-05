@@ -1,12 +1,14 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CHILD_MALE, JOB_CIVILIST, JOB_WOMAN } from '../../catalog/jobs.js';
+import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
 import {
   BUILDING_BAKERY,
   BUILDING_HOME_02,
+  CIVILIAN,
   placeBuiltSandboxBuilding,
+  type SandboxPerson,
   spawnSettlerDirect,
   staffBuildingFully,
 } from '../../game/sandbox/index.js';
@@ -45,12 +47,12 @@ function cellOf(player: number, column: Column): { x: number; y: number } {
 
 function spawnResident(
   sim: Simulation,
-  job: number,
+  who: SandboxPerson,
   at: { x: number; y: number },
   offset: { dx: number; dy: number },
   player: number,
 ): Entity {
-  return spawnSettlerDirect(sim, job, at.x + offset.dx, at.y + offset.dy, player);
+  return spawnSettlerDirect(sim, who, at.x + offset.dx, at.y + offset.dy, player);
 }
 
 function marry(sim: Simulation, wife: Entity, husband: Entity, child: Entity | null): void {
@@ -67,7 +69,7 @@ function buildBlock(sim: Simulation, player: number): void {
   const { wife: w, husband: h, child: c } = RESIDENT_SPAWN;
 
   const couple = home(COLUMN.couple);
-  const wife = spawnResident(sim, JOB_WOMAN, couple.at, w, player);
+  const wife = spawnResident(sim, CIVILIAN.woman, couple.at, w, player);
   marry(sim, wife, spawnResident(sim, JOB_CIVILIST, couple.at, h, player), null);
   sim.enqueueSetup({ kind: 'assignHouse', entity: wife, house: couple.house });
 
@@ -76,8 +78,8 @@ function buildBlock(sim: Simulation, player: number): void {
   sim.enqueueSetup({ kind: 'assignHouse', entity: bachelor, house: single.house });
 
   const family = home(COLUMN.family);
-  const mother = spawnResident(sim, JOB_WOMAN, family.at, w, player);
-  const son = spawnResident(sim, JOB_CHILD_MALE, family.at, c, player);
+  const mother = spawnResident(sim, CIVILIAN.woman, family.at, w, player);
+  const son = spawnResident(sim, CIVILIAN.boy, family.at, c, player);
   sim.world.mut(son, Age).ticks = CHILD_SPAWN_AGE_TICKS;
   marry(sim, mother, spawnResident(sim, JOB_CIVILIST, family.at, h, player), son);
   sim.enqueueSetup({ kind: 'assignHouse', entity: mother, house: family.house });

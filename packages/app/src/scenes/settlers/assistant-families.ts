@@ -1,9 +1,9 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CIVILIST, JOB_WOMAN } from '../../catalog/jobs.js';
+import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { CIVILIAN, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 26;
@@ -43,7 +43,7 @@ function build(sim: Simulation): void {
   placeBuiltSandboxBuilding(sim, HOME_REF, HOME.x, HOME.y);
   for (let i = 0; i < familySlots(sim) + WOMEN_PAST_SLOTS; i++) {
     const column = FIRST_COLUMN + COLUMN_STEP * i;
-    spawnSettlerDirect(sim, JOB_WOMAN, column, WOMEN_ROW);
+    spawnSettlerDirect(sim, CIVILIAN.woman, column, WOMEN_ROW);
     spawnSettlerDirect(sim, JOB_CIVILIST, column, MEN_ROW);
   }
   sim.enqueueSetup({ kind: 'setAssistantFoundFamilies', player: HUMAN_PLAYER, enabled: true });

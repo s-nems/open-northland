@@ -10,10 +10,10 @@ import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_CARRIER, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
+  ARMED,
   BUILDING_HEADQUARTERS,
   BUILDING_WATCHTOWER,
   placeBuiltSandboxBuilding,
-  soldierWith,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
@@ -71,13 +71,7 @@ function build(sim: Simulation): void {
   );
   // By slug: the sandbox catalog carries the food goods at +100.
   sim.world.mut(manned, Stockpile).amounts.set(goodBySlug(sim, FOOD_GOOD), TOWER_RATIONS);
-  const bowman = spawnSettlerDirect(
-    sim,
-    soldierWith('bow_long'),
-    BOWMAN_START.x,
-    BOWMAN_START.y,
-    ENEMY_PLAYER,
-  );
+  const bowman = spawnSettlerDirect(sim, ARMED.longBow, BOWMAN_START.x, BOWMAN_START.y, ENEMY_PLAYER);
   sim.enqueueSetup({
     kind: 'assignWorker',
     entity: bowman,

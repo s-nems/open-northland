@@ -1,9 +1,8 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, nodeOfPosition, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_ARCHER, JOB_ARCHER_LONG } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { ARMED, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 28;
@@ -20,23 +19,17 @@ const MARKSMAN_POINTS = 90;
  * and down the screen, so the two arrows pass side by side on the top row.
  */
 const LANES = [
-  { bow: JOB_ARCHER, archer: { x: 8, y: 6 }, target: { x: 11, y: 6 } },
-  { bow: JOB_ARCHER_LONG, archer: { x: 20, y: 6 }, target: { x: 17, y: 6 } },
-  { bow: JOB_ARCHER_LONG, archer: { x: 8, y: 14 }, target: { x: 8, y: 18 } },
-  { bow: JOB_ARCHER, archer: { x: 20, y: 18 }, target: { x: 17, y: 14 } },
+  { bow: ARMED.shortBow, archer: { x: 8, y: 6 }, target: { x: 11, y: 6 } },
+  { bow: ARMED.longBow, archer: { x: 20, y: 6 }, target: { x: 17, y: 6 } },
+  { bow: ARMED.longBow, archer: { x: 8, y: 14 }, target: { x: 8, y: 18 } },
+  { bow: ARMED.shortBow, archer: { x: 20, y: 18 }, target: { x: 17, y: 14 } },
 ] as const;
 
 const { Health, Owner, Position, Projectile, Settler, SettlerProgress, Stance } = components;
 
 function build(sim: Simulation): void {
   for (const lane of LANES) {
-    const target = spawnSettlerDirect(
-      sim,
-      soldierWith('sword_short'),
-      lane.target.x,
-      lane.target.y,
-      ENEMY_PLAYER,
-    );
+    const target = spawnSettlerDirect(sim, ARMED.shortSword, lane.target.x, lane.target.y, ENEMY_PLAYER);
     const health = sim.world.mut(target, Health);
     health.hitpoints = TARGET_HITPOINTS;
     health.max = TARGET_HITPOINTS;

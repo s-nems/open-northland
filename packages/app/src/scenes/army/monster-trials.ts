@@ -5,16 +5,8 @@ import {
   MONSTER_TRIBE_WERESNAKE,
   MONSTER_TRIBE_WEREWOLF,
 } from '../../catalog/creatures.js';
-import {
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_SOLDIER_SWORD,
-} from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { monsterFields } from '../../game/sandbox/index.js';
+import { ARMED, monsterFields } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 import { type Formation, headcount, type Squad, spawnSquads, squad } from './arenas.js';
 
@@ -26,12 +18,12 @@ import { type Formation, headcount, type Squad, spawnSquads, squad } from './are
  */
 
 const WEAPONS = [
-  JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SWORD,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
+  ARMED.woodenSpear,
+  ARMED.ironSpear,
+  ARMED.shortSword,
+  ARMED.longSword,
+  ARMED.shortBow,
+  ARMED.longBow,
 ] as const;
 const MEN = 3;
 const DRAGON_MEN_PER_WEAPON = 2;

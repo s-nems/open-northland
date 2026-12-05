@@ -6,11 +6,10 @@ import {
   playerCommand,
   type Simulation,
 } from '@open-northland/sim';
-import { JOB_ARCHER, JOB_ARCHER_LONG } from '../../catalog/jobs.js';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
-  soldierWith,
+  ARMED,
   spawnSandboxSettler,
   spawnSettlerDirect,
   spawnVehicleDirect,
@@ -70,7 +69,7 @@ function straitTerrain(): CellTerrainMap {
 /** `count` bowmen, short and long in turn, spawned from row `y` down and sent aboard `ship`. */
 function board(sim: Simulation, ship: Entity, count: number, y: number): void {
   for (let i = 0; i < count; i++) {
-    const job = i % 2 === 0 ? JOB_ARCHER : JOB_ARCHER_LONG;
+    const job = i % 2 === 0 ? ARMED.shortBow : ARMED.longBow;
     const x = CREW_COLUMNS[i % CREW_COLUMNS.length] ?? STRAIT_FROM - 1;
     const row = y + Math.floor(i / CREW_COLUMNS.length);
     const entity = spawnSettlerDirect(sim, job, x, row, HUMAN_PLAYER);
@@ -98,7 +97,7 @@ function build(sim: Simulation): void {
     );
   }
   for (const [x, y] of ENEMY_AT) {
-    spawnSandboxSettler(sim, soldierWith('sword_short'), x, y, ENEMY_PLAYER, { weaponTypeId: WEAPON_SWORD });
+    spawnSandboxSettler(sim, ARMED.shortSword, x, y, ENEMY_PLAYER, { weaponTypeId: WEAPON_SWORD });
   }
 }
 

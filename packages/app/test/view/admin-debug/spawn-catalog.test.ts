@@ -3,23 +3,7 @@ import { parseCommandEnvelope, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
 import { WOOD_YIELD_PER_NODE } from '../../../src/catalog/felling.js';
-import {
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
-  JOB_CHILD_FEMALE,
-  JOB_CHILD_MALE,
-  JOB_CIVILIST,
-  JOB_COLLECTOR,
-  JOB_HERO,
-  JOB_HERO_SWORD,
-  JOB_SOLDIER,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_SOLDIER_SWORD,
-  JOB_SOLDIER_UNARMED,
-  JOB_WOMAN,
-} from '../../../src/catalog/jobs.js';
+import { JOB_CIVILIST, JOB_COLLECTOR, JOB_HERO, JOB_SOLDIER } from '../../../src/catalog/jobs.js';
 import { MINE_LEVELS, STONE_DEPOSIT_UNITS } from '../../../src/catalog/mining.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import {
@@ -33,11 +17,9 @@ import {
   GOOD_WOOD,
   WEAPON_FISTS,
   WEAPON_SWORD,
-  weaponEquipmentFor,
 } from '../../../src/game/sandbox/ids/index.js';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
+import { ARMED, heldWeapon, sandboxContent, spawnFieldsOf } from '../../../src/game/sandbox/index.js';
 import { resourceCommand } from '../../../src/game/sandbox/place/index.js';
-import { playedJobType } from '../../../src/game/snapshot/index.js';
 import { createSceneSim } from '../../../src/scenes/index.js';
 import { sandboxScene } from '../../../src/scenes/sandbox/index.js';
 import {
@@ -93,11 +75,17 @@ describe('admin spawn command mapping', () => {
       .entities.filter((e) => !before.has(e.id) && e.components.Settler !== undefined)
       .sort((a, b) => a.id - b.id);
     expect(spawned.map((e) => e.components.Female !== undefined)).toEqual([false, true, false, true]);
-    expect(spawned.map((e) => playedJobType(sim.content, e))).toEqual([
+    expect(spawned.map((e) => (e.components.Settler as { jobType: number }).jobType)).toEqual([
       JOB_CIVILIST,
-      JOB_WOMAN,
-      JOB_CHILD_MALE,
-      JOB_CHILD_FEMALE,
+      JOB_CIVILIST,
+      JOB_CIVILIST,
+      JOB_CIVILIST,
+    ]);
+    expect(spawned.map((e) => (e.components.Age as { stage?: string } | undefined)?.stage)).toEqual([
+      undefined,
+      undefined,
+      'child',
+      'child',
     ]);
   });
 
@@ -128,7 +116,7 @@ describe('admin spawn command mapping', () => {
   });
 
   it('a hero stands in its own tribe as the hero profession with his hero, whoever owns it', () => {
-    const bjarni = HERO_PRESETS.find((preset) => preset.jobType === JOB_HERO_SWORD);
+    const bjarni = HERO_PRESETS.find((preset) => preset.id === 'hero_sword_bjarni');
     if (bjarni === undefined) throw new Error('no Bjarni preset');
     expect(heroSpawnCommand(bjarni, { player: 3, hitpoints: 0, x: 4, y: 6 })).toEqual({
       kind: 'spawnSettler',
@@ -141,7 +129,7 @@ describe('admin spawn command mapping', () => {
     });
   });
 
-  it('a bare-handed, unarmored soldier spawns as soldier_unarmed with fists and empty slots', () => {
+  it('a bare-handed, unarmored soldier spawns as the soldier with fists and empty slots', () => {
     const cmd = soldierSpawnCommand({
       ...person,
       weapon: weapon(undefined),
@@ -150,7 +138,7 @@ describe('admin spawn command mapping', () => {
     });
     expect(cmd).toEqual({
       kind: 'spawnSettler',
-      jobType: JOB_SOLDIER_UNARMED,
+      jobType: JOB_SOLDIER,
       x: 2,
       y: 3,
       tribe: PRIMARY_TRIBE,
@@ -190,7 +178,7 @@ describe('admin spawn command mapping', () => {
     const swordRow: JobRequirement = {
       requirement: 'need',
       target: 'job',
-      targetId: JOB_SOLDIER_SWORD,
+      targetId: JOB_SOLDIER,
       amount: 10,
       experienceTypes: [OLD_SWORD_BUCKET],
     };
@@ -233,19 +221,27 @@ describe('admin spawn command mapping', () => {
   });
 });
 
-describe('weaponEquipmentFor - the one job→equipment-weapon map every spawn path shares', () => {
-  const sandboxGoods = sandboxContent(grassTerrain(4, 4)).goods;
+describe('a sandbox person - the soldier by the weapon good he holds', () => {
+  const content = sandboxContent(grassTerrain(4, 4));
 
-  it('each soldier class carries its matching weapon good (so its Broń row + drawn weapon match)', () => {
-    // The seam the scene placer, the imported-map spawn AND the admin palette all derive from, so a
-    // pre-placed warrior fills the same equipment weapon slot a freshly-spawned one does.
-    const eq = (jobType: number) => weaponEquipmentFor(jobType, sandboxGoods);
-    expect(eq(JOB_SOLDIER_SPEAR_WOODEN)).toEqual({ weapon: { goodType: GOOD_SPEAR_WOODEN } });
-    expect(eq(JOB_SOLDIER_SPEAR)).toEqual({ weapon: { goodType: GOOD_SPEAR_IRON } });
-    expect(eq(JOB_SOLDIER_SWORD)).toEqual({ weapon: { goodType: GOOD_SWORD_SHORT } });
-    expect(eq(JOB_SOLDIER_BROADSWORD)).toEqual({ weapon: { goodType: GOOD_SWORD_LONG } });
-    expect(eq(JOB_ARCHER)).toEqual({ weapon: { goodType: GOOD_BOW_SHORT } });
-    expect(eq(JOB_ARCHER_LONG)).toEqual({ weapon: { goodType: GOOD_BOW_LONG } });
+  it('makes each armed soldier the soldier profession holding his weapon good', () => {
+    expect(spawnFieldsOf(content, ARMED.woodenSpear)).toEqual({
+      jobType: JOB_SOLDIER,
+      equipment: { weapon: { goodType: GOOD_SPEAR_WOODEN } },
+    });
+    expect(spawnFieldsOf(content, ARMED.ironSpear).equipment).toEqual({
+      weapon: { goodType: GOOD_SPEAR_IRON },
+    });
+    expect(spawnFieldsOf(content, ARMED.shortSword).equipment).toEqual({
+      weapon: { goodType: GOOD_SWORD_SHORT },
+    });
+    expect(spawnFieldsOf(content, ARMED.longSword).equipment).toEqual({
+      weapon: { goodType: GOOD_SWORD_LONG },
+    });
+    expect(spawnFieldsOf(content, ARMED.shortBow).equipment).toEqual({
+      weapon: { goodType: GOOD_BOW_SHORT },
+    });
+    expect(spawnFieldsOf(content, ARMED.longBow).equipment).toEqual({ weapon: { goodType: GOOD_BOW_LONG } });
   });
 
   it('resolves the good against the running content - real goodtypes.ini ids, not the sandbox +100', () => {
@@ -256,16 +252,21 @@ describe('weaponEquipmentFor - the one job→equipment-weapon map every spawn pa
       { typeId: 38, id: 'bow_long' },
       { typeId: 42, id: 'sword_long' },
     ];
-    expect(weaponEquipmentFor(JOB_SOLDIER_BROADSWORD, realGoods)).toEqual({ weapon: { goodType: 42 } });
-    expect(weaponEquipmentFor(JOB_ARCHER_LONG, realGoods)).toEqual({ weapon: { goodType: 38 } });
+    expect(heldWeapon(realGoods, 'sword_long')).toEqual({ weapon: { goodType: 42 } });
+    expect(heldWeapon(realGoods, 'bow_long')).toEqual({ weapon: { goodType: 38 } });
     // A content without the slug (a minimal fixture) spawns the soldier without an equipment weapon.
-    expect(weaponEquipmentFor(JOB_SOLDIER_SWORD, realGoods)).toBeUndefined();
+    expect(heldWeapon(realGoods, 'sword_short')).toBeUndefined();
   });
 
   it('the bare-handed warrior and a civilian get no equipment weapon (empty slot → their own body)', () => {
-    const eq = (jobType: number) => weaponEquipmentFor(jobType, sandboxGoods);
-    expect(eq(JOB_SOLDIER_UNARMED)).toBeUndefined();
-    expect(eq(JOB_COLLECTOR)).toBeUndefined();
-    expect(eq(JOB_CIVILIST)).toBeUndefined();
+    expect(spawnFieldsOf(content, JOB_SOLDIER).equipment).toBeUndefined();
+    expect(spawnFieldsOf(content, JOB_COLLECTOR).equipment).toBeUndefined();
+    expect(spawnFieldsOf(content, JOB_CIVILIST).equipment).toBeUndefined();
+  });
+
+  it('refuses a job a person is only played as', () => {
+    const armedClass = content.jobs.find((job) => job.plays?.armed === true);
+    if (armedClass === undefined) throw new Error('the sandbox plays no armed class');
+    expect(() => spawnFieldsOf(content, armedClass.typeId)).toThrow();
   });
 });

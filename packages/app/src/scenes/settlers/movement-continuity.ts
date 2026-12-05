@@ -10,7 +10,7 @@ import { grassTerrain } from '../../catalog/buildings.js';
 import { TERRAIN_BARREN } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { ANIMAL_TRIBE_STAGS } from '../../game/sandbox/content/catalog/animals.js';
-import { keptWeapon, soldierWith, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { ARMED, keptWeapon, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -44,7 +44,7 @@ function walkers(sim: Simulation): Entity[] {
 }
 
 function march(sim: Simulation, y: number, shoes: boolean): Entity {
-  const e = spawnSettlerDirect(sim, soldierWith('sword_short'), 3, y, HUMAN_PLAYER);
+  const e = spawnSettlerDirect(sim, ARMED.shortSword, 3, y, HUMAN_PLAYER);
   if (shoes) {
     sim.world.add(e, Equipment, {
       boots: { goodType: goodBySlug(sim, 'shoes'), degreeOfUse: fx.fromInt(0) },
@@ -62,7 +62,7 @@ function march(sim: Simulation, y: number, shoes: boolean): Entity {
 function build(sim: Simulation): void {
   march(sim, 4, false);
   march(sim, 7, true);
-  const diagonal = spawnSettlerDirect(sim, soldierWith('sword_short'), 3, 14, HUMAN_PLAYER);
+  const diagonal = spawnSettlerDirect(sim, ARMED.shortSword, 3, 14, HUMAN_PLAYER);
   const destination = cellAnchorNode(25, 3);
   sim.enqueueSetup({ kind: 'moveUnit', entity: diagonal, x: destination.hx, y: destination.hy });
   const herd = cellAnchorNode(25, 15);

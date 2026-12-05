@@ -1,28 +1,20 @@
 import { cellAnchorNode, components, nodeOfPosition, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { CIVILIZATIONS } from '../../catalog/civilizations.js';
-import {
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_SOLDIER_SWORD,
-} from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnFieldsOf } from '../../game/sandbox/index.js';
+import { ARMED, spawnFieldsOf } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const { Position, Settler } = components;
 
 /** One column per weapon class; the two spears side by side show their materials. */
-const WEAPON_JOBS = [
-  JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SWORD,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
+const SOLDIERS = [
+  ARMED.woodenSpear,
+  ARMED.ironSpear,
+  ARMED.shortSword,
+  ARMED.longSword,
+  ARMED.shortBow,
+  ARMED.longBow,
 ];
 
 /** Post spacing and border, in cells: close enough that all 30 fit one screen at the starting zoom. */
@@ -31,9 +23,9 @@ const SPACING_Y = 4;
 const MARGIN = 5;
 
 const POSTS = CIVILIZATIONS.flatMap((tribe, row) =>
-  WEAPON_JOBS.map((job, column) => ({
+  SOLDIERS.map((soldier, column) => ({
     tribe,
-    job,
+    soldier,
     node: cellAnchorNode(MARGIN + column * SPACING_X, MARGIN + row * SPACING_Y),
   })),
 );
@@ -43,7 +35,7 @@ function build(sim: Simulation): void {
     sim.enqueueSetup({
       kind: 'spawnSettler',
       tribe: post.tribe,
-      ...spawnFieldsOf(sim, post.job),
+      ...spawnFieldsOf(sim.content, post.soldier),
       owner: HUMAN_PLAYER,
       x: post.node.hx,
       y: post.node.hy,
@@ -63,7 +55,7 @@ function everySoldierStandsAtItsPost(sim: Simulation): boolean {
     standing.add(`${settler.tribe}/${weapon}/${node.hx},${node.hy}`);
   }
   return POSTS.every((post) => {
-    const weapon = spawnFieldsOf(sim, post.job).equipment?.weapon.goodType;
+    const weapon = spawnFieldsOf(sim.content, post.soldier).equipment?.weapon.goodType;
     return standing.has(`${post.tribe}/${weapon}/${post.node.hx},${post.node.hy}`);
   });
 }
@@ -72,7 +64,7 @@ export const armedIdleScene: SceneDefinition = {
   id: 'armed-idle',
   seed: 47,
   terrain: grassTerrain(
-    MARGIN * 2 + SPACING_X * WEAPON_JOBS.length,
+    MARGIN * 2 + SPACING_X * SOLDIERS.length,
     MARGIN * 2 + SPACING_Y * CIVILIZATIONS.length,
   ),
   build,

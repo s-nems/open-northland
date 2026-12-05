@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
 import { JOB_SOLDIER_SWORD } from '../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
-import { keptWeapon, soldierWith, spawnSettlerDirect } from '../../../src/game/sandbox/index.js';
+import { ARMED, keptWeapon, spawnSettlerDirect } from '../../../src/game/sandbox/index.js';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import {
   blowResult,
@@ -311,7 +311,7 @@ describe('the calculator against the sim', () => {
     amulets: readonly string[],
     points: number,
   ): Entity {
-    const e = spawnSettlerDirect(sim, soldierWith('sword_short'), at.x, at.y, owner);
+    const e = spawnSettlerDirect(sim, ARMED.shortSword, at.x, at.y, owner);
     const misc = Array.from({ length: MISC_EQUIP_SLOTS }, (_, slot) => {
       const slug = amulets[slot];
       return slug === undefined ? null : { goodType: goodBySlug(sim, slug), degreeOfUse: fx.fromInt(0) };

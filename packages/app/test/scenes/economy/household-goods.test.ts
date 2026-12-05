@@ -1,8 +1,8 @@
 import { isIndoorSettler } from '@open-northland/render/data';
-import { components, systems } from '@open-northland/sim';
+import { components } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_WOMAN } from '../../../src/catalog/jobs.js';
 import { BUILDING_DRUID_HUT } from '../../../src/game/sandbox/ids/index.js';
+import { CIVILIAN, isPlayedAs } from '../../../src/game/sandbox/index.js';
 import { householdGoodsScene } from '../../../src/scenes/economy/household-goods.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { sceneAcceptance } from '../scene-case.js';
@@ -29,9 +29,7 @@ describe('household goods wedding', () => {
     const druid = [...sim.world.query(JobAssignment)].find(
       (e) => sim.world.get(e, JobAssignment).workplace === hut,
     );
-    const woman = [...sim.world.query(Settler)].find(
-      (e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_WOMAN,
-    );
+    const woman = [...sim.world.query(Settler)].find((e) => isPlayedAs(sim, e, CIVILIAN.woman));
     if (hut === undefined || druid === undefined || woman === undefined) throw new Error('scene setup');
     expect(sim.world.get(druid, JobAssignment).workplace).toBe(hut);
     const oil = sim.content.goods.find((good) => good.id === 'holy_oil')?.typeId;

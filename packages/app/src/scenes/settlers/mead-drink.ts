@@ -1,8 +1,8 @@
 import { cellAnchorNode, components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_COLLECTOR, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';
+import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import { soldierWith, spawnSandboxSettlerDirect, weaponEquipmentFor } from '../../game/sandbox/index.js';
+import { ARMED, type SandboxPerson, spawnSandboxSettlerDirect } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -30,9 +30,10 @@ const { Equipment, Position, Settler, SettlerNeeds } = components;
 
 function build(sim: Simulation): void {
   const mead = { goodType: goodBySlug(sim, 'mead') };
-  const walker = (job: number, y: number): Entity => {
-    const e = spawnSandboxSettlerDirect(sim, job, FROM_X, y, HUMAN_PLAYER, {
-      equipment: { ...weaponEquipmentFor(job, sim.content.goods), misc: [mead, null, null, null] },
+  // A soldier keeps the weapon he spawns with beside the bag.
+  const walker = (who: SandboxPerson, y: number): Entity => {
+    const e = spawnSandboxSettlerDirect(sim, who, FROM_X, y, HUMAN_PLAYER, {
+      equipment: { misc: [mead, null, null, null] },
     });
     const offset = fx.div(fx.fromInt(UNITS_TO_DRIVE), fx.fromInt(systems.NEED_RESERVE_UNITS));
     systems.mutNeeds(sim.world, e, sim.tick).hunger = fx.sub(systems.NEED_DRIVE_THRESHOLD, offset);
@@ -42,16 +43,14 @@ function build(sim: Simulation): void {
   };
 
   walker(JOB_COLLECTOR, ROWS.civilian);
-  walker(JOB_SOLDIER_SWORD, ROWS.allowed);
-  const prohibited = walker(JOB_SOLDIER_SWORD, ROWS.prohibited);
+  walker(ARMED.shortSword, ROWS.allowed);
+  const prohibited = walker(ARMED.shortSword, ROWS.prohibited);
   sim.enqueueSetup({ kind: 'setRegeneration', entity: prohibited, enabled: false });
 
-  const guarded = walker(JOB_SOLDIER_SWORD, ROWS.guarded);
+  const guarded = walker(ARMED.shortSword, ROWS.guarded);
   sim.enqueueSetup({ kind: 'setRegeneration', entity: guarded, enabled: false });
   sim.enqueueSetup({ kind: 'setStance', entity: guarded, mode: systems.MILITARY_MODE.IGNORE });
-  spawnSandboxSettlerDirect(sim, soldierWith('sword_short'), ENEMY.x, ENEMY.y, ENEMY_SEAT, {
-    equipment: { ...weaponEquipmentFor(JOB_SOLDIER_SWORD, sim.content.goods) },
-  });
+  spawnSandboxSettlerDirect(sim, ARMED.shortSword, ENEMY.x, ENEMY.y, ENEMY_SEAT);
   sim.enqueueSetup({ kind: 'setDiplomacy', from: ENEMY_SEAT, to: HUMAN_PLAYER, state: 'neutral' });
 }
 
