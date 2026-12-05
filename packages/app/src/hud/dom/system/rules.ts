@@ -1,18 +1,16 @@
 import { messages } from '../../../i18n/index.js';
-import type { MatchRulesView } from '../../match-rules/model.js';
+import { CLIPBOARD_DONE_SHOWN_MS, writeClipboard } from '../../../view/clipboard.js';
+import type { RulesReadout } from '../../match-rules/model.js';
 import { GLYPH } from '../icons.js';
 import { button, element, setTip } from '../parts/dom.js';
 import type { MenuPageView } from '../save-window/frame.js';
 import { createHudWindow } from '../window.js';
 
-/** How long a done copy shows its check. */
-const COPIED_SHOWN_MS = 1600;
-
 /** The design width of the rules page, two columns of groups. */
 const RULES_PAGE_WIDTH = 640;
 
 /** The game menu's entry to the rules: their state at a glance, the changed rules one a line in its tip. */
-export function decorateRulesEntry(entry: HTMLButtonElement, view: MatchRulesView): void {
+export function decorateRulesEntry(entry: HTMLButtonElement, view: RulesReadout): void {
   entry.classList.add('on-system-menu__rules');
   entry.classList.toggle('is-changed', view.changes.length > 0);
   entry.setAttribute('aria-haspopup', 'dialog');
@@ -27,7 +25,7 @@ export function decorateRulesEntry(entry: HTMLButtonElement, view: MatchRulesVie
  */
 export function createRulesPage(opts: {
   readonly plane: HTMLElement;
-  readonly view: MatchRulesView;
+  readonly view: RulesReadout;
   readonly signal: AbortSignal;
   readonly onBack: () => void;
   readonly onClose: () => void;
@@ -98,12 +96,12 @@ export function createRulesPage(opts: {
         share.classList.remove('is-done');
         share.innerHTML = GLYPH.copy;
         setTip(share, presets.copyTip);
-      }, COPIED_SHOWN_MS);
+      }, CLIPBOARD_DONE_SHOWN_MS);
     };
     share.addEventListener(
       'click',
       () => {
-        void copyText(shared).then((written) => {
+        void writeClipboard(shared).then((written) => {
           if (opts.signal.aborted) return;
           if (written) copied();
           else {
@@ -130,14 +128,4 @@ export function createRulesPage(opts: {
     },
     close: frame.close,
   };
-}
-
-/** Writes `text` to the clipboard; false where the page cannot reach it. */
-async function copyText(text: string): Promise<boolean> {
-  const clipboard = navigator.clipboard as Clipboard | undefined;
-  if (clipboard?.writeText === undefined) return false;
-  return clipboard.writeText(text).then(
-    () => true,
-    () => false,
-  );
 }

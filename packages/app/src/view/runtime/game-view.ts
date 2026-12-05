@@ -94,7 +94,7 @@ import { type SettlerHoverContext, settlerHoverModel } from '../../hud/hover-car
 import { vehicleHoverModel } from '../../hud/hover-card/vehicle.js';
 import { keyDisplayLabel } from '../../hud/keybindings.js';
 import type { MapOverlayControls } from '../../hud/map-overlays.js';
-import { type MatchRulesSource, matchRulesView } from '../../hud/match-rules/model.js';
+import { type RulesReadoutSource, rulesReadout } from '../../hud/match-rules/model.js';
 import { type MinimapHandle, mountMinimap } from '../../hud/minimap/index.js';
 import { minimapFeatureOfGoodTypes } from '../../hud/minimap/live-objects.js';
 import type { NetPanelSource } from '../../hud/network/model.js';
@@ -292,7 +292,7 @@ export interface GameViewDeps {
   /** The match's day and night rule. */
   readonly dayNightMode?: DayNightMode;
   /** The rules the match plays by, which the game menu shows; absent for a world no lobby set up. */
-  readonly matchRules?: MatchRulesSource;
+  readonly rulesReadout?: RulesReadoutSource;
   /** Terrain-height field, so clicks on lifted hills resolve to the tile drawn there. */
   readonly elevation?: ElevationField;
   /** The static quad still drawing a harvestable the sprite pool skips, so a click on a virgin tree or
@@ -1692,7 +1692,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       onSettingsLeft: noteRestartOnLeave(liveSettings.settings.current(), (labels) =>
         toolPanel.controller.noteSettingsRestart(labels),
       ),
-      ...(deps.matchRules === undefined ? {} : { rules: matchRulesView(deps.matchRules) }),
+      ...(deps.rulesReadout === undefined ? {} : { rules: rulesReadout(deps.rulesReadout) }),
     });
 
     const netOverlays =

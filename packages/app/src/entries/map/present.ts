@@ -33,7 +33,7 @@ import { hasEliminationGoal, playersDecidedBeforeEnd } from '../../game/match/pa
 import { seatNameMap } from '../../game/match/seat-names.js';
 import { sessionSearch, withSubMapParam } from '../../game/match/session-url.js';
 import { harvestablePlacementOrdinals } from '../../game/sandbox/index.js';
-import { matchRulesSource } from '../../hud/match-rules/model.js';
+import { rulesReadoutSource } from '../../hud/match-rules/model.js';
 import { displayViewOf, startWorldZoomFor } from '../../hud/ui-scale.js';
 import { currentLocale, messages } from '../../i18n/index.js';
 import { formatSearch, tintParam } from '../../view/address/params.js';
@@ -337,7 +337,7 @@ export async function presentMapWorld(
       hosted.seed,
       session.rules.weather ?? DEFAULT_WEATHER_MODE,
     ),
-    matchRules: matchRulesSource(
+    rulesReadout: rulesReadoutSource(
       session.rules,
       campaign !== undefined
         ? { kind: 'campaign' }

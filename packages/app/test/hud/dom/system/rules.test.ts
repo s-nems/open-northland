@@ -2,11 +2,12 @@
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createRulesPage, decorateRulesEntry } from '../../../../src/hud/dom/system/rules.js';
-import { matchRulesSource, matchRulesView } from '../../../../src/hud/match-rules/model.js';
+import { rulesReadout, rulesReadoutSource } from '../../../../src/hud/match-rules/model.js';
 import { messages } from '../../../../src/i18n/index.js';
+import { settle, stubClipboard } from '../../../support/rules-window.js';
 
-const view = matchRulesView(
-  matchRulesSource(
+const view = rulesReadout(
+  rulesReadoutSource(
     { ...NO_RULE_OVERRIDES, needs: false, buildingCost: 3 },
     { kind: 'local', multiplayerMap: false, roomDefaults: undefined },
   ),
@@ -22,15 +23,6 @@ function mountPage() {
   page.open();
   return { page, onBack };
 }
-
-function stubClipboard(writeText: (text: string) => Promise<void>): void {
-  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-  onTestFinished(() => {
-    Reflect.deleteProperty(navigator, 'clipboard');
-  });
-}
-
-const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -61,8 +53,10 @@ describe('the game menu rules', () => {
 
   it('copies the shared text and shows a check for a moment', async () => {
     let clipboard = '';
-    stubClipboard(async (text) => {
-      clipboard = text;
+    stubClipboard({
+      writeText: async (text) => {
+        clipboard = text;
+      },
     });
     const { page } = mountPage();
     const copy = page.el.querySelector<HTMLButtonElement>('.on-rules__copy');
@@ -75,7 +69,7 @@ describe('the game menu rules', () => {
   });
 
   it('stands the text selected for a copy by hand where the clipboard refuses', async () => {
-    stubClipboard(() => Promise.reject(new Error('denied')));
+    stubClipboard({ writeText: () => Promise.reject(new Error('denied')) });
     const { page } = mountPage();
     page.el.querySelector<HTMLButtonElement>('.on-rules__copy')?.click();
     await settle();

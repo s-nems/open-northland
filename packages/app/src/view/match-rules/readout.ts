@@ -1,8 +1,6 @@
 import {
   type CustomRuleName,
   type DayNightMode,
-  DEFAULT_DAY_NIGHT_MODE,
-  DEFAULT_WEATHER_MODE,
   type PeaceMinutes,
   type ResourceYieldFactor,
   type SessionRules,
@@ -11,6 +9,7 @@ import {
 } from '@open-northland/lockstep';
 import { components, FOG_MODE, type FogSettings, fogSettings } from '@open-northland/sim';
 import { formatMessage, formatNumber } from '../../i18n/index.js';
+import { STANDARD_PRESET_RULES } from './presets.js';
 
 const { isFogMode } = components;
 
@@ -39,15 +38,21 @@ export type MatchRuleName =
   | 'weather'
   | 'dayNight';
 
+/** The rules the settings card holds beside the advanced window. */
+type CardRuleName = 'map' | 'fogOfWar' | 'alliedVision' | 'peace';
+
+/** The rules the advanced window holds. */
+export type AdvancedRuleName = Exclude<MatchRuleName, CardRuleName>;
+
 export type RuleGroupName = 'settlers' | 'families' | 'economy' | 'combat' | 'world';
 
-export interface RuleGroup {
+export interface RuleGroup<Rule extends MatchRuleName = MatchRuleName> {
   readonly name: RuleGroupName;
-  readonly rules: readonly MatchRuleName[];
+  readonly rules: readonly Rule[];
 }
 
 /** The advanced window's tabs and the rules each lists, in order. */
-export const ADVANCED_RULE_GROUPS: readonly RuleGroup[] = [
+export const ADVANCED_RULE_GROUPS: readonly RuleGroup<AdvancedRuleName>[] = [
   { name: 'settlers', rules: ['progression', 'learningSlowdown', 'needs', 'needsRate'] },
   { name: 'families', rules: ['populationLimit', 'childFood', 'childGrowth'] },
   { name: 'economy', rules: ['buildingCost', 'productionCost', 'workSlowdown', 'storage', 'papers'] },
@@ -59,7 +64,7 @@ export const ADVANCED_RULE_GROUPS: readonly RuleGroup[] = [
 ];
 
 /** The rules the settings card holds beside the window, by the group a whole listing leads with them. */
-const CARD_RULES: Readonly<Partial<Record<RuleGroupName, readonly MatchRuleName[]>>> = {
+const CARD_RULES: Readonly<Partial<Record<RuleGroupName, readonly CardRuleName[]>>> = {
   combat: ['peace'],
   world: ['map', 'fogOfWar', 'alliedVision'],
 };
@@ -69,17 +74,6 @@ export const MATCH_RULE_GROUPS: readonly RuleGroup[] = ADVANCED_RULE_GROUPS.map(
   name: group.name,
   rules: [...(CARD_RULES[group.name] ?? []), ...group.rules],
 }));
-
-/** The advanced rules as the standard game plays them. */
-export const STANDARD_ADVANCED_RULES = {
-  progression: true,
-  needs: true,
-  papers: true,
-  storageCapacity: null,
-  basicYield: null,
-  weather: DEFAULT_WEATHER_MODE,
-  dayNight: DEFAULT_DAY_NIGHT_MODE,
-} as const satisfies Partial<SessionRules>;
 
 /** The percent a percent rule's null plays, the standard game. */
 export const STANDARD_PERCENT = 100;
@@ -125,7 +119,8 @@ export interface LimitRuleText {
   /** What no limit reads as. */
   readonly off: string;
 }
-export interface CustomRuleTexts {
+/** Each custom rule's text, by the control it stands in. */
+interface CustomRuleTextKinds {
   readonly aiDamage: PercentRuleText;
   readonly playerDamage: PercentRuleText;
   readonly buildingCost: FactorRuleText;
@@ -139,9 +134,11 @@ export interface CustomRuleTexts {
   readonly productionCost: FactorRuleText;
   readonly childFood: { readonly label: string; readonly detail: string };
   readonly childGrowth: FactorRuleText;
+}
+export type CustomRuleTexts = { readonly [K in CustomRuleName]: CustomRuleTextKinds[K] } & {
   /** A percent's label, with `{percent}`. */
   readonly percent: string;
-}
+};
 
 /** The words the rules are named and read in. A rule whose text is absent is not offered: the map
  *  setting and the peace on a multiplayer map, the custom rules outside the campaigns. */
@@ -254,8 +251,8 @@ export function readMatchRules(
   const fog = fogRuleSettings(rules.fog);
   const revealed = rules.fog === FOG_MODE.OFF;
   const map = shownMapOf(rules.fog);
-  const weather = rules.weather ?? STANDARD_ADVANCED_RULES.weather;
-  const dayNight = rules.dayNight ?? STANDARD_ADVANCED_RULES.dayNight;
+  const weather = rules.weather ?? STANDARD_PRESET_RULES.weather;
+  const dayNight = rules.dayNight ?? STANDARD_PRESET_RULES.dayNight;
   const allied = flag('alliedVision', texts.alliedVision, rules.alliedVision, scope.standardAlliedVision);
   const reads: Partial<Record<MatchRuleName, RuleReading>> = {
     fogOfWar: flag('fogOfWar', texts.fogOfWar, revealed ? false : (fog?.fogOfWar ?? null), true),
@@ -286,14 +283,14 @@ export function readMatchRules(
       'weather',
       texts.weather,
       texts.weather.modes[weather].label,
-      weather !== STANDARD_ADVANCED_RULES.weather,
+      weather !== STANDARD_PRESET_RULES.weather,
       texts.weather.modes[weather].detail,
     ),
     dayNight: read(
       'dayNight',
       texts.dayNight,
       texts.dayNight.modes[dayNight].label,
-      dayNight !== STANDARD_ADVANCED_RULES.dayNight,
+      dayNight !== STANDARD_PRESET_RULES.dayNight,
       texts.dayNight.modes[dayNight].detail,
     ),
   };
@@ -349,7 +346,7 @@ export function readMatchRules(
         childGrowthLabel(custom.childGrowth, rules.childGrowth),
         rules.childGrowth !== null,
       ),
-    } satisfies Partial<Record<CustomRuleName, RuleReading>>);
+    } satisfies Record<CustomRuleName, RuleReading>);
   }
   return reads;
 }

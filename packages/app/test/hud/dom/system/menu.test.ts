@@ -4,7 +4,7 @@ import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReplayOffer } from '../../../../src/hud/dom/match-result.js';
 import { createSystemMenu, type SystemMenu } from '../../../../src/hud/dom/system/menu.js';
-import { matchRulesSource, matchRulesView } from '../../../../src/hud/match-rules/model.js';
+import { rulesReadout, rulesReadoutSource } from '../../../../src/hud/match-rules/model.js';
 import { currentLocale, messages, setActiveLocale } from '../../../../src/i18n/index.js';
 import * as graphicsStartup from '../../../../src/view/graphics/startup.js';
 import type { GameSettingsRuntime } from '../../../../src/view/runtime/game-settings.js';
@@ -48,7 +48,7 @@ function mount(
     surrender?: { available(): boolean; start(): void };
     previewBus?: (bus: SoundBus) => void;
     onSettingsLeft?: (opened: MenuSettings, closed: MenuSettings) => void;
-    rules?: ReturnType<typeof matchRulesView>;
+    rules?: ReturnType<typeof rulesReadout>;
   } = {},
 ) {
   const { previewBus, ...menuOpts } = opts;
@@ -451,8 +451,8 @@ describe('system menu navigation', () => {
     mount().menu.toggle();
     expect(document.querySelector('.on-system-menu__rules')).toBeNull();
     menu?.dispose();
-    const rules = matchRulesView(
-      matchRulesSource(
+    const rules = rulesReadout(
+      rulesReadoutSource(
         { ...NO_RULE_OVERRIDES, needs: false },
         { kind: 'local', multiplayerMap: false, roomDefaults: undefined },
       ),

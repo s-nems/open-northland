@@ -1,8 +1,15 @@
-import { NO_RULE_OVERRIDES, type SessionRules } from '@open-northland/lockstep';
+import {
+  CUSTOM_RULE_NAMES,
+  type CustomRuleName,
+  NO_RULE_OVERRIDES,
+  type SessionRules,
+} from '@open-northland/lockstep';
 import { FOG_MODE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { messages } from '../../../src/i18n/index.js';
 import {
+  ADVANCED_RULE_GROUPS,
+  type AdvancedRuleName,
   groupedReadings,
   MATCH_RULE_GROUPS,
   type MatchRuleTexts,
@@ -41,7 +48,24 @@ const SCOPE = { standardOreYield: 2, standardAlliedVision: true } as const;
 
 const rules = (patch: Partial<SessionRules>): SessionRules => ({ ...NO_RULE_OVERRIDES, ...patch });
 
+/** Every rule the advanced window holds beside the custom ones. */
+const WINDOW_RULES: Readonly<Record<Exclude<AdvancedRuleName, CustomRuleName>, true>> = {
+  progression: true,
+  needs: true,
+  papers: true,
+  storage: true,
+  basicYield: true,
+  oreYield: true,
+  weather: true,
+  dayNight: true,
+};
+
 describe('the match rules readout', () => {
+  it('lists every rule of the advanced window in exactly one of its groups', () => {
+    const listed = ADVANCED_RULE_GROUPS.flatMap((group) => group.rules);
+    expect([...listed].sort()).toEqual([...CUSTOM_RULE_NAMES, ...Object.keys(WINDOW_RULES)].sort());
+  });
+
   it('flags only what the standard game plays otherwise, the map own reading as standard', () => {
     const reads = readMatchRules(
       rules({

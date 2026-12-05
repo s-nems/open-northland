@@ -20,7 +20,7 @@ import {
 import { encodeSharedRules } from '../../view/match-rules/share.js';
 
 /** The rules a running match plays by, with what its lobby offered and counted as standard. */
-export interface MatchRulesSource {
+export interface RulesReadoutSource {
   readonly rules: SessionRules;
   readonly scope: MatchRuleScope;
   /** The map setting and the peace, which a multiplayer map's lobby offers. */
@@ -42,7 +42,7 @@ export type MatchSetup =
 
 /** `rules` with what the lobby that set them up offered and counted as standard. A room plays a
  *  multiplayer map and starts allies sharing it whatever the map. */
-export function matchRulesSource(rules: SessionRules, setup: MatchSetup): MatchRulesSource {
+export function rulesReadoutSource(rules: SessionRules, setup: MatchSetup): RulesReadoutSource {
   if (setup.kind === 'campaign')
     return {
       rules,
@@ -63,7 +63,7 @@ export function matchRulesSource(rules: SessionRules, setup: MatchSetup): MatchR
 }
 
 /** What the game menu's entry and its page show of the match's rules. */
-export interface MatchRulesView {
+export interface RulesReadout {
   readonly groups: readonly {
     readonly title: string;
     readonly readings: readonly RuleReading[];
@@ -78,7 +78,7 @@ export interface MatchRulesView {
 
 /** The lobby's words for the rules the match offered; fog of war and the shared map read on or off,
  *  as the room's guest reads them. */
-function matchRuleTexts(source: MatchRulesSource): MatchRuleTexts {
+function matchRuleTexts(source: RulesReadoutSource): MatchRuleTexts {
   const lobby = messages().mainMenu.lobby;
   const room = messages().networkRoom;
   return {
@@ -118,7 +118,7 @@ function matchRuleTexts(source: MatchRulesSource): MatchRuleTexts {
 }
 
 /** Every rule the match's lobby showed, under the lobby's group names, each with its value. */
-export function matchRulesView(source: MatchRulesSource): MatchRulesView {
+export function rulesReadout(source: RulesReadoutSource): RulesReadout {
   const advanced = messages().mainMenu.lobby.advanced;
   const titles: Readonly<Record<RuleGroupName, string>> = {
     settlers: advanced.settlersGroup,

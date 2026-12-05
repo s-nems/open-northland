@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   NO_RULE_PRESETS,
+  PRESET_RULE_NAMES,
   parseRulePresets,
   RULE_PRESET_NAME_LENGTH,
   RULE_PRESETS_VERSION,
@@ -21,6 +22,10 @@ const QUICK_GAME = {
 } as const;
 
 describe('the stored match presets', () => {
+  it('names every rule a preset holds once', () => {
+    expect([...PRESET_RULE_NAMES].sort()).toEqual(Object.keys(STANDARD_PRESET_RULES).sort());
+  });
+
   it('reads its own version back slot by slot, an empty slot as none', () => {
     const stored = { version: RULE_PRESETS_VERSION, slots: [null, QUICK_GAME] };
     expect(parseRulePresets(JSON.parse(JSON.stringify(stored)))).toEqual({

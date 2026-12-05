@@ -1,49 +1,12 @@
 // @vitest-environment jsdom
 import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
-import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
-import { menuSettings, updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
 import { formatMessage, formatNumber, messages } from '../../../../src/i18n/index.js';
-import { NO_RULE_PRESETS, STANDARD_PRESET_RULES } from '../../../../src/view/match-rules/presets.js';
-import {
-  encodeSharedRules,
-  SHARED_RULES_MARKER,
-  SHARED_RULES_VERSION,
-} from '../../../../src/view/match-rules/share.js';
-
-/** The segment labelled `choice` in the advanced window's strip named `rule`. */
-function stripChoice(rule: string, choice: string): HTMLButtonElement | undefined {
-  const strip = [...document.querySelectorAll('.main-menu__advanced [role="group"]')].find(
-    (group) => document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent === rule,
-  );
-  return [...(strip?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
-    (button) => button.textContent === choice,
-  );
-}
-
-/** The advanced window's button labelled `label`, such as the presets' standard game. */
-/** The window's button named `label`, by its text or, for an icon button, its label. */
-function windowButton(label: string): HTMLButtonElement | undefined {
-  return [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')].find(
-    (button) => (button.getAttribute('aria-label') ?? button.textContent) === label,
-  );
-}
-
-/** Puts `clipboard` in the page's place for the test. */
-function stubClipboard(clipboard: Pick<Clipboard, 'writeText' | 'readText'>): void {
-  Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true });
-  onTestFinished(() => {
-    Reflect.deleteProperty(navigator, 'clipboard');
-  });
-}
-
-/** Lets a clipboard's answer land. */
-const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+import { stripChoice, windowButton } from '../../../support/rules-window.js';
 
 describe('lobbyOptionsCard', () => {
-  afterEach(() => updateSettings({ rulePresets: NO_RULE_PRESETS }));
-
   it("takes the advanced window's weather, day and night, storage and paper choices into the lobby options", () => {
     const options = initialLobbyOptions(new URLSearchParams(), false);
     const card = lobbyOptionsCard(options, false).element;
@@ -254,144 +217,6 @@ describe('lobbyOptionsCard', () => {
     expect(held.settlerNeeds).toBe(true);
     expect(row(custom.needsRate.label)?.hasAttribute('inert')).toBe(false);
     expect(held.custom.needsRate).toBe(150);
-    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
-  });
-
-  it('saves the rules as a named preset, applies it in one change and names it on the card', () => {
-    const held: LobbyOptions = initialLobbyOptions(new URLSearchParams(), false);
-    const changes: unknown[] = [];
-    const card = lobbyOptionsCard(held, false, { onChange: () => changes.push(held.custom) }).element;
-    document.body.append(card);
-    onTestFinished(() => card.remove());
-    const { presets, custom, storage } = messages().mainMenu.lobby;
-    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
-    stripChoice(custom.buildingCost.label, formatMessage(custom.buildingCost.factor, { factor: 3 }))?.click();
-    stripChoice(storage.label, formatMessage(storage.factor, { factor: 5 }))?.click();
-    // An empty slot opens the name field over the bar; saving keeps the window's rules there.
-    document.querySelector<HTMLButtonElement>('.main-menu__preset.is-empty')?.click();
-    const name = document.querySelector<HTMLInputElement>('.main-menu__preset-name');
-    expect(name?.value).toBe(formatMessage(presets.slot, { n: 1 }));
-    if (name === null) throw new Error('the slot asks for a name');
-    name.value = '  Rich and slow builds  ';
-    name.form?.requestSubmit();
-    const kept = 'Rich and slow bu';
-    expect(windowButton(kept)?.getAttribute('aria-pressed')).toBe('true');
-    expect(card.querySelector('.main-menu__advanced-summary')?.textContent).toBe(
-      formatMessage(presets.summary, { name: kept }),
-    );
-    // Standard restores the standard game; the preset brings both rules back as one change.
-    windowButton(presets.standard)?.click();
-    expect([held.custom.buildingCost, held.storageCapacity]).toEqual([null, null]);
-    changes.length = 0;
-    windowButton(kept)?.click();
-    expect([held.custom.buildingCost, held.storageCapacity]).toEqual([3, 5]);
-    expect(changes).toHaveLength(1);
-    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
-  });
-
-  it('empties a kept preset from its editor, the slot offering a save again with the focus on it', () => {
-    const held = initialLobbyOptions(new URLSearchParams(), false);
-    const card = lobbyOptionsCard(held, false).element;
-    document.body.append(card);
-    onTestFinished(() => card.remove());
-    const { presets, custom } = messages().mainMenu.lobby;
-    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
-    const remove = (): HTMLButtonElement | undefined => windowButton(presets.remove);
-    document.querySelector<HTMLButtonElement>('.main-menu__preset.is-empty')?.click();
-    // An empty slot has nothing to delete.
-    expect(remove()?.hidden).toBe(true);
-    document.querySelector<HTMLInputElement>('.main-menu__preset-name')?.form?.requestSubmit();
-    stripChoice(custom.buildingCost.label, formatMessage(custom.buildingCost.factor, { factor: 2 }))?.click();
-    document.querySelector<HTMLButtonElement>('[data-preset-edit="0"]')?.click();
-    expect(remove()?.hidden).toBe(false);
-    remove()?.click();
-    expect(menuSettings().rulePresets.slots[0]).toBeNull();
-    expect(document.querySelector('.main-menu__preset-editor:not([hidden])')).toBeNull();
-    const slot = document.querySelector<HTMLButtonElement>('[data-preset="0"]');
-    expect(slot?.classList.contains('is-empty')).toBe(true);
-    expect(document.activeElement).toBe(slot);
-    // The rules stay as they were.
-    expect(held.custom.buildingCost).toBe(2);
-    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
-  });
-
-  it('copies the rules as a text and pastes one back as one change, refusing a text it cannot take whole', async () => {
-    let clipboard = '';
-    stubClipboard({
-      writeText: async (text: string) => {
-        clipboard = text;
-      },
-      readText: async () => clipboard,
-    });
-    const held = initialLobbyOptions(new URLSearchParams(), false);
-    const changes: unknown[] = [];
-    const card = lobbyOptionsCard(held, false, { onChange: () => changes.push(held.custom) }).element;
-    document.body.append(card);
-    onTestFinished(() => card.remove());
-    const { presets, custom, storage } = messages().mainMenu.lobby;
-    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
-    stripChoice(custom.buildingCost.label, formatMessage(custom.buildingCost.factor, { factor: 3 }))?.click();
-    stripChoice(storage.label, formatMessage(storage.factor, { factor: 5 }))?.click();
-    const message = (): string | null | undefined =>
-      document.querySelector('.main-menu__presets-message:not([hidden])')?.textContent;
-    windowButton(presets.copy)?.click();
-    await settle();
-    expect(JSON.parse(clipboard)).toEqual({
-      [SHARED_RULES_MARKER]: SHARED_RULES_VERSION,
-      rules: { buildingCost: 3, storageCapacity: 5 },
-    });
-    // A done copy shows a check on its button and says so in its tip.
-    expect(message()).toBe(presets.copied);
-    expect(windowButton(presets.copy)?.classList.contains('is-done')).toBe(true);
-    expect(windowButton(presets.copy)?.dataset.tip).toBe(presets.copied);
-    windowButton(presets.standard)?.click();
-    changes.length = 0;
-    windowButton(presets.paste)?.click();
-    await settle();
-    expect([held.custom.buildingCost, held.storageCapacity]).toEqual([3, 5]);
-    expect(changes).toHaveLength(1);
-    expect(message()).toBe(presets.pasted);
-    // A text with one value this build does not offer changes nothing.
-    clipboard = JSON.stringify({
-      [SHARED_RULES_MARKER]: SHARED_RULES_VERSION,
-      rules: { buildingCost: 2, storageCapacity: 4 },
-    });
-    windowButton(presets.paste)?.click();
-    await settle();
-    expect([held.custom.buildingCost, held.storageCapacity]).toEqual([3, 5]);
-    expect(message()).toBe(presets.refused.rule);
-    expect(document.querySelector('.main-menu__presets-message')?.classList.contains('is-quiet')).toBe(false);
-    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
-  });
-
-  it('copies from and pastes into a field where the clipboard cannot be reached', async () => {
-    stubClipboard({
-      writeText: () => Promise.reject(new Error('denied')),
-      readText: () => Promise.reject(new Error('denied')),
-    });
-    const held = initialLobbyOptions(new URLSearchParams(), false);
-    const card = lobbyOptionsCard(held, false).element;
-    document.body.append(card);
-    onTestFinished(() => card.remove());
-    const { presets } = messages().mainMenu.lobby;
-    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
-    const field = (): HTMLInputElement | null =>
-      document.querySelector<HTMLInputElement>('.main-menu__rules-text');
-    windowButton(presets.copy)?.click();
-    await settle();
-    expect(field()?.closest('[hidden]')).toBeNull();
-    expect([field()?.readOnly, field()?.value]).toEqual([true, encodeSharedRules(STANDARD_PRESET_RULES)]);
-    expect(document.activeElement).toBe(field());
-    windowButton(presets.close)?.click();
-    windowButton(presets.paste)?.click();
-    await settle();
-    const input = field();
-    if (input === null) throw new Error('the paste opens a field');
-    expect([input.readOnly, input.value]).toEqual([false, '']);
-    input.value = `\`\`\`json\n${JSON.stringify({ [SHARED_RULES_MARKER]: SHARED_RULES_VERSION, rules: { needs: false } })}\n\`\`\``;
-    input.form?.requestSubmit();
-    expect(held.settlerNeeds).toBe(false);
-    expect(input.closest('[hidden]')).not.toBeNull();
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 

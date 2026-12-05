@@ -5,7 +5,7 @@ import type { GameSettingsRuntime } from '../../../view/runtime/game-settings.js
 import type { SaveLoadSession } from '../../../view/runtime/save-load/index.js';
 import type { MenuSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
-import type { MatchRulesView } from '../../match-rules/model.js';
+import type { RulesReadout } from '../../match-rules/model.js';
 import { GLYPH } from '../icons.js';
 import { type ReplayOffer, replayQuestion } from '../match-result.js';
 import { attachTipLayer } from '../parts/tip-layer.js';
@@ -50,7 +50,7 @@ export interface SystemMenuDeps {
   /** The settings page closed, with the settings it opened on and the ones it leaves. */
   readonly onSettingsLeft?: (opened: MenuSettings, closed: MenuSettings) => void;
   /** The rules the match plays by, read-only; absent for a world no lobby set up, such as a scene. */
-  readonly rules?: MatchRulesView;
+  readonly rules?: RulesReadout;
 }
 
 /** Owns the menu's pause and keyboard across its root and its settings, save and load pages. */
@@ -186,7 +186,7 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
   const settings = button(messages().mainMenu.items.settings, GLYPH.wheel, () =>
     showPanel(settingsPanel, settings),
   );
-  const rulesEntry = (page: MenuPageView, view: MatchRulesView): HTMLButtonElement => {
+  const rulesEntry = (page: MenuPageView, view: RulesReadout): HTMLButtonElement => {
     const entry = button(text.matchRules, GLYPH.scales, () => showPanel(page, entry));
     decorateRulesEntry(entry, view);
     return entry;
