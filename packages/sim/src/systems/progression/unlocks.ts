@@ -9,7 +9,7 @@ import {
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { ContentContext } from '../context.js';
-import { baseSoldierJobType, isFighterJob, isHeroJob, isSoldierJob } from '../readviews/index.js';
+import { isFighterJob, isHeroJob, isSoldierJob, soldierProfession } from '../readviews/index.js';
 import { jobEnabled, typeAllowed } from './availability.js';
 import { requirementRepeats } from './bonus.js';
 
@@ -165,7 +165,7 @@ export function canChooseJob(
 ): boolean {
   if (!settlerMeetsNeed(world, ctx, subject, 'job', jobType)) return false;
   return (
-    jobType === baseSoldierJobType(ctx.content) ||
+    jobType === soldierProfession(ctx.content) ||
     jobEnabled(world, ctx, subject.owner, subject.tribe, jobType)
   );
 }

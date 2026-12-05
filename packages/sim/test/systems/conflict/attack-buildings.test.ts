@@ -90,7 +90,7 @@ function siegeContent(opts: { meleeRange?: { min: number; max: number } } = {}):
       jobs: [
         { typeId: 0, id: 'idle' },
         { typeId: SOLDIER, id: 'soldier_unarmed' },
-        { typeId: ARCHER, id: 'soldier_bow_short' },
+        { typeId: ARCHER, id: 'soldier_bow_short', baseJob: SOLDIER },
       ],
       buildings: [
         { typeId: HEADQUARTERS, id: 'headquarters', kind: 'storage', hitpoints: 1000 },

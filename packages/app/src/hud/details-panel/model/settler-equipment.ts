@@ -92,8 +92,8 @@ export function equipmentRows(ctx: UnitPanelModelContext, comps: Comp): EquipRow
   const rows: EquipRow[] = [];
   const jobType = heldJobType(ctx, { components: comps });
   const job = jobType === undefined ? undefined : ctx.jobs.find((j) => j.typeId === jobType);
-  const fighter = job !== undefined && systems.isFighterJobRow(job);
-  const hero = job !== undefined && systems.isHeroJobRow(job);
+  const fighter = job !== undefined && systems.isFighterJobOfRows(ctx.jobs, job.typeId);
+  const hero = job !== undefined && systems.isHeroJobOfRows(ctx.jobs, job.typeId);
   const wearsNothing = hero || 'Female' in comps || 'Age' in comps;
   if (fighter || 'Weapon' in comps || eq?.weapon != null || eq?.armor != null) {
     rows.push({

@@ -363,6 +363,22 @@ describe('playerChoices', () => {
       jobName: 'collector',
       goods: [],
     });
-    expect([choices.isHero('hero_unarmed'), choices.isHero('collector')]).toEqual([true, false]);
+    // The sandbox declares no hero, so one is added the way a mission map's content carries it.
+    const base = sandboxContent();
+    const withHero = {
+      ...base,
+      jobs: [
+        ...base.jobs,
+        {
+          typeId: JOB_HERO,
+          id: 'hero_unarmed',
+          allowedAtomics: [],
+          forbiddenAtomics: [],
+          plays: { profession: JOB_HERO, hero: 1 },
+        },
+      ],
+    };
+    const heroChoices = playerChoices(withHero, names);
+    expect([heroChoices.isHero('hero_unarmed'), heroChoices.isHero('collector')]).toEqual([true, false]);
   });
 });

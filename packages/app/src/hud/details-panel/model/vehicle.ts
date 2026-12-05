@@ -379,7 +379,11 @@ function riderModel(
   const jobType = playedJobIn(ctx, e);
   const job = ctx.jobs.find((row) => row.typeId === jobType);
   const look: RiderLook =
-    job !== undefined && systems.isFighterJobRow(job) ? 'soldier' : isFemale(e) ? 'woman' : 'man';
+    job !== undefined && systems.isFighterJobOfRows(ctx.jobs, job.typeId)
+      ? 'soldier'
+      : isFemale(e)
+        ? 'woman'
+        : 'man';
   return {
     entity: seat.entity,
     name: settlerName(ctx, e),

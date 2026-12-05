@@ -283,8 +283,7 @@ export function jobDisplayName(
   const job = ctx.jobs.find((j) => j.typeId === jobType);
   const roles: Readonly<Record<string, string | undefined>> = messages().roleNames;
   const role = job?.id !== undefined ? roles[job.id] : undefined;
-  const hero =
-    job !== undefined && systems.isHeroJobRow(job) ? messages().hud.groupPanel.role.hero : undefined;
+  const hero = systems.isHeroJobOfRows(ctx.jobs, jobType) ? messages().hud.groupPanel.role.hero : undefined;
   return role ?? hero ?? job?.name ?? jobLabel(jobType);
 }
 

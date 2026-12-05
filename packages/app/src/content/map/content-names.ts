@@ -50,7 +50,9 @@ function equipmentNames(ir: ContentIr): MapEquipmentNames {
   return {
     goods: classes.map(({ good, equip }) => ({ good, slot: equip.category })),
     holders: [...jobs].flatMap((job) => {
-      const goods = classes.filter(({ equip }) => systems.mayStartWith(job, equip)).map(({ good }) => good);
+      const goods = classes
+        .filter(({ equip }) => systems.mayStartWith(ir.jobs ?? [], job, equip))
+        .map(({ good }) => good);
       return goods.length === 0 ? [] : [{ job, goods }];
     }),
   };

@@ -219,7 +219,7 @@ function barracksContent(): ContentSet {
         { typeId: FOREIGN_AXE, id: 'axe' },
         { typeId: SWORD_LONG, id: 'sword_long', weight: 1 },
       ],
-      jobs: [...base.jobs, { typeId: LONG_SWORDSMAN, id: 'soldier_sword_long' }],
+      jobs: [...base.jobs, { typeId: LONG_SWORDSMAN, id: 'soldier_sword_long', baseJob: SOLDIER }],
       armor: [{ typeId: 1, id: 'armor_wool', mainType: 1, goodType: ARMOR_33, materialType: 1 }],
       weapons: [
         ...base.weapons,

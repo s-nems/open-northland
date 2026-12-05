@@ -36,7 +36,11 @@ export interface SettlerVehicleRow {
 function takesVehicle(ctx: UnitPanelModelContext, jobType: number): boolean {
   const job = ctx.jobs.find((j) => j.typeId === jobType);
   if (job === undefined) return false;
-  return isCarrierJob(ctx, jobType) || systems.isFighterJobRow(job) || ctx.isTraderJob?.(jobType) === true;
+  return (
+    isCarrierJob(ctx, jobType) ||
+    systems.isFighterJobOfRows(ctx.jobs, jobType) ||
+    ctx.isTraderJob?.(jobType) === true
+  );
 }
 
 /** `puller` is the person with the cart in hand: what it carries rides in the cart and counts as its load. */

@@ -514,7 +514,11 @@ describe('right-clicking a barracks with a mixed selection', () => {
     // The sandbox catalog holds no hero trade; the served content names every one of them `hero*`.
     const heroContent = {
       ...sim.content,
-      jobs: sim.content.jobs.map((job) => (job.typeId === JOB_JOINER ? { ...job, id: 'hero_test' } : job)),
+      jobs: sim.content.jobs.map((job) =>
+        job.typeId === JOB_JOINER
+          ? { ...job, id: 'hero_test', plays: { profession: JOB_JOINER, hero: 1 } }
+          : job,
+      ),
     };
     const barracks = buildingAt(sim, BUILDING_BARRACKS, ONE);
     const coin = systems.drillCoinGood(sim.content);
@@ -585,7 +589,11 @@ describe('a right-click that orders nobody', () => {
     // The sandbox catalog holds no hero trade; the served content names every one of them `hero*`.
     const heroContent = {
       ...sim.content,
-      jobs: sim.content.jobs.map((job) => (job.typeId === JOB_JOINER ? { ...job, id: 'hero_test' } : job)),
+      jobs: sim.content.jobs.map((job) =>
+        job.typeId === JOB_JOINER
+          ? { ...job, id: 'hero_test', plays: { profession: JOB_JOINER, hero: 1 } }
+          : job,
+      ),
     };
     const hero = settlerAt(sim, JOB_JOINER);
     const idle = settlerAt(sim, null);

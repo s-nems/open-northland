@@ -32,7 +32,15 @@ function fixture() {
   const soldier = ctx.jobs.find((job) => job.typeId === JOB_SOLDIER);
   if (soldier === undefined) throw new Error('missing soldier job');
   // The sandbox omits heroes; supply the same semantic job row a mission catalog provides.
-  const jobs = [...ctx.jobs, { ...soldier, id: 'hero_sword_bjarni', typeId: JOB_HERO_SWORD }];
+  const jobs = [
+    ...ctx.jobs,
+    {
+      ...soldier,
+      id: 'hero_sword_bjarni',
+      typeId: JOB_HERO_SWORD,
+      plays: { profession: JOB_HERO_SWORD, hero: 3 },
+    },
+  ];
   const model = (components: Record<string, unknown> = {}, status = sim.workStatus(scoutId)) => {
     const result = buildUnitPanelModel(
       snapshotOf([{ ...scout, components: { ...scout.components, ...components } }]),

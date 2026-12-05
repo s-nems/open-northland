@@ -1,14 +1,21 @@
 import type { ContentSet, JobType } from '@open-northland/data';
 import { Settler } from '../../components/index.js';
-import { isCarrierJobId, isFighterRole, isTraderJobId, jobRoleOfId } from '../../core/content-index/jobs.js';
+import {
+  type FighterJobs,
+  type FighterRow,
+  fighterJobs,
+  isCarrierJobId,
+  isTraderJobId,
+} from '../../core/content-index/jobs.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { playedIdentity } from './index.js';
 import { atomicSpendsReligion } from './religion.js';
 
 /**
- * A soldier or hero class, whose whole role is combat. A weapon-carrying scout or hunter is not one, and
- * neither is a jobless settler. The roles come from the content's job table, never an id band.
+ * A job of the soldier's or the hero's profession, whose whole role is combat: the profession's own job or
+ * one a person of it is played as ({@link fighterJobs}). A weapon-carrying scout or hunter is not one, and
+ * neither is a jobless settler.
  */
 export function isFighterJob(content: ContentSet, jobType: number | null): boolean {
   return isSoldierJob(content, jobType) || isHeroJob(content, jobType);
@@ -19,19 +26,21 @@ export function isSoldierJob(content: ContentSet, jobType: number | null): boole
   return jobType !== null && contentIndex(content).soldierJobs.has(jobType);
 }
 
-/**
- * The soldier class a barracks drill enlists a trained settler into. Approximation: the lowest declared
- * soldier trade stands in for the weaponless base class, which picks `jobtypes.ini` 31 `soldier_unarmed`
- * in every playable tribe.
- */
-export function baseSoldierJobType(content: ContentSet): number | null {
-  return lowestJobOf(contentIndex(content).soldierJobs);
+/** The soldier's profession, which a barracks drill enlists a trained settler into; null for a content
+ *  without one. */
+export function soldierProfession(content: ContentSet): number | null {
+  return contentIndex(content).soldierProfession;
+}
+
+/** The named mission elites, the untrained half of {@link isFighterJob}. */
+export function isHeroJob(content: ContentSet, jobType: number | null): boolean {
+  return jobType !== null && contentIndex(content).heroJobs.has(jobType);
 }
 
 const lowestJobs = new WeakMap<ReadonlySet<number>, number | null>();
 
 /** The canonical pick over a role's job set, so set iteration order never decides the answer. Kept per
- *  set, which a content index builds once: the draft asks it per settler. */
+ *  set, which a content index builds once. */
 function lowestJobOf(jobs: ReadonlySet<number>): number | null {
   const held = lowestJobs.get(jobs);
   if (held !== undefined) return held;
@@ -43,24 +52,51 @@ function lowestJobOf(jobs: ReadonlySet<number>): number | null {
   return lowest;
 }
 
-/** A soldier class: a job a soldier is played as by the weapon he wields, never a trade he holds. */
-export function isArmedClassJob(content: ContentSet, jobType: number | null): boolean {
-  return jobType !== null && contentIndex(content).jobs.get(jobType)?.plays?.armed === true;
+/** A content's job rows as a caller without the content holds them, the raw served IR's included. */
+export type JobRows = readonly {
+  readonly typeId?: number | undefined;
+  readonly id?: string | undefined;
+  readonly baseJob?: number | undefined;
+  readonly plays?: JobType['plays'];
+}[];
+
+const fightersByRows = new WeakMap<JobRows, FighterJobs>();
+
+/** {@link fighterJobs} of a content's job rows, for a caller holding the rows rather than the content. */
+function fightersOfRows(jobs: JobRows): FighterJobs {
+  let held = fightersByRows.get(jobs);
+  if (held === undefined) {
+    const byTypeId = new Map<number, FighterRow>();
+    for (const { typeId, id, baseJob, plays } of jobs) {
+      if (typeId !== undefined && id !== undefined && !byTypeId.has(typeId))
+        byTypeId.set(typeId, { id, baseJob, ...(plays === undefined ? {} : { plays }) });
+    }
+    held = fighterJobs(byTypeId);
+    fightersByRows.set(jobs, held);
+  }
+  return held;
 }
 
-/** The named mission elites, the untrained half of {@link isFighterJob}. */
-export function isHeroJob(content: ContentSet, jobType: number | null): boolean {
-  return jobType !== null && contentIndex(content).heroJobs.has(jobType);
+/** {@link isFighterJob} for a caller holding a content's job rows rather than the content. */
+export function isFighterJobOfRows(jobs: JobRows, jobType: number | null): boolean {
+  if (jobType === null) return false;
+  const fighters = fightersOfRows(jobs);
+  return fighters.soldier.has(jobType) || fighters.hero.has(jobType);
 }
 
-/** {@link isFighterJob} for a caller holding job rows rather than the running content. */
-export function isFighterJobRow(job: Pick<JobType, 'id'>): boolean {
-  return isFighterRole(jobRoleOfId(job.id));
+/** {@link isSoldierJob} for a caller holding a content's job rows rather than the content. */
+export function isSoldierJobOfRows(jobs: JobRows, jobType: number | null): boolean {
+  return jobType !== null && fightersOfRows(jobs).soldier.has(jobType);
 }
 
-/** {@link isHeroJob} for a caller holding a job row rather than the running content. */
-export function isHeroJobRow(job: Pick<JobType, 'id'>): boolean {
-  return jobRoleOfId(job.id) === 'hero';
+/** {@link isHeroJob} for a caller holding a content's job rows rather than the content. */
+export function isHeroJobOfRows(jobs: JobRows, jobType: number | null): boolean {
+  return jobType !== null && fightersOfRows(jobs).hero.has(jobType);
+}
+
+/** The job of slug `id` among `jobs`, the first declared; null for none. */
+export function jobOfSlug(jobs: JobRows, id: string): number | null {
+  return jobs.find((job) => job.id === id)?.typeId ?? null;
 }
 
 const religiousJobs = new WeakMap<ContentSet, Map<number, boolean>>();
@@ -110,7 +146,7 @@ export function jobNeedsWorkHouse(content: ContentSet, jobType: number | null): 
   return jobType !== null && contentIndex(content).jobs.get(jobType)?.needsWorkHouse === true;
 }
 
-/** The transport trade, for the same row-holding callers as {@link isFighterJobRow}. */
+/** The transport trade, for a caller holding a job row rather than the content. */
 export function isCarrierJobRow(job: Pick<JobType, 'id'>): boolean {
   return isCarrierJobId(job.id);
 }

@@ -605,7 +605,7 @@ export function playerChoices(
       });
       return [{ slug: track.id, job: job.id, jobName: names.content('job', job.id), goods }];
     }),
-    isHero: (job) => systems.isHeroJobRow({ id: job }),
+    isHero: (job) => systems.isHeroJob(content, content.jobs.find((row) => row.id === job)?.typeId ?? null),
     crewRules: {
       jobOf,
       vehicle(vehicle) {
@@ -729,7 +729,7 @@ function equipmentChoices(
   const jobs = new Map(content.jobs.map((job) => [job.id, job.typeId]));
   const holds: EquipmentHolds = (job, good) => {
     const equip = classes.get(good);
-    return equip !== undefined && systems.mayStartWith(job, equip);
+    return equip !== undefined && systems.mayStartWith(content.jobs, job, equip);
   };
   const held = new Map<string, readonly NamedSlug[]>();
   return {

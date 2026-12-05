@@ -38,7 +38,7 @@ import { mayBearChild } from '../orders/family.js';
 import { isTradeAssignable } from '../orders/guards.js';
 import { mayDrillAt, mayWalkToDrill, startDrill } from '../orders/training.js';
 import { hasUnclaimedSeat } from '../orders/training-seats.js';
-import { baseSoldierJobType, hasNoTrade, isBarracks, isSoldier } from '../readviews/index.js';
+import { hasNoTrade, isBarracks, isSoldier, soldierProfession } from '../readviews/index.js';
 import { anotherSystemOwns } from '../settlers/action-owner.js';
 import { atomicHoldsSettler } from '../settlers/atomics/busy.js';
 import type { INTENT_WEAPON_CLASS } from '../settlers/atomics/effects/goods/weapon-class.js';
@@ -541,7 +541,7 @@ function ownedBarracks(world: World, ctx: SystemContext, player: number, scans: 
 export function isBareSoldier(world: World, ctx: SystemContext, e: Entity, player: number): boolean {
   if (ownerOf(world, e) !== player) return false;
   const { jobType } = world.get(e, Settler);
-  if (jobType === null || jobType !== baseSoldierJobType(ctx.content)) return false;
+  if (jobType === null || jobType !== soldierProfession(ctx.content)) return false;
   if ((world.tryGet(e, Equipment)?.weapon ?? null) !== null) return false;
   if (world.has(e, AssistantRecruit) || world.has(e, TrainingOrder) || world.has(e, Rider)) return false;
   if (!isTradeAssignable(world, e) || hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.NOT_CONTROLLABLE))

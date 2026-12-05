@@ -23,7 +23,7 @@ import { byKey, byOptionalKey, byPairKey, lastByPairKey, valueByKey } from './co
 import { cadaverGoodCycle } from './content-index/cadaver.js';
 import { civilianJobTypes, militaryGoodTypes } from './content-index/combat.js';
 import { constructionBills, upgradeBills } from './content-index/construction.js';
-import { jobRoleSets } from './content-index/jobs.js';
+import { fighterJobs, jobRoleSets } from './content-index/jobs.js';
 import { type LandscapeGrowth, landscapeGrowthByGfx } from './content-index/landscape-growth.js';
 import { livestockTables } from './content-index/livestock.js';
 import { type LookEntry, type LookTables, lookTables } from './content-index/looks.js';
@@ -159,9 +159,13 @@ export interface ContentIndex {
   readonly harvestJobs: ReadonlySet<number>;
   /** Good type → harvest atomic; later defined harvests replace earlier ones without reordering keys. */
   readonly harvestAtomicByGood: ReadonlyMap<number, number>;
-  /** The trades of each {@link jobRoleSets} role, by job typeId. */
+  /** The soldier's and the hero's profession, null for a content without one ({@link fighterJobs}). */
+  readonly soldierProfession: number | null;
+  readonly heroProfession: number | null;
+  /** The jobs of the soldier's and the hero's profession: its own and every job it is played as. */
   readonly soldierJobs: ReadonlySet<number>;
   readonly heroJobs: ReadonlySet<number>;
+  /** The trades of each {@link jobRoleSets} role, by job typeId. */
   readonly scoutJobs: ReadonlySet<number>;
   readonly hunterJobs: ReadonlySet<number>;
   readonly druidJobs: ReadonlySet<number>;
@@ -219,6 +223,7 @@ function buildIndex(content: ContentSet): ContentIndex {
   const workerJobs = workerJobSets(workerPosts);
   const jobs = byKey(content.jobs, (j) => j.typeId);
   const roles = jobRoleSets(jobs);
+  const fighters = fighterJobs(jobs);
   const tribes = byKey(content.tribes, (t) => t.typeId);
   const livestock = livestockTables(content);
   const atomicBindings = atomicBindingTables(content);
@@ -261,8 +266,10 @@ function buildIndex(content: ContentSet): ContentIndex {
     looks: lookTables(content),
     harvestJobs: harvestCapableJobs(content),
     harvestAtomicByGood: harvestAtomicsByGood(content),
-    soldierJobs: roles.soldier,
-    heroJobs: roles.hero,
+    soldierProfession: fighters.soldierProfession,
+    heroProfession: fighters.heroProfession,
+    soldierJobs: fighters.soldier,
+    heroJobs: fighters.hero,
     scoutJobs: roles.scout,
     druidJobs: roles.druid,
     goodTypeBySlug: valueByKey(
@@ -297,7 +304,7 @@ function buildIndex(content: ContentSet): ContentIndex {
     ),
     hunterJobs: roles.hunter,
     maxResourceWorkOffset: maxWorkCellOffset(content),
-    civilianJobs: civilianJobTypes(jobs),
+    civilianJobs: civilianJobTypes(jobs, fighters),
     fistsByTribe: byOptionalKey(
       content.weapons.filter((w) => w.id === 'fist'),
       (w) => w.tribeType,

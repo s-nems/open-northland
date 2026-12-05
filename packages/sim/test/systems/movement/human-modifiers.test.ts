@@ -23,8 +23,8 @@ describe('human walk modifiers', () => {
   const content = {
     ...testContent(),
     jobs: [
-      JobType.parse({ typeId: 103, id: 'soldier_spear_wooden' }),
-      JobType.parse({ typeId: 104, id: 'hero_bjarni' }),
+      JobType.parse({ typeId: 103, id: 'soldier_spear_wooden', baseJob: 31 }),
+      JobType.parse({ typeId: 104, id: 'hero_bjarni', plays: { profession: 104, hero: 3 } }),
     ],
     tribes: [
       TribeType.parse({ typeId: 201, id: 'tribe_a', kind: 'civilization' }),

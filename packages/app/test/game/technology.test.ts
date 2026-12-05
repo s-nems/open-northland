@@ -33,7 +33,7 @@ const extracted = {
       { typeId: FISHER_SEA, id: 'fisher_sea' },
       { typeId: TRADER_SEA, id: 'trader_sea' },
       { typeId: BABY_MALE, id: 'baby_male' },
-      { typeId: HERO_SPEAR, id: 'hero_spear_siegfried' },
+      { typeId: HERO_SPEAR, id: 'hero_spear_siegfried', plays: { profession: HERO_SPEAR, hero: 2 } },
       { typeId: VEHICLE_CART, id: 'vehicle_handcart' },
     ].map((row) => ({ ...anyJob, ...row, name: row.id })),
   ],

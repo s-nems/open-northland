@@ -17,8 +17,7 @@ export interface UnlockContent {
 /** Whether a `need-job` target is a fighter trade: barracks territory, never freed by the progression
  *  toggle and never shown as an XP promise. */
 export function isFighterTarget(content: UnlockContent, jobType: number): boolean {
-  const job = content.jobs.find((j) => j.typeId === jobType);
-  return job !== undefined && systems.isFighterJobRow(job);
+  return systems.isFighterJobOfRows(content.jobs, jobType);
 }
 
 /** A `needforgood` requirement the settler has not met yet: its repeats so far, the threshold, and the

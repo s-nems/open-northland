@@ -30,7 +30,7 @@ import type { SystemContext } from '../../context.js';
 import { isMarried, mayMarry } from '../../family/eligibility.js';
 import { CIVILIST_JOB } from '../../lifecycle/ageclass.js';
 import { ownedFightersOf } from '../../movement/collision/owned-fighters.js';
-import { baseSoldierJobType, hasNoTrade, isFighter, isSoldier } from '../../readviews/index.js';
+import { hasNoTrade, isFighter, isSoldier, soldierProfession } from '../../readviews/index.js';
 import { INTENT_WEAPON_CLASS } from '../../settlers/atomics/effects/goods/weapon-class.js';
 import { armableIntents, armingGoodPreference } from '../../settlers/planner/recruit-arming.js';
 import { interactionCell } from '../../settlers/targets/index.js';
@@ -390,7 +390,7 @@ function armsToSpare(arms: GarrisonArms, next: Entity, classes: readonly Assista
  *  trade, and a barracks stands, since the drill is the seat's only route to a soldier. */
 function drillFloorOf(world: World, ctx: SystemContext, player: number): Entity | null {
   if (!computerModuleRuns(world, player, 'military')) return null;
-  if (baseSoldierJobType(ctx.content) === null) return null;
+  if (soldierProfession(ctx.content) === null) return null;
   return seatBarracksOf(world, ctx, player);
 }
 

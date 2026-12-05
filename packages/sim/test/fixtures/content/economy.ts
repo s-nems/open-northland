@@ -169,8 +169,9 @@ export const economyContent = {
     // The scout (job 27 - `JOB_TYPE_HUMAN_SCOUT`) is permitted only the build-guide atomic (43), the
     // signpost-erecting swing - mirrors the original's `allowatomic 43`.
     { typeId: 27, id: 'scout', allowedAtomics: [43] },
-    // The fighter trades, at their real `jobtypes.ini` ids and slugs - the role is read off the slug
-    // (`core/content-index/jobs.ts`), so a fixture soldier/hero must carry the real vocabulary.
+    // The fighter trades, at their real `jobtypes.ini` ids and slugs - the soldier and the hero are the
+    // jobs the format names their professions by, and a job of theirs is one its `plays` folds into
+    // (`core/content-index/jobs.ts`).
     // `jobtypes.ini` marks every soldier `ignoresHomeHouseFlag 1`: they never go home, so nothing they
     // spend out in the field is halved for being spent there.
     { typeId: 31, id: 'soldier_unarmed', ignoresHomeHouse: true },

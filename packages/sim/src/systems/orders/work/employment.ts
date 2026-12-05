@@ -1,4 +1,4 @@
-import { BUILDING_KIND, stagedPersonOf } from '@open-northland/data';
+import { BUILDING_KIND, isFoldedJob } from '@open-northland/data';
 import {
   Age,
   Building,
@@ -34,7 +34,7 @@ import { releaseSiteClaim } from '../../economy/site-claim.js';
 import { interactionNode } from '../../footprint/index.js';
 import { clearNavState } from '../../movement/nav-state.js';
 import { canChooseJob, needSubjectOf } from '../../progression/index.js';
-import { isArmedClassJob, isHeroJob, personJobOf } from '../../readviews/index.js';
+import { isHeroJob, personJobOf } from '../../readviews/index.js';
 import { jobCanBuild, startDrop } from '../../settlers/atomics/start.js';
 import { markIfPostedOutOfReach } from '../../settlers/drives/cut-off.js';
 import { releaseTowerPost } from '../../settlers/drives/tower-post.js';
@@ -69,8 +69,7 @@ export function setJob(
   if (!mayChangeTrade(world, e)) return;
   if (!contentIndex(ctx.content).commandJobs.has(command.jobType)) return; // unknown job - skip
   if (isHeroJob(ctx.content, command.jobType)) return; // a hero is only ever spawned as one
-  if (isArmedClassJob(ctx.content, command.jobType)) return; // a soldier's class is the weapon he takes up
-  if (stagedPersonOf(ctx.content, command.jobType) !== undefined) return; // nor is a stage or a sex a trade
+  if (isFoldedJob(ctx.content, command.jobType)) return; // a class, a stage or a hero's job is no trade
   if (!canChooseJob(world, ctx, needSubjectOf(world, e), command.jobType)) return; // unearned trade
   if (deferOrderDuringAtomic(world, ctx, e, command)) return;
   takeUpTrade(world, ctx, e, command.jobType);

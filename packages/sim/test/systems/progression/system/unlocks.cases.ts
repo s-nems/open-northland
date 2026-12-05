@@ -222,7 +222,12 @@ describe('settlerMeetsNeed - a fighter trade', () => {
     const unarmed = content.jobs.find((job) => job.typeId === SOLDIER_JOB);
     const tribe = content.tribes[0];
     if (unarmed === undefined || tribe === undefined) throw new Error('fixture lost its soldier trade');
-    content.jobs.push({ ...unarmed, typeId: SWORD_SOLDIER_JOB, id: 'soldier_sword_short' });
+    content.jobs.push({
+      ...unarmed,
+      typeId: SWORD_SOLDIER_JOB,
+      id: 'soldier_sword_short',
+      baseJob: SOLDIER_JOB,
+    });
     const need = (targetId: number, amount: number, track: number): JobRequirement => ({
       requirement: 'need',
       target: 'job',

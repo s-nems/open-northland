@@ -11,12 +11,12 @@ import {
   vehicleReservedLoad,
   vehicleWantedLoad,
 } from '../../components/index.js';
-import { isFighterRole, jobRoleOfId } from '../../core/content-index/jobs.js';
+import { jobRoleOfId } from '../../core/content-index/jobs.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
 import { isAdultSettler } from '../family/eligibility.js';
 import { edibleGoodFormOf } from '../readviews/food.js';
-import { playedJobOf } from '../readviews/index.js';
+import { isFighterJob, playedJobOf } from '../readviews/index.js';
 
 /** A hold as the world hands it out: read-only lines. */
 type HoldView = { lines: ReadonlyMap<number, DeepReadonly<VehicleStockLine>> };
@@ -82,7 +82,7 @@ export function isLoaderJob(content: ContentSet, jobType: number | null): boolea
   const job = jobType === null ? undefined : contentIndex(content).jobs.get(jobType);
   if (job === undefined) return false;
   const role = jobRoleOfId(job.id);
-  return !isFighterRole(role) && role !== 'scout' && role !== 'druid';
+  return !isFighterJob(content, jobType) && role !== 'scout' && role !== 'druid';
 }
 
 /** Some rider of a loading trade sits in `vehicle`, in any seat. */

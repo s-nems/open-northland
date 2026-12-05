@@ -202,9 +202,7 @@ export function contentChoices(
     ),
     soldiers: choices(
       'job',
-      content.jobs
-        .filter((job) => systems.isFighterJobRow(job) && !systems.isHeroJobRow(job))
-        .map((job) => job.id),
+      content.jobs.filter((job) => systems.isSoldierJob(content, job.typeId)).map((job) => job.id),
     ),
     buildings: choices(
       'houseType',
@@ -238,7 +236,7 @@ export function contentChoices(
     arming: (job) =>
       byName(
         content.goods.flatMap(({ id, equip }) =>
-          equip !== undefined && systems.mayStartWith(job, equip)
+          equip !== undefined && systems.mayStartWith(content.jobs, job, equip)
             ? [{ slug: id, name: names.content('good', id), slot: equip.category }]
             : [],
         ),

@@ -151,7 +151,7 @@ function siegeContent(): ContentSet {
       jobs: [
         { typeId: 0, id: 'idle' },
         { typeId: SOLDIER, id: 'soldier_unarmed' },
-        { typeId: ARCHER, id: 'soldier_bow_short' },
+        { typeId: ARCHER, id: 'soldier_bow_short', baseJob: SOLDIER },
         { typeId: CATAPULT_JOB, id: 'vehicle_catapult' },
       ],
       buildings: [

@@ -1,5 +1,5 @@
 import type { ContentSet, JobType } from '@open-northland/data';
-import { isFighterRole, jobRoleOfId } from './jobs.js';
+import type { FighterJobs } from './jobs.js';
 
 /** The good types backing a weapon or piece of armor (their `goodType`, when present). */
 export function militaryGoodTypes(content: ContentSet): ReadonlySet<number> {
@@ -11,10 +11,13 @@ export function militaryGoodTypes(content: ContentSet): ReadonlySet<number> {
 
 /** Civilian trades inherit bare hands from the readable `civilian` job family. This fallback is an
  * approximation: `weapons.ini` supplies the fist's values but binds it only to the unarmed soldier. */
-export function civilianJobTypes(jobs: ReadonlyMap<number, JobType>): ReadonlySet<number> {
+export function civilianJobTypes(
+  jobs: ReadonlyMap<number, JobType>,
+  fighters: FighterJobs,
+): ReadonlySet<number> {
   const result = new Set<number>();
   for (const [typeId, row] of jobs) {
-    if (isFighterRole(jobRoleOfId(row.id))) continue;
+    if (fighters.soldier.has(typeId) || fighters.hero.has(typeId)) continue;
     let job: JobType | undefined = row;
     const seen = new Set<number>();
     while (job !== undefined && !seen.has(job.typeId)) {

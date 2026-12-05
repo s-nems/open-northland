@@ -12,6 +12,7 @@ export const CIVILIST_JOB = 6;
 export const SMITH_JOB = 13;
 export const CARRIER_JOB = 24;
 export const COLLECTOR_JOB = 8;
+export const SOLDIER_JOB = 31;
 export const SOLDIER_SPEAR_JOB = 32;
 export const UNPERMITTED_JOB = 36;
 
@@ -81,8 +82,10 @@ export function knowledgeContent(): ContentSet {
       { typeId: COLLECTOR_JOB, id: 'collector' },
       { typeId: SMITH_JOB, id: 'smith' },
       { typeId: CARRIER_JOB, id: 'carrier' },
-      { typeId: SOLDIER_SPEAR_JOB, id: 'soldier_spear_wooden' },
-      { typeId: UNPERMITTED_JOB, id: 'soldier_unpermitted' },
+      // The soldier's profession, which every soldier class descends from.
+      { typeId: SOLDIER_JOB, id: 'soldier_unarmed' },
+      { typeId: SOLDIER_SPEAR_JOB, id: 'soldier_spear_wooden', baseJob: SOLDIER_JOB },
+      { typeId: UNPERMITTED_JOB, id: 'soldier_unpermitted', baseJob: SOLDIER_JOB },
       { typeId: 49, id: 'adult_animal' },
     ],
     buildings: [

@@ -98,10 +98,9 @@ const HAMMERING = idsGroupedBy(
 
 function personOf(ctx: UnitPanelModelContext, e: SnapshotEntity): StaffPerson {
   const jobType = playedJobIn(ctx, e);
-  const job = ctx.jobs.find((row) => row.typeId === jobType);
   const look: PersonLook = !isAdult(e)
     ? 'child'
-    : job !== undefined && systems.isFighterJobRow(job)
+    : systems.isFighterJobOfRows(ctx.jobs, jobType ?? null)
       ? 'soldier'
       : isFemale(e)
         ? 'woman'

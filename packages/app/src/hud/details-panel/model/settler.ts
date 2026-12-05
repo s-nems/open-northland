@@ -160,7 +160,7 @@ export function experienceRows(ctx: UnitPanelModelContext, comps: Comp): Experie
   // soldier's.
   const jobType = playedJobIn(ctx, { components: comps });
   const job = ctx.jobs.find((j) => j.typeId === jobType);
-  const fights = job !== undefined && (systems.isFighterJobRow(job) || systems.isHeroJobRow(job));
+  const fights = job !== undefined && systems.isFighterJobOfRows(ctx.jobs, job.typeId);
   const rows: (ExperienceRowModel & { spec: number })[] = [];
   const experience = settlerExperienceOf(comps);
   for (const [spec, points] of experience) {

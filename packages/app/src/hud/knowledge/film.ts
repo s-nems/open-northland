@@ -9,7 +9,7 @@ import {
   type SpriteFrameRef,
   UNARMORED_TIER,
 } from '@open-northland/render';
-import { MS_PER_TICK } from '@open-northland/sim';
+import { MS_PER_TICK, systems } from '@open-northland/sim';
 import {
   ANIMAL_BODY_IMAGELIB,
   ANIMAL_PALETTE_BY_TRIBE,
@@ -251,8 +251,7 @@ function jobIdentity(
   identity.female = FEMALE_JOBS.has(job);
   identity.seed = FILM_SEED;
   identity.jobChange = book.jobChangeRecipe(clip.tribe, job);
-  const soldier = ir.jobs?.find((row) => row.typeId === job)?.id?.startsWith('soldier') === true;
-  if (soldier) identity.armorTier = UNARMORED_TIER;
+  if (systems.isSoldierJobOfRows(ir.jobs ?? [], job)) identity.armorTier = UNARMORED_TIER;
   identity.weaponRamp = look.palette.weapon?.rampByJob[job];
   return identity;
 }

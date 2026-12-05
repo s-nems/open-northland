@@ -26,6 +26,8 @@ import { grassCellMap } from '../../../../../../fixtures/terrain.js';
 const SHIELD_TRIBE = 1;
 const ARCHER_TRIBE = 2;
 const IDLE = 0;
+/** The soldier's profession, which the sword classes descend from. */
+const SOLDIER = 31;
 const SHIELD_BEARER = 34;
 const PLAIN_SWORDSMAN = 35;
 const SHIELD_SWORD = 7;
@@ -57,8 +59,9 @@ function content(chancePct = CERTAIN_PCT) {
       goods: [{ typeId: 0, id: 'none' }],
       jobs: [
         { typeId: IDLE, id: 'idle' },
-        { typeId: SHIELD_BEARER, id: 'soldier_sword_short' },
-        { typeId: PLAIN_SWORDSMAN, id: 'soldier_sword_long' },
+        { typeId: SOLDIER, id: 'soldier_unarmed' },
+        { typeId: SHIELD_BEARER, id: 'soldier_sword_short', baseJob: SOLDIER },
+        { typeId: PLAIN_SWORDSMAN, id: 'soldier_sword_long', baseJob: SOLDIER },
       ],
       buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
       landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],

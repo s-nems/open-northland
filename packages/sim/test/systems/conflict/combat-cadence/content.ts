@@ -178,7 +178,12 @@ export function combatCadenceContent(): ContentSet {
         { typeId: HUNTER, id: 'hunter' },
         // `jobtypes.ini` marks every soldier and hero `ignoresHomeHouseFlag 1`: they never go home, so
         // what a swing costs their rest is not halved for being out in the field.
-        ...soldierJobs.map((typeId) => ({ typeId, id: `soldier_${typeId}`, ignoresHomeHouse: true })),
+        // The unarmed soldier is the soldier's profession; every other soldier job descends from it.
+        ...soldierJobs.map((typeId) =>
+          typeId === SOLDIER_UNARMED
+            ? { typeId, id: 'soldier_unarmed', ignoresHomeHouse: true }
+            : { typeId, id: `soldier_${typeId}`, baseJob: SOLDIER_UNARMED, ignoresHomeHouse: true },
+        ),
         { typeId: HERO, id: 'hero', ignoresHomeHouse: true },
       ],
       buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' as const }],

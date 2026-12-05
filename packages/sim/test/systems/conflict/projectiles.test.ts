@@ -72,6 +72,8 @@ import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
 
 const VIKING = 1; // a civilization tribe (carries a jobEnables tech edge)
 const FRANK = 2; // a different tribe with no animal record - a valid civ enemy, the target
+/** The soldier's profession, which the bow class descends from. */
+const SOLDIER = 31;
 const ARCHER = 40; // the short-bow soldier job (real jobtypes id) - binds the bow by (tribe, job)
 const HERO = 70; // a hero trade, by its `hero` id prefix, carrying the same bow
 const HERO_PROFESSION = 69; // the profession a hero holds, which his hero plays as `HERO`
@@ -126,7 +128,8 @@ function content(): ContentSet {
       ],
       jobs: [
         { typeId: IDLE, id: 'idle' },
-        { typeId: ARCHER, id: 'soldier_bow_short' },
+        { typeId: SOLDIER, id: 'soldier_unarmed' },
+        { typeId: ARCHER, id: 'soldier_bow_short', baseJob: SOLDIER },
         {
           typeId: HERO_PROFESSION,
           id: 'hero_unarmed',

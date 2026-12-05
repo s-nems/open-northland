@@ -29,10 +29,10 @@ import { reidleAsJob } from '../../orders/work/index.js';
 import { typeAllowed } from '../../progression/unlocks.js';
 import { atomicDuration } from '../../readviews/animations.js';
 import {
-  baseSoldierJobType,
   isBarracksOrFoundation,
   isFighter,
   jobChangesProduction,
+  soldierProfession,
 } from '../../readviews/index.js';
 import type { NavigationLimit } from '../../signposts/index.js';
 import { entityNode } from '../../spatial/nodes.js';
@@ -295,7 +295,7 @@ function sendToRallyPoint(world: World, ctx: SystemContext, e: Entity, barracks:
  */
 function enlist(world: World, ctx: SystemContext, e: Entity): number | null {
   if (isFighter(world, ctx.content, e)) return null;
-  const jobType = baseSoldierJobType(ctx.content);
+  const jobType = soldierProfession(ctx.content);
   if (jobType === null) return null;
   world.remove(e, JobAssignment); // its old post is not a soldier's, and nothing re-posts on its own
   reidleAsJob(world, ctx, e, jobType);

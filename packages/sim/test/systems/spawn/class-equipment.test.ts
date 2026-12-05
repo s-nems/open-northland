@@ -276,10 +276,10 @@ describe('mayStartWith', () => {
   it('lets a grown man hold what his trade wears, a hero his healing bag, a woman or a child nothing', () => {
     const holds = (job: string) =>
       ['mail', 'tool_wooden', 'shoes', 'mead', 'potion_heal_small'].filter((good) =>
-        mayStartWith(job, classOf(good)),
+        mayStartWith(testContent().jobs, job, classOf(good)),
       );
     expect(holds('carrier')).toEqual(['tool_wooden', 'shoes', 'mead', 'potion_heal_small']);
-    expect(holds('soldier_sword')).toEqual(['mail', 'shoes', 'mead', 'potion_heal_small']);
+    expect(holds('soldier_unarmed')).toEqual(['mail', 'shoes', 'mead', 'potion_heal_small']);
     expect(holds('hero_saber_hatschi')).toEqual(['potion_heal_small']);
     expect(holds('woman')).toEqual([]);
     expect(holds('child_male')).toEqual([]);

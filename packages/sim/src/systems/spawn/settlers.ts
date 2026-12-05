@@ -4,9 +4,9 @@ import {
   foldsHero,
   heroJob,
   heroPersonOf,
+  isFoldedJob,
   isHeroine,
   MISSION_BEHAVIOUR,
-  stagedPersonOf,
 } from '@open-northland/data';
 import {
   Age,
@@ -48,7 +48,6 @@ import { anchorAtFeet, stampDefaultStance } from '../orders/index.js';
 import {
   heroMayCarry,
   isAnimalTribe,
-  isArmedClassJob,
   isMonsterTribe,
   mayChangeEquipment,
   personJobOf,
@@ -125,8 +124,8 @@ function spawnedSpecies(content: ContentSet, spec: SettlerSpec): number | undefi
 
 /**
  * Assemble a settler entity from a {@link SettlerSpec}, or return null for an unknown job id, an animal
- * tribe, a soldier class job, the job a stage or a sex folds a profession into, the job a hero is played
- * as, a hero the spawn may not make, or a species it may not make ({@link spawnedSpecies}).
+ * tribe, a folded job (a weapon class, a stage or sex, a hero's), a hero the spawn may not make, or a
+ * species it may not make ({@link spawnedSpecies}).
  * Shared by the `spawnSettler` command handler and the sanctioned pre-tick-0 scene helpers; it emits no
  * event, because the birth event belongs to the runtime seam only.
  *
@@ -149,13 +148,10 @@ export function createSettler(
   // This path mints a person, so an animal tribe is bad input: creatures come from `spawnAnimalHerd`,
   // and a `Person` on one is the exact state the personhood invariant rejects.
   if (isAnimalTribe(content, spec.tribe)) return null;
-  // A soldier class is no trade: a soldier is made as the soldier with the weapon in his hands.
-  if (jobType !== undefined && isArmedClassJob(content, jobType)) return null;
-  // Nor is a stage or a sex: a woman or a child is made as the civilian with her stage and sex beside it.
-  if (jobType !== undefined && stagedPersonOf(content, jobType) !== undefined) return null;
-  // Nor a hero's own job: a hero is made as the hero profession with his hero beside it.
-  const heroPerson = jobType === undefined ? undefined : heroPersonOf(content, jobType);
-  if (heroPerson !== undefined && heroPerson.profession !== jobType) return null;
+  // A folded job is no profession: a soldier is made as the soldier with the weapon in his hands, a woman
+  // or a child as the civilian with her stage and sex beside it, a hero as the hero profession with his
+  // hero beside it.
+  if (jobType !== undefined && isFoldedJob(content, jobType)) return null;
   const hero = spawnedHero(content, spec);
   if (hero === null) return null;
   const species = spawnedSpecies(content, spec);

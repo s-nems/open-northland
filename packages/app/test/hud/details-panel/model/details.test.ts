@@ -224,7 +224,14 @@ describe('selection details panel model', () => {
     ] as const;
     const ctx = {
       ...base,
-      jobs: heroes.map(([typeId, id]) => ({ typeId, id, allowedAtomics: [], forbiddenAtomics: [] })),
+      // Each a job a hero is played as, as the IR's person lane names it.
+      jobs: heroes.map(([typeId, id], hero) => ({
+        typeId,
+        id,
+        allowedAtomics: [],
+        forbiddenAtomics: [],
+        plays: { profession: JOB_HERO_UNARMED, hero: hero + 1 },
+      })),
     };
 
     for (const [typeId, , label] of heroes) expect(jobDisplayName(ctx, typeId)).toBe(label);

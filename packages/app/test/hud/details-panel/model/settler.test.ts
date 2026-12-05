@@ -832,7 +832,15 @@ describe('the settler panel’s Pojazd row', () => {
     if (soldier === undefined) throw new Error('the sandbox has no soldier');
     const ctx = {
       ...base,
-      jobs: [...base.jobs, { ...soldier, id: 'hero_sword_bjarni', typeId: JOB_HERO_SWORD }],
+      jobs: [
+        ...base.jobs,
+        {
+          ...soldier,
+          id: 'hero_sword_bjarni',
+          typeId: JOB_HERO_SWORD,
+          plays: { profession: JOB_HERO_SWORD, hero: 3 },
+        },
+      ],
     };
     for (const job of [JOB_CARRIER, JOB_TRADER, JOB_SOLDIER, JOB_HERO_SWORD]) {
       expect(settlerModel([person(job)], ctx).vehicle, `job ${job}`).toEqual({

@@ -60,6 +60,10 @@ function stagedFieldsOf(sim: Simulation, job: number): StagedFields {
   };
 }
 
+/** Whether `job` is a soldier class, a job a soldier is played as by the weapon he holds. */
+const isArmedClass = (sim: Simulation, job: number): boolean =>
+  sim.content.jobs.find((row) => row.typeId === job)?.plays?.armed === true;
+
 /** A `spawnSettler` payload's trade, stage, sex, hero and weapon slot for a person shown as `job`: an
  *  armed class is the soldier holding its weapon good ({@link WEAPON_GOOD_SLUG_BY_JOB}), a woman's or a
  *  child's job the civilian at its stage and sex, a hero's job the hero profession with his hero, any
@@ -68,7 +72,7 @@ export function spawnFieldsOf(
   sim: Simulation,
   job: number,
 ): StagedFields & { equipment?: { weapon: { goodType: number } } } {
-  if (!systems.isArmedClassJob(sim.content, job)) return stagedFieldsOf(sim, job);
+  if (!isArmedClass(sim, job)) return stagedFieldsOf(sim, job);
   const slug = WEAPON_GOOD_SLUG_BY_JOB[job];
   if (slug === undefined) throw new Error(`sandbox spawn: class ${job} names no weapon good`);
   return armedSoldierFields(sim.content.goods, slug);
@@ -106,7 +110,7 @@ function personSpawn(
   const weaponSlug =
     typeof who !== 'number'
       ? who.soldierWith
-      : systems.isArmedClassJob(sim.content, who)
+      : isArmedClass(sim, who)
         ? WEAPON_GOOD_SLUG_BY_JOB[who]
         : undefined;
   if (weaponSlug === undefined) {
@@ -203,7 +207,7 @@ export function spawnSettlerAtNode(
   owner: number = HUMAN_PLAYER,
   tribe: number = PRIMARY_TRIBE,
 ): Entity {
-  const armed = typeof who !== 'number' || systems.isArmedClassJob(sim.content, who);
+  const armed = typeof who !== 'number' || isArmedClass(sim, who);
   const person: ReturnType<typeof personSpawn> = armed ? personSpawn(sim, who) : stagedFieldsOf(sim, who);
   const e = systems.createSettler(
     sim.world,

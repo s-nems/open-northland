@@ -79,8 +79,18 @@ describe('double-click job mates', () => {
         job.typeId === JOB_WOMAN
           ? [
               job,
-              { ...job, id: 'hero_unarmed', typeId: JOB_HERO_UNARMED },
-              { ...job, id: 'heroine_bow_xena', typeId: JOB_HEROINE_BOW },
+              {
+                ...job,
+                id: 'hero_unarmed',
+                typeId: JOB_HERO_UNARMED,
+                plays: { profession: JOB_HERO_UNARMED, hero: 1 },
+              },
+              {
+                ...job,
+                id: 'heroine_bow_xena',
+                typeId: JOB_HEROINE_BOW,
+                plays: { profession: JOB_HERO_UNARMED, hero: 5 },
+              },
             ]
           : [job],
       ),

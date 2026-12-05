@@ -152,7 +152,14 @@ describe('allowedActions - one settler', () => {
     const withHeroine: ContentSet = {
       ...content,
       jobs: content.jobs.map((job) =>
-        job.typeId === JOB_WOMAN ? { ...job, id: 'heroine_bow_xena', typeId: JOB_HEROINE_BOW } : job,
+        job.typeId === JOB_WOMAN
+          ? {
+              ...job,
+              id: 'heroine_bow_xena',
+              typeId: JOB_HEROINE_BOW,
+              plays: { profession: JOB_HEROINE_BOW, hero: 5 },
+            }
+          : job,
       ),
     };
     const heroine = allowedActions(
@@ -211,7 +218,11 @@ describe('allowedActions - one settler', () => {
     // The sandbox catalog holds no hero trade; the served content names every one of them `hero*`.
     const heroContent = {
       ...content,
-      jobs: content.jobs.map((job) => (job.typeId === JOB_SOLDIER ? { ...job, id: 'hero_test' } : job)),
+      jobs: content.jobs.map((job) =>
+        job.typeId === JOB_SOLDIER
+          ? { ...job, id: 'hero_test', plays: { profession: JOB_SOLDIER, hero: 1 } }
+          : job,
+      ),
     };
     const snapshot = snapshotOf([settler(1, JOB_SOLDIER), settler(2, JOB_COLLECTOR)]);
     const hero = allowedActions(heroContent, snapshot, [1]);
@@ -520,7 +531,11 @@ describe('school students', () => {
   it('excludes women, children and heroes, keeping eligible men in a mixed selection', () => {
     const heroContent = {
       ...content,
-      jobs: content.jobs.map((job) => (job.typeId === JOB_SOLDIER ? { ...job, id: 'hero_test' } : job)),
+      jobs: content.jobs.map((job) =>
+        job.typeId === JOB_SOLDIER
+          ? { ...job, id: 'hero_test', plays: { profession: JOB_SOLDIER, hero: 1 } }
+          : job,
+      ),
     };
     const state = snapshotOf([
       settler(1, JOB_COLLECTOR),

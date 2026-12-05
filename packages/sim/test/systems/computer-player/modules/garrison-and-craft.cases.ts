@@ -228,7 +228,7 @@ function longSwordContent(): ContentSet {
   return parseContentSet({
     ...base,
     goods: [...base.goods, { typeId: LONG_SWORD, id: 'sword_long', weight: 1 }],
-    jobs: [...base.jobs, { typeId: LONG_SWORDSMAN, id: 'soldier_sword_long' }],
+    jobs: [...base.jobs, { typeId: LONG_SWORDSMAN, id: 'soldier_sword_long', baseJob: 31 }],
     weapons: [
       ...base.weapons,
       {

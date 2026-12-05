@@ -128,7 +128,7 @@ function jobName(content: TechnologyContent, typeId: number): string | undefined
   return (
     trades[row.id] ??
     roles[row.id] ??
-    (systems.isHeroJobRow(row) ? messages().hud.groupPanel.role.hero : undefined)
+    (systems.isHeroJobOfRows(content.jobs, row.typeId) ? messages().hud.groupPanel.role.hero : undefined)
   );
 }
 

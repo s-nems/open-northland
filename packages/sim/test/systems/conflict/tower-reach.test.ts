@@ -97,7 +97,10 @@ function towerContent(): ContentSet {
   return parseContentSet(
     withLooks({
       ...base,
-      jobs: [...base.jobs, { typeId: LONG_SOLDIER_JOB, id: 'soldier_long', ignoresHomeHouse: true }],
+      jobs: [
+        ...base.jobs,
+        { typeId: LONG_SOLDIER_JOB, id: 'soldier_long', baseJob: SOLDIER_JOB, ignoresHomeHouse: true },
+      ],
       buildings: [
         ...base.buildings,
         {

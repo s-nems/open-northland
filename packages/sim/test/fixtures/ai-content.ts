@@ -74,8 +74,8 @@ export function aiContent(vehicles: readonly unknown[] = []): ContentSet {
         // two armed classes the `weapons` rows below bind. The bow class doubles as the tower garrison
         // slot the staffing plan must never fill.
         { typeId: 31, id: 'soldier_unarmed' },
-        { typeId: 32, id: 'soldier_spear_wooden' },
-        { typeId: 40, id: 'soldier_bow_short' },
+        { typeId: 32, id: 'soldier_spear_wooden', baseJob: 31 },
+        { typeId: 40, id: 'soldier_bow_short', baseJob: 31 },
       ],
       // The fighter classes' weapons, keyed by (tribe, job) as in the original - including the base
       // class's bare fist, which the real `weapons.ini` binds to job 31 too. The army census sends nobody

@@ -64,6 +64,8 @@ export interface PersonJobView {
 }
 
 interface PlayedJobIndex {
+  /** The profession each job a person is played as folds into, a profession's own job included. */
+  readonly professionOfJob: ReadonlyMap<number, number>;
   readonly heroJob: ReadonlyMap<number, number>;
   /** The professions a hero folds into the job he is played as. */
   readonly heroProfessions: ReadonlySet<number>;
@@ -207,6 +209,11 @@ function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
     if (armed !== undefined) anyArmedByClass.set(job, armed);
   }
   const index: PlayedJobIndex = {
+    professionOfJob: new Map(
+      rows.jobs.flatMap((job) =>
+        job.plays === undefined ? [] : [[job.typeId, job.plays.profession] as const],
+      ),
+    ),
     heroJob: new Map(rows.heroes.map((hero) => [hero.typeId, hero.playedJob])),
     heroProfessions: new Set([...heroOfJob.values()].map((person) => person.profession)),
     heroOfJob,
@@ -227,6 +234,18 @@ function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
   };
   indexes.set(rows, index);
   return index;
+}
+
+/** The profession `job` folds into: a weapon class's, a stage's or sex's and a hero's job the profession
+ *  a person played as it holds; any other job is its own. */
+export function professionOf(rows: PlayedJobRows, job: number): number {
+  return indexOf(rows).professionOfJob.get(job) ?? job;
+}
+
+/** Whether `job` is folded: a job a person is played as and never holds, since it folds into another
+ *  profession. A folded id is no profession, so nothing makes, posts or rules a person by it. */
+export function isFoldedJob(rows: PlayedJobRows, job: number): boolean {
+  return professionOf(rows, job) !== job;
 }
 
 /**

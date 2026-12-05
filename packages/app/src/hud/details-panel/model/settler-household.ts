@@ -34,8 +34,8 @@ export function settlerRole(
   const jobType = heldJobType(ctx, ent);
   const job = ctx.jobs.find((j) => j.typeId === jobType);
   if (!isAdult(ent)) return 'child';
-  if (job !== undefined && systems.isHeroJobRow(job)) return 'hero';
-  if (job !== undefined && systems.isFighterJobRow(job)) return 'soldier';
+  if (job !== undefined && systems.isHeroJobOfRows(ctx.jobs, job.typeId)) return 'hero';
+  if (job !== undefined && systems.isFighterJobOfRows(ctx.jobs, job.typeId)) return 'soldier';
   if (isFemale(ent)) return 'woman';
   if (jobType === undefined || jobType === JOB_IDLE || jobType === JOB_CIVILIST) return 'civilian';
   return 'worker';

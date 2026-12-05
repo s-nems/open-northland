@@ -264,9 +264,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
     '„Fale ataków”: a wave comes at its time and again at its interval, its men in the wave’s group',
     async () => {
       const { merge } = await loadContentUnderTest();
-      const soldier = merge.content.jobs.find(
-        (job) => systems.isFighterJobRow(job) && !systems.isHeroJobRow(job),
-      );
+      const soldier = merge.content.jobs.find((job) => systems.isSoldierJob(merge.content, job.typeId));
       if (soldier === undefined) throw new Error('the content has no soldier');
       let number = 0;
       let target = { hx: 0, hy: 0 };
@@ -997,9 +995,7 @@ function authoredAt(sim: Simulation, nodes: readonly { hx: number; hy: number }[
 /** The first soldiers' trade of the content under test. */
 async function soldierJob(): Promise<string> {
   const { merge } = await loadContentUnderTest();
-  const soldier = merge.content.jobs.find(
-    (job) => systems.isFighterJobRow(job) && !systems.isHeroJobRow(job),
-  );
+  const soldier = merge.content.jobs.find((job) => systems.isSoldierJob(merge.content, job.typeId));
   if (soldier === undefined) throw new Error('the content has no soldier');
   return soldier.id;
 }
