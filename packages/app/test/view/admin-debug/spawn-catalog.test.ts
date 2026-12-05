@@ -65,9 +65,9 @@ describe('admin spawn command mapping', () => {
   // The running content's goods table the palette resolves weapon-good slugs against.
   const sandboxGoods = sandboxContent(grassTerrain(4, 4)).goods;
   const person = { player: 1, tribe: PRIMARY_TRIBE, hitpoints: 0, x: 2, y: 3 };
-  const weapon = (jobType: number): SoldierWeapon => {
-    const found = SOLDIER_WEAPONS.find((entry) => entry.jobType === jobType);
-    if (found === undefined) throw new Error(`missing weapon for job ${jobType}`);
+  const weapon = (good: string | undefined): SoldierWeapon => {
+    const found = SOLDIER_WEAPONS.find((entry) => entry.good === good);
+    if (found === undefined) throw new Error(`missing weapon for good ${good}`);
     return found;
   };
   const presetOf = (id: PersonPreset['id']): PersonPreset => {
@@ -106,7 +106,7 @@ describe('admin spawn command mapping', () => {
     const cmd = soldierSpawnCommand({
       ...person,
       hitpoints: 250,
-      weapon: weapon(JOB_SOLDIER_SWORD),
+      weapon: weapon('sword_short'),
       armor: chain,
       x: 7,
       y: 9,
@@ -144,7 +144,7 @@ describe('admin spawn command mapping', () => {
   it('a bare-handed, unarmored soldier spawns as soldier_unarmed with fists and empty slots', () => {
     const cmd = soldierSpawnCommand({
       ...person,
-      weapon: weapon(JOB_SOLDIER_UNARMED),
+      weapon: weapon(undefined),
       armor: null,
       goods: sandboxGoods,
     });

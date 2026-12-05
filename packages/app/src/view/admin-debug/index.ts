@@ -219,7 +219,7 @@ export function mountAdminDebug(deps: AdminDebugDeps): AdminDebugHandle {
       owner: player,
       hitpoints,
       weapons: catalogue.weapons,
-      weapon: weapon.jobType,
+      weapon: weapon.weaponTypeId,
       armors: catalogue.armors,
       armor: NO_ARMOR,
       skills,
@@ -263,8 +263,8 @@ export function mountAdminDebug(deps: AdminDebugDeps): AdminDebugHandle {
       onHitpoints: (next) => {
         hitpoints = next;
       },
-      onWeapon: (job) => {
-        weapon = SOLDIER_WEAPONS.find((entry) => entry.jobType === job) ?? weapon;
+      onWeapon: (row) => {
+        weapon = SOLDIER_WEAPONS.find((entry) => entry.weaponTypeId === row) ?? weapon;
       },
       onArmor: (armorClass) => {
         armor = deps.armors.find((entry) => entry.armorClass === armorClass) ?? null;

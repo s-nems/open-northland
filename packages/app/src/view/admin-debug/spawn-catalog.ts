@@ -10,8 +10,6 @@ import { type Command, systems } from '@open-northland/sim';
 import { VIKING } from '../../catalog/buildings.js';
 import { BYZANTINE, FRANK, SARACEN } from '../../catalog/civilizations.js';
 import {
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
   JOB_CIVILIST,
   JOB_HERO,
   JOB_HERO_SABER,
@@ -19,24 +17,17 @@ import {
   JOB_HERO_SWORD,
   JOB_HEROINE_BOW,
   JOB_SOLDIER,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_SOLDIER_SWORD,
-  JOB_SOLDIER_UNARMED,
 } from '../../catalog/jobs.js';
 import {
   GATHERERS,
   WEAPON_BROADSWORD,
   WEAPON_FISTS,
-  WEAPON_GOOD_SLUG_BY_JOB,
   WEAPON_LONG_BOW,
   WEAPON_SHORT_BOW,
   WEAPON_SPEAR,
   WEAPON_SWORD,
   WEAPON_WOODEN_SPEAR,
   type WeaponGoodLookup,
-  weaponEquipmentFor,
 } from '../../game/sandbox/ids/index.js';
 
 /**
@@ -61,34 +52,27 @@ export const PERSON_PRESETS: readonly PersonPreset[] = [
   { id: 'girl', jobType: JOB_CIVILIST, stage: 'child', female: true },
 ];
 
-/** A soldier's weapon: the class it plays him as, whose body and attack he draws, and the weapon row he
- *  wields. */
+/** A soldier's weapon: the good in his hands, which plays him as its class (none for bare hands), and the
+ *  weapon row he wields. */
 export interface SoldierWeapon {
-  readonly jobType: number;
+  /** The weapon good by slug; absent for bare hands. */
+  readonly good?: string;
   readonly weaponTypeId: number;
 }
 
 /** A soldier's weapon until another is picked. */
-export const DEFAULT_SOLDIER_WEAPON: SoldierWeapon = {
-  jobType: JOB_SOLDIER_SWORD,
-  weaponTypeId: WEAPON_SWORD,
-};
+export const DEFAULT_SOLDIER_WEAPON: SoldierWeapon = { good: 'sword_short', weaponTypeId: WEAPON_SWORD };
 
 /** In the panel's order: bare hands, then swords, bows and spears, the lighter first. */
 export const SOLDIER_WEAPONS: readonly SoldierWeapon[] = [
-  { jobType: JOB_SOLDIER_UNARMED, weaponTypeId: WEAPON_FISTS },
+  { weaponTypeId: WEAPON_FISTS },
   DEFAULT_SOLDIER_WEAPON,
-  { jobType: JOB_SOLDIER_BROADSWORD, weaponTypeId: WEAPON_BROADSWORD },
-  { jobType: JOB_ARCHER, weaponTypeId: WEAPON_SHORT_BOW },
-  { jobType: JOB_ARCHER_LONG, weaponTypeId: WEAPON_LONG_BOW },
-  { jobType: JOB_SOLDIER_SPEAR_WOODEN, weaponTypeId: WEAPON_WOODEN_SPEAR },
-  { jobType: JOB_SOLDIER_SPEAR, weaponTypeId: WEAPON_SPEAR },
+  { good: 'sword_long', weaponTypeId: WEAPON_BROADSWORD },
+  { good: 'bow_short', weaponTypeId: WEAPON_SHORT_BOW },
+  { good: 'bow_long', weaponTypeId: WEAPON_LONG_BOW },
+  { good: 'spear_wooden', weaponTypeId: WEAPON_WOODEN_SPEAR },
+  { good: 'spear_iron', weaponTypeId: WEAPON_SPEAR },
 ];
-
-/** The weapon good a soldier holds, by slug; undefined for bare hands. */
-export function weaponGoodSlug(weapon: SoldierWeapon): string | undefined {
-  return WEAPON_GOOD_SLUG_BY_JOB[weapon.jobType];
-}
 
 /** One wearable armor: its `[armortype]` class and the good worn in the armor slot. */
 export interface ArmorEntry {
@@ -159,8 +143,9 @@ export interface SoldierSpawnOptions extends PersonSpawnOptions {
  * shows what it fights with.
  */
 export function soldierSpawnCommand(opts: SoldierSpawnOptions): Command {
-  // Shared with the scene and map spawns; bare hands leave the slot empty.
-  const weapon = weaponEquipmentFor(opts.weapon.jobType, opts.goods)?.weapon;
+  // Bare hands, or a good the content lacks, leave the slot empty.
+  const good = opts.goods.find((row) => row.id === opts.weapon.good);
+  const weapon = good === undefined ? undefined : { goodType: good.typeId };
   const armor = opts.armor;
   const equipment = {
     ...(weapon !== undefined ? { weapon } : {}),

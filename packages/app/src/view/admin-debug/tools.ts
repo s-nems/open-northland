@@ -24,7 +24,6 @@ import {
   RESOURCE_ENTRIES,
   SOLDIER_WEAPONS,
   type VehicleEntry,
-  weaponGoodSlug,
 } from './spawn-catalog.js';
 
 /** What the next map click will do. */
@@ -112,7 +111,7 @@ export interface AdminToolSources {
 export interface AdminToolCatalogue {
   readonly groups: readonly AdminSpawnGroup[];
   readonly actions: readonly AdminAction[];
-  /** A soldier's weapons, each `value` a {@link SOLDIER_WEAPONS} job. */
+  /** A soldier's weapons, each `value` a {@link SOLDIER_WEAPONS} weapon row. */
   readonly weapons: readonly AdminChoice[];
   /** {@link NO_ARMOR}, then each `value` an armor class. */
   readonly armors: readonly AdminChoice[];
@@ -151,11 +150,10 @@ export function createAdminToolCatalogue(
 
   const goodBySlug = new Map(sources.goods.map((g) => [g.id, g]));
   const weapons: AdminChoice[] = SOLDIER_WEAPONS.map((weapon) => {
-    const slug = weaponGoodSlug(weapon);
-    const good = slug === undefined ? undefined : goodBySlug.get(slug);
+    const good = weapon.good === undefined ? undefined : goodBySlug.get(weapon.good);
     return good === undefined
-      ? { value: weapon.jobType, label: copy.weaponNone }
-      : { value: weapon.jobType, label: labels.good(good), goodId: good.id };
+      ? { value: weapon.weaponTypeId, label: copy.weaponNone }
+      : { value: weapon.weaponTypeId, label: labels.good(good), goodId: good.id };
   });
   const armors: AdminChoice[] = [
     { value: NO_ARMOR, label: copy.armorNone },
