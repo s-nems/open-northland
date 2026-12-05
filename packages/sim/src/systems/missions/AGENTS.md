@@ -43,7 +43,7 @@ format and the execution semantics live in [`docs/formats/MISSIONS.md`](../../..
   the same components in the same order.
 - A script removal is not a death: only a drained life pool reaches the reaper and the player tallies.
   Script damage to people drains it through the wound seam a landed blow uses (`woundBearer`), sparing
-  whom a blow spares, so its deaths are ordinary deaths.
+  an invulnerable person and a child, so its deaths are ordinary deaths.
 - Three goals write as well as read: `BuildHumans`, `BuildHouses` and `BuildVehicles` stamp the object
   id on what they counted, which is why they collect and sort where the other counting goals do not.
 

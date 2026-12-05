@@ -1,10 +1,10 @@
-import { GROUND_LAND, GROUND_WATER } from '@open-northland/data';
+import { GROUND_LAND, GROUND_WATER, MAX_FISH_SWARMS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { FishSwarm, Position } from '../../../../src/components/index.js';
 import { nodeOfPosition, Simulation } from '../../../../src/index.js';
 import { latticeDistanceBounds } from '../../../../src/nav/halfcell.js';
 import type { TerrainGraph } from '../../../../src/nav/terrain/index.js';
-import { MAX_FISH_PER_SWARM, takeFishNear } from '../../../../src/systems/economy/fish.js';
+import { addFishSwarms, MAX_FISH_PER_SWARM, takeFishNear } from '../../../../src/systems/economy/fish.js';
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import { executeResult } from '../../../../src/systems/missions/results/index.js';
@@ -94,6 +94,21 @@ describe('spawnFish and removeFishInArea', () => {
     const { sim } = waterWorld();
     run(sim, { opcode: 'AddFishInArea', point: { hx: 0, hy: 0 }, range: 1, amount: FISH });
     expect(swarms(sim)).toEqual([]);
+  });
+
+  it('lays no swarm past the most a world holds', () => {
+    const { sim, terrain, water } = waterWorld();
+    // A world one swarm short of full, its swarms far from the area.
+    const elsewhere = { hx: 0, hy: 0, count: 1 };
+    addFishSwarms(
+      sim.world,
+      terrain,
+      Array.from({ length: MAX_FISH_SWARMS - 1 }, () => elsewhere),
+    );
+    run(sim, { opcode: 'AddFishInArea', point: water, range: 0, amount: FISH });
+    expect(sim.world.count(FishSwarm)).toBe(MAX_FISH_SWARMS);
+    run(sim, { opcode: 'AddFishInArea', point: water, range: RANGE, amount: FISH });
+    expect(sim.world.count(FishSwarm)).toBe(MAX_FISH_SWARMS);
   });
 
   it('walks only the rings that cross the map for a point far off it', () => {

@@ -432,6 +432,8 @@ function reportedOpcodes(goals: MissionGoalOp[], results: MissionResultOp[]): st
     content: testContent(),
     map: { ...grassNodeMap(10, 10), landscapes: { types: [], placements: [] } },
     missions: {
+      // The counter lines' samples name the script's first counter.
+      counters: [0],
       missions: [{ successfullIf: SUCCESSFUL_IF.all, active: true, visible: false, goals, results }],
     },
   });

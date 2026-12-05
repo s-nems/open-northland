@@ -193,6 +193,10 @@ function lowerCondition(
   }
 }
 
+/** The priority of a task that takes no weight, or none for an inactive one. */
+const unweightedPriorityOf = (task: { readonly inactive?: true | undefined }): number =>
+  task.inactive === true ? MAP_AI_INACTIVE_PRIORITY : UNWEIGHTED_TASK_PRIORITY;
+
 /** The game's priority of a task that has a weight: its weight, or none for an inactive one. */
 const priorityOf = (task: { readonly weight: number; readonly inactive?: true | undefined }): number =>
   task.inactive === true ? MAP_AI_INACTIVE_PRIORITY : task.weight;
@@ -201,7 +205,7 @@ function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: stri
   const condition = reference(task.condition, `${where}.condition`);
   if (task.kind === 'disband') return { kind: 'selfDestroyPlayer', condition };
   if (task.kind === 'build') {
-    const priority = task.inactive === true ? MAP_AI_INACTIVE_PRIORITY : UNWEIGHTED_TASK_PRIORITY;
+    const priority = unweightedPriorityOf(task);
     return {
       kind: 'buildHouse',
       priority,
@@ -212,7 +216,7 @@ function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: stri
     };
   }
   if (task.kind === 'setParts' || task.kind === 'switchOnRule') {
-    const priority = task.inactive === true ? MAP_AI_INACTIVE_PRIORITY : UNWEIGHTED_TASK_PRIORITY;
+    const priority = unweightedPriorityOf(task);
     if (task.kind === 'setParts')
       return { kind: 'setComputerModules', priority, condition, modules: [...task.parts], enabled: task.on };
     const rule = named(scope.rules, filled(task.rule, `${where}.rule`), `${where}.rule`);

@@ -1,3 +1,4 @@
+export { MAX_FISH_PER_SWARM, MAX_FISH_SWARMS } from '@open-northland/data';
 export {
   ASSET_MAX_BYTES,
   Asset,
@@ -263,7 +264,7 @@ export {
   TRANSITION_VARIANTS,
   transitionRef,
 } from './terrain/decoded.js';
-export { MAX_FISH_PER_SWARM, MAX_FISH_SWARMS, TerrainDocument } from './terrain/document.js';
+export { TerrainDocument } from './terrain/document.js';
 export { encodeIndexSet, encodeLane, LaneError } from './terrain/lanes.js';
 export {
   GROUND_KINDS,

@@ -11,7 +11,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { removeSettlerSilently } from '../lifecycle/death.js';
-import { switchOnMissionOutsidePass } from '../missions/pass.js';
+import { switchOnMissionOutsidePass } from '../missions/index.js';
 import { setComputerModules } from '../orders/ai.js';
 import { spawnSettler } from '../spawn/index.js';
 import { conditionActive } from './conditions.js';
@@ -51,7 +51,7 @@ export function isSoldierTask(def: MapAiTask): def is SoldierTask {
 
 /** A band that goes out: it is given its task's stance, gathers at its rally point when it has one and
  *  scattered, and takes no hero. */
-export type StrikeKind = Exclude<SoldierTask['kind'], 'defend'>;
+type StrikeKind = Exclude<SoldierTask['kind'], 'defend'>;
 export const isStrikeKind = (kind: SoldierTask['kind']): kind is StrikeKind => kind !== 'defend';
 
 export function freshTaskRecord(): MapAiTaskRecord {
@@ -169,12 +169,13 @@ function runOnce(
 
 /** How near its target an `attackPlayer` band counts as at it, in map points (authored: about a large
  *  building's span). */
-export const TARGET_REACH_POINTS = 12;
+const TARGET_REACH_POINTS = 12;
 
 /** The active soldier tasks combined for the assignment: Attack tasks on one point fold into a group
  *  that pools their priority and soldier bounds and averages their rally points; any other task is a
  *  group of its own, an `attackPlayer` task only while it holds a target, a patrol on the point it
- *  walks to. Sorted by pooled priority, highest first. */
+ *  walks to, a landing on its rally point while it gathers and round its men once ashore. Sorted by
+ *  pooled priority, highest first. */
 export interface TaskGroup {
   readonly kind: SoldierTask['kind'];
   /** The script indices of the tasks, the first naming the group. */

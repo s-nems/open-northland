@@ -2,7 +2,7 @@ import { hexDistanceBetween, type MapAiTask } from '@open-northland/data';
 import { diplomacyStance, type MapAiTarget, type MapAiTaskRecord, Owner } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { NO_COMPONENT, type TerrainGraph } from '../../nav/terrain/index.js';
-import { anchorNodeOf } from '../ai-shared/node-geometry.js';
+import { anchorNodeOf, walkableLandOf } from '../ai-shared/node-geometry.js';
 import { ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';
 
 type AttackPlayer = Extract<MapAiTask, { kind: 'attackPlayer' }>;
@@ -30,7 +30,7 @@ export function aimAtSeats(
       if (record.target !== undefined) record.target = undefined;
       return;
     }
-    const land = rallyLandOf(terrain, def);
+    const land = walkableLandOf(terrain, { hx: def.rallyX, hy: def.rallyY });
     const held = record.target;
     const at = held === undefined ? null : standing(world, terrain, held.entity, def.player, land);
     if (held !== undefined && at !== null) {
@@ -46,13 +46,6 @@ export function aimAtSeats(
  *  the label of its ground, which the building's own block does not change. */
 function landOf(terrain: TerrainGraph, hx: number, hy: number): number {
   return terrain.inBounds(hx, hy) ? terrain.componentOf(terrain.nodeAt(hx, hy)) : NO_COMPONENT;
-}
-
-/** The land label of the task's rally point, or {@link NO_COMPONENT} for one on no walkable land. */
-function rallyLandOf(terrain: TerrainGraph, def: AttackPlayer): number {
-  if (!terrain.inBounds(def.rallyX, def.rallyY)) return NO_COMPONENT;
-  const node = terrain.nodeAt(def.rallyX, def.rallyY);
-  return terrain.isWalkable(node) ? terrain.componentOf(node) : NO_COMPONENT;
 }
 
 /** Whether `at` stands on `land`, any place for {@link NO_COMPONENT}. */

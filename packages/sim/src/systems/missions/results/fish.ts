@@ -1,3 +1,4 @@
+import { MAX_FISH_SWARMS } from '@open-northland/data';
 import { FishSwarm, Position } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import {
@@ -12,9 +13,6 @@ import { addFishSwarms, MAX_FISH_PER_SWARM } from '../../economy/fish.js';
 import { fishSwarmsNearNode } from '../../spatial/fish.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-
-/** The most swarms a world holds for a line to lay a new one: as many as a terrain document lists. */
-export const MAX_FISH_SWARMS = 500;
 
 type FishOp = Extract<MissionResultOp, { opcode: 'AddFishInArea' | 'RemoveFishInArea' }>;
 

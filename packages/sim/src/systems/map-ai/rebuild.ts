@@ -59,7 +59,7 @@ export function heldBuildAreas(
 }
 
 /** Whether one of `areas` keeps upgrade line `line` at `at`: anchored inside its area. */
-export function keptByBuildTask(areas: readonly BuildArea[], line: number, at: HalfCellNode): boolean {
+function keptByBuildTask(areas: readonly BuildArea[], line: number, at: HalfCellNode): boolean {
   return areas.some((area) => area.line === line && insideBuildArea(area, at));
 }
 

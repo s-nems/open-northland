@@ -325,8 +325,8 @@ export type AiTask = z.infer<typeof AiTask>;
 type ComputerPath = readonly (string | number)[];
 
 /**
- * What a computer seat's program names. A place and a condition may be null, a field the author has
- * not filled. A filled condition is one of the seat's own ({@link conditionRef}) or one of the loader's
+ * What a computer seat's program names. A place, a condition, a counter and a rule may be null, a
+ * field the author has not filled. A filled condition is one of the seat's own ({@link conditionRef}) or one of the loader's
  * fixed answers. A signal names one of the script's signals, a group one of its people groups.
  */
 export type ComputerReference =

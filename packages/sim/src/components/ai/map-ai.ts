@@ -74,7 +74,7 @@ export interface MapAiTarget {
 /** A soldier the handler lists: which task it serves, or the default position. */
 export interface MapAiSoldierRecord {
   entity: Entity;
-  /** The script index of the Defend or Attack task it serves, or null. */
+  /** The script index of the soldier task it serves, or null. */
   task: number | null;
   onDefault: boolean;
 }

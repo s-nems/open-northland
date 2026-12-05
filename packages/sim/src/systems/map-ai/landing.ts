@@ -16,10 +16,10 @@ import {
 } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import { contentIndex } from '../../core/content-index.js';
-import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
+import type { Entity, World } from '../../ecs/world.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
 import { NO_COMPONENT, type TerrainGraph } from '../../nav/terrain/index.js';
-import { anchorNodeOf } from '../ai-shared/node-geometry.js';
+import { anchorNodeOf, walkableLandOf } from '../ai-shared/node-geometry.js';
 import type { SystemContext } from '../context.js';
 import { isShipVehicle } from '../readviews/index.js';
 import { canAttachToVehicle } from '../vehicles/crew.js';
@@ -35,15 +35,15 @@ const SECONDS_PER_MINUTE = 60;
 const minutes = (count: number): number => count * SECONDS_PER_MINUTE * MAP_AI_TICKS_PER_SECOND;
 /** The most a gathered band waits at the rally point for its stragglers before it boards without them
  *  (authored). */
-export const LANDING_GATHER_TICKS = minutes(2);
+const LANDING_GATHER_TICKS = minutes(2);
 /** The most a ship waits for its men to walk aboard before it casts off with those inside (authored). */
-export const LANDING_BOARD_TICKS = minutes(2);
+const LANDING_BOARD_TICKS = minutes(2);
 /** The most a ship takes to moor at its shore before it sets its men down where it lies, or sails back
  *  to the rally point's land (authored). */
 export const LANDING_SAIL_TICKS = minutes(5);
 /** The most a voyage's ship lies still at sea, every dock refused, before the voyage ends with its men
  *  aboard (authored). */
-export const LANDING_AT_SEA_TICKS = minutes(10);
+const LANDING_AT_SEA_TICKS = minutes(10);
 
 /**
  * One turn of each `landing` task's voyage, and the orders it gives the seat's ships and men:
@@ -244,7 +244,7 @@ function sail(
     voyage.members = [];
     return [];
   }
-  const home = landOf(terrain, { hx: def.rallyX, hy: def.rallyY });
+  const home = walkableLandOf(terrain, { hx: def.rallyX, hy: def.rallyY });
   const back =
     atSea < LANDING_SAIL_TICKS || home === NO_COMPONENT
       ? null
@@ -259,14 +259,10 @@ function setDownShort(world: World, terrain: TerrainGraph, voyage: MapAiLanding)
   const lies = voyage.ship === null ? undefined : world.tryGet(voyage.ship, Vehicle);
   const mooring = lies?.moored === true ? lies.mooring : null;
   if (mooring === null || voyage.shore === null) return false;
-  return landOf(terrain, mooring) !== landOf(terrain, voyage.shore) && aboard(world, voyage).length === 0;
-}
-
-/** The land component of `at`, or {@link NO_COMPONENT} off the map or off walkable ground. */
-function landOf(terrain: TerrainGraph, at: DeepReadonly<HalfCellNode>): number {
-  if (!terrain.inBounds(at.hx, at.hy)) return NO_COMPONENT;
-  const node = terrain.nodeAt(at.hx, at.hy);
-  return terrain.isWalkable(node) ? terrain.componentOf(node) : NO_COMPONENT;
+  return (
+    walkableLandOf(terrain, mooring) !== walkableLandOf(terrain, voyage.shore) &&
+    aboard(world, voyage).length === 0
+  );
 }
 
 /** The seat's ship of the task's vehicle type, one that carries people, lying moored and empty on the
@@ -280,7 +276,7 @@ function freeShip(
   def: Landing,
   held: ReadonlySet<Entity>,
 ): Entity | null {
-  const home = landOf(terrain, { hx: def.rallyX, hy: def.rallyY });
+  const home = walkableLandOf(terrain, { hx: def.rallyX, hy: def.rallyY });
   if (home === NO_COMPONENT) return null;
   const types = contentIndex(ctx.content).vehicles;
   let best: Entity | null = null;
@@ -296,7 +292,7 @@ function freeShip(
     // A ship pinned to a trader seats none of the band.
     if (mooring === null || state.carrier !== null || state.hauler !== null) continue;
     if (vehiclePassengers(state).length > 0) continue;
-    if (landOf(terrain, mooring) !== home) continue;
+    if (walkableLandOf(terrain, mooring) !== home) continue;
     const distance = hexDistanceBetween(mooring.hx, mooring.hy, def.rallyX, def.rallyY);
     if (distance >= bestDistance) continue;
     best = e;
@@ -314,8 +310,8 @@ function landingShore(
   ship: Entity,
   def: Landing,
 ): HalfCellNode | null {
-  const target = landOf(terrain, { hx: def.landX, hy: def.landY });
-  const home = landOf(terrain, { hx: def.rallyX, hy: def.rallyY });
+  const target = walkableLandOf(terrain, { hx: def.landX, hy: def.landY });
+  const home = walkableLandOf(terrain, { hx: def.rallyX, hy: def.rallyY });
   const fits = (land: number): boolean => (target === NO_COMPONENT ? land !== home : land === target);
   return nearestSpot(world, ctx, terrain, ship, fits, { hx: def.landX, hy: def.landY });
 }

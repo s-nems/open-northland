@@ -18,7 +18,7 @@ type BuildHouse = Extract<MapAiTask, { kind: 'buildHouse' }>;
 
 /** How far from its area's centre a build task looks for a spot, in map points (authored, a cost bound:
  *  a search walks at most the nodes of a ring this wide). */
-export const BUILD_SEARCH_RADIUS_POINTS = 40;
+const BUILD_SEARCH_RADIUS_POINTS = 40;
 
 /** The author picked the area, so a site under a rival's tower is ordered as any other. */
 const NO_FIRE = enemyFire([]);

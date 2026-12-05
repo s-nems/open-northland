@@ -48,8 +48,9 @@ import { wallList, wallRebuildOrders } from './walls.js';
 /**
  * The scripted handler's program (`docs/formats/MISSIONS.md`, AI data): on a computer seat's handler
  * turn, judge its condition slots, re-judge its tasks when a slot changed, run the one-shots, keep its
- * soldier list and crew its catapults, hand the men to the Defend and Attack groups on every second
- * turn and order them on every turn, then keep the town ({@link townOrders}). The rows come from the
+ * soldier list and crew its catapults, walk its patrols and sail its landings, hand the men to the
+ * tasks' groups on every second turn and order them on every turn, order its buildings, keep the town
+ * ({@link townOrders}) and last run the tasks that switch its parts and rules on. The rows come from the
  * map (`ctx.mapAiScript`); the state is the seat's `MapAiState`.
  *
  * Map tasks reserve their soldiers before autonomous decisions. Original behavior: a player's death
@@ -79,7 +80,6 @@ export const mapAiSystem: System = (world, ctx) => {
     // A recheck rebuilds the Attack bands in their attacking state.
     program.groups = [];
   }
-  const switched = runSwitchedTasks(world, ctx, seat, defs, program.tasks, program.conditions);
   let raiderList: readonly Raider[] | null = null;
   const raiders = (): readonly Raider[] => (raiderList ??= seatRaiders(world, ctx, terrain, seat));
   updateSoldierList(world, ctx, seat, program.soldiers, NO_CLAIMS);
@@ -98,7 +98,7 @@ export const mapAiSystem: System = (world, ctx) => {
   const previous = new Map(program.soldiers.map((record) => [record.entity, record.task]));
   clearInvalidTasks(defs, groups, program.soldiers);
   const defaultPosition = autonomous ? null : program.defaultPosition;
-  const commands = [...switched, ...voyages, ...catapults.commands];
+  const commands = [...voyages, ...catapults.commands];
   if (recheck || turn % 2 === 0) {
     commands.push(
       ...assignSoldiers(world, ctx, defs, groups, program.soldiers, program.groups, defaultPosition),
@@ -167,6 +167,8 @@ export const mapAiSystem: System = (world, ctx) => {
     commands.push(...buildOrders(world, ctx, terrain, seat, defs, program.tasks));
   const buildAreas = heldBuildAreas(ctx, defs, program.tasks);
   commands.push(...townOrders(world, ctx, terrain, seat, script, program, buildAreas, raiders, turn));
+  // A switch of the seat's parts reads the men its tasks hold, so it runs once the turn has settled them.
+  commands.push(...runSwitchedTasks(world, ctx, seat, defs, program.tasks, program.conditions));
   for (let i = 0; i < commands.length; i++) {
     const command = commands[i] as PlayerCommand;
     ctx.commands.enqueue(aiCommand(seat, command, 'map-ai'));

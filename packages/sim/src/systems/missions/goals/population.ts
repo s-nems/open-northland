@@ -11,6 +11,7 @@ import {
 } from '../../../components/index.js';
 import { ONE } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
+import { ownedSettlers } from '../../ai-shared/seat-roster.js';
 import { isMinor } from '../../family/households.js';
 import { isSoldierJob } from '../../readviews/index.js';
 import type { MissionPass } from '../pass.js';
@@ -108,11 +109,11 @@ export function humanJobHolds(world: World, id: number, job: number): boolean {
   return someMissionMember(world, 'human', id, (e) => world.get(e, Settler).jobType === job);
 }
 
-/** A count needs no order and no array: these goals run over the whole population every pass. */
+/** A count needs no array: these goals run over the player's people every pass, off his roster. */
 function countPlayerHumans(world: World, player: number, keep: (e: Entity) => boolean): number {
   let count = 0;
-  for (const e of world.query(Person, Settler)) {
-    if (ownerOf(world, e) === player && keep(e)) count++;
+  for (const e of ownedSettlers(world, player)) {
+    if (world.has(e, Settler) && keep(e)) count++;
   }
   return count;
 }

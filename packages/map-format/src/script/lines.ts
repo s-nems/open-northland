@@ -11,6 +11,7 @@ import {
   Int32,
   LOGIC_SOUND_NAMES,
   MAP_WEATHER_DENSITY_FULL,
+  MAX_FISH_PER_SWARM,
   MISSION_GOALS,
   MISSION_GUI_MARKERS,
   MISSION_INFO_LINES,
@@ -48,7 +49,6 @@ import {
   TextId,
   TributeId,
 } from '../ids.js';
-import { MAX_FISH_PER_SWARM } from '../terrain/document.js';
 import type { Group } from './document.js';
 import { ACTION_KINDS, CONDITION_KINDS } from './line-kinds.js';
 import {
@@ -655,7 +655,6 @@ interface AddedField extends OwnField {
   readonly default: unknown;
 }
 
-/** The fields of the goals and results of our own, which no row of the original's tables gives. */
 const COUNTER = { field: 'counter', value: 'counter', into: 'counter' } as const;
 const HEALTH_SHARE = { field: 'healthPct', value: 'healthShare', into: 'healthPct' } as const;
 const OWN_EVERY_SEAT = { field: 'seat', value: 'everySeat', into: 'player' } as const;
@@ -664,6 +663,7 @@ const OWN_AREA = { field: 'area', value: 'area', into: ['point', 'range'] } as c
 const HITPOINT_UNIT = { field: 'unit', value: 'hitpointUnit', into: 'percent' } as const;
 const HITPOINT_AMOUNT = { field: 'amount', value: 'atLeastOne', into: 'amount' } as const;
 const HITPOINT_VALUE = { field: 'value', value: 'count', into: 'amount' } as const;
+/** The fields of the goals and results of our own, which no row of the original's tables gives. */
 const OWN_GOAL_FIELDS = {
   False: [],
   CounterIs: [
@@ -698,7 +698,7 @@ const OWN_RESULT_FIELDS = {
   SetCounter: [COUNTER, { field: 'value', value: 'counterValue', into: 'value' }],
   AddToCounter: [COUNTER, { field: 'amount', value: 'counterValue', into: 'amount' }],
   ShowInfoCounter: [
-    { field: 'seat', value: 'everySeat', into: 'player' },
+    OWN_EVERY_SEAT,
     { field: 'infoLine', value: 'infoLine', into: 'index' },
     { field: 'text', value: 'text', into: 'stringId' },
     COUNTER,

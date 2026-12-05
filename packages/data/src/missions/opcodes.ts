@@ -302,7 +302,7 @@ export const OWN_RESULT_NAMES = [
 interface SinceActivation {
   readonly sinceActivation?: true;
 }
-export interface OwnGoalParams {
+export interface AddedGoalParams {
   readonly NumberOfHumansDied: SinceActivation;
   readonly SoldiersDied: SinceActivation;
   readonly NumberOfHumansKilled: SinceActivation;
@@ -361,7 +361,7 @@ type WithOwnParams<Op, Params> = Op extends { readonly opcode: infer N }
 export type OriginalGoal = Decoded<typeof MISSION_GOALS>;
 export type OriginalResult = WithOwnParams<Decoded<typeof MISSION_RESULTS>, OwnResultParams>;
 /** A goal or result the game runs: the original's, but {@link RESULTS_NOT_RUN}, or one of ours. */
-export type MissionGoal = (WithOwnParams<OriginalGoal, OwnGoalParams> | Own<OwnGoalArgs>) & GoalModifiers;
+export type MissionGoal = (WithOwnParams<OriginalGoal, AddedGoalParams> | Own<OwnGoalArgs>) & GoalModifiers;
 export type MissionResult =
   | Exclude<WithOwnParams<OriginalResult, AddedResultParams>, { readonly opcode: ResultNotRun }>
   | Own<OwnResultArgs>;

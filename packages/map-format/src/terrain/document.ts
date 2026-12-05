@@ -1,4 +1,10 @@
-import { ChestType, MAX_NAME_CHARS, MapPoint } from '@open-northland/data';
+import {
+  ChestType,
+  MAX_FISH_PER_SWARM,
+  MAX_FISH_SWARMS,
+  MAX_NAME_CHARS,
+  MapPoint,
+} from '@open-northland/data';
 import { z } from 'zod';
 import { boundedLists, MAX_REFUSED_ENTRIES } from '../bounded.js';
 import { setOf } from '../canonical.js';
@@ -8,11 +14,6 @@ import { GAP_CODING, type IndexSet, LANE_ENCODINGS, type Lane } from './lanes.js
 
 /** The longest side of a map, in cells. */
 const MAX_MAP_SIDE = 1024;
-/** The most fish swarms a terrain document lists: the records of the original map file's fish table,
- *  which the fullest shipped maps fill. */
-export const MAX_FISH_SWARMS = 500;
-/** The most fish one swarm holds. */
-export const MAX_FISH_PER_SWARM = 30;
 
 /** A lane as stored; `decodeTerrain` checks its bytes, length and values. A lane of values takes no
  *  `coding`. */

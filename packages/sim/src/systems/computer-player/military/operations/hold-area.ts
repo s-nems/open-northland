@@ -1,4 +1,4 @@
-import { hexDistanceBetween } from '@open-northland/data';
+import { hexDistanceBetween, type MapAiTask } from '@open-northland/data';
 import {
   computerControllerRuns,
   diplomacyStance,
@@ -103,7 +103,12 @@ function areaGuardians(world: World, area: IntentArea): Set<number> {
 }
 
 /** The map-AI tasks that send a band away from home. */
-const LEAVING_TASKS: ReadonlySet<string> = new Set(['attack', 'attackPlayer', 'patrol', 'landing']);
+const LEAVING_TASKS: ReadonlySet<MapAiTask['kind']> = new Set([
+  'attack',
+  'attackPlayer',
+  'patrol',
+  'landing',
+]);
 
 /**
  * The guardians of the area `seat` wins by holding that never leave it: map-AI seats no computer player

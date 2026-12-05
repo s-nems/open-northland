@@ -250,7 +250,7 @@ lane width.
 - Value defaults ("Defaults") are left out, as is an empty `civilians`. Exception: parsing writes out
   the module defaults `chancePct`, `extraChancePct` and `revealNodes`.
 - Sets parse sorted: `seats`, `computer`, `lobby.offers` by seat; `lobby.hidden`, a gear schedule's
-  `seats` and `withheldSeats` ascending; a seat's `allowed`, `switchedOff` and `listing.types` in schema
+  `seats` and `withheldSeats` ascending; a seat's `allowed`, `switchedOff`, `listing.types` and a `setParts` task's `parts` in schema
   order; `relations` by `from`, `to`; `relationFlags` by `kind`,
   `a`, `b`; mask names by bit. Id-keyed records ascend by number; language records as "Texts and
   languages". Other lists keep the author's order.
@@ -1221,7 +1221,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 2. Version | a newer `format` in the meta document refuses as "made with release X" (`version.newer`) before stage 1, by the envelope alone; so does any newer document once parsed. Mixed formats: `version.mixed`. An older format is lifted by the migration chain; unliftable or a failing step: `version.unliftable`. `format` below 1 is a damaged file (`parse.unreadableHeader`) |
 | 3. Parse and header | every document present and valid JSON; `document` matches the file; one `map` everywhere; `subMap` exactly on listed sub-maps' files; more than 256 sub-maps refused before reading any. A room's copy holds the main map alone |
 | 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`); any other origin no `modules.siege` (`shape.originalOnly`) |
-| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff`, a list of rules and a module's seats once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
+| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff`, a `setParts` task's `parts`, a list of rules and a module's seats once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
 | 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
 | 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`modules/fit.ts`); an editor page's text at most 4096 paragraphs per language |

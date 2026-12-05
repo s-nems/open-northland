@@ -1,6 +1,7 @@
 import { Position } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, nodeHxOfPosition, nodeHyOfPosition, nodeOfPosition } from '../../nav/halfcell.js';
+import { NO_COMPONENT, type TerrainGraph } from '../../nav/terrain/index.js';
 
 /** The half-cell node under an entity's Position, or null for an unpositioned entity. */
 export function anchorNodeOf(world: World, e: Entity): HalfCellNode | null {
@@ -152,4 +153,11 @@ export function nearestRingNode(
     if (best !== null) return best;
   }
   return null;
+}
+
+/** The land component of `at`, or {@link NO_COMPONENT} off the map or off walkable ground. */
+export function walkableLandOf(terrain: TerrainGraph, at: Readonly<HalfCellNode>): number {
+  if (!terrain.inBounds(at.hx, at.hy)) return NO_COMPONENT;
+  const node = terrain.nodeAt(at.hx, at.hy);
+  return terrain.isWalkable(node) ? terrain.componentOf(node) : NO_COMPONENT;
 }

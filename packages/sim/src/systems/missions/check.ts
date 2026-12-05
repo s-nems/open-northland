@@ -169,8 +169,11 @@ function goalHolds(
     case 'SoldiersDied':
     case 'NumberOfHumansKilled':
       return casualtiesHold(pass.world, op, record.tallyBaselines?.[goal]);
-    case 'CounterIs':
-      return counterHolds(pass.counters[op.counter], op.comparison, op.value);
+    case 'CounterIs': {
+      const holds = counterHolds(pass.counters[op.counter], op.comparison, op.value);
+      if (holds === undefined) pass.report(index, op.opcode);
+      return holds;
+    }
     case 'Chance':
       return chanceHolds(pass.ctx.rng, op.chancePct);
     case 'HumansHealthAtMost':

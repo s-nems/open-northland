@@ -1,4 +1,4 @@
-import { type ContentSet, footprintCellDx } from '@open-northland/data';
+import { type ContentSet, footprintCellDx, MAX_FISH_PER_SWARM } from '@open-northland/data';
 import { FishSwarm, Position } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -10,7 +10,7 @@ import { fishSwarmsNearNode } from '../spatial/fish.js';
 import { closer, ringOffsetCount, ringOffsetDx, ringOffsetDy } from '../spatial/metric.js';
 import { slowedTicks } from './work-slowdown.js';
 
-export const MAX_FISH_PER_SWARM = 30;
+export { MAX_FISH_PER_SWARM };
 export const FISH_CAST_ATOMIC = 36;
 export const FISH_CAUGHT_ATOMIC = 37;
 export const FISH_FAILED_ATOMIC = 38;
@@ -38,7 +38,7 @@ export function fishGoodOf(content: ContentSet): number | undefined {
 }
 
 /**
- * Add authored swarms before tick zero, retaining source order as entity order. Original
+ * Add swarms, retaining source order as entity order. Original
  * behavior: a swarm stores at most 30 fish and the fisher's shore search covers 20 nodes; reproduction is
  * {@link fishReproductionSystem}.
  */

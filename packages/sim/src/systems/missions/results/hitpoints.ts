@@ -11,16 +11,11 @@ const WHOLE_PCT = 100;
 /** The fewest hit points a line that sets them leaves: setting never destroys. */
 const LEAST_SET_HITPOINTS = 1;
 
-/** `pct` percent of a pool of `max` hit points, rounded up, so `n` lines of `100 / n` percent take or
- *  give the whole pool. */
-export function hitpointShareUp(max: number, pct: number): number {
-  return Math.ceil((max * pct) / WHOLE_PCT);
-}
-
 /** What a line of ours that takes or gives `amount` takes from or gives a pool of `max`: the amount, or
- *  with `percent` that share of the pool ({@link hitpointShareUp}). */
+ *  with `percent` that share of the pool rounded up, so `n` lines of `100 / n` percent take or give the
+ *  whole pool. */
 export function hitpointsOf(max: number, amount: number, percent: true | undefined): number {
-  return percent === true ? hitpointShareUp(max, amount) : amount;
+  return percent === true ? Math.ceil((max * amount) / WHOLE_PCT) : amount;
 }
 
 type SetOp = Extract<MissionResultOp, { opcode: 'SetHousesHitpoints' | 'SetVehiclesHitpoints' }>;
@@ -47,7 +42,7 @@ export function setScriptedHitpoints(pass: MissionPass, op: SetOp): void {
 
 /**
  * Our line: every standing building of the group, an upgrade site included, gains `amount` hit points,
- * or with `percent` that share of its full ones rounded up ({@link hitpointShareUp}), up to full. A
+ * or with `percent` that share of its full ones rounded up ({@link hitpointsOf}), up to full. A
  * foundation still rising is left to its build.
  */
 export function repairScriptedHouses(pass: MissionPass, op: RepairOp): void {

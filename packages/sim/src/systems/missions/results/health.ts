@@ -4,12 +4,14 @@ import {
   Building,
   Health,
   hasHouseBehaviour,
+  isValidPlayer,
   ownerOf,
   Person,
   Position,
 } from '../../../components/index.js';
 import type { Entity } from '../../../ecs/world.js';
 import type { HalfCellNode } from '../../../nav/halfcell.js';
+import { ownedSettlers } from '../../ai-shared/seat-roster.js';
 import { isInvulnerableHuman } from '../../conflict/invulnerable.js';
 import { markStructureDamaged } from '../../economy/repair.js';
 import { woundBearer } from '../../equipment/index.js';
@@ -74,12 +76,20 @@ export function damageHumansInArea(
   op: Extract<MissionResultOp, { opcode: 'DamageHumansInArea' }>,
 ): void {
   const { world, ctx } = pass;
-  for (const e of world.canonicalQuery(Person, Health, Position)) {
-    if (op.player !== NAMED_SEAT_PLAYER && !ownedBy(world, e, op.player)) continue;
+  for (const e of peopleOf(pass, op.player)) {
     if (!withinRange(world, e, op.point, op.range)) continue;
-    const health = world.get(e, Health);
-    if (health.hitpoints <= 0) continue;
+    const health = world.tryGet(e, Health);
+    if (health === undefined || health.hitpoints <= 0) continue;
     if (world.has(e, Age) || isInvulnerableHuman(world, ctx.content, e)) continue;
     woundBearer(world, ctx, e, hitpointsOf(health.max, op.amount, op.percent));
   }
+}
+
+/** The people a line names by `player`: a seat's off its roster, every seat's or the ownerless off the
+ *  person store, ascending by id either way. */
+function peopleOf(pass: MissionPass, player: number): readonly Entity[] {
+  const { world } = pass;
+  if (isValidPlayer(player)) return ownedSettlers(world, player);
+  const people = [...world.canonicalQuery(Person, Health, Position)];
+  return player === NAMED_SEAT_PLAYER ? people : people.filter((e) => ownedBy(world, e, player));
 }
