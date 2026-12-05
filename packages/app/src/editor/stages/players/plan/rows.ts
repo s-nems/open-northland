@@ -37,7 +37,7 @@ import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 /** The field of a condition's name and of a task's, which leads its line. */
 export const NAME_FIELD = 'label';
 /** The flag of a delay that says which change of its condition it counts from: the line's words read
- *  it, so a chip beside them flips it. */
+ *  it, so the line's options flip it. */
 const WORD_FLAGS = [ON_DEACTIVATION_FIELD];
 type OptionName = keyof EditorMessages['players']['plan']['options'];
 /** A row's options in the order their icons stand: the flag that holds each, the value of the flag the
@@ -148,7 +148,7 @@ function togglesOf(row: PlanCondition | PlanTask, words: PlanReading['words']): 
 }
 
 /** Each flag of `row` its words read, with the sentence the row reads once it is flipped, as `read`
- *  reads it, and the words the two readings differ in. */
+ *  reads it. */
 function flipsOf<Row extends PlanCondition | PlanTask>(row: Row, read: (row: Row) => Sentence): Flip[] {
   return WORD_FLAGS.flatMap((field) => {
     const value = planFlag(row, field);

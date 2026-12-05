@@ -61,7 +61,7 @@ export interface LineView {
   /** The fields the sentence reads in its words that choose among more than two values, as a
    *  comparison; a chooser lists the sentences the line reads with each. */
   readonly choices: readonly string[];
-  /** What the „Więcej” menu's entry of a field of `unshown` says, where its noun says too little. */
+  /** What the line's options name a field of `unshown` says, where its noun says too little. */
   readonly unshownLabels?: Readonly<Record<string, string>>;
   /** The family of kinds whose chooser switches the line to another; absent for a line of none. */
   readonly family?: Family;

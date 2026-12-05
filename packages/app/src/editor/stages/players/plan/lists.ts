@@ -28,13 +28,14 @@ import { button, element, setHidden, setTip, write } from '../../../../hud/dom/p
 import { formatMessage } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import { createNote, noteLine } from '../../../controls/note.js';
+import type { Popover } from '../../../controls/popover.js';
 import { choiceList } from '../../../rule-lines/choice-list.js';
 import {
   createLineList,
   type LineActions,
   type LineWords,
   lineKey,
-  MORE_CONTROL,
+  OPTIONS_CONTROL,
   slotNoun,
 } from '../../../rule-lines/line-view.js';
 import type { LineList, LineView } from '../../../rule-lines/lines.js';
@@ -74,6 +75,8 @@ export interface PlanLists {
   adding(): EditorDialog | null;
   /** Close the window that adds a line, for a pick, which hands the keyboard on itself. */
   closeAdding(): void;
+  /** The options a line opened, while they are open. */
+  options(): Popover | null;
 }
 
 export function createPlanLists(deps: PlanListsDeps): PlanLists {
@@ -118,7 +121,7 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
       if (kind === undefined) return;
       const keys = [
         lineKey(line.list, line.index, `slot:${field}`),
-        lineKey(line.list, line.index, MORE_CONTROL),
+        lineKey(line.list, line.index, OPTIONS_CONTROL),
       ];
       deps.slots.open({
         list: line.list,
@@ -145,8 +148,8 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
           ? setConditionField(current, line.index, field, !value)
           : setTaskField(current, line.index, field, !value, shown.people());
       deps.commit(next, step(line.list, 'change'), line.index);
-      // A flip the line shows as an icon keeps the keyboard, one of its „Więcej” menu goes back there.
-      [`flip:${field}`, MORE_CONTROL].some((control) =>
+      // A flip the line shows as an icon keeps the keyboard, one of its options goes back to their button.
+      [`flip:${field}`, OPTIONS_CONTROL].some((control) =>
         focus.control(lineKey(line.list, line.index, control)),
       );
     },
@@ -163,7 +166,7 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
     words: lineWords,
     seatChip: reading.names.seatChip,
     actions,
-    menu: { frame: deps.frame, area: deps.area, words: words.rules.slots },
+    menu: { frame: deps.frame, area: deps.area },
     handle: { label: own.handle, drop: dropLine },
     follow: {
       label: own.goCondition,
@@ -310,6 +313,7 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
   const tasksEmpty = noteLine(own.tasks.empty);
 
   return {
+    options: () => conditionList.options() ?? taskList.options(),
     conditions: [
       hintLine(own.conditions.hint),
       conditionList.element,

@@ -118,6 +118,7 @@
 }
 /* A line: the grip and its number, its sentence, its tools. */
 .on-hud .editor-rule__line {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
@@ -149,32 +150,67 @@
   line-height: 2.1;
   overflow-wrap: anywhere;
 }
+/* Duplicate and remove: a small bar on the line's top edge, shown while the pointer or the keyboard is
+   on the line, so the sentence keeps the room and the list reads quiet. Where nothing hovers it stays.
+   Editor design values. */
 .on-hud .editor-rule__tools {
+  position: absolute;
+  z-index: 2;
+  top: -13px;
+  right: 6px;
   display: flex;
   gap: 2px;
+  padding: 1px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 4px;
+  background: var(--deep);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.on-hud .editor-rule__line:is(:hover, :focus-within) > .editor-rule__tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .on-hud .editor-rule__tools {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 /* Remove, the one tool that loses the line, stands apart at the end. */
 .on-hud .editor-rule__tool--remove {
-  margin-left: 6px;
+  margin-left: 4px;
 }
-/* In a narrow column the tools stand in two rows, duplicate over remove, so they take less of the
-   sentence's room than in a row. */
-@container rule (max-width: 480px) {
-  .on-hud .editor-rule__tools {
-    display: grid;
-    grid-template-rows: repeat(2, auto);
-    grid-auto-flow: column;
-    gap: 6px;
-  }
-  .on-hud .editor-rule__tool--remove {
-    margin-left: 0;
-  }
+/* The line's options keep its top right corner, under the bar of its tools. */
+.on-hud .editor-rule__side {
+  padding-top: 10px;
 }
-.on-hud .editor-rule__tool {
+.on-hud .editor-rule__options {
   display: grid;
   place-items: center;
   width: var(--editor-min-target);
   height: var(--editor-min-target);
+  border: 1px solid var(--wood-lo);
+  border-radius: 6px;
+  background: #ffffff0d;
+  color: var(--text);
+}
+.on-hud .editor-rule__options:hover,
+.on-hud .editor-rule__options[aria-expanded="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f26;
+  color: var(--text-hi);
+}
+.on-hud .editor-rule__options .on-glyph {
+  width: 18px;
+  height: 18px;
+}
+.on-hud .editor-rule__tool {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
   border: 0;
   border-radius: 3px;
   background: none;
@@ -255,7 +291,7 @@
     .editor-slot,
     .editor-slot-go,
     .editor-option,
-    .editor-rule__more,
+    .editor-rule__options,
     .editor-rule__toggle,
     .editor-rule__mark
   ):focus-visible {
@@ -269,33 +305,7 @@
   background: #0006;
   color: var(--warning);
 }
-/* A line's „Więcej” menu: a quiet round button at the end of its sentence, no frame of its own until
-   the pointer or the keyboard reaches it, so the sentence reads without the parts it holds. */
-.on-hud .editor-rule__more {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 22px;
-  margin: 0 1px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 11px;
-  background: #ffffff14;
-  color: var(--muted);
-  vertical-align: middle;
-}
-.on-hud .editor-rule__more:hover,
-.on-hud .editor-rule__more[aria-expanded="true"] {
-  border-color: #fff5;
-  background: #fff2;
-  color: var(--text-hi);
-}
-.on-hud .editor-rule__more .on-glyph {
-  width: 18px;
-  height: 18px;
-  stroke-width: 3;
-}
-/* A shortcut's switch or the pause to add: a quiet chip. */
+/* A shortcut's switch, the pause to add, or a part the picker's sentence leaves out: a quiet chip. */
 .on-hud .editor-option {
   min-height: 26px;
   margin: 0 1px;
@@ -554,4 +564,62 @@
 .on-hud .editor-rule__remarks .editor-link {
   min-width: 24px;
   text-align: center;
+}
+/* ---------- A line's options ---------- */
+/* Each entry a glyph, its name and a quiet note under it; the parts to add, then the changes. */
+.on-hud .editor-popover.editor-line-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 360px;
+  padding: 10px;
+}
+.on-hud .editor-line-options__section {
+  margin: 6px 6px 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.on-hud .editor-line-options__section:first-child {
+  margin-top: 0;
+}
+.on-hud .editor-line-options__row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  text-align: start;
+}
+.on-hud .editor-line-options__row:is(:hover, :focus-visible) {
+  border-color: var(--bronze-lo);
+  background: #efd28f1f;
+  color: var(--text-hi);
+}
+.on-hud .editor-line-options__row .on-glyph {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--bronze-hi);
+}
+.on-hud .editor-line-options__text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.on-hud .editor-line-options__text strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+.on-hud .editor-line-options__text small {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.35;
+  overflow-wrap: break-word;
 }

@@ -9,7 +9,7 @@ import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import type { ContentChoices } from '../../../../../src/editor/reading/choices.js';
 import type { EquipmentContent } from '../../../../../src/editor/stages/objects/owned/equipment.js';
 import type { NamedSlug } from '../../../../../src/editor/units/choices.js';
-import { pickMore } from '../../../support/line-more.js';
+import { lineOptions, pickOption } from '../../../support/line-options.js';
 import {
   buttonNamed,
   click,
@@ -139,7 +139,7 @@ describe('the people a rule gives', () => {
     const before = model.main.script;
     click(ruleRow(1));
     // A child holds nothing, so only the soldiers' lines offer the part.
-    pickMore('actions:3', 'wyposażenie');
+    pickOption('actions:3', 'wyposażenie');
     expect(menu()?.textContent).toContain('do nowej grupy „Posiłki 1”');
     pickChoice('unit.equipment.armor', 'kolczuga', menu() ?? document);
     // The popover stays with the author, on the line as drawn now.
@@ -164,7 +164,7 @@ describe('the people a rule gives', () => {
     // Person u1 stands in gp200, so its mead is a line of its own and the part offers no goods.
     expect(control('actions:4:slot:equipment')).toBeUndefined();
     expect(control('actions:5:remove')).toBeDefined();
-    pickMore('actions:4', 'wyposażenie');
+    pickOption('actions:4', 'wyposażenie');
     expect(menu()?.textContent).toContain('Do grupy „Bjarni” trafiają też inni ludzie');
     expect(menu()?.querySelector('[data-key="unit.equipment.armor"]')).toBeNull();
     click(buttonNamed('Osobna grupa'));
@@ -180,7 +180,9 @@ describe('the people a rule gives', () => {
     const { model } = await openRulesStage(soldiers(), CHOICES, null, EQUIPMENT);
     model.setMeta({ ...model.meta, origin: { kind: 'original' } }, ['rules']);
     click(ruleRow(1));
-    expect(control('actions:3:chip:equipment')).toBeUndefined();
+    expect(control('actions:3:options') === undefined ? [] : lineOptions('actions:3')).not.toContainEqual(
+      expect.stringMatching(/^wyposażenie:/),
+    );
     const marks = [...document.querySelectorAll('.editor-rule__mark[role="note"]')];
     expect(marks.map((mark) => [mark.textContent, mark.getAttribute('aria-label')])).toContainEqual([
       'bez wyposażenia',

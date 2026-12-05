@@ -311,10 +311,11 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       else if (!focus.control(SWITCH_CONTROL_KEYS.plays)) openPane().focus();
     },
     focusPath: focus.path,
-    popover: () => slots.current() ?? lists.adding() ?? links.listing(),
+    popover: () => slots.current() ?? lists.adding() ?? lists.options() ?? links.listing(),
     hide() {
       slots.close();
       lists.closeAdding();
+      lists.options()?.close();
       links.close();
       deps.marks.showTab({ kind: 'none' });
       deps.tasks([]);
@@ -323,6 +324,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       focus.dispose();
       slots.dispose();
       lists.closeAdding();
+      lists.options()?.close();
       links.close();
       deps.marks.showTab({ kind: 'none' });
       deps.tasks([]);

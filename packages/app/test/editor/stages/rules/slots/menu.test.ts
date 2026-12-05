@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import type { SoundChoice } from '../../../../../src/editor/reading/choices.js';
 import { stubMedia } from '../../../support/game-sounds.js';
-import { moreEntries, pickMore } from '../../../support/line-more.js';
+import { lineOptions, pickOption } from '../../../support/line-options.js';
 import {
   buttonNamed,
   click,
@@ -397,7 +397,7 @@ describe('a slot of the opened rule', () => {
   it("fills an optional part from the line's menu and leaves it out again", async () => {
     const { model } = await openRulesStage(spawning());
     click(ruleRow(1));
-    pickMore('actions:3', 'grupa');
+    pickOption('actions:3', 'grupa');
     click(entry('Bjarni'));
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ into: 'gp200' });
     click(control('actions:3:slot:into'));
@@ -405,13 +405,22 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ into: 'none' });
   });
 
+  it("closes a line's options by Esc through the shell, the keyboard back on their button", async () => {
+    const { stage } = await openRulesStage(spawning());
+    click(ruleRow(1));
+    expect(lineOptions('actions:3')).toContain('grupa: część dodatkowa, może zostać pusta');
+    stage.openPopover()?.close();
+    expect(document.querySelector('.editor-line-options')).toBeNull();
+    expect(document.activeElement).toBe(control('actions:3:options'));
+  });
+
   it('switches a weather line between snow and rain as one step an undo takes back', async () => {
     const { model, history } = await openRulesStage();
     click(ruleRow(5));
     const weather = () => rulesOf(model)[4]?.actions[0];
-    pickMore('actions:0', /^Zamień na: /);
+    pickOption('actions:0', /^Zamień na: /);
     expect(weather()).toEqual({ kind: 'setWeather', square: 'sq1', weather: 'rain', density: 5000 });
-    pickMore('actions:0', /^Zamień na: /);
+    pickOption('actions:0', /^Zamień na: /);
     expect(weather()).toMatchObject({ weather: 'snow' });
     history.undo();
     expect(weather()).toMatchObject({ weather: 'rain' });
@@ -422,7 +431,7 @@ describe('a slot of the opened rule', () => {
   it('switches a line to another kind of its family from its menu, keeping what fits, in one step', async () => {
     const { model, history } = await openRulesStage(spawning());
     click(ruleRow(1));
-    pickMore('actions:3', 'co się pojawia');
+    pickOption('actions:3', 'co się pojawia');
     const choices = [...(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry') ?? [])];
     expect(choices.map((each) => each.getAttribute('aria-pressed'))).toEqual([
       'true',
@@ -445,7 +454,7 @@ describe('a slot of the opened rule', () => {
       withCaptain: null,
     });
     expect(history.nextUndo?.name.key).toBe('rules.steps.changeAction');
-    expect(document.activeElement).toBe(control('actions:3:more'));
+    expect(document.activeElement).toBe(control('actions:3:options'));
     history.undo();
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({
       kind: 'spawnPeople',
@@ -458,12 +467,14 @@ describe('a slot of the opened rule', () => {
     const { model, toasts } = await openRulesStage();
     click(ruleRow(1));
     // The menu's entry reads the whole line flipped; a press says how the line reads now.
-    pickMore('actions:0', /księga misji będzie się na niej otwierać/);
+    pickOption('actions:0', /księga misji będzie się na niej otwierać/);
     expect(rulesOf(model)[0]?.actions[0]).toEqual({ kind: 'showPage', page: 'pg1', current: true });
     expect(toasts.at(-1)).toContain('Linia brzmi teraz: pokaż odprawę');
-    expect(document.activeElement).toBe(control('actions:0:more'));
-    expect(moreEntries('actions:0')[0]).not.toContain('będzie się na niej otwierać');
-    pickMore('actions:1', 'obszar');
+    expect(document.activeElement).toBe(control('actions:0:options'));
+    expect(lineOptions('actions:0').find((each) => each.startsWith('Zamień na: '))).not.toContain(
+      'będzie się na niej otwierać',
+    );
+    pickOption('actions:1', 'obszar');
     expect(entries()).toEqual(['Wioska20, 22 (zasięg 5 hexów)', '30, 32 (zasięg 8 hexów)', 'całą mapę']);
     click(entry('Wioska'));
     expect(rulesOf(model)[0]?.actions[1]).toEqual({ kind: 'revealArea', seat: 0, area: 'a1' });

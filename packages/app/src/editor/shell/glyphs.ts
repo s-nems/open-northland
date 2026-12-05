@@ -32,8 +32,16 @@ export const SHELL_GLYPH = {
   alignJustify: lineGlyph('<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>'),
   /* A sheet over the one it was copied from: a duplicate. */
   duplicate: lineGlyph('<path d="M9 8h11v12H9zM5 16V4h11"/>'),
-  /* Three dots in a row: more of what the thing beside it offers. */
-  more: lineGlyph('<path d="M6 12v.01M12 12v.01M18 12v.01"/>'),
+  /* Two sliders, their knobs set apart: the options of what stands beside it. */
+  options: lineGlyph(
+    '<path d="M4 8h8M16 8h4M4 16h3M11 16h9"/><circle cx="14" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
+  ),
+  /* A plus in a ring: a part to add. */
+  addPart: lineGlyph('<circle cx="12" cy="12" r="8"/><path d="M12 8.5v7M8.5 12h7"/>'),
+  /* Two lines of text under a quote mark: another wording. */
+  wording: lineGlyph('<path d="M6 6v3M10 6v3M4 14h16M4 18h11"/>'),
+  /* A path that forks: a related kind. */
+  related: lineGlyph('<path d="M6 4v16M6 12c0-4 4-5 8-5h4M15 4l3 3-3 3"/>'),
   /* A cog with eight teeth round its hub. */
   gear: lineGlyph(
     '<path d="M10.3 3h3.4l.5 2.4 1.7.9 2.2-1.1 2.4 2.4-1.1 2.2.9 1.7 2.4.5v3.4l-2.4.5-.9 1.7 1.1 2.2-2.4 2.4-2.2-1.1-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.2 1.1-2.4-2.4 1.1-2.2-.9-1.7L3 13.7v-3.4l2.4-.5.9-1.7-1.1-2.2 2.4-2.4 2.2 1.1 1.7-.9Z"/><circle cx="12" cy="12" r="3"/>',

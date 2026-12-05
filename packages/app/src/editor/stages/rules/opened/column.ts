@@ -350,7 +350,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     focusName: () => editor.focusName(),
     focusLine: (list, at, field) => editor.focusLine(list, at, field),
     focusControl: (key) => editor.focusControl(key),
-    picker: () => picker ?? slots.current(),
+    picker: () => picker ?? slots.current() ?? editor.options(),
     dispose() {
       picker?.close();
       slots.dispose();

@@ -34,7 +34,7 @@ import {
   createLineList,
   type LineActions,
   lineKey,
-  MORE_CONTROL,
+  OPTIONS_CONTROL,
   slotNoun,
 } from '../../../rule-lines/line-view.js';
 import {
@@ -52,6 +52,7 @@ import { type AboutDeps, createLinks, createObjectives, sectionHeading } from '.
 import { createRuleHead, type HeadDeps, STATE_KEYS } from './head.js';
 import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
 import './editor.css';
+import type { Popover } from '../../../controls/popover.js';
 
 const REQUIRE_KEYWORD = 'successfullif';
 /** The rows a warning outlines: a line, the state row, a list's lead and its add row. */
@@ -67,7 +68,7 @@ export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, '
   readonly pick: (id: RuleId, list: LineList) => void;
   /** Open the popover of a slot. */
   readonly openSlot: (target: SlotTarget) => void;
-  /** The editor's frame and the visible box of the column, which a line's „Więcej” menu keeps inside. */
+  /** The editor's frame and the visible box of the column, which a line's options keep inside. */
   readonly frame: () => HTMLElement;
   readonly area: () => HTMLElement;
   /** Open the briefing page a slot names, as its popover's first entry does. */
@@ -106,6 +107,8 @@ export interface RuleEditor {
   /** Put the keyboard on the control with focus key `key` and outline its row; on the name while the
    *  rule shows no such control. */
   focusControl(key: string): void;
+  /** The options a line opened, while they are open. */
+  options(): Popover | null;
   dispose(): void;
 }
 
@@ -168,10 +171,10 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       refocus: () => {
         if (!keys.some(focusKey)) focusLine(line.list, line.index);
       },
-      // The „Więcej” menu's button opens the menu, not the slot again.
+      // The options' button opens the options, not the slot again.
       reopen: () =>
         keys.some((key) => {
-          if (key.endsWith(`:${MORE_CONTROL}`)) return false;
+          if (key.endsWith(`:${OPTIONS_CONTROL}`)) return false;
           const control = withData('focus', key);
           control?.click();
           return control !== null;
@@ -212,7 +215,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     slot(line, field, anchor, within, shown) {
       const keys = [
         lineKey(line.list, line.index, `slot:${field}`),
-        lineKey(line.list, line.index, MORE_CONTROL),
+        lineKey(line.list, line.index, OPTIONS_CONTROL),
       ];
       const target = targetOf(line, field, anchor, within, shown, keys);
       if (target !== undefined) deps.openSlot(target);
@@ -230,8 +233,8 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       const change = line.flips.find((flip) => flip.field === field);
       if (change !== undefined)
         deps.toast(formatMessage(opened.flipped, { sentence: sentenceText(change.sentence, GAP) }));
-      // A flip the line shows as an icon keeps the keyboard, one of its „Więcej” menu goes back there.
-      [`flip:${field}`, MORE_CONTROL].some((control) => focusKey(lineKey(line.list, line.index, control)));
+      // A flip the line shows as an icon keeps the keyboard, one of its options goes back to their button.
+      [`flip:${field}`, OPTIONS_CONTROL].some((control) => focusKey(lineKey(line.list, line.index, control)));
     },
   };
   /** Line `line` copied right below it, the keyboard on the copy so the author changes a value at once;
@@ -267,7 +270,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   };
   const lineDeps = {
     words: opened,
-    menu: { frame: deps.frame, area: deps.area, words: words.rules.slots },
+    menu: { frame: deps.frame, area: deps.area },
     seatChip: reading.names.seatChip,
     actions: lineActions,
     handle: {
@@ -304,7 +307,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     },
     family(line: LineView, from: HTMLButtonElement) {
       if (line.family === undefined) return;
-      const keys = [lineKey(line.list, line.index, MORE_CONTROL)];
+      const keys = [lineKey(line.list, line.index, OPTIONS_CONTROL)];
       const target = targetOf(line, KIND_FIELD, from, null, false, keys);
       if (target !== undefined) deps.openSlot({ ...target, noun: opened.families[line.family] });
     },
@@ -451,8 +454,15 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   /** The keyboard on the first control of line `at` of `list`, the line in view and outlined. */
   function focusLine(list: LineList, at: number, field: string | null = null): void {
     const line = withData('line', lineKey(list, at, 'line'));
-    // The control of the field that changed, a slot or a flip, else the line's first control.
-    const keys = field === null ? [] : ['slot', 'flip'].map((kind) => lineKey(list, at, `${kind}:${field}`));
+    // The control of the field that changed: a slot, a flip, else the options that hold it, else the
+    // line's first control.
+    const keys =
+      field === null
+        ? []
+        : [
+            ...['slot', 'flip'].map((kind) => lineKey(list, at, `${kind}:${field}`)),
+            lineKey(list, at, OPTIONS_CONTROL),
+          ];
     const own = keys.map((key) => withData('focus', key)).find((found) => found !== null) ?? null;
     const first = own ?? line?.querySelector<HTMLElement>('[data-focus]') ?? null;
     first?.focus({ preventScroll: true });
@@ -498,6 +508,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
         refocus(focused);
     },
     focusName: () => head.focusName(),
+    options: () => conditionList.options() ?? actionList.options(),
     focusLine,
     focusControl(key) {
       if (focusKey(key)) flash(document.activeElement);
