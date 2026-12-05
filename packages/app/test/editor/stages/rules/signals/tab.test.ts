@@ -593,4 +593,41 @@ describe('the counters of the tab', () => {
     expect(history.nextUndo?.name.key).toBe('rules.steps.counterStart');
     expect(form().textContent).toContain('Żadna reguła nie używa tego licznika.');
   });
+
+  it('lists a goal text that shows the counter and the computer plans that compare it, and says so before deleting it', async () => {
+    const base = rulesScript();
+    const { model } = await openTab(
+      ScriptSchema.parse({
+        ...base,
+        counters: [{ id: 'ct1', label: 'Punkty', start: 0 }],
+        folders: base.folders.map((folder) => ({
+          ...folder,
+          rules: folder.rules.map((rule) => (rule.id === 'r4' ? { ...rule, objectiveCounter: 'ct1' } : rule)),
+        })),
+        computer: base.computer.map((seat) => ({
+          ...seat,
+          conditions: [
+            ...seat.conditions,
+            { id: 'c2', kind: 'counterIs', counter: 'ct1', comparison: 'atLeast', value: 3 },
+          ],
+        })),
+      }),
+    );
+    click(row('Punkty'));
+    expect(buttonNamed('Pokaż te reguły na liście (1)')).toBeDefined();
+    expect(links()).toEqual([['Pokazują', '#4']]);
+    expect(form().querySelector('.editor-thing__group small')?.textContent).toBe(
+      'pokazuje go w tekście celu, w miejscu %d',
+    );
+    expect(form().textContent).toContain('Używa go też plan komputera: gracz 1 (czerwony).');
+    click(deleteButton());
+    const notes = [...(document.querySelector('dialog')?.querySelectorAll('p') ?? [])].map(
+      (note) => note.textContent,
+    );
+    expect(notes).toContain(
+      'Plan komputera (gracz 1 (czerwony)) straci ten licznik: jego pole zostanie puste.',
+    );
+    click(buttonNamed('Usuń licznik'));
+    expect(model.main.script.computer[0]?.conditions[1]).toMatchObject({ kind: 'counterIs', counter: null });
+  });
 });

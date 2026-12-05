@@ -303,6 +303,8 @@ export {
   type CounterRole,
   computerUsers,
   counterLines,
+  type GoalUse,
+  goalUses,
   type LineUse,
   lineOf,
   namingRules,

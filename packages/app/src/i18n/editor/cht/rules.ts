@@ -278,6 +278,8 @@ export const rules = {
       namedMany: plural('其他規則中有 {count} 行引用了它們。'),
       unnamedOne: '其他規則中沒有任何一行引用它。',
       unnamedMany: '其他規則中沒有任何一行引用它們。',
+      planOne: '電腦計畫（{seats}）將失去這條規則：相應欄位會留空。',
+      planMany: '電腦計畫（{seats}）將失去這些規則：相應欄位會留空。',
       lines: '其他規則中的行',
       keep: '保留這些行：其中會留下空的規則欄位，在你填好之前地圖無法開始。',
       remove: '同時刪除這些行：{what}。',

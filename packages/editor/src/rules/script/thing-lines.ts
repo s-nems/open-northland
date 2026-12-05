@@ -119,6 +119,20 @@ export function counterLines(
   return lines;
 }
 
+/** A rule whose goal text names a thing, as a rule's `objectiveCounter` prints a counter, and whether
+ *  the game leaves the rule out. */
+export interface GoalUse {
+  readonly rule: RuleId;
+  readonly skipped: boolean;
+}
+
+/** The rules whose goal text names `id`, in run order. */
+export function goalUses(index: ScriptIndex, id: string): readonly GoalUse[] {
+  return index
+    .usesOf(id)
+    .flatMap((use) => (use.where === 'objective' ? [{ rule: use.rule, skipped: use.skipped }] : []));
+}
+
 /** The lines that send or withdraw signal `id`, and the seats the lines that send it name. */
 export interface SignalLines {
   readonly lines: ReadonlyMap<SignalRole, readonly ThingLine[]>;

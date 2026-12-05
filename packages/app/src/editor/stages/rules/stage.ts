@@ -68,6 +68,7 @@ import { createListPanel } from './list/panel.js';
 import type { RuleFilter } from './list/query.js';
 import { createRuleSelection } from './list/selection.js';
 import type { UseCandidate } from './list/use-candidates.js';
+import { GOAL_KEY } from './opened/about.js';
 import { createRuleColumn } from './opened/column.js';
 import { changedByStep, changedFolder } from './opened/travel.js';
 import { createRecipePanel, madeText } from './recipes/panel.js';
@@ -408,6 +409,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       drawTabs();
     },
     openLine,
+    openGoal,
     openPlan: deps.openPlan,
     showUsers,
     folder: () => listPanel.openFolder()?.id,
@@ -564,6 +566,12 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     tab = 'rules';
     listPanel.select(line.rule);
     opened.focusLine(line.list, line.index);
+  }
+  /** Rule `rule` open on the Reguły tab, the keyboard on its goal text. */
+  function openGoal(rule: RuleId): void {
+    tab = 'rules';
+    listPanel.select(rule);
+    opened.focusControl(GOAL_KEY);
   }
   /** The rule a trail of this stage leads back to, while the author is on another tab. */
   let trailedFrom: { readonly rule: RuleId; readonly entry: { leave(): void } } | null = null;

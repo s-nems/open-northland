@@ -1,4 +1,5 @@
 import {
+  type GoalUse,
   type LineUse,
   lineOf,
   type PlanUse,
@@ -46,11 +47,14 @@ export function lackLine(text: string, label: string, run: () => void) {
   };
 }
 
-/** The lines that do one thing with a place, a group, a tribute or a signal, under their heading. */
+/** The lines that do one thing with a place, a group, a tribute, a signal or a counter, under their
+ *  heading; a counter's goal texts stand among them. */
 export interface LineGroup {
   readonly title: string;
-  readonly lines: readonly ThingLine[];
+  readonly lines: readonly (ThingLine | GoalUse)[];
 }
+
+const isLine = (use: ThingLine | GoalUse): use is ThingLine => 'list' in use;
 
 export interface UsesDeps {
   readonly words: EditorMessages['rules'];
@@ -61,6 +65,9 @@ export interface UsesDeps {
   readonly open: (line: ThingLine) => void;
   /** Show on the Reguły tab every rule that names the thing shown. */
   readonly showAll: () => void;
+  /** What a rule whose goal text names the thing says under its link, and opening that rule on the
+   *  Reguły tab at its goal text; only a form that lists goal texts has it. */
+  readonly goal?: { readonly text: string; readonly open: (rule: RuleId) => void };
   /** Where the keyboard goes when the link it was on goes and no link is left. */
   readonly home: () => HTMLElement;
 }
@@ -91,15 +98,15 @@ export function createUsesView(deps: UsesDeps): UsesView {
   const groups = element('div', 'editor-thing__groups');
   root.append(heading, all, none, groups);
 
-  const link = (line: ThingLine): HTMLElement => {
+  const link = (line: ThingLine | GoalUse): HTMLElement => {
     const item = element('li', 'editor-thing__use');
     const open = button('editor-thing__link');
     open.dataset.rule = line.rule;
     const title = reading.title(line.rule);
     write(open, line.skipped ? formatMessage(words.opened.skippedRule, { rule: title }) : title);
-    open.addEventListener('click', () => deps.open(line));
+    open.addEventListener('click', () => (isLine(line) ? deps.open(line) : deps.goal?.open(line.rule)));
     const sentence = element('small', '');
-    write(sentence, reading.lineText(line) ?? '');
+    write(sentence, isLine(line) ? (reading.lineText(line) ?? '') : (deps.goal?.text ?? ''));
     item.append(open, sentence);
     return item;
   };
@@ -138,13 +145,16 @@ export function createUsesView(deps: UsesDeps): UsesView {
   };
 }
 
-export interface LineUsesDeps extends UsesDeps {
+/** What the line of the computer plans that name a thing reads and leads to. */
+export interface PlanUsesDeps extends Pick<UsesDeps, 'words' | 'reading'> {
   readonly index: ScriptIndex;
-  /** What the line under the links says of the computer plans that name the thing, with `{seats}`. */
+  /** What the line says of the computer plans that name the thing, with `{seats}`. */
   readonly computer: string;
   /** Open a seat's computer plan on the field that names the thing; `back` gives the keyboard back. */
   readonly openPlan: (use: PlanUse, back: () => void) => void;
 }
+
+export interface LineUsesDeps extends UsesDeps, PlanUsesDeps {}
 
 /** The placeholder of the seats a line of the computer plans names. */
 const SEATS = '{seats}';
@@ -154,7 +164,7 @@ function writeSeatLinks(
   line: HTMLElement,
   template: string,
   uses: readonly PlanUse[],
-  deps: Pick<LineUsesDeps, 'reading' | 'words' | 'openPlan'>,
+  deps: Pick<PlanUsesDeps, 'reading' | 'words' | 'openPlan'>,
 ): void {
   const at = template.indexOf(SEATS);
   const links = uses.flatMap((use, index): Node[] => {
@@ -167,6 +177,25 @@ function writeSeatLinks(
   else line.replaceChildren(template.slice(0, at), ...links, template.slice(at + SEATS.length));
 }
 
+/** One line naming the computer plans that use a thing, each a link into the plan on the field that
+ *  names it; hidden while no plan does. */
+export function createPlanUses(deps: PlanUsesDeps): {
+  readonly element: HTMLElement;
+  show(id: string): void;
+} {
+  const root = element('section', 'editor-thing__waits');
+  const line = element('p', '');
+  root.append(line);
+  return {
+    element: root,
+    show(id) {
+      const plans = planUses(deps.index, id);
+      writeSeatLinks(line, deps.computer, plans, deps);
+      setHidden(root, plans.length === 0);
+    },
+  };
+}
+
 export interface LineUses {
   readonly element: HTMLElement;
   /** Show the uses of thing `id`, `none` while no rule names it. */
@@ -176,16 +205,14 @@ export interface LineUses {
 
 /**
  * The uses of a place or a group: its lines under „W warunkach” and „W skutkach”, then one line naming
- * the computer plans that use it, each a link into the plan on the field that names it.
+ * the computer plans that use it ({@link createPlanUses}).
  */
 export function createLineUses(deps: LineUsesDeps): LineUses {
   const { words, index } = deps;
   const uses = createUsesView(deps);
-  const computer = element('section', 'editor-thing__waits');
-  const line = element('p', '');
-  computer.append(line);
+  const computer = createPlanUses(deps);
   const root = element('div', '');
-  root.append(uses.element, computer);
+  root.append(uses.element, computer.element);
   return {
     element: root,
     show(id, none) {
@@ -201,9 +228,7 @@ export function createLineUses(deps: LineUsesDeps): LineUses {
         rulesNaming(index, id),
         none,
       );
-      const plans = planUses(index, id);
-      writeSeatLinks(line, deps.computer, plans, deps);
-      setHidden(computer, plans.length === 0);
+      computer.show(id);
     },
     focusRule: (rule) => uses.focusRule(rule),
   };

@@ -1,8 +1,11 @@
 import { INT32_MAX, INT32_MIN } from '@open-northland/data';
 import {
   COUNTER_ROLES,
+  type CounterRole,
   counterLines,
+  goalUses,
   type LabelRefusal,
+  type PlanUse,
   rulesNaming,
   type ScriptIndex,
   type ThingLine,
@@ -14,7 +17,10 @@ import { formatMessage } from '../../../../i18n/index.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { typedValue } from '../../../rule-lines/inputs.js';
 import { createThingHead } from '../things/head.js';
-import { createUsesView } from '../things/uses.js';
+import { createPlanUses, createUsesView } from '../things/uses.js';
+
+/** The role a goal text that prints the counter stands under. */
+const SHOWS: CounterRole = 'shows';
 
 export interface CounterFormDeps {
   readonly words: EditorMessages['rules'];
@@ -25,6 +31,11 @@ export interface CounterFormDeps {
   /** Start counter `id` at `start`. */
   readonly start: (id: CounterId, start: number) => void;
   readonly open: (line: ThingLine) => void;
+  /** Open rule `rule` on the Reguły tab, the keyboard on its goal text. */
+  readonly openGoal: (rule: RuleId) => void;
+  /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
+   *  trail back here, where `back` gives the keyboard back. */
+  readonly openPlan: (use: PlanUse, back: () => void) => void;
   readonly showAll: (counter: Counter) => void;
 }
 
@@ -37,8 +48,9 @@ export interface CounterForm {
 }
 
 /**
- * A counter's form: its name and number, what a counter is, the value it starts the map at, and the
- * lines of the rules that set it, add to it, compare it and show it, each a link.
+ * A counter's form: its name and number, what a counter is, the value it starts the map at, the lines
+ * of the rules that set it, add to it, compare it and show it, a goal text that shows it among them,
+ * each a link, and the computer plans that compare it.
  */
 export function createCounterForm(deps: CounterFormDeps): CounterForm {
   const { words, reading, index } = deps;
@@ -71,9 +83,17 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
     showAll: () => {
       if (shown !== null) deps.showAll(shown);
     },
+    goal: { text: own.counterGoal, open: deps.openGoal },
     home: () => root,
   });
-  root.append(head.element, lead, startSection, uses.element);
+  const plans = createPlanUses({
+    words,
+    reading,
+    index,
+    computer: own.counterComputer,
+    openPlan: deps.openPlan,
+  });
+  root.append(head.element, lead, startSection, uses.element, plans.element);
 
   return {
     element: root,
@@ -99,11 +119,16 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
       });
       startField.replaceChildren(field.element);
       const lines = counterLines(index, counter.id);
+      const goals = goalUses(index, counter.id);
       uses.show(
-        COUNTER_ROLES.map((role) => ({ title: own.counterRoles[role], lines: lines.get(role) ?? [] })),
+        COUNTER_ROLES.map((role) => ({
+          title: own.counterRoles[role],
+          lines: role === SHOWS ? [...(lines.get(role) ?? []), ...goals] : (lines.get(role) ?? []),
+        })),
         rulesNaming(index, counter.id),
         own.unusedCounter,
       );
+      plans.show(counter.id);
     },
     focusName: () => head.focusName(),
     focusRule: (rule) => uses.focusRule(rule),

@@ -267,6 +267,25 @@ describe('the rule list of the Reguły tab', () => {
     expect(numbers()).toEqual(['1', '2', '3', '4']);
   });
 
+  it('says which computer plan loses a deleted rule its task switches on', async () => {
+    const base = rulesScript();
+    await open(
+      ScriptSchema.parse({
+        ...base,
+        computer: base.computer.map((seat) => ({
+          ...seat,
+          tasks: [...seat.tasks, { kind: 'switchOnRule', condition: 'always', rule: 'r5' }],
+        })),
+      }),
+    );
+    row(5).focus();
+    key(row(5), { key: 'Delete' });
+    const notes = [...(document.querySelector('dialog.editor-dialog')?.querySelectorAll('p') ?? [])];
+    expect(notes.map((note) => note.textContent)).toContain(
+      'Plan komputera (gracz 1 (czerwony)) straci tę regułę: jego pole zostanie puste.',
+    );
+  });
+
   it("marks a rule's warnings from the map's problems, which „Z uwagami” filters by", async () => {
     const { stage, words } = await open();
     click(buttonNamed('Filtry'));

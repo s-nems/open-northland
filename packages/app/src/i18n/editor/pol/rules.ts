@@ -348,6 +348,8 @@ export const rules = {
       ),
       unnamedOne: 'Żadna linia innej reguły się do niej nie odwołuje.',
       unnamedMany: 'Żadna linia innej reguły się do nich nie odwołuje.',
+      planOne: 'Plan komputera ({seats}) straci tę regułę: jego pole zostanie puste.',
+      planMany: 'Plan komputera ({seats}) straci te reguły: jego pola zostaną puste.',
       lines: 'Linie innych reguł',
       keep: 'Zostaw linie: zostanie w nich puste pole reguły, mapa nie ruszy, dopóki go nie uzupełnisz.',
       remove: 'Usuń też linie: {what}.',

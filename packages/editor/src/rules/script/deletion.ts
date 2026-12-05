@@ -1,5 +1,7 @@
+import type { Seat } from '@open-northland/data';
 import type { RuleId, ScriptDocument } from '@open-northland/map-format';
 import { deleteRules } from './delete.js';
+import { computerUsers } from './thing-lines.js';
 import type { ScriptIndex } from './used-by.js';
 
 /** A line of another rule that names a rule about to be deleted. */
@@ -14,6 +16,8 @@ export interface Deletion {
   readonly rules: readonly RuleId[];
   /** The lines of other rules that name one of them, in run order, each once. */
   readonly lines: readonly NamingLine[];
+  /** The seats whose computer plan names one of them, in seat order: their fields stay empty. */
+  readonly plans: readonly Seat[];
   /** Were those lines removed too: the rules left without a condition, which then fire as soon as they
    *  are on, and those that then never fire, as only one of no conditions may hold. */
   readonly firesAtOnce: readonly RuleId[];
@@ -40,9 +44,11 @@ export function deletionOf(script: ScriptDocument, index: ScriptIndex, rules: re
   );
   const { withoutConditions } = deleteRules(script, rules, 'remove');
   const fires = (id: RuleId) => index.rule(id)?.rule.require !== 'any';
+  const plans = [...new Set(rules.flatMap((id) => computerUsers(index, id)))].sort((a, b) => a - b);
   return {
     rules,
     lines,
+    plans,
     firesAtOnce: withoutConditions.filter(fires),
     neverFires: withoutConditions.filter((id) => !fires(id)),
   };

@@ -63,6 +63,7 @@ async function thingTabs() {
       for (const [own, each] of things.all) each.show(own === next);
     },
     openLine: () => {},
+    openGoal: () => {},
     openPlan: () => {},
     showUsers: () => {},
     folder: () => undefined,

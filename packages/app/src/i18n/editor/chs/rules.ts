@@ -278,6 +278,8 @@ export const rules = {
       namedMany: plural('其他规则中有 {count} 行引用了它们。'),
       unnamedOne: '其他规则中没有任何一行引用它。',
       unnamedMany: '其他规则中没有任何一行引用它们。',
+      planOne: '电脑计划（{seats}）将失去这条规则：相应字段会留空。',
+      planMany: '电脑计划（{seats}）将失去这些规则：相应字段会留空。',
       lines: '其他规则中的行',
       keep: '保留这些行：其中会留下空的规则字段，在你填好之前地图无法开始。',
       remove: '同时删除这些行：{what}。',

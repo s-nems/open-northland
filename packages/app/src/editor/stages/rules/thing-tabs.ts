@@ -7,7 +7,7 @@ import type {
   ThingLine,
 } from '@open-northland/editor/rules';
 import type { TextEdit } from '@open-northland/editor/texts';
-import type { Folder, FolderId, Group, Place } from '@open-northland/map-format';
+import type { Folder, FolderId, Group, Place, RuleId } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import {
@@ -61,6 +61,8 @@ export interface ThingTabsDeps {
   readonly reveal: (tab: ThingTabId) => void;
   /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
   readonly openLine: (line: ThingLine) => void;
+  /** Open rule `rule` on the Reguły tab, the keyboard on its goal text. */
+  readonly openGoal: (rule: RuleId) => void;
   /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
    *  trail back here, where `back` gives the keyboard back. */
   readonly openPlan: (use: PlanUse, back: () => void) => void;
@@ -118,6 +120,7 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
   };
   const signals = createSignalsTab({
     ...shared,
+    openGoal: deps.openGoal,
     goods: deps.goods,
     commitText: deps.commitText,
     reveal: () => deps.reveal('signals'),

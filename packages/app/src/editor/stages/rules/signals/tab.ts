@@ -99,6 +99,8 @@ export interface SignalsTabDeps {
   readonly reveal: () => void;
   /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
   readonly openLine: (line: ThingLine) => void;
+  /** Open rule `rule` on the Reguły tab, the keyboard on its goal text. */
+  readonly openGoal: (rule: RuleId) => void;
   /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
    *  trail back here, where `back` gives the keyboard back. */
   readonly openPlan: (use: PlanUse, back: () => void) => void;
@@ -255,6 +257,8 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
       delete: actions.delete,
       start: (id, start) => deps.commit(setCounterStart(script(), id, start)),
       open: deps.openLine,
+      openGoal: deps.openGoal,
+      openPlan: deps.openPlan,
       showAll: (counter) => showAll('counter', counter),
     });
     detail.append(intro, tributes.element, signals.element, counters.element);
@@ -386,6 +390,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
           deleted: formatMessage(own.deleting[said.deleted], { name: nameOf(thing) }),
           lines: own.deleting.lines,
           notes: leaning?.notes ?? [],
+          ...(kind === 'counter' ? { computer: own.deleting.counterComputer } : {}),
         };
       },
       documents: () => [scope.texts, scope.briefing],

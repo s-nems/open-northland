@@ -17,6 +17,19 @@ describe('what deleting rules does beyond them', () => {
     ]);
   });
 
+  it('names the seats whose computer plan switches one of them on', () => {
+    const script = rulesScript();
+    const plans = ScriptSchema.parse({
+      ...script,
+      computer: script.computer.map((seat) => ({
+        ...seat,
+        tasks: [...seat.tasks, { kind: 'switchOnRule', condition: 'always', rule: 'r3' }],
+      })),
+    });
+    expect(deletion(plans, ['r2', 'r3']).plans).toEqual([1]);
+    expect(deletion(plans, ['r2']).plans).toEqual([]);
+  });
+
   it('says which rules the removed lines leave without a condition, by whether they then fire', () => {
     expect(deletion(rulesScript(), ['r3'])).toMatchObject({ firesAtOnce: ['r4'], neverFires: [] });
     const script = rulesScript();

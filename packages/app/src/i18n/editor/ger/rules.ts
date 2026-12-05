@@ -321,6 +321,8 @@ export const rules = {
       ),
       unnamedOne: 'Keine Zeile einer anderen Regel verweist auf sie.',
       unnamedMany: 'Keine Zeile einer anderen Regel verweist auf sie.',
+      planOne: 'Der Computerplan ({seats}) verliert diese Regel: Sein Feld bleibt leer.',
+      planMany: 'Der Computerplan ({seats}) verliert diese Regeln: Seine Felder bleiben leer.',
       lines: 'Zeilen anderer Regeln',
       keep: 'Zeilen behalten: In ihnen bleibt das Regelfeld leer, und das Spiel lädt die Karte erst, wenn du es ausfüllst.',
       remove: 'Zeilen auch löschen: {what}.',

@@ -324,6 +324,8 @@ export const rules = {
       ),
       unnamedOne: "Nessuna riga di un'altra regola vi fa riferimento.",
       unnamedMany: "Nessuna riga di un'altra regola vi fa riferimento.",
+      planOne: 'Il piano del computer ({seats}) perde questa regola: il suo campo resterà vuoto.',
+      planMany: 'Il piano del computer ({seats}) perde queste regole: i suoi campi resteranno vuoti.',
       lines: 'Righe di altre regole',
       keep: 'Tieni le righe: vi resterà un campo regola vuoto, e il gioco non caricherà la mappa finché non lo compili.',
       remove: 'Elimina anche le righe: {what}.',

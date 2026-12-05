@@ -49,6 +49,7 @@ export function createRuleDialogs(deps: RuleDialogsDeps): RuleDialogs {
           deletion: deletionOf(script(), index, ids),
           title: reading.title,
           line: reading.namingLine,
+          seat: (seat) => reading.names.seatText(seat),
           confirm: (lines: DeletedLines) => {
             deps.selection.drop(ids);
             deps.commit(deleteRules(script(), ids, lines));

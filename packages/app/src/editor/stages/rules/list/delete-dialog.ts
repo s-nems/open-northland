@@ -1,3 +1,4 @@
+import type { Seat } from '@open-northland/data';
 import type { DeletedLines, Deletion, NamingLine } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
@@ -21,6 +22,8 @@ export interface DeleteDialogDeps {
   readonly title: (rule: RuleId) => string;
   /** A naming line with its rule: „#7 „Fala 1”: włącz regułę „Fala 2””. */
   readonly line: (line: NamingLine) => string;
+  /** „gracz 2 (czerwony)”. */
+  readonly seat: (seat: Seat) => string;
   readonly confirm: (lines: DeletedLines) => void;
   /** After the dialog closed, confirmed or not. */
   readonly closed: () => void;
@@ -32,7 +35,8 @@ export interface DeleteDialog {
 
 /**
  * The dialog „Usuń” opens: the rules to delete and the lines of other rules that name them, which stay
- * with an empty field (blocking play until filled) or go with the rules. Enter confirms, Esc cancels.
+ * with an empty field (blocking play until filled) or go with the rules, and the computer plans whose field
+ * that names them stays empty. Enter confirms, Esc cancels.
  */
 export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
   const { words, deletion } = deps;
@@ -69,6 +73,10 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
       noteLine(words.keep, 'editor-dialog__choice'),
       noteLine(formatMessage(words.remove, { what: removed }), 'editor-dialog__choice'),
     );
+  }
+  if (deletion.plans.length > 0) {
+    const seats = deletion.plans.map((seat) => deps.seat(seat)).join(words.listJoiner);
+    body.push(noteLine(formatMessage(one ? words.planOne : words.planMany, { seats })));
   }
   body.push(noteLine(words.undo));
 

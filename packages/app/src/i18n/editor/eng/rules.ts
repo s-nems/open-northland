@@ -322,6 +322,8 @@ export const rules = {
       ),
       unnamedOne: 'No line of another rule refers to it.',
       unnamedMany: 'No line of another rule refers to them.',
+      planOne: 'The computer plan ({seats}) loses this rule: its field stays empty.',
+      planMany: 'The computer plan ({seats}) loses these rules: its fields stay empty.',
       lines: 'Lines of other rules',
       keep: 'Keep the lines: an empty rule field stays in them, and the map will not start until you fill it.',
       remove: 'Delete the lines too: {what}.',
