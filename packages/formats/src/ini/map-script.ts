@@ -88,11 +88,12 @@ function expanded(value: string): string {
  * numbers there.
  */
 function missionLine(p: RuleProp): MapScriptLine {
+  const key = p.key.toLowerCase();
   const [name, ...args] = p.values;
   const values = name === undefined ? [] : [name, ...args.map(expanded)];
   const cut = values.indexOf(BARE_QUOTE);
-  if (cut < 0) return { key: p.key, values };
-  return { key: p.key, values: values.map((value, i) => (i < cut ? value : '0')) };
+  if (cut < 0) return { key, values };
+  return { key, values: values.map((value, i) => (i < cut ? value : '0')) };
 }
 
 /**
@@ -101,7 +102,11 @@ function missionLine(p: RuleProp): MapScriptLine {
  */
 const DEFAULT_DESCRIPTION_STRING_ID = 0;
 
-/** One repeated `MissionData` section as a trigger: typed header scalars, lossless goal/result lines. */
+/**
+ * One repeated `MissionData` section as a trigger: typed header scalars, lossless goal/result lines.
+ * Field names match in any case, as community maps write `Goal` or `Active`: a project compatibility
+ * choice, not verified original behavior. An unknown field keeps its spelling in `other`.
+ */
 function mission(sec: RuleSection): MapScript['missions'][number] {
   const out: MapScript['missions'][number] = {
     descriptionStringId: DEFAULT_DESCRIPTION_STRING_ID,
@@ -110,7 +115,7 @@ function mission(sec: RuleSection): MapScript['missions'][number] {
     other: [],
   };
   for (const p of sec.props) {
-    switch (p.key) {
+    switch (p.key.toLowerCase()) {
       case 'debuginfo':
         if (p.values[0] !== undefined) out.debugName = p.values[0];
         break;
