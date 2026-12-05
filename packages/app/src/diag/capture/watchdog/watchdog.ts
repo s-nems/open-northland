@@ -1,7 +1,6 @@
 import { REPORT_LIMITS } from '@open-northland/data';
 import { errorText } from '../../error-text.js';
 import { diag } from '../../log.js';
-import { reportProblem } from '../../report/problem.js';
 import { type CaptureContext, captureContext, contextRoute, drawnInSoftware } from '../context.js';
 import { clearDesktopFaults, pendingDesktopFaults, reportDesktopFaults } from '../desktop-faults.js';
 import { reportLogOf } from '../session-marker.js';
@@ -38,19 +37,17 @@ export function openWatchdog(tabId: string): Watchdog | null {
 function thawed(thaw: Thaw): void {
   const { freezeMs, context, afterWake } = thaw;
   diag.warn('freeze', `the page was frozen for ${Math.round(freezeMs)} ms`, { freezeMs, context, afterWake });
+  // A freeze the page came back from is only logged: without a stack it names no cause, and the
+  // player already has the game back. One the player ended by closing the tab leaves its record to the
+  // next start.
+  const faults = window.desktop?.faults;
+  if (faults === undefined) return;
   const facts = {
     freezeMs: Math.round(freezeMs),
     ...(context === null ? {} : { entry: context.entry, worldId: context.worldId, tick: context.tick }),
   };
-  // A short freeze of a boot, of a page drawn in software or of a woken machine is only logged; one the
-  // player ended by closing the tab leaves its record to the next start.
   const slow = afterWake || context?.booting === true || captureContext().booting || drawnInSoftware();
   const report = freezeWorthReport(freezeMs, slow);
-  const faults = window.desktop?.faults;
-  if (faults === undefined) {
-    if (report) reportProblem({ trigger: 'main-freeze', facts });
-    return;
-  }
   // The shell records a hang only once it lasted about twice the watchdog's threshold: when it did,
   // its record with the hung call stack is the report, and the page's facts join it.
   setTimeout(() => {
@@ -62,10 +59,7 @@ function thawed(thaw: Thaw): void {
       });
       // A freeze this page leaves unreported takes the shell's record of it along.
       if (!report) return clearDesktopFaults(faults, hangs);
-      if (hangs.length === 0) {
-        reportProblem({ trigger: 'main-freeze', facts });
-        return;
-      }
+      if (hangs.length === 0) return;
       // The shell's record reads as an earlier page's, whose log the report takes: this page's is it.
       const log = reportLogOf(diag, REPORT_LIMITS.logEntries);
       return reportDesktopFaults(faults, hangs, {
