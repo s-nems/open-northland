@@ -166,7 +166,7 @@ function townBuildings(world: World, index: ContentIndex, owned: readonly Entity
 }
 
 /** The first tier of `typeId`'s upgrade line, which names the line. */
-function lineOf(index: ContentIndex, typeId: number): number {
+export function lineOf(index: ContentIndex, typeId: number): number {
   let at = typeId;
   for (let level = buildingLevelOf(index, typeId); level > 0; level--) {
     at = index.buildingLevelBelow.get(at) ?? at;

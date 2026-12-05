@@ -135,6 +135,7 @@ const TASK_KEYWORDS: Readonly<Record<PlanTask['kind'], string | null>> = {
   switchOnRule: null,
   attackSeat: null,
   patrol: null,
+  build: null,
 };
 const keywordOf = (keyword: string | null): string[] => (keyword === null ? [] : [keyword]);
 

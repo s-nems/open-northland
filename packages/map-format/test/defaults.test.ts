@@ -91,6 +91,7 @@ describe('format defaults', () => {
     const rows: LoweringRows = {
       tribes: [{ typeId: 1, id: 'viking' }],
       jobs: [{ typeId: 9, id: 'soldier' }],
+      buildings: [{ typeId: 3, id: 'hall' }],
       goods: [
         { typeId: 4, id: 'axe' },
         { typeId: 5, id: 'sword' },
@@ -124,7 +125,7 @@ describe('format defaults', () => {
       ],
     };
     // One seat without limits and one with a cap alone, so both defaults of `civilians` are written,
-    // and a patrol without a pause.
+    // a patrol without a pause and a build without a count.
     const patrol = {
       kind: 'patrol',
       weight: 1,
@@ -133,8 +134,9 @@ describe('format defaults', () => {
       points: ['p1', 'p1'],
       orders: 'attack',
     };
+    const build = { kind: 'build', condition: 'always', houseType: 'hall', area: 'a1' };
     const computer = [
-      { seat: 1, conditions: [], tasks: [patrol] },
+      { seat: 1, conditions: [], tasks: [patrol, build] },
       { seat: 2, civilians: { cap: 50 }, conditions: [], tasks: [] },
     ];
     // A casualty count and a house damage, so the fields added to their kinds are written.

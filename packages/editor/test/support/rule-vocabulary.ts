@@ -101,6 +101,7 @@ const PLAN_WORDS: PlanVocabulary = {
       '{condition}: attack player={target} min={min} max={max} weight={weight} rally={rally} stance={orders}',
     patrol:
       '{condition}: patrol points={points} min={min} max={max} weight={weight} stance={orders}[ pause={pauseSeconds}]',
+    build: '{condition}: build count={count} type={houseType} area={area}',
   },
   flags: {
     sticky: ' +sticky',

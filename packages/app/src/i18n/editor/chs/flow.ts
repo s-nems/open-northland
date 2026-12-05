@@ -60,6 +60,7 @@ export const flow = {
       switchOnRule: '启用规则',
       attackSeat: '进攻玩家',
       patrol: '巡逻',
+      build: '建造',
     },
     more: '+{count}',
     moreTip: '显示其余',

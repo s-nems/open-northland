@@ -1,4 +1,4 @@
-import { PATROL_DEFAULT_PAUSE_SECONDS } from './script/computer.js';
+import { BUILD_DEFAULT_COUNT, PATROL_DEFAULT_PAUSE_SECONDS } from './script/computer.js';
 import { CONDITION_MODIFIERS, GOAL_FIELDS, type LineField, RESULT_FIELDS } from './script/lines.js';
 
 /**
@@ -80,8 +80,8 @@ const STICKY_CONDITIONS = [
 const WEIGHTED_TASKS = ['defend', 'attack', 'spawnPeople', 'setStance', 'attackSeat', 'patrol'];
 /** The tasks that take a band of soldiers. */
 const BAND_TASKS = ['defend', 'attack', 'attackSeat', 'patrol'];
-/** The tasks that act each time their condition turns on, with no weight. */
-const SWITCHED_TASKS = ['setParts', 'switchOnRule'];
+/** The tasks with no weight: those that act each time their condition turns on, and a build. */
+const UNWEIGHTED_TASKS = ['setParts', 'switchOnRule', 'build'];
 
 /** The script document's optional fields. */
 export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
@@ -129,11 +129,12 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'computer.conditions[kind=buildingInArea].finishedOnly': 'none',
   'computer.conditions[kind=buildingInArea].houseType': 'none',
   'computer.conditions[kind=signalRaised].raisedAtStart': 'none',
-  ...absent('computer.tasks', [...WEIGHTED_TASKS, ...SWITCHED_TASKS, 'disband'], 'label'),
-  ...absent('computer.tasks', [...WEIGHTED_TASKS, ...SWITCHED_TASKS], 'inactive'),
+  ...absent('computer.tasks', [...WEIGHTED_TASKS, ...UNWEIGHTED_TASKS, 'disband'], 'label'),
+  ...absent('computer.tasks', [...WEIGHTED_TASKS, ...UNWEIGHTED_TASKS], 'inactive'),
   ...absent('computer.tasks', BAND_TASKS, 'soldiers.max'),
   'computer.tasks[kind=spawnPeople].once': 'none',
   'computer.tasks[kind=patrol].pauseSeconds': { value: PATROL_DEFAULT_PAUSE_SECONDS },
+  'computer.tasks[kind=build].count': { value: BUILD_DEFAULT_COUNT },
   'modules.siege': 'standard',
   'modules.siege.attacks.launches.notice': 'none',
   'modules.siege.attacks.launches.notice.description': 'none',

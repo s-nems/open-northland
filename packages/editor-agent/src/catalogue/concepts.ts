@@ -336,6 +336,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         "A rule's setSignal raises a signal; a signalRaised condition of the plan holds while it is raised, from the start with raisedAtStart.",
         'Attack tasks whose areas share a centre fold into one band: their weights and soldier bounds add up and it gathers at the average of their rallies. An attack band takes no hero.',
         "An attack band attacks the building of a seat it holds as enemy that covers its area's centre; with none there it attack-moves to the area.",
+        "A build task orders its sites through the seat's own placement and builders; they count among the seat's open sites.",
         "An attackSeat band strikes its target seat's building nearest its rally, then the next once it falls, then the seat's people; it takes no hero and does nothing while the seat does not stand as an enemy to the target.",
       ],
       terms: ['ai', 'computer', 'playbook', 'soldiers', 'weight', 'defend', 'attack', 'military', 'task'],

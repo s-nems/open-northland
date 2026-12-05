@@ -1030,6 +1030,12 @@
           "on": true
         },
         {
+          "kind": "build",
+          "condition": null,
+          "houseType": "hall",
+          "area": null
+        },
+        {
           "kind": "patrol",
           "weight": 1,
           "condition": null,

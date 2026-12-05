@@ -288,6 +288,8 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
         name(['computer', seat, 'conditions', row, 'good'], 'good', condition.good);
     }
     for (const [row, task] of computer.tasks.entries()) {
+      if (task.kind === 'build')
+        name(['computer', seat, 'tasks', row, 'houseType'], 'houseType', task.houseType);
       if (task.kind !== 'spawnPeople') continue;
       name(['computer', seat, 'tasks', row, 'tribe'], 'tribe', task.tribe);
       name(['computer', seat, 'tasks', row, 'job'], 'job', task.job);

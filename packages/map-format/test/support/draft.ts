@@ -82,6 +82,7 @@ const script = {
         { kind: 'disband', condition: null },
         { kind: 'switchOnRule', condition: null, rule: null },
         { kind: 'setParts', condition: null, parts: ['military'], on: true },
+        { kind: 'build', condition: null, houseType: 'hall', area: null },
         {
           kind: 'patrol',
           weight: 1,

@@ -20,6 +20,7 @@ import {
   AI_NEVER_REFERENCE,
   type AiCondition,
   type AiTask,
+  BUILD_DEFAULT_COUNT,
   type ComputerSeat,
   PATROL_DEFAULT_PAUSE_SECONDS,
 } from '../script/computer.js';
@@ -40,8 +41,8 @@ const TALLIES = {
   Record<(typeof CASUALTY_TALLIES)[number], (typeof MAP_AI_CASUALTY_TALLIES)[number]>
 >;
 
-/** The priority a task that acts on its condition's switch on runs with; it takes no share. */
-const SWITCHED_TASK_PRIORITY = 1;
+/** The priority a task with no weight runs with; it takes no share. */
+const UNWEIGHTED_TASK_PRIORITY = 1;
 
 /** A plan time in seconds as the game's ticks. */
 const ticks = (seconds: number): number => seconds * MAP_AI_TICKS_PER_SECOND;
@@ -198,8 +199,19 @@ const priorityOf = (task: { readonly weight: number; readonly inactive?: true | 
 function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: string): MapAiTask {
   const condition = reference(task.condition, `${where}.condition`);
   if (task.kind === 'disband') return { kind: 'selfDestroyPlayer', condition };
+  if (task.kind === 'build') {
+    const priority = task.inactive === true ? MAP_AI_INACTIVE_PRIORITY : UNWEIGHTED_TASK_PRIORITY;
+    return {
+      kind: 'buildHouse',
+      priority,
+      condition,
+      houseType: names.houseType(task.houseType, `${where}.houseType`),
+      ...areaOf(scope, task.area, `${where}.area`),
+      count: task.count ?? BUILD_DEFAULT_COUNT,
+    };
+  }
   if (task.kind === 'setParts' || task.kind === 'switchOnRule') {
-    const priority = task.inactive === true ? MAP_AI_INACTIVE_PRIORITY : SWITCHED_TASK_PRIORITY;
+    const priority = task.inactive === true ? MAP_AI_INACTIVE_PRIORITY : UNWEIGHTED_TASK_PRIORITY;
     if (task.kind === 'setParts')
       return { kind: 'setComputerModules', priority, condition, modules: [...task.parts], enabled: task.on };
     const rule = named(scope.rules, filled(task.rule, `${where}.rule`), `${where}.rule`);

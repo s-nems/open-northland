@@ -52,7 +52,7 @@ export function freshTaskRecord(): MapAiTaskRecord {
  * Re-judge every task against its condition: a task whose condition holds and that has not run out
  * takes its priority, the rest read 0. A one-shot task whose priority is set runs here and is marked
  * done (`CreateCreatures` only when told to run once); the soldier tasks keep their priority for the
- * assignment.
+ * assignment and a build for its own pass.
  */
 export function recheckTasks(
   world: World,
@@ -70,7 +70,7 @@ export function recheckTasks(
       return;
     }
     record.priority = priorityOf(def);
-    if (record.priority === 0 || isSoldierTask(def)) return;
+    if (record.priority === 0 || isSoldierTask(def) || def.kind === 'buildHouse') return;
     record.done = runOnce(world, ctx, seat, def);
     record.priority = 0;
   });
@@ -126,7 +126,7 @@ function runOnce(
   world: World,
   ctx: SystemContext,
   seat: number,
-  def: Exclude<MapAiTask, SoldierTask | SwitchedTask>,
+  def: Exclude<MapAiTask, SoldierTask | SwitchedTask | { kind: 'buildHouse' }>,
 ): boolean {
   switch (def.kind) {
     case 'createCreatures': {

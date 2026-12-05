@@ -171,6 +171,24 @@ describe('plan sentences', () => {
     );
   });
 
+  it("read a patrol's round as its points in order, its pause only while it has one, and a build's count of none as one", () => {
+    const patrol: ComputerSeat['tasks'][number] = {
+      kind: 'patrol',
+      weight: 2,
+      condition: 'always',
+      soldiers: { min: 1 },
+      points: ['p1', null],
+      orders: 'attack',
+    };
+    expect(task(patrol)).toBe(
+      'all match: patrol points="Beach", … min=1 max=any weight=2 stance=game attack',
+    );
+    expect(task({ ...patrol, pauseSeconds: 90 })).toMatch(/ pause=\S/);
+    expect(task({ kind: 'build', condition: 'c4', houseType: 'hall', area: null })).toBe(
+      'while "Gate": build count=1 type=houseType:hall area=…',
+    );
+  });
+
   it("name a signal condition by its signal and number it by the signal's slot", () => {
     const waiting: ComputerSeat = {
       ...plan,

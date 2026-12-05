@@ -31,6 +31,7 @@ import {
   patrolPointIndex,
   type RowDefaults,
   type TaskKind,
+  valueDefault,
 } from './fields.js';
 import { refUsers } from './read.js';
 
@@ -139,7 +140,10 @@ export function withPlanField<Row extends PlanCondition | PlanTask>(
     const soldiers = absent ? withoutField(row.soldiers, field) : { ...row.soldiers, [field]: value };
     return AiTask.parse({ ...row, soldiers }) as Row;
   }
-  const absent = value === undefined || (isPlanFlag(row, field) && value === false);
+  const absent =
+    value === undefined ||
+    (isPlanFlag(row, field) && value === false) ||
+    value === valueDefault(row.kind, field);
   const next = absent ? withoutField(row, field) : { ...row, [field]: value };
   // Only the row's own field changes, so it stays a row of its kind.
   return (isPlanCondition(row) ? AiCondition.parse(next) : AiTask.parse(next)) as Row;

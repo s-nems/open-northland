@@ -253,10 +253,10 @@ export function slotListing(
       return { ...shown, buttons: [...shown.buttons, remove] };
     }
     case 'houseType': {
-      // Any building is the absent house type.
+      // Any building is the absent house type, for a condition that counts any.
       const any = { label: vocabulary.plan.values.anyHouse, value: undefined };
       const types = slotChoices({ kind: 'content', content: 'houseType' }, source()) ?? [];
-      return listing([any, ...types], held);
+      return listing(pick.any ? [any, ...types] : types, held);
     }
     case 'job':
       return listing(slotChoices({ kind: 'content', content: 'job' }, source()) ?? [], held);

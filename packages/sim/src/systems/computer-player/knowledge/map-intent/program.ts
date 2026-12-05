@@ -28,7 +28,8 @@ export type ProgramTask =
         | 'setComputerModules'
         | 'activateMission'
         | 'attackPlayer'
-        | 'patrol';
+        | 'patrol'
+        | 'buildHouse';
       readonly task: number;
       readonly trigger: Trigger;
     };
@@ -75,6 +76,7 @@ function programTask(task: MapAiTask, index: number, trigger: Trigger): ProgramT
     case 'activateMission':
     case 'attackPlayer':
     case 'patrol':
+    case 'buildHouse':
       return { kind: task.kind, task: index, trigger };
   }
 }

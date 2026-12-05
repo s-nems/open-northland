@@ -26,8 +26,15 @@ import { mapAiSoldierClaims, releaseCampaignClaims } from '../ai-shared/military
 import { ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { System, SystemContext } from '../context.js';
 import { withdrawAiEntityOrder } from '../orders/ai-lifecycle.js';
+import { buildOrders } from './build.js';
 import { type CatapultDecision, catapultOrders } from './catapults.js';
-import { CONDITION_ALWAYS, conditionsBySlot, freshConditionRecord, recheckConditions } from './conditions.js';
+import {
+  CONDITION_ALWAYS,
+  conditionsBySlot,
+  freshConditionRecord,
+  RANGE_SCAN_TURNS,
+  recheckConditions,
+} from './conditions.js';
 import { familyOrders } from './families.js';
 import { walkPatrols } from './patrol.js';
 import { rebuildList, rebuildOrders } from './rebuild.js';
@@ -150,6 +157,9 @@ export const mapAiSystem: System = (world, ctx) => {
       reassigned,
     ),
   );
+  // A build order is judged with the area conditions, and at once when a condition changed.
+  if (recheck || turn % RANGE_SCAN_TURNS === 0)
+    commands.push(...buildOrders(world, ctx, terrain, seat, defs, program.tasks));
   commands.push(...townOrders(world, ctx, terrain, seat, script, program, raiders, turn));
   for (let i = 0; i < commands.length; i++) {
     const command = commands[i] as PlayerCommand;

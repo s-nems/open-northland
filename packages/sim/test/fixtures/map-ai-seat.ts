@@ -1,6 +1,7 @@
 import { type ContentSet, type MapAiSeat, type MapAiTask, parseContentSet } from '@open-northland/data';
 import {
   Building,
+  type ComputerModuleEnables,
   MapAiState,
   type MapAiStateData,
   mapAiEntity,
@@ -51,11 +52,17 @@ export function seatRow(tasks: readonly MapAiTask[], rows: Partial<MapAiSeat> = 
   };
 }
 
-/** A sim of `map` running `row` for {@link SEAT}, its military part off, the seat and {@link FOE} at war. */
-export function planSim(map: TerrainMap, row: MapAiSeat, content: ContentSet = armedContent()): Simulation {
+/** A sim of `map` running `row` for {@link SEAT}, the parts of its computer player `modules` names
+ *  switched as it says (by default its military part off), the seat and {@link FOE} at war. */
+export function planSim(
+  map: TerrainMap,
+  row: MapAiSeat,
+  content: ContentSet = armedContent(),
+  modules: Partial<ComputerModuleEnables> = { military: false },
+): Simulation {
   const sim = new Simulation({ seed: 1, content, map, mapAiScript: [row] });
   sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
-  sim.enqueueSetup({ kind: 'setAiControl', player: SEAT, enabled: true, modules: { military: false } });
+  sim.enqueueSetup({ kind: 'setAiControl', player: SEAT, enabled: true, modules });
   for (const player of [SEAT, FOE])
     sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player, tribes: [VIKING] });
   sim.step();

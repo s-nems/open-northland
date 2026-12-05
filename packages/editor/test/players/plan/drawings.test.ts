@@ -56,6 +56,7 @@ describe('a computer plan on the map', () => {
           orders: 'attack',
           soldiers,
         },
+        { kind: 'build', condition: 'always', houseType: 'h', area: 'a1' },
       ],
     };
     expect(planDrawings(plan, places)).toEqual([
@@ -98,6 +99,13 @@ describe('a computer plan on the map', () => {
           { place: 'p1', hx: 20, hy: 18, range: 0 },
         ],
         soldiers,
+      },
+      {
+        kind: 'build',
+        task: 7,
+        hold: { kind: 'standing' },
+        area: { place: 'a1', hx: 10, hy: 12, range: 4 },
+        count: 1,
       },
     ]);
   });

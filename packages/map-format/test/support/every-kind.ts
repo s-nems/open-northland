@@ -209,6 +209,8 @@ const script = {
         { kind: 'setParts', label: 'Pobudka', condition: 'c13', parts: ['military', 'houseBuild'], on: true },
         { kind: 'switchOnRule', label: 'Odwet', condition: 'c16', rule: 'r1' },
         { kind: 'switchOnRule', inactive: true, condition: 'c26', rule: 'r2' },
+        { kind: 'build', label: 'Twierdza', condition: 'c6', houseType: 'keep', area: 'a1', count: 2 },
+        { kind: 'build', inactive: true, condition: 'never', houseType: 'lodge', area: 'a1' },
         {
           kind: 'patrol',
           label: 'Obchód',

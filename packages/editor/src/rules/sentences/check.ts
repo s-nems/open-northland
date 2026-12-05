@@ -236,6 +236,7 @@ const PLAN_EXPECTED: PlanExpected = {
     switchOnRule: ['condition', 'rule'],
     attackSeat: [...BAND, 'target', 'rally', 'orders'],
     patrol: [...BAND, 'points', 'orders', '[pauseSeconds]'],
+    build: ['condition', 'count', 'houseType', 'area'],
   },
   flags: {
     sticky: [],

@@ -47,6 +47,7 @@ export const planVocabulary = {
       '{condition}: attacca il giocatore {target} con tra {min} e {max} soldati, peso {weight}, raduno al punto {rally}, modalità soldato: {orders}',
     patrol:
       '{condition}: pattuglia attraverso i punti {points} con tra {min} e {max} soldati, peso {weight}, modalità soldato: {orders}[, sosta di {pauseSeconds} a ogni punto]',
+    build: "{condition}: costruisci {count} × {houseType} nell'area {area}",
   },
   flags: {
     sticky: ' (una volta soddisfatta, resta soddisfatta)',
@@ -123,6 +124,7 @@ export const planWords = {
     soldiers: '{min}-{max}',
     soldiersFrom: '{min}+',
     spawn: '+{count}',
+    build: 'costruisci {count}',
   },
   switches: {
     title: 'Cosa fa il computer',
@@ -212,6 +214,7 @@ export const planWords = {
       switchOnRule: 'Attivare una regola',
       attackSeat: 'Attacco a un giocatore',
       patrol: 'Pattuglia',
+      build: 'Costruzione',
     },
   },
   refusals: {

@@ -474,6 +474,18 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     /** The `MILITARY_MODE_*` stance the attackers are given. */
     stance: z.number().int(),
   }),
+  /** Keeps `count` buildings of `houseType`'s upgrade line standing or going up inside the range, one
+   *  site ordered for each missing. */
+  z.strictObject({
+    kind: z.literal('buildHouse'),
+    priority: z.number().int(),
+    condition: conditionRef,
+    houseType: z.number().int(),
+    x: mapPoint,
+    y: mapPoint,
+    range: z.number().int().nonnegative(),
+    count: z.number().int().positive(),
+  }),
   /** Walks a band through `points` in order and round again, standing `pauseTicks` at each. */
   z.strictObject({
     kind: z.literal('patrol'),

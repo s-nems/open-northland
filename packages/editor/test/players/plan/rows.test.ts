@@ -35,6 +35,7 @@ const DEFAULTS: RowDefaults = {
   tribe: 'viking',
   job: 'soldier',
   good: 'wood',
+  house: 'hall',
   signal: null,
   counter: null,
 };

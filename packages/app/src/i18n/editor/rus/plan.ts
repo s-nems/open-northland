@@ -46,6 +46,7 @@ export const planVocabulary = {
       '{condition}: атакуй игрока {target} силами от {min} до {max} солдат, вес {weight}, сбор в точке {rally}, режим: {orders}',
     patrol:
       '{condition}: патрулируй через точки {points} силами от {min} до {max} солдат, вес {weight}, режим: {orders}[, стоянка {pauseSeconds} в каждой]',
+    build: '{condition}: построй {count} × {houseType} в области {area}',
   },
   flags: {
     sticky: ' (выполнившись раз, остаётся выполненным)',
@@ -122,6 +123,7 @@ export const planWords = {
     soldiers: '{min}-{max}',
     soldiersFrom: '{min}+',
     spawn: '+{count}',
+    build: 'строй {count}',
   },
   switches: {
     title: 'Что делает компьютер',
@@ -211,6 +213,7 @@ export const planWords = {
       switchOnRule: 'Включение правила',
       attackSeat: 'Атака на игрока',
       patrol: 'Патруль',
+      build: 'Строительство',
     },
   },
   refusals: {

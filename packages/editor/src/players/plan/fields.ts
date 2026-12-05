@@ -1,11 +1,13 @@
 import { INT32_MAX, INT32_MIN, MAX_SCHEDULE_SECONDS, type Seat } from '@open-northland/data';
 import {
+  BUILD_DEFAULT_COUNT,
   type ComputerSeat,
   type ConditionId,
   type ConditionRef,
   type CounterId,
   FORCE_RATIO_MAX_PCT,
   FORMAT_AI_UNIT_LIMIT,
+  PATROL_DEFAULT_PAUSE_SECONDS,
   PATROL_POINTS_MIN,
   type SignalId,
 } from '@open-northland/map-format';
@@ -46,6 +48,7 @@ export const TASK_KINDS: readonly TaskKind[] = [
   'attackSeat',
   'patrol',
   'spawnPeople',
+  'build',
   'setStance',
   'setParts',
   'switchOnRule',
@@ -57,11 +60,12 @@ const CONDITIONS: ReadonlySet<string> = new Set(CONDITION_KINDS);
 export const isPlanCondition = (row: PlanCondition | PlanTask): row is PlanCondition =>
   CONDITIONS.has(row.kind);
 
-/** The tasks that last while their condition holds; the others run once it holds. */
-const LASTING: ReadonlySet<TaskKind> = new Set(['defend', 'attack', 'attackSeat', 'patrol']);
-export const lastsWhileHeld = (kind: TaskKind): boolean => LASTING.has(kind);
 /** The tasks whose weight shares the free soldiers among them. */
-export const weighted = lastsWhileHeld;
+const BANDS: ReadonlySet<TaskKind> = new Set(['defend', 'attack', 'attackSeat', 'patrol']);
+export const weighted = (kind: TaskKind): boolean => BANDS.has(kind);
+/** The tasks that last while their condition holds: the soldiers' tasks and a build; the others run
+ *  once it holds. */
+export const lastsWhileHeld = (kind: TaskKind): boolean => weighted(kind) || kind === 'build';
 /** The tasks that act each time their condition turns true; the others of the once kind act once. */
 const EACH_TIME: ReadonlySet<TaskKind> = new Set(['setParts', 'switchOnRule']);
 export const actsEachTime = (kind: TaskKind): boolean => EACH_TIME.has(kind);
@@ -82,6 +86,7 @@ export const PLAN_BOUNDS = {
   casualties: { min: 0, max: 9999 },
   counter: { min: -9999, max: 9999 },
   ratio: { min: 1, max: FORCE_RATIO_MAX_PCT },
+  built: { min: 1, max: 20 },
 } as const satisfies Record<string, Bounds>;
 /** What the format stores in a number of the plan, and in a counter's value. */
 const STORED_BOUNDS: Bounds = { min: 0, max: INT32_MAX };
@@ -92,15 +97,16 @@ export const PLAN_SECONDS: Bounds = { min: 0, max: MAX_SCHEDULE_SECONDS };
 export const NO_SOLDIER_CAP = 0;
 
 /** What a new row reads off the map: its own seat, another seat of the roster (the seat itself when
- *  there is none), the tribe a new person takes and the job, the good a stock condition counts, a
- *  signal whose slot no other condition of the plan holds, null while the map has none, and the
- *  script's first counter, null while it has none. */
+ *  there is none), the tribe a new person takes and the job, the good a stock condition counts, the
+ *  building a build raises, a signal whose slot no other condition of the plan holds, null while the map
+ *  has none, and the script's first counter, null while it has none. */
 export interface RowDefaults {
   readonly seat: Seat;
   readonly other: Seat;
   readonly tribe: string;
   readonly job: string;
   readonly good: string;
+  readonly house: string;
   readonly signal: SignalId | null;
   readonly counter: CounterId | null;
 }
@@ -239,6 +245,8 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
         points: Array.from({ length: PATROL_POINTS_MIN }, () => null),
         orders: 'attack',
       };
+    case 'build':
+      return { kind, condition: null, houseType: defaults.house, area: null };
   }
 }
 
@@ -255,7 +263,8 @@ export type PlanPick =
   | { readonly kind: 'of' }
   | { readonly kind: 'seat'; readonly others: boolean }
   | { readonly kind: 'place'; readonly place: 'area' | 'point' }
-  | { readonly kind: 'houseType' }
+  /** A building type, with `any` for a condition that counts any building. */
+  | { readonly kind: 'houseType'; readonly any: boolean }
   | {
       readonly kind:
         | 'job'
@@ -314,6 +323,7 @@ const ROW_FLAGS: Readonly<Record<ConditionKind | TaskKind, readonly string[]>> =
   switchOnRule: [INACTIVE_FIELD],
   attackSeat: [INACTIVE_FIELD],
   patrol: [INACTIVE_FIELD],
+  build: [INACTIVE_FIELD],
 };
 
 /** Whether `field` is an on-off flag of rows of `row`'s kind. */
@@ -332,10 +342,24 @@ const SOLDIER_FIELDS: ReadonlySet<string> = new Set(['min', 'max']);
 export const isSoldierBound = (row: PlanCondition | PlanTask, field: string): boolean =>
   SOLDIER_FIELDS.has(field) && 'soldiers' in row;
 
-/** What field `field` of `row` holds, a soldiers' task's `min` and `max` read from its `soldiers`. */
+/** The fields of a row whose absence stands for a value (MAP-FORMAT.md "Defaults"), by kind: the
+ *  format leaves the value out, and reads it back from absence. */
+const VALUE_DEFAULTS: Readonly<Partial<Record<ConditionKind | TaskKind, Readonly<Record<string, number>>>>> =
+  {
+    patrol: { pauseSeconds: PATROL_DEFAULT_PAUSE_SECONDS },
+    build: { count: BUILD_DEFAULT_COUNT },
+  };
+
+/** The value field `field` of a row of `kind` stands for while absent; undefined for a field with none. */
+export const valueDefault = (kind: ConditionKind | TaskKind, field: string): number | undefined =>
+  VALUE_DEFAULTS[kind]?.[field];
+
+/** What field `field` of `row` holds, a soldiers' task's `min` and `max` read from its `soldiers`, an
+ *  absent field with a value default as that value. */
 export function planValue(row: PlanCondition | PlanTask, field: string): unknown {
   if ('soldiers' in row && SOLDIER_FIELDS.has(field)) return Reflect.get(row.soldiers, field);
-  return Reflect.get(row, field);
+  const value: unknown = Reflect.get(row, field);
+  return value === undefined ? valueDefault(row.kind, field) : value;
 }
 
 /** The field of the `i`th condition a combined condition joins. */
@@ -391,10 +415,11 @@ const OTHERS_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea'
 const number = (offered: Bounds, stored = STORED_BOUNDS): PlanPick => ({ kind: 'number', offered, stored });
 
 /** The optional fields of a row that a control edits: a building condition's house type, a patrol's
- *  pause. */
+ *  pause, a build's count. */
 const OPTIONAL_FIELDS: Readonly<Partial<Record<ConditionKind | TaskKind, string>>> = {
   buildingInArea: 'houseType',
   patrol: 'pauseSeconds',
+  build: 'count',
 };
 
 /** A field a row holds, or may hold: an optional field, a task's bounds of soldiers, of which the cap
@@ -417,7 +442,7 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
     case 'of':
       return { kind: 'of' };
     case 'houseType':
-      return { kind: 'houseType' };
+      return { kind: 'houseType', any: row.kind !== 'build' };
     case 'job':
     case 'tribe':
       return { kind: field };
@@ -438,6 +463,8 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
       return number(PLAN_BOUNDS.soldiers);
     case 'count':
       if (row.kind === 'casualtyCount') return number(PLAN_BOUNDS.casualties);
+      if (row.kind === 'build')
+        return number(PLAN_BOUNDS.built, { ...STORED_BOUNDS, min: PLAN_BOUNDS.built.min });
       return row.kind === 'spawnPeople'
         ? number(PLAN_BOUNDS.created, { ...STORED_BOUNDS, min: PLAN_BOUNDS.created.min })
         : number(PLAN_BOUNDS.counted, { ...STORED_BOUNDS, min: PLAN_BOUNDS.counted.min });

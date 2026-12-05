@@ -154,6 +154,11 @@
       "computer.tasks[kind=attack].inactive": "none",
       "computer.tasks[kind=attack].label": "none",
       "computer.tasks[kind=attack].soldiers.max": "none",
+      "computer.tasks[kind=build].count": {
+        "value": 1
+      },
+      "computer.tasks[kind=build].inactive": "none",
+      "computer.tasks[kind=build].label": "none",
       "computer.tasks[kind=defend].inactive": "none",
       "computer.tasks[kind=defend].label": "none",
       "computer.tasks[kind=defend].soldiers.max": "none",

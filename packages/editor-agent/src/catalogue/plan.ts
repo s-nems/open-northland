@@ -268,6 +268,8 @@ const TASK_RUNS: Readonly<Record<TaskKind, string>> = {
     'Switches its rule on at each check where its condition turned true, recording the activation as a rule switching it on does; the rule is judged from the next rule check on.',
   attackSeat:
     "Holds its soldiers while its condition holds and the seat stands as an enemy to target: the band gathers at rally and strikes target's building nearest rally, then the next once that one falls, then its people; with nothing of target left it takes nobody.",
+  build:
+    "While its condition holds, keeps count (absent 1) buildings of houseType's upgrade line standing or going up inside area: at each check it orders a site, on the free spot nearest area's centre the seat may build on, for each one missing, and orders one again for one razed. The seat's builders raise it and its stores pay for it; a house type the seat may not build yet, and an area with no free spot, wait.",
   patrol:
     'Holds its soldiers while its condition holds: the band walks to each of points in turn and from the last back to the first, fighting what it meets as orders tell it, and stands pauseSeconds at each point once it is there. The round goes on where it stopped when the condition holds again.',
 };
@@ -310,6 +312,7 @@ export function planEntries(context: SentenceContext, names: MapContentNames): r
     tribe: String(values.tribe),
     job: String(values.job),
     good: String(values.good),
+    house: String(values.houseType),
     signal: EXAMPLE_SIGNAL,
     counter: EXAMPLE_COUNTER,
   };

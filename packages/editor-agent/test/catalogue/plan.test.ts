@@ -39,9 +39,12 @@ describe('plan entries', () => {
       const opened = agentPorts(
         agentMapPort(agentModel(ScriptDocument.parse({ ...script, signals, counters }))),
       );
-      // A stock condition's example names a good, which the fixture's pack lacks.
+      // A stock condition's example names a good and a build's a building, which the fixture's pack lacks.
       const goods = [String(example.good)];
-      const ports = { ...opened, content: { ...opened.content, names: { ...opened.content.names, goods } } };
+      const buildings =
+        example.houseType === undefined ? opened.content.names.buildings : [String(example.houseType)];
+      const names = { ...opened.content.names, goods, buildings };
+      const ports = { ...opened, content: { ...opened.content, names } };
       const condition = (CONDITION_KINDS as readonly string[]).includes(entry.name);
       expect(example, entry.name).not.toHaveProperty('id');
       const op = { op: condition ? 'add_condition' : 'add_task', type: 'plan', id: 1, value: example };

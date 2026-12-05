@@ -1,4 +1,10 @@
-import type { AiTask, ComputerSeat, ConditionRef, Place } from '@open-northland/map-format';
+import {
+  type AiTask,
+  BUILD_DEFAULT_COUNT,
+  type ComputerSeat,
+  type ConditionRef,
+  type Place,
+} from '@open-northland/map-format';
 
 /** When a task runs: always (a standing order), while a condition holds, or never (`inactive`, or under
  *  `'never'`). A conditional task whose condition is unfilled names none. */
@@ -51,6 +57,14 @@ export type PlanDrawing =
       readonly hold: TaskHold;
       readonly rally: PlanSpot;
       readonly soldiers: SoldierBounds;
+    }
+  | {
+      /** A build's area, with how many buildings it keeps there. */
+      readonly kind: 'build';
+      readonly task: number;
+      readonly hold: TaskHold;
+      readonly area: PlanSpot;
+      readonly count: number;
     }
   | {
       /** A patrol's round: its filled points in walking order. */
@@ -119,6 +133,18 @@ export function planDrawings(plan: ComputerSeat, places: readonly Place[]): read
         const rally = spot(row.rally);
         if (rally !== null)
           drawings.push({ kind: 'attackSeat', task, hold: holdOf(row), rally, soldiers: row.soldiers });
+        break;
+      }
+      case 'build': {
+        const area = spot(row.area);
+        if (area !== null)
+          drawings.push({
+            kind: 'build',
+            task,
+            hold: holdOf(row),
+            area,
+            count: row.count ?? BUILD_DEFAULT_COUNT,
+          });
         break;
       }
       case 'patrol': {

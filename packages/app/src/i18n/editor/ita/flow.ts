@@ -61,6 +61,7 @@ export const flow = {
       switchOnRule: 'attivazione regola',
       attackSeat: 'attacco a giocatore',
       patrol: 'pattuglia',
+      build: 'costruzione',
     },
     more: '+{count}',
     moreTip: 'Mostra il resto',

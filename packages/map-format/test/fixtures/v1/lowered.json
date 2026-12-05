@@ -2262,6 +2262,26 @@
                 },
                 {
                   "condition": 6,
+                  "count": 2,
+                  "houseType": 3,
+                  "kind": "buildHouse",
+                  "priority": 1,
+                  "range": 3,
+                  "x": 8,
+                  "y": 8
+                },
+                {
+                  "condition": 100001,
+                  "count": 1,
+                  "houseType": 2,
+                  "kind": "buildHouse",
+                  "priority": 0,
+                  "range": 3,
+                  "x": 8,
+                  "y": 8
+                },
+                {
+                  "condition": 6,
                   "kind": "patrol",
                   "max": 6,
                   "min": 3,

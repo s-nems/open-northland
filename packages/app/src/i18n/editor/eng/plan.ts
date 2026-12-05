@@ -47,6 +47,7 @@ export const planVocabulary = {
       '{condition}: attack player {target} with {min} to {max} soldiers, weight {weight}, gather at point {rally}, stance: {orders}',
     patrol:
       '{condition}: patrol through points {points} with {min} to {max} soldiers, weight {weight}, stance: {orders}[, waiting {pauseSeconds} at each]',
+    build: '{condition}: build {count} × {houseType} in area {area}',
   },
   flags: {
     sticky: ' (once true, it stays true)',
@@ -124,6 +125,7 @@ export const planWords = {
     soldiers: '{min}-{max}',
     soldiersFrom: '{min}+',
     spawn: '+{count}',
+    build: 'build {count}',
   },
   switches: {
     title: 'What the computer does',
@@ -213,6 +215,7 @@ export const planWords = {
       switchOnRule: 'Switch on a rule',
       attackSeat: 'Attack a player',
       patrol: 'Patrol',
+      build: 'Build',
     },
   },
   refusals: {

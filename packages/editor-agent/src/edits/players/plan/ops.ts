@@ -88,7 +88,7 @@ function refusalProblem(
 function defaultsOf(batch: Batch, seat: Seat, signal: SignalId | null): RowDefaults {
   const other = batch.documents.script.seats.find((entry) => entry.seat !== seat)?.seat ?? seat;
   const counter = batch.documents.script.counters?.[0]?.id ?? null;
-  return { seat, other, tribe: seatTribe(batch, seat), job: '', good: '', signal, counter };
+  return { seat, other, tribe: seatTribe(batch, seat), job: '', good: '', house: '', signal, counter };
 }
 
 /** The soldier cap that stands for none, as the editor's plan tab writes it. */

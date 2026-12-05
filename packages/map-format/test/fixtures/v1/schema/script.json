@@ -7459,6 +7459,58 @@
                   "properties": {
                     "kind": {
                       "type": "string",
+                      "const": "build"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "inactive": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "condition": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/ConditionRef"
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["always", "never"]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "houseType": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "area": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/AreaId"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "count": {
+                      "$ref": "#/$defs/Amount"
+                    }
+                  },
+                  "required": ["kind", "condition", "houseType", "area"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
                       "const": "patrol"
                     },
                     "label": {

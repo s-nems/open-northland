@@ -898,8 +898,8 @@ Conditions whose meaning the names do not give:
 | `forceInArea` | while the plan's own soldiers in `area` number at least `atLeastPct` (1..1000) percent of the soldiers there of the seats it stands as an enemy to, heroes among both; with no such soldier there it holds, also with none of its own |
 | `signalRaised` | while its `signal` is raised, from the start with `raisedAtStart`. It has no `id`: its signal names it and gives its slot, which counts among the seat's, so a rule's `setSignal` raises it. Deleting a signal deletes these conditions and empties what named them |
 
-A task has a `condition` (AiRef). Every kind except `disband`, `setParts` and `switchOnRule` has a
-`weight` 1..2147483647 (its share); every kind except `disband` has `inactive: true`, which stops it
+A task has a `condition` (AiRef). Every kind except `disband`, `setParts`, `switchOnRule` and `build`
+has a `weight` 1..2147483647 (its share); every kind except `disband` has `inactive: true`, which stops it
 (lowered as weight 0, `weight` kept). Soldier tasks have
 `soldiers: { min, max? }`: at least `min` or none, at most `max` (absent no cap).
 
@@ -910,6 +910,7 @@ A task has a `condition` (AiRef). Every kind except `disband`, `setParts` and `s
 | `patrol` | walks soldiers through `points` (2..16) in order and from the last back to the first, standing `pauseSeconds` (absent 0) at each; `orders` as for `attack` |
 | `attackSeat` | gathers soldiers at `rally` and strikes `target`'s building nearest `rally`, the next once it falls, then `target`'s people; `orders` as for `attack`. Takes nobody while the seat does not stand as an enemy to `target` or `target` has nothing left |
 | `spawnPeople` | places `count` people (at most 500, clause 14) at `point`, in the people group `into` or `'none'`; once with `once`, else repeatedly at the game's pace |
+| `build` | keeps `count` (absent 1) buildings of `houseType`'s upgrade line standing or going up inside `area`: orders a site for each one missing, which the seat's builders raise and its stores pay for, and one again for one razed |
 | `setStance`, `disband` | once |
 | `setParts` | each time its condition turns on: turns `parts` (a set of the switches above, at least one) of the seat's computer player on with `on: true`, else off |
 | `switchOnRule` | each time its condition turns on: switches `rule` on ("Rule semantics" 28) |
@@ -924,6 +925,12 @@ condition and task above, read in game time, and on:
 - An `attackSeat` band strikes one target at a time: of what `target` holds when the band picks, its
   building nearest `rally`, a person only once no building is left. It keeps that target until it falls
   or changes hands, and picks afresh each time its condition holds again.
+- A `build` orders its sites by the seat's own placement rules (its reach, the ground, an enemy's
+  fighters near the site), each on the free spot nearest the area's centre, at most 40 hexes from it.
+  It notices a missing building within a minute, and waits while no spot fits, while the seat may not
+  build `houseType` yet or has no nation, or for a house type without a construction cost. It runs under
+  `planOnly` and whatever the switches say; its sites count among the seat's open sites, so the computer
+  player's own building paces itself by them.
 - A `patrol` band sets out for its first point when the task first holds and walks on to the next once
   it stood at a point its pause; a point it cannot reach holds it up a few minutes at most. A save keeps
   where the band is on its round, and a task whose condition holds again goes on from there.

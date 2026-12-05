@@ -65,6 +65,8 @@ export const PATROL_POINTS_MIN = 2;
 export const PATROL_POINTS_MAX = 16;
 /** How long a patrol stands at each point when it names no pause: it walks straight on. */
 export const PATROL_DEFAULT_PAUSE_SECONDS = 0;
+/** How many buildings a build task keeps standing when it names no count. */
+export const BUILD_DEFAULT_COUNT = 1;
 
 /** A condition of the seat, or the loader's fixed answers. Unfilled while null. */
 const AiRef = z.union([ConditionRef, z.enum(['always', 'never'])]).nullable();
@@ -205,8 +207,8 @@ export const AiCondition = z.discriminatedUnion('kind', [
 
 /** A task's share beside the other tasks; `inactive` keeps the task from ever running. */
 const weighted = { label, inactive: flag, weight: Count.min(1), condition: AiRef };
-/** A task that acts once each time its condition turns on, and takes no share of soldiers. */
-const switched = { label, inactive: flag, condition: AiRef };
+/** A task that takes no share of soldiers: one acting each time its condition turns on, or a build. */
+const unweighted = { label, inactive: flag, condition: AiRef };
 /** The soldiers a task takes: at least `min` or none, at most `max`; absent `max` sets no cap. */
 const band = { soldiers: z.strictObject({ min: Count, max: Count.min(1).optional() }) };
 /** A band that keeps to or strikes one area. */
@@ -241,12 +243,21 @@ export const AiTask = z.discriminatedUnion('kind', [
   /** Turns `parts` of the seat's computer player on or off each time its condition turns on. */
   z.strictObject({
     kind: z.literal('setParts'),
-    ...switched,
+    ...unweighted,
     parts: boundedSetOf(ComputerSwitch, 1, ComputerSwitch.options.length, switchOrder),
     on: z.boolean(),
   }),
   /** Switches `rule` of the map's script on each time its condition turns on. Unfilled while null. */
-  z.strictObject({ kind: z.literal('switchOnRule'), ...switched, rule: RuleId.nullable() }),
+  z.strictObject({ kind: z.literal('switchOnRule'), ...unweighted, rule: RuleId.nullable() }),
+  /** Keeps `count` (absent {@link BUILD_DEFAULT_COUNT}) buildings of `houseType`'s line standing or going up
+   *  inside `area`, ordering a site for each one missing. Unfilled while `area` is null. */
+  z.strictObject({
+    kind: z.literal('build'),
+    ...unweighted,
+    houseType: ContentName,
+    area: AiArea,
+    count: Count.min(1).optional(),
+  }),
   /** Walks a band through `points` in order and round again, standing `pauseSeconds` at each (absent,
    *  none); an entry unfilled while null. */
   z.strictObject({

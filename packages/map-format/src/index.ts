@@ -146,6 +146,7 @@ export {
   AI_REQUIRES,
   AiCondition,
   AiTask,
+  BUILD_DEFAULT_COUNT,
   ComputerSeat,
   ComputerSwitch,
   computerReferences,
@@ -153,6 +154,7 @@ export {
   conditionRef,
   conditionSlot,
   FORCE_RATIO_MAX_PCT,
+  PATROL_DEFAULT_PAUSE_SECONDS,
   PATROL_POINTS_MAX,
   PATROL_POINTS_MIN,
 } from './script/computer.js';

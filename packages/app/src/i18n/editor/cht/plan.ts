@@ -44,6 +44,7 @@ export const planVocabulary = {
       '{condition}：用 {min} 到 {max} 名士兵進攻玩家 {target}，權重 {weight}，在點 {rally} 集合，士兵模式：{orders}',
     patrol:
       '{condition}：用 {min} 到 {max} 名士兵依次巡邏點 {points}，權重 {weight}，士兵模式：{orders}[，每點停留 {pauseSeconds}]',
+    build: '{condition}：在區域 {area} 建造 {count} × {houseType}',
   },
   flags: {
     sticky: '（一旦滿足，就一直滿足）',
@@ -119,6 +120,7 @@ export const planWords = {
     soldiers: '{min}-{max}',
     soldiersFrom: '{min}+',
     spawn: '+{count}',
+    build: '建造 {count}',
   },
   switches: {
     title: '電腦做什麼',
@@ -208,6 +210,7 @@ export const planWords = {
       switchOnRule: '啟用規則',
       attackSeat: '進攻玩家',
       patrol: '巡邏',
+      build: '建造',
     },
   },
   refusals: {

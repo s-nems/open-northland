@@ -151,6 +151,11 @@ export function planMarks(
         const label = boundsText(words, drawing.soldiers);
         return [{ kind: 'point', role: 'rally', hx, hy, colour, look, label, badge }];
       }
+      case 'build': {
+        const { place, hx, hy, range } = drawing.area;
+        const label = formatMessage(words.map.build, { count: drawing.count });
+        return [{ kind: 'area', place, hx, hy, range, colour, look, label, badge }];
+      }
       case 'patrol': {
         const { points } = drawing;
         // The round closes back onto its first point.
