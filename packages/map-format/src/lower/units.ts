@@ -7,8 +7,8 @@ import {
   peopleOnSeat,
   type TerrainEntities,
 } from '@open-northland/data';
-import { FIRST_BUILDING_STAGE } from '../defaults.js';
 import { idNumber } from '../ids.js';
+import { FIRST_BUILDING_STAGE } from '../script/building.js';
 import {
   CATAPULT_TRACK,
   type Family,

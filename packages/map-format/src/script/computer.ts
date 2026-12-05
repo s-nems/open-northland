@@ -24,8 +24,8 @@ import {
   SignalId,
   seatOr,
 } from '../ids.js';
-import { CASUALTY_TALLIES } from './lines.js';
 import { Figure } from './identity.js';
+import { CASUALTY_TALLIES } from './lines.js';
 
 /** The loader's two fixed answers a task or a combined condition may name in place of a slot. */
 export const AI_ALWAYS_REFERENCE = 100000;

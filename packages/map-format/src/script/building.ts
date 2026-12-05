@@ -1,6 +1,8 @@
 import { ContentName } from '@open-northland/data';
 import { z } from 'zod';
-import { FIRST_BUILDING_STAGE } from '../defaults.js';
+
+/** The stage an absent `stage` of a building stands for: its look's first. */
+export const FIRST_BUILDING_STAGE = 0;
 
 /** The format's own bound of a stage, above every look's stage count. */
 const MAX_BUILDING_STAGE = 255;

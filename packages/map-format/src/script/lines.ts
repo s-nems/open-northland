@@ -35,7 +35,6 @@ import {
   VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import { z } from 'zod';
-import { FIRST_BUILDING_STAGE } from '../defaults.js';
 import {
   AreaId,
   CampaignPair,
@@ -50,7 +49,7 @@ import {
   TextId,
   TributeId,
 } from '../ids.js';
-import { BuildingStage } from './building.js';
+import { BuildingStage, FIRST_BUILDING_STAGE } from './building.js';
 import type { Group } from './document.js';
 import { Figure, Identity } from './identity.js';
 import { ACTION_KINDS, CONDITION_KINDS } from './line-kinds.js';

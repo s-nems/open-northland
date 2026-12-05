@@ -34,7 +34,7 @@ export {
   type MapEquipmentNames,
   mapContentNames,
 } from './content/names.js';
-export { FIRST_BUILDING_STAGE, FORMAT_AI_UNIT_LIMIT } from './defaults.js';
+export { FORMAT_AI_UNIT_LIMIT } from './defaults.js';
 export {
   continentLabels,
   derivedLanes,
@@ -143,6 +143,7 @@ export { liftedStoredMap } from './migrate/stored.js';
 export { Modules } from './modules/schema.js';
 export { moduleTexts } from './modules/texts.js';
 export { PNG_SIGNATURE, pictureSides, webpLargestSides, webpPicture } from './picture.js';
+export { FIRST_BUILDING_STAGE } from './script/building.js';
 export {
   AI_ALWAYS_REFERENCE,
   AI_ANY_HOUSE_TYPE,

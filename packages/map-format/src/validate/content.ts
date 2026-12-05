@@ -15,9 +15,9 @@ import {
   SOLDIER_PROFESSION,
 } from '@open-northland/data';
 import { type MapContentNames, namedBuildingLooks } from '../content/names.js';
-import { FIRST_BUILDING_STAGE } from '../defaults.js';
 import type { MapDocuments } from '../files.js';
 import { type ModuleSlugKind, moduleSlugs } from '../modules/fit.js';
+import { FIRST_BUILDING_STAGE } from '../script/building.js';
 import {
   ENGINE_TRACKS,
   PERSON_BODY_FIELDS,

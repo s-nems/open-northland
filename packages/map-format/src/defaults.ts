@@ -1,3 +1,4 @@
+import { FIRST_BUILDING_STAGE } from './script/building.js';
 import { BUILD_DEFAULT_COUNT, PATROL_DEFAULT_PAUSE_SECONDS } from './script/computer.js';
 import { CONDITION_MODIFIERS, GOAL_FIELDS, type LineField, RESULT_FIELDS } from './script/lines.js';
 
@@ -13,9 +14,6 @@ import { CONDITION_MODIFIERS, GOAL_FIELDS, type LineField, RESULT_FIELDS } from 
  * `[kind=<kind>]`.
  */
 export type FormatDefault = { readonly value: unknown } | 'none' | 'standard' | 'ownPeople';
-
-/** The stage an absent `stage` of a building stands for: its look's first. */
-export const FIRST_BUILDING_STAGE = 0;
 
 /** The civilian men a computer seat's plan breeds towards when its `civilians.target` is absent. */
 export const FORMAT_AI_UNIT_LIMIT = 80;

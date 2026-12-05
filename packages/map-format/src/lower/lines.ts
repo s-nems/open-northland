@@ -25,8 +25,8 @@ import {
   SOLDIER_PROFESSION,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
-import { FIRST_BUILDING_STAGE } from '../defaults.js';
 import { idNumber, SUB_MAP_CAMPAIGN_ID } from '../ids.js';
+import { FIRST_BUILDING_STAGE } from '../script/building.js';
 import type { Group, Place, SeatTribe } from '../script/document.js';
 import {
   type ActionLine,
