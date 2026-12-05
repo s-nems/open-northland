@@ -1,6 +1,6 @@
-import { INT32_MAX, INT32_MIN } from '@open-northland/data';
+import { INT32_MAX, INT32_MIN, Int32 } from '@open-northland/data';
 import { addCounter, setCounterStart } from '@open-northland/editor/rules';
-import type { CounterId, ScriptDocument } from '@open-northland/map-format';
+import type { Counter, CounterId } from '@open-northland/map-format';
 import type { OpHandler, Validation } from './handler.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
 import {
@@ -18,10 +18,7 @@ import {
 
 const TYPE = 'counter';
 const START = 'start';
-/** Where a counter the agent makes without a start starts, as one the editor's slot makes. */
-const DEFAULT_START = 0;
 const START_TEXT = `a whole number ${INT32_MIN}..${INT32_MAX}`;
-type Counter = NonNullable<ScriptDocument['counters']>[number];
 
 const refused = (...problems: readonly Problem[]): Validation => ({ ok: false, problems });
 
@@ -32,8 +29,8 @@ function startOf(
 ): { readonly start: number | undefined; readonly problems: readonly Problem[] } {
   const start = value[START];
   if (start === undefined) return { start: undefined, problems: [] };
-  if (typeof start === 'number' && Number.isInteger(start) && start >= INT32_MIN && start <= INT32_MAX)
-    return { start, problems: [] };
+  const parsed = Int32.safeParse(start);
+  if (parsed.success) return { start: parsed.data, problems: [] };
   const message = `got ${sent(start)}. ${START} takes ${START_TEXT}.`;
   return { start: undefined, problems: [problem([...path, START], 'invalidValue', message)] };
 }
@@ -54,7 +51,8 @@ const create: OpHandler<'create'> = {
     return {
       ok: true,
       apply(draft) {
-        const edit = addCounter(draft.script, undefined, start.start ?? DEFAULT_START);
+        // A create without a start starts where the editor's new counter does.
+        const edit = addCounter(draft.script, undefined, start.start);
         if (edit.id !== id) throw new Error(`apply_edits: counter ${id} came out as ${edit.id}`);
         draft.script = edit.script;
         recordThing(draft, edit.parts, { type: TYPE, id, change: 'created' });

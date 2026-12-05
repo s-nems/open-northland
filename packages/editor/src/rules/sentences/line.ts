@@ -22,6 +22,7 @@ import {
   type Shortcut,
 } from '../catalogue.js';
 import { blankGoal, blankResult } from '../script/blank.js';
+import { negatedCondition } from '../script/lines.js';
 import { entryWrites } from '../script/shortcuts.js';
 import { compose, type Sentence, type SentencePart } from './sentence.js';
 import { parseTemplate, type Token, withoutAsides } from './template.js';
@@ -157,18 +158,11 @@ function resultRendering(line: ActionLine, context: SentenceContext): Rendering 
  */
 export function goalSentence(line: ConditionLine, context: SentenceContext, reading?: TimeReading): Sentence {
   if (line.not !== true) return heldSentence(line, context, reading);
-  const held = asHeld(line);
+  const held = negatedCondition(line, false);
   return (
     failedSentence(held, context, reading) ??
     compose(context.vocabulary.rule.notCondition, { condition: heldSentence(held, context, reading) })
   );
-}
-
-/** `line` without its `not`: the condition it turns round. */
-function asHeld(line: ConditionLine): ConditionLine {
-  const { not: _, ...held } = line;
-  // Only the modifier goes; the fields stay those of the line's own kind.
-  return held as ConditionLine;
 }
 
 /** A condition as its kind's words say it holds. */
@@ -192,7 +186,7 @@ export function negatedGoalSentence(
   context: SentenceContext,
   reading?: TimeReading,
 ): Sentence | null {
-  if (line.not === true) return heldSentence(asHeld(line), context, reading);
+  if (line.not === true) return heldSentence(negatedCondition(line, false), context, reading);
   return failedSentence(line, context, reading);
 }
 

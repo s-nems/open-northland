@@ -1,4 +1,5 @@
 import { TICKS_PER_SECOND } from '@open-northland/sim';
+import { withFirstPlaceholder } from './strings.js';
 
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
@@ -25,7 +26,5 @@ export function secondsLeft(endsAtTick: number, tick: number): number {
 /** `text` with its first {@link COUNTDOWN_PLACEHOLDER} replaced by `seconds` as {@link formatCountdown}
  *  prints them. */
 export function withCountdown(text: string, seconds: number): string {
-  const at = text.indexOf(COUNTDOWN_PLACEHOLDER);
-  if (at < 0) return text;
-  return `${text.slice(0, at)}${formatCountdown(seconds)}${text.slice(at + COUNTDOWN_PLACEHOLDER.length)}`;
+  return withFirstPlaceholder(text, COUNTDOWN_PLACEHOLDER, formatCountdown(seconds));
 }

@@ -1,6 +1,6 @@
-import type { SubMapId } from '@open-northland/data';
+import type { Seat, SubMapId } from '@open-northland/data';
 import type { MapContent } from '@open-northland/editor/model';
-import { dividerTitle } from '@open-northland/editor/rules';
+import { dividerTitle, planSwitchers, type ScriptIndex } from '@open-northland/editor/rules';
 import type { ActionLine, ConditionLine, Rule } from '@open-northland/map-format';
 import type { ListRow } from '../budget/index.js';
 import {
@@ -35,6 +35,7 @@ const ASKS = 'ruleHolds';
 
 const ASKED = 'From the rules asked:';
 const ENTRY = 'On at the start (entry points):';
+const PLANNED = "Switched on by a seat's computer plan:";
 const ELSEWHERE = 'Switched on only by rules not on the chains above:';
 const DEAD_ENDS = 'Dead ends: off at the start and no rule switches them on, so they never fire:';
 const NEVER_REACHED = 'Switched on only by themselves or by rules that never fire, so they never fire:';
@@ -75,10 +76,11 @@ const labelText = (rule: Rule | undefined): string =>
   rule?.label === undefined ? '' : ` ${JSON.stringify(rule.label)}`;
 
 /** What a scope's rules say about each other: who switches whom on, shows whom, watches whom, pays which
- *  tribute. */
+ *  tribute; and the seats whose plan switches a rule on. */
 interface Links {
   readonly byId: ReadonlyMap<string, Rule>;
   readonly switchedOnBy: ReadonlyMap<string, readonly string[]>;
+  readonly plannedBy: ReadonlyMap<string, readonly Seat[]>;
   readonly shown: ReadonlySet<string>;
   readonly watchedBy: ReadonlyMap<string, readonly string[]>;
   readonly paidIn: ReadonlyMap<string, readonly string[]>;
@@ -90,12 +92,15 @@ function push(map: Map<string, string[]>, key: string, value: string): void {
   map.set(key, list);
 }
 
-function linksOf(rules: readonly Rule[]): Links {
+function linksOf(rules: readonly Rule[], index: ScriptIndex): Links {
   const switchedOnBy = new Map<string, string[]>();
+  const plannedBy = new Map<string, readonly Seat[]>();
   const watchedBy = new Map<string, string[]>();
   const paidIn = new Map<string, string[]>();
   const shown = new Set<string>();
   for (const rule of rules) {
+    const seats = planSwitchers(index, rule.id);
+    if (seats.length > 0) plannedBy.set(rule.id, seats);
     for (const line of rule.actions) {
       for (const next of switchedOn(line)) push(switchedOnBy, next, rule.id);
       if (line.kind === 'setRuleVisible' && line.visible && line.rule !== null) shown.add(line.rule);
@@ -106,7 +111,8 @@ function linksOf(rules: readonly Rule[]): Links {
       push(line.kind === 'tributePaid' ? paidIn : watchedBy, waits, rule.id);
     }
   }
-  return { byId: new Map(rules.map((rule) => [rule.id, rule])), switchedOnBy, shown, watchedBy, paidIn };
+  const byId = new Map(rules.map((rule) => [rule.id, rule]));
+  return { byId, switchedOnBy, plannedBy, shown, watchedBy, paidIn };
 }
 
 /** What one flow answer is drawn from. */
@@ -153,11 +159,15 @@ class FlowWriter {
   private readonly links: Links;
   private readonly kept: ReadonlySet<string>;
   private readonly triggers = new Map<string, RuleTrigger>();
-  /** The rules on at the start and those a rule that fires switches on; no other rule ever fires. */
+  /** The rules on at the start, those a seat's plan switches on and those a rule that fires switches
+   *  on; no other rule ever fires. */
   private readonly reached: ReadonlySet<string>;
 
   constructor(private readonly source: FlowSource) {
-    this.links = linksOf(source.all.map(({ rule }) => rule));
+    this.links = linksOf(
+      source.all.map(({ rule }) => rule),
+      source.reading.index,
+    );
     this.kept = new Set(source.kept.map(({ rule }) => rule.id));
     this.reached = this.reachedRules();
   }
@@ -177,7 +187,9 @@ class FlowWriter {
 
   private reachedRules(): ReadonlySet<string> {
     const reached = new Set<string>();
-    const waiting = this.source.all.flatMap(({ rule }) => (rule.active === true ? [rule] : []));
+    const waiting = this.source.all.flatMap(({ rule }) =>
+      rule.active === true || this.links.plannedBy.has(rule.id) ? [rule] : [],
+    );
     for (let rule = waiting.pop(); rule !== undefined; rule = waiting.pop()) {
       if (reached.has(rule.id)) continue;
       reached.add(rule.id);
@@ -357,13 +369,20 @@ class FlowWriter {
     return [...new Set(asking)];
   }
 
-  /** A rule that never fires, as the list of them names it: skipped, and switched on by whom. */
-  private neverText(rule: Rule): string {
-    const by = (this.links.switchedOnBy.get(rule.id) ?? []).map((id) =>
+  /** `seat 1's plan, main:r7`: what switches `rule` on, the seats' plans first. */
+  private switchersText(rule: Rule): string {
+    const seats = (this.links.plannedBy.get(rule.id) ?? []).map((seat) => `seat ${seat}'s plan`);
+    const rules = (this.links.switchedOnBy.get(rule.id) ?? []).map((id) =>
       id === rule.id ? 'itself' : this.id(id),
     );
+    return [...seats, ...rules].join(', ');
+  }
+
+  /** A rule that never fires, as the list of them names it: skipped, and switched on by whom. */
+  private neverText(rule: Rule): string {
+    const by = this.switchersText(rule);
     const skip = rule.skip === true ? ' (skip)' : '';
-    return `${this.ruleRef(rule.id)}${skip}${by.length === 0 ? '' : ` (switched on by ${by.join(', ')})`}`;
+    return `${this.ruleRef(rule.id)}${skip}${by === '' ? '' : ` (switched on by ${by})`}`;
   }
 
   rows(): readonly ListRow[] {
@@ -377,6 +396,10 @@ class FlowWriter {
     const immediate = starting.filter(({ rule }) => this.fires(rule) && this.trigger(rule).kind === 'atOnce');
     for (const { rule } of [...immediate, ...starting.filter((each) => !immediate.includes(each))])
       if (!this.printed.has(rule.id)) rows.push(...this.chainRows(rule, ENTRY));
+    for (const { rule } of kept) {
+      if (this.printed.has(rule.id) || !this.links.plannedBy.has(rule.id)) continue;
+      rows.push(...this.chainRows(rule, PLANNED, ` (switched on by ${this.switchersText(rule)})`));
+    }
     for (const { rule } of kept) {
       if (this.printed.has(rule.id) || !this.reached.has(rule.id)) continue;
       const by = this.links.switchedOnBy.get(rule.id) ?? [];
@@ -440,11 +463,11 @@ function entryLine(source: FlowSource): string | null {
 }
 
 /**
- * `read_script` detail "flow": a scope's rules as chains, from the rules on at the start (or the rules
- * `ids` names) along the rules each switches on, every rule printed once; then the rules switched on
- * only from elsewhere, the rules that never fire and the objectives nothing shows. Which rules fire
- * agrees with each rule's sentence: a skipped rule and one whose conditions can never be met chain
- * nothing.
+ * `read_script` detail "flow": a scope's rules as chains, from the rules on at the start and those a
+ * seat's plan switches on (or the rules `ids` names) along the rules each switches on, every rule
+ * printed once; then the rules switched on only from elsewhere, the rules that never fire and the
+ * objectives nothing shows. Which rules fire agrees with each rule's sentence: a skipped rule and one
+ * whose conditions can never be met chain nothing.
  */
 export function ruleFlow(source: FlowSource, firstPage: boolean, legend: boolean): Flow {
   const entry = entryLine(source);

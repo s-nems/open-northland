@@ -586,11 +586,14 @@ describe('the counters of the tab', () => {
     addThing('Licznik');
     expect(model.main.script.counters).toEqual([{ id: 'ct1', label: 'Licznik 1', start: 0 }]);
     expect(history.nextUndo?.name.key).toBe('rules.steps.newCounter');
-    const start = form().querySelector<HTMLInputElement>('.editor-slot-menu__input') as HTMLInputElement;
+    const start = keyed<HTMLInputElement>('counter.start');
+    start.focus();
     start.value = '-3';
     key(start, { key: 'Enter' });
     expect(model.main.script.counters?.[0]?.start).toBe(-3);
     expect(history.nextUndo?.name.key).toBe('rules.steps.counterStart');
+    // The field stays the one the author typed in, the keyboard with it, for the next value.
+    expect([keyed('counter.start'), document.activeElement, start.value]).toEqual([start, start, '-3']);
     expect(form().textContent).toContain('Żadna reguła nie używa tego licznika.');
   });
 

@@ -305,6 +305,10 @@ function stateText(rule: Rule, reading: RuleReading, quoted: boolean): string {
     const text = words === undefined ? '' : ` ${JSON.stringify(words)}`;
     state.push(`objective ${reading.qualified(rule.objective)}${text}`);
   }
+  if (rule.objectiveCounter !== undefined)
+    state.push(`objectiveCounter ${reading.qualified(rule.objectiveCounter)}`);
+  if (rule.objectiveCountdown !== undefined)
+    state.push(`objectiveCountdown ${rule.objectiveCountdown.seconds}s`);
   if (rule.skip === true) state.push('skip');
   state.push(...repeatWords(foldedRepeat(rule).repeat));
   return `[${state.join(', ')}]`;

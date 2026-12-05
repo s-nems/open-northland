@@ -1,6 +1,8 @@
+import { Amount, INT32_MAX } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
+  type CounterId,
   type FolderId,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
@@ -36,6 +38,8 @@ const RuleValue = z.object({
     .union([z.string(), z.record(z.string(), z.unknown())])
     .nullable()
     .optional(),
+  objectiveCounter: z.string().nullable().optional(),
+  objectiveCountdown: z.strictObject({ seconds: Amount }).nullable().optional(),
   skip: z.boolean().optional(),
   require: z.enum(RULE_REQUIREMENTS).optional(),
   repeat: z
@@ -53,6 +57,9 @@ const KEY_TEXTS: Readonly<Record<RuleKey, string>> = {
   active: 'true or false: on at the start',
   visible: 'true or false: listed among the mission objectives',
   objective: `the text the objective is listed by: ${TEXT_TAKES}`,
+  objectiveCounter:
+    'a counter id "ct<n>", or the $name of a counter this batch creates, whose value the objective\'s first %d prints',
+  objectiveCountdown: `{"seconds": s}, s 1..${INT32_MAX}: the time from the rule's switch-on whose time left the objective's first %t prints`,
   skip: 'true or false: left out of the game',
   require: `how many conditions must hold: ${RULE_REQUIREMENTS.map((word) => `"${word}"`).join(', ')}`,
   repeat: 'false, true, {"every": seconds} or {"pause": seconds}',
@@ -66,6 +73,8 @@ const HEADER_KEYS: readonly RuleKey[] = [
   'active',
   'visible',
   'objective',
+  'objectiveCounter',
+  'objectiveCountdown',
   'skip',
   'require',
   'repeat',
@@ -81,7 +90,12 @@ const NEEDS: Readonly<Record<RuleMode, readonly RuleKey[]>> = {
   patch: [],
 };
 /** The keys a patch clears with null. */
-const CLEARED: ReadonlySet<string> = new Set<RuleKey>(['label', 'objective']);
+const CLEARED: ReadonlySet<string> = new Set<RuleKey>([
+  'label',
+  'objective',
+  'objectiveCounter',
+  'objectiveCountdown',
+]);
 
 const PATCH_LINES =
   'A patch writes header fields; write lines with add_lines, set_fields or remove_line beside it, or replace the whole rule. ';
@@ -205,9 +219,33 @@ const keptLines = (lines: readonly (ConditionLine | ActionLine)[]): CheckedLines
 });
 
 /**
+ * The counter a rule's objective prints as `written` leaves it: a patch that leaves it out keeps the
+ * rule's own, null clears it, and an id or a $name must name a counter once the batch is applied, but
+ * for the one the rule already holds, which stays as the check list reports a counter that is gone.
+ */
+function objectiveCounterOf(
+  written: string | null | undefined,
+  mode: RuleMode,
+  start: AgentRule | null,
+  path: JsonPath,
+  batch: Batch,
+):
+  | { readonly ok: true; readonly id: CounterId | undefined }
+  | { readonly ok: false; readonly problem: Problem } {
+  if (written === undefined) return { ok: true, id: mode === 'patch' ? start?.objectiveCounter : undefined };
+  if (written === null) return { ok: true, id: undefined };
+  if (written === start?.objectiveCounter) return { ok: true, id: start.objectiveCounter };
+  const named = batch.resolve(written, 'counter', path);
+  if (!named.ok) return { ok: false, problem: named.problem };
+  const gone = batch.missing(named.id, 'counter', path);
+  // A counter the scope holds once the batch is applied has a counter id.
+  return gone === null ? { ok: true, id: named.id as CounterId } : { ok: false, problem: gone };
+}
+
+/**
  * The rule `value` writes as rule `id` from `base`, every key and line checked: unknown keys, keys the
- * mode needs, null where a key cannot be cleared, types, the label's length, the folder and objective
- * named, each line ({@link checkLine}), and the time `repeat` places (`unfoldRule`).
+ * mode needs, null where a key cannot be cleared, types, the label's length, the folder, objective and
+ * objective counter named, each line ({@link checkLine}), and the time `repeat` places (`unfoldRule`).
  */
 export function writtenRule(
   value: Readonly<Record<string, unknown>>,
@@ -309,6 +347,18 @@ export function writtenRule(
     else if (named.ok) objective = named.id;
   }
 
+  const counter = objectiveCounterOf(
+    written.objectiveCounter,
+    mode,
+    start,
+    [...path, 'objectiveCounter'],
+    batch,
+  );
+  if (!counter.ok) problems.push(counter.problem);
+  const keptCountdown = mode === 'patch' ? start?.objectiveCountdown : undefined;
+  const countdown =
+    written.objectiveCountdown === undefined ? keptCountdown : (written.objectiveCountdown ?? undefined);
+
   const lists = {
     conditions: start?.conditions ?? NEW_RULE.conditions,
     actions: start?.actions ?? NEW_RULE.actions,
@@ -340,6 +390,8 @@ export function writtenRule(
     visible: written.visible ?? start?.visible ?? NEW_RULE.visible,
     // A text id was resolved and found above.
     ...(typeof objective === 'string' ? { objective: objective as TextId } : {}),
+    ...(counter.ok && counter.id !== undefined ? { objectiveCounter: counter.id } : {}),
+    ...(countdown === undefined ? {} : { objectiveCountdown: countdown }),
     skip: written.skip ?? start?.skip ?? NEW_RULE.skip,
     require: written.require ?? start?.require ?? NEW_RULE.require,
     repeat: written.repeat ?? start?.repeat ?? NEW_RULE.repeat,

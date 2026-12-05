@@ -8,9 +8,23 @@ export const MAX_DIFFERENCES = 8;
 const ARROW = '->';
 
 /** The fields of a rule's own that a copy may set otherwise, in the order the JSON prints them. */
-const HEADER_FIELDS = ['label', 'active', 'visible', 'objective', 'skip', 'require', 'repeat'] as const;
-/** A rule's objective read as a line's text field, so it prints as a text id. */
-const OBJECTIVE: LineField = { name: 'objective', value: 'text', into: [] };
+const HEADER_FIELDS = [
+  'label',
+  'active',
+  'visible',
+  'objective',
+  'objectiveCounter',
+  'objectiveCountdown',
+  'skip',
+  'require',
+  'repeat',
+] as const;
+/** A rule's objective and the counter it prints read as a line's text and counter fields, so each
+ *  prints as an id. */
+const HEADER_REFERENCES: Readonly<Record<string, LineField>> = {
+  objective: { name: 'objective', value: 'text', into: [] },
+  objectiveCounter: { name: 'objectiveCounter', value: 'counter', into: [] },
+};
 
 /** A rule's shape: its line kinds in order, conditions and actions apart. */
 const shapeOf = (rule: Rule): string =>
@@ -53,9 +67,7 @@ function differences(base: Rule, other: Rule, reading: RuleReading): readonly st
   const theirs: Readonly<Record<string, unknown>> = other;
   for (const name of HEADER_FIELDS) {
     if (JSON.stringify(own[name]) !== JSON.stringify(theirs[name]))
-      found.add(
-        differenceOf(name, name === 'objective' ? OBJECTIVE : undefined, own[name], theirs[name], reading),
-      );
+      found.add(differenceOf(name, HEADER_REFERENCES[name], own[name], theirs[name], reading));
   }
   const pairs = [
     ...base.conditions.map((line, at) => [line, other.conditions[at]] as const),

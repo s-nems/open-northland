@@ -14,7 +14,7 @@ import {
   SUCCESSFUL_IF,
 } from '@open-northland/sim';
 import { secondsLeft, withCountdown } from './countdown.js';
-import { localizedMapTextWithLang } from './strings.js';
+import { COUNT_PLACEHOLDER, localizedMapTextWithLang, withFirstPlaceholder } from './strings.js';
 
 /**
  * What the mission book shows for one world: its briefing pages and the goal list. Pure joins over the
@@ -129,15 +129,6 @@ export function briefingPage(
 
 const SKIRMISH_GOAL_KEY = 'skirmish';
 
-/** The placeholder a goal text prints the counter its rule names into, as an info line its count. */
-const COUNTER_PLACEHOLDER = '%d';
-
-/** `text` with its first {@link COUNTER_PLACEHOLDER} replaced by `counter`. */
-function withCounter(text: string, counter: number): string {
-  const at = text.indexOf(COUNTER_PLACEHOLDER);
-  return at < 0 ? text : `${text.slice(0, at)}${counter}${text.slice(at + COUNTER_PLACEHOLDER.length)}`;
-}
-
 /** The seconds `countdown` has left at `tick`: all of them while its mission was never switched on. */
 function countdownLeft(countdown: NonNullable<MissionStatus['countdown']>, tick: number): number {
   return countdown.endsAtTick === undefined ? countdown.seconds : secondsLeft(countdown.endsAtTick, tick);
@@ -159,7 +150,10 @@ export function missionGoals(
   for (const mission of status) {
     if (!mission.visible || mission.description === undefined) continue;
     const text = textOf(mission.description) ?? `#${mission.description}`;
-    const counted = mission.counter === undefined ? text : withCounter(text, mission.counter);
+    const counted =
+      mission.counter === undefined
+        ? text
+        : withFirstPlaceholder(text, COUNT_PLACEHOLDER, String(mission.counter));
     const timed =
       mission.countdown === undefined
         ? counted

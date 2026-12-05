@@ -43,7 +43,7 @@ export const READ_TOOLS: readonly AgentTool[] = [
   {
     name: 'find_things',
     description: [
-      "Lists one scope's places, groups, units, signals, tributes, texts and briefing pages with their ids and the rules using them: an id to write, what stands near a node, a phrase in the texts, what nothing uses.",
+      "Lists one scope's places, groups, units, signals, tributes, counters, texts and briefing pages with their ids and the rules using them: an id to write, what stands near a node, a phrase in the texts, what nothing uses.",
       'Example: {"kinds": ["area"], "within": {"node": "120,80", "distance": 20}}',
       'Rows, filters and detail "full": search_catalogue concept "filters".',
     ].join('\n'),

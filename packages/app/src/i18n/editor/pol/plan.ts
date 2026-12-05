@@ -230,6 +230,7 @@ export const planWords = {
     combinedLast: 'Warunek łączy co najmniej jeden warunek.',
     pointsFull: 'Patrol przechodzi już przez {count} punktów, najwięcej, ile mieści plan.',
     pointsLast: 'Patrol przechodzi przez co najmniej {count} punkty.',
+    partsLast: 'Zadanie przełącza co najmniej jedną część komputera.',
     past: 'Więcej niż zwykle (od {min} do {max}). „Gotowe” jeszcze raz zapisze {value}.',
   },
   slots: {

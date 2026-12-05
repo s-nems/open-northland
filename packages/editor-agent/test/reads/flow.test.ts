@@ -315,6 +315,39 @@ describe('read_script detail "flow"', () => {
     expect(flow).not.toContain('Dead ends:');
   });
 
+  it("roots the rules a seat's plan switches on, saying so, instead of calling them dead ends", () => {
+    const rules: readonly Rule[] = [
+      { id: 'r1', label: 'Start', active: true, require: 'all', conditions: [], actions: [] },
+      {
+        id: 'r2',
+        label: 'Revenge',
+        require: 'all',
+        conditions: [],
+        actions: [{ kind: 'switchOnRule', rule: 'r3' }],
+      },
+      {
+        id: 'r3',
+        label: 'Aftermath',
+        require: 'all',
+        conditions: [],
+        actions: [{ kind: 'winMatch', seat: 0 }],
+      },
+    ];
+    const tasks = [{ kind: 'switchOnRule', condition: 'always', rule: 'r2' }];
+    const script = ScriptDocument.parse({
+      ...rulesScript(),
+      folders: [{ id: 'f1', rules }],
+      computer: [{ seat: 1, conditions: [], tasks }],
+    });
+    const ports = agentPorts(agentMapPort(agentModel(script)));
+    const flow = readScript(ports, createAgentSession(), { scope: 'main', detail: 'flow' }).text;
+    expect(flow.split('\n').slice(4)).toEqual([
+      "Switched on by a seat's computer plan:",
+      `main:r2 "Revenge" [off] once switched on -> on main:r3 (switched on by seat 1's plan)`,
+      '  main:r3 "Aftermath" [off] once switched on -> wins seat 0',
+    ]);
+  });
+
   it('pages a chain longer than a page a rule at a time, every rule reachable', () => {
     const count = 400;
     const label = 'x'.repeat(100);

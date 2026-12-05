@@ -32,9 +32,9 @@ export interface SiegePresentationDeps {
   readonly seat: () => number | null;
 }
 
-/** How a map's siege shows: the mode mark on the goal slip, its centre-screen notices, the music and the night of an
- *  attack, and the countdown lines at the head of the goal panel's rows. A rule's notices queue with the
- *  siege's. */
+/** How a map's siege and its rules' notices show: the siege's mode mark on the goal slip, the
+ *  centre-screen notices of the siege and of the rules in one queue, the music and the night of an
+ *  attack, and the siege's countdown lines at the head of the goal panel's rows. */
 export interface SiegePresentation {
   onEvents(events: readonly SimEvent[]): void;
   /** Once a frame. */

@@ -226,6 +226,7 @@ export const planWords = {
     combinedLast: '组合条件中至少要有一个条件。',
     pointsFull: '巡逻路线已有 {count} 个点，已达计划上限。',
     pointsLast: '巡逻路线至少有 {count} 个点。',
+    partsLast: '任务至少要切换电脑的一个部分。',
     past: '超出常用范围（{min} 到 {max}）。再按一次“完成”即写入 {value}。',
   },
   slots: {

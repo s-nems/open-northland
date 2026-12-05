@@ -24,7 +24,7 @@ const ENTITIES: readonly EntityText[] = [
   {
     name: 'rule',
     value:
-      '{label?, folder? = the last, active? = true, visible? = false, objective?: a text, skip? = false, require? = "all", repeat? = false | true | {"every": s} | {"pause": s}, conditions? = [], actions? = []}',
+      '{label?, folder? = the last, active? = true, visible? = false, objective?: a text, objectiveCounter?: a counter its %d prints, objectiveCountdown?: {"seconds": s} its %t prints, skip? = false, require? = "all", repeat? = false | true | {"every": s} | {"pause": s}, conditions? = [], actions? = []}',
     sentence: 'a rule: when its conditions hold, its actions run',
     example: { op: 'patch', type: 'rule', id: 'r4', value: { active: false, repeat: { every: 30 } } },
     notes: [

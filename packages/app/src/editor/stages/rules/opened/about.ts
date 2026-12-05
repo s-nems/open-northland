@@ -39,13 +39,13 @@ import { field, numberControl, selectControl, textControl } from '../form/fields
 import { typedTexts } from '../form/parts.js';
 import { createSharedTextLine } from './shared-text.js';
 
-/** The focus keys of „Pokaż w celach misji”, of the objective's text and of the way to its row in
- *  Teksty i pliki. */
+/** The focus keys of „Pokaż w celach misji”, of the objective's text, of the way to its row in
+ *  Teksty i pliki, and of the counter and the countdown the text prints. */
 export const VISIBLE_KEY = 'visible';
 export const GOAL_KEY = 'objective';
 const TEXTS_KEY = 'goalTexts';
-const COUNTER_KEY = 'objectiveCounter';
-const COUNTDOWN_KEY = 'objectiveCountdown';
+export const COUNTER_KEY = 'objectiveCounter';
+export const COUNTDOWN_KEY = 'objectiveCountdown';
 /** The countdown field's value of no countdown: none runs for no time. */
 const NO_COUNTDOWN = 0;
 /** The countdowns the field takes: none, or up to the format's whole seconds. */
@@ -207,6 +207,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
       deps.commit(setRule(deps.script(), rule.id, { setting: 'objectiveCounter', value }));
     },
   });
+  counter.button.dataset.focus = COUNTER_KEY;
   const counterField = field(opened.goalCounter, counter.element, null, counterNote).element;
   counterField.append(noteLine(opened.goalCounterNote));
 
@@ -230,6 +231,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
       deps.commit(setRule(deps.script(), rule.id, { setting: 'objectiveCountdown', value }));
     },
   });
+  countdown.input.dataset.focus = COUNTDOWN_KEY;
   const countdownField = field(opened.goalCountdown, countdown.element, null, countdownNote).element;
   countdownField.append(noteLine(opened.goalCountdownNote));
   let shownRule: RuleId | null = null;

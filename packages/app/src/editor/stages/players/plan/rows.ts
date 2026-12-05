@@ -11,6 +11,7 @@ import {
   type PlanTask,
   patrolPointField,
   planFlag,
+  planPick,
   planValue,
   refUsers,
   soldierShares,
@@ -58,17 +59,6 @@ const OPTIONS: readonly {
 ];
 /** The mark that leads from a condition to the rows that use it, and its button's name. */
 export const USES_MARK = 'uses';
-/** The seat fields of a row, whose slot takes the seat's colour. */
-const SEAT_FIELDS: ReadonlySet<string> = new Set([
-  'seat',
-  'from',
-  'to',
-  'seer',
-  'seen',
-  'victim',
-  'attacker',
-  'target',
-]);
 
 /** Where a line's links lead: to the condition `ref` names, and from condition `index`'s mark to the
  *  one row that uses it, or to the list of them. */
@@ -189,9 +179,9 @@ export function leadRef(row: PlanCondition | PlanTask, field: string): Condition
   return parsed.success ? parsed.data : undefined;
 }
 
-/** The seat a seat field of `row` holds. */
+/** The seat a seat field of `row` holds, whose slot takes the seat's colour. */
 function seatOf(row: PlanCondition | PlanTask, field: string): number | undefined {
-  if (!SEAT_FIELDS.has(field)) return undefined;
+  if (planPick(row, field)?.kind !== 'seat') return undefined;
   const value: unknown = Reflect.get(row, field);
   return typeof value === 'number' ? value : undefined;
 }

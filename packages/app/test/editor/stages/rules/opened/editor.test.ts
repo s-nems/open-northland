@@ -590,16 +590,19 @@ describe('the opened rule', () => {
     expect(field.value).toBe('');
   });
 
-  it('shows the countdown of the objective as the game prints it, 00:00 for none', async () => {
-    const { model } = await openRulesStage();
+  it('shows the countdown of the objective as the game prints it, 00:00 for none, and an undo returns to it', async () => {
+    const { model, history, stage } = await openRulesStage();
     click(ruleRow(4));
-    const field = document.querySelector<HTMLInputElement>(
-      '[data-key="objectiveCountdown"]',
-    ) as HTMLInputElement;
-    expect(field.value).toBe('00:00');
-    field.value = '90';
-    key(field, { key: 'Enter' });
-    expect([rulesOf(model)[3]?.objectiveCountdown, field.value]).toEqual([{ seconds: 90 }, '01:30']);
+    const field = () =>
+      document.querySelector<HTMLInputElement>('[data-key="objectiveCountdown"]') as HTMLInputElement;
+    expect(field().value).toBe('00:00');
+    field().value = '90';
+    key(field(), { key: 'Enter' });
+    expect([rulesOf(model)[3]?.objectiveCountdown, field().value]).toEqual([{ seconds: 90 }, '01:30']);
+    click(ruleRow(3));
+    history.undo();
+    stage.travelled();
+    expect([ruleRow(4).getAttribute('aria-current'), document.activeElement]).toEqual(['true', field()]);
   });
 
   it('opens the rule whose objective text an undo or redo changed, the keyboard in that text', async () => {

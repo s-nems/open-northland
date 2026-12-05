@@ -29,7 +29,7 @@ import { optionalFields, templateContext } from '../catalogue/template.js';
 import { VALUE_TEXTS } from '../catalogue/values.js';
 import type { DisplayedContent } from '../ports/index.js';
 import { nearestWords } from '../words/index.js';
-import { type Batch, isGroupKind } from './batch.js';
+import { type Batch, isGroupKind, type Resolved } from './batch.js';
 import { nearestNames } from './content-names.js';
 import { isRecord } from './envelope.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
@@ -212,17 +212,27 @@ function seatProblem(field: LineField, value: unknown, path: JsonPath, batch: Ba
   return problem(path, 'unknownSeat', message);
 }
 
-/** The id `value` names in a reference field, its $name or scope resolved; the value itself elsewhere. */
+/** The id `value` names in a reference field, its $name or scope resolved, each entry of a list in its
+ *  turn; the value itself elsewhere. */
 function resolvedField(
   field: LineField,
   value: unknown,
   path: JsonPath,
   batch: Batch,
-): { readonly value: unknown } | Problem {
+): { readonly value: unknown } | { readonly problems: readonly Problem[] } {
   const target = LINE_TARGETS[field.value];
-  if (target === undefined || typeof value !== 'string' || NAMED_FORMS.has(value)) return { value };
-  const resolved = batch.resolve(value, target, path);
-  return resolved.ok ? { value: resolved.id } : resolved.problem;
+  if (target === undefined) return { value };
+  const one = (entry: unknown, at: JsonPath): Resolved | null =>
+    typeof entry !== 'string' || NAMED_FORMS.has(entry) ? null : batch.resolve(entry, target, at);
+  if (!Array.isArray(value)) {
+    const resolved = one(value, path);
+    if (resolved === null) return { value };
+    return resolved.ok ? { value: resolved.id } : { problems: [resolved.problem] };
+  }
+  const entries = value.map((entry: unknown, at) => ({ entry, resolved: one(entry, [...path, at]) }));
+  const problems = entries.flatMap(({ resolved }) => (resolved?.ok === false ? [resolved.problem] : []));
+  if (problems.length > 0) return { problems };
+  return { value: entries.map(({ entry, resolved }) => (resolved?.ok === true ? resolved.id : entry)) };
 }
 
 /** The line that lays a closed chest, whose graphic is one of the pack's chests, and the line that lays
@@ -285,24 +295,32 @@ function contentProblem(
   return problem(path, 'contentNames.missing', `got "${value}". ${hint}`);
 }
 
-/** Why a field naming a thing names none the scope holds once the batch is applied. */
-function referenceProblem(
+/** Why a field naming a thing names none the scope holds once the batch is applied: its one referent, or
+ *  each entry of its list. */
+function referenceProblems(
   field: LineField,
   line: Readonly<Record<string, unknown>>,
   path: JsonPath,
   batch: Batch,
-): Problem | null {
+): readonly Problem[] {
   const target = LINE_TARGETS[field.value];
   const value = valueIn(line, field);
   const kinds = groupKindsOf(field);
   const untagged = untaggedKind(value);
   if (untagged !== undefined && kinds !== undefined && !kinds.includes(untagged)) {
     const message = `got "${String(value)}", the ${untagged} in no group; ${field.name} takes ${kinds.join(' or ')}: a group of that kind or its untagged form.`;
-    return problem(path, 'wrongKind', message);
+    return [problem(path, 'wrongKind', message)];
   }
-  const referent = referentIn(field, value);
-  if (target === undefined || typeof referent !== 'string') return null;
-  return batch.missing(referent, target, path, PLACE_KINDS[field.value] ?? kinds);
+  if (target === undefined) return [];
+  const missing = (referent: unknown, at: JsonPath): Problem[] => {
+    const found =
+      typeof referent === 'string'
+        ? batch.missing(referent, target, at, PLACE_KINDS[field.value] ?? kinds)
+        : null;
+    return found === null ? [] : [found];
+  };
+  if (Array.isArray(value)) return value.flatMap((entry: unknown, at) => missing(entry, [...path, at]));
+  return missing(referentIn(field, value), path);
 }
 
 /** The text `previous`'s field `field` names, with where the line stands, for an inline text to write
@@ -401,7 +419,7 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
     } else {
       const resolved = resolvedField(field, written, at, batch);
       if ('value' in resolved) filled[field.name] = resolved.value;
-      else refuse(field, resolved);
+      else for (const found of resolved.problems) refuse(field, found);
     }
   }
   const held = (field: LineField): boolean =>
@@ -445,8 +463,8 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
   for (const field of fields) {
     if (reported.has(field.name) || held(field) || inline.has(filled[field.name])) continue;
     const at = [...path, field.name];
-    const found = contentProblem(field, filled, at, batch) ?? referenceProblem(field, filled, at, batch);
-    if (found !== null) problems.push(found);
+    const content = contentProblem(field, filled, at, batch);
+    problems.push(...(content === null ? referenceProblems(field, filled, at, batch) : [content]));
   }
   if (!parsed.success || problems.length > 0) return { line: null, problems };
   return { line: parsed.data, problems: [], texts };

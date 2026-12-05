@@ -210,4 +210,16 @@ describe('deleting what a counter or a list of rules names', () => {
     const both = deleteRules(counted(), ['r2', 'r4'], 'clear').script;
     expect(ruleOf(both, 'r1').actions.at(-1)).toEqual({ kind: 'switchOnRandomRules', rules: null, count: 1 });
   });
+
+  it('keeps a list that draws among rules when the lines naming a deleted rule go, until none is left', () => {
+    // r4 keeps its only way to be switched on.
+    const one = deleteRules(counted(), ['r2'], 'remove').script;
+    expect(ruleOf(one, 'r1').actions.at(-1)).toEqual({
+      kind: 'switchOnRandomRules',
+      rules: ['r4'],
+      count: 1,
+    });
+    const both = deleteRules(counted(), ['r2', 'r4'], 'remove').script;
+    expect(ruleOf(both, 'r1').actions.at(-1)).toEqual({ kind: 'addToCounter', counter: 'ct1', amount: 1 });
+  });
 });

@@ -231,6 +231,7 @@ export const planWords = {
     combinedLast: 'A condition joins at least one condition.',
     pointsFull: 'The patrol walks through {count} points already, as many as a plan holds.',
     pointsLast: 'A patrol walks through at least {count} points.',
+    partsLast: 'A task switches at least one part of the computer.',
     past: 'More than usual (from {min} to {max}). “Done” once more writes {value}.',
   },
   slots: {

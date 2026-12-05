@@ -1,6 +1,7 @@
 import type { ModelPart } from '@open-northland/editor/model';
 import { deleteFromScript, type ScriptThing, setThingLabel } from '@open-northland/editor/rules';
 import {
+  type Counter,
   type Group,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
@@ -19,7 +20,6 @@ import { inUseProblem, lineRulesOf, removeNamingLines, scriptUsers, type User } 
 export type ThingType = 'point' | 'area' | 'square' | 'group' | 'signal' | 'tribute' | 'counter';
 type Signal = ScriptDocument['signals'][number];
 type Tribute = ScriptDocument['tributes'][number];
-type Counter = NonNullable<ScriptDocument['counters']>[number];
 export type ThingRow = Place | Group | Signal | Tribute | Counter;
 
 export function rowsOf(script: ScriptDocument, type: ThingType): readonly ThingRow[] {

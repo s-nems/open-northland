@@ -226,21 +226,47 @@ export interface MaskSpec {
   readonly take: (mask: number) => void;
 }
 
+/** A box and its words, which tells `change` of each tick. */
+function checkRow(
+  label: string,
+  change: (checked: boolean) => void,
+): { readonly row: HTMLElement; readonly box: HTMLInputElement } {
+  const row = element('label', 'editor-slot-menu__check');
+  const box = element('input', '');
+  box.type = 'checkbox';
+  const text = element('span', '');
+  write(text, label);
+  row.append(box, text);
+  box.addEventListener('change', () => change(box.checked));
+  return { row, box };
+}
+
+/** The rows as one group named `label`, and „Gotowe”, which runs `take`. */
+function checksAndDone(
+  label: string,
+  rows: readonly HTMLElement[],
+  done: string,
+  take: () => void,
+): HTMLElement[] {
+  const list = element('div', 'editor-slot-menu__checks');
+  list.setAttribute('role', 'group');
+  list.setAttribute('aria-label', label);
+  list.append(...rows);
+  const ok = button('on-button on-button--primary');
+  write(ok, done);
+  ok.addEventListener('click', take);
+  return [list, ok];
+}
+
 export function maskChecklist(spec: MaskSpec): HTMLElement {
   const root = element('div', 'editor-slot-menu__mask');
   let mask = spec.value >>> 0;
-  const boxes = spec.bits.map(({ flag, label }) => {
-    const row = element('label', 'editor-slot-menu__check');
-    const box = element('input', '');
-    box.type = 'checkbox';
-    const text = element('span', '');
-    write(text, label);
-    row.append(box, text);
-    box.addEventListener('change', () => {
-      mask = (box.checked ? mask | flag : mask & ~flag) >>> 0;
-    });
-    return { flag, box, row };
-  });
+  const boxes = spec.bits.map(({ flag, label }) => ({
+    flag,
+    ...checkRow(label, (checked) => {
+      mask = (checked ? mask | flag : mask & ~flag) >>> 0;
+    }),
+  }));
   const show = () => {
     for (const { flag, box } of boxes) box.checked = (mask & flag) !== 0;
   };
@@ -263,14 +289,8 @@ export function maskChecklist(spec: MaskSpec): HTMLElement {
       ),
     );
   }
-  const list = element('div', 'editor-slot-menu__checks');
-  list.setAttribute('role', 'group');
-  list.setAttribute('aria-label', spec.label);
-  list.append(...boxes.map((each) => each.row));
-  const ok = button('on-button on-button--primary');
-  write(ok, spec.done);
-  ok.addEventListener('click', () => spec.take(mask));
-  root.append(list, ok);
+  const rows = boxes.map((each) => each.row);
+  root.append(...checksAndDone(spec.label, rows, spec.done, () => spec.take(mask)));
   return root;
 }
 
@@ -289,28 +309,14 @@ export function choiceChecklist(spec: ChoiceListSpec): HTMLElement {
   const root = element('div', 'editor-slot-menu__mask');
   const ticked = new Set(spec.chosen);
   const rows = spec.entries.map(({ value, label }) => {
-    const row = element('label', 'editor-slot-menu__check');
-    const box = element('input', '');
-    box.type = 'checkbox';
-    box.checked = ticked.has(value);
-    const text = element('span', '');
-    write(text, label);
-    row.append(box, text);
-    box.addEventListener('change', () => {
-      if (box.checked) ticked.add(value);
+    const { row, box } = checkRow(label, (checked) => {
+      if (checked) ticked.add(value);
       else ticked.delete(value);
     });
+    box.checked = ticked.has(value);
     return row;
   });
-  const list = element('div', 'editor-slot-menu__checks');
-  list.setAttribute('role', 'group');
-  list.setAttribute('aria-label', spec.label);
-  list.append(...rows);
-  const ok = button('on-button on-button--primary');
-  write(ok, spec.done);
-  ok.addEventListener('click', () =>
-    spec.take(spec.entries.map((entry) => entry.value).filter((value) => ticked.has(value))),
-  );
-  root.append(list, ok);
+  const take = () => spec.take(spec.entries.map((entry) => entry.value).filter((value) => ticked.has(value)));
+  root.append(...checksAndDone(spec.label, rows, spec.done, take));
   return root;
 }

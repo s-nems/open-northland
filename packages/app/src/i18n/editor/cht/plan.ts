@@ -226,6 +226,7 @@ export const planWords = {
     combinedLast: '組合條件中至少要有一個條件。',
     pointsFull: '巡邏路線已有 {count} 個點，已達計畫上限。',
     pointsLast: '巡邏路線至少有 {count} 個點。',
+    partsLast: '任務至少要切換電腦的一個部分。',
     past: '超出常用範圍（{min} 到 {max}）。再按一次「完成」即寫入 {value}。',
   },
   slots: {

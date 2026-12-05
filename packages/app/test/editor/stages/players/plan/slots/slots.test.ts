@@ -38,7 +38,7 @@ const entry = (text: string) =>
     each.textContent?.startsWith(text),
   );
 
-async function openPlan(fields = SIGNALLED) {
+async function openPlan(fields: Readonly<Record<string, unknown>> = SIGNALLED) {
   const opened = await openPlayersStage(fields, 'scenario');
   click(control('seat.1.number') as Element);
   await drawn();
@@ -72,6 +72,49 @@ describe("a plan's slots", () => {
     window?.closest('dialog')?.close();
     expect(document.querySelector('.editor-plan-window')).toBeNull();
     expect(document.activeElement).toBe(planControl('conditions:0:slot:signal'));
+    expect(history.nextUndo).toBeNull();
+  });
+
+  it('make a counter for a counter slot on a map without one, named in a dialog, in one undo step', async () => {
+    const unfilled = { id: 'c1', kind: 'counterIs', counter: null, comparison: 'atLeast', value: 3 };
+    const { model, history } = await openPlan({
+      ...SIGNALLED,
+      computer: [{ seat: 1, conditions: [unfilled], tasks: [] }],
+    });
+    click(planControl('conditions:0:slot:counter') as Element);
+    const make = [...document.querySelectorAll('.editor-plan-window button')].find(
+      (each) => each.textContent === 'Nowy licznik',
+    );
+    click(make as Element);
+    const field = document.querySelector<HTMLInputElement>('dialog input');
+    if (field === null) throw new Error('no name field');
+    expect(field.value).toBe('Licznik 1');
+    field.value = 'Fale';
+    field.dispatchEvent(new Event('input'));
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const { script } = model.main;
+    expect(script.counters).toEqual([{ id: 'ct1', label: 'Fale', start: 0 }]);
+    expect(script.computer[0]?.conditions[0]).toMatchObject({ kind: 'counterIs', counter: 'ct1' });
+    history.undo();
+    expect(model.main.script.counters).toBeUndefined();
+    expect(model.main.script.computer[0]?.conditions[0]).toMatchObject({ counter: null });
+  });
+
+  it('keep the last part a task switches, saying why under its words', async () => {
+    const [plan] = SIGNALLED.computer;
+    const switching = { kind: 'setParts', condition: 'c5', parts: ['military'], on: false };
+    const { model, history } = await openPlan({ ...SIGNALLED, computer: [{ ...plan, tasks: [switching] }] });
+    click(planControl('actions:0:slot:parts') as Element);
+    const military = [...document.querySelectorAll('.editor-slot-menu button')].find(
+      (each) => each.textContent === 'wojsko',
+    );
+    click(military as Element);
+    const said = document.querySelector<HTMLElement>('.editor-slot-menu [role="status"]');
+    expect([said?.hidden, said?.textContent]).toEqual([
+      false,
+      'Zadanie przełącza co najmniej jedną część komputera.',
+    ]);
+    expect(model.main.script.computer[0]?.tasks[0]).toMatchObject({ parts: ['military'] });
     expect(history.nextUndo).toBeNull();
   });
 

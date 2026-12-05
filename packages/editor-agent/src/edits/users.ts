@@ -1,4 +1,4 @@
-import { actionRows, deleteLine, ownGroups, referentIn } from '@open-northland/editor/rules';
+import { actionRows, deleteLine, ownGroups, referentsIn } from '@open-northland/editor/rules';
 import {
   blockTexts,
   type ComputerSeat,
@@ -24,7 +24,9 @@ export interface User {
   readonly line: boolean;
 }
 
-const names = (field: LineField, value: unknown, id: string): boolean => referentIn(field, value) === id;
+/** Whether `field` holds `id`: as its one referent, or as an entry of a list such as a random switch's. */
+const names = (field: LineField, value: unknown, id: string): boolean =>
+  referentsIn(field, value).includes(id);
 
 /** The kinds of the lines of `rule` that name `id`, conditions first, each once. */
 function namingKinds(rule: Rule, id: string): string[] {
@@ -42,8 +44,8 @@ function namingKinds(rule: Rule, id: string): string[] {
 /** Whether a line of `rule` names rule, place or group `id`. */
 export const namesRule = (rule: Rule, id: string): boolean => namingKinds(rule, id).length > 0;
 
-/** How rule `rule` names `id` as the batch leaves it: its lines and its objective; nothing for a
- *  rule the batch deletes. */
+/** How rule `rule` names `id` as the batch leaves it: its lines, its objective text and the counter
+ *  that text prints; nothing for a rule the batch deletes. */
 function ruleUsers(rule: RuleId, id: string, batch: Batch): User[] {
   if (batch.deleted.has(rule)) return [];
   const held = batch.written.get(rule) ?? batch.storedRule(rule)?.rule;
@@ -52,14 +54,15 @@ function ruleUsers(rule: RuleId, id: string, batch: Batch): User[] {
   const kinds = namingKinds(held, id);
   if (kinds.length > 0) users.push({ text: `${rule} (${kinds.join(', ')})`, line: true });
   if (held.objective === id) users.push({ text: `the objective of ${rule}`, line: false });
+  if (held.objectiveCounter === id) users.push({ text: `the objective counter of ${rule}`, line: false });
   return users;
 }
 
-/** Whether `plan` names place, group or signal `id`. */
+/** Whether `plan` names place, group, signal, counter or rule `id`. */
 const planNames = (plan: ComputerSeat, id: string): boolean =>
   computerReferences(plan).some((reference) => reference.names !== 'condition' && reference.value === id);
 
-/** What names place, group, signal, tribute or rule `id` in the script once the batch is applied:
+/** What names place, group, signal, tribute, counter or rule `id` in the script once the batch is applied:
  *  rules in run order, then the seats' plans, as the batch's plan ops leave them. */
 export function scriptUsers(id: string, batch: Batch): User[] {
   const users: User[] = [];

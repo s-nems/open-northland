@@ -66,7 +66,16 @@ export interface Outcome {
   readonly hinted?: Set<string>;
 }
 
-const HEADER_FIELDS = ['label', 'active', 'visible', 'objective', 'skip', 'require'] as const;
+const HEADER_FIELDS = [
+  'label',
+  'active',
+  'visible',
+  'objective',
+  'objectiveCounter',
+  'objectiveCountdown',
+  'skip',
+  'require',
+] as const;
 type Line = ConditionLine | ActionLine;
 
 const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
@@ -133,7 +142,9 @@ function ruleDelta(before: Rule, after: Rule): string {
     const which = fields === null || fields.length === 0 ? '' : ` (${fields.join(', ')})`;
     parts.push(`${counted(swapped, noun)} changed${which}`);
   }
-  const changed = HEADER_FIELDS.filter((field) => before[field] !== after[field]).map(String);
+  const changed = HEADER_FIELDS.filter(
+    (field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]),
+  ).map(String);
   if (JSON.stringify(was.repeat) !== JSON.stringify(now.repeat)) changed.push('repeat');
   const lines = parts.join(', ');
   const header = changed.length === 0 ? '' : `changed: ${changed.join(', ')}`;
@@ -203,6 +214,8 @@ function headerOf(rule: Rule): Readonly<Record<string, unknown>> {
     active: rule.active === true,
     visible: rule.visible === true,
     objective: rule.objective,
+    objectiveCounter: rule.objectiveCounter,
+    objectiveCountdown: rule.objectiveCountdown,
     skip: rule.skip === true,
     require: rule.require,
     repeat,

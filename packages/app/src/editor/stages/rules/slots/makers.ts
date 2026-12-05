@@ -51,8 +51,6 @@ interface NameTexts {
 /** The lines whose other slots the author fills next, so a tribute made in one of them leaves the
  *  keyboard there; one made in any other line opens its form. */
 const BUILDS_TRIBUTE: ReadonlySet<string> = new Set(['openTribute', 'addTributeGoods']);
-/** Where a counter a slot makes starts: at nothing counted. Editor design value. */
-const COUNTER_START = 0;
 
 /** The ways a slot's popover leads on from its list: what makes a new thing for the slot, picks one on
  *  the map, or opens the stage or rule that holds it. */
@@ -306,8 +304,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         const counters = scope.script.counters ?? [];
         const proposed = freeLabel(counters, (number) => formatMessage(slots.counterProposed, { number }));
         const texts = { title: slots.newCounter, proposed, confirm: slots.addCounter };
-        const add = (script: ScriptDocument, name: string) => addCounter(script, name, COUNTER_START);
-        return [wide(slots.newCounter, () => askName(editing, texts, counters, add))];
+        return [wide(slots.newCounter, () => askName(editing, texts, counters, addCounter))];
       }
       case 'page': {
         const newPage = () => {

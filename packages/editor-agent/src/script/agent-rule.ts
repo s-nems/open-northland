@@ -2,8 +2,10 @@ import { actionRows, type RuleSituation, timeReadings } from '@open-northland/ed
 import type {
   ActionLine,
   ConditionLine,
+  CounterId,
   FolderId,
   GroupId,
+  ObjectiveCountdown,
   Rule,
   RuleId,
   TextId,
@@ -22,6 +24,10 @@ export interface AgentRule {
   readonly active: boolean;
   readonly visible: boolean;
   readonly objective?: TextId;
+  /** The counter whose value the objective's first `%d` prints. */
+  readonly objectiveCounter?: CounterId;
+  /** The time from the rule's switch-on whose time left the objective's first `%t` prints. */
+  readonly objectiveCountdown?: ObjectiveCountdown;
   readonly skip: boolean;
   readonly require: Rule['require'];
   readonly repeat: AgentRepeat;
@@ -94,6 +100,8 @@ export function foldRule(rule: Rule, folder: FolderId, own: ReadonlySet<GroupId>
     active: rule.active === true,
     visible: rule.visible === true,
     ...(rule.objective === undefined ? {} : { objective: rule.objective }),
+    ...(rule.objectiveCounter === undefined ? {} : { objectiveCounter: rule.objectiveCounter }),
+    ...(rule.objectiveCountdown === undefined ? {} : { objectiveCountdown: rule.objectiveCountdown }),
     skip: rule.skip === true,
     require: rule.require,
     repeat,

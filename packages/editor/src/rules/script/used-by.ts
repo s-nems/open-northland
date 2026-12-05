@@ -11,6 +11,7 @@ import type { ActionKind, ConditionKind } from '../catalogue.js';
 import { dividerTitle } from './divider.js';
 import { ownGroups } from './people.js';
 import { forEachTypedLine, type Referent, referentsIn } from './references.js';
+import { computerUsers } from './thing-lines.js';
 
 /** Where a script names a referent: a field of a rule's line, a rule's goal text, or a field of a
  *  computer seat's program that names a place, group, signal, counter or rule. `skipped` marks a use in a rule „Pomiń w grze”, which the game
@@ -189,12 +190,10 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
   };
 }
 
-/** The seats whose computer plan has a task that switches rule `id` on, each once, in seat order. */
+/** The seats whose computer plan has a task that switches rule `id` on, each once, in seat order: a
+ *  plan names a rule only in such a task. */
 export function planSwitchers(index: ScriptIndex, id: RuleId): readonly Seat[] {
-  const seats = index
-    .usesOf(id)
-    .flatMap((use) => (use.where === 'computer' && switchesOn(use) ? [use.seat] : []));
-  return [...new Set(seats)];
+  return computerUsers(index, id);
 }
 
 /**

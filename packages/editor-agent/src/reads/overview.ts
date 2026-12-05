@@ -156,6 +156,7 @@ function thingsLine({ script, texts, briefing }: MapScopeModel): string {
     `${counted(script.units.length, 'unit')}${byKind(script.units)}`,
     counted(script.signals.length, 'signal'),
     counted(script.tributes.length, 'tribute'),
+    counted(script.counters?.length ?? 0, 'counter'),
     counted(Object.keys(texts.texts).length, 'text'),
     counted(briefing.pages.length, 'page'),
   ];

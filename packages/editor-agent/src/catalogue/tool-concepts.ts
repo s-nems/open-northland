@@ -28,7 +28,7 @@ export function toolConcepts(): readonly Concept[] {
       facts: [
         'create: "as": "$name" names the new entity for the other ops of the call (concept names); the server assigns ids.',
         'replace: a whole rule as read_script detail "full" prints it, or a page as find_things detail "json" prints it, with if_match (concept ifMatch).',
-        "patch: writes the fields given; null clears a label, an objective or a unit's group.",
+        "patch: writes the fields given; null clears a label, an objective, its counter or countdown, or a unit's group.",
         'delete: refused while rules, plans or pages name the entity, listing them; "uses": "remove_lines" also removes the rule lines naming it, a whole action row each. A unit takes "uses": "leave_empty" instead.',
         'move (a rule; type may be left out): to "folder" (at its end), "before" or "after" a rule, or folder with one of them.',
         "Line ops add_lines, set_fields and remove_line edit one rule's lines (concept lineOps); plan row ops edit one seat's plan (concept planOps).",
@@ -150,7 +150,7 @@ export function toolConcepts(): readonly Concept[] {
         'summary: each thing named is followed by its id; alike actions print once ("actions[2..17]: 16 × ..."); "player N" is "seat": N.',
         'Where a sentence counts otherwise than the JSON, the stored value follows: `info line 1 ("infoLine": 0)`; a stored value with a meaning of its own, such as a range covering the whole map, reads as that meaning.',
         'full: the JSON to write back; repeat folds the pacing timePassed: false, true, {"every": s} or {"pause": s}. Every index printed is one of that JSON\'s arrays; "row:" marks action lines edited as one.',
-        "flow: from the entry points (rules on at the start, a sub-map's rules on entry) each rule with its trigger and what it switches on or off, shows, signals, opens or enters, the rules it switches on indented under it; loops, dead ends and objectives never shown are marked. ids are the roots to follow; folder and query narrow the rules followed.",
+        "flow: from the entry points (rules on at the start, rules a seat's plan switches on, a sub-map's rules on entry) each rule with its trigger and what it switches on or off, shows, signals, opens or enters, the rules it switches on indented under it; loops, dead ends and objectives never shown are marked. ids are the roots to follow; folder and query narrow the rules followed.",
       ],
       terms: ['detail', 'labels', 'summary', 'full', 'flow', 'json', 'sentence', 'pacing', 'stored', 'order'],
     },
@@ -162,7 +162,7 @@ export function toolConcepts(): readonly Concept[] {
         'read_script kinds: rules holding a line of any of them. where: fields one line of those kinds holds, {"seat": 1}, {"seat": {"not": 1}}, {"job": "soldier*"} (a prefix). fields: ["point", "seat"] prints only those fields of the lines.',
         'read_script state: the rule\'s own fields, {"objective": true, "active": false}; repeat true is any repeat. uses_of: the rules naming an id. similar_to: the rules of the same line kinds as a rule, each with the values it sets otherwise, as a converted map repeats a mechanic per seat.',
         "find_things seat: units of that seat and groups with a member of it. within {node, distance}: places, units and groups (by a member) at most distance hexes from node. label_like: part of a label, name, page title, tribute's text or unit's content name. text_like: part of the words of a text or a page block, any language. unused: things nothing names, a group also without members. uses_of: the things a rule names.",
-        `find_things rows: id, kind, label, node and range, a group's members, a tribute's texts, prices and paying rules, a text with the languages it misses, and "used by" (none for units: rules reach them through their group). Over ${MAX_UNIT_ROWS} units are counted by seat and kind.`,
+        `find_things rows: id, kind, label, node and range, a group's members, a tribute's texts, prices and paying rules, a counter's start, a text with the languages it misses, and "used by" (none for units: rules reach them through their group). Over ${MAX_UNIT_ROWS} units are counted by seat and kind.`,
         'find_things detail "full", best with ids: a text in every language, a page\'s blocks by index, every rule of a tribute, a group\'s members; "json": a page as a replace takes it, with its etag. blocks: [145] or {"from": 140, "to": 150}. language: texts and pages in that language, default the main one, or "all".',
       ],
       terms: [

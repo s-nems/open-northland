@@ -1,6 +1,16 @@
 import { type MapText, type MapTextLanguage, textReadingOrder } from '@open-northland/data';
 import type { TextsDocument } from '@open-northland/map-format';
 
+/** The token a map's text prints a whole number at: a goal text its rule's counter, an info line its
+ *  count and then its `extra`. */
+export const COUNT_PLACEHOLDER = '%d';
+
+/** `text` with its first `placeholder` replaced by `value`; the same text without one. */
+export function withFirstPlaceholder(text: string, placeholder: string, value: string): string {
+  const at = text.indexOf(placeholder);
+  return at < 0 ? text : `${text.slice(0, at)}${value}${text.slice(at + placeholder.length)}`;
+}
+
 /** The value {@link localizedMapText} answers, with the language it read in. */
 export interface LocalizedMapString {
   readonly text: string;

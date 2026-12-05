@@ -14,13 +14,19 @@ import { type Counter, type CounterId, idNumber, type RuleId } from '@open-north
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { createNote, noteLine } from '../../../controls/note.js';
 import type { RuleReading } from '../../../reading/reading.js';
-import { typedValue } from '../../../rule-lines/inputs.js';
+import { HOME_ATTRIBUTE, numberControl } from '../form/fields.js';
+import { typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
 import { createPlanUses, createUsesView } from '../things/uses.js';
 
 /** The role a goal text that prints the counter stands under. */
 const SHOWS: CounterRole = 'shows';
+/** The focus key of the start value's field. */
+const START_KEY = 'counter.start';
+/** The start values the field takes: any whole number the format holds. */
+const START_BOUNDS = { min: INT32_MIN, max: INT32_MAX } as const;
 
 export interface CounterFormDeps {
   readonly words: EditorMessages['rules'];
@@ -57,6 +63,7 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
   const own = words.signals;
   const root = element('article', 'editor-thing');
   root.tabIndex = -1;
+  root.setAttribute(HOME_ATTRIBUTE, '');
   let shown: Counter | null = null;
   const head = createThingHead({
     deleteLabel: words.things.delete,
@@ -73,8 +80,24 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
   const startSection = element('section', 'editor-thing__waits');
   const startHeading = element('h4', 'on-section');
   write(startHeading, own.counterStart);
-  const startField = element('div', '');
-  startSection.append(startHeading, startField);
+  // One field for every counter shown, so a confirmed value keeps the keyboard in it.
+  const startNote = createNote();
+  const start = numberControl<Counter>({
+    key: START_KEY,
+    label: own.counterStart,
+    read: (counter) => counter.start,
+    bounds: () => START_BOUNDS,
+    tip: words.slots.typed.whole,
+    note: startNote,
+    texts: typedTexts(words.addons.form, 'number'),
+    write: (value) => {
+      if (shown !== null) deps.start(shown.id, value);
+    },
+  });
+  const startLine = element('div', 'editor-addon__line');
+  startLine.append(start.element);
+  startSection.append(startHeading, startLine, startNote.element, noteLine(own.counterStartNote));
+  startNote.clearsOnLeaving(startSection);
   const uses = createUsesView({
     words,
     heading: own.usedBy,
@@ -107,17 +130,7 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
         number: formatMessage(words.slots.slot, { slot: number }),
         about: own.aboutCounter,
       });
-      const field = typedValue({
-        label: own.counterStart,
-        value: counter.start,
-        min: INT32_MIN,
-        max: INT32_MAX,
-        clock: false,
-        words: words.slots.typed,
-        hint: own.counterStartNote,
-        done: (start) => deps.start(counter.id, start),
-      });
-      startField.replaceChildren(field.element);
+      start.show(counter, true);
       const lines = counterLines(index, counter.id);
       const goals = goalUses(index, counter.id);
       uses.show(

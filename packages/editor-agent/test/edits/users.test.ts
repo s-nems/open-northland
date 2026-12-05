@@ -1,4 +1,5 @@
 import { planOf } from '@open-northland/editor/players';
+import { type Rule, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../src/edits/index.js';
@@ -16,6 +17,24 @@ function mapOf(ports: TestPorts): MapPort {
 
 const apply = (ports: TestPorts, ops: readonly object[]) =>
   applyEdits(ports, createAgentSession(), { note: 'Users', ops });
+
+/** The fixture map with `extra` rules in its first folder, its rule r4 printing counter ct1 in its
+ *  objective and nothing else naming ct1. */
+function countedPorts(extra: readonly Rule[] = []) {
+  const base = rulesScript();
+  const folders = base.folders.map((folder, at) => ({
+    ...folder,
+    rules: [
+      ...folder.rules.map((rule) => (rule.id === 'r4' ? { ...rule, objectiveCounter: 'ct1' } : rule)),
+      ...(at === 0 ? extra : []),
+    ],
+  }));
+  const script = ScriptDocument.parse({ ...base, counters: [{ id: 'ct1', start: 0 }], folders });
+  return agentPorts(agentMapPort(agentModel(script, { subMaps: false })));
+}
+
+const rulesOf = (ports: TestPorts) =>
+  mapOf(ports).model.main.script.folders.flatMap((folder) => folder.rules);
 
 describe('what names an entity a batch deletes', () => {
   it('reads a plan as the batch writes it: one it rewrites without the area takes no use of it', async () => {
@@ -99,5 +118,44 @@ describe('what names an entity a batch deletes', () => {
     );
     expect(rewritten.isError, rewritten.text).toBe(false);
     expect(deleted.isError, deleted.text).toBe(false);
+  });
+
+  it('reads a rule a random switch-on draws among as named, as a switch-on naming it is', async () => {
+    const win = [{ kind: 'winMatch', seat: 0 }] as const;
+    const ports = countedPorts([
+      {
+        id: 'r90',
+        require: 'all',
+        conditions: [],
+        actions: [{ kind: 'switchOnRandomRules', rules: ['r91', 'r92'], count: 1 }],
+      },
+      { id: 'r91', require: 'all', conditions: [], actions: [...win] },
+      { id: 'r92', require: 'all', conditions: [], actions: [...win] },
+    ]);
+
+    const named = await apply(ports, [{ op: 'delete', type: 'rule', id: 'r91' }]);
+
+    expect(named.text).toContain('ops[0].id  inUse  r91 is named by r90 (switchOnRandomRules)');
+    expect(rulesOf(ports).find((rule) => rule.id === 'r90')?.actions).toEqual([
+      { kind: 'switchOnRandomRules', rules: ['r91', 'r92'], count: 1 },
+    ]);
+  });
+
+  it("reads a rule's objective counter as a use of the counter, which a patch clearing it frees", async () => {
+    const ports = countedPorts();
+    const deleteCounter = { op: 'delete', type: 'counter', id: 'ct1', uses: 'remove_lines' };
+
+    const named = await apply(ports, [deleteCounter]);
+    const freed = await apply(ports, [
+      { op: 'patch', type: 'rule', id: 'r4', value: { objectiveCounter: null } },
+      deleteCounter,
+    ]);
+
+    expect(named.text).toContain(
+      'ops[0].id  inUse  ct1 is named by the objective counter of r4, which "uses": "remove_lines" cannot take away',
+    );
+    expect(freed.isError, freed.text).toBe(false);
+    expect(mapOf(ports).model.main.script.counters ?? []).toEqual([]);
+    expect(rulesOf(ports).find((rule) => rule.id === 'r4')?.objectiveCounter).toBeUndefined();
   });
 });

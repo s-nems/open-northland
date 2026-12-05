@@ -41,7 +41,7 @@ export function namingRules(index: ScriptIndex, id: string): ReadonlySet<RuleId>
 export const rulesNaming = (index: ScriptIndex, id: string): number => namingRules(index, id).size;
 
 /** The seats whose computer plan names `id`, each once, in seat order. */
-export function computerUsers(index: ScriptIndex, id: string): readonly number[] {
+export function computerUsers(index: ScriptIndex, id: string): readonly Seat[] {
   return [...new Set(index.usesOf(id).flatMap((use) => (use.where === 'computer' ? [use.seat] : [])))];
 }
 

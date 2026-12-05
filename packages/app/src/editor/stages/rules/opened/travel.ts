@@ -13,7 +13,7 @@ import {
   type TextsDocument,
 } from '@open-northland/map-format';
 import type { LineList } from '../../../rule-lines/lines.js';
-import { GOAL_KEY, VISIBLE_KEY } from './about.js';
+import { COUNTDOWN_KEY, COUNTER_KEY, GOAL_KEY, VISIBLE_KEY } from './about.js';
 import { STATE_KEYS, type StateKey } from './head.js';
 
 /** The main map's documents a rule reads, as they stood at one moment. */
@@ -26,6 +26,8 @@ export type RuleFocus =
   | { readonly list: LineList; readonly at: number; readonly field: string | null }
   | typeof GOAL_KEY
   | typeof VISIBLE_KEY
+  | typeof COUNTER_KEY
+  | typeof COUNTDOWN_KEY
   | StateKey;
 
 /** The rule an undo or redo changed and where in it. */
@@ -73,8 +75,8 @@ export function changedByStep(
 }
 
 /** The first rule of `now` that is not the object it was in `before`, and where: its first line that
- *  is not, a line that went naming the line before it, else the objective's text or switch, else none.
- *  The documents share what an edit left unchanged. */
+ *  is not, a line that went naming the line before it, else the objective's text, switch, counter or
+ *  countdown, else none. The documents share what an edit left unchanged. */
 function changedRule(before: ScriptDocument, now: ScriptDocument, open: RuleId | null): RuleChange | null {
   const was = new Map(before.folders.flatMap((folder) => folder.rules.map((rule) => [rule.id, rule])));
   const rules = now.folders.flatMap((folder) => folder.rules);
@@ -98,6 +100,8 @@ function changedRule(before: ScriptDocument, now: ScriptDocument, open: RuleId |
     if (held === undefined) return { id: rule.id, focus: null };
     if (held.objective !== rule.objective) return { id: rule.id, focus: GOAL_KEY };
     if (held.visible !== rule.visible) return { id: rule.id, focus: VISIBLE_KEY };
+    if (held.objectiveCounter !== rule.objectiveCounter) return { id: rule.id, focus: COUNTER_KEY };
+    if (held.objectiveCountdown !== rule.objectiveCountdown) return { id: rule.id, focus: COUNTDOWN_KEY };
     if (held.active !== rule.active) return { id: rule.id, focus: STATE_KEYS.active };
     if (held.skip !== rule.skip) return { id: rule.id, focus: STATE_KEYS.skip };
     if (held.repeat !== rule.repeat)

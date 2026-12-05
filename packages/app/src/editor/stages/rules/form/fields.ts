@@ -291,7 +291,9 @@ export interface SelectOptions<Value> {
 }
 
 /** One of a list, as the game's dropdowns pick; a value the list lacks shows as it is stored. */
-export function selectControl<Value>(options: SelectOptions<Value>): Control<Value> {
+export function selectControl<Value>(
+  options: SelectOptions<Value>,
+): Control<Value> & { readonly button: HTMLButtonElement } {
   const root = element('span', 'on-res-field editor-addon__select');
   const dropdown = dropdownControl<string>({
     label: options.label,
@@ -304,6 +306,7 @@ export function selectControl<Value>(options: SelectOptions<Value>): Control<Val
   root.append(dropdown.root);
   return {
     element: root,
+    button: dropdown.button,
     show(value, enabled) {
       const id = options.read(value) ?? '';
       const choices = options.choices(value);

@@ -230,6 +230,7 @@ export const planWords = {
     combinedLast: 'Eine Bedingung verknüpft mindestens eine Bedingung.',
     pointsFull: 'Die Patrouille geht schon durch {count} Punkte, so viele, wie ein Plan fasst.',
     pointsLast: 'Eine Patrouille geht durch mindestens {count} Punkte.',
+    partsLast: 'Eine Aufgabe schaltet mindestens einen Teil des Computers.',
     past: 'Mehr als üblich (von {min} bis {max}). Noch einmal „Fertig“ speichert {value}.',
   },
   slots: {

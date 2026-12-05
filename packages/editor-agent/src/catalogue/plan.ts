@@ -29,6 +29,7 @@ import {
   AiCondition,
   AiTask,
   BUILD_COUNT_MAX,
+  BUILD_DEFAULT_COUNT,
   CASUALTY_TALLIES,
   ComputerSeat,
   ComputerSwitch,
@@ -272,7 +273,7 @@ const TASK_RUNS: Readonly<Record<TaskKind, string>> = {
     'Switches its rule on at each check where its condition turned true, recording the activation as a rule switching it on does; the rule is judged from the next rule check on.',
   attackSeat:
     "Holds its soldiers while its condition holds and the seat stands as an enemy to target: the band gathers at rally and strikes target's building nearest rally, then the next once that one falls, then its people; with nothing of target left it takes nobody.",
-  build: `While its condition holds, keeps count (1..${BUILD_COUNT_MAX}, absent 1) buildings of houseType's upgrade line standing or going up inside area: at each check it orders a site, on the free spot nearest area's centre the seat may build on, for each one missing, and orders one again for one razed. The seat's builders raise it and its stores pay for it; a house type the seat may not build yet, and an area with no free spot, wait.`,
+  build: `While its condition holds, keeps count (1..${BUILD_COUNT_MAX}, absent ${BUILD_DEFAULT_COUNT}) buildings of houseType's upgrade line standing or going up inside area: at each check it orders a site, on the free spot nearest area's centre the seat may build on, for each one missing, and orders one again for one razed. The seat's builders raise it and its stores pay for it; a house type the seat may not build yet, and an area with no free spot, wait.`,
   landing:
     "Holds its soldiers while its condition holds: the band gathers at rally and boards one of the seat's ships moored empty on rally's land (of vehicleType; without it any ship that carries people), as many men as it seats, sails to the shore of its water nearest landAt, sets every man ashore and attacks area. Without such a ship it waits at rally. Once aboard the voyage goes on to its shore even if the condition stops holding; the ship stays there, so each landing takes another ship.",
   patrol:

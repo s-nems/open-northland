@@ -162,7 +162,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
     {
       name: 'scopes',
       sentence:
-        'The main map and each sub-map are scopes: each has its own terrain, rules, places, groups, signals, tributes, texts and briefing, and an id names something only within its scope.',
+        'The main map and each sub-map are scopes: each has its own terrain, rules, places, groups, signals, tributes, counters, texts and briefing, and an id names something only within its scope.',
       facts: [
         'A sub-map is a single-player mission played inside the map. travelToMap starts it; returnToMainMap in its rules leaves it.',
         'Both act once the pass of rules is over; a return beats a start in the same pass, and of several starts the last wins.',

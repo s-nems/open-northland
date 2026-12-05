@@ -1,8 +1,6 @@
 import type { InfoLineView, MatchGoalProgress } from '@open-northland/sim';
 import { secondsLeft, withCountdown } from './countdown.js';
-
-/** The `%d` a map's info string prints its tally into; a second one prints the line's `extra`. */
-const COUNT_PLACEHOLDER = '%d';
+import { COUNT_PLACEHOLDER, withFirstPlaceholder } from './strings.js';
 
 /**
  * One info line's text: the map's string with its first `%d` replaced by the live count and the
@@ -11,11 +9,8 @@ const COUNT_PLACEHOLDER = '%d';
  */
 export function formatInfoLine(text: string | undefined, line: InfoLineView): string {
   let out = text ?? `#${line.stringId}`;
-  for (const value of [line.count, line.extra]) {
-    const at = out.indexOf(COUNT_PLACEHOLDER);
-    if (at < 0) break;
-    out = `${out.slice(0, at)}${value}${out.slice(at + COUNT_PLACEHOLDER.length)}`;
-  }
+  for (const value of [line.count, line.extra])
+    out = withFirstPlaceholder(out, COUNT_PLACEHOLDER, String(value));
   return out;
 }
 
@@ -59,19 +54,18 @@ export function infoLineRows(
       const timed = withCountdown(authored ?? `#${line.stringId}`, secondsLeft(line.endsAtTick, tick));
       return { kind: 'text', text: formatInfoLine(timed, line) };
     }
-    const template = authored;
-    const ratio = template?.match(/^([^%]+?)\s*%d\s*\/\s*(\d+|%d)\s*$/u);
+    const ratio = authored?.match(/^([^%]+?)\s*%d\s*\/\s*(\d+|%d)\s*$/u);
     if (ratio !== undefined && ratio !== null) {
       const label = ratio[1]
         ?.trim()
         .replace(/[:：]$/u, '')
         .trim();
-      const need = ratio[2] === '%d' ? line.extra : Number(ratio[2]);
+      const need = ratio[2] === COUNT_PLACEHOLDER ? line.extra : Number(ratio[2]);
       if (label && Number.isSafeInteger(need) && need > 0 && line.count >= 0) {
         return { kind: 'progress', label, have: line.count, need };
       }
     }
-    return { kind: 'text', text: formatInfoLine(template, line) };
+    return { kind: 'text', text: formatInfoLine(authored, line) };
   });
 }
 

@@ -1,5 +1,6 @@
-import type { ScriptDocument } from '@open-northland/map-format';
+import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../src/edits/index.js';
 import type { MapPort } from '../../src/ports/index.js';
 import { etagOf } from '../../src/script/index.js';
@@ -22,6 +23,19 @@ const layout = (script: ScriptDocument) =>
 
 const ruleOf = (script: ScriptDocument, id: string) =>
   script.folders.flatMap((folder) => folder.rules).find((rule) => rule.id === id);
+
+/** The fixture map with counter ct1, whose value r4's objective prints beside a two-minute countdown. */
+function countedPorts() {
+  const base = rulesScript();
+  const folders = base.folders.map((folder) => ({
+    ...folder,
+    rules: folder.rules.map((rule) =>
+      rule.id === 'r4' ? { ...rule, objectiveCounter: 'ct1', objectiveCountdown: { seconds: 120 } } : rule,
+    ),
+  }));
+  const script = ScriptDocument.parse({ ...base, counters: [{ id: 'ct1', start: 0 }], folders });
+  return agentPorts(agentMapPort(agentModel(script, { subMaps: false })));
+}
 
 describe('rule ops', () => {
   it("reports every problem of a rule at once: its header's and every line's", async () => {
@@ -171,6 +185,57 @@ describe('rule ops', () => {
     expect(objective.text).toMatch(
       /\nnote: r\d+ is an objective with no actions: when its conditions hold it fires, its objective is ticked done, and nothing else happens\.\n/,
     );
+  });
+
+  it("keeps a rule's objective counter and countdown through a patch, and writes them by id, $name or null", async () => {
+    const ports = countedPorts();
+    const { model } = mapOf(ports);
+    const r4 = () => ruleOf(model.main.script, 'r4');
+
+    const renamed = await apply(ports, { op: 'patch', type: 'rule', id: 'r4', value: { label: 'Renamed' } });
+    expect(renamed.isError, renamed.text).toBe(false);
+    expect(r4()).toMatchObject({
+      label: 'Renamed',
+      objectiveCounter: 'ct1',
+      objectiveCountdown: { seconds: 120 },
+    });
+
+    const made = await apply(
+      ports,
+      { op: 'create', type: 'counter', as: '$kills', value: { label: 'Kills' } },
+      {
+        op: 'create',
+        type: 'rule',
+        as: '$goal',
+        value: { objective: 't1', objectiveCounter: '$kills', objectiveCountdown: { seconds: 60 } },
+      },
+    );
+    expect(made.isError, made.text).toBe(false);
+    const goal = /\$goal=(r\d+)/u.exec(made.text)?.[1] ?? '';
+    expect(ruleOf(model.main.script, goal)).toMatchObject({
+      objectiveCounter: 'ct2',
+      objectiveCountdown: { seconds: 60 },
+    });
+
+    const refused = await apply(ports, {
+      op: 'create',
+      type: 'rule',
+      value: { objectiveCounter: 'ct9', objectiveCountdown: { seconds: 0 } },
+    });
+    expect(refused.text).toContain('ops[0].value.objectiveCounter  unknownId  got "ct9".');
+    expect(refused.text).toContain('ops[0].value.objectiveCountdown  invalidValue');
+
+    const cleared = await apply(ports, {
+      op: 'patch',
+      type: 'rule',
+      id: 'r4',
+      value: { objectiveCounter: null, objectiveCountdown: null },
+    });
+    expect(cleared.text).toContain(
+      'r4 objectiveCounter "ct1" -> unset, objectiveCountdown {"seconds":120} -> unset',
+    );
+    expect(r4()).not.toHaveProperty('objectiveCounter');
+    expect(r4()).not.toHaveProperty('objectiveCountdown');
   });
 
   it('refuses two ops that write one rule', async () => {

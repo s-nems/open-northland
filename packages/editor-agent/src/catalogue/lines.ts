@@ -30,6 +30,7 @@ import {
   LINE_TARGETS,
   type LineField,
   type LineValue,
+  MAX_FISH_PER_SWARM,
   type MapContentNames,
   RESULT_FIELDS,
   SEAT_VALUES,
@@ -118,8 +119,6 @@ const EXAMPLE_COUNT = 8;
 const EXAMPLE_CHANCE_PCT = 25;
 /** An example health share: half the full hit points. */
 const EXAMPLE_HEALTH_PCT = 50;
-/** An example of fish: one full swarm. */
-const EXAMPLE_FISH = 30;
 const EXAMPLE_RANGE = 6;
 const EXAMPLE_SECONDS = 600;
 const EXAMPLE_DENSITY = 800;
@@ -213,7 +212,8 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     chance: EXAMPLE_CHANCE_PCT,
     healthShare: EXAMPLE_HEALTH_PCT,
     hitpointUnit: LINE_CHOICES.hitpointUnit[0],
-    fishCount: EXAMPLE_FISH,
+    // An example of fish: one full swarm.
+    fishCount: MAX_FISH_PER_SWARM,
     text: 't1',
     textOrNone: 't1',
     page: 'pg1',

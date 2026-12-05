@@ -28,6 +28,7 @@ export const FOUND_KINDS = [
   'unit',
   'signal',
   'tribute',
+  'counter',
   'text',
   'page',
 ] as const;
@@ -270,6 +271,27 @@ export function tributes(context: ThingContext): Found[] {
       full: () => alone(`${head} ${tributeText(context, tribute.id, true)}${named}`),
       json: () => null,
       bodies: NO_BODIES,
+    };
+  });
+}
+
+export function counters({ reading, scope }: ThingContext): Found[] {
+  return (scope.script.counters ?? []).map((counter) => {
+    const users = scriptUsers(reading.index, counter.id);
+    const row = () =>
+      `${reading.qualified(counter.id)} counter${labelText(counter.label)} starting at ${counter.start}. ${usedByText(users, reading.qualified)}`;
+    return {
+      id: counter.id,
+      kind: 'counter',
+      seats: null,
+      node: null,
+      words: (counter.label ?? '').toLowerCase(),
+      users,
+      members: 0,
+      row,
+      bodies: NO_BODIES,
+      full: () => alone(row()),
+      json: () => null,
     };
   });
 }

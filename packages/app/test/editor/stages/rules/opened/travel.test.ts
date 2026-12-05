@@ -109,4 +109,24 @@ describe('what an undo or redo of the last step changed in the rules', () => {
     history.undo();
     expect(changed()).toEqual({ id: 'r2', focus: 'visible' });
   });
+
+  it('puts the keyboard on the counter or the countdown a goal text prints, for a step that set it', () => {
+    const { model, history, scope, changed } = watched();
+    commitScriptEdit(
+      model,
+      history,
+      setRule(scope.script, 'r2', { setting: 'objectiveCountdown', value: 90 }),
+    );
+    history.undo();
+    expect(changed()).toEqual({ id: 'r2', focus: 'objectiveCountdown' });
+    commitScriptEdit(
+      model,
+      history,
+      setRule(scope.script, 'r2', { setting: 'objectiveCounter', value: 'ct1' }),
+    );
+    history.undo();
+    expect(changed()).toEqual({ id: 'r2', focus: 'objectiveCounter' });
+    history.redo();
+    expect(changed()).toEqual({ id: 'r2', focus: 'objectiveCounter' });
+  });
 });

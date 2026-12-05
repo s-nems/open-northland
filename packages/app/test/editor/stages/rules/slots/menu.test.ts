@@ -339,6 +339,41 @@ describe('a slot of the opened rule', () => {
     expect(model.main.texts.texts.t1).toEqual({ pol: 'Witaj' });
   });
 
+  it("keeps an emptied notice's second line as none, a line the game plays, and its title unfilled", async () => {
+    const notice = { kind: 'showNotice', seat: 'every', title: 't1', description: 't1' };
+    const { model } = await openRulesStage(withActions(notice));
+    click(ruleRow(1));
+    click(control('actions:3:slot:description'));
+    typeInto(menu()?.querySelector<HTMLInputElement>('input'), '');
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ ...notice, description: 'none' });
+    click(control('actions:3:slot:title'));
+    typeInto(menu()?.querySelector<HTMLInputElement>('input'), '');
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ ...notice, title: null, description: 'none' });
+  });
+
+  it('draws among the rules ticked in the checklist, in run order, and empties the list with none ticked', async () => {
+    const { model } = await openRulesStage(
+      withActions({ kind: 'switchOnRandomRules', rules: ['r4'], count: 1 }),
+    );
+    click(ruleRow(1));
+    click(control('actions:3:slot:rules'));
+    const box = (at: number) =>
+      menu()?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[at] as HTMLInputElement;
+    expect([0, 1, 2, 3, 4].map((at) => box(at).checked)).toEqual([false, false, false, true, false]);
+    click(box(4));
+    click(box(1));
+    click(buttonNamed('Gotowe'));
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({
+      kind: 'switchOnRandomRules',
+      rules: ['r2', 'r4', 'r5'],
+      count: 1,
+    });
+    click(control('actions:3:slot:rules'));
+    for (const at of [1, 3, 4]) click(box(at));
+    click(buttonNamed('Gotowe'));
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ kind: 'switchOnRandomRules', rules: null, count: 1 });
+  });
+
   it('offers a slot whose text other places share a copy of its own, which the field then writes', async () => {
     const { model } = await openRulesStage();
     click(ruleRow(2));

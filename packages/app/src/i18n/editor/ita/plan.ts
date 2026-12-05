@@ -230,6 +230,7 @@ export const planWords = {
     combinedLast: 'Una condizione unisce almeno una condizione.',
     pointsFull: 'La pattuglia passa già per {count} punti, quanti ne contiene un piano.',
     pointsLast: 'Una pattuglia passa per almeno {count} punti.',
+    partsLast: 'Un compito attiva o disattiva almeno una parte del computer.',
     past: 'Più del solito (da {min} a {max}). Premendo di nuovo «Fatto» si salva {value}.',
   },
   slots: {

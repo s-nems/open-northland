@@ -139,16 +139,18 @@ function timeField(
   return field.element;
 }
 
-/** The parts of the computer player a task turns on or off, each a toggle; the last one stays. */
+/** The parts of the computer player a task turns on or off, each a toggle; the last one stays, and
+ *  the note under them says why. */
 function partsField(
   deps: TypedDeps,
   editing: PlanSlotEditing,
   target: PlanSlotTarget,
   held: unknown,
-): HTMLElement {
+): HTMLElement[] {
   const words = deps.words.rules.vocabulary.plan.parts;
   const chosen: readonly unknown[] = Array.isArray(held) ? held : [];
-  return wordRow(
+  const kept = createNote();
+  const row = wordRow(
     ComputerSwitch.options.map((part) => {
       const on = chosen.includes(part);
       const next = on ? chosen.filter((each) => each !== part) : [...chosen, part];
@@ -157,11 +159,13 @@ function partsField(
         chosen: on,
         pick: () => {
           if (next.length > 0) editing.put(target, next);
+          else kept.say(deps.words.players.plan.refusals.partsLast);
         },
       };
     }),
     target.noun,
   );
+  return [row, kept.element];
 }
 
 /** What the popover holds for a slot of `pick` that takes a typed value or a row of words. */
@@ -231,7 +235,7 @@ export function typedContent(
         ]),
       ];
     case 'parts':
-      return [partsField(deps, editing, target, held)];
+      return partsField(deps, editing, target, held);
     // A list opens in a window of its own.
     case 'condition':
     case 'of':

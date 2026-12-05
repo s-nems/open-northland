@@ -170,12 +170,14 @@ export function hasFreeSlot(script: ScriptDocument, list: 'tributes' | 'signals'
 
 /** The prefix of a counter's id. */
 const COUNTER_PREFIX = 'ct';
+/** Where a new counter starts: at nothing counted. Editor design value. */
+export const NEW_COUNTER_START = 0;
 
 /** The script with a new counter named `label` starting at `start`, under the next free id. */
 export function addCounter(
   script: ScriptDocument,
   label: string | undefined,
-  start: number,
+  start = NEW_COUNTER_START,
 ): NewThing<CounterId> {
   const counters = script.counters ?? [];
   const id = freeId(

@@ -24,6 +24,27 @@ describe('find_things', () => {
     ]);
   });
 
+  it('lists a counter with its label, its start and the rules naming it, its objective counter among them', () => {
+    const base = rulesScript();
+    const folders = base.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.map((rule) => (rule.id === 'r4' ? { ...rule, objectiveCounter: 'ct1' } : rule)),
+    }));
+    const counters = [
+      { id: 'ct1', label: 'Fale', start: 3 },
+      { id: 'ct2', start: 0 },
+    ];
+    const script = ScriptDocument.parse({ ...base, counters, folders });
+    const ports = agentPorts(agentMapPort(agentModel(script)));
+
+    expect(rowsOf({ scope: 'main', ids: ['ct1'] }, ports)).toEqual([
+      'main:ct1 counter "Fale" starting at 3. used by main:r4',
+    ]);
+    expect(rowsOf({ scope: 'main', kinds: ['counter'], unused: true }, ports)).toEqual([
+      'main:ct2 counter starting at 0. used by nothing',
+    ]);
+  });
+
   it('shows what a tribute is: the text it opens with, its prices by rule and the rules reading its payment', () => {
     const ports = agentPorts(agentMapPort(agentModel(thingsScript())));
     expect(rowsOf({ scope: 'main', kinds: ['tribute'] }, ports)).toEqual([

@@ -423,6 +423,8 @@ const SEATS: ReadonlySet<string> = new Set([
   'attacker',
   'target',
 ]);
+/** Whether `field` of a row names a seat. */
+export const isSeatField = (field: string): boolean => SEATS.has(field);
 /** The kinds whose `seat` may hold `others`: the two range conditions. */
 const OTHERS_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea', 'buildingInArea']);
 

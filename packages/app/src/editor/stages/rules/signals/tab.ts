@@ -59,8 +59,6 @@ const LISTS = { tribute: 'tributes', signal: 'signals', counter: 'counters' } as
   Kind,
   keyof ScriptDocument
 >;
-/** Where a new counter starts: at nothing counted. Editor design value. */
-const COUNTER_START = 0;
 
 /** The words of deleting a thing of each kind, by their keys among the deleting words. */
 const DELETING_WORDS = {
@@ -316,7 +314,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
       );
       const edit =
         kind === 'counter'
-          ? addCounter(script(), proposed, COUNTER_START)
+          ? addCounter(script(), proposed)
           : (kind === 'tribute' ? addTribute : addSignal)(script(), proposed);
       if (edit.id === null) {
         if (edit.refused === 'noFreeSlot') note.say(kindWords[kind].full);

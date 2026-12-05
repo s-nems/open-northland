@@ -10,6 +10,7 @@ import {
   actsEachTime,
   combinedField,
   isPlanCondition,
+  isSeatField,
   lastsWhileHeld,
   patrolPointField,
   planValue,
@@ -104,18 +105,10 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
   if (field === 'condition' && !isPlanCondition(row)) return whenText(row, rendering);
   const value: unknown = planValue(row, field);
   if (value === null) return null;
+  if (isSeatField(field)) return seatValue(value as number | 'others', rendering);
   switch (field) {
     case 'max':
       return value === undefined ? words.values.noCap : String(value);
-    case 'seat':
-    case 'from':
-    case 'to':
-    case 'seer':
-    case 'seen':
-    case 'victim':
-    case 'attacker':
-    case 'target':
-      return seatValue(value as number | 'others', rendering);
     case 'good':
       return context.names.content('good', String(value));
     case 'counter':

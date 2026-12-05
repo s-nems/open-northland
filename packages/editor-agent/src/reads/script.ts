@@ -62,6 +62,7 @@ const USED_KINDS: ReadonlySet<ThingKind> = new Set([
   'group',
   'signal',
   'tribute',
+  'counter',
   'text',
   'page',
   'rule',

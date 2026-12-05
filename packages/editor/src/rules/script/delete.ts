@@ -195,15 +195,19 @@ function clearReferences(
   return { script: same ? script : { ...script, folders, units, computer }, parts: [...parts] };
 }
 
-/** `rule` with the fields that name one of `gone` emptied, or their lines gone. */
+/** `rule` with the fields that name one of `gone` emptied, or their lines gone. A list that draws
+ *  among several leaves the gone ones out either way, and its line goes only once none is left. */
 function withoutReferences(rule: Rule, gone: ReadonlySet<Referent>, lines: DeletedLines): Rule {
   const empty = (referent: Referent) => (isGone(referent, gone) ? null : undefined);
   const rewrite = <Line extends ConditionLine | ActionLine>(line: Line, fields: readonly LineField[]) => {
-    if (lines === 'clear') return replaceReferents(line, fields, empty);
-    const names = fields.some((field) =>
-      referentsIn(field, storedIn(line, field)).some((referent) => isGone(referent, gone)),
-    );
-    return names ? null : line;
+    const kept = replaceReferents(line, fields, empty);
+    if (lines === 'clear') return kept;
+    const names = fields.some((field) => {
+      const value = storedIn(line, field);
+      if (Array.isArray(value)) return storedIn(kept, field) === null;
+      return referentsIn(field, value).some((referent) => isGone(referent, gone));
+    });
+    return names ? null : kept;
   };
   const conditions = rewritten(rule.conditions, (line) => rewrite(line, GOAL_FIELDS[line.kind]));
   const actions = rewritten(rule.actions, (line) => rewrite(line, RESULT_FIELDS[line.kind]));

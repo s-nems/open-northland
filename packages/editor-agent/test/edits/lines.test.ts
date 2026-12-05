@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT_NAMES } from '../../../editor/test/fixtures/map.js';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { catalogueIndex } from '../../src/catalogue/index.js';
-import { createBatch } from '../../src/edits/batch.js';
+import { type BatchName, createBatch } from '../../src/edits/batch.js';
 import { checkLine, type LineList } from '../../src/edits/lines.js';
 import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
 
@@ -62,8 +62,11 @@ function documented(signature: string, field: LineField, fields: readonly LineFi
   return signature.slice(from, end);
 }
 
-/** A batch of no ops on the fixture map with `script`. */
-function emptyBatch(written: ScriptDocument = script()) {
+/** A batch of no ops on the fixture map with `script`, its creates' names `batchNames`. */
+function emptyBatch(
+  written: ScriptDocument = script(),
+  batchNames: ReadonlyMap<string, BatchName> = new Map(),
+) {
   const map = agentMapPort(agentModel(written));
   const ports = { ...agentPorts(map), content: { ...agentPorts(map).content, names: NAMES } };
   const { model } = map;
@@ -72,7 +75,7 @@ function emptyBatch(written: ScriptDocument = script()) {
   return createBatch(
     { map: model, scope: null, documents, editor: model.editor, meta: model.meta, ports, placing: null },
     [],
-    new Map(),
+    batchNames,
     new Set(),
     new Set(),
   );
@@ -102,6 +105,28 @@ describe('a line an agent writes', () => {
     expect(check({ ...animal, seat: 'wild' })).toEqual([]);
     expect(check({ ...animal, seat: 9 }).map((each) => each.message)).toEqual([
       'got 9, a seat this map does not list. Its seats: 0 (viking), 1 (viking), 2 (frank); or "wild".',
+    ]);
+  });
+
+  it('resolves each rule a list names, a $name of the batch among them, and refuses one the scope lacks', () => {
+    const created: BatchName = { name: '$storm', type: 'rule', target: 'rule', id: 'r6', op: 0 };
+    const batch = emptyBatch(script(), new Map([[created.name, created]]));
+    const draw = (rules: readonly string[]) =>
+      checkLine(
+        { raw: { kind: 'switchOnRandomRules', rules, count: 1 }, path: ['actions', 0], list: 'actions' },
+        batch,
+      );
+
+    expect(draw(['$storm', 'r1']).line).toEqual({
+      kind: 'switchOnRandomRules',
+      rules: ['r6', 'r1'],
+      count: 1,
+    });
+    expect(draw(['r1', 'r99']).problems.map((each) => [each.path, each.code])).toEqual([
+      [['actions', 0, 'rules', 1], 'unknownId'],
+    ]);
+    expect(draw(['$calm']).problems.map((each) => [each.path, each.code])).toEqual([
+      [['actions', 0, 'rules', 0], 'unknownName'],
     ]);
   });
 

@@ -11,6 +11,7 @@ import {
   setSignal,
 } from '@open-northland/editor/players';
 import {
+  addCounter,
   addPlace,
   addSignal,
   GAP,
@@ -28,6 +29,14 @@ import { type MapPickDeps, pickPlace } from '../../../../rule-lines/map-picks.js
 import { openNameDialog } from '../../../../rule-lines/name-dialog.js';
 import { refusalText } from '../../../../rule-lines/thing-refusal.js';
 import type { PlanSlotDeps, PlanSlotEditing, PlanSlotTarget } from './slots.js';
+
+/** What the dialog that names a new signal or counter says, and the things whose names it refuses. */
+interface NewThingDialog {
+  readonly title: string;
+  readonly proposed: string;
+  readonly confirm: string;
+  readonly rows: readonly { readonly id: string; readonly label?: string | undefined }[];
+}
 
 /** A slot's list as its window shows it, wide where its rows run long, with the buttons that stand
  *  under it. */
@@ -176,32 +185,27 @@ export function slotListing(
     return control;
   }
 
-  /** „Nowy sygnał”: a signal named in a dialog, made and waited for in one step. */
-  function newSignal(): HTMLButtonElement {
+  /** A button that names a new thing in a dialog, then makes it and fills the slot with it in one
+   *  step; `asked` gives the dialog's words and the things whose names are taken when it opens. */
+  function newThing(
+    label: string,
+    asked: () => NewThingDialog,
+    fill: (name: string) => void,
+  ): HTMLButtonElement {
     const control = button('on-button');
-    write(control, own.choices.addSignal);
+    write(control, label);
     control.addEventListener('click', () => {
       editing.close();
-      const { script } = scope;
+      const { rows, ...texts } = asked();
       editing.dialog(
         openNameDialog({
-          title: slots.newSignal,
-          proposed: freeLabel(script.signals, (number) => formatMessage(slots.signalProposed, { number })),
-          confirm: slots.addSignal,
+          ...texts,
           label: slots.nameLabel,
           cancel: slots.cancel,
-          taken: (name) => labelTaken(scope.script.signals, name),
+          taken: (name) => labelTaken(rows, name),
           words: { ...slots.typed, taken: slots.taken },
           scale: deps.scale(),
-          named: (name) => {
-            const made = addSignal(scope.script, name);
-            const { id } = made;
-            if (id === null) {
-              deps.toast(slots.noFreeSignal);
-              return;
-            }
-            editing.edit(target, (plan) => setSignal(plan, target.index, id), made.script);
-          },
+          named: fill,
           closed: () => {
             editing.dialog(null);
             target.refocus();
@@ -211,6 +215,45 @@ export function slotListing(
     });
     return control;
   }
+
+  /** „Nowy sygnał”: a signal named in a dialog, made and waited for in one step. */
+  const newSignal = (): HTMLButtonElement =>
+    newThing(
+      own.choices.addSignal,
+      () => {
+        const rows = scope.script.signals;
+        const proposed = freeLabel(rows, (number) => formatMessage(slots.signalProposed, { number }));
+        return { title: slots.newSignal, proposed, confirm: slots.addSignal, rows };
+      },
+      (name) => {
+        const made = addSignal(scope.script, name);
+        const { id } = made;
+        if (id === null) {
+          deps.toast(slots.noFreeSignal);
+          return;
+        }
+        editing.edit(target, (plan) => setSignal(plan, target.index, id), made.script);
+      },
+    );
+
+  /** „Nowy licznik”: a counter named in a dialog, made and compared in one step. */
+  const newCounter = (): HTMLButtonElement =>
+    newThing(
+      slots.newCounter,
+      () => {
+        const rows = scope.script.counters ?? [];
+        const proposed = freeLabel(rows, (number) => formatMessage(slots.counterProposed, { number }));
+        return { title: slots.newCounter, proposed, confirm: slots.addCounter, rows };
+      },
+      (name) => {
+        const made = addCounter(scope.script, name);
+        if (made.id === null) {
+          deps.toast(refusalText(words, made.refused ?? 'noFreeId'));
+          return;
+        }
+        editing.put(target, made.id, made.script);
+      },
+    );
 
   const held = heldValue(row, target.field);
   switch (pick.kind) {
@@ -272,7 +315,7 @@ export function slotListing(
     case 'good':
       return listing(slotChoices({ kind: 'content', content: 'good' }, source()) ?? [], held);
     case 'counter':
-      return listing(slotChoices({ kind: 'counter' }, source()) ?? [], held);
+      return { ...listing(slotChoices({ kind: 'counter' }, source()) ?? [], held), buttons: [newCounter()] };
     case 'rule':
       return listing(slotChoices({ kind: 'rule' }, source()) ?? [], held, { wide: true });
     case 'tribe':

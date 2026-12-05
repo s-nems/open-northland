@@ -105,6 +105,31 @@ describe('read_script', () => {
     ]);
   });
 
+  it("shows a rule's objective counter and countdown, and lists the rules naming a counter", () => {
+    const base = rulesScript();
+    const folders = base.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.map((rule) => {
+        if (rule.id === 'r2')
+          return { ...rule, actions: [...rule.actions, { kind: 'addToCounter', counter: 'ct1', amount: 1 }] };
+        if (rule.id === 'r4')
+          return { ...rule, objectiveCounter: 'ct1', objectiveCountdown: { seconds: 120 } };
+        return rule;
+      }),
+    }));
+    const script = ScriptDocument.parse({ ...base, counters: [{ id: 'ct1', start: 0 }], folders });
+    const ports = agentPorts(agentMapPort(agentModel(script, { subMaps: false })));
+
+    const full = read({ scope: 'main', ids: ['r4'], detail: 'full' }, ports).text;
+    const users = read({ scope: 'main', uses_of: 'ct1' }, ports).text.split('\n');
+
+    expect(full).toContain(
+      'r4 [on, visible, objective t1 "Witaj", objectiveCounter ct1, objectiveCountdown 120s]',
+    );
+    expect(full).toContain('"objective":"t1","objectiveCounter":"ct1","objectiveCountdown":{"seconds":120},');
+    expect(users.filter((line) => /^r\d/.test(line)).map((line) => line.split(' ')[0])).toEqual(['r2', 'r4']);
+  });
+
   it('answers a large unfiltered script as labels and says how to read sentences', () => {
     const lines = read({}, largePorts()).text.split('\n');
     expect(lines[2]).toBe(
