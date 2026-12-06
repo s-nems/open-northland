@@ -551,6 +551,31 @@ Comment "kept as written"
   expect(read((key) => key[0]?.toUpperCase() + key.slice(1))).toEqual(lower);
 });
 
+it('reads the keys of the other script sections in any case, as catalogue maps write them', () => {
+  const script = (spell: (key: string) => string) => `
+[playerdata]
+${spell('player')} 0 #PLAYER_TYPE_HUMAN #TRIBE_TYPE_HUMAN_VIKING #PLAYER_COLOR_ID_ORANGE
+${spell('diplomacy')} 0 1 #DIPLOMACY_STATE_ENEMY
+[playermisc]
+${spell('playerneverdies')} 0
+[misc_humannames]
+${spell('setname')} 100 7
+`;
+  const read = (spell: (key: string) => string) => {
+    const parsed = extractMapScript(parseIniSections(script(spell)), SRC);
+    if (parsed === undefined) throw new Error('no script');
+    return parsed;
+  };
+  const { misc, ...rows } = read((key) => key);
+  const { misc: spelledMisc, ...spelledRows } = read((key) => key[0]?.toUpperCase() + key.slice(1));
+  expect(rows.players).toHaveLength(1);
+  expect(spelledRows).toEqual(rows);
+  expect([misc, spelledMisc]).toEqual([
+    [{ section: 'playermisc', key: 'playerneverdies', values: ['0'] }],
+    [{ section: 'playermisc', key: 'Playerneverdies', values: ['0'] }],
+  ]);
+});
+
 describe('extractMapScript [MissionData] doubled closing quote', () => {
   it('reads every parameter from the bare quote on as 0', () => {
     const text = `

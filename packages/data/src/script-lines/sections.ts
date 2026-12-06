@@ -136,7 +136,7 @@ const RELATION_FLAG_KINDS: ReadonlyMap<string, MapRelationFlag['kind']> = new Ma
  *  one. A missing second slot reads 0, as the loader's integer read returns 0 at the end of the line
  *  in the original: the corpus's five single-slot `relationhide` lines pair with player 0. */
 function relationFlagRow(p: ScriptLine): MapScript['relationFlags'][number] | undefined {
-  const kind = RELATION_FLAG_KINDS.get(p.key);
+  const kind = RELATION_FLAG_KINDS.get(p.key.toLowerCase());
   const [aRaw, bRaw] = p.values;
   const a = safeInt(aRaw);
   const b = bRaw === undefined ? 0 : safeInt(bRaw);
@@ -151,7 +151,8 @@ function relationFlagRow(p: ScriptLine): MapScript['relationFlags'][number] | un
  */
 function foldLobbyLines(lines: readonly ScriptLine[], out: Lobby, code: TokenCode): void {
   for (const p of lines) {
-    if (p.key === 'playeroption') {
+    const key = p.key.toLowerCase();
+    if (key === 'playeroption') {
       const player = safeInt(p.values[0]);
       const allowed = p.values
         .slice(1)
@@ -163,13 +164,13 @@ function foldLobbyLines(lines: readonly ScriptLine[], out: Lobby, code: TokenCod
         }
         continue;
       }
-    } else if (p.key === 'playerhideinmenu') {
+    } else if (key === 'playerhideinmenu') {
       const slots = p.values.map(safeInt).filter((n): n is number => n !== undefined && n >= 0);
       if (slots.length > 0) {
         for (const slot of slots) if (!out.hiddenSlots.includes(slot)) out.hiddenSlots.push(slot);
         continue;
       }
-    } else if (p.key === 'playerfixcolors') {
+    } else if (key === 'playerfixcolors') {
       // Presence implies locked: a bare or unparsable value reads as `1` (the corpus only authors `1`).
       out.fixedColors = safeInt(p.values[0]) !== 0;
       continue;
@@ -218,7 +219,7 @@ function foldGoalLines(
 /** `tradeagreement <houseId> <giveGood> <giveAmount> <takeGood> <takeAmount>`; a row short of five
  *  resolvable numbers is dropped, as the original skips it. */
 function tradeAgreementRow(p: ScriptLine, code: TokenCode): MapScript['tradeAgreements'][number] | undefined {
-  if (p.key !== 'tradeagreement') return undefined;
+  if (p.key.toLowerCase() !== 'tradeagreement') return undefined;
   const [missionId, giveGood, giveAmount, takeGood, takeAmount] = p.values.map(code);
   if (
     missionId === undefined ||
@@ -257,10 +258,11 @@ function permissionRow(
   p: ScriptLine,
   code: TokenCode,
 ): NonNullable<MapScript['permissions']>[number] | undefined {
-  const kind = ownEntry(PERMISSION_KINDS, p.key);
-  const allowed = p.key.startsWith('allow');
+  const key = p.key.toLowerCase();
+  const kind = ownEntry(PERMISSION_KINDS, key);
+  const allowed = key.startsWith('allow');
   const [player, tribe, typeId] = p.values.map(code);
-  if (kind === undefined || (!allowed && !p.key.startsWith('forbid'))) return undefined;
+  if (kind === undefined || (!allowed && !key.startsWith('forbid'))) return undefined;
   if (player === undefined || player < 0 || tribe === undefined || tribe < 0) return undefined;
   if (typeId === undefined || typeId < 0) return undefined;
   return { player, tribe, kind, typeId, allowed };
@@ -275,6 +277,8 @@ const START_POSITIONS_SECTION = 'misc_startpositions';
  * reads a number the way the lines' source spells one. A line no row is made of, an unrecognized or
  * malformed one and every `[misc_startpositions]` line, goes to `rows.misc`, and a second `player`
  * line of a seat with it. Answers false, reading nothing, for a section that is none of the script's.
+ * Keys match in any case, as the original matches its `[AIData]` and `setpalette` keys, and catalogue
+ * maps write `PlayerNeverDies` or `Diplomacy`; a kept line keeps its spelling.
  */
 export function foldScriptSection(
   rows: ScriptRows,
@@ -314,8 +318,9 @@ export function foldScriptSection(
       return true;
     case 'playerdata':
       for (const line of lines) {
-        const player = line.key === 'player' ? playerRow(line, code) : undefined;
-        const diplomacy = line.key === 'diplomacy' ? diplomacyRow(line, code) : undefined;
+        const key = line.key.toLowerCase();
+        const player = key === 'player' ? playerRow(line, code) : undefined;
+        const diplomacy = key === 'diplomacy' ? diplomacyRow(line, code) : undefined;
         if (player !== undefined && !rows.seats.has(player.player)) {
           rows.seats.add(player.player);
           rows.players.push(player);
@@ -327,7 +332,9 @@ export function foldScriptSection(
       each(rows.relationFlags, relationFlagRow);
       return true;
     case 'specialitems':
-      each(rows.specialItems, (line) => (line.key === 'add' ? specialItemRow(line, code) : undefined));
+      each(rows.specialItems, (line) =>
+        line.key.toLowerCase() === 'add' ? specialItemRow(line, code) : undefined,
+      );
       return true;
     case 'multiplayer':
       rows.multiplayer ??= { slotOptions: [], hiddenSlots: [], other: [] };

@@ -105,8 +105,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       setHouseLandscapeOverlay(pass, result.objectId, result.extra, result.flag);
       return;
     case 'StartSubMission':
-      if (result.campaignId < 0 || result.mapId < 0) pass.reportFailed(index, result.opcode);
-      else if (pass.subMission?.kind !== 'end')
+      // Any pair, a negative one too: a number past 32 bits wraps at conversion, on both sides of the
+      // pair; the app refuses a pair no map lists.
+      if (pass.subMission?.kind !== 'end')
         pass.subMission = {
           kind: 'start',
           campaignId: result.campaignId,

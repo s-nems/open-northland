@@ -64,7 +64,7 @@ interface MapHeader {
 /** Reads one int off a `[misc_mapname]` section prop, or undefined when absent/malformed. */
 function sectionInt(sections: readonly RuleSection[], key: string): number | undefined {
   const section = sections.find((s) => s.name === 'misc_mapname');
-  const raw = section?.props.find((p) => p.key === key)?.values[0];
+  const raw = section?.props.find((p) => p.key.toLowerCase() === key)?.values[0];
   if (raw === undefined) return undefined;
   const value = Number.parseInt(raw, 10);
   return Number.isNaN(value) ? undefined : value;

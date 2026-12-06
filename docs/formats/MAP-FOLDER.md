@@ -23,6 +23,9 @@ The text form and the packed form convert to the same documents, so a map kept a
 a text editor: a mission's time, a seat's `playeroption`, a placed settler. A script or text file
 that is valid UTF-8 is read as UTF-8. Otherwise script files are CP1250; text files and `strings.cif`
 are CP1251 under `text/rus`, CP1252 under `text/ita`, CP1250 elsewhere. Unknown files are ignored.
+Script keys match in any case, as section names do: catalogue maps write `PlayerNeverDies` or
+`MapCampaignId`. The original matches its `[AIData]` and `setpalette` keys so; for the other keys this
+is a compatibility choice. A line nothing reads keeps its spelling.
 
 The map's id comes from its folder name (accents folded, lower-cased, runs of other characters as
 `_`), or from the import that installs it. Nothing inside the folder names the map's identity.

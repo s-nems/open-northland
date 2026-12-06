@@ -45,7 +45,7 @@ import {
 import type { NameTable, ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
 import { type ChangeKind, type LiftTally, type ResolvedLine, Unstorable } from './report.js';
-import { isInt32, isSeat, namesOfMask } from './values.js';
+import { campaignNumber, isInt32, isSeat, namesOfMask } from './values.js';
 
 /** The table each mask of a line names its bits by. */
 const MASK_TABLES = {
@@ -359,7 +359,10 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       return registry.signal(numberOf(value));
     case 'map':
     case 'separateMap':
-      return { campaign: numberOf(value), mission: numberOf(decoded[second]) };
+      return {
+        campaign: campaignNumber(numberOf(value)),
+        mission: campaignNumber(numberOf(decoded[second])),
+      };
     case 'stance':
       if (value === undefined) throw new Unstorable('stanceUnreadable');
       return value;

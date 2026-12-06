@@ -315,10 +315,11 @@ function seatLine(
   const read = MAP_SEAT_LINE_SECTIONS.has(line.section);
   // A name or flag line is read by its first tokens, and what follows them is passed over.
   const first = (count: number) => (read ? integers(line.values.slice(0, count)) : undefined);
-  const nameField = SEAT_NAME_FIELDS.get(line.key);
+  const key = line.key.toLowerCase();
+  const nameField = SEAT_NAME_FIELDS.get(key);
   const [seat, second] = first(nameField === undefined ? line.values.length : NAME_LINE_TOKENS) ?? [];
   const [flagged] = first(1) ?? [];
-  if (line.key === FIRST_SEEN_KEY && seat !== undefined && second !== undefined && line.values.length === 2)
+  if (key === FIRST_SEEN_KEY && seat !== undefined && second !== undefined && line.values.length === 2)
     flag('firstMeetingSilent', seat, second);
   else if (nameField !== undefined && seat !== undefined && second !== undefined) {
     const entry = seats.get(seat);
@@ -330,7 +331,7 @@ function seatLine(
       seats.set(seat, { ...entry, [nameField]: text });
       texts(text);
     }
-  } else if (line.key === SEAT_LINE_KEYS.neverDies && flagged !== undefined) {
+  } else if (key === SEAT_LINE_KEYS.neverDies && flagged !== undefined) {
     const entry = seats.get(flagged);
     if (entry === undefined) tally.dropped('flagOfUnlistedSeat');
     else seats.set(flagged, { ...entry, neverDies: true });

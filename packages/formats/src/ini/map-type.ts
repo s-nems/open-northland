@@ -4,7 +4,7 @@
  * copy's `Data/GameSourceIncludes/logicdefines.inc`.
  */
 import { MAP_TYPE, MAP_TYPE_LIMIT, type MapMeta } from '@open-northland/data';
-import type { RuleSection } from './grammar.js';
+import type { RuleProp, RuleSection } from './grammar.js';
 import { codeOf } from './props.js';
 
 /** `CLEAN_MAP_TYPE_*` macros; keys are upper-cased because the corpus spells macros in mixed case. */
@@ -19,15 +19,25 @@ export interface MapTypeHeader {
   readonly campaign?: MapMeta['campaign'];
 }
 
-/** The `mapcampaignid <campaign> <mission>` pair, or undefined when absent or malformed. */
+/**
+ * The `mapcampaignid <campaign> <mission>` pair, or undefined when absent or malformed. A number past 32
+ * bits wraps as a signed 32-bit read stores it, as `StartSubMission` reads it on the other side
+ * (map-import `script/values.ts`). Approximation: the original's overflow is unverified, but catalogue
+ * maps pair sub-missions by such numbers, and a saturating read would merge their pairs.
+ */
 function campaignOf(section: RuleSection): MapMeta['campaign'] {
-  const values = section.props.find((p) => p.key === 'mapcampaignid')?.values;
+  const values = section.props.find((p) => keyIs(p, 'mapcampaignid'))?.values;
   if (values?.length !== 2) return undefined;
   const campaignId = Number(values[0]);
   const missionId = Number(values[1]);
   return Number.isSafeInteger(campaignId) && Number.isSafeInteger(missionId)
-    ? { campaignId, missionId }
+    ? { campaignId: campaignId | 0, missionId: missionId | 0 }
     : undefined;
+}
+
+/** Keys match in any case, as catalogue maps write `MapCampaignId`: a project compatibility choice. */
+function keyIs(prop: RuleProp, key: string): boolean {
+  return prop.key.toLowerCase() === key;
 }
 
 /**
@@ -40,7 +50,7 @@ export function extractMapTypes(sections: readonly RuleSection[]): MapTypeHeader
   if (section === undefined) return undefined;
   const types: number[] = [];
   for (const prop of section.props) {
-    if (prop.key !== 'maptype') continue;
+    if (!keyIs(prop, 'maptype')) continue;
     const code = codeOf(prop.values[0], MAP_TYPE_CODES);
     if (code === undefined || code < 1 || code >= MAP_TYPE_LIMIT || types.includes(code)) continue;
     types.push(code);
@@ -48,7 +58,7 @@ export function extractMapTypes(sections: readonly RuleSection[]): MapTypeHeader
   const campaign = campaignOf(section);
   return {
     types,
-    multiplayerOnly: section.props.some((p) => p.key === 'mapmultiplayeronly'),
+    multiplayerOnly: section.props.some((p) => keyIs(p, 'mapmultiplayeronly')),
     ...(campaign === undefined ? {} : { campaign }),
   };
 }
