@@ -31,7 +31,7 @@ import {
   characterBinding,
   frameListsByFacing,
   type GoodRef,
-  HERO_JOBS,
+  HERO_LOOK_JOBS,
   type HeadClip,
   headBinding,
   headClips,
@@ -369,7 +369,7 @@ export function tribeCharacters(
     if (char !== undefined) youngByJob[Number(job)] = char;
   }
   const fixedByJob: Record<number, SettlerCharacter> = { ...base?.fixedByJob };
-  for (const job of HERO_JOBS) {
+  for (const job of HERO_LOOK_JOBS) {
     const char = byJob[job];
     if (char !== undefined) fixedByJob[job] = withGlow(char, heroGlow(tribe, job));
   }

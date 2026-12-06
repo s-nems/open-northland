@@ -170,9 +170,9 @@ export interface DrawItem extends Readonly<StaticDrawFields> {
   readonly engaged?: boolean;
   /** A moving animal using its authored fast gait. */
   readonly running?: boolean;
-  /** For a settler: its trade at its stage and sex (a woman's, a girl's, a boy's or a baby's job for the
-   *  civilian), the body/head look key (the original's `[jobbasegraphics]` job → body/head join). Omitted
-   *  when the settler has no job. */
+  /** For a settler: the job it is played as (a soldier's weapon class, a woman's, a girl's, a boy's or a
+   *  baby's job for the civilian, a hero's own, a monster's species'), the body/head look key (the
+   *  original's `[jobbasegraphics]` job → body/head join). Omitted when the settler is played as no job. */
   readonly jobType?: number;
   /**
    * For a settler: the `typeId` of the good in its `Equipment.weapon` slot, so the drawn weapon follows

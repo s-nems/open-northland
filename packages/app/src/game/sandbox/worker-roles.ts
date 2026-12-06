@@ -5,6 +5,7 @@ import {
   JOB_ARCHER_LONG,
   JOB_CARRIER,
   JOB_IDLE,
+  JOB_SOLDIER,
   SOLDIER_JOB_MAX,
   SOLDIER_JOB_MIN,
 } from '../../catalog/jobs.js';
@@ -20,8 +21,10 @@ const GATHERER_JOB_TYPES: ReadonlySet<number> = new Set([
   ...EXTRACTED_GATHERER_TRADES,
 ]);
 
-/** The two bow-soldier classes the towers employ (`logicworker 40/41`). */
-const GARRISON_JOB_TYPES: ReadonlySet<number> = new Set([JOB_ARCHER, JOB_ARCHER_LONG]);
+/** The towers' posts (`logicworker 40/41`): the soldier's, his bow beside it, whom a post and a settler
+ *  name by his trade, and the two bow classes he is played as there, which the post's drawn job and a
+ *  played job name. */
+const GARRISON_JOB_TYPES: ReadonlySet<number> = new Set([JOB_SOLDIER, JOB_ARCHER, JOB_ARCHER_LONG]);
 
 /**
  * Whether right-clicking this building means "train this one" rather than "put him to work here". Only

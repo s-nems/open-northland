@@ -8,7 +8,7 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import {
   ADULT_CHARACTER_BY_JOB,
   CHARACTER_SPEC_ENTRIES,
-  HERO_JOBS,
+  HERO_LOOK_JOBS,
   tribeLooks,
 } from '../../../src/content/settler-gfx/index.js';
 import type { WorldTribes } from '../../../src/game/world-tribes.js';
@@ -82,7 +82,7 @@ describe.runIf(hasRealIr())('every civilization is drawable', () => {
   it('keeps every explicitly authored hero on its own decoded body', () => {
     const ir = rawIrUnderTest() as ContentIr;
     if (!existsSync(bobsDir())) return;
-    const rows = (ir.jobGraphics ?? []).filter((row) => HERO_JOBS.includes(row.job));
+    const rows = (ir.jobGraphics ?? []).filter((row) => HERO_LOOK_JOBS.includes(row.job));
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       const specId = ADULT_CHARACTER_BY_JOB[row.job];

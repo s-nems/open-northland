@@ -65,6 +65,14 @@ describe('workerRoleOf classifies the raw real trades', () => {
     expect(workerRoleOf(REAL_JOB.miller)).toBe('craftsman');
     expect(workerRoleOf(REAL_JOB.farmer)).toBe('craftsman');
   });
+
+  it("makes a tower's soldier a garrison, by his trade as by the bow class he is played as", () => {
+    expect([JOB_SOLDIER_UNARMED, JOB_ARCHER, JOB_ARCHER_LONG].map(workerRoleOf)).toEqual([
+      'garrison',
+      'garrison',
+      'garrison',
+    ]);
+  });
 });
 
 describe('classification is independent of the id space (raw real vs sandbox-rebased)', () => {

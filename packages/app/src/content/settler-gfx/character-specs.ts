@@ -574,8 +574,8 @@ export const ADULT_CHARACTER_BY_JOB: Readonly<Record<number, CharacterSpecId>> =
   [JOB_HEROINE_BOW]: 'hero-bow',
 };
 
-/** Hero jobs whose authored body and arms are one permanent visual identity. */
-export const HERO_JOBS: readonly number[] = [
+/** The jobs the heroes are played as, whose authored body and arms are one permanent visual identity. */
+export const HERO_LOOK_JOBS: readonly number[] = [
   JOB_HERO_UNARMED,
   JOB_HERO_SPEAR,
   JOB_HERO_SWORD,
