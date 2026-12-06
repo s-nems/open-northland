@@ -25,8 +25,9 @@ export interface SettlerIdentity {
 export const Settler = defineComponent<{
   readonly tribe: number;
   /** A person's profession: the civilian for one without a trade, whatever its stage ({@link Age}) or
-   *  sex (`Female`), and the hero profession for every hero ({@link Hero}); null for a monster
-   *  ({@link Monster}) and an animal. Written only through {@link setSettlerJob}. */
+   *  sex (`Female`), and the hero profession for every hero ({@link Hero}); null for a man made of no
+   *  profession (a spawn's idle job, a map's man of no people), a monster ({@link Monster}) and an
+   *  animal. Written only through {@link setSettlerJob}. */
   readonly jobType: number | null;
   /** `seat` for a person of his seat's own people, whatever nation the seat plays; absent for one pinned
    *  to the people he was made as, a hero and a monster among them, and for an animal. Written as he is

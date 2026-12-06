@@ -393,7 +393,8 @@ type WithOwnParams<Op, Params> = Op extends { readonly opcode: infer N }
     : Op
   : never;
 
-/** A goal or result as the original's table reads a script line. */
+/** A goal or result of the original's table, as a lowered line names it: the original's parameters, and
+ *  beside a person's job those of ours that name who he is ({@link LoweredPersonParams}). */
 export type OriginalGoal = WithOwnParams<Decoded<typeof MISSION_GOALS>, LoweredPersonParams>;
 export type OriginalResult = WithOwnParams<
   WithOwnParams<Decoded<typeof MISSION_RESULTS>, OwnResultParams>,

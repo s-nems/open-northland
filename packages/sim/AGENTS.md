@@ -178,7 +178,8 @@ without a trade) is asked of the settler through that folder's accessors, and wh
 `armedWith` (`systems/conflict/weapons.ts`); `Settler.jobType` is read directly for the trade it works.
 
 A person without a trade stores the civilian, whatever its stage or sex: the stage is `Age.stage`, present
-only before grown, and the sex the `Female` marker. The job a civilian is played as folds both in (the
+only before grown, and the sex the `Female` marker. A man made of no profession (the spawn's idle job, a
+map's man of no people) stores none, and is grown and a man. The job a civilian is played as folds both in (the
 IR's `plays` lane). A rule keyed by the job a person holds (its allowed atomics, needs, the vehicles it may
 board) reads `personJobOf`, the trade at its stage and sex; growing up moves `Age.stage` on and removes
 `Age`, never writing the trade, and reports to the trade logs as a change of played job does.

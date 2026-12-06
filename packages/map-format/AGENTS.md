@@ -53,7 +53,8 @@ The rule is MAP-FORMAT.md "Content names".
 - Spellings of the original fixed before 0.9.0 live in `packages/map-import` alone.
 - The alias rewrite walks the places `forEachScriptName` (`validate/content.ts`) lists.
 - A person or monster is read through `forEachScriptFigure` (`validate/figures.ts`) wherever a document
-  names one, and lowered through `peopleIndex().played`; nothing else joins an identity to a job.
+  names one, and lowered through `peopleIndex()`, the hero profession through the job `PROFESSION_JOBS`
+  names it by, which no hero's own name reaches; nothing else joins an identity to a job.
 
 ## Map format migration
 
