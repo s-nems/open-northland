@@ -686,8 +686,8 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | --- | --- | --- |
 | `seat`; `wildSeat`; `everySeat` | seat 0..15; or `'wild'`, the owner of wild animals; or `'every'` | the seat; named forms 20 |
 | `tribe`, `vehicleType`, `good`, `houseType` | content slug | type id, joined at load |
-| `figure` | a figure ("Content names"): `{ species }`, or an identity with `tribe`, absent for the people of the line's first seat | the tribe and the job it is played as; a line that makes a monster, the tribe and its species alone |
-| `identity` | an identity ("Content names"), a person of whatever people | the one job every people plays it as |
+| `figure` | a figure ("Content names"): `{ species }`, or an identity with `tribe`, absent for the people of the line's first seat | the tribe and the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it; a line that makes a monster, the tribe and its species alone; a line that permits, discovers or asks of a profession, the tribe and the job a ban of the identity names |
+| `identity` | an identity ("Content names"), a person of whatever people | the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it |
 | `building`, `buildingSet`, `buildingVariant`, `buildingStage` | a building's `houseType`, `set`, `variant` (the one field a line may leave out) and `stage` ("Content names") | the look's house type, the tribe of its record and the record level its stage stands at |
 | `landscape` | `[GfxLandscape]` EditName | |
 | `point`; `pointOrClear`; `pointOrAnywhere` | point id; or `'clear'` (removes a marker); or `'anywhere'` (a random free place) | its node; `'anywhere'` picks the result that reads none |
