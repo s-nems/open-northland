@@ -187,6 +187,47 @@ describe('lowerScript, rules', () => {
     ]);
   });
 
+  it('names the job a person holds on a line of permission or discovery, as a ban and a paper do', () => {
+    const bjarni = { profession: 'hero', hero: 'bjarni' };
+    const document = scriptWithRules(
+      [
+        rule(
+          'r0',
+          [{ kind: 'professionDiscovered', seat: 0, figure: { profession: 'civilian', sex: 'female' } }],
+          [
+            { kind: 'allowProfession', seat: 0, figure: { tribe: 'viking', ...bjarni } },
+            { kind: 'discoverProfession', seat: 0, figure: { profession: 'soldier', weapon: 'sword_short' } },
+          ],
+        ),
+      ],
+      {
+        places: PLACES,
+        groups: GROUPS,
+        start: {
+          papers: [{ seat: 0, kind: 'learnPermit', ...bjarni }],
+          bans: [{ seat: 0, kind: 'profession', ...bjarni }],
+          weather: [],
+        },
+      },
+    );
+    const name = (slug: string) => ({ ref: 'name', name: slug });
+    const { script: lowerings } = lowered(document);
+    const [lines] = lowerings.missions;
+    expect(lines?.goals).toEqual([
+      { opcode: 'JobEnabled', player: 0, tribe: name('viking'), job: name('woman') },
+    ]);
+    // A hero is his own job and a soldier the soldier's, whatever weapon he holds.
+    expect(lines?.results).toEqual([
+      { opcode: 'AllowJob', player: 0, tribe: name('viking'), job: name('hero_sword_bjarni') },
+      { opcode: 'EnableJob', player: 0, tribe: name('viking'), job: name('soldier_unarmed') },
+    ]);
+    const BJARNI_JOB = 44;
+    expect(lowerings.permissions).toEqual([
+      { player: 0, tribe: 1, kind: 'job', typeId: BJARNI_JOB, allowed: false },
+    ]);
+    expect(lowerings.specialItems).toEqual([{ player: 0, kind: 6, param: BJARNI_JOB }]);
+  });
+
   it('lowers a typed line to the goal or result the game runs, each field under its parameter', () => {
     const document = scriptWithRules(
       [

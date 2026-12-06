@@ -60,6 +60,9 @@ const NOTHING: LineScope = {
   figure: () => {
     throw new Error('no line of this scope names a figure');
   },
+  identity: () => {
+    throw new Error('no line of this scope names an identity');
+  },
   professionJob: () => {
     throw new Error('no line of this scope names an identity');
   },
@@ -445,7 +448,7 @@ describe('a field added to a kind', () => {
     };
     const fields = table.fields.revealArea ?? [];
     // The test's table is not the game's, so the line is read as the fields say.
-    const lower = (line: object) => lowerFields(scope, fields, line as ActionLine, 'line');
+    const lower = (line: object) => lowerFields(scope, fields, line as ActionLine, 'line', false);
     expect(lower(before)).toEqual({ player: 0, point: { hx: 3, hy: 4 }, range: 5, lasting: true });
     expect(lower({ ...before, lasting: false })).toMatchObject({ lasting: false });
     expect(() => lower({ ...before, lasting: null })).toThrow();
@@ -724,6 +727,7 @@ describe('lowering a typed line', () => {
       'species' in figure
         ? { tribe: figure.species, job: figure.species }
         : { tribe: figure.tribe ?? '', job: figure.profession },
+    identity: (identity) => identity.profession,
     professionJob: (identity) => identity.profession,
     seatTribe: () => undefined,
   };

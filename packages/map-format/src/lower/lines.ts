@@ -72,8 +72,10 @@ export interface LineScope {
   readonly subMaps: readonly string[];
   /** The look a line's building names in the content. */
   readonly building: LoweringNames['building'];
-  /** The tribe and job a line's figure is played as, and the job of its identity's profession. */
+  /** The tribe and job a line's figure is played as, the job a person of an identity holds, and the job
+   *  of its identity's profession. */
   readonly figure: LoweringNames['figure'];
+  readonly identity: LoweringNames['identity'];
   readonly professionJob: LoweringNames['professionJob'];
   readonly seatTribe: SeatTribe;
 }
@@ -131,8 +133,15 @@ const MASK_TABLES = {
   chestContents: CHEST_CONTENTS,
 } as const satisfies Readonly<Record<string, MaskTable>>;
 
+/** `figure`, a person's, without his people: the identity a ban and a paper name. */
+function figureIdentity(figure: Exclude<Figure, { readonly species: string }>): PersonIdentity {
+  const { tribe: _tribe, ...identity } = figure;
+  return identity;
+}
+
 /** Writes what `field` holds into the parameters it stands for; `ownTribe` is the people of the line's
- *  seat, which a figure and a vehicle that name none are of. */
+ *  seat, which a figure and a vehicle that name none are of. A figure of a line that makes people names
+ *  them whole; of any other line, the job a person of it holds. */
 function lowerField(
   scope: LineScope,
   field: LineField,
@@ -140,13 +149,23 @@ function lowerField(
   where: string,
   params: Params,
   ownTribe: () => string | undefined,
+  makesPeople: boolean,
 ): void {
   const value = filled(stored, where);
   const [first = field.name, second = first] = field.into;
   switch (field.value) {
     case 'figure': {
-      const played = scope.figure(value as Figure, ownTribe(), where);
+      const figure = value as Figure;
+      const played = scope.figure(figure, ownTribe(), where);
       params[first] = nameRef(played.tribe);
+      if (!makesPeople) {
+        // Permission and discovery know the job a person holds, as a ban and a paper name it: a soldier's
+        // whatever weapon he holds, a hero's his own, a civilian's at the stage and sex.
+        params[second] = nameRef(
+          'species' in figure ? played.job : scope.identity(figureIdentity(figure), where),
+        );
+        return;
+      }
       params[second] = nameRef(played.job);
       if (played.weapon !== undefined) params[WEAPON_PARAM] = nameRef(played.weapon);
       if (played.stage !== undefined) params[STAGE_PARAM] = played.stage;
@@ -388,6 +407,7 @@ export function lowerFields(
   fields: readonly LineField[],
   line: ConditionLine | ActionLine,
   where: string,
+  makesPeople: boolean,
 ): Params {
   const params: Params = {};
   const seatField = fields.find((field) => SEAT_VALUES.has(field.value));
@@ -396,7 +416,7 @@ export function lowerFields(
     return typeof seat === 'number' ? scope.seatTribe(seat) : undefined;
   };
   for (const field of fields)
-    lowerField(scope, field, storedIn(line, field), `${where}.${field.name}`, params, ownTribe);
+    lowerField(scope, field, storedIn(line, field), `${where}.${field.name}`, params, ownTribe, makesPeople);
   lowerBuilding(scope, fields, line, where, params);
   return params;
 }
@@ -445,11 +465,11 @@ export function lowerLine(
   const pick =
     linePick(own, line, (id) => scope.groups.get(id)?.kind) ??
     refusedPick(scope, fields[line.kind] ?? [], own, line, where);
-  const lowered = lowerFields(scope, pick.fields, line as ConditionLine | ActionLine, where);
+  const makesPeople = SPAWN_OPCODES.has(pick.opcode);
+  const lowered = lowerFields(scope, pick.fields, line as ConditionLine | ActionLine, where, makesPeople);
   // A line that makes a monster makes it of its species alone, which holds no job.
   const { [JOB_PARAM]: _job, ...speciesAlone } = lowered;
-  const params =
-    SPAWN_OPCODES.has(pick.opcode) && lowered[SPECIES_PARAM] !== undefined ? speciesAlone : lowered;
+  const params = makesPeople && lowered[SPECIES_PARAM] !== undefined ? speciesAlone : lowered;
   const area = pick.fields.find((field) => field.value === 'area');
   const range = area?.into[1];
   if (pick.ringsShort !== undefined && range !== undefined)

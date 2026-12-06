@@ -758,7 +758,7 @@ Fields with a meaning their name does not give:
 | `showNotice` | `title`, `description` | the notice's first line; its second line, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
-| `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe: a soldier is the soldier's one job, whatever weapon the figure names |
+| `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe, the job a ban of the identity names: a soldier is the soldier's one job, whatever weapon the figure names; a hero his own job; a woman or a child the job of the stage and sex |
 | `personCount`, `workerCount`, `peopleHaveProfession` | `identity` | one exact job: a soldier with a weapon is the soldiers played as its class, one without a weapon the unarmed soldier alone |
 | `placeObject` | `size`, `force` | size, 0 clears the point; replace what stands there |
 | `placeChest` | `object`, `contents`, `force` | a closed chest's graphic; what it hands out; as `placeObject` |
@@ -1252,8 +1252,9 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    line or a task lowers the same way, the weapon, the stage, the sex, the hero and a monster's species
    as parameters of their own, a line or a task that makes a monster with no job; a line or a task
    that makes people carries `pinned` by the same rule, a vehicle line for its captain where it names
-   a tribe; a ban or a paper names the job of its profession, and of a stage, a sex or a hero the job
-   the pack's permission table names it by, never a weapon class.
+   a tribe; a ban, a paper and the `figure` of a line that permits, discovers or asks of a profession
+   name the job of its profession, and of a stage, a sex or a hero the job the pack's permission table
+   names it by, never a weapon class.
 4. **Seats and tables**: slugs to type ids; colors to ids 0..23 (0..9 the original's codes); `name`,
    `shortName` to texts; relation flags to the game's rows (`firstMeetingSilent` to
    `noseenfirstmessage`); `wonByRule`, `lostByRule` to `wonByMission`, `lostByMission`; computer kinds

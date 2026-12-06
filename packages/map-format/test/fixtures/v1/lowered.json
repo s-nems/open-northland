@@ -790,14 +790,12 @@
                   "range": 4
                 },
                 {
-                  "female": true,
                   "job": {
-                    "name": "civilian",
+                    "name": "child_female",
                     "ref": "name"
                   },
                   "opcode": "JobEnabled",
                   "player": 0,
-                  "stage": "child",
                   "tribe": {
                     "name": "fjordfolk",
                     "ref": "name"
