@@ -1,11 +1,12 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Building, Health, Person, Settler } from '../../../../src/components/index.js';
+import { Building, Health, JobAssignment, Person, Settler } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { Simulation } from '../../../../src/index.js';
+import { Simulation, systems } from '../../../../src/index.js';
 import type { MissionResultOp, MissionSeatTribe } from '../../../../src/systems/missions/index.js';
 import { missionObjects } from '../../../../src/systems/missions/index.js';
 import { houseRef, nationOf, placing } from '../../../fixtures/buildings.js';
+import { AXE_SOLDIER, armedContent, SOLDIER_AXE_GOOD } from '../../../fixtures/content/armed.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
@@ -19,6 +20,7 @@ import {
   MAP_NODES,
   POINT,
   runLoadPass,
+  SOLDIER,
   VIKING,
   WOODCUTTER,
 } from '../support.js';
@@ -26,6 +28,8 @@ import {
 /** A handover that delivers the re-tribed seat's authored people moves them to the chosen people. */
 
 const SARACEN = 4;
+/** The fixture's headquarters, which the soldier is posted to. */
+const HEADQUARTERS = 1;
 const PERSON_SEAT = 0;
 const COMPUTER_SEAT = 2;
 const STAGING_SEAT = 3;
@@ -385,5 +389,58 @@ describe('the handover safety net', () => {
     );
     expect(tribeOf(sim, VIKING_ID)).toBe(VIKING);
     expect(corrections(sim)).toEqual([]);
+  });
+});
+
+describe('the handover safety net, for a soldier', () => {
+  it('re-arms a soldier whose new people plays his weapon as no class, releasing the post he held', () => {
+    const SOLDIER_ID = 75;
+    const base = armedContent();
+    const viking = base.tribes.find((tribe) => tribe.typeId === VIKING);
+    if (viking === undefined) throw new Error('the fixture has no vikings');
+    // The saracens bind no weapon row to the axe the vikings arm their axemen with.
+    const content = parseContentSet(
+      withLooks({ ...base, tribes: [...base.tribes, { ...viking, typeId: SARACEN, id: 'saracen' }] }),
+    );
+    const sim = new Simulation({
+      seed: 1,
+      content,
+      map: grassNodeMap(MAP_NODES, MAP_NODES),
+      missions: {
+        missions: [
+          firingMission([{ opcode: 'ChangeHumanPlayerId', humanId: SOLDIER_ID, player: PERSON_SEAT }]),
+        ],
+        seatTribes: [SEAT],
+      },
+    });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(content, HEADQUARTERS, VIKING),
+      x: POINT.hx,
+      y: POINT.hy,
+      owner: 0,
+      force: true,
+    });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: SOLDIER,
+      tribe: VIKING,
+      x: POINT.hx + 4,
+      y: POINT.hy,
+      owner: STAGING_SEAT,
+      missionId: SOLDIER_ID,
+      equipment: { weapon: { goodType: SOLDIER_AXE_GOOD } },
+    });
+    sim.step();
+    const [post] = sim.world.query(Building);
+    const [soldier] = missionObjects(sim.world, SOLDIER_ID);
+    if (post === undefined || soldier === undefined) throw new Error('the post or the soldier was not made');
+    expect(systems.playedJobOf(sim.world, content, soldier)).toBe(AXE_SOLDIER);
+    sim.world.add(soldier, JobAssignment, { workplace: post });
+    enableMissions(sim);
+    sim.step();
+    expect(sim.world.get(soldier, Settler).tribe).toBe(SARACEN);
+    expect(systems.playedJobOf(sim.world, content, soldier)).toBe(SOLDIER);
+    expect(sim.world.has(soldier, JobAssignment)).toBe(false);
   });
 });
