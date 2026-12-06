@@ -219,19 +219,13 @@ species and a monster's tribe too), `jobs` (a trade's slug is its job's), `goods
 EditNames, `ground.names`), `transitions` (`GfxPatternTransition` EditNames) and `materials` (a
 pattern's smallest `GfxPattern` edit group).
 
-- **A building** is named by four fields, on a unit and on a `spawnBuilding` line alike
-  (`buildingIdentity`, `script/building.ts`): `houseType`, a `buildings` slug; `set`, the id of the
-  pack's building set its look comes from (`buildingSets`: one per nation, and sets no nation owns);
-  `variant`, the look's own id among the set's looks of the type, held exactly when the look has one
-  (a set with several looks of a type names each); `stage`, the look's stage 0..255, counted from 0
-  over the record levels that draw the look in ascending order. The names view lists every look with
-  its stage count (`buildingLooks`). Set and variant ids take no alias: the pack never renames them.
-  Any seat may hold a look of any set, a look only maps place (`mapOnly`) included; the look's record
-  draws it whatever the seat's tribe.
-- **A person** is named by who he is, never by a job (`script/identity.ts`). The pack's answers are
-  the names view's `people` table (`peopleTable`, `packages/data/src/people-table.ts`): each person job
-  with the identity that names it, the soldier class each people fights a weapon good as, the jobs
-  each people offers and the monster species.
+- **A building** is named by four fields, on a unit and a `spawnBuilding` line alike
+  (`script/building.ts`): `houseType`, a `buildings` slug; `set`, a building set of the pack
+  ([DATA-PACK.md "Building sets"](../DATA-PACK.md#building-sets)); `variant`, held exactly when the
+  look has one; `stage` 0..255, counted over the record levels that draw the look. Set and variant ids
+  take no alias. Any seat may hold a look of any set.
+- **A person** is named by who he is, never by a job (`script/identity.ts`), as the pack's people
+  table answers it (`packages/data/src/people-table.ts`).
 
   | Field | Holds |
   | --- | --- |
@@ -241,11 +235,9 @@ pattern's smallest `GfxPattern` edit group).
   | `weapon` | a soldier's alone: the weapon good his people fights his class with, absent for the unarmed soldier. A unit holds it in `equipment.weapon` |
   | `tribe` | his people. Absent: the people of the seat he is made for, by the seat's `seats` row. A hero always names it |
 
-  An **identity** is these fields without `tribe`, a person of whatever people; a **figure** is an
-  identity with the optional `tribe`, or `{ species }` for a monster. The format's own words stand in
-  `packages/data/src/catalog/person-identities.ts`. A people is a tribe that builds; a tribe with job
-  permissions and no house is a monster, named by `species`: the tribe's slug for its unarmed form, a
-  committed name for another form (`MONSTER_FORMS`). A tribe with an animal record is an animal.
+  An **identity** is these fields without `tribe`; a **figure** is an identity with the optional
+  `tribe`, or `{ species }` for a monster. A monster's species is its tribe's slug, or a committed name
+  for another form (`MONSTER_FORMS`).
 - Modules use the same slugs. A content name holds 1..256 characters (`MAX_NAME_CHARS`).
 - `chests` (`MapContentNames.chests`) is no space of its own: the `landscape` names a closed chest
   stands as ("Chests"), renamed with them.
@@ -1235,26 +1227,14 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    mission }` lowers to its pair.
 3. **Units** split by kind in stored order. References become anchor nodes and `home`/`work`
    attachment rows (role 1 home, 2 work). Groups become mission object ids plus name, palette and trade
-   rows. A building row keeps its four identity fields, `stage` explicit; the world build resolves
-   them to one look of the pack (`buildingLooks`, `packages/data/src/building-looks.ts`) and hands the
-   simulation that look's row and the stage. A `spawnBuilding` line lowers to the same look and
-   stage. A person lowers to the tribe he names or his seat's and the job of his profession
-   (`peopleIndex().played`): a soldier with his weapon in his `equipment`, a civilian with his `stage`
-   and a woman's `female` beside the job, a hero as the `hero` profession's job (`hero_unarmed`) with
-   his `hero` beside it. A person his people does not offer lowers by his
-   identity as a ban does; the loader refuses him on any map but a converted original. A monster
-   lowers among the persons, in unit order, as its `species` and the species' tribe, with no job: the
-   monster holds no profession. A person who names a
-   tribe, a hero, a man of no people and a monster lower `pinned` (`figureMembership` in
-   `packages/data/src/own-people.ts`): he is of that people, while one who names none is of his seat's
-   and follows a seat's change of nation ([MISSIONS.md](MISSIONS.md) "Seats played as another
-   civilization"). A vehicle that names no tribe gets its seat's. A `figure` or `identity` field of a
-   line or a task lowers the same way, the weapon, the stage, the sex, the hero and a monster's species
-   as parameters of their own, a line or a task that makes a monster with no job; a line or a task
-   that makes people carries `pinned` by the same rule, a vehicle line for its captain where it names
-   a tribe; a ban, a paper and the `figure` of a line that permits, discovers or asks of a profession
-   name the job of its profession, and of a stage, a sex or a hero the job the pack's permission table
-   names it by, never a weapon class.
+   rows. A building, and a `spawnBuilding` line, resolves to one look of the pack
+   (`packages/data/src/building-looks.ts`) and its stage. A person lowers to his tribe, or his seat's,
+   and the job of his profession (`peopleIndex().played`), with his weapon, stage, sex and hero beside
+   it; a monster to its species' tribe with no job. A person who names a tribe, a hero, a man of no
+   people and a monster lower `pinned` (`packages/data/src/own-people.ts`; [MISSIONS.md](MISSIONS.md)
+   "Seats played as another civilization"). A vehicle that names no tribe gets its seat's. A line's
+   `figure` or `identity` lowers the same way; a ban, a paper and a line that permits, discovers or asks
+   of a profession name the profession's job, never a weapon class.
 4. **Seats and tables**: slugs to type ids; colors to ids 0..23 (0..9 the original's codes); `name`,
    `shortName` to texts; relation flags to the game's rows (`firstMeetingSilent` to
    `noseenfirstmessage`); `wonByRule`, `lostByRule` to `wonByMission`, `lostByMission`; computer kinds
@@ -1365,15 +1345,11 @@ the import makes of each file and line. Format facts:
   (`unitNameUnresolved`), and so does a record no set holds (`houseInNoSet`); either leaves a
   `SetHouse` line out as a line naming no content.
 - **People**: a `sethuman` row, a `SetHuman` or `SetHumanX` line and a `createCreatures` task name a
-  tribe and a job. After `LEGACY_UNITS` the pair is stored as the figure that names it
-  (`peopleIndex().named`): a monster by its species, a person by his identity, without `tribe` where it
-  is his seat's and he is no hero; a person his people does not offer is named by his identity all the
-  same. A unit of a pair no figure names is lost (`unitNotPlayed`), but one of an animal's tribe, which
-  the world build places as no one, is left out (`unitOfAnimalTribe`); such a pair resolves a line
-  (`figureNotPlayed`) or loses a task. What only a person holds is lost from a monster
-  (`monsterDetail`). A vehicle keeps its tribe only
-  where it is not its seat's. The bans of every soldier job of one seat and tribe become one ban of
-  the `soldier` at the place of the first, and bans of some of them are lost (`partialSoldierBan`).
+  tribe and a job, stored as the figure that names it (`peopleIndex().named`), without `tribe` where
+  it is the seat's and he is no hero. A pair no figure names is lost (`unitNotPlayed`,
+  `figureNotPlayed`); an animal's tribe is left out (`unitOfAnimalTribe`). A vehicle keeps its tribe
+  only where it is not its seat's. Bans of every soldier job of a seat and tribe become one `soldier`
+  ban; bans of some of them are lost (`partialSoldierBan`).
   Original behavior: `SetAnimal` makes the animal young at the young animal's job and grown at any
   other, so its job is stored as `baby` or `adult`.
 - **Objective**: a rule without a `description` line gets `objective: 't0'`. Original behavior,

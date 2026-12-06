@@ -27,14 +27,8 @@ src under `test/data/` and `test/gpu/`; shared helpers live in `test/support/`.
 | `gpu/blood/`, `gpu/frost/`, `gpu/building-damage/`, `gpu/demolition/` | blood stains; the frost coat, ice blocks and their shards; damage paint, rubble, fire, also on vehicles; collapse, dismantle and a ship's sinking |
 | `gpu/sway/`, `gpu/weather/`, `gpu/lighting/`, `gpu/ground-foot/`, `gpu/ground-waves/`, `gpu/gallery/` | cloth, vegetation and ship motion; weather; scene light; grounded feet; shore waves; animation gallery |
 
-A building's art is found by its look alone: `readBuildingLook` (`data/scene/snapshot-readers/static-readers.ts`)
-reads `Building.look`, and the sheet's `BuildingLookBinding.byLook` holds each look's stages, construction,
-overlays and the looks its upgrades rise into. A look without art draws the binding's `default`.
-
-A settler's look, palette, in-house choreography and arrow key by the job it is played as: a soldier's
-weapon class, a civilian's stage and sex, a hero's own job, a monster's species' job. The sheet's
-`playedJobOf` folds it from the settler's components (`readPlayedJob`); a head-count keys by the person
-job (`PersonJobOf`), which no weapon class splits.
+A building's art is found by its look alone (`readBuildingLook`, `BuildingLookBinding.byLook`). A
+settler's art keys by the job he is played as (`playedJobOf`); a head-count keys by `PersonJobOf`.
 
 ## Screen-bounded cost
 

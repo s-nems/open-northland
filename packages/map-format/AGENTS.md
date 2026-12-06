@@ -24,9 +24,8 @@ relative path and mirror `src/`.
   bounds, a map's files, assets and picture reading, the meta document, rules fingerprint, version.
 - `content/`: the pack names a map may hold, the alias rewrite, the conversion view.
 - `terrain/`: the terrain document, its lanes decoded and encoded, the lane codec, ground materials.
-- `script/`: the script document, a building's and a person's identity, typed lines and their kinds,
-  masks, computer seats. The own-people rule of a stored tribe is data's (`own-people.ts`), which the
-  people table reads too.
+- `script/`: the script document, building and person identity, typed lines and their kinds, masks,
+  computer seats.
 - `modules/`: the script's modules, their fit paths and their texts.
 - `texts/`: the texts and briefing documents, and the documents read in the format's own shape.
 - `derive/` computed lanes, `validate/` the loader's check, `lower/` to the world build, `migrate/`
@@ -52,9 +51,8 @@ The rule is MAP-FORMAT.md "Content names".
   return current names (`currentNames`, `currentScript`, `currentTerrain`), so it needs no step.
 - Spellings of the original fixed before 0.9.0 live in `packages/map-import` alone.
 - The alias rewrite walks the places `forEachScriptName` (`validate/content.ts`) lists.
-- A person or monster is read through `forEachScriptFigure` (`validate/figures.ts`) wherever a document
-  names one, and lowered through `peopleIndex()`, the hero profession through the job `PROFESSION_JOBS`
-  names it by, which no hero's own name reaches; nothing else joins an identity to a job.
+- Read a person or monster a document names through `forEachScriptFigure` (`validate/figures.ts`);
+  only `peopleIndex()` joins an identity to a job.
 
 ## Map format migration
 

@@ -1214,25 +1214,18 @@ a lobby choice). That seat's authored people become the chosen people, and so do
 authored people the script will hand it. Things of another people stay that people: a scenario that
 gives a viking seat saracen allies keeps them saracen, and a seat's own authored franks stay franks.
 A hero keeps his people, a monster or an animal its kind; a vehicle takes the chosen people. A house
-of the authored people's building set takes the default look of the chosen people's set for its type;
-a house of a set no nation owns (walls, wonders) and a house of a type the chosen people's set has no
-look of keep their look. A soldier moved to the chosen people becomes that people's soldier of the same class. The
-dragon a map places or a script gives as a byzantine wooden spearman joins as the dragon tribe, a
-monster, so it stays a dragon. A house a handover delivers also keeps its look when the two looks stand
-on different footprint cells, since its placement stands; the seat's own houses and spawns are placed
-fresh. A thing a
-re-tribed seat hands another keeps its giver's choice. Other
+of the authored people's set takes the chosen set's default look for its type; walls, wonders and types
+the chosen set lacks keep their look. A soldier becomes the chosen people's soldier of the same class.
+The dragon a map places as a byzantine wooden spearman is a monster, so it stays a dragon. A house a
+handover delivers keeps its look when the two looks stand on different cells; the seat's own houses
+and spawns are placed fresh. A thing a re-tribed seat hands another keeps its giver's choice. Other
 seats keep their people, except a seat handed whole, whose roster row takes the chosen people when
 it was authored as the same people, so what it raises reaches the seat as the chosen people too. This is our rule; the original has no civilization choice for a map.
 
-A map document stores a person, a vehicle or a spawned figure of its seat's own people without a
-tribe and one of another people with it ([MAP-FORMAT.md](MAP-FORMAT.md) "Content names"). Lowering
-writes the seat's tribe back and marks a person who names a tribe, a hero, a man of no people and a
-monster `pinned`; the person keeps that membership (`Settler.membership`), and a newborn takes his
-mother's. A person of his seat's people follows his own seat's choice; a pinned one keeps his people
-through it. What reaches a re-tribed seat from elsewhere follows the handover rule, which reads the
-people alone: a person, pinned or not, a vehicle or a house moves when its tribe is the authored tribe of
-the re-tribed seat the script hands it to, and keeps its membership.
+A person stored without a tribe is of his seat's people and follows the seat's choice. One who names
+a tribe, a hero, a man of no people and a monster are pinned and keep their people
+(`Settler.membership`; a newborn takes his mother's). What a script hands a re-tribed seat moves when
+its tribe is that seat's authored tribe, pinned or not.
 
 The world build reads every result line of the script, whether or not it can fire, and moves what
 will reach a re-tribed seat before tick 0:

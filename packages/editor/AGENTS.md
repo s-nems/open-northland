@@ -55,24 +55,12 @@ save. The interface lives in `packages/app/src/editor/`. The root
 - An edit replaces only the objects it changes and names the documents it was made from; its commit
   (`commitDocumentEdit` and the `commit*Edit` family) refuses a stale one.
 - A text a rule, slot or form names goes through `writtenText` (`texts/records.ts`).
-- A document names a person by his identity and a monster by its species; the content's rules know
-  both by tribe and job. `objects/played.ts` is the one seam between them: it reads the job a person
-  is played as and writes the figure of a tribe and a job.
-- What a stored tribe means is the format's rule (`own-people.ts` in data): absent is the
-  seat's own people, a seat's own tribe is never written but by a hero, and a change of a seat's tribe
-  or a unit's owner renormalizes through it. A unit given away keeps his people; a seat's change of
-  people changes who a thing is only where the new people has him (`keptPeople`). No edit restates
-  the rule.
-- Who a person may be is what his people offers (`objects/identity-offers.ts`): professions, a
-  soldier's weapons, heroes and a civilian's age and sex, read from the content, never a fixed list. A
-  pick changes his identity as one step and clears what the new one does not hold.
-- A rule line or a plan task shows its figure or identity as one slot, picked whole: a people, the
-  seat's own first, then a monster species. No slot shows a figure's tribe or job apart.
-- A building unit's house fields are read and written only in `objects/building-house.ts` and the
-  app's join of a house to the content; a query of the content takes the unit as its `BuildingHouse`.
-- The editor offers every look of every building set for any seat. Nothing assumes one set per tribe
-  or a set id equal to a tribe id. An edit of a placed building's set, look or stage stands it anew
-  (`restand`), keeping its id, stock and links, and is refused where the new footprint does not fit.
+- A document names a person by identity and a monster by species. `objects/played.ts` alone maps
+  them to the content's tribe and job; what a person may be is what his people offers
+  (`objects/identity-offers.ts`), never a fixed list.
+- What a stored tribe means is data's `own-people.ts`; no edit restates it.
+- A building's house fields are read and written only in `objects/building-house.ts`. Any seat may
+  place any set's look; a change of set, look or stage stands the building anew (`restand`).
 - Asset bytes stay in `assetFiles` for the session, so undo and redo of a file edit find them.
 - `decodedTerrainOf` shares the model's lanes until the next edit; a worker gets a clone, never a
   transfer.
@@ -108,8 +96,7 @@ copy here.
   editor adds no blocking rule.
 - Editor check ids are `<stage>.<camelCase>` (`check/ids.ts`); each finding names the control that
   fixes it (`FixPlace`).
-- `players.foreignBuildings` counts a seat's buildings whose set has a nation other than the seat's
-  tribe; a set no nation owns, such as walls and wonders, never counts.
+- `players.foreignBuildings` counts buildings of another nation's set than the seat's.
 
 ## Layout
 

@@ -158,63 +158,20 @@ The hygiene suite enforces the import and nondeterminism boundary. Normal change
 | `map-escalation` | a map's modules (`ctx.mapModules`): the siege's attacks spawned at a keep, sea landings, an attack's aim past a fallen headquarters, the growing guard, gear steps, lost catapults raised again, the fortress's builders, carting porters and tower archers kept up |
 | `readviews` | content read views shared across systems; `people/` reads what a settler plays and is |
 
-A building stands as a look, a row of `content.buildingLooks`; it carries no tribe. A rule that depends
-on which house a building stands as (its footprint, hit points, stages, nation) reads it through the
-accessors of `systems/readviews/house.ts` and `systems/footprint/geometry.ts`, never through the
-`Building` fields; only placement, the destroyed event, a script's re-placement and the seat-tribe
-handover write or copy those fields. The look's set nation answers the house's own rules (permission,
-bow, in-house programs, the recipe gate while no worker is bound). A house of a set every nation shares
-has none: its build and upgrade permission asks the nations its owner builds, and every other rule reads
-it as nation-less, since the pipeline keeps workers, recipes, stock, shelter, vehicles and collect
-actions out of such sets. The worker's tribe answers a yard's vehicle and equipping. A seat starts the
-looks `startableHouses` lists for a nation it builds, and the placement probe takes that look; a test
-or scene literal names a house by tribe through `placingHouse` (a command) or `standingHouse` (a
-component).
+A building stands as a look (`content.buildingLooks`) and carries no tribe. Read what depends on its
+house (footprint, hit points, stages, nation) through `systems/readviews/house.ts` and
+`systems/footprint/geometry.ts`, never the `Building` fields. A set every nation shares (walls,
+wonders) has no nation. Tests name a house by tribe through `placingHouse` or `standingHouse`.
 
-A settler's content lookups (atomics, clips, job-bound weapon rows) key by the job it is played as: a
-`SettlerIdentity`, minted only by `settlerIdentity` for a settler and `playedIdentity` for a job a caller
-names (`systems/readviews/people/`). What a settler is (fighter, soldier, hero, monster, its stage, a man
-without a trade) is asked of the settler through that folder's accessors, and what it fights with through
-`armedWith` (`systems/conflict/weapons.ts`); `Settler.jobType` is read directly for the trade it works.
+A settler is a profession plus state: `Age` before grown, `Female`, `Hero`, `Monster`, and for a
+soldier the good in his weapon slot. Content rows key by the job he is played as (`settlerIdentity`,
+`systems/readviews/people/`). Ask what he is through that folder (`isFighter`, `isSoldier`, `isHero`,
+`isMonster`, `personJobOf`, `heldJobOf`) and what he fights with through `armedWith`; change a weapon
+only through `wieldWeaponGood` and `unwieldWeapon`. A monster takes no trade, post or marriage.
 
-A person without a trade stores the civilian, whatever its stage or sex: the stage is `Age.stage`, present
-only before grown, and the sex the `Female` marker. A man made of no profession (the spawn's idle job, a
-map's man of no people) stores none, and is grown and a man. The job a civilian is played as folds both in (the
-IR's `plays` lane). A rule keyed by the job a person holds (its allowed atomics, needs, the vehicles it may
-board) reads `personJobOf`, the trade at its stage and sex; growing up moves `Age.stage` on and removes
-`Age`, never writing the trade, and reports to the trade logs as a change of played job does.
-
-Every hero stores the hero profession. The `Hero` component (`heroes[].typeId`) names which hero he is;
-the spawn stamps it with the profession, nothing removes it, and `isHero` reads it. `personJobOf` and
-the job he is played as fold in the job his hero is played as, so his gear, atomics and voice keep that
-job's rows. A heroine's `Female` comes from her hero's row.
-
-A monster stores no profession. The `Monster` component (`species[].typeId`) names its species; the spawn
-stamps it, nothing removes it, and `isMonster` reads it. A person of a monster tribe always holds one. The
-rows a monster reads (atomics, clips, weapon rows, voice and look) are the rows of the job its species is
-played as, which `personJobOf` and `settlerIdentity` fold in; a rule keyed by the rows of a person's own
-trade without its stage, sex or hero reads `heldJobOf`. What a monster is comes from its species' row:
-`fights` makes it a fighter and counts it as a soldier, `hitpoints`, `startsInAttack` and `hide` are its
-pool, start stance and armour column. A monster takes no trade, post or marriage; a reader that weighs a
-person by his trade (gossip, the computer's workforce) weighs it as the job its species is played as.
-
-A person's `Settler.membership` is `seat` for one of his seat's own people, whatever nation the seat
-plays, and absent for one pinned to the people he was made as. The spawn writes it from its command
-(pinned when the command names none), a hero and a monster are pinned whatever it says, and a newborn
-takes his mother's; nothing changes it. A seat's change of nation before the game moves only its `seat`
-people (the app's world build); a re-tribed seat's handover rule (`missions/results/seat-tribes.ts`)
-reads the person's people alone, pinned or not, and is the one writer of a person's tribe after he is
-made (`setSettlerTribe`).
-
-A soldier stores the soldier's profession whatever he holds; the good in his weapon slot decides the class
-he is played as (the IR's `plays` lane) and is the one stored fact of what he holds. What anyone fights
-with is derived (`armedWith`): the row of the held good that binds the job he is played as, else his
-tribe's natural weapon, that job's row or fists. A weapon is taken up or laid down through
-`wieldWeaponGood` and `unwieldWeapon` (`systems/settlers/atomics/effects/goods/weapon-class.ts`); a change
-of class releases his post and runs `applyRearm`, the side effects a trade change has for a played job. A
-post names a profession and, for a soldier class, its weapon good (`WorkerPost`, `core/content-index/`),
-and a soldier takes it by the class he is played as. Permission and discovery know the profession alone;
-a script line names a class by the profession and its weapon good.
+`Settler.membership` `seat` marks his seat's own people, whom a lobby change of nation moves; absent
+means pinned, as heroes and monsters always are. After the spawn only the seat handover
+(`missions/results/seat-tribes.ts`) writes a person's tribe.
 
 `test/` mirrors `src/`: system tests live in `test/systems/<system>/` and its subfolders (a
 `missions/results/` executor's test sits in `test/systems/missions/results/`), a large suite splits into

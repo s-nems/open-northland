@@ -32,12 +32,11 @@
 - `src/map-modules/`: a map's script modules (siege, gear schedule, death drops), each versioned on
   its own, the `opennorthland.json` schema and the module fit check.
 - `src/` root: lookups and pure helpers over parsed content, the content joins a map's names resolve
-  through, the exact resolver of a building's set, type, variant and stage, a pair's default look and
-  the look a variant takes in another pair (`building-looks.ts`), the table of the people and monsters a map may name with both ways between a
-  name and the tribe and job the content plays it as (`people-table.ts`), the job a person is played as
-  from the IR's person lanes (`played-job.ts`) and the own-people rule of a stored tribe with the membership of the person a figure makes (`own-people.ts`), the base64 byte pair that map lanes and the network codecs share,
-  and the lattice geometry the sim and the editor share (footprint offsets, ground lattice, map-point
-  distance, rank spacing).
+  through, building looks (`building-looks.ts`), the people table between a map's names and the
+  content's tribe and job (`people-table.ts`), the played job (`played-job.ts`), the own-people rule
+  (`own-people.ts`), the base64 byte pair that map lanes and the network codecs share, and the lattice
+  geometry the sim and the editor share (footprint offsets, ground lattice, map-point distance, rank
+  spacing).
 
 Tests mirror `src/`; `test/schema/` holds the schema tests flat.
 

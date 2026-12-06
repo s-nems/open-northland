@@ -245,18 +245,14 @@ removes one. The pipeline stops on a pack without the file or with one that brea
 | `tribes[]` | every tribe whose `allowhouse` list in `rules/tribes/tribetypes.ini` names a house, once, with the set it builds, whose `nation` is that tribe |
 | complete sets | a tribe builds from its set and from every set without a nation; together they offer a look that is not `mapOnly` for every type the tribe allows and every upgrade target of those, and a look for every type the tribe has a house record for |
 
-Look order is palette order. The first look of a pair that is not `mapOnly` is the pair's default look,
-the one the nation builds. A nation builds a type from its own set where that holds the type, else from
-the first set without a nation; the build menu offers, and a seat may start, the looks of that pair that
-are not `mapOnly`, and no other. An upgrade keeps a house's variant line: at each tier it rises through, the
-house takes the look of the same variant in its set, `mapOnly` or not, else the tier's default look. A
-record no look names cannot be placed by a map document.
+Look order is palette order; a pair's first look that is not `mapOnly` is its default, the one the
+nation builds. A nation builds a type from its own set, else from the first set without a nation. An
+upgrade keeps the house's variant where the next tier has it, else takes that tier's default look. A
+record no look names cannot be placed by a map.
 
-Each look stands on its record's own ground and hit points at its first stage, as the pipeline reads the
-house tables. Its family body and reserved zone also cover the default looks of every type of its
-type's upgrade chain in the same set, its own type's included, so a house keeps clear the ground it
-grows into. A `mapOnly` look takes the hit points of its pair's default look: most such records come
-from the base house table alone, whose values are on the original game's lower scale.
+A look stands on its record's ground and hit points; its reserved zone also covers the default looks up
+its upgrade chain, so a house keeps clear the ground it grows into. A `mapOnly` look takes its pair's
+default hit points, since those records come from the base table, on the original's lower scale.
 
 ## Publication identity
 

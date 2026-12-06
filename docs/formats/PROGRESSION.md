@@ -22,9 +22,8 @@ profession-general and product-specific experience tracks. `DataCnmd/types/house
   its own discoveries and can gain discoveries from the worker it receives.
 - Existing buildings keep operating without requiring their construction technology again. A new
   profession requires player availability and the individual qualification. The soldier trade needs
-  only the qualification: soldiers are one profession whatever weapon they hold, so its permission,
-  discovery and announcement are the soldier's, the first soldier of any weapon discovers it, and anyone
-  who is or was a soldier takes it back. A weapon's class is neither discovered nor announced.
+  only the qualification: soldiers are one profession whatever weapon they hold, so anyone who is or
+  was a soldier takes it back. A weapon's class is neither discovered nor announced.
 - At the start a job with no `needforjob` row and a good no job produces count as discovered for the
   seat's own nations. Such a job, the life stages and the civilian among them, is never recorded or
   announced as a discovery. A computer seat earns its discoveries and meets the experience gates like
@@ -42,8 +41,7 @@ profession-general and product-specific experience tracks. `DataCnmd/types/house
   nation only. A seat or scene without a roster keeps every nation unlocked.
 - A product is enabled per worker, by the seat and that worker's own tribe, never by the house's
   tribe (original behavior, same reading). A gate that reads a whole workplace opens when the product is enabled
-  for any worker bound to it, or while nobody is for the nation of the house's building set. A set every
-  nation shares holds no workplace, so its houses have no recipe gate.
+  for any worker bound to it, or while nobody is for the nation of the house's building set.
 - Catalogs without the optional technology table persist discoveries from their profession edges. The
   committed fallback catalog is a smaller approximation of the extracted prerequisites.
 - Map Allow grants permission; Enable grants availability and never lifts a ban. Shared gates serve

@@ -16,7 +16,7 @@ mutates the simulation or calls back into it. The root [`AGENTS.md`](../../AGENT
 
 Bindings from sim events or content rows to sounds are data. Add or override a binding instead of
 hardcoding content ids into playback control flow. A binding keyed by a settler's job means the job he is
-played as, which the index's `playedJobOf` folds as render's sheet does.
+played as (`playedJobOf`).
 
 ## Invariants
 

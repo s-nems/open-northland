@@ -94,22 +94,15 @@ project. Tracks publish at the 44.1 kHz synth rate, since most bank samples are 
 are:
 
 - economy: goods, jobs, job experience, buildings, weapons, armor, and vehicles;
-- actors: tribes, each with its kind (civilization, animal or monster: an `[animaltype]` record makes
-  wildlife, job permissions without a house a monster tribe), animals, atomic animations, and
+- actors: tribes with their kind (civilization, animal or monster), animals, atomic animations, and
   body-animation bindings;
-- people: each person job's `plays`, the profession a person holds to be played as the job and the
-  stage, sex, hero or weapon class folded into it, the named heroes, and the monster species with
-  their tribe, the job they are played as, whether they fight and their rules (hitpoints, ATTACK start,
-  hide). The pipeline derives them from the people table the map format names people by
-  (`packages/data/src/people-table.ts`); `playedJob` (`packages/data/src/played-job.ts`) resolves the
-  job a person is played as from them. A folded job (a weapon class, a stage or sex, a hero's) is only
-  what a person is played as: a building's worker post names a profession, a soldier's post (a
-  tower's archers) the weapon good its holder fights with beside it, and a tribe's `jobEnables` and
-  `{need,train}forjob` rows name no weapon class, stage or sex. A hero's rows stay, since a hero is
-  discovered by the job he is played as;
+- people: each person job's `plays` (the profession plus the stage, sex, hero or weapon class folded
+  into it), the named heroes and the monster species; `playedJob` (`packages/data/src/played-job.ts`)
+  reads them. Worker posts, `jobEnables` and `{need,train}forjob` rows name a profession, never a
+  weapon class, stage or sex; a soldier's post adds its weapon good;
 - landscape: logic types, graphics bindings, gathering joins, ground patterns, and transitions;
 - buildings: bobs, construction layers, animated overlays, and the building sets with their looks,
-  each look carrying the footprint and hit points its house stands on;
+  each with its footprint and hit points;
 - maps and sound-bank bindings.
 
 The document also contains a manifest:
