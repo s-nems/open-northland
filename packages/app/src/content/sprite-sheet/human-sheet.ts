@@ -1,4 +1,4 @@
-import type { CartDriveBinding, SpriteLayer, SpriteSheet } from '@open-northland/render';
+import type { CartDriveBinding, PlayedJobOf, SpriteLayer, SpriteSheet } from '@open-northland/render';
 import { Texture } from 'pixi.js';
 import { JOB_CARRIER, JOB_TRADER } from '../../catalog/jobs.js';
 import { INDEXED_CHARACTER_PALETTE, PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
@@ -130,10 +130,14 @@ export async function loadHumanSpriteSheet(
   return (await loadGrowingHumanSpriteSheet(goods, tribes, extraCharacterTribes, looks)).sheet;
 }
 
+/** A sheet a world draws with: it folds each settler into the job he is played as, which his look,
+ *  palette, arrow and in-house work key by. */
+export type WorldSpriteSheet = SpriteSheet & { readonly playedJobOf: PlayedJobOf };
+
 /** A sheet a people or a building look can join while it draws: a people placed after the map opened,
  *  a house a seat raises as a look whose art was not loaded, bring their art then. */
 export interface GrowingSpriteSheet {
-  readonly sheet: SpriteSheet;
+  readonly sheet: WorldSpriteSheet;
   /** Load `tribe`'s settler looks into {@link sheet}; resolves once they draw. */
   grow(tribe: number): Promise<void>;
   /** Load the art of the `looks` {@link sheet} does not draw yet; resolves once they draw, with whether
@@ -261,7 +265,7 @@ export async function loadGrowingHumanSpriteSheet(
           },
         }
       : {};
-  const sheet: SpriteSheet = {
+  const sheet: WorldSpriteSheet = {
     source: body.source,
     atlas: body.atlas,
     bindings: {

@@ -1,4 +1,5 @@
 import { entitiesWith, entityById, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
+import { playedJobLookup } from '../../../content/ir/played-jobs.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import type { GoodRef } from '../../../content/settler-gfx/index.js';
 import {
@@ -15,7 +16,8 @@ import type { PresentationPack } from '../../../presentation/pack.js';
  * The sheet a world draws its people, buildings, animals and vehicles with, kept open to the peoples and
  * building looks it gains while it draws: the presentation pack's, which draws its own art and takes
  * none, else the original art of the tribes and looks the world fields. `characterTribes` need settler
- * looks only.
+ * looks only. A pack's sheet that folds no settler into the job he is played as folds him through the
+ * content's.
  */
 export async function loadWorldSpriteSheet(
   pack: PresentationPack | null,
@@ -26,9 +28,10 @@ export async function loadWorldSpriteSheet(
   looks?: WorldLooks,
   characterTribes?: readonly number[],
 ): Promise<GrowingSpriteSheet> {
-  return pack !== null
-    ? { sheet: await pack.spriteSheet(ir, goods, params), grow: async () => {}, growLooks: async () => false }
-    : resolveGrowingSpriteSheet(goods, tribes, characterTribes, looks);
+  if (pack === null) return resolveGrowingSpriteSheet(goods, tribes, characterTribes, looks);
+  const art = await pack.spriteSheet(ir, goods, params);
+  const sheet = { ...art, playedJobOf: art.playedJobOf ?? playedJobLookup(ir) };
+  return { sheet, grow: async () => {}, growLooks: async () => false };
 }
 
 /** The looks the buildings of `snapshot` stand as: a walk over the buildings, for a world opened once. */

@@ -1,7 +1,14 @@
+import type { PlayedJobOf, SpriteSheet } from '@open-northland/render';
 import type { SimEvent } from '@open-northland/sim';
 import { expect, it } from 'vitest';
+import type { ContentIr } from '../../../../src/content/ir/rows.js';
 import type { GrowingSpriteSheet } from '../../../../src/content/sprite-sheet/index.js';
-import { bindLookGrowth, standingLooks } from '../../../../src/view/runtime/world/sheet.js';
+import type { PresentationPack } from '../../../../src/presentation/pack.js';
+import {
+  bindLookGrowth,
+  loadWorldSpriteSheet,
+  standingLooks,
+} from '../../../../src/view/runtime/world/sheet.js';
 import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 const PLACED_LOOK = 7;
@@ -47,4 +54,30 @@ it('loads the look of each house placed or upgraded, and redraws only when the s
     [PLACED_LOOK, UPGRADED_LOOK],
   ]);
   expect(grew).toBe(1);
+});
+
+it("folds the people of a presentation pack's sheet through the content when the sheet folds none", async () => {
+  const VIKING = 1;
+  const CIVILIAN = 6;
+  const WOMAN = 5;
+  const ir = {
+    jobs: [
+      { typeId: WOMAN, plays: { profession: CIVILIAN, female: true } },
+      { typeId: CIVILIAN, plays: { profession: CIVILIAN } },
+    ],
+  } as ContentIr;
+  const art = {} as SpriteSheet;
+  const packOf = (sheet: SpriteSheet) => ({ spriteSheet: async () => sheet }) as unknown as PresentationPack;
+  const woman = { tribe: VIKING, jobType: CIVILIAN, female: true };
+  const { sheet } = await loadWorldSpriteSheet(packOf(art), ir, [], new URLSearchParams());
+  expect(sheet.playedJobOf(woman)).toBe(WOMAN);
+  // A pack that folds them itself keeps its own fold.
+  const own: PlayedJobOf = () => CIVILIAN;
+  const kept = await loadWorldSpriteSheet(
+    packOf({ ...art, playedJobOf: own }),
+    ir,
+    [],
+    new URLSearchParams(),
+  );
+  expect(kept.sheet.playedJobOf).toBe(own);
 });

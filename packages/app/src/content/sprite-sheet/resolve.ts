@@ -7,6 +7,7 @@ import {
 import { diag } from '../../diag/index.js';
 import type { WorldTribes } from '../../game/world-tribes.js';
 import { MissingAtlasError } from '../ir/load.js';
+import { playedJobLookup } from '../ir/played-jobs.js';
 import type { GoodRef } from '../settler-gfx/index.js';
 import type { WorldLooks } from './buildings.js';
 import { type GrowingSpriteSheet, loadGrowingHumanSpriteSheet } from './human-sheet.js';
@@ -54,6 +55,8 @@ export async function resolveGrowingSpriteSheet(
       'real atlas unavailable (is content/ populated?) - falling back to synthetic markers',
       err,
     );
-    return { sheet: syntheticSpriteSheet(), grow: async () => {}, growLooks: async () => false };
+    // Without content no job folds: each settler draws as his trade.
+    const sheet = { ...syntheticSpriteSheet(), playedJobOf: playedJobLookup(null) };
+    return { sheet, grow: async () => {}, growLooks: async () => false };
   }
 }
