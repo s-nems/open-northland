@@ -6378,6 +6378,109 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "highlightControl"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.uiControl"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "text": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.textOrNone"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "control", "text"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "highlightBuilding"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "houseType": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Label"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "text": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.textOrNone"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "houseType", "text"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "clearHighlights"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "placeChest"
                           },
                           "point": {
@@ -9475,6 +9578,15 @@
           "type": "string",
           "const": "none"
         }
+      ]
+    },
+    "line.uiControl": {
+      "type": "string",
+      "enum": [
+        "buildMenu", "residents", "assistant", "statistics", "briefingBook", "relations", "knowledge",
+        "roadTool", "palisadeTool", "gateTool", "settlerOrders", "orderChangeProfession",
+        "orderAssignWorkPlace", "orderAssignHome", "orderAssignBuildingSite", "orderMarry",
+        "orderHaveBoy", "orderHaveGirl", "orderGoTo", "orderExplore", "orderErectSignpost"
       ]
     },
     "line.weather": {

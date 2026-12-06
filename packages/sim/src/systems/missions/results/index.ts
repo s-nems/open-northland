@@ -42,6 +42,8 @@ import {
   handPlayerToPlayer,
 } from './ownership.js';
 import {
+  clearScriptedHighlights,
+  highlightScripted,
   moveScriptedCamera,
   nameScriptedHuman,
   playScriptedCutscene,
@@ -291,6 +293,13 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'ShowNotice':
       showScriptedNotice(pass, index, result);
+      return;
+    case 'HighlightControl':
+    case 'HighlightBuilding':
+      highlightScripted(pass, index, result);
+      return;
+    case 'ClearHighlights':
+      clearScriptedHighlights(pass, index, result);
       return;
     case 'SetHumanBehaviourFlag':
       setHumansBehaviour(pass, result.humanId, result.amount, result.flag);

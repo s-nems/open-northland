@@ -23,6 +23,7 @@ import type {
   BriefingVoicePlayer,
   MissionBookTranslation,
 } from '../hud/dom/mission-book/index.js';
+import type { HudControls } from '../hud/highlights.js';
 import type { KeyBindings } from '../hud/keybindings.js';
 import type { NetPanelSource } from '../hud/network/model.js';
 import { CATALOGUE_KINDS, type MenuBuildingEntry } from '../hud/tool-panel/building-menu.js';
@@ -68,6 +69,8 @@ import { clientToTile, type Tile } from './picking.js';
 export interface GameToolPanelDeps {
   readonly settlerName: (entity: SnapshotEntity) => string;
   readonly app: Application;
+  /** Where the beam and the construction window mark the controls a script may highlight. */
+  readonly highlights: HudControls;
   readonly canvas: HTMLCanvasElement;
   /** The DOM HUD plane the shell regions mount on. */
   readonly plane: HTMLElement;
@@ -340,6 +343,7 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
   const controller = await mountToolPanel({
     settlerName: deps.settlerName,
     canvas: deps.canvas,
+    highlights: deps.highlights,
     plane: deps.plane,
     cameraGestures: deps.cameraGestures,
     ...(deps.barLead !== undefined ? { barLead: deps.barLead } : {}),

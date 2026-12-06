@@ -1,4 +1,5 @@
 import type { ChestKind, MapNotice } from '@open-northland/data';
+import type { HighlightTarget } from '../components/missions/presentation.js';
 import type { Paper } from '../components/players/papers.js';
 import type { SettlerIdentity } from '../components/settler.js';
 import type { Entity } from '../ecs/world.js';
@@ -664,6 +665,19 @@ export type SimEvent =
       readonly kind: 'missionNotice';
       readonly seat: number | null;
       readonly notice: MapNotice;
+    }
+  | {
+      /** A `HighlightControl` or `HighlightBuilding` result: `target` is highlighted for `seat`, or every
+       *  seat for null, with the map string `text` in its bubble, null for none. Retained until cleared. */
+      readonly kind: 'missionHighlight';
+      readonly seat: number | null;
+      readonly target: HighlightTarget;
+      readonly text: number | null;
+    }
+  | {
+      /** A `ClearHighlights` result: the highlights set for `seat` go, or every highlight for null. */
+      readonly kind: 'missionHighlightsCleared';
+      readonly seat: number | null;
     }
   // A map escalation's steps (`systems/map-escalation`); each later step adds a kind of its own here.
   | {

@@ -80,6 +80,17 @@ function concepts(checkSeconds: number): readonly Concept[] {
       terms: ['hitpoints', 'health', 'damage', 'repair', 'percent', 'countdown', 'notice', 'fish'],
     },
     {
+      name: 'highlights',
+      sentence:
+        "A tutorial points at the interface: highlightControl pulses a control (a beam button, a construction tool, the orders medallion of the settler or group panel or an order of the ring) and highlightBuilding the construction window's entry of a building type, each with an optional bubble text, until clearHighlights takes the seat's highlights away.",
+      facts: [
+        "A highlight shows only while its control is on screen: one inside a selected unit's panel or the orders ring appears when the player opens it, so a tutorial highlights every step of a path at once.",
+        'No condition reads a click; a step ends on what the click changes in the world, such as buildingCount or workerCount.',
+        'Set again for the same seat and control, a highlight takes the new text; clearHighlights of a seat leaves the highlights set for every seat.',
+      ],
+      terms: ['highlight', 'tutorial', 'button', 'control', 'pulse', 'hint'],
+    },
+    {
       name: 'repeat',
       sentence:
         'Without repeat a rule fires once, and again only when a rule switches it on; with repeat it is on again after each firing.',

@@ -32,6 +32,7 @@ import {
   Seat,
   Stance,
   SubMapId,
+  UI_CONTROLS,
   VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import { z } from 'zod';
@@ -262,6 +263,8 @@ export const LINE_VALUES = {
     .max(MISSION_INFO_LINES - 1),
   /** A logic sound of the data pack's sound bank, by name. */
   sound: z.enum(LOGIC_SOUND_NAMES),
+  /** A control of the game's interface, by name. */
+  uiControl: z.enum(UI_CONTROLS),
   /** A film of the map's campaign, by its number. */
   film: z
     .number()
@@ -689,6 +692,8 @@ const OWN_AREA = { field: 'area', value: 'area', into: ['point', 'range'] } as c
 const HITPOINT_UNIT = { field: 'unit', value: 'hitpointUnit', into: 'percent' } as const;
 const HITPOINT_AMOUNT = { field: 'amount', value: 'atLeastOne', into: 'amount' } as const;
 const HITPOINT_VALUE = { field: 'value', value: 'count', into: 'amount' } as const;
+/** The bubble a highlight shows beside its control, or none. */
+const HIGHLIGHT_TEXT = { field: 'text', value: 'textOrNone', into: 'stringId' } as const;
 /** The fields of the goals and results of our own, which no row of the original's tables gives. */
 const OWN_GOAL_FIELDS = {
   False: [],
@@ -763,6 +768,17 @@ const OWN_RESULT_FIELDS = {
   ],
   AddFishInArea: [OWN_AREA, { field: 'amount', value: 'fishCount', into: 'amount' }],
   RemoveFishInArea: [OWN_AREA],
+  HighlightControl: [
+    OWN_EVERY_SEAT,
+    { field: 'control', value: 'uiControl', into: 'control' },
+    HIGHLIGHT_TEXT,
+  ],
+  HighlightBuilding: [
+    OWN_EVERY_SEAT,
+    { field: 'houseType', value: 'houseType', into: 'houseType' },
+    HIGHLIGHT_TEXT,
+  ],
+  ClearHighlights: [OWN_EVERY_SEAT],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;

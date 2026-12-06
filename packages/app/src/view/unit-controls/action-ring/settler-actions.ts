@@ -86,6 +86,7 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
       scale,
       commands: ACTION_COMMANDS,
       layer,
+      highlights: opts.highlights,
       onPress: (command, event) => input.press(command, event),
       onHover: (command, event) => input.hover(command, event),
     });

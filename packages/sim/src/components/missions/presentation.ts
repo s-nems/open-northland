@@ -1,4 +1,4 @@
-import { MAP_WEATHER_DENSITY_FULL } from '@open-northland/data';
+import { MAP_WEATHER_DENSITY_FULL, type UiControl } from '@open-northland/data';
 import type { SimEvent } from '../../core/events.js';
 import type { World } from '../../ecs/world.js';
 import { defineWorldSingleton } from '../../ecs/world-singleton.js';
@@ -14,26 +14,65 @@ export interface MissionWeatherRegion {
   readonly max: HalfCellNode;
   readonly density: number;
 }
+/** What a script highlights: a control of the interface, or the construction window's entry of a
+ *  building type. */
+export type HighlightTarget =
+  | { readonly kind: 'control'; readonly control: UiControl }
+  | { readonly kind: 'building'; readonly houseType: number };
+export interface ScriptHighlight {
+  /** The seat it shows to; null for every seat. */
+  readonly seat: number | null;
+  readonly target: HighlightTarget;
+  /** The map string its bubble shows; absent for none. */
+  readonly text?: number;
+}
 export interface MissionPresentationView {
   readonly guiMarkers: readonly { readonly marker: number; readonly point: HalfCellNode }[];
   readonly groundMarkers: readonly GroundMissionMarker[];
   readonly weather: readonly MissionWeatherRegion[];
+  /** In the order they were set. */
+  readonly highlights: readonly ScriptHighlight[];
 }
 
 const presentation = defineWorldSingleton<{
   gui: Map<number, HalfCellNode>;
   ground: Map<string, GroundMissionMarker>;
   weather: MissionWeatherRegion[];
-}>('MissionPresentation', 'players', () => ({ gui: new Map(), ground: new Map(), weather: [] }));
+  highlights: ScriptHighlight[];
+}>('MissionPresentation', 'players', () => ({
+  gui: new Map(),
+  ground: new Map(),
+  weather: [],
+  highlights: [],
+}));
 
 export const MissionPresentation = presentation.component;
 
 type PersistentEvent = Extract<
   SimEvent,
-  { kind: 'missionGuiMarker' | 'missionAreaMarkers' | 'missionImportMarker' | 'missionWeather' }
+  {
+    kind:
+      | 'missionGuiMarker'
+      | 'missionAreaMarkers'
+      | 'missionImportMarker'
+      | 'missionWeather'
+      | 'missionHighlight'
+      | 'missionHighlightsCleared';
+  }
 >;
 
 const pointKey = (point: HalfCellNode): string => `${point.hx},${point.hy}`;
+
+function sameHighlightTarget(a: HighlightTarget, b: HighlightTarget): boolean {
+  if (a.kind === 'control') return b.kind === 'control' && a.control === b.control;
+  return b.kind === 'building' && a.houseType === b.houseType;
+}
+
+function copyTarget(target: HighlightTarget): HighlightTarget {
+  return target.kind === 'control'
+    ? { kind: 'control', control: target.control }
+    : { kind: 'building', houseType: target.houseType };
+}
 
 export function retainMissionPresentation(world: World, event: PersistentEvent): void {
   presentation.write(world, (state) => {
@@ -53,6 +92,21 @@ export function retainMissionPresentation(world: World, event: PersistentEvent):
             state.ground.set(pointKey(point), { style: event.magic ? 'magic' : 'area', point: { ...point } });
           } else state.ground.delete(pointKey(point));
         }
+        break;
+      case 'missionHighlight':
+        // Set again for the same seat, a highlight takes the new text and moves to the end.
+        state.highlights = state.highlights.filter(
+          (each) => each.seat !== event.seat || !sameHighlightTarget(each.target, event.target),
+        );
+        state.highlights.push({
+          seat: event.seat,
+          target: copyTarget(event.target),
+          ...(event.text === null ? {} : { text: event.text }),
+        });
+        break;
+      case 'missionHighlightsCleared':
+        state.highlights =
+          event.seat === null ? [] : state.highlights.filter((each) => each.seat !== event.seat);
         break;
       case 'missionWeather': {
         // A repeated extent moves to the end: overlap follows write order, including zero-density clears.
@@ -103,6 +157,11 @@ export function missionPresentation(world: World): MissionPresentationView {
       min: { ...min },
       max: { ...max },
       density,
+    })),
+    highlights: state.highlights.map(({ seat, target, text }) => ({
+      seat,
+      target: copyTarget(target),
+      ...(text === undefined ? {} : { text }),
     })),
   };
 }

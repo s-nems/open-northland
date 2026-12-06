@@ -2,6 +2,7 @@ import type { UiCue } from '@open-northland/audio';
 import type { NeedKind } from '@open-northland/sim';
 import type { UiString } from '../../../content/gui/gfx.js';
 import type { EquipSlotRef } from '../../details-panel/model/index.js';
+import type { HudControls } from '../../highlights.js';
 import type { BuildingHoverModel } from '../../hover-card/model.js';
 import type { KeybindingAction } from '../../keybindings.js';
 import type { ResidentRow } from '../../tool-panel/residents/rows.js';
@@ -89,6 +90,8 @@ export interface SettlerPanelActions {
 export interface SettlerPanelDeps {
   readonly uiString: UiString;
   readonly plane: HTMLElement;
+  /** Where the orders medallion is marked for a script highlight. */
+  readonly highlights: HudControls;
   readonly actions: SettlerPanelActions;
   readonly icons: GoodIconPainter;
   /** The seat's people, for browsing the trade; read on a selection change and at most every few

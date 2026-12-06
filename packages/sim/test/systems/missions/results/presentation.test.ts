@@ -1,4 +1,4 @@
-import { UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
+import { NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   infoLinesOf,
@@ -16,6 +16,7 @@ import type { MissionDefinition, MissionResultOp } from '../../../../src/systems
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import {
   firingSim,
+  HEADQUARTERS,
   LOAD_PASS,
   missionSim,
   PASS_TICKS,
@@ -193,6 +194,59 @@ describe('the one-shot display results', () => {
     // The step count restarts on every side, so a spacing beyond the side keeps the six corners.
     expect(sparse.points).toHaveLength(6);
     expect(sparse.points[0]).toEqual({ hx: 19, hy: 18 });
+  });
+});
+
+describe('the highlights', () => {
+  /** A pass after the load pass, when the second rule clears one seat's; the third clears all after. */
+  const CLEAR_SECONDS = 3;
+  const CLEAR_ALL_SECONDS = 2 * CLEAR_SECONDS;
+  /** A seat past the table, and a house type the content lacks. */
+  const OUTSIDE_SEAT = 17;
+  const UNKNOWN_HOUSE = 999;
+
+  it('keep one highlight per seat and target until a clear, through a save', () => {
+    const sim = missionSim([
+      mission({
+        results: [
+          { opcode: 'HighlightControl', player: OWNER, control: 'buildMenu', stringId: STRING },
+          { opcode: 'HighlightBuilding', player: NAMED_SEAT_PLAYER, houseType: HEADQUARTERS },
+          { opcode: 'HighlightControl', player: OTHER_PLAYER, control: 'buildMenu' },
+          // Set again: the new text, at the end.
+          { opcode: 'HighlightControl', player: OWNER, control: 'buildMenu', stringId: STRING + 1 },
+          { opcode: 'HighlightControl', player: OUTSIDE_SEAT, control: 'knowledge' },
+          { opcode: 'HighlightBuilding', player: OWNER, houseType: UNKNOWN_HOUSE },
+        ],
+      }),
+      mission({
+        goals: [{ opcode: 'TimeGone', seconds: CLEAR_SECONDS }],
+        results: [{ opcode: 'ClearHighlights', player: OWNER }],
+      }),
+      mission({
+        goals: [{ opcode: 'TimeGone', seconds: CLEAR_ALL_SECONDS }],
+        results: [{ opcode: 'ClearHighlights', player: NAMED_SEAT_PLAYER }],
+      }),
+    ]);
+    sim.run(LOAD_PASS);
+    expect(sim.events.current().slice(-2)).toEqual([
+      { kind: 'missionResultFailed', mission: 0, opcode: 'HighlightControl' },
+      { kind: 'missionResultFailed', mission: 0, opcode: 'HighlightBuilding' },
+    ]);
+    const building = { seat: null, target: { kind: 'building', houseType: HEADQUARTERS } };
+    const others = { seat: OTHER_PLAYER, target: { kind: 'control', control: 'buildMenu' } };
+    expect(roundTrip(sim).missionPresentation().highlights).toEqual([
+      building,
+      others,
+      { seat: OWNER, target: { kind: 'control', control: 'buildMenu' }, text: STRING + 1 },
+    ]);
+
+    sim.run(CLEAR_SECONDS * TICKS_PER_SECOND + PASS_TICKS);
+    // A seat's clear leaves another seat's highlights and those set for every seat.
+    expect(sim.missionPresentation().highlights).toEqual([building, others]);
+
+    sim.run((CLEAR_ALL_SECONDS - CLEAR_SECONDS) * TICKS_PER_SECOND + PASS_TICKS);
+    // A clear for every seat takes every seat's away.
+    expect(sim.missionPresentation().highlights).toEqual([]);
   });
 });
 

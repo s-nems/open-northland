@@ -7,6 +7,7 @@ import type { PickerEntry } from '../../../catalog/professions.js';
 import type { UiString } from '../../../content/gui/gfx.js';
 import type { ActionOrderId } from '../../../hud/action-ring/index.js';
 import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
+import type { HudControls } from '../../../hud/highlights.js';
 import type { CameraGestures } from '../../camera/index.js';
 import type { SelectionCentre } from './selection-centre.js';
 
@@ -15,6 +16,8 @@ export type MenuMode = 'closed' | 'menu' | 'jobs';
 
 export interface SettlerActionsOptions {
   readonly uiString: UiString;
+  /** Where the ring's orders are marked for a script highlight. */
+  readonly highlights: HudControls;
   readonly app: Application;
   readonly canvas: HTMLCanvasElement;
   /** The resolved HUD scale, multiplied into the menu geometry. May be fractional. */

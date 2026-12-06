@@ -308,7 +308,7 @@ Group code by user-facing concern, one feature folder each:
   `game/match/`: snapshot readers, per-map script facts, session and seat setup;
 - `game/world/`: the deterministic worlds a playable entry builds over decoded or fallback content;
 - `hud/`: interface models, layout, drawing, and controllers (`hud/match-rules/`: the running match's
-  rules for the game menu); `hud/dom/`: DOM panels, with notices, system and network windows grouped;
+  rules for the game menu; `hud/highlights.ts`: the controls a map script highlights); `hud/dom/`: DOM panels, with notices, system and network windows grouped;
 - `scenes/<domain>/`: acceptance setups by mechanic; `scenes/` itself holds the registry and runtime;
 - `map-translation/`: machine translation of a map's own texts on the device: the pinned Firefox
   Translate (Bergamot) models, their verified download cache, the engine worker, and the bridge the

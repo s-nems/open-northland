@@ -87,6 +87,7 @@ import {
 import { createLinkLostScreen, type LinkLostScreen } from '../../hud/dom/network/link-lost-screen.js';
 import { mountHudDomRoot } from '../../hud/dom/root.js';
 import { createSystemMenu } from '../../hud/dom/system/menu.js';
+import { createHighlightOverlay } from '../../hud/highlights.js';
 import { type BuildingHoverContext, buildingHoverModel } from '../../hud/hover-card/building.js';
 import type { HoverOwnerContext } from '../../hud/hover-card/owner.js';
 import { palisadeHoverModel, wallHovers } from '../../hud/hover-card/palisade.js';
@@ -781,6 +782,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // The DOM plane the redesigned HUD regions mount on; it scales with the Pixi parts.
     const hudDom = mountHudDomRoot(uiscale);
     cleanup.push(() => hudDom.dispose());
+    // The script's highlights: the HUD parts mark their controls here, the script presentation shows them.
+    const highlights = createHighlightOverlay({ scale: () => hudDom.currentScale() });
+    cleanup.push(() => highlights.dispose());
     // The system bar's debug corner: the frame-rate counter and the debug tools' toggle stand here.
     const barLead = document.createElement('div');
     const vehicleSiteTypes = new Set(
@@ -789,6 +793,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const modalOpen = (): boolean =>
       systemMenu?.isOpen() === true || linkLost?.isOpen() === true || verdict?.isOpen() === true;
     const toolPanel = await mountGameToolPanel({
+      highlights,
       settlerName: (entity) => settlerName({ jobs: host.content.jobs, mapText }, entity),
       app,
       canvas,
@@ -1397,6 +1402,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         uiString: toolPanel.controller.uiString,
         residents: () => residentsFor(host.snapshot()),
         centralWindows: toolPanel.controller.centralWindows,
+        highlights,
         ...(deps.sheet !== undefined
           ? { figures: { sheet: deps.sheet, frames: toolPanel.controller.figureFrames } }
           : {}),
@@ -1476,6 +1482,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         ? { groundMarkers: createGroundMarkers(renderer, deps.loadMarkerObjects) }
         : {}),
       effects: createScriptEffects(),
+      highlights,
       weather: createWeatherFeed(
         deps.mapSize,
         (field) => renderer.setWeatherField(field),

@@ -109,6 +109,7 @@ export function createGroupPanel(deps: GroupPanelDeps): GroupPanel {
     },
     deps.tooltip,
   );
+  const unmarkOrders = deps.highlights.mark({ kind: 'control', control: 'settlerOrders' }, frame.orders);
   frame.element.addEventListener('mousedown', (event) => {
     if (event.button === 0) actions.closeOrders();
   });
@@ -269,6 +270,7 @@ export function createGroupPanel(deps: GroupPanelDeps): GroupPanel {
     dispose(): void {
       roster.reset();
       resizes.disconnect();
+      unmarkOrders();
       frame.dispose();
     },
   };

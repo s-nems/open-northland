@@ -1,8 +1,10 @@
 import type { UiCue } from '@open-northland/audio';
+import type { UiControl } from '@open-northland/data';
 import type { HudModel } from '@open-northland/render';
 import type { Paper } from '@open-northland/sim';
 import { formatMessage, messages, tribeName } from '../../i18n/index.js';
 import type { PresentationPack } from '../../presentation/pack.js';
+import type { HudControls } from '../highlights.js';
 import {
   BUILDING_CATEGORIES,
   type BuildingCategory,
@@ -54,9 +56,17 @@ const TOOL_GLYPH: Readonly<Record<ConstructionTool, string>> = {
   gate: GLYPH.gate,
   wallDemolish: GLYPH.demolish,
 };
+/** The name a map script highlights a quick-row tool by; the wall brush takes none. */
+const TOOL_CONTROLS: Readonly<Partial<Record<ConstructionTool, UiControl>>> = {
+  road: 'roadTool',
+  palisade: 'palisadeTool',
+  gate: 'gateTool',
+};
 
 export interface ConstructionWindowDeps {
   readonly plane: HTMLElement;
+  /** Where the quick-row tools and each building's card are marked for a script highlight. */
+  readonly highlights: HudControls;
   readonly entries: readonly MenuBuildingEntry[];
   readonly thumbs: BuildingThumbs;
   /** The pack the map draws with, or null for the original's art; the cost icons come from the same. */
@@ -130,6 +140,8 @@ interface Card {
   readonly element: HTMLElement;
   readonly pick: HTMLButtonElement;
   readonly slots: readonly CostSlotView[];
+  /** Takes the card's highlight mark away. */
+  readonly unmark: () => void;
 }
 
 /** A cost line on a card and what its tooltip was last written from: whether the seat was short of the
@@ -215,6 +227,8 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     view: deps.view ?? INITIAL_CONSTRUCTION_STATE.view,
   };
 
+  /** The highlight marks of the controls built once, taken away with the window. */
+  const unmarks: (() => void)[] = [];
   // The quick row: search, the available line and gate tools, nations and papers.
   const quick = document.createElement('div');
   quick.className = 'on-toolrow';
@@ -234,6 +248,8 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
       control.disabled = true;
       control.title = copy.notInThisVersion;
     }
+    const name = TOOL_CONTROLS[tool];
+    if (name !== undefined) unmarks.push(deps.highlights.mark({ kind: 'control', control: name }, control));
     quick.append(control);
   }
   const papers = button(
@@ -497,7 +513,8 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
       deps.cue('confirm');
       deps.onHelp(entry.typeId);
     });
-    return { row, tribe, element, pick, slots };
+    const unmark = deps.highlights.mark({ kind: 'building', houseType: entry.typeId }, element);
+    return { row, tribe, element, pick, slots, unmark };
   };
 
   const setPicked = (typeId: number | null): void => {
@@ -737,7 +754,9 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     for (const [id, card] of cards) {
       if (listed.has(id)) continue;
       card.element.remove();
-      if (card.tribe === tribe) cards.delete(id);
+      if (card.tribe !== tribe) continue;
+      card.unmark();
+      cards.delete(id);
     }
     const counts = tabCounts(partition.open);
     for (const [id, tab] of tabButtons) tab.count.textContent = String(counts[id]);
@@ -870,6 +889,8 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     onDismiss: window.onDismiss,
     dispose: () => {
       disposed = true;
+      for (const unmark of unmarks) unmark();
+      for (const card of cards.values()) card.unmark();
       window.dispose();
     },
   };

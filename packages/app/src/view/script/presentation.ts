@@ -4,12 +4,14 @@ import type {
   HalfCellNode,
   InfoLineView,
   MissionPresentationView,
+  ScriptHighlight,
   SimEvent,
   WorldSnapshot,
 } from '@open-northland/sim';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { createInfoRows, goalProgressRows, type MissionInfoRow } from '../../game/map/info-lines.js';
+import type { HighlightOverlay } from '../../hud/highlights.js';
 import { messages } from '../../i18n/index.js';
 import { createLastAnswerCache, type SessionHost } from '../../session/index.js';
 import type { GameToolPanelHandle } from '../game-tool-panel.js';
@@ -57,6 +59,8 @@ export interface ScriptPresentationDeps {
   readonly groundMarkers?: GroundMarkers;
   readonly effects: ScriptEffects;
   readonly weather: WeatherFeed;
+  /** Where the script's highlights of the interface show. */
+  readonly highlights: HighlightOverlay;
   /** The map's own string by id, for the info lines. */
   readonly mapText: (stringId: number) => string | undefined;
   /** A good's display name, for the goal table's progress lines. */
@@ -90,7 +94,7 @@ export interface ScriptPresentation {
  * diagnostics log for what the script asked for and did not get.
  */
 export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPresentation {
-  const { host, toolPanel, controls, markers, groundMarkers, effects, weather } = deps;
+  const { host, toolPanel, controls, markers, groundMarkers, effects, weather, highlights } = deps;
   const trace = deps.missionTrace === true ? mountMissionTrace(host) : null;
   let linesTick = Number.NEGATIVE_INFINITY;
   let linesSeat: number | null = null;
@@ -98,6 +102,31 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
   const infoRows = createInfoRows(deps.mapText);
   let disposed = false;
   const scriptCamera = createScriptCamera(deps);
+  /** Every seat's highlights as the sim keeps them, and the seat they were last shown for. */
+  let scriptHighlights: readonly ScriptHighlight[] = [];
+  let highlightSeat: number | null | undefined;
+  const showHighlights = (): void => {
+    const seat = deps.seat();
+    highlightSeat = seat;
+    highlights.show(
+      scriptHighlights
+        // A viewer of no seat sees every seat's, as with the map's notices.
+        .filter((each) => seat === null || each.seat === null || each.seat === seat)
+        .map(({ target, text }) => ({
+          target,
+          text: text === undefined ? null : (deps.mapText(text) ?? null),
+        })),
+    );
+  };
+  /** A highlight result changed the sim's list: it is read again, once per batch, since a clear and a
+   *  repeat follow the sim's own rules. */
+  const rereadHighlights = (): void => {
+    void host.missionPresentation().then((saved) => {
+      if (disposed) return;
+      scriptHighlights = saved.highlights;
+      showHighlights();
+    });
+  };
 
   const restore = (saved: MissionPresentationView): void => {
     for (const marker of saved.guiMarkers) {
@@ -105,6 +134,8 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     }
     groundMarkers?.restore(saved.groundMarkers);
     weather.writeAll(saved.weather);
+    scriptHighlights = saved.highlights;
+    showHighlights();
   };
   void host.missionPresentation().then((saved) => {
     if (!disposed) restore(saved);
@@ -118,6 +149,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
 
   return {
     onEvents(events) {
+      let highlightsChanged = false;
       for (const event of events) {
         switch (event.kind) {
           case 'missionCutscene':
@@ -149,6 +181,10 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
           case 'missionWeather':
             weather.write(event);
             break;
+          case 'missionHighlight':
+          case 'missionHighlightsCleared':
+            highlightsChanged = true;
+            break;
           case 'missionEarthquake':
             effects.startEarthquake(event.seconds, deps.now());
             break;
@@ -175,6 +211,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
             break;
         }
       }
+      if (highlightsChanged) rereadHighlights();
     },
     steerCamera: (snapshot, alpha, nowMs) => scriptCamera.frame(snapshot, alpha, nowMs),
     glideTo: (worldX, worldY) => scriptCamera.glideTo(worldX, worldY, deps.now()),
@@ -212,6 +249,8 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
       toolPanel.controller.setInfoLines(deps.siegeRows?.(lines, snapshot.tick) ?? lines);
       const screen = deps.screen();
       markers.update(camera, screen, nowMs);
+      if (seat !== highlightSeat) showHighlights();
+      highlights.frame();
     },
     dispose() {
       disposed = true;

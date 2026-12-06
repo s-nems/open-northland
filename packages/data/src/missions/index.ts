@@ -63,3 +63,4 @@ export {
   logicSoundCode,
   logicSoundName,
 } from './sounds.js';
+export { UI_CONTROLS, type UiControl } from './ui-controls.js';

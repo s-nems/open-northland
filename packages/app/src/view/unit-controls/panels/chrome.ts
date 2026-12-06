@@ -283,6 +283,7 @@ export async function createUnitChrome(
     cue: callbacks.cue,
     tradeWindow,
     actions: settlerActions,
+    highlights: opts.domHud.highlights,
   };
   const settlerPanel = createSettlerPanel(panelDeps);
   const vehiclePanel = createVehiclePanel({
@@ -310,6 +311,7 @@ export async function createUnitChrome(
   });
   const groupPanel = createGroupPanel({
     plane: opts.domHud.plane,
+    highlights: opts.domHud.highlights,
     actions: groupActions,
     icons,
     tooltip: panelChip,
@@ -515,6 +517,7 @@ export async function createUnitChrome(
   const mountActions = (uiscale: number): Promise<SettlerActions> =>
     mountSettlerActions({
       uiString: opts.domHud.uiString,
+      highlights: opts.domHud.highlights,
       app: opts.app,
       canvas: opts.canvas,
       uiscale,

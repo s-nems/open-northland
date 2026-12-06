@@ -111,7 +111,16 @@ export type SlotPick =
   | { readonly kind: 'seat'; readonly form: 'wild' | 'every' | null }
   // `landscape` takes an object but a closed chest, `chest` a closed chest, `chestType` its contents.
   | {
-      readonly kind: 'tribe' | 'species' | 'age' | 'sound' | 'house' | 'landscape' | 'chest' | 'chestType';
+      readonly kind:
+        | 'tribe'
+        | 'species'
+        | 'age'
+        | 'sound'
+        | 'uiControl'
+        | 'house'
+        | 'landscape'
+        | 'chest'
+        | 'chestType';
     }
   // Who a line makes or names: a figure of any people or a monster, or an identity of the seat's people.
   | { readonly kind: 'figure' | 'identity' }
@@ -227,6 +236,8 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: 'age' };
     case 'sound':
       return { kind: 'sound' };
+    case 'uiControl':
+      return { kind: 'uiControl' };
     case 'figure':
     case 'identity':
       return { kind: field.value };

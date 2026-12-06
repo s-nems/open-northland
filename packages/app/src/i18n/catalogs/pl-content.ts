@@ -744,6 +744,16 @@ export const plContent = {
         '501': 'Jeździec od starszyzny: bród wytyczono pod palisadę. Trzymaj straż wewnątrz kręgu.',
       },
     },
+    highlights: {
+      title: 'Podświetlenia samouczka',
+      summary:
+        'To, co skrypt samouczka podświetla w interfejsie. Przycisk budowy na pasku pulsuje z dymkiem; po otwarciu okna budowy pulsuje też karta domu z własnym dymkiem. Zaznacz osadnika: medalion rozkazów pulsuje z dymkiem, a w otwartym z niego kole pulsuje rozkaz zmiany zawodu. W oknie budowy pulsuje też narzędzie drogi, podświetlone dla każdego gracza.',
+      strings: {
+        '1': 'Tutaj otworzysz okno budowy.',
+        '2': 'Dom: tu śpi rodzina.',
+        '3': 'Tutaj otworzysz rozkazy osadnika.',
+      },
+    },
     'closing-briefing': {
       title: 'Odprawa końcowa przed zwycięstwem',
       summary:

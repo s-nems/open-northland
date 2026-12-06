@@ -6382,6 +6382,187 @@
             },
             {
               "active": false,
+              "debugName": "highlightControl every control",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "control": "buildMenu",
+                  "opcode": "HighlightControl",
+                  "player": 0,
+                  "stringId": 1
+                },
+                {
+                  "control": "buildMenu",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "residents",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "assistant",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "statistics",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "briefingBook",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "relations",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "knowledge",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "roadTool",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "palisadeTool",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "gateTool",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "settlerOrders",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "orderChangeProfession",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "orderAssignWorkPlace",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "orderAssignHome",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "orderAssignBuildingSite",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "orderMarry",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "orderHaveBoy",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "orderHaveGirl",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "orderGoTo",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "orderExplore",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                },
+                {
+                  "control": "orderErectSignpost",
+                  "opcode": "HighlightControl",
+                  "player": 20
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "highlightBuilding",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "houseType": {
+                    "name": "hall",
+                    "ref": "name"
+                  },
+                  "opcode": "HighlightBuilding",
+                  "player": 0,
+                  "stringId": 1
+                },
+                {
+                  "houseType": {
+                    "name": "hall",
+                    "ref": "name"
+                  },
+                  "opcode": "HighlightBuilding",
+                  "player": 20
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "clearHighlights",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "opcode": "ClearHighlights",
+                  "player": 0
+                },
+                {
+                  "opcode": "ClearHighlights",
+                  "player": 20
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -8908,6 +9089,18 @@
                   "negated": true,
                   "objectId": 0,
                   "opcode": "HousesHealthAtMost"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 },
                 {
                   "negated": true,

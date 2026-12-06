@@ -746,6 +746,16 @@ export const enContent = {
           'A rider from the elders: the ford is marked out for the stockade. Keep the guard inside the ring.',
       },
     },
+    highlights: {
+      title: 'Tutorial highlights',
+      summary:
+        "What a tutorial script highlights in the interface. The build button on the beam pulses with a bubble; open the construction window and the home's card pulses with its own. Select a settler: the orders medallion pulses with a bubble, and in the ring opened from it the change-profession order pulses. In the construction window the road tool pulses too, a highlight set for every player.",
+      strings: {
+        '1': 'Open the construction window here.',
+        '2': 'A home: the family sleeps here.',
+        '3': "Open the settler's orders here.",
+      },
+    },
     'closing-briefing': {
       title: 'Closing briefing before the win',
       summary:

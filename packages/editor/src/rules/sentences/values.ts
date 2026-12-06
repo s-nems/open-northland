@@ -10,6 +10,7 @@ import {
   type PeopleIndex,
   type PersonIdentity,
   storedTribe,
+  type UiControl,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import {
@@ -431,6 +432,9 @@ export function slotText(
       return mapText(value, context);
     case 'sound':
       return soundText(value as LogicSound, context);
+    case 'uiControl':
+      // The label quotes the word the control shows, in the language's own marks.
+      return context.vocabulary.controls[value as UiControl] ?? String(value);
     case 'animalAge':
       return names.content('job', ANIMAL_AGE_JOBS[value as AnimalAge]);
     case 'chestType':

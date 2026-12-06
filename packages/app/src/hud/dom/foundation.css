@@ -7137,6 +7137,71 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   box-shadow: inset 0 0 0 1px #2a1d0e;
 }
 
+/* ---------- script highlights ---------- */
+/* A control a map script highlights, as a tutorial points at it: a pulsing gold ring over it wherever it
+   is drawn, the HUD's and the ring's alike, so the colours are written out rather than the HUD's tokens. */
+.on-highlighted {
+  outline: 3px solid #efd28f;
+  outline-offset: 2px;
+  animation: on-highlight-pulse 1.2s ease-in-out infinite;
+}
+@keyframes on-highlight-pulse {
+  0%,
+  100% {
+    outline-color: #efd28ff2;
+    box-shadow: 0 0 12px 3px #efd28fa6;
+  }
+  50% {
+    outline-color: #efd28f59;
+    box-shadow: 0 0 2px 0 #efd28f33;
+  }
+}
+/* Its bubble stands on a client-px layer above the HUD and the ring; the overlay scales its text. */
+.on-highlight-bubble {
+  --highlight-bubble-size: 14px;
+  position: absolute;
+  max-width: 22em;
+  width: max-content;
+  padding: 0.45em 0.8em;
+  border: 1px solid #7a5a2f;
+  border-radius: 6px;
+  background: #ebdfc0;
+  color: #2b2317;
+  font-family: var(--font-body);
+  line-height: 1.35;
+  white-space: pre-line;
+  box-shadow: 0 2px 8px #00000080;
+}
+.on-highlight-bubble--away {
+  visibility: hidden;
+}
+/* A notch pointing at the control. */
+.on-highlight-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 0.7em;
+  height: 0.7em;
+  background: inherit;
+  border: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+.on-highlight-bubble[data-side="above"]::after {
+  bottom: -0.4em;
+  border-top: 0;
+  border-left: 0;
+}
+.on-highlight-bubble[data-side="below"]::after {
+  top: -0.4em;
+  border-right: 0;
+  border-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .on-highlighted {
+    animation: none;
+  }
+}
+
 /* ---------- building panel: order tiles, alarm bar, staff wells, household wares, stock ---------- */
 /* Up to four labelled tiles in two rows fill the column beside the portrait, each in a fixed place. */
 .on-hud .on-orders--tiles {

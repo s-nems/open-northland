@@ -120,6 +120,7 @@ import { alliedVisionScene } from './missions/allied-vision.js';
 import { closingBriefingScene } from './missions/closing-briefing.js';
 import { defeatScene } from './missions/defeat.js';
 import { diplomacyScene } from './missions/diplomacy.js';
+import { highlightsScene } from './missions/highlights.js';
 import { presentationScene } from './missions/presentation.js';
 import { terrainEditsScene } from './missions/terrain-edits.js';
 import { tributeScene } from './missions/tribute.js';
@@ -328,6 +329,7 @@ export const SCENES: readonly SceneDefinition[] = [
   tradeSeaSharedStopScene,
   tributeScene,
   presentationScene,
+  highlightsScene,
   terrainEditsScene,
   technologyScene,
   schoolScene,

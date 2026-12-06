@@ -1,3 +1,4 @@
+import type { UiControl } from '@open-northland/data';
 import type { Application } from 'pixi.js';
 import type { GuiArt } from '../../../content/gui/art.js';
 import type { UiString } from '../../../content/gui/gfx.js';
@@ -5,11 +6,25 @@ import type { ActionCommand, ActionCommandId, ActionRingLayout } from '../../../
 import { actionLabel } from '../../../hud/action-ring/labels.js';
 import { setHidden } from '../../../hud/dom/parts/dom.js';
 import { canvasToClient, type ScreenScale } from '../../../hud/geometry.js';
+import type { HudControls } from '../../../hud/highlights.js';
 import { bakeIconPage, type IconPage } from './icon-page.js';
 
 /** Button corner radius in ring-scaled px, floored so the hover wash keeps a visible round. */
 const CORNER_PX = 3;
 const MIN_CORNER_PX = 2;
+/** The name a map script highlights an order by; the rest take none. */
+const ORDER_CONTROLS: Readonly<Partial<Record<ActionCommandId, UiControl>>> = {
+  changeProfession: 'orderChangeProfession',
+  assignWorkPlace: 'orderAssignWorkPlace',
+  assignHome: 'orderAssignHome',
+  assignBuildingSite: 'orderAssignBuildingSite',
+  marry: 'orderMarry',
+  haveBoy: 'orderHaveBoy',
+  haveGirl: 'orderHaveGirl',
+  goTo: 'orderGoTo',
+  explore: 'orderExplore',
+  erectSignpost: 'orderErectSignpost',
+};
 
 interface ButtonVisual {
   readonly command: ActionCommand;
@@ -34,6 +49,8 @@ export interface ActionRingVisualsDeps {
   readonly commands: readonly ActionCommand[];
   /** The fixed client-px layer the buttons stand on, above the DOM HUD so a panel never covers them. */
   readonly layer: HTMLElement;
+  /** Where the orders are marked for a script highlight. */
+  readonly highlights: HudControls;
   /** A left press on a button (its event, for propagation control). */
   readonly onPress: (command: ActionCommand, event: MouseEvent) => void;
   /** The cursor over a button (its event) or off every button (null). */
@@ -101,6 +118,10 @@ export function createActionRingVisuals(deps: ActionRingVisualsDeps): ActionRing
     layer.append(button);
     return { command, button, glyph, placed: '', shownIn: 0, withheld: false };
   });
+  const unmarks = visuals.flatMap(({ command, button }) => {
+    const control = ORDER_CONTROLS[command.id];
+    return control === undefined ? [] : [deps.highlights.mark({ kind: 'control', control }, button)];
+  });
   const visualByCommand = new Map(visuals.map((v) => [v.command, v]));
 
   /** The renderer resolution the page was baked at; a DPR change re-bakes it at the next placement. */
@@ -165,6 +186,7 @@ export function createActionRingVisuals(deps: ActionRingVisualsDeps): ActionRing
     },
     hideAll,
     dispose(): void {
+      for (const unmark of unmarks) unmark();
       for (const v of visuals) v.button.remove();
     },
   };

@@ -750,6 +750,16 @@ export const itContent = {
           "Un cavaliere degli anziani: il guado è stato tracciato per la palizzata. Tieni la guardia dentro l'anello.",
       },
     },
+    highlights: {
+      title: 'Evidenziazioni del tutorial',
+      summary:
+        "Ciò che uno script di tutorial evidenzia nell'interfaccia. Il pulsante di costruzione sulla barra pulsa con un fumetto; nella finestra di costruzione pulsa la scheda della casa con il suo. Seleziona un colono: il medaglione degli ordini pulsa con un fumetto e, nell'anello che apre, pulsa l'ordine di cambio professione. Nella finestra di costruzione pulsa anche lo strumento strada, evidenziato per ogni giocatore.",
+      strings: {
+        '1': 'Qui apri la finestra di costruzione.',
+        '2': 'Una casa: qui dorme la famiglia.',
+        '3': 'Qui apri gli ordini del colono.',
+      },
+    },
     'closing-briefing': {
       title: 'Briefing finale prima della vittoria',
       summary:

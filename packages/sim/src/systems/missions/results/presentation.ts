@@ -6,7 +6,11 @@ import {
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import { deliverMissionBriefing, isValidPlayer, nameHuman } from '../../../components/index.js';
-import { retainMissionPresentation } from '../../../components/missions/presentation.js';
+import {
+  type HighlightTarget,
+  retainMissionPresentation,
+} from '../../../components/missions/presentation.js';
+import { contentIndex } from '../../../core/content-index.js';
 import type { SimEvent } from '../../../core/events.js';
 import { type HalfCellNode, hexagonRing } from '../../../nav/halfcell.js';
 import type { MissionPass } from '../pass.js';
@@ -143,8 +147,8 @@ export function showScriptedNotice(
   mission: number,
   op: Extract<MissionResultOp, { opcode: 'ShowNotice' }>,
 ): void {
-  const every = op.player === NAMED_SEAT_PLAYER;
-  if (!every && !isValidPlayer(op.player)) {
+  const seat = scriptedSeat(op.player);
+  if (seat === undefined) {
     pass.reportFailed(mission, op.opcode);
     return;
   }
@@ -152,7 +156,49 @@ export function showScriptedNotice(
     title: op.titleStringId,
     ...(op.detailStringId === undefined ? {} : { detail: op.detailStringId }),
   };
-  pass.ctx.events.emit({ kind: 'missionNotice', seat: every ? null : op.player, notice });
+  pass.ctx.events.emit({ kind: 'missionNotice', seat, notice });
+}
+
+/** Our line: highlight an interface control, or the construction window's entry of a building type, for
+ *  one seat or every seat until a clear takes it away; the app draws it while the control is on screen.
+ *  A seat outside the table or a type the content lacks is the map's data being wrong. */
+export function highlightScripted(
+  pass: MissionPass,
+  mission: number,
+  op: Extract<MissionResultOp, { opcode: 'HighlightControl' | 'HighlightBuilding' }>,
+): void {
+  const seat = scriptedSeat(op.player);
+  const target: HighlightTarget | null =
+    op.opcode === 'HighlightControl'
+      ? { kind: 'control', control: op.control }
+      : contentIndex(pass.ctx.content).buildings.has(op.houseType)
+        ? { kind: 'building', houseType: op.houseType }
+        : null;
+  if (seat === undefined || target === null) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  emitPersistent(pass, { kind: 'missionHighlight', seat, target, text: op.stringId ?? null });
+}
+
+/** Our line: take every highlight set for the seat away, or every highlight for every seat. */
+export function clearScriptedHighlights(
+  pass: MissionPass,
+  mission: number,
+  op: Extract<MissionResultOp, { opcode: 'ClearHighlights' }>,
+): void {
+  const seat = scriptedSeat(op.player);
+  if (seat === undefined) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  emitPersistent(pass, { kind: 'missionHighlightsCleared', seat });
+}
+
+/** A line's seat as an event names it: null for {@link NAMED_SEAT_PLAYER}, undefined outside the table. */
+function scriptedSeat(player: number): number | null | undefined {
+  if (player === NAMED_SEAT_PLAYER) return null;
+  return isValidPlayer(player) ? player : undefined;
 }
 
 export function startScriptedEarthquake(
@@ -166,7 +212,15 @@ function emitPersistent(
   pass: MissionPass,
   event: Extract<
     SimEvent,
-    { kind: 'missionGuiMarker' | 'missionImportMarker' | 'missionAreaMarkers' | 'missionWeather' }
+    {
+      kind:
+        | 'missionGuiMarker'
+        | 'missionImportMarker'
+        | 'missionAreaMarkers'
+        | 'missionWeather'
+        | 'missionHighlight'
+        | 'missionHighlightsCleared';
+    }
   >,
 ): void {
   retainMissionPresentation(pass.world, event);

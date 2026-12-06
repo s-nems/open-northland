@@ -926,6 +926,22 @@
             {
               "kind": "removeFishInArea",
               "area": null
+            },
+            {
+              "kind": "highlightControl",
+              "seat": null,
+              "control": null,
+              "text": null
+            },
+            {
+              "kind": "highlightBuilding",
+              "seat": null,
+              "houseType": null,
+              "text": null
+            },
+            {
+              "kind": "clearHighlights",
+              "seat": null
             }
           ]
         }

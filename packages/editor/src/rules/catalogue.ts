@@ -219,6 +219,7 @@ const CASUALTY_READINGS = [
 const SPAWN = ['spawn', 'create'];
 const UNLOCK = ['unlock', 'enable', 'allow', 'technology'];
 const INFO = ['info', 'message'];
+const HIGHLIGHT = ['highlight', 'tutorial', 'hint', 'pulse'];
 
 export const GOAL_ROWS = {
   always: { category: 'flow', aliases: ['always'] },
@@ -780,6 +781,23 @@ export const RESULT_ROWS = {
     readings: bySeat('seat', 'every'),
     optional: { description: NO_DESCRIPTION },
     aliases: ['notice', 'banner', 'announce', 'title', 'message', 'screen'],
+  },
+  highlightControl: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    optional: { text: NO_DESCRIPTION },
+    aliases: [...HIGHLIGHT, 'button', 'control', 'interface', 'menu'],
+  },
+  highlightBuilding: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    optional: { text: NO_DESCRIPTION },
+    aliases: [...HIGHLIGHT, 'building', 'construction', 'build'],
+  },
+  clearHighlights: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    aliases: [...HIGHLIGHT, 'clear', 'remove'],
   },
 } as const satisfies { readonly [Op in ActionKind]: Row<ResultOf<Op>> };
 

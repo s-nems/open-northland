@@ -1,3 +1,4 @@
+import type { UiControl } from '@open-northland/data';
 import type { KeybindingAction } from '../keybindings.js';
 import type { ToolWindowId } from './windows.js';
 
@@ -22,6 +23,17 @@ export const NAV_KEYS: Readonly<Record<NavEntryId, KeybindingAction>> = {
   statistics: 'statistics',
   mission: 'mission',
   diplomacy: 'diplomacy',
+  knowledge: 'knowledge',
+};
+
+/** The name a map script highlights each beam entry by. */
+export const NAV_CONTROLS: Readonly<Record<NavEntryId, UiControl>> = {
+  build: 'buildMenu',
+  residents: 'residents',
+  assistant: 'assistant',
+  statistics: 'statistics',
+  mission: 'briefingBook',
+  diplomacy: 'relations',
   knowledge: 'knowledge',
 };
 

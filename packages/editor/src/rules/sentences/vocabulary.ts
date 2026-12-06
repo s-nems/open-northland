@@ -1,3 +1,4 @@
+import type { UiControl } from '@open-northland/data';
 import type { ANIMAL_TRAITS, CHEST_CONTENTS } from '@open-northland/map-format';
 import type {
   ActionKind,
@@ -167,6 +168,8 @@ export interface RuleVocabulary {
   readonly traits: { readonly [T in Trait | TraitPreset]: string };
   readonly animalTraits: { readonly [K in keyof typeof ANIMAL_TRAITS]: string };
   readonly chests: { readonly [K in keyof typeof CHEST_CONTENTS]: string };
+  /** The interface controls a highlight names, as the player sees them. */
+  readonly controls: { readonly [C in UiControl]: string };
   readonly categories: { readonly [C in RuleCategory]: string };
   /** The names of the things a picker entry's filled example names: a point „Plaża”, a group „Fala”. */
   readonly examples: {

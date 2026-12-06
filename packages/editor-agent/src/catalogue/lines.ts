@@ -7,6 +7,7 @@ import {
   MISSION_TRIBUTE_GOODS,
   peopleIndex,
   SOLDIER_PROFESSION,
+  UI_CONTROLS,
 } from '@open-northland/data';
 import {
   type ActionKind,
@@ -253,6 +254,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     marker: EXAMPLE_MARKER,
     infoLine: EXAMPLE_INFO_LINE,
     sound: LOGIC_SOUND_NAMES[0],
+    uiControl: UI_CONTROLS[0],
     film: EXAMPLE_FILM,
     overlay: EXAMPLE_OVERLAY,
     tint: EXAMPLE_TINT,

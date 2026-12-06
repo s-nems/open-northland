@@ -17,6 +17,8 @@ export interface HudNav<Id extends string> {
   /** The entry's tip: its label and `key`, the binding that toggles it; null (unbound) leaves the label. */
   setKey(id: Id, key: string | null): void;
   focus(id: Id): void;
+  /** The entry's button, for a script highlight to mark. */
+  button(id: Id): HTMLElement | undefined;
   dispose(): void;
 }
 
@@ -78,6 +80,7 @@ export function createHudNav<Id extends string>(
       setTip(button, key === null ? label : `${label} · ${key}`);
     },
     focus: (id) => buttons.get(id)?.focus(),
+    button: (id) => buttons.get(id),
     dispose: () => {
       tips.dispose();
       chip.destroy();

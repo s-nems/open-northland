@@ -78,6 +78,8 @@ export interface SelectionPanelHandlers {
 export interface SelectionPanel {
   readonly element: HTMLElement;
   readonly body: HTMLElement;
+  /** The orders medallion, blank where the thing takes no orders. */
+  readonly orders: HTMLElement;
   show(): void;
   hide(): void;
   isOpen(): boolean;
@@ -219,6 +221,7 @@ export function createSelectionPanel(
   return {
     element: root,
     body,
+    orders,
     show: () => {
       if (root.hidden) invalidate();
       root.classList.remove(WARM_CLASS);

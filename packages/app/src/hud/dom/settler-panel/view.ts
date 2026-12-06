@@ -71,6 +71,7 @@ export function createSettlerPanel(deps: SettlerPanelDeps): SettlerPanel {
     deps.tooltip,
   );
 
+  const unmarkOrders = deps.highlights.mark({ kind: 'control', control: 'settlerOrders' }, frame.orders);
   // A left press anywhere on the panel puts the ring away; the medallion's click then opens it anew.
   frame.element.addEventListener('mousedown', (event) => {
     if (event.button === 0) actions.closeOrders();
@@ -214,6 +215,7 @@ export function createSettlerPanel(deps: SettlerPanelDeps): SettlerPanel {
       deps.hoverCard.hide();
       deps.tooltip.hide();
       resizes.disconnect();
+      unmarkOrders();
       frame.dispose();
     },
   };

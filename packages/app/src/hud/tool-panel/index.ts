@@ -62,6 +62,7 @@ import { createHudSystemBar, type SpeedBarLook } from '../dom/system/bar.js';
 import type { CentralWindows } from '../dom/trade-window/window.js';
 import { FigureFrames } from '../figures/figure-frames.js';
 import { LiveFigures } from '../figures/live-figures.js';
+import type { HudControls } from '../highlights.js';
 import { type KeyBindings, keyDisplayLabel } from '../keybindings.js';
 import type { NetPanelSource } from '../network/model.js';
 import type { SeatArmy, SeatStanding } from '../summary/standings.js';
@@ -85,7 +86,14 @@ import {
   type SiteSeam,
   type WorkshopSeam,
 } from './messages/index.js';
-import { applyNavEntry, NAV_ENTRY_IDS, NAV_KEYS, type NavEntryId, navEntryForWindow } from './nav-effects.js';
+import {
+  applyNavEntry,
+  NAV_CONTROLS,
+  NAV_ENTRY_IDS,
+  NAV_KEYS,
+  type NavEntryId,
+  navEntryForWindow,
+} from './nav-effects.js';
 import type { PapersSeam } from './paper-cards.js';
 import { paperLabel } from './paper-label.js';
 import {
@@ -131,6 +139,8 @@ export interface PalisadeTools {
 export interface ToolPanelOptions {
   readonly settlerName: (entity: SnapshotEntity) => string;
   readonly canvas: HTMLCanvasElement;
+  /** Where the beam and the construction window mark the controls a script may highlight. */
+  readonly highlights: HudControls;
   /** The DOM plane the beam, the system bar, the notification column and the central windows mount on. */
   readonly plane: HTMLElement;
   /** What a window dimming the map hands on, since it covers the map's canvas. */
@@ -658,6 +668,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       constructionWindow: (seam) => {
         const window = createConstructionWindow({
           plane,
+          highlights: opts.highlights,
           entries: seam.entries,
           thumbs,
           pack: opts.pack,
@@ -807,6 +818,13 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       applyNavEntry(surfaces, id);
     });
     domParts.push(nav);
+    for (const id of NAV_ENTRY_IDS) {
+      const button = nav.button(id);
+      if (button === undefined) continue;
+      domParts.push({
+        dispose: opts.highlights.mark({ kind: 'control', control: NAV_CONTROLS[id] }, button),
+      });
+    }
     const showNavKeys = (): void => {
       for (const id of NAV_ENTRY_IDS) {
         const binding = opts.bindings[NAV_KEYS[id]];

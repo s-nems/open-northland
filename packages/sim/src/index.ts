@@ -19,7 +19,11 @@ export type {
   MatchVictory,
 } from './components/match.js';
 export { BRIEFING_HISTORY_LIMIT } from './components/missions/mission.js';
-export type { MissionPresentationView } from './components/missions/presentation.js';
+export type {
+  HighlightTarget,
+  MissionPresentationView,
+  ScriptHighlight,
+} from './components/missions/presentation.js';
 // Fog mode ids, their two settings and the diplomacy stance union, flattened to the package root for
 // render and app consumers.
 /** The four need bars, the vocabulary the `orderNeed` command addresses one by. */

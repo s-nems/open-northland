@@ -748,6 +748,16 @@ export const deContent = {
           'Ein Reiter bringt Nachricht von den Ältesten: An der Furt ist der Verlauf der Palisade markiert. Lasst die Wache innerhalb des Rings.',
       },
     },
+    highlights: {
+      title: 'Hervorhebungen im Tutorial',
+      summary:
+        'Was ein Tutorial-Skript in der Oberfläche hervorhebt. Die Bau-Schaltfläche in der Leiste pulsiert mit einer Sprechblase; im Baufenster pulsiert die Karte des Wohnhauses mit ihrer eigenen. Wähle einen Siedler: Das Befehlsmedaillon pulsiert mit einer Sprechblase, und im Ring, den es öffnet, pulsiert der Befehl zum Berufswechsel. Im Baufenster pulsiert auch das Straßenwerkzeug, eine Hervorhebung für jeden Spieler.',
+      strings: {
+        '1': 'Hier öffnest du das Baufenster.',
+        '2': 'Ein Wohnhaus: Hier schläft die Familie.',
+        '3': 'Hier öffnest du die Befehle des Siedlers.',
+      },
+    },
     'closing-briefing': {
       title: 'Abschlussbesprechung vor dem Sieg',
       summary:

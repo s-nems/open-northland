@@ -41,6 +41,7 @@ const ACTION_VERBS = [
   'set',
   'show',
   'clear',
+  'highlight',
   'play',
   'reveal',
   'tint',

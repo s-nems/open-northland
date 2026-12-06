@@ -1,6 +1,7 @@
 import type { components } from '@open-northland/sim';
 import type { ActionOrderId } from '../../action-ring/index.js';
 import type { GroupStance } from '../../details-panel/model/index.js';
+import type { HudControls } from '../../highlights.js';
 import type { KeybindingAction } from '../../keybindings.js';
 import type { GoodIconPainter } from '../good-art.js';
 import type { TipChip } from '../parts/tip-layer.js';
@@ -31,6 +32,8 @@ export interface GroupPanelActions {
 
 export interface GroupPanelDeps {
   readonly plane: HTMLElement;
+  /** Where the orders medallion is marked for a script highlight. */
+  readonly highlights: HudControls;
   readonly actions: GroupPanelActions;
   readonly icons: GoodIconPainter;
   readonly tooltip: TipChip;

@@ -6,6 +6,7 @@ import type {
   MissionParamKind,
   MissionPoint,
 } from './params.js';
+import type { UiControl } from './ui-controls.js';
 
 /** One opcode: its name, then its parameter kinds in the order the original reads them. */
 export type OpcodeRow = readonly [name: string, ...params: readonly MissionParamKind[]];
@@ -270,6 +271,21 @@ export interface OwnResultArgs {
   readonly SetVehiclesHitpoints: { readonly vehicleId: number; readonly amount: number } & InPercent;
   readonly AddFishInArea: { readonly point: MissionPoint; readonly range: number; readonly amount: number };
   readonly RemoveFishInArea: { readonly point: MissionPoint; readonly range: number };
+  /** Highlight interface control `control` for `player` while it is on screen, with an optional
+   *  bubble text. */
+  readonly HighlightControl: {
+    readonly player: number;
+    readonly control: UiControl;
+    readonly stringId?: number;
+  };
+  /** Highlight the construction window's entry of `houseType` for `player`, as {@link HighlightControl}. */
+  readonly HighlightBuilding: {
+    readonly player: number;
+    readonly houseType: MissionNameRef;
+    readonly stringId?: number;
+  };
+  /** Take every highlight of `player` away. */
+  readonly ClearHighlights: { readonly player: number };
 }
 export const OWN_GOAL_NAMES = [
   'False',
@@ -296,6 +312,9 @@ export const OWN_RESULT_NAMES = [
   'SetVehiclesHitpoints',
   'AddFishInArea',
   'RemoveFishInArea',
+  'HighlightControl',
+  'HighlightBuilding',
+  'ClearHighlights',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only

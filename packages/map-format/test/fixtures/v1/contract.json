@@ -527,6 +527,7 @@
       "allowGood": ["seat: seat", "tribe: tribe", "good: good"],
       "allowHouseType": ["seat: seat", "tribe: tribe", "houseType: houseType"],
       "allowProfession": ["seat: seat", "figure: figure"],
+      "clearHighlights": ["seat: everySeat"],
       "clearInfoLine": ["seat: everySeat", "infoLine: infoLine"],
       "damageBuildingsInArea": [
         "seat: seat", "area: area", "hitpoints: count", "except: buildingsOrNone",
@@ -548,6 +549,8 @@
       "groupVehiclesInArea": ["seat: seat", "into: newVehicles", "area: area"],
       "groupVehiclesOnLand": ["seat: seat", "point: point", "into: newVehicles"],
       "healPeopleInArea": ["area: area"],
+      "highlightBuilding": ["seat: everySeat", "houseType: houseType", "text: textOrNone"],
+      "highlightControl": ["seat: everySeat", "control: uiControl", "text: textOrNone"],
       "loseMatch": ["seat: seat"],
       "moveCamera": ["point: point"],
       "namePerson": ["people: people", "text: text"],

@@ -9,6 +9,7 @@ import {
   type PersonIdentity,
   SOLDIER_PROFESSION,
   storedTribe,
+  UI_CONTROLS,
 } from '@open-northland/data';
 import {
   type BuildingHouse,
@@ -462,6 +463,8 @@ export function slotChoices(
     case 'sound':
       // The sound bank's name beside the one the script stores.
       return choices.sounds.map(({ sound, label }) => ({ label, detail: sound, value: sound }));
+    case 'uiControl':
+      return UI_CONTROLS.map((control) => ({ label: words.vocabulary.controls[control], value: control }));
     case 'size':
     case 'number':
     case 'density':

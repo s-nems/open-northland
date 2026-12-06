@@ -11,6 +11,7 @@ import type {
 import { ONE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { MissionInfoRow } from '../../../src/game/map/info-lines.js';
+import type { HighlightOverlay } from '../../../src/hud/highlights.js';
 import { messages } from '../../../src/i18n/index.js';
 import type { GameToolPanelHandle } from '../../../src/view/game-tool-panel.js';
 import type { ScriptEffects } from '../../../src/view/script/effects.js';
@@ -46,7 +47,7 @@ function snapshotAt(tick: number): WorldSnapshot {
 
 function harness(
   lines: InfoLineView[] = [],
-  saved: MissionPresentationView = { guiMarkers: [], groundMarkers: [], weather: [] },
+  saved: MissionPresentationView = { guiMarkers: [], groundMarkers: [], weather: [], highlights: [] },
   seat: () => number | null = () => 0,
   showBriefings = true,
   keepPlayingAfterResult = () => false,
@@ -54,6 +55,7 @@ function harness(
 ) {
   const calls: string[] = [];
   const infoLines: (readonly MissionInfoRow[])[] = [];
+  let presented = saved;
   let tick = 0;
   let camera = { ...CAMERA };
   const host = {
@@ -63,7 +65,7 @@ function harness(
     snapshot: () => snapshotAt(tick),
     infoLines: (player: number) => Promise.resolve(lines.filter((line) => line.index === player)),
     matchGoalProgress: () => Promise.resolve(goalProgress),
-    missionPresentation: () => Promise.resolve(saved),
+    missionPresentation: () => Promise.resolve(presented),
     missionStatus: () => [],
   };
   const toolPanel = {
@@ -93,9 +95,23 @@ function harness(
     },
     frame: () => {},
   };
+  const highlights: HighlightOverlay = {
+    mark: () => () => undefined,
+    show: (shown) =>
+      calls.push(
+        `highlights:${shown
+          .map(
+            ({ target, text }) => `${target.kind === 'control' ? target.control : target.houseType}=${text}`,
+          )
+          .join()}`,
+      ),
+    frame: () => undefined,
+    dispose: () => undefined,
+  };
   const presentation = createScriptPresentation({
     host,
     seat,
+    highlights,
     showBriefings,
     keepPlayingAfterResult,
     toolPanel,
@@ -119,6 +135,10 @@ function harness(
     presentation,
     calls,
     infoLines,
+    /** What the host answers from the next read on. */
+    savedNext: (next: MissionPresentationView) => {
+      presented = next;
+    },
     moveCamera: () => {
       camera = { ...camera, offsetX: camera.offsetX + 10 };
     },
@@ -141,6 +161,7 @@ describe('createScriptPresentation', () => {
         { weather: 'rain', min: HERO_NODE, max: HERO_NODE, density: 100 },
         { weather: 'snow', min: HERO_NODE, max: HERO_NODE, density: 0 },
       ],
+      highlights: [],
     });
     await landed();
     expect(calls).toEqual([
@@ -148,9 +169,45 @@ describe('createScriptPresentation', () => {
       'ground:restore:area,magic,import',
       'weather:rain',
       'weather:snow',
+      'highlights:',
     ]);
     presentation.frame(snapshotAt(0), CAMERA, 0);
-    expect(calls).toHaveLength(4);
+    expect(calls).toHaveLength(5);
+  });
+
+  it("shows the watched seat's highlights beside every seat's, again for another seat and after a highlight result", async () => {
+    let seat: number | null = 0;
+    const saved: MissionPresentationView = {
+      guiMarkers: [],
+      groundMarkers: [],
+      weather: [],
+      highlights: [
+        { seat: 0, target: { kind: 'control', control: 'buildMenu' }, text: 7 },
+        { seat: 1, target: { kind: 'control', control: 'knowledge' } },
+        { seat: null, target: { kind: 'building', houseType: 3 } },
+      ],
+    };
+    const { calls, presentation, savedNext } = harness([], saved, () => seat);
+    const shown = () => calls.filter((call) => call.startsWith('highlights:'));
+    await landed();
+    expect(shown()).toEqual(['highlights:buildMenu=Held: %d of %d,3=null']);
+
+    seat = 1;
+    presentation.frame(snapshotAt(0), CAMERA, 0);
+    expect(shown().at(-1)).toBe('highlights:knowledge=null,3=null');
+
+    // The sim dropped seat 1's own; one batch of highlight events reads the list once.
+    savedNext({ ...saved, highlights: saved.highlights.filter((each) => each.seat !== 1) });
+    presentation.onEvents([
+      { kind: 'missionHighlightsCleared', seat: 1 },
+      { kind: 'missionHighlight', seat: 1, target: { kind: 'control', control: 'relations' }, text: null },
+    ]);
+    await landed();
+    expect(shown().slice(2)).toEqual(['highlights:3=null']);
+
+    seat = null;
+    presentation.frame(snapshotAt(0), CAMERA, 0);
+    expect(shown().at(-1)).toBe('highlights:buildMenu=Held: %d of %d,3=null');
   });
 
   it('routes each display event to its surface', () => {

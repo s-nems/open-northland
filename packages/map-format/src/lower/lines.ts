@@ -349,6 +349,7 @@ function lowerField(
     case 'chance':
     case 'healthShare':
     case 'fishCount':
+    case 'uiControl':
       params[first] = value;
       return;
     case 'casualtyTally':

@@ -14,7 +14,12 @@ describe('persistent mission presentation', () => {
   it('keeps unused worlds and read probes free of presentation state', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const before = sim.hashState();
-    expect(sim.missionPresentation()).toEqual({ guiMarkers: [], groundMarkers: [], weather: [] });
+    expect(sim.missionPresentation()).toEqual({
+      guiMarkers: [],
+      groundMarkers: [],
+      weather: [],
+      highlights: [],
+    });
     expect(sim.world.lowestEntityWith(MissionPresentation)).toBeNull();
     expect(sim.hashState()).toBe(before);
   });
@@ -90,7 +95,12 @@ describe('persistent mission presentation', () => {
       points: [POINT],
       placed: false,
     });
-    expect(roundTrip(sim).missionPresentation()).toEqual({ guiMarkers: [], groundMarkers: [], weather: [] });
+    expect(roundTrip(sim).missionPresentation()).toEqual({
+      guiMarkers: [],
+      groundMarkers: [],
+      weather: [],
+      highlights: [],
+    });
   });
 
   it('preserves overlapping weather write order, repeated extents and zero-density clears', () => {

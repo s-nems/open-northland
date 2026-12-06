@@ -110,6 +110,7 @@ const EXAMPLE_VALUES = {
   marker: 3,
   infoLine: 0,
   sound: 'horn',
+  uiControl: 'buildMenu',
   film: 0,
   overlay: 1,
   tint: 8,

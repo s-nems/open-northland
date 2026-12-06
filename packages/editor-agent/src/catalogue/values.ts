@@ -11,6 +11,7 @@ import {
   PLACED_SCALE_MAX_PCT,
   PLACED_SCALE_MIN_PCT,
   SEAT_MAX,
+  UI_CONTROLS,
   VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import {
@@ -128,6 +129,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   marker: `a screen marker slot 0..${MISSION_GUI_MARKERS - 1}`,
   infoLine: `an info line 0..${MISSION_INFO_LINES - 1}, from the top; a sentence counts it from 1, so 0 reads "info line 1"`,
   sound: 'a sound name (search in "sound")',
+  uiControl: `${choices(UI_CONTROLS)}: a control of the game's interface, highlighted while it is on screen`,
   film: `a film of the map's campaign 0..${CAMPAIGN_FILM_SLOTS - 1}`,
   overlay: `an overlay slot of the building's graphics 0..${HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1}`,
   tint: `a row of the tint palette 0..${VERTEX_PALETTE_ENTRIES - 1}; 0 takes the tint off`,
