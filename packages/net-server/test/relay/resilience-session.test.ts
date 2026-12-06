@@ -53,6 +53,8 @@ const SEATS = [
 ] as const;
 const RUN_TICKS = 200;
 const VIKINGS = 1;
+/** The shared test content's civilian, the profession a newborn holds. */
+const CIVILIAN = 6;
 const ORDER_EVERY_TICKS = 7;
 const LINK = { latencyMs: 60, jitterMs: 20 };
 /** Time for a lobby step, a reconnect, or a snapshot to cross the link and back, with margin. */
@@ -66,7 +68,7 @@ async function buildWorldWithNewborn(session: GameSession): Promise<Simulation> 
   const newborn = sim.world.create();
   components.addPerson(sim.world, newborn, {
     tribe: VIKINGS,
-    jobType: null,
+    jobType: CIVILIAN,
     hunger: fx.fromInt(0),
     fatigue: fx.fromInt(0),
     piety: fx.fromInt(0),

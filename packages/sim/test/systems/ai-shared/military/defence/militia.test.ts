@@ -106,7 +106,10 @@ function content(): ContentSet {
   if (bow === undefined || civilian === undefined) throw new Error('setup: the AI fixture lost its bow');
   return parseContentSet({
     ...base,
-    jobs: [...base.jobs, { ...civilian, typeId: HUNTER, id: 'hunter', name: 'hunter' }],
+    jobs: [
+      ...base.jobs,
+      { ...civilian, typeId: HUNTER, id: 'hunter', name: 'hunter', plays: { profession: HUNTER } },
+    ],
     weapons: [
       ...base.weapons,
       { ...bow, typeId: HUNTER_BOW, id: 'hunter_bow', jobType: HUNTER, damage: { '0': HUNTER_BOW_DAMAGE } },
