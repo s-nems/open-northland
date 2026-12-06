@@ -34,7 +34,7 @@ export function mapContentNamesOf(ir: ContentIr): MapContentNames | null {
     {
       equipment: equipmentNames(ir),
       bodies: (ir.jobs ?? []).flatMap((job) =>
-        job.id !== undefined && systems.mayTakeOwnBody(job.id) ? [job.id] : [],
+        job.id !== undefined && systems.mayTakeOwnBody(ir.jobs ?? [], job.id) ? [job.id] : [],
       ),
     },
   );

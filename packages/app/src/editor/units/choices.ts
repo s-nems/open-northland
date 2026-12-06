@@ -573,7 +573,7 @@ export function playerChoices(
     ),
     wonders: wondersOf(content, names),
     body: {
-      takes: systems.mayTakeOwnBody,
+      takes: (job) => systems.mayTakeOwnBody(content.jobs, job),
       // A monster people's pool is its species', which every species of one people shares in the pack.
       pool: (slug) => {
         const tribe = tribes.get(slug)?.typeId ?? NO_TRIBE;
