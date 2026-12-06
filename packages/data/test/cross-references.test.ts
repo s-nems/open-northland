@@ -101,7 +101,9 @@ describe('validateCrossReferences', () => {
       kind: 'civilization',
       ...rules,
     });
-    const set = (overrides: Record<string, unknown>) => parseWith({ jobs, heroes, ...overrides });
+    // The bow class is armed with good 1.
+    const weapons = [{ typeId: 1, id: 'bow', tribeType: 1, jobType: 2, goodType: 1 }];
+    const set = (overrides: Record<string, unknown>) => parseWith({ jobs, heroes, weapons, ...overrides });
     expect(() => set({ buildings: [tower({ jobType: 2, count: 3 })] })).toThrow(
       /building "tower" posts folded jobType 2/,
     );
@@ -120,6 +122,49 @@ describe('validateCrossReferences', () => {
         tribes: [tribe({ jobRequirements: [need(4)] })],
       }),
     ).not.toThrow();
+  });
+
+  it('refuses a fold no person is played as, and a post good that plays its holder as no class', () => {
+    const jobs = [
+      { typeId: 1, id: 'civilian', plays: { profession: 1 } },
+      { typeId: 2, id: 'woman', plays: { profession: 1, female: true } },
+      { typeId: 3, id: 'soldier', plays: { profession: 3 } },
+      { typeId: 4, id: 'soldier_bow', plays: { profession: 3, armed: true } },
+      { typeId: 5, id: 'hero', plays: { profession: 5, hero: 1 } },
+    ];
+    const heroes = [{ typeId: 1, id: 'unarmed', playedJob: 5 }];
+    const bow = { typeId: 1, id: 'bow', tribeType: 1, jobType: 4, goodType: 1 };
+    const tower = (post: Record<string, number>) => ({
+      typeId: 1,
+      id: 'tower',
+      kind: 'tower',
+      workers: [post],
+    });
+    const set = (overrides: Record<string, unknown>) =>
+      parseWith({ jobs, heroes, weapons: [bow], ...overrides });
+    const withJob = (job: Record<string, unknown>) => set({ jobs: [...jobs, job] });
+    expect(() => withJob({ typeId: 6, id: 'girl', plays: { profession: 2, stage: 'child' } })).toThrow(
+      /job "girl" plays profession jobType 2, which is folded/,
+    );
+    expect(() => withJob({ typeId: 6, id: 'lady', plays: { profession: 1, female: true } })).toThrow(
+      /job "lady" folds the profession, stage and sex job "woman" folds/,
+    );
+    expect(() =>
+      withJob({ typeId: 6, id: 'young_hero', plays: { profession: 5, hero: 1, stage: 'child' } }),
+    ).toThrow(/job "young_hero" folds more than one of a hero, an armed class and a stage or sex/);
+    expect(() =>
+      withJob({ typeId: 6, id: 'armed_hero', plays: { profession: 5, hero: 1, armed: true } }),
+    ).toThrow(/job "armed_hero" folds more than one/);
+    expect(() => withJob({ typeId: 6, id: 'soldier_axe', plays: { profession: 3, armed: true } })).toThrow(
+      /job "soldier_axe" is an armed class no weapon row arms with a good/,
+    );
+    expect(() => set({ buildings: [tower({ jobType: 1, count: 1, weaponGood: 1 })] })).toThrow(
+      /building "tower" posts weapon goodType 1 beside jobType 1, which takes no arms/,
+    );
+    expect(() => set({ buildings: [tower({ jobType: 3, count: 1, weaponGood: 0 })] })).toThrow(
+      /building "tower" posts weapon goodType 0, which arms no class of jobType 3/,
+    );
+    expect(() => set({ buildings: [tower({ jobType: 3, count: 1, weaponGood: 1 })] })).not.toThrow();
   });
 
   it('requires a natural weapon to resolve within its own tribe', () => {

@@ -1,5 +1,6 @@
 import { cadaverStageGoods } from '../cadaver.js';
 import { firstByTypeId } from '../lookup.js';
+import { takesArms, weaponClassOf } from '../played-job.js';
 import {
   type ContentSet,
   type JobEnablesKind,
@@ -7,6 +8,11 @@ import {
   LOGIC_TYPE_NONE,
 } from '../schema/index.js';
 import { checkHumanPalettes } from './human-palettes.js';
+
+/** Whether `job` is folded: its row plays another profession than its own. */
+function isFolded(job: ContentSet['jobs'][number] | undefined): boolean {
+  return job?.plays !== undefined && job.plays.profession !== job.typeId;
+}
 
 /** Reject a set whose numeric references dangle, at load rather than as a crash mid-game. */
 export function validateCrossReferences(set: ContentSet): void {
@@ -339,19 +345,36 @@ function checkJobs(set: ContentSet, { armorIds, jobIds }: IdSets): string[] {
 }
 
 // The person lanes: a job's played identity, the heroes and the species name jobs, heroes and tribes
-// that exist, and a hero's job plays that hero.
+// that exist, and a hero's job plays that hero. A job folds one thing into a profession that is no folded
+// job itself: a hero, an armed class every weapon row of which a good arms, or a stage and sex no other
+// job folds.
 function checkPeople(set: ContentSet, { jobIds, tribeIds }: IdSets): string[] {
   const errors: string[] = [];
   const heroes = firstByTypeId(set.heroes);
+  const jobs = firstByTypeId(set.jobs);
+  const folds = new Map<string, string>();
+  const boundClasses = new Set(set.weapons.flatMap((w) => (w.goodType === undefined ? [] : [w.jobType])));
   for (const job of set.jobs) {
     const plays = job.plays;
     if (plays === undefined) continue;
     if (!jobIds.has(plays.profession))
       errors.push(`job "${job.id}" plays unknown profession jobType ${plays.profession}`);
+    else if (isFolded(jobs.get(plays.profession)))
+      errors.push(`job "${job.id}" plays profession jobType ${plays.profession}, which is folded`);
     if (plays.hero !== undefined && !heroes.has(plays.hero))
       errors.push(`job "${job.id}" plays unknown hero ${plays.hero}`);
+    const staged = plays.stage !== undefined || plays.female === true;
+    if ((plays.hero !== undefined && (staged || plays.armed === true)) || (plays.armed === true && staged))
+      errors.push(`job "${job.id}" folds more than one of a hero, an armed class and a stage or sex`);
+    else if (plays.armed === true && !boundClasses.has(job.typeId))
+      errors.push(`job "${job.id}" is an armed class no weapon row arms with a good`);
+    else if (plays.hero === undefined && plays.armed !== true) {
+      const key = `${plays.profession}:${plays.stage ?? 'grown'}:${plays.female === true ? 'female' : 'male'}`;
+      const held = folds.get(key);
+      if (held === undefined) folds.set(key, job.id);
+      else errors.push(`job "${job.id}" folds the profession, stage and sex job "${held}" folds`);
+    }
   }
-  const jobs = firstByTypeId(set.jobs);
   for (const hero of set.heroes) {
     if (heroes.get(hero.typeId) !== hero) errors.push(`hero "${hero.id}" repeats hero ${hero.typeId}`);
     const played = jobs.get(hero.playedJob);
@@ -389,8 +412,19 @@ function checkFoldedJobs(set: ContentSet, { goodIds }: IdSets): string[] {
   for (const b of set.buildings) {
     for (const post of b.workers) {
       if (folded(post.jobType)) errors.push(`building "${b.id}" posts folded jobType ${post.jobType}`);
-      if (post.weaponGood !== undefined && !goodIds.has(post.weaponGood))
-        errors.push(`building "${b.id}" posts a holder of unknown weapon goodType ${post.weaponGood}`);
+      const good = post.weaponGood;
+      if (good === undefined) continue;
+      // A soldier's post names its class by a good, which must play its profession as one.
+      if (!goodIds.has(good))
+        errors.push(`building "${b.id}" posts a holder of unknown weapon goodType ${good}`);
+      else if (!takesArms(set, post.jobType))
+        errors.push(
+          `building "${b.id}" posts weapon goodType ${good} beside jobType ${post.jobType}, which takes no arms`,
+        );
+      else if (weaponClassOf(set, post.jobType, good) === undefined)
+        errors.push(
+          `building "${b.id}" posts weapon goodType ${good}, which arms no class of jobType ${post.jobType}`,
+        );
     }
   }
   for (const t of set.tribes) {
