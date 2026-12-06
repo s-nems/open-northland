@@ -232,8 +232,7 @@ function strayedFrom(world: World, ctx: SystemContext, e: Entity, here: NodeId):
   if (anchor === null || ctx.terrain === undefined) return null;
   if (world.has(e, AttackOrder) || world.has(e, PlayerOrder)) return null;
   if (world.has(e, JobAssignment) || world.has(e, Garrison) || world.has(e, Rider)) return null;
-  const { jobType } = world.get(e, Settler);
-  if (stanceMode(world, ctx.content, e, jobType) !== MILITARY_MODE.ATTACK) return null;
+  if (stanceMode(world, ctx.content, e) !== MILITARY_MODE.ATTACK) return null;
   // An anchor across water is no walk home: the route would be refused and leave the soldier lost.
   if (ctx.terrain.componentOf(anchor) !== ctx.terrain.componentOf(here)) return null;
   return hexNodeDistance(ctx.terrain, anchor, here) > ATTACK_RETURN_SLACK_NODES ? anchor : null;

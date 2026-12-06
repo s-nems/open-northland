@@ -160,7 +160,7 @@ function answerAlarm(
     if (holdsNearerEnemy(world, ctx, terrain, index, strike, entity)) continue;
     if (!world.has(entity, Person) || indoors(world, entity)) continue;
     const settler = settlerIdentity(world, ctx.content, entity);
-    const mode = stanceMode(world, ctx.content, entity, settler.jobType);
+    const mode = stanceMode(world, ctx.content, entity);
     if (isFighter(world, ctx.content, entity)) {
       // The struck fighter itself turned as the blow landed.
       if (entity === alarm.victim) continue;

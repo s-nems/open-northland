@@ -84,11 +84,7 @@ export function mayEngage(
   if (garrisoned && owner === undefined) return true;
   // An attack-move march acts under ATTACK whatever its stance, as the ladder's own acting mode does.
   const mode =
-    owner === undefined
-      ? null
-      : marching
-        ? MILITARY_MODE.ATTACK
-        : stanceMode(world, ctx.content, e, settler.jobType);
+    owner === undefined ? null : marching ? MILITARY_MODE.ATTACK : stanceMode(world, ctx.content, e);
   // Only a march runs ahead of the rung that leaves a walker to the drive that sent it.
   if (!marching && isTravelling(world, e)) return false;
   const here = entityNode(world, terrain, e);
@@ -218,7 +214,7 @@ export function readinessOf(
   // Outside the player slots it holds no bit the presence test could find it by.
   if (!isValidPlayer(owner.player)) return 'ready';
   if (garrisoned) return 'posted';
-  const mode = stanceMode(world, content, e, settler.jobType);
+  const mode = stanceMode(world, content, e);
   if (!guardsAnchor(content, mode, settler.jobType) || isTravelling(world, e)) return 'none';
   if (world.has(e, PathRoute) || world.has(e, Stranded)) return 'ready';
   const anchor = world.tryGet(e, Stance)?.anchorCell ?? null;

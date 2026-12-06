@@ -12,13 +12,7 @@ import {
 import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import type { SystemContext } from '../context.js';
-import {
-  playedJobOf,
-  settlerIdentity,
-  stanceFights,
-  stanceMode,
-  trySettlerIdentity,
-} from '../readviews/index.js';
+import { settlerIdentity, stanceFights, stanceMode, trySettlerIdentity } from '../readviews/index.js';
 import { playerSeesEntity } from '../vision/index.js';
 import { isValidTarget, SIGHT_RADIUS_NODES } from './targeting.js';
 
@@ -84,7 +78,7 @@ export function holdsGround(world: World, ctx: SystemContext, e: Entity, front: 
   const owner = world.tryGet(e, Owner);
   const settler = trySettlerIdentity(world, ctx.content, e);
   if (owner === undefined || settler === undefined) return false;
-  if (!stanceFights(stanceMode(world, ctx.content, e, settler.jobType))) return false;
+  if (!stanceFights(stanceMode(world, ctx.content, e))) return false;
   return front.holdsRest(e, owner.player);
 }
 
@@ -189,7 +183,7 @@ export class BattleFront {
  *  unit that never starts one is nobody's reason to stand to. */
 function picksFights(world: World, ctx: SystemContext, t: Entity): boolean {
   if (hasMissionBehaviour(world, t, MISSION_BEHAVIOUR.PASSIVE)) return false;
-  return stanceFights(stanceMode(world, ctx.content, t, playedJobOf(world, ctx.content, t)));
+  return stanceFights(stanceMode(world, ctx.content, t));
 }
 
 interface Member {

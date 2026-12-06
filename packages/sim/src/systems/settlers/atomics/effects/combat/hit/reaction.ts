@@ -109,7 +109,7 @@ export function collectHitReaction(
     pending.push({ kind: 'wake', victim: target });
     return;
   }
-  if (walksItsOwnErrand(world, ctx, target, victim)) pending.push({ kind: 'halt', victim: target });
+  if (walksItsOwnErrand(world, ctx, target)) pending.push({ kind: 'halt', victim: target });
 }
 
 const PERCENT = 100;
@@ -172,17 +172,12 @@ function swingHasBlowAhead(world: World, ctx: SystemContext, target: Entity): bo
  * when combat looks at it. An arrow lands after that pass, so an errand another drive re-issues the next
  * tick is only interrupted where that drive holds off too, as the battle alert holds off the needs rungs.
  */
-function walksItsOwnErrand(
-  world: World,
-  ctx: SystemContext,
-  target: Entity,
-  victim: SettlerIdentity,
-): boolean {
+function walksItsOwnErrand(world: World, ctx: SystemContext, target: Entity): boolean {
   if (!isTravelling(world, target) || world.has(target, Engagement)) return false;
   if (world.has(target, PlayerOrder) || world.has(target, NeedOrder) || world.has(target, MealBreak)) {
     return false;
   }
-  return stanceFights(stanceMode(world, ctx.content, target, victim.jobType));
+  return stanceFights(stanceMode(world, ctx.content, target));
 }
 
 /** Whether the clip the victim is running gives way to a flinch. An action with no timing record is treated

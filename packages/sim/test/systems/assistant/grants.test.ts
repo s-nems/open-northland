@@ -126,7 +126,7 @@ function pileAt(
 /** Make `e` a soldier the way the game does: the fighter trade and its default stance, DEFEND. */
 function enlist(sim: Simulation, e: Entity): void {
   setSettlerJob(sim.world, e, FIGHTER_JOB);
-  sim.world.add(e, Stance, { mode: defaultStance(sim.world, sim.content, e, FIGHTER_JOB), anchorCell: null });
+  sim.world.add(e, Stance, { mode: defaultStance(sim.world, sim.content, e), anchorCell: null });
 }
 
 /** The node `e` stands on. */

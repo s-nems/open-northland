@@ -7,7 +7,6 @@ import { settleIn } from '../family/households.js';
 import { CIVILIST_JOB } from '../lifecycle/ageclass.js';
 import { ruledUnitPool } from '../match/strength-rules.js';
 import { stampDefaultStance } from '../orders/index.js';
-import { playedJobOf } from '../readviews/index.js';
 import { HUMAN_HITPOINTS } from './settlers.js';
 
 /**
@@ -48,7 +47,7 @@ export function spawnNewborn(
   world.add(baby, Health, { hitpoints, max: hitpoints });
   if (owner !== undefined) {
     world.add(baby, Owner, { player: owner });
-    stampDefaultStance(world, content, baby, playedJobOf(world, content, baby));
+    stampDefaultStance(world, content, baby);
   }
   settleIn(world, baby, home, tick);
   return baby;

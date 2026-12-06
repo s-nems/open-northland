@@ -47,13 +47,8 @@ import { isOrderableSettler, supersedeStandingOrders } from './guards.js';
  * Stamp the default military stance on an owned settler. The anchor resets to null until
  * {@link anchorAtFeet} or an order sets one. The caller guarantees `e` is owned, and Stance stays owned-only.
  */
-export function stampDefaultStance(
-  world: World,
-  content: ContentSet,
-  e: Entity,
-  jobType: number | null,
-): void {
-  world.add(e, Stance, { mode: defaultStance(world, content, e, jobType), anchorCell: null });
+export function stampDefaultStance(world: World, content: ContentSet, e: Entity): void {
+  world.add(e, Stance, { mode: defaultStance(world, content, e), anchorCell: null });
 }
 
 /** Anchor a fighter where a spawn or a new trade leaves it. Any other settler keeps its null anchor until

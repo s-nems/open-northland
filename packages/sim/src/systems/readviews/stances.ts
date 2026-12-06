@@ -2,6 +2,7 @@ import { type ContentSet, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { computerModuleRuns, hasMissionBehaviour, isMachinePlayer, Stance } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { isFighterJob } from './jobs.js';
+import { isFighter } from './people/roles.js';
 import { speciesOf } from './tribes/monsters.js';
 
 /**
@@ -44,22 +45,16 @@ export function isMilitaryMode(mode: number): mode is MilitaryMode {
 
 /**
  * The stance stamped on an owned settler at spawn and on a profession change, until `setStance` overrides
- * it, for a settler holding `jobType`; a monster's species decides for it. Original behavior:
+ * it; a monster's species decides for it. Original behavior:
  * every human starts in DEFEND, except a weresnake or werewolf fighter, which starts in ATTACK unless its
  * map gives it {@link MISSION_BEHAVIOUR.SPAWNS_DEFENDING}. Which monsters start in ATTACK is content: a
  * species whose row says `startsInAttack`. Approximation: everyone who is not a fighter starts in IGNORE,
  * the mode under which this build's civilian keeps working beside an enemy, runs only from a blow, and a
  * scout or hunter keeps its own drives.
  */
-export function defaultStance(
-  world: World,
-  content: ContentSet,
-  e: Entity,
-  jobType: number | null,
-): MilitaryMode {
-  const species = speciesOf(world, content, e);
-  if (!(species === undefined ? isFighterJob(content, jobType) : species.fights)) return MILITARY_MODE.IGNORE;
-  if (species?.startsInAttack !== true) return MILITARY_MODE.DEFEND;
+export function defaultStance(world: World, content: ContentSet, e: Entity): MilitaryMode {
+  if (!isFighter(world, content, e)) return MILITARY_MODE.IGNORE;
+  if (speciesOf(world, content, e)?.startsInAttack !== true) return MILITARY_MODE.DEFEND;
   return hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.SPAWNS_DEFENDING)
     ? MILITARY_MODE.DEFEND
     : MILITARY_MODE.ATTACK;
@@ -83,14 +78,9 @@ export function seatStrikesBackUnarmed(world: World, player: number): boolean {
  * normalizes to the passive {@link MILITARY_MODE.IGNORE} so a stray value never becomes an aggressor, and
  * `FLEE` to it too, having no behaviour of its own.
  */
-export function stanceMode(
-  world: World,
-  content: ContentSet,
-  e: Entity,
-  jobType: number | null,
-): MilitaryMode {
+export function stanceMode(world: World, content: ContentSet, e: Entity): MilitaryMode {
   const s = world.tryGet(e, Stance);
-  const mode = s === undefined ? defaultStance(world, content, e, jobType) : s.mode;
+  const mode = s === undefined ? defaultStance(world, content, e) : s.mode;
   return mode === MILITARY_MODE.NONE || mode === MILITARY_MODE.FLEE ? MILITARY_MODE.IGNORE : mode;
 }
 

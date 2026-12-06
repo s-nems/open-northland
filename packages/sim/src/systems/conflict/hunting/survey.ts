@@ -31,7 +31,7 @@ export function surveyHuntingGame(
   jobType: number,
 ): HuntingGameSurvey | null {
   if (!world.has(e, Owner) || !world.has(e, Health)) return null;
-  if (stanceMode(world, ctx.content, e, jobType) !== MILITARY_MODE.IGNORE) return null;
+  if (stanceMode(world, ctx.content, e) !== MILITARY_MODE.IGNORE) return null;
   const index = passIndexOf(world, ctx.tick);
   if (index === null) return combatDormantOn(world, ctx.tick) ? 'none' : null;
 

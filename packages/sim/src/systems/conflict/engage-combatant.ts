@@ -108,7 +108,7 @@ export function engageCombatant(
   }
 
   const owned = world.has(e, Owner);
-  const mode = owned ? actingMode(world, ctx, e, attacker.jobType, marching) : null;
+  const mode = owned ? actingMode(world, ctx, e, marching) : null;
   const ordered = liveAttackOrder(world, ctx, e, attacker, mode);
   const stance = pass.stance;
   stance.owned = owned;
@@ -292,14 +292,8 @@ function suppressedByMoveOrder(world: World, e: Entity, ordered: boolean, marchi
 /** The mode an owned combatant acts under: its own {@link Stance}, or ATTACK for the duration of an
  *  attack-move march. That override is what attack-move means - a DEFEND guard leaves its anchor and a
  *  civilian stops fleeing until the march ends. */
-function actingMode(
-  world: World,
-  ctx: SystemContext,
-  e: Entity,
-  jobType: number | null,
-  marching: boolean,
-): MilitaryMode {
-  return marching ? MILITARY_MODE.ATTACK : stanceMode(world, ctx.content, e, jobType);
+function actingMode(world: World, ctx: SystemContext, e: Entity, marching: boolean): MilitaryMode {
+  return marching ? MILITARY_MODE.ATTACK : stanceMode(world, ctx.content, e);
 }
 
 /**

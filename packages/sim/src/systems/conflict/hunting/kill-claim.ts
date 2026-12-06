@@ -36,7 +36,7 @@ export function claimedByAnotherHunter(
   if (!sameSide(world, killer, hunter)) return false;
   const jobType = world.tryGet(killer, Settler)?.jobType ?? null;
   if (!isHunterJob(ctx.content, jobType)) return false;
-  if (stanceMode(world, ctx.content, killer, jobType) !== MILITARY_MODE.IGNORE) return false;
+  if (stanceMode(world, ctx.content, killer) !== MILITARY_MODE.IGNORE) return false;
   const at = entityNode(world, terrain, carcass);
   if (isUnreachableGoal(unreachableGoals(world, ctx, killer), at)) return false;
   const ground = huntingGround(world, terrain, killer);

@@ -123,7 +123,7 @@ function retireTradeState(
   // Owned-only, like the spawn stamp: an unowned settler keeps its content-relation combat behavior and
   // carries no Stance at all, so a neutral settler must not gain one here.
   if (world.has(e, Owner)) {
-    stampDefaultStance(world, ctx.content, e, jobType);
+    stampDefaultStance(world, ctx.content, e);
     // A fighter taking up another class's weapon at a store keeps its place; a new fighter takes this one.
     if (fighterAnchor !== null && isFighterJob(ctx.content, jobType))
       moveAnchor(world, ctx.content, e, fighterAnchor);

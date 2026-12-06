@@ -6,7 +6,14 @@ import {
   WEREWOLF_TRIBE,
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { addPerson, Health, Position, Settler, Stance } from '../../../../src/components/index.js';
+import {
+  addPerson,
+  Health,
+  Position,
+  Settler,
+  Stance,
+  setSettlerJob,
+} from '../../../../src/components/index.js';
 import { fx } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
@@ -25,6 +32,8 @@ const WERESNAKE = 2;
 const WEREWOLF = 3;
 const DRAGON = 4;
 const SOLDIER_JOB = 31;
+/** The original's long bow class, which the test content declares no job for. */
+const UNDECLARED_BOW_JOB = 41;
 
 /** The fixture plus the monster tribes and their species with the pack's rules. */
 function monsterContent(): ContentSet {
@@ -91,9 +100,9 @@ describe('stance defaults - the job → military-mode lookup', () => {
     expect(spawnedStance(0)).toBe(MILITARY_MODE.IGNORE); // idle
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
     const e = spawn(sim, WOODCUTTER);
-    expect(defaultStance(sim.world, sim.content, e, null)).toBe(MILITARY_MODE.IGNORE); // jobless / child
     // A job id this content declares no record for is a civilian, not a fighter by numeric band.
-    expect(defaultStance(sim.world, sim.content, e, 41)).toBe(MILITARY_MODE.IGNORE);
+    setSettlerJob(sim.world, e, UNDECLARED_BOW_JOB);
+    expect(defaultStance(sim.world, sim.content, e)).toBe(MILITARY_MODE.IGNORE);
   });
 
   it('starts a weresnake or werewolf fighter in ATTACK unless its behaviour bit asks for DEFEND', () => {
