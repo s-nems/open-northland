@@ -393,7 +393,9 @@ describe('the handover safety net', () => {
 });
 
 describe('the handover safety net, for a soldier', () => {
-  it('re-arms a soldier whose new people plays his weapon as no class, releasing the post he held', () => {
+  // The handover cuts a man loose from his post before his people changes, so nothing of his old class
+  // stays held; the class he is played as is read off his new people.
+  it('plays a re-tribed soldier as his new people plays his weapon, holding no post of his old class', () => {
     const SOLDIER_ID = 75;
     const base = armedContent();
     const viking = base.tribes.find((tribe) => tribe.typeId === VIKING);
