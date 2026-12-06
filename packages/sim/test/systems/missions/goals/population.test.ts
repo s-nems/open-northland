@@ -24,6 +24,10 @@ const ARMED_SOLDIER = { profession: SOLDIER, armed: true } as const;
 const FRANK = 2;
 const FRANK_BOW = 93;
 const FRANK_BOW_WEAPON = 93;
+/** The fixture's monster tribe, its species played as the unarmed soldier, and one played as the bowman. */
+const MONSTER_TRIBE = 16;
+const MONSTER = 1;
+const ARCHER_MONSTER = 2;
 
 function content() {
   const base = testContent();
@@ -73,6 +77,16 @@ function content() {
         maxRange: 2,
       },
     ],
+    species: [
+      ...base.species,
+      {
+        typeId: ARCHER_MONSTER,
+        id: 'test_archer_monster',
+        tribe: MONSTER_TRIBE,
+        playedJob: BOWMAN,
+        fights: true,
+      },
+    ],
   });
 }
 
@@ -101,6 +115,18 @@ function soldier(sim: Simulation, weapon?: number, tribe = VIKING): void {
     y: POINT.hy,
     owner: PLAYER,
     ...(weapon === undefined ? {} : { equipment: { weapon: { goodType: weapon } } }),
+  });
+}
+
+/** Place one of `PLAYER`'s monsters of `species`. */
+function monster(sim: Simulation, species: number): void {
+  sim.enqueueSetup({
+    kind: 'spawnSettler',
+    species,
+    tribe: MONSTER_TRIBE,
+    x: POINT.hx,
+    y: POINT.hy,
+    owner: PLAYER,
   });
 }
 
@@ -148,6 +174,30 @@ describe('a count of a class by its weapon good', () => {
     sim.run(PASS_TICKS);
     expect(holds(sim)).toBe(true);
     expect(countedWeapons(sim)).toEqual([FRANK_BOW]);
+  });
+});
+
+describe('a count of a monster', () => {
+  // Original behavior: a monster stores the job its species is played as, so a line of that job counts it.
+  it('counts a monster played as the unarmed soldier in a count of the bare soldier', () => {
+    const sim = countingSim();
+    monster(sim, ARCHER_MONSTER);
+    sim.run(PASS_TICKS);
+    expect(holds(sim)).toBe(false);
+    monster(sim, MONSTER);
+    sim.run(PASS_TICKS);
+    expect(holds(sim)).toBe(true);
+    expect(missionObjects(sim.world, COUNTED)).toHaveLength(1);
+  });
+
+  it('counts a monster played as a class in a count of the class by its weapon good', () => {
+    const sim = countingSim(BOW);
+    monster(sim, MONSTER);
+    sim.run(PASS_TICKS);
+    expect(holds(sim)).toBe(false);
+    monster(sim, ARCHER_MONSTER);
+    sim.run(PASS_TICKS);
+    expect(holds(sim)).toBe(true);
   });
 });
 

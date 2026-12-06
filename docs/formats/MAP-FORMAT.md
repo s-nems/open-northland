@@ -759,7 +759,7 @@ Fields with a meaning their name does not give:
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
 | `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe, the job a ban of the identity names: a soldier is the soldier's one job, whatever weapon the figure names; a hero his own job; a woman or a child the job of the stage and sex |
-| `personCount`, `workerCount`, `peopleHaveProfession` | `identity` | one exact job: a soldier with a weapon is the soldiers played as its class, one without a weapon the unarmed soldier alone |
+| `personCount`, `workerCount`, `peopleHaveProfession` | `identity` | one exact job: a soldier with a weapon is the soldiers played as its class, one without a weapon the unarmed soldier alone; a monster counts as the job its species is played as |
 | `placeObject` | `size`, `force` | size, 0 clears the point; replace what stands there |
 | `placeChest` | `object`, `contents`, `force` | a closed chest's graphic; what it hands out; as `placeObject` |
 | `tintArea` | `landOnly` | tint the land cells alone |

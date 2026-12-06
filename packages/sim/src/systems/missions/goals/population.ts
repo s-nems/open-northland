@@ -1,9 +1,16 @@
-import { type ContentSet, heroPersonOf, KEEP_GROUP_NUMBER, weaponClassOf } from '@open-northland/data';
+import {
+  type ContentSet,
+  heroPersonOf,
+  KEEP_GROUP_NUMBER,
+  speciesJob,
+  weaponClassOf,
+} from '@open-northland/data';
 import {
   Building,
   Female,
   Hero,
   JobAssignment,
+  Monster,
   ownerOf,
   Person,
   Residence,
@@ -33,16 +40,29 @@ type NamedPerson = Pick<
  * the named sex, the named hero, and for a soldier played as the class the weapon good arms where one is
  * named. A line's trade alone names a grown man unarmed, and the hero profession alone the hero its own
  * job is played as, as in the original, whose woman, children, unarmed soldier and each hero are jobs of
- * their own (reading). A hero's sex is his hero's, so the hero answers it.
+ * their own (reading). A hero's sex is his hero's, so the hero answers it. A monster holds no trade: a
+ * line names it by the job its species is played as, which the original stores as its job.
  */
 function isNamedPerson(world: World, content: ContentSet, e: Entity, named: NamedPerson): boolean {
-  if (world.get(e, Settler).jobType !== named.job || stageOf(world, e) !== named.stage) return false;
+  if (stageOf(world, e) !== named.stage) return false;
+  const jobType = world.get(e, Settler).jobType;
+  if (jobType === null) return isNamedMonster(world, content, e, named);
+  if (jobType !== named.job) return false;
   const hero = named.hero ?? heroPersonOf(content, named.job)?.hero;
   if (world.tryGet(e, Hero)?.hero !== hero) return false;
   if (hero === undefined && world.has(e, Female) !== (named.female === true)) return false;
   const armedClass = playedClass(world, content, e);
   if (named.weapon === undefined) return armedClass === undefined;
   return armedClass !== undefined && weaponClassOf(content, named.job, named.weapon) === armedClass;
+}
+
+/** {@link isNamedPerson} of a monster: a grown man of no hero, played as the job the line names with the
+ *  weapon good it names, as a soldier would be. */
+function isNamedMonster(world: World, content: ContentSet, e: Entity, named: NamedPerson): boolean {
+  const species = world.tryGet(e, Monster)?.species;
+  if (species === undefined || named.hero !== undefined || named.female === true) return false;
+  const job = named.weapon === undefined ? named.job : weaponClassOf(content, named.job, named.weapon);
+  return job !== undefined && speciesJob(content, species) === job;
 }
 
 /** Holds once the player fields `amount` humans the line names, and stamps the goal's object id
