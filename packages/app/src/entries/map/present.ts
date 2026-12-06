@@ -47,7 +47,7 @@ import { type GameViewDeps, type GameViewHandle, startGameView } from '../../vie
 import { decodeClientMemory, encodeClientMemory } from '../../view/runtime/save-load/client-memory.js';
 import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
 import { terrainColourOption } from '../../view/runtime/world/bootstrap.js';
-import { bindLookGrowth, showLooks } from '../../view/runtime/world/sheet.js';
+import { bindLookGrowth, rememberedLooks, showLooks } from '../../view/runtime/world/sheet.js';
 import { bindScriptLandscapes } from '../../view/script/landscapes.js';
 import { worldCanShowNight } from '../../view/script/tints.js';
 import { readStoredSettings } from '../../view/settings/store.js';
@@ -156,7 +156,10 @@ export async function presentMapWorld(
     savedMemory !== null && savedMemory.seat === (localPlayer ?? null) && savedMemory.mapId === worldToken
       ? savedMemory
       : null;
-  if (restoredMemory !== null) renderer.restoreFogMemory(restoredMemory);
+  if (restoredMemory !== null) {
+    renderer.restoreFogMemory(restoredMemory);
+    showLooks(world.sheet, rememberedLooks(renderer.fogMemory), () => renderer.sheetGrew());
+  }
   const staticLayer =
     staticObjects !== undefined && loaded !== null && simHeld !== null
       ? bindStaticLayer(

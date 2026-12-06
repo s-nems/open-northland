@@ -1,3 +1,4 @@
+import type { RememberedMarkers } from '@open-northland/render';
 import { entitiesWith, entityById, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
 import { playedJobLookup } from '../../../content/ir/played-jobs.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
@@ -40,6 +41,16 @@ export function standingLooks(snapshot: WorldSnapshot): Set<number> {
   for (const entity of entitiesWith(snapshot, 'Building')) {
     const look = houseOf(entity)?.look;
     if (look !== undefined) looks.add(look);
+  }
+  return looks;
+}
+
+/** The looks the houses of a restored fog memory stand as: a razed wonder stands nowhere the boot looks,
+ *  so its remembered ghost would draw the default house. */
+export function rememberedLooks(memory: RememberedMarkers): Set<number> {
+  const looks = new Set<number>();
+  for (const ghost of memory.markers([])) {
+    if (ghost.kind === 'building' && ghost.look !== undefined) looks.add(ghost.look);
   }
   return looks;
 }

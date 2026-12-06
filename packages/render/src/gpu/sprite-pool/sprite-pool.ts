@@ -581,13 +581,15 @@ export class SpritePool {
     );
   }
 
-  /** The sheet took more looks or pages: measure what each kind can draw again, once, and cull the next
-   *  pass whole by the new reaches. */
+  /** The sheet took more looks or pages: measure what each kind can draw again, once, cull the next pass
+   *  whole by the new reaches, and bind every drawn entity again. */
   sheetGrew(): void {
     const building = this.sheet?.bindings.building;
     if (building !== undefined && typeof building !== 'number') buildingArtGrew(building);
     this.reaches = kindReaches(this.sheet);
     this.cullScreenOnly = false;
+    // A house drawn with the default body before its look's art came binds again though its item holds.
+    this.epoch.sheetGrew();
   }
 
   /** The snapshots drawn from the next pass on are of another world, built anew, where an id may name

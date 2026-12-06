@@ -39,6 +39,13 @@ export class FrameEpoch {
   private screenH = Number.NaN;
   private snapResolution: number | undefined;
 
+  /** The sheet took the art of more looks or pages: a bind of unchanged layers may resolve other art, so
+   *  no stamp holds into the next frame. */
+  sheetGrew(): void {
+    this.current++;
+    this.bind++;
+  }
+
   advance(frame: PoolFrame, textureRevision: number): void {
     const camera = frame.camera;
     this.viewMoved =

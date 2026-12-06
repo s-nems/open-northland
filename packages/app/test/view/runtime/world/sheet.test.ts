@@ -1,4 +1,4 @@
-import type { PlayedJobOf, SpriteSheet } from '@open-northland/render';
+import type { FogGhost, PlayedJobOf, RememberedMarkers, SpriteSheet } from '@open-northland/render';
 import type { SimEvent } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import type { ContentIr } from '../../../../src/content/ir/rows.js';
@@ -7,6 +7,7 @@ import type { PresentationPack } from '../../../../src/presentation/pack.js';
 import {
   bindLookGrowth,
   loadWorldSpriteSheet,
+  rememberedLooks,
   standingLooks,
 } from '../../../../src/view/runtime/world/sheet.js';
 import { type Ent, snapshotOf } from '../../../support/snapshot.js';
@@ -80,4 +81,15 @@ it("folds the people of a presentation pack's sheet through the content when the
     new URLSearchParams(),
   );
   expect(kept.sheet.playedJobOf).toBe(own);
+});
+
+it('reads the looks the houses of a remembered fog stand as, so a razed wonder of a look nothing stands as loads', () => {
+  const WONDER_LOOK = 11;
+  const ghosts = [
+    { ref: 1, kind: 'building', tileX: 0, tileY: 0, look: WONDER_LOOK },
+    { ref: 2, kind: 'building', tileX: 4, tileY: 0, look: PLACED_LOOK },
+    { ref: 3, kind: 'vehicle', tileX: 8, tileY: 0 },
+  ] as unknown as FogGhost[];
+  const memory: RememberedMarkers = { markers: (out) => [...out, ...ghosts] };
+  expect(rememberedLooks(memory)).toEqual(new Set([WONDER_LOOK, PLACED_LOOK]));
 });

@@ -1,5 +1,5 @@
 import type { WorldSnapshot } from '@open-northland/sim';
-import { Container, TextureSource } from 'pixi.js';
+import { Container, Sprite, Texture, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { type Camera, ONE, tileToScreen, type Viewport } from '../../../src/data/projection/index.js';
 import type { ByJobTable } from '../../../src/data/sprites/settler-bindings.js';
@@ -10,7 +10,8 @@ import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.j
 import { SNAP_DISTANCE } from '../../../src/gpu/sprite-pool/presentation/motion.js';
 import type { SettlerCharacter, SpriteSheet } from '../../../src/gpu/textures/sprite-sheet.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
-import { entity, snapshotOf } from '../../support/fixtures.js';
+import type { LookArt } from '../../../src/index.js';
+import { entity, lookBinding, snapshotOf } from '../../support/fixtures.js';
 
 /**
  * The detach and paletted-placement passes iterate the pool's `attached` set, so the layer's child count
@@ -727,4 +728,55 @@ it('takes the hover outline to a held static between still frames, and moves it 
   expect(outlined(2)).toBe(true);
   pool.destroy();
   textures.clear();
+});
+
+describe('SpritePool - a building whose look loads after it was drawn', () => {
+  it("draws the look's art once the sheet grew, though the house's draw item and the frame hold", () => {
+    const DEFAULT_BOB = 70;
+    const WONDER_BOB = 12;
+    const WONDER_LOOK = 9;
+    const source = {} as TextureSource;
+    const atlas = {
+      width: 100,
+      height: 10,
+      frames: new Map([
+        [DEFAULT_BOB, { x: 0, y: 0, width: 10, height: 10, offsetX: -5, offsetY: -10 }],
+        [WONDER_BOB, { x: 20, y: 0, width: 10, height: 10, offsetX: -5, offsetY: -10 }],
+      ]),
+    };
+    // The boot loaded no art of the wonder's look: it draws the default house.
+    const binding = lookBinding({}, { default: { layer: 'houses', bob: DEFAULT_BOB } });
+    const sheet: SpriteSheet = {
+      source,
+      atlas: { width: 0, height: 0, frames: new Map() },
+      bindings: { settler: 1, resource: 1, building: binding },
+      families: { houses: { source, atlas } },
+    };
+    const layer = new Container();
+    const pool = new SpritePool(layer, new TextureCache(), sheet);
+    const wonder = entity(1, 2, 2, {
+      Building: { buildingType: 1, look: WONDER_LOOK, built: ONE, level: 0 },
+    });
+    const snapshot = snapshotOf([wonder]);
+    const frame = poolFrame(snapshot, FRAMES_EVERYTHING);
+    // A fixture frame's atlas x tells its bob: the house's container holds the drawn sprites.
+    const drawnX = (): number[] =>
+      layer.children.flatMap((child) =>
+        child instanceof Container
+          ? child.children.flatMap((part) =>
+              part instanceof Sprite && part.visible && part.texture !== Texture.EMPTY
+                ? [part.texture.frame.x]
+                : [],
+            )
+          : [],
+      );
+    pool.reconcile(frame);
+    expect(drawnX()).toEqual([0]);
+    const art: LookArt = { level: 0, stages: [{ bodies: [{ layer: 'houses', bob: WONDER_BOB }] }] };
+    (binding.byLook as (LookArt | undefined)[])[WONDER_LOOK] = art;
+    pool.sheetGrew();
+    // The art lands while the game stands paused: the frame, its tick and the house's item all hold.
+    pool.reconcile(frame);
+    expect(drawnX()).toEqual([20]);
+  });
 });
