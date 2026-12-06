@@ -2591,6 +2591,10 @@ describe('the inspector of the kinds a map rarely holds', () => {
     });
     expect(history.nextUndo?.name.key).toBe('objects.properties.steps.job');
     expect(keys()).toEqual(['unit.weapon']);
+    // The weapon is equipment the map gives him, so it is picked among the rest of it.
+    expect(
+      inspector(stage)?.querySelector('[data-section="equipment"] [data-key="unit.weapon"]'),
+    ).not.toBeNull();
     pickIn(inspector(stage), 'unit.weapon', 'Długi miecz');
     expect(person(model, 'u1')).toMatchObject({ profession: 'soldier', equipment: { weapon: 'sword_long' } });
     // A civilian holds no weapon: the change takes it off in the same step.

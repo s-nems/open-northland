@@ -23,7 +23,7 @@ import {
 } from '../inspector/parts.js';
 import type { OwnerChoice } from '../options/options.js';
 import type { HousePicture } from '../picker/kind-picker.js';
-import { basicsSection } from './basics.js';
+import { basicsSection, weaponRow } from './basics.js';
 import { behaviourRows, behavioursOn, OFFERED_BEHAVIOUR, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, peopleBody } from './body.js';
 import { clothingSection } from './clothing.js';
@@ -198,7 +198,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     return {
       id: 'equipment',
       title: own.equipment.title,
-      rows: equipmentBlock(deps, holder, { titled: false }),
+      rows: equipmentBlock(deps, holder, { titled: false, weapon: weaponRow(deps, notes, unit) }),
     };
   };
   /** The sections in the order the inspector lays them; a kind of unit shows those that answer it. */

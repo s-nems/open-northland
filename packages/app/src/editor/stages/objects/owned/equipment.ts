@@ -73,7 +73,8 @@ export interface EquipmentHolder {
 }
 
 /**
- * „Wyposażenie”: a line naming the weapon the trade gives or why it holds none, a picker per slot every
+ * „Wyposażenie”: the weapon, a soldier's picker where one stands for him and otherwise a line naming the
+ * class weapon or why there is none, a picker per slot every
  * one of the trades may fill with the goods all of them may hold there, each by the game's icon and name,
  * and the four carried places, „brak” emptying one. A place where the people differ shows „różne”, and
  * one line names the slots only some of them may fill. Untitled, the block leaves its title to the
@@ -82,7 +83,7 @@ export interface EquipmentHolder {
 export function equipmentBlock(
   deps: EquipmentBlockDeps,
   holder: EquipmentHolder,
-  { titled = true }: { readonly titled?: boolean } = {},
+  { titled = true, weapon }: { readonly titled?: boolean; readonly weapon?: HTMLElement | null } = {},
 ): HTMLElement[] {
   const own = deps.words.objects.properties.equipment;
   const slotNames = messages().hud.equipmentSlots;
@@ -122,9 +123,11 @@ export function equipmentBlock(
             }),
           ),
         ];
+  const picked = weapon === undefined || weapon === null ? [] : [weapon];
   if (shown.size === 0) {
-    if (absentLine.length > 0) return [...title, ...absentLine];
-    return holder.empty === undefined ? [] : [...title, noteLine(holder.empty)];
+    if (absentLine.length > 0) return [...title, ...picked, ...absentLine];
+    if (holder.empty === undefined) return picked.length === 0 ? [] : [...title, ...picked];
+    return [...title, ...picked, noteLine(holder.empty)];
   }
 
   const pick = (place: EquipmentPlace, caption: string, goods: readonly NamedSlug[]) => {
@@ -154,7 +157,8 @@ export function equipmentBlock(
 
   const [job] = jobs;
   const nodes: HTMLElement[] = [...title];
-  if (jobs.length === 1 && job !== undefined) nodes.push(noteLine(weaponLine(deps, job)));
+  if (picked.length > 0) nodes.push(...picked);
+  else if (jobs.length === 1 && job !== undefined) nodes.push(noteLine(weaponLine(deps, job)));
   for (const slot of slots) {
     const caption = slotNames[SLOT_WORDS[slot]];
     nodes.push(inspectorRow(caption, [pick(slot, caption, shared(slot))]));
@@ -198,7 +202,7 @@ export function peopleHolder(
   };
 }
 
-/** What the person holds in the weapon slot without a pick: his class weapon, or why none. */
+/** What the person holds as a weapon where no picker shows it: his class weapon, or why none. */
 function weaponLine(deps: EquipmentBlockDeps, job: string): string {
   const own = deps.words.objects.properties.equipment;
   switch (deps.choices.equipment.wearer(job)) {
