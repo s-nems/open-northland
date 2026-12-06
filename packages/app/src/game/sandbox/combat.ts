@@ -88,7 +88,9 @@ export const SHORT_BOW_RELEASE_FRAME = 10;
 export const LONG_BOW_DRAW_LENGTH = 28; // viking_soldier_attack_bow_long
 export const LONG_BOW_RELEASE_FRAME = 22;
 /** The soldier classes the sandbox binds an attack clip for: bare hands, the iron spear, the short and the
- *  long sword, the short and the long bow. */
+ *  long sword, the short and the long bow. The wooden spear is left out: a swing here lands one blow, while
+ *  the pack's Byzantine wooden spear clip lands five over 59 ticks (`byzantine_soldier_attack_spear_wooden`),
+ *  so a sandbox wooden spearman swings the fist clip at the wooden spear's damage. */
 export const SWING_CLASSES = ['fist', 'spear', 'sword', 'broadsword', 'bow', 'bow_long'] as const;
 export type SwingClass = (typeof SWING_CLASSES)[number];
 /** One soldier attack clip: its length and the frame its blow lands or its arrow leaves on. */
