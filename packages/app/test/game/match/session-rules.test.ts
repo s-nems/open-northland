@@ -1,6 +1,7 @@
 import { components, FOG_MODE, halfCellMapFromCells, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
+import { diag } from '../../../src/diag/log.js';
 import {
   applySessionRuleOverrides,
   depositYieldOf,
@@ -18,6 +19,55 @@ function launch(search: string): Simulation {
   sim.step();
   return sim;
 }
+
+diag.setConsoleLevel('silent', 'url');
+
+/** The `url` warnings `read` adds. */
+function urlWarnings(read: () => void): string[] {
+  const before = diag.entries().length;
+  read();
+  return diag
+    .entries()
+    .slice(before)
+    .filter((entry) => entry.channel === 'url')
+    .map((entry) => entry.message);
+}
+
+describe('an unrecognized rule flag', () => {
+  const FLAGS = [
+    'fog',
+    'progression',
+    'needs',
+    'weathermode',
+    'daynight',
+    'alliedvision',
+    'peace',
+    'storage',
+    'basicyield',
+    'oreyield',
+    'papers',
+  ];
+
+  it('keeps the default and warns once per flag, naming the value and what is accepted', () => {
+    const search = new URLSearchParams(FLAGS.map((flag) => [flag, 'bogus']));
+    let rules = sessionRuleOverrides(new URLSearchParams());
+    const warnings = urlWarnings(() => {
+      rules = sessionRuleOverrides(search);
+    });
+    expect(rules).toEqual(sessionRuleOverrides(new URLSearchParams()));
+    expect(warnings.map((message) => message.split('=')[0])).toEqual(FLAGS.map((flag) => `?${flag}`));
+    expect(warnings).toContain(
+      '?fog=bogus is not one of off, classic, classic-fow, recon, recon-fow; the default stays',
+    );
+    expect(warnings).toContain('?peace=bogus is not one of 30, 45, 60, 75, 90, 120, 180; the default stays');
+  });
+
+  it('warns about nothing when every flag is recognized or absent', () => {
+    const search = 'fog=recon&needs=off&weathermode=winter&daynight=on&peace=45&storage=2&oreyield=3';
+    expect(urlWarnings(() => sessionRuleOverrides(new URLSearchParams(search)))).toEqual([]);
+    expect(urlWarnings(() => sessionRuleOverrides(new URLSearchParams()))).toEqual([]);
+  });
+});
 
 describe('the on/off session rules', () => {
   it('keeps a world rule when its flag is absent or unrecognized', () => {

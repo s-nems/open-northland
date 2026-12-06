@@ -53,6 +53,9 @@ Common options:
 | `tint=<palette index>` | Hold a view-only map tint |
 | `originalGameCheck` | Enable the original-game gate on a dev server |
 
+An unrecognized value of `fog`, `weathermode`, `daynight`, `peace`, `storage`, `basicyield`, `oreyield`,
+`weather` or an on/off option keeps the default and logs a `url` warning naming the accepted values.
+
 Selectable authored AI seats default to Computer, human seats to Idle. Reserved AI seats keep the
 map's controls without `computer=`; closed seats spawn nothing. Examples:
 

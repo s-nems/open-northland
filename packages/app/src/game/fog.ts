@@ -1,4 +1,5 @@
 import { FOG_MODE, type FogMode } from '@open-northland/sim';
+import { choiceParam } from '../view/address/params.js';
 
 /**
  * Fog mode names - the app-facing vocabulary for the sim's `FOG_MODE` ids, shared by the `?fog=` URL
@@ -37,10 +38,8 @@ export const DEFAULT_FOG_MODE: LobbyFogModeName = 'classic-fow';
  * the caller's default. An explicit `?fog=off` returns `FOG_MODE.OFF`, disabling a scene's own fog.
  */
 export function fogModeParam(params: URLSearchParams): FogMode | null {
-  const name = params.get('fog');
-  if (name === null) return null;
-  // Object.hasOwn, not `in`: `?fog=toString` matches the prototype chain and would index `undefined`.
-  return Object.hasOwn(FOG_MODE_BY_NAME, name) ? FOG_MODE_BY_NAME[name as FogModeName] : null;
+  const name = choiceParam(params, 'fog', Object.keys(FOG_MODE_BY_NAME) as FogModeName[]);
+  return name === null ? null : FOG_MODE_BY_NAME[name];
 }
 
 /** `FOG_MODE` id → the name the URL spells it with; null for an id no name covers. */
