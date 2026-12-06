@@ -286,6 +286,13 @@ export function presentAtRest(
 
 /** Whether a present of `item` would repeat the track's last one (see {@link TickPresent}) and return
  *  its layers unchanged. */
+/** The sheet `track` presented from took more art in place: its next present resolves its layers anew
+ *  rather than repeating the last one's or the look it picked. */
+export function forgetPresent(track: PresentationTrack): void {
+  track.tickPresent.item = undefined;
+  track.look.item = undefined;
+}
+
 export function repeatsInTick(
   track: PresentationTrack,
   item: DrawItem,
