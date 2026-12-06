@@ -258,14 +258,10 @@ export function holdLoadLine(
   });
 }
 
-/**
- * A job's display name, shared by the worker-slot rows and a settler's profession title. Roles outside the
- * profession picker (the life stages) are keyed by the content job's string id through the locale
- * catalog. Every hero role is shown as the generic role "Hero": maps reuse one hero body for different
- * named characters, so the job id is not a reliable personal name.
- */
 /** The job `ent` is played as through the context's identity seam, which names and draws him: a soldier's
- *  the class of the weapon he wields, anyone else's his trade. */
+ *  the class of the weapon he wields, a woman's, a girl's, a boy's or a baby's for the civilian, a hero's
+ *  his hero's, a monster's its species', anyone else's his trade; undefined for a settler played as no
+ *  job. */
 export function playedJobIn(
   ctx: Pick<UnitPanelModelContext, 'identityOf'>,
   ent: Pick<SnapshotEntity, 'components'>,
@@ -274,6 +270,12 @@ export function playedJobIn(
   return identity === undefined ? settlerJobType(ent) : (identity.jobType ?? undefined);
 }
 
+/**
+ * A job's display name, shared by the worker-slot rows and a settler's profession title. Roles outside the
+ * profession picker (the life stages) are keyed by the content job's string id through the locale
+ * catalog. Every hero role is shown as the generic role "Hero": maps reuse one hero body for different
+ * named characters, so the job id is not a reliable personal name.
+ */
 export function jobDisplayName(
   ctx: Pick<UnitPanelModelContext, 'jobs'>,
   jobType: number | undefined,
