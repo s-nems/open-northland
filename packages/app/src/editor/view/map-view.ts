@@ -1,5 +1,6 @@
 import type { MapText, NodeBox } from '@open-northland/data';
 import { scopeOf } from '@open-northland/editor/model';
+import { loweringNames, loweringRowsOf } from '@open-northland/map-format';
 import { createWindowPixiApp } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import type { ContentIr } from '../../content/ir/rows.js';
@@ -52,7 +53,7 @@ import { objectsContent } from '../stages/objects/content.js';
 import { playerChoices } from '../units/choices.js';
 import { createClothing } from '../units/clothing.js';
 import { buildingSetNames, stageLabel } from '../units/names.js';
-import { playedPairs } from '../units/played.js';
+import { loweredPerson } from '../units/played.js';
 import { bindModelToView } from './bridge.js';
 import { createMapCamera } from './camera.js';
 import type { ShownWorld } from './drawn-world.js';
@@ -204,11 +205,12 @@ function mountMapView(
     height: terrainGrid.height,
     liftAt: (col, row) => elevation.liftAt(col, row),
   };
+  const lowering = loweringNames(loweringRowsOf(setup.ir));
   const units = createUnitPreview({
     renderer,
     world,
     units: () => scope.script.units,
-    jobOf: (unit) => playedPairs(scope.script, choices.played)(unit)?.job,
+    loweredAs: (unit) => loweredPerson(lowering, scope.script, unit),
     cells,
     elevation,
     houseType: choices.houseType,

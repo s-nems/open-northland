@@ -1,7 +1,7 @@
 import type { BuildingFootprint, TerrainEntities } from '@open-northland/data';
 import { type BuildingHouse, houseKey, loweredHouse } from '@open-northland/editor/objects';
 import {
-  type Monster,
+  type LoweredFigure,
   NO_PEOPLE_NAME,
   type Person,
   type ScriptDocument,
@@ -49,9 +49,9 @@ export interface UnitPreviewDeps {
   };
   /** The documents' units as they stand. */
   readonly units: () => readonly Unit[];
-  /** The job the content plays a person or a monster as, as the world's lowered units name it;
-   *  undefined for one the content has no job for. */
-  readonly jobOf: (unit: Person | Monster) => string | undefined;
+  /** The tribe, job and what beside it the world's lowering names a person by; undefined for one the
+   *  content has no job for. */
+  readonly loweredAs: (unit: Person) => LoweredFigure | undefined;
   readonly cells: CellGrid;
   readonly elevation: ElevationField;
   /** A house's look and building type, and the house record it stands on with the record's tribe. */
@@ -74,13 +74,31 @@ function placedKey(kind: PlacedKind, hx: number, hy: number, what: string): stri
   return `${kind}:${hx},${hy}:${what}`;
 }
 
-function unitKey(unit: Unit, jobOf: UnitPreviewDeps['jobOf']): string {
+/** What a person is as a world's lowered row names him: his profession's job as his role, his stage, a
+ *  woman's sex, his hero and a soldier's weapon. */
+function personWhat(
+  role: string,
+  beside: {
+    readonly stage?: LoweredFigure['stage'] | undefined;
+    readonly female?: true | undefined;
+    readonly hero?: string | undefined;
+    readonly weapon?: string | undefined;
+  },
+): string {
+  const { stage, female, hero, weapon } = beside;
+  return JSON.stringify([role, stage ?? null, female === true, hero ?? null, weapon ?? null]);
+}
+
+function unitKey(unit: Unit, loweredAs: UnitPreviewDeps['loweredAs']): string {
   switch (unit.kind) {
     case 'building':
       return placedKey(unit.kind, unit.hx, unit.hy, houseKey(unit));
     case 'person': {
-      const role = unit.noPeople === true ? NO_PEOPLE_NAME : (jobOf(unit) ?? unit.profession);
-      return placedKey(unit.kind, unit.hx, unit.hy, role);
+      if (unit.noPeople === true)
+        return placedKey(unit.kind, unit.hx, unit.hy, personWhat(NO_PEOPLE_NAME, {}));
+      const lowered = loweredAs(unit);
+      const what = lowered === undefined ? personWhat(unit.profession, {}) : personWhat(lowered.job, lowered);
+      return placedKey(unit.kind, unit.hx, unit.hy, what);
     }
     case 'monster':
       return placedKey(placedKindOf(unit), unit.hx, unit.hy, unit.species);
@@ -98,7 +116,14 @@ function worldKeys(entities: TerrainEntities): ReadonlySet<string> {
   return new Set([
     ...entities.buildings.map((row) => placedKey('building', row.hx, row.hy, houseKey(loweredHouse(row)))),
     // A monster's row names its species and no role.
-    ...entities.humans.map((row) => placedKey('person', row.hx, row.hy, row.species ?? row.role ?? '')),
+    ...entities.humans.map((row) =>
+      placedKey(
+        'person',
+        row.hx,
+        row.hy,
+        row.species ?? personWhat(row.role ?? '', { ...row, weapon: row.equipment?.weapon }),
+      ),
+    ),
     ...entities.vehicles.map((row) => placedKey('vehicle', row.hx, row.hy, row.type)),
     ...entities.animals.map((row) => placedKey('animal', row.hx, row.hy, row.species)),
     ...entities.guides.map((row) => placedKey('signpost', row.hx, row.hy, '')),
@@ -165,7 +190,7 @@ export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
         : held.filter(
             (unit) =>
               placed.has(standing(unit)) &&
-              !inWorld.has(unitKey(unit, deps.jobOf)) &&
+              !inWorld.has(unitKey(unit, deps.loweredAs)) &&
               !shown.edited.has(unit.id),
           );
     draw();

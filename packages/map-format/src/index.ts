@@ -105,7 +105,13 @@ export {
   UnitId,
   VehicleGroupId,
 } from './ids.js';
-export { type LoweringRows, loweringRowsOf } from './lower/names.js';
+export {
+  type LoweredFigure,
+  type LoweringNames,
+  type LoweringRows,
+  loweringNames,
+  loweringRowsOf,
+} from './lower/names.js';
 export {
   type BookBlock,
   type BookParagraph,

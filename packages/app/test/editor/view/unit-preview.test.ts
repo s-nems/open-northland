@@ -1,8 +1,13 @@
 import type { TerrainEntities } from '@open-northland/data';
-import type { ScriptDocument, UnitId } from '@open-northland/map-format';
+import {
+  type LoweringRows,
+  loweringNames,
+  type ScriptDocument,
+  type UnitId,
+} from '@open-northland/map-format';
 import { makeElevationField, type PlacementGhost } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
-import { JOB_OF } from '../../../../editor/test/fixtures/people.js';
+import { loweredPerson } from '../../../src/editor/units/played.js';
 import type { ShownWorld } from '../../../src/editor/view/drawn-world.js';
 import { createUnitPreview } from '../../../src/editor/view/unit-preview.js';
 
@@ -19,6 +24,18 @@ const WOMAN: Unit = {
   profession: 'civilian',
   sex: 'female',
 };
+/** The content's names of the vikings, their civilian and his woman's job, and the seat of the vikings. */
+const ROWS: LoweringRows = {
+  tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }],
+  jobs: [
+    { typeId: 5, id: 'woman' },
+    { typeId: 6, id: 'civilian' },
+  ],
+};
+const SEATS = { seats: [{ seat: 0, control: 'human', tribe: 'viking', color: 'blue' }] } as Pick<
+  ScriptDocument,
+  'seats'
+>;
 const NONE: TerrainEntities = {
   buildings: [],
   humans: [],
@@ -47,7 +64,7 @@ function previewed(documents: { units: readonly Unit[] }) {
       },
     },
     units: () => documents.units,
-    jobOf: (unit) => (unit.kind === 'person' ? JOB_OF(unit) : undefined),
+    loweredAs: (unit) => loweredPerson(loweringNames(ROWS), SEATS, unit),
     cells: { width: SIZE, height: SIZE, liftAt: () => 0 },
     elevation: makeElevationField(new Array(SIZE * SIZE).fill(0), SIZE, SIZE),
     houseType: ({ houseType }) => ({ look: 1, typeId: 1, tribe: 1, record: houseType }),
@@ -90,6 +107,27 @@ describe('the units shown before the world has them', () => {
     preview.hold([HQ]);
     expect(preview.heldAt(HQ.hx, HQ.hy)).toBe(0);
     expect(ghosts.at(-1)).toBeNull();
+  });
+
+  it("lets a held woman go once a world holds her as the lowering names her: the civilian's job, a woman", () => {
+    const documents = { units: [WOMAN] };
+    const { preview, show } = previewed(documents);
+    preview.hold([WOMAN]);
+    show(NONE);
+    expect(preview.heldAt(WOMAN.hx, WOMAN.hy)).toBe(1);
+    const her = {
+      tribe: 'viking',
+      role: 'civilian',
+      female: true,
+      player: 0,
+      hx: WOMAN.hx,
+      hy: WOMAN.hy,
+    } as const;
+    // A man of her job on her node is someone else.
+    show({ ...NONE, humans: [{ ...her, female: undefined }] });
+    expect(preview.heldAt(WOMAN.hx, WOMAN.hy)).toBe(1);
+    show({ ...NONE, humans: [her] });
+    expect(preview.heldAt(WOMAN.hx, WOMAN.hy)).toBe(0);
   });
 
   it('a hovered start shows its headquarters red where it may not stand, over a held one, until the cursor leaves', () => {
