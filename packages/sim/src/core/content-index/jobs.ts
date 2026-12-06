@@ -1,4 +1,10 @@
-import { HERO_PROFESSION, type JobType, PROFESSION_JOBS, SOLDIER_PROFESSION } from '@open-northland/data';
+import {
+  HERO_JOBS,
+  HERO_PROFESSION,
+  type JobType,
+  PROFESSION_JOBS,
+  SOLDIER_PROFESSION,
+} from '@open-northland/data';
 
 /** The rule-relevant trades a job id names; any other civilian trade names none ({@link jobRoleOfId}). */
 export type JobRole = 'scout' | 'hunter' | 'druid';
@@ -31,12 +37,16 @@ export type FighterRow = {
   readonly plays?: JobType['plays'];
 };
 
+/** The jobs the format names the heroes by (`HERO_JOBS`), which a content without the IR's `plays` lane
+ *  marks a hero's job by, as the people table does. */
+const HERO_JOB_SLUGS: ReadonlySet<string> = new Set(HERO_JOBS.map((row) => row.job));
+
 /**
  * The jobs of the soldier and the hero. Each profession is the job the format names it by
- * (`PROFESSION_JOBS`). A hero's job is one the IR's `plays` names a hero for; a soldier's is one `plays`
- * folds into the soldier, or one descending from the soldier's job (`baseJob`), as the people table finds
- * a weapon class. Soldier and hero stay apart because fight-XP routing feeds their general tracks
- * separately.
+ * (`PROFESSION_JOBS`). A hero's job is one the IR's `plays` names a hero for or the format names a hero's
+ * (`HERO_JOBS`); a soldier's is one `plays` folds into the soldier, or one descending from the soldier's
+ * job (`baseJob`), as the people table finds a weapon class. Soldier and hero stay apart because fight-XP
+ * routing feeds their general tracks separately.
  */
 export function fighterJobs(jobs: ReadonlyMap<number, FighterRow>): FighterJobs {
   const bySlug = new Map<string, number>();
@@ -55,7 +65,12 @@ export function fighterJobs(jobs: ReadonlyMap<number, FighterRow>): FighterJobs 
   const hero = new Set<number>();
   for (const [typeId, job] of jobs) {
     const profession = job.plays?.profession;
-    if (typeId === heroProfession || job.plays?.hero !== undefined || profession === heroProfession)
+    if (
+      typeId === heroProfession ||
+      job.plays?.hero !== undefined ||
+      profession === heroProfession ||
+      HERO_JOB_SLUGS.has(job.id)
+    )
       hero.add(typeId);
     else if (typeId === soldierProfession || profession === soldierProfession || descendsFromSoldier(job))
       soldier.add(typeId);

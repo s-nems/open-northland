@@ -141,3 +141,19 @@ describe('contentIndex harvest atomics', () => {
     ]);
   });
 });
+
+describe('contentIndex fighter jobs', () => {
+  it("counts a hero's job by the format's name of it as a hero's, whatever soldier's job it descends from", () => {
+    const SOLDIER = 31;
+    const SIEGFRIED = 43;
+    const base = testContent();
+    const content = parseContentSet({
+      ...base,
+      // A hero's job with no person lane, descending from the soldier's as the pack's `baseJob` chain does.
+      jobs: [...base.jobs, { typeId: SIEGFRIED, id: 'hero_spear_siegfried', baseJob: SOLDIER }],
+    });
+    const index = contentIndex(content);
+    expect(index.heroJobs.has(SIEGFRIED)).toBe(true);
+    expect(index.soldierJobs.has(SIEGFRIED)).toBe(false);
+  });
+});

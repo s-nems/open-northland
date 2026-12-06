@@ -3,7 +3,10 @@ import {
   CHEST_TYPES,
   type ChestKind,
   type ChestTypeName,
+  CIVILIAN_PROFESSION,
   type ContentSet,
+  PROFESSION_JOBS,
+  SOLDIER_PROFESSION,
 } from '@open-northland/data';
 import type { Paper, PaperKind } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
@@ -65,13 +68,13 @@ function workshop(house: string, worker: string, goods: readonly string[]): Ches
 function settlers(job: string): ChestReward {
   return { kind: 'settlers', job, count: SPAWNED_SETTLERS };
 }
-/** The civilian's trade, by its catalog slug, which a woman holds too. */
-const CIVILIAN_JOB = 'civilian';
+/** The civilian's trade, which a woman holds too. */
+const CIVILIAN_JOB = PROFESSION_JOBS[CIVILIAN_PROFESSION] ?? '';
 function women(): ChestReward {
   return { kind: 'settlers', job: CIVILIAN_JOB, female: true, count: SPAWNED_SETTLERS };
 }
-/** The soldier's trade, by its catalog slug. */
-const SOLDIER_JOB = 'soldier_unarmed';
+/** The soldier's trade. */
+const SOLDIER_JOB = PROFESSION_JOBS[SOLDIER_PROFESSION] ?? '';
 function soldiers(weapon: string): ChestReward {
   return { kind: 'settlers', job: SOLDIER_JOB, weapon, count: SPAWNED_SETTLERS };
 }
