@@ -1,8 +1,10 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { PickupClaim } from '../../../src/components/index.js';
+import { PickupClaim, Settler } from '../../../src/components/index.js';
 import { Simulation } from '../../../src/index.js';
 import { plannerSystem } from '../../../src/systems/index.js';
+import { playedClass } from '../../../src/systems/readviews/index.js';
+import { takesPost } from '../../../src/systems/stores/index.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import {
@@ -70,5 +72,66 @@ describe('a fetch out of a home', () => {
   it('takes nothing when only a home holds the food', () => {
     const { sim, worker } = foodMill(false);
     expect(sim.world.has(worker, PickupClaim)).toBe(false);
+  });
+});
+
+describe("a class's post", () => {
+  const SOLDIER = 31;
+  const BOWMAN = 40;
+  const VIKING_BOW = 92;
+  const FRANK = 2;
+  const FRANK_BOW = 93;
+
+  /** The fixture with a bow class the Vikings arm with one good and the Franks with another. */
+  function bowContent(): ContentSet {
+    const base = testContent();
+    const bow = (typeId: number, tribeType: number, goodType: number) => ({
+      typeId,
+      id: `bow_${typeId}`,
+      tribeType,
+      jobType: BOWMAN,
+      goodType,
+      minRange: 1,
+      maxRange: 2,
+    });
+    return parseContentSet(
+      withLooks({
+        ...base,
+        goods: [
+          ...base.goods,
+          { typeId: VIKING_BOW, id: 'bow_short', weight: 0, equip: { category: 'weapon' } },
+          { typeId: FRANK_BOW, id: 'bow_frank', weight: 0, equip: { category: 'weapon' } },
+        ],
+        jobs: [
+          ...base.jobs,
+          { typeId: BOWMAN, id: 'soldier_bow_short', plays: { profession: SOLDIER, armed: true } },
+        ],
+        weapons: [...base.weapons, bow(VIKING_BOW, 1, VIKING_BOW), bow(FRANK_BOW, FRANK, FRANK_BOW)],
+      }),
+    );
+  }
+
+  it('takes a man of the class whatever good of it his people arms it with', () => {
+    const content = bowContent();
+    const sim = new Simulation({ seed: 1, content, map: grassMap(4, 1) });
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: SOLDIER,
+      tribe: FRANK,
+      x: 0,
+      y: 0,
+      owner: 0,
+      equipment: { weapon: { goodType: FRANK_BOW } },
+    });
+    sim.run(1);
+    const [archer] = sim.world.query(Settler);
+    if (archer === undefined) throw new Error('the archer was not made');
+    // A tower's archer post names the class by the good of its first row, the Vikings' bow.
+    const bowPost = { jobType: SOLDIER, count: 1, weaponGood: VIKING_BOW };
+    const armedClass = playedClass(sim.world, content, archer);
+    expect(armedClass).toBe(BOWMAN);
+    expect(takesPost(content, bowPost, SOLDIER, armedClass)).toBe(true);
+    expect(takesPost(content, { jobType: SOLDIER, count: 1 }, SOLDIER, armedClass)).toBe(false);
+    expect(takesPost(content, bowPost, SOLDIER, undefined)).toBe(false);
   });
 });

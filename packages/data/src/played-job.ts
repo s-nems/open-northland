@@ -344,6 +344,24 @@ export function takesArms(rows: PlayedJobRows, jobType: number | null): boolean 
   return jobType !== null && indexOf(rows).armedProfessions.has(jobType);
 }
 
+/** Whether `job` is an armed class: a job a person of an armed profession is played as by his weapon. */
+export function isArmedClass(rows: PlayedJobRows, job: number): boolean {
+  return indexOf(rows).classProfession.has(job);
+}
+
+/** The armed class `weaponGood` plays `profession` as, of whatever tribe: the class of the good's first
+ *  row in file order. Undefined when that row arms no class of `profession`. What a post, a script line
+ *  and a siege slot name a class by, so a tribe arming the class with another good still matches it. */
+export function weaponClassOf(
+  rows: PlayedJobRows,
+  profession: number,
+  weaponGood: number,
+): number | undefined {
+  const index = indexOf(rows);
+  const armed = index.anyClassByGood.get(weaponGood);
+  return armed !== undefined && index.classProfession.get(armed) === profession ? armed : undefined;
+}
+
 /** The profession and weapon good a person of `tribe` played as `job` holds when `job` is an armed
  *  class; undefined for any other job, and for a class no weapon good of the tribe arms. Without a tribe,
  *  the good of the class's first row in file order, as a building's post of the class takes it. */
@@ -368,9 +386,7 @@ export interface WorkerPostView {
  *  post as its holders are drawn reads this. */
 export function postPlayedJob(rows: PlayedJobRows, post: WorkerPostView): number {
   if (post.weaponGood === undefined) return post.jobType;
-  const index = indexOf(rows);
-  const armed = index.anyClassByGood.get(post.weaponGood);
-  return armed !== undefined && index.classProfession.get(armed) === post.jobType ? armed : post.jobType;
+  return weaponClassOf(rows, post.jobType, post.weaponGood) ?? post.jobType;
 }
 
 /** `building` with each worker post as the job its holders are drawn as ({@link postPlayedJob}): a tower's

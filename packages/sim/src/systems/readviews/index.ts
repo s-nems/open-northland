@@ -106,7 +106,7 @@ export {
   MEAT_LANDSCAPE_SLUG,
 } from './landscape.js';
 export {
-  classWeaponGood,
+  playedClass,
   playedIdentity,
   playedJobOf,
   settlerIdentity,

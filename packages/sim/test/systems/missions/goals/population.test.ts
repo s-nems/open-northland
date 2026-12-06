@@ -20,6 +20,10 @@ const BOWMAN = 40;
 const SWORD_WEAPON = 91;
 const BOW_WEAPON = 92;
 const ARMED_SOLDIER = { profession: SOLDIER, armed: true } as const;
+/** The Franks arm the bow class with a good of their own. */
+const FRANK = 2;
+const FRANK_BOW = 93;
+const FRANK_BOW_WEAPON = 93;
 
 function content() {
   const base = testContent();
@@ -29,6 +33,7 @@ function content() {
       ...base.goods,
       { typeId: SWORD, id: 'sword_short', weight: 0, equip: { category: 'weapon' } },
       { typeId: BOW, id: 'bow_short', weight: 0, equip: { category: 'weapon' } },
+      { typeId: FRANK_BOW, id: 'bow_frank', weight: 0, equip: { category: 'weapon' } },
     ],
     jobs: [
       ...base.jobs,
@@ -57,6 +62,16 @@ function content() {
         minRange: 1,
         maxRange: 2,
       },
+      {
+        typeId: FRANK_BOW_WEAPON,
+        id: 'frank_bow_short',
+        tribeType: FRANK,
+        jobType: BOWMAN,
+        goodType: FRANK_BOW,
+        mainType: WEAPON_MAIN_TYPE.BOW,
+        minRange: 1,
+        maxRange: 2,
+      },
     ],
   });
 }
@@ -76,12 +91,12 @@ function countingSim(weapon?: number): Simulation {
   );
 }
 
-/** Place one of `PLAYER`'s soldiers holding `weapon`, bare-handed without one. */
-function soldier(sim: Simulation, weapon?: number): void {
+/** Place one of `PLAYER`'s soldiers of `tribe` holding `weapon`, bare-handed without one. */
+function soldier(sim: Simulation, weapon?: number, tribe = VIKING): void {
   sim.enqueueSetup({
     kind: 'spawnSettler',
     jobType: SOLDIER,
-    tribe: VIKING,
+    tribe,
     x: POINT.hx,
     y: POINT.hy,
     owner: PLAYER,
@@ -123,6 +138,16 @@ describe('a count of the soldier`s trade', () => {
     sim.run(PASS_TICKS);
     expect(holds(sim)).toBe(true);
     expect(countedWeapons(sim)).toEqual([SWORD]);
+  });
+});
+
+describe('a count of a class by its weapon good', () => {
+  it('counts a soldier of a people that arms the class with a good of its own', () => {
+    const sim = countingSim(BOW);
+    soldier(sim, FRANK_BOW, FRANK);
+    sim.run(PASS_TICKS);
+    expect(holds(sim)).toBe(true);
+    expect(countedWeapons(sim)).toEqual([FRANK_BOW]);
   });
 });
 

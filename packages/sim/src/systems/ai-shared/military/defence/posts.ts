@@ -1,11 +1,11 @@
-import type { MapSiege } from '@open-northland/data';
+import { type MapSiege, weaponClassOf } from '@open-northland/data';
 import { Building, ownerOf, Settler } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
 import { contentIndex, type WorkerPost } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import type { SystemContext } from '../../../context.js';
-import { classWeaponGood, houseNationOf, isFighterJob } from '../../../readviews/index.js';
+import { houseNationOf, isFighterJob, playedClass } from '../../../readviews/index.js';
 import { interactionCell } from '../../../settlers/targets/index.js';
 import { hexNodeDistance, manhattan } from '../../../spatial/metric.js';
 import { entityNode } from '../../../spatial/nodes.js';
@@ -129,24 +129,24 @@ export function garrisonSlots(
   return slots;
 }
 
-/** The place among `building`'s worker posts of the post a man of trade `jobType` fighting with the class
- *  of `weaponGood` takes there, or undefined when it offers him none. */
+/** The place among `building`'s worker posts of the post a man of trade `jobType` played as `armedClass`
+ *  (undefined for none) takes there, or undefined when it offers him none. */
 export function postIndexOf(
   world: World,
   ctx: SystemContext,
   building: Entity,
   jobType: number | null,
-  weaponGood: number | undefined,
+  armedClass: number | undefined,
 ): number | undefined {
   const posts = workerPostsOf(ctx.content, world.get(building, Building).buildingType);
-  const at = posts.findIndex((post) => takesPost(post, jobType, weaponGood));
+  const at = posts.findIndex((post) => takesPost(ctx.content, post, jobType, armedClass));
   return at < 0 ? undefined : at;
 }
 
 /** {@link postIndexOf} of the post settler `e` takes at `building` as he stands. */
 function postOfMan(world: World, ctx: SystemContext, building: Entity, e: Entity): number | undefined {
   const jobType = world.tryGet(e, Settler)?.jobType ?? null;
-  return postIndexOf(world, ctx, building, jobType, classWeaponGood(world, ctx.content, e));
+  return postIndexOf(world, ctx, building, jobType, playedClass(world, ctx.content, e));
 }
 
 /** The standing towers of `owned` with a garrison posted: the ones that shoot. In `owned`'s order. */
@@ -288,8 +288,11 @@ export function siegePostIndex(
   const index = contentIndex(ctx.content);
   const jobType = index.jobTypeBySlug.get(slot.job);
   if (jobType === undefined) return undefined;
-  const weaponGood = slot.weapon === undefined ? undefined : index.goodTypeBySlug.get(slot.weapon);
-  return postIndexOf(world, ctx, tower, jobType, weaponGood);
+  if (slot.weapon === undefined) return postIndexOf(world, ctx, tower, jobType, undefined);
+  // A slot names its class by a weapon good, which plays the job as the class whatever tribe holds it.
+  const weaponGood = index.goodTypeBySlug.get(slot.weapon);
+  const armedClass = weaponGood === undefined ? undefined : weaponClassOf(ctx.content, jobType, weaponGood);
+  return armedClass === undefined ? undefined : postIndexOf(world, ctx, tower, jobType, armedClass);
 }
 
 /** The men employed at `tower`, by the post each holds. */

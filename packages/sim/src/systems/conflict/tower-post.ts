@@ -13,13 +13,7 @@ import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { ContentContext, MapContext } from '../context.js';
 import { houseFootprintOf } from '../footprint/geometry.js';
 import type { HouseKey } from '../readviews/house.js';
-import {
-  classWeaponGood,
-  houseBow,
-  isFighter,
-  isRangedWeapon,
-  WEAPON_MAIN_TYPE,
-} from '../readviews/index.js';
+import { houseBow, isFighter, isRangedWeapon, playedClass, WEAPON_MAIN_TYPE } from '../readviews/index.js';
 import { hexNodeDistance, nearestHexCell } from '../spatial/metric.js';
 import { entityNode } from '../spatial/nodes.js';
 import { takesPost, workerPostsOf } from '../stores/index.js';
@@ -55,9 +49,9 @@ export function towerPostFor(world: World, ctx: ContentContext, e: Entity): Enti
   // before it can be manned.
   if (world.has(workplace, UnderConstruction)) return null;
   const jobType = world.get(e, Settler).jobType;
-  const weaponGood = classWeaponGood(world, ctx.content, e);
+  const armedClass = playedClass(world, ctx.content, e);
   for (const post of workerPostsOf(ctx.content, b.buildingType)) {
-    if (takesPost(post, jobType, weaponGood)) return workplace;
+    if (takesPost(ctx.content, post, jobType, armedClass)) return workplace;
   }
   return null;
 }

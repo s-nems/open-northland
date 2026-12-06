@@ -6,7 +6,7 @@ import { garrisonSlots, postIndexOf, siegePostIndex } from '../ai-shared/militar
 import { anchorNodeOf } from '../ai-shared/node-geometry.js';
 import { isBuilt, ownedBuildings } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
-import { classWeaponGood } from '../readviews/index.js';
+import { playedClass } from '../readviews/index.js';
 import { assignedWorkers } from '../stores/assigned-workers.js';
 import { spawnPostedAtKeep } from './keep.js';
 
@@ -32,7 +32,7 @@ export function keepTowerGarrison(
     const held = new Map<number, number>();
     for (const e of assignedWorkers(world, tower)) {
       const jobType = world.tryGet(e, Settler)?.jobType ?? null;
-      const post = postIndexOf(world, ctx, tower, jobType, classWeaponGood(world, ctx.content, e));
+      const post = postIndexOf(world, ctx, tower, jobType, playedClass(world, ctx.content, e));
       if (post !== undefined) held.set(post, (held.get(post) ?? 0) + 1);
     }
     for (const slot of garrison.slots) {

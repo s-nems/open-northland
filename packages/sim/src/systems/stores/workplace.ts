@@ -1,4 +1,10 @@
-import { BUILDING_KIND, type ContentSet, type GoodQuantity, type Recipe } from '@open-northland/data';
+import {
+  BUILDING_KIND,
+  type ContentSet,
+  type GoodQuantity,
+  type Recipe,
+  weaponClassOf,
+} from '@open-northland/data';
 import { Building, UnderConstruction, Upgrading } from '../../components/index.js';
 import { isCarrierJobId } from '../../core/content-index/jobs.js';
 import { contentIndex, type WorkerPost } from '../../core/content-index.js';
@@ -166,10 +172,18 @@ export function workerPostsOf(content: ContentSet, buildingType: number): readon
   return contentIndex(content).workerPostsByBuilding.get(buildingType) ?? EMPTY_POSTS;
 }
 
-/** Whether a man of trade `jobType`, played as the armed class of `weaponGood` (undefined for none),
- *  takes `post`: a class's post only a man of that class. */
-export function takesPost(post: WorkerPost, jobType: number | null, weaponGood: number | undefined): boolean {
-  return post.jobType === jobType && post.weaponGood === weaponGood;
+/** Whether a man of trade `jobType`, played as `armedClass` (undefined for none), takes `post`: a class's
+ *  post only a man of that class, whichever good of the class he holds, and any other post a man of
+ *  none. */
+export function takesPost(
+  content: ContentSet,
+  post: WorkerPost,
+  jobType: number | null,
+  armedClass: number | undefined,
+): boolean {
+  if (post.jobType !== jobType) return false;
+  if (post.weaponGood === undefined) return armedClass === undefined;
+  return armedClass !== undefined && weaponClassOf(content, post.jobType, post.weaponGood) === armedClass;
 }
 
 const EMPTY_POSTS: readonly WorkerPost[] = [];

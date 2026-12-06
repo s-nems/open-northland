@@ -1,9 +1,9 @@
 import {
-  armedClassOf,
   armedJob,
   type ContentSet,
   foldsHero,
   foldsPerson,
+  isArmedClass,
   takesArms,
 } from '@open-northland/data';
 import { Equipment, Settler, type SettlerIdentity, type SettlerView } from '../../../components/index.js';
@@ -44,13 +44,11 @@ export function playedIdentity(tribe: number, jobType: number | null): SettlerId
   return { tribe, jobType } as SettlerIdentity;
 }
 
-/** The weapon good of the armed class `e` is played as, which a class's post and a count of the class
- *  match; undefined for anyone not played as an armed class. */
-export function classWeaponGood(world: World, content: ContentSet, e: Entity): number | undefined {
-  const identity = trySettlerIdentity(world, content, e);
-  return identity === undefined || identity.jobType === null
-    ? undefined
-    : armedClassOf(content, identity.tribe, identity.jobType)?.weaponGood;
+/** The armed class `e` is played as, which a class's post and a count of the class match; undefined for
+ *  anyone not played as one. */
+export function playedClass(world: World, content: ContentSet, e: Entity): number | undefined {
+  const job = trySettlerIdentity(world, content, e)?.jobType ?? null;
+  return job !== null && isArmedClass(content, job) ? job : undefined;
 }
 
 function identityOf(world: World, content: ContentSet, e: Entity, settler: SettlerView): SettlerIdentity {

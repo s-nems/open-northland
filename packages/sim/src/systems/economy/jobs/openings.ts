@@ -10,7 +10,7 @@ import {
   settlerMeetsNeed,
   workplaceStaffable,
 } from '../../progression/index.js';
-import { classWeaponGood, isFighterJob, isSoldierJob } from '../../readviews/index.js';
+import { isFighterJob, isSoldierJob, playedClass } from '../../readviews/index.js';
 import { assignedWorkers } from '../../stores/assigned-workers.js';
 import { buildingWorkerJobs, takesPost, workerPostsOf } from '../../stores/index.js';
 
@@ -18,8 +18,8 @@ import { buildingWorkerJobs, takesPost, workerPostsOf } from '../../stores/index
 export interface OpeningsQuery extends NeedSubject {
   /** Initial map attachments retain their authored trade even before its building technology opens. */
   readonly authored?: boolean;
-  /** The weapon good of the armed class the settler is played as, which a class's post takes. */
-  readonly weaponGood: number | undefined;
+  /** The armed class the settler is played as, which a class's post takes. */
+  readonly armedClass: number | undefined;
   readonly world: World;
   readonly ctx: SystemContext;
 }
@@ -42,7 +42,7 @@ export function openingsQueryOf(
     experience: progress.experience,
     learned: progress.learned,
     jobType: settler.jobType,
-    weaponGood: classWeaponGood(world, ctx.content, e),
+    armedClass: playedClass(world, ctx.content, e),
   };
 }
 
@@ -107,7 +107,7 @@ export function workerOpening(
   for (const jobType of jobPriority) {
     if (!offered.has(jobType)) continue;
     // A class's post takes only a man of that class; any other trade's, a man without one.
-    const post = posts.find((each) => takesPost(each, jobType, query.weaponGood));
+    const post = posts.find((each) => takesPost(ctx.content, each, jobType, query.armedClass));
     if (post === undefined) {
       refuse('garrison', jobType);
       continue;
@@ -164,7 +164,7 @@ function postUnderstaffed(query: OpeningsQuery, building: Entity, post: WorkerPo
   let held = 0;
   for (const e of assignedWorkers(world, building)) {
     const jobType = world.tryGet(e, Settler)?.jobType ?? null;
-    if (takesPost(post, jobType, classWeaponGood(world, ctx.content, e))) held++;
+    if (takesPost(ctx.content, post, jobType, playedClass(world, ctx.content, e))) held++;
   }
   return held < post.count;
 }

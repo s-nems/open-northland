@@ -1,4 +1,4 @@
-import { type ContentSet, heroPersonOf, KEEP_GROUP_NUMBER } from '@open-northland/data';
+import { type ContentSet, heroPersonOf, KEEP_GROUP_NUMBER, weaponClassOf } from '@open-northland/data';
 import {
   Building,
   Female,
@@ -15,7 +15,7 @@ import { ONE } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { ownedSettlers } from '../../ai-shared/seat-roster.js';
 import { isMinor } from '../../family/households.js';
-import { classWeaponGood, isSoldier, stageOf } from '../../readviews/index.js';
+import { isSoldier, playedClass, stageOf } from '../../readviews/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
 import { someMissionMember } from '../targets.js';
@@ -30,7 +30,7 @@ type NamedPerson = Pick<
 
 /**
  * Whether `e` is the person a line names, exact on every axis: of the trade's job, at the named stage, of
- * the named sex, the named hero, and for a soldier played as the class of the weapon good where one is
+ * the named sex, the named hero, and for a soldier played as the class the weapon good arms where one is
  * named. A line's trade alone names a grown man unarmed, and the hero profession alone the hero its own
  * job is played as, as in the original, whose woman, children, unarmed soldier and each hero are jobs of
  * their own (reading). A hero's sex is his hero's, so the hero answers it.
@@ -40,7 +40,9 @@ function isNamedPerson(world: World, content: ContentSet, e: Entity, named: Name
   const hero = named.hero ?? heroPersonOf(content, named.job)?.hero;
   if (world.tryGet(e, Hero)?.hero !== hero) return false;
   if (hero === undefined && world.has(e, Female) !== (named.female === true)) return false;
-  return classWeaponGood(world, content, e) === named.weapon;
+  const armedClass = playedClass(world, content, e);
+  if (named.weapon === undefined) return armedClass === undefined;
+  return armedClass !== undefined && weaponClassOf(content, named.job, named.weapon) === armedClass;
 }
 
 /** Holds once the player fields `amount` humans the line names, and stamps the goal's object id
