@@ -2,7 +2,7 @@ import type { AtomicAnimation, ContentSet } from '@open-northland/data';
 import type { SettlerIdentity } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import { CIVILIST_JOB } from '../lifecycle/ageclass.js';
-import { playedIdentity } from './index.js';
+import { playedIdentity } from './people/identity.js';
 
 /**
  * The `atomicanimations.ini` `event <at> <type> <value>` channel ids - the need bar a timed event restores

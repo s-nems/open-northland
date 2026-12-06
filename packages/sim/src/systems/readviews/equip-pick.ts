@@ -12,8 +12,9 @@ import { LendableTally, storageLendable } from '../settlers/targets/stores/stora
 import { equipErrandConfinement, navigationLimitFor } from '../signposts/index.js';
 import { goodsSearchCatchAt } from '../signposts/reach.js';
 import { accessibleStockAmounts, mayFetchGoodFrom } from '../stores/index.js';
-import { heldJobOf, isHero } from './index.js';
 import { isFighterJob, isHeroJob } from './jobs.js';
+import { isHero } from './people/roles.js';
+import { heldJobOf } from './people/stage.js';
 
 /** One equip pick-menu row: an equippable good for the slot and how many units the settler can reach. */
 export interface EquipPickEntry {
