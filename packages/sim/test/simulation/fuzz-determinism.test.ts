@@ -1,6 +1,7 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  Age,
   ASSISTANT_ARMING_INTENTS,
   AssistantWeaponVetoes,
   Building,
@@ -9,9 +10,11 @@ import {
   CUSTOM_RULE_NUMBERS,
   FOG_MODE,
   FROST_FULL,
+  Hero,
   JobAssignment,
   MAX_STORAGE_CAPACITY_FACTOR,
   Marriage,
+  Monster,
   PAPER_KINDS,
   Palisade,
   type Paper,
@@ -43,6 +46,7 @@ import {
   serializeSaveGame,
   setupCommand,
   stepReplaying,
+  systems,
   type TerrainMap,
 } from '../../src/index.js';
 import { type ChestSpec, createChest } from '../../src/systems/chests/index.js';
@@ -119,13 +123,13 @@ const RESOURCE_GOOD = 1;
 const RESOURCE_LANDSCAPE_TYPE = 20;
 const RESOURCE_GFX_INDEX = 200;
 
-/** The fixture content plus the footprinted hut, the home, the woman job, and the footprinted wood
- *  resource - all fuzz-local so the golden fixtures stay untouched (a footprint on a shared type would
+/** The fixture content plus the footprinted hut, the home, the soldier's sword class, and the footprinted
+ *  wood resource - all fuzz-local so the golden fixtures stay untouched (a footprint on a shared type would
  *  re-gate the goldens' pinned placements). */
 function fuzzContent() {
   const base = testContent();
   assertFreeIds('building', base.buildings, [FOOTPRINTED_TYPE, HOME_TYPE, HOME_TIER2_TYPE, SHELTER_TYPE]);
-  assertFreeIds('job', base.jobs, [WOMAN_TYPE, CATAPULT_JOB]);
+  assertFreeIds('job', base.jobs, [SWORD_CLASS, CATAPULT_JOB]);
   assertFreeIds('weapon', base.weapons, [FUZZ_SWORD_WEAPON, FUZZ_LONG_SWORD_WEAPON, FUZZ_CATAPULT_WEAPON]);
   assertFreeIds('landscape', base.landscape, [RESOURCE_LANDSCAPE_TYPE]);
   return parseContentSet(
@@ -133,19 +137,20 @@ function fuzzContent() {
       ...base,
       jobs: [
         ...base.jobs,
-        { typeId: WOMAN_TYPE, id: 'woman', plays: { profession: CIVILIST, female: true } },
+        { typeId: SWORD_CLASS, id: 'soldier_sword', plays: { profession: SOLDIER_JOB, armed: true } },
         { typeId: CATAPULT_JOB, id: 'vehicle_catapult' },
       ],
       // The catapult's stone (`weapons.ini` type 21's shape), so a crewed catapult in the stream fires and
-      // its ground burst runs under the fuzzed orders; and a sword class armed with the fixture's two
-      // swords, so a weapon veto or order roll can land on goods some class arms with.
+      // its ground burst runs under the fuzzed orders; and the soldier's sword class armed with the
+      // fixture's two swords, so a soldier holding either is played as it, a weapon he takes up or lays
+      // down re-arms him, and a weapon veto or order roll lands on goods a class arms with.
       weapons: [
         ...base.weapons,
         {
           typeId: FUZZ_SWORD_WEAPON,
           id: 'fuzz_sword',
           tribeType: VIKING,
-          jobType: FIGHTER_JOB,
+          jobType: SWORD_CLASS,
           mainType: SWORD_MAIN_TYPE,
           goodType: SWORD_GOOD,
           minRange: 1,
@@ -156,7 +161,7 @@ function fuzzContent() {
           typeId: FUZZ_LONG_SWORD_WEAPON,
           id: 'fuzz_long_sword',
           tribeType: VIKING,
-          jobType: FIGHTER_JOB,
+          jobType: SWORD_CLASS,
           mainType: SWORD_MAIN_TYPE,
           goodType: LONG_SWORD_GOOD,
           minRange: 1,
@@ -274,15 +279,6 @@ function assertFreeIds(
   }
 }
 
-/** The job a woman is played as, added on top of the fixture tables (see {@link fuzzContent}): a pick of it
- *  spawns the civilian with `female`, so `marry` can find opposite-sex pairs and `makeChild`/the hoard
- *  rung run their accept paths; as a trade it is refused. */
-const WOMAN_TYPE = 8;
-/** The fixture's civilian, the profession a woman holds. */
-const CIVILIST = 6;
-/** Job types: idle / woodcutter / carpenter / hunter / scout / soldier (a catapult's crew) / carrier / woman /
- *  unknown. */
-const JOB_TYPES = [0, 1, 2, 15, 27, 31, 36, WOMAN_TYPE, INVALID_TYPE] as const;
 /** The fixture catapult's vehicle job, which the fuzz-local stone is bound to. */
 const CATAPULT_JOB = 54;
 /** Herd tribes: bear pack / bee / boar / cow / deer, the hitpoints-0 decorative butterfly (spawns
@@ -309,8 +305,6 @@ const LONG_SWORD_GOOD = 17;
 const FUZZ_SWORD_WEAPON = 22;
 const FUZZ_LONG_SWORD_WEAPON = 23;
 const FUZZ_CATAPULT_WEAPON = 21;
-/** The fixture's armed fighter job (`test_axe`'s), which the fuzz sword class shares. */
-const FIGHTER_JOB = 1;
 /** The sword class of the weapon table's `mainType` column. */
 const SWORD_MAIN_TYPE = 3;
 /** The fixture's wooden tool - the good a fighter may not wear, worn by some spawn rolls so the
@@ -475,6 +469,39 @@ const PREAMBLE_HUT_NODE = { x: 19, y: 12 } as const;
 const CATAPULT_TYPE = 5;
 const SOLDIER_JOB = 31;
 
+/** The fixture's job of a woman, which its civilian folds her into: as a trade it is refused. */
+const WOMAN_JOB = 105;
+/** The fixture's civilian, the profession a woman and a child hold. */
+const CIVILIST = 6;
+/** The soldier's sword class {@link fuzzContent} adds, the fixture's hero profession and Hatschi, and its
+ *  monster tribe with its one species. */
+const SWORD_CLASS = 34;
+const HERO_PROFESSION = 42;
+const HATSCHI = 4;
+const MONSTER_TRIBE = 16;
+const MONSTER_SPECIES = 1;
+/** Job types: idle / woodcutter / carpenter / hunter / scout / soldier (a catapult's crew) / carrier / woman /
+ *  unknown. */
+const JOB_TYPES = [0, 1, 2, 15, 27, SOLDIER_JOB, 36, WOMAN_JOB, INVALID_TYPE] as const;
+/** Who a spawn roll makes: a man of each of {@link JOB_TYPES} but the woman's, or a person named whole. */
+const SPAWN_PEOPLE = {
+  woman: { jobType: CIVILIST, female: true },
+  girl: { jobType: CIVILIST, stage: 'child', female: true },
+  babyBoy: { jobType: CIVILIST, stage: 'baby' },
+  hero: { jobType: HERO_PROFESSION, hero: HATSCHI },
+  monster: { species: MONSTER_SPECIES, tribe: MONSTER_TRIBE },
+} as const;
+/** The preamble's people of every shape: a swordsman, a man of his seat's people and {@link SPAWN_PEOPLE}. */
+const PREAMBLE_PEOPLE = [
+  { jobType: SOLDIER_JOB, equipment: { weapon: { goodType: SWORD_GOOD } } },
+  { jobType: CIVILIST, membership: 'seat' },
+  ...Object.values(SPAWN_PEOPLE),
+] as const;
+const SPAWN_PICKS = [
+  ...JOB_TYPES.filter((job) => job !== WOMAN_JOB),
+  ...(Object.keys(SPAWN_PEOPLE) as (keyof typeof SPAWN_PEOPLE)[]),
+] as const;
+
 /** The preamble's trader, its handcart and the small ship it pins, on a route between two houses, all
  *  minted after the hut; the aimed vehicle and pin rolls below keep the pin's lock under the stream. */
 const PREAMBLE_HUT = (PREAMBLE_GUNNER + 1) as Entity;
@@ -482,6 +509,10 @@ const PREAMBLE_TRADE_HOUSES = [(PREAMBLE_HUT + 1) as Entity, (PREAMBLE_HUT + 2) 
 const PREAMBLE_SHIP = (PREAMBLE_HUT + 3) as Entity;
 const PREAMBLE_CART = (PREAMBLE_HUT + 4) as Entity;
 const PREAMBLE_TRADER = (PREAMBLE_HUT + 5) as Entity;
+/** The preamble's people of every shape, minted after the trader in {@link PREAMBLE_PEOPLE}'s order: the
+ *  swordsman first, whom the harness disarms on {@link DISARM_TICK}. */
+const PREAMBLE_SWORDSMAN = (PREAMBLE_TRADER + 1) as Entity;
+const DISARM_TICK = 40;
 const PREAMBLE_TRADE_HOUSE_NODES = [
   { x: 22, y: 8 },
   { x: 20, y: 20 },
@@ -629,19 +660,27 @@ function nextCommand(rng: Rng, content: ContentSet): Command {
       // Every third settler is a combatant (Health + armor + a walk pace) so the fuzz reaches the
       // combat/movement stamps, not just the economy.
       const combatant = rng.int(3) === 0;
-      const job = pick(rng, JOB_TYPES);
+      const who = pick(rng, SPAWN_PICKS);
+      // A combatant soldier fights with a sword, played as its class from his first tick.
+      const armed = combatant && who === SOLDIER_JOB;
+      const sword = armed ? { weapon: { goodType: SWORD_GOOD } } : {};
       return {
         kind: 'spawnSettler',
-        ...(job === WOMAN_TYPE ? { jobType: CIVILIST, female: true } : { jobType: job }),
+        ...(typeof who === 'number'
+          ? { jobType: who, tribe: VIKING }
+          : { tribe: VIKING, ...SPAWN_PEOPLE[who] }),
         x,
         y,
-        tribe: VIKING,
+        // A person of his seat's people on an even column, pinned to his own on an odd one, so both
+        // shapes come without a draw of their own; a hero and a monster are pinned whatever it says.
+        ...(x % 2 === 0 ? { membership: 'seat' as const } : {}),
         ...(combatant ? { hitpoints: COMBATANT_HITPOINTS, armorClass: LEATHER, moveSpeed: 4 } : {}),
         // Occasionally the settler also wears equipment (an `Equipment` stamp) - the used-up percent
         // varies with the rng so the pct→Fixed conversion is fuzzed for run-twice + replay equality.
         ...(rng.int(3) === 0
           ? {
               equipment: {
+                ...sword,
                 boots: { goodType: SHOES_GOOD, degreeOfUsePct: rng.int(MAX_USE_PCT + 1) },
                 tool: { goodType: TOOL_GOOD, degreeOfUsePct: rng.int(MAX_USE_PCT + 1) },
                 misc: [
@@ -650,7 +689,9 @@ function nextCommand(rng: Rng, content: ContentSet): Command {
                 ],
               },
             }
-          : {}),
+          : armed
+            ? { equipment: sword }
+            : {}),
         ...(rng.int(2) === 0 ? { owner: pick(rng, OWNERS) } : {}),
         // Occasionally spawn a veteran (starting XP pairs) - the experience stamp must hash and
         // replay identically.
@@ -1320,6 +1361,11 @@ function submit(sim: Simulation, gen: Rng, command: Command): void {
   sim.enqueue(parseCommandEnvelope(JSON.parse(JSON.stringify(envelope))));
 }
 
+/** A kind of person a run makes besides a grown man of a trade: a hero, a monster, one at a stage before
+ *  grown, one of his seat's people, a soldier played as his weapon's class. */
+type PersonShape = 'hero' | 'monster' | 'staged' | 'seat' | 'armed';
+const PERSON_SHAPES: readonly PersonShape[] = ['hero', 'monster', 'staged', 'seat', 'armed'];
+
 interface FuzzRun {
   readonly finalHash: string;
   /** `hashState()` at every CHECKPOINT_EVERY-th tick - localizes a run-twice divergence. */
@@ -1352,6 +1398,10 @@ interface FuzzRun {
   /** Whether the harness's own sword veto ever stood as a non-empty list, so the arming pass read a veto
    *  and the random veto rolls land on a good that arms a class rather than all being refused. */
   readonly weaponVetoed: boolean;
+  /** The kinds of person the run made beside a grown man of a trade. */
+  readonly shapes: ReadonlySet<PersonShape>;
+  /** Whether a soldier took up or laid down a weapon of a class while he lived. */
+  readonly rearmed: boolean;
   /** Whether the preamble's ship sailed under its trader's pin, so the stream's vehicle orders met the lock
    *  on a voyage as well as at the shore. */
   readonly pinnedShipSailed: boolean;
@@ -1503,6 +1553,11 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
     tribe: VIKING,
     owner: 0,
   });
+  // A person of every shape beside a grown man of a trade, placed last so the pinned ids above hold: the
+  // stream rolls each only a few times a run, and the swordsman's disarm below runs the rearm path.
+  for (const [index, person] of PREAMBLE_PEOPLE.entries()) {
+    sim.enqueueSetup({ kind: 'spawnSettler', x: 4 + 2 * index, y: 22, tribe: VIKING, owner: 0, ...person });
+  }
   // An independent generator stream (any fixed derivation of the fuzz seed works - it only must
   // differ from the sim's seed so the two streams aren't trivially correlated).
   const gen = new Rng(fuzzSeed ^ 0x5eed);
@@ -1520,6 +1575,10 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
   let alliesJoined = false;
   let alliesJoinedAndSplit = false;
   let pinnedShipSailed = false;
+  const shapes = new Set<PersonShape>();
+  /** The job each soldier was played as at the last tick, so a change of class while he lives shows. */
+  const soldierClasses = new Map<Entity, number | null>();
+  let rearmed = false;
   for (let t = 0; t < ticks; t++) {
     // House one nucleus woman and man on the second tick (ids are monotonic: the chests, the home, then
     // the six spawns in order). Not in the preamble: the home's `built` flips within tick 1's system run,
@@ -1613,6 +1672,8 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
       sim.enqueueSetup({ kind: 'setTradeShip', entity: PREAMBLE_TRADER, ship: PREAMBLE_SHIP });
     }
     if (t === UNPIN_TICK) sim.enqueueSetup({ kind: 'setTradeShip', entity: PREAMBLE_TRADER, ship: null });
+    if (t === DISARM_TICK)
+      sim.enqueueSetup({ kind: 'unequipGood', entity: PREAMBLE_SWORDSMAN, group: 'weapon', slot: 0 });
     if (t === SAIL_TICK)
       sim.enqueueSetup({ kind: 'moveVehicle', vehicle: PREAMBLE_SHIP, ...PREAMBLE_SAIL_NODE });
     if (gen.int(COMMAND_EVERY) === 0) submit(sim, gen, nextCommand(gen, sim.content));
@@ -1664,6 +1725,19 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
     }
     if (!gateSwung)
       gateSwung = PREAMBLE_WALL_IDS.some((id) => sim.world.tryGet(id, Palisade)?.gate?.open === true);
+    for (const e of sim.world.query(Settler)) {
+      const settler = sim.world.get(e, Settler);
+      if (sim.world.has(e, Hero)) shapes.add('hero');
+      if (sim.world.has(e, Monster)) shapes.add('monster');
+      if (sim.world.has(e, Age)) shapes.add('staged');
+      if (settler.membership === 'seat') shapes.add('seat');
+      if (settler.jobType !== SOLDIER_JOB) continue;
+      const played = systems.playedJobOf(sim.world, sim.content, e);
+      if (played === SWORD_CLASS) shapes.add('armed');
+      const before = soldierClasses.get(e);
+      if (before !== undefined && before !== played) rearmed = true;
+      soldierClasses.set(e, played);
+    }
     if (!weaponVetoed) {
       weaponVetoed = [...sim.world.query(AssistantWeaponVetoes)].some(
         (e) => sim.world.get(e, AssistantWeaponVetoes).goods.length > 0,
@@ -1691,6 +1765,8 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
     catapultFired,
     alliesJoinedAndSplit,
     pinnedShipSailed,
+    shapes,
+    rearmed,
     log: [...sim.commands.log],
   };
 }
@@ -1718,6 +1794,8 @@ describe('fuzz: randomized command streams stay deterministic, replayable, and i
       expect(a.alliesJoinedAndSplit).toBe(true); // and allies really shared a fog mask, then split it
       expect(a.weaponVetoed).toBe(true); // and a weapon veto really stood, not just the arms-no-class skip
       expect(a.pinnedShipSailed).toBe(true); // and a pinned ship really sailed, its trader aboard
+      expect([...a.shapes].sort()).toEqual([...PERSON_SHAPES].sort()); // every kind of person stood
+      expect(a.rearmed).toBe(true); // and a soldier changed class, the rearm path
       expect(a.violations).toEqual([]);
       expect(b.violations).toEqual([]);
       // Checkpoint-wise equality first: on a divergence the failing index names the 50-tick window.
