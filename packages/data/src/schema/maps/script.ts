@@ -427,31 +427,35 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     /** The `MILITARY_MODE_*` stance the attackers are given. */
     stance: z.number().int(),
   }),
-  z.strictObject({
-    kind: z.literal('createCreatures'),
-    priority: z.number().int(),
-    condition: conditionRef,
-    tribe: z.number().int(),
-    /** The job of the profession a person is made in; a monster names its species and no job. */
-    job: z.number().int().optional(),
-    /** The weapon good a soldier holds beside his profession's job; a lowered task alone names it. */
-    weaponGood: z.number().int().optional(),
-    /** A person's stage and a woman's sex beside the civilian's job; a lowered task alone names them. */
-    stage: z.enum(PERSON_STAGES).optional(),
-    female: z.literal(true).optional(),
-    /** `heroes[].typeId` of the hero beside the hero profession's job; a lowered task alone names it. */
-    hero: z.number().int().optional(),
-    /** `species[].typeId` of a monster; a lowered task alone names it. */
-    species: z.number().int().optional(),
-    /** Of the people its tribe names rather than of the seat's (`figureMembership`); a lowered task alone
-     *  names it. */
-    pinned: z.literal(true).optional(),
-    x: mapPoint,
-    y: mapPoint,
-    missionId: z.number().int(),
-    count: z.number().int().nonnegative(),
-    once: z.boolean(),
-  }),
+  z
+    .strictObject({
+      kind: z.literal('createCreatures'),
+      priority: z.number().int(),
+      condition: conditionRef,
+      tribe: z.number().int(),
+      /** The job of the profession a person is made in; a monster names its species and no job. */
+      job: z.number().int().optional(),
+      /** The weapon good a soldier holds beside his profession's job; a lowered task alone names it. */
+      weaponGood: z.number().int().optional(),
+      /** A person's stage and a woman's sex beside the civilian's job; a lowered task alone names them. */
+      stage: z.enum(PERSON_STAGES).optional(),
+      female: z.literal(true).optional(),
+      /** `heroes[].typeId` of the hero beside the hero profession's job; a lowered task alone names it. */
+      hero: z.number().int().optional(),
+      /** `species[].typeId` of a monster; a lowered task alone names it. */
+      species: z.number().int().optional(),
+      /** Of the people its tribe names rather than of the seat's (`figureMembership`); a lowered task alone
+       *  names it. */
+      pinned: z.literal(true).optional(),
+      x: mapPoint,
+      y: mapPoint,
+      missionId: z.number().int(),
+      count: z.number().int().nonnegative(),
+      once: z.boolean(),
+    })
+    .refine(({ job, species }) => (job === undefined) !== (species === undefined), {
+      message: 'makes a person of a job or a monster of a species, exactly one of them',
+    }),
   z.strictObject({
     kind: z.literal('changeDiplomacy'),
     priority: z.number().int(),
