@@ -2,6 +2,7 @@ import {
   type ContentSet,
   type EquipCategory,
   foldsHero,
+  foldsPerson,
   heroJob,
   heroPersonOf,
   isFoldedJob,
@@ -123,8 +124,9 @@ function spawnedSpecies(content: ContentSet, spec: SettlerSpec): number | undefi
 
 /**
  * Assemble a settler entity from a {@link SettlerSpec}, or return null for an unknown job id, an animal
- * tribe, a folded job (a weapon class, a stage or sex, a hero's), a hero the spawn may not make, or a
- * species it may not make ({@link spawnedSpecies}).
+ * tribe, a folded job (a weapon class, a stage or sex, a hero's), a stage or a sex beside a profession
+ * that does not fold them, a hero the spawn may not make, or a species it may not make
+ * ({@link spawnedSpecies}).
  * Shared by the `spawnSettler` command handler and the sanctioned pre-tick-0 scene helpers; it emits no
  * event, because the birth event belongs to the runtime seam only.
  *
@@ -151,6 +153,10 @@ export function createSettler(
   // or a child as the civilian with her stage and sex beside it, a hero as the hero profession with his
   // hero beside it.
   if (jobType !== undefined && isFoldedJob(content, jobType)) return null;
+  // A stage and a sex are the civilian's: only a profession they fold into a job of its own takes them,
+  // never a trade, a soldier, a hero (a heroine's sex is her hero's) or a person of no profession.
+  const profession = jobType === undefined || jobType === IDLE_JOB_TYPE ? null : jobType;
+  if ((spec.stage !== undefined || spec.female === true) && !foldsPerson(content, profession)) return null;
   const hero = spawnedHero(content, spec);
   if (hero === null) return null;
   const species = spawnedSpecies(content, spec);
@@ -166,7 +172,7 @@ export function createSettler(
     e,
     {
       tribe: spec.tribe,
-      jobType: jobType === undefined || jobType === IDLE_JOB_TYPE ? null : jobType,
+      jobType: profession,
       ...(membership === undefined ? {} : { membership }),
       hunger: rollInitialNeed(rng),
       fatigue: rollInitialNeed(rng),

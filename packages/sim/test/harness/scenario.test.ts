@@ -110,6 +110,107 @@ describe('e2e game-level: scenario harness', () => {
     ]);
   });
 
+  it('the monster invariant names a monster tribe without a species, a monster with a job and a species not its own', () => {
+    const MONSTER_TRIBE = 16;
+    const SPECIES = 1;
+    const UNKNOWN_SPECIES = 9;
+    const SOLDIER = 31;
+    const sim = new Simulation({ seed: 1, content: testContent() });
+    const person = (tribe: number, jobType: number | null, species?: number) => {
+      const e = sim.world.create();
+      components.addPerson(sim.world, e, {
+        tribe,
+        jobType,
+        hunger: fx.fromInt(0),
+        fatigue: fx.fromInt(0),
+        piety: fx.fromInt(0),
+        enjoyment: fx.fromInt(0),
+      });
+      if (species !== undefined) sim.world.add(e, components.Monster, { species });
+      return e;
+    };
+    const bare = person(MONSTER_TRIBE, null);
+    const viking = person(VIKING, null, SPECIES);
+    const soldier = person(MONSTER_TRIBE, SOLDIER, SPECIES);
+    const stranger = person(MONSTER_TRIBE, null, UNKNOWN_SPECIES);
+    person(MONSTER_TRIBE, null, SPECIES);
+
+    expect(sim.checkInvariants()).toEqual([
+      `entity ${bare}: tribe ${MONSTER_TRIBE} lacks a Monster`,
+      `entity ${viking}: tribe ${VIKING} holds a Monster`,
+      `entity ${soldier}: monster of species ${SPECIES} holds job ${SOLDIER}`,
+      `entity ${stranger}: species ${UNKNOWN_SPECIES} is no species of tribe ${MONSTER_TRIBE}`,
+    ]);
+  });
+
+  it('the stage and sex invariant names them beside a profession that does not fold them', () => {
+    const HERO_PROFESSION = 42;
+    const HATSCHI = 4;
+    const sim = new Simulation({ seed: 1, content: testContent() });
+    const person = (jobType: number | null) => {
+      const e = sim.world.create();
+      components.addPerson(sim.world, e, {
+        tribe: VIKING,
+        jobType,
+        hunger: fx.fromInt(0),
+        fatigue: fx.fromInt(0),
+        piety: fx.fromInt(0),
+        enjoyment: fx.fromInt(0),
+      });
+      return e;
+    };
+    const child = person(WOODCUTTER);
+    sim.world.add(child, components.Age, { ticks: 0, asOf: null, stage: 'child' });
+    const woman = person(null);
+    sim.world.add(woman, components.Female, { female: true });
+    const hero = person(HERO_PROFESSION);
+    sim.world.add(hero, components.Hero, { hero: HATSCHI });
+    sim.world.add(hero, components.Female, { female: true });
+
+    expect(sim.checkInvariants()).toEqual([
+      `entity ${child}: job ${WOODCUTTER} holds a stage`,
+      `entity ${woman}: job null holds the female sex`,
+      `entity ${hero}: job ${HERO_PROFESSION} holds the female sex`,
+    ]);
+  });
+
+  it('the membership invariant names a hero, a monster and an animal of a seat', () => {
+    const HERO_PROFESSION = 42;
+    const HATSCHI = 4;
+    const MONSTER_TRIBE = 16;
+    const SPECIES = 1;
+    const sim = new Simulation({ seed: 1, content: testContent() });
+    const seated = (tribe: number, jobType: number | null) => {
+      const e = sim.world.create();
+      const state = {
+        tribe,
+        jobType,
+        membership: 'seat' as const,
+        hunger: fx.fromInt(0),
+        fatigue: fx.fromInt(0),
+        piety: fx.fromInt(0),
+        enjoyment: fx.fromInt(0),
+      };
+      if (tribe === BEAR) {
+        components.addSettler(sim.world, e, state);
+        sim.world.add(e, components.SettlerProgress, { experience: new Map() });
+      } else components.addPerson(sim.world, e, state);
+      return e;
+    };
+    const hero = seated(VIKING, HERO_PROFESSION);
+    sim.world.add(hero, components.Hero, { hero: HATSCHI });
+    const monster = seated(MONSTER_TRIBE, null);
+    sim.world.add(monster, components.Monster, { species: SPECIES });
+    const animal = seated(BEAR, null);
+    seated(VIKING, WOODCUTTER);
+
+    expect(sim.checkInvariants()).toEqual([
+      `entity ${hero}: a hero of its seat's people`,
+      `entity ${monster}: a monster of its seat's people`,
+      `entity ${animal}: an animal of its seat's people`,
+    ]);
+  });
+
   it('the split-halves invariant names a half left without its partner', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const walker = sim.world.create();

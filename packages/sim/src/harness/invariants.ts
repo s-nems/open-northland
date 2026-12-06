@@ -1,9 +1,11 @@
-import { type ContentSet, foldsHero, heroJob } from '@open-northland/data';
+import { type ContentSet, foldsHero, foldsPerson, heroJob, isHeroine } from '@open-northland/data';
 import {
+  Age,
   AtomicClock,
   Building,
   CurrentAtomic,
   Engagement,
+  Female,
   HaulingCart,
   Hero,
   HuntFocus,
@@ -165,6 +167,23 @@ const monsterMatchesSpecies: Invariant = (world, content) => {
   return out;
 };
 
+/** A stage ({@link Age}) and a sex ({@link Female}) stand only beside a profession that folds them, and a
+ *  hero is a woman exactly when his hero is a heroine: a trade, a soldier, a monster or a person of no
+ *  profession is grown and a man. */
+const stageAndSexFolded: Invariant = (world, content) => {
+  const out: string[] = [];
+  for (const e of world.query(Settler)) {
+    const jobType = world.get(e, Settler).jobType;
+    if (foldsPerson(content, jobType)) continue;
+    const hero = world.tryGet(e, Hero)?.hero;
+    const female = world.has(e, Female);
+    if (world.has(e, Age)) out.push(`entity ${e}: job ${jobType} holds a stage`);
+    if (hero === undefined ? female : female !== isHeroine(content, hero))
+      out.push(`entity ${e}: job ${jobType} ${female ? 'holds' : 'lacks'} the female sex`);
+  }
+  return out;
+};
+
 /** Only a person who is neither a hero nor a monster is of his seat's people: a hero keeps his people and
  *  a monster its kind, and an animal has no seat's people. */
 const seatMembershipOfPeople: Invariant = (world) => {
@@ -311,6 +330,7 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
   personhoodMatchesTribe,
   heroMatchesProfession,
   monsterMatchesSpecies,
+  stageAndSexFolded,
   seatMembershipOfPeople,
   splitHalvesPaired,
   atomicStandsStill,

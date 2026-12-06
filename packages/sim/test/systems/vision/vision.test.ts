@@ -13,6 +13,8 @@ import {
   fogModeOf,
   fogSettings,
   Health,
+  notePlayedJobChange,
+  noteSettlerProgress,
   Owner,
   PlayerContacts,
   Position,
@@ -419,7 +421,10 @@ describe('stamp memo - a still eye stamps only what changed', () => {
     sim.run(1 + VISION_CADENCE_TICKS);
     // 6 cells (12 nodes) east: beyond a child's eye, inside a grown civilian's.
     expect(rawState(sim, P0, 10, 4)).toBe(FOG_STATE.UNEXPLORED);
+    // Grown as the growth pass grows a child: the job he is played as moves on with the stage.
     sim.world.remove(child, Age);
+    noteSettlerProgress(sim.world, child);
+    notePlayedJobChange(sim.world, child);
     sim.run(VISION_CADENCE_TICKS);
     expect(rawState(sim, P0, 10, 4)).toBe(FOG_STATE.VISIBLE);
     expect(sim.world.verifyCaches()).toEqual([]);

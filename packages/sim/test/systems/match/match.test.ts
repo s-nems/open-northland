@@ -37,6 +37,8 @@ const FIRST_CHECK_TICK =
   Math.ceil(MATCH_DEATH_GRACE_TICKS / MATCH_DEATH_CHECK_INTERVAL_TICKS) * MATCH_DEATH_CHECK_INTERVAL_TICKS;
 /** A trade-less adult: `null` is an adult with no job, never an age class. */
 const ADULT = null;
+/** The civilian, the profession a woman and a child hold. */
+const CIVILIAN = 6;
 const HITPOINTS = 100;
 
 function fresh(seed = 1): Simulation {
@@ -50,7 +52,7 @@ interface PersonSpec {
 
 /** A living, owned person; an adult man unless the spec says otherwise. */
 function personOf(sim: Simulation, owner: number, spec: PersonSpec = {}): Entity {
-  const e = settlerAt(sim, { jobType: ADULT });
+  const e = settlerAt(sim, { jobType: spec.female === true || spec.child === true ? CIVILIAN : ADULT });
   sim.world.add(e, Owner, { player: owner });
   sim.world.add(e, Health, { hitpoints: HITPOINTS, max: HITPOINTS });
   if (spec.female === true) sim.world.add(e, Female, { female: true });

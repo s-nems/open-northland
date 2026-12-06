@@ -19,13 +19,15 @@ import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
+/** The fixture's civilian, the profession a child holds. */
+const CIVILIAN = 6;
+
 function setup(blocked = true, map: TerrainMap = grassNodeMap(24, 24)) {
   const base = testContent();
   const content = parseContentSet(
     withLooks({
       ...base,
       buildings: [...base.buildings, { typeId: 88, id: 'home_child_test', kind: 'home', homeSize: 3 }],
-      jobs: [...base.jobs, { typeId: 4, id: 'child_male' }],
     }),
   );
   const sim = new Simulation({ seed: 7, content, map });
@@ -40,7 +42,7 @@ function setup(blocked = true, map: TerrainMap = grassNodeMap(24, 24)) {
   w.add(child, c.Position, positionOfNode(6, 12));
   c.addPerson(w, child, {
     tribe: 1,
-    jobType: 4,
+    jobType: CIVILIAN,
     hunger: fx.fromInt(0),
     fatigue: fx.fromInt(0),
     piety: fx.fromInt(0),

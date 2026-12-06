@@ -17,6 +17,10 @@ import { withLooks } from '../../fixtures/content/looks.js';
 
 const VIKING = 1;
 const CHILD_FEMALE_JOB = 3;
+const FARMER = 18;
+const SOLDIER = 31;
+/** The spawn's job of a person of no profession. */
+const IDLE = 0;
 const HERO_JOB = 42;
 const HEROINE_JOB = 47;
 /** The heroine's number in the heroes lane. */
@@ -36,6 +40,8 @@ function personContent(): ContentSet {
           plays: { profession: CIVILIST_JOB, stage: 'child', female: true },
         },
         { typeId: CIVILIST_JOB, id: 'civilian', plays: { profession: CIVILIST_JOB } },
+        { typeId: FARMER, id: 'farmer' },
+        { typeId: SOLDIER, id: 'soldier_unarmed' },
         { typeId: HERO_JOB, id: 'hero_unarmed', plays: { profession: HERO_JOB, hero: 1 } },
         { typeId: HEROINE_JOB, id: 'heroine_bow_xena', plays: { profession: HERO_JOB, hero: XENA } },
       ],
@@ -86,6 +92,22 @@ describe('createSettler stamps a stage and a sex as state', () => {
     expect(
       createSettler(world, personContent(), new Rng(1), spec(CHILD_FEMALE_JOB), new PersonalNames(1, [])),
     ).toBeNull();
+  });
+
+  it('refuses a stage or a sex beside a profession that does not fold them', () => {
+    const world = new World();
+    const make = (jobType: number, person: { stage?: 'baby' | 'child'; female?: boolean; hero?: number }) =>
+      createSettler(world, personContent(), new Rng(1), spec(jobType, person), new PersonalNames(1, []));
+    expect(make(SOLDIER, { stage: 'baby' })).toBeNull();
+    expect(make(FARMER, { female: true })).toBeNull();
+    // The idle sentinel makes a man of no profession, never a woman or a child.
+    expect(make(IDLE, { female: true })).toBeNull();
+    expect(make(IDLE, { stage: 'child' })).toBeNull();
+    // A heroine's sex is her hero's, so no hero takes one from the spawn.
+    expect(make(HERO_JOB, { female: true })).toBeNull();
+    expect(make(HERO_JOB, { hero: XENA, female: true })).toBeNull();
+    expect(make(HERO_JOB, { hero: XENA, stage: 'child' })).toBeNull();
+    expect(world.entityCount).toBe(0);
   });
 
   it('stamps the female marker on the heroine so her voice and hit reactions use the female pools', () => {

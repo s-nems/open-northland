@@ -26,6 +26,9 @@ const VIKING = 1;
 const SMITH = 5;
 const COLLECTOR = 6;
 const CARRIER = 8;
+/** The civilian, the profession a child holds, and the job of a boy it folds into. */
+const CIVILIAN = 9;
+const CHILD_MALE = 4;
 const HOME = 2;
 const SMITHY = 3;
 const CHAPEL = 4;
@@ -54,6 +57,8 @@ function attachContent(): ContentSet {
         { typeId: SMITH, id: 'smith' },
         { typeId: COLLECTOR, id: 'collector', allowedAtomics: [WOOD_HARVEST_ATOMIC] },
         { typeId: CARRIER, id: 'carrier' },
+        { typeId: CIVILIAN, id: 'civilian' },
+        { typeId: CHILD_MALE, id: 'child_male', plays: { profession: CIVILIAN, stage: 'child' } },
       ],
       buildings: [
         { typeId: HOME, id: 'home', kind: 'home', homeSize: 1 },
@@ -180,7 +185,7 @@ describe('authored attachtohouse on spawn', () => {
   it('refuses to house a settler spawned as a child', () => {
     const sim = attachWorld(
       { type: HOME, x: NEAR_X },
-      settler(SMITH, 0, { home: { x: NEAR_X, y: 2 }, stage: 'child' }),
+      settler(CIVILIAN, 0, { home: { x: NEAR_X, y: 2 }, stage: 'child' }),
       settler(SMITH, 1, { home: { x: NEAR_X, y: 2 } }),
     );
     const [child, adult] = settlers(sim) as [Entity, Entity];

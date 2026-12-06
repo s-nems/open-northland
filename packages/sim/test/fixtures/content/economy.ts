@@ -1,3 +1,19 @@
+import type { PersonStage } from '@open-northland/data';
+
+/** The fixture's staged civilian jobs: who each folds, and its id. */
+const CIVILIAN_FOLDS: readonly {
+  readonly typeId: number;
+  readonly id: string;
+  readonly stage?: PersonStage;
+  readonly female: boolean;
+}[] = [
+  { typeId: 101, id: 'baby_female', stage: 'baby', female: true },
+  { typeId: 102, id: 'baby_male', stage: 'baby', female: false },
+  { typeId: 103, id: 'child_female', stage: 'child', female: true },
+  { typeId: 104, id: 'child_male', stage: 'child', female: false },
+  { typeId: 105, id: 'woman', female: true },
+];
+
 export const economyContent = {
   goods: [
     { typeId: 0, id: 'none' },
@@ -148,6 +164,14 @@ export const economyContent = {
     // The civilian (the original's job 6 - the no-trade adult): assignable via setJob, employed by no
     // workplace, so a settler ordered into it stays jobless (the "Civilian" picker row).
     { typeId: 6, id: 'civilian', allowedAtomics: [12] },
+    // The civilian at each stage and sex, as the IR's person lane folds them, each with the civilian's
+    // atomics; off the original's ids 1-5, which the woodcutter and the miner hold here.
+    ...CIVILIAN_FOLDS.map(({ typeId, id, stage, female }) => ({
+      typeId,
+      id,
+      allowedAtomics: [12],
+      plays: { profession: 6, ...(stage === undefined ? {} : { stage }), ...(female ? { female } : {}) },
+    })),
     // The smith (job 13) is the fixture's `needsReligionFlag` trade - the only kind of settler
     // that leaves its work to pray.
     // It carries the wood atomic only so the pray cases can watch a praying trade fall through to
