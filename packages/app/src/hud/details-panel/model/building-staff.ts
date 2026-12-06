@@ -403,7 +403,7 @@ const hasGarrisonSeat = (
 const postJobOf = (
   ctx: Pick<UnitPanelModelContext, 'postJob'>,
   post: BuildingDef['workers'][number],
-): number => ctx.postJob?.(post) ?? post.jobType;
+): number => ctx.postJob(post);
 
 /** The tower posts manned at `building`, or null for a house with no garrison seat. */
 export function garrisonPosts(

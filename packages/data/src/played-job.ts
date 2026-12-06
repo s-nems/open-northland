@@ -239,26 +239,77 @@ export function isFoldedJob(rows: PlayedJobRows, job: number): boolean {
 }
 
 /**
- * The job the content plays `who` as: a monster its species', a hero his own, a soldier the class the good
- * in his weapon slot arms, a civilian the job of its stage and sex; otherwise its profession. Null for a
- * person without a profession and for a species or hero the content does not know.
+ * What {@link foldPerson} reads off a person beside his tribe and profession, each only when his
+ * profession folds it in, so a hot caller reads nothing it does not need and allocates nothing.
+ */
+export interface PersonReads<Of> {
+  /** The good in his weapon slot. */
+  weaponGood(of: Of): number | undefined;
+  stage(of: Of): PersonStage | undefined;
+  female(of: Of): boolean;
+  /** `heroes[].typeId` of the hero he is. */
+  hero(of: Of): number | undefined;
+  /** `species[].typeId` of a monster. */
+  species(of: Of): number | undefined;
+}
+
+/**
+ * The job the content plays a person of `tribe` and `profession` as, `of` read through `reads`: a monster,
+ * who holds no profession, as its species'; a hero as his hero's; a civilian as the job of his stage and
+ * sex; with `armed`, a soldier as the class the good in his weapon slot arms; anyone else as his
+ * profession. Without `armed` it is the job he holds, which no weapon class splits. A hero the content does
+ * not know is played as the hero profession. Null for a person of no profession and no species the content
+ * plays. The one fold every reader of a person's job goes through.
+ */
+export function foldPerson<Of>(
+  rows: PlayedJobRows,
+  reads: PersonReads<Of>,
+  of: Of,
+  tribe: number,
+  profession: number | null,
+  armed: boolean,
+): number | null {
+  const index = indexOf(rows);
+  if (profession === null) {
+    const species = reads.species(of);
+    return species === undefined ? null : (index.speciesJob.get(species) ?? null);
+  }
+  if (index.heroProfessions.has(profession)) {
+    const hero = reads.hero(of);
+    return hero === undefined ? profession : (index.heroJob.get(hero) ?? profession);
+  }
+  if (index.foldingProfessions.has(profession))
+    return index.folded.get(foldKey(profession, reads.stage(of), reads.female(of))) ?? profession;
+  if (!armed || !index.armedProfessions.has(profession)) return profession;
+  const good = reads.weaponGood(of);
+  const armedClass = good === undefined ? undefined : index.classByGood.get(tribe)?.get(good);
+  return armedClass !== undefined && index.classProfession.get(armedClass) === profession
+    ? armedClass
+    : profession;
+}
+
+/** {@link PersonReads} of a {@link PersonView}, whose fields hold what they read. */
+const VIEW_READS: PersonReads<PersonJobView & Pick<PersonView, 'weaponGood'>> = {
+  weaponGood: (who) => who.weaponGood,
+  stage: (who) => who.stage,
+  female: (who) => who.female === true,
+  hero: (who) => who.hero,
+  species: (who) => who.species,
+};
+
+/**
+ * The job the content plays `who` as ({@link foldPerson}): a monster its species', a hero his own, a
+ * civilian the job of its stage and sex, a soldier the class the good in his weapon slot arms; otherwise its
+ * profession. Null for a person of no profession and no species the content plays.
  */
 export function playedJob(rows: PlayedJobRows, who: PersonView): number | null {
-  const index = indexOf(rows);
-  if (who.species !== undefined) return index.speciesJob.get(who.species) ?? null;
-  if (who.hero !== undefined) return index.heroJob.get(who.hero) ?? null;
-  const profession = who.jobType;
-  if (profession === null) return null;
-  return (
-    armedJob(rows, who.tribe, profession, who.weaponGood) ??
-    personJob(rows, profession, who.stage, who.female === true)
-  );
+  return foldPerson(rows, VIEW_READS, who, who.tribe, who.jobType, true);
 }
 
 /**
  * The job a person of `profession` is at `stage` and of the sex `female` says: the job the content folds
  * them into (a woman's, a girl's, a boy's or a baby's for the civilian), else the profession's own.
- * {@link playedJob}'s civilian step without the weapon, taking numbers so a hot caller allocates nothing.
+ * {@link foldPerson}'s civilian step alone, for a caller that names the stage and sex rather than a person.
  */
 export function personJob(
   rows: PlayedJobRows,
@@ -275,16 +326,17 @@ export function foldsPerson(rows: PlayedJobRows, profession: number | null): boo
   return profession !== null && indexOf(rows).foldingProfessions.has(profession);
 }
 
+/** The tribe {@link foldPerson} reads no class by: a fold without arms reads no tribe. */
+const ANY_TRIBE = 0;
+
 /**
- * The job the person `who` holds is at its stage and sex and as the hero it is: a monster's the job its
- * species is played as, a hero's the job his hero is played as, a civilian's the job of its stage and sex
- * ({@link personJob}), anyone else's the profession itself, a soldier's without the class his weapon
- * plays him as. Null for a person without a profession or species, and for a species the content lacks.
+ * The job the person `who` holds ({@link foldPerson} without arms): a monster's the job its species is
+ * played as, a hero's the job his hero is played as, a civilian's the job of its stage and sex, anyone
+ * else's the profession itself, a soldier's without the class his weapon plays him as. Null for a person
+ * of no profession and no species the content plays.
  */
 export function personJobOfView(rows: PlayedJobRows, who: PersonJobView): number | null {
-  if (who.jobType === null) return who.species === undefined ? null : (speciesJob(rows, who.species) ?? null);
-  if (who.hero !== undefined && foldsHero(rows, who.jobType)) return heroJob(rows, who.hero) ?? who.jobType;
-  return personJob(rows, who.jobType, who.stage, who.female === true);
+  return foldPerson(rows, VIEW_READS, who, ANY_TRIBE, who.jobType, false);
 }
 
 /** The job species `species` (`species[].typeId`) is played as, or undefined for a species the content

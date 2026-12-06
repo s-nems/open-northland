@@ -8,7 +8,7 @@ import {
   withAllMinimapLayers,
 } from '../../../src/hud/minimap/filters.js';
 import type { MinimapMark } from '../../../src/hud/minimap/stamps.js';
-import { forEachMinimapDot } from '../../support/minimap-plot.js';
+import { forEachMinimapDot, NO_PEOPLE } from '../../support/minimap-plot.js';
 import { type Ent, snapshotOf } from '../../support/snapshot.js';
 
 const VIEWER = 0;
@@ -77,6 +77,7 @@ describe('the owner scope on the plot', () => {
         filters: { ...withAllMinimapLayers(DEFAULT_MINIMAP_FILTERS, true), scope },
         isFighterJob: () => false,
         isHeroJob: () => false,
+        people: NO_PEOPLE,
         viewer: VIEWER,
         stanceToward,
       },

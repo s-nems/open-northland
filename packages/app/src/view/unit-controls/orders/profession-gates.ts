@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, postPlayedJob } from '@open-northland/data';
 import {
   type Entity,
   entityById,
@@ -8,7 +8,13 @@ import {
   type UnitSelectionCommand,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { learningGateOf, num, ownerPlayerOf, playedJobType } from '../../../game/snapshot/index.js';
+import {
+  learningGateOf,
+  num,
+  ownerPlayerOf,
+  playedJobType,
+  settlerIdentityOf,
+} from '../../../game/snapshot/index.js';
 import { technologyReason } from '../../../game/technology.js';
 import { goodLabel, type UnitPanelModelContext } from '../../../hud/details-panel/model/context.js';
 import {
@@ -56,6 +62,9 @@ export function professionGates(deps: ProfessionGateDeps): ProfessionGates {
     targets(ids).some((id) => deps.canChooseJob(id, jobType));
   const goodsContext: UnitPanelModelContext = {
     ...deps.content,
+    people: deps.content,
+    identityOf: (components) => settlerIdentityOf(deps.content, components),
+    postJob: (post) => postPlayedJob(deps.content, post),
     houseNation: (house) => systems.houseNationOf(deps.content, house),
     goodAllowed: (good, tribe, player) =>
       deps.technologyStatus?.('good', good, tribe, player)?.allowed ?? true,

@@ -57,7 +57,7 @@ import { computeLifeHearts, type LifeHeartInputs } from '../../../src/view/proje
 import { computeSettlerBubbles } from '../../../src/view/projections/settler-bubbles.js';
 import { ownRoadSiteAt } from '../../../src/view/runtime/own-road-sites.js';
 import { builderSitesOf } from '../../../src/view/unit-controls/highlights/own-building-picks.js';
-import { forEachMinimapDot } from '../../support/minimap-plot.js';
+import { forEachMinimapDot, NO_PEOPLE } from '../../support/minimap-plot.js';
 
 /** Each staff member's role by the job he stores, which the fixtures' settlers are played as. */
 const storedRoleOf: StaffRoleOf = (member) => {
@@ -188,6 +188,7 @@ const MINIMAP_CONTEXT: MinimapDotContext = {
   filters: withAllMinimapLayers(DEFAULT_MINIMAP_FILTERS, true),
   isFighterJob: () => false,
   isHeroJob: () => false,
+  people: NO_PEOPLE,
   viewer: 0,
   stanceToward: (owner) => (owner % 2 === 1 ? 'enemy' : 'friend'),
 };

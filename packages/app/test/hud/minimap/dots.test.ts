@@ -25,7 +25,7 @@ import {
   STANCE_SELF_COLOUR,
 } from '../../../src/hud/minimap/palette.js';
 import type { MinimapMark } from '../../../src/hud/minimap/stamps.js';
-import { forEachMinimapDot } from '../../support/minimap-plot.js';
+import { forEachMinimapDot, NO_PEOPLE } from '../../support/minimap-plot.js';
 import { type Ent, idLookupVisits, snapshotOf, visitCountingSnapshot } from '../../support/snapshot.js';
 
 /** Every layer on, so a plot test sees each kind; the shipped default hides the clutter layers. */
@@ -74,6 +74,7 @@ function contextWith(overrides: Partial<MinimapDotContext>): MinimapDotContext {
     filters: ALL_LAYERS,
     isFighterJob: (jobType) => jobType === SOLDIER_JOB || jobType === HERO_JOB,
     isHeroJob: (jobType) => jobType === HERO_JOB,
+    people: NO_PEOPLE,
     viewer: VIEWER,
     stanceToward: (owner) => STANCES[owner] ?? 'neutral',
     ...overrides,

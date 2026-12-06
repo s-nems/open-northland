@@ -89,7 +89,7 @@ export function equipmentRows(ctx: UnitPanelModelContext, comps: Comp): EquipRow
   const slots = messages().hud.equipmentSlots;
   const eq = comps.Equipment as RawEquipment | undefined;
   const rows: EquipRow[] = [];
-  const jobType = heldJobType(ctx, { components: comps });
+  const jobType = heldJobType(ctx.people, { components: comps });
   const job = jobType === undefined ? undefined : ctx.jobs.find((j) => j.typeId === jobType);
   const fighter = job !== undefined && systems.isFighterJobOfRows(ctx.jobs, job.typeId);
   const hero = job !== undefined && systems.isHeroJobOfRows(ctx.jobs, job.typeId);

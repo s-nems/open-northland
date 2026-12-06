@@ -71,7 +71,7 @@ export function vehicleRow(
   role: SettlerRole,
   control: SeatControl,
 ): SettlerVehicleRow | null {
-  const jobType = heldJobType(ctx, ent);
+  const jobType = heldJobType(ctx.people, ent);
   if (role === 'child' || jobType === undefined || !takesVehicle(ctx, jobType)) return null;
   const held = ent.components.HaulingCart as { vehicle?: unknown; taken?: unknown } | undefined;
   const onRoute = ridesPinnedShip(ent.components);

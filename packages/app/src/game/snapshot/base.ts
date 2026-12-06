@@ -1,16 +1,11 @@
-import type { ContentSet, PersonJobView, PlayedJobRows } from '@open-northland/data';
+import type { ContentSet, PersonJobView, PersonReads, PlayedJobRows } from '@open-northland/data';
 import {
   armedClassOf,
-  armedJob,
-  foldsHero,
-  foldsPerson,
-  heroJob,
+  foldPerson,
   isPersonStage,
   MISSION_BEHAVIOUR,
-  personJob,
   personJobOfView,
   speciesJob,
-  takesArms,
 } from '@open-northland/data';
 import {
   components,
@@ -498,7 +493,7 @@ export function settlerIdentityOf(
   const tribe = num(s?.tribe);
   return tribe === undefined
     ? undefined
-    : systems.playedIdentity(tribe, playedJobOfComponents(content, tribe, components));
+    : systems.playedIdentity(tribe, foldOfComponents(content, tribe, components, true));
 }
 
 /** The good in a settler's weapon slot, undefined when it holds none. */
@@ -521,17 +516,16 @@ export function settlerJobType(e: Pick<SnapshotEntity, 'components'>): number | 
 export function playedJobType(content: PlayedJobRows, e: SnapshotEntity): number | undefined {
   const tribe = settlerTribeOf(e);
   if (tribe === undefined) return settlerJobType(e);
-  return playedJobOfComponents(content, tribe, e.components) ?? undefined;
+  return foldOfComponents(content, tribe, e.components, true) ?? undefined;
 }
 
 /** The job a settler's trade is at its stage and sex and as its hero (`systems.personJobOf`): a woman's,
  *  a girl's, a boy's or a baby's for the civilian, a hero's his hero's, a monster's its species', anyone
  *  else's his trade. What a rule keyed by the job a person holds reads, such as the atomics it may run. */
 export function personJobType(content: PlayedJobRows, e: SnapshotEntity): number | undefined {
-  const jobType = settlerJobType(e);
-  return jobType === undefined
-    ? speciesJobOfComponents(content, e.components)
-    : personJobOfComponents(content, jobType, e.components);
+  const tribe = settlerTribeOf(e);
+  if (tribe === undefined) return settlerJobType(e);
+  return foldOfComponents(content, tribe, e.components, false) ?? undefined;
 }
 
 /** {@link personJobType}'s fold over `content`, by a person's view: what the render's looks and
@@ -555,48 +549,17 @@ export function isMonster(e: Pick<SnapshotEntity, 'components'>): boolean {
   return speciesOfComponents(e.components) !== undefined;
 }
 
-/** The species rows a monster's job is read from. */
-export interface SpeciesRows {
-  readonly species?: readonly { readonly typeId: number; readonly playedJob: number }[] | undefined;
-}
-
 /** The job the rows and roles of a settler's own trade key by (`systems.heldJobOf`): its trade
  *  ({@link settlerJobType}), or for a monster, which holds none, the job its species is played as. Unlike
  *  {@link personJobType}, a stage, a sex or a hero folds nothing in. */
-export function heldJobType(rows: SpeciesRows, e: Pick<SnapshotEntity, 'components'>): number | undefined {
+export function heldJobType(
+  content: PlayedJobRows,
+  e: Pick<SnapshotEntity, 'components'>,
+): number | undefined {
   const jobType = settlerJobType(e);
   if (jobType !== undefined) return jobType;
   const species = speciesOfComponents(e.components);
-  return species === undefined ? undefined : rows.species?.find((row) => row.typeId === species)?.playedJob;
-}
-
-/** The job a monster's species is played as, off its components; undefined for anyone but a monster. */
-function speciesJobOfComponents(
-  content: PlayedJobRows,
-  components: Readonly<Record<string, unknown>>,
-): number | undefined {
-  const species = speciesOfComponents(components);
   return species === undefined ? undefined : speciesJob(content, species);
-}
-
-/** {@link personJobType} of a settler of trade `jobType` off its components. */
-function personJobOfComponents(
-  content: PlayedJobRows,
-  jobType: number,
-  components: Readonly<Record<string, unknown>>,
-): number {
-  if (foldsHero(content, jobType)) {
-    const hero = heroOfComponents(components);
-    return hero === undefined ? jobType : (heroJob(content, hero) ?? jobType);
-  }
-  if (!foldsPerson(content, jobType)) return jobType;
-  const stage = (components.Age as { stage?: unknown } | undefined)?.stage;
-  return personJob(
-    content,
-    jobType,
-    isPersonStage(stage) ? stage : undefined,
-    components.Female !== undefined,
-  );
 }
 
 /** The trades an order names for the jobs `jobs` lists, in order and each once: a soldier class's job is
@@ -610,17 +573,29 @@ export function tradesOfJobs(content: PlayedJobRows, jobs: readonly number[]): n
   return trades;
 }
 
-/** The job a settler of `tribe` is played as off its components: a soldier's the class of the good in his
- *  weapon slot; a civilian's the job of his stage and sex, a hero's his hero's, a monster's its species'. */
-function playedJobOfComponents(
+/** The content's fold of a person (`foldPerson`) reading a snapshot settler's components. */
+const COMPONENT_READS: PersonReads<Readonly<Record<string, unknown>>> = {
+  weaponGood: heldWeaponGood,
+  stage: (components) => {
+    const stage = (components.Age as { stage?: unknown } | undefined)?.stage;
+    return isPersonStage(stage) ? stage : undefined;
+  },
+  female: (components) => components.Female !== undefined,
+  hero: heroOfComponents,
+  species: speciesOfComponents,
+};
+
+/** The job a settler of `tribe` is played as off its components (`foldPerson`), or without `armed` the job
+ *  he holds: a soldier's the class of the good in his weapon slot; a civilian's the job of his stage and
+ *  sex, a hero's his hero's, a monster's its species'. */
+function foldOfComponents(
   content: PlayedJobRows,
   tribe: number,
   components: Readonly<Record<string, unknown>>,
+  armed: boolean,
 ): number | null {
   const jobType = num((components.Settler as { jobType?: unknown } | undefined)?.jobType) ?? null;
-  if (jobType === null) return speciesJobOfComponents(content, components) ?? null;
-  if (!takesArms(content, jobType)) return personJobOfComponents(content, jobType, components);
-  return armedJob(content, tribe, jobType, heldWeaponGood(components)) ?? jobType;
+  return foldPerson(content, COMPONENT_READS, components, tribe, jobType, armed);
 }
 
 /** The building entity a settler is employed at. */

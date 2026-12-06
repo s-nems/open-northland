@@ -1,15 +1,8 @@
-import {
-  type ContentSet,
-  foldsHero,
-  foldsPerson,
-  heroJob,
-  type PersonStage,
-  personJob,
-  speciesJob,
-} from '@open-northland/data';
-import { Age, Female, Hero, Monster, Settler, type SettlerView } from '../../../components/index.js';
+import type { ContentSet, PersonStage } from '@open-northland/data';
+import { Age, Female, Monster, Settler, type SettlerView } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { CIVILIST_JOB } from '../../lifecycle/ageclass.js';
+import { foldSettler } from './fold.js';
 
 /** The stage of life `e` stands at before it is grown, or undefined for a grown settler. */
 export function stageOf(world: World, e: Entity): PersonStage | undefined {
@@ -54,15 +47,5 @@ export function personJobOfSettler(
   e: Entity,
   settler: SettlerView,
 ): number | null {
-  const job = settler.jobType;
-  if (job === null) {
-    const species = world.tryGet(e, Monster)?.species;
-    return species === undefined ? null : (speciesJob(content, species) ?? null);
-  }
-  if (foldsHero(content, job)) {
-    const hero = world.tryGet(e, Hero)?.hero;
-    return hero === undefined ? job : (heroJob(content, hero) ?? job);
-  }
-  if (!foldsPerson(content, job)) return job;
-  return personJob(content, job, world.tryGet(e, Age)?.stage, world.has(e, Female));
+  return foldSettler(world, content, e, settler, false);
 }

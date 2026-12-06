@@ -12,7 +12,7 @@ import {
 } from '../../../src/hud/minimap/alarms.js';
 import { DEFAULT_MINIMAP_FILTERS } from '../../../src/hud/minimap/filters.js';
 import { ATLAS_WIDTHS } from '../../../src/hud/minimap/model.js';
-import { forEachMinimapDot } from '../../support/minimap-plot.js';
+import { forEachMinimapDot, NO_PEOPLE } from '../../support/minimap-plot.js';
 import { snapshotOf } from '../../support/snapshot.js';
 
 const MAP_CELLS = 8;
@@ -103,6 +103,7 @@ describe('alarmPoint', () => {
           filters: DEFAULT_MINIMAP_FILTERS,
           isFighterJob: () => false,
           isHeroJob: () => false,
+          people: NO_PEOPLE,
           viewer: VIEWER,
           stanceToward: () => 'neutral',
         },

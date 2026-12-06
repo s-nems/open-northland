@@ -28,6 +28,7 @@ export function ctxOf(sim: Simulation): UnitPanelModelContext {
     livestockTribeOfGood: (goodType) => systems.livestockTribeOfGood(sim.content, goodType),
     edibleGoodForm: (goodType) => systems.edibleGoodFormOf(sim.content, goodType),
     isTraderJob: (jobType) => systems.isTraderJob(sim.content, jobType),
+    people: sim.content,
     identityOf: (components) => settlerIdentityOf(sim.content, components),
     postJob: (post) => postPlayedJob(sim.content, post),
     fightEffects: (settler, worn, experience) =>

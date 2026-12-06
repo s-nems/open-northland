@@ -1,3 +1,4 @@
+import type { PlayedJobRows } from '@open-northland/data';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { type MinimapDotContext, MinimapDotPlot, type MinimapDotSink } from '../../src/hud/minimap/dots.js';
 
@@ -11,3 +12,6 @@ export function forEachMinimapDot(
   plot.start(ctx);
   plot.step(snapshot, sink);
 }
+
+/** Person lanes that fold nobody: a minimap test's settlers mark as their trades. */
+export const NO_PEOPLE: PlayedJobRows = { jobs: [], heroes: [], species: [], weapons: [] };

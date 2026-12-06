@@ -7,7 +7,7 @@ import { fixedViewerSeat, switchableViewerSeat } from '../../../src/game/viewer-
 import { DEFAULT_MINIMAP_FILTERS } from '../../../src/hud/minimap/filters.js';
 import type { StaffRoleOf } from '../../../src/view/projections/door-badges.js';
 import { createFogGates, createSnapshotProjections } from '../../../src/view/projections/index.js';
-import { forEachMinimapDot } from '../../support/minimap-plot.js';
+import { forEachMinimapDot, NO_PEOPLE } from '../../support/minimap-plot.js';
 import {
   building,
   type Ent,
@@ -305,6 +305,7 @@ describe('per-tick projections - one walk of the map between them', () => {
           filters: DEFAULT_MINIMAP_FILTERS,
           isFighterJob: () => false,
           isHeroJob: () => false,
+          people: NO_PEOPLE,
           viewer: PLAYER,
           stanceToward: () => 'neutral',
         },

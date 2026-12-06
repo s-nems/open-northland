@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import type { ContentSet, PlayedJobRows } from '@open-northland/data';
 import type { SignpostReachView } from '@open-northland/sim';
 import {
   type components,
@@ -14,12 +14,7 @@ import { localizedBuildingName } from '../../../catalog/building-i18n.js';
 import { vikingBuildingByTypeId } from '../../../catalog/buildings.js';
 import { professionDefForJob } from '../../../catalog/professions.js';
 import { canonicalJobType } from '../../../game/sandbox/ids/index.js';
-import {
-  type PostFlagTrade,
-  type SnapshotEntity,
-  type SpeciesRows,
-  settlerJobType,
-} from '../../../game/snapshot/index.js';
+import { type PostFlagTrade, type SnapshotEntity, settlerJobType } from '../../../game/snapshot/index.js';
 import { vehicleLabel } from '../../../game/technology.js';
 import type { ViewerSeat } from '../../../game/viewer-seat.js';
 import {
@@ -65,8 +60,9 @@ export interface UnitPanelModelContext {
   /** The content jobs, so the panel can name a bound settler's job even when it is not in the profession
    *  catalog. */
   readonly jobs: readonly JobDef[];
-  /** The content's monster species, whose played job shows a monster as its trade would. */
-  readonly species?: SpeciesRows['species'];
+  /** The content's person lanes, which fold a settler into the job he holds and the one he is played as,
+   *  a monster's its species' as its trade would. */
+  readonly people: PlayedJobRows;
   /** The content experience tracks: a specialization's label and its per-repeat accrual rate. */
   readonly jobExperience: readonly JobExperienceDef[];
   /** The content tribes, whose `needforjob` table the upcoming-unlock rows read. */
@@ -119,13 +115,13 @@ export interface UnitPanelModelContext {
     | ((snapshot: WorldSnapshot, ent: SnapshotEntity) => SettlerProductionModel | null)
     | undefined;
   /** The identity a settler's content lookups key by, off its components (`settlerIdentityOf`): a
-   *  soldier played as the class of the weapon he wields. Absent reads every settler as his trade. */
-  readonly identityOf?:
-    | ((components: Readonly<Record<string, unknown>>) => components.SettlerIdentity | undefined)
-    | undefined;
+   *  soldier played as the class of the weapon he wields. */
+  readonly identityOf: (
+    components: Readonly<Record<string, unknown>>,
+  ) => components.SettlerIdentity | undefined;
   /** The job a worker post's holders are drawn as (`postPlayedJob`): a tower's archer post as the class its
-   *  bow plays. Absent reads every post as its profession. */
-  readonly postJob?: ((post: BuildingDef['workers'][number]) => number) | undefined;
+   *  bow plays. */
+  readonly postJob: (post: BuildingDef['workers'][number]) => number;
   /** The sim's fight-experience read (`systems.fightExperienceEffects`): what a person's fight counter
    *  buys with the weapon he holds. Absent leaves the fight row without its bonuses. */
   readonly fightEffects?:
@@ -266,7 +262,7 @@ export function playedJobIn(
   ctx: Pick<UnitPanelModelContext, 'identityOf'>,
   ent: Pick<SnapshotEntity, 'components'>,
 ): number | undefined {
-  const identity = ctx.identityOf?.(ent.components);
+  const identity = ctx.identityOf(ent.components);
   return identity === undefined ? settlerJobType(ent) : (identity.jobType ?? undefined);
 }
 
@@ -300,7 +296,7 @@ export function jobPluralName(ctx: Pick<UnitPanelModelContext, 'jobs'>, jobType:
 
 /** Whether a job slot is the transport trade, decided by the sim's own carrier rule over the panel's
  *  content slice so the HUD cannot classify it differently. */
-export function isCarrierJob(ctx: UnitPanelModelContext, jobType: number): boolean {
+export function isCarrierJob(ctx: Pick<UnitPanelModelContext, 'jobs'>, jobType: number): boolean {
   const job = ctx.jobs.find((j) => j.typeId === jobType);
   return job !== undefined && systems.isCarrierJobRow(job);
 }

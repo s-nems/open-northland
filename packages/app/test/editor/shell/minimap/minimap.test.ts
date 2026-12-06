@@ -1,3 +1,4 @@
+import { NO_PEOPLE } from '../../../support/minimap-plot.js';
 // @vitest-environment jsdom
 
 import type { CellBox } from '@open-northland/render';
@@ -69,7 +70,7 @@ const marking = {
   roles: {
     isFighterJob: () => false,
     isHeroJob: () => false,
-    species: [],
+    people: NO_PEOPLE,
     playerSlot: (player: number) => player,
   },
 };

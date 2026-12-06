@@ -28,10 +28,10 @@ import type { SettlerPlace } from './settler-work.js';
 export type SettlerRole = 'worker' | 'civilian' | 'soldier' | 'hero' | 'child' | 'woman';
 
 export function settlerRole(
-  ctx: Pick<UnitPanelModelContext, 'jobs' | 'species'>,
+  ctx: Pick<UnitPanelModelContext, 'jobs' | 'people'>,
   ent: SnapshotEntity,
 ): SettlerRole {
-  const jobType = heldJobType(ctx, ent);
+  const jobType = heldJobType(ctx.people, ent);
   const job = ctx.jobs.find((j) => j.typeId === jobType);
   if (!isAdult(ent)) return 'child';
   if (job !== undefined && systems.isHeroJobOfRows(ctx.jobs, job.typeId)) return 'hero';

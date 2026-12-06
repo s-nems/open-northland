@@ -1,3 +1,4 @@
+import type { PlayedJobRows } from '@open-northland/data';
 import {
   type FogGhost,
   fogTileVisible,
@@ -22,7 +23,6 @@ import {
   isWildlife,
   ownerPlayerOf,
   type SnapshotEntity,
-  type SpeciesRows,
   workFlagOf,
 } from '../../game/snapshot/index.js';
 import { teamColour } from '../../view/accessibility/team-colour.js';
@@ -50,8 +50,8 @@ export interface MinimapDotContext {
   /** A soldier or hero trade, read from the running content's job roles. */
   readonly isFighterJob: (jobType: number) => boolean;
   readonly isHeroJob: (jobType: number) => boolean;
-  /** The content's monster species, whose played job marks a monster as its trade would. */
-  readonly species?: SpeciesRows['species'];
+  /** The content's person lanes, whose job a monster's species is played as marks it as its trade would. */
+  readonly people: PlayedJobRows;
   /** The seat the view shows; null on a whole-map view, where every scope shows every owner. */
   readonly viewer: number | null;
   /** The viewer seat's stance toward `owner`. */
@@ -447,7 +447,7 @@ export class MinimapDotPlot {
           return;
         }
         if (owner === undefined || !this.admits(ctx, owner)) return;
-        const role = this.roleOf(ctx, heldJobType(ctx, e));
+        const role = this.roleOf(ctx, heldJobType(ctx.people, e));
         if (role === 'hero') {
           if (!layers.heroes) return;
           if (this.isSelected(ctx, e)) this.place(ctx, e, 'hero', 0, this.selectedHalos);

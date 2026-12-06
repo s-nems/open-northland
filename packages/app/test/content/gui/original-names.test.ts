@@ -1,3 +1,4 @@
+import { postPlayedJob } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -16,6 +17,7 @@ import {
   originalTribeNameOverlay,
 } from '../../../src/content/gui/original-names.js';
 import { sandboxContent } from '../../../src/game/sandbox/index.js';
+import { settlerIdentityOf } from '../../../src/game/snapshot/index.js';
 import { technologyName } from '../../../src/game/technology.js';
 import {
   goodLabel,
@@ -93,6 +95,9 @@ const strings: GuiStrings = {
 
 const ctx: UnitPanelModelContext = {
   ...sandbox,
+  people: sandbox,
+  identityOf: (components) => settlerIdentityOf(sandbox, components),
+  postJob: (post) => postPlayedJob(sandbox, post),
   houseNation: (house) => systems.houseNationOf(sandbox, house),
 };
 

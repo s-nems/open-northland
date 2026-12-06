@@ -1234,7 +1234,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       onSizeChange: (minimapSize) => patchStoredSettings({ minimapSize }),
       isFighterJob: (jobType) => systems.isFighterJob(host.content, jobType),
       isHeroJob: (jobType) => systems.isHeroJob(host.content, jobType),
-      species: host.content.species,
+      people: host.content,
       isClosedChestGraphic: (gfxIndex) => closedChests.has(gfxIndex),
       fogMemory: deps.renderer.fogMemory,
       roads: deps.renderer.seenRoadNetwork,

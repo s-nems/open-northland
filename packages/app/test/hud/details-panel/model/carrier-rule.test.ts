@@ -16,15 +16,7 @@ const job = (typeId: number, id: string): UnitPanelModelContext['jobs'][number] 
   forbiddenAtomics: [],
 });
 
-const ctxWith = (jobs: UnitPanelModelContext['jobs']): UnitPanelModelContext => ({
-  buildings: [],
-  houseNation: () => undefined,
-  goods: [],
-  vehicles: [],
-  jobs,
-  jobExperience: [],
-  tribes: [],
-});
+const ctxWith = (jobs: UnitPanelModelContext['jobs']): Pick<UnitPanelModelContext, 'jobs'> => ({ jobs });
 
 describe('the panel carrier rule', () => {
   it('follows the job id, not the typeId the content happened to assign', () => {

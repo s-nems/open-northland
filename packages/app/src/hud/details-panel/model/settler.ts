@@ -132,7 +132,7 @@ function fightRow(
   const sharePct = Math.trunc(
     (systems.personalFightPoints(experience) * PERCENT) / systems.FIGHT_EXPERIENCE_FULL,
   );
-  const settler = ctx.identityOf?.(comps);
+  const settler = ctx.identityOf(comps);
   const effects =
     ctx.fightEffects === undefined || settler === undefined
       ? undefined
