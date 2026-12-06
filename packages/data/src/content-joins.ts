@@ -1,7 +1,8 @@
 import { LEGACY_HOUSE_NAMES } from './catalog/legacy-house-names.js';
 import { LEGACY_JOBS, LEGACY_UNITS } from './catalog/legacy-unit-names.js';
 
-/** The pack's name spaces a map names content in, as the names view lists them; a species is a tribe. */
+/** The pack's name spaces a map names content in, as the names view lists them; an animal species is a
+ *  tribe. */
 export type ContentNameSpace =
   | 'tribes'
   | 'jobs'
@@ -179,10 +180,10 @@ export interface ContentJoins {
   unit(tribe: number, job: number): AuthoredUnit;
   tribe(name: string): number | undefined;
   /** An animal tribe, keyed by slug and by display name: `setanimal` authors either. */
-  species(name: string): number | undefined;
+  animal(name: string): number | undefined;
   /** An animal tribe whose record has no living adult (`hitpointsAdult` 0), such as the butterflies:
    *  the sim never admits one, so an authored placement is presentation only. */
-  ambientSpecies(name: string): number | undefined;
+  ambientAnimal(name: string): number | undefined;
   vehicleType(name: string): number | undefined;
   /** A named hero (`heroes[].typeId`) by the name a map gives him. */
   hero(name: string): number | undefined;
@@ -269,10 +270,10 @@ export function contentJoins(
   }
   const tribesIn = (ids: ReadonlySet<number>) =>
     (rows.tribes ?? []).filter((t) => t.typeId !== undefined && ids.has(t.typeId));
-  const speciesByKey = byNormalizedName(tribesIn(animalTribes));
-  addRenamings(speciesByKey, renamed('tribes'), normalizeRoleKey);
-  const ambientSpeciesByKey = byNormalizedName(tribesIn(ambientTribes));
-  addRenamings(ambientSpeciesByKey, renamed('tribes'), normalizeRoleKey);
+  const animalByKey = byNormalizedName(tribesIn(animalTribes));
+  addRenamings(animalByKey, renamed('tribes'), normalizeRoleKey);
+  const ambientAnimalByKey = byNormalizedName(tribesIn(ambientTribes));
+  addRenamings(ambientAnimalByKey, renamed('tribes'), normalizeRoleKey);
   const landscapeByName = new Map<string, number>();
   for (const row of rows.landscapeGfx ?? []) {
     if (row.editName === undefined) continue;
@@ -299,8 +300,8 @@ export function contentJoins(
     jobId: (id) => legacyJobById.get(id) ?? id,
     unit: (tribe, job) => unitByPair.get(unitKey(tribe, job)) ?? { tribe, job },
     tribe: (name) => tribeByName.get(catalogKey(name)),
-    species: (name) => speciesByKey.get(normalizeRoleKey(name)),
-    ambientSpecies: (name) => ambientSpeciesByKey.get(normalizeRoleKey(name)),
+    animal: (name) => animalByKey.get(normalizeRoleKey(name)),
+    ambientAnimal: (name) => ambientAnimalByKey.get(normalizeRoleKey(name)),
     vehicleType: (name) => vehicleByName.get(normalizeRoleKey(name)),
     hero: (name) => heroByName.get(normalizeRoleKey(name)),
     monster: (name) => monsterByName.get(normalizeRoleKey(name)),

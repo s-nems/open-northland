@@ -115,7 +115,7 @@ function unarmed(identity: PersonIdentity): PersonIdentity {
 }
 
 /** `identity` as its profession alone: without a soldier's weapon, a stage, a sex or a hero. */
-function professionOf(identity: PersonIdentity): PersonIdentity {
+function professionAlone(identity: PersonIdentity): PersonIdentity {
   const { stage: _stage, sex: _sex, hero: _hero, ...rest } = unarmed(identity);
   return rest;
 }
@@ -134,7 +134,7 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
   const professionJobOf = (identity: PersonIdentity, tribe?: string): string | undefined =>
     identity.profession === HERO_PROFESSION
       ? PROFESSION_JOBS[HERO_PROFESSION]
-      : people.jobOf(professionOf(identity), tribe);
+      : people.jobOf(professionAlone(identity), tribe);
   /** `pair` as the job of the figure's profession, with a soldier's weapon, a civilian's stage, a woman's
    *  sex and a hero named apart. */
   const apart = (pair: PlayedPair, figure: Figure): LoweredFigure => {
@@ -165,7 +165,7 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
     };
   return {
     seatTribe: known((name) => joins.tribe(name)),
-    tribe: known((name) => joins.tribe(name) ?? joins.species(name)),
+    tribe: known((name) => joins.tribe(name) ?? joins.animal(name)),
     figure(figure, seatTribe, where) {
       const played = people.played(figure, seatTribe);
       if (!('miss' in played)) return apart(played, figure);

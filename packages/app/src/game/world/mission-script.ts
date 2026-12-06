@@ -37,7 +37,7 @@ type MissionNameField = NameFieldsOf<MissionGoal | MissionResult>;
 /** Which join each name field resolves through. A tribe name is a civilization or an animal species,
  *  and both live in one table. */
 const NAME_JOINS: Record<MissionNameField, (joins: ContentJoins, name: string) => number | undefined> = {
-  tribe: (joins, name) => joins.tribe(name) ?? joins.species(name),
+  tribe: (joins, name) => joins.tribe(name) ?? joins.animal(name),
   job: (joins, name) => joins.job(name),
   vehicleType: (joins, name) => joins.vehicleType(name),
   good: (joins, name) => joins.good(name),

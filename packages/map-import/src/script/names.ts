@@ -93,7 +93,7 @@ export function scriptNames(rows: ConversionJoinRows, chests: readonly string[])
   // An original spells a record as the original or as an older pack did.
   const joins = contentJoins(rows, LEGACY_SPELLINGS, CONTENT_NAME_ALIASES);
   const looks = buildingLooks(rows);
-  const tribe = nameTable(rows.tribes, (name) => joins.tribe(name) ?? joins.species(name));
+  const tribe = nameTable(rows.tribes, (name) => joins.tribe(name) ?? joins.animal(name));
   const job = nameTable(
     rows.jobs,
     (name) => joins.job(name),
@@ -124,7 +124,7 @@ export function scriptNames(rows: ConversionJoinRows, chests: readonly string[])
     },
     isChest: (name) => chestNames.has(name),
     species: (name) => {
-      const animal = (spelled: string) => joins.species(spelled) ?? joins.ambientSpecies(spelled);
+      const animal = (spelled: string) => joins.animal(spelled) ?? joins.ambientAnimal(spelled);
       const typeId = animal(name);
       if (typeId === undefined) return undefined;
       const slug = tribeSlugs.get(typeId);

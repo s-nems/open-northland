@@ -164,7 +164,7 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
     for (const { tribeType } of ir.animals ?? []) {
       const tribe = (ir.tribes ?? []).find((row) => row.typeId === tribeType);
       const id = tribe?.id;
-      if (id !== undefined) check('species', id, tribeType, joins.species(id) ?? joins.ambientSpecies(id));
+      if (id !== undefined) check('species', id, tribeType, joins.animal(id) ?? joins.ambientAnimal(id));
     }
     for (const { id, typeId } of ir.jobs ?? [])
       check('job', id, typeId, id === undefined ? undefined : joins.job(id));

@@ -4,7 +4,6 @@ export { spawnNewborn } from './newborn.js';
 export {
   createSettler,
   HUMAN_HITPOINTS,
-  IDLE_JOB_TYPE,
   type SettlerSpec,
   spawnedWho,
   spawnSettler,

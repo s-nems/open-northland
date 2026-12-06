@@ -181,7 +181,7 @@ function vehicleName(content: ContentSet, vehicle: SnapshotEntity): string {
 
 /** The profession column's text: a soldier reads as its class ("Iron Spearman"), so the Profession
  *  filter can pick one class. */
-function professionOf(
+function professionText(
   nameCtx: Parameters<typeof jobDisplayName>[0],
   kind: ResidentKind,
   jobType: number | null,
@@ -239,7 +239,7 @@ export function residentRows(snapshot: WorldSnapshot, ctx: ResidentsProjectionCo
       kind,
       female: isFemale(ent),
       jobType,
-      profession: professionOf(nameCtx, kind, jobType),
+      profession: professionText(nameCtx, kind, jobType),
       trade: jobDisplayName(nameCtx, jobType ?? undefined),
       weapon: kind === 'soldier' ? weaponFamilyOf(jobType) : null,
       armor: kind === 'soldier' ? armorOf(ctx.content, ent, worn) : null,

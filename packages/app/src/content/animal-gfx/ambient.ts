@@ -67,7 +67,7 @@ export async function loadAmbientCreatures(
   const joins = contentJoins(ir);
   const byTribe = new Map<number, { hx: number; hy: number }[]>();
   for (const a of animals) {
-    const tribe = joins.ambientSpecies(a.species);
+    const tribe = joins.ambientAnimal(a.species);
     if (tribe === undefined) continue;
     const list = byTribe.get(tribe) ?? [];
     list.push({ hx: a.hx, hy: a.hy });

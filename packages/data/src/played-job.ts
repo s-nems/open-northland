@@ -37,7 +37,7 @@ export interface ArmedClass {
 }
 
 /** A profession at a stage of life before grown, or a woman's: what a staged job folds in. */
-export interface StagedPerson {
+interface StagedPerson {
   readonly profession: number;
   readonly stage?: PersonStage;
   readonly female?: true;
@@ -228,14 +228,14 @@ function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
 
 /** The profession `job` folds into: a weapon class's, a stage's or sex's and a hero's job the profession
  *  a person played as it holds; any other job is its own. */
-export function professionOf(rows: PlayedJobRows, job: number): number {
+export function professionOfJob(rows: PlayedJobRows, job: number): number {
   return indexOf(rows).professionOfJob.get(job) ?? job;
 }
 
 /** Whether `job` is folded: a job a person is played as and never holds, since it folds into another
  *  profession. A folded id is no profession, so nothing makes, posts or rules a person by it. */
 export function isFoldedJob(rows: PlayedJobRows, job: number): boolean {
-  return professionOf(rows, job) !== job;
+  return professionOfJob(rows, job) !== job;
 }
 
 /**
@@ -273,12 +273,6 @@ export function personJob(
  *  other profession, whose {@link personJob} is its own. */
 export function foldsPerson(rows: PlayedJobRows, profession: number | null): boolean {
   return profession !== null && indexOf(rows).foldingProfessions.has(profession);
-}
-
-/** The profession, stage and sex `job` folds when it is a staged or a woman's job; undefined for every
- *  other job, a profession's own included. */
-export function stagedPersonOf(rows: PlayedJobRows, job: number | null): StagedPerson | undefined {
-  return job === null ? undefined : indexOf(rows).staged.get(job);
 }
 
 /**

@@ -107,7 +107,7 @@ describe('contentJoins old spellings', () => {
     expect(joins.good('SWORD_SHORD')).toBe(SWORD_SHORT);
     expect(joins.job('vehicle_cart')).toBe(CART_CREW);
     expect(joins.tribe('deers')).toBe(DEER);
-    expect(joins.species('Deers')).toBe(DEER);
+    expect(joins.animal('Deers')).toBe(DEER);
     expect(joins.buildingBob('Byzantine Manson', 0)).toEqual(joins.buildingBob('byzantine mansion', 0));
     expect(joins.buildingType('byzantine manson')).toBe(MANSION);
   });

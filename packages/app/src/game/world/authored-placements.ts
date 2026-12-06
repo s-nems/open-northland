@@ -317,9 +317,9 @@ export function resolveAuthoredPlacements(
   // Approximation: `setanimal` also names an animal type the maps decoder drops, so every authored
   // animal spawns adult with `hitpoints_adult`.
   for (const a of entities.animals) {
-    const tribe = joins.species(a.species);
+    const tribe = joins.animal(a.species);
     // The presentation draws an ambient species (`loadAmbientCreatures`); it is no dropped record.
-    if (tribe === undefined && joins.ambientSpecies(a.species) !== undefined) continue;
+    if (tribe === undefined && joins.ambientAnimal(a.species) !== undefined) continue;
     if (tribe === undefined || !inBounds(a.hx, a.hy)) {
       skippedAnimals++;
       continue;

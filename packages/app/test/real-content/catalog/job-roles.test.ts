@@ -3,10 +3,11 @@ import {
   CIVILIAN_PROFESSION,
   FEMALE_SEX,
   HERO_PROFESSION,
+  PROFESSION_JOBS,
   peopleIndex,
   peopleTable,
+  personJob,
   SOLDIER_PROFESSION,
-  stagedPersonOf,
 } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
@@ -74,6 +75,8 @@ describe.runIf(hasRealIr())('job roles over the real IR', () => {
     const crewJobs = new Set(real.vehicles.map((vehicle) => vehicle.jobId));
     const animalAges = new Set<string>(Object.values(ANIMAL_AGE_JOBS));
     const personJobs = real.jobs.filter((job) => !crewJobs.has(job.typeId) && !animalAges.has(job.id));
+    const civilian = real.jobs.find((job) => job.id === PROFESSION_JOBS[CIVILIAN_PROFESSION])?.typeId;
+    if (civilian === undefined) throw new Error('the pack has no civilian');
     expect(table.jobs.map((row) => row.job)).toEqual(personJobs.map((job) => job.id));
     for (const row of table.jobs) {
       const typeId = real.jobs.find((job) => job.id === row.job)?.typeId ?? null;
@@ -81,12 +84,10 @@ describe.runIf(hasRealIr())('job roles over the real IR', () => {
         systems.isSoldierJob(real, typeId),
       );
       expect(row.profession === HERO_PROFESSION, `hero: ${row.job}`).toBe(systems.isHeroJob(real, typeId));
-      // The sim folds a civilian's stage and sex into a job by the IR's person lane.
-      const staged = stagedPersonOf(real, typeId);
-      expect(row.stage, `stage: ${row.job}`).toBe(staged?.stage);
-      if (row.profession === CIVILIAN_PROFESSION) {
-        expect(row.sex === FEMALE_SEX, `sex: ${row.job}`).toBe(staged?.female === true);
-      }
+      // The sim folds a civilian's stage and sex by the IR's person lane into the job the table names.
+      if (row.profession !== CIVILIAN_PROFESSION) expect(row.stage, `stage: ${row.job}`).toBeUndefined();
+      else
+        expect(personJob(real, civilian, row.stage, row.sex === FEMALE_SEX), `fold: ${row.job}`).toBe(typeId);
     }
   });
 
