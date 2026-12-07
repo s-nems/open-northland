@@ -67,6 +67,7 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
     uploads: converter,
     envelopes,
     sounds: testSoundPlayer(),
+    maps: [],
   });
   document.body.append(stage.element);
   return { model, history, toasts, answers, profiles, stage, words };

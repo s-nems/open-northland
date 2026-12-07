@@ -10,8 +10,6 @@ export const addons = {
   siegeState: 'włączone · ataki: {count}',
   gearState: 'włączone · dostawy: {count}',
   dropsState: 'włączone · gracze: {count}',
-  modeState: 'włączone · tryb mapy „{map}”',
-  ownRulesState: 'włączone · własne zasady tej mapy',
   kinds: {
     siege: {
       name: 'Oblężenie',
@@ -25,7 +23,6 @@ export const addons = {
       name: 'Bez łupów po poległych',
       note: 'Polegli wybranych graczy nic po sobie nie zostawiają.',
     },
-    mode: { name: 'Tryb tej mapy', note: 'Ta mapa jest trybem innej mapy: ta sama plansza, inne zasady.' },
   },
   form: {
     noFreeId: shell.noFreeId,
@@ -359,29 +356,6 @@ export const addons = {
       off: 'bez łupów po poległych: wyłączenie',
       addSeat: 'bez łupów po poległych: polegli gracza {seat} nic nie zostawiają',
       deleteSeat: 'bez łupów po poległych: polegli gracza {seat} zostawiają łupy',
-    },
-  },
-  mode: {
-    pick: 'wybierz mapę',
-    ownRules: 'żadnej: własne zasady tej mapy',
-    waits: 'Najpierw wybierz mapę, której to tryb; wybór włączy mechanikę.',
-    needsMaps: 'Gra nie ma innej mapy, której ta mogłaby być trybem.',
-    sections: { mode: 'Tryb' },
-    sectionNotes: {
-      mode: 'Menu pokazuje tę mapę przy mapie, której jest trybem, pod nazwą trybu i z jednym zdaniem o nim.',
-    },
-    fields: {
-      of: 'Mapa, której to tryb',
-      title: 'Nazwa trybu ({language})',
-      description: 'Jedno zdanie o trybie ({language})',
-    },
-    refusals: { nameNeeded: 'Tryb potrzebuje nazwy: wpisz ją w innym języku, zanim usuniesz tę.' },
-    steps: {
-      on: 'tryb tej mapy: włączenie',
-      off: 'tryb tej mapy: wyłączenie',
-      of: 'tryb tej mapy: mapa',
-      title: 'tryb tej mapy: nazwa',
-      description: 'tryb tej mapy: zdanie o trybie',
     },
   },
 } as const satisfies EditorMessages['rules']['addons'];

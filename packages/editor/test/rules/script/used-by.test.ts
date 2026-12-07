@@ -21,7 +21,6 @@ import {
   setGearSeat,
   switchGearSchedule,
 } from '../../../src/rules/modules/gear.js';
-import { blankMode, setModeOf, setModeText, switchMode } from '../../../src/rules/modules/mode.js';
 import { blankSiege, type SiegePart, setSiegeSeat, switchSiege } from '../../../src/rules/modules/siege.js';
 import {
   blankSiegePart,
@@ -227,8 +226,6 @@ const UPGRADES = [
   { from: 'bow_short', to: 'bow_long' },
   { from: 'spear_wooden', to: 'sword_long' },
 ];
-/** The maps a walk's mode may be a mode of. */
-const MODE_MAPS = ['fjord', 'forteca'];
 
 /** An edit of the script alone, or with the meta document, the editor's or the texts. */
 type MapEdit = ScriptEdit | EndingEdit | MetaScriptEdit | TextScriptEdit;
@@ -236,7 +233,6 @@ type MapEdit = ScriptEdit | EndingEdit | MetaScriptEdit | TextScriptEdit;
 /** One edit of the add-ons other than the siege chosen by `draw`, as their forms make them; undefined
  *  where the script has none to edit. */
 function randomModuleEdit(
-  meta: EditableMeta,
   script: ScriptDocument,
   strings: TextsDocument,
   draw: (bound: number) => number,
@@ -244,7 +240,7 @@ function randomModuleEdit(
   const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
   const { gearSchedule, deathDrops } = script.modules;
   const seat = pick(script.seats)?.seat ?? 0;
-  switch (draw(4)) {
+  switch (draw(2)) {
     case 0: {
       if (gearSchedule === undefined) return switchGearSchedule(script, blankGearSchedule(script));
       const table = pick(GEAR_TABLES) ?? { table: 'steps' };
@@ -271,27 +267,9 @@ function randomModuleEdit(
           return setGearNotice(script, strings, 0, 'title', 'pol', pick(['', 'Zbroje', 'Miecze']) ?? '');
       }
     }
-    case 1:
+    default:
       if (deathDrops === undefined) return switchDeathDrops(script, blankDeathDrops(script));
       return draw(3) === 0 ? switchDeathDrops(script, null) : setWithheldSeat(script, seat, draw(2) === 0);
-    default: {
-      const mode = meta.listing.mode;
-      if (mode === undefined) return switchMode(script, meta, blankMode(meta, pick(MODE_MAPS) ?? 'fjord'));
-      switch (draw(4)) {
-        case 0:
-          return switchMode(script, meta, null);
-        case 1:
-          return setModeOf(script, meta, pick(MODE_MAPS) ?? 'fjord');
-        default:
-          return setModeText(
-            script,
-            meta,
-            draw(2) === 0 ? 'title' : 'description',
-            pick(['pol', 'eng'] as const) ?? 'pol',
-            pick(['', 'Ragnarök']) ?? '',
-          );
-      }
-    }
   }
 }
 
@@ -419,7 +397,7 @@ function randomEdit(
     case 23:
       return addPause(script, rule.id);
     case 24:
-      return randomModuleEdit(meta, script, strings, draw);
+      return randomModuleEdit(script, strings, draw);
     default: {
       const ending = pick(ENDINGS);
       return ending === undefined
@@ -443,7 +421,7 @@ const siegeFirst: EditChoice = (map, script, strings, draw) =>
 
 /** Mostly edits of the other add-ons, every fourth one of the rules. */
 const modulesFirst: EditChoice = (map, script, strings, draw) =>
-  draw(4) === 0 ? randomEdit(map, script, strings, draw) : randomModuleEdit(map.meta, script, strings, draw);
+  draw(4) === 0 ? randomEdit(map, script, strings, draw) : randomModuleEdit(script, strings, draw);
 
 function walk(
   script: ScriptDocument,

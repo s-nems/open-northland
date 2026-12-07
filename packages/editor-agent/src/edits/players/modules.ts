@@ -3,11 +3,10 @@ import type { EditableMeta } from '@open-northland/editor/model';
 import {
   type DeathDrops,
   type GearSchedule,
-  type Mode,
   switchDeathDrops,
   switchGearSchedule,
-  switchMode,
 } from '@open-northland/editor/rules';
+import { type Mode, withMode } from '@open-northland/editor/texts';
 import { MetaDocument, Modules, type ScriptDocument } from '@open-northland/map-format';
 import type { z } from 'zod';
 import {
@@ -128,10 +127,8 @@ function checked(name: WrittenModule, value: object, path: JsonPath, batch: Batc
 /** `draft` with module `name` off, then on with `value` where given, through the editor's switches. */
 function switched(draft: Draft, name: WrittenModule, value: object | null): void {
   if (name === MODE) {
-    const off = switchMode(draft.script, draft.meta, null);
-    const edit = value === null ? off : switchMode(draft.script, off.meta, value as Mode);
-    draft.meta = edit.meta;
-    for (const part of edit.parts) draft.parts.add(part);
+    draft.meta = withMode(draft.meta, value as Mode | null);
+    draft.parts.add('texts');
     return;
   }
   const switchOf = (script: ScriptDocument, next: object | null) =>

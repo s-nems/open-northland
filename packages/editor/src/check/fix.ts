@@ -13,8 +13,8 @@ import type {
 import type { CatalogueText, StageId } from '../model/index.js';
 import type { ProblemSubject } from './subject.js';
 
-/** An add-on of the Mechaniki tab: a module of the script, or the map's mode in the meta document. */
-export type AddonName = keyof ScriptDocument['modules'] | 'mode';
+/** An add-on of the Mechaniki tab: a module of the script. */
+export type AddonName = keyof ScriptDocument['modules'];
 
 /**
  * The control a finding's fix lands on. A rule, a group, a place, a seat and a unit are of the finding's
@@ -43,6 +43,8 @@ export type FixPlace =
   /** The table of „Teksty reguł” with only the texts `language` misses, the first of them focused. */
   | { readonly kind: 'missingTexts'; readonly language: Language }
   | { readonly kind: 'description' }
+  /** What the map is a mode of, on „Mapa”. */
+  | { readonly kind: 'mode' }
   | { readonly kind: 'file'; readonly asset: string }
   /** The finding's place on the map in the stage that edits it. */
   | { readonly kind: 'map'; readonly stage: 'terrain' | 'objects' };
@@ -64,6 +66,7 @@ export function stageOfFix(to: FixPlace): StageId {
     case 'page':
     case 'missingTexts':
     case 'description':
+    case 'mode':
     case 'file':
       return 'texts';
     case 'unit':

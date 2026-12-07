@@ -81,15 +81,6 @@ export {
   setGearSeat,
   switchGearSchedule,
 } from './modules/gear.js';
-export {
-  blankMode,
-  type Mode,
-  type ModeRefusal,
-  type ModeStepName,
-  setModeOf,
-  setModeText,
-  switchMode,
-} from './modules/mode.js';
 export type { Bounds, ModuleEdit } from './modules/module.js';
 export type { ModuleNotice } from './modules/notice.js';
 export type { SeatListRefusal } from './modules/seats.js';

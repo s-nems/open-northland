@@ -10,8 +10,6 @@ export const addons = {
   siegeState: '已开启 · 进攻：{count}',
   gearState: '已开启 · 补给：{count}',
   dropsState: '已开启 · 玩家：{count}',
-  modeState: '已开启 · “{map}”的模式',
-  ownRulesState: '已开启 · 这张地图自己的规则',
   kinds: {
     siege: {
       name: '围城',
@@ -22,7 +20,6 @@ export const addons = {
       note: '在设定的时间，选定的玩家获得武器和盔甲，或以更好的武器替换旧武器。',
     },
     deathDrops: { name: '阵亡者不留战利品', note: '选定玩家的阵亡者不会留下任何东西。' },
-    mode: { name: '本地图的模式', note: '这张地图是另一张地图的一种模式：地形相同，规则不同。' },
   },
   form: {
     noFreeId: shell.noFreeId,
@@ -321,27 +318,6 @@ export const addons = {
       off: '阵亡者不留战利品：关闭',
       addSeat: '阵亡者不留战利品：玩家 {seat} 的阵亡者不留下东西',
       deleteSeat: '阵亡者不留战利品：玩家 {seat} 的阵亡者重新留下战利品',
-    },
-  },
-  mode: {
-    pick: '选择地图',
-    ownRules: '无：这张地图自己的规则',
-    waits: '请先选择本模式所属的地图；选择后即开启此机制。',
-    needsMaps: '游戏中没有其他地图可让这张地图作为它的模式。',
-    sections: { mode: '模式' },
-    sectionNotes: { mode: '菜单会把这张地图列在它所属的地图旁，显示模式名称并附一句介绍。' },
-    fields: {
-      of: '所属地图',
-      title: '模式名称（{language}）',
-      description: '一句模式介绍（{language}）',
-    },
-    refusals: { nameNeeded: '模式需要名称：请先用另一种语言输入名称，再清空这一个。' },
-    steps: {
-      on: '本地图的模式：开启',
-      off: '本地图的模式：关闭',
-      of: '本地图的模式：所属地图',
-      title: '本地图的模式：名称',
-      description: '本地图的模式：介绍',
     },
   },
 } as const satisfies EditorMessages['rules']['addons'];

@@ -8,17 +8,15 @@ import { noteLine } from '../../../controls/note.js';
 import { keyboardFocusWithin, lineWalk } from '../../../controls/walk.js';
 import type { FormPoint } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
-import type { MapChoice } from '../../../reading/map-choices.js';
 import type { MapNames } from '../../../reading/names.js';
 import type { AddonForm, FormMap } from '../form/form.js';
 import { createDropsForm } from './drops-form.js';
 import { createGearForm } from './gear-form.js';
-import { createModeForm } from './mode-form.js';
 import { createSiegeForm } from './siege/form.js';
 import './addons.css';
 
 /** The add-ons a map switches on, in the order the tab lists them. */
-const ADDONS = ['siege', 'gearSchedule', 'deathDrops', 'mode'] as const;
+const ADDONS = ['siege', 'gearSchedule', 'deathDrops'] as const;
 export type Addon = (typeof ADDONS)[number];
 /** The add-ons the editor shows but keeps as the map holds them: the siege's design is to change, and a
  *  siege written now would not fit it. */
@@ -32,8 +30,6 @@ export interface AddonsTabDeps {
   readonly scope: MapScopeModel;
   readonly history: History;
   readonly choices: ContentChoices;
-  /** The maps the game lists, which a mode may be of. */
-  readonly maps: readonly MapChoice[];
   readonly names: MapNames;
   readonly toast: (text: string) => void;
   readonly openPlayers: () => void;
@@ -67,15 +63,11 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   rows.setAttribute('aria-label', words.listLabel);
   list.append(heading, intro, rows, deps.subMaps);
 
-  // The mode is the map's in the menu, which the main map holds, as it holds how the match ends.
-  const listed: readonly Addon[] =
-    scope.subMap === null ? ADDONS : ADDONS.filter((addon) => addon !== 'mode');
   const detail = element('div', 'editor-addons__detail');
   const makers: Readonly<Record<Addon, () => AddonForm>> = {
     siege: () => createSiegeForm(deps),
     gearSchedule: () => createGearForm(deps),
     deathDrops: () => createDropsForm(deps),
-    mode: () => createModeForm(deps),
   };
   const forms = new Map<Addon, AddonForm>();
   const formOf = (addon: Addon): AddonForm => {
@@ -88,7 +80,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   };
 
   let chosen: Addon = 'siege';
-  const entries = listed.map((addon) => {
+  const entries = ADDONS.map((addon) => {
     const control = button('editor-addons__row');
     const mark = element('i', 'editor-addons__mark');
     const name = element('b', '');
@@ -109,7 +101,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   const keyboardFocused = keyboardFocusWithin(rows);
   rows.addEventListener('keydown', (event) => {
     if (!keyboardFocused(event)) return;
-    const next = listed[lineWalk(event.key, listed.indexOf(chosen), listed.length) ?? -1];
+    const next = ADDONS[lineWalk(event.key, ADDONS.indexOf(chosen), ADDONS.length) ?? -1];
     if (next === undefined) return;
     event.preventDefault();
     choose(next);
@@ -136,14 +128,6 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
         return deathDrops === undefined
           ? words.stateOff
           : formatMessage(words.dropsState, { count: deathDrops.withheldSeats.length });
-      case 'mode': {
-        const mode = model.meta.listing.mode;
-        if (mode === undefined) return words.stateOff;
-        if (mode.of === undefined) return words.ownRulesState;
-        const { of } = mode;
-        const map = deps.maps.find((each) => each.id === of)?.title ?? of;
-        return formatMessage(words.modeState, { map });
-      }
     }
   }
   function draw(): void {
@@ -171,7 +155,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
     list,
     detail,
     open(addon) {
-      if (!listed.includes(addon)) return;
+      if (!ADDONS.includes(addon)) return;
       choose(addon);
       formOf(addon).element.focus();
     },

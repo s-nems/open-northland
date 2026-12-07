@@ -1,4 +1,4 @@
-import type { GearStepName, ModeStepName, SiegeStep } from '@open-northland/editor/rules';
+import type { GearStepName, SiegeStep } from '@open-northland/editor/rules';
 import { shell } from './shell.js';
 
 /** The Mechaniki tab of the Rules stage: the mechanics a map switches on and their forms. */
@@ -11,8 +11,6 @@ export const addons = {
   siegeState: 'on · attacks: {count}',
   gearState: 'on · deliveries: {count}',
   dropsState: 'on · players: {count}',
-  modeState: 'on · a mode of "{map}"',
-  ownRulesState: "on · this map's own rules",
   kinds: {
     siege: {
       name: 'Siege',
@@ -25,10 +23,6 @@ export const addons = {
     deathDrops: {
       name: 'No loot from the fallen',
       note: 'The fallen of the chosen players leave nothing behind.',
-    },
-    mode: {
-      name: 'Mode of this map',
-      note: 'This map is a mode of another map: the same land, other rules.',
     },
   },
   form: {
@@ -364,28 +358,5 @@ export const addons = {
       addSeat: 'no loot from the fallen: player {seat} drops nothing',
       deleteSeat: 'no loot from the fallen: player {seat} drops loot again',
     },
-  },
-  mode: {
-    pick: 'pick a map',
-    ownRules: "none: this map's own rules",
-    waits: 'Pick the map this is a mode of first; picking it switches the mechanic on.',
-    needsMaps: 'The game has no other map this one could be a mode of.',
-    sections: { mode: 'Mode' },
-    sectionNotes: {
-      mode: "The menu lists this map with the map it is a mode of, under the mode's name and with one line about it.",
-    },
-    fields: {
-      of: 'Map it is a mode of',
-      title: 'Name of the mode ({language})',
-      description: 'One line about the mode ({language})',
-    },
-    refusals: { nameNeeded: 'A mode needs a name: type it in another language before you empty this one.' },
-    steps: {
-      on: 'mode of this map: switched on',
-      off: 'mode of this map: switched off',
-      of: 'mode of this map: the map',
-      title: 'mode of this map: name',
-      description: 'mode of this map: line about it',
-    } satisfies Record<ModeStepName, string>,
   },
 };

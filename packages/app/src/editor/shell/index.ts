@@ -520,7 +520,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     equipment: { choices: deps.playerChoices, goodIcons: deps.goodIcons },
     grounds: deps.objects.grounds,
     clothing: deps.clothing,
-    maps: deps.ruleMaps,
     frame: () => frame.element,
     mapView: () => frame.view,
     toast: (text, actions) => toasts.show(text, actions),
@@ -613,6 +612,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     uploads: createUploadConverter(),
     envelopes: workerEnvelopes(),
     sounds,
+    maps: deps.ruleMaps,
   });
   /** The world's starts and things on the minimap. */
   function showMinimapWorld(): void {

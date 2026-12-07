@@ -125,7 +125,7 @@ function metaPlace(map: MapContent, path: FindingPlace['path']): Located | null 
           };
     }
     case 'listing':
-      return { subject: whole, stage: 'rules', to: { kind: 'addon', addon: 'mode' } };
+      return { subject: whole, stage: 'texts', to: { kind: 'mode' } };
     default:
       return null;
   }
@@ -211,7 +211,7 @@ function scriptPlace(
   }
 }
 
-function isAddon(script: ScriptDocument, name: string): name is Exclude<AddonName, 'mode'> {
+function isAddon(script: ScriptDocument, name: string): name is AddonName {
   return Object.hasOwn(script.modules, name);
 }
 
@@ -261,6 +261,7 @@ function labelOf(script: ScriptDocument, to: FixPlace, fills: boolean): Catalogu
     case 'ending':
     case 'players':
     case 'description':
+    case 'mode':
     case 'file':
       return text(to.kind);
   }

@@ -11,8 +11,6 @@ export const addons = {
   siegeState: 'an · Angriffe: {count}',
   gearState: 'an · Lieferungen: {count}',
   dropsState: 'an · Spieler: {count}',
-  modeState: 'an · Modus von „{map}“',
-  ownRulesState: 'an · eigene Regeln dieser Karte',
   kinds: {
     siege: {
       name: 'Belagerung',
@@ -25,10 +23,6 @@ export const addons = {
     deathDrops: {
       name: 'Keine Beute von Gefallenen',
       note: 'Gefallene der gewählten Spieler hinterlassen nichts.',
-    },
-    mode: {
-      name: 'Modus dieser Karte',
-      note: 'Diese Karte ist ein Modus einer anderen: gleiches Gelände, andere Regeln.',
     },
   },
   form: {
@@ -372,32 +366,6 @@ export const addons = {
       off: 'Keine Beute von Gefallenen: ausgeschaltet',
       addSeat: 'Keine Beute von Gefallenen: Gefallene von Spieler {seat} lassen nichts zurück',
       deleteSeat: 'Keine Beute von Gefallenen: Gefallene von Spieler {seat} lassen wieder Beute zurück',
-    },
-  },
-  mode: {
-    pick: 'Karte wählen',
-    ownRules: 'keine: die eigenen Regeln dieser Karte',
-    waits: 'Wähle zuerst die Karte, deren Modus dies ist; die Wahl schaltet die Mechanik ein.',
-    needsMaps: 'Das Spiel hat keine andere Karte, deren Modus diese sein könnte.',
-    sections: { mode: 'Modus' },
-    sectionNotes: {
-      mode: 'Das Menü zeigt diese Karte bei der Karte, deren Modus sie ist, unter dem Namen des Modus und mit einem Satz darüber.',
-    },
-    fields: {
-      of: 'Karte, deren Modus es ist',
-      title: 'Name des Modus ({language})',
-      description: 'Ein Satz über den Modus ({language})',
-    },
-    refusals: {
-      nameNeeded:
-        'Ein Modus braucht einen Namen: gib ihn in einer anderen Sprache ein, bevor du diesen leerst.',
-    },
-    steps: {
-      on: 'Modus dieser Karte: eingeschaltet',
-      off: 'Modus dieser Karte: ausgeschaltet',
-      of: 'Modus dieser Karte: die Karte',
-      title: 'Modus dieser Karte: Name',
-      description: 'Modus dieser Karte: Satz darüber',
     },
   },
 } as const satisfies EditorMessages['rules']['addons'];

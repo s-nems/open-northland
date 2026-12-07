@@ -24,7 +24,7 @@ import { noteLine } from '../../controls/note.js';
 import { createSearchField } from '../../controls/search-field.js';
 import { noteCard } from '../../shell/frame/panels.js';
 import type { Languages, LanguagesDeps } from './languages/languages.js';
-import type { MapTabText } from './map-tab.js';
+import { type MapTabText, mapTabFieldOf } from './map-tab.js';
 import type { PagesTabDeps } from './pages/tab.js';
 import { type RowContext, rowLeads, rowSearchText, rowView, tableCount } from './row-words.js';
 import { createRowMaker, filteredRows, type RowFilter, type TableFilter, type TextRow } from './rows.js';
@@ -229,7 +229,7 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
       deps.openPage({ subMap: row.subMap, id: page.page }, text);
       return;
     }
-    deps.openMap(row.kind === 'mapName' ? 'title' : 'description');
+    deps.openMap(mapTabFieldOf(row.kind));
   }
 
   function showEmpty(): void {

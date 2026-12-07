@@ -137,6 +137,8 @@ function fixText(model: MapModel, texts: () => MapTexts, subMap: SubMapId | null
       return missingText(model, texts(), to.language);
     case 'description':
       return 'the map description';
+    case 'mode':
+      return 'module mode';
     case 'file':
       return `file ${to.asset}`;
     case 'map':

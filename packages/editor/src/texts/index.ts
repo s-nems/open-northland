@@ -35,6 +35,7 @@ export {
   type TextPlace,
 } from './map-texts.js';
 export { isMissing } from './missing.js';
+export { clearMode, type Mode, setModeOf, withMode } from './mode.js';
 export { type MoveTarget, setBlockMove } from './moves.js';
 export { type PageChange, pageChange, seenPages } from './page-changes.js';
 export {

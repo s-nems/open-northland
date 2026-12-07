@@ -5,7 +5,6 @@ import type { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { openWithScript } from '../../../../editor/test/fixtures/rules.js';
 import type { ContentChoices } from '../../../src/editor/reading/choices.js';
-import type { MapChoice } from '../../../src/editor/reading/map-choices.js';
 import { createRulesStage, type RulesStage } from '../../../src/editor/stages/rules/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { stubClothing } from './clothing.js';
@@ -50,12 +49,6 @@ const CHOICES: ContentChoices = {
   monsters: [],
   equipSlot: () => undefined,
 };
-/** The maps the fixture's game lists. */
-export const MAPS: readonly MapChoice[] = [
-  { id: 'fjord', title: 'Fiord' },
-  { id: 'forteca', title: 'Forteca' },
-];
-
 export interface OpenedAddons {
   readonly words: EditorMessages['rules']['addons'];
   readonly model: MapModel;
@@ -78,11 +71,10 @@ export function useAddonsPage(): void {
 export const tabs = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-tabs .on-tab')];
 
 /** The Rules stage over `script`, on its Mechaniki tab with the add-on at `addon` of its list chosen,
- *  the game listing `maps`; on the fixture's sub-map `subMap` where one is given. */
+ *  on the fixture's sub-map `subMap` where one is given. */
 export async function openAddons(
   script: ScriptDocument,
   addon = 0,
-  maps: readonly MapChoice[] = MAPS,
   subMap: SubMapId | null = null,
 ): Promise<OpenedAddons> {
   const words = await loadEditorMessages('pol');
@@ -101,7 +93,6 @@ export async function openAddons(
     equipment: NO_EQUIPMENT,
     clothing: stubClothing(),
     grounds: FIXTURE_GROUNDS,
-    maps,
     frame: () => document.body,
     mapView: () => document.body,
     scale: () => 1,

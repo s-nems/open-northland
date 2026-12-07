@@ -42,7 +42,10 @@ export interface LandingDeps {
   readonly shown: SubMapId | null;
   readonly rules: Pick<RulesStage, 'select' | 'showEnding' | 'openAddon' | 'openGroup'>;
   readonly players: Pick<PlayersStage, 'openSeat' | 'openPlan' | 'openRoster'>;
-  readonly texts: Pick<TextsStage, 'openText' | 'openPage' | 'showMissing' | 'openDescription' | 'openFile'>;
+  readonly texts: Pick<
+    TextsStage,
+    'openText' | 'openPage' | 'showMissing' | 'openDescription' | 'openMode' | 'openFile'
+  >;
   readonly objects: Pick<ObjectsStage, 'showThing'>;
   readonly menu: Pick<EditorMenu, 'open' | 'openSettings'>;
   readonly openStage: (stage: StageId) => void;
@@ -106,6 +109,9 @@ export function createLanding(deps: LandingDeps): Landing {
         break;
       case 'description':
         texts.openDescription();
+        break;
+      case 'mode':
+        texts.openMode();
         break;
       case 'file':
         texts.openFile(to.asset);

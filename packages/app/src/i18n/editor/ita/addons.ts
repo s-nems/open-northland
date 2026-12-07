@@ -10,8 +10,6 @@ export const addons = {
   siegeState: 'attiva · attacchi: {count}',
   gearState: 'attiva · forniture: {count}',
   dropsState: 'attiva · giocatori: {count}',
-  modeState: 'attiva · modalità di «{map}»',
-  ownRulesState: 'attiva · regole proprie di questa mappa',
   kinds: {
     siege: {
       name: 'Assedio',
@@ -24,10 +22,6 @@ export const addons = {
     deathDrops: {
       name: 'Nessun bottino dai caduti',
       note: 'I caduti dei giocatori scelti non lasciano nulla.',
-    },
-    mode: {
-      name: 'Modalità di questa mappa',
-      note: "Questa mappa è una modalità di un'altra: stesso terreno, altre regole.",
     },
   },
   form: {
@@ -374,31 +368,6 @@ export const addons = {
       off: 'nessun bottino dai caduti: disattivazione',
       addSeat: 'nessun bottino dai caduti: i caduti del giocatore {seat} non lasciano nulla',
       deleteSeat: 'nessun bottino dai caduti: i caduti del giocatore {seat} lasciano di nuovo bottino',
-    },
-  },
-  mode: {
-    pick: 'scegli una mappa',
-    ownRules: 'nessuna: le regole proprie di questa mappa',
-    waits: 'Scegli prima la mappa di cui questa è una modalità; la scelta attiva la meccanica.',
-    needsMaps: "Il gioco non ha un'altra mappa di cui questa possa essere una modalità.",
-    sections: { mode: 'Modalità' },
-    sectionNotes: {
-      mode: 'Il menu mostra questa mappa accanto alla mappa di cui è una modalità, con il nome della modalità e una frase su di essa.',
-    },
-    fields: {
-      of: 'Mappa di cui è la modalità',
-      title: 'Nome della modalità ({language})',
-      description: 'Una frase sulla modalità ({language})',
-    },
-    refusals: {
-      nameNeeded: "Una modalità richiede un nome: scrivilo in un'altra lingua prima di svuotare questo.",
-    },
-    steps: {
-      on: 'modalità di questa mappa: attivazione',
-      off: 'modalità di questa mappa: disattivazione',
-      of: 'modalità di questa mappa: la mappa',
-      title: 'modalità di questa mappa: nome',
-      description: 'modalità di questa mappa: frase su di essa',
     },
   },
 } as const satisfies EditorMessages['rules']['addons'];

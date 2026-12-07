@@ -5,6 +5,7 @@ import { createStepWatch, type History, swapChanges } from '@open-northland/edit
 import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   changedText,
+  clearMode,
   commitTextEdit,
   type MapTextEntry,
   type MissingParagraph,
@@ -12,13 +13,21 @@ import {
   missingParagraphs,
   type PagePlace,
   setAuthor,
+  setModeOf,
   setMusic,
   setText,
   type TextChange,
   type TextEdit,
   textDocuments,
 } from '@open-northland/editor/texts';
-import type { BriefingDocument, GroupId, PageId, RuleId, TextId } from '@open-northland/map-format';
+import {
+  type BriefingDocument,
+  type GroupId,
+  MapId,
+  type PageId,
+  type RuleId,
+  type TextId,
+} from '@open-northland/map-format';
 import type { EnvelopeWriter } from '../../../content/transfer/index.js';
 import { element, setHidden } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
@@ -26,6 +35,7 @@ import { bcp47Tag, messages } from '../../../i18n/index.js';
 import type { EditorDialog } from '../../controls/dialog.js';
 import { createTabRow } from '../../controls/tab-row.js';
 import type { ToastAction } from '../../controls/toast.js';
+import type { MapChoice } from '../../reading/map-choices.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import type { MapPick } from '../../shell/map/armed.js';
 import { typedMapName } from '../../shell/map-text.js';
@@ -91,6 +101,8 @@ export interface TextsStageDeps {
   readonly envelopes: EnvelopeWriter;
   /** The player of the game's sounds, which the music piece plays through. */
   readonly sounds: GameSoundPlayer;
+  /** The maps the game lists, which this map may be a mode of. */
+  readonly maps: readonly MapChoice[];
 }
 
 /** What else of the Rules stage a text belongs to, a people group's name or an add-on's text, or the
@@ -129,6 +141,8 @@ export interface TextsStage {
   showMissing(language: Language): void;
   /** Open „Mapa”, the keyboard on the description in the required language. */
   openDescription(): void;
+  /** Open „Mapa”, the keyboard on the map this one is a mode of. */
+  openMode(): void;
   /** Open „Pliki”, the keyboard on the row of file `asset`. */
   openFile(asset: AssetId): void;
   /** Writes „Nazwa mapy” in the required language as the stage's own field writes it, for the top
@@ -267,10 +281,15 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
         files.pages.dismiss({ kind: 'music', subMap });
         showMap();
       },
+      modeOf(of) {
+        commit(of === null ? clearMode(model) : setModeOf(model, of), null);
+        showMap();
+      },
     },
     files.slot,
     { player: deps.sounds, words: words.shell.preview },
     files.pages.context,
+    deps.maps.filter((map) => map.id !== model.meta.header.map && MapId.safeParse(map.id).success),
   );
   panels.map.append(mapTab.element);
 
@@ -363,7 +382,12 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
    *  „Mapa”, a record's cell in „Teksty reguł”. */
   function showChanged({ place, language }: TextChange): void {
     if (language !== required() && languages.optional().includes(language)) languages.showBeside(language);
-    if (place.kind === 'title' || place.kind === 'description') {
+    if (
+      place.kind === 'title' ||
+      place.kind === 'description' ||
+      place.kind === 'modeTitle' ||
+      place.kind === 'modeDescription'
+    ) {
       tab = 'map';
       render();
       mapTab.focus(place.kind, language);
@@ -559,6 +583,11 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       tab = 'map';
       render();
       mapTab.focus('description', required());
+    },
+    openMode() {
+      tab = 'map';
+      render();
+      mapTab.focusMode();
     },
     openFile(asset) {
       tab = 'files';

@@ -12,7 +12,12 @@ import {
   OFFERED_NAME_CHARS,
   type TextWords,
 } from '@open-northland/editor/texts';
-import type { MapMusicChoice } from '@open-northland/map-format';
+import {
+  MAX_DESCRIPTION_CHARS,
+  MAX_TITLE_CHARS,
+  type MapMusicChoice,
+  type MetaDocument,
+} from '@open-northland/map-format';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import {
@@ -25,6 +30,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../i18n/index.js';
 import { noteLine } from '../../controls/note.js';
 import { showStored } from '../../controls/stored-text.js';
+import type { MapChoice } from '../../reading/map-choices.js';
 import { createPreviewButtons, type GameSoundPlayer, type PreviewButton } from '../../shell/game-sound.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
 import { createFieldPair, textField } from './field-pair.js';
@@ -33,6 +39,7 @@ import { UPLOAD_ACCEPT } from './files/tab.js';
 import type { FileWordsContext } from './files/words.js';
 import { musicLabel } from './music.js';
 import type { RowContext } from './row-words.js';
+import type { TextKind } from './rows.js';
 
 const DESCRIPTION_ROWS = 5;
 /** The music select's choice of no music, and the prefix of a choice of one of the map's recordings. */
@@ -40,7 +47,44 @@ const NO_MUSIC = 'none';
 const RECORDING_CHOICE = 'recording:';
 
 /** A text of the tab that has translations. */
-export type MapTabText = 'title' | 'description';
+export type MapTabText = 'title' | 'description' | 'modeTitle' | 'modeDescription';
+
+/** The tab's field a text of `kind` is written in: the map's name and description, a mode's name and
+ *  line; any other text of the map is its description's neighbour. */
+export function mapTabFieldOf(kind: TextKind): MapTabText {
+  switch (kind) {
+    case 'mapName':
+      return 'title';
+    case 'modeTitle':
+    case 'modeDescription':
+      return kind;
+    default:
+      return 'description';
+  }
+}
+
+/** The mode choice of no map, and of an imported base map's own rules; a map id holds neither, as
+ *  neither is a slug. */
+const NO_MODE = 'none:';
+const OWN_RULES = 'own:';
+
+/** What the map is a mode of: nothing, its own rules (an imported base map that names its own rules
+ *  among its modes), or another map. */
+export type ModeOf =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'ownRules' }
+  | { readonly kind: 'map'; readonly map: string };
+
+type StaleTag = { readonly text: string; readonly tip: string } | null;
+
+/** The mode as the tab shows it, with its name and line while it is one. */
+export interface ModeView {
+  readonly of: ModeOf;
+  readonly name: TextWords;
+  readonly line: TextWords;
+  readonly stale: Readonly<Record<'name' | 'line', StaleTag>>;
+  readonly hidden: Readonly<Record<'name' | 'line', boolean>>;
+}
 
 /** The music of the main map (null) or of sub-map `subMap`, named by its title: a piece, a recording
  *  of the map, or none; and the map's recordings it may play, with the state of an upload made for it. */
@@ -58,12 +102,13 @@ export interface MapTabView {
   readonly name: TextWords;
   readonly description: TextWords;
   /** The tag „do sprawdzenia” of the second language's name and description, or null. */
-  readonly stale: Readonly<Record<MapTabText, { readonly text: string; readonly tip: string } | null>>;
+  readonly stale: Readonly<Record<'title' | 'description', StaleTag>>;
   /** A shown language of the text holds characters a field hides. */
-  readonly hidden: Readonly<Record<MapTabText, boolean>>;
+  readonly hidden: Readonly<Record<'title' | 'description', boolean>>;
   readonly author: string;
   /** The main map's music first, then each sub-map's. */
   readonly music: readonly MusicLineView[];
+  readonly mode: ModeView;
   /** „Tak zobaczy ją gracz”: the map's picture, the name, the line under it, and the description or
    *  null; the picture is the URL of the menu picture, null without one. */
   readonly card: {
@@ -83,6 +128,8 @@ export interface MapTabEvents {
   /** A recording uploaded to be the music of the main map (null) or a sub-map. */
   musicUpload(subMap: SubMapId | null, file: File): void;
   musicDismiss(subMap: SubMapId | null): void;
+  /** The author picked the map this one is a mode of, or none for null. */
+  modeOf(of: string | null): void;
 }
 
 export interface MapTab {
@@ -90,6 +137,8 @@ export interface MapTab {
   show(view: MapTabView): void;
   /** Put the keyboard on a text's field in `language`. */
   focus(field: MapTabText, language: Language): void;
+  /** Put the keyboard on the map this one is a mode of. */
+  focusMode(): void;
   dispose(): void;
 }
 
@@ -109,6 +158,7 @@ export function createMapTab(
   pictureSlot: HTMLElement,
   sounds: MapTabSounds,
   files: () => FileWordsContext,
+  maps: readonly MapChoice[],
 ): MapTab {
   const map = words.map;
   const root = element('div', 'editor-texts__scrollbox editor-texts__map');
@@ -164,6 +214,46 @@ export function createMapTab(
     OFFERED_DESCRIPTION_CHARS,
   );
   description.fields[0].placeholder = map.descriptionPlaceholder;
+
+  const modeWords = map.mode;
+  const modeMaps: DropdownChoice<string>[] = maps.map((each) => ({
+    id: each.id,
+    label: each.title,
+    detail: each.id,
+  }));
+  const noMode: DropdownChoice<string> = { id: NO_MODE, label: modeWords.none };
+  const ownRules: DropdownChoice<string> = { id: OWN_RULES, label: modeWords.ownRules };
+  const modeSelect = dropdownControl<string>({
+    label: modeWords.of,
+    className: 'on-res-select',
+    entries: [noMode, ...modeMaps],
+    active: NO_MODE,
+    onPick: (id) => {
+      if (id !== OWN_RULES) events.modeOf(id === NO_MODE ? null : id);
+    },
+  });
+  modeSelect.root.classList.add('on-res-field');
+  const modeField = element('label', 'editor-texts__single');
+  const modeCaption = element('span', 'editor-texts__caption');
+  write(modeCaption, modeWords.of);
+  modeField.append(modeCaption, modeSelect.root);
+  const modeName = pair('modeTitle', modeWords.name, words.kinds.modeTitle, null, MAX_TITLE_CHARS);
+  const modeLine = pair(
+    'modeDescription',
+    modeWords.line,
+    words.kinds.modeDescription,
+    null,
+    MAX_DESCRIPTION_CHARS,
+  );
+  const modeTexts = element('div', 'editor-texts__mode');
+  modeTexts.append(modeName.root, modeLine.root);
+  const modeSection = element('div', 'editor-texts__modesection');
+  modeSection.append(
+    note(modeWords.note),
+    ...(maps.length === 0 ? [note(modeWords.noMaps)] : []),
+    modeField,
+    modeTexts,
+  );
 
   const { control: author, counter: authorCounter } = textField(
     quietTextField(element('input', 'editor-textfield editor-texts__field')),
@@ -265,6 +355,8 @@ export function createMapTab(
     heading(map.listing),
     name.root,
     description.root,
+    heading(modeWords.heading),
+    modeSection,
     heading(map.picture),
     pictureSlot,
     note(map.pictureNote),
@@ -376,6 +468,24 @@ export function createMapTab(
     listened = heard;
   };
 
+  const showMode = (mode: ModeView, required: Language, beside: Language | null): void => {
+    const { of } = mode;
+    // A map the game no longer lists stays a choice under its id, so the author sees what it names.
+    const unlisted = of.kind === 'map' && !maps.some((each) => each.id === of.map);
+    modeSelect.setEntries([
+      ...(of.kind === 'ownRules' ? [ownRules] : []),
+      noMode,
+      ...(unlisted ? [{ id: of.map, label: of.map }] : []),
+      ...modeMaps,
+    ]);
+    modeSelect.setActive(of.kind === 'map' ? of.map : of.kind === 'ownRules' ? OWN_RULES : NO_MODE);
+    modeSelect.setDisabled(maps.length === 0 && of.kind === 'none');
+    setHidden(modeTexts, of.kind === 'none');
+    if (of.kind === 'none') return;
+    modeName.show({ required, beside, words: mode.name, stale: mode.stale.name, hidden: mode.hidden.name });
+    modeLine.show({ required, beside, words: mode.line, stale: mode.stale.line, hidden: mode.hidden.line });
+  };
+
   return {
     element: root,
     show(view) {
@@ -392,6 +502,7 @@ export function createMapTab(
         stale: view.stale.description,
         hidden: view.hidden.description,
       });
+      showMode(view.mode, required, beside);
       showStored(author, view.author);
       showMusic(view.music);
       setHidden(enough, view.kind !== 'skirmish');
@@ -402,8 +513,9 @@ export function createMapTab(
       showCard(view.card.name, view.card.description);
     },
     focus(field, target) {
-      (field === 'title' ? name : description).focus(target);
+      ({ title: name, description, modeTitle: modeName, modeDescription: modeLine })[field].focus(target);
     },
+    focusMode: () => modeSelect.button.focus(),
     dispose: () => previews.dispose(),
   };
 }
@@ -447,7 +559,7 @@ export function mapTabView(
     [required, beside].some(
       (each) => each !== null && hasHiddenCharacters(text[each] ?? '', { lineBreaks: text === description }),
     );
-  const staleTag = (key: MapTabText, text: TextWords) =>
+  const staleTag = (key: MapTabText, text: TextWords): StaleTag =>
     beside !== null && text[beside] !== undefined && stale.isStale(key, beside, text[required])
       ? { text: table.toCheck, tip: formatMessage(table.toCheckTip, { language: names[required] }) }
       : null;
@@ -460,6 +572,7 @@ export function mapTabView(
     stale: { title: staleTag('title', title), description: staleTag('description', description) },
     hidden: { title: holdsHidden(title), description: holdsHidden(description) },
     author: meta.author?.name ?? '',
+    mode: modeView(meta.listing.mode, holdsHidden, staleTag),
     music: [
       {
         subMap: null,
@@ -483,5 +596,27 @@ export function mapTabView(
       line,
       description: description[required] ?? null,
     },
+  };
+}
+
+function modeView(
+  mode: MetaDocument['listing']['mode'],
+  holdsHidden: (text: TextWords) => boolean,
+  staleTag: (key: MapTabText, text: TextWords) => StaleTag,
+): ModeView {
+  const name = mode?.title ?? {};
+  const line = mode?.description ?? {};
+  const of: ModeOf =
+    mode === undefined
+      ? { kind: 'none' }
+      : mode.of === undefined
+        ? { kind: 'ownRules' }
+        : { kind: 'map', map: mode.of };
+  return {
+    of,
+    name,
+    line,
+    stale: { name: staleTag('modeTitle', name), line: staleTag('modeDescription', line) },
+    hidden: { name: holdsHidden(name), line: holdsHidden(line) },
   };
 }

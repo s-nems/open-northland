@@ -4,6 +4,7 @@ import type { MapDocuments, PictureType, RecordingProfile } from '@open-northlan
 import { vi } from 'vitest';
 import { textsFixture } from '../../../../editor/test/fixtures/texts.js';
 import { IN_THREAD_ENVELOPES } from '../../../src/content/transfer/index.js';
+import type { MapChoice } from '../../../src/editor/reading/map-choices.js';
 import type { GameSoundPlayer } from '../../../src/editor/shell/game-sound.js';
 import type { MapPick } from '../../../src/editor/shell/map/armed.js';
 import {
@@ -127,11 +128,13 @@ export function choose(input: HTMLInputElement | null, file: File): void {
 }
 
 /** The Texts stage in Polish over `documents`, by default the texts fixture, appended to the page,
- *  converting uploads with `uploads` and playing the game's sounds through `sounds`. */
+ *  converting uploads with `uploads`, playing the game's sounds through `sounds` and offering `maps` to
+ *  be a mode of. */
 export async function openTextsStage(
   documents: MapDocuments & { readonly editor?: EditorDocument } = textsFixture().map,
   uploads: UploadConverter = NO_UPLOADS,
   sounds: GameSoundPlayer = testSoundPlayer(),
+  maps: readonly MapChoice[] = [],
 ): Promise<OpenedTexts> {
   const words = await loadEditorMessages('pol');
   const model = openMapModel(documents);
@@ -190,6 +193,7 @@ export async function openTextsStage(
     uploads,
     envelopes: IN_THREAD_ENVELOPES,
     sounds,
+    maps,
   });
   document.body.append(stage.element);
   return {

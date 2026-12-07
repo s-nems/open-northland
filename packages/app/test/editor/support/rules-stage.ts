@@ -297,7 +297,6 @@ export async function openRulesStage(
     equipment,
     clothing: stubClothing(),
     grounds: FIXTURE_GROUNDS,
-    maps: [],
     frame: () => document.body,
     mapView: () => document.body,
     scale: () => 1,

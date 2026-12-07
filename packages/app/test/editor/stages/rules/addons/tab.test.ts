@@ -42,7 +42,6 @@ describe('the Mechaniki tab', () => {
       'Oblężenie',
       'Dostawy uzbrojenia w czasie',
       'Bez łupów po poległych',
-      'Tryb tej mapy',
     ]);
     expect(rows[0]?.querySelector('.editor-addons__state')?.textContent).toBe('zablokowane');
     expect(rows[0]?.querySelector('.editor-addons__state svg')).not.toBeNull();
@@ -58,12 +57,7 @@ describe('the Mechaniki tab', () => {
     focusArrivesBy('keyboard');
     rows()[0]?.focus();
     expect(pressOnFocus('ArrowDown')).toBe(true);
-    expect(rows().map((row) => row.getAttribute('aria-current'))).toEqual([
-      'false',
-      'true',
-      'false',
-      'false',
-    ]);
+    expect(rows().map((row) => row.getAttribute('aria-current'))).toEqual(['false', 'true', 'false']);
     expect(document.activeElement).toBe(rows()[1]);
     const shown = [...document.querySelectorAll<HTMLElement>('.editor-addons__detail > *')].filter(
       (node) => !node.hidden,
@@ -208,11 +202,9 @@ describe('the Mechaniki tab of a sub-map', () => {
   /** „Bez łupów po poległych”, which switches on without players. */
   const DROPS = 2;
 
-  it("switches an add-on on and off in the sub-map's script, and lists no mode, which the main map holds", async () => {
-    const { model, history, words } = await openAddons(rulesScript(), DROPS, undefined, SUB_MAP);
+  it("switches an add-on on and off in the sub-map's script", async () => {
+    const { model, history } = await openAddons(rulesScript(), DROPS, SUB_MAP);
     const main = model.main.script;
-    const names = [...document.querySelectorAll('.editor-addons__row b')].map((name) => name.textContent);
-    expect(names).not.toContain(words.kinds.mode.name);
     click(switchOf());
     expect(model.subMaps.get(SUB_MAP)?.script.modules.deathDrops).toBeDefined();
     expect(model.main.script).toBe(main);

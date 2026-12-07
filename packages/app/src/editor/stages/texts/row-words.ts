@@ -144,7 +144,9 @@ export function rowLeads(row: TextRow, shown: SubMapId | null): boolean {
     ((kind === 'group' || kind === 'addon' || kind === 'player') && row.subMap === shown) ||
     kind === 'page' ||
     row.kind === 'mapName' ||
-    row.kind === 'mapDescription'
+    row.kind === 'mapDescription' ||
+    row.kind === 'modeTitle' ||
+    row.kind === 'modeDescription'
   );
 }
 

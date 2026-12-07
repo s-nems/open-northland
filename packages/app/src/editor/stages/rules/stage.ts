@@ -45,7 +45,6 @@ import {
 } from '../../marks/rule-marks.js';
 import type { ContentChoices } from '../../reading/choices.js';
 import type { ContentNames } from '../../reading/content-names.js';
-import type { MapChoice } from '../../reading/map-choices.js';
 import { shownLabel } from '../../reading/names.js';
 import { keptPlanReaders, type PlanReader } from '../../reading/plan-names.js';
 import { ruleReading } from '../../reading/reading.js';
@@ -94,8 +93,6 @@ export interface RulesStageDeps {
   readonly grounds: GroundTable;
   /** The looks a people group may wear. */
   readonly clothing: Clothing;
-  /** The maps the game lists, which the mode form offers. */
-  readonly maps: readonly MapChoice[];
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
   /** The part of the frame where the map shows. */
@@ -378,7 +375,6 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     scope,
     history,
     choices: deps.choices,
-    maps: deps.maps,
     names: reading.names,
     toast: deps.toast,
     openPlayers: () => deps.openStage('players'),
