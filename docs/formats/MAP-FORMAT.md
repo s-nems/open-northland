@@ -808,8 +808,9 @@ MISSIONS.md's goal and result tables give.
    `ruleLastHeld` applies the named rule's `require` to its last judged conditions, so it stays true
    after that rule fired until the next judging; a never-judged rule counts every condition false.
    `ruleActive` reads the switch.
-10. **Unknown answers.** A condition the game cannot judge (data the map lacks; a `ruleHolds` loop) is
-    neither true nor false, with `not` too. A rule fires only when its known conditions decide
+10. **Unknown answers.** A condition the game cannot judge (data the map lacks; a `ruleHolds` loop; a
+    `ruleHolds` probe nested more than 8 deep below the judged rule, or past the pass's 1024th probe)
+    is neither true nor false, with `not` too. A rule fires only when its known conditions decide
     `require` regardless: one known true condition fires `any`; one unknown holds back `all` or
     `none`. `ruleLastHeld` stays unknown.
 11. **What ends a pass.** `showPage` ends the pass after its rule's remaining actions.

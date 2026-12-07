@@ -31,6 +31,8 @@ export interface MissionPass {
   /** Missions whose goals are being evaluated right now, so a `CheckMission` cycle stops instead of
    *  recursing. Approximation: the original recurses without a guard. */
   readonly checking: Set<number>;
+  /** `CheckMission` probes the pass made so far; absent for none. */
+  probes?: number;
   /** Raised by a result that ends the pass (`PlayCutscene`); the pass finishes the mission that
    *  raised it and visits no later one. */
   halted: boolean;

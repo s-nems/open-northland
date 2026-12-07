@@ -68,6 +68,19 @@ import { executeResult } from './results/index.js';
 import { type MissionGoalOp, ruleSatisfied } from './script.js';
 import { missionGroupGone } from './targets.js';
 
+/** How deep `ruleHolds` probes may nest below the judged rule, and how many one pass may make; past
+ *  either a probe is unknown (format rule semantics, clause 10). Content nests 2 deep and makes at
+ *  most 54 probes a pass, so neither binds a real map; they stop a crafted one doubling its work per level. */
+export const MAX_RULE_PROBE_DEPTH = 8;
+export const MAX_RULE_PROBES_PER_PASS = 1024;
+
+function probeMission(pass: MissionPass, index: number): boolean | undefined {
+  const made = pass.probes ?? 0;
+  if (pass.checking.size > MAX_RULE_PROBE_DEPTH || made >= MAX_RULE_PROBES_PER_PASS) return undefined;
+  pass.probes = made + 1;
+  return checkMission(pass, index, false);
+}
+
 /**
  * Evaluate mission `index`: store each goal's current truth, judge the count against `successfullif`
  * and, when `execute` is set and the rule holds, clear the active flag and run every result in order.
@@ -148,7 +161,7 @@ function goalHolds(
     case 'IfMissionIsActive':
       return pass.records[op.missionIndex]?.active ?? false;
     case 'CheckMission':
-      return checkMission(pass, op.missionIndex, false);
+      return probeMission(pass, op.missionIndex);
     case 'IsMissionDone':
       return missionDone(pass, op.missionIndex);
     case 'BuildHumans':

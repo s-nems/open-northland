@@ -15,6 +15,7 @@ import type {
   MissionScript,
 } from '../../../src/systems/missions/index.js';
 import { MISSION_EVALUATION_TICKS, SUCCESSFUL_IF } from '../../../src/systems/missions/index.js';
+import { MAX_RULE_PROBE_DEPTH } from '../../../src/systems/missions/check.js';
 import { testContent } from '../../fixtures/content.js';
 import { LOAD_PASS, PASS_TICKS, POINT } from './support.js';
 
@@ -342,6 +343,42 @@ describe('the mission-reading goals', () => {
       mission({ goals: [{ opcode: 'CheckMission', missionIndex: 0 }] }),
     ]);
     expect(() => sim.run(LOAD_PASS)).not.toThrow();
+  });
+
+  /** Rule 0 probes rule 1, which probes rule 2, and so on: `probesPerRule` probes each, `links` deep,
+   *  the last rule plainly true. Only rule 0 is on, so it fires when its probes hold. */
+  function probeChain(links: number, probesPerRule = 1): Simulation {
+    return missionSim(
+      Array.from({ length: links + 1 }, (_, index) =>
+        mission({
+          active: index === 0,
+          goals:
+            index === links
+              ? [{ opcode: 'True' }]
+              : Array.from({ length: probesPerRule }, () => ({ opcode: 'CheckMission', missionIndex: index + 1 })),
+        }),
+      ),
+    );
+  }
+
+  it('answers a probe as deep as MAX_RULE_PROBE_DEPTH and leaves a deeper one unknown', () => {
+    const deepest = probeChain(MAX_RULE_PROBE_DEPTH);
+    deepest.run(LOAD_PASS);
+    expect(records(deepest)[0]?.active).toBe(false);
+    const tooDeep = probeChain(MAX_RULE_PROBE_DEPTH + 1);
+    tooDeep.run(LOAD_PASS);
+    expect(records(tooDeep)[0]?.active).toBe(true);
+    expect(records(tooDeep)[0]?.unknownGoals).toEqual([0]);
+  });
+
+  it('stops a probe tree that doubles per level at the pass budget', () => {
+    const sim = probeChain(MAX_RULE_PROBE_DEPTH, 2);
+    sim.run(LOAD_PASS);
+    // 2 + 4 + ... + 2^8 = 510 probes judge the whole tree; with 3 per rule it would pass the budget.
+    expect(records(sim)[0]?.active).toBe(false);
+    const wide = probeChain(MAX_RULE_PROBE_DEPTH, 3);
+    wide.run(LOAD_PASS);
+    expect(records(wide)[0]?.active).toBe(true);
   });
 
   it('reads IfMissionIsActive off the live flag', () => {
