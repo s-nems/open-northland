@@ -256,7 +256,13 @@
 .on-hud .editor-texts__musicown {
   display: grid;
   grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
+}
+/* The slot's select fills the room its buttons leave, unlike the field's own select of fixed width. */
+.on-hud .editor-texts__musicown .editor-files__slotselect {
+  flex: 1;
+  width: auto;
 }
 .on-hud .editor-texts__musicname {
   overflow: hidden;
