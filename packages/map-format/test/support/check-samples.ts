@@ -1,4 +1,10 @@
-import { INT32_MAX, INT32_MIN, MAX_LAUNCH_MEN, MAX_MAP_POINT } from '@open-northland/data';
+import {
+  FIGHT_EXPERIENCE_FULL,
+  INT32_MAX,
+  INT32_MIN,
+  MAX_LAUNCH_MEN,
+  MAX_MAP_POINT,
+} from '@open-northland/data';
 import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES } from '../../src/assets.js';
 import type { SubMapDocumentKind } from '../../src/files.js';
 import { SUB_MAP_CAMPAIGN_ID } from '../../src/ids.js';
@@ -124,6 +130,19 @@ const convertedReason = (kind: keyof typeof CONVERTED_AT, field: string, message
   `converted.pol.${CONVERTED_AT[kind]}.${field}: ${message}`;
 
 export const CHECK_SAMPLES: readonly CheckSample[] = [
+  ...boundary(
+    {
+      check: `holds more fight experience than full (${FIGHT_EXPERIENCE_FULL})`,
+      map: FROST_BAY,
+      document: 'script',
+    },
+    (script, amount: number) => {
+      at(script, 'units', 2, 'experience', 1).amount = amount;
+    },
+    FIGHT_EXPERIENCE_FULL,
+    FIGHT_EXPERIENCE_FULL + 1,
+    `holds more fight experience than full (${FIGHT_EXPERIENCE_FULL})`,
+  ),
   ...boundary(
     { check: 'script.victory.goods', map: FROST_BAY, document: 'script' },
     (script, goods: readonly Json[]) => {

@@ -2,6 +2,7 @@ import {
   Amount,
   ContentName,
   Count,
+  FIGHT_EXPERIENCE_FULL,
   Int32,
   MAP_GOAL_GOODS_MAX,
   MAP_MULTIPLAYER_GOALS_MAX,
@@ -65,6 +66,7 @@ import { ANIMAL_TRAITS, maskNameList, PERSON_TRAITS } from './masks.js';
 export const FIGHT_TRACK = 'fight';
 export const CATAPULT_TRACK = 'catapult';
 export const ENGINE_TRACKS: ReadonlySet<string> = new Set([FIGHT_TRACK, CATAPULT_TRACK]);
+const FIGHT_PAST_FULL = `holds more fight experience than full (${FIGHT_EXPERIENCE_FULL})`;
 
 /** The `[playermisc]` line each field of a seat is read from and lowers to. */
 export const SEAT_LINE_KEYS = {
@@ -247,7 +249,14 @@ const personDetails = {
   crews: z.strictObject({ vehicle: UnitId, inside: flag }).optional(),
   /** `track` is a `jobExperience` slug or one of {@link ENGINE_TRACKS}. A track without experience has no
    *  row. */
-  experience: someOf(z.strictObject({ track: ContentName, amount: Amount })),
+  experience: someOf(
+    z
+      .strictObject({ track: ContentName, amount: Amount })
+      .refine(
+        ({ track, amount }) => track !== FIGHT_TRACK || amount <= FIGHT_EXPERIENCE_FULL,
+        FIGHT_PAST_FULL,
+      ),
+  ),
   equipment: PersonKit.optional(),
   /** His own hit point pool in place of his people's, which he also heals up to; a grown person's
    *  only. Absent keeps his people's. */

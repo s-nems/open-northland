@@ -1,6 +1,7 @@
 import {
   ATTACH_ROLE,
   CATAPULT_FIGHT_TRACK,
+  FIGHT_EXPERIENCE_FULL,
   type Figure,
   INT32_MAX,
   NAMED_SEAT_PLAYER,
@@ -274,7 +275,8 @@ export function liftUnits(
     return { ...(home === undefined ? {} : { home }), ...(work === undefined ? {} : { work }) };
   };
   /** A person's experience rows: each track of work as the source holds it, and the lines of each
-   *  engine-owned track as one row of their sum at the first of them, held to the integer range. */
+   *  engine-owned track as one row of their sum at the first of them, held to the integer range and the
+   *  fight counter's to full. */
   const experienceOf = (lines: readonly { readonly track: number; readonly amount: number }[]) => {
     const rows: Experience = [];
     const engineRows = new Map<string, Experience[number]>();
@@ -298,6 +300,12 @@ export function liftUnits(
       const stored = names.experienceTrack(track);
       if (stored === undefined) throw new Unstorable('nameUnresolved');
       rows.push({ track: stored, amount: amount(gained) });
+    }
+    // The game reads a fight counter only up to full, and the format holds it there.
+    const fight = engineRows.get(FIGHT_TRACK);
+    if (fight !== undefined && fight.amount > FIGHT_EXPERIENCE_FULL) {
+      fight.amount = FIGHT_EXPERIENCE_FULL;
+      tally.changed('clampedValue');
     }
     return rows;
   };

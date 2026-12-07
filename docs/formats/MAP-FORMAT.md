@@ -558,7 +558,7 @@ map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{
 | `behavior` | person, monster, animal | none | trait names ("Masks") |
 | `home`, `work` | person | none | building units. Original behavior: a home takes him only with room for his family, a workplace only if it employs his trade and has a free post; a misfit attaches nothing |
 | `crews` | person | none | `{ vehicle, inside?: true }`: his vehicle, aboard with `inside` |
-| `experience` | person | none | `{ track, amount 1..2147483647 }[]`; `track` a `jobExperience` slug, `fight` (his one fight counter) or `catapult` (a commander's aim) |
+| `experience` | person | none | `{ track, amount 1..2147483647 }[]`; `track` a `jobExperience` slug, `fight` (his one fight counter, `amount` at most 100, `FIGHT_EXPERIENCE_FULL`) or `catapult` (a commander's aim) |
 | `gathers` | person | none: every good his trade may harvest | a good, the original's `setproducedgood`: a flag gatherer not posted to a workplace harvests only it. Approximation: ignored otherwise, also where the original names a workshop's product (`shoes`, `sword_short`) |
 | `equipment` | person | none | `{ weapon?, armor?, boots?, tool?, misc? }`, `misc` 1..4 carried goods. `weapon` is a soldier's alone: he holds the good, which plays him as its class, and stores the soldier's job. The job he is played as must allow each other slot (`mayStartWith`, `packages/sim/src/systems/spawn/start-equipment.ts`): a grown non-hero man what his trade may wear, a hero only carried goods that work without needs, women and children nothing |
 | `hitpoints` | person, monster | standard: his people's | 1..1000000, his own pool; he starts full and heals to it |
@@ -1373,8 +1373,8 @@ the import makes of each file and line. Format facts:
   map's main goal.
 - **Play changes**: continent labelling (some fish become fishable); painted roads become match roads;
   recordings become Opus at 32 kbit/s; joined sub-maps leave the menu and campaigns index.
-- **Refusals the original does not make**: more than 65,536 rules, units, places, groups or bans; more
-  than 4,096 lines in a rule, tasks of a computer seat, palettes or trades of a group, starting papers,
+- **Refusals the original does not make**: more than 8,192 rules; more than 65,536 units, places,
+  groups or bans; more than 512 conditions or actions in a rule; more than 4,096 tasks of a computer seat, palettes or trades of a group, starting papers,
   weather rectangles, or stock or experience entries of a unit; a unit number outside its field;
   experience on an unrecorded track other than the original's fight, catapult and training tracks; a
   landscape object at level 0; a placement name joining a

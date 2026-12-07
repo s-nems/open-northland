@@ -143,7 +143,7 @@ export type ChangeKind =
    *  stored as asking for one. */
   | 'neededOne'
   /** A number past what the game reads of it, stored as the last value the game tells apart: a
-   *  weather density, a landscape size, a negative count of a condition. */
+   *  weather density, a landscape size, a negative count of a condition, a fight counter past full. */
   | 'clampedValue'
   /** A mask written as a negative number, stored as the unsigned number of the same bits. */
   | 'unsignedMask'

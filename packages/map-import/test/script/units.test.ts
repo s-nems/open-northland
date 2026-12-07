@@ -1,3 +1,4 @@
+import { FIGHT_EXPERIENCE_FULL } from '@open-northland/data';
 import { lowerScript } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { TABLES } from '../support/maps.js';
@@ -331,7 +332,7 @@ describe('units', () => {
     expect(lifted.report.dropped).toEqual({ repeatedRole: 1, linkUnfit: 2, builderLink: 1, linkOfNoRole: 1 });
   });
 
-  it('stores fight and catapult experience under their names, summed and held to the integer range', () => {
+  it('stores fight and catapult experience under their names, summed, the fight counter held to full', () => {
     const lifted = liftIni(
       objects(
         'sethuman 0 "viking" "collector" 5 5 0 0',
@@ -345,10 +346,11 @@ describe('units', () => {
     expect(lifted.document.units[0]).toMatchObject({
       experience: [
         { track: 'catapult', amount: 8 },
-        { track: 'fight', amount: 2147483647 },
+        { track: 'fight', amount: FIGHT_EXPERIENCE_FULL },
       ],
     });
     expect(lifted.report.dropped).toEqual({ unreadExperience: 1 });
+    expect(lifted.report.changed).toMatchObject({ clampedValue: 1 });
   });
 
   it('lays names, palettes and trades on the groups of their numbers', () => {

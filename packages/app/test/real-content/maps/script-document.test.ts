@@ -240,8 +240,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
       namedForm: 1910,
       // Population (23), BuildHouses and NumberOfSoldiers asked for none.
       neededOne: 25,
-      // One weather density of 500.
-      clampedValue: 1,
+      // One weather density of 500, and 84 placed people with a fight counter past full.
+      clampedValue: 85,
       // Three computer plan times between two whole seconds, on one map.
       roundedTime: 3,
       // One computer soldier count asking for none, stored as `always`.

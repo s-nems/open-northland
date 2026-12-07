@@ -8624,7 +8624,8 @@
                         }
                       },
                       "required": ["track", "amount"],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "x-checks": ["holds more fight experience than full (100)"]
                     },
                     "maxItems": 4096
                   },
@@ -8782,7 +8783,8 @@
                         }
                       },
                       "required": ["track", "amount"],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "x-checks": ["holds more fight experience than full (100)"]
                     },
                     "maxItems": 4096
                   },
