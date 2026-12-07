@@ -426,6 +426,11 @@ export const Start = z.strictObject({
   ),
 });
 
+/** The most rules of one script, all its folders together: each one is judged every pass. */
+export const MAX_SCRIPT_RULES = 8192;
+/** The most conditions, and the most actions, of one rule. */
+export const MAX_RULE_LINES = 512;
+
 const Rule = z.strictObject({
   id: RuleId,
   /** `debuginfo`. */
@@ -442,8 +447,8 @@ const Rule = z.strictObject({
   objectiveCountdown: z.strictObject({ seconds: Amount }).optional(),
   /** How many conditions must hold; `never` is a rule that fires for none, which others may still probe. */
   require: z.enum(RULE_REQUIREMENTS),
-  conditions: z.array(ConditionLine),
-  actions: z.array(ActionLine),
+  conditions: z.array(ConditionLine).max(MAX_RULE_LINES),
+  actions: z.array(ActionLine).max(MAX_RULE_LINES),
   /** The rule switches itself on again as its last action, which the world build appends. */
   repeat: flag,
   /** The world build lowers the rule to one that does nothing, so no index moves. */
@@ -456,7 +461,7 @@ const Counter = z.strictObject({ id: CounterId, label: Label.optional(), start: 
 const Folder = z.strictObject({
   id: FolderId,
   label: Label.optional(),
-  rules: z.array(Rule).max(MAX_LONG_LIST_ENTRIES),
+  rules: z.array(Rule).max(MAX_SCRIPT_RULES),
 });
 
 /**
@@ -520,3 +525,7 @@ export function seatTribes(script: Pick<ScriptDocument, 'seats'>): SeatTribe {
   for (const { seat, tribe } of script.seats) if (!tribes.has(seat)) tribes.set(seat, tribe);
   return (seat) => tribes.get(seat);
 }
+
+/** How many rules `script` holds, all its folders together, as `MAX_SCRIPT_RULES` counts them. */
+export const scriptRuleCount = (script: Pick<ScriptDocument, 'folders'>): number =>
+  script.folders.reduce((sum, folder) => sum + folder.rules.length, 0);

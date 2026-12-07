@@ -4,10 +4,11 @@ import {
   type FolderId,
   Label,
   MAX_LIST_ENTRIES,
-  MAX_LONG_LIST_ENTRIES,
+  MAX_SCRIPT_RULES,
   type Rule,
   type RuleId,
   type ScriptDocument,
+  scriptRuleCount,
   type TextId,
 } from '@open-northland/map-format';
 import { type CatalogueText, type EditorDocument, freeId, type IdRefusal } from '../../model/index.js';
@@ -144,17 +145,24 @@ export function withRules(
   return folders.every((folder, at) => folder === script.folders[at]) ? script : { ...script, folders };
 }
 
+/** Throws unless `script` has room for `count` more rules, all its folders together. */
+export function assertRoomForRules(script: ScriptDocument, count: number): void {
+  if (scriptRuleCount(script) + count > MAX_SCRIPT_RULES)
+    throw new RangeError(`rules: a script holds at most ${MAX_SCRIPT_RULES} rules`);
+}
+
 /** A new rule at `place`, with the next free rule id; refused, the script as it was, once the rule ids
  *  ran out. */
 export function addRule(
   script: ScriptDocument,
   place: RulePlace,
 ): ScriptEdit & { readonly rule: RuleId | null; readonly refused: IdRefusal | null } {
+  assertRoomForRules(script, 1);
   const rule = freeId('r', ruleIds(script));
   if (rule === null) return { ...ruleEdit(script, script, ruleStep('newRule')), rule, refused: 'noFreeId' };
   const next = withFolder(script, folderAt(script, place.folder), (folder) => ({
     ...folder,
-    rules: inserted(folder.rules, place.at, newRule(rule), MAX_LONG_LIST_ENTRIES),
+    rules: inserted(folder.rules, place.at, newRule(rule), MAX_SCRIPT_RULES),
   }));
   return { ...ruleEdit(script, next, ruleStep('newRule')), rule, refused: null };
 }
@@ -171,7 +179,7 @@ export function moveRule(script: ScriptDocument, id: RuleId, to: RulePlace): Scr
   }));
   const next = withFolder(taken, target, (folder) => ({
     ...folder,
-    rules: inserted(folder.rules, to.at, rule, MAX_LONG_LIST_ENTRIES),
+    rules: inserted(folder.rules, to.at, rule, MAX_SCRIPT_RULES),
   }));
   return ruleEdit(script, next, step);
 }
@@ -270,9 +278,6 @@ export function removeFolder(editor: EditorDocument, script: ScriptDocument, id:
     throw new RangeError(`rules: folder ${id} is the script's only folder`);
   }
   const rules = at > 0 ? [...neighbour.rules, ...removed.rules] : [...removed.rules, ...neighbour.rules];
-  if (rules.length > MAX_LONG_LIST_ENTRIES) {
-    throw new RangeError(`rules: a folder holds at most ${MAX_LONG_LIST_ENTRIES} rules`);
-  }
   const folders = script.folders.flatMap((folder, index) =>
     index === at ? [] : index === into ? [{ ...folder, rules }] : [folder],
   );

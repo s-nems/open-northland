@@ -2,8 +2,7 @@ import {
   GOAL_FIELDS,
   type GroupId,
   Label,
-  MAX_LIST_ENTRIES,
-  MAX_LONG_LIST_ENTRIES,
+  MAX_RULE_LINES,
   RESULT_FIELDS,
   type Rule,
   type RuleId,
@@ -13,7 +12,7 @@ import { freeId, type IdRefusal } from '../../model/index.js';
 import { ruleStep, type ScriptEdit } from './edit.js';
 import { ownGroups, regroupedPeopleRow } from './people.js';
 import { type Referent, replaceReferents } from './references.js';
-import { inserted, ruleEdit, ruleIds, ruleOf, withRule } from './rules.js';
+import { assertRoomForRules, inserted, ruleEdit, ruleIds, ruleOf, withRule } from './rules.js';
 import { actionRowAt } from './shortcuts.js';
 import { addGroup, type ThingRefusal } from './things.js';
 
@@ -87,12 +86,11 @@ export function duplicateRules(
     const copy = copies[at];
     return copy === undefined ? [] : [{ source: rule.id, copy }];
   });
+  assertRoomForRules(script, pairs.length);
   const copyOf = new Map(pairs.map(({ source, copy }) => [source, copy]));
   const folders = script.folders.map((folder) => {
     const made = folder.rules.flatMap((rule) => copyOf.get(rule.id) ?? []);
     if (made.length === 0) return folder;
-    if (folder.rules.length + made.length > MAX_LONG_LIST_ENTRIES)
-      throw new RangeError(`rules: a folder holds at most ${MAX_LONG_LIST_ENTRIES} rules`);
     const after = folder.rules.reduce((found, rule, at) => (wanted.has(rule.id) ? at + 1 : found), 0);
     return { ...folder, rules: [...folder.rules.slice(0, after), ...made, ...folder.rules.slice(after)] };
   });
@@ -150,8 +148,8 @@ export function duplicateLine(
     if (line === undefined) throw new RangeError(`rules: no condition ${index} in ${id}`);
     const refused = lineCopyRefused(rule, list, index);
     if (refused !== null) return refuse(refused);
-    if (rule.conditions.length >= MAX_LIST_ENTRIES) return refuse('listFull');
-    const conditions = inserted(rule.conditions, index + 1, line, MAX_LIST_ENTRIES);
+    if (rule.conditions.length >= MAX_RULE_LINES) return refuse('listFull');
+    const conditions = inserted(rule.conditions, index + 1, line, MAX_RULE_LINES);
     const next = withRule(script, id, () => ({ ...rule, conditions }));
     return { ...ruleEdit(script, next, step), at: index + 1, group: null, refused: null };
   }
@@ -162,7 +160,7 @@ export function duplicateLine(
   const group = regrouped?.id ?? null;
   const copied =
     group === null ? rule.actions.slice(index, index + count) : regroupedPeopleRow(rule, index, own, group);
-  if (rule.actions.length + copied.length > MAX_LIST_ENTRIES) return refuse('listFull');
+  if (rule.actions.length + copied.length > MAX_RULE_LINES) return refuse('listFull');
   const at = index + count;
   const actions = [...rule.actions.slice(0, at), ...copied, ...rule.actions.slice(at)];
   const next = withRule(regrouped?.script ?? script, id, () => ({ ...rule, actions }));

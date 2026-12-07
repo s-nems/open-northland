@@ -1,6 +1,7 @@
 import { MAX_SUB_MAPS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { MAX_LONG_LIST_ENTRIES, MAX_REFUSED_ENTRIES } from '../../src/bounded.js';
+import { MAX_RULE_LINES, MAX_SCRIPT_RULES } from '../../src/script/document.js';
 import { MAX_LISTED_FINDINGS } from '../../src/validate/findings.js';
 import { validateMap } from '../../src/validate/validate.js';
 import {
@@ -61,6 +62,34 @@ describe('hostile input', () => {
   it('refuses a list longer than the format lets it be without reading it', () => {
     const units = new Array(MAX_LONG_LIST_ENTRIES + 1).fill(PERSON);
     expect(refusalsOf(draft({ script: script({ units }) }))).toEqual(['shape.listTooLong @ script units']);
+  });
+
+  it('refuses more rules over all folders than one script may judge', () => {
+    const half = MAX_SCRIPT_RULES / 2;
+    const folder = (id: string, from: number) => ({
+      id,
+      rules: Array.from({ length: half + 1 }, (_, at) => rule(`r${from + at}`, [], [])),
+    });
+    const result = validate(
+      draft({ script: script({ folders: [folder('f1', 0), folder('f2', half + 1)] }) }),
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      refusals: [
+        {
+          reason: 'shape.listTooLong',
+          path: ['folders'],
+          params: { length: MAX_SCRIPT_RULES + 2, max: MAX_SCRIPT_RULES },
+        },
+      ],
+    });
+  });
+
+  it('refuses a rule of more lines than the format lets one rule hold', () => {
+    const conditions = new Array(MAX_RULE_LINES + 1).fill({ kind: 'never' });
+    expect(refusalsOf(draft({ script: scriptWithRules([rule('r0', conditions, [])]) }))).toEqual([
+      'shape.listTooLong @ script folders.0.rules.0.conditions',
+    ]);
   });
 
   it('finds no more in malformed lists inside malformed lists when they grow', () => {

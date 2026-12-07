@@ -47,7 +47,7 @@ import {
 import * as ids from '../../src/ids.js';
 import { MAX_PAGE_PARAGRAPHS } from '../../src/lower/page.js';
 import { MetaShape } from '../../src/meta.js';
-import { ScriptShape } from '../../src/script/document.js';
+import { MAX_RULE_LINES, MAX_SCRIPT_RULES, ScriptShape } from '../../src/script/document.js';
 import {
   CONDITION_MODIFIERS,
   GOAL_FIELDS,
@@ -268,6 +268,8 @@ const contract = () => ({
     storedFiles: MAX_STORED_MAP_FILES,
     listEntries: MAX_LIST_ENTRIES,
     longListEntries: MAX_LONG_LIST_ENTRIES,
+    scriptRules: MAX_SCRIPT_RULES,
+    ruleLines: MAX_RULE_LINES,
     recordLanguages: MAX_RECORD_LANGUAGES,
     labelChars: ids.MAX_LABEL_CHARS,
     pageParagraphs: MAX_PAGE_PARAGRAPHS,

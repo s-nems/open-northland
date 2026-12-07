@@ -5,6 +5,8 @@ import {
   lowerScript,
   MAP_FORMAT_VERSION,
   MAX_LIST_ENTRIES,
+  MAX_RULE_LINES,
+  MAX_SCRIPT_RULES,
   type MapContentNames,
   mapStageRefusals,
 } from '@open-northland/map-format';
@@ -207,13 +209,15 @@ describe('liftScript on hostile scripts', () => {
   }
 
   it('reads a rule with more lines than a rule holds as no valid document', () => {
-    const full = new Array(MAX_LIST_ENTRIES).fill('goal "TimeGone" 1');
-    expect(liftIni(ruleOf(...full)).document.folders[0]?.rules[0]?.conditions).toHaveLength(MAX_LIST_ENTRIES);
+    const full = new Array(MAX_RULE_LINES).fill('goal "TimeGone" 1');
+    expect(liftIni(ruleOf(...full)).document.folders[0]?.rules[0]?.conditions).toHaveLength(MAX_RULE_LINES);
     expect(() => liftIni(ruleOf(...full, 'goal "TimeGone" 1'))).toThrow(
-      /the conditions of rule 0 holds 4097 entries, more than 4096/,
+      new RegExp(`conditions holds ${MAX_RULE_LINES + 1} entries, more than ${MAX_RULE_LINES}`),
     );
     // A rule that never holds takes one condition more to say so.
-    expect(() => liftIni(ruleOf('successfullif 9', ...full))).toThrow(/holds 4097 entries/);
+    expect(() => liftIni(ruleOf('successfullif 9', ...full))).toThrow(
+      new RegExp(`holds ${MAX_RULE_LINES + 1} entries`),
+    );
   });
 
   it('converts a map whose placement holds an integer no number holds exactly, without that unit', async () => {
@@ -370,9 +374,10 @@ describe('liftScript on hostile scripts', () => {
       liftScript({ id: 'wyspa', script, lattice: LATTICE }, TABLES.script);
       return performance.now() - start;
     };
-    elapsed(2_000);
-    const small = elapsed(8_000);
-    const large = elapsed(32_000);
+    // The largest stays within the rules a script may hold.
+    elapsed(MAX_SCRIPT_RULES / 16);
+    const small = elapsed(MAX_SCRIPT_RULES / 4);
+    const large = elapsed(MAX_SCRIPT_RULES);
     // Four times the rows: linear work takes about four times as long, quadratic work sixteen.
     expect(large / small).toBeLessThan(LINEAR_GROWTH_LIMIT);
   });

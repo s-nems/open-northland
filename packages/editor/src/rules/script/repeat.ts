@@ -1,7 +1,7 @@
 import {
   type ConditionLine,
   holdsTime,
-  MAX_LIST_ENTRIES,
+  MAX_RULE_LINES,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -67,7 +67,7 @@ const DEFAULT_PAUSE_SECONDS = 60;
 /** `rule` with the pause the editor writes as its last condition: „nie częściej niż co 1 min”. */
 export function withPause(rule: Rule): Rule {
   const pause: ConditionLine = { kind: 'timePassed', seconds: DEFAULT_PAUSE_SECONDS };
-  return { ...rule, conditions: inserted(rule.conditions, rule.conditions.length, pause, MAX_LIST_ENTRIES) };
+  return { ...rule, conditions: inserted(rule.conditions, rule.conditions.length, pause, MAX_RULE_LINES) };
 }
 
 /** Whether `line` paces a repeating rule. */

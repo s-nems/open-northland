@@ -313,7 +313,8 @@ stage 4, which bounds a hostile document's cost. Bounds lie far past content map
 
 | List | Longest | Most on a content map |
 | --- | --- | --- |
-| `places`, `groups`, `units`, `families`, `start.bans`, a folder's `rules`, `texts` (`MAX_LONG_LIST_ENTRIES`) | 65,536 | 2,422 units |
+| `places`, `groups`, `units`, `families`, `start.bans`, `texts` (`MAX_LONG_LIST_ENTRIES`) | 65,536 | 2,422 units |
+| the rules of all folders together (`MAX_SCRIPT_RULES`); a rule's `conditions`, its `actions` (`MAX_RULE_LINES`) | 8,192; 512 each | 526 rules; 61 actions, 30 conditions |
 | `meta.subMaps` | 256 | 4 |
 | a name dictionary; `transitions.names` | 65,536; 10,922 | 927 patterns |
 | `meta.assets`; `fish`; `victory`; a victory row's goods; a `combined` condition's conditions; a `patrol` task's points | 512; 500; 19; 8; 10; 16 | |
@@ -321,6 +322,9 @@ stage 4, which bounds a hostile document's cost. Bounds lie far past content map
 | a module's lists | as "Modules" states | |
 | every other list (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page |
 
+- Every rule is judged on every pass, so these caps bound one pass's work; the game may further budget
+  what a single pass does (how many units it places, how many lines it runs), and that budget is free
+  to change.
 - A reader stops checking a list after 8 failed entries (`MAX_REFUSED_ENTRIES`) and reports how many
   it checked. A uniqueness check names 8 repeats, then stops. Both live in `boundedLists`
   (`bounded.ts`), which every document schema uses.

@@ -2,7 +2,7 @@ import {
   ActionLine,
   ConditionLine,
   holdsTime,
-  MAX_LIST_ENTRIES,
+  MAX_RULE_LINES,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -91,7 +91,7 @@ export function addLine(script: ScriptDocument, id: RuleId, added: ListedLine): 
 /** `rule` with `added` written where {@link addLine} writes it, and how that changed its pace. */
 export function withAdded(rule: Rule, added: ListedLine): Paced {
   if (added.list === 'actions') {
-    const actions = inserted(rule.actions, rule.actions.length, added.line, MAX_LIST_ENTRIES);
+    const actions = inserted(rule.actions, rule.actions.length, added.line, MAX_RULE_LINES);
     return { rule: { ...rule, actions }, pause: null };
   }
   const { line } = added;
@@ -99,11 +99,11 @@ export function withAdded(rule: Rule, added: ListedLine): Paced {
   const pause = pausable(rule) ? repeatTimes(rule).pause : undefined;
   if (!pausable(rule) || !isTime(line)) {
     const at = pause ?? conditions.length;
-    return { rule: { ...rule, conditions: inserted(conditions, at, line, MAX_LIST_ENTRIES) }, pause: null };
+    return { rule: { ...rule, conditions: inserted(conditions, at, line, MAX_RULE_LINES) }, pause: null };
   }
   const kept = pause === undefined ? conditions : removedAt(conditions, pause);
   const at = line.kind === 'timePassed' ? 0 : kept.length;
-  const timed = { ...rule, conditions: inserted(kept, at, line, MAX_LIST_ENTRIES) };
+  const timed = { ...rule, conditions: inserted(kept, at, line, MAX_RULE_LINES) };
   return { rule: timed, pause: pause === undefined ? null : 'removed' };
 }
 
@@ -268,8 +268,8 @@ export function addShortcut(
   const lines = shortcutLines(shortcut, first);
   for (const line of lines) checked({ list: 'actions', line });
   const next = withRule(script, id, (rule) => {
-    const once = inserted(rule.actions, rule.actions.length, lines[0], MAX_LIST_ENTRIES);
-    return { ...rule, actions: inserted(once, once.length, lines[1], MAX_LIST_ENTRIES) };
+    const once = inserted(rule.actions, rule.actions.length, lines[0], MAX_RULE_LINES);
+    return { ...rule, actions: inserted(once, once.length, lines[1], MAX_RULE_LINES) };
   });
   return ruleEdit(script, next, ruleStep('newAction'));
 }
@@ -327,7 +327,7 @@ export function addEntry(script: ScriptDocument, id: RuleId, entry: CatalogueEnt
 /** `added`, a new opening of a tribute as the last action of rule `id`, with the tribute's first price
  *  after it, unfilled, in the same step. A rule with room for the opening alone keeps it alone. */
 function withFirstPrice(id: RuleId, added: AddedLine): AddedLine {
-  if (ruleOf(added.script, id).actions.length >= MAX_LIST_ENTRIES) return added;
+  if (ruleOf(added.script, id).actions.length >= MAX_RULE_LINES) return added;
   const price = startedSlot({ list: 'actions', line: blankResult(PRICES_TRIBUTE) }, added.script);
   const priced = addLine(added.script, id, price);
   return { ...added, script: priced.script };
@@ -356,7 +356,7 @@ export function setShortcut(script: ScriptDocument, id: RuleId, index: number, o
   const step = ruleStep(SHORTCUT_STEPS[shortcut]);
   if ((count === 2) === on) return ruleEdit(script, script, step);
   const actions = on
-    ? inserted(rule.actions, index + 1, shortcutLines(shortcut, first)[1], MAX_LIST_ENTRIES)
+    ? inserted(rule.actions, index + 1, shortcutLines(shortcut, first)[1], MAX_RULE_LINES)
     : removedAt(rule.actions, index + 1);
   return ruleEdit(
     script,

@@ -775,7 +775,7 @@
             "$ref": "#/$defs/Label"
           },
           "rules": {
-            "maxItems": 65536,
+            "maxItems": 8192,
             "type": "array",
             "items": {
               "type": "object",
@@ -815,6 +815,7 @@
                   "enum": ["all", "any", "half", "none"]
                 },
                 "conditions": {
+                  "maxItems": 512,
                   "type": "array",
                   "items": {
                     "oneOf": [
@@ -2819,10 +2820,10 @@
                         "additionalProperties": false
                       }
                     ]
-                  },
-                  "maxItems": 4096
+                  }
                 },
                 "actions": {
+                  "maxItems": 512,
                   "type": "array",
                   "items": {
                     "oneOf": [
@@ -6562,8 +6563,7 @@
                         "additionalProperties": false
                       }
                     ]
-                  },
-                  "maxItems": 4096
+                  }
                 },
                 "repeat": {
                   "type": "boolean",

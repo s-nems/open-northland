@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import { listRefusalOf } from '../bounded.js';
 import type { MapDocuments, MapScope } from '../files.js';
 import { MetaDocument } from '../meta.js';
-import { ScriptDocument } from '../script/document.js';
+import { MAX_SCRIPT_RULES, ScriptDocument, scriptRuleCount } from '../script/document.js';
 import { RESULT_PICKS } from '../script/lines.js';
 import { type DecodedTerrain, decodeTerrain } from '../terrain/decoded.js';
 import { TerrainDocument } from '../terrain/document.js';
@@ -71,10 +71,28 @@ export function parseShapes(read: ReadMap): MapDocuments | Findings<MapRefusal> 
   }
   if (meta === null || main === null || !refusals.empty) return refusals;
   const ownRefusals = meta.origin.kind === 'original' ? editorOnlyRefusals : originalOnlyRefusals;
-  ownRefusals(refusals, main.script, null);
-  for (const [id, subMap] of subMaps) ownRefusals(refusals, subMap.script, id);
+  for (const [id, { script }] of [[null, main] as const, ...subMaps]) {
+    ownRefusals(refusals, script, id);
+    ruleCountRefusal(refusals, script, id);
+  }
   if (!refusals.empty) return refusals;
   return { meta, main, subMaps };
+}
+
+/** The folders hold at most {@link MAX_SCRIPT_RULES} rules together; each folder alone is bounded by its schema. */
+function ruleCountRefusal(
+  refusals: Findings<MapRefusal>,
+  script: ScriptDocument,
+  subMap: SubMapId | null,
+): void {
+  const length = scriptRuleCount(script);
+  if (length > MAX_SCRIPT_RULES)
+    refusals.push(
+      refusal('shape.listTooLong', { document: 'script', subMap }, ['folders'], {
+        length,
+        max: MAX_SCRIPT_RULES,
+      }),
+    );
 }
 
 /** A siege is today's reconstruction of the original's, free to change with the game: only a converted

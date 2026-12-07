@@ -464,6 +464,8 @@
     "recordingBitrate": 32000,
     "recordingChannels": 1,
     "recordingSeconds": 393.216,
+    "ruleLines": 512,
+    "scriptRules": 8192,
     "siege": {
       "crew": 50,
       "guardMen": 2000,

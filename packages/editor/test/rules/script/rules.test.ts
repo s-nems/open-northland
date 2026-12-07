@@ -1,7 +1,7 @@
 import {
   type ActionLine,
-  MAX_LIST_ENTRIES,
-  MAX_LONG_LIST_ENTRIES,
+  MAX_RULE_LINES,
+  MAX_SCRIPT_RULES,
   type ScriptDocument,
 } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
@@ -83,23 +83,24 @@ describe('rule edits', () => {
     expect(step({ setting: 'label', value: 'Fala' })).toBe('rules.steps.label');
   });
 
-  it('refuses a rule past the longest folder and a line past the longest list of the format', () => {
+  it('refuses a rule past the most of a script, all folders together, and a line past the most of a rule', () => {
     const crowded = withRule(rulesScript(), 'r1', (rule) => ({
       ...rule,
-      actions: Array.from({ length: MAX_LIST_ENTRIES }, () => won),
+      actions: Array.from({ length: MAX_RULE_LINES }, () => won),
     }));
     expect(() => addLine(crowded, 'r1', { list: 'actions', line: won })).toThrow(RangeError);
     const script = rulesScript();
     const [start, end] = script.folders;
     const [model] = end?.rules ?? [];
     if (start === undefined || end === undefined || model === undefined) throw new Error('two folders');
-    const rules = Array.from({ length: MAX_LONG_LIST_ENTRIES }, (_, n) => ({
-      ...model,
-      id: `r${n + 9}` as const,
-    }));
-    const long = { ...script, folders: [start, { ...end, rules }] };
-    expect(() => addRule(long, { folder: 'f2', at: 0 })).toThrow(RangeError);
-    expect(addRule(long, { folder: 'f1', at: 0 }).rule).toBe(`r${MAX_LONG_LIST_ENTRIES + 9}`);
+    const rules = (length: number) =>
+      Array.from({ length }, (_, n) => ({ ...model, id: `r${n + 9}` as const }));
+    const spare = MAX_SCRIPT_RULES - start.rules.length;
+    const full = { ...script, folders: [start, { ...end, rules: rules(spare) }] };
+    // The other folder is full only together with this one.
+    expect(() => addRule(full, { folder: 'f1', at: 0 })).toThrow(RangeError);
+    const roomy = { ...script, folders: [start, { ...end, rules: rules(spare - 1) }] };
+    expect(addRule(roomy, { folder: 'f1', at: 0 }).rule).toBe(`r${spare + 8}`);
   });
 
   it('refuses a name longer than a label, a place outside a folder and a rule the script lacks', () => {
